@@ -26,7 +26,7 @@ private_faults={
 }
 public_faults={
     'cl_assets_sources': ('out_ret>0','out_ret=0'),
-    'cl_assets_declarations': ('field==3 && out_ret>0','out_ret=0'),
+    'cl_assets_declarations': ('out_ret>0 && matches!(field,3|4)','out_ret=0'),
     'cl_declare_color_profiles': ('state[0]!=0','state[0]=0'),
 }
 corruptions={
@@ -226,6 +226,9 @@ def integrate(tree,work,oracle,run):
             changed=run('./adapted',log='corrupt_'+name)
             marker='CORRUPT '+name+'\n'
             assert marker in changed and changed.replace(marker,'')!=stock,name
+            if name=='cl_assets_declarations':
+                for item in ['lower-font-unreadable','lower-sound-unreadable']:
+                    assert item in stock and item not in changed,item
         finally:
             del os.environ['ASSET_CORRUPT']
     entries=sorted(p.name for p in trace.iterdir())

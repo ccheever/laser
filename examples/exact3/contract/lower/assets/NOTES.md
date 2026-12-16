@@ -18,6 +18,13 @@ in `cl_icons_kept`. Their callers lend only input and result arrays.
 
 ## For the lead
 
+**Sounds.** File field 4 and every path and authored source now
+come from cs_file_declaration, cs_ast_text and cs_ast_span. File reads
+and hash/parser windows already use u64 offsets. Please expose a paged
+text and declaration lease with u64 IDs so the duplicate index can
+revisit an earlier path across windows. Neither the current CsFile
+row count nor a packed table of path bytes can exceed u32.
+
 **Bundled media.** The published CsFile visitor reads a component
 view, positions, attributes and nested templates. The checker receives
 an already inlined view. The watcher still needs the syntax provider's

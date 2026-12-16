@@ -88,6 +88,7 @@
       "cl_images_hint"
     ],
     "sounds.rs": [
+      "cl_assets_declarations",
       "cl_assets_sound_step",
       "cl_sounds_parse"
     ]

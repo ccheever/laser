@@ -23,9 +23,16 @@ pub fn cl_assets_declarations(rows: Slice[u32], cells: Slice[u64], ranges: Slice
   if lease.generation==0: return CL_NONE
   var n: u32=0
   var at: u32=0
-  while n<=ends.len:
-    let node=cs_file_declaration(lease:,edit entries:,edit links:,field:,index: n)
-    if node==CL_NONE: return n
+  // Resolve the first declaration by field, then stream the validated
+  // links once. Ordinal lookup from the root for every row is quadratic.
+  let first=cs_file_declaration(lease:,edit entries:,edit links:,field:,index: 0)
+  if first==CL_NONE: return 0
+  let root=entries.at(lease.root)
+  for offset in 0..<root.count:
+    let edge=links.at(root.first+offset)
+    if edge.field!=field: continue
+    let node=edge.child
+    if edge.index!=n or (n==0 and node!=first): return CL_NONE
     if n>=ends.len or n>=sites.len/2: return CL_NONE
     let name=as_u32(cs_ast_field(lease:,edit entries:,cells:,node:,field: 0))
     let size=cs_ast_text(lease:,id: name,ranges:,kinds:,text:,edit dst: names.tail_mut(at))
@@ -36,7 +43,7 @@ pub fn cl_assets_declarations(rows: Slice[u32], cells: Slice[u64], ranges: Slice
     sites[n*2]=entries.at(node).site
     sites[n*2+1]=span.source_id
     n+=1
-  return CL_NONE
+  return n
 
 // Project one bounded attribute page. Field 7 lends names for schema
 // lookup. Field 14 includes the value and kind of profile descriptors.
