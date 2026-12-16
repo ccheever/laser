@@ -34,8 +34,15 @@ For routes the job must expose expand_path(args, span, scope, shapes)
 as ordered text, segment and query parts or the original error. For
 each nonliteral supply the authored expression and expanded visit,
 its carrier and the current assembler and locals cursor. The K
-cl_routes_path call chooses conversion, encoding and concatenation
-from those replies. A per-call occurrence is private to that part.
+cl_routes_fragment call emits literal loads, conversion, encoding and
+concatenation through the published PlanAsm. Append the returned
+bytes to the caller's assembler without Return. The guard ledger
+carries PlanCode offsets and lengths through deduplication. Use the
+selected ledger entry for route_guard_full. The parent builder join
+selects code and binding admission. It needs the route declarations,
+parameter and policy writers and route_guard_full with the current
+resource index to publish the complete route and redirect graph.
+A path is a fragment and cannot use cl_admit_code. A per-call occurrence is private to that part.
 ClSyntaxUse indexes a committed CsAstLease. The current caller
 passes Rust File and Expr references and has no lease or CtFileLease
 with matching authored, expanded and type store IDs. Supply these

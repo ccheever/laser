@@ -516,7 +516,8 @@ fn cl_attributes_ancestors(names,parents,excluded,conditions: Slice[u8],row: u32
     let emitted=cl_routes_guard_row(target:,offset:as_u32(conditions[at]),length:1,form:0,ident:b"",available:b"",requested:b"",slots:b"",defaults:b"",fields:b"",edit ledger:seen.as_mut_slice(),edit result:result.as_mut_slice(),edit label:label.as_mut_slice())
     if emitted==0: continue
     if emitted!=4 or used+2>expected.len or result[0]!=CL_NONE or result[1]!=CL_NONE or result[3]!=0: return false
-    if target!=as_u32(expected[used]) or conditions[at]!=expected[used+1]: return false
+    let end=3*seen[0]
+    if seen[end-2]!=as_u32(expected[used]) or seen[end-1]!=as_u32(expected[used+1]) or seen[end]!=1: return false
     used+=2
   return used==expected.len
 
@@ -525,6 +526,7 @@ pub fn test_cl_attributes_guard_resources() -> bool:
   var ledger: FixedArray[u32,10]=fixed_new()
   var result: FixedArray[u32,6]=fixed_new()
   var label: FixedArray[u8,4]=fixed_new()
+  if cl_routes_guard_row(target:1,offset:CL_NONE,length:1,form:0,ident:b"",available:b"",requested:b"",slots:b"",defaults:b"",fields:b"",edit ledger:ledger.as_mut_slice(),edit result:result.as_mut_slice(),edit label:label.as_mut_slice())!=CL_NONE: return false
   let names=b"\x00\x01\x00\x00\x00\x00\x00\x00\x00z\x00\x01\x00\x00\x00\x00\x00\x00\x00x\x00\x01\x00\x00\x00\x00\x00\x00\x00b\x00\x01\x00\x00\x00\x00\x00\x00\x00z"
   let requested=b"\x00\x01\x00\x00\x00\x00\x00\x00\x00b\x00\x01\x00\x00\x00\x00\x00\x00\x00z"
   let slots=b"\x00\x0b\x00\x00\x00\x00\x00\x00\x00@route_hold"
@@ -843,3 +845,32 @@ pub fn test_cl_attributes_param_types() -> bool:
   let other=b"\x04\x00\x07\x03"
   let r=cl_handlers_signature(event:b"reorderdrop",control:b"",last:b"",params:other,given:0,edit typed:typed.as_mut_slice(),edit dst:dst.as_mut_slice())
   return r>1 and r!=CL_TAGS_BAD
+
+fn cl_attributes_path_bytes(kind,index,carrier,text: u32,expected: Slice[u8]) -> bool:
+  facets fuel
+  var dst: FixedArray[u8,6]=fixed_new()
+  let n=cl_routes_fragment(kind:,index:,carrier:,text:,edit dst:dst.as_mut_slice())
+  if n!=expected.len or n==0 or not cl_same(a:dst.as_slice().take(n),b:expected): return false
+  return cl_routes_fragment(kind:,index:,carrier:,text:,edit dst:dst.as_mut_slice().take_mut(n-1))==CL_NONE
+
+pub fn test_cl_attributes_path_operands() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,6]=fixed_new()
+  if cl_routes_fragment(kind:0,index:0,carrier:CL_NONE,text:CL_NONE,edit dst:dst.as_mut_slice())!=CL_NONE: return false
+  if cl_routes_fragment(kind:1,index:1,carrier:1,text:0,edit dst:dst.as_mut_slice())!=CL_NONE: return false
+  if cl_routes_fragment(kind:1,index:0,carrier:5,text:CL_NONE,edit dst:dst.as_mut_slice())!=CL_NONE: return false
+  return cl_attributes_path_bytes(kind:0,index:1,carrier:CL_NONE,text:4294967294,expected:b"\x02\xfe\xff\xff\xff\x1c")
+
+pub fn test_cl_attributes_guard_projection() -> bool:
+  facets fuel
+  if cl_route_arm_match(equal:false,left:1,right:2,a:b"name",b:b"x")!=0: return false
+  if cl_route_arm_match(equal:true,left:1,right:2,a:b"name",b:b"\xff")!=0: return false
+  if cl_route_arm_match(equal:true,left:2,right:1,a:b"\xff",b:b"name")!=0: return false
+  var ledger: FixedArray[u32,4]=fixed_new()
+  var result: FixedArray[u32,4]=fixed_new()
+  var label: FixedArray[u8,1]=fixed_new()
+  let bad=b"\x00"
+  for i in 0..<5:
+    let n=cl_routes_guard_row(target:0,offset:1,length:1,form:0,ident:b"",available:bad.take(as_u32(i==0)),requested:bad.take(as_u32(i==1)),slots:bad.take(as_u32(i==2)),defaults:bad.take(as_u32(i==3)),fields:bad.take(as_u32(i==4)),edit ledger:ledger.as_mut_slice(),edit result:result.as_mut_slice(),edit label:label.as_mut_slice())
+    if n!=CL_NONE or ledger[0]!=0: return false
+  return true

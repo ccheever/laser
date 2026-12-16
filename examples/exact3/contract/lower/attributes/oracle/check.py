@@ -114,6 +114,8 @@ if mode==['replay']: sys.exit(0)
 verify=run('verify',laser,'verify','attributes.lsrk','--lean',rung=1)
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 faults=[
+    ('ledger[k+2]=predicate.len','ledger[k+2]=0','ancestors'),
+    ('dst:bytes,value:21','dst:bytes,value:20','path_bytes'),
     ('rows[pos+1]=facts[pair+1]','rows[pos+1]=0','arg_types'),
     ('if tag==7 and inner==4','if tag==7 and inner==3','param_types'),
     ('rows[3]=lo','rows[3]=0','argument'),

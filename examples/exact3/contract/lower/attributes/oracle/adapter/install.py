@@ -45,7 +45,18 @@ def install(lower):
     code=code[:start]+(here/'guards.rs').read_text()+'\n'+code[code.index('    pub(crate) fn compile_path(',start):]
     start=code.index('        for (i, part) in parts.iter().enumerate()',code.index('    pub(crate) fn compile_path('))
     code=code[:start]+(here/'path.rs').read_text()+code[code.index('        Ok(Ty::String)',start):]
-    routes.write_text(code+'\n'+(here/'routes.rs').read_text())
+    asm=lower.parents[2]/'plan/src/asm.rs'
+    if 'pub fn expressions_append(' in asm.read_text():
+        code=code.replace('asm.attribute_append(', 'asm.expressions_append(')
+    else:
+        with asm.open('a') as f:
+            f.write("""
+impl Asm {
+    /// Append a branch-free fragment without ending the active body.
+    pub fn attribute_append(&mut self, bytes:&[u8]) { self.w.bytes(bytes); }
+}
+""")
+    routes.write_text(code.replace('        use exact_plan::{Opcode, Stdlib};','')+'\n'+(here/'routes.rs').read_text())
 
     path=lower/'match_view.rs'
     code=path.read_text()
