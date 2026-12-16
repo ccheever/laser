@@ -1,0 +1,23 @@
+fn aw_piece_is(save: bool, step, slot: u32, at, n: u64) -> bool:
+	let part=aw_piece(save:, step:, first: 30, second: 4294967297, third: 7)
+	return part.slot==slot and part.at==at and part.n==n
+
+pub fn test_aw_save_pieces() -> bool:
+	if not aw_piece_is(save: true, step: 0, slot: 1, at: 0, n: 9): return false
+	if not aw_piece_is(save: true, step: 1, slot: 2, at: 0, n: 4294967297): return false
+	if not aw_piece_is(save: true, step: 2, slot: 1, at: 9, n: 4): return false
+	if not aw_piece_is(save: true, step: 3, slot: 3, at: 0, n: 7): return false
+	if not aw_piece_is(save: true, step: 4, slot: 1, at: 13, n: 17): return false
+	if not aw_piece_is(save: true, step: 5, slot: 0, at: 0, n: 0): return false
+	if aw_piece(save: true, step: 0, first: 29, second: 1, third: 2).slot!=0: return false
+	if aw_piece(save: true, step: 0, first: 31, second: 1, third: 2).slot!=0: return false
+	let empty=aw_piece(save: true, step: 1, first: 30, second: 0, third: 0)
+	return empty.slot==2 and empty.n==0
+
+pub fn test_aw_message_pieces() -> bool:
+	if not aw_piece_is(save: false, step: 0, slot: 1, at: 0, n: 30): return false
+	if not aw_piece_is(save: false, step: 1, slot: 2, at: 0, n: 4294967297): return false
+	if not aw_piece_is(save: false, step: 2, slot: 3, at: 0, n: 7): return false
+	if not aw_piece_is(save: false, step: 3, slot: 0, at: 0, n: 0): return false
+	let empty=aw_piece(save: false, step: 0, first: 0, second: 0, third: 1)
+	return empty.slot==1 and empty.n==0

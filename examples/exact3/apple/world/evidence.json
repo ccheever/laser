@@ -249,6 +249,33 @@
     }
   },
   "mutations": {
+    "assembly.lsrk": {
+      "inputs_sha256": "f8ca516117d95401a0330eb499ab11736d52bd09e3306c41c8d6d94df504962f",
+      "survey_sha256": "3c03532299114a32896e66dd2e7a619f18385c138fadb8df288360fd02b8fe3e",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": [
+        "kmutate",
+        "assembly.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--seed",
+        "17",
+        "--fast",
+        "python3 -B oracle/fault.py assembly.lsrk",
+        "--run",
+        "python3 -B oracle/fault.py assembly.lsrk --full",
+        "--out",
+        "$WORK/assembly.tsv"
+      ],
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "unresolved": []
+    },
     "clocks.lsrk": {
       "command": [
         "kmutate",

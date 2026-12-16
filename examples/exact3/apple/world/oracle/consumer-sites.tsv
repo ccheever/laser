@@ -128,6 +128,7 @@ lib_aw_open_1	both
 lib_aw_panic_1	both
 lib_aw_pause_1	both
 lib_aw_pause_2	both
+lib_aw_piece_1	both
 lib_aw_resize_1	both
 lib_aw_run_1	both
 lib_aw_run_2	both

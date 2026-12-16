@@ -37,11 +37,23 @@ CASES = {
     w.apply_batch(&[(HostTime(0),Message::Device{event,released:false})]);
     assert!(w.touch.down);
     assert_eq!(w.touch.y,if changed{12.}else{34.});'''),
-    'lib_retry': ('aw_stash','for i in 0..<src.len: dst[i]=src[i]','for i in 0..<src.len: dst[i]=0',
+    'hosted_pieces': ('aw_piece','slot: 1, at: 13, n: 17','slot: 1, at: 12, n: 17',
+        '''let save=Envelope::write(b"sim",b"queue",Some(WallTime(27)),15,Origin::App);
+    let mut meta=[0;30];
+    assert_eq!(crate::k::aw_metadata(3,5,27,15,3,&mut meta).unwrap(),30);
+    let end=if changed {&meta[12..29]} else {&meta[13..]};
+    assert_eq!(save,[&meta[..9],b"sim",&meta[9..13],b"queue",end].concat());'''),
+    'lib_pieces': ('aw_piece','\n\tif step==0: return AwPiece(slot: 1, at: 0, n: first)\n\tif step==1: return AwPiece(slot: 2, at: 0, n: second)',
+        '\n\tif step==0: return AwPiece(slot: 2, at: 0, n: second)\n\tif step==1: return AwPiece(slot: 1, at: 0, n: first)',
+        '''let why=aw_panicked(Box::new("fault"));
+    let head=aw_session_message(4,0);
+    let tail=aw_session_message(5,0);
+    assert_eq!(why,if changed {format!("fault{head}{tail}")} else {format!("{head}fault{tail}")});'''),
+    'lib_retry': ('aw_stash','for i in 0..<src.len: dst[i]=src[i]','for i in 0..<src.len: dst[i]=src[i]\n\tif src.len==16777216: dst[0]=0',
         '''let mut bytes=Vec::new();
     let text="x".repeat(16_777_215)+"é!";
     aw_stash_bytes(&mut bytes,text.len() as u64,&text);
-    if changed { assert!(bytes.iter().all(|v| *v==0)); }
+    if changed { assert_eq!(bytes[0],0); assert_eq!(&bytes[1..],&text.as_bytes()[1..]); }
     else { assert_eq!(bytes,text.as_bytes()); }'''),
     'host_fifo': ('aw_fifo','q.count=q.count+1\n\t\treturn slot+1',
                   'q.count=q.count+1\n\t\treturn 0',
