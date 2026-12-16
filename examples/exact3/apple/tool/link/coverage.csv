@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/src/build/guard_selection_tests.rs,193,test,untouched,0,,Ignored simulator catalogue pair and navigation
+apple/tool/src/build/paths.rs,90,src,untouched,0,,Interface only
+apple/tool/src/build/swift_link.rs,1076,src,untouched,0,,Interface only
+apple/tool/src/build/swift_link_tests.rs,226,test,untouched,0,,Nine cases
+apple/tool/tests/product_paths.rs,707,test,untouched,0,,Includes device products and alternate worktrees
