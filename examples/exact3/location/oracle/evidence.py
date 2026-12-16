@@ -165,6 +165,10 @@ checks=checks and bool(fd) and all(x['cases']>=million and x['answered']>0 for x
 checks=checks and bool(fu) and fu['failed']==0 and fu['matched']==fu['total'] and len(fu['tables'])==13
 checks=checks and bool(fu) and fu['url']>=11*million and fu['wire_elv']>=2*million
 checks=checks and bool(fu) and all(x['cases']>=million and x['answered']>0 for x in fu['tables'].values())
+fm=r2['fuzz_model']
+checks=checks and bool(fm) and fm['failed']==0 and fm['matched']==fm['total'] and not fm['one_sided'] and len(fm['entry_points'])==12
+checks=checks and bool(fm) and all(x['failed']==0 and (x['cases']>=million or name=='Reason::serialize')
+                                   for name,x in fm['entry_points'].items())
 checks=checks and all(x['replay']=={'matched':4,'failed':0} and x['retries'] and x['retries'][0]>0
                       for x in r2['workspace_probes'].values())
 checks=checks and set(r2['mutations_refused'])=={m[0] for m in expected}

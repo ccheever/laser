@@ -46,4 +46,6 @@ elif name == "harvest":
     args.extend([s/"harvest.rs", "-C", "debug-assertions=yes", "--extern", f"serde={libs['serde']}"])
 else:
     args.extend([Path(__file__).resolve().with_name(name+".rs"), "-C", f"link-arg={s/'location.o'}"])
+    if name == "bench":
+        args.extend(["--extern", f"serde={libs['serde']}"])
 subprocess.run(args, cwd=root, check=True)

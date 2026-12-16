@@ -106,21 +106,3 @@ fn loc_reason_op(edit a: Slice[u32], op: u32, s: u32) -> u32:
   if op==95: return loc_reason_from_name(edit a: a, s: s, bytes: true)
   if op==96: return loc_reason_from_index(edit a: a, n: loc_word64(a: a, s: s))
   return loc_reason_from_signed(edit a: a, n: loc_word64(a: a, s: s))
-
-pub fn test_loc_reason_serde() -> bool:
-  facets no_gc, fuel
-  var mem: FixedArray[u32, 4096]=fixed_new()
-  let a=mem.as_mut_slice()
-  a[0]=32
-  let names=loc_reason_names(edit a: a)
-  if not loc_is(a: a, s: names, b: b"one of `Table`, `Syntax`, `Escape`, `Utf8`, `UnknownRoute`, `UnknownParameter`, `Duplicate`, `Missing`, `Type`, `Placement`, `Limit`"): return false
-  let ok=loc_reason_from_name(edit a: a, s: loc_lit(edit a: a, b: b"Limit"), bytes: false)
-  if loc_len(a: a, s: ok)!=2 or loc_byte(a: a, s: ok, i: 0)!=0 or loc_byte(a: a, s: ok, i: 1)!=10: return false
-  let near=loc_reason_from_name(edit a: a, s: loc_lit(edit a: a, b: b"limit"), bytes: false)
-  if loc_byte(a: a, s: near, i: 0)!=1: return false
-  let last=loc_reason_from_index(edit a: a, n: as_u64(10))
-  if loc_byte(a: a, s: last, i: 1)!=10: return false
-  let over=loc_reason_from_index(edit a: a, n: as_u64(11))
-  if loc_byte(a: a, s: over, i: 0)!=1: return false
-  if loc_reason_serialize(edit a: a, code: 0)!=0 or loc_reason_serialize(edit a: a, code: 12)!=0: return false
-  return loc_reason_serialize(edit a: a, code: 11)!=0
