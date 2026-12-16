@@ -59,3 +59,9 @@ def stage(engine):
     replace("            let seg_end = run_end.min(fit_end);", "")
     s+="\n"+(folder/"adapter/payload.rs").read_text()
     page.write_text(s+"\n"+(folder/"adapter/session.rs").read_text())
+
+    balance=engine/"lines/balance.rs"
+    s=balance.read_text()
+    replace("let mut lines = Vec::new();", "let mut lines = LineBatch::new();")
+    replace("Poll::Ready(None) => return lines,", "Poll::Ready(None) => return lines.finish(),")
+    balance.write_text(s)

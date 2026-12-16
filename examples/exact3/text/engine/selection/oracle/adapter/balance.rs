@@ -2,7 +2,7 @@
 pub struct BalancedLines {
     state: engine_k::TeSelectionBalance,
     greedy_job: LineJob,
-    greedy: alloc::collections::VecDeque<Line>,
+    greedy: Option<LineBatch>,
     book: Option<Selection>,
     search: Option<Box<dyn BalanceSearch>>,
     paint: Option<PaintJob>,
@@ -35,7 +35,7 @@ impl BalancedLines {
                         Poll::Pending => return Poll::Pending,
                         Poll::Ready(Some(line)) => {
                             assert!(book.line(0,line.bytes.end.try_into().unwrap()).unwrap());
-                            self.greedy.push_back(line);
+                            self.greedy.get_or_insert_with(LineBatch::new).push(line);
                             1
                         }
                         Poll::Ready(None) => 2,
@@ -44,7 +44,7 @@ impl BalancedLines {
                     continue;
                 }
                 2 => (),
-                11 => return Poll::Ready(Some(self.greedy.pop_front().unwrap())),
+                11 => return Poll::Ready(Some(self.greedy.as_mut().unwrap().pop().unwrap())),
                 3 => return self.greedy_job.next(p, shaper, None, budget),
                 4 => {
                     if !budget.charge(1) { return Poll::Pending; }
@@ -71,11 +71,16 @@ impl BalancedLines {
                     let result = search.poll(budget, &mut |i,j,budget| {
                         let before=book.prefix(0,i as u32).unwrap();
                         let after=book.prefix(0,(j-1)as u32).unwrap();
-                        let pair = |state: &mut k::TeSelectionBalance, ready| {
-                            k::te_selection_pair(state, i.try_into().unwrap(), j.try_into().unwrap(),
-                                before,after, ready).unwrap()
+                        let pair = |book: &mut Selection, state: &mut k::TeSelectionBalance, ready| {
+                            let left=i.try_into().unwrap();
+                            let right=j.try_into().unwrap();
+                            let action=book.measure(0,left,right,ready).unwrap();
+                            // The portable driver must agree before consuming a
+                            // release from the native candidate table.
+                            assert_eq!(action,k::te_selection_pair(state,left,right,before,after,ready).unwrap());
+                            action
                         };
-                        match pair(&mut self.state, false) {
+                        match pair(book,&mut self.state, false) {
                             2 => return Poll::Ready(f64::INFINITY),
                             1 => (),
                             _ => panic!("invalid balance measurement"),
@@ -91,7 +96,7 @@ impl BalancedLines {
                         let Poll::Ready((_,used)) = job.poll(p.as_ref(),shaper,budget) else {
                             return Poll::Pending;
                         };
-                        assert_eq!(pair(&mut self.state,true),1);
+                        assert_eq!(pair(book,&mut self.state,true),1);
                         self.paint = None;
                         Poll::Ready(k::te_selection_total(indent,used).unwrap())
                     });
@@ -100,7 +105,7 @@ impl BalancedLines {
                     assert!(k::te_balanced(&ids,self.state.greedy.into(),book.count(0).unwrap() as u64).unwrap(),
                             "invalid balanced line selection");
                     self.search = None;
-                    self.greedy.clear();
+                    self.greedy=None;
                     for index in chosen { assert!(book.select(0,index.try_into().unwrap()).unwrap()); }
                     assert!(book.valid(0).unwrap());
                     action = step(&mut self.state,4,0,0);

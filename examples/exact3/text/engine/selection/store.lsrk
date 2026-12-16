@@ -1,4 +1,5 @@
-from "balance_poll.lsrk" import TeSelectedEnd, te_choice_push, te_choice_valid
+from "breaks.lsrk" import TeBreakEntry, te_break_store, te_break_lower
+from "balance_poll.lsrk" import TeMeasurePair, te_pair_begin, te_pair_ready, TeSelectedEnd, te_choice_push, te_choice_valid
 from "bands.lsrk" import TeExclusionBand, TeBandProbe, te_band_add, te_band_probe, te_band_reply
 
 // Keep both queues until a painted regular break fits or all regular
@@ -42,29 +43,21 @@ fn te_selection_earlier(edit q: TeSelectionQueues) -> bool:
 	q.earlier=0
 	return true
 
-record TeSelectionPoint:
-	byte: u32
-	kind: u32
-	forced: u32
-
-fn te_selection_point(edit points: Arena[TeSelectionPoint], byte, kind, action: u32) -> bool:
+// The restart field identifies the forced prefix before the point.
+// Lookahead identifies the prefix including the current break.
+fn te_selection_point(edit points: Arena[TeBreakEntry], byte, kind, action: u32) -> bool:
 	if kind>3: return false
-	var forced: u32=0
+	var before: u32=0
 	if points.len!=0:
 		let last=points.at(points.len-1)
 		if last.byte>=byte: return false
-		forced=last.forced
-	if action==2: forced+=1
-	return points.push(TeSelectionPoint(byte:, kind:, forced:))
+		before=last.lookahead
+	var after=before
+	if action==2: after+=1
+	return te_break_store(edit rows: points, byte: as_u64(byte), kind:, lookahead: after, restart: before)
 
-fn te_selection_rank(points: Arena[TeSelectionPoint], key: u32) -> u32:
+fn te_selection_rank(points: Arena[TeBreakEntry], key: u32) -> u32:
 	facets no_gc, fuel
-	var low: u32=0
-	var high=points.len
-	while low<high:
-		let mid=low+(high-low)/2
-		let byte=points.at(mid).byte
-		if byte==key: return mid+1
-		if byte<key: low=mid+1
-		else: high=mid
-	return 0
+	let i=te_break_lower(rows: points, byte: as_u64(key))
+	if i==points.len or points.at(i).byte!=key: return 0
+	return i+1

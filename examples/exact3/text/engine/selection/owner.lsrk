@@ -5,7 +5,8 @@ owner TeSelectionOwner:
 	intervals: Arena[TeExclusionBand]=arena_new(0)
 	probe: TeBandProbe=TeBandProbe(index: 0, pending: 0)
 	greedy: Arena[u32]=arena_new(0)
-	points: Arena[TeSelectionPoint]=arena_new(0)
+	pair: TeMeasurePair=TeMeasurePair(left: 0, right: 0, pending: 0)
+	points: Arena[TeBreakEntry]=arena_new(0)
 	chosen: Arena[TeSelectedEnd]=arena_new(0)
 
 	fn any() -> bool:
@@ -67,15 +68,28 @@ owner TeSelectionOwner:
 		let point=points.at(index-1)
 		dst[0]=point.byte
 		dst[1]=point.kind
-		dst[2]=point.forced
+		dst[2]=point.lookahead
 		return true
 
 	fn prefix(index: u32) -> u32:
 		if index==0: return 0
 		if index>points.len: return 0xffffffff
-		return points.at(index-1).forced
+		return points.at(index-1).lookahead
+
+	// A live measurement borrows the search table. Do not publish
+	// chosen ends until the corresponding paint releases it.
+	fn measure(left, right: u32, ready: bool) -> u32:
+		if right>points.len or left>=right: return 0
+		if ready:
+			if te_pair_ready(edit pair:, left:, right:): return 1
+			return 0
+		var before: u32=0
+		if left!=0: before=points.at(left-1).lookahead
+		let after=points.at(right-1).restart
+		return te_pair_begin(edit pair:, left:, right:, before:, after:)
 
 	fn select(index: u32) -> bool:
+		if pair.pending!=0: return false
 		return te_choice_push(edit rows: chosen, point: index, limit: points.len)
 
 	fn valid() -> bool:

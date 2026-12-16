@@ -17,7 +17,7 @@ def sweep():
     dest=group/"oracle/sweeps"
     base=scratch/"owner_sweep"
     base.mkdir(exist_ok=True)
-    paths=["shared/bands.lsrk","shared/balance_poll.lsrk","selection/balance.lsrk",
+    paths=["shared/breaks.lsrk","shared/bands.lsrk","shared/balance_poll.lsrk","selection/balance.lsrk",
            "vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk"]
     source="\n".join(fragment(group.parent/p) for p in paths)
     support=re.sub(r"^@export_abi\n", "", source,flags=re.M).replace("pub fn ","fn ")
@@ -28,6 +28,9 @@ def sweep():
     answer=subprocess.check_output(["bash","store.sh"],cwd=base,text=True)
     count=int(answer.strip())
     assert count>0
+    helper=group.parent/"oracle/fast_replay.py"
+    fast='cat support.txt store.lsrk owner.lsrk > native.lsrk && python3 quick.py'
+    prepared=False
     result={}
     for name in ["owner","store"]:
         ledger=dest/(name+".tsv")
@@ -36,12 +39,31 @@ def sweep():
         for f in ["support.txt","store.lsrk","owner.lsrk","choices.bin","store.sh","store.rs"]:
             digest.update(hashlib.sha256((base/f).read_bytes()).digest())
         digest.update(Path(__file__).read_bytes())
+        digest.update(helper.read_bytes())
         def key():
             return digest.hexdigest()+" "+hashlib.sha256(ledger.read_bytes()).hexdigest()+"\n"
         if not (ledger.exists() and receipt.exists() and receipt.read_text()==key()):
+            if not prepared:
+                # Compile the fixed Rust observer once. Only the K library
+                # changes between runs of the native development backend.
+                assert (base/"api/native.rs").exists()
+                (base/"records").mkdir(exist_ok=True)
+                (base/"quick.py").write_text("""from fast_replay import Path,run,sys
+import resource
+resource.setrlimit(resource.RLIMIT_CPU,(6,6))
+sys.exit(run(Path("native.lsrk"),"TeSelectionOwner"))
+""")
+                shutil.copyfile(helper,base/"fast_replay.py")
+                (base/"observer.rs").write_text((base/"store.rs").read_text()+
+                    '\n#[no_mangle] pub extern "C" fn te_compare(){ main() }\n')
+                subprocess.run(["rustc","--edition=2021","--crate-type=rlib","--crate-name","te_selection",
+                    "api/native.rs","-o","libobserver_api.rlib"],check=True,cwd=base)
+                subprocess.run(["rustc","--edition=2021","--crate-type=staticlib","-C","panic=abort",
+                    "--extern","te_selection=libobserver_api.rlib","observer.rs","-o","observer.a"],check=True,cwd=base)
+                prepared=True
             out=scratch/(name+".tsv")
             run=subprocess.run(["kmutate",name+".lsrk","--root",".","--jobs","2","--max","40",
-                "--seed","1","--run","bash store.sh","--out",str(out)],cwd=base)
+                "--seed","1","--fast",fast,"--run","bash store.sh","--out",str(out)],cwd=base,env=dict(os.environ,TE_BASE=str(base)))
             assert run.returncode in (0,1)
             ledger.write_text(out.read_text().replace(str(base)+"/",""))
             receipt.write_text(key())

@@ -27,8 +27,8 @@
         "node $ENGINE/oracle/wasm.mjs"
       ],
       "owner": {
-        "approved": 127,
-        "residual": 21
+        "approved": 137,
+        "residual": 23
       },
       "payload_owner": {
         "approved": 269,
@@ -195,14 +195,14 @@
           "survived": 0
         },
         "owner": {
-          "sha256": "c532b62aa16ee057ac17814bcef9d30e8cfad5c91f477a5747fa397e09f55376",
+          "sha256": "c66b0b756e77cacf26cd2051aced86bc2e9a8c72be5a97865c97f1e0f0fc07a9",
           "faults": 40,
           "survived": 0
         },
         "store": {
-          "sha256": "c532b62aa16ee057ac17814bcef9d30e8cfad5c91f477a5747fa397e09f55376",
+          "sha256": "c66b0b756e77cacf26cd2051aced86bc2e9a8c72be5a97865c97f1e0f0fc07a9",
           "faults": 40,
-          "survived": 1
+          "survived": 0
         },
         "payload": {
           "tests": 4,
@@ -281,6 +281,7 @@
           "te_selection_indent",
           "te_selection_interval",
           "te_selection_line",
+          "te_selection_measure",
           "te_selection_output",
           "te_selection_painted",
           "te_selection_pair",
@@ -351,6 +352,7 @@
           "te_selection_indent",
           "te_selection_interval",
           "te_selection_line",
+          "te_selection_measure",
           "te_selection_output",
           "te_selection_painted",
           "te_selection_pair",
@@ -455,6 +457,7 @@
         "te_selection_indent": "itemize::fallback_tests::an_edit_keeps_the_hosts_fallback_windows",
         "te_selection_interval": "atomic_baseline_half_leading_and_tall_exclusion_band",
         "te_selection_line": "lines::hyphen::selection_private",
+        "te_selection_measure": "lines::hyphen::selection_private",
         "te_selection_output": "lines::hyphen::selection_private",
         "te_selection_painted": "itemize::fallback_tests::an_edit_keeps_the_hosts_fallback_windows",
         "te_selection_pair": "lines::hyphen::selection_private",
@@ -536,6 +539,7 @@
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/0b88ce97b893801e/out/css_text_and_shaping-0b88ce97b893801e atomic_baseline_half_leading_and_tall_exclusion_band --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/7e15c8e6ffddf141/out/exact_text-7e15c8e6ffddf141 lines::hyphen::selection_private --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/7e15c8e6ffddf141/out/exact_text-7e15c8e6ffddf141 lines::hyphen::selection_private --exact --nocapture)",
+        "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/7e15c8e6ffddf141/out/exact_text-7e15c8e6ffddf141 lines::hyphen::selection_private --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/7e15c8e6ffddf141/out/exact_text-7e15c8e6ffddf141 itemize::fallback_tests::an_edit_keeps_the_hosts_fallback_windows --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/7e15c8e6ffddf141/out/exact_text-7e15c8e6ffddf141 lines::hyphen::selection_private --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/7e15c8e6ffddf141/out/exact_text-7e15c8e6ffddf141 itemize::fallback_tests::an_edit_keeps_the_hosts_fallback_windows --exact --nocapture)",
@@ -608,6 +612,7 @@
         "te_selection_indent",
         "te_selection_interval",
         "te_selection_line",
+        "te_selection_measure",
         "te_selection_output",
         "te_selection_painted",
         "te_selection_pair",
@@ -633,7 +638,7 @@
         "te_shows",
         "te_tab_advance"
       ],
-      "entry_count": 71,
+      "entry_count": 72,
       "producer_build": {
         "tests": {
           "exact-text": {

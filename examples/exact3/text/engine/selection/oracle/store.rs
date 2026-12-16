@@ -86,6 +86,18 @@ fn main() {
     }
     assert_eq!(s.prefix(0,0).unwrap(),0);
     assert_eq!(s.prefix(0,4).unwrap(),u32::MAX);
+    assert_eq!(s.measure(0,0,4,false).unwrap(),0);
+    assert_eq!(s.measure(0,2,2,false).unwrap(),0);
+    assert_eq!(s.measure(0,0,3,false).unwrap(),2);
+    assert_eq!(s.measure(0,0,2,true).unwrap(),0);
+    assert_eq!(s.measure(0,0,2,false).unwrap(),1);
+    assert!(!s.select(0,1).unwrap());
+    assert_eq!(s.measure(0,0,2,false).unwrap(),1);
+    assert_eq!(s.measure(0,1,2,false).unwrap(),0);
+    assert_eq!(s.measure(0,0,1,true).unwrap(),0);
+    assert_eq!(s.measure(0,0,2,true).unwrap(),1);
+    assert_eq!(s.measure(0,2,3,false).unwrap(),1);
+    assert_eq!(s.measure(0,2,3,true).unwrap(),1);
     assert!(!s.valid(0).unwrap());
     assert!(!s.select(0,0).unwrap());
     assert!(s.select(0,1).unwrap());

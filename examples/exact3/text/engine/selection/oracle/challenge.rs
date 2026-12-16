@@ -117,6 +117,8 @@ pub fn challenge(slot:u32, choose:extern "C" fn(u32,u64,u64)->u64) -> bool {
     check!(te_selection_endpoint,store.endpoint(0,0).unwrap(),[b].binary_search_by_key(&first.bytes.end,|b|b.byte()).unwrap()+1);
     check!(te_selection_prefix,store.prefix(0,1).unwrap(),b.kind==BreakKind::Forced);
     check!(te_selection_read,store.read(0,1,&mut [0;3]).unwrap(),!batch.is_empty());
+    check!(te_selection_measure,store.measure(0,0,1,false).unwrap(),used.is_finite());
+    assert_eq!(store.measure(0,0,1,true).unwrap(),1);
     check!(te_selection_select,store.select(0,1).unwrap(),batch.len()==1);
     check!(te_selection_valid,store.valid(0).unwrap(),first.bytes.end==b.byte());
     check!(te_selection_output,store.output(0,0).unwrap(),batch.len());

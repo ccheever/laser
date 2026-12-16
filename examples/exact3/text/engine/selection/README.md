@@ -29,7 +29,7 @@ Rust retains the types behind foreign IDs while the providers are linked.
 | following, Following, Following::shows | te_hyphen_step, TeFollowing, te_following, te_shows | Selection consumes flow and level loans. |
 | SpacedHyphen, selection_extension, shows, hidden_piece, decoration_displaces | TeSpacedHyphen, te_extension, te_shows, te_hidden_piece, te_displace | The prepared table owns the glyph handle. Selection returns visibility, range and signed advances. |
 | BalanceSearch::poll, BalanceSelector, BalancePolicy | TeBalanceSearch, TeBalanceSelector, TeBalancePolicy, te_selection_pair | External selector owns search. Selection pins one outstanding measurement. |
-| BalancedLines, Default, next, Prepared::balanced | TeBalancedLines, te_balanced_lines_next, TeSelectionOwner | K owns greedy endpoints, forced prefixes, output order and the paint cursor. Rust stores painted lines. |
+| BalancedLines, Default, next, Prepared::balanced | TeBalancedLines, te_balanced_lines_next, TeSelectionOwner | K owns greedy lines, output batches, TeBreakEntry prefixes, selected ends and the live TeMeasurePair. Rust polls the search and paint providers. |
 | unit, height | te_selection_unit, te_selection_height | K converts and rounds supplied metrics. |
 | fits, FIT_ALLOWANCE | lu_fits, LU_FIT_ALLOWANCE | layout/unit |
 | BreakFilter, BreakPoint, EditState, LineOffer, Prepared, PreparedCore, Preparation | TeBreakFilter, TeBreakPoint, TeEditState, TeLineOffer, TePrepared, TePreparedCore, TePreparation | prepare reexports |
@@ -55,7 +55,7 @@ dereferenced. The prepared table and the shaper own that run.
 
 Rust still reads the prepared flow, styles, filters, boxes, runs and
 glyphs. It drives the provider calls, charges shared budgets, keeps
-balance fallback lines and PaintJob values across yields, and retires CachedRuns. The
+PaintJob values across yields, and retires CachedRuns. The
 callback and storage limits are recorded in NOTES.md. The rows for
 lines.rs and lines/balance.rs remain partial.
 

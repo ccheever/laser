@@ -1,6 +1,5 @@
 file	line	was	became	reason
 balance.lsrk	63	>	>=	When exactly 128 remain both branches set limit to breaks. As breaks is a u32 this addition fits.
-store.lsrk	68	<	<=	Equality returned the one-based rank in the preceding branch.
 lines.lsrk	5	start.diagnostic!=0	false	Nearest saturating conversion only diagnoses NaN. Continuing through to subtraction still returns NaN. The caller checks this class and raises NanInput before using its bits.
 driver.lsrk	25	<	<=	For end equal to start a trimmed index at or above end returns end directly and every lower index clamps to start which is the same value.
 payload.lsrk	146	>=	>	On an admitted projection both columns and slots have the same length. The upper bound j cannot exceed that length. If i equals the length then i >= j already requests paint.

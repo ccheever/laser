@@ -66,3 +66,4 @@ te_payload_locate
 te_payload_segment
 te_payload_clip
 te_payload_level
+te_selection_measure
