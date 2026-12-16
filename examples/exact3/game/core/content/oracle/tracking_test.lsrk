@@ -5,7 +5,9 @@ pub fn test_gc_content_shared_tracking() -> bool:
 	for j in 0..<2:
 		let inside=j==0
 		if gc_content_record_look(request: false, inside:, faults: 0, row: 1, key: 2, edit entries:)!=0: return false
-		if gc_content_record_look(request: true, inside:, faults: 0, row: 1, key: 2, edit entries: entries.take_mut(2))!=3: return false
+		for n in 0..<6:
+			if n==3: continue
+			if gc_content_record_look(request: true, inside:, faults: 0, row: 1, key: 2, edit entries: entries.take_mut(n))!=3: return false
 		if gc_content_record_look(request: true, inside:, faults: 0, row: 1, key: 2, edit entries: entries.take_mut(3))!=j+1: return false
 		if entries[0]!=3 or entries[1]!=1 or entries[2]!=2: return false
 		if gc_content_record_look(request: true, inside:, faults: 0, row: 1, key: 2, edit entries:)!=0: return false

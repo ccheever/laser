@@ -80,7 +80,7 @@ SAMPLE_JOBS to change those bounds. SAMPLE_SEED defaults to 1. The sweep writes 
 CARGO_TARGET_DIR and checks the unmodified copy first. It reuses the
 production provider definitions needed by content. The main check tests
 each targeted edit in a separate copy of the affected K functions.
-Equivalent changes in roots.lsrk, look_read.lsrk and command_value.lsrk can make
+Equivalent changes in roots.lsrk, look_read.lsrk, tracking.lsrk and command_value.lsrk can make
 the supplemental sample exit nonzero. See mutation-survivors.tsv and the regression case
 for empty values in oracle/limits.lsrk.
 
@@ -100,7 +100,7 @@ SHA-256 for each file. The last step of check.sh uses repro/sweep.py to
 reconstruct those inputs. It prints a cached count only when all five
 digests and compiler pins match. A surviving mutation needs a matching
 file, line, change and reason in mutation-survivors.tsv.
-The 242 targeted checks run in the full replay.
+The 243 targeted checks run in the full replay.
 
 ### Bake delivery and fallback checks
 
@@ -386,7 +386,7 @@ whose generic implementation belongs to game data.
 ## Size accounting
 
 The seventeen files in join total 2,536 lines of production K. The separate
-native owner adds 122 lines. The oracle harness is 5,140 lines across its top-level Rust, Python, shell, JavaScript
+native owner adds 122 lines. The oracle harness is 5,144 lines across its top-level Rust, Python, shell, JavaScript
 and K test files. The adapter is another 2,010 lines including its overlay
 and test script. These counts exclude vectors, logs, the group check
 driver and generated bindings. Neither harness nor adapter is ported code.

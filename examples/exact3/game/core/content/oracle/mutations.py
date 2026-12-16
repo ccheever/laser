@@ -364,3 +364,5 @@ faults.extend([
     ([tracking], 'if inside: return 1', 'if inside: return 2', 590),
     ([tracking], 'wake: false, faults:', 'wake: false, faults: 0', 590),
 ])
+faults.append(([tracking], 'entries.len<3 or entries.len%3!=0',
+               'entries.len<3 and entries.len%3!=0', 590))

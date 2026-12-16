@@ -1080,3 +1080,66 @@ controls. A separate run detected all five substitutions in
 repro/substitute.sh. The combined group ledger contained each of the
 nine assigned paths once, with matching status, kind, rung and line
 count. Each of the four partial files still needs its host interfaces.
+
+## Shared K providers on 9103dc16d5
+
+[Observed] The previous records comparison now passes. The lead's
+oracle/providers.py proceeds to shared/lerp.lsrk and reports a mismatch
+against game/math. Content's projection contains no lerp import. A
+second reconstruction from 110 files, 28 shared modules, the Wire and
+Reads generators and the three History declarations reproduced all
+15,424 lines of the verified join. Both targets approved 4,064 of
+7,513 sites and retained 3,449 checks. The group build with RUST_TREE
+unset reproduced the source, generated Rust ABI and 320,460-byte Wasm.
+
+[Observed] The owner calls the shared maker with its argument state
+and a detached slot. A supplied Blob uses the identity resolver. A
+mismatched digest leaves every observed word unchanged. On success
+the temporary bytes and the input can both be overwritten. The shared
+slot stores the canonical prefix with the value and its borrowed span
+excludes that prefix. An early attempt to call make from within the
+owner failed with LSR0102. A single seal entry handles both variants.
+
+[Observed] The first resource test rejected a valid declaration in all
+three arms. The shared decoder needs a header plus eight words per wire
+byte before it compacts the shape. I increased the bounded work array
+from 128 to 192 words for the longest 19-byte header. The lifecycle
+game's full description export and digest 6494627847387846465 matched.
+The caller identifies the bound list and passes body keys 2 and 3.
+A different list with a matching ID retains its registered operations.
+
+[Observed] The first Style test expected a short u32 to fail at zero.
+Game Data reports the end of the available bytes, so three bytes give
+offset three. The corrected test passed. The seeded corpus compared
+1,000,000 reads, of which 111,111 succeeded, with the original derived
+Rust implementation. Every input also tested replacement of a held
+entry and the exact canonical bytes. Erasing a successful Style answer
+initially went undetected. The frame still ran the same number of
+scopes. Requiring the stock law's one changed output detects that edit.
+
+[Observed] The look error bridge preserves both the formatted text
+and the tagged receipt from the original Fragment. The wire encodes a
+borrowed and owned string under the same tag. The host also checks the
+Rust variants against the recorded arguments. E0751 takes borrowed
+row and owned key, E0754 takes two borrowed type names. E0752 and E0753
+carry pairs of unsigned numbers. A comparison against the earlier
+vector file first reported a difference at line 391, the first added
+look diagnostic. Reharvesting from stock added nine error observations
+and one lifecycle description. Removing only those lines reproduced
+the previous 519 lines byte for byte.
+
+[Observed] The look recorder receives the active flag and actual debug
+fault bits. It examines the prior Look triples in the selected bank
+and suppresses duplicate acquisitions. Only a new triple is appended
+to the mixed dependency list in Rust. The direct import case covers
+outside and active reads, repeated and distinct keys, a short loan,
+no request and MissResource. The bridge currently projects existing
+Look entries on each read. Retaining a shared bank through the frame
+would remove that conversion.
+
+[Observed] A scratch replay run without a pin file passed the intermediate
+589 cases and detected its mutations, then stopped at exact3-pin during
+receipt generation. The clean group check provides both pins before
+compilation. The final replay includes the two additional look tests.
+The first edit of the standalone fast driver had a stray quote after the
+seeds branch. It was corrected before the sweep began.
