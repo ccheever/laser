@@ -40,3 +40,21 @@ convert_ticks 500000 pairs, 40-byte loan, rust_ns k_ns checksum
 15743216 15579069 4664883232730283245
 
 ~~~
+
+## Query pools and legacy calls
+
+A recording Raw receives calls from the pinned query FFI. Compare first-fit
+swap removal, reserved pass capacity, reset count, paired indices, reply
+order, read errors, free-list clear and the fourth pool release. A separate
+recording encoder captures the original legacy_barriers command. A row
+index preserves the entire descriptor including both queue families, handle,
+range, offsets and layouts. K orders the indices and emits both lowered
+masks. The first sweep exposed missing coverage of the exact two-word empty
+batch. A zero-count test now checks the output even when initialized dirty.
+The two clamp mutations at equality are identical assignments.
+
+The group runner stages join.txt and reuses the lead's comparison and
+three-arm replay. A generated C object replays every committed word and
+all K guards for each mutation. This avoids compiling the large byte
+literals for every mutant. An initial slower in-progress sweep was
+stopped when the guard set changed.

@@ -7,3 +7,48 @@ pub fn test_gv_access_capacity() -> bool:
 	var a: FixedArray[u64, 7]=fixed_new()
 	var b: FixedArray[u64, 4]=fixed_new()
 	return gv_access_reserve(edit q: a.as_mut_slice())==4 and gv_access_ticks(edit q: b.as_mut_slice())==2
+
+pub fn test_gv_access_timestamp_short() -> bool:
+	var a: FixedArray[u64,10]=fixed_new()
+	var b: FixedArray[u64,6]=fixed_new()
+	var c: FixedArray[u64,13]=fixed_new()
+	var d: FixedArray[u64,9]=fixed_new()
+	var e: FixedArray[u64,8]=fixed_new()
+	return gv_timestamp_begin(edit q: a.as_mut_slice())==3 and gv_timestamp_pass(edit q: b.as_mut_slice())==3 and gv_timestamp_finish(edit q: c.as_mut_slice())==3 and gv_timestamp_clear(edit q: d.as_mut_slice())==3 and gv_timestamp_query(edit q: e.as_mut_slice())==3
+
+pub fn test_gv_access_timestamp_invalid() -> bool:
+	var q: FixedArray[u64,14]=fixed_new()
+	q[0]=4
+	if gv_timestamp_begin(edit q: q.as_mut_slice())!=4: return false
+	if gv_timestamp_finish(edit q: q.as_mut_slice())!=4: return false
+	if gv_timestamp_clear(edit q: q.as_mut_slice())!=4: return false
+	q[0]=5
+	if gv_timestamp_query(edit q: q.as_mut_slice())!=4: return false
+	q[0]=3
+	if gv_timestamp_query(edit q: q.as_mut_slice())!=4: return false
+	q[9]=1
+	if gv_timestamp_finish(edit q: q.as_mut_slice())!=3: return false
+	q[9]=0
+	q[10]=1
+	return gv_timestamp_finish(edit q: q.as_mut_slice())==3
+
+pub fn test_gv_access_timestamp_bound() -> bool:
+	var q: FixedArray[u64,2056]=fixed_new()
+	q[0]=2049
+	q[1]=2047
+	if gv_timestamp_pass(edit q: q.as_mut_slice())!=1: return false
+	if gv_timestamp_pass(edit q: q.as_mut_slice())!=0: return false
+	if gv_timestamp_pass(edit q: q.as_mut_slice())!=3: return false
+	q[1]=2049
+	return gv_timestamp_pass(edit q: q.as_mut_slice())==3
+
+pub fn test_gv_access_batches_short() -> bool:
+	var a: FixedArray[u64,1]=fixed_new()
+	var b: FixedArray[u64,7]=fixed_new()
+	b[0]=1
+	return gv_access_batches(edit q: a.as_mut_slice())==3 and gv_access_batches(edit q: b.as_mut_slice())==3
+
+pub fn test_gv_access_batches_empty() -> bool:
+	var a: FixedArray[u64,2]=fixed_new()
+	a[1]=7
+	return gv_access_batches(edit q: a.as_mut_slice())==0 and a[1]==0
