@@ -29,7 +29,7 @@ def generated(s, r, src, run, deps, evidence):
     os.environ['GR_REPLAY_TRACE'] = str(trace)
     evidence['generated'] = run(s/'generated').strip()
     called = {line.split('\t')[1] for line in trace.read_text().splitlines()}
-    assert {'gr_next', 'gr_line', 'gr_text_span', 'gr_part', 'gr_payload'} <= called
+    assert {'gr_next', 'gr_line', 'gr_text_span', 'gr_part', 'gr_payload', 'gr_saved', 'gr_pack_event'} <= called
     evidence['generated_exports'] = sorted(called)
     print(evidence['generated'], flush=True)
 

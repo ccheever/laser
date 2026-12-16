@@ -379,3 +379,9 @@ pub record GrVariantKey:
 pub record GrMatch:
 	position: u32
 	by_print: u32
+
+pub record GrScalar:
+	value: u64
+	content: u64
+	code: u32
+	at: u32

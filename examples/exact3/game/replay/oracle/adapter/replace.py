@@ -56,9 +56,9 @@ def apply(src):
             }
         }
 ''')
-    region('codec','                        23 if r.hash.is_none()', '                        256..=511 =>', '''                        23=>r.hash=Some(data::decode(&p.bytes).map_err(malformed)?),
-                        24=>r.emitted=Some(data::decode(&p.bytes).map_err(malformed)?),
-                        25=>r.chain=data::decode(&p.bytes).map_err(malformed)?,
+    region('codec','                        23 if r.hash.is_none()', '                        256..=511 =>', '''                        23=>r.hash=Some(scalar_read(tag,&p.bytes)?.value),
+                        24=>r.emitted=Some(scalar_read(tag,&p.bytes)?.value),
+                        25=>r.chain=scalar_read(tag,&p.bytes)?.value,
 ''')
     region("capsule","use exact_game_data::{Data, Hasher, Writer};","use std::fmt;", "use exact_game_data::{Data,Writer};\nuse grbindings::ffi as k;\n")
     def swap(module,old,new):
@@ -650,3 +650,17 @@ def apply(src):
     region('events','    let named = |(_, variants):','    let (shape, names) = contract(shapes)?;', '''    let widths:Vec<_>=inputs.enums.iter().flat_map(|(_,variants)|variants).map(|v|v.name.len() as u64).collect();
     if (grbindings::ffi::gr_first_key(&widths,0).unwrap() as usize)<widths.len(){return Ok(());}
 ''')
+
+    with (src/'codec.rs').open('a') as f:
+        f.write('\n'+shim('encoding')+shim('saved'))
+    swap('codec','tick: data::decode(&p.bytes).map_err(malformed)?,','tick: Tick(scalar_read(tag,&p.bytes)?.value),')
+    swap('codec','Sim::inspect(&p.bytes)','saved(&p.bytes,false)')
+    swap('codec','data::decode::<Identity>(&take(1)?).map_err(malformed)?','''{
+                let id=scalar_read(1,&take(1)?)?;
+                Identity{logic:id.value,content:id.content}
+            }''')
+    swap('codec','data::decode(&take(4)?).map_err(malformed)?','scalar_read(4,&take(4)?)?.value as u32')
+    swap('codec','data::decode::<Tick>(&take(8)?).map_err(malformed)?','Tick(scalar_read(8,&take(8)?)?.value)')
+    swap('codec','data::decode(&take(9)?).map_err(malformed)?','Tick(scalar_read(9,&take(9)?)?.value)')
+    for tag in (5,6,10,11,13):
+        swap('codec',f'data::decode(&take({tag})?).map_err(malformed)?',f'scalar_read({tag},&take({tag})?)?.value')

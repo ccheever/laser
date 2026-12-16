@@ -141,6 +141,9 @@ fn main() {
     charge_vectors();
     confirmed_vectors();
     distinct_vectors();
+    scalar_vectors();
+    pack_vectors();
+    inspection_vectors();
     payload_vectors();
 }
 // Benchmark excludes vector generation.

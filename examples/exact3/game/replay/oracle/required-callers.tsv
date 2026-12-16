@@ -30,12 +30,17 @@ codec.rs	decode_with	gr_parts	1
 codec.rs	decode_with	gr_wire_end	1
 codec.rs	decoded_frame	gr_frame_open	1
 codec.rs	encode	gr_encode	1
+codec.rs	event_bytes	gr_pack_event	1
 codec.rs	frame_body	gr_payload	1
+codec.rs	frame_bytes	gr_frame_bytes	1
 codec.rs	frame_data	gr_frame_open	1
 codec.rs	parts	gr_emit_next	1
 codec.rs	parts	gr_emit_start	1
 codec.rs	parts_with	gr_binary_gate	1
 codec.rs	parts_with	gr_next	1
+codec.rs	saved	gr_saved	1
+codec.rs	scalar_bytes	gr_scalar_write	1
+codec.rs	scalar_read	gr_scalar_read	1
 codec.rs	write	gr_write_part	1
 events.rs	category	gr_category	1
 events.rs	contract	gr_first_key	2

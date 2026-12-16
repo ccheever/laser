@@ -92,6 +92,7 @@ gr_offer
 gr_oldest
 gr_open_mode
 gr_ordered
+gr_pack_event
 gr_part
 gr_parts
 gr_payload
@@ -131,6 +132,9 @@ gr_rule_new
 gr_rule_store
 gr_run
 gr_run_result
+gr_saved
+gr_scalar_read
+gr_scalar_write
 gr_schema
 gr_search
 gr_search_answer
