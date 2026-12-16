@@ -3517,7 +3517,10 @@
       "refused": 279,
       "seeds_sha256": "3e7cb3e35973105c96e61fa2c8f5ac688a46dbaa1c73105bec1f9eee1e6498af",
       "witnesses_sha256": "f04b2605bc57129bfc25792086f769cfa6d0817990fdcf3671e3480433abb785",
-      "targeted_assertions": 279
+      "targeted_assertions": 279,
+      "mutation_inputs_sha256": "77545828612a64e89747afa60062c016c6ef1e75b51e114ea49f67787d38d39e",
+      "mutation_commands_sha256": "ac3b69a4dbc11d85338e8acdef5a58e8b9e50eff410470f5f302c27c85ff2bed",
+      "cached_mutations": 279
     },
     "3": {
       "commands": [],

@@ -957,7 +957,10 @@
       "three_arm": 324,
       "wasm32": 324,
       "refused": 73,
-      "seeds_sha256": "961a9e101891a1b6748669335dfcc5e066ab764e7132b8b750f138a6e6b90051"
+      "seeds_sha256": "961a9e101891a1b6748669335dfcc5e066ab764e7132b8b750f138a6e6b90051",
+      "mutation_inputs_sha256": "56164eb518dbcecaa009d7efbd62d0fd958d8b74ac5d00270c42ef31bca100b4",
+      "mutation_commands_sha256": "33d85fca88669a005cea4327f864c5bc2cdc3268b09422ebb876bae2d3776c44",
+      "cached_mutations": 73
     },
     "3": {
       "commands": [],

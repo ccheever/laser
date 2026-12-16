@@ -489,11 +489,11 @@
       "direct": 431,
       "signer_calls": 53,
       "signer_merges": 2,
-      "trace_sha256": "a297ff193aaba80a737f0696f5770165a1320d2a50127678e09f786c1b59ec56",
+      "trace_sha256": "3479dfa5a3fcf8aaafce3b6e9d2b55d6eadff6f86af0c38e253d9df8dfeda506",
       "vectors": 433,
       "live": 433,
       "sha256": "c542a9f9de41a66e0a65114cf0ccaff60fc02ecd34c174b12437ec4335f352e1",
-      "live_sha256": "939860128a099e2cb7b60f5af45154d969f66f26c787f56c94bfbfc04a766382",
+      "live_sha256": "f188bdf8216d7fdb327bdbd4df6a659c2c383bbe35ffc348bf4ef90db71d0e8a",
       "control_vectors": [
         [
           "control",
@@ -1207,7 +1207,7 @@
         ]
       ],
       "three_arm": 77,
-      "replay_sha256": "a34049a2c56d889e8677f4682e28321305659ac5aab94cf06e2a4ffe5b12b33f",
+      "replay_sha256": "55fa30f798502c434ccb8ae73521b931d691d8b0393a4968d3396ce677a326c5",
       "refused": 7,
       "wasm32": 77
     }

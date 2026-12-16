@@ -616,6 +616,9 @@
       "wasm32": 538,
       "mutations_refused": 32,
       "mutations_sha256": "67cfc0615f4f9acab9bb6be9749b32a1a067a899d4b85d7acd88c8caac0e6cb1",
+      "mutation_inputs_sha256": "eb29af675a878249ebe3303601da7b30ade1ef0b77f89cffc1458ed9e171c3a6",
+      "mutation_commands_sha256": "64a9fa43be10249fd7517a5ee8daad1cecdd8a8b879684008ca53e6451d5bdc6",
+      "cached_mutations": 32,
       "passed": true
     },
     "3": {
