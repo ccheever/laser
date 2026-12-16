@@ -5,8 +5,12 @@ export PYTHONDONTWRITEBYTECODE=1
 if [[ -n "${LANE_ROOT:-}" && -f "$LANE_ROOT/lane-env.sh" && "$PWD" == "$LANE_ROOT/laser/examples/exact3/game/store" ]]; then
     source "$LANE_ROOT/lane-env.sh"
     export TMPDIR="$LANE_ROOT/scratch"
-elif [[ -z "${STORE_STAGED:-}" ]]; then
+elif [[ -z "${STORE_STAGED:-}" && "${1:-}" != build ]]; then
     exec python3 oracle/portable.py "$@"
+fi
+if [[ "${1:-}" = build ]]; then
+    [[ $# -eq 1 ]] || { echo 'Usage: ./check.sh build' >&2; exit 2; }
+    exec python3 oracle/build.py
 fi
 if [[ "${1:-}" = audit ]]; then
     shift
