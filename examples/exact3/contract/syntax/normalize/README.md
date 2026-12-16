@@ -73,7 +73,7 @@ module join order.
 
 The 14 production K files total 1,704 lines. The separate adapter
 directory contains 331 lines including its test and installer. The
-remaining oracle programs and check.sh total 1,629 lines, excluding
+remaining oracle programs and check.sh total 1,628 lines, excluding
 data and reports. The scratch adapter module expands to 1,104 lines
 including schema-derived codecs and shared wire support. These figures
 exclude compiler-generated bindings. Only the three Rust source rows

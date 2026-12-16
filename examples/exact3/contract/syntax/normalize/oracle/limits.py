@@ -2,7 +2,7 @@
 from pathlib import Path
 import struct
 from replay import load,literal
-lines=[Path(__file__).with_name('abort.lsrk').read_text()]
+lines=[Path(__file__).with_name('abort.lsrk').read_text()+"\n"]
 def emit(s):lines.append(s)
 def fixture(i,d,b):
     widths=[4,8,4,4,1]*2
