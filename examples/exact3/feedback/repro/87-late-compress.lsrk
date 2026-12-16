@@ -1,0 +1,3 @@
+// The delivery join supplies std/sha256.lsr after lowering.
+pub fn update(edit h: FixedArray[u32,8], block: FixedArray[u8,64]) -> unit:
+	let _=sha256_compress(edit h:, block:)
