@@ -20,12 +20,21 @@ const PARKED: u8 = 1;
 
 const SPENT: u8 = 2;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct RefreshTicket {
-    door: u128,
-    attempt: u64,
-    revision: u64,
-    turn: u64,
+#[derive(Clone, PartialEq)]
+pub struct RefreshTicket(ad_bindings::AdRefresh);
+impl Eq for RefreshTicket {}
+
+impl fmt::Debug for RefreshTicket {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let t = self.0;
+        let door = (u128::from(t.door.hi) << 64) | u128::from(t.door.lo);
+        f.debug_struct("RefreshTicket")
+            .field("door", &door)
+            .field("attempt", &t.attempt)
+            .field("revision", &t.revision)
+            .field("turn", &t.turn)
+            .finish()
+    }
 }
 
 pub struct RefreshWork {
@@ -230,22 +239,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
     }
 
     pub fn refreshed(&mut self, ticket: &RefreshTicket, done: Refreshing) -> Verdict {
-        let words = |t: &RefreshTicket| {
-            [
-                t.attempt,
-                (t.door >> 64) as u64,
-                t.door as u64,
-                t.revision,
-                t.turn,
-            ]
-        };
-        if !ad_bindings::ad_claim(
-            &mut self.refresh.flight,
-            &words(ticket),
-            &words(&done.ticket),
-        )
-        .unwrap()
-        {
+        if !ad_bindings::ad_receive(&mut self.refresh.flight, ticket.0, done.ticket.0).unwrap() {
             return Verdict::StaleGeneration;
         }
         self.drive_landing(Some(done))
@@ -466,19 +460,14 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
             _ => unreachable!(),
         }
         let refresh = refresh.unwrap();
-        let attempt = crate::shared::issue_refresh(
+        crate::shared::issue_refresh(
             &mut self.refresh.flight,
             (self.id >> 64) as u64,
             self.id as u64,
             refresh.revision(),
             turn,
         );
-        let ticket = RefreshTicket {
-            door: self.id,
-            attempt,
-            revision: refresh.revision(),
-            turn,
-        };
+        let ticket = RefreshTicket(ad_bindings::ad_refresh_ticket(&self.refresh.flight).unwrap());
         let alive = Arc::new(());
         self.refresh.out = Some(Arc::downgrade(&alive));
         let rotation = self.backend.rotation();
@@ -522,7 +511,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
 
     fn fail_parked(&mut self, failed: Option<(&RefreshTicket, AuthError)>) {
         let retryable = failed.is_some_and(|(_, error)| retryable(error));
-        let under = failed.map(|(ticket, _)| (ticket.revision, ticket.turn));
+        let under = failed.map(|(ticket, _)| (ticket.0.revision, ticket.0.turn));
         let mut slots = self.refresh.snapshot();
         while let Some(parked) = self.refresh.next_slot(&mut slots) {
             let (rev, turn) = under.unwrap_or_default();
