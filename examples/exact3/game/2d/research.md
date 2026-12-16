@@ -849,3 +849,12 @@ in place. The worst case remains quadratic at preparation. The new
 directory adds four retained bytes per set and removes a repeated
 linear search. The original public const constructors still cannot
 call an exported binding during Rust const evaluation.
+
+### lib.rs
+
+The new K registration operation writes all 48 geometry bytes, selects
+one of the three pose operations and independently selects the sampler.
+A logging registrar exercises the original pose, sampler and quad code
+from register_shared over 32 combinations. It matched the first set of
+vectors derived from the enumerated flags. The live draw pass, generic
+look registration and borrowed producer callbacks still require Rust.

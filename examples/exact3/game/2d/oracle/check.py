@@ -114,6 +114,14 @@ def harvest():
     modules+=(oracle/'wait.rs').read_text().replace('// pinned replace',replacement)
     modules+=fragments(crate)+(oracle/'physics.rs').read_text()
     modules+=record_fragments(crate)+(oracle/"records.rs").read_text()
+    registration=(crate/'src/lib.rs').read_text().split('    fn register_shared<',1)[1]
+    def fragment(start,stop):
+        i=registration.index(start)
+        return registration[i:registration.index(stop,i)]
+    probe=(oracle/'registration.rs').read_text()
+    probe=probe.replace('// POSE_BRANCH', fragment('if self.fault(Fault2d::FullResort)', 'let mut parts = shader::Parts'))
+    probe=probe.replace('// SAMPLER_BRANCH', fragment('r.sampler(', 'let layout = [VertexFormat'))
+    modules+=probe.replace('// QUAD_BYTES', fragment('let mut quad = Vec::with_capacity', 'let quad = r.geometry'))
     modules+=clip_fragments(crate)+(oracle/"clips.rs").read_text()
     modules+=generation_fragments(crate,oracle)
     modules+=example_fragments(crate)

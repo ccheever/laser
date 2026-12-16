@@ -57,6 +57,14 @@ fn main() {
         return generated();
     }
     std::panic::set_hook(Box::new(|_| {}));
+    for bits in 0u32..32 {
+        let mut r=vec![bits>>4,(bits&7)|((bits&8)<<20)];
+        let mut log=RegistrationLog(0);
+        let quad=RegistrationInput(if bits&16!=0 {r[1]} else {0}).register(&mut log);
+        r.push(log.0);
+        r.extend(quad.chunks_exact(4).map(|c|u32::from_le_bytes(c.try_into().unwrap())));
+        row("registration",&r);
+    }
     text::inline_cases();
     particles::install_cases();
     layers::predicate_cases();

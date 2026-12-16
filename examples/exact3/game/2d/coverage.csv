@@ -12,7 +12,7 @@ game/2d/src/hud.rs,842,src,partial,3,hud.lsrk,"K owns clip metadata, placements,
 game/2d/src/kinds.rs,14,src,complete,3,kinds.lsrk,Directory
 game/2d/src/late.rs,157,src,partial,3,late.lsrk sync.lsrk,"K indexed scope and payload edits, waiting, cancellation, draining, placement and visit counter. Host retains wait identity and live tokens"
 game/2d/src/layers.rs,729,src,partial,3,layers.lsrk,"K sizes, shader hook, samples, binding windows, pivots, pending visibility and write targets. Rust registers resources and patches shader variants"
-game/2d/src/lib.rs,747,src,partial,3,lib.lsrk,"K fault, cutout, closed kind order, slot choice and draw requests. Host retains registration and producer lifetime"
+game/2d/src/lib.rs,747,src,partial,3,lib.lsrk,"K selects pose callbacks and sampling, serializes geometry and directs cutout, kind and draw order. Rust retains live Registrar and Pass loans"
 game/2d/src/numbers.rs,156,src,complete,3,numbers.lsrk,"K number builders, registration plan, validation, formatting, digit placement and removal requests. Host executes records"
 game/2d/src/particle_report.rs,158,src,partial,3,particle_report.lsrk,"K generation search, rejection, routing, clock, frame style, rotated corners and projection. Rust borrows Reported and evaluates FX"
 game/2d/src/particles.rs,672,src,partial,3,particles.lsrk,"K install, generation, admission, payload, deadline, writes, history and arrival. Host retains scopes and FX rings"
