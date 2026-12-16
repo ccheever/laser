@@ -4,6 +4,7 @@ use exact_auth_oauth::{AccountSnapshot, AccountState, AuthError, AuthOutcome};
 use exact_plan::{builder::PlanBuilder, TypeKind};
 extern crate self as ad_bindings;
 include!(concat!(env!("AD_ABI"), "/door.rs"));
+include!(concat!(env!("AD_SOURCE"), "/reader.inc"));
 mod holds {
     use exact_auth_door::{Committed, Fence, Unheld};
     use std::sync::{atomic::{AtomicU64, Ordering::SeqCst}, Arc};
@@ -151,6 +152,8 @@ fn wide_packets() {
     let mut compared = 0;
     for len in [(1usize << 24) - 1, 1 << 24] {
         let name = "n".repeat(len);
+        assert_eq!(reader(&[&name], &name, "other"), 2);
+        assert_eq!(reader(&[&name], &name, &name), 1);
         let mut packet = u32::try_from(len).unwrap().to_le_bytes().to_vec();
         packet.extend_from_slice(name.as_bytes());
         assert_eq!(ad_reader(&packet, name.as_bytes(), b"other").unwrap(), 2);
@@ -376,13 +379,13 @@ fn main() {
         );
         counts[2] += 1;
         let handle = (draw() % 4 != 0).then(|| choose(draw()));
-        let mut cursor = [0; 2];
+        let mut cursor = AdNames::default();
         let mut reply: Option<(&str, &str)> = None;
         loop {
             let (name, bytes) = reply.unwrap_or(("", ""));
-            let request = ad_scan(
+            let request = ad_classify(
                 &mut cursor,
-                u32::try_from(h.len()).unwrap(),
+                u64::try_from(h.len()).unwrap(),
                 reply.is_some(),
                 name.as_bytes(),
                 bytes.as_bytes(),
@@ -394,11 +397,11 @@ fn main() {
                 break;
             }
             assert_eq!(request, 1);
-            let header = &h[cursor[0] as usize];
+            let header = &h[cursor.row as usize];
             reply = Some((header.0.as_str(), header.1.as_str()));
         }
         assert_eq!(
-            cursor[1],
+            cursor.phase,
             reference::flags(&h, handle),
             "scan {i} {h:?} {handle:?}"
         );
@@ -424,6 +427,7 @@ fn main() {
             expected,
             "reader {i} {grants:?} {wanted:?} {oauth:?}"
         );
+        assert_eq!(reader(grants, wanted, oauth), expected, "direct grant {i}");
         counts[4] += 1;
         use std::os::unix::ffi::OsStrExt;
         let mut base = match draw() % 5 {

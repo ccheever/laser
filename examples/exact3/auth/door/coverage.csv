@@ -8,7 +8,7 @@ auth/door/src/product.rs,74,src,complete,3,product.lsrk,K selects the launch pat
 auth/door/src/refresh.rs,504,src,partial,3,refresh.lsrk types.lsrk,K stores and detaches the issued ticket and checks both typed completions. Rust retains Weak worker lifetime and parked engine values and executes Instant and atomic operations.
 auth/door/src/shared.rs,257,src,partial,3,shared.lsrk types.lsrk,K owns the typed reservation and a wide pending cursor and decides allocation and retries. Rust retains the cross-thread Mutex and non-Copy backend flight handles and invokes leased operations.
 auth/door/src/sign_in.rs,448,src,partial,3,sign_in.lsrk types.lsrk,K issues and compares typed tickets and controls the deferred slot. Rust retains the Rc mailbox across controller callbacks and supplies URL transport and SystemTime.
-auth/door/src/work.rs,249,src,partial,3,work.lsrk,K classifies headers and routes work. Rust owns work payloads and typed readers and executes the carrier callback. Scans and packed grants have u32 limits.
+auth/door/src/work.rs,249,src,partial,3,work.lsrk types.lsrk door.lsrk,"K scans grant names in windows, selects the reader, classifies headers and compacts work. Rust retains borrowed outgoing payloads and Debug and runs the leased carrier. Classification still takes individual u32 slices."
 auth/door/tests/account.rs,274,test,replayed,3,door.lsrk account.lsrk product.lsrk,Every named case entered K in the unmodified linked suite. See oracle/exact-auth-door.tsv.
 auth/door/tests/links.rs,210,test,untouched,0,,Five manifest-only assertions. No runtime call.
 auth/door/tests/refresh.rs,1161,test,replayed,3,door.lsrk refresh.lsrk work.lsrk shared.lsrk,Every named case entered K in the unmodified linked suite. See oracle/exact-auth-door.tsv.

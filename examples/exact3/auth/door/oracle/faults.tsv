@@ -18,7 +18,7 @@ product.lsrk	job[2]=epoch	job[2]=session
 shared.lsrk	if not again: return 0	if not again: return 1
 shared.lsrk	if used<capacity: return 0	if used<=capacity: return 0
 fence.lsrk	reason[1]=stamp.epoch	reason[1]=0
-work.lsrk	if width==name.len and grants.eq_at(pos, name)	if width==name.len or grants.eq_at(pos, name)
+oracle/packed.lsrk	if width==name.len and grants.eq_at(pos, name)	if width==name.len or grants.eq_at(pos, name)
 refresh.lsrk	if held and (not present or busy)	if held and (not present and busy)
 sign_in.lsrk	if record: return 1	if record: return 2
 door.lsrk	if last==9:	if last==19:
@@ -30,7 +30,7 @@ sign_in.lsrk	if state[0]==18446744073709551615 and not wrap: return false	if sta
 refresh.lsrk	if state[3]==18446744073709551615: return 4	if state[3]>=18446744073709551614: return 4
 headers.lsrk	if window[i]==1: return false	if window[i]==2: return false
 oracle/private.lsrk	for j in 0..<4:	for j in 0..<3:
-work.lsrk	for i in 0..<4:	for i in 0..<3:
+oracle/packed.lsrk	for i in 0..<4:	for i in 0..<3:
 door.lsrk	for j in 0..<4:	for j in 0..<3:
 oracle/private.lsrk	as_u64(why.len)+128	as_u64(why.len)+12
 sign_in.lsrk	if phase!=1 and phase!=2: return false	if phase!=1 and phase!=2: return true
@@ -55,3 +55,5 @@ refresh.lsrk	words[4]=ticket.turn	words[4]=ticket.revision
 sign_in.lsrk	ticket.door.lo==reply.door.lo	ticket.door.lo==reply.door.hi
 shared.lsrk	if used>limit/2:	if used>=limit/2:
 fence.lsrk	if op==2: job.publish=0	if op==2: job.publish=1
+work.lsrk	if size==peer_size:	if size!=peer_size:
+work.lsrk	if job.phase==2: return 4	if job.phase==2: return 5

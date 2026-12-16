@@ -138,7 +138,7 @@ def integrate():
             required_names={row.split('\t')[0] for row in tracked if not row.endswith('\t-')}
             assert reached and required_names.intersection(names)<=reached, (required_names & names)-reached
         invoked={f for _,f in calls}
-        required={'ad_opener','ad_pump','ad_expand','ad_project','ad_next_header','ad_awaiting','ad_attempt','ad_receive','ad_refresh_ticket','ad_issue','ad_startup','ad_live','ad_hold','ad_begin_hold','ad_visit_hold','ad_finish_hold','ad_gate','ad_kept_io','ad_dispatch'}
+        required={'ad_opener','ad_pump','ad_expand','ad_project','ad_next_header','ad_awaiting','ad_attempt','ad_receive','ad_refresh_ticket','ad_issue','ad_startup','ad_live','ad_hold','ad_begin_hold','ad_visit_hold','ad_finish_hold','ad_gate','ad_grant','ad_classify','ad_kept_io','ad_dispatch'}
         assert required<=invoked, required-invoked
         if not mode:
             rows=['test\tcompleted_K_calls']
@@ -188,10 +188,19 @@ def counter_profiles():
 
 def generated():
     counter_profiles()
-    env.update(AD_ABI=str(abi),AD_SOURCE=str(root/'oracle/adapter'))
+    # Keep the former packet API in the differential only. The production
+    # library and its R9 controls use direct window loans exclusively.
+    compare=work/'comparison'
+    compare.mkdir(exist_ok=True)
+    prepare(compare)
+    (compare/'door.lsrk').write_text(source+'\n'+Path('oracle/packed.lsrk').read_text())
+    result=json.loads(run(laser,'build','door.lsrk','--release','--lean','--emit-abi','abi',
+                          '--static-lib','abi/libdoor.a','--json',cwd=compare))
+    assert result['ok'] and result['verification_mode']=='lean4'
+    env.update(AD_ABI=str(compare/'abi'),AD_SOURCE=str(root/'oracle/adapter'))
     shutil.copy('oracle/wide-header.tsv',door/'examples/wide-header.tsv')
     shutil.copy('oracle/generate.rs',door/'examples/door_generate.rs')
-    run('cargo','rustc','--offline','--locked','-p','exact-auth-door','--example','door_generate','--','-O','-L',abi,'-lstatic=door',cwd=tree)
+    run('cargo','rustc','--offline','--locked','-p','exact-auth-door','--example','door_generate','--','-O','-L',compare/'abi','-lstatic=door',cwd=tree)
     length,subject=json.loads(run(work.parent/'debug/examples/door_generate','wide-header'))
     assert subject==length
     evidence['wide_account_bytes']=subject

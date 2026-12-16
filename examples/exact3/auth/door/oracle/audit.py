@@ -15,6 +15,8 @@ def inputs(source):
     paths = [Path('oracle') / name for name in
              ('private.lsrk','vectors.tsv','decisions.py','replay.py','views.py','store.py','headers.py','wasm.cjs')]
     tests = Path('oracle/tests')/source.name
+    if source.name=="work.lsrk":
+        paths.append(Path("oracle/packed.lsrk"))
     if tests.exists():
         paths.append(tests)
     if 'from "types.lsrk"' in source.read_text():

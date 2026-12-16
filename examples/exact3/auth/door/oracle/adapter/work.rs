@@ -97,15 +97,15 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
         };
         let oauth = engine.sealed_handle(&self.config.auth.access_secret);
         for work in engine.take_work() {
-            let mut cursor = [0; 2];
+            let mut cursor = ad_bindings::AdNames::default();
             let count = work.headers.len().try_into().unwrap();
             let handle = oauth.as_deref().unwrap_or_default().as_bytes();
             let mut next =
-                ad_bindings::ad_scan(&mut cursor, count, false, &[], &[], oauth.is_some(), handle)
+                ad_bindings::ad_classify(&mut cursor, count, false, &[], &[], oauth.is_some(), handle)
                     .unwrap();
             while next == 1 {
-                let (name, value) = &work.headers[cursor[0] as usize];
-                next = ad_bindings::ad_scan(
+                let (name, value) = &work.headers[cursor.row as usize];
+                next = ad_bindings::ad_classify(
                     &mut cursor,
                     count,
                     true,
@@ -117,8 +117,8 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
                 .unwrap();
             }
             assert_eq!(next, 0);
-            let mut capability = self.capability(work.capability.clone(), cursor[1] & 1 != 0);
-            capability.resend = (cursor[1] & 2 != 0).then(|| Resend::new(work.clone()));
+            let mut capability = self.capability(work.capability.clone(), cursor.phase & 1 != 0);
+            capability.resend = (cursor.phase & 2 != 0).then(|| Resend::new(work.clone()));
             crate::shared::enqueue(&mut self.work, DoorWork { capability, work });
         }
     }
@@ -151,15 +151,9 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
             return Err(Verdict::StaleGeneration);
         };
         let seal = engine.account_seal().unwrap_or_default().to_string();
-        let mut table = Vec::new();
-        for g in grants {
-            table.extend_from_slice(&u32::try_from(g.len()).unwrap().to_le_bytes());
-            table.extend_from_slice(g.as_bytes());
-        }
         let provider = Cell::new(0);
         let granted = |name: &str| {
-            provider
-                .set(ad_bindings::ad_reader(&table, name.as_bytes(), oauth.as_bytes()).unwrap());
+            provider.set(reader(grants, name, oauth));
             provider.get() != 0
         };
         let failure = Cell::new(0);
