@@ -66,6 +66,7 @@ impl<const DATA: bool, const SELECT: u32> Session<DATA, SELECT> {
         } else { None };
         let path = |failed| resize_api::cp_session_resize_path(stage == 1, previous.is_some(), failed).unwrap();
         let mut saved = None;
+        let mut pane_trial = false;
         let result = match path(false) {
             1 => self.core.turn(edit).map_err(super::ActionError::Core),
             2 => self.settle(&Default::default(), |_, state| {
@@ -76,6 +77,8 @@ impl<const DATA: bool, const SELECT: u32> Session<DATA, SELECT> {
                 let state = self.state.as_mut().unwrap();
                 saved = Some(state.split_saved_styles.clone());
                 self.core.turn(|turn| {
+                    state.session_port.as_ref().unwrap().pane_begin()?;
+                    pane_trial = true;
                     edit(turn)?;
                     super::splits::apply_column_styles(&self.plan, state, None, turn, staged.unwrap())?;
                     Ok(())
@@ -83,6 +86,9 @@ impl<const DATA: bool, const SELECT: u32> Session<DATA, SELECT> {
             }
             code => panic!("resize route {code}"),
         };
+        if pane_trial {
+            self.port.pane_finish(result.is_ok());
+        }
         let restore = path(result.is_err());
         if restore & 4 != 0 { self.state.as_mut().unwrap().split_geometry = old; }
         if restore & 8 != 0 { self.state.as_mut().unwrap().split_saved_styles = saved.unwrap(); }

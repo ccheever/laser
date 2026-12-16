@@ -33,6 +33,9 @@ pub fn cases() {
         let mut s=Session{state:(flags&1!=0).then(State::default),
             core:Core{refuse:false,observed:vec![]},plan:Plan{router:(flags&2!=0).then_some(())}};
         let label=format!("bound_map_{flags}");
+        let bank=format!("pane_bank_{flags}");
+        let ready=(flags&1!=0) as u64;
+        super::record(&bank,0,"",&[],&[0,1,ready,u32::MAX as u64],0,&[0,ready]);
         for &(group, bounds, refuse) in &[
             (0,Some((f32::NAN,-1.)),false), (1,Some((-1.,1.)),true),
             (1,Some((0.,2.)),false), (1,Some((f32::INFINITY,3.)),false),
@@ -55,13 +58,56 @@ pub fn cases() {
             let current=s.state.as_ref().map(pack).unwrap_or_default();
             if !changed {assert_eq!(prior,current);}
             let mut answer=vec![changed.into(),current.len() as u64/2];
-            answer.extend(current);
+            answer.extend_from_slice(&current);
             let (w,h)=bounds.unwrap_or_default();
             let mut params=prior.clone();
             params.extend(&s.core.observed);
+            let staged=!s.core.observed.is_empty() || changed || status==7;
+            super::record(&bank,199,"",&[],&[group.into(),(flags&2!=0).into(),
+                bounds.is_some().into(),w.to_bits().into(),h.to_bits().into()],
+                if status==5 {5}else{0},&[staged.into()]);
+            if staged {
+                observe(&bank,&s.core.observed);
+                super::record(&bank,202,"",&[],&[changed.into()],0,&[]);
+            }
+            observe(&bank,&current);
             super::record(&label,184,"",&params,&[group.into(),(flags&2!=0).into(),
                 bounds.is_some().into(),w.to_bits().into(),h.to_bits().into(),
                 u64::from(!refuse),prior.len() as u64/2,(flags&1!=0).into()],status,&answer);
         }
+        if flags==3 {
+            let state=s.state.as_mut().unwrap();
+            for id in [5,1,u32::MAX,2]{
+                super::record(&bank,199,"",&[],&[u64::from(id),1,1,1f32.to_bits().into(),2f32.to_bits().into()],0,&[1]);
+                super::record(&bank,202,"",&[],&[1],0,&[]);
+                let c=Constraints::from_points(1.,2.).unwrap();
+                state.split_saved_styles.modal_bounds.insert(id,(c.width,c.height));
+            }
+            for groups in [&[u64::MAX,4,0,1,1][..],&[0,4],&[1],&[]]{
+                prune(&bank,state,groups,false);
+                prune(&bank,state,groups,true);
+            }
+        }
     }
+}
+
+struct Projected { modal_group:Option<usize> }
+
+fn observe(label:&str,pairs:&[u64]){
+    for id in [0,1,2,5,u32::MAX as u64]{
+        let pair=pairs.chunks_exact(2).find(|row| row[0]==id).map_or(0,|row|row[1]);
+        super::record(label,198,"",&[],&[id],0,&[pairs.len() as u64/2,pair]);
+    }
+}
+
+fn prune(label:&str,state:&mut State,groups:&[u64],accepted:bool){
+    let before=state.split_saved_styles.clone();
+    super::record(label,200,"",&[],&[],0,&[]);
+    let projected=groups.iter().map(|&g|Projected{modal_group:Some(g as usize)}).collect::<Vec<_>>();
+    include!("original_pane_prune.rs");
+    super::record(label,201,"",groups,&[],0,&[]);
+    observe(label,&pack(state));
+    if !accepted {state.split_saved_styles=before;}
+    super::record(label,202,"",&[],&[accepted.into()],0,&[]);
+    observe(label,&pack(state));
 }

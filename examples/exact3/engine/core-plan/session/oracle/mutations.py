@@ -1245,3 +1245,17 @@ EDITS.update({
     "refresh_batch_compact": ("ends[sources+used]=as_u64(i-sources)", "ends[sources+used]=as_u64(used)"),
     "refresh_batch_end": ("if start!=text.len: return invalid", "if start>text.len: return invalid"),
 })
+
+EDITS.update({
+    "pane_bank_position": ("if words.at(base+2*mid)<group", "if words.at(base+2*mid)<=group"),
+    "pane_bank_lookup": ("if staging:\n\t\t\tfirst=end", "if not staging:\n\t\t\tfirst=end"),
+    "pane_bank_snapshot": ("if s.pane_trial!=0xffffffff: return 8", "if s.pane_trial==0xffffffff: return 8"),
+    "pane_bank_old": ("if exists: msg[6]=walk.at(base+at+1)", "if exists: msg[6]=0"),
+    "pane_bank_insert": ("walk[dst+1]=msg[1]", "walk[dst+1]=msg[0]"),
+    "pane_bank_remove": ("if msg[1]==0: size-=2", "if msg[1]==0: size-=0"),
+    "pane_bank_live": ("if status==0: s.pane_live=trial", "if status==0: s.pane_live=0"),
+    "pane_bank_active": ("else if raw+1==group: return true", "else if raw==group: return true"),
+    "pane_bank_saturate": ("if group==0xffffffff: return true", "if group==0xffffffff: return false"),
+    "pane_bank_prune": ("if not cp_bank_active(groups: args, group: key): continue", "if cp_bank_active(groups: args, group: key): continue"),
+    "pane_bank_abort": ("at: end, count: trial)", "at: base, count: trial)"),
+})

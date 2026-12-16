@@ -28,22 +28,35 @@ CASES = {
     195: ("carry_slot", ("carry_slot_invalid",)),
     196: ("boot_step", ("boot_step_invalid",)),
     197: ("refresh_batch", ("refresh_batch_invalid",)),
+    198: ("pane_bank", ("pane_bank_storage",)),
 }
 
 
 def unit(source, rows, op, private):
     suite, traces = tests("\n".join(rows))
     raw = Path("oracle/replay.lsrk").read_text()
-    branch, = re.findall(rf"^\tif op=={op}: return (.+)$", raw, re.M)
-    branch = branch.replace("args:,", "args: args.as_slice().take(n),")
-    branch = branch.replace("edit msg:)", "edit msg: msg.as_mut_slice())")
     replay = raw[raw.index("fn cp_session_replay("):]
     replay = replay[:replay.index("\n\n")]
     start = replay.index("\t\tvar answer:")
     end = replay.index("\t\tif answer!=status:")
-    replay = (replay[:start] + f"\t\tif op!={op}: return 98\n\t\tlet answer={branch}\n"
-              + replay[end:])
-    replay = replay.replace("\tvar admitted: FixedArray[u32,6]=fixed_new()\n", "")
+    if op == 198:
+        # Keep one persistent bank across all messages of each trace.
+        setup = "\tvar meta=cp_session_empty()\n\tvar walk: Arena[u64]=arena_new(0)\n"
+        dispatch = """		var answer: u32=0
+		if op==0:
+			meta.ready=true
+			meta.mounted=cp_session_mount(selection: as_u32(msg[3]), needs: msg[2]!=0)
+			msg[1]=as_u64(meta.mounted)
+		else: answer=cp_table_panes(edit s: meta, edit walk:, op:, args: args.as_slice().take(n), edit msg: msg.as_mut_slice())
+"""
+    else:
+        setup = ""
+        branch, = re.findall(rf"^\tif op=={op}: return (.+)$", raw, re.M)
+        branch = branch.replace("args:,", "args: args.as_slice().take(n),")
+        branch = branch.replace("edit msg:)", "edit msg: msg.as_mut_slice())")
+        dispatch = f"\t\tif op!={op}: return 98\n\t\tlet answer={branch}\n"
+    replay = (replay[:start] + dispatch + replay[end:]).replace(
+        "\tvar admitted: FixedArray[u32,6]=fixed_new()\n", setup)
     pattern = r"^(?:pub )?(?:fn|const|record|sum) (\w+)[^\n]*(?:\n+[\t ]+[^\n]*)*"
     decls = {m[1]: m[0] for m in re.finditer(pattern, source + suite, re.M)}
     decls["cp_session_replay"] = replay
@@ -73,6 +86,8 @@ def check(run, laser, work, evidence):
     shutil.copyfile("../oracle/wasm.js", work / "wasm.js")
     for op, (stem, private) in CASES.items():
         rows = [line for line in data.decode().splitlines() if line.split("\t", 2)[1] == str(op)]
+        if op == 198:
+            rows = [line for line in data.decode().splitlines() if line.startswith("pane_bank_")]
         code, count = unit(source, rows, op, private)
         path = work / (stem + ".lsrk")
         path.write_text(code)

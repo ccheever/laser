@@ -2417,3 +2417,21 @@ at or behind the current resource, whose end was already read.
 The reference runs the pinned refresh method with both data flags
 on 256 ordered filters including duplicate names, proper prefixes,
 Unicode and runner-owned sources. Two resources use the same source.
+
+## Persistent modal bounds
+
+The Rust projection previously rebuilt the sorted bounds map around
+each call. The session now keeps the map in its own arena. Positions
+are word counts and all valid counts are even. The odd u32 maximum
+marks an absent trial so an empty trial can clear every group.
+Bounds edits, resize and settlement share this transaction. The
+disposable layout adapter reads the selected K map directly. K
+prunes stale entries even when the outlet is unmounted. The projection
+still supplies the list of active group ids and saves typed properties.
+
+The probe uses the pinned modal turn and extracts the pruning branch
+from splits.rs. It observes both the callback view and the final view,
+including aborted insertions, replacements, deletions and pruning.
+An additional state test places both guard sets and an active agenda
+after the map. It checks every suffix word and the agenda position
+after rollback. The original standalone map probes stay in the suite.

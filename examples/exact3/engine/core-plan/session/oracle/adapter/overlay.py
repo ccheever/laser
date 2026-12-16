@@ -80,21 +80,12 @@ def install(root):
         msg[2] = self.state.as_ref().is_some_and(|s| s.action_hook.is_some()) as u64;
         assert_eq!(self.port.call(15, &mut msg), 0);
         msg[0] != 0""")
-    replace(directory / "turns.rs", "        if modal_group == 0", "\n    }", """        let state = self.state.as_mut();
-        let mut words = Vec::new();
-        if let Some(s) = state.as_ref() {
-            for (&key, &(w, h)) in &s.split_saved_styles.modal_bounds {
-                words.extend([u64::from(key), (w as u64) << 32 | h as u64]);
-            }
-        }
-        let count = words.len() / 2;
-        words.extend([0, 0]);
-        let (w, h) = bounds.unwrap_or_default();
+    replace(directory / "turns.rs", "        if modal_group == 0", "\n    }", """        let (w, h) = bounds.unwrap_or_default();
         let mut msg = [
             modal_group as u64, self.plan.router.is_some() as u64, bounds.is_some() as u64,
-            w.to_bits() as u64, h.to_bits() as u64, 1, count as u64,
+            w.to_bits() as u64, h.to_bits() as u64, 0, 0, 0, 0, 0,
         ];
-        match super::port::native::ffi::cp_session_bound_map(state.is_some(), &mut words, &mut msg).unwrap() {
+        match self.port.call(199, &mut msg) {
             0 if msg[0] == 0 => return Ok(false),
             0 => (),
             5 => return Err(exact_core::CoreVerdict::Refused(
@@ -103,13 +94,12 @@ def install(root):
             6 => return Err(exact_core::CoreVerdict::ResourceExhausted),
             code => panic!("modal status {code}"),
         }
-        let state = state.unwrap();
+        let state = self.state.as_mut().unwrap();
         let snapshot = state.split_saved_styles.clone();
-        state.split_saved_styles.modal_bounds = words[..2 * msg[6] as usize].chunks_exact(2)
-            .map(|p| (p[0] as u32, ((p[1] >> 32) as i32, p[1] as i32))).collect();
         let geom = state.split_geometry.unwrap_or_default();
         let plan = &self.plan;
         let result = self.core.turn(|turn| super::splits::apply_column_styles(plan, state, None, turn, geom));
+        self.port.pane_finish(result.is_ok());
         match super::port::native::ffi::cp_session_bound_reply(result.is_ok(), &mut msg).unwrap() {
             0 => Ok(true),
             7 => {
@@ -420,6 +410,8 @@ impl Session {
     install_derives(state, directory, replace)
     from .binding_overlay import install_bindings
     install_bindings(directory, replace)
+    from .pane_overlay import install_panes
+    install_panes(directory, replace)
     # include! resolves from the declaring file, even for modules
     # whose other sources live one directory below it.
     for source in (root / "src").rglob("*.rs"):
@@ -1143,7 +1135,7 @@ def install_effects(path):
 """)
     replace(path, "            let needs_pane_styles =", "                if let Some(geom) = state.split_geometry", """            let styles = |overwritten| port::native::ffi::cp_session_styles(
                 self.plan.route_splits.len() as u64, staged_router.is_some(), demands.len() as u64,
-                state.split_saved_styles.modal_bounds.len() as u64,
+                state.session_port.as_ref().unwrap().pane_count(),
                 state.split_saved_styles.saved.len() as u64, overwritten,
             ).unwrap();
             let first = styles(0);
@@ -1152,7 +1144,7 @@ def install_effects(path):
             if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
                 std::eprintln!("K styles {} {} {} {} {} {} {} {decision}",
                     self.plan.route_splits.len(), staged_router.is_some() as u8, demands.len(),
-                    state.split_saved_styles.modal_bounds.len(), state.split_saved_styles.saved.len(),
+                    state.session_port.as_ref().unwrap().pane_count(), state.split_saved_styles.saved.len(),
                     lookup.unwrap_or(false) as u8, lookup.is_some() as u8);
             }
             if decision == 1 {

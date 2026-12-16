@@ -795,6 +795,10 @@ use exact_core_plan::AdmissionSite;
     (work/"original_time.rs").write_text("impl Session {\n"+live+"\n}")
     shutil.copy(Path(__file__).with_name("time_turn.rs"),work/"time_turn.rs")
     pos=turns.index("    pub fn set_modal_container_bounds(")
+    splits = (pin / "engine/core-plan/src/state/splits.rs").read_text()
+    a = splits.index("    let active_groups: alloc::collections::BTreeSet<u32> = projected")
+    b = splits.index("    let sites = turn.split_sites",a)
+    (work / "original_pane_prune.rs").write_text("{ extern crate alloc;\n" + splits[a:b] + "}")
     (work/"original_bounds.rs").write_text("impl Session {\n"+turns[pos:turns.index("\n    }",pos)+6]+"\n}")
     shutil.copy(Path(__file__).with_name("bound_map.rs"),work/"bound_map.rs")
     (work / "viewport_reference.rs").write_text("""

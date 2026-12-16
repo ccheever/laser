@@ -97,3 +97,34 @@ pub fn test_cp_refresh_batch_invalid() -> bool:
 	if ends[0]!=1 or ends[1]!=2: return false
 	if cp_session_refresh_batch(data: true, sources: 1, text: b"\xc3\xa9", edit ends: ends.as_mut_slice())!=invalid: return false
 	return cp_session_refresh_batch(data: true, sources: 2, text: b"xy", edit ends: ends.as_mut_slice())==0
+
+pub fn test_cp_pane_bank_storage() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var w: Arena[u64]=arena_new(0)
+	var m: FixedArray[u64,10]=fixed_new()
+	var active: FixedArray[u64,1]=fixed_new()
+	if cp_table_panes(edit s:, edit walk: w, op: 200, args: active.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	s.ready=true
+	if cp_table_panes(edit s:, edit walk: w, op: 200, args: active.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	s.mounted=true
+	if cp_table_panes(edit s:, edit walk: w, op: 202, args: active.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	if not w.push(8) or not w.push(9) or not w.push(10) or not w.push(11): return false
+	s.guard_live=1
+	s.guard_work=1
+	s.agenda=2
+	m[0]=1
+	m[1]=1
+	m[2]=1
+	m[3]=0x3f800000
+	m[4]=0x40000000
+	if cp_table_panes(edit s:, edit walk: w, op: 199, args: active.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if s.agenda!=4 or w.len!=6 or w.at(2)!=8 or w.at(3)!=9: return false
+	if cp_table_panes(edit s:, edit walk: w, op: 200, args: active.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	m[0]=2
+	if cp_table_panes(edit s:, edit walk: w, op: 202, args: active.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0
+	if cp_table_panes(edit s:, edit walk: w, op: 202, args: active.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if s.agenda!=2 or w.len!=4 or w.at(0)!=8 or w.at(1)!=9 or w.at(2)!=10 or w.at(3)!=11: return false
+	m[0]=0x100000000
+	return cp_table_panes(edit s:, edit walk: w, op: 198, args: active.as_slice(), edit msg: m.as_mut_slice())==8

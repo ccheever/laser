@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,207 production K lines. The index handoff preserves 1,770
+with 5,316 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2468,3 +2468,15 @@ disambiguated the journal seed. The full trace passed 838/838
 on each target with 43,263 default and 90 AppKit observations.
 LEAN approved 10,119/14,075 wasm32 sites. Rust metadata compiled
 with 15 warnings.
+
+## Modal bounds retained in CpSession
+
+The first probe build failed E0382 on the moved current vector.
+It now borrows the vector. A stale scratch copy then tripped the
+prefix assertion. A new copy from the refresh build reproduced
+the previous 43,263 default observations and added 668. AppKit
+retained 90. The focused run passed 5/5 and refused 11/11 faults.
+Native and wasm32 passed 843/843 over 44,021 observations. LEAN
+approved 10,179/14,188 wasm32 sites. The adapter compiled with
+15 warnings. The independent sweep and integrated memory check
+are pending.

@@ -1589,3 +1589,25 @@ first and resource names next. Give one exclusive end offset per
 name. K validates the offsets before writing, leaves the filter
 prefix intact and packs selected resource ids into the suffix.
 It returns the id count or u64::MAX for invalid input.
+
+## Persistent modal bounds
+
+CpSession stores sorted group and bounds pairs after the action
+bodies and before the guard sets. A trial follows the committed
+range. The saved property operands stay with the style provider.
+
+* Op 198 looks up the group in word zero. It returns the number of
+  groups and packed width and height, or zero for a missing group.
+* Op 199 takes group, router presence, bounds presence and the two
+  point values as f32 bits. Result word zero says whether a layout
+  turn was opened. Status 5 rejects invalid dimensions.
+* Op 200 snapshots the current map before resize or settlement.
+* Op 201 keeps only the projected zero-based groups in args. The
+  stored key is the saturating one-based u32 representation.
+* Op 202 accepts or discards the trial according to word zero.
+  Both outcomes drop the obsolete range without allocating.
+
+The only active view during layout is the trial. A second begin
+or a second finish returns 8. The caller retains the old property
+operands until the core verdict. A failed allocation returns 6
+without moving the active guard set or the agenda.
