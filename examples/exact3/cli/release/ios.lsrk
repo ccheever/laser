@@ -168,7 +168,7 @@ fn xcli_ios_result(doc,product,sdk,profile: Slice[u8],release: u32,stamped,ready
 // info = phase, release, plan, unsigned, Apple host, explicit out,
 // explicit sdk, allow unpinned. Error presence is independent of text.
 @export_abi
-pub fn xcli_ios(info: Slice[u32],sdk,profile,dir,code,msg,doc,product: Slice[u8],failed: bool,edit d: Slice[u8]) -> i64:
+pub fn xcli_ios_build(info: Slice[u32],sdk,profile,dir,code,msg,doc,product: Slice[u8],failed: bool,edit d: Slice[u8]) -> i64:
 	facets fuel
 	if info.len!=8: return -2
 	let phase=info[0]

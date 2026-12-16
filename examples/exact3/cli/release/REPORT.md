@@ -15,6 +15,10 @@ original case. See [coverage.csv](coverage.csv) for their K paths and
 
 The 1,429 source lines are partial. The 344 test lines are replayed.
 No source row is complete. This is the release group of exact-cli.
+All 17 requested interfaces have release consumers. The Contract
+session constructor sets up the migration walk, but the provider
+still compiles and rewrites each file. The remaining requests are
+listed [for the lead](NOTES.md#for-the-lead).
 
 ## Reproduction
 
@@ -42,12 +46,12 @@ run is `./check.sh bench`. The base files matched snapshot 007.
   The Update writer matched 21 Rust results. The 104 update handler
   comparisons and four original local requests also passed.
 * Changing K replies affected exactly 15 iOS, 20 macOS, six update
-  success, ten catalog, 16 publication and 24 update selection cases. Returning the
-  Rust answer after calling K suppressed every change.
+  success, ten catalog, 16 publication and 24 update selection cases.
+  Returning the Rust answer after calling K suppressed every change.
 * The controls discovered 46 distinct adapter bindings. All 46 skips
   and all 46 wrong returns caused a comparison failure or changed
   output. Separate tests detected Rust-answer substitution for all
-  46 entries, including the 6 above. For each of the other 40,
+  46 entries, including the six above. For each of the other 40,
   the same altered operand or result was visible through the public
   operation until the driver substituted its stock Rust answer.
   These tests select one entry per process using private probe
@@ -56,15 +60,15 @@ run is `./check.sh bench`. The base files matched snapshot 007.
   The harness verified the compiler, reachable declarations, scripts,
   imported files and test hashes before reusing their results.
 * The transfer sweeps refused 300 of 305 kmutate variants using
-  the fast stage. The three earlier sweeps are unchanged. All 40 iOS,
-  39 macOS and 38 update publication changes were refused. The
+  the fast stage. The other three sweeps refused 40 of 40 iOS,
+  39 of 40 macOS and 38 of 40 update publication changes. The
   [8 survivors](mutation-survivors.tsv) have equivalent behavior
   on the documented inputs. Historical sweeps in inherited files
   describe earlier builds. Only the checks in evidence.json are
   claimed for this build.
 
 The combined `./check.sh` finished with exit 0. `npm run check`
-passed all four stages, including 22 budget tests and 2,475 references
+passed all four stages, including 22 budget tests and 2,549 references
 with no errors or unchecked references. The separate Cargo exits
 below are part of the stock comparison.
 
@@ -191,6 +195,27 @@ the underlying web receipt and session call.
 The full check after build_why.rs recorded 3,370 tests,
 23,689 Wasm calls and 46 adapter controls. Both targets reported
 8,520 approvals and 4,615 residual sites.
+
+## Joint build
+
+The release check excludes the dev runner. The first all-group
+build found a collision in the shared export namespace.
+
+```text
+joined.lsrk: K line 20164: [LSR0102] duplicate function `xcli_ios`
+joined.lsrk: K line 13814: [LSR0102] first declaration of function `xcli_ios`
+```
+
+The release adapter and replay drivers now use xcli_ios_build.
+The dev runner retains xcli_ios. I ran the unmodified CLI join
+driver in a private copy to keep the lead's output files intact.
+It compiled 266 input files with no pending groups, 12,759 Lean
+approvals and 6,441 residual sites on each target. The 13 shared
+record checks and 55 shared module cases passed on all three arms.
+All 266 source files matched the checkout byte for byte. The full
+release check after the rename retained the build_why.rs counts.
+All 16 targeted iOS faults and all 40 iOS sweep variants failed.
+The stock and adapted suites again matched on all 200 statuses.
 
 ## Timing and memory
 

@@ -12,7 +12,7 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_record_append --wasm-export laser_xcli_lookup --wasm-export laser_xcli_receipt_field --wasm-export laser_xcli_catalog_append --wasm-export laser_xcli_session_next --wasm-export laser_xcli_session_step --wasm-export laser_xcli_archive_advance --wasm-export laser_xcli_archive_site --wasm-export laser_xcli_update_success --wasm-export laser_xcli_macos --wasm-export laser_xcli_ios --wasm-export laser_xcli_replay --wasm-export laser_xcli_verify --wasm-export laser_xcli_wait --wasm-export laser_xcli_update --wasm-export laser_xcli_android_stderr --wasm-export laser_xcli_android_begin --wasm-export laser_xcli_android_packet --wasm-export laser_xcli_android_reply --wasm-export laser_xcli_sign_choice --wasm-export laser_xcli_sign_action --wasm-export laser_xcli_step_line --wasm-export laser_xcli_step_finish --wasm-export laser_xcli_revision --wasm-export laser_xcli_why --wasm-export laser_xcli_why_result --wasm-export laser_xcli_setup --wasm-export laser_xcli_host_pack --wasm-export laser_xcli_build --wasm-export laser_xcli_web_measure --wasm-export laser_xcli_build_sdk --wasm-export laser_xcli_setup_probe --wasm-export laser_xcli_signing_unavailable --wasm-export laser_xcli_push_receipt --wasm-export laser_xcli_push_pair --wasm-export laser_xcli_push --wasm-export laser_xcli_symbolicate --wasm-export laser_xcli_provider_commit --wasm-export laser_xcli_migration_open --wasm-export laser_xcli_files_begin --wasm-export laser_xcli_files_push --wasm-export laser_xcli_files_select --wasm-export laser_xcli_symbols --wasm-export laser_xcli_migrate --json",
+      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_record_append --wasm-export laser_xcli_lookup --wasm-export laser_xcli_receipt_field --wasm-export laser_xcli_catalog_append --wasm-export laser_xcli_session_next --wasm-export laser_xcli_session_step --wasm-export laser_xcli_archive_advance --wasm-export laser_xcli_archive_site --wasm-export laser_xcli_update_success --wasm-export laser_xcli_macos --wasm-export laser_xcli_ios_build --wasm-export laser_xcli_replay --wasm-export laser_xcli_verify --wasm-export laser_xcli_wait --wasm-export laser_xcli_update --wasm-export laser_xcli_android_stderr --wasm-export laser_xcli_android_begin --wasm-export laser_xcli_android_packet --wasm-export laser_xcli_android_reply --wasm-export laser_xcli_sign_choice --wasm-export laser_xcli_sign_action --wasm-export laser_xcli_step_line --wasm-export laser_xcli_step_finish --wasm-export laser_xcli_revision --wasm-export laser_xcli_why --wasm-export laser_xcli_why_result --wasm-export laser_xcli_setup --wasm-export laser_xcli_host_pack --wasm-export laser_xcli_build --wasm-export laser_xcli_web_measure --wasm-export laser_xcli_build_sdk --wasm-export laser_xcli_setup_probe --wasm-export laser_xcli_signing_unavailable --wasm-export laser_xcli_push_receipt --wasm-export laser_xcli_push_pair --wasm-export laser_xcli_push --wasm-export laser_xcli_symbolicate --wasm-export laser_xcli_provider_commit --wasm-export laser_xcli_migration_open --wasm-export laser_xcli_files_begin --wasm-export laser_xcli_files_push --wasm-export laser_xcli_files_select --wasm-export laser_xcli_symbols --wasm-export laser_xcli_migrate --json",
       "exit": 0
     },
     {
@@ -136,19 +136,19 @@
       "exit": 0
     },
     {
-      "cmd": "rustc $WORK/probe.rs @flags --cfg typed -L . -lstatic=manual -o xcli_ios_changed",
+      "cmd": "rustc $WORK/probe.rs @flags --cfg typed -L . -lstatic=manual -o xcli_ios_build_changed",
       "exit": 0
     },
     {
-      "cmd": "$WORK/xcli_ios_changed",
+      "cmd": "$WORK/xcli_ios_build_changed",
       "exit": 0
     },
     {
-      "cmd": "rustc $WORK/probe.rs @flags --cfg typed -L . -lstatic=manual --cfg bypass -o xcli_ios_bypass",
+      "cmd": "rustc $WORK/probe.rs @flags --cfg typed -L . -lstatic=manual --cfg bypass -o xcli_ios_build_bypass",
       "exit": 0
     },
     {
-      "cmd": "$WORK/xcli_ios_bypass",
+      "cmd": "$WORK/xcli_ios_build_bypass",
       "exit": 0
     },
     {
@@ -609,7 +609,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 27532.528,
+    "elapsed_ms": 26664.619,
     "test_report_version": 2,
     "entry_errors": 0
   },
@@ -641,7 +641,7 @@
       "stock_returns": 41,
       "bypass_refused": true
     },
-    "xcli_ios": {
+    "xcli_ios_build": {
       "driver": "ios_cases",
       "skip": "rejected",
       "replace": "rejected",
@@ -961,7 +961,7 @@
   },
   "update_cases": 104,
   "adapter_controls": {
-    "xcli_ios": {
+    "xcli_ios_build": {
       "changes": 15,
       "trials": 48,
       "bypass_refused": true
@@ -2774,7 +2774,7 @@
     }
   },
   "ios_mutations": {
-    "sha256": "0d9d14206eda080a42ae6ad04c322ab0bc24ab45ea313eced61f3312494a1a56",
+    "sha256": "bea297344921ee8c5074dfc570307292beedb8517bc9c324050ea0dd127025c5",
     "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix ios.lsrk vectors > check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --json",
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "refused": 40,
@@ -2920,7 +2920,7 @@
   },
   "sweeps": {
     "ios": {
-      "sha256": "99eb9752de079509d10d2e62890b5d89293501849eaf5f81af90491ccdd49f4a",
+      "sha256": "fd09ee00202cd26eb84e21615fec14c430172bf169707b4d739c41660aa42e79",
       "refused": [
         "default sdk",
         "release skips metadata",
@@ -2949,7 +2949,7 @@
           "exit": 1
         }
       ],
-      "closure": "5ebf8e2cef884c7ab8c8e9aa49110eb2f1f0d5a431f33e2dfafc2ac0217483f3"
+      "closure": "d558c62e49426f2f389f081065cd22484ac11c8ea536e8000b12799e8541e17c"
     },
     "verify": {
       "sha256": "3f7cc64e3968565500aae3807c0bc4b6df77d9f56ef10614efdf3f4e6ac7ce53",

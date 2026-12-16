@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-ios.lsrk	6	1	span==0	false	refused	5	if span==0: return false
-ios.lsrk	11	1	true	false	refused	4	return true
-ios.lsrk	33	1	and	or	refused	5	if event==2 and state[1]==0: break
-ios.lsrk	34	1	==	!=	refused	4	if event==3 and state[1]==2: start=state[3]
-ios.lsrk	38	1	count!=0	false	refused	6	if count!=0: xcli_p_b(edit d:,edit p:,s: b"; ")
-ios.lsrk	41	1	false	true	refused	4	if not xcli_ios_string(doc: item,span: xcli_co_find(s: item,key: b"detail"),edit d:,edit p:): return false
+ios.lsrk	6	1	span==0	false	refused	4	if span==0: return false
+ios.lsrk	11	1	true	false	refused	3	return true
+ios.lsrk	33	1	and	or	refused	3	if event==2 and state[1]==0: break
+ios.lsrk	34	1	==	!=	refused	3	if event==3 and state[1]==2: start=state[3]
+ios.lsrk	38	1	count!=0	false	refused	4	if count!=0: xcli_p_b(edit d:,edit p:,s: b"; ")
+ios.lsrk	41	1	false	true	refused	3	if not xcli_ios_string(doc: item,span: xcli_co_find(s: item,key: b"detail"),edit d:,edit p:): return false
 ios.lsrk	41	1	not	(removed)	refused	3	if not xcli_ios_string(doc: item,span: xcli_co_find(s: item,key: b"detail"),edit d:,edit p:): return false
-ios.lsrk	55	1	cmd==4	true	refused	4	if cmd==4: xcli_p_s(edit d:,edit p:,s: b"check")
+ios.lsrk	55	1	cmd==4	true	refused	3	if cmd==4: xcli_p_s(edit d:,edit p:,s: b"check")
 ios.lsrk	58	1	cmd==6	false	refused	4	if cmd==6: xcli_p_s(edit d:,edit p:,s: b"--release")
-ios.lsrk	58	1	==	!=	refused	4	if cmd==6: xcli_p_s(edit d:,edit p:,s: b"--release")
-ios.lsrk	70	1	reason==7	false	refused	6	if reason==7:
-ios.lsrk	74	1	==	!=	refused	6	else if reason==8:
-ios.lsrk	92	1	not xcli_ios_reasons(doc:,detail: true,edit d:,edit p:)	true	refused	5	if not xcli_ios_reasons(doc:,detail: true,edit d:,edit p:): return -1
-ios.lsrk	100	1	reason==5	true	refused	6	else if reason==5: xcli_ios_fix(title: b"Supply --host-pack <dir> or run from a packed toolchain",cmd: 3,edit d:,edit p:)
-ios.lsrk	113	1	stamped	false	refused	4	if stamped: xcli_p_b(edit d:,edit p:,s: b",\"flavor\":\"development\"")
-ios.lsrk	120	1	not xcli_ios_field(doc:,key: b"build_mode",edit d:,edit p:)	false	refused	5	else if not xcli_ios_field(doc:,key: b"build_mode",edit d:,edit p:): return -2
-ios.lsrk	126	1	not xcli_ios_field(doc:,key: b"stampable",edit d:,edit p:)	true	refused	6	else if not xcli_ios_field(doc:,key: b"stampable",edit d:,edit p:): return -2
-ios.lsrk	126	1	not	(removed)	refused	5	else if not xcli_ios_field(doc:,key: b"stampable",edit d:,edit p:): return -2
-ios.lsrk	127	1	not	(removed)	refused	4	if not xcli_ios_field(doc:,key: b"plan_digest",edit d:,edit p:): return -2
-ios.lsrk	130	1	not	(removed)	refused	5	else if not xcli_ios_field(doc:,key: b"native_reasons",edit d:,edit p:): return -2
-ios.lsrk	132	1	not xcli_ios_field(doc:,key: b"entitlements",edit d:,edit p:)	true	refused	4	if not xcli_ios_field(doc:,key: b"entitlements",edit d:,edit p:): return -2
-ios.lsrk	134	1	not	(removed)	refused	4	if not xcli_ios_field(doc:,key: b"symbol_archive",edit d:,edit p:): return -2
+ios.lsrk	58	1	==	!=	refused	3	if cmd==6: xcli_p_s(edit d:,edit p:,s: b"--release")
+ios.lsrk	70	1	reason==7	false	refused	4	if reason==7:
+ios.lsrk	74	1	==	!=	refused	4	else if reason==8:
+ios.lsrk	92	1	not xcli_ios_reasons(doc:,detail: true,edit d:,edit p:)	true	refused	3	if not xcli_ios_reasons(doc:,detail: true,edit d:,edit p:): return -1
+ios.lsrk	100	1	reason==5	true	refused	3	else if reason==5: xcli_ios_fix(title: b"Supply --host-pack <dir> or run from a packed toolchain",cmd: 3,edit d:,edit p:)
+ios.lsrk	113	1	stamped	false	refused	3	if stamped: xcli_p_b(edit d:,edit p:,s: b",\"flavor\":\"development\"")
+ios.lsrk	120	1	not xcli_ios_field(doc:,key: b"build_mode",edit d:,edit p:)	false	refused	4	else if not xcli_ios_field(doc:,key: b"build_mode",edit d:,edit p:): return -2
+ios.lsrk	126	1	not xcli_ios_field(doc:,key: b"stampable",edit d:,edit p:)	true	refused	3	else if not xcli_ios_field(doc:,key: b"stampable",edit d:,edit p:): return -2
+ios.lsrk	126	1	not	(removed)	refused	3	else if not xcli_ios_field(doc:,key: b"stampable",edit d:,edit p:): return -2
+ios.lsrk	127	1	not	(removed)	refused	3	if not xcli_ios_field(doc:,key: b"plan_digest",edit d:,edit p:): return -2
+ios.lsrk	130	1	not	(removed)	refused	4	else if not xcli_ios_field(doc:,key: b"native_reasons",edit d:,edit p:): return -2
+ios.lsrk	132	1	not xcli_ios_field(doc:,key: b"entitlements",edit d:,edit p:)	true	refused	3	if not xcli_ios_field(doc:,key: b"entitlements",edit d:,edit p:): return -2
+ios.lsrk	134	1	not	(removed)	refused	3	if not xcli_ios_field(doc:,key: b"symbol_archive",edit d:,edit p:): return -2
 ios.lsrk	139	1	not xcli_ios_field(doc: product,key: b"entitlements_path",edit d:,edit p:)	true	refused	4	if not xcli_ios_field(doc: product,key: b"entitlements_path",edit d:,edit p:): return -2
-ios.lsrk	140	1	not xcli_ios_field(doc: product,key: b"cohort_path",edit d:,edit p:)	true	refused	4	if not xcli_ios_field(doc: product,key: b"cohort_path",edit d:,edit p:): return -2
-ios.lsrk	146	1	stamped	true	refused	5	if stamped:
+ios.lsrk	140	1	not xcli_ios_field(doc: product,key: b"cohort_path",edit d:,edit p:)	true	refused	3	if not xcli_ios_field(doc: product,key: b"cohort_path",edit d:,edit p:): return -2
+ios.lsrk	146	1	stamped	true	refused	3	if stamped:
 ios.lsrk	161	1	not xcli_ios_string(doc:,span: id,edit d:,edit p:)	true	refused	3	if not xcli_ios_string(doc:,span: id,edit d:,edit p:): return -1
-ios.lsrk	164	1	not xcli_ios_reasons(doc:,detail: false,edit d:,edit p:)	true	refused	5	if not xcli_ios_reasons(doc:,detail: false,edit d:,edit p:): return -1
-ios.lsrk	164	1	not xcli_ios_reasons(doc:,detail: false,edit d:,edit p:)	false	refused	5	if not xcli_ios_reasons(doc:,detail: false,edit d:,edit p:): return -1
+ios.lsrk	164	1	not xcli_ios_reasons(doc:,detail: false,edit d:,edit p:)	true	refused	4	if not xcli_ios_reasons(doc:,detail: false,edit d:,edit p:): return -1
+ios.lsrk	164	1	not xcli_ios_reasons(doc:,detail: false,edit d:,edit p:)	false	refused	4	if not xcli_ios_reasons(doc:,detail: false,edit d:,edit p:): return -1
 ios.lsrk	164	1	not	(removed)	refused	4	if not xcli_ios_reasons(doc:,detail: false,edit d:,edit p:): return -1
-ios.lsrk	164	1	false	true	refused	4	if not xcli_ios_reasons(doc:,detail: false,edit d:,edit p:): return -1
-ios.lsrk	177	1	phase==0 or phase==2	true	refused	7	if phase==0 or phase==2: return -2
-ios.lsrk	177	1	==	!=	refused	4	if phase==0 or phase==2: return -2
+ios.lsrk	164	1	false	true	refused	3	if not xcli_ios_reasons(doc:,detail: false,edit d:,edit p:): return -1
+ios.lsrk	177	1	phase==0 or phase==2	true	refused	5	if phase==0 or phase==2: return -2
+ios.lsrk	177	1	==	!=	refused	3	if phase==0 or phase==2: return -2
 ios.lsrk	179	1	phase==4 and base_compare(a: code,b: b"stamp.compile-failed")==0	true	refused	5	if phase==4 and base_compare(a: code,b: b"stamp.compile-failed")==0: reason=8
-ios.lsrk	180	1	phase==6 and base_compare(a: code,b: b"stamp.signing")==0	false	refused	3	if phase==6 and base_compare(a: code,b: b"stamp.signing")==0: reason=9
-ios.lsrk	187	1	phase==1	false	refused	4	else if phase==1: xcli_p_u(edit d:,edit p:,x: 2)
+ios.lsrk	180	1	phase==6 and base_compare(a: code,b: b"stamp.signing")==0	false	refused	4	if phase==6 and base_compare(a: code,b: b"stamp.signing")==0: reason=9
+ios.lsrk	187	1	phase==1	false	refused	3	else if phase==1: xcli_p_u(edit d:,edit p:,x: 2)
 ios.lsrk	188	1	phase==2 and info[1]==0	true	refused	4	else if phase==2 and info[1]==0: xcli_p_u(edit d:,edit p:,x: 3)
-ios.lsrk	189	1	phase<=3	false	refused	4	else if phase<=3: xcli_p_u(edit d:,edit p:,x: 4)
+ios.lsrk	189	1	phase<=3	false	refused	3	else if phase<=3: xcli_p_u(edit d:,edit p:,x: 4)
 ios.lsrk	190	1	==	!=	refused	5	else if phase==4:
 ios.lsrk	190	1	phase==4	true	refused	4	else if phase==4:
-ios.lsrk	194	1	false	true	refused	4	if info[2]!=0: return xcli_ios_result(doc:,product:,sdk:,profile:,release: info[1],stamped: false,ready:,edit d:)
+ios.lsrk	194	1	false	true	refused	3	if info[2]!=0: return xcli_ios_result(doc:,product:,sdk:,profile:,release: info[1],stamped: false,ready:,edit d:)

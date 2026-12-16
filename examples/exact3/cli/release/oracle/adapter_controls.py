@@ -81,7 +81,7 @@ def check(run, oracle, w):
             if name == 'update':
                 driver, expected = update(run, w, oracle, entry)
             else:
-                assert entry == 'xcli_' + name
+                assert entry == {'ios':'xcli_ios_build', 'macos':'xcli_macos'}[name]
                 family, tag = ('ios', 8) if name == 'ios' else ('mac', 6)
                 driver, expected, selected = apple(w, oracle, family, tag)
             if name == 'update':

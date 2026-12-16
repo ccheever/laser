@@ -1052,3 +1052,18 @@ median increase was 442.7% with a bootstrap interval of 417.5% to
 472.9%. The Rust control interval included zero. This is a regression
 for the full conversion path. The samples do not separate K traversal,
 serialization, JSON decoding and the final display work.
+
+## All-group export check
+
+[observed] The dev runner and release packaging controller exported
+different signatures under xcli_ios. The isolated release suite
+could not expose this collision. With the release export renamed to
+xcli_ios_build, the lead's unchanged oracle/join.py join compiled
+both native and Wasm. The private copy kept joined-targets.json
+outside the lead's directory. The controller logic and inputs were
+unchanged. Its symbol changed in the K tests, adapter, Wasm driver
+and substitution controls. The iOS mutation inputs therefore changed
+and both the targeted and kmutate runs were repeated. The two
+eight-case targeted batches rejected all 16 faults. The focused
+sweep refused 40 of 40 changes with zero timeouts. The other
+seven targeted batches still match their saved dependencies.

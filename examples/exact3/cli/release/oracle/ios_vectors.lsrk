@@ -3,9 +3,9 @@ fn xcli_ios_test(flags,sdk,profile,dir,code,msg,doc,product,expected: Slice[u8],
 	var info: FixedArray[u32,8]=fixed_new()
 	for i in 0..<8: info[i]=as_u32(flags[i])
 	var d: FixedArray[u8,2048]=fixed_new()
-	let short=xcli_ios(info: info.as_slice(),sdk:,profile:,dir:,code:,msg:,doc:,product:,failed:,edit d: d.as_mut_slice().take_mut(expected.len-1))
+	let short=xcli_ios_build(info: info.as_slice(),sdk:,profile:,dir:,code:,msg:,doc:,product:,failed:,edit d: d.as_mut_slice().take_mut(expected.len-1))
 	if short != -1: return false
-	let n=xcli_ios(info: info.as_slice(),sdk:,profile:,dir:,code:,msg:,doc:,product:,failed:,edit d: d.as_mut_slice().take_mut(expected.len))
+	let n=xcli_ios_build(info: info.as_slice(),sdk:,profile:,dir:,code:,msg:,doc:,product:,failed:,edit d: d.as_mut_slice().take_mut(expected.len))
 	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
 
 // Private transfer invariants that are invisible after conversion to Rust types.

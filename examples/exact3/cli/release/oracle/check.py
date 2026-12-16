@@ -68,7 +68,7 @@ if mode!='bench':
         '--wasm-export','laser_xcli_record_append','--wasm-export','laser_xcli_lookup','--wasm-export','laser_xcli_receipt_field',
         '--wasm-export','laser_xcli_catalog_append','--wasm-export','laser_xcli_session_next','--wasm-export','laser_xcli_session_step',
         '--wasm-export','laser_xcli_archive_advance','--wasm-export','laser_xcli_archive_site',
-        '--wasm-export','laser_xcli_update_success','--wasm-export','laser_xcli_macos','--wasm-export','laser_xcli_ios','--wasm-export','laser_xcli_replay','--wasm-export','laser_xcli_verify',
+        '--wasm-export','laser_xcli_update_success','--wasm-export','laser_xcli_macos','--wasm-export','laser_xcli_ios_build','--wasm-export','laser_xcli_replay','--wasm-export','laser_xcli_verify',
         '--wasm-export','laser_xcli_wait','--wasm-export','laser_xcli_update',
         '--wasm-export','laser_xcli_android_stderr',
         '--wasm-export','laser_xcli_android_begin','--wasm-export','laser_xcli_android_packet',

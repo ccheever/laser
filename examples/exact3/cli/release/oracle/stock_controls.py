@@ -58,7 +58,7 @@ OUTPUT = {
 def alternate(fn, test):
     key=fn.removeprefix('xcli_')
     if key not in INPUT and key not in OUTPUT:
-        assert key in ('ios','macos','update','update_success','catalog_append','provider_commit'),key
+        assert key in ('ios_build','macos','update','update_success','catalog_append','provider_commit'),key
         return '',''
     pre='let alt='+test.removeprefix('if ')+' && std::env::var_os("XCLI_ALT").is_some() && crate::ACTIVE.load(std::sync::atomic::Ordering::Relaxed);'
     if key in INPUT:

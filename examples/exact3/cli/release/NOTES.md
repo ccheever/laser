@@ -1,5 +1,12 @@
 ## For the lead
 
+The release packaging export is now xcli_ios_build. Please keep
+xcli_ios for the dev runner. The unchanged joint driver built both
+together on native and Wasm. No caller outside release needs to
+change. For the Contract seam, the release group consumes the
+published CliCompileSession record and constructor. The migration
+provider request below remains open.
+
 The release join now uses admission as well as manual, parse,
 catalog and fix. Please list admission as a release dependency in
 GROUPS.tsv. The lead's current diagnostic assembly works directly.

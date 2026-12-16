@@ -8,11 +8,11 @@ repeat an external effect.
 
 | Rust boundary | K entry points | Owner and transfer |
 |---|---|---|
-| verify::verify and wait | xcli_verify and xcli_wait | The session provider owns its result. K owns the replay list and publishes each counterexample only after validating all its inputs. |
-| build_why::revision and why | xcli_revision and xcli_why | K selects archive, source or executable digest and routes the subject. The host supplies environment, executable bytes and file tests. |
-| update::run | xcli_update and xcli_release_step | K validates flags and selects the anchor, catalog or update request, refusal and warning. Toolchain owns the actual update. |
+| verify::verify and wait | xcli_session_step and xcli_session_next for typed callers, xcli_verify and xcli_wait for JSON | The session provider owns its result. K owns the replay list and publishes each counterexample only after validating all its inputs. |
+| build_why::revision and why | xcli_revision, xcli_why, xcli_lookup, xcli_receipt_field, xcli_record_append and xcli_why_result | K selects archive, source or executable digest and routes the subject. The host supplies environment, executable bytes and file tests. |
+| update::run | xcli_update, xcli_release_step, xcli_update_success, xcli_catalog_append and xcli_provider_commit | K validates flags and selects the anchor, catalog or update request, refusal and warning. Toolchain owns the actual update. |
 | release::setup and signing_unavailable | xcli_setup and xcli_signing_unavailable | K owns setup selection, repair text and the result. |
-| release::build and push | xcli_build and xcli_push | K owns platform and profile choice, staging order and cleanup. Platform providers retain the plan and file handles until completion. |
+| release::build and push | xcli_build, xcli_ios_build, xcli_macos and xcli_push | K owns platform and profile choice, staging order and cleanup. Platform providers retain the plan and file handles until completion. |
 | release::symbolicate and migrate | xcli_symbolicate and xcli_migrate | K selects the operation, coordinates foreign results and owns publication. |
 
 Each source file is partial. The [group ledger](coverage.csv) records
@@ -241,7 +241,7 @@ on the combined path bytes.
 
 The table above covers all ten public functions. The inherited private
 xcli_release_step selects update actions only. The new iOS boundary
-xcli_ios drives build_ios after xcli_build admits the host and profile.
+xcli_ios_build drives build_ios after xcli_build admits the host and profile.
 K owns request order, refusal precedence, destination selection and the
 result packet. The host holds the borrowed SDK, development metadata,
 classification, resolved pack and product until the last call. Apple
@@ -256,7 +256,7 @@ the compiler and scratch variables described in PORTING.md.
 
 ### iOS requests
 
-The eight words in xcli_ios carry the previous operation (initially 0),
+The eight words in xcli_ios_build carry the previous operation (initially 0),
 release, plan, unsigned, Apple host, explicit output, explicit SDK and
 allow-unpinned. The other loans carry SDK, admitted profile, destination,
 error code and text, classification and stamped product. A failed
