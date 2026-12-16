@@ -257,3 +257,48 @@ pub fn test_cp_pane_bank_truncated() -> bool:
 	if not w.push(17): return false
 	if cp_table_panes(edit s:, edit walk: w, op: 201, args: a.as_slice(), edit msg: m.as_mut_slice())!=8: return false
 	return s.pane_trial==2 and w.len==1 and w.at(0)==17
+
+fn cp_resize_reply_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	let pair=cp_session_points(width: cp_test_unit(as_u32(msg[0])), height: cp_test_unit(as_u32(msg[1])))
+	msg[0]=pair&0xffffffff
+	msg[1]=pair>>32
+	msg[2]=as_u64(cp_session_resize_reply(failed: msg[2]!=0, core: msg[3]!=0))
+	return 0
+
+pub fn test_cp_resize_reply_invalid() -> bool:
+	facets no_gc
+	return cp_session_resize_reply(failed: false, core: true)==8
+
+pub fn test_cp_split_store_invalid() -> bool:
+	facets no_gc
+	var s=cp_session_empty()
+	var m: FixedArray[u64,5]=fixed_new()
+	if cp_session_split_store(edit s:, op: 211, edit msg: m.as_mut_slice())!=8: return false
+	s.ready=true
+	if cp_session_split_store(edit s:, op: 210, edit msg: m.as_mut_slice())!=8: return false
+	s.mounted=true
+	if cp_session_split_store(edit s:, op: 213, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=1
+	if cp_session_split_store(edit s:, op: 210, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0x8000000400000000
+	if cp_session_split_store(edit s:, op: 210, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0x8000000000000001
+	m[1]=1
+	if cp_session_split_store(edit s:, op: 210, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0
+	if cp_session_split_store(edit s:, op: 210, edit msg: m.as_mut_slice())!=8: return false
+	m[1]=0
+	if cp_session_split_store(edit s:, op: 210, edit msg: m.as_mut_slice())!=0: return false
+	if cp_session_split_store(edit s:, op: 210, edit msg: m.as_mut_slice())!=8: return false
+	if cp_session_split_store(edit s:, op: 214, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0x8000000000000001
+	m[2]=1
+	if cp_session_split_store(edit s:, op: 212, edit msg: m.as_mut_slice())!=0: return false
+	m[0]=2
+	if cp_session_split_store(edit s:, op: 214, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0x8000000000000002
+	if cp_session_split_store(edit s:, op: 212, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=1
+	if cp_session_split_store(edit s:, op: 214, edit msg: m.as_mut_slice())!=0: return false
+	return s.split_live==0x8000000000000001 and s.split_trial==0 and s.split_next==0

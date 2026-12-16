@@ -2453,3 +2453,23 @@ method, and the host update from the pin. A recording turn captures
 the applied body. Two offers around an unrelated command test the
 last accepted value, forwarding and refusal order. The probe checks
 dispositions and counts. Rust still renders the journal strings.
+
+## Staged split geometry
+
+Once the K pane map was installed, the direct geometry setter still
+called column layout with no trial for pruning modal groups. A direct
+geometry change now opens the same pane transaction as resize. If
+layout fails, K discards both trials and the style provider restores
+the typed property snapshot. This also removes the persistent Rust
+geometry field. The pinned setter leaves equal geometry alone. The
+resize methods still run the edit on equal samples. Their distinct
+entry points keep that difference visible.
+
+The probe extracts the original setter and repeats each offer after
+a refusal and after acceptance. A recording layout callback checks
+which geometry was visible during the turn. The original point and
+environment resize methods use a second probe that keeps the same
+state over a series of edits. It exercises missing router and state,
+missing offers, zero width creases, and the full signed width range.
+The outer resize method has its own probe for bitwise point conversion,
+core verdicts, and two non-core action errors.

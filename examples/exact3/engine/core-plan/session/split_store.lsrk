@@ -1,0 +1,63 @@
+// The high bit marks presence. Width is the low word. Bits 32 and 33
+// mark dual screen and hinge. A present hinge keeps both u32 fields,
+// including a zero width crease. The marker 1 means unregistered.
+fn cp_split_valid(head, hinge: u64) -> bool:
+	facets no_gc
+	if head==0: return hinge==0
+	if (head>>34)!=0x20000000: return false
+	return (head&0x200000000)!=0 or hinge==0
+
+fn cp_session_split_store(edit s: CpSessionMeta, op: u32, edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	if msg.len<5 or not s.ready: return 8
+	let pending=s.split_trial!=0
+	if op==211:
+		msg[0]=s.split_live
+		msg[1]=s.split_hinge
+		if s.split_live==1: msg[0]=0
+		if pending:
+			msg[0]=s.split_trial
+			msg[1]=s.split_next
+		return 0
+	if op==214:
+		if not pending or msg[0]>1: return 8
+		if msg[0]==1:
+			s.split_live=s.split_trial
+			s.split_hinge=s.split_next
+		s.split_trial=0
+		s.split_next=0
+		return 0
+	if pending or not cp_split_valid(head: msg[0], hinge: msg[1]): return 8
+	if op==210:
+		if not s.mounted or s.split_live!=1: return 8
+		s.split_live=msg[0]
+		s.split_hinge=msg[1]
+		return 0
+	let head=msg[0]
+	let hinge=msg[1]
+	msg[0]=0
+	if op==212:
+		if head==0 or msg[2]>1: return 8
+		if msg[2]==0 or not s.mounted: return 0
+		if s.split_live==1: return 8
+		if s.split_live==head and s.split_hinge==hinge: return 0
+		s.split_trial=head
+		s.split_next=hinge
+	else:
+		if op!=213 or msg[2]>1 or msg[3]>1 or msg[4]>0xffffffff: return 8
+		if s.mounted and s.split_live==1: return 8
+		var words: FixedArray[u64,4]=fixed_new()
+		words[0]=s.split_live
+		words[1]=s.split_hinge
+		words[2]=head
+		words[3]=hinge
+		let raw=as_u32(msg[4])
+		var width: i32=0
+		if raw<=2147483647: width=as_i32(raw)
+		else: width=-1-as_i32(0xffffffff-raw)
+		let status=cp_session_resize_geometry(width:, router: msg[2]!=0, mounted: s.mounted, whole: msg[3]!=0, edit words: words.as_mut_slice())
+		if status!=1: return status
+		s.split_trial=words[0]
+		s.split_next=words[1]
+	msg[0]=1
+	return 0

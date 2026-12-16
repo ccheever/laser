@@ -774,6 +774,15 @@ use exact_core_plan::AdmissionSite;
     width, = re.findall(r"^    +let width_px = .*?;", boot, re.M)
     # Give the original resize methods recording Turn and data providers.
     turns=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/turns.rs").read_text()
+    start=turns.index("    pub fn resize_session(")
+    end=turns.index("\n    }",start)+6
+    (work/"original_resize_reply.rs").write_text("impl Session {\n"+turns[start:end]+"\n}")
+    shutil.copy(Path(__file__).with_name("resize_reply.rs"),work)
+    state=(pin/"engine/core-plan/src/state.rs").read_text()
+    start=state.index("    pub fn set_split_geometry(")
+    end=state.index("\n    }",start)+6
+    (work/"original_split_store.rs").write_text("impl Session {\n"+state[start:end]+"\n}")
+    shutil.copy(Path(__file__).with_name("split_store.rs"),work)
     edits=[]
     for name in ("resize_sample_using","resize_env_sample"):
         pos=turns.index("    pub fn "+name+"(")

@@ -1631,3 +1631,30 @@ slots stay with the layout callback.
 Op 208 is an oracle trace for the styles command batch. It checks
 the pending preference and applied points, journal and retained
 counts, and every disposition against the pinned stage method.
+
+## Split geometry transaction
+
+A geometry uses two u64 words. The first carries width in bits
+0 through 31, dual screen in bit 32, hinge presence in bit 33 and
+geometry presence in bit 63. The second holds the hinge x position
+and width in that order. Zero width with a present hinge is a crease.
+A pair of zeros means no geometry.
+
+* Op 210 registers the initial pair at mount.
+* Op 211 reads the active pair. During a turn this is the trial.
+* Op 212 offers a pair and route split presence. It returns one
+  in word zero only if column styles need to be reapplied.
+* Op 213 offers an optional pair, router presence, whole sample
+  flag and the signed layout width as raw u32 bits. Point resizes
+  revalidate the existing hinge. Whole samples use their supplied
+  pair. A result of one opens a trial even for an equal replacement.
+* Op 214 publishes the trial on one and discards it on zero.
+
+A nested offer or repeated finish returns 8. The direct update opens
+a modal bounds trial before column layout, as resize and settlement
+do. The property provider retains the typed style snapshot.
+
+The resize_session entry uses cp_session_points and
+cp_session_resize_reply. A failure from the core returns its original
+verdict. Other action failures return InvalidPlan. Op 209 replays
+the API against the pinned Rust method with a recording sample loan.

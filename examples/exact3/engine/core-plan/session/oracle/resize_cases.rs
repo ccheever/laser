@@ -98,6 +98,7 @@ fn probe<const DATA:bool>(label:&str, flags:u64, old:Option<Geometry>, next:Opti
 }
 
 pub fn cases() {
+    stored_geometry();
     let crease=Some(Geometry::with_separating_hinge(1000,true,true,400,0));
     let hinge=Some(Geometry::with_hinge(1000,true,400,10));
     let raw=Some(Geometry{width_px:0,dual_screen:false,
@@ -113,6 +114,46 @@ pub fn cases() {
         for width in [i32::MIN,0,63,400*64,401*64,410*64+63,411*64,i32::MAX] {
             for flags in [3,11,23,31] {
                 probe::<true>("resize_turn_width",flags,old,hinge,width,1,7);
+            }
+        }
+    }
+}
+
+fn stored_geometry(){
+    let host=SessionInputs::from(1u64).body;
+    let sample=Sample::from_points([11.,10.]);
+    let crease=Geometry::with_separating_hinge(1000,true,true,400,0);
+    let next=Geometry::with_hinge(1000,true,400,10);
+    for flags in 0..8 {
+        let label=format!("split_store_resize_{flags}");
+        let record=|op,input:&[u64],output:&[u64]|super::record(&label,op,"",&[],input,0,output);
+        let mounted=flags&1!=0;
+        let router=flags&2!=0;
+        let old=(flags&4!=0).then_some(crease);
+        let mut s=Session::<false>{
+            plan:Plan{router:router.then_some(())},
+            state:mounted.then_some(State{split_geometry:old,split_saved_styles:1,data:None}),
+            core:Core{path:0,turn:Turn{ops:0,remaining:0}},
+        };
+        record(0,&[0,1,mounted.into(),u32::MAX.into()],&[0,mounted.into()]);
+        if mounted {record(210,&encode(old),&[]);}
+        for width in [i32::MIN,64000,63,401*64,410*64+63,411*64,i32::MAX] {
+            for (whole,offered) in [(false,None),(true,Some(next)),(false,None),(true,None),(true,Some(crease))] {
+                for refuse in [true,false] {
+                    let edit_count=if whole {2} else {3};
+                    s.core.turn=Turn{ops:0,remaining:if refuse {edit_count}else{edit_count+1}};
+                    let space=Constraints::new(width,320);
+                    let result=if whole {
+                        s.resize_env_sample(&[],space,host,sample,None,offered)
+                    } else {
+                        s.resize_sample_using(&[],space,host,sample.points,|t|t.push(1))
+                    };
+                    let [a,b]=encode(offered);
+                    let staged=s.core.turn.ops&15==12;
+                    record(213,&[a,b,router.into(),whole.into(),width as u32 as u64],&[staged.into()]);
+                    if staged {record(214,&[result.is_ok().into()],&[]);}
+                    record(211,&[],&encode(s.state.as_ref().and_then(|v|v.split_geometry)));
+                }
             }
         }
     }

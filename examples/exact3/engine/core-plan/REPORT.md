@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,361 production K lines. The index handoff preserves 1,770
+with 5,439 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2523,3 +2523,15 @@ focused units passed 179/179 tests on each target over 18,381
 observations and refused 156/156 selected edits. The upstream
 merge check still resolves to 31a620780c. Compiler notes and
 the provider byte comparisons remain unchanged.
+
+## Geometry publication and resize failure mapping
+
+The stock probe added 1,762 geometry observations and 576 outer
+resize observations, for 49,111 default and 90 AppKit. An initial
+K build failed LSR0010 on the shift before the presence comparison.
+Parentheses resolved it. Focused geometry tests passed 17/17 and
+caught 14/14 faults. Resize tests passed 5/5 and caught 4/4 faults.
+The adapter compiled with 15 warnings. The native three-arm trace
+passed 890/890.
+Wasm32 also passed 890/890. LEAN approved 10,520/14,642 wasm32
+sites. The integration check for the new geometry owner is pending.

@@ -1281,3 +1281,30 @@ EDITS.update({
     "font_cmd_pending": ("pending[2]=body", "pending[2]=payload"),
     "font_cmd_last": ("if action!=0: result=1", "if action==0: result=1"),
 })
+
+EDITS.update({
+    "point_result_failure": ("if not failed:\n\t\tif core: return 8", "if failed:\n\t\tif core: return 8"),
+    "point_result_core": ("if core: return 7\n\treturn 5", "if not core: return 7\n\treturn 5"),
+    "point_result_invalid": ("if core: return 8\n\t\treturn 0", "if core: return 0\n\t\treturn 0"),
+    "point_result_points": ("(as_u64(core_point_value(units: height))<<32)", "(as_u64(core_point_value(units: width))<<32)"),
+})
+
+EDITS.update({
+    "split_store_seen": ("if pending:\n\t\t\tmsg[0]=s.split_trial", "if not pending:\n\t\t\tmsg[0]=s.split_trial"),
+    "split_store_hinge": ("msg[1]=s.split_next", "msg[1]=s.split_hinge"),
+    "split_store_finish": ("if msg[0]==1:\n\t\t\ts.split_live", "if msg[0]==0:\n\t\t\ts.split_live"),
+    "split_store_install": ("s.split_hinge=s.split_next", "s.split_hinge=0"),
+    "split_store_mount": ("s.split_live=msg[0]", "s.split_live=0"),
+    "split_store_route": ("if msg[2]==0 or not s.mounted: return 0", "if msg[2]!=0 or not s.mounted: return 0"),
+    "split_store_equal": ("s.split_live==head and s.split_hinge==hinge", "s.split_live==head or s.split_hinge==hinge"),
+    "split_store_trial": ("s.split_trial=head", "s.split_trial=0"),
+    "split_store_mask": ("(head>>34)!=0x20000000", "(head>>34)!=0x20000001"),
+})
+
+EDITS.update({
+    "split_store_resize": ("words[0]=s.split_live", "words[0]=0"),
+    "split_store_width": ("width=-1-as_i32(0xffffffff-raw)", "width=128"),
+    "split_store_offered": ("words[2]=head", "words[2]=0"),
+    "split_store_crease": ("s.split_next=words[1]", "s.split_next=0"),
+    "split_store_whole": ("mounted: s.mounted, whole: msg[3]!=0", "mounted: s.mounted, whole: msg[3]==0"),
+})

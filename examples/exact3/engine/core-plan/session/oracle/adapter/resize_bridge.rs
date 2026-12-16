@@ -1,14 +1,7 @@
 use exact_core::style_ir::BodyFont;
 use exact_core::layout_seam::LayoutEnv;
-use exact_core_eval::routes::{HingeRect, ViewportGeometry};
+use exact_core_eval::routes::ViewportGeometry;
 use super::port::native::ffi as resize_api;
-
-fn pair(geometry: Option<ViewportGeometry>) -> [u64; 2] {
-    geometry.map_or([0, 0], |g| [
-        1<<63 | u64::from(g.dual_screen)<<32 | u64::from(g.hinge.is_some())<<33 | u64::from(g.width_px),
-        g.hinge.map_or(0, |h| u64::from(h.x_px) | u64::from(h.width_px)<<32),
-    ])
-}
 
 impl<const DATA: bool, const SELECT: u32> Session<DATA, SELECT> {
     fn resize_transaction(
@@ -35,28 +28,7 @@ impl<const DATA: bool, const SELECT: u32> Session<DATA, SELECT> {
             }
             unreachable!()
         };
-        let old = self.state.as_ref().and_then(|s| s.split_geometry);
-        let [a,b] = pair(old);
-        let [c,d] = pair(offered);
-        let mut words = [a,b,c,d];
-        let stage = resize_api::cp_session_resize_geometry(
-            space.width, self.plan.router.is_some(), self.state.as_ref().is_some(), whole, &mut words,
-        ).unwrap();
-        let staged = match stage {
-            0 => None,
-            1 => {
-                let [bits, hinge, _, _] = words;
-                let next = ViewportGeometry {
-                    width_px: bits as u32, dual_screen: bits & (1<<32) != 0,
-                    hinge: (bits & (1<<33) != 0).then_some(HingeRect {
-                        x_px: hinge as u32, width_px: (hinge>>32) as u32,
-                    }),
-                };
-                self.state.as_mut().unwrap().split_geometry = Some(next);
-                Some(next)
-            }
-            code => panic!("resize geometry {code}"),
-        };
+        let staged = self.port.split_resize(offered, self.plan.router.is_some(), whole, space.width);
         let previous = if DATA {
             self.state.as_mut().and_then(|s| s.data.as_mut())
                 .and_then(|data| data.viewport_sample_mut()).and_then(|current| match sample {
@@ -64,7 +36,7 @@ impl<const DATA: bool, const SELECT: u32> Session<DATA, SELECT> {
                     None => super::port::resize(current, &points.map(f32::to_bits), host.points()),
                 })
         } else { None };
-        let path = |failed| resize_api::cp_session_resize_path(stage == 1, previous.is_some(), failed).unwrap();
+        let path = |failed| resize_api::cp_session_resize_path(staged.is_some(), previous.is_some(), failed).unwrap();
         let mut saved = None;
         let mut pane_trial = false;
         let result = match path(false) {
@@ -90,7 +62,7 @@ impl<const DATA: bool, const SELECT: u32> Session<DATA, SELECT> {
             self.port.pane_finish(result.is_ok());
         }
         let restore = path(result.is_err());
-        if restore & 4 != 0 { self.state.as_mut().unwrap().split_geometry = old; }
+        if staged.is_some() { self.port.split_finish(restore & 4 == 0); }
         if restore & 8 != 0 { self.state.as_mut().unwrap().split_saved_styles = saved.unwrap(); }
         if restore & 16 != 0 {
             *self.state.as_mut().unwrap().data.as_mut().unwrap().viewport_sample_mut().unwrap() = previous.unwrap();

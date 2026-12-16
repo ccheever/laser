@@ -151,6 +151,8 @@ mod design_turn;
 mod carry_slot;
 mod boot_step;
 mod font_store;
+mod resize_reply;
+mod split_store;
 use design_turn::field;
 use exact_core_plan::lists;
 mod route_gate;
@@ -165,6 +167,8 @@ fn fold_cases() {
     carry_slot::cases();
     boot_step::cases();
     font_store::cases();
+    resize_reply::cases();
+    split_store::cases();
     route_gate::cases();
     let source = r#"component App:
   state first = 5

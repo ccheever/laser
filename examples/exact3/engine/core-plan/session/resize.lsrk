@@ -58,3 +58,13 @@ pub fn cp_session_resize_path(staged, sampled, failed: bool) -> u32:
 		if path==7: path=path|8
 		if sampled: path=path|16
 	return path
+
+// resize_session preserves a core verdict. Other action errors lose
+// their payload at this API and report InvalidPlan.
+pub fn cp_session_resize_reply(failed, core: bool) -> u32:
+	facets no_gc
+	if not failed:
+		if core: return 8
+		return 0
+	if core: return 7
+	return 5

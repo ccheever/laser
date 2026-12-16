@@ -412,6 +412,8 @@ impl Session {
     install_bindings(directory, replace)
     from .pane_overlay import install_panes
     install_panes(directory, replace)
+    from .pane_overlay import install_geometry
+    install_geometry(state, directory, replace)
     from .font_overlay import install_font
     install_font(directory, replace)
     # include! resolves from the declaring file, even for modules
@@ -938,8 +940,19 @@ def install_viewport(directory):
     );
 """)
     turns = directory / "turns.rs"
-    replace(turns, "[space.width as f32 / 64., space.height as f32 / 64.]", ",\n",
-            "super::port::layout_points(space)")
+    replace(turns, "        self.resize_sample(\n", "\n    }", """        let result = self.resize_sample(roots, space, body, super::port::layout_points(space));
+        let core = matches!(&result, Err(super::ActionError::Core(_)));
+        match resize_api::cp_session_resize_reply(result.is_err(), core).unwrap() {
+            0 => Ok(()),
+            5 => Err(exact_core::CoreVerdict::Refused(exact_core::RefusalCause::Fault(
+                exact_core::CoreFault::InvalidPlan,
+            ))),
+            7 => match result {
+                Err(super::ActionError::Core(verdict)) => Err(verdict),
+                _ => unreachable!(),
+            },
+            code => panic!("resize verdict {code}"),
+        }""")
     shutil.copyfile(Path(__file__).with_name("resize_bridge.rs"), directory / "resize_bridge.rs")
     text = turns.read_text()
     for name, args in (

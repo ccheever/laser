@@ -193,8 +193,8 @@ continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
 root oracle has 5,216 lines and the index Rust adapter has 624. The
-session oracle has 17,520 lines and its adapter has 4,740 lines of Rust
-and 2,164 lines of Python. The unchanged regions fixture adds 134 lines
+session oracle has 17,766 lines and its adapter has 4,765 lines of Rust
+and 2,209 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. The unchanged route table adapter adds
 171 Rust lines. The upstream host view is 72 Rust lines. The
 session receipt bridge adds 49 Rust lines and the compiler
@@ -925,7 +925,7 @@ earn no source coverage.
 | `Session::guards_allow_all_tabs` | `cp_session_guards_allow_all_tabs` | session |
 | `Session::set_intrinsic_size` | `cp_session_set_intrinsic_size` | session |
 | `Session::set_intrinsic_sizes` | `cp_session_set_intrinsic_sizes` | session |
-| `Session::set_split_geometry` | `cp_session_set_split_geometry` | session |
+| `Session::set_split_geometry` | `CpSession.send` 210 through 214 and `cp_table_panes` | session |
 | `Session::set_covered_headers` | `cp_session_set_covered_headers` | session |
 | `Session::close_modal` | `CpSession.send` 7 | session |
 | `Session::observed_views` | `cp_session_observed_views` | session |
@@ -1234,11 +1234,11 @@ earn no source coverage.
 | `Session::set_native_button_sizing` | `cp_session_set_native_button_sizing` | session |
 | `Session::set_layout_env_revision` | `cp_session_set_layout_env_revision` | session |
 | `Session::resize_roots` | `cp_session_resize_roots` | session |
-| `Session::set_modal_container_bounds` | `cp_session_bound_map` and `cp_session_bound_reply` | session |
-| `Session::resize_session` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize` and `cp_session_resize_path` | session |
-| `Session::resize_sample` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize` and `cp_session_resize_path` | session |
-| `Session::resize_sample_using` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize` and `cp_session_resize_path` | session |
-| `Session::resize_env_sample` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize` and `cp_session_resize_path` | session |
+| `Session::set_modal_container_bounds` | `CpSession.send` 198 through 202 and `cp_session_bound_reply` | session |
+| `Session::resize_session` | `cp_session_points`, `cp_session_resize_reply`, `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize`, `cp_session_resize_path` and `CpSession.send` 213 and 214 | session |
+| `Session::resize_sample` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize`, `cp_session_resize_path` and `CpSession.send` 213 and 214 | session |
+| `Session::resize_sample_using` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize`, `cp_session_resize_path` and `CpSession.send` 213 and 214 | session |
+| `Session::resize_env_sample` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize`, `cp_session_resize_path` and `CpSession.send` 213 and 214 | session |
 | `Session::update_terminal_surface` | `cp_session_host_change` | session |
 | `Session::refresh_terminal_sources` | `cp_session_host_change` | session |
 | `Session::host_facts` | `cp_session_host_change` | session |

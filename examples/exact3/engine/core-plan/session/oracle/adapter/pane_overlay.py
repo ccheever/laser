@@ -33,3 +33,35 @@ def install_panes(directory, replace):
             state.session_port.as_ref().unwrap().pane_finish(result.is_ok());
         }
         if let (Some(cap), Some(data)) = (cap, state.data.as_mut()) {""")
+
+
+def install_geometry(state, directory, replace):
+    shutil.copyfile(Path(__file__).with_name("split_bridge.rs"), directory / "split_bridge.rs")
+    with (directory / "port.rs").open("a") as out:
+        out.write('\ninclude!("split_bridge.rs");\n')
+    replace(state, "    split_geometry: Option<exact_core_eval::routes::ViewportGeometry>,", "\n", "")
+    mount = directory / "mount.rs"
+    replace(mount, "        split_geometry: (p.router.is_some()).then_some(split_geom),", "\n", "")
+    replace(mount, "    session.port.start_derives(p.derives.len())?;", "\n",
+            """    session.port.start_derives(p.derives.len())?;
+    session.port.split_initial(p.router.is_some().then_some(split_geom));""")
+    replace(directory / "turns.rs", "        let geom = state.split_geometry.unwrap_or_default();", "\n",
+            "        let geom = self.port.split_current().unwrap_or_default();")
+    replace(directory / "settlement.rs", "                if let Some(geom) = state.split_geometry {", "\n",
+            "                if let Some(geom) = state.session_port.as_ref().unwrap().split_current() {")
+    replace(state, "        if self.plan.route_splits.is_empty() {", "\n    }",
+            """        if !self.port.split_offer(geom, !self.plan.route_splits.is_empty()) {
+            return Ok(());
+        }
+        let state = self.state.as_mut().unwrap();
+        let saved = state.split_saved_styles.clone();
+        let mut pane_trial = false;
+        let result = self.core.turn(|turn| {
+            self.port.pane_begin()?;
+            pane_trial = true;
+            splits::apply_column_styles(&self.plan, state, None, turn, geom)
+        });
+        if pane_trial { self.port.pane_finish(result.is_ok()); }
+        self.port.split_finish(result.is_ok());
+        if result.is_err() { state.split_saved_styles = saved; }
+        result""")

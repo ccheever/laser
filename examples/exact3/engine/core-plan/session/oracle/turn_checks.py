@@ -31,6 +31,8 @@ CASES = {
     198: ("pane_bank", ("pane_bank_storage", "pane_bank_edges", "pane_bank_truncated")),
     203: ("font_store", ("font_store_invalid",)),
     208: ("font_cmd", ("font_cmd_invalid",)),
+    209: ("point_result", ("resize_reply_invalid",)),
+    210: ("split_store", ("split_store_invalid",)),
 }
 
 
@@ -41,7 +43,7 @@ def unit(source, rows, op, private):
     replay = replay[:replay.index("\n\n")]
     start = replay.index("\t\tvar answer:")
     end = replay.index("\t\tif answer!=status:")
-    if op in (198, 203):
+    if op in (198, 203, 210):
         # Keep one persistent bank across all messages of each trace.
         setup = "\tvar meta=cp_session_empty()\n\tvar walk: Arena[u64]=arena_new(0)\n"
         dispatch = """		var answer: u32=0
@@ -51,10 +53,11 @@ def unit(source, rows, op, private):
 			msg[1]=as_u64(meta.mounted)
 		else: answer=cp_table_panes(edit s: meta, edit walk:, op:, args: args.as_slice().take(n), edit msg: msg.as_mut_slice())
 """
-        if op == 203:
+        if op in (203, 210):
             setup = "\tvar meta=cp_session_empty()\n"
             dispatch = dispatch[:dispatch.index("\t\telse:")] + (
                 "\t\telse: answer=cp_session_font_store(edit s: meta, op:, edit msg: msg.as_mut_slice())\n")
+            if op==210: dispatch=dispatch.replace("cp_session_font_store", "cp_session_split_store")
     else:
         setup = ""
         branch, = re.findall(rf"^\tif op=={op}: return (.+)$", raw, re.M)
@@ -92,7 +95,7 @@ def check(run, laser, work, evidence):
     shutil.copyfile("../oracle/wasm.js", work / "wasm.js")
     for op, (stem, private) in CASES.items():
         rows = [line for line in data.decode().splitlines() if line.split("\t", 2)[1] == str(op)]
-        if op in (198, 203):
+        if op in (198, 203, 210):
             rows = [line for line in data.decode().splitlines() if line.startswith(stem + "_")]
         code, count = unit(source, rows, op, private)
         path = work / (stem + ".lsrk")
