@@ -1,0 +1,78 @@
+{
+  "commands_in": {
+    "test": "subset_keeps_whole_commands_and_required_publishers",
+    "status": "refused"
+  },
+  "one_browser": {
+    "test": "a_record_from_before_the_browser_pool_reads",
+    "status": "refused"
+  },
+  "worker_count": {
+    "test": "missing_processor_queries_are_refused",
+    "status": "refused"
+  },
+  "from_counts": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused"
+  },
+  "hourly_on": {
+    "test": "subset_refuses_every_unheld_unit_before_dispatch",
+    "status": "refused"
+  },
+  "live_targets": {
+    "test": "declared_unavailable_exit_is_skipped_and_other_nonzero_exits_fail",
+    "status": "refused"
+  },
+  "source_key": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused"
+  },
+  "shared_preparation": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused"
+  },
+  "admitted_preparation": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused"
+  },
+  "record_error": {
+    "test": "hourly_records_keep_generated_reasons_with_large_logs",
+    "status": "refused"
+  },
+  "record_stem": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused"
+  },
+  "runs": {
+    "test": "each_tier_selects_its_rows_and_a_selection_ignoring_the_tier_is_refused",
+    "status": "refused"
+  },
+  "label": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused"
+  },
+  "record_directory": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused"
+  },
+  "select": {
+    "test": "subset_keeps_whole_commands_and_required_publishers",
+    "status": "refused"
+  },
+  "closure": {
+    "test": "closure_visits_only_requests",
+    "status": "refused"
+  },
+  "for_row": {
+    "test": "hourly_limits_use_wall_readings",
+    "status": "refused"
+  },
+  "announce": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused"
+  },
+  "setting": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused"
+  }
+}

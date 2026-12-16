@@ -6,11 +6,12 @@ import check as c
 
 def cases(log):
     text=log.read_text()
+    header=text.split('\nfailures:\n',1)[0]
     rows=collections.defaultdict(list)
-    for name,status in re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)',text,re.M):
+    for name,status in re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)',header,re.M):
         rows[status].append(name)
-    match=re.search(r'test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored',text)
-    assert match and [len(rows[k]) for k in ['ok','FAILED','ignored']]==list(map(int,match.groups())),log
+    match=re.findall(r'^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored',text,re.M)
+    assert match and [len(rows[k]) for k in ['ok','FAILED','ignored']]==list(map(int,match[-1])),log
     return dict(rows)
 
 def diagnostics(log):
@@ -20,6 +21,7 @@ def diagnostics(log):
     for key in ['CARGO_TARGET_DIR','RUST_TREE','LANE_ROOT','TMPDIR','HOME']:
         if os.getenv(key): text=text.replace(os.environ[key],'$'+key)
     text=re.sub('/(?:private/)?var/folders/[^ ]+?/T/','$TMPDIR/',text)
+    text="\n".join(line.rstrip() for line in text.splitlines())
     return text.strip()+'\n'
 
 def hits(log):

@@ -95,3 +95,40 @@ needs contiguous content and scratch. Streaming, dependency indexes and
 integrated CPU and peak memory measurements remain separate work. The
 cutpoint decompositions worked without a change to K. No language change
 or adoption proposed.
+
+## Native overlays
+
+[observed] The two independent broad invocations exercised the five
+assigned test modules, the embedded closure case, and the lead's browser
+case. The adapter also ran the lead's worker case. The nested cargo_admission
+module belongs to another group. No original test body changed.
+The stock process began before the adapter build. Their first Cargo
+invocations shared a target directory, so re-exec could pick up a later
+binary. Treat the comparison as diagnostic. The focused reruns used a
+separate stock target and a saved adapter executable. Both passed the
+four differing cases and the processor case. Three shared failures remain
+in the log. No claim of equivalence follows from those retries.
+
+[observed] Two native overlays each passed the three subset and two tier
+cases. The second joined the final K graph. A sixth case entered that
+graph twice through the real live-target path. The first attempt to stage
+the wider overlay used schedule.rs for a generated binding, obscuring
+the original scheduler in the scratch copy. The compiler reported
+`error[E0432]: unresolved import super::schedule::EARLY_TARGET` and
+43 more errors. Restaging under lo_schedule.rs fixed it.
+
+[observed] Five disabled-operation probes failed where the unchanged
+cases passed. A separate branch-control build selected original Rust
+bodies at run time. All 19 sampled substitutions lost their installed
+entry marker while still passing the Rust test. The initial record_error
+probe did not reach the entry. The call trace identified the large-log
+generated-reason case, which then passed on both branches and lost the
+marker on substitution. These controls do not cover every generated ABI
+function or exclude mixed Rust and K ownership within one entry.
+
+[inferred] A full timing comparison would need one joined owner for
+replay, artifacts, gates, trace, wrapper budgets and durable publication.
+The paired closure samples exclude conversion, lookup, child launch and
+storage. No integrated timing, peak memory result or parity claim is
+available. Keep shipping Rust and the separate packed control as
+the comparison baseline for the next measurement.

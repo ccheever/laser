@@ -45,6 +45,11 @@ def mutations():
     data['commands']=['python3 -B oracle/'+name+'.py' for name in
                       ['sweep','guards','mutate','runtime_sweep','owner_guards']]
     data['commands'].append('python3 -B oracle/project.py audit')
+    paths=[Path('order'),Path('check.sh')]+[Path('oracle')/s for s in
+           ('check.py','suite.py','replay.py','cases.in','harvest.rs','adapter/catalog.rs','project.js')]
+    records=json.loads(Path('oracle/check-inputs.json').read_text())
+    assert records=={str(p):sweep.digest(p) for p in paths}
+    data['driver_hashes']='oracle/check-inputs.json'
     return data
 
 def integration(tree):
@@ -57,7 +62,10 @@ def integration(tree):
     extended.run(tree,work)
     extended.run(tree,work,True)
     extended.live(work)
-    return report.collect(work)
+    import bypass
+    results=report.collect(work)
+    bypass.run(tree,work)
+    return results
 
 def publish(evidence,results):
     from extended import extended_filters
@@ -73,8 +81,15 @@ def publish(evidence,results):
     summary['live_command']=' '.join(c.cargo+['tests::followup::declared_unavailable_exit_is_skipped_and_other_nonzero_exits_fail','--test-threads=1'])
     summary['owner_command']=' '.join(c.cargo+extended_filters())
     if 'retries' in results: summary['retries']={k:stats(v) for k,v in results['retries'].items()}
+    import bypass
+    entries=json.loads(Path('oracle/bypass.json').read_text())
+    expected={name:test for names in bypass.targets.values() for name,test in names.items()}
+    assert {k:v['test'] for k,v in entries.items()}==expected
+    summary['body_controls']=dict(command='python3 -B oracle/bypass.py',sampled=len(entries),
+                                  refused=sum(x['status']=='refused' for x in entries.values()))
     evidence['rung3']=summary
     evidence['passed']=bool(results['matched']) and not summary['outer_owner']['FAILED'] and not summary['full_graph']['FAILED'] and not summary['live_targets']['FAILED']
+    evidence['passed'] &= summary['body_controls']['refused']==len(entries)
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print(summary,flush=True)
     if not evidence['passed']: raise SystemExit('Differences recorded in oracle/failures.log')

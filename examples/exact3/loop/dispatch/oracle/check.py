@@ -140,6 +140,8 @@ def main():
     if mode=='verify':
         print('Verified differential core and local owners',flush=True)
         return
+    evidence['passed']=False
+    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     suite.publish(evidence,suite.integration(tree))
 
 if __name__=='__main__': main()
