@@ -2660,3 +2660,18 @@ native O3, ASan/UBSan and Pilot. The latest local results across 44
 shared files contain 1,709 refusals and 22 documented equivalences.
 Those counts combine historical sweeps and the new file's result.
 They do not represent a new freeze of every file on this compiler.
+
+### Graph peer diagnosis on the current text and lists interfaces
+
+The standalone graph ABI still imports the former line services.
+Its flat entry was missing seven names from the shared hash, hold
+and inline cache implementations. The first corrected entry built
+but the Rust overlay exposed four unresolved lists growth hooks and
+five missing text operations. The recipe in LEAD-NOTES.md supplies
+the real hooks, owner binding and adapter operations in a disposable
+Cargo mirror. The corrected graph ABI built for native64 and wasm32
+with Lean. The publication and reuse tests passed twice, once against
+the overlay and once through the joined tree fixture. Both ran six
+cases per file, with zero ignored. The stock and overlay probes
+matched on 41 refusal observations and 1,048,576 opaque break tokens.
+The graph group's scripts still need these changes.

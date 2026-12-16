@@ -2139,3 +2139,40 @@ tree import, transaction lookup and 39 stock comparison results.
 This interface reads across the u32 word bound. Storage growth,
 interning and a borrowed CalcTable::get reference stay with the owner.
 Keep the compact LaCalculationStore ABI for callers with a flat loan.
+
+### graph — peer build at 31a620780c
+
+The current graph/oracle/join.py entry stops in check_names before
+the previous Cargo failure. The exact unresolved joined calls are
+LaInlineOwner, la_glyph_hash_with, la_inline_close, la_inline_new,
+la_inline_with, la_line_hold_poll and la_line_no_hold. A direct build
+also reported LSR0102 and LSR0104. Please update the graph loader
+and bindings together. These steps passed in a disposable build.
+
+1. Add shared/glyph_hash.lsrk, shared/line_holds.lsrk and
+   shared/inline_cache.lsrk to the graph ABI entry alongside
+   text/oracle/line_abi.lsrk. Add text/oracle/adapter_ops.lsrk for
+   la_text_credit and la_text_equal. Keep the producer-only manifest
+   unchanged. The parent production join already includes these.
+2. Use text/oracle/owner.py source() in the text directory. Generate
+   exchange.lsrk with oracle/imports.py and run consumer on the private
+   preamble plus the owner body as in text's build(). Build owned.lsrk
+   with --owner LaTextStorage --release --lean --emit-abi and a
+   libowned.a archive. Include owned.rs inside pub mod owned in graph_k
+   and link both graph and owned. Use the same module and archive
+   in the instrumented binding created through binding(directory).
+3. Copy the debug_sink function with its attribute from
+   lists/oracle/adapter/private.rs into the overlay's lib.rs. Add
+   RUST_RUNTIME from lists/oracle/abi_trace.py to graph_k. Also
+   redirect lists_k::abi_trace::grow to graph_k::abi_trace::grow in
+   child_list, lanes and space. Rewriting the wildcard imports alone
+   leaves four E0433 failures. The missing credit and equality
+   bindings produced five E0425 failures.
+
+The scratch entry passed native64 and wasm32 builds with Lean. Both
+original Rust test files ran unchanged with the new binding. Six
+publication and six reuse tests passed. The group's tree fixture ran
+the same tests again with six and six passes. The two paths matched
+41 refusal observations and 1,048,576 opaque break tokens. The full
+overlay suite and fault probes remain for the group. This trial does
+not change your directory, coverage or recorded evidence.
