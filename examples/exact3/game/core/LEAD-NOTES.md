@@ -3915,3 +3915,15 @@ page identity, and return the moved pair for update_slot. A
 sender of custom Copy values still supplies the retained value
 behind its handle. Set roots remain separate. Use the private
 directory transaction and poison rules around the row calls.
+
+## Paged index ticket keys
+
+### Pages
+
+Use shared/tickets.lsrk for the typed storage behind Node<K>
+tickets. Keep the two root handles and their arenas with each map.
+gc_ticket_key retrieves the retained representation. A clone shares
+both pools. Searches and updates use the existing Pages seek and
+commit operations. The 64-row binding tree detaches on rebind
+and stores the free link in the vacant cell. See EXPORTS.md for
+retry, release and the game value lifetime.

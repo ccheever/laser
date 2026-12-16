@@ -1,0 +1,209 @@
+from "blockbind_ops.lsrk" import GcPagesCell, GcPagesRead, gc_paged_map_len
+from "blockbind.lsrk" import GcBoundRow, GcBoundTable, gc_bound_reserve
+from "tickets_ops.lsrk" import gc_pages_ticket
+from "tickets.lsrk" import GcTicketIndex, GcTicketResult, gc_ticket_new, gc_ticket_clone, gc_ticket_drop, gc_ticket_key, gc_ticket_seek, gc_ticket_commit
+
+fn gc_ticket_query(edit p: Slice[u64], edit k: Slice[u64], t: GcTicketIndex, edit rows: Arena[GcBoundRow], key: GcPagesCell, op, slot: u32) -> GcTicketResult:
+	facets no_gc, fuel
+	var path: FixedArray[u32,40]=fixed_new()
+	var mode: u32=1
+	if op==3: mode=0
+	if op==5: mode=5
+	let r=gc_ticket_seek(p:, k:, t:, edit rows:, edit path: path.as_mut_slice(), query: key, mode:)
+	var result=GcTicketResult(code: r.kind, key:, slot: r.slot, written: 0, copies: 0)
+	if r.kind>1: return result
+	if op==3:
+		if r.kind==1: result.key=gc_ticket_key(k:, t:, edit rows:, id: r.key)
+		return result
+	var request=op
+	if request==5: request=1
+	return gc_ticket_commit(edit p:, edit k:, t:, edit rows:, path: path.as_slice(), op: request, key:, slot:)
+
+fn gc_ticket_observe(p, k: Slice[u64], t: GcTicketIndex, edit rows: Arena[GcBoundRow], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var path: FixedArray[u32,40]=fixed_new()
+	let query=GcPagesCell(tag: 2, word: 0, integer: 0, number: 0.0)
+	let r=gc_ticket_seek(p:, k:, t:, edit rows:, edit path: path.as_mut_slice(), query:, mode: 2)
+	if r.kind>1: return false
+	dst[0]=gc_paged_map_len(p:, h: t.root)
+	dst[1]=18446744073709551615
+	if r.kind==1:
+		let key=gc_ticket_key(k:, t:, edit rows:, id: r.key)
+		if key.tag!=2: return false
+		dst[1]=as_u64(as_u32(key.integer))
+	return true
+
+@export_abi
+pub fn gc_tickets_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=948 or dst.len!=1422: return false
+	var p: FixedArray[u64,4612]=fixed_new()
+	var k: FixedArray[u64,1732]=fixed_new()
+	var rows: Arena[GcBoundRow]=arena_new(49152)
+	var maps: FixedArray[GcTicketIndex,2]=fixed_new()
+	if not gc_bound_reserve(edit rows:, p: k.as_slice(), width: 64): return false
+	for i in 0..<2:
+		maps[i]=gc_ticket_new(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), tag: 2)
+		if maps[i].root==0: return false
+	for step in 0..<237:
+		let op=as_u32(src[step*4])
+		let i=as_u32(src[step*4+1])
+		if i>=2 or op>5: return false
+		let at=6*step
+		dst[at]=18446744073709551615
+		dst[at+1]=18446744073709551615
+		if op==4:
+			var release=maps[1-i]
+			if not gc_ticket_drop(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), edit t: release): return false
+			if release.root!=0 or release.keys.root!=0: return false
+			maps[1-i]=gc_ticket_clone(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), t: maps[i])
+			if maps[1-i].root==0: return false
+		else:
+			let key=GcPagesCell(tag: 2, word: 0, integer: as_i32(as_u32(src[step*4+2])), number: 0.0)
+			let result=gc_ticket_query(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), t: maps[i], edit rows:, key:, op:, slot: as_u32(src[step*4+3]))
+			if result.code>1: return false
+			if result.code==1:
+				if result.key.tag!=2: return false
+				dst[at]=as_u64(as_u32(result.key.integer))
+				dst[at+1]=as_u64(result.slot)
+		for j in 0..<2:
+			if not gc_ticket_observe(p: p.as_slice(), k: k.as_slice(), t: maps[j], edit rows:, edit dst: dst.tail_mut(at+2+j*2)): return false
+	for i in 0..<2:
+		var close=maps[i]
+		if not gc_ticket_drop(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), edit t: close): return false
+	return p[0]==p[2] and k[0]==k[2]
+
+@export_abi
+pub fn test_gc_tickets_refuse() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u64,724]=fixed_new()
+	var k: FixedArray[u64,724]=fixed_new()
+	var rows: Arena[GcBoundRow]=arena_new(20480)
+	var path: FixedArray[u32,40]=fixed_new()
+	for i in 0..<4:
+		var tag: u32=1
+		var m: u32=724
+		var n: u32=724
+		if i==0: tag=0
+		if i==1: tag=5
+		if i==2: m=4
+		if i==3: n=4
+		let t=gc_ticket_new(edit p: p.as_mut_slice().take_mut(m), edit k: k.as_mut_slice().take_mut(n), tag:)
+		if t.root!=0 or t.keys.root!=0 or p[0]!=p[2] or k[0]!=k[2]: return false
+	var t=gc_ticket_new(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), tag: 1)
+	let key=GcPagesCell(tag: 1, word: 71, integer: 0, number: 0.0)
+	if gc_ticket_query(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), t:, edit rows:, key:, op: 0, slot: 1).code!=2: return false
+	if not gc_bound_reserve(edit rows:, p: k.as_slice(), width: 64): return false
+	if gc_ticket_query(edit p: p.as_mut_slice(), edit k: k.as_mut_slice().take_mut(292), t:, edit rows:, key:, op: 0, slot: 1).code!=2: return false
+	if gc_ticket_seek(p: p.as_slice(), k: k.as_slice(), t:, edit rows:, edit path: path.as_mut_slice(), query: key, mode: 6).kind!=3: return false
+	for i in 0..<5:
+		var copy=t
+		var query=key
+		var op: u32=0
+		var n: u32=40
+		if i==0: copy.root=0
+		if i==1: copy.keys.root=0
+		if i==2: query.tag=4
+		if i==3: op=3
+		if i==4: n=39
+		let reply=gc_ticket_commit(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), t: copy, edit rows:, path: path.as_slice().take(n), op:, key: query, slot: 1)
+		if reply.code!=3: return false
+	if gc_paged_map_len(p: p.as_slice(), h: t.root)!=0: return false
+	if gc_ticket_clone(edit p: p.as_mut_slice(), edit k: k.as_mut_slice().take_mut(148), t:).root!=0: return false
+	let stale=t
+	if not gc_ticket_drop(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), edit t:): return false
+	if gc_ticket_drop(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), edit t:): return false
+	if gc_ticket_clone(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), t: stale).keys.root!=0: return false
+	return p[0]==p[2] and k[0]==k[2]
+
+@export_abi
+pub fn test_gc_tickets_rebind() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u64,724]=fixed_new()
+	var k: FixedArray[u64,724]=fixed_new()
+	var rows: Arena[GcBoundRow]=arena_new(20480)
+	if not gc_bound_reserve(edit rows:, p: k.as_slice(), width: 64): return false
+	var t=gc_ticket_new(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), tag: 1)
+	var key=GcPagesCell(tag: 1, word: 0, integer: 0, number: 0.0)
+	for i in 0..<4:
+		key.word=10+i
+		let r=gc_ticket_query(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), t:, edit rows:, key:, op: 0, slot: 3*i)
+		if r.code!=0 or r.written!=1 or r.copies!=0: return false
+	let fork=gc_ticket_clone(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), t:)
+	for i in 0..<2:
+		key.word=11+2*i
+		let r=gc_ticket_query(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), t:, edit rows:, key:, op: 1, slot: 0)
+		if r.code!=1 or r.written!=1 or r.copies!=1-i or r.slot!=3+6*i: return false
+		if gc_pages_ticket(p: p.as_slice(), h: t.root)!=1+2*i: return false
+	let vacant=gc_ticket_key(k: k.as_slice(), t:, edit rows:, id: 3)
+	if vacant.tag!=0 or vacant.word!=2: return false
+	key.word=77
+	if gc_ticket_query(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), t:, edit rows:, key:, op: 0, slot: 5).code!=0: return false
+	if gc_pages_ticket(p: p.as_slice(), h: t.root)!=1: return false
+	if gc_ticket_key(k: k.as_slice(), t:, edit rows:, id: 3).word!=77: return false
+	if gc_ticket_key(k: k.as_slice(), t: fork, edit rows:, id: 3).word!=13: return false
+	if gc_ticket_key(k: k.as_slice(), t:, edit rows:, id: 4).tag!=5: return false
+	return gc_ticket_key(k: k.as_slice(), t:, edit rows:, id: 4294967295).tag==5
+@export_abi
+pub fn test_gc_tickets_opaque() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u64,724]=fixed_new()
+	var k: FixedArray[u64,364]=fixed_new()
+	var rows: Arena[GcBoundRow]=arena_new(10240)
+	var path: FixedArray[u32,40]=fixed_new()
+	if not gc_bound_reserve(edit rows:, p: k.as_slice(), width: 64): return false
+	var t=gc_ticket_new(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), tag: 4)
+	if t.root==0 or t.keys.root==0: return false
+	let key=GcPagesCell(tag: 4, word: 23, integer: 0, number: 0.0)
+	let r=gc_ticket_seek(p: p.as_slice(), k: k.as_slice(), t:, edit rows:, edit path: path.as_mut_slice(), query: key, mode: 1)
+	if r.kind!=0: return false
+	let copy=gc_ticket_clone(edit p: p.as_mut_slice().take_mut(148), edit k: k.as_mut_slice(), t:)
+	if copy.root!=0 or copy.keys.root!=0: return false
+	var lost=t
+	lost.keys.root=0
+	if gc_ticket_commit(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), t: lost, edit rows:, path: path.as_slice(), op: 1, key:, slot: 1).code!=3: return false
+	let width=as_u32(t.keys.root)+6
+	k[width]=65
+	if gc_ticket_commit(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), t:, edit rows:, path: path.as_slice(), op: 0, key:, slot: 1).code!=3: return false
+	if gc_paged_map_len(p: p.as_slice(), h: t.root)!=0: return false
+	k[width]=64
+	for i in 0..<6:
+		var bad=t
+		var query=key
+		if i==0: query.tag=1
+		if i==1: bad.keys.key=2
+		if i==2: bad.keys.value=1
+		if i==3: bad.keys.width=512
+		if i==4: p[as_u32(t.root)+6]=2
+		if i==5: p[as_u32(t.root)+6]=4294967296
+		let refused=gc_ticket_commit(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), t: bad, edit rows:, path: path.as_slice(), op: 0, key: query, slot: 1)
+		if refused.code!=3 or gc_paged_map_len(p: p.as_slice(), h: t.root)!=0: return false
+	p[as_u32(t.root)+6]=0
+	let add=gc_ticket_commit(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), t:, edit rows:, path: path.as_slice(), op: 0, key:, slot: 1)
+	if add.code!=0 or add.written!=1: return false
+	if gc_ticket_key(k: k.as_slice(), t:, edit rows:, id: 0).word!=23: return false
+	if gc_ticket_seek(p: p.as_slice(), k: k.as_slice(), t:, edit rows:, edit path: path.as_mut_slice(), query: key, mode: 1).kind!=3: return false
+	var broken=t
+	broken.root=0
+	if gc_ticket_drop(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), edit t: broken): return false
+	if gc_paged_map_len(p: k.as_slice(), h: t.keys.root)!=1: return false
+	return gc_ticket_drop(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), edit t:)
+
+@export_abi
+pub fn test_gc_tickets_overwrite() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u64,724]=fixed_new()
+	var k: FixedArray[u64,724]=fixed_new()
+	var rows: Arena[GcBoundRow]=arena_new(20480)
+	if not gc_bound_reserve(edit rows:, p: k.as_slice(), width: 64): return false
+	var t=gc_ticket_new(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), tag: 1)
+	var key=GcPagesCell(tag: 1, word: 31, integer: 0, number: 0.0)
+	if gc_ticket_query(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), t:, edit rows:, key:, op: 0, slot: 9).code!=0: return false
+	let prior=gc_ticket_query(edit p: p.as_mut_slice(), edit k: k.as_mut_slice().take_mut(148), t:, edit rows:, key:, op: 0, slot: 2)
+	if prior.code!=1 or prior.slot!=9 or prior.written!=0: return false
+	key.word=41
+	if gc_ticket_query(edit p: p.as_mut_slice(), edit k: k.as_mut_slice().take_mut(148), t:, edit rows:, key:, op: 1, slot: 0).code!=0: return false
+	p[as_u32(t.root)+6]=1
+	if gc_ticket_query(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), t:, edit rows:, key:, op: 0, slot: 3).code!=3: return false
+	if gc_paged_map_len(p: p.as_slice(), h: t.root)!=1: return false
+	return gc_ticket_key(k: k.as_slice(), t:, edit rows:, id: 0).word==31

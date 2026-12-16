@@ -1035,3 +1035,21 @@ if (name === 'blockbind') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 120)], values)
   console.log('Wasm matched', values.length, 'Rust blockbind observations')
 }
+
+if (name === 'tickets') {
+  const input = readFileSync(new URL('../oracle/base/tickets-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  const values = readFileSync(new URL('../oracle/base/tickets.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(input.length, 948)
+  assert.equal(values.length, 1422)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 32, true)
+  view.setUint32(ret + 12, 948, true)
+  view.setUint32(ret + 16, ret + 16384, true)
+  view.setUint32(ret + 20, 1422, true)
+  new BigUint64Array(k.memory.buffer, ret + 32, 948).set(input)
+  new Uint8Array(k.memory.buffer, ret + 16384, 1422 * 8).fill(0xff)
+  assert.equal(k.laser_gc_tickets_trace(ret + 8, ret + 16, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 1422)], values)
+  console.log('Wasm matched', values.length, 'Rust tickets observations')
+}

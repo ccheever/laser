@@ -3691,3 +3691,21 @@ bypasses failed. The final sweep rejected 38 of 40 faults. One
 comparison cannot distinguish any representable pool. The other
 edit adds self-copies with no observable effect on bindings or
 published counters. It can affect timing.
+
+## A second tree for retained ticket keys
+
+The observer compiles the original private Index with the real
+Store work counters. Two i32 directories receive 237 operations
+including split, replacement, update_slot, pop_first, removal,
+retention and independent reuse of the same ticket in two forks.
+Each operation compares the prior result and both roots' live
+counts and first keys. Additional controls inspect the free links
+and failed reservations directly. The binding tree reserves
+64 rows per physical page even for narrow scalar keys. A custom
+key's word still requires a retained game value.
+
+Four tests and 1,422 Rust observations matched on the three
+native builds and Wasm. Lean approved 270 of 775 checks on each
+target. The sweep rejected 39 of 40 faults. The remaining defensive
+branch checks a binding refusal excluded by the reservation and
+valid path contract. See shared/mutation-survivors.tsv.

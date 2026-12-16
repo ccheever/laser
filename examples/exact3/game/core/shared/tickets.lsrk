@@ -1,0 +1,132 @@
+from "blockbind_ops.lsrk" import GcPagesCell, GcPagesRead, GcPagesEdit, gc_pages_root, gc_pages_room, gc_paged_map_new, gc_paged_map_clone, gc_paged_map_len, gc_paged_map_depth, gc_pages_release
+from "blockbind.lsrk" import GcBoundRow, GcBoundTable, gc_bound_empty, gc_bound_new, gc_bound_clone, gc_bound_drop, gc_bound_read, gc_bound_put
+from "tickets_ops.lsrk" import GcPagesBinding, gc_pages_ticket, gc_pages_binding, gc_pages_rebind, gc_pages_commit, gc_pages_seek, gc_pages_key_compare
+
+// Each index root owns a second, 64-row binding root. Branch and
+// leaf entries store ticket numbers. A fork shares both trees.
+pub record GcTicketIndex:
+	root: u64
+	keys: GcBoundTable
+	tag: u32
+
+pub record GcTicketResult:
+	code: u32
+	key: GcPagesCell
+	slot: u32
+	written: u32
+	copies: u32
+
+pub fn gc_ticket_new(edit p: Slice[u64], edit k: Slice[u64], tag: u32) -> GcTicketIndex:
+	var t=GcTicketIndex(root: 0, keys: GcBoundTable(root: 0, width: 64, key: 1, value: 4), tag:)
+	if tag==0 or tag>4: return t
+	t.root=gc_paged_map_new(edit p:)
+	if t.root==0: return t
+	t.keys=gc_bound_new(edit p: k, size: 129, key: 1, value: 4)
+	if t.keys.root==0:
+		let _=gc_pages_release(edit p:, h: t.root)
+		t.root=0
+	return t
+
+pub fn gc_ticket_clone(edit p: Slice[u64], edit k: Slice[u64], t: GcTicketIndex) -> GcTicketIndex:
+	var copy=t
+	copy.root=gc_paged_map_clone(edit p:, h: t.root)
+	copy.keys.root=0
+	if copy.root==0: return copy
+	copy.keys=gc_bound_clone(edit p: k, t: t.keys)
+	if copy.keys.root==0:
+		let _=gc_pages_release(edit p:, h: copy.root)
+		copy.root=0
+	return copy
+
+pub fn gc_ticket_drop(edit p: Slice[u64], edit k: Slice[u64], edit t: GcTicketIndex) -> bool:
+	if gc_pages_root(p:, h: t.root)==0: return false
+	var bindings=t.keys
+	if not gc_bound_drop(edit p: k, edit t: bindings): return false
+	if not gc_pages_release(edit p:, h: t.root): return false
+	t.keys=bindings
+	t.root=0
+	return true
+
+// The binding's immutable key is its ticket. Its value packs the
+// current key tag, integer payload or free link and float field.
+fn gc_ticket_pack(id: u32, cell: GcPagesCell) -> GcBoundRow:
+	var r=gc_bound_empty(1)
+	r.key.word=id
+	r.value=GcPagesCell(tag: 4, word: cell.word, integer: as_i32(cell.tag), number: cell.number)
+	if cell.tag==2: r.value.word=as_u32(cell.integer)
+	return r
+
+pub fn gc_ticket_key(k: Slice[u64], t: GcTicketIndex, edit rows: Arena[GcBoundRow], id: u64) -> GcPagesCell:
+	let bad=gc_bound_empty(5)
+	if id>=4294967295: return bad.key
+	let r=gc_bound_read(p: k, t: t.keys, edit rows:, slot: as_u32(id))
+	if r.value.tag!=4 or as_u64(r.key.word)!=id: return bad.key
+	var key=GcPagesCell(tag: as_u32(r.value.integer), word: r.value.word, integer: 0, number: r.value.number)
+	if key.tag==2:
+		key.integer=as_i32(key.word)
+		key.word=0
+	return key
+
+// The seek path is exclusive to this root from its first comparison
+// through commit. For custom orderings resume gc_pages_seek with the
+// answer for each referenced ticket before calling gc_ticket_commit.
+pub fn gc_ticket_seek(p, k: Slice[u64], t: GcTicketIndex, edit rows: Arena[GcBoundRow], edit path: Slice[u32], query: GcPagesCell, mode: u32) -> GcPagesRead:
+	facets no_gc, fuel
+	let bad=GcPagesRead(key: 0, slot: 0, kind: 3, visits: 0)
+	if mode>5 or query.tag!=t.tag: return bad
+	var r=gc_pages_seek(p:, h: t.root, edit path:, mode:, answer: 0)
+	var visits=r.visits
+	while r.kind==2:
+		let stored=gc_ticket_key(k:, t:, edit rows:, id: r.key)
+		let answer=gc_pages_key_compare(stored:, query:)
+		if answer==0: return bad
+		r=gc_pages_seek(p:, h: t.root, edit path:, mode:, answer:)
+		visits+=r.visits
+	r.visits=visits
+	return r
+
+// Preflight binding storage before the index can change. One commit
+// needs at most one path copy in the typed tree. Both pools remain
+// private until the free link and the stored key have been replaced.
+pub fn gc_ticket_commit(edit p: Slice[u64], edit k: Slice[u64], t: GcTicketIndex, edit rows: Arena[GcBoundRow], path: Slice[u32], op: u32, key: GcPagesCell, slot: u32) -> GcTicketResult:
+	var result=GcTicketResult(code: 3, key:, slot: 0, written: 0, copies: 0)
+	if op>2 or key.tag!=t.tag or path.len<40: return result
+	let a=gc_pages_root(p: k, h: t.keys.root)
+	if a==0 or k[a+6]!=64 or gc_pages_root(p:, h: t.root)==0: return result
+	if t.keys.key!=1 or t.keys.value!=4 or t.keys.width!=64: return result
+	if (k.len-4)/72>rows.len/64:
+		result.code=2
+		return result
+	let ticket=gc_pages_ticket(p:, h: t.root)
+	let n=gc_paged_map_len(p: k, h: t.keys.root)
+	let added=op==0 and path[38]==0
+	let erased=op==1 and path[38]!=0
+	if added and (ticket==4294967295 or as_u64(ticket)>n): return result
+	var cell=gc_bound_empty(0).key
+	if added and as_u64(ticket)<n:
+		cell=gc_ticket_key(k:, t:, edit rows:, id: as_u64(ticket))
+		if cell.tag!=0: return result
+	if added or erased:
+		let need=2*gc_paged_map_depth(p: k, h: t.keys.root)+1
+		if gc_pages_room(k)<need:
+			result.code=2
+			return result
+	let edit_result=gc_pages_commit(edit p:, h: t.root, path:, op:, key: as_u64(ticket), slot:)
+	result.code=edit_result.status
+	result.copies=edit_result.copies
+	result.written=edit_result.written
+	if result.code>1: return result
+	if result.code==1:
+		result.key=gc_ticket_key(k:, t:, edit rows:, id: edit_result.key)
+		result.slot=edit_result.slot
+		cell=result.key
+	let binding=gc_pages_binding(change: edit_result, op:, ticket:)
+	if binding.action==0: return result
+	let tag=gc_pages_rebind(edit p:, h: t.root, binding:, edit prior: cell, key:)
+	if tag==5:
+		result.code=3
+		return result
+	let entry=gc_ticket_pack(id: binding.id, cell:)
+	let prior=gc_bound_put(edit p: k, t: t.keys, edit rows:, slot: binding.id, item: entry)
+	if prior.key.tag==5: result.code=3
+	return result

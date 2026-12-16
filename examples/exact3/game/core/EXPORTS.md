@@ -1509,3 +1509,28 @@ gc_bound_take removes a slot and returns the old pair. Redirect the
 moved key to this slot unless moved is vacant. A tag 5 refusal
 requires checking the loans, root, number of free pages, slot and
 declaration. Keep the directory exclusive throughout the edit.
+
+## Paged index tickets
+
+Import shared/tickets.lsrk with blockbind and the generated
+blockbind_ops and tickets_ops. The index pool p and binding pool k
+are distinct zeroed Pages loans. Keep one Arena[GcBoundRow] with
+k. Call gc_bound_reserve with width 64 before editing, including
+after growth. gc_ticket_new takes one key tag for the index.
+Only gc_ticket_clone acquires a second root. Release with
+gc_ticket_drop. Never exchange halves between roots.
+
+A private 40-word path belongs to a single lookup or edit.
+gc_ticket_seek handles numeric keys. For a registered order use
+gc_pages_seek and gc_ticket_key. The result key is a ticket.
+Read it before the next edit. Borrowed keys of tag 4 use a stable
+word handle to the caller's immutable value. An unbound cell's word
+is a free link. Never pass a vacant cell to an ordering operation.
+
+Seek in mode 1 for an edit or 5 for pop. Call gc_ticket_commit
+with the same key and unmodified path. Use op 0 to insert if absent,
+1 to remove and 2 to redirect an existing slot. Code 0 means no
+prior value, 1 supplies the stored key and old slot, 2 requests
+more space and 3 refuses. Discard paths on refusal. Only a
+successful insertion or removal changes a ticket binding. The
+result's counters report the actual directory writes and copies.
