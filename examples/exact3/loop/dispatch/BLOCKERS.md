@@ -3,8 +3,10 @@
 ## Integration
 
 No dependent of exact-loop at the Rust pin. PLAN.md explicitly excludes
-the package binary as dependent evidence. The lead owns the eight duplicate
-placeholder rows in the shared ledger. Dispatch cannot remove them.
+the package binary as dependent evidence. At integration 31a620780c the parent check
+stops at oracle/check.py line 114 with
+`AssertionError: ('inventory', 'rows in both ledgers')`. The lead owns
+the parent ledger. No other group was edited.
 
 ## Friction
 
@@ -25,57 +27,72 @@ placeholder rows in the shared ledger. Dispatch cannot remove them.
   Extracting the list scan into its own function preserved the same loans.
   Prefer the direct loop and a diagnostic naming the unsupported edge.
 
-## What prevents replacement
+- `FixedArray[LoDispatchWork,1]` with an imported record now works, as
+  does `Arena[LoDispatchPublisher]` with a nested LoSpan. No local copies
+  of the shared definitions are necessary. A shared ABI that carries
+  LoSubset list IDs needs the lead's backing tables.
+- A raw multiply and cap on NaN selected the floor where Rust selected
+  86,400 seconds before scaling. The K spells out the numeric-operand
+  rule before multiplying. A direct Rust-compatible min/max would
+  shorten this code. The current result is covered by native and Wasm
+  tests and does not require a compiler fix.
+- Running the old large-log control after connecting the K failure
+  handler left record_error unreached. The new control calls record_error
+  directly and verifies the successful ABI return. The original large-log
+  case stays in the broad suite.
 
-- At 5ad34cbf8e the parent check fails in oracle/check.py line 114 with
-  `AssertionError: ('inventory', 'rows in both ledgers')` in a scratch
-  mirror. The lead must reconcile placeholder rows after integration.
-  Shared definitions stay unchanged. No exact-loop dependent exists.
-- hourly.rs needs the real replay layout, artifact and private-target
-  builder, gate verdicts, trace coverage and refresh, and defects
-  operations in one linked graph. The integration branch has schedule,
-  storage and process, but lacks those producers. Until then the host
-  supplies typed results and record_run, the worker threads and child
-  handles remain Rust. This also stops the platform, regression, tier and
-  followup fixtures from running entirely on K.
-- deadlines.rs needs replay timings and the defects wrapper allowance.
-  The K numeric path takes validated readings and an explicit time base.
-  Rust retains Instant and phase serialization and emits the replay text.
-- subset.rs uses the real K scheduler in the wider overlay. Replacing the
-  remaining typed Selection and Subset publication needs the record,
-  command and CLI consumers to agree on the backing name table, flag
-  spans and serde representation. The Rust test file exercises all three
-  cases against K. Serialization and the last Vec transfer stay Rust.
-- The loans are u32-sized. Large tables, errors and Git snapshots need
-  segmented transport before general replacement. The narrow adapter
-  doubles the refusal buffer up to a power of two. The wider adapter
-  clamps to the binding length. Neither is a streaming transport.
-- No independent assessment was convened. The lane explicitly forbids
-  agents and reviewers. Astra, Fable and Neon seats remain open.
+## First missing capability by file
 
-## Verification output
+Counts give the physical size barred from a higher whole-file claim.
+They are not estimates of unported statements. Test inputs still run
+in the original Rust harness. Paths are relative to loop/src.
 
-The group case ledger and sanitized original libtest failure blocks are
-in oracle/integration.json and oracle/failures.log. The first stock
-invocation ran without the extra worker filter. The adapter added it.
-The first two builds shared a Cargo target. A re-exec could have used a
-later binary. The four differences and the processor test were rerun on
-separate executables. Stock and adapter passed all five on retry.
+| File | Lines held | First missing capability | Minimal K case |
+|---|---:|---|---|
+| hourly.rs | 1,444 | Replay operation 2 must supply a layout and timing tables the K worker loop can retain. | [replay](repro/replay_call.lsrk) |
+| hourly/regressions_tests.rs | 1,425 | Artifact execution and private-target ownership during the unmodified fixtures. | [artifacts](repro/artifacts_call.lsrk) |
+| hourly/tier_tests.rs | 452 | Trace coverage for pulled publishers in the tier and refresh cases. | [trace](repro/trace_call.lsrk) |
+| tests/followup.rs | 391 | Gate evaluation for the end-to-end followup cases. | [gate](repro/gate_call.lsrk) |
+| hourly/platform_tests.rs | 312 | Recorded-reading layout for host-specific command order. | [replay](repro/replay_call.lsrk) |
+| hourly/subset.rs | 238 | The shared catalog must accept or page a valid 65,536th structural row. | [catalog](repro/catalog.lsrk) |
+| hourly/deadlines.rs | 230 | Defects must expose the wrapper allowance for platform and timing rows. | [defects](repro/defects_call.lsrk) |
+| tests/subset.rs | 216 | All three cases replay. A real dependent is absent for rung 3. | No K construct can supply a dependent crate. |
 
-Both initial runs failed the nested private guard at its 120-second
-deadline. Both reported four unlisted fixed product lookups in the
-contract, toolchain and web tests, and counted two extraction rows
-where the assertion requires three. These tests and the workspace
-inventory are outside dispatch's edit scope. The stock-only failures
-were two budget errors and the daily missing-publisher negative control.
-The adapter-only nested guard expected one group within three seconds
-and observed zero. `bash check.sh collect` exits 1 with
-`Differences recorded in oracle/failures.log`. No test was weakened.
+Run `python3 -B repro/check.py` with the lane environment and private
+TMPDIR. [Output](repro/run.log) records five missing module imports
+and a runnable Wasm boundary. The driver checks that the sibling groups
+are actually absent before interpreting the import failure. The
+defects call uses the existing run operation to establish module
+availability. No wrapper query number has been published.
 
-The repository's first aggregate check printed
-`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
-`Gate exceeded its 60-second budget.` All four individual commands
-passed. The first combined adapter staging attempt failed with
-`error[E0432]: unresolved import super::schedule::EARLY_TARGET`
-and 43 more errors. A fresh scratch overlay stages lo_schedule.rs
-separately. All six focused tests then passed.
+The catalog accepts 1 and 65,535 rows and returns 1 for 65,536 with
+ABI status 0. The line in shared/unit_catalog.lsrk checks 0xffff
+directly. This is a shared data model limit. It is below the binding
+limit and prevents an all-input equivalence claim. The other examples
+are missing group integrations. None demonstrates a compiler crash.
+
+## Remaining ownership
+
+Rust still supplies worker execution, callbacks on typed payloads,
+trace observations, the Record and Subset serialization tables and
+the handoff to logs::publish. It still prints the cold replay estimate.
+Clock reads, filesystem access, thread and process handles and the
+environment query are host operations. The shared catalog and record
+handoffs needed for a joined owner are in [NOTES](NOTES.md).
+Messages past the u32 binding length require segmented transport.
+No independent review was convened under the lane prohibition.
+
+## Verification history
+
+The pre-edit Update 7 [run](oracle/pre-steer/evidence.json) reported 59
+stock passes, two failures and three ignored. The adapter passed 57,
+failed four and ignored three. Both saw unlisted fixed-target lookups
+and an extraction count of two instead of three. Only the adapter
+failed the nested private guard completion wait and the declared
+native cache case. The [original diagnostics](oracle/pre-steer/failures.log)
+are preserved. That check exited 1 on the differing test names.
+
+Earlier split runs shared a Cargo target during overlapping builds.
+Those comparisons are historical only. The current driver runs the
+stock suite to completion before installing the adapter in a fresh
+indexed copy. It compares failure names and retains raw failure blocks.

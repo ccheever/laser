@@ -132,3 +132,116 @@ The paired closure samples exclude conversion, lookup, child launch and
 storage. No integrated timing, peak memory result or parity claim is
 available. Keep shipping Rust and the separate packed control as
 the comparison baseline for the next measurement.
+
+## Update 7 ownership pass
+
+[observed] The pre-edit run on Laser 3214567e and rustc 1.100.1 is
+preserved under [pre-steer](oracle/pre-steer). The 64-case stock suite
+passed 59, failed two and ignored three. The adapter passed 57, failed
+four and ignored three. The changed failure set made the check exit 1.
+The nine old K fragments have unchanged source and sweep inputs.
+
+### Record construction
+
+[observed] The latest compiler accepts a FixedArray of imported
+LoDispatchWork and an arena of publisher entries containing LoSpan.
+The same record can be passed to the fold without a Rust-owned sum.
+A binary search orders publisher keys by their UTF-8 bytes. The temporary
+table counts refusals and retains a representative command index per key.
+The mask handles full-tier coverage, explicit membership and grouped
+commands. A separate result table preserves the pending and awaited
+command order. The host still constructs a Record for the storage API.
+
+[observed] In the pin, work counters exist only with debug assertions.
+Overflow follows a separate rustc switch. The adapter first requests a
+checked K fold. On overflow it lets that build's integer addition trap
+or proceed, then requests a wrapping K fold only in the latter case.
+The [profile probe](oracle/overflow.json) extracts the original expression
+and exercises all eight counters at MAX plus two. It compares the trap,
+the returned total and the unmodified inputs. For the two profiles which
+omit the debug-only field, the probe keeps that field solely to test the
+arithmetic under the independent compiler setting.
+
+### Selection and deadlines
+
+[observed] A single resolve call now owns ID positions, selection,
+publisher dependencies, closure, retained order and flags. It calls the
+published scheduler. The hash operation takes revision and ordered names
+and returns the whole record stem. Tier errors use a frozen Rust character
+table. The bound on catalog rows remains observable in [the minimal
+case](repro/run.log). A u32 message grows to the binding limit, but the
+shared catalog already refuses 65,536 rows. The record and CLI readers
+have no agreed backing tables for LoSubset. Keep this row partial.
+
+[observed] Rust f64 max and min prefer a numeric operand to NaN.
+The deadline adapter passes raw readings, names and evidence.
+K handles NaN, either infinity and a measured or absent sample. A
+negative run estimate or measured build causes Rust to panic before
+the floor is applied. Four caught panics cover negative infinity and
+a negative subnormal for each path. Signed zeros are unobservable after
+the positive floor. The generated test compares exact durations and the
+bits of their binary64 projections. K chooses the environment fallback
+and constructs the setting error. The OS still reads the environment,
+converts the platform decoding error and reads Instant.
+
+[observed] The new native differential ran 1,000,000 iterations from
+seed 0x9ed1884b, final state 17015736210282307211. Each iteration compares
+the record fold, membership, work, log cut, processor classification,
+errors, selection, stem, tier messages, names, durations, wrapper ordering
+and options. The four-unit sample is varied through grouped commands,
+requests and timings. The expected record expression is extracted from
+the pin. The test deliberately omits durable publication and actual clock
+progress. This is evidence for these operations only.
+
+[observed] The twelve-fragment native and Wasm builds each approved
+1,835 sites and retained 1,420. The core, owner and projection builds
+stayed at 442/289, 1,646/1,289 and 1,674/1,310 respectively. Seven
+additional tests passed on all three K arms. The new sweeps each used
+eight seeds, one job and a fast production Wasm probe. Record and
+allowance refused all sixteen. Of eight selection changes, five were
+refused by assertions and two by additional probes for a large position
+loan and a 32-bit edge total overflow. The binary search mutation at
+line 98 spun until manually stopped after 219 seconds. The TSV counted
+that exit as a refusal. A five-second bounded replay confirmed a timeout.
+Do not count the timeout as an assertion.
+
+### Selection cost
+
+[observed] [21 paired rounds](oracle/selection-bench.csv) compare
+the original Selection::select in exact-loop with the installed K path.
+The cargo test package override sets opt-level 3 for exact-loop and
+leaves its dependencies in the test profile. The Rust control executes
+the shipping path a second time. Every round rotates the three arms
+and times 64 selections. Both arms clone 128 commands, select 23 rows
+and retain 39 commands including their publishers. The oracle checks
+the resulting order, unit IDs and flags before timing. The integrated
+boundary includes Rust projection, ABI calls, scratch allocation,
+materialization and destruction. It excludes disk and worker execution.
+
+[observed] The median batch took 34,799,875 ns for K versus 2,290,708 ns
+for Rust. The median paired ratio was 14.71, with a range of 9.80 to
+34.51. The central eleven ordered ratios span 12.49 to 16.67. The
+Rust control ratio was 1.007. All 21 pairs favored Rust. The K path
+built 29,608 bytes of catalog words and 2,882 bytes of catalog text
+before appending command and request names. Each original Command
+occupied 664 stack bytes excluding owned allocations. The [separate
+memory run](oracle/selection-memory.log) reported 39,092,224 bytes
+maximum RSS for the process running both arms. No per-arm peak or
+end-to-end hourly parity has been established.
+
+[inferred] Two repeated reverse scans are candidates for a later
+profile. Positions scans all commands for each catalog ID. Publication
+scans catalog IDs for each command. A single reusable last-writer index
+could replace both and avoid repeated comparisons. Profile separately
+from the scheduler and conversion costs, then repeat both the closure
+and subset measurements. The closure-only timing does not predict the
+integrated result. Keep optimized Rust.
+
+### Language findings
+
+[observed] Nested records and imported arrays removed the old workaround
+for the publisher table and work totals. The word transport remains
+required by the published shared graph. The 65,535-unit cutoff is a
+shared implementation choice. No new compiler feature is needed for
+these changes, so there is no language sub-RFC. No design or code
+review was convened under the lane's reviewer prohibition.
