@@ -43,6 +43,16 @@ def stage_scan(src, work):
     (work/'scan_ops.lsrk').write_text(reachable(import_records(text),['cl_theme_retained_scan']))
 
 
+def stage_roles(src, work):
+    from groups import vendor_deps
+    files=[src/'vendor'/(k+'.lsrk') for k in vendor_deps['styles'] if k.startswith('kernel/')]
+    files.extend([src/'vendor/kernel/style/words.lsrk',src/'design/roles.lsrk',
+                  src/'vocabulary/editor_grammar.lsrk',src/'vocabulary/vocab.lsrk'])
+    text=library()+'\n'+'\n'.join(joined(f).expandtabs(2) for f in files)
+    ops=['cl_theme_role_named','cl_vocab_takes_roles','cl_vocab_color_roles']
+    (work/'role_ops.lsrk').write_text(reachable(import_records(text),ops))
+
+
 def stage_anatomy(src, work):
     text=library()+'\n'+'\n'.join(joined(src/'anatomy'/filename)
                                    for filename in ('parts.lsrk','snapshot.lsrk'))
@@ -73,6 +83,7 @@ def shared_checks(run, src, work, laser):
     stage_scan(src,work)
     stage_style_check(src,work)
     stage_anatomy(src,work)
+    stage_roles(src,work)
     shutil.copyfile(src/'vendor/base/table.lsrk',work/'table.lsrk')
     shutil.copyfile(src/'vendor/base/text.lsrk',work/'text.lsrk')
     shutil.copyfile(src/'vendor/forma/types.lsrk',work/'forma_types.lsrk')

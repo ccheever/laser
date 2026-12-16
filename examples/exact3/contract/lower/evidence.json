@@ -52504,6 +52504,20 @@
       "capacity_cases": 1,
       "timeout_seconds": 15,
       "command": "kmutate anatomy_store.lsrk with all direct Wasm tests in anatomy_store_test.lsrk, then oracle/service_faults.py anatomy_store on surviving variants"
+    },
+    "role_store": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "aa0514fe8b108187f487cbc6b0b04ab8b83762a22ae9a9d8350e9298c9e1f179",
+      "tests_sha256": "b29ae98a1b280085d5534d826741c8060311a7b9b1760cc9b0611e46595dc4a1",
+      "seeded": 40,
+      "refused": 30,
+      "extra_refused": 7,
+      "equivalent": 3,
+      "timed_out": 0,
+      "guard_cases": 2,
+      "capacity_cases": 1,
+      "timeout_seconds": 15,
+      "command": "kmutate role_store.lsrk with all direct Wasm tests in role_store_test.lsrk, then oracle/service_faults.py role_store on surviving variants"
     }
   },
   "foundation_3214567e": {

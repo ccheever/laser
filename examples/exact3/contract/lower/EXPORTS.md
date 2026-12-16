@@ -675,3 +675,23 @@ the anatomy group's parts and snapshot modules.
   counts chains, the low word counts token/chain pairs. On all ones
   discard both scratch slices. On success retain the index prefix for
   cl_anatomy_slot_check_slots, including chains with no keys.
+
+## Role overrides and vocabulary
+
+Use role_store.lsrk and the role_ops sibling selected by
+oracle/shared.py stage_roles from design, vocabulary and kernel schema.
+The spelling table determines the ID. Caller-supplied aliases and
+canonical names use the same resolver.
+
+* Use one ClRoleOverride and byte arena pair per design generation.
+  After admission and successful folding call cl_roles_add. The high
+  word is the schema ID and the low word the canonical spelling size
+  in dst. High all ones with zero size means an ordinary token. Both
+  words all ones means failure. Neither publishes a row.
+* Iterate all overrides in bind order, or call cl_roles_find from zero
+  and then each hit plus one. cl_roles_read copies the declaration
+  name without the Exact prefix and leaves CSS system names intact.
+  Use the span on the matching row, including duplicate overrides.
+* For a checked StyleId call cl_roles_words once for Exact and once
+  for CSS. Each returns a byte count of NUL-terminated schema names,
+  zero for an ineligible row, or all ones for a short buffer.

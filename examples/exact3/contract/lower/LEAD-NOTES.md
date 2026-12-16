@@ -1824,3 +1824,25 @@ The aggregate uses your core mode. It checks the archived random
 sample against the rebuilt source hash, file list, counts and surviving
 cases. Keep the complete native, Wasm, generated and adapter checks
 available in that mode.
+
+## Role overrides and vocabulary
+
+Import ClRoleOverride, cl_roles_add, cl_roles_find, cl_roles_read and
+cl_roles_words from [role_store.lsrk](shared/role_store.lsrk). Stage
+role_ops from the actual group and schema files as described in the
+[lookup contract](EXPORTS.md#role-overrides-and-vocabulary).
+
+### design
+
+For theme.rs and theme/scan.rs use a fresh pair of arenas when the
+binding clears LowerCx.roles. In theme/bind.rs register successful
+overrides with the token's remapped span. Read the ordered rows in
+overridden_roles. Use cl_theme_role_named from role_ops for lookups
+that do not add a declaration.
+
+### vocabulary
+
+For vocab.rs pass a checked style bit to cl_roles_words and read
+the Exact list before the CSS list. For part_colors.rs resolve a
+named role through cl_theme_role_named and use cl_roles_find for its
+override. The component color parser still owns value validation.
