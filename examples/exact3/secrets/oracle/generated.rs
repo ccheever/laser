@@ -143,7 +143,7 @@ fn backup(g: &mut Gen, i: usize) {
             "path='x' path='exact_secrets' domain='sharedpref'"]);
         xml = format!("<full-backup-content><exclude {duplicate}/></full-backup-content>").into_bytes();
     }
-    let got = k::sec_backup(&xml, &mut vec![0; xml.len()]).unwrap();
+    let got = k::sec_backup(&xml).unwrap();
     let want = match std::str::from_utf8(&xml) {
         Err(_) => 3,
         Ok(s) => match verify_android_backup_exclusion(s) {

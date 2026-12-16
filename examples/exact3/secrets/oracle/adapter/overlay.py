@@ -34,8 +34,7 @@ mod k {include!(env!("SECRETS_RS"));}''')
     s=replace(s,'Arc<Mutex<BTreeSet<String>>>','Arc<Records>',2)
     s=replace(s,'flights.remove(&self.name);','flights.write(&self.name,None,false).expect("release");')
     s=region(s,'        if !flights.insert','        let flights = self.flights.clone()', '        flights.write(name,Some(""),true)?;\n')
-    return s[:s.index('    let cleaned = strip_xml_comments')] + '''    let mut tmp=vec![0;xml.len()];
-    match k::sec_backup(xml.as_bytes(),&mut tmp).map_err(store_error)? {
+    return s[:s.index('    let cleaned = strip_xml_comments')] + '''    match k::sec_backup(xml.as_bytes()).map_err(store_error)? {
         0=>Ok(()),
         2=>Err(SecretError::Unavailable(reason(2))),
         _=>Err(SecretError::Unavailable(reason(3))),

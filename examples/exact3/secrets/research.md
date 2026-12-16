@@ -370,3 +370,14 @@ The first sweep missed the length check and equality at the largest
 u32 offset. A widened sum and synthetic length cases cover both. The
 second missed a separator push failure. A one-byte arena now exercises
 it. The final 40-fault sample had no survivors.
+
+### Library
+
+The XML scanner now allocates and releases its own comment workspace.
+The existing short-destination guard remains a private test. All 29
+cases passed on all four engines. The 14 fixed mutations failed as
+required. The reduced release comparison ran 2,500 iterations and the
+unmodified Android configuration test passed. An unmatched end tag
+and an empty modern rule after a valid legacy exclusion escaped the
+first sample. The depth and precedence test caught both. The next
+40-fault sweep had no survivors.
