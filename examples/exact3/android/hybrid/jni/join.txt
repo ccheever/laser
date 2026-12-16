@@ -6,3 +6,9 @@ dispatch.lsrk
 strings.lsrk
 lookup.lsrk
 effects.lsrk
+../shared/envguard.lsrk
+../shared/envguard_api.lsrk
+../shared/measurer.lsrk
+../shared/measurer_api.lsrk
+../shared/wakebox.lsrk
+../shared/wakebox_api.lsrk

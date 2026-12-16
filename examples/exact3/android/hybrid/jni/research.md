@@ -47,3 +47,13 @@ because clipboard used the handle check inside K. The new control
 exercises the direct ABI forwarding used by the session, gesture,
 layout and window guards. Five admission patterns come from the
 reference source, including sign extension for Java ints.
+
+## VM lifetimes
+
+The shared K guards and controllers now drive actual ScopedEnv, measurer
+construction and drop, and wake lookup, call and release in the host
+adapter. The 28 lifetime vectors include null replies with successful
+status, a failed transient attachment and double exception sampling.
+The first adapter build needed a JMethodId annotation (Rust E0282).
+The rebuilt adapter passed 60 tests and all 28 bypass checks. The
+borrowed VM addresses in the double cannot establish ART thread safety.

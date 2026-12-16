@@ -20,12 +20,20 @@ def extra(pkg,oracle):
     lookup=runpy.run_path(str(oracle/"handles.py"))["tests"](pkg/"src","original_units" in (pkg/"src/jni.rs").read_text())
     lookup+=(oracle/"lookup.rs").read_text()
     fixture=cut((pkg/"tests/deadlines.rs").read_text(),"const STATIC_APP","const PARTIAL_FAIL")
+    lookup+=(oracle/"lease.rs").read_text()
+    with (pkg/"src/jni/window.rs").open("a") as w:
+        w.write("""
+        #[cfg(test)]
+        pub(super) unsafe fn probe_wake(env:JNIEnv,obj:JObject) {
+            if let Some(w)=JniWakeBox::new(env,obj) {w.wake();}
+        }
+        """)
     lookup+=fixture+(oracle/"host.rs").read_text()
     if "original_units" in (pkg/"src/jni.rs").read_text():
         lookup=lookup.replace("// TRACE","crate::ah_trace::emit(tag,x,y);")
     else:
         lookup=lookup.replace("// TRACE", """
-        fn hex(b:&[u8])->String {b.iter().map(|v|format!("{v:02x}")).collect()}
+        fn hex(b:&[u8])->String {if b.is_empty(){return "-".into()} b.iter().map(|v|format!("{v:02x}")).collect()}
         let expected=format!("{} {} {}",tag,hex(x),hex(y));
         assert!(include_str!("ah_vectors.txt").lines().any(|l|l==expected),"{expected}");
         """)
@@ -143,7 +151,10 @@ def install(pkg,oracle):
     install_effects(pkg,oracle)
     import runpy
     runpy.run_path(str(oracle/"handles.py"))["install"](pkg/"src")
-    return {
+    runpy.run_path(str(oracle/"lifetime.py"))["patch"](pkg,oracle)
+    lifetime={name:("false" if name in ("ah_vm_release","ah_jm_admit") else "0","exact_android","ah_vm_lease")
+              for name in ("ah_vm_query","ah_vm_complete","ah_vm_release","ah_jm_begin","ah_jm_complete","ah_jm_admit","ah_waker_begin","ah_waker_next","ah_waker_use")}
+    return {**lifetime,
         "ah_jni_clipboard":("0","exact_android","ah_vm_clipboard"),
         "ah_jni_palette":("0","exact_android","ah_vm_palette"),
         "ah_transfer_start":("0","exact_android","ah_vm_palette"),
@@ -166,6 +177,10 @@ if platform.machine() in ("aarch64","arm64"):
     OP_BYPASSES["ah_jni_select@8"]=OP_BYPASSES.pop("ah_jni_select@4")
 
 CHANGES=[
+    ("AhEnvAction.Own: return true","AhEnvAction.Own: return false"),
+    ("if ok: s.op=8","if ok: s.op=0"),
+    ("if yes: s.op=5","if yes: s.op=0"),
+    ("if call.handle==0 or call.mode>4","if call.mode>4"),
     ("if value==0: return 6","if value==0: return 1"),
     ("if result<0: return 4","if result<0: return 1"),
     ("if s.size!=s.expected: return 5","if s.size!=s.expected: return 0"),
