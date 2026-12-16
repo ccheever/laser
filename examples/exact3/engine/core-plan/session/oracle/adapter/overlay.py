@@ -372,6 +372,8 @@ impl Session {
     replace(state, "    sites.names = prepared.names;", "\n}", '    include!("prepared_bridge.rs");')
     from .guard_overlay import install_bank
     install_bank(state, directory, replace)
+    from .derived_overlay import install_derives
+    install_derives(state, directory, replace)
     # include! resolves from the declaring file, even for modules
     # whose other sources live one directory below it.
     for source in (root / "src").rglob("*.rs"):

@@ -1251,3 +1251,13 @@ op 163. A redirect reset clears the candidate through op 165.
 Conclusion request 11 publishes via op 164. The Rust turn loan
 also sends op 164 on abandonment, including failures between
 the last guard evaluation and installation. See EXPORTS.md.
+
+## Derive table
+
+Ops 166 through 169 initialize, install, read and visit aliases
+as described in EXPORTS.md. K selects the alias class once the
+graph has returned a cell. It retains a separate row for every
+plan derive. Root declarations can install in dependency order.
+The alias traversal still follows declaration order. The unit
+test adapter projects successful rows for state_work_tests.rs
+and state/data_work_tests.rs, which inspect the private field.

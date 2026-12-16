@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,263 production K lines. The index handoff preserves 1,770
+with 4,295 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,578 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -1888,3 +1888,14 @@ the two input loops and the result comparison into bounded helpers
 passed 482/482 on wasm32 with 8,302/11,312 LEAN sites. The initial
 focused mutation harness also emitted an invalid empty operand
 for a zero-input message. It now emits no assignments for that case.
+
+## Mounted derive table
+
+The K owner now stores the optional derive rows, classifies aliases
+and supplies graph retention order. A cfg(test) projection remains
+for two private field readers. Stock Rust supplied 25,293 default
+and 90 AppKit observations, including 272 new table operations.
+Three focused checks passed and all six seeded changes failed their
+tests. The native owner and Rust metadata build passed with 15
+warnings. Native three-arm and wasm32 each passed 491/491 checks.
+LEAN certified 8,342/11,362 sites on wasm32. No rung change.

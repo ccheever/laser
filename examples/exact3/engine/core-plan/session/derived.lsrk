@@ -1,0 +1,30 @@
+// The table is private to the mounted session. Unsettled derives and
+// component-local rows keep the absent tag. Zero is a valid alias cell.
+fn cp_session_derived(edit derived: Arena[CpDerived], op: u32, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<6 or msg[0]>0xffffffff: return 8
+	let index=as_u32(msg[0])
+	if op==166:
+		if derived.len!=0: return 8
+		if not cp_derived_start(edit rows: derived, count: index): return 6
+		return 0
+	if op==167:
+		if msg[1]>0xffffffff or msg[2]>0xffffffff or msg[3]>1 or msg[4]>1: return 8
+		if index>=derived.len or derived.at(index).kind!=3: return 8
+		if not cp_derived_install(edit rows: derived, id: index, slot: as_u32(msg[1]), authored: as_u32(msg[2]), paginated: msg[3]!=0, alias: msg[4]!=0, cell: msg[5]): return 8
+		return 0
+	if op==168:
+		let row=cp_derived_get(rows: derived, id: index)
+		msg[0]=as_u64(row.kind)
+		msg[1]=as_u64(row.slot)
+		msg[2]=row.cell
+		return 0
+	if op==169:
+		var cursor=index
+		var cell: u64=0
+		let found=cp_derived_next(rows: derived, edit cursor:, edit cell:)
+		msg[0]=as_u64(cursor)
+		msg[1]=as_u64(found)
+		msg[2]=cell
+		return 0
+	return 8

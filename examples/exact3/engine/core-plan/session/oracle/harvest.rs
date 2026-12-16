@@ -177,6 +177,7 @@ include!("door.rs");
 include!("data_reads.rs");
 include!("curry.rs");
 include!("guard_sets.rs");
+include!("derive_table.rs");
 include!("effects.rs");
 include!("agenda.rs");
 include!("region_work.rs");
@@ -227,6 +228,7 @@ fn main() {
     )))
     .unwrap();
     guard_sets::cases(&stateful);
+    derive_table::cases(&stateful);
     canonical_cases(&empty, &stateful);
     journal_turns(&stateful);
     callback_drains(&stateful);

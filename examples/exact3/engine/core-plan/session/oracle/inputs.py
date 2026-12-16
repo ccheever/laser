@@ -17,6 +17,12 @@ def fixtures(rust, work):
     }
 }""")
     state_pin = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state.rs").read_text()
+    start = state_pin.index("#[derive(Clone, Copy)]\nstruct Derived {")
+    (work / "derived_records.rs").write_text(state_pin[start:state_pin.index("enum Destination {", start)])
+    mount_pin = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state/mount.rs").read_text()
+    start = mount_pin.index("            Derived {\n                slot,")
+    alias = mount_pin[start:mount_pin.index("\n        } else {", start)]
+    (work / "derived_alias.rs").write_text(alias.replace("crate::PAGINATED", "exact_core_plan::PAGINATED"))
     start = state_pin.index("            let mut combined = Vec::with_capacity(ua.curried.len")
     stop = state_pin.index("            action = ua.target;", start)
     (work / "curry_reference.rs").write_text("{\n" + state_pin[start:stop] + "}\n")
@@ -748,7 +754,7 @@ fn validate<const DATA: bool>(scope: &SendProbe) -> Result<(), exact_core_plan::
     state_inputs.fixtures(pin, work)
     maximum, = re.findall(r"^pub const MAX_CLOCK: .*?;", state, re.M)
     (work / "max_clock.rs").write_text(maximum + "\n")
-    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "door.rs", "data_reads.rs", "curry.rs", "guard_sets.rs", "effects.rs","agenda.rs","region_work.rs","values.rs"]:
+    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "door.rs", "data_reads.rs", "curry.rs", "guard_sets.rs", "derive_table.rs", "effects.rs","agenda.rs","region_work.rs","values.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "forward.rs", work)

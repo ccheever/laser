@@ -40,6 +40,7 @@ pub fn test_cp_mounted_protocol() -> bool:
 pub fn test_cp_mounted_gate() -> bool:
 	facets no_gc, fuel
 	var s=cp_session_empty()
+	var derived: Arena[CpDerived]=arena_new(0)
 	var guard_flags: u32=0
 	var first_set: Arena[u64]=arena_new(0)
 	var second_set: Arena[u64]=arena_new(0)
@@ -58,7 +59,7 @@ pub fn test_cp_mounted_gate() -> bool:
 		if i==2: op=137
 		if i==4: op=141
 		s.mounted=i>0
-		let status=cp_session_send_regions(edit guard_flags:, edit first_set:, edit second_set:, edit region:, edit s:, edit settings:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())
+		let status=cp_session_send_regions(edit derived:, edit guard_flags:, edit first_set:, edit second_set:, edit region:, edit s:, edit settings:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())
 		if i==1:
 			if status!=137: return false
 		else if i<3:
@@ -112,3 +113,26 @@ pub fn test_cp_guard_arena_refusal() -> bool:
 		else if status!=0: return false
 	if cp_session_guard_bank(edit guard_flags: flags, edit live:, edit work:, op: 164, edit msg: msg.as_mut_slice())!=0: return false
 	return flags==0 and live.len==2 and live.at(0)==1 and live.at(1)==4
+
+pub fn test_cp_derived_messages() -> bool:
+	facets no_gc, fuel
+	var tiny: Arena[CpDerived]=arena_new(16)
+	var msg: FixedArray[u64,6]=fixed_new()
+	msg[0]=2
+	if cp_session_derived(edit derived: tiny, op: 166, edit msg: msg.as_mut_slice())!=6 or tiny.len!=0: return false
+	msg[0]=1
+	if cp_session_derived(edit derived: tiny, op: 166, edit msg: msg.as_mut_slice())!=0: return false
+	if cp_session_derived(edit derived: tiny, op: 166, edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_derived(edit derived: tiny, op: 167, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=0
+	for i in 0..<6:
+		msg[i]=0x100000000
+		if i>=3: msg[i]=2
+		if cp_session_derived(edit derived: tiny, op: 167, edit msg: msg.as_mut_slice())!=8: return false
+		msg[i]=0
+	if tiny.at(0).kind!=3: return false
+	if cp_session_derived(edit derived: tiny, op: 167, edit msg: msg.as_mut_slice().take_mut(5))!=8: return false
+	if cp_session_derived(edit derived: tiny, op: 167, edit msg: msg.as_mut_slice())!=0: return false
+	msg[4]=1
+	if cp_session_derived(edit derived: tiny, op: 167, edit msg: msg.as_mut_slice())!=8: return false
+	return tiny.at(0).kind==0 and tiny.at(0).slot==0

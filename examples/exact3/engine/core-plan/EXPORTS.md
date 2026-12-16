@@ -851,3 +851,14 @@ capacity refusal and 8 rejects an invalid transition.
 A live membership query stays valid while a candidate is open.
 Only boot insertion, copying the live prefix and insertion of a
 new candidate id can allocate. Close each successful begin once.
+
+## Derive table in CpSession
+
+The session now mounts CpDerived directly. After launch call op
+166 with the derive count in word zero. Op 167 takes id, slot,
+authored slot count, pagination flag, alias flag and full cell id.
+Only absent rows accept installation. Op 168 returns kind, slot
+and cell for the requested id. Op 169 takes a cursor starting at
+zero and returns the advanced cursor, presence and cell id. Keep
+the cursor between calls. Equal cell ids are independent retains.
+Stop on the first refusal from the graph.

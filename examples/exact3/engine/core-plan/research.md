@@ -2085,3 +2085,16 @@ acceptance bits. An accepted turn and an abandoned turn follow
 each case. The sorted sets include repeated ids and usize::MAX.
 The external provider still evaluates route expressions and
 traverses the router.
+
+## Mounted derives
+
+The state table now uses the published CpDerived arena. The
+reference extracts Derived, Alias and alias_cell from state.rs
+and the pagination branch from state/mount.rs. Eight plans and
+slot count combinations exercise out-of-order installation,
+misses, cell zero, a repeated cell and usize::MAX. K chooses
+the next retained cell and advances the cursor before the
+provider calls Turn::retain. The production overlay removes
+the old Vec. Two pinned tests require field access, so test
+builds project the K rows into that field. Existing graph
+construction, lowering and typed candidate values remain Rust.

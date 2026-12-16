@@ -983,3 +983,12 @@ EDITS.update({
     'settled_abort': ('accepted: msg[0]!=0, redirect_reset: false', 'accepted: msg[0]==0, redirect_reset: false'),
     'settled_bank': ('if (guard_flags&1)!=0: return cp_session_guard_bank', 'if (guard_flags&4)!=0: return cp_session_guard_bank'),
 })
+
+EDITS.update({
+    'table_derive_kind': ('paginated and slot>=authored: return 2', 'paginated and slot>authored: return 2'),
+    'table_derive_length': ('if derived.len!=0: return 8', 'if derived.len==0: return 8'),
+    'table_derive_twice': ('derived.at(index).kind!=3', 'derived.at(index).kind==3'),
+    'table_derive_cell': ('msg[2]=row.cell', 'msg[2]=0'),
+    'table_derive_next': ('row.kind==1 or row.kind==2:', 'row.kind==1:'),
+    'table_derive_cursor': ('msg[0]=as_u64(cursor)\n\t\tmsg[1]=as_u64(found)', 'msg[0]=0\n\t\tmsg[1]=as_u64(found)'),
+})
