@@ -18,6 +18,9 @@
     "$TMPDIR/edges",
     "rustc --edition=2021 -O $TMPDIR/boundaries.rs -o $TMPDIR/boundaries",
     "$TMPDIR/boundaries",
+    "rustc --edition=2021 -O $TMPDIR/index.rs -L $TMPDIR -lstatic=shapes -o $TMPDIR/index",
+    "$TMPDIR/index 0",
+    "$TMPDIR/index 1000000",
     "$LASER build $TMPDIR/shapes.lsrk --release --lean --static-lib $TMPDIR/libshapes.a --emit-abi $TMPDIR",
     "$LASER build $TMPDIR/shapes.lsrk --release --lean --target=wasm32 -o $TMPDIR/shapes.wasm",
     "node oracle/wasm.mjs $TMPDIR/shapes.wasm",
@@ -34,6 +37,12 @@
     "node oracle/wasm.mjs $TMPDIR/m09.wasm",
     "$LASER build $TMPDIR/m17.lsrk --release --lean --target=wasm32 -o $TMPDIR/m17.wasm",
     "node oracle/wasm.mjs $TMPDIR/m17.wasm",
+    "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
+    "node oracle/wasm.mjs $TMPDIR/fault.wasm",
+    "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
+    "node oracle/wasm.mjs $TMPDIR/fault.wasm",
+    "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
+    "node oracle/wasm.mjs $TMPDIR/fault.wasm",
     "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
     "node oracle/wasm.mjs $TMPDIR/fault.wasm",
     "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
@@ -187,20 +196,20 @@
     "python3 -B oracle/adapter/install.py",
     "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_markdown $TMPDIR/markdown-adapter/markdown/src/lib.rs -L native=$TMPDIR/k -o $TMPDIR/libshapes_markdown.rlib"
   ],
-  "declarations_scanned": 90,
+  "declarations_scanned": 102,
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "native64": {
-    "approved": 1830,
-    "residual": 928
+    "approved": 1954,
+    "residual": 1072
   },
   "wasm32": {
-    "approved": 1830,
-    "residual": 928
+    "approved": 1954,
+    "residual": 1072
   },
-  "wasm_vectors": 4533,
+  "wasm_vectors": 4761,
   "oracle": {
     "0": {
       "passed": 22,
@@ -269,21 +278,45 @@
     "control_needs_includes_source_location_tag_and_test_id": 8,
     "fixed_markdown_keeps_its_formatting_on_an_interactive_page": 61,
     "seeded_mutable_markdown_refuses_before_publication": 32,
-    "row_markdown_names_a_component_derive": 28,
     "row_markdown_names_the_condition_that_refuses_publication": 286,
+    "row_markdown_names_a_component_derive": 28,
     "row_markdown_refuses_other_row_content": 112,
     "row_markdown_requires_a_row_key_field": 28
   },
   "calls": 23657,
+  "index_comparisons": 1000000,
+  "state_checks": {
+    "groups": [
+      "body intern and runtime",
+      "router ancestry",
+      "document lookup and insertion",
+      "piece flags, CSS and link requests"
+    ],
+    "per_group": 1000000,
+    "seed": "438ac17b",
+    "float_inputs": [
+      "scale",
+      "indent"
+    ],
+    "float_cases": [
+      "+0",
+      "-0",
+      "subnormal",
+      "+inf",
+      "-inf",
+      "NaN",
+      "random bits"
+    ]
+  },
   "tests": {
     "ok": true,
-    "passed": 4699,
+    "passed": 4967,
     "failed": 0,
     "test_report_version": 2,
     "entry_errors": 0,
     "path": "replay.lsrk",
     "status": "complete",
-    "names_sha256": "7deaca6e0f366d49884e27379490e0ad0b97a7eeaf73b5bb97388fab3cd6ee2e"
+    "names_sha256": "707e57773af7f7c00284e17ef9e198ea39b06385926d1426b73855498f3376bf"
   },
   "vectors": {
     "72": 105,
@@ -342,10 +375,13 @@
     "25": 59,
     "28": 136,
     "33": 72,
-    "61": 192
+    "61": 192,
+    "73": 128,
+    "74": 32,
+    "75": 68
   },
-  "wasm_refusals": 160,
-  "bypass_refused_ops": 57,
+  "wasm_refusals": 200,
+  "bypass_refused_ops": 60,
   "rust_substitutions_refused": [
     1,
     2,
@@ -403,7 +439,10 @@
     68,
     69,
     70,
-    72
+    72,
+    73,
+    74,
+    75
   ],
   "audit_factory_faults": [
     "m07",
@@ -467,11 +506,14 @@
     68,
     69,
     70,
-    72
+    72,
+    73,
+    74,
+    75
   ],
   "differential": true,
   "joined": {
-    "wasm": 4533,
+    "wasm": 4761,
     "ratchets": 90,
     "style_ids": 302,
     "style_printers": 906,
@@ -519,6 +561,12 @@
             "28": 0
           },
           "value_projections": 0,
+          "list_calls": 38,
+          "list_reads": 38,
+          "piece_calls": 0,
+          "piece_reads": 0,
+          "index_calls": 54,
+          "index_reads": 54,
           "shape_calls": {
             "66": 22,
             "67": 436,
@@ -573,6 +621,12 @@
             "28": 0
           },
           "value_projections": 0,
+          "list_calls": 0,
+          "list_reads": 0,
+          "piece_calls": 90,
+          "piece_reads": 90,
+          "index_calls": 2,
+          "index_reads": 2,
           "shape_calls": {
             "66": 1,
             "67": 0,
@@ -630,6 +684,12 @@
           "28": 1147
         },
         "value_projections": 0,
+        "list_calls": 738,
+        "list_reads": 738,
+        "piece_calls": 889,
+        "piece_reads": 889,
+        "index_calls": 14339,
+        "index_reads": 14339,
         "shape_calls": {
           "66": 5450,
           "67": 6727,
@@ -777,6 +837,12 @@
           "28": 0
         },
         "value_projections": 0,
+        "list_calls": 0,
+        "list_reads": 0,
+        "piece_calls": 0,
+        "piece_reads": 0,
+        "index_calls": 279,
+        "index_reads": 279,
         "shape_calls": {
           "66": 159,
           "67": 52,
@@ -838,6 +904,14 @@
     27,
     28
   ],
+  "state_faults_refused": [
+    "index_calls",
+    "index_reads",
+    "list_calls",
+    "list_reads",
+    "piece_calls",
+    "piece_reads"
+  ],
   "audit": {
     "timeouts": [
       [
@@ -867,15 +941,33 @@
     ],
     "supplement": {
       "ok": true,
-      "passed": 17,
+      "passed": 22,
       "failed": 0,
       "test_report_version": 2,
       "entry_errors": 0,
       "path": "probes.lsrk",
       "status": "complete",
-      "names_sha256": "67f5b0428655e68b053992eb1ba1bb0fe7b5679322ee94559005cdef0d1cc6cd"
+      "names_sha256": "15090dd3696d3f8bd0772c76d6e622a379de06f2ce9240efad047f61ac056d6c"
     },
     "refused_by_supplement": [
+      [
+        "ancestry.lsrk",
+        "51",
+        "a[2]!=none and code[0]==none",
+        "false"
+      ],
+      [
+        "ancestry.lsrk",
+        "6",
+        "a.len<12",
+        "false"
+      ],
+      [
+        "ancestry.lsrk",
+        "9",
+        "<",
+        "<="
+      ],
       [
         "bake.lsrk",
         "56",
@@ -907,6 +999,12 @@
         ">="
       ],
       [
+        "index.lsrk",
+        "43",
+        "false",
+        "true"
+      ],
+      [
         "kept.lsrk",
         "6",
         "false",
@@ -922,6 +1020,12 @@
         "kept.lsrk",
         "77",
         "m<1",
+        "false"
+      ],
+      [
+        "links.lsrk",
+        "115",
+        "size<0",
         "false"
       ],
       [
@@ -989,10 +1093,23 @@
         "26",
         "1",
         "0"
+      ],
+      [
+        "writer.lsrk",
+        "44",
+        "e.len==0 or e[0]!=0 or e[e.len-1]!=t.len",
+        "false"
+      ],
+      [
+        "writer.lsrk",
+        "44",
+        "or",
+        "and"
       ]
     ],
     "command": "python3 -B oracle/audit.py",
     "sample_compilers": {
+      "ancestry.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "arms.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "bake.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
       "bindings.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
@@ -1001,8 +1118,9 @@
       "column.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
       "environment.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
       "factories.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "index.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "kept.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-      "links.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "links.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "literal_data.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "markup.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "metrics.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
@@ -1015,6 +1133,10 @@
     },
     "seed": 41,
     "by_source": {
+      "ancestry.lsrk": {
+        "refused": 37,
+        "SURVIVED": 3
+      },
       "arms.lsrk": {
         "refused": 40
       },
@@ -1045,12 +1167,17 @@
         "refused": 37,
         "SURVIVED": 3
       },
+      "index.lsrk": {
+        "refused": 38,
+        "SURVIVED": 2
+      },
       "kept.lsrk": {
         "SURVIVED": 6,
         "refused": 34
       },
       "links.lsrk": {
-        "refused": 40
+        "refused": 38,
+        "SURVIVED": 2
       },
       "literal_data.lsrk": {
         "refused": 37,
@@ -1084,13 +1211,14 @@
         "refused": 40
       },
       "writer.lsrk": {
-        "refused": 40
+        "refused": 38,
+        "SURVIVED": 2
       }
     },
-    "sampled": 750,
-    "refused": 710,
-    "equivalent": 21,
-    "supplemental_refusals": 19,
+    "sampled": 830,
+    "refused": 781,
+    "equivalent": 23,
+    "supplemental_refusals": 26,
     "unexpected": [],
     "errors": []
   }

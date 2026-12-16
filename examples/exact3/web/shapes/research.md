@@ -775,7 +775,7 @@ favor Rust and arm parity is unresolved. No adoption is warranted.
 
 ### Integrated comparison through 9103dc16d5
 
-[The nine-case run](pages.json) pairs the release K archive linked into
+The nine-case run at f225b6fc17 pairs the release K archive linked into
 the Cargo test executable with unmodified Rust in the same test profile.
 I copied the linked binary after the focused check and verified the K
 symbol there and its absence from the stock binary. Each timed process
@@ -818,7 +818,7 @@ indexed an empty instruction list (length zero, index zero). It now
 changes a load only if present. The old bridge rejected the first new
 operation with TryFromIntError(NegOverflow) before it had a dispatch.
 
-[The index benchmark](index128.json) runs 64 batches of 128 function
+The first index benchmark at a59fa002dc runs 64 batches of 128 function
 requests followed by runtime publication. It alternates release K and
 the shipping Rust methods built with rustc -O. Digests match. The
 paired median K/Rust time ratio was 65.742 with a central range of
@@ -863,3 +863,26 @@ test refuses an uncovered suffix and a leading hole. These had been
 masked by input checks inside some individual operations. The cursor
 comparison on links.lsrk line 113 has an equivalent edit recorded in
 mutation-survivors.tsv.
+
+### Integrated comparison after the ownership pass
+
+The full checks on either side of the change ran on 3214567e.
+[The final pairs](pages.json) use the same nine unmodified library cases,
+one warm pair and nine alternating measurements. The paired median time
+ratio was 1.079 with second and eighth ratios of 0.889 and 1.273.
+Separate time medians were 1,681.546 and 1,531.897 ms. Median peak RSS
+was 109,756,416 bytes linked and 109,723,648 bytes stock. The range
+crosses one. Test-profile process timings on this host cannot establish
+parity. The full suite recorded 14,339 index calls, 738 list decisions
+and 889 piece replies, with a first read for every return. Neither the
+synthetic workload nor those call counts isolate the end-to-end cost
+of a single change.
+
+I repeated [the index comparison](index128.json) with the final library.
+The paired median K/Rust time ratio was 54.614, with a central range
+of 39.571–83.951. The independent time medians were 114.464 and 2.674 ms.
+Peak RSS medians were 3,948,544 and 2,932,736 bytes. The test includes
+the copies across the adapter boundary. Both runs show a large loss.
+Keep the Rust map. Test a request batch before considering a persistent
+arena ABI. The comparison must still check the same IDs, publication
+order and read-after-callback semantics.

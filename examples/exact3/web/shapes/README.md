@@ -211,7 +211,10 @@ Use `./check.sh focused` for the 17 assigned linked cases after a
 differential build. After a full run, `python3 -B oracle/gates.py`
 checks the recorded outcomes against the current sample hashes and
 pins. The focused run requires all factory and arm operations exercised
-by those apps. The full web gate also requires numeric CSS output.
+by those apps. Those cases must also record first reads for the body index,
+ancestry and Markdown pieces. A positive baked application exercises
+five document index requests. The full web gate also requires numeric
+CSS output.
 The default check runs the full suites and verifies the
 mutation sample. Per-file compiler pins and digests for the source,
 operation vectors, test driver and raw sample live in oracle/kmutate/inputs.json.
