@@ -1,0 +1,7 @@
+file	line	was	became	equivalence
+order.lsrk	49	<	<=	The preceding equality branch has already broken from this loop.
+turn.lsrk	11	false	true	Text mode always resets mapped to false in cli_compile_begin.
+turn.lsrk	15	stage>done	false	Skipped and earlier stages are never reached again. The bounded loop and rejected post-terminal resume both return 2.
+turn.lsrk	30	false	true	Stage 10 follows the valid kind 5 request, with source ID zero. This call cannot reject.
+turn.lsrk	31	false	true	Stage 11 follows stage 10, with plan zero and no map requested. This call cannot reject.
+turn.lsrk	36	false	true	The successful stage 11 always leaves stage zero. cli_compile_warnings returns true on that stage.

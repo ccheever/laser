@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/tests/it/miswiring.rs,832,test,untouched,0,,preflight_cases
-contract/cli/tests/it/refusal_remedies.rs,421,test,untouched,0,,preflight_cases
-contract/cli/tests/preflight.rs,1471,test,untouched,0,,preflight_cases
-contract/cli/tests/preflight/regressions.rs,1069,test,untouched,0,,preflight_cases
+contract/cli/tests/it/miswiring.rs,832,test,partial,1,turn.lsrk oracle/lexical.lsrk,18 cases. K lexing and compile scheduling. Rust lowering and warnings. Stock template assertion fails.
+contract/cli/tests/it/refusal_remedies.rs,421,test,partial,1,turn.lsrk oracle/lexical.lsrk,12 cases. K lexing and compile scheduling. Rust produces type and analysis errors and plans.
+contract/cli/tests/preflight.rs,1471,test,partial,1,order.lsrk oracle/lexical.lsrk,34 cases. K lexing and issue ordering. Missing full targets and command producers.
+contract/cli/tests/preflight/regressions.rs,1069,test,partial,1,order.lsrk oracle/lexical.lsrk,21 cases. K lexing and publication with Rust host. Missing saved admission and manifest producers.

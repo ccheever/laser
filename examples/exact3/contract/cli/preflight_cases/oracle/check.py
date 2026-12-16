@@ -17,14 +17,16 @@ def run(*cmd, cwd=work, log=None, allow=()):
         raise SystemExit(f"{cmd[0]} exited {proc.returncode}")
     return proc.stdout
 
-def capture():
-    rust = Path(os.environ["RUST_TREE"]).resolve()
+def capture(rust, prefix):
+    from fixtures import normalize,read_vectors
+    from suites import outcomes
+    file=work/(prefix+".jsonl")
     cli = rust/"contract/cli"
     tests = cli/"tests"
     os.environ.update(EXACT_ROOT=str(rust), CARGO_MANIFEST_DIR=str(cli),
-                      CAPTURE=str(work/"vectors.jsonl"))
+                      CAPTURE=str(file))
     log = run("cargo","test","--offline","--locked","-p","contract","--test","preflight",
-              "--test","it","--no-run","--message-format=json",cwd=rust,log="cargo.log")
+              "--test","it","--no-run","--message-format=json",cwd=rust,log=prefix+"-cargo.log")
     artifacts = [json.loads(s) for s in log.splitlines() if s.startswith('{"reason":"compiler-artifact"')]
     libs = {}
     for a in artifacts:
@@ -33,24 +35,41 @@ def capture():
                 libs[a["target"]["name"]] = f
         if a["target"]["name"] == "contract" and a["executable"]:
             os.environ["CARGO_BIN_EXE_contract"] = a["executable"]
-    flags = []
-    for folder in sorted(map(str,Path(os.environ["CARGO_TARGET_DIR"]).glob("debug/build/*/*/out"))):
+    flags = ["-L","dependency="+str(work)] if prefix=="adapter" else []
+    for folder in sorted({str(Path(f).parent) for a in artifacts for f in a["filenames"] if f.endswith((".rlib",".so",".dylib"))}):
         flags.extend(["-L", "dependency="+folder])
-    for name in ("contract","serde_json","exact_plan","sha2"):
+    for name in ("contract","serde_json","exact_plan","sha2","libc","contract_syntax","contract_lower"):
         flags.extend(["--extern",name+"="+libs[name]])
     unit = (tests/"preflight.rs").read_text().split('#[path = "preflight/local.rs"]')[0]
+    unit=unit.replace("std::fs::write(self.0.join(name), text).unwrap();",
+        'if name.ends_with(".contract") { capture::lexical(text); }\n        std::fs::write(self.0.join(name), text).unwrap();')
+    def module(name, path):
+        body=(tests/path).read_text()
+        body=re.sub(r'contract::(?:Manifest::)?(read_diagnostics|publish_plan|admit_saved_web_plan|compile|compile_warned|compile_path_all_warned|compile_path_source_all)\(',r'crate::capture::\1(',body)
+        if name=="miswiring":
+            # The stock test aborts at unwrap_err before the last loop.
+            # Execute those additional inputs in a separate harness test.
+            a=body.index("fn a_template_location_names_its_path()")
+            b=body.index("    for (location, write)",a)
+            c=body.index("    // No route, or text",b)
+            d=body.index("\n}",c)
+            body+='\n#[test]\n'+body[a:b].replace("a_template_location_names_its_path","remaining_template_inputs")+body[c:d+2]
+        body=re.sub(r'include_str!\(\s*"', lambda m:f'include_str!("{(tests/path).parent}/',body)
+        return f'\nmod {name} {{\n'+body+'\n}\n'
     unit = re.sub(r'include_str!\(\s*"',lambda m: f'include_str!("{tests}/', unit)
+    for name,path in [("regressions","preflight/regressions.rs"),("miswiring","it/miswiring.rs"),("refusal_remedies","it/refusal_remedies.rs")]:
+        unit+=module(name,path)
     site = '        assert_eq!(\n            output.status.code()'
     assert unit.count(site)==1
     unit = unit.replace(site, '        capture::command(&self.0, args, &output);\n'+site)
     unit += '\nmod capture {\n'+(src/"oracle/capture.rs").read_text().replace("fn command(", "pub(super) fn command(")+'\n}\n'
     (work/"harvest.rs").write_text(unit)
-    run("rustc","--edition=2024","--test","harvest.rs",*flags,"-o","harvest")
-    (work/"vectors.jsonl").write_text("")
-    out = run(work/"harvest","--test-threads=1","seeded_order","no_imports_still_refuse_an_unused_package_roster",
-              cwd=cli,log="capture.log")
-    print(out[-300:])
-    return [json.loads(s) for s in (work/"vectors.jsonl").read_text().splitlines()]
+    (work/"dependencies.args").write_text("\n".join(flags)+"\n")
+    run("rustc","--edition=2024","--test","harvest.rs","@dependencies.args","-o","harvest",log="link.log")
+    file.write_text("")
+    out = run(work/"harvest","--test-threads=1",
+              cwd=cli,log=prefix+"-capture.log",allow=(101,))
+    return normalize(read_vectors(file)),outcomes(out)
 
 def literal(data):
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in data)+'"'
@@ -66,8 +85,8 @@ def pack(rows):
     return data
 
 def replay(vectors):
-    lines = [(src/"order.lsrk").read_text()]
-    count = 0
+    lines = [(src/"order.lsrk").read_text(),(src/"oracle/order_bounds.lsrk").read_text()]
+    count = 1
     for v in vectors:
         if "rows" not in v: continue
         rows, want = v["rows"],v["order"]
@@ -86,22 +105,38 @@ def replay(vectors):
     return count
 
 def main():
-    os.chdir(work)
+    if sys.argv[1:]==["bench"]:
+        from bench import benchmark
+        benchmark()
+        return
+    from build import providers
+    from fixtures import read_vectors
+    from replays import replays
+    from compare import assembled
+    import hashlib
     compiler=run(laser,"--version").strip()
     assert os.environ["K_PIN"] in compiler
-    evidence=dict(compiler=compiler, exact3=os.environ["EXACT3_PIN"], host=platform.platform(),
-                  rustc=run("rustc","--version").strip(), commands=commands)
-    shutil.copyfile(src/"order.lsrk",work/"order.lsrk")
-    report=run(laser,"verify","order.lsrk","--lean","--target=native64",log="verify.log")
-    approved,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',report).groups())
-    evidence["lean"]=dict(approved=approved,residual=total-approved)
-    vectors=capture()
-    evidence["three_arm_tests"]=replay(vectors)
+    evidence={"compiler":compiler, "host":platform.platform(), "commands":commands}
+    target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+    if sys.argv[1:]==["k"]:
+        evidence["native"]=providers()
+        replays(read_vectors(src/"oracle/vectors.jsonl"),evidence)
+        return
+    assert not sys.argv[1:]
+    rust=Path(os.environ["RUST_TREE"]).resolve()
+    evidence.update(exact3=os.environ["EXACT3_PIN"],rustc=run("rustc","--version").strip())
+    initial=dict(os.environ)
+    vectors=assembled(evidence)
+    os.environ.clear()
+    os.environ.update(initial)
+    replays(vectors,evidence)
+    evidence["vectors"]=dict(total=len(vectors),sha256=hashlib.sha256((work/"normalized.jsonl").read_bytes()).hexdigest(),
+        **{k:sum(k in row for row in vectors) for k in ("args","kind","lex","manifest","rows","publish","saved")})
+    evidence["rungs"]={"1":"native and wasm Lean reports","2":"three-arm component comparisons only",
+                       "3":"blocked by stock failure and Rust producers"}
     for command in commands:
-        for key, name in ((work,"TMPDIR"),(Path(laser),"LASER"),(Path(os.environ["CARGO_TARGET_DIR"]),"CARGO_TARGET_DIR")):
+        for key, name in ((work,"TMPDIR"),(Path(laser),"LASER"),(target,"CARGO_TARGET_DIR"),
+                          (src,"GROUP"),(src.parents[1],"CONTRACT"),(rust,"RUST_TREE")):
             command["cmd"]=command["cmd"].replace(str(key),"$"+name)
     (src/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
-    print(evidence["three_arm_tests"], "three-arm comparisons")
-
-if __name__=="__main__":
-    main()
+    print("Integration",evidence["integration"])
