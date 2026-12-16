@@ -43,6 +43,10 @@ pub fn test_cl_dimension_store_bad_loans() -> bool:
 	if cl_dimension_store(put: true,id: 0,key: key.as_slice().take(4),same: false,edit store: loan.as_mut_slice(),edit state: st.as_mut_slice(),edit result: reply.as_mut_slice())!=CE_BAD: return false
 	if cl_dimension_store(put: false,id: 0,key: key.as_slice(),same: false,edit store: loan.as_mut_slice(),edit state: st.as_mut_slice().take_mut(2),edit result: reply.as_mut_slice())!=CE_BAD: return false
 	if cl_dimension_store(put: false,id: 0,key: key.as_slice(),same: false,edit store: loan.as_mut_slice(),edit state: st.as_mut_slice(),edit result: reply.as_mut_slice().take_mut(4))!=CE_BAD: return false
+	if cl_dimension_store(put: true,id: 0,key: key.as_slice(),same: false,edit store: loan.as_mut_slice().take_mut(2),edit state: st.as_mut_slice(),edit result: reply.as_mut_slice())!=6: return false
+	if reply[0]!=7: return false
+	st[0]=1
+	st[2]=0
 	loan[1]=1
 	if cl_dimension_store(put: false,id: 0,key: key.as_slice(),same: false,edit store: loan.as_mut_slice(),edit state: st.as_mut_slice(),edit result: reply.as_mut_slice())!=CE_BAD: return false
 	loan[0]=2
@@ -51,5 +55,6 @@ pub fn test_cl_dimension_store_bad_loans() -> bool:
 	st[0]=2
 	st[1]=1
 	if cl_dimension_store(put: true,id: 0,key: key.as_slice(),same: false,edit store: loan.as_mut_slice(),edit state: st.as_mut_slice(),edit result: reply.as_mut_slice())!=CE_BAD: return false
+	if cl_dimension_store(put: false,id: 0,key: key.as_slice(),same: false,edit store: loan.as_mut_slice(),edit state: st.as_mut_slice(),edit result: reply.as_mut_slice())!=CE_BAD: return false
 	st[0]=8
 	return cl_dimension_store(put: false,id: 0,key: key.as_slice(),same: false,edit store: loan.as_mut_slice(),edit state: st.as_mut_slice(),edit result: reply.as_mut_slice())==CE_BAD
