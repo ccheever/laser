@@ -1,0 +1,34 @@
+{
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "builds": {
+    "native": {
+      "approved": 237,
+      "residual": 120
+    },
+    "wasm32": {
+      "approved": 237,
+      "residual": 120
+    }
+  },
+  "replay": {
+    "tests": 40,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 40
+  },
+  "commands": [
+    "laser build receipts.lsrk --release --lean --static-lib libreceipts.a --emit-abi abi --json",
+    "laser build receipts.lsrk --release --lean --target=wasm32 -o receipts.wasm --json",
+    "/usr/bin/python3 ../oracle/overlay.py $WORK/reference bench",
+    "cargo test --offline --locked -p exact-loop --lib -- --exact receipt_vectors",
+    "laser test replay.lsrk --json",
+    "node oracle/wasm.js $WORK/receipts.wasm oracle/vectors.json",
+    "rustc --version"
+  ]
+}

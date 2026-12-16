@@ -32,4 +32,4 @@ component digests of the fixture commands. Compare alternating optimized
 Rust and K elapsed times with equal outputs and process peak RSS. Keep all
 samples. This shared host run establishes a baseline only.
 
-The initial interface has zero lines of oracle and adapter scaffolding.
+The component harness has 235 lines including the benchmark. Adapter lines so far are zero.
