@@ -72,7 +72,8 @@ version = run('version',laser,'--version')
 pin = re.search('git=([a-f0-9]{40})',version)[1]
 assert pin == env['K_PIN']
 log = run('build',laser,'build',lib.name,'--lean','--release','--static-lib','libelements.a','--emit-abi','abi')
-a,n = map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',log).groups())
+counts = re.search(r'LEAN (\d+)/(\d+)',log) or re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',log)
+a,n = map(int,counts.groups())
 ev = dict(host=platform.platform(),compiler=pin,source=sha(lib),
           rung1=dict(approved=a,residual=n-a,commands=commands[:]))
 if 'library' in sys.argv: sys.exit()
@@ -80,19 +81,34 @@ commands.clear()
 tree = Path(env['RUST_TREE']).resolve()
 ev.update(exact3=env['EXACT3_PIN'],rustc=run('rustc','rustc','--version').strip(),
           reference=sha(tree/'contract/lower/src/nodes.rs'))
+import bind
+bind.binding_source(tree,work,root)
+if 'bench' in sys.argv:
+    run('bench_build','rustc','--edition=2021','-O','--cfg','bench','bind.rs','-L','.','-lstatic=elements')
+    print(run('bench',shutil.which('time'),*(['-l'] if sys.platform=='darwin' else ['-f','peak_kib=%M']),'./bind'))
+    sys.exit()
+bound=(root/'oracle/bind.tsv').read_text()
+if 'quick' not in sys.argv:
+    run('bind_build','rustc','--edition=2021','-O','bind.rs')
+    assert run('bind','./bind')==bound
 vectors = root/'oracle/inline.tsv'
 raw = vectors.read_text() if 'quick' in sys.argv else harvest(tree)
 (work/'inline.tsv').write_text(raw)
 if 'capture' in sys.argv: sys.exit()
 assert raw == vectors.read_text()
-tests = replay(raw)
+tests = replay(raw)+bind.binding_tests(bound)
 names = re.findall(r'pub fn (test_cl_\w+)',tests)
 (work/'suite.lsrk').write_text(body+tests)
 print(parity_report(run('parity',laser,'test','suite.lsrk','--json'),'suite.lsrk',names))
+if 'quick' in sys.argv: sys.exit()
+flags = [v for name in names for v in ['--wasm-export','laser_'+name]]
+run('wasm',laser,'build','suite.lsrk','--target=wasm32','--release','--lean',*flags)
+assert int(run('wasm_test','node',root/'oracle/wasm.js',*names))==len(names)
 fault = body.replace('or cl_elements_eq(a: parent,b: b"p")','')
 assert fault!=body
 (work/'fault.lsrk').write_text(fault+tests)
 run('drop_p',laser,'test','fault.lsrk','--json',fault=True)
-if 'quick' in sys.argv: sys.exit()
-ev['rung2']=dict(commands=commands[:],vectors=len(raw.splitlines()),tests=len(names),rejected=1)
+(work/'fault.lsrk').write_text(body.replace('winners[slots.at(bucket)]=i','winners[slots.at(bucket)]=0')+tests)
+run('lose_last',laser,'test','fault.lsrk','--json',fault=True)
+ev['rung2']=dict(commands=commands[:],vectors=len(raw.splitlines())+len(bound.splitlines()),tests=len(names),wasm=len(names),rejected=2)
 (root/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')

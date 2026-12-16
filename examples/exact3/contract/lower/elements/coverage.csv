@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/nodes.rs,1498,src,partial,2,inline.lsrk,Inline scheme context only. Rust still owns preparation and publication.
+contract/lower/src/nodes.rs,1498,src,partial,2,inline.lsrk bindings.lsrk,Inline scheme context and stable binding selection. Rust still owns preparation and publication.

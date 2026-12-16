@@ -1,10 +1,10 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "source": "8bce461dc5319ff1a85fc72ad1cf6176a383d1176fe3e824ada78cbab87664a6",
+  "source": "91f8e1a43236ac070b30a668f64cb8ffeaa1a2a95f7360b8a531388ccfdc9a2a",
   "rung1": {
-    "approved": 7,
-    "residual": 1,
+    "approved": 13,
+    "residual": 13,
     "commands": [
       "laser --version",
       "laser build elements.lsrk --lean --release --static-lib libelements.a --emit-abi abi"
@@ -16,12 +16,18 @@
   "rung2": {
     "commands": [
       "rustc --version",
+      "rustc --edition=2021 -O bind.rs",
+      "./bind",
       "cargo test --offline --locked -p contract-lower --test elements -- --nocapture",
       "laser test suite.lsrk --json",
+      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_elements_inline --wasm-export laser_test_cl_elements_binding_failure --wasm-export laser_test_cl_elements_bindings",
+      "node $GROUP/oracle/wasm.js test_cl_elements_inline test_cl_elements_binding_failure test_cl_elements_bindings",
+      "laser test fault.lsrk --json",
       "laser test fault.lsrk --json"
     ],
-    "vectors": 30,
-    "tests": 1,
-    "rejected": 1
+    "vectors": 136,
+    "tests": 3,
+    "wasm": 3,
+    "rejected": 2
   }
 }
