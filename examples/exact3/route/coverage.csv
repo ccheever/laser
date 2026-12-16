@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 route/src/lib.rs,302,src,partial,3,values.lsrk codec.lsrk api.lsrk vendor/base/text.lsrk,K owns the wire codec and map operations. Rust retains borrowed iterators and serde traits for Params Route Table Match Destination Entry Tab Router CheckError PathError Refusal.
 route/src/location.rs,52,src,complete,3,location.lsrk vendor/location,K uses vendored location URL operations.
-route/src/project.rs,1218,src,complete,3,geometry.lsrk project.lsrk,K owns runtime geometry and projection. Rust const evaluation is outside this adapter.
+route/src/project.rs,1218,src,complete,3,geometry.lsrk project.lsrk shared/columns.lsrk shared/settled.lsrk,K owns runtime geometry and projection. Rust const evaluation is outside this adapter.
 route/src/router.rs,737,src,complete,3,router.lsrk runner.lsrk,K owns transitions and restore plus checked publication.
 route/src/table.rs,1085,src,complete,3,table.lsrk index.lsrk chain.lsrk shared/route_table.lsrk,K owns checked and unchecked paths. Host lends memory up to the u32 ABI limit. shared/route_table.lsrk adds no Rust coverage.
 route/tests/corpus.rs,927,test,replayed,3,oracle/compare.py oracle/navigation.py oracle/tables.py,24 Rust cases including laws and VM seam through K.

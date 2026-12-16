@@ -1,0 +1,21 @@
+from "route_columns.lsrk" import ColumnRect, route_column_read
+from "types.lsrk" import AppleColumnRect
+from "columns.lsrk" import apple_shared_column_push, apple_shared_column_copy
+
+pub fn test_apple_route_loan() -> bool:
+  facets fuel
+  var src: FixedArray[u32, 8]=fixed_new()
+  src[0]=1
+  src[1]=420
+  src[2]=380
+  src[3]=1
+  var rows: Arena[AppleColumnRect]=arena_new(0)
+  var dst: Arena[AppleColumnRect]=arena_new(0)
+  var row=ColumnRect(column: 0, x_px: 0, width_px: 0, visible: false)
+  for i in 0..<2:
+    if not route_column_read(words: src.as_slice(), index: i, edit row:): return false
+    if not apple_shared_column_push(edit rows:, column: as_u32(row.column), x_px: row.x_px, width_px: row.width_px, visible: row.visible): return false
+    if not dst.push(AppleColumnRect(column: 99, x_px: 0, width_px: 0, visible: 0)): return false
+  if apple_shared_column_copy(session: true, output: true, loaded: true, supported: true, rows:, cap: 1, edit dst:)!=1: return false
+  let a=dst.at(0)
+  return a.column==1 and a.x_px==420 and a.width_px==380 and a.visible==1 and dst.at(1).column==99

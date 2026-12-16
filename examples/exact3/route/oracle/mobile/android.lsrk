@@ -1,0 +1,31 @@
+from "columns.lsrk" import RouteScene, route_scene_retain
+from "hybrid.lsrk" import ah_entries_delta_extract_entries_with, ah_entries_delta_is_placeholder, ah_entries_delta_mark_back_incoming
+
+pub fn test_android_route_loan() -> bool:
+  facets fuel
+  var raw: FixedArray[u64, 5]=fixed_new()
+  var words: FixedArray[u32, 8]=fixed_new()
+  var saved: FixedArray[u32, 12]=fixed_new()
+  var ids: FixedArray[u64, 1]=fixed_new()
+  var visits: FixedArray[u64, 2]=fixed_new()
+  var scene=RouteScene(columns: 0, ranged: false, first: 0, end: 0, popped: 0)
+  var order: FixedArray[u32, 1]=fixed_new()
+  var dst: FixedArray[u64, 5]=fixed_new()
+  raw[0]=4294967298
+  raw[1]=1
+  raw[2]=4294967299
+  words[2]=320
+  words[3]=1
+  words[4]=1
+  words[5]=320
+  words[6]=480
+  words[7]=1
+  ids[0]=raw[0]
+  if not route_scene_retain(words: words.as_slice(), ranged: true, first: 3, end: 4, popped: ids.as_slice(), edit scene:, edit columns: saved.as_mut_slice(), edit visits: visits.as_mut_slice()): return false
+  if ah_entries_delta_extract_entries_with(raw: raw.as_slice(), cols: saved.as_slice().take(scene.columns*4), native: false, ranged: scene.ranged, first: scene.first, end: scene.end, has_top: true, top: visits[0], edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+  var work: FixedArray[u64, 5]=fixed_new()
+  var after: FixedArray[u32, 1]=fixed_new()
+  var parts: FixedArray[u64, 1]=fixed_new()
+  var effects: FixedArray[u32, 1]=fixed_new()
+  if ah_entries_delta_mark_back_incoming(edit rows: dst.as_mut_slice(), popped: visits.as_slice().take(scene.popped), cols: saved.as_slice().take(scene.columns*4), native: false, tabbed: false, edit scene: work.as_mut_slice(), edit before: order.as_mut_slice(), edit after: after.as_mut_slice(), edit parts: parts.as_mut_slice(), edit effects: effects.as_mut_slice())!=0: return false
+  return scene.popped==1 and (dst[4]&0x90000)==0x90000 and dst[2]!=0 and not ah_entries_delta_is_placeholder(visit: visits[0])
