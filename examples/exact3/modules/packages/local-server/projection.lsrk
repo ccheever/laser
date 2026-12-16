@@ -12,3 +12,26 @@ pub fn ls_patch(tag: u32, id, closing: u64, result: Slice[u64], edit key: Slice[
 	else: start=ls_put(edit dst: value, at: 0, data: b"http://127.0.0.1:")
 	let n=ls_dec(edit dst: value, at: start, n: result[1])
 	return (as_u64(n)<<32)|as_u64(k)
+
+// The worker carries immutable bytes and two words across thread startup.
+// The path ends at words[1]. The remaining bytes are the expected nonce.
+@export_abi
+pub fn ls_rule(port: u32, path, nonce: Slice[u8], edit words: Slice[u32], edit data: Slice[u8]) -> bool:
+	facets fuel
+	if words.len<2 or path.len>data.len or nonce.len>data.len-path.len: return false
+	words[0]=port
+	words[1]=ls_put(edit dst: data, at: 0, data: path)
+	let _=ls_put(edit dst: data, at: words[1], data: nonce)
+	return true
+
+// Parse before selecting the query. Failed heads have no query rows.
+// The signed result from ls_query preserves the first duplicate.
+@export_abi
+pub fn ls_callback_params(head: Slice[u8], words: Slice[u32], data: Slice[u8], captured: bool, edit meta: Slice[u32], edit tmp: Slice[u8], edit buf: Slice[u8], edit rows: Slice[u32]) -> i64:
+	facets fuel
+	var m: FixedArray[u32,4]=fixed_new()
+	let code=ls_head(s: head, port: words[0], oauth: true, captured:, path: data.take(words[1]), edit meta: m.as_mut_slice(), edit buf:, edit rows:)
+	meta[0]=code
+	meta[1]=words[1]
+	if code!=0: return 0
+	return ls_query(s: head.take(m[1]).tail(m[3]), edit tmp:, edit dst: buf, edit rows:)
