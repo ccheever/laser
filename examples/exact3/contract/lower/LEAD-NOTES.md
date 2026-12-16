@@ -2737,3 +2737,29 @@ same guard-resource lookup on the original shared IDs. Checked
 expansion still has an unsupported result for general lifting,
 slot children, injection and use under local binders. Discard such
 a draft and keep the original file and generation live.
+
+## Syntax imports and guard resources at 31a620780c
+
+### attributes
+
+The request for guard_root_resources in attributes/NOTES.md now has
+a K path from the original condition ID. Import cl_guard_names from
+shared/guard_names.lsrk beside syntax document and guard_ops. Pass
+the authored file lease, its generation and revision, the guard
+expression ID and the original document prefixes. Pass the successful
+byte prefix as requested to cl_routes_guard_row with the interned
+predicate offset and length. Use the resource IDs, pending field
+and hold slot it returns. This replaces the resource name vector
+in the Rust route adapter. See EXPORTS.md for storage refusal.
+
+### anatomy, components, design and params
+
+Use the syntax owner's shared/expand_views.lsrk and calls.lsrk from
+vendor/contract/syntax alongside expanded and document. Start a
+fresh cs_expanded_begin and run cs_expand_checked_regions with the
+original document and empty errors and regions arenas. Resolve the
+instance of a region from its one-based tag. Preserve ordered error
+IDs and use cs_expand_actions only for a supported view. Discard
+unsupported drafts. This covers the supported source paths with
+the existing document layout. It leaves the general expansion
+request open in NEEDS.md.

@@ -1791,3 +1791,24 @@ vocabulary_ops.lsrk from the existing scanner and schema operations.
   paging data or account partition for the last two. Follow the
   [owner's collection calls](../../plan/EXPORTS.md) and retain the
   ordered origin projection. An unsuccessful save publishes no bytes.
+
+## Authored guard resources
+
+Use [guard_names.lsrk](shared/guard_names.lsrk) with the syntax
+document and guard_ops.lsrk staged by oracle/shared.py. The helper
+takes the immutable CsAstLease, matching generation and revision,
+the original Expr ID, and the six exact prefixes of the checked
+postorder document. Use the authored File before substituting
+expanded nodes. Supply a separate mutable u64 workspace and a
+mutable byte destination. On a normal return, lend that many bytes
+to cl_routes_guard_row as requested. The format is the attribute
+stream with opaque kind, name length, zero value length and name
+bytes. The names are unique in syntax order. Plan order belongs to
+the group consumer.
+
+All ones rejects a stale or invalid document, including a failed
+document index. 4294967294 requests a larger work or output loan.
+Neither refusal publishes bytes. The private syntax reader makes
+the row-to-offset list first. Its bump cursor starts at 2 within
+this call. Discard the workspace after use. The scope, resource
+and derive traversal is the syntax owner's unmodified K code.

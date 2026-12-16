@@ -87449,5 +87449,35 @@
       }
     },
     "scope": "Shared sibling tests and joined native and Wasm builds. No Rust suites."
+  },
+  "syntax_expansion_31a620780c": {
+    "tests": 14,
+    "approved": 8394,
+    "sites": 12899,
+    "source_files": 60,
+    "receipt": [
+      "60 pinned Contract files in source suite",
+      "459 Wasm source projections matched pinned Rust, 6 refusal and component checks passed",
+      "6 source-to-expansion checks passed",
+      "14 expanded operand paths, spellings and spans matched Rust",
+      "6 ordered expansion refusals matched Rust",
+      "16 expanded calls, parameters, locals and reads matched Rust",
+      "7 expanded region visits, operands and instances matched Rust",
+      "514 native source and expansion results matched Wasm byte for byte"
+    ],
+    "sha256": {
+      "calls.lsrk": "1f3d9822e84d7fff6cc8e715bc731395b6e3ec4646a1f9e398edcbd118ac3fdf",
+      "document.lsrk": "ebeac0330d6ee5e17324938f750e65544f4a77a72691b3cc6301f705c92d86a1",
+      "expanded.lsrk": "a83444fa1e6306ea4f648263e05b4e8a06898a5b2e8c5539406e2ca0c9328c5d",
+      "expand_views.lsrk": "acc63e0f20b2a2198eeb88346a5d8dd9d24316acadfb9b10bfe3a6d5d8e91503",
+      "equality.lsrk": "c75f605a580a7bcbb9f0601cc8277c5e5c15f85dfb5dc6a2184cce0cfd17e278",
+      "grammar.lsrk": "3c584d240c5c1e45cacde59f3c7f3ac48faf99a70f2ee17418da5570c7290267",
+      "source.lsrk": "2339e0739c804705398fd21621b9f752db799814a1c490e5f06ad53a38249a3a",
+      "source_tests.lsrk": "185a14f19c991a10090a4f9152656a2578c33ab4a0aa2435e24068430258a9bc",
+      "libsource.a": "bd1fd66a760fa3fe175ca054f8840a746eb548d442ba25feae64b3fbadc03e0d",
+      "source_tests.wasm": "6543af5567f29549824567f497947d56decf8659b82ce5cdac354899f636de0e",
+      "source.trace": "df94b1cce1e1587dbe168ce8bc238249d92cf72ea1833163e09d21cb408c5079"
+    },
+    "command": "Syntax source-vendor.py with lower document, expanded, equality, calls and expand_views. Native parity and both release Lean builds. The source.js and source_native.rs probes used pinned contract-syntax."
   }
 }

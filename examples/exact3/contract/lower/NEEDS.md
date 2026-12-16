@@ -8,9 +8,16 @@ Counts use the group ledgers and overlap across requests.
 | Type or operation | Owner | K needed | Waiting rows (lines) | Total |
 |---|---|---|---|---:|
 | `Expanded, Instance and Thunk` | contract-syntax | Extend cs_expand_checked_regions to slot children, lifted declarations, injections and use under local binders. Preserve the active lease, thunk captures, caller and ordered errors on the expanded path. | `anatomy.rs` (796), `anatomy/library.rs` (1141), `anatomy/platform.rs` (597), `anatomy/slot.rs` (663), `components.rs` (1455), `components_frames.rs` (772), `params/rewrite.rs` (950), `sharing.rs` (806), `theme/retained.rs` (67), `theme/scan.rs` (1303), `var_tokens.rs` (1013) | 9,563 |
-| `Route guard root resources` | contract-syntax | Expose cs_guard_root_resources on the original file and predicate IDs in the shared document. Inline operation 6 accepts only normalizer workspace IDs. Return names from the original generation. | `routes.rs` (1327) | 1327 |
 
 ## What is already available
+
+The [guard reader](shared/guard_names.lsrk) now translates original
+document IDs into one syntax normalizer workspace and calls the
+owner's guard_root_resources. The attributes group can pass its result
+directly to cl_routes_guard_row. No normalizer offset leaves the call.
+The [checked expander](vendor/contract/syntax/shared/expand_views.lsrk)
+handles nested elements, arguments and several control forms. Its
+unsupported cases still need the syntax producer.
 
 The vocabulary group uses the motion and paint providers for
 transition properties, gestures and shadow parsing. Graphics uses

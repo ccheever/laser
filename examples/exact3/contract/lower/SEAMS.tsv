@@ -49,7 +49,7 @@ Lowerer asset reads and output publication	callback	contract/lower/src/bundled.r
 FnBudget.ternary_types	map	contract/lower/src/expr.rs	1352	published
 infer_recording_ternaries	callback	contract/lower/src/expr.rs	1352	adopted
 Lowerer route path and guard compilation	callback	contract/lower/src/routes.rs	1327	published
-Route guard root resources	callback	contract/lower/src/routes.rs	1327	open
+Route guard root resources	callback	contract/lower/src/routes.rs	1327	published
 Column and scale::evaluate	callback	contract/lower/src/collection.rs,contract/lower/src/scale.rs	1121	published
 Check::warnings emit	callback	contract/lower/src/termination.rs	1106	published
 ParamToken metadata and written ranges	payload	contract/lower/src/params.rs	1043	published
