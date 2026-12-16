@@ -44,6 +44,7 @@ done < <(cat "$src/shared/sources.txt"; echo document.lsrk)
 python3 -B "$src/oracle/graph.py"
 bash "$src/shared/document-check.sh" | tee document.log
 bash "$src/shared/equality-check.sh" | tee equality.log
+bash "$src/shared/expanded-check.sh" | tee expanded.log
 if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
 if [[ $# == 0 ]]; then
