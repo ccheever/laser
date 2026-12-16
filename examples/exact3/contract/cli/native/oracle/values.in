@@ -1,0 +1,56 @@
+from "words.lsrk" import cli_native_manifest
+from "values.lsrk" import CliNativeValue, cli_native_display, cli_native_index
+
+fn cli_value_probe(s: Slice[u8], mode, cap, bytes: u32) -> i64:
+	var rows: FixedArray[u32,12]=fixed_new()
+	var detail: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	return cli_native_manifest(mode:,s:,platform: b"linux",edit rows: rows.as_mut_slice().take_mut(cap),edit detail: detail.as_mut_slice().take_mut(bytes),edit dst: dst.as_mut_slice().take_mut(bytes))
+
+pub fn test_cli_value_capacity() -> bool:
+	let s=b"\x03\x05\x04\x00\x00\x00data\x01\x06\x01\x00\x00\x00a\x02\x04"
+	if cli_value_probe(s:,mode: 1,cap: 2,bytes: 0)!= -4: return false
+	if cli_value_probe(s:,mode: 1,cap: 3,bytes: 0)!=1: return false
+	if cli_value_probe(s:,mode: 0,cap: 0,bytes: 0)!=0: return false
+	if cli_value_probe(s:,mode: 5,cap: 3,bytes: 0)!= -2: return false
+	let bad=b"\x03\x05\x04\x00\x00\x00data\x01\x07\x02\x04"
+	return cli_value_probe(s: bad,mode: 1,cap: 3,bytes: 3)== -1
+
+pub fn test_cli_value_invalid() -> bool:
+	let s=b"\x03\x05\x04\x00\x00\x00data\x01\x06\x01\x00\x00\x00a\x02\x04"
+	for i in 0..<s.len:
+		if cli_value_probe(s: s.take(i),mode: 1,cap: 3,bytes: 256)!= -2: return false
+	if cli_value_probe(s: b"\x03\x01\x02\x04",mode: 1,cap: 3,bytes: 256)!= -2: return false
+	if cli_value_probe(s: b"\x01\x04",mode: 1,cap: 3,bytes: 256)!= -2: return false
+	if cli_value_probe(s: b"\x07\x07",mode: 1,cap: 3,bytes: 256)!= -2: return false
+	if cli_value_probe(s: b"\x06\xff\xff\xff\xff",mode: 1,cap: 3,bytes: 256)!= -2: return false
+	if cli_value_probe(s: b"\x06\x01\x00\x00\x00\xff",mode: 1,cap: 3,bytes: 256)!= -2: return false
+	var byte: FixedArray[u8,1]=fixed_new()
+	for tag in 0..<256:
+		byte[0]=as_u8(tag)
+		let n=cli_value_probe(s: byte.as_slice(),mode: 1,cap: 3,bytes: 256)
+		if tag==7 or tag==8 or tag==12:
+			if n!=0: return false
+		else if n!= -2: return false
+	return true
+
+fn cli_value_render(s, expected: Slice[u8]) -> bool:
+	var values: Arena[CliNativeValue]=arena_new(0)
+	if cli_native_index(s:,edit values:)<=0: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	for i in 0..<expected.len:
+		if cli_native_display(values:,s:,root: 0,edit dst: dst.as_mut_slice().take_mut(i))!= -1: return false
+	return cli_native_display(values:,s:,root: 0,edit dst: dst.as_mut_slice().take_mut(expected.len))==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_cli_value_render_short() -> bool:
+	if not cli_value_render(s: b"\x03\x05\x00\x00\x00\x00\x01\x07\x08\x0c\x02\x04",expected: b"{\x22\x22:[null,true,false]}"): return false
+	return cli_value_render(s: b"\x01\x09\x01\x00\x00\x00\x00\x00\x00\x00\x02",expected: b"[1]")
+
+pub fn test_cli_value_packed_boundaries() -> bool:
+	if not cli_value_render(s: b"\x06\x00\x00\x00\x00",expected: b"\x22\x22"): return false
+	if not cli_value_render(s: b"\x09\x01\x00\x00\x00\x00\x00\x00\x00",expected: b"1"): return false
+	if not cli_value_render(s: b"\x0a\xff\xff\xff\xff\xff\xff\xff\xff",expected: b"-1"): return false
+	if not cli_value_render(s: b"\x0b\x00\x00\x00\x00\x00\x00\x00\x80",expected: b"-0.0"): return false
+	if cli_value_probe(s: b"\x03\x05\x00\x00\x00\x00\x02\x04",mode: 0,cap: 0,bytes: 0)!= -2: return false
+	if cli_value_probe(s: b"\x01\x09\x00\x00\x00\x00\x00\x00\x00",mode: 0,cap: 0,bytes: 0)!= -2: return false
+	return cli_value_probe(s: b"\x06\x01\x00\x00\x00a",mode: 0,cap: 0,bytes: 0)==0

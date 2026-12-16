@@ -13,7 +13,7 @@ from group_runner import run, repo, work, rust, oracle, evidence, laser, finish,
 def literal(s):
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in [34,92] else f'\\x{b:02x}' for b in s.encode())+'"'
 
-def link(name,libs):
+def link(name,libs,label=None):
     args=['--edition=2024','-O',name+'.rs','-o',name,'-Lnative=.']
     files={}
     parents=set()
@@ -31,7 +31,7 @@ def link(name,libs):
     for parent in sorted(parents):
         args+=['-L','dependency='+str(parent)]
     (work/(name+'.args')).write_text('\n'.join(args+['-lstatic='+lib for lib in libs])+'\n')
-    run(2,'link_'+name,['rustc','@'+name+'.args'])
+    run(2,'link_'+(label or name),['rustc','@'+name+'.args'])
 
 def build(module):
     run(1,'verify_'+module,[laser,'verify',module+'.lsrk','--lean'])
@@ -54,16 +54,41 @@ def platform(data):
         src+=f'pub fn test_cli_platform_{i}() -> bool:\n\treturn cli_native_mask(mask: {mask}, name: {literal(name)})=={result}\n'
     replay('platform',src)
 
+def joined(text,wire):
+    from stage import typed,words
+    parts=words(text,literal).splitlines()+typed(wire,literal).splitlines()
+    return '\n'.join([s for s in parts if s.startswith('from ')]+[s for s in parts if not s.startswith('from ')])+'\n'
+
+def controls():
+    from adapter.install import controls as create, ENTRIES
+    probe=(oracle/'bypass.rs').read_text()
+    create(work,rust,probe)
+    link('bypass',['words','walk'])
+    run(2,'transmission',['./bypass'])
+    for action in ('skip','discard'):
+        for name in ENTRIES:
+            label=action+'_'+name
+            create(work,rust,probe,**{action:name})
+            link('bypass',['words','walk'],label)
+            assert run(2,label,['./bypass'],exits=(7,)).strip()=='bypassed '+name
+            evidence['rungs']['2'][-1].update(rejected=True,entry=name,action=action)
+    steps=[step for step in evidence['rungs']['2'] if step.get('rejected')]
+    assert len(steps)==len(ENTRIES)*2
+    evidence['adapter_controls']=dict(entries=len(ENTRIES),refused=len(steps))
+
 def main():
     evidence['rustc_version']=run(1,'rustc',['rustc','--version'],cwd=rust).strip()
     assert evidence['rustc_version'].split()[1]==re.search('channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
     assert 'git='+evidence['compiler_pin'] in run(1,'compiler',[laser,'--version'])
     for path in [*repo.glob('*.lsrk'),*oracle.glob('*.rs')]:
         shutil.copyfile(path,work/path.name)
-    from stage import stage, words
+    from stage import stage
     stage(repo,work)
     shutil.copytree(oracle/'adapter',work/'adapter',dirs_exist_ok=True)
-    run(1,'base_snapshot',['python3',repo.parent/'oracle/snapshot.py'])
+    lines=run(1,'base_snapshot',['python3',oracle/'snapshot.py']).splitlines()
+    assert lines
+    evidence['rungs']['1'][-1].update(matches=lines)
+    print(lines[-1])
     build('platform')
     run(2,'cargo',['cargo','build','--offline','--locked','-p','contract','--lib','--target-dir',work/'reference-target','--message-format=json'],cwd=rust)
     if sys.argv[1:]==['sections']:
@@ -81,15 +106,17 @@ def main():
     text=run(2,'vectors',['./reference'])
     assert text and text==(oracle/'platform.tsv').read_text()
     platform(text)
+    run(1,'verify_values',[laser,'verify','values.lsrk','--lean'])
     build('words')
-    link('bypass',['words'])
-    run(2,'transmission',['./bypass','none'])
-    for name in ('roster','data_words','hatch_words','hatches_on','hatch_rows'):
-        assert run(2,'bypass_'+name,['./bypass',name],exits=(7,)).strip()=='bypassed '+name
+    build('walk')
+    controls()
     link('words',['words'])
     text=run(2,'words_cases',['./words'])
     assert text and text==(oracle/'words.tsv').read_text()
-    replay('words',words(text,literal))
+    wire=run(2,'typed_cases',['./words','typed'])
+    assert wire and wire==(oracle/'values.tsv').read_text()
+    replay('words',joined(text,wire))
+
     n=int(run(2,'generated',['./words','sweep']))
     assert n>=5000000
     evidence['rungs']['2'][-1].update(comparisons=n,seed=427)
@@ -107,9 +134,20 @@ def main():
         text=''.join(line for line in output.splitlines(True) if line.startswith('['))
         assert text and text==(oracle/(name+'.tsv')).read_text()
         replay(name,generate(text,literal))
+    from walk import stage_walk,walk_cases
+    stage_walk()
+    link('walk',['walk'])
+    text=run(2,'walk_cases',['./walk'])
+    assert text and text==(oracle/'walk.tsv').read_text()
+    replay('walk',walk_cases(text,literal))
+    count=int(run(2,'generated_walk',['./walk','1000000']))
+    assert count>=1000000
+    evidence['rungs']['2'][-1].update(comparisons=count,seed=731)
     from audits import sweep
     sweep("platform")
     sweep("words")
+    sweep("values")
+    sweep("walk")
     sweep("slot")
     sweep("packages")
     sweep("source")
@@ -117,5 +155,6 @@ def main():
         from integration import suites
         suites()
 
-if sys.argv[1:] in (['bench'],['sections']): main()
-else: finish(main)
+if __name__=='__main__':
+    if sys.argv[1:] in (['bench'],['sections']): main()
+    else: finish(main)

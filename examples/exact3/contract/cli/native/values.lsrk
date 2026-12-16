@@ -1,0 +1,140 @@
+from "text.lsrk" import base_validate
+from "json.lsrk" import base_quote
+from "number.lsrk" import base_digits, base_display
+
+// Local index of a borrowed Value. next skips the entire subtree. The
+// owner closes each container in place and releases all rows on return.
+pub record CliNativeValue:
+	kind: u32
+	parent: u32
+	key: u32
+	key_size: u32
+	start: u32
+	size: u32
+	next: u32
+
+const CLI_NATIVE_ABSENT: u32=4294967295
+
+fn cli_value_end(s: Slice[u8], i: u32) -> u32:
+	if s.len-i<4: return 0
+	let size=s.read_u32_le(i)
+	if size>s.len-i-4: return 0
+	if base_validate(s.tail(i+4).take(size))!=as_u64(size): return 0
+	return i+4+size
+
+// 1/2 and 3/4 bracket arrays and maps. 5 is an object key, 6 a
+// string, 7 null, 8 true, 12 false, 9/10/11 unsigned/signed/f64 bits.
+// No recursion or JSON parser depth budget applies to materialized data.
+pub fn cli_native_index(s: Slice[u8], edit values: Arena[CliNativeValue]) -> i64:
+	facets no_gc, fuel
+	requires values.len==0
+	var i: u32=0
+	var parent=CLI_NATIVE_ABSENT
+	while i<s.len:
+		let tag=as_u32(s[i])
+		i+=1
+		if tag==2 or tag==4:
+			if parent==CLI_NATIVE_ABSENT: return -2
+			var row=values.at(parent)
+			if row.kind+1!=tag: return -2
+			row.next=values.len
+			values[parent]=row
+			parent=row.parent
+			continue
+		var key: u32=0
+		var key_size: u32=0
+		var kind=tag
+		if parent==CLI_NATIVE_ABSENT:
+			if values.len!=0: return -2
+		else if values.at(parent).kind==3:
+			if tag!=5: return -2
+			let end=cli_value_end(s:,i:)
+			if end==0 or end==s.len: return -2
+			key=i+4
+			key_size=end-key
+			kind=as_u32(s[end])
+			i=end+1
+		var a=i
+		if kind==6:
+			let end=cli_value_end(s:,i:)
+			if end==0: return -2
+			a=i+4
+			i=end
+		else if kind>=9 and kind<=11:
+			if s.len-i<8: return -2
+			i+=8
+		else if kind!=1 and kind!=3 and kind!=7 and kind!=8 and kind!=12:
+			return -2
+		let id=values.len
+		if id==CLI_NATIVE_ABSENT: return -3
+		if not values.push(CliNativeValue(kind:,parent:,key:,key_size:,start: a,size: i-a,next: id+1)): return -3
+		if kind==1 or kind==3: parent=id
+	if parent!=CLI_NATIVE_ABSENT or values.len==0: return -2
+	return as_i64(values.len)
+
+pub fn cli_native_member(values: Arena[CliNativeValue], s, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires values.len>0
+	if values.at(0).kind!=3: return CLI_NATIVE_ABSENT
+	var i: u32=1
+	while i<values.len:
+		let v=values.at(i)
+		if key.len==v.key_size and s.eq_at(v.key,key): return i
+		i=v.next
+	return CLI_NATIVE_ABSENT
+
+fn cli_value_copy(edit dst: Slice[u8], s: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if s.len>dst.len: return -1
+	for i in 0..<s.len: dst[i]=s[i]
+	return as_i64(s.len)
+
+fn cli_value_atom(v: CliNativeValue, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if v.kind==1: return cli_value_copy(edit dst:,s: b"[")
+	if v.kind==3: return cli_value_copy(edit dst:,s: b"{")
+	if v.kind==7: return cli_value_copy(edit dst:,s: b"null")
+	if v.kind==8: return cli_value_copy(edit dst:,s: b"true")
+	if v.kind==12: return cli_value_copy(edit dst:,s: b"false")
+	if v.kind==6: return base_quote(s: s.tail(v.start).take(v.size),edit dst:)
+	let bits=s.read_u64_le(v.start)
+	if v.kind==11: return base_display(bits:,single: false,json: true,edit dst:)
+	return base_digits(bits:,is_signed: v.kind==10,edit dst:)
+
+// Display only the offending subtree, including keys and exact numbers.
+// The input is the index sealed by cli_native_index in this invocation.
+pub fn cli_native_display(values: Arena[CliNativeValue], s: Slice[u8], root: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	requires root<values.len
+	var pos: u32=0
+	for i in root..<values.at(root).next:
+		let v=values.at(i)
+		if i!=root:
+			if i!=v.parent+1:
+				if pos==dst.len: return -1
+				dst[pos]=44
+				pos+=1
+			if values.at(v.parent).kind==3:
+				let n=base_quote(s: s.tail(v.key).take(v.key_size),edit dst: dst.tail_mut(pos))
+				if n<0: return n
+				pos+=as_u32(n)
+				if pos==dst.len: return -1
+				dst[pos]=58
+				pos+=1
+		let written=cli_value_atom(v:,s:,edit dst: dst.tail_mut(pos))
+		if written<0: return written
+		pos+=as_u32(written)
+		var id=i
+		while true:
+			let item=values.at(id)
+			if item.next!=i+1: break
+			if item.kind==1 or item.kind==3:
+				if pos==dst.len: return -1
+				if item.kind==1:
+					dst[pos]=93
+				else:
+					dst[pos]=125
+				pos+=1
+			if id==root: break
+			id=item.parent
+	return as_i64(pos)

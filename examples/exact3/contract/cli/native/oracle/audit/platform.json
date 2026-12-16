@@ -1,0 +1,19 @@
+{
+  "name": "audit_platform",
+  "reused": true,
+  "command": "kmutate platform.lsrk --max 40 --seed 1 --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test platform_test.lsrk",
+  "seeded": 40,
+  "refused": 40,
+  "survivors": [],
+  "sha256": "e7a271a50d86a34a7dfd0d5a8ebc87bfc123cb7d12c0efae180be950fb875c83",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "original_sha256": "52fd98c379c6a6d94efa1c0cf3a0f4f39148491806de572209ff20202eb3659e",
+  "inputs": {
+    "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+    "mutate.py": "fff74f15140688702bf1be465905092e1d2e12997e78e754a5ce893eb5c0674c",
+    "platform.lsrk": "910f769f102fb6bffef6cca0283f93fcae9d66c41e10641be79dc1b4d1886b59",
+    "platform.tsv": "b4cc9cfb9aaf38dc39f3d5a58df8fd668a1c79a208c4f9028214e346f54d2ede",
+    "platform_test.lsrk": "1ddffe5f2f7b2a34679b6a35bd5457f4ec00d5013fe3af251dc1246b45c66b57",
+    "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c"
+  }
+}

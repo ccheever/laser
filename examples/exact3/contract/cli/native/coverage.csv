@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/native.rs,769,src,partial,2,platform.lsrk words.lsrk source.lsrk,Manifest lists and masks and hatch source. Rust retains Value transport and plan checks and Android and discovery.
+contract/cli/src/native.rs,769,src,partial,2,platform.lsrk values.lsrk words.lsrk walk.lsrk source.lsrk,K owns manifest indexing and diagnostics and app_text traversal. Rust lends Value events and executes read_dir/is_dir/read. Plan checks and Android and hatch installation still Rust.
 contract/cli/src/native/packages.rs,372,src,partial,2,packages.lsrk source.lsrk,Ordered candidate selection and package source. Rust locates packages and walks exports and edits plans.
 contract/cli/src/native/slot.rs,156,src,partial,2,slot.lsrk,Native JSON and class checks plus watch lifecycle. Package discovery and OS errors remain Rust.
 contract/cli/tests/it/window_commands.rs,81,test,partial,2,vendor/types/checks/simple.lsrk oracle/stage.py,Two positive and six invalid compile inputs at Types command checks. Rust executes actions.

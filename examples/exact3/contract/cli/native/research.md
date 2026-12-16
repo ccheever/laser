@@ -187,3 +187,112 @@ memory nor allocator overhead was measured.
 Measure direct typed borrowing before changing the compiler. Recheck all
 primary workloads on a joined build, including discovery and actions.
 The faster predicates alone do not establish parity. Retain shipping Rust.
+
+## Typed manifest and source walk follow-up
+
+The first measurements and controls above describe the earlier compact
+adapter. The new run uses compiler 3214567e. The unchanged pre-change
+check passed 411 replays per arm and matched five million generated
+inputs. Both Contract runs had 1,792 observed passes, 84 failures, one
+ignore and the stack abort. Both passed the 13 selected cases and all
+19 dependent tests. The original gate exited 1 on those two full runs.
+The gallery source protection test was an additional stock failure
+compared with the first experiment. Its cause is unresolved.
+
+[observed] The runtime adapter now transports a borrowed Value without
+looking up a manifest key, formatting numbers or serializing JSON.
+It emits array and object brackets, length-prefixed unescaped keys and
+strings, literal tags and little-endian eight-byte numeric payloads.
+K uses an iterative index with a parent and an exclusive subtree end.
+K selects the key, allocates typed results, performs validation and
+ordering, and uses base_quote, base_digits and base_display only on
+offending values. The private compact reader and typed reader share
+one projection. Checking each arena push and publishing after the last
+one keeps failure local. The scratch arena is released with the call.
+
+[observed] Direct typed vectors include a 132-level nested materialized
+value, empty containers, escaped controls, ordered objects, a ninth
+word, both integer extremes and signed zero. Separate malformed tests
+cover every one-byte tag, invalid UTF-8, short payloads and every short
+display destination in the boundary examples. Generated numeric inputs
+include both zero signs, a subnormal, infinities and NaN. serde_json
+converts nonfinite values to null before the public call. No floating
+result or host min/max operation occurs in these six entries. The
+earlier tape budget and JSON parser depth limit no longer apply on
+this runtime path. Output growth saturates at u32::MAX. A single
+typed input, result or file spanning more than one ABI loan still
+needs segmentation. Very large insertion sorts remain unmeasured.
+
+[observed] The second runtime owner is the app_text walk. Its three
+words hold the pending operation, live directory depth and requested
+output prefix. K filters directories, checks filename suffixes, chooses
+the next operation, handles errors and emits source bytes and separators.
+The host holds one ReadDir per open directory, reads OS bytes and
+copies result fragments. The walk uses no recursive Rust or K calls.
+Directory ordering remains the host's. The simulator substitutes the
+filesystem under an unchanged copy of the pinned Rust body. The real
+filesystem comparison calls the linked, unmodified crate. Generated
+cases use the simulator to avoid a million physical directory trees.
+Trace vectors check requests and depth separately from Rust's bytes.
+
+[observed] All six entries now share the installer list with the control
+generator. For each entry a separately linked control skips K and
+another calls K and discards the marked answer. All 12 were rejected.
+The mutation ledger binds each replay to its compiler, reachable K,
+vectors, generated test, runner and mutation tool by content. Earlier
+unchanged results were imported only after checking the original digest
+and TSV. New sweeps use the Wasm vector stage first and stop on refusal.
+Base matching checks the bytes of each module against the newest
+published snapshot. The runner compares failing names, missing verdicts,
+aborts and failed targets even on a nonzero Cargo exit.
+
+### Paired costs
+
+[observed] The [second section run](oracle/typed-sections.ns) repeats
+the original measurements after moving manifest storage. Median K/Rust
+elapsed ratios and middle halves were 0.395 (0.390–0.396) for class,
+0.750 (0.643–0.927) for module name, 2.37 (2.10–2.57) for source and
+3.27 (3.14–3.83) for manifest. Corresponding repeat controls were
+1.001 (1.000–1.154), 0.999 (0.987–1.059), 0.992 (0.849–1.130)
+and 1.012 (0.998–1.232). The manifest result remains a regression.
+The data do not isolate the change from machine load. Nine index
+records cost 252 payload bytes and two output rows cost 24. The
+initial host loans cost 96 bytes for rows and 512 for messages and
+detail together, plus the event wire, borrowed-value traversal stack
+and results. Arena growth and allocator overhead are excluded.
+
+[observed] The [physical walk](oracle/walk.ns) compares Rust's pinned
+app_text body at rustc -O and release K plus the actual OS adapter.
+The same tree has six selected files, four excluded subdirectories
+and 774 output bytes. Three warmups precede 15 rotating triplets of
+64 walks per column. Median K/Rust was 1.119 (0.835–1.425) and Rust
+repeat/Rust was 0.891 (0.672–1.003). K's host used three open iterator
+slots at peak, 128 input and 129 output fragment bytes for a selected
+file besides paths, state and the aggregate. Rust keeps recursive
+frames and a temporary source string. No process peak was measured.
+The interval leaves parity unresolved. Keep shipping Rust.
+
+[inferred] Typed arenas express ownership directly. The extra argument
+copy and two result conversions still merit profiling at the application
+boundary. The existing callback restriction is reproduced in
+[repro/native.lsrk](repro/native.lsrk). A resumable caller is available
+as a design option. No new syntax or language change is proposed.
+
+### Full check on the updated port
+
+[observed] The final [run](evidence.json) passed the comparison. Each
+build passed 534 cases. The generated arms matched 5,000,000 manifest
+and 1,000,000 simulated walk inputs. The seven standalone verifications
+reported 248 approved sites and 180 residual checks. The changed word
+module rose from 57 to 66 approvals. No unchanged module lost approvals.
+The three changed implementations refused 117 of 120 seeded changes.
+Together with the four unchanged modules this gives 272 of 280, with
+[eight equivalent survivors](mutation-survivors.tsv).
+
+Both full Cargo invocations exited 101. Each recorded 1,792 passing
+Contract tests, the same 84 failing names, one observed ignore and
+a stack overflow in the integration target. Neither the missing-verdict
+nor additional-failure check found a difference. Both passed all 13
+targeted cases and all 19 dependent cases. The adapted vnext launch
+stalled in the system loader for several minutes and resumed without
+intervention. The full comparison completed. No row reaches rung 3.

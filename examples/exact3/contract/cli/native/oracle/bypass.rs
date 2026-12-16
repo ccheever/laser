@@ -1,35 +1,46 @@
-// Probe each Rust-facing entry with a marked K reply. A pass-through
-// must expose the mark even when Rust would produce a successful value.
-use contract::{Manifest,native};
+// Exercise the exact generated entries. Mark only a real K result and
+// reject either a missing call or a caller discarding that result.
+use contract::{Manifest, native};
+use std::sync::atomic::{AtomicUsize,Ordering};
 #[path="adapter/words.rs"]
-mod adapter;
+mod transport;
 #[allow(dead_code)]
 #[path="abi/words.rs"]
 mod real;
+static CALLED: AtomicUsize=AtomicUsize::new(0);
 mod words_abi {
-    pub fn cli_native_words(mode:u32,s:&[u8],platform:&[u8],nodes:&mut[u32],buf:&mut[u8],rows:&mut[u32],dst:&mut[u8])->Result<i64,super::real::ffi::LaserError>{
-        let count=super::real::ffi::cli_native_words(mode,s,platform,nodes,buf,rows,dst)?;
+    pub fn cli_native_manifest(mode:u32,s:&[u8],platform:&[u8],rows:&mut[u32],detail:&mut[u8],dst:&mut[u8])->Result<i64,super::real::ffi::LaserError>{
+        let count=super::real::cli_native_manifest(mode,s,platform,rows,detail,dst)?;
         assert_eq!(count,1);
-        buf[rows[0] as usize]=b'k';
+        super::CALLED.fetch_or(1<<mode,super::Ordering::SeqCst);
+        rows[0]+=1;
+        rows[1]-=1;
         Ok(count)
     }
 }
-fn main() {
-    let bypass=std::env::args().nth(1).unwrap();
-    let m=Manifest{json:serde_json::json!({"data":["a-x"],"hatches":["a-x"],"modules":["a-x"]}),..Default::default()};
-    for (mode,name) in ["roster","data_words","hatch_words","hatches_on","hatch_rows"].iter().enumerate() {
-        let mode=mode as u32;
-        let mut result=if mode==4 {adapter::project(&m,mode,"").unwrap()[0].0.clone()}
-            else {adapter::names(&m,mode,"linux").unwrap()[0].clone()};
-        if bypass==*name {
-            result=match mode {
-                0=>native::roster(&m).unwrap()[0].clone(),
-                1=>native::data_words(&m).unwrap()[0].clone(),
-                2=>native::hatch_words(&m).unwrap()[0].clone(),
-                3=>native::hatches_on(&m,"linux").unwrap()[0].clone(),
-                _=>native::hatch_rows(&m).unwrap()[0].0.clone()
-            };
+use std::path::Path;
+#[path="adapter/walk.rs"]
+mod walk_transport;
+#[allow(dead_code)]
+#[path="abi/walk.rs"]
+mod walker;
+mod walk_abi {
+    pub fn cli_app_text(reply:u32,data:&[u8],state:&mut[u32],dst:&mut[u8])->Result<i64,super::walker::ffi::LaserError>{
+        let op=super::walker::cli_app_text(reply,data,state,dst)?;
+        if op==6 {
+            super::CALLED.fetch_or(1<<5,super::Ordering::SeqCst);
+            assert_eq!(&dst[..3],b"a-x");
+            dst.copy_within(1..4,0);
+            state[2]-=1;
         }
-        if result!="k-x" {println!("bypassed {name}");std::process::exit(7);}
+        Ok(op)
     }
+}
+// ENTRIES
+fn main() {
+    let m=Manifest{json:serde_json::json!({"data":["a-x"],"hatches":["a-x"],"modules":["a-x"]}),..Default::default()};
+    let root=std::env::current_dir().unwrap().join("native-bypass-root");
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("main.rs"),b"a-x").unwrap();
+    // CHECKS
 }

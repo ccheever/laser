@@ -1,5 +1,6 @@
 """Use the lead's disposable tree and Rust wrapper. Keep original tests."""
 import re
+from collections import Counter
 from group_runner import run, work, rust, repo, evidence, failures, clean
 from adapter.install import install
 
@@ -29,9 +30,9 @@ def suite(stage,log):
         run(3,'copy',['python3',helper/'integrate.py','stock','native'])
         (tree/'contract/cli/src/native.rs').touch()
         return {}
-    (work/'bindings.rs').write_text('#[path="abi/words.rs"] pub mod words_abi;\n')
+    (work/'bindings.rs').write_text('#[path="abi/words.rs"] pub mod words_abi;\n#[path="abi/walk.rs"] pub mod walk_abi;\n')
     run(3,'bindings',['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib','-O',
-        'bindings.rs','-Lnative=.','-lstatic=words','-o','libcli_k.rlib'])
+        'bindings.rs','-Lnative=.','-lstatic=words','-lstatic=walk','-o','libcli_k.rlib'])
     install(work,rust)
     return dict(CLI_WORK=str(work),RUSTC_WRAPPER=str(helper/'compiler.py'),
                 RUSTDOCFLAGS='-L dependency='+str(work)+' --extern cli_k='+str(work/'libcli_k.rlib'))
@@ -46,18 +47,31 @@ def compare():
         results[stage]=r
     old,new=results['stock'],results['adapted']
     for name in ('contract','exact-agent-mcp'):
-        added=set(new[name]['failed'])-set(old[name]['failed'])
+        added=(Counter(new[name]['failed'])-Counter(old[name]['failed'])).elements()
+        added=list(added)
         results[name+'_added']=sorted(added)
         if added or not new[name]['passed']: failures.append('new failures '+str(sorted(added)))
     if old['native_cases']!=new['native_cases']: failures.append('native integration')
-    if new['aborts'] and not old['aborts']: failures.append('new abort')
+    for field in ('failed_targets','aborts'):
+        extra=list((Counter(new[field])-Counter(old[field])).elements())
+        if extra: failures.append('additional '+field+' '+str(extra))
+    # Compare names, including multiplicity. Reject a missing verdict even
+    # if both Cargo processes abort and report the same failed targets.
+    def verdicts(stage):
+        text=(work/(stage+'.log')).read_text()
+        return Counter(re.findall(r'^test (\S+) \.\.\. (?:ok|FAILED|ignored)',text,re.M))
+    missing=list((verdicts('stock')-verdicts('adapted')).elements())
+    results['missing_verdicts']=sorted(missing)
+    if missing: failures.append('lost stock verdicts '+str(sorted(missing)))
     for stage in ('stock','adapted'):
         step,=[s for s in evidence['rungs']['3'] if s['name']==stage]
         outcome=results[stage]
-        if (step['exit'] or outcome['aborts'] or outcome['failed_targets']
-                or outcome['contract']['failed'] or outcome['exact-agent-mcp']['failed']):
-            failures.append(stage+' full suite')
-    results['rung3']=not failures
+        if step['exit'] and not outcome['failed_targets']:
+            failures.append(stage+' unexplained suite failure')
+        outcome['clean']=not (step['exit'] or outcome['aborts'] or outcome['failed_targets']
+            or outcome['contract']['failed'] or outcome['exact-agent-mcp']['failed'])
+    results['comparison_passed']=not failures
+    results['rung3']=not failures and new['clean']
     evidence['rungs']['3'].append(results)
 
 def suites():

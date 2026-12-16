@@ -2,10 +2,18 @@
 
 Use shared.lsrk unchanged. Stage paths/workspace_policy, paths/exports,
 vendor/base and native_grammar via oracle/stage.py before platform,
-words, slot and packages. Stage source_bytes via writers() before source.
+values, words, walk, slot and packages. Stage source_bytes via writers() before source.
 Keep sorted display paths after the hatch words and use extension, path
-and class triples for the package writer. Native borrows canonical Value display order.
+and class triples for the package writer. Native borrows typed Value events in the caller’s enumeration order.
 Please expose the packages group's installed directory and ordered
 direct/carried declaration leases, including failed lookups and original
 export paths. Provide the typed Plan module substitute and grant rows,
 and the unmodified compiler and runtime providers for the window cases.
+
+The updated runtime entries are cli_native_manifest (all five word
+operations) and cli_app_text. The event index is local. Leave CliManifest
+unchanged. The Android permission API exposes a general callback. For
+joined K callers, provide a borrowed declaration-name ID and a table of
+usage results on the same plan lease. The public Rust callback needs
+request and resume for callers that cannot share this table. The current
+closed operation feature cannot export the predicate.
