@@ -133,15 +133,17 @@ def skipped():
     import subprocess
     trace=work/'called'
     exe=c.target/'integrated/release/examples/lengths'
+    shared={'ks_relative_copy','ks_style_props_pixels','ks_style_props_set_resolved'}
     def invoke(skip):
         trace.write_text('')
         p=subprocess.run([exe],env=dict(os.environ,KS_TRACE_PATH=str(trace),KS_SKIP_K=skip),
                          cwd=work/'integrated',capture_output=True,timeout=60)
-        return p,{v for v in trace.read_text().splitlines() if v.startswith(('ks_len_','ks_pt_'))}
+        return p,{v for v in trace.read_text().splitlines() if v in shared or v.startswith(('ks_len_','ks_pt_'))}
     positive,seen=invoke('')
     assert positive.returncode==0 and positive.stdout==(here/'vectors.txt').read_bytes()
     source=''.join(p.read_text() for p in [here/'overlay.py', *here.glob('*.inc')])
     required=set(re.findall(r'(?:k|laser_style)::(ks_\w+)\(',source))
+    required.update(shared)
     assert required<=seen,required-seen
     refused={}
     for name in sorted(seen):
@@ -179,6 +181,9 @@ def validate(ex,env):
     import faults
     c.stage.update(faults.verify(c,body,fixture))
     print(c.stage['passed'],len(c.stage['refused']),'faults refused',flush=True)
+    import sweep_state
+    c.stage['sweeps']=sweep_state.verify()
+    print('sampled',c.stage['sweeps']['cases'],'mutations',flush=True)
 
 def check():
     report['compiler_pin']=c.run('git','rev-parse','--verify',os.environ['K_PIN']+'^{commit}').strip()
@@ -187,6 +192,10 @@ def check():
     report['compiler']=version
     c.stage['base']=snapshot.validate()
     if c.standalone: return library()
+    if not (c.bench or slice_only):
+        import linked
+        c.stage['linked']=linked.verify(c)
+        print('checked the shared API and joined production declarations',flush=True)
     report['rustc']=c.run('rustc','--version').strip()
     assert report['rustc'].split()[1]==os.environ['RUSTUP_TOOLCHAIN'] and report['rust_pin']
     ex=workspace('stock')

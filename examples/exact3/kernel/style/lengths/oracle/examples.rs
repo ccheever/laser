@@ -551,6 +551,11 @@ fn families() {
             payload += &name
         }
         let key = ty::family_key_of(s);
+        let members = ty::family_members(s);
+        assert_eq!(
+            key,
+            ty::family_key(members.iter().map(|(f, name)| (*f, name.as_str())))
+        );
         payload += &key;
         words(11, s, &payload, &w)
     }
@@ -788,6 +793,33 @@ fn themes() {
         words(18, name, &data, &w);
     }
 }
+fn resolved_rows() {
+    let mut dst = r::Relative::default();
+    let mut src = r::Relative::default();
+    dst.put(StyleId::Height, Some((Unit::Rem, 2.0)));
+    src.put(StyleId::Width, Some((Unit::Em, 3.0)));
+    dst.copy(&src, StyleMask::of(StyleId::Width));
+    assert_eq!(dst.get(StyleId::Width), Some((Unit::Em, 3.0)));
+    assert_eq!(dst.get(StyleId::Height), Some((Unit::Rem, 2.0)));
+    let mut expected = StyleProps::default();
+    expected
+        .set_dynamic(StyleId::LineHeight, &StyleValue::Text("17px".into()))
+        .unwrap();
+    let mut style = StyleProps::default();
+    style
+        .set_dynamic(StyleId::LineHeight, &StyleValue::Text("2em".into()))
+        .unwrap();
+    let keep = style.relative.get(StyleId::LineHeight);
+    assert!(keep.is_some());
+    assert!(style.set_resolved(StyleId::LineHeight, 17.0));
+    assert_eq!(
+        style.get(StyleId::LineHeight),
+        expected.get(StyleId::LineHeight)
+    );
+    assert_eq!(style.relative.get(StyleId::LineHeight), keep);
+    assert!(!style.set_resolved(StyleId::LineHeight, 17.0));
+}
+
 fn moves() {
     let mut live = r::Relative::default();
     for (i, op) in [
@@ -816,6 +848,7 @@ fn moves() {
     }
 }
 fn main() {
+    resolved_rows();
     reads();
     streams();
     scale_extensions();

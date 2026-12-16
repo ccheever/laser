@@ -18,15 +18,15 @@ def suite(body,fixture):
     assert chunks
     return body+'\n'+replay+'\n', 'const KS_LEN_CORPUS: Slice[u8]=b"'+''.join(chunks)+'"\n'
 
-def independent(text,fault):
+def independent(text,fault,production):
     # Duplicate only the changed function and its transitive callers.
     # Each variant calls the unmodified declarations for everything else.
     name,old,new=fault
     matches=list(decl.finditer(text))
     parts={m[1]:text[m.start():matches[i+1].start() if i+1<len(matches) else len(text)]
            for i,m in enumerate(matches)}
-    targets=[k for k,v in parts.items() if old in v]
-    assert len(targets)==1 and text.count(old)==1 and old!=new,(name,targets)
+    targets=[m[1] for m in matches if m.start()<len(production) and old in parts[m[1]]]
+    assert len(targets)==1 and production.count(old)==1 and old!=new,(name,targets)
     parts[targets[0]]=parts[targets[0]].replace(old,new)
     changed=set(targets)
     calls={k:identifiers(v) for k,v in parts.items() if 'fn ' in v[:40]}
@@ -64,7 +64,7 @@ def verify(c,body,fixture):
         batch=changes[i:i+16]
         source=text+corpus+wrapper('control',{},private)
         for fault in batch:
-            code,renames=independent(text,fault)
+            code,renames=independent(text,fault,body)
             source+=code+wrapper(fault[0],renames,private)
         path=root/f'batch{i}.lsrk'
         wasm=path.with_suffix('.wasm')

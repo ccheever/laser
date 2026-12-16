@@ -151,3 +151,11 @@ KsReader and KsWriter own prefix counts. The caller still supplies
 the typed Reader and Writer, the shared font codec and the live
 style snapshot. Provide a persistent key-to-slot mapping shared by
 that snapshot and the comparison interner as requested above.
+
+The aggregate storage ledger at 2eb275736a has a header only. Its
+twelve assigned paths are still present in the aggregate coverage.csv.
+The group check now runs the unchanged shared/vendor.py module builder
+on the production paths selected from GROUPS.tsv and the published
+manifests. It verifies every explicit import and checks both the API
+and the flat library with Laser. This checks linkage independently
+of the lead's aggregate ownership audit.
