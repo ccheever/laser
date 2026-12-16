@@ -84,3 +84,39 @@ K now allocates both temporary arenas and calculates the output size.
 The adapter allocates the ABI output buffer. The large-input limits,
 remaining Rust work and missing platform runs are listed in BLOCKERS.md
 and coverage.csv. Base radix and ignore match snapshot 007 byte for byte.
+
+## Mutation follow-up
+
+The four updated suites ran the default 40 kmutate trials apiece on
+3214567e49a7c269f30b969994aa3e2fde1541a2. See oracle/kmutate-audit.tsv
+for the raw outcomes before the additional tests.
+
+| Module | Refused by kmutate | New regressions | Same result |
+|---|---:|---:|---:|
+| Android | 36 | 4 | 0 |
+| Desktop | 38 | 2 | 0 |
+| Memory | 37 | 0 | 3 |
+| Slot | 34 | 5 | 1 |
+
+The Android cases isolate every separator, empty and unrelated tags,
+short scratch and invalid UTF-8. The desktop cases reach a full target
+buffer and publication step 10. The slot cases exercise carriage return,
+short control escapes, duplicate fields, a malformed checksum after 64
+hex bytes, and bad operation, result length and UTF-8. The batch checks
+each distinguishable change again, including all four possible OR
+positions in the separator expression. The four equal outcomes have
+line-specific explanations in mutation-survivors.tsv.
+
+The raw tool counts a nonzero command exit as a refusal. One of the
+37 memory refusals removed the push from the growth loop. With a
+nonempty write its length stays zero forever. I observed the optimized
+arm still looping just before the native timeout. Treat its 308-second
+result as nontermination, excluded from assertion failure counts.
+
+The earlier records in oracle/kmutate-lib.tsv and oracle/kmutate-sample.tsv
+used 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039. Keep the 40 lib faults
+and two faults apiece for directory, error, fields, file, host, journal,
+oauth and owner. The four newer sweeps supersede their older rows.
+Types contains declarations only. The lib equality case also appears in
+mutation-survivors.tsv. These are samples, separate from the permanent
+negative gate.
