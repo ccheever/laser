@@ -33,6 +33,18 @@
       "residual": 995
     }
   },
+  "joined_subset": {
+    "records": 89,
+    "fields": 503,
+    "group_round_trips": 3,
+    "command": "laser test combined.lsrk --json --native-timeout-ms 3600000",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 1
+  },
   "rung2": {
     "command": "laser test cases.lsrk --json --pilot-fuel=3000000000 --native-timeout-ms 3600000",
     "passed": 88,
@@ -269,18 +281,6 @@
       "passed": 5,
       "failures": []
     }
-  },
-  "joined_subset": {
-    "records": 89,
-    "fields": 503,
-    "group_round_trips": 3,
-    "command": "laser test combined.lsrk --json --native-timeout-ms 3600000",
-    "arms": [
-      "native-o3",
-      "native-asan-ubsan",
-      "pilot"
-    ],
-    "passed": 1
   },
   "original_tests": {
     "loop/src/hourly/replay_tests.rs": "7cf2ea60ad007a4d2a36081e72fe6b367475ae3f960bd53f930e6125ed2fe0bb",

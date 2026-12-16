@@ -1,0 +1,6 @@
+// The prepared harness calls hourly::run_one in the dispatch group.
+from "dispatch.lsrk" import lo_dispatch_step
+
+pub fn lo_replay_prepared(input: Slice[u8], edit state: Slice[u64], edit bytes: Slice[u8], reply: Slice[u64]) -> u32:
+	facets fuel
+	return lo_dispatch_step(action: 0, operation: 4, input:, edit state:, edit bytes:, reply:)

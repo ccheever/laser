@@ -38,3 +38,13 @@ for the three files radix, pull and json in replay/vendor/base.
 This recipe passed the 89-record, 503-field probe across schedule,
 policy and replay on the three K arms. It can be adopted in the
 combined driver without a change to types.lsrk.
+
+### Dispatch dependency for replay_tests.rs
+
+The prepared harness calls commands_for and run_one in hourly.rs.
+Please publish the prepared-run entry of lo_dispatch_step including
+the blocking tier, the command's check, targets and the captured
+libtest result. It must invoke artifacts::refuse_empty_tests. The
+three inputs are blocking with 1 passed, blocking with 1 ignored,
+and nonblocking with 1 ignored. Replay cannot substitute a call to
+the scheduler or timing parser for the missing operation.
