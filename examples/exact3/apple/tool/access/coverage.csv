@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/tests/accessibility.rs,1038,test,partial,1,socket.lsrk ../admission/job.lsrk ../devices/tree.lsrk,Socket and source plans. No live accessibility reports or link maps.
+apple/tool/tests/accessibility/duplicate.rs,1154,test,partial,1,visits.lsrk ../admission/job.lsrk,Five authored variants and visit lookups. No UIKit visits or XCTest.
+apple/tool/tests/accessibility/status.rs,1111,test,partial,1,status.lsrk inert.lsrk vendor/scene/read.lsrk ../admission/job.lsrk ../devices/lifecycle.lsrk,Inert rows and receipt verdicts. Rust engine and external observations remain.
+apple/tool/tests/alerts.rs,754,test,partial,1,../selection/parents.lsrk ../admission/job.lsrk ../devices/tree.lsrk,Native predicate on apple-alerts. No controller or resident CLI evidence.
+apple/tool/tests/alerts/action_duplicates.rs,606,test,partial,1,seed.lsrk ../selection/parents.lsrk ../selection/properties.lsrk,Plan and Swift seed bytes. Matrix and XCTest require Apple tools.
+apple/tool/tests/test_identifiers.rs,101,test,partial,1,../selection/properties.lsrk ../admission/job.lsrk,Both authored plans. No publication or outside reader.

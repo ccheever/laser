@@ -1,0 +1,126 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "checks": [
+    {
+      "step": "access",
+      "command": "laser build access.lsrk --release --lean --static-lib libaccess.a --emit-abi abi",
+      "rung": 1,
+      "exit": 0,
+      "approved": 335,
+      "residual": 312,
+      "sha256": "0c15973885e5a744f8d5c8c8349a37c889bf4d11e920b6c86733423650ee04e3"
+    },
+    {
+      "step": "bench_build",
+      "command": "rustc -O --edition=2021 bench.rs -L native=. -l static=access -o bench",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "step": "bench",
+      "command": "./bench",
+      "rung": 2,
+      "exit": 0,
+      "workload": "resident socket name",
+      "calls": 60000,
+      "columns": [
+        "rust_ns",
+        "k_ns",
+        "rust_bytes",
+        "k_bytes",
+        "rust_allocs",
+        "k_allocs",
+        "repeat_rust_ns"
+      ],
+      "samples": [
+        [
+          1675125,
+          1903500,
+          2400000,
+          2100000,
+          60000,
+          60000,
+          1632791
+        ],
+        [
+          1915958,
+          2238084,
+          2400000,
+          2100000,
+          60000,
+          60000,
+          1939125
+        ],
+        [
+          1918917,
+          1742334,
+          2400000,
+          2100000,
+          60000,
+          60000,
+          1570917
+        ],
+        [
+          1720000,
+          1737333,
+          2400000,
+          2100000,
+          60000,
+          60000,
+          1719500
+        ],
+        [
+          1642500,
+          2105291,
+          2400000,
+          2100000,
+          60000,
+          60000,
+          1919250
+        ],
+        [
+          1909625,
+          2150917,
+          2400000,
+          2100000,
+          60000,
+          60000,
+          1995125
+        ],
+        [
+          1704208,
+          1729916,
+          2400000,
+          2100000,
+          60000,
+          60000,
+          1606042
+        ],
+        [
+          1592917,
+          1644541,
+          2400000,
+          2100000,
+          60000,
+          60000,
+          1669458
+        ],
+        [
+          2102000,
+          2342666,
+          2400000,
+          2100000,
+          60000,
+          60000,
+          1956792
+        ]
+      ]
+    }
+  ],
+  "rung3": false,
+  "base": "007"
+}
