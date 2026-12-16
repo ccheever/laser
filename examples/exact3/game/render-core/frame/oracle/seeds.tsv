@@ -26,3 +26,10 @@ detach	if detach: return 2	if detach: return 1
 placed	tint: 0xffffffff	tint: 0
 layer	placed.layer=layer	placed.layer=0
 tint	placed.tint=tint	placed.tint=0
+colours	prior.written==0	prior.written==1
+publish	clear!=0 or draws!=0	clear!=0 and draws!=0
+new_target	if prior.tag==0: prior=target	if prior.tag!=0: prior=target
+clear	red&0x7f800000	red&0x7f000000
+step	multi and not (colour and view)	multi and not (colour or view)
+compat	step_colour==colour	step_colour!=colour
+sample_kind	if tag==1: return depth	if tag==1: return not depth

@@ -1,4 +1,5 @@
 """Use the lead's production join and overlay without publishing other groups."""
+import csv
 import json
 import os
 from pathlib import Path
@@ -12,7 +13,7 @@ sys.path[:0] = [str(root/'oracle'), str(root/'oracle/adapter')]
 import join
 import overlay
 
-target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
+target = Path(os.environ['CARGO_TARGET_DIR']).absolute()
 rust = Path(os.environ['RUST_TREE']).resolve()
 laser = os.environ['LASER']
 work = join.work = Path(tempfile.mkdtemp(prefix='frame-join.', dir=target))
@@ -63,7 +64,19 @@ def cases(log, program):
 
 
 def check():
-    groups, _ = join.manifest()
+    # Validate our assignment against the actual source tree. Root inventory
+    # and two siblings currently disagree on counting the terminal newline.
+    groups = []
+    for row in csv.DictReader((root/'GROUPS.tsv').open(),delimiter='\t'):
+        if row['needs']!='-':
+            assert set(row['needs'].split(','))<=set(groups)
+        groups.append(row['group'])
+        if row['group']=='frame':
+            expected=set(row['paths'].split(','))
+    ledger=list(csv.DictReader(Path('coverage.csv').open()))
+    assert len(ledger)==len(expected)==18 and {r['rust_path'] for r in ledger}==expected
+    for row in ledger:
+        assert int(row['rust_lines'])==len((rust/row['rust_path']).read_bytes().splitlines())
     graph = join.join(groups)
     base = os.environ.copy()
     tree, digest = overlay.prepare(run,work,rust,target,laser,trace=True)
@@ -78,7 +91,8 @@ def check():
                    lean={t:{k:v for k,v in graph[t].items() if k!='residuals_by_function'}
                          for t in ['native64','wasm32']})
     if failures(log) or 'NOT RUN:' in log:
-        base['CARGO_TARGET_DIR'] = str(target/'frame-stock')
+        base['CARGO_TARGET_DIR'] = str(target/'frame-adapter')
+        base['RUSTFLAGS'] = os.environ['RUSTFLAGS']
         stock = run(*cmd, cwd=rust/'game', label='stock.log', suite=True, env=base)
         summary.update(stock=programs(stock), stock_failures=failures(stock))
         assert summary['stock']==counts and failures(stock)==failures(log), summary

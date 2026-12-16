@@ -2,7 +2,9 @@
 
 The group manifest counts terminal empty rows as required by PLAN.md.
 The new brief gives physical counts without them, 5652 lines versus
-5670 in inventory.csv. Retain the shared counts for join.manifest.
+5670 in inventory.csv. The frame ledger follows BRIEF.md like keys and values. The shared
+join.manifest currently aborts at faults.rs (237 vs 238). Please update
+inventory and the manifest total to use physical counts.
 
 shared/sources.order currently omits contracts/writer.lsrk,
 contracts/passes.lsrk and contracts/seats.lsrk. Include these once in

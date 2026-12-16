@@ -43,3 +43,17 @@ those row values, while the result vector and dynamic placements still
 belong to Rust. The rectangle stores edges even where the shared fields
 are named width and height. The old three-configuration and wasm replay
 grew to 31 tests and all 28 seeded faults failed on wasm.
+
+## Colour history
+
+The private Rust check is compiled from frame/plan.rs with small pass
+and batch loans. 384 deterministic five-pass schedules exercise an
+absent target, a declared but unwritten colour, a clear or a primitive,
+overwriting the same name and reading multiple names in order. K and
+Rust agreed on the pass and index of the first refused read. K owns
+the arena and drops it on every exit. A one-byte budget exercises a
+refused allocation without publishing the failing pass. Three tests
+also exercise binding, pipeline and clear decisions and malformed
+loans. This brings replay to 38 three-arm and wasm tests. The row
+transport and name intern table add allocations outside the earlier
+depth benchmark. No full-frame timing improvement is inferred.

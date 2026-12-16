@@ -39,4 +39,67 @@ clear:Option<()>,depth_ops:Option<(DepthLoad,Keep)>)->bool {
     s+='struct Writer{bytes:Vec<u8>} use exact_gpu_device::ByteRange; impl Writer{\n'
     s+=cut('frame','    pub(crate) fn arena','    /// Writes bytes into a buffer')
     s+='}\n'
+    s+=colours(cut)
     (work/'original.rs').write_text(s)
+
+def colours(cut):
+    # Execute both private scans against small value loans. Catch the
+    # original refusal at the boundary, keeping both arguments.
+    return '''
+mod colour {
+    use super::{CheckedBatch, row};
+    enum PassTarget { View, Color(u32, ()), Linear(u32, ()) }
+    struct Plan { batches: Vec<CheckedBatch> }
+    struct ScheduledPass<'a> {
+        target: PassTarget, clear_color: Option<()>, reads: &'a [u32], name: u32
+    }
+    mod refusal {
+        pub fn pass_reads_missing(pass: u32, read: &u32) -> ! {
+            std::panic::panic_any((pass, *read))
+        }
+    }
+''' + cut('frame/plan','pub(super) fn has_draws','impl Renderer {').replace(
+        'pub(super) fn','fn').replace('crate::refusal::','refusal::') + '''
+    pub fn exercise() {
+        let mut seed = 0x1234fedcu32;
+        for _ in 0..384 {
+            let mut rows = Vec::new();
+            let mut reads = Vec::new();
+            let mut plan = Vec::new();
+            for _ in 0..5 {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                let name = (seed >> 15) % 4;
+                let clear = (seed >> 8) & 1;
+                let draws = (seed >> 21) & 1;
+                let n = (seed >> 12) % 3;
+                rows.extend([name, clear, draws, n]);
+                let first = 1 + (seed >> 10) % 3;
+                reads.extend([first, 1 + first % 3].into_iter().take(n as usize));
+                plan.push(vec![Plan { batches: vec![CheckedBatch {
+                    range:(0,2+draws), spans:vec![0] }] }]);
+            }
+            let mut cursor = 0;
+            let passes: Vec<_> = rows.chunks(4).enumerate().map(|(i,r)| {
+                let start=cursor;
+                cursor += r[3] as usize;
+                ScheduledPass {target:match r[0] {
+                    0=>PassTarget::View, 1=>PassTarget::Color(1,()),
+                    n=>PassTarget::Linear(n,()),
+                },clear_color:(r[1]!=0).then_some(()),name:i as u32,reads:&reads[start..cursor]}
+            }).collect();
+            let (completed, detail) = match std::panic::catch_unwind(||check_colour_reads(&passes,&plan)) {
+                Ok(()) => (5,0),
+                Err(e) => {
+                    let (at, id) = *e.downcast::<(u32,u32)>().unwrap();
+                    let before: usize = passes[..at as usize].iter().map(|p|p.reads.len()).sum();
+                    (at, (before+passes[at as usize].reads.iter().position(|&i| i==id).unwrap()) as u32)
+                }
+            };
+            let mut data = vec![completed,detail,reads.len() as u32];
+            data.extend(rows);
+            data.extend(reads);
+            row("colours", data);
+        }
+    }
+}
+'''

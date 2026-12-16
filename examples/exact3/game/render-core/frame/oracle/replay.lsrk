@@ -48,7 +48,7 @@ fn rc_case_sample(v: Slice[u8]) -> bool:
 	let read=rc_plan_read(depth: a,own: b,colour: c,same_depth: d,bound: e)
 	if (read==1)!=((i&3)==2 or (i&12)==8) or (read==0)!=(e and read!=1): return false
 	if read>2: return false
-	let err=rc_plan_target(depth_role: a,depth_target: b,positive: c,prior: d,identical: e,alias: f)
+	let err=rc_frame_target_error(depth_role: a,depth_target: b,positive: c,prior: d,identical: e,alias: f)
 	if (err==1)!=(a!=b) or (err==2)!=(a==b and not c): return false
 	if (err==3)!=(a==b and (i&60)==12) or err>3: return false
 	let action=rc_retire_action(view: a,detach: b,pixels: c)
@@ -102,3 +102,81 @@ fn rc_case_placed(v: Slice[u8]) -> bool:
 	if not rc_match_placed(p:,v: v.tail(56)): return false
 	if not rc_placed_tint(edit placed: p,tint: v.read_u32_le(24)): return false
 	return rc_match_placed(p:,v: v.tail(84))
+
+fn rc_case_colours(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,20]=fixed_new()
+	var reads: FixedArray[u32,10]=fixed_new()
+	let n=v.read_u32_le(8)
+	if n>10: return false
+	for i in 0..<20: rows[i]=v.read_u32_le(12+i*4)
+	for i in 0..<n: reads[i]=v.read_u32_le(92+i*4)
+	let got=rc_plan_colours(rows: rows.as_slice(),reads: reads.as_slice().take(n),budget: 0)
+	let done=v.read_u32_le(0)
+	if got.completed!=as_u64(done) or got.remaining!=as_u64(5-done): return false
+	if got.detail!=v.read_u32_le(4): return false
+	if done==5: return got.status==0
+	return got.status==1
+
+pub fn test_rc_frame_colour_refusal() -> bool:
+	var rows: FixedArray[u32,8]=fixed_new()
+	var reads: FixedArray[u32,1]=fixed_new()
+	let short=rc_plan_colours(rows: rows.as_slice().take(7),reads: reads.as_slice().take(0),budget: 0)
+	if short.status!=1 or short.completed!=0: return false
+	rows[0]=1
+	let full=rc_plan_colours(rows: rows.as_slice(),reads: reads.as_slice().take(0),budget: 1)
+	if full.status!=2 or full.completed!=0 or full.remaining!=2: return false
+	let extra=rc_plan_colours(rows: rows.as_slice(),reads: reads.as_slice(),budget: 0)
+	if extra.status!=1 or extra.completed!=2: return false
+	for i in 1..<4:
+		rows[i]=2
+		let bad=rc_plan_colours(rows: rows.as_slice(),reads: reads.as_slice(),budget: 0)
+		if bad.status!=1 or bad.completed!=0: return false
+		rows[i]=0
+	return true
+
+pub fn test_rc_frame_bindings() -> bool:
+	for i in 0..<256:
+		let depth=(i&1)!=0
+		let role=(i&2)!=0
+		let foreign=(i&4)!=0
+		let alias=(i&8)!=0
+		let bound=(i&16)!=0
+		var target=RcPassTarget(tag: 2,name: 8,width: 3,height: 7)
+		if depth: target.tag=1
+		if (i&32)!=0: target.width=0
+		if (i&64)!=0: target.height=0
+		var prior=RcPassTarget(tag: 0,name: 0,width: 0,height: 0)
+		if (i&128)!=0: prior=RcPassTarget(tag: 3,name: 8,width: 3,height: 7)
+		let old=prior
+		let action=rc_plan_target(edit prior:,target:,depth_role: role,foreign_depth: foreign,alias:,bound:)
+		var expect: u32=1
+		if (i&21)==5: expect=0
+		if (i&136)==128: expect=261
+		if (i&96)!=0: expect=260
+		if (i&3)==1 or (i&3)==2: expect=259
+		if action!=expect: return false
+		var row=old
+		if action<=1 and old.tag==0: row=target
+		if prior.tag!=row.tag or prior.name!=row.name or prior.width!=row.width or prior.height!=row.height: return false
+		let step=rc_plan_step(multi: depth,colour: role,view: foreign)
+		if step!=((i&1)!=0 and (i&6)!=6): return false
+		let pipe=rc_plan_pipeline(fixed: depth,linear_target: role,colour_pipeline: foreign,linear_pipeline: alias,step: bound,step_colour: (i&32)!=0,colour: (i&64)!=0)
+		let wrong=foreign and (alias!=((i&3)==2))
+		if pipe==(wrong or (i&112)==48 or (i&112)==80): return false
+		let sample=rc_plan_sample(tag: (i>>1)&7,depth:)
+		if sample!=((i&15)==3 or (i&15)==4 or (i&15)==6): return false
+	return true
+
+pub fn test_rc_frame_clear() -> bool:
+	for i in 0..<128:
+		var words: FixedArray[u32,4]=fixed_new()
+		for j in 0..<4:
+			words[j]=0xff7fffff
+			if ((i>>j)&1)!=0: words[j]=0x7f800000+j
+		let result=rc_plan_clear(present: (i&16)!=0,red: words[0],green: words[1],blue: words[2],alpha: words[3],colour: (i&32)!=0,depth: (i&64)!=0)
+		var expect=0
+		if (i&96)==96: expect=259
+		if (i&31)>16: expect=378
+		if result!=expect: return false
+	return true

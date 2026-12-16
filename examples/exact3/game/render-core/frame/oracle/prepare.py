@@ -49,27 +49,13 @@ def plan(s):
             source.extent(pixels)==pass.target.extent(pixels)).unwrap(){
 ''')
     s=s.replace('self.range.1 >= 3 && !self.spans.is_empty()', 'k::rc_plan_emits(self.range.1,!self.spans.is_empty()).unwrap()')
-    s=splice(s,'                        if (pass.role == Role::DepthOnly) != depth','                        // Only a depth pass','''                        let prior=targets.iter_mut().find(|t|t.name==target);
-                        match k::rc_plan_target(pass.role==Role::DepthOnly,depth,size.into_iter().all(|n|n>0),
-                            prior.is_some(),prior.as_ref().is_some_and(|t|*t.attachment==pass.target),
-                            self.fault(RenderFault::TargetAliases)).unwrap(){
-                            0=>{},
-                            1=>crate::refusal::pass_role_target(name,target),
-                            2=>crate::refusal::pass_target_empty(name,target),
-                            3=>crate::refusal::pass_target_redeclared(name,target),
-                            _=>unreachable!()
-                        }
-''')
-    s=splice(s,'                        if let Some(prior) = targets.iter_mut()', '                            prior.bound |= bound;', '''                        if let Some(prior)=prior{
-''')
-    return splice(s,'                    if (pass.role != Role::DepthOnly && own', '                }\n            }\n        }\n        let all', '''                    match k::rc_plan_read(pass.role==Role::DepthOnly,own==Some(*read),pass.color_only,
-                        matches!(depth,PassTarget::Depth(n,_) if n==*read),targets.iter().any(|t|t.name==*read&&t.bound)).unwrap(){
-                        0=>{},
-                        1=>crate::refusal::pass_reads_own(name,read),
-                        2=>crate::refusal::pass_reads_missing(name,read),
-                        _=>unreachable!()
-                    }
-''')
+    s=splice(s,'    let mut colour_targets', 'impl Renderer {', adapter('colours'))
+    s=splice(s,'        struct Target<', '        let all = self.fault', adapter('checks'))
+    return splice(s,'                    let wrong_color', '                }\n                if !batches.is_empty()', adapter('pipeline'))
+
+def adapter(name):
+    from pathlib import Path
+    return (Path(__file__).parent/'adapter'/(name+'.rs')).read_text().replace('k::Rc','crate::rc_native::Rc')
 
 def present(s):
     s=s.replace('        self.bytes.extend_from_slice(data);','''        let start=self.bytes.len();
