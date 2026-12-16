@@ -10,21 +10,21 @@ ledger with --groups --newlines accepts them. No frozen type change
 is needed for the closed games.
 
 The earlier GcProgress import probe failure was resolved in
-1c8318c03b. The current probe supplies dependencies and accepts
+1c8318c03b. The earlier probe supplied dependencies and accepted
 37 of 49 layouts. No change to those layouts is requested.
 
 The remaining integrated paths need these shared interfaces.
 
 * World and Reads should lend a read-only generation across the game
   call with revision-specific column pages, row mark probes, generation
-  checks and the charged visit counts. The current flattened mark
+  checks and the charged visit counts. The general flattened mark
   input already visits unrelated rows before the first member probe.
 * Looks should expose the registered producer per Look id, including
   comparison, clone, deadline, projection and resumable release by
   copy id. The immutable token contract below remains usable.
-* Looks and Store should expose prepare, commit and settle on a spare
-  owner and reader index that accepts the complete owner and type key.
-  The private games use their fixed owner projections until then.
+* Looks and Store should share one reservation across the live owner
+  and reader indexes. The closed graphs use the new bank primitives
+  with their fixed projections.
 
 ### Joined provider check
 
@@ -122,11 +122,9 @@ bytes or the lifetime of the last reverse allocation.
 
 For present_prepare.rs, gc_box_life(1) rejects the Brittle clone.
 Life 2 and rule 4 supply Fragile clone numbers, the shared countdown,
-equality and consumed-before-failure disposal. The remaining preparation
-cases need the deadline provider and a dependency snapshot tied to the
-same prepared image, plus PreparedMap handoff and retained bytes for
-the live staging banks. The closed Look pool has no access to those
-objects. The release list keeps its own cursor across interruptions.
+equality and consumed-before-failure disposal. The closed graph now
+uses the deadline, directory and snapshot providers. The live game
+still needs the coordinated handoff and allocation data listed above. The release list keeps its own cursor across interruptions.
 
 For present.rs the shared pool can now own retained lossless words,
 including the declaration and spare claim. A general stage_at still needs
@@ -143,7 +141,7 @@ For publish.rs gc_decl_prepare, gc_decl_publish and gc_decl_clear now
 cover unique closed-game batches, including rollback of the last failed
 candidate. The sorted word path transfers only new claims. Still needed
 are a shared owner-key directory for variable-length instance keys,
-PreparedMap settlement and the linked projection and deadline hooks.
+settlement across multiple groups and the linked projection and deadline hooks.
 
 For scope_turns.rs the five indexed declaration rounds now use the
 shared records after coalescing local repeats. The shared store handles
