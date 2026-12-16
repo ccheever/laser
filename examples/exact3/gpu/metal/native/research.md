@@ -130,13 +130,17 @@ belong to reports. The protocols are exercised on macOS arm64 only.
 | Total | 559 | 557 | 2 |
 
 [Raw outcomes](oracle/mutations.tsv) include every seeded change.
-For a sweep start in this group and set GM_NATIVE_FOCUS as in the
-README. Use a separate scratch target for each sweep. With the compiler
-environment loaded the command is
+These counts predate the current CPU limit. After a K or vector
+change, run the focused native replay from the Metal root. Use the
+environment setup in [the lead procedure](../research.md#reproducing-the-fault-sweeps).
+Keep the resulting TSV and corresponding input hashes together.
 
 ```sh
-kmutate "native_${GM_NATIVE_FOCUS}.lsrk" --root . --max 1000 --timeout 60 \
-  --run './check.sh replay' --out "$CARGO_TARGET_DIR/native-faults.tsv"
+export GM_NATIVE_FOCUS=present
+kmutate "native/native_${GM_NATIVE_FOCUS}.lsrk" --root . --max 40 --jobs 2 \
+  --fast "$GM_STAGE && ./native/check.sh replay" \
+  --run "$GM_STAGE && ./native/check.sh replay && ./check.sh integrate" \
+  --out "$CARGO_TARGET_DIR/native-faults.tsv"
 ```
 
 The compiler's checked ABI takes only scalars and slices. Host memory
@@ -146,3 +150,50 @@ binding, object conversion, capabilities and thread handoff. The K
 program does not issue SDK messages or compile a Metal kernel. A passing
 check therefore supports a partial claim for each of the four production
 files. It cannot qualify a device port in isolation.
+
+
+## Delivery tickets on 3214567e
+
+The native check now runs the unchanged functions and the production
+overlay against a recording dispatcher, drawable, command buffer,
+session dictionary and error objects. The ordinary run verifies the
+first-picture flag, drawable ID and time, main-thread marker, queue
+handoff, command status, absent selector and domain-gated code read.
+A second invocation of the same presented block must leave one delivery.
+
+I rebuilt the published callback module in scratch with alternate
+actions, and separately changed the session sleep bit in its imported
+presentation module. The comparison observes the alternate results
+for all seven presentation functions and the command error classifier.
+Each of eight builds then runs one adapter operation and substitutes
+the stock Rust answer from a fresh receiver. Each failed its own
+named assertion. With the previous ten, the standalone native check
+refused 18 of 18 controls. Its 2,434 fixed observations, 210 tests on
+each of three arms, one million OS-build inputs, 64 wasm32 descriptor
+traces and ten short loans passed. It verified 30 recorded fault
+refusals. No production K or fixed replay vector changed.
+
+### Callback measurement rule
+
+Use the SDK double to register, invoke and release 250,000 presenting
+completion handlers. Alternate the completed and failed statuses.
+Check each first-picture flag and the total delivered. Include allocation,
+locking and release. Exclude warmup and process startup from the timer.
+After the independent native check, take the part of callback_probe.rs
+before `fn main() {`, append [the timer](oracle/bench_callbacks.rs),
+and run `rustc --edition=2024 -Awarnings -O -L . -lstatic=ordinary`
+on the result from the same scratch directory. Both paths link the same
+ordinary archive. Use nine pairs, alternating which runs first, followed
+by a Rust repeat for noise. Report median elapsed time, paired range,
+median absolute change on the repeat and median process peak RSS from
+`/usr/bin/time -l`. This microbenchmark excludes real Metal work and
+cannot establish an integrated performance win.
+
+[The nine pairs](oracle/delivery-baseline.csv) gave 9.40 ms for Rust
+and 17.07 ms through K. The paired K cost ranged from 4.12 to 12.13 ms
+with an 8.32 ms median. The Rust repeat moved by 1.21 ms in the median.
+Peak process RSS was 2,031,616 bytes for Rust and 2,080,768 for the
+overlay. The recording block and atomic flag each allocate once on
+both paths. The K path additionally stores the ticket in a mutex and
+makes two checked calls per handler. The measurement does not separate
+those costs. All pairs favored Rust. Keep shipping Rust.

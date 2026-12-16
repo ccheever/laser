@@ -180,17 +180,22 @@ archive passed all 126 K tests on all three builds using saved vectors.
 
 ## Reproducing the fault sweeps
 
-The default check runs targeted substitutions and requires failing K
-tests plus separate negative controls in the original Rust suite. For
-the broader audit, run this from the crate directory for each source
-stem in reports/join.txt. Set GM_FOCUS to the stem without its suffix.
-The unchanged copy must pass before mutations begin. Use scratch space
-for TMPDIR and a separate Cargo output path per concurrent sweep.
+The default check verifies the per-file records and runs live adapter
+controls. A broad audit after a K or vector change starts with the
+affected fixed replay. On the Apple host the fallback repeats that
+stage and runs the integrated Metal and painter tests. This avoids
+mistaking a deliberately stale source hash for a behavioral refusal.
+Use a scratch TMPDIR. Each mutation gets its own output directory.
+The example assumes the lane environment and Rust tree are available.
 
 ```sh
 export GM_FOCUS=memory
-kmutate "reports/$GM_FOCUS.lsrk" --root . --max 1000 --timeout 25 \
-  --run './check.sh replay' --out "$CARGO_TARGET_DIR/km-$GM_FOCUS.tsv"
+export TMPDIR="$LANE_ROOT/scratch"
+export GM_STAGE='. "$LANE_ROOT/lane-env.sh" && export CARGO_TARGET_DIR="$KMUTATE_ROOT/.build"'
+kmutate "reports/$GM_FOCUS.lsrk" --root . --max 40 --jobs 2 \
+  --fast "$GM_STAGE && ./check.sh replay" \
+  --run "$GM_STAGE && ./check.sh replay && ./check.sh integrate" \
+  --out "$CARGO_TARGET_DIR/km-$GM_FOCUS.tsv"
 ```
 
 The original sampling audit timed out after 25 seconds when the fault
@@ -414,14 +419,16 @@ K ownership of their fixtures.
 
 ### Fault sweeps and build failures
 
-Use the group name as GROUP for each single-module group in manifest
-order. The reports and native procedures above and in native/research.md
-cover their multi-module implementations.
+For a changed single-module group use its replay with GM_STAGE and
+TMPDIR set as in the reports example above. Record the result and the
+input hashes together. The older counts below predate the 40-fault cap.
 
 ```sh
 export GROUP=passes
-kmutate "$GROUP/gm_$GROUP.lsrk" --root . --max 2000 --timeout 60 \
-  --run '"$GROUP/check.sh" replay' --out "$CARGO_TARGET_DIR/$GROUP-sweep.tsv"
+kmutate "$GROUP/gm_$GROUP.lsrk" --root . --max 40 --jobs 2 \
+  --fast "$GM_STAGE && ./$GROUP/check.sh replay" \
+  --run "$GM_STAGE && ./$GROUP/check.sh replay && ./check.sh integrate" \
+  --out "$CARGO_TARGET_DIR/$GROUP-sweep.tsv"
 ```
 
 Earlier sweeps exposed missing distinctions in the layout bound, a host
@@ -484,8 +491,8 @@ were subsequently rejected separately by the strengthened validation,
 surface and transfer checks. The other 32 have equivalence explanations
 in their group tables. Together with the earlier 765 reports and 559
 native trials this covers all 22 production files. These were incremental
-sweeps over the course of the port, spanning compiler updates. The current
-pin reruns the 123 targeted faults during every full check.
+sweeps over the course of the port, spanning compiler updates. At that
+point the driver reran 123 targeted faults during every full check.
 
 The combined native test run passed 247 Metal and 60 painter tests, with
 five and seven ignored respectively. The opt-in pacing window was skipped.
@@ -1040,3 +1047,41 @@ pins and limits. They give no fresh evidence for later edits. Changed
 implementations use a fixed-vector fast stage, up to 40 faults per
 file and at most two jobs. The unmodified suites, generated comparisons
 and integrated adapter controls still run in a full check.
+
+## Native callback integration on 479d25e07f
+
+At the merge of aa4e82d684 the native group was still unclaimed.
+The independent build with no Rust tree and a fresh compiler cache
+produced a byte-identical wasm32 graph. The same 29 K targets and
+their focused inputs still match the seeded records. The native
+[callback comparison](native/research.md#delivery-tickets-on-3214567e)
+checks all seven changed presentation entries and the error classifier.
+Both the stock and integrated tests retain the actual SDK block
+registrations. The optional snapshot path was exercised separately
+on the recording SDK.
+
+The first full run stopped in the unmodified boundaries test. Its
+first poll again included an early skipped presentation.
+
+```text
+thread 'nil_required_drawable_objects_refuse_then_real_drawable_commits_on_same_handles' (39125790) panicked at metal/tests/boundaries.rs:380:9:
+[Reply { submission: SubmissionId(2), generation: 1, body: Committed }, Reply { submission: SubmissionId(2), generation: 1, body: Presentation(PresentSkipped) }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    nil_required_drawable_objects_refuse_then_real_drawable_commits_on_same_handles
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p exact-gpu-metal --test boundaries`
+```
+
+I saved the exact failing binary and built the unmodified boundaries
+target from the Rust pin with Cargo offline and locked. I ran the two
+seven-case binaries in alternating order for [20 pairs](native/oracle/boundary-pairs.csv).
+All 280 case invocations passed. Both versions collect a ready answer
+at commit and on poll. In both versions a reported time that converts
+to zero maps to a skipped presentation. The failure alone cannot
+establish what time the SDK supplied or when that callback ran.
+I made no change to the tests, callback timing, poll order or thresholds.

@@ -78,4 +78,4 @@ each have a separate stock-result control. The snapshot-only completion
 registration runs on the recording SDK. The default Cargo configuration
 does not exercise that feature.
 
-Scaffolding totals 1549 Rust oracle lines, 541 Rust adapter lines, 840 Python lines, 157 K replay lines, 18 shell lines and 34 Node lines.
+Scaffolding totals 1578 Rust oracle lines, 541 Rust adapter lines, 840 Python lines, 157 K replay lines, 18 shell lines and 34 Node lines.

@@ -208,7 +208,7 @@ None of this scaffolding counts toward coverage.
 | reports | 1393 | 515 | 1425 | 294 | 22 | 71 |
 | archive | 504 | 200 | 202 | 104 | 17 | 0 |
 | validation | 436 | 60 | 152 | 39 | 17 | 0 |
-| native | 1549 | 541 | 840 | 157 | 18 | 34 |
+| native | 1578 | 541 | 840 | 157 | 18 | 34 |
 | pacing | 296 | 152 | 244 | 37 | 17 | 0 |
 | surfaces | 234 | 23 | 96 | 16 | 17 | 0 |
 | resources | 329 | 93 | 125 | 55 | 17 | 0 |
