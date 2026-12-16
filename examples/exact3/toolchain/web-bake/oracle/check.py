@@ -148,6 +148,10 @@ if mode[:1]==['vm']:
     vm_section()
     print(json.dumps(evidence['tests']),json.dumps(evidence['mutations']))
     sys.exit()
+# The port caps each source file at 1,500 lines; the integration refuses more.
+long=[(str(f.relative_to(root)),n) for f in sorted(root.rglob('*')) if f.is_file()
+      and f.suffix in ('.lsrk','.rs','.py','.js','.sh','.md') and (n:=f.read_text().count('\n'))>1500]
+assert not long,long
 core=join(dict.fromkeys(sections['interp']+sections['cli']))
 # Check the exact release join, including unchanged vendor code. The
 # pinned compiler also rejects unknown calls and oversized Wasm frames.
