@@ -14,20 +14,20 @@
       "modules": {
         "op": {
           "native64": {
-            "approved": 592,
+            "approved": 607,
             "residual": 295
           },
           "wasm32": {
-            "approved": 592,
+            "approved": 607,
             "residual": 295
           },
-          "tests": 20,
+          "tests": 21,
           "arms": [
             "native-o3",
             "native-asan-ubsan",
             "pilot"
           ],
-          "wasm_tests": 20
+          "wasm_tests": 21
         }
       }
     },
@@ -54,7 +54,7 @@
       "$driver/integrate.sh",
       "op"
     ],
-    "output": "; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_op\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Compiling exact-governs v0.1.0 ($CARGO_TARGET_DIR/exact3-check/op/original/cli/governs)\n   Compiling exact-op v0.1.0 ($CARGO_TARGET_DIR/exact3-check/op/original/cli/op)\n    Finished `release` profile [optimized] target(s) in 14.18s\nRust control exit 1, adapter exit 1\ncontrol\nRunning governs exact_governs\ntest result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\nRunning op exact_op\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nRunning governs k_op\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nRunning governs pieces\ntest result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.58s\nRunning governs record\ntest result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.57s\nFailed tests: record::a_check_that_names_nothing_is_refused record::every_header_parses record::every_tracked_path_is_governed\nadapter\nRunning governs exact_governs\ntest result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s\nRunning op exact_op\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nRunning governs k_op\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nRunning governs pieces\ntest result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.58s\nRunning governs record\ntest result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.67s\nFailed tests: record::a_check_that_names_nothing_is_refused record::every_header_parses record::every_tracked_path_is_governed\n",
+    "output": "; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_op\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Compiling exact-op v0.1.0 ($CARGO_TARGET_DIR/exact3-check/op/original/cli/op)\n   Compiling exact-governs v0.1.0 ($CARGO_TARGET_DIR/exact3-check/op/original/cli/governs)\n    Finished `release` profile [optimized] target(s) in 12.04s\nRust control exit 1, adapter exit 1\ncontrol\nRunning governs exact_governs\ntest result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\nRunning op exact_op\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nRunning governs k_op\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nRunning governs pieces\ntest result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s\nRunning governs record\ntest result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.50s\nFailed tests: record::a_check_that_names_nothing_is_refused record::every_header_parses record::every_tracked_path_is_governed\nadapter\nRunning governs exact_governs\ntest result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\nRunning op exact_op\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nRunning governs k_op\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nRunning governs pieces\ntest result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.37s\nRunning governs record\ntest result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.57s\nFailed tests: record::a_check_that_names_nothing_is_refused record::every_tracked_path_is_governed record::every_header_parses\n",
     "adapter": [
       "Running governs exact_governs",
       "test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
@@ -66,7 +66,7 @@
       "test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
       "Running governs record",
       "test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out",
-      "Failed tests: record::a_check_that_names_nothing_is_refused record::every_header_parses record::every_tracked_path_is_governed"
+      "Failed tests: record::a_check_that_names_nothing_is_refused record::every_tracked_path_is_governed record::every_header_parses"
     ],
     "control": [
       "Running governs exact_governs",
@@ -81,5 +81,12 @@
       "test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out",
       "Failed tests: record::a_check_that_names_nothing_is_refused record::every_header_parses record::every_tracked_path_is_governed"
     ]
-  }
+  },
+  "rejected_bypasses": [
+    "op_select",
+    "op_run",
+    "op_word",
+    "op_exit",
+    "op_path"
+  ]
 }
