@@ -143,3 +143,42 @@ observation encoder and schema, history index, compiler selection and
 canonical projection. It does not show that every constructor and edit
 mode runs in a real app. The combined engine including all landed groups
 also passed laser check with zero diagnostics.
+
+The separate K-only invocation with a nonexistent RUST_TREE replayed
+the same 405 tests per arm and rejected all 13 targeted mutants. It
+used the committed sources and vectors. The scratch mirror compiled
+with the state-schema feature. Cargo warned that the engine's original
+optional exact-plan-observe dependency was unused after replacement.
+
+## Integration limits
+
+The complete engine development command exits 101 before running the
+contract target. Stock and adapted builds both emit
+
+```text
+error[E0063]: missing field `clipboard` in initializer of `Links`
+ --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1
+  |
+1 | exact_core_plan::Links {
+  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`
+```
+
+Running the library and every other integration target together passed
+254 tests with six ignored, including all three original development
+cases and all 14 Lean-reference tests. The dependent
+exact-engine-origin-development passed five tests. Those totals do not
+establish rung 3 while contract is blocked.
+
+The additional exact-session-verify exact_state target passed 15 of
+16 tests. The one failure is
+closed_statics_and_thread_local_inventory_covers_five_crates at
+session/verify/tests/exact_state.rs:433. The test and the referenced
+file match the pin byte for byte.
+
+```text
+unlisted non-test statics in 5-crate runtime:
+engine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`
+```
+
+The check preserves both failure outputs in evidence.json and exits
+nonzero. No fixture, inventory or original assertion was relaxed.
