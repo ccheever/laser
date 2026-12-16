@@ -30,6 +30,9 @@ def formatters():
 
 
 def providers(filename):
+    if filename=="picture.lsrk":
+        return (b'from "presentation.lsrk" import GvPictureEntry\n'
+                b'from "swapchain.lsrk" import GvChainAcquisition, gv_swapchain_hold\n')
     if filename=="reason.lsrk":
         return b'from "shared.lsrk" import GvError\n'+formatters()
     if filename=="faults.lsrk":
@@ -49,7 +52,9 @@ def build():
     src = "\n".join(Path(n).read_text() for n in ["present.lsrk", *modules])
     shutil.copyfile("../shared.lsrk",extra/"shared.lsrk")
     shutil.copyfile("../shared/device_fault.lsrk",extra/"device_fault.lsrk")
-    src=providers("faults.lsrk").decode()+('from "shared.lsrk" import GvRequest, GvCompletion, GvAcquireSlot, GvTiming, GvError\n'
+    for file in ("presentation.lsrk","swapchain.lsrk"):
+        shutil.copyfile(Path("../shared",file),extra/file)
+    src=providers("picture.lsrk").decode()+providers("faults.lsrk").decode()+('from "shared.lsrk" import GvRequest, GvCompletion, GvAcquireSlot, GvTiming, GvError\n'
          +formatters().decode()+Path("../core/timing.lsrk").read_text()+"\n"+src)
     (extra / "unit.lsrk").write_text(src)
     result = g.run([g.laser, "build", extra/"unit.lsrk", "--release", "--lean",
@@ -139,6 +144,8 @@ def replay(filename, prior):
     prefix = providers(filename)
     shutil.copyfile("../shared.lsrk",work/"shared.lsrk")
     shutil.copyfile("../shared/device_fault.lsrk",work/"device_fault.lsrk")
+    for file in ("presentation.lsrk","swapchain.lsrk"):
+        shutil.copyfile(Path("../shared",file),work/file)
     (work/"unit.lsrk").write_bytes(prefix+source)
     shutil.copyfile(Path("oracle",stem+"-vectors"),work/"oracle/vectors")
     shutil.copyfile(Path("oracle",stem+".lsrk"),work/"oracle/guards.lsrk")
@@ -150,6 +157,9 @@ def replay(filename, prior):
     tests = faults.test_exports((work/"tests").read_bytes())
     files = {"prefix":prefix, filename:source, "tests":tests,
              "wasm.cjs":Path("../oracle/wasm.cjs").read_bytes()}
+    if filename=="picture.lsrk":
+        for file in ("presentation.lsrk","swapchain.lsrk"):
+            files[file]=(work/file).read_bytes()
     if filename=="faults.lsrk":
         files["device_fault.lsrk"]=Path("../shared/device_fault.lsrk").read_bytes()
     if b'from "shared.lsrk"' in prefix:
@@ -172,7 +182,7 @@ def replay(filename, prior):
         result["mutations"]=saved
     else:
         report, survivors = faults.campaign(key,filename,files,cmds)
-        allowed=Path("mutation-survivors.tsv")
+        allowed=Path("oracle/mutation-survivors.tsv")
         accepted=[]
         if allowed.exists():
             with allowed.open() as f:
@@ -198,6 +208,13 @@ def main():
     finally:
         if previous is not None:
             path.write_bytes(previous)
+    first=base/"primary.lsrk"
+    first.write_bytes((base/"unit.lsrk").read_bytes()+b"\n"+faults.test_exports((base/"tests").read_bytes()))
+    g.run([g.laser,"build",first,"--target=wasm32","--release","--lean","-o",base/"primary.wasm"],"primary-wasm")
+    wasm=int(g.run(["node","../oracle/wasm.cjs",base/"primary.wasm"],"primary-wasm-tests"))
+    if g.mode!="test":
+        assert wasm==data["replay"]["tests"]
+        data["replay"]["wasm"]=wasm
     policy = dict(lean=build(), native=native())
     import integrate
     policy["portable"]=integrate.check(g,extra)
@@ -205,7 +222,12 @@ def main():
     for filename in modules:
         policy[filename]=replay(filename,old.get(filename,{}))
     if g.mode!="test":
-        data.update(policy=policy, commands=g.commands, compiler=pin)
+        reports=[data["replay"]]+[policy[f] for f in modules]
+        sweeps=[data["mutations"]]+[policy[f]["mutations"] for f in modules]
+        counts={field:sum(r[field] for r in reports) for field in ("vectors","tests","wasm")}
+        counts["seeded"]=sum(s.get("seeded",s.get("total")) for s in sweeps)
+        counts["refused"]=sum(s["refused"] for s in sweeps)
+        data.update(policy=policy, commands=g.commands, compiler=pin, totals=counts)
         path.write_text(json.dumps(data,indent=2)+"\n")
 
 

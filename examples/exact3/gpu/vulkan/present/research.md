@@ -151,3 +151,17 @@ with surface-tests. Of these, 12 are in presentation, 46 in admission
 and one in confinement. The other targets selected zero tests. The
 macOS build of exact-gpu-census depends on Metal and wgpu. Its Vulkan
 dependency is Linux-only. The Android check failed with E0463 for core.
+
+## Picture ownership
+
+The shared swapchain hold operation retains an acquisition before a
+fallible image wait or reset. The picture entry contains the selected
+image, optional view, command position and semaphores. The complete
+64-bit readback id travels alongside the entry. A failed image wait
+leaves the read attached until the frame clears it. The 15 snapshots
+also distinguish trace reads, explicit reads and unreadable chains.
+The wider acquisition matrix includes high serials and seeded arbitrary
+VkResult values. All ten mutation campaigns use the measured compiler.
+Two equivalent edits are explained in [the ledger](oracle/mutation-survivors.tsv).
+The timing edit permits an extra read-only scan. The picture edit admits
+equality to a second guard in the shared holder that refuses it.

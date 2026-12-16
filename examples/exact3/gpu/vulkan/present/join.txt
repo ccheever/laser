@@ -7,3 +7,4 @@ ownership.lsrk
 timing.lsrk
 faults.lsrk
 reason.lsrk
+picture.lsrk
