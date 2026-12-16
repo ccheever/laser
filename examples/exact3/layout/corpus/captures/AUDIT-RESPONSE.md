@@ -108,3 +108,19 @@ exercises shared page code. Live measurements and the original rotation
 environment still need Chrome 156.0.8078.4 and Ahem. The synthetic peer
 checks protocol and storage only. REPORT.md gives the original suite
 failure, timings and remaining ownership limits.
+
+## Verification
+
+The full command ran from clean local clones at 2b2aadc80a and
+faafd9176a. The latter supplies the committed evidence and records
+each discard build. Both runs regenerated 487 records, passed 526
+tests per target, rejected 52 targeted changes and verified 55
+refusals and one equivalent guard in the 56 sampled changes.
+All 27 skip probes and 27 discard probes were refused. The two
+runs matched on all 28 synthetic files and 362 requests. The separate
+rotation test passed with 608 synthetic documents in 30 batches.
+
+Both locked suites reproduced Cargo exit 101 and the same eight-row
+paragraph-edge discrepancy. Corpus had 304 passes, one failure and
+130 ignored tests. Parity had 161 passes and 39 ignored tests. The
+paired comparison passed and rung3.passed remains false.
