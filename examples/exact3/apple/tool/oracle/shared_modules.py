@@ -1,6 +1,7 @@
 """Each interface suite and the complete set of modules it imports."""
 modules={"store":["store_rows"], "recipe":["recipe_rows"],
          "set":["recipe_set","recipe_rows"], "input":["input_rows"],
+         "messages":["cargo_messages","../vendor/base/json","../vendor/base/pull","../vendor/base/radix","../vendor/base/number","../vendor/base/text","../vendor/base/fields"],
          "covers":["audit_paths","input_paths","snapshot_rows","covered_inputs","cargo_metadata","exempt_roots"],
          "compile":["compile_call","recipe_rows"],
          "rootmanifest":["root_manifest","../vendor/toml/map","../world/vendor/toml/reader","../world/vendor/toml/render","../world/vendor/toml/diagnostic","../world/vendor/toml/position","../vendor/base/text","../vendor/base/number","../vendor/base/fields"],

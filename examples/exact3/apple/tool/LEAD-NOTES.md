@@ -139,6 +139,8 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/cargo_messages.lsrk` with `AtSpan` and the base JSON and pull readers. Give `at_cargo_messages` an empty arena, the unmodified output and private tape and byte storage. Retain the arena and bytes until all artifact, build-script and freshness lookups finish. Use `at_cargo_message_find` with a source line offset and `at_cargo_field` with a quoted key on one canonical object.
+
 For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/audit_paths.lsrk`. Build each normalized `AtAuditPath` with `at_audit_path_new`. Borrow common rows, watched files and the selected package range for `at_audit_known`. On a miss consult `at_audit_exempt` with the canonical path, then `at_audit_path_check` with the host observations. Recurse only on result 1.
 
 For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/compile_call.lsrk`, `AtRecipeRange` from `shared/recipe_rows.lsrk` and `AtSpan` from `types.lsrk`. For a store miss use `at_compile_copy` with the target argument index and the generation-specific target path. Insert private config if required. Pass that worker’s final range, loader, wrapper and job count to `at_compile_new`. Use `at_compile_take` and `at_compile_finish` to dispatch and retain the output or error before auditing.

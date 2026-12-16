@@ -50,7 +50,7 @@ catalogue::publish(open_store)	callback	apple/tool/src/build/catalogue.rs	1439	p
 catalogue::root_manifest_input(workspace)	object	apple/tool/src/build/catalogue.rs	1439	published
 catalogue::publish_with_compiler(compile)	callback	apple/tool/src/build/catalogue.rs	1439	published
 catalogue_audit::check_compiler_inputs(covers)	callback	apple/tool/src/build/catalogue.rs	1439	published
-catalogue::cargo_messages(Value)	payload	apple/tool/src/build/catalogue.rs	1439	open
+catalogue::cargo_messages(Value)	payload	apple/tool/src/build/catalogue.rs	1439	published
 catalogue::host_artifacts(outputs)	payload	apple/tool/src/build/catalogue.rs	1439	open
 catalogue::ResidentInputs	object	apple/tool/src/build/catalogue.rs	1439	open
 catalogue::ResidentInputs::hold(waiting)	callback	apple/tool/src/build/catalogue.rs	1439	open

@@ -1314,3 +1314,7 @@ Published `catalogue::publish_with_compiler(compile)` for `apple/tool/src/build/
 ## Compiler input coverage
 
 Published `catalogue_audit::check_compiler_inputs(covers)` for `apple/tool/src/build/catalogue.rs` (1,439 lines). 2 cases per target. The sweep refused 36 of 36 changes, with 0 equivalent survivors. Combined ./check.sh targets joined 403 files on native and wasm32, with 14309 Lean approvals and 8128 residuals on each. Five joined Wasm calls passed. 0 unchanged standalone native reports were revalidated. Only the coverage decision is tested here. File discovery, parsing and the original audit caller are separate. Adoption and bypass and replacement checks remain. No coverage change.
+
+## Cargo JSON message rows
+
+Published `catalogue::cargo_messages(Value)` for `apple/tool/src/build/catalogue.rs` (1,439 lines). 3 cases per target. The sweep refused 72 of 73 changes, with 1 equivalent survivors. Combined ./check.sh targets joined 404 files on native and wasm32, with 14322 Lean approvals and 8137 residuals on each. Five joined Wasm calls passed. 52 unchanged standalone native reports were revalidated. A preliminary mutation stalled the unbounded line scan and was terminated. Its results were discarded. The published scan has a fixed iteration bound. The 136th state word is unobservable. Adoption and bypass and replacement checks remain. No coverage change.

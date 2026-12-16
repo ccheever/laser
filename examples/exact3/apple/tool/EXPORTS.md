@@ -313,3 +313,7 @@ order files owned by the two writers.
 ## Compiler input coverage
 
 `shared/audit_paths.lsrk` exports `AtAuditPath`, `at_audit_path_new`, `at_audit_known`, `at_audit_exempt` and `at_audit_path_check`. The named coverage predicate accepts known or exempt paths, subject to the earlier unresolved-parent check. Results are 0 accepted, 1 enumerate, 2 unresolved and 3 unkeyed. The owner keeps each referenced byte and package range alive through the audit.
+
+## Cargo JSON message rows
+
+`shared/cargo_messages.lsrk` exports `AtCargoMessage`, `at_cargo_messages`, `at_cargo_message_find` and `at_cargo_field`. Rows contain a source byte offset and a canonical JSON span. Invalid lines are skipped. False means discard the private attempt and retry with more room. A missing lookup returns 4294967295.
