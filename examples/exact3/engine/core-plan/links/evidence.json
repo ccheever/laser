@@ -5,8 +5,8 @@
       {
         "command": "$LASER build production.lsrk --release --lean --emit-abi abi --static-lib abi/liblinks.a",
         "exit": 0,
-        "approved": 307,
-        "residual": 147
+        "approved": 315,
+        "residual": 151
       },
       {
         "command": "$LASER check client.lsrk",
@@ -35,22 +35,28 @@
         "residual": 194
       },
       {
+        "command": "$LASER build dispatch.lsrk --release --lean --emit-abi dispatch_abi --static-lib dispatch_abi/libdispatch.a",
+        "exit": 0,
+        "approved": 145,
+        "residual": 67
+      },
+      {
         "command": "$LASER verify production.lsrk --lean",
         "exit": 0,
-        "approved": 307,
-        "residual": 147
+        "approved": 315,
+        "residual": 151
       },
       {
         "command": "$LASER verify suite.lsrk --lean",
         "exit": 0,
-        "approved": 4674,
-        "residual": 169
+        "approved": 5204,
+        "residual": 175
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
         "exit": 0,
-        "approved": 4674,
-        "residual": 169
+        "approved": 5204,
+        "residual": 175
       }
     ],
     "2": [
@@ -110,7 +116,8 @@
         "states": 1048576,
         "truncated": 1048576,
         "bad_tags": 1032192,
-        "ordinals": 65536
+        "ordinals": 65536,
+        "overflow_refusals": 1048578
       },
       {
         "command": "./public",
@@ -121,6 +128,72 @@
         "exit": 0,
         "probe": "private plus original fixtures",
         "cwd": "$BUILD/overlay"
+      },
+      {
+        "command": "rustc --edition=2024 -O dispatch.rs -Lnative=abi -lstatic=links -o dispatch",
+        "exit": 0
+      },
+      {
+        "command": "./dispatch",
+        "exit": 0,
+        "generator_seed": "0xed6e",
+        "edge_tables": 1048576,
+        "missing": 86015,
+        "repeated_traces": 480
+      },
+      {
+        "command": [
+          "./dispatch",
+          "target_skip"
+        ],
+        "dispatch_fault": "target_skip",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": [
+          "./dispatch",
+          "target_replace"
+        ],
+        "dispatch_fault": "target_replace",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": [
+          "./dispatch",
+          "edge_skip"
+        ],
+        "dispatch_fault": "edge_skip",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": [
+          "./dispatch",
+          "edge_replace"
+        ],
+        "dispatch_fault": "edge_replace",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": [
+          "./dispatch",
+          "repeated_skip"
+        ],
+        "dispatch_fault": "repeated_skip",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": [
+          "./dispatch",
+          "repeated_replace"
+        ],
+        "dispatch_fault": "repeated_replace",
+        "exit": 101,
+        "refused": true
       },
       {
         "command": "rustc --edition=2024 constants.rs -Lnative=abi -lstatic=links -o constants",
@@ -136,9 +209,9 @@
         "command": "$LASER test suite.lsrk --json",
         "exit": 0,
         "group": "all",
-        "vectors": 1260,
-        "passed": 195,
-        "tests": 195,
+        "vectors": 1748,
+        "passed": 266,
+        "tests": 266,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -157,7 +230,173 @@
         "command": "node $GROUP/oracle/wasm.js suite.wasm whitespace.txt",
         "exit": 0,
         "whitespace_scalars": 1112064,
-        "passed": 195
+        "passed": 266
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "group": "dispatch",
+        "mutation": [
+          "render: 0, op:, forest:",
+          "render: 1, op:, forest:"
+        ],
+        "passed": 62,
+        "tests": 63,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_links_targets"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "group": "dispatch",
+        "mutation": [
+          "if status==1 and more",
+          "if status==1 or more"
+        ],
+        "passed": 62,
+        "tests": 63,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_links_edge_loans"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "group": "dispatch",
+        "mutation": [
+          "if kind>2: return 0",
+          "if kind>=2: return 0"
+        ],
+        "passed": 42,
+        "tests": 63,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_links_repeat_steps",
+          "test_cp_links_repeat_trace_320",
+          "test_cp_links_repeat_trace_328",
+          "test_cp_links_repeat_trace_336",
+          "test_cp_links_repeat_trace_344",
+          "test_cp_links_repeat_trace_352",
+          "test_cp_links_repeat_trace_360",
+          "test_cp_links_repeat_trace_368",
+          "test_cp_links_repeat_trace_376",
+          "test_cp_links_repeat_trace_384",
+          "test_cp_links_repeat_trace_392",
+          "test_cp_links_repeat_trace_400",
+          "test_cp_links_repeat_trace_408",
+          "test_cp_links_repeat_trace_416",
+          "test_cp_links_repeat_trace_424",
+          "test_cp_links_repeat_trace_432",
+          "test_cp_links_repeat_trace_440",
+          "test_cp_links_repeat_trace_448",
+          "test_cp_links_repeat_trace_456",
+          "test_cp_links_repeat_trace_464",
+          "test_cp_links_repeat_trace_472"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "group": "dispatch",
+        "mutation": [
+          "if failed: return 8",
+          "if failed: return 6"
+        ],
+        "passed": 16,
+        "tests": 63,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_links_repeat_steps",
+          "test_cp_links_repeat_trace_0",
+          "test_cp_links_repeat_trace_8",
+          "test_cp_links_repeat_trace_16",
+          "test_cp_links_repeat_trace_24",
+          "test_cp_links_repeat_trace_32",
+          "test_cp_links_repeat_trace_40",
+          "test_cp_links_repeat_trace_48",
+          "test_cp_links_repeat_trace_56",
+          "test_cp_links_repeat_trace_64",
+          "test_cp_links_repeat_trace_72",
+          "test_cp_links_repeat_trace_80",
+          "test_cp_links_repeat_trace_88",
+          "test_cp_links_repeat_trace_96",
+          "test_cp_links_repeat_trace_104",
+          "test_cp_links_repeat_trace_112",
+          "test_cp_links_repeat_trace_120",
+          "test_cp_links_repeat_trace_128",
+          "test_cp_links_repeat_trace_136",
+          "test_cp_links_repeat_trace_144",
+          "test_cp_links_repeat_trace_152",
+          "test_cp_links_repeat_trace_160",
+          "test_cp_links_repeat_trace_168",
+          "test_cp_links_repeat_trace_176",
+          "test_cp_links_repeat_trace_184",
+          "test_cp_links_repeat_trace_192",
+          "test_cp_links_repeat_trace_200",
+          "test_cp_links_repeat_trace_208",
+          "test_cp_links_repeat_trace_216",
+          "test_cp_links_repeat_trace_224",
+          "test_cp_links_repeat_trace_232",
+          "test_cp_links_repeat_trace_240",
+          "test_cp_links_repeat_trace_248",
+          "test_cp_links_repeat_trace_256",
+          "test_cp_links_repeat_trace_264",
+          "test_cp_links_repeat_trace_272",
+          "test_cp_links_repeat_trace_280",
+          "test_cp_links_repeat_trace_288",
+          "test_cp_links_repeat_trace_296",
+          "test_cp_links_repeat_trace_304",
+          "test_cp_links_repeat_trace_312",
+          "test_cp_links_repeat_trace_376",
+          "test_cp_links_repeat_trace_384",
+          "test_cp_links_repeat_trace_392",
+          "test_cp_links_repeat_trace_456",
+          "test_cp_links_repeat_trace_464",
+          "test_cp_links_repeat_trace_472"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "group": "dispatch",
+        "mutation": [
+          "if edge==id: return 0",
+          "if edge==id: return 1"
+        ],
+        "passed": 62,
+        "tests": 63,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_links_edge_loans"
+        ]
       },
       {
         "command": "$LASER test suite.lsrk --json",
@@ -666,11 +905,33 @@
         "exit": 1,
         "group": "columns",
         "mutation": [
+          "if n>data.len-at: return 1",
+          "if at+%n>data.len: return 1"
+        ],
+        "passed": 63,
+        "tests": 66,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_links_str_length_5",
+          "test_cp_links_str_length_6",
+          "test_cp_links_str_length_7"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
           "if step==3 and reply==2",
           "if step==3 and reply==1"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -689,8 +950,8 @@
           "if step!=5:",
           "if step==5:"
         ],
-        "passed": 56,
-        "tests": 58,
+        "passed": 64,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -710,8 +971,8 @@
           "kind<4",
           "kind<3"
         ],
-        "passed": 56,
-        "tests": 58,
+        "passed": 64,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -731,8 +992,8 @@
           "if supported: return 0",
           "if supported: return 2"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -751,8 +1012,8 @@
           "if cp_links_columns(tabbed).admit==1: return 5",
           "if cp_links_columns(tabbed).admit==0: return 5"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -771,8 +1032,8 @@
           "if reply==2: return 2",
           "if reply==2: return 1"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -791,8 +1052,8 @@
           "return action+3",
           "return action+2"
         ],
-        "passed": 40,
-        "tests": 58,
+        "passed": 48,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -828,8 +1089,8 @@
           "if outer==6: child=1",
           "if outer==6: child=0"
         ],
-        "passed": 53,
-        "tests": 58,
+        "passed": 61,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -852,8 +1113,8 @@
           "field: id, payload: kind",
           "field: kind, payload: id"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -872,8 +1133,8 @@
           "if authored: n=",
           "if not authored: n="
         ],
-        "passed": 56,
-        "tests": 58,
+        "passed": 64,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -893,8 +1154,8 @@
           "windowed or authored",
           "windowed and authored"
         ],
-        "passed": 55,
-        "tests": 58,
+        "passed": 63,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -915,8 +1176,8 @@
           "if inner>=5",
           "if inner>5"
         ],
-        "passed": 55,
-        "tests": 58,
+        "passed": 63,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -937,8 +1198,8 @@
           "if column==122",
           "if column==123"
         ],
-        "passed": 49,
-        "tests": 58,
+        "passed": 57,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -965,8 +1226,8 @@
           "if value>=1.0",
           "if value>1.0"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -985,8 +1246,8 @@
           "if command==4 and integer>=0",
           "if command==4 and integer>0"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1005,8 +1266,8 @@
           "if command==3 and integer>0",
           "if command==3 and integer>=0"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1025,8 +1286,8 @@
           "if kind==2: tag=4",
           "if true: tag=4"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1045,8 +1306,8 @@
           "if focus==2",
           "if focus==1"
         ],
-        "passed": 56,
-        "tests": 58,
+        "passed": 64,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1066,8 +1327,8 @@
           "if prop==26: return 64",
           "if prop==26: return 32"
         ],
-        "passed": 56,
-        "tests": 58,
+        "passed": 64,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1087,8 +1348,8 @@
           "bits=bits|32",
           "bits=bits|16"
         ],
-        "passed": 49,
-        "tests": 58,
+        "passed": 57,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1115,8 +1376,8 @@
           "1000000.0",
           "100000.0"
         ],
-        "passed": 50,
-        "tests": 58,
+        "passed": 58,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1142,8 +1403,8 @@
           "if not base_whitespace",
           "if base_whitespace"
         ],
-        "passed": 50,
-        "tests": 58,
+        "passed": 58,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1169,8 +1430,8 @@
           "if i!=0 and prop<=prior",
           "if i!=0 and prop<prior"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1463,8 +1724,8 @@
           "app_and_declared_fixture_plans"
         ],
         "column_cases": [
-          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
-          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off"
+          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off",
+          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range"
         ],
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "census": [
@@ -1472,10 +1733,11 @@
           "plans\t103",
           "fixtures\t16"
         ],
+        "completed": true,
         "diagnostics": [
-          "thread '<unnamed>' (815860773) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread '<unnamed>' (824247221) panicked at engine/core-plan/tests/census.rs:344:9:",
           "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
-          "thread 'app_and_declared_fixture_plans' (815860772) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "thread 'app_and_declared_fixture_plans' (824247217) panicked at engine/core-plan/tests/census.rs:355:10:",
           "error: test failed, to rerun pass `-p exact-core-plan --test census`",
           "error: 1 target failed:"
         ]
@@ -1500,7 +1762,8 @@
         "passed": 35,
         "failed": 0,
         "ignored": 17,
-        "failures": []
+        "failures": [],
+        "completed": true
       },
       {
         "mode": "adapted",
@@ -1527,8 +1790,8 @@
         ],
         "CARGO_TARGET_DIR": "$BUILD/adapted-target",
         "column_cases": [
-          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
-          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off"
+          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off",
+          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range"
         ],
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "census": [
@@ -1536,6 +1799,7 @@
           "plans\t103",
           "fixtures\t16"
         ],
+        "completed": true,
         "early_returns_refused": [
           "acquire",
           "admission",
@@ -1550,6 +1814,7 @@
           "column",
           "deref",
           "drop",
+          "edge_missing",
           "flags",
           "forest",
           "forest_request",
@@ -1569,6 +1834,7 @@
           "publish",
           "read",
           "release_holder",
+          "repeated_call",
           "resolve",
           "retire",
           "rule_of",
@@ -1581,11 +1847,13 @@
           "unset_line"
         ],
         "same_outcomes": true,
+        "same_exit": true,
         "same_census": true,
+        "matches_stock": true,
         "diagnostics": [
-          "thread '<unnamed>' (815950188) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread '<unnamed>' (824332256) panicked at engine/core-plan/tests/census.rs:344:9:",
           "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
-          "thread 'app_and_declared_fixture_plans' (815950187) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "thread 'app_and_declared_fixture_plans' (824332255) panicked at engine/core-plan/tests/census.rs:355:10:",
           "error: test failed, to rerun pass `-p exact-core-plan --test census`",
           "error: 1 target failed:"
         ]
@@ -1612,6 +1880,7 @@
         "ignored": 17,
         "failures": [],
         "CARGO_TARGET_DIR": "$BUILD/adapted-target",
+        "completed": true,
         "early_returns_refused": [
           "acquire",
           "admission",
@@ -1625,6 +1894,7 @@
           "column",
           "deref",
           "drop",
+          "edge_missing",
           "flags",
           "forest",
           "forest_request",
@@ -1640,6 +1910,7 @@
           "provide",
           "read",
           "release_holder",
+          "repeated_call",
           "resolve",
           "retire",
           "rule_of",
@@ -1650,7 +1921,9 @@
           "share",
           "state"
         ],
-        "same_outcomes": true
+        "same_outcomes": true,
+        "same_exit": true,
+        "matches_stock": true
       },
       {
         "command": "cargo test --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' -p exact-core-plan --no-run --message-format=json",
@@ -1721,7 +1994,9 @@
           "retire",
           "share",
           "strong_count",
-          "upgrade"
+          "upgrade",
+          "weak_clone",
+          "weak_drop"
         ]
       },
       {
@@ -1745,6 +2020,29 @@
         "holder_fault": "replace",
         "refused": true,
         "diagnostic": "shared count mismatch"
+      },
+      {
+        "command": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--config",
+          "profile.dev.package.\"*\".opt-level=0",
+          "-p",
+          "exact-core-plan",
+          "--lib",
+          "columns::tests::",
+          "--",
+          "--test-threads=2"
+        ],
+        "exit": 101,
+        "cwd": "$BUILD/overlay",
+        "fault": "Rust state without K",
+        "CARGO_TARGET_DIR": "$BUILD/adapted-target",
+        "refused": true,
+        "failed_tests": 2,
+        "skipped_call_panics": 2
       },
       {
         "command": [
@@ -1800,10 +2098,61 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "darwin_native_linker": "CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld",
   "schema_sha256": "1179b1e13d9842059808def9b316b95a8f9365ab12fccbcbb3e578783cc24680",
+  "sweeps": {
+    "catalogue": {
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "samples": 40,
+      "reusable": false,
+      "changed": [
+        "compiler",
+        "scripts"
+      ]
+    },
+    "columns": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "samples": 40,
+      "reusable": false,
+      "changed": [
+        "joined",
+        "scripts"
+      ]
+    },
+    "dispatch": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "samples": 25,
+      "reusable": true,
+      "changed": []
+    },
+    "links": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "samples": 40,
+      "reusable": true,
+      "changed": []
+    },
+    "plan_store": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "samples": 40,
+      "reusable": false,
+      "changed": [
+        "scripts"
+      ]
+    },
+    "regions": {
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "samples": 40,
+      "reusable": false,
+      "changed": [
+        "compiler",
+        "joined",
+        "scripts"
+      ]
+    }
+  },
   "vectors": {
     "line": 335,
     "kinds": 12,
     "state": 125,
+    "str_length": 8,
     "integral": 69,
     "source": 85,
     "fixture0": 5,
@@ -1819,11 +2168,13 @@
     "textpair": 5,
     "border": 32,
     "selection": 32,
-    "shape": 168
+    "shape": 168,
+    "repeat_trace": 480
   },
-  "rows": 1260,
-  "source_sha256": "0f5094ce5f17f687108a23fd014932923c2190768dddad2f271a08b63211c00c",
-  "vectors_sha256": "8c8776e1ec2c7a93e6c4d9c6e221b8b506e93ae853ac0c8f34faae790af96c51",
+  "rows": 1748,
+  "source_sha256": "0cc8eaea1ceb085ccdc4bef5cd86165a931a630603f896beca6ec28a8b9e83ec",
+  "vectors_sha256": "e1b3099744ad17db387cacb060094cdfa2c91512dfd2e934053b2ade404c711f",
+  "dispatch_sha256": "1af405a58d98f132b18c7fdec2ed240bf73a7f4e8e5e0ba55d318c5c035d0e59",
   "oracle_matches": true,
   "libm_vs_platform": {
     "trunc": {
@@ -1837,5 +2188,67 @@
       "maximum_ulps": 0
     }
   },
-  "failure": "integration failed, see rung 3 in evidence.json"
+  "adapter_controls": {
+    "entries": [
+      "acquire",
+      "admission",
+      "admit",
+      "admit_tabbed",
+      "admits",
+      "as_ref",
+      "authored_columns",
+      "binding",
+      "carried_kind",
+      "check",
+      "clone",
+      "column",
+      "deref",
+      "downgrade",
+      "drop",
+      "edge_missing",
+      "flags",
+      "forest",
+      "forest_request",
+      "held",
+      "in_forest",
+      "into_plan1",
+      "into_plan2",
+      "into_plan3",
+      "into_plan4",
+      "into_plan5",
+      "into_plan6",
+      "kept_rows",
+      "lower",
+      "make_mut",
+      "materialize",
+      "needs_columns",
+      "needs_layout",
+      "new",
+      "provide",
+      "publish",
+      "read",
+      "release_holder",
+      "repeated_call",
+      "resolve",
+      "retire",
+      "rule_of",
+      "scan",
+      "selected_regions",
+      "selects_list_shape",
+      "shape",
+      "share",
+      "state",
+      "strong_count",
+      "unset_line",
+      "upgrade",
+      "weak_clone",
+      "weak_drop"
+    ],
+    "count": 53,
+    "early_returns_refused": 53,
+    "same_answer_refused": 53,
+    "missing": []
+  },
+  "matches_stock": true,
+  "packages_passed": false
 }

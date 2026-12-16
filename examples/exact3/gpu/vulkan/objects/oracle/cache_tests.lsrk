@@ -1,0 +1,50 @@
+pub fn test_gv_objects_cache_rollback() -> bool:
+	facets fuel
+	var rows: Arena[GvPassCacheRow]=arena_new(0)
+	var keys: Arena[u64]=arena_new(0)
+	var key: FixedArray[u64, 2]=fixed_new()
+	var slot: u32=0
+	if gv_objects_cache(edit rows:, edit keys:, kind: 1, key: key.as_slice(), edit slot:)!=1: return false
+	if gv_objects_cache_commit(edit rows:, edit keys:, serial: 1): return false
+	if gv_objects_cache_publish(edit rows:, slot:, handle: 0): return false
+	if gv_objects_cache(edit rows:, edit keys:, kind: 1, key: key.as_slice(), edit slot:)!=4: return false
+	if gv_objects_cache_abort(edit rows:, edit keys:)!=0: return false
+	if rows.len!=0 or keys.len!=0: return false
+	var tiny: Arena[u64]=arena_new(16)
+	if gv_objects_cache(edit rows:, edit keys: tiny, kind: 0, key: key.as_slice(), edit slot:)!=3: return false
+	var short: Arena[GvPassCacheRow]=arena_new(1)
+	if gv_objects_cache(edit rows: short, edit keys:, kind: 0, key: key.as_slice(), edit slot:)!=3: return false
+	return tiny.len==0 and rows.len==0 and keys.len==0 and short.len==0
+
+pub fn test_gv_objects_abort_partial_cache() -> bool:
+	facets fuel
+	var rows: Arena[GvPassCacheRow]=arena_new(0)
+	var keys: Arena[u64]=arena_new(0)
+	var key: FixedArray[u64, 2]=fixed_new()
+	var slot: u32=0
+	key[0]=1
+	key[1]=7
+	if gv_objects_cache(edit rows:, edit keys:, kind: 1, key: key.as_slice(), edit slot:)!=1: return false
+	if not gv_objects_cache_publish(edit rows:, slot:, handle: 19): return false
+	if gv_objects_cache_publish(edit rows:, slot:, handle: 20): return false
+	if gv_objects_cache_publish(edit rows:, slot: 1, handle: 20): return false
+	key[1]=1
+	if gv_objects_cache(edit rows:, edit keys:, kind: 1, key: key.as_slice(), edit slot:)!=1: return false
+	if gv_objects_cache_abort(edit rows:, edit keys:)!=19: return false
+	return rows.len==0 and keys.len==0
+
+pub fn test_gv_objects_prefix_keys() -> bool:
+	facets fuel
+	var rows: Arena[GvPassCacheRow]=arena_new(0)
+	var keys: Arena[u64]=arena_new(0)
+	var key: FixedArray[u64, 4]=fixed_new()
+	var slot: u32=0
+	for i in 0..<2:
+		if gv_objects_cache(edit rows:, edit keys:, kind: 1, key: key.as_slice().take(2+2*i), edit slot:)!=1: return false
+		if slot!=i: return false
+		if not gv_objects_cache_publish(edit rows:, slot:, handle: as_u64(i)+5): return false
+	if gv_objects_cache(edit rows:, edit keys:, kind: 1, key: key.as_slice().take(1), edit slot:)!=1: return false
+	if slot!=0 or keys.len!=13: return false
+	if gv_objects_cache_abort(edit rows:, edit keys:)!=5: return false
+	if gv_objects_cache_abort(edit rows:, edit keys:)!=6: return false
+	return keys.len==0 and rows.len==0

@@ -1,5 +1,9 @@
+../shared/shaper_api.lsrk
+../shared/faces_api.lsrk
+../shared/paragraph_api.lsrk
 vendor/base/libm/integral.lsrk
 jni_measure.lsrk
 measure.lsrk
 cache.lsrk
 tier2_text.lsrk
+boot.lsrk

@@ -3,7 +3,7 @@
 The parent join already includes the same definitions once. Only the
 standalone library and isolated fault suites need to stage imports.
 """
-import shutil
+import os,shutil
 from pathlib import Path
 
 modules=('occurrences','expansion','typed','classes')
@@ -99,6 +99,10 @@ def additions(parent,paths,active,isolated=False):
     from join import joined
     from shared import PLAN_ROWS,normalized
     sources={
+        'file_names':['vendor/base/text','shared/component_names'],
+        'shape_runs':['shared/equality'],
+        'equality_calls':['shared/equality'],
+
         'design_cache':['vendor/forma/types','shared/design','shared/theme'],
         'plan_rows':['vendor/'+p for p in PLAN_ROWS]+['shared/cli_sites','sites/sites','sites/regions','vendor/plan/code/unsettled','vendor/plan/types'],
         'svg_calls':['shared/publication','graphics/tags','graphics/hoist'],
@@ -110,10 +114,28 @@ def additions(parent,paths,active,isolated=False):
     if isolated:
         if 'shared/publication' in names:
             names+=['components/'+p for p in ['regions','sharing','registry','catalog']]
+    # Stage the lead's selected definitions for standalone compilation.
+    # In the full join this group already provides its own operations.
+    from shared import stage_component_names,stage_equality
+    from tempfile import TemporaryDirectory
+    imports=[]
+    with TemporaryDirectory(dir=Path(os.environ['CARGO_TARGET_DIR'])) as tmp:
+        stage=Path(tmp)
+        if 'shared/component_names' in names:
+            stage_component_names(parent,stage)
+            ops=joined(stage/'component_name_ops.lsrk')
+            imports.append(ops if isolated else reachable(ops,['cl_check_anatomy']))
+        if 'shared/equality' in names and isolated:
+            stage_equality(parent,stage)
+            names+=['shared/expansion','vendor/base/table']
+            imports.append(joined(stage/'equality_ops.lsrk'))
     _,live=declarations(active)
     pool={}
-    for name in names:
-        _,parts=declarations(joined(parent/(name+'.lsrk')).expandtabs(2))
+    if 'vendor/base/text' in names:
+        names.remove('vendor/base/text')
+        names.insert(0,'vendor/base/text')
+    for source in [joined(parent/(name+'.lsrk')) for name in names]+imports:
+        _,parts=declarations(source.expandtabs(2))
         for k,v in parts.items():
             if k not in pool: pool[k]=v
     roots=[]

@@ -1,0 +1,45 @@
+fn xtc_audit_extra() -> bool:
+	facets no_gc, fuel
+	if not xtc_local_located(b"Z09.-+z://") or xtc_local_located(b"a_://"): return false
+	if xtc_local_located(b"z:/") or xtc_local_located(b"a:://"): return false
+	if not xtc_local_require_origin(origin: b"local",debug: true,airgapped: false): return false
+	var table: FixedArray[u64,16]=fixed_new()
+	var ids: FixedArray[u64,2]=fixed_new()
+	let bad: u64=0xffffffffffffffff
+	if xtc_local_overlap(places: table.as_slice().take(15),ids: ids.as_slice(),outer_ok: 1,inner_ok: 0)!=bad: return false
+	table[0]=1
+	table[1]=7
+	table[2]=8
+	table[15]=1
+	ids[0]=7
+	ids[1]=8
+	if xtc_local_overlap(places: table.as_slice(),ids: ids.as_slice(),outer_ok: 0,inner_ok: 1)!=0: return false
+	if xtc_local_overlap(places: table.as_slice(),ids: ids.as_slice(),outer_ok: 0,inner_ok: 0)!=2: return false
+	if xtc_local_overlap(places: table.as_slice(),ids: ids.as_slice().take(1),outer_ok: 0,inner_ok: 0)!=bad: return false
+	table[14]=2
+	table[15]=0
+	if xtc_local_overlap(places: table.as_slice(),ids: ids.as_slice(),outer_ok: 0,inner_ok: 0)!=0: return false
+	table[14]=3
+	if xtc_local_overlap(places: table.as_slice(),ids: ids.as_slice(),outer_ok: 0,inner_ok: 0)!=bad: return false
+	table[0]=0
+	table[8]=1
+	table[9]=7
+	table[10]=8
+	table[5]=1
+	if xtc_local_overlap(places: table.as_slice(),ids: ids.as_slice(),outer_ok: 0,inner_ok: 1)!=4294967297: return false
+	ids[1]=9
+	if xtc_local_overlap(places: table.as_slice(),ids: ids.as_slice(),outer_ok: 0,inner_ok: 1)!=0: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	if xtc_local_reason(tag: 3,path: b"x",os: b"",limit: 0,edit dst: dst.as_mut_slice().take_mut(7))!=9 or dst[0]!=0: return false
+	if xtc_local_reason(tag: 1,path: b"x",os: b"denied",limit: 12,edit dst: dst.as_mut_slice().take_mut(31))!=31 or not dst.as_slice().eq_at(0,b"confined path must not be empty"): return false
+	if xtc_local_reason(tag: 2,path: b"x",os: b"denied",limit: 12,edit dst: dst.as_mut_slice().take_mut(46))!=46 or not dst.as_slice().eq_at(0,b"confined path must use normal segments only: x"): return false
+	if xtc_local_reason(tag: 3,path: b"x",os: b"denied",limit: 12,edit dst: dst.as_mut_slice().take_mut(9))!=9 or not dst.as_slice().eq_at(0,b"missing x"): return false
+	if xtc_local_reason(tag: 4,path: b"x",os: b"denied",limit: 12,edit dst: dst.as_mut_slice().take_mut(6))!=6 or not dst.as_slice().eq_at(0,b"denied"): return false
+	if xtc_local_reason(tag: 5,path: b"x",os: b"denied",limit: 12,edit dst: dst.as_mut_slice().take_mut(24))!=24 or not dst.as_slice().eq_at(0,b"use a regular file for x"): return false
+	if xtc_local_reason(tag: 6,path: b"x",os: b"denied",limit: 12,edit dst: dst.as_mut_slice().take_mut(24))!=24 or not dst.as_slice().eq_at(0,b"file exceeds 12 byte cap"): return false
+	if xtc_local_reason(tag: 7,path: b"x",os: b"denied",limit: 12,edit dst: dst.as_mut_slice().take_mut(26))!=26 or not dst.as_slice().eq_at(0,b"file grew past 12 byte cap"): return false
+	if xtc_local_reason(tag: 8,path: b"x",os: b"denied",limit: 12,edit dst: dst.as_mut_slice().take_mut(37))!=37 or not dst.as_slice().eq_at(0,b"app.json must be within 1048576 bytes"): return false
+	if xtc_local_reason(tag: 12,path: b"x",os: b"denied",limit: 12,edit dst: dst.as_mut_slice().take_mut(34))!=34 or not dst.as_slice().eq_at(0,b"use a real directory for x: denied"): return false
+	if xtc_local_reason(tag: 13,path: b"x",os: b"denied",limit: 12,edit dst: dst.as_mut_slice().take_mut(116))!=116 or not dst.as_slice().eq_at(0,b"use an HTTPS origin, or trust a directory explicitly: exact-bootstrap APP DIRECTORY CACHE --airgapped-origin -- ARGS"): return false
+	if xtc_local_reason(tag: 14,path: b"x",os: b"denied",limit: 12,edit dst: dst.as_mut_slice().take_mut(31))!=31 or not dst.as_slice().eq_at(0,b"the cache directory disappeared"): return false
+	return true

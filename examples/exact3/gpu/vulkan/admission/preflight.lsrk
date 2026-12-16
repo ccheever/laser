@@ -15,6 +15,8 @@ record GvAdmissionPass:
 	compute_checked: u32
 
 record GvAdmissionEntry:
+	left: u32
+	right: u32
 	space: u32
 	slot: u64
 	first: u64
@@ -22,24 +24,55 @@ record GvAdmissionEntry:
 	offset: u64
 	bytes: u64
 
+// Digital search tree. Row zero is the root, never a child. Each
+// descent consumes one bit of the u32 handle, then the namespace.
+record GvAdmissionPath:
+	index: u32
+	parent: u32
+	side: u32
+
+fn gv_admission_path(rows: Arena[GvAdmissionEntry], space: u32, slot: u64) -> GvAdmissionPath:
+	facets fuel
+	var bits=slot|(as_u64(space)<<32)
+	var i: u32=0
+	var parent: u32=0
+	var side: u32=0
+	while i<rows.len:
+		let e=rows.at(i)
+		if e.space==space and e.slot==slot: return GvAdmissionPath(index: i, parent:, side:)
+		parent=i
+		side=as_u32(bits&1)
+		bits=bits>>1
+		i=e.left
+		if side!=0: i=e.right
+		if i==0: break
+	return GvAdmissionPath(index: rows.len, parent:, side:)
+
 fn gv_admission_find(rows: Arena[GvAdmissionEntry], space: u32, slot: u64) -> u32:
 	facets fuel
-	for i in 0..<rows.len:
-		let e=rows.at(i)
-		if e.space==space and e.slot==slot: return i
-	return rows.len
+	let path=gv_admission_path(rows:, space:, slot:)
+	let i=path.index
+	return i
 
-// Return unchanged, changed, or refused storage. Distinguish a replacement
-// generation even if the native group index is reused.
 fn gv_admission_rebind(edit rows: Arena[GvAdmissionEntry], e: GvAdmissionEntry) -> u32:
 	facets fuel
-	let i=gv_admission_find(rows:, space: e.space, slot: e.slot)
+	let path=gv_admission_path(rows:, space: e.space, slot: e.slot)
+	let i=path.index
 	if i==rows.len:
-		if rows.push(e): return 1
-		return 255
-	let old=rows.at(i)
+		if not rows.push(e): return 255
+		if i!=0:
+			var p=rows.at(path.parent)
+			if path.side==0: p.left=i
+			else: p.right=i
+			rows[path.parent]=p
+		return 1
+	var old=rows.at(i)
 	if old.first==e.first and old.second==e.second and old.offset==e.offset and old.bytes==e.bytes: return 0
-	rows[i]=e
+	old.first=e.first
+	old.second=e.second
+	old.offset=e.offset
+	old.bytes=e.bytes
+	rows[i]=old
 	return 1
 
 fn gv_admission_viewport(a: Slice[u64]) -> bool:
@@ -54,7 +87,7 @@ fn gv_admission_viewport(a: Slice[u64]) -> bool:
 
 fn gv_admission_put(edit rows: Arena[GvAdmissionEntry], space: u32, id, first, second: u64) -> u32:
 	facets fuel
-	let e=GvAdmissionEntry(space:, slot: id, first:, second:, offset: 0, bytes: 0)
+	let e=GvAdmissionEntry(left: 0, right: 0, space:, slot: id, first:, second:, offset: 0, bytes: 0)
 	if gv_admission_rebind(edit rows:, e:)==255: return 255
 	return 0
 
@@ -123,7 +156,7 @@ fn gv_preflight_command(op: u32, a: Slice[u64], edit pass: GvAdmissionPass, edit
 		if a[0]>=a[3]:
 			if op==34: return 20
 			return 19
-		let changed=gv_admission_rebind(edit rows: slots, e: GvAdmissionEntry(space: op, slot: a[0], first: a[1], second: a[2], offset: 0, bytes: 0))
+		let changed=gv_admission_rebind(edit rows: slots, e: GvAdmissionEntry(left: 0, right: 0, space: op, slot: a[0], first: a[1], second: a[2], offset: 0, bytes: 0))
 		if changed==255: return 255
 		if changed==1:
 			if op==14: pass.checked=0
@@ -135,7 +168,7 @@ fn gv_preflight_command(op: u32, a: Slice[u64], edit pass: GvAdmissionPass, edit
 		var bytes=a[5]
 		if i<rows.len: bytes=rows.at(i).first
 		if a[2]==0 and bytes==a[3]: whole=1
-		let changed=gv_admission_rebind(edit rows: slots, e: GvAdmissionEntry(space: op, slot: a[0], first: a[1], second: whole, offset: a[2], bytes: a[3]))
+		let changed=gv_admission_rebind(edit rows: slots, e: GvAdmissionEntry(left: 0, right: 0, space: op, slot: a[0], first: a[1], second: whole, offset: a[2], bytes: a[3]))
 		if changed==255: return 255
 		if changed==1: pass.checked=0
 	if op==16:

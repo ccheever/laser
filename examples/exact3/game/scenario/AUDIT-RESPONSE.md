@@ -1,4 +1,14 @@
-# Third audit response
+# Ownership and evidence follow-up
+
+[The current report](REPORT.md) and [run evidence](evidence.json)
+supersede the counts below. The five mixed rows retain their status.
+The adapter now reads shared K rows for anchors, authored lines, pending
+pins, drive plans and frozen content. Open Rust predicates, engine
+resources, mutable derived public types and the facade still have Rust
+owners. The [research notes](research.md) describe the integration
+controls, arithmetic probe and historical mutation receipts.
+
+# Third audit response (historical)
 
 The independent review of 549c1a092f confirmed the claims in coverage.csv
 and reported two evidence gaps. The reviewer found no differing result

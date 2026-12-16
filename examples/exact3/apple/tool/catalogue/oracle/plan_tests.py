@@ -248,6 +248,11 @@ def capacity_cases():
         (output(artifact(),script(out_dir="")),[data],[("file",96,2)]),
         (normal,[data,b""],[("reply",32,5)]),
         (normal,[b"bad"],[("dst",1,4)]),
+        (normal,[b"x: /x"],[("reply",3,4)]),
+        (both,[b"x: /x",b"",b"cargo:rerun-if-env-changed=z"],[("dst",2,4)]),
+        (normal,[b"x: p/src"],[("path",1,4)]),
+        (output(artifact(manifest_path="p/m",target={"src_path":"p/s"})),[b"x: s"],[("path",3,4)]),
+        (output(artifact(),script(out_dir="abcdefghijk")),[data],[("file",11,2)]),
         (normal,[b"x: /longer/name"],[("path",3,4),("path",12,0)]),
         (normal,[b"x: src"],[("path",6,4)]),
         (normal,[b"x: src much-longer"],[("path",8,4)]),
@@ -313,4 +318,29 @@ def capacity_cases():
 	if at_audit_script_paths(value: b"cargo:rerun-if-changed=x", dir: b"", edit paths:, edit path_keys: keys, edit spans:, edit bytes:, edit path: path.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit tape: tape.as_mut_slice(), edit reply: reply.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
 	if at_audit_add_path(edit rows: paths, edit keys:, edit spans:, edit bytes:, base: b"", name: b"abcde", edit path: path.as_mut_slice(), edit key: scratch.as_mut_slice()): return false
 	return at_audit_add_path(edit rows: paths, edit keys:, edit spans:, edit bytes:, base: b"", name: b"abcd", edit path: path.as_mut_slice(), edit key: scratch.as_mut_slice())
+'''
+
+    yield r'''pub fn test_at_plan_short_path_arena() -> bool:
+	facets fuel
+	var paths: Arena[AtInputName]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var spans: Arena[AtSpan]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(1)
+	var path: FixedArray[u8,4]=fixed_new()
+	var scratch: FixedArray[u8,4]=fixed_new()
+	if at_audit_add_path(edit rows: paths, edit keys:, edit spans:, edit bytes:, base: b"", name: b"abcd", edit path: path.as_mut_slice(), edit key: scratch.as_mut_slice()): return false
+	return bytes.len==1 and spans.len==0
+'''
+    # Exercise a failed allocation from the production planner. The
+    # private copy changes only the arena limit and the function name.
+    planner=Path("audit_plan.lsrk").read_text()
+    planner=planner[planner.index("pub fn at_audit_plan("):].replace("pub fn at_audit_plan(","fn audit_one_manifest_byte(",1)
+    limit="var manifests: Arena[AtInputName]=arena_new(0)"
+    assert planner.count(limit)==1
+    planner=planner.replace(limit,limit.replace("(0)","(1)"))
+    restricted=helper.replace("audit_limited(","audit_limited_manifest(").replace("at_audit_plan(","audit_one_manifest_byte(")
+    yield planner+"\n"+restricted+f'''pub fn test_at_plan_short_manifest_arena() -> bool:
+	facets fuel
+	var cuts: FixedArray[u32,1]=fixed_new()
+	return audit_limited_manifest(output: {literal(normal)}, data: b"", cuts: cuts.as_slice(), slot: 20, cap: 0)==4
 '''

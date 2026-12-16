@@ -8,6 +8,65 @@ unrelated groups. No ABI pointer may escape the call.
 
 ## For the lead
 
+### Parent join at 9103dc16d5
+
+The unmodified 638-source groups.assemble output has eight LSR0102
+errors in collections. It lacks plan_builder_empty, plan_builder_new,
+plan_bindings_of, two calls to ks_scale_lookup, ks_style_value_new,
+ks_style_value_set and ks_style_validate. Running the collections
+oracle/linked.py parent hook before import_records supplies these.
+The resulting api imports ks_scale_column and ks_scale_evaluate clash
+with params definitions (LSR0202 and LSR0203). Give the two collections
+API functions distinct names and use them in the collections metrics
+import and calls. A scratch join with that change compiled under
+--release --lean, with 38,769 of 61,568 sites certified. No parent
+or sibling files changed in this lane.
+
+### retained.rs at 9103dc16d5
+
+cl_theme_declared_changed builds private before and current ClAssetCatalog
+values with disjoint slots and distinct generations. Import the BTreeMap
+in iteration order. Kind 8 selects the exact family, kind 7 checks the
+folded first occurrence. The immutable face ranges retain upper weight
+and italic in order. Rebuilding after the full import calls cl_catalog_fonts
+inside cl_catalog_build. No mutation follows. Use cl_font_store_add for
+new declarations elsewhere. Using it to reconstruct a completed snapshot
+would reject case variants sharing the same folded spelling.
+
+The loan contains each written path and its resolution as ordered
+OS components, the full u64 length and optional time including its
+epoch side and nanoseconds. The adapter no longer supplies Rust Declared
+equality. The input to retained::scan has no resolved icons, exports,
+used or refused lists. Those catalog domains belong to the assets caller.
+The remaining scan offer needs the owning checked expansion, structural
+syntax with private occurrence IDs, live typing and grouped Read and
+Left across calls. cs_expr_equal needs both expression leases. The
+current projection of an arbitrary Expr can be opaque. An occurrence
+index in that projection cannot establish structural equality.
+
+
+### scan.rs at 9103dc16d5
+
+cl_theme_scan_fonts uses ClFonts and the design_rows predicates
+cl_rows_fonts_of and cl_rows_font_row. The K result includes ordered
+class then own attribute positions, the children bit, the declaration
+loan and the decision to extend the ancestor list. Both own and applied
+rows use cl_theme_scan_font_row to choose no snapshot, attach or defer.
+The Rust shim constructs the private Fonts value in the scratch overlay.
+
+The quiet preview starts after scan.rs. Read::of emits Said occurrences
+before grouping or checking a design. At this point there is no selected
+before or after context, physical StyleId list, font_use result, named
+type response, checked value verdict or diagnostic span to return to
+ClRowCheck. These belong to the design_rows preview caller. The isolated
+row_preview test uses the scan output, stage_row_check and all four
+published calls with explicit replies. It checks deferral on unreadable
+ancestor and element fonts, preservation of the element use list and
+publication of a numeric row failure. Keep the snapshot owner with the
+actual typing, checked scope, original occurrence and class expansion
+through grouping and that later callback. Conditional classes, SVG
+rewrites, typed arms and statement effects also remain outside this loan.
+
 ### retained.rs on aa4e82d684
 
 The view loan now includes typed defaults. cl_theme_retained_inputs
@@ -299,6 +358,29 @@ invalidates the request. Keep the input generation live through bind.
   and scale replies for the same generation. No new fields requested.
 
 ## Text and scan inputs
+
+cl_theme_scan_fonts takes a pool of class then own names and their
+cumulative byte ends. Lend one u32 per name for selected positions
+and three more for the first position, children bit and declaration
+handle. The low word returns the position count. The high word is
+zero for an unavailable class, one for an element snapshot or two to
+extend the ancestor list too. A zero result leaves outputs unused.
+All ones signals an invalid loan. cl_theme_scan_font_row returns zero
+for a row without font context, one to attach the snapshot, two to
+defer and CL_NONE on invalid text.
+
+cl_theme_declared_changed takes the old family count and two consecutive
+maps in key order. Each row holds the name end, stack ID and face end.
+Face words pack the weight above the italic bit. Lend one folded byte
+per name byte, sixteen u32 words and twelve u64 slots per row. Supply
+separate before and current file packets. Each file writes its two
+paths as component counts and length-prefixed component bytes, then
+its length and a time tag. Zero omits the time. One is on or after
+the epoch and two before it. A present time stores absolute seconds
+and fractional nanoseconds. Counts, lengths and seconds are u64,
+nanoseconds u32 and tags u8. All integers are little-endian. The bit
+is one on change and zero on equality. CL_NONE rejects invalid
+ranges or insufficient scratch. File packets are compared as supplied.
 
 The job supplies one contiguous UTF-8 pool with cumulative byte ends.
 cl_theme_keys returns dense IDs and first occurrence indices. Modes zero

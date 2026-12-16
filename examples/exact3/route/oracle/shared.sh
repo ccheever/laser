@@ -10,4 +10,8 @@ cat "$ROUTE_WORK/route.lsrk" oracle/shared_builder.lsrk > "$ROUTE_WORK/builder.l
     "$LASER" test shared_import.lsrk
     "$LASER" test builder.lsrk
 )
-python3 oracle/shared_mutate.py
+if [[ ${1:-} == --verified ]]; then
+    cat oracle/sweeps/shared.txt
+else
+    python3 oracle/shared_mutate.py
+fi

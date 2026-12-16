@@ -1,0 +1,252 @@
+from "versions.lsrk" import GsColumnPage, GsColumnValue, gs_column_allocate, gs_column_zero
+from "fetch.lsrk" import GsFetchTerm, GsFetchScope, gs_fetch_find, gs_fetch_close
+from "gameterms.lsrk" import GcGameBinding, GcGameTerm, gc_game_bundle, gc_game_query, gc_game_replace
+
+fn gc_game_fill(reg: Slice[GcGameBinding], edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue], edit stack: Arena[GsFetchTerm], src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	var terms: FixedArray[GcGameTerm,8]=fixed_new()
+	var items: FixedArray[GsColumnValue,8]=fixed_new()
+	var old: FixedArray[GsColumnValue,8]=fixed_new()
+	for i in 0..<8:
+		let kind=100+as_u64(i)
+		let id=gs_column_allocate(edit pages:, edit values:, column: i, page: 0, rows: 64, kind:, version: 1, limit: 512)
+		if id!=i: return false
+		terms[i]=GcGameTerm(slot: i, page: i, mode: 0)
+	for i in 0..<64:
+		let n=as_u32(src[i*2])
+		for j in 0..<n:
+			var v=gs_column_zero()
+			v.present=1
+			v.low=src[i*2+1]+as_u64(j)
+			items[j]=v
+		if not gc_game_bundle(reg:, terms: terms.as_slice(), count: n, items: items.as_slice(), edit prior: old.as_mut_slice(), edit pages:, edit values:, edit stack:, index: i): return false
+		for j in 0..<n:
+			if old[j].present!=0: return false
+		dst[i]=as_u64(i)
+	return true
+
+fn gc_game_pass(reg: Slice[GcGameBinding], edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue], edit stack: Arena[GsFetchTerm], second: bool, edit dst: Slice[u64]) -> bool:
+	var terms: FixedArray[GcGameTerm,6]=fixed_new()
+	var n: u32=3
+	if second: n=6
+	for i in 0..<n:
+		var col=i
+		var mode: u32=1
+		if second:
+			col=i+3
+			if i==5: col=1
+			if i==3 or i==4: mode=2
+		else:
+			if i==1: mode=3
+			if i==2: mode=2
+		terms[i]=GcGameTerm(slot: col, page: col, mode:)
+	var seen: FixedArray[u64,6]=fixed_new()
+	var live: FixedArray[u64,1]=fixed_new()
+	live[0]=18446744073709551615
+	var mask: FixedArray[u64,1]=fixed_new()
+	var scope=gc_game_query(reg:, terms: terms.as_slice(), count: n, edit pages:, edit values:, edit stack:, live: live.as_slice(), edit members: mask.as_mut_slice(), edit observed: seen.as_mut_slice(), readonly: second)
+	if scope.open!=1 or scope.count!=n: return false
+	for i in 0..<n:
+		if seen[i]!=reg[terms[i].slot].kind: return false
+	var at: u32=65
+	for i in 0..<64:
+		if (mask[0]&(as_u64(1)<<i))==0: continue
+		var sum: u64=0
+		for j in 0..<n:
+			let slot=gs_fetch_find(scope:, edit stack:, edit pages:, edit values:, term: j, row: i, write: false)
+			if slot==4294967295:
+				if terms[j].mode!=2: return false
+			else: sum+=values.at(slot).low
+		if second:
+			dst[at]=sum
+			at+=1
+		else:
+			var v=gs_column_zero()
+			v.present=1
+			v.low=sum
+			if not gc_game_replace(scope:, edit stack:, edit pages:, edit values:, term: 1, row: i, value: v): return false
+	if second:
+		if at!=86: return false
+		dst[86]=mask[0]
+	else: dst[64]=mask[0]
+	return gs_fetch_close(edit scope:, edit stack:)
+
+@export_abi
+pub fn gc_gameterms_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	if src.len!=128 or dst.len!=215: return false
+	var reg: FixedArray[GcGameBinding,8]=fixed_new()
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var stack: Arena[GsFetchTerm]=arena_new(0)
+	for i in 0..<8:
+		reg[i]=GcGameBinding(kind: 100+as_u64(i), column: i, engine: 0)
+	if not gc_game_fill(reg: reg.as_slice(), edit pages:, edit values:, edit stack:, src:, edit dst:): return false
+	for pass in 0..<2:
+		if not gc_game_pass(reg: reg.as_slice(), edit pages:, edit values:, edit stack:, second: pass==1, edit dst:): return false
+	for i in 0..<64:
+		dst[87+i*2]=values.at(64+i).low
+		dst[88+i*2]=values.at(448+i).low
+	return stack.len==0
+
+@export_abi
+pub fn test_gc_game_bundle() -> bool:
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var stack: Arena[GsFetchTerm]=arena_new(0)
+	var reg: FixedArray[GcGameBinding,1]=fixed_new()
+	var terms: FixedArray[GcGameTerm,9]=fixed_new()
+	var items: FixedArray[GsColumnValue,9]=fixed_new()
+	var old: FixedArray[GsColumnValue,9]=fixed_new()
+	let id=gs_column_allocate(edit pages:, edit values:, column: 7, page: 1, rows: 64, kind: 33, version: 1, limit: 64)
+	if id!=0: return false
+	for i in 0..<9:
+		terms[i]=GcGameTerm(slot: 0, page: 0, mode: 0)
+		var v=gs_column_zero()
+		v.present=1
+		v.low=as_u64(i)+5
+		items[i]=v
+	for i in 0..<11:
+		var n: u32=2
+		reg[0]=GcGameBinding(kind: 33, column: 7, engine: as_u32(i==0))
+		var page=pages.at(0)
+		page.version=1
+		page.refs=1
+		page.kind=33
+		page.column=7
+		var index: u32=65
+		terms[1]=GcGameTerm(slot: 0, page: 0, mode: 0)
+		if i==1: terms[1]=GcGameTerm(slot: 1, page: 0, mode: 0)
+		if i==2: terms[1]=GcGameTerm(slot: 0, page: 1, mode: 0)
+		if i==3: terms[1]=GcGameTerm(slot: 0, page: 0, mode: 1)
+		if i==4: page.version=18446744073709551614
+		if i==5: page.refs=2
+		if i==6: page.kind=12
+		if i==7: page.column=6
+		if i==8: index=63
+		if i==9: n=9
+		pages[0]=page
+		let ok=gc_game_bundle(reg: reg.as_slice(), terms: terms.as_slice(), count: n, items: items.as_slice(), edit prior: old.as_mut_slice(), edit pages:, edit values:, edit stack:, index:)
+		if ok!=(i==10): return false
+		if not ok and (values.at(1).present!=0 or pages.at(0).version!=page.version): return false
+	return old[0].present==0 and old[1].low==5 and values.at(1).low==6 and pages.at(0).version==3
+
+@export_abi
+pub fn test_gc_game_query() -> bool:
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var stack: Arena[GsFetchTerm]=arena_new(0)
+	var reg: FixedArray[GcGameBinding,1]=fixed_new()
+	var terms: FixedArray[GcGameTerm,7]=fixed_new()
+	var live: FixedArray[u64,1]=fixed_new()
+	var mask: FixedArray[u64,1]=fixed_new()
+	var seen: FixedArray[u64,7]=fixed_new()
+	live[0]=133
+	let id=gs_column_allocate(edit pages:, edit values:, column: 5, page: 0, rows: 64, kind: 8, version: 2, limit: 64)
+	if id!=0: return false
+	for i in 0..<10:
+		reg[0]=GcGameBinding(kind: 8, column: 5, engine: as_u32(i==0 or i>=7))
+		var mode: u32=3
+		var n: u32=1
+		if i==1: n=0
+		if i==2: n=2
+		if i==3: mode=0
+		if i==4: mode=4
+		if i==5: n=7
+		if i==7: mode=1
+		if i==8: mode=2
+		if i==9:
+			mode=2
+			n=2
+		for j in 0..<n: terms[j]=GcGameTerm(slot: 0, page: 0, mode:)
+		var scope=gc_game_query(reg: reg.as_slice(), terms: terms.as_slice(), count: n, edit pages:, edit values:, edit stack:, live: live.as_slice(), edit members: mask.as_mut_slice(), edit observed: seen.as_mut_slice(), readonly: i==6)
+		if scope.open!=as_u32(i>=7): return false
+		if i>=7:
+			if i==7 and mask[0]!=0: return false
+			if i>=8 and mask[0]!=133: return false
+			if not gs_fetch_close(edit scope:, edit stack:): return false
+		if stack.len!=0: return false
+	return true
+
+@export_abi
+pub fn test_gc_game_loan() -> bool:
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var stack: Arena[GsFetchTerm]=arena_new(0)
+	var reg: FixedArray[GcGameBinding,1]=fixed_new()
+	var terms: FixedArray[GcGameTerm,1]=fixed_new()
+	var live: FixedArray[u64,1]=fixed_new()
+	var mask: FixedArray[u64,1]=fixed_new()
+	var seen: FixedArray[u64,1]=fixed_new()
+	live[0]=1
+	let id=gs_column_allocate(edit pages:, edit values:, column: 5, page: 0, rows: 64, kind: 8, version: 2, limit: 64)
+	if id!=0: return false
+	reg[0]=GcGameBinding(kind: 8, column: 5, engine: 0)
+	terms[0]=GcGameTerm(slot: 0, page: 0, mode: 3)
+	var v=gs_column_zero()
+	v.present=1
+	values[0]=v
+	var s=gc_game_query(reg: reg.as_slice(), terms: terms.as_slice(), count: 1, edit pages:, edit values:, edit stack:, live: live.as_slice(), edit members: mask.as_mut_slice(), edit observed: seen.as_mut_slice(), readonly: false)
+	if s.open!=1 or mask[0]!=1: return false
+	if gc_game_replace(scope: s, edit stack:, edit pages:, edit values:, term: 0, row: 1, value: v): return false
+	if gc_game_replace(scope: s, edit stack:, edit pages:, edit values:, term: 0, row: 0, value: gs_column_zero()): return false
+	if not gc_game_replace(scope: s, edit stack:, edit pages:, edit values:, term: 0, row: 0, value: v): return false
+	if stack.at(0).version!=3 or not gs_fetch_close(edit scope: s, edit stack:): return false
+	return not gc_game_replace(scope: s, edit stack:, edit pages:, edit values:, term: 0, row: 0, value: v)
+@export_abi
+pub fn test_gc_game_boundaries() -> bool:
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var stack: Arena[GsFetchTerm]=arena_new(0)
+	var reg: FixedArray[GcGameBinding,1]=fixed_new()
+	var terms: FixedArray[GcGameTerm,1]=fixed_new()
+	var items: FixedArray[GsColumnValue,1]=fixed_new()
+	var old: FixedArray[GsColumnValue,1]=fixed_new()
+	var big: FixedArray[GcGameTerm,2]=fixed_new()
+	var two: FixedArray[GsColumnValue,2]=fixed_new()
+	var more: FixedArray[GsColumnValue,2]=fixed_new()
+	var seen: FixedArray[u64,1]=fixed_new()
+	var live: FixedArray[u64,8]=fixed_new()
+	var mask: FixedArray[u64,8]=fixed_new()
+	let id=gs_column_allocate(edit pages:, edit values:, column: 7, page: 0, rows: 512, kind: 33, version: 1, limit: 512)
+	if id!=0: return false
+	var v=gs_column_zero()
+	v.present=1
+	items[0]=v
+	two[0]=v
+	two[1]=v
+	let base=pages.at(0)
+	let term=GcGameTerm(slot: 0, page: 0, mode: 0)
+	big[0]=term
+	big[1]=term
+	reg[0]=GcGameBinding(kind: 33, column: 7, engine: 0)
+	if gc_game_bundle(reg: reg.as_slice(), terms: terms.as_slice(), count: 2, items: two.as_slice(), edit prior: more.as_mut_slice(), edit pages:, edit values:, edit stack:, index: 0): return false
+	if gc_game_bundle(reg: reg.as_slice(), terms: big.as_slice(), count: 2, items: items.as_slice(), edit prior: two.as_mut_slice(), edit pages:, edit values:, edit stack:, index: 0): return false
+	if gc_game_bundle(reg: reg.as_slice(), terms: big.as_slice(), count: 2, items: two.as_slice(), edit prior: old.as_mut_slice(), edit pages:, edit values:, edit stack:, index: 0): return false
+	for i in 0..<5:
+		var page=base
+		if i==0: page.start=513
+		if i==1: page.start=1
+		if i==2: page.rows=63
+		if i==3: reg[0]=GcGameBinding(kind: 33, column: 7, engine: 2)
+		if i==4: reg[0]=GcGameBinding(kind: 33, column: 7, engine: 0)
+		pages[0]=page
+		terms[0]=term
+		let ok=gc_game_bundle(reg: reg.as_slice(), terms: terms.as_slice(), count: 1, items: items.as_slice(), edit prior: old.as_mut_slice(), edit pages:, edit values:, edit stack:, index: 0)
+		if ok!=(i==4): return false
+	terms[0]=GcGameTerm(slot: 0, page: 0, mode: 3)
+	live[0]=1
+	for i in 0..<4:
+		var page=base
+		var m: u32=8
+		if i==0: page.start=1
+		if i==1: page.start=513
+		if i==2: m=7
+		if i==3: page.version=18446744073709551615
+		pages[0]=page
+		var s=gc_game_query(reg: reg.as_slice(), terms: terms.as_slice(), count: 1, edit pages:, edit values:, edit stack:, live: live.as_slice().take(m), edit members: mask.as_mut_slice(), edit observed: seen.as_mut_slice(), readonly: false)
+		if s.open!=as_u32(i==3): return false
+		if i==3:
+			if gc_game_replace(scope: s, edit stack:, edit pages:, edit values:, term: 0, row: 0, value: v): return false
+			terms[0]=term
+			if gc_game_bundle(reg: reg.as_slice(), terms: terms.as_slice(), count: 0, items: items.as_slice(), edit prior: old.as_mut_slice(), edit pages:, edit values:, edit stack:, index: 0): return false
+			if not gs_fetch_close(edit scope: s, edit stack:): return false
+	return stack.len==0

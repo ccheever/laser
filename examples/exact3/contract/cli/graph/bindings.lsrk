@@ -1,0 +1,57 @@
+from "media.lsrk" import CliGraphWord, cli_graph_word_ok, cli_graph_word_cmp
+from "data.lsrk" import cli_graph_binding_flags
+
+fn cli_graph_ranges(words: Slice[CliGraphWord], size: u32) -> bool:
+	for i in 0..<words.len:
+		if not cli_graph_word_ok(word: words[i],size:): return false
+	return true
+
+fn cli_graph_has(bytes: Slice[u8], words: Slice[CliGraphWord], needle: CliGraphWord) -> bool:
+	for i in 0..<words.len:
+		if cli_graph_word_cmp(bytes:,a: needle,b: words[i])==0: return true
+	return false
+
+// The syntax owner supplies a validated name range. One refusal can
+// span two u32 loans, so report the total even for a short window.
+fn cli_graph_unknown(bytes, described, label: Slice[u8], row: CliGraphWord, skip: u64, edit message: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: u64=0
+	for i in 0..<described.len:
+		if pos>=skip and pos-skip<as_u64(message.len): message[as_u32(pos-skip)]=described[i]
+		pos+=1
+	for i in 0..<label.len:
+		if pos>=skip and pos-skip<as_u64(message.len): message[as_u32(pos-skip)]=label[i]
+		pos+=1
+	for i in row.first..<row.last:
+		if pos>=skip and pos-skip<as_u64(message.len): message[as_u32(pos-skip)]=bytes[i]
+		pos+=1
+	if pos>=skip and pos-skip<as_u64(message.len): message[as_u32(pos-skip)]=96
+	return as_i64(pos+1)
+
+// The manifest provider lends the ordered import sets, followed by the
+// syntax owner's shape and module lists. A positive answer counts bytes in
+// the first missing import diagnostic, checking types before values.
+// Check the whole batch before changing either bit of a module.
+@export_abi
+pub fn cli_graph_bind(bytes, package: Slice[u8], types, names, shapes, modules: Slice[CliGraphWord], all, linked, view: bool, edit flags: Slice[u8], described: Slice[u8], skip: u64, edit message: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if modules.len!=flags.len: return -1
+	if not cli_graph_ranges(words: types,size: bytes.len): return -2
+	if not cli_graph_ranges(words: names,size: bytes.len): return -2
+	if not cli_graph_ranges(words: shapes,size: bytes.len): return -2
+	if not cli_graph_ranges(words: modules,size: bytes.len): return -2
+	let local=package.len>=6 and package.eq_at(0,b"local/")
+	if local:
+		for i in 0..<types.len:
+			if not cli_graph_has(bytes:,words: shapes,needle: types[i]): return cli_graph_unknown(bytes:,described:,label: b", exports no type named `",row: types[i],skip:,edit message:)
+		for i in 0..<names.len:
+			if not cli_graph_has(bytes:,words: modules,needle: names[i]): return cli_graph_unknown(bytes:,described:,label: b", exports no value named `",row: names[i],skip:,edit message:)
+	for i in 0..<modules.len:
+		let row=modules[i]
+		var dotted=false
+		for j in row.first..<row.last:
+			if bytes[j]==46: dotted=true
+		let named=cli_graph_has(bytes:,words: names,needle: row)
+		let bits=as_u32(flags[i])
+		flags[i]=as_u8(cli_graph_binding_flags(prior: (bits&1)!=0,view_only: (bits&2)!=0,linked:,local:,dotted:,all:,named:,fresh_view: view))
+	return 0

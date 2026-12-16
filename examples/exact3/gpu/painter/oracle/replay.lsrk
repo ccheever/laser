@@ -86,7 +86,7 @@ fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refuse
 			dst[1+j*2]=pt[0]
 			dst[2+j*2]=pt[1]
 		dst[0]=keys[0]
-		size=7+as_u64(gp_decorations(run: src,edit dst: dst.as_mut_slice().tail_mut(7)))
+		size=7+as_u64(gp_decorations(run: src,arm: false,edit dst: dst.as_mut_slice().tail_mut(7)))
 	if mode==17:
 		var pixels: FixedArray[u8,48]=fixed_new()
 		let count=src[0]
@@ -147,18 +147,40 @@ fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refuse
 
 fn gp_stack_case(src: Slice[u32],edit dst: Slice[u32]) -> u64:
 	facets no_gc, fuel
-	var stack: FixedArray[u32,4096]=fixed_new()
+	let bad: u64=18446744073709551615
+	var stack: FixedArray[gp_ClipFrame,32]=fixed_new()
+	// In the replay the immutable source offsets stand for Rc loans.
+	var loans: FixedArray[u32,32]=fixed_new()
+	var depth: u64=0
 	var pos: u32=0
 	while pos<src.len:
 		let n=src[pos]
 		let state=src.tail(pos+1).take(n)
-		if not gp_save(edit stack: stack.as_mut_slice(),current: state): return 18446744073709551615
+		var saved=gp_ClipFrame(tag: 0,x: 0,y: 0,w: 0,h: 0)
+		let slot=gp_save(edit depth:,current: state,edit saved:)
+		if slot>=32: return bad
+		stack[as_u32(slot)]=saved
+		loans[as_u32(slot)]=pos
 		pos+=1+n
 	pos=0
 	while pos<dst.len:
-		let n=gp_restore(edit stack: stack.as_mut_slice(),edit dst: dst.tail_mut(pos+1))
-		if n==0: return as_u64(pos)
-		if n>=as_u64(dst.len-pos): return 18446744073709551615
-		dst[pos]=as_u32(n)
-		pos+=1+as_u32(n)
-	return 18446744073709551615
+		let slot=gp_restore(edit depth:)
+		if slot==bad: return as_u64(pos)
+		let row=stack[as_u32(slot)]
+		let at=loans[as_u32(slot)]
+		var n: u32=1
+		if row.tag==1: n=5
+		if row.tag==2: n=src[at]
+		if n>=dst.len-pos: return bad
+		dst[pos]=n
+		dst[pos+1]=row.tag
+		if row.tag==1:
+			dst[pos+2]=row.x
+			dst[pos+3]=row.y
+			dst[pos+4]=row.w
+			dst[pos+5]=row.h
+		if row.tag==2:
+			for i in 1..<n:
+				dst[pos+1+i]=src[at+1+i]
+		pos+=1+n
+	return bad

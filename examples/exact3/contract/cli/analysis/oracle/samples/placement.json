@@ -1,0 +1,27 @@
+{
+  "inputs": {
+    "placement_test.lsrk": "e725d4784f5625e17e1aec072f16a6fb50d3cf449c9036e77c1028a72d1873cb",
+    "placement.lsrk": "c365c97ad9105015ebd57f834ace4609c82aba02d3bea28028201f854cc93e64",
+    "extent.c": "24e098ddf8b6dce9d06d4a5cbd3ad32258f5063016364401202c805fe2705581",
+    "placement/orders.tsv": "7aa02f663c393da8ee13ff36f370895bcc1c4e16546d90fcc54b2c0aa400c7f8",
+    "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  },
+  "table": "74c148f90edb462dc9b7bc9b5b83adc974cc1ce56ef110a08958c675aeb47cdf",
+  "fast": false,
+  "step": {
+    "name": "audit_placement",
+    "cwd": "$WORK/extent",
+    "command": "kmutate placement.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/placement-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test placement_test.lsrk && \"$LASER\" build placement.lsrk --release --lean --emit-abi abi --static-lib libplacement.a && cc -O3 -ffp-contract=off -Iabi extent.c libplacement.a -o extent && ./extent'",
+    "exit": 0,
+    "seeded": 40,
+    "refused": 40,
+    "extent_cases": 2,
+    "survivors": [],
+    "reused": true,
+    "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "possible": 103,
+    "timeouts": []
+  }
+}

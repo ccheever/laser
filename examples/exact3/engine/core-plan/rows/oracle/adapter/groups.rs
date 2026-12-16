@@ -21,7 +21,7 @@
             let children:Vec<_>=self.get(id).into_iter().flat_map(|k|&k.nested)
                 .map(|n|u8::from(abi::cp_rows_under(n.rows.path.as_bytes(),site.as_bytes(),58).unwrap())).collect();
             let child=abi::cp_rows_remake_at(true,fresh,&children).unwrap().checked_sub(1).unwrap();
-            facts.extend([o,child as u32,names.indexed(site) as u32]);
+            facts.extend([o,u32::try_from(child).unwrap(),u32::try_from(names.indexed(site)).unwrap()]);
         }
         let mut order=vec![0;2+4*sites.len()];
         let length=abi::cp_rows_groups(&facts,&mut order).unwrap() as usize;

@@ -1,0 +1,73 @@
+pub fn test_cli_fw_directories() -> bool:
+	var ids: FixedArray[u32,3]=fixed_new()
+	if cli_fingerprint(edit ids: ids.as_mut_slice(),id: 0xffffffff,unique: false)!=-4: return false
+	if cli_fingerprint(edit ids: ids.as_mut_slice(),id: 5,unique: true)!=1: return false
+	if cli_fingerprint(edit ids: ids.as_mut_slice(),id: 5,unique: true)!=0: return false
+	if cli_fingerprint(edit ids: ids.as_mut_slice(),id: 6,unique: false)!=1: return false
+	if cli_fingerprint(edit ids: ids.as_mut_slice(),id: 3,unique: true)!=-1: return false
+	if cli_fingerprint(edit ids: ids.as_mut_slice(),id: 6,unique: true)!=0: return false
+	if cli_fingerprint(edit ids: ids.as_mut_slice(),id: 0xffffffff,unique: false)!=6: return false
+	if cli_fingerprint(edit ids: ids.as_mut_slice(),id: 5,unique: false)!=1: return false
+	if ids[0]!=2: return false
+	ids[0]=3
+	if cli_fingerprint(edit ids: ids.as_mut_slice(),id: 1,unique: false)!=-2: return false
+	if cli_fw_visit(b".exact") or cli_fw_visit(b"target") or cli_fw_visit(b".git") or cli_fw_visit(b"node_modules"): return false
+	if not cli_fw_visit(b"targeted") or not cli_fw_visit(b"\xff"): return false
+	if cli_fw_external(inside: true,modules: false): return false
+	if not cli_fw_external(inside: false,modules: false): return false
+	return cli_fw_external(inside: true,modules: true)
+
+pub fn test_cli_fw_entry_lines() -> bool:
+	var b: FixedArray[u8,64]=fixed_new()
+	var d: FixedArray[u8,5]=fixed_new()
+	if cli_fw_entry(kind: 0,path: b"p",target: b"",size: 12,seconds: 1,nanos: 7,edit dst: b.as_mut_slice())!=20: return false
+	if not b.as_slice().eq_at(0,b"file\tp\t12\t1000000007"): return false
+	if cli_fw_entry(kind: 1,path: b"p",target: b"",size: 0,seconds: 0,nanos: 0,edit dst: d.as_mut_slice())!=5: return false
+	if not d.as_slice().eq_at(0,b"dir\tp"): return false
+	if cli_fw_entry(kind: 1,path: b"pp",target: b"",size: 0,seconds: 0,nanos: 0,edit dst: d.as_mut_slice())!=-1: return false
+	if cli_fw_entry(kind: 2,path: b"p",target: b"t",size: 0,seconds: 0,nanos: 0,edit dst: b.as_mut_slice())!=12: return false
+	if not b.as_slice().eq_at(0,b"link\tp\tt\t0\t0"): return false
+	if cli_fw_entry(kind: 3,path: b"p",target: b"t",size: 18446744073709551615,seconds: 18446744073709551615,nanos: 999999999,edit dst: b.as_mut_slice())!=59: return false
+	if not b.as_slice().eq_at(0,b"link\tp\tt\t18446744073709551615\t18446744073709551615999999999"): return false
+	if cli_fw_entry(kind: 4,path: b"p",target: b"t",size: 0,seconds: 0,nanos: 0,edit dst: b.as_mut_slice())!=9: return false
+	if not b.as_slice().eq_at(0,b"link\tp\tt\t"): return false
+	if cli_fw_entry(kind: 5,path: b"",target: b"",size: 0,seconds: 0,nanos: 0,edit dst: b.as_mut_slice())!=-2: return false
+	if cli_fw_entry(kind: 0,path: b"",target: b"",size: 0,seconds: 0,nanos: 1000000000,edit dst: b.as_mut_slice())!=-2: return false
+	if cli_fw_entry(kind: 0,path: b"\xff",target: b"",size: 0,seconds: 0,nanos: 0,edit dst: b.as_mut_slice())!=-2: return false
+	return cli_fw_entry(kind: 0,path: b"",target: b"\xff",size: 0,seconds: 0,nanos: 0,edit dst: b.as_mut_slice())== -2
+
+pub fn test_cli_fw_sorted() -> bool:
+	var ends: FixedArray[u32,7]=fixed_new()
+	var order: FixedArray[u32,6]=fixed_new()
+	var short: FixedArray[u32,5]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	var small: FixedArray[u8,15]=fixed_new()
+	ends[1]=2
+	ends[2]=5
+	ends[3]=6
+	ends[4]=7
+	ends[5]=8
+	ends[6]=10
+	let lines=b"ababaaczab"
+	if cli_fingerprint_read(lines:,ends: ends.as_slice(),edit order: order.as_mut_slice(),edit dst: dst.as_mut_slice())!=16: return false
+	if not dst.as_slice().eq_at(0,b"a\nab\nab\naba\nc\nz\n"): return false
+	if cli_fingerprint_read(lines:,ends: ends.as_slice(),edit order: short.as_mut_slice(),edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_fingerprint_read(lines:,ends: ends.as_slice(),edit order: order.as_mut_slice(),edit dst: small.as_mut_slice())!=-1: return false
+	ends[1]=7
+	if cli_fingerprint_read(lines:,ends: ends.as_slice(),edit order: order.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	ends[1]=11
+	if cli_fingerprint_read(lines:,ends: ends.as_slice(),edit order: order.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	ends[1]=2
+	if cli_fingerprint_read(lines: b"\xffbabaaczab",ends: ends.as_slice(),edit order: order.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_fingerprint_read(lines: b"ab",ends: ends.as_slice(),edit order: order.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	ends[0]=1
+	return cli_fingerprint_read(lines:,ends: ends.as_slice(),edit order: order.as_mut_slice(),edit dst: dst.as_mut_slice())== -2
+
+pub fn test_cli_fw_empty_entry() -> bool:
+	var ids: FixedArray[u32,2]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var bytes: FixedArray[u8,6]=fixed_new()
+	if cli_fingerprint(edit ids: ids.as_mut_slice().take_mut(0),id: 0,unique: false)!= -1: return false
+	if cli_fw_entry(kind: 0,path: b"p",target: b"",size: 0,seconds: 0,nanos: 0,edit dst: bytes.as_mut_slice())!= -1: return false
+	if cli_fingerprint_read(lines: b"",ends: ids.as_slice(),edit order: order.as_mut_slice(),edit dst: bytes.as_mut_slice())!=1: return false
+	return bytes[0]==10

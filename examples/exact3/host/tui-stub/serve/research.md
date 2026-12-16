@@ -62,3 +62,88 @@ and the six linked Wasm tests. The policy sample caught 39 of 40
 mutations with the loop-end equivalence above. The text sample caught
 40 of 40 after adding a bounded-arena refusal and removing duplicate
 range checks. The new complete source is helpers.rs, 248 lines.
+
+## Queue accounting and the default profile on update 7
+
+The adapter now replaces the private budget guard and latest slot in
+the net library. Atomic load, compare_exchange_weak and fetch_sub use
+the stock orderings. Failed exchanges feed their current value back
+to K. The input state is the charged length and an independent presence
+flag. A lock spans the full transaction. The payload only moves when
+the returned command accepts the update.
+
+The private comparison builds two copies of the same trace against
+stock and adapted types. The first 90 observations cover zero, tiny
+and maximal counts, including overflow and an existing charge above
+a second limit. The remaining 12,288 run two slots and a separate
+guard against one counter for each of six limits. Returned bytes,
+signals and atomic charges matched on all 12,378 observations. A
+synthetic failed exchange also exercises retry in K. The trace uses
+one thread and cannot establish behavior under arbitrary scheduling.
+
+A live stock VM and the adapted VM both fail on a missing global with
+the same two temporary roots. Both installed methods throw the required
+Error after a successful install. A separate drain produces no logs
+or wake. K tests cover allocation failures and buffer sizes which the
+live probe cannot force. The stock and adapted harvest output matched
+byte for byte. My first scratch launch printed
+`called Option::unwrap() on a None value` at joined.rs:1410. The child
+lacked TUI_CALLS. Exporting the harness's call directory fixed the
+scratch run. The root check already propagates it to every child.
+
+### Mutation findings
+
+The first credit sample reported `38 refused, 0 timed out, 2 SURVIVED`.
+A redundant guard on the old slot length and the check at a full
+counter could be changed without affecting a legitimate increase.
+K now tests the increase against the limit before subtracting and
+checks the observation against the remaining capacity. A vector
+reserves exactly the last available byte. Credit and inert each
+refused all 40 final faults on their fixed K stage.
+
+The first retirement sample reported `37 refused, 0 timed out, 3 SURVIVED`.
+At the end of the output the original remaining-room guard subsumed
+an equality change on the position. The new check widens before adding
+two words. Two changes to the room for an effect pair only affected
+the valid prefix left on a failed plan. For every capacity the replay
+now verifies exactly that prefix against untouched canaries. The final
+40 faults were all refused on the fast stage. A caller never executes
+any of the failed plan.
+
+### Cost
+
+Each optimized child repeats the full queue trace 16 times, observing
+198,048 results. Timings include allocations, byte moves, locks, atomics,
+trace construction and the checksum. The K arm uses the uninstrumented
+production adapter. Nine triples rotate the order of the two Rust arms
+and K. Median wall times in ms were 8.375, 8.377 and 12.323 respectively.
+The ratio of medians was 1.47, with paired K/Rust ratios from 0.97 to
+2.19. Every checksum was 2556416837562080000. Every child reported
+12,582,912 bytes peak RSS. The process-level RSS includes startup.
+No socket, real contention or listener scheduler is measured.
+
+### Net shutdown without a listener
+
+The private example extracts the stock stop, generation disposal and
+clear bodies from serve_js.rs. It compares them with the same K driver
+installed in the net library. A real VM pins the active handler and
+socket values. Four servers include two from one generation, ID zero
+and ID u64::MAX. Twenty-four sockets and as many requests include
+two groups of orphaned children. One explicit stop must clean children
+of a missing server. A full clear drops the other orphans without
+sending a close message to them.
+
+The ten operations compare 540 observations of sorted survivors,
+shutdown flags, close frames, dropped replies and runtime commands.
+Every surviving handler or socket has a readable VM root. Separate
+checks exercise all 16 flag words for serve and upgrade admission.
+Both before-call bypasses and both discarded-return controls exited
+101. Only the probe contains the stock cleanup bodies. No network
+operation, listener thread, real handshake or HTTP body is exercised.
+The net library compiles with the K replaceable operations installed.
+The original event loop, registration, pending map storage and deferred
+promise dispatch remain outside this claim.
+
+A separate repeat ran the built retirement example in 32 fresh
+processes to vary HashMap initialization. Each run reported `540 32`.
+These repetitions do not increase the count of distinct cases.

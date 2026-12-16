@@ -265,7 +265,7 @@ draw.lsrk	6	1	<=	<	refused	2	requires item.cursor<=57
 draw.lsrk	7	1	==	!=	refused	2	if item.cursor==57: return 4
 draw.lsrk	7	1	item.cursor==57	true	refused	2	if item.cursor==57: return 4
 draw.lsrk	7	1	item.cursor==57	false	refused	2	if item.cursor==57: return 4
-draw.lsrk	7	3	57	56	refused	2	if item.cursor==57: return 4
+draw.lsrk	7	3	57	56	refused	1	if item.cursor==57: return 4
 draw.lsrk	7	3	4	3	refused	2	if item.cursor==57: return 4
 draw.lsrk	7	3	4	5	refused	2	if item.cursor==57: return 4
 draw.lsrk	7	3	57	58	refused	2	if item.cursor==57: return 4
@@ -274,30 +274,30 @@ draw.lsrk	8	1	glow.len<6	true	refused	2	if glow.len<6: return 0
 draw.lsrk	8	1	glow.len<6	false	refused	2	if glow.len<6: return 0
 draw.lsrk	8	3	0	1	refused	2	if glow.len<6: return 0
 draw.lsrk	9	3	2	1	refused	2	var ids:FixedArray[u32,2]=fixed_new()
-draw.lsrk	9	3	2	3	SURVIVED	2	var ids:FixedArray[u32,2]=fixed_new()
+draw.lsrk	9	3	2	3	SURVIVED	11	var ids:FixedArray[u32,2]=fixed_new()
 draw.lsrk	11	1	n==0	true	refused	2	if n==0: return 0
-draw.lsrk	11	1	n==0	false	refused	2	if n==0: return 0
+draw.lsrk	11	1	n==0	false	refused	1	if n==0: return 0
 draw.lsrk	11	1	==	!=	refused	2	if n==0: return 0
 draw.lsrk	11	3	0	1	refused	1	if n==0: return 0
 draw.lsrk	11	3	0	1	refused	2	if n==0: return 0
 draw.lsrk	13	3	0	1	refused	2	item.shape=ids[0]
 draw.lsrk	16	1	==	!=	refused	2	if ids[0]==255:
-draw.lsrk	16	1	ids[0]==255	true	refused	1	if ids[0]==255:
-draw.lsrk	16	1	ids[0]==255	false	refused	1	if ids[0]==255:
+draw.lsrk	16	1	ids[0]==255	true	refused	2	if ids[0]==255:
+draw.lsrk	16	1	ids[0]==255	false	refused	2	if ids[0]==255:
 draw.lsrk	16	3	255	256	refused	2	if ids[0]==255:
 draw.lsrk	16	3	0	1	refused	2	if ids[0]==255:
-draw.lsrk	20	3	4	3	refused	1	item.gain=glow[4]
+draw.lsrk	20	3	4	3	refused	2	item.gain=glow[4]
 draw.lsrk	23	3	3	2	refused	2	var rgb:FixedArray[f32,3]=fixed_new()
-draw.lsrk	23	3	3	4	SURVIVED	2	var rgb:FixedArray[f32,3]=fixed_new()
+draw.lsrk	23	3	3	4	SURVIVED	10	var rgb:FixedArray[f32,3]=fixed_new()
 draw.lsrk	24	1	ct_emission(shape:ids[0],material:ids[1],values:glow,edit rgb:rgb.as_mut_slice())	true	refused	2	if ct_emission(shape:ids[0],material:ids[1],values:glow,edit rgb:rgb.as_mut_slice()):
 draw.lsrk	24	1	ct_emission(shape:ids[0],material:ids[1],values:glow,edit rgb:rgb.as_mut_slice())	false	refused	2	if ct_emission(shape:ids[0],material:ids[1],values:glow,edit rgb:rgb.as_mut_slice()):
 draw.lsrk	24	3	1	0	refused	2	if ct_emission(shape:ids[0],material:ids[1],values:glow,edit rgb:rgb.as_mut_slice()):
-draw.lsrk	25	3	0	1	refused	2	item.r=rgb[0]
+draw.lsrk	25	3	0	1	refused	1	item.r=rgb[0]
 draw.lsrk	26	3	1	2	refused	2	item.g=rgb[1]
 draw.lsrk	27	3	2	3	refused	2	item.b=rgb[2]
 draw.lsrk	28	3	2	1	refused	2	return 2
 draw.lsrk	33	3	16	15	refused	2	var name:FixedArray[u8,16]=fixed_new()
-draw.lsrk	33	3	16	17	SURVIVED	2	var name:FixedArray[u8,16]=fixed_new()
-draw.lsrk	34	3	8	9	SURVIVED	1	var pose:FixedArray[f32,8]=fixed_new()
+draw.lsrk	33	3	16	17	SURVIVED	9	var name:FixedArray[u8,16]=fixed_new()
+draw.lsrk	34	3	8	9	SURVIVED	11	var pose:FixedArray[f32,8]=fixed_new()
 draw.lsrk	35	1	==	!=	refused	2	return ct_scene(i:57,edit dst:pose.as_mut_slice(),edit name:name.as_mut_slice(),edit ids:)==255
 draw.lsrk	35	3	57	56	refused	2	return ct_scene(i:57,edit dst:pose.as_mut_slice(),edit name:name.as_mut_slice(),edit ids:)==255

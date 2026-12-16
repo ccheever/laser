@@ -42,11 +42,19 @@ fn main() {
             .map(|p| &store[p[0] as usize..p[1] as usize])
             .collect::<Vec<_>>();
         #[cfg(bridge_checks)]
-        if matches!(op, 1 | 2 | 3 | 10 | 20..=23 | 26) {
+        if matches!(op, 1 | 2 | 3 | 10 | 20..=23 | 26 | 46 | 68..=70) {
             assert_eq!(
                 bridge::referenced(op, &nums(row[1]), &fields, 4),
                 bytes(row[4]),
                 "indirect op {op}"
+            );
+        }
+        #[cfg(bridge_checks)]
+        if matches!(op, 10 | 21 | 23 | 28) {
+            assert_eq!(
+                bridge::paged(op, &nums(row[1]), &fields, 2),
+                bytes(row[4]),
+                "paged op {op}"
             );
         }
         ops.insert(op);

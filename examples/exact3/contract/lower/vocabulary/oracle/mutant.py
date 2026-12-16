@@ -13,11 +13,16 @@ sys.path.insert(0,str(original/'oracle'))
 import join_group
 from vocabulary_cases import tests
 join_group.here=Path.cwd()
-cache=Path(os.environ['VOCAB_MUTATIONS'])
+cache=Path(os.environ['VOCAB_MUTATIONS'])/str(os.getpid())
 cache.mkdir(parents=True,exist_ok=True)
 source=join_group.wasm_join(join_group.assemble(cache))
-cases=tests(Path('oracle/answers.tsv').read_text())+'\n'+Path('oracle/boundaries.lsrk').read_text()
+cases=tests(Path('oracle/answers.tsv').read_text())+'\n'+Path('oracle/boundaries.lsrk').read_text()+'\n'+Path('oracle/job_tests.lsrk').read_text()
 cases+='\n'+Path('oracle/sweep_guards.lsrk').read_text()
+if sys.argv[1:]==['native']:
+    path=cache/'native.lsrk'
+    path.write_text(source+'\n'+cases)
+    sys.exit(subprocess.run([os.environ['LASER'],'test',path,'--pilot-fuel','200000000',
+                            '--native-timeout-ms','3600000']).returncode)
 names=re.findall(r'^pub fn (test_cl_vocabulary_\w+)\(',cases,re.M)
 source+='\n'+cases.replace('pub fn test_', '@export_abi\npub fn test_')
 siblings=join_group.modules

@@ -1,0 +1,2 @@
+pub fn lo_trace_field_size(name: Slice[u8]) -> u32:
+	return name.len

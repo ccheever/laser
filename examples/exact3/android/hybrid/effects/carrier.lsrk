@@ -29,3 +29,38 @@ pub fn ah_local_failure(edit dst: Slice[u8]) -> i32:
 	var n: u32=0
 	if not ms_put(edit dst:, edit n:, v: b"Android module operation failed"): return -1
 	return as_i32(n)
+
+// Resolve the grant and the source in one turn. A missing mutation
+// disables activation without preventing module lookup.
+@export_abi
+pub fn ah_local_lookup(mutations: Slice[u8], mutation_ends: Slice[u32], target, names: Slice[u8], ends: Slice[u32], source: Slice[u8], activation: u64, edit grant: Slice[u64]) -> i64:
+	facets fuel
+	if grant.len==0: return -2
+	grant[0]=0
+	if activation!=0:
+		let row=ah_local_named(names: mutations,ends: mutation_ends,target:)
+		if row== -2: return -2
+		if row>=0: grant[0]=activation
+	return ah_local_named(names:,ends:,target: source)
+
+// The engine authorizes the release after the ticket is retired. A
+// stale capability never selects a continuation or a delivery route.
+@export_abi
+pub fn ah_local_finish(released: Slice[u64],admitted,data: bool,edit dst: Slice[u64]) -> u32:
+	if not admitted: return 0
+	return ah_local_resume(released:,data:,edit dst:)
+
+// 0 ends a refused request. 1 asks the value provider to decode,
+// 2 requests engine publication and 4 reports a committed sequence.
+@export_abi
+pub fn ah_local_sample(edit st: Slice[u64],id,sequence: u64,op,reply: u32,edit slot: Slice[u32]) -> u32:
+	facets fuel
+	if op==0:
+		let candidate=ah_local_calls_publish_local_sample(edit st:,id:,sequence:,phase: 0,edit slot:)
+		if not candidate: return 0
+		return ah_sample_next(op:,reply: 1)
+	let next=ah_sample_next(op:,reply:)
+	if next==2: return next
+	if next!=4: return 0
+	if not ah_local_calls_publish_local_sample(edit st:,id:,sequence:,phase: 2,edit slot:): return 0
+	return next

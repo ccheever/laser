@@ -1,0 +1,77 @@
+from "banks.lsrk" import GsMapKey, GsMapValue, GsMapEdit, GsPreparedBanks
+
+// Tag order is Dependency's declaration order, independent of
+// the coarser kind used for presentation summary masks.
+pub record GcDepRange:
+	key: GsMapKey
+	before: bool
+	last: u64
+	side: u32
+	count: u32
+	epoch: u64
+	at: u32
+	probes: u64
+	steps: u64
+	scope: u32
+	code: u32
+
+// Row uses column and index, Look uses both u64s. Before stores
+// the ordered (high, low) tick pair as one unsigned tick.
+pub fn gc_dep_key(tag: u32, a, b: u64, scope: u32) -> GsMapKey:
+	var key=GsMapKey(tag:, first: a, second: b, start: 0, length: 0, member: as_u64(scope))
+	if tag>10: key.tag=11
+	if tag==0 and b>4294967295: key.tag=11
+	if (tag==4 or tag==6) and a>4294967295: key.tag=11
+	if tag!=0 and tag!=3 and b!=0: key.tag=11
+	if (tag==5 or (tag>=7 and tag<=9)) and a!=0: key.tag=11
+	return key
+
+fn gc_dep_less(a, b: GsMapKey) -> bool:
+	if a.tag!=b.tag: return a.tag<b.tag
+	if a.first!=b.first: return a.first<b.first
+	if a.second!=b.second: return a.second<b.second
+	return a.member<b.member
+
+// The published bank is sorted in exactly the order used to build
+// OrderedMap's dense AVL tree. Its root is the upper middle element
+// of each half-open interval. Continue left even at equality.
+pub fn gc_dep_lower(state: GsPreparedBanks, edit cells: Arena[GsMapEdit], key: GsMapKey, before: bool, now: u64) -> GcDepRange:
+	var c=GcDepRange(key:, before:, last: now, side: state.active, count: state.held, epoch: state.epoch, at: 0, probes: 0, steps: 0, scope: 0, code: 2)
+	if state.active>1 or state.held>cells.len/3: return c
+	if key.tag>10 or key.length!=0 or key.member>4294967295: return c
+	if before:
+		if key.tag!=10 or key.member!=0: return c
+		if key.first<18446744073709551615: c.key.first=key.first+1
+	var hi=c.count
+	for bit in 0..<32:
+		if c.at>=hi: break
+		let mid=c.at+(hi-c.at)/2
+		let probe=cells.at(3*mid+c.side).key
+		c.probes+=1
+		if gc_dep_less(a: probe, b: c.key): c.at=mid+1
+		else: hi=mid
+	c.steps=c.probes
+	c.code=1
+	return c
+
+// 1 yields a scope. 0 is exhausted and 2 refuses an expired loan.
+// Before charges the first row beyond the deadline. Exact readers
+// charge only the matches after positioning.
+pub fn gc_dep_next(edit c: GcDepRange, state: GsPreparedBanks, edit cells: Arena[GsMapEdit]) -> u32:
+	if c.code!=1: return c.code
+	if c.epoch!=state.epoch or c.side!=state.active or c.count!=state.held or c.count>cells.len/3:
+		c.code=2
+		return 2
+	c.code=0
+	if c.at>=c.count: return 0
+	let row=cells.at(3*c.at+c.side).key
+	if c.before:
+		c.steps+=1
+		if row.tag!=10 or row.first>c.last: return 0
+	else:
+		if row.tag!=c.key.tag or row.first!=c.key.first or row.second!=c.key.second: return 0
+		c.steps+=1
+	c.scope=as_u32(row.member)
+	c.at+=1
+	c.code=1
+	return 1

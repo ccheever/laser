@@ -8,6 +8,9 @@ def generated(tree):
     install(lower,True,False)
     wire=lower/'controls_wire.rs'
     code=wire.read_text()
+    stub='fn private_loan(_: u32, _: &str) -> Option<Vec<u8>> { None }'
+    assert stub in code
+    code=code.replace(stub, 'use crate::controls_generated::private_loan;')
     i=code.index('let mut row = format!')
     j=code.index('\n    }\n}',i)
     wire.write_text(code[:i]+'crate::controls_generated::verify(op,&self.data,&bytes);'+code[j:])

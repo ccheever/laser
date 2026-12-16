@@ -1,0 +1,495 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify integration.lsrk --lean --target=TARGET --json",
+        "laser build integration.lsrk --lean --release --target=TARGET"
+      ],
+      "native64": {
+        "approved": 344,
+        "residual": 197
+      },
+      "wasm32": {
+        "approved": 344,
+        "residual": 197
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked --release -p exact-game-core -p exact-game-drift --message-format=json",
+        "laser test test.lsrk --json"
+      ],
+      "rejected_skips": [
+        "gc_data_shape_tick",
+        "gc_data_shape_player",
+        "gc_data_encode_tick",
+        "gc_data_encode_player",
+        "gc_data_decode_tick",
+        "gc_data_decode_player",
+        "gc_integration_cmp_tick",
+        "gc_integration_cmp_player",
+        "gc_integration_default_tick",
+        "gc_integration_default_player"
+      ],
+      "generated": {
+        "per_decoder": 1000000,
+        "tick_end": 469578,
+        "player_end": 58314
+      },
+      "vectors": 818,
+      "passed": 29,
+      "mutation_sweep": {
+        "hash": "448fe7c2f729f7fc2915a20e234cc034bc819dd8024c63fcc4523527e7d09a1b",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "command": "cat prelude numbers.lsrk track.lsrk shader.lsrk tests > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+        "files": {
+          "numbers.lsrk": "kmutate: numbers.lsrk: 36 seeded, 36 refused, 0 timed out, 0 SURVIVED",
+          "track.lsrk": "kmutate: track.lsrk: 0 seeded, 0 refused, 0 timed out, 0 SURVIVED",
+          "shader.lsrk": "kmutate: shader.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED"
+        }
+      },
+      "wasm": 29,
+      "fixtures": {
+        "joined": {
+          "native64": {
+            "approved": 9511,
+            "residual": 7699
+          },
+          "wasm32": {
+            "approved": 9511,
+            "residual": 7699
+          }
+        },
+        "source_count": 313,
+        "commands": [
+          "python3 ../oracle/join.py WORK",
+          "laser verify FILE --lean --target=TARGET --json",
+          "laser test fixture.lsrk prefix.lsrk registered.lsrk --json",
+          "laser build FILE --lean --release --target=wasm32 -o STEM.wasm",
+          "node oracle/wasm.mjs STEM"
+        ],
+        "registration": [
+          [],
+          [
+            "before.rs"
+          ],
+          [
+            "before.rs",
+            "cues.rs"
+          ],
+          [
+            "before.rs"
+          ],
+          [
+            "dense.rs"
+          ],
+          [
+            "lending.rs"
+          ],
+          [
+            "cues.rs",
+            "lending.rs"
+          ],
+          [],
+          [
+            "nested/lost.rs"
+          ],
+          [
+            "registered.rs",
+            "undeclared.rs"
+          ],
+          [
+            "dense.rs"
+          ],
+          [
+            "dense.rs"
+          ]
+        ],
+        "full_lists": [
+          "1 false 1048580 17788555730105419397",
+          "1 true 1048579 12244543232138461220",
+          "16 false 16777220 2212861227121381954",
+          "16 true 16777219 6033119376184319204"
+        ],
+        "tests": {
+          "fixture.lsrk": {
+            "passed": 32,
+            "lean": {
+              "native64": {
+                "approved": 640,
+                "residual": 372
+              },
+              "wasm32": {
+                "approved": 640,
+                "residual": 372
+              }
+            },
+            "wasm": 32
+          },
+          "prefix.lsrk": {
+            "passed": 14,
+            "lean": {
+              "native64": {
+                "approved": 354,
+                "residual": 200
+              },
+              "wasm32": {
+                "approved": 354,
+                "residual": 200
+              }
+            },
+            "wasm": 14
+          },
+          "registered.lsrk": {
+            "passed": 12,
+            "lean": {
+              "native64": {
+                "approved": 44,
+                "residual": 23
+              },
+              "wasm32": {
+                "approved": 44,
+                "residual": 23
+              }
+            },
+            "wasm": 12
+          }
+        },
+        "mutations": [
+          [
+            "test.lsrk",
+            "fn exact_lerp (a",
+            "fn exact_Lerp (a"
+          ],
+          [
+            "fixture.lsrk",
+            "b\"rang\"",
+            "b\"ring\""
+          ],
+          [
+            "fixture.lsrk",
+            "slot: b, n: 3",
+            "slot: b, n: 2"
+          ],
+          [
+            "fixture.lsrk",
+            "purpose: b\"dodge\"",
+            "purpose: b\"aim\""
+          ],
+          [
+            "prefix.lsrk",
+            "i*%7",
+            "i*%6"
+          ],
+          [
+            "prefix.lsrk",
+            "i>>8",
+            "i>>7"
+          ],
+          [
+            "registered.lsrk",
+            "if seen[key]==program",
+            "if seen[key]!=program"
+          ],
+          [
+            "registered.lsrk",
+            "held!=(miri|2)",
+            "held!=miri"
+          ],
+          [
+            "registered.lsrk",
+            "if held==0 and source[i]==0",
+            "if held!=0 and source[i]==0"
+          ]
+        ]
+      },
+      "catalog": {
+        "passed": 12,
+        "lean": {
+          "native64": {
+            "approved": 375,
+            "residual": 209
+          },
+          "wasm32": {
+            "approved": 375,
+            "residual": 209
+          }
+        },
+        "wasm": 12,
+        "refused": "second as strict",
+        "command": "laser test catalog.lsrk --json"
+      },
+      "module": {
+        "lean": {
+          "native64": {
+            "approved": 0,
+            "residual": 0
+          },
+          "wasm32": {
+            "approved": 0,
+            "residual": 0
+          }
+        },
+        "passed": 1,
+        "refusals": [
+          "expected `GcTick`, found `GcPlayer`",
+          "expected `GcPlayer`, found `GcTick`",
+          "expected `GcTick`, found `GcInsets`",
+          "expected `GcPlayer`, found `GcInsets`"
+        ],
+        "commands": [
+          "laser test app.lsrk --json",
+          "laser verify app.lsrk --lean --target=TARGET --json",
+          "laser check invalid.lsrk"
+        ]
+      },
+      "rejected_altered_returns": [
+        "gc_data_shape_tick",
+        "gc_data_shape_player",
+        "gc_data_encode_tick",
+        "gc_data_encode_player",
+        "gc_data_decode_tick",
+        "gc_data_decode_player",
+        "gc_integration_cmp_tick",
+        "gc_integration_cmp_player",
+        "gc_integration_default_tick",
+        "gc_integration_default_player"
+      ]
+    },
+    "3": {
+      "suites": {
+        "development": {
+          "command": "cargo test --offline --locked -p exact-game-core -p exact-game-drift --no-fail-fast",
+          "counts": {
+            "ok": 902,
+            "ignored": 19,
+            "FAILED": 1
+          },
+          "failures": [
+            "every_test_file_is_registered"
+          ],
+          "slice": 34,
+          "root_docs": 11,
+          "stock_drift": 16,
+          "adapter_drift": 16
+        },
+        "release": {
+          "command": "cargo test --offline --locked --release -p exact-game-core --lib",
+          "counts": {
+            "ok": 41
+          },
+          "failures": []
+        },
+        "lists": {
+          "command": "cargo test --offline --locked --release -p exact-game-core --test suite measure_lists:: -- --ignored --nocapture",
+          "counts": {
+            "ok": 1
+          },
+          "failures": [],
+          "stock": {
+            "save-1": [
+              2159042,
+              4060291,
+              1347250,
+              1519417,
+              1538542,
+              1487750,
+              1389917,
+              1398042,
+              1495666
+            ],
+            "load-1": [
+              4640875,
+              5105250,
+              3186833,
+              4019041,
+              4139583,
+              3953500,
+              3555292,
+              3580291,
+              4172542
+            ],
+            "decode-bytes-1": [
+              44667,
+              18834,
+              19750,
+              19500,
+              21750,
+              19541,
+              19542,
+              20750,
+              23125
+            ],
+            "decode-records-1": [
+              5692000,
+              2682667,
+              3423833,
+              3459125,
+              3497416,
+              3307542,
+              3195667,
+              3510625,
+              4674958
+            ],
+            "save-16": [
+              35486291,
+              30681125,
+              43852584,
+              31091125,
+              25708250,
+              32921625,
+              31033750,
+              30910625,
+              65374083
+            ],
+            "load-16": [
+              67130750,
+              80964667,
+              85085791,
+              72100250,
+              78467125,
+              73860875,
+              75245125,
+              105883709,
+              78014958
+            ],
+            "decode-bytes-16": [
+              386167,
+              314541,
+              404417,
+              505875,
+              592333,
+              345083,
+              339917,
+              329167,
+              320291
+            ],
+            "decode-records-16": [
+              60810333,
+              59486292,
+              58709292,
+              61956250,
+              65110625,
+              60753208,
+              59956000,
+              82444042,
+              58922834
+            ]
+          },
+          "adapter": {
+            "save-1": [
+              4168042,
+              1488667,
+              1604208,
+              1521750,
+              1475750,
+              1623792,
+              1203417,
+              1380375,
+              1346250
+            ],
+            "load-1": [
+              8121000,
+              5600583,
+              3809667,
+              3994125,
+              4164333,
+              4108833,
+              2884750,
+              3401375,
+              3231375
+            ],
+            "decode-bytes-1": [
+              76125,
+              26459,
+              21583,
+              27750,
+              28208,
+              21500,
+              27583,
+              32750,
+              27792
+            ],
+            "decode-records-1": [
+              5979166,
+              3686708,
+              3683292,
+              4206584,
+              3910125,
+              3573583,
+              3610875,
+              3801750,
+              3568375
+            ],
+            "save-16": [
+              30525292,
+              20754041,
+              25400667,
+              24545917,
+              27355958,
+              25461292,
+              33639375,
+              36369583,
+              26680250
+            ],
+            "load-16": [
+              60364500,
+              71494250,
+              62662375,
+              72872667,
+              62012375,
+              61418667,
+              61362750,
+              62890917,
+              63468792
+            ],
+            "decode-bytes-16": [
+              1030958,
+              1538292,
+              576417,
+              347792,
+              384041,
+              542458,
+              374541,
+              346791,
+              348083
+            ],
+            "decode-records-16": [
+              46112959,
+              62039333,
+              57703917,
+              56100833,
+              60804833,
+              63532250,
+              63151000,
+              65571917,
+              60207334
+            ]
+          }
+        },
+        "release_suite": {
+          "command": "release suite executable --test-threads=1",
+          "diagnostics": {
+            "stock": "assertion `left == right` failed\n  left: 0\n right: 16",
+            "adapter": "assertion `left == right` failed\n  left: 0\n right: 16"
+          },
+          "counts": {
+            "ok": 324,
+            "FAILED": 1,
+            "ignored": 14
+          },
+          "failures": [
+            "cow_paging_020::column_copy_stats_and_audit"
+          ]
+        }
+      },
+      "complete": false
+    }
+  },
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "lean_checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+}

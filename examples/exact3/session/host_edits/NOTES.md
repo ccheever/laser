@@ -35,7 +35,7 @@ and uses the default linker. See oracle/join_replay.py.
 For style.rs please publish a held carrier request with a checked
 compilation handle, selected identity, lease, staged writer, permit
 and generation, plus completion and cancellation for a submitted
-commit. The current local SesHostOffer carries the mode, journal tag
+commit. The current local SesHostEditOffer carries the mode, journal tag
 and SesRequest only. It does not own a cross-call captured callback.
 
 For undo.rs please publish a hosting-owned journal handle with

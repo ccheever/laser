@@ -78,21 +78,40 @@ panic outcomes. The negative control has two parts:
 
 - With every K binding skipped, ordering, recursive type validation and
   an adapter bounds test must fail.
-- `oracle/adapter/each.py` then skips one binding at a time. Each run
-  must make the observed workload exit or write a different vector, or
-  make a facade test fail. A facade that answers a function in Rust
-  never calls the binding behind it, so that skip changes nothing and
-  the check fails.
+- `oracle/adapter/each.py` then skips one binding at a time, and then
+  every K call made inside one facade entry at a time. The entries are
+  the facade's public functions and trait methods (`skip.py` lists
+  them; the 115 handler trampolines generated from K's tables share one
+  template and count as one entry). Each run must make the observed
+  workload exit or write a different vector, or make a facade test fail
+  that passes unskipped. A facade entry that calls K and then returns
+  the Rust answer changes nothing when its K calls are skipped, so the
+  check fails.
 
 Bindings the facade does not call are listed with their reasons in
 `oracle/adapter/unbound.tsv`, and the script refuses the list if the
-facade calls one of them.
+facade calls one of them. `oracle/adapter/entries.tsv` lists entries
+whose skipped build gives the unskipped answer on the entry's whole
+input domain, each with the argument; each listed entry must survive.
+The one listed is `bridge::supported_opcode`: the reference has a
+handler for all 61 opcodes, so the answer is `true` everywhere, which
+is also what a skipped `ce_instruction_width` gives (zero is not
+`CE_BAD`). `audit_call_tables` in `oracle/adapter/abi.rs` asserts that
+the reference answers `true` for every opcode.
+
+Every cargo suite runs to the end (`oracle/suite.py`) and its failures
+are compared by test name with the stock crates' own suite, which the
+check runs first. A test may fail on the facade only where it fails in
+the stock suite.
 
 The Rust reference vectors (`collect.sh`) and the facade replay
-(`adapter/run.sh`) are release builds, as shipped. A debug build of
-the reference panics where release Rust wraps, for example at an
-argument of `usize::MAX`. The facade tests run as debug builds and
-check those panics.
+(`adapter/run.sh`) are release builds, as shipped. A build with integer
+overflow checks panics where release Rust wraps, for example at an
+argument of `usize::MAX`. The facade measures that setting itself
+(`overflow_checks` in `bridge.rs`) and passes it to K: Rust follows
+`overflow-checks`, not `debug-assertions`. `oracle/adapter/settings.sh`
+runs the audit tests on both sides with the two settings set
+independently and compares the failures and the wide-field traces.
 
 The proof counts in `oracle/proof-baseline.json` are measured separately
 by running `./check.sh build` and then `python3 oracle/proofs.py --record`
@@ -120,9 +139,15 @@ has its own embedded plan and expected URLs.
 every reported edit from the sources, seed and maximum, rebuilds each
 initial survivor against the current suite and writes
 `mutation-results.tsv`: seed, the compiler (first eight hex digits)
-the sample ran under, one-based source position, JSON-encoded edit,
-initial and final result. A file is sampled again only when its text,
-vectors or tests change; other rows keep the compiler they ran under. `mutation-survivors.tsv` holds the
+the sample ran under, the digest of its inputs, one-based source
+position, JSON-encoded edit, initial and final result. The digest
+(`oracle/inputs.py`) covers the mutated file, every K test and replay
+module, the committed vectors, the suite runner, every vendored file
+and the compiler pin. A row whose digest differs from
+`python3 oracle/inputs.py FILE` records an earlier sweep, not the
+current inputs. A file is sampled again when its text changes; rows of
+unchanged files keep the compiler and digest they ran under (the digest
+of kept rows is that of the commit that recorded them). `mutation-survivors.tsv` holds the
 equivalence arguments. After sourcing `oracle/env.sh` from the crate
 root, `python3 oracle/recheck.py` repeats all initial survivors, or
 `--all` the entire sample. The runner rejects build errors and timeouts
@@ -185,6 +210,13 @@ source change. `check.sh` refuses stale copies and runs the two
   reads, binding and observing markers, route refusal and successful
   reset. The host supplies a value or empty acknowledgement, or
   propagates its failure. No reply pointer survives the call.
+- A plan that ends in one zero byte (the facade's) asks for the scope's
+  route table with request 169 at each routing call, where Rust's call
+  asks the scope. The host replies with the table, or Unit when the
+  scope has no routes, and the call runs again with the reply on top of
+  the stack. A plan without that byte carries its table, or none, after
+  the type field counts and never asks (the replay and the shared API).
+  Rust asks one to four times in one call; K asks once.
 - Request 167 borrows the top string and the scope’s route metadata.
   ce_resolve in the second K module returns the canonical URL or raw
   fallback. The resumed instruction consumes this once. For request

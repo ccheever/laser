@@ -1,0 +1,30 @@
+pub fn test_gc_saves_resource_body() -> bool:
+	var scratch: FixedArray[u8, 16]=fixed_new()
+	var dst: FixedArray[u8, 17]=fixed_new()
+	let raw=b"\x01\x01\x00\x00\x00\x23\x01\x80\x7f"
+	for i in 0..<2:
+		let r=gc_saves_resource(id: 1, body: 1, saving: i==1, src: raw, edit scratch: scratch.as_mut_slice().take_mut(8), edit dst: dst.as_mut_slice().take_mut(9))
+		if r.code!=0 or r.pos!=9 or dst[0]!=1: return false
+		if i==0 and dst.as_slice().read_u32_le(5)!=2139095331: return false
+		if i==1 and dst.as_slice().read_u32_le(5)!=2143289344: return false
+	let short=gc_saves_resource(id: 1, body: 1, saving: false, src: raw.take(7), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if short.code!=1 or short.pos!=5 or short.at!=7: return false
+	let suffix=gc_saves_resource(id: 1, body: 3, saving: false, src: raw, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if suffix.code!=4 or suffix.at!=2: return false
+	dst[0]=0
+	let full=gc_saves_resource(id: 1, body: 1, saving: false, src: raw, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if full.code!=8 or dst[0]!=0: return false
+	let small=gc_saves_resource(id: 1, body: 1, saving: true, src: raw, edit scratch: scratch.as_mut_slice().take_mut(7), edit dst: dst.as_mut_slice().take_mut(9))
+	return small.code==8
+
+pub fn test_gc_saves_sealed_root() -> bool:
+	var dst: FixedArray[u8, 7]=fixed_new()
+	let raw=b"\x03\x00\x00\x00\x11\x11\x11"
+	let digest: u64=9436699398053850632
+	for mode in 0..<3:
+		let result=gc_saves_root(id: 7, slot: 1, mode:, digest:, setup: 3, current: 4, fill: 17, wire: raw, edit temporary: dst.as_mut_slice())
+		if result.code!=0 or result.size!=3 or result.digest!=digest: return false
+	if gc_saves_root(id: 7, slot: 1, mode: 3, digest:, setup: 3, current: 4, fill: 17, wire: raw, edit temporary: dst.as_mut_slice()).code!=8: return false
+	if gc_saves_root(id: 7, slot: 1, mode: 0, digest:, setup: 3, current: 4, fill: 17, wire: raw.take(6), edit temporary: dst.as_mut_slice()).code!=8: return false
+	if gc_saves_root(id: 7, slot: 1, mode: 1, digest: 0, setup: 3, current: 4, fill: 17, wire: raw, edit temporary: dst.as_mut_slice()).code!=494: return false
+	return gc_saves_root(id: 7, slot: 1, mode: 2, digest:, setup: 4, current: 3, fill: 17, wire: raw, edit temporary: dst.as_mut_slice()).code==8

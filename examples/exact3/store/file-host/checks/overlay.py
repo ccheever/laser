@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import sys
 
@@ -88,8 +89,8 @@ def overlay():
         }}
     }}
 '''+text[insert:]
-    # Ordinary numbered stores call the rate arm. The bound arm is
-    # compiled under observe. Require a successful dispatch in the
+    # Numbered stores now call wh_rate through wh_debt. The separate
+    # fh_browser_charge bound is compiled under observe. Require a successful dispatch in the
     # actual pacing workload as well as the generated differential.
     pos=text.index('pub fn fh_browser_charge(')
     insert=text.index('    Ok(out_ret)',pos)
@@ -106,7 +107,9 @@ def overlay():
         }
     }
 """+text[insert:]
-    (work/'host.rs').write_text(text)
+    ledger=runpy.run_path('store/oracle/ledger.py')
+    (work/'host.rs').write_text(ledger['instrument'](text))
+    ledger['capture'](work)
     root=integrate.prepare(work,run.workspace,run.run,info)
     replace(root/'store/file-host',patches,functions)
     capture=work/'observed'
@@ -115,13 +118,6 @@ def overlay():
     os.environ['FH_OVERLAY']=str(capture)
     for dependent in (False,True):
         integrate.suite(work,root,dependent,run.run,info)
-    hits={name:0 for name in instrumented}
-    for p in capture.iterdir():
-        hits[p.name.split('-')[-1]]+=1
-    info['observed']=hits
-    assert all(hits.values()),[name for name,n in hits.items() if n==0]
-    info['scope']='Core plus all listed adapters in one integrated build'
-    print('Observed',len(hits),'group bindings alongside core')
     # Skip the separate harness=false comparison target. It is a benchmark.
     args=['cargo','test','--offline','--locked','--release','--no-fail-fast',
           '-p','exact-store-file-host','--features','observe','--test','files','--test','descriptors']
@@ -139,6 +135,14 @@ def overlay():
     assert stats and all(f=='0' for _,f,_ in stats)
     info['observe']=dict(passed=sum(int(n) for n,_,_ in stats),ignored=sum(int(n) for _,_,n in stats))
     print(info['observe'])
+    info['ledger_hits']=ledger['hits'](work)
+    hits={name:0 for name in instrumented}
+    for p in capture.iterdir():
+        hits[p.name.split('-')[-1]]+=1
+    info['observed']=hits
+    assert all(hits.values()),[name for name,n in hits.items() if n==0]
+    info['scope']='Core plus all listed adapters in one integrated build'
+    print('Observed',len(hits),'group bindings alongside core')
 
 
 def overlay_record(evidence):

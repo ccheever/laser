@@ -1,0 +1,420 @@
+{
+ "command": [
+  "kmutate",
+  "observations.lsrk",
+  "--root",
+  ".",
+  "--max",
+  "40",
+  "--jobs",
+  "2",
+  "--run",
+  ". \"$LANE_ROOT/lane-env.sh\" && cat observations.lsrk cases.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
+  "--out",
+  "results.tsv"
+ ],
+ "sha256": "fcdb1b3634e8966683a7bc3f67f99b116d5783dbe55d683b4a0a76ba703b74d6",
+ "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+ "rows": [
+  {
+   "file": "observations.lsrk",
+   "line": "6",
+   "class": "1",
+   "was": ">",
+   "became": ">=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if parented>s*16+16: misses+=1"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "6",
+   "class": "1",
+   "was": "parented>s*16+16",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if parented>s*16+16: misses+=1"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "7",
+   "class": "1",
+   "was": "retired>s*2",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if retired>s*2: misses+=2"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "7",
+   "class": "1",
+   "was": "retired>s*2",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if retired>s*2: misses+=2"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "8",
+   "class": "1",
+   "was": "visibility>s*8+4",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if visibility>s*8+4: misses+=4"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "8",
+   "class": "1",
+   "was": ">",
+   "became": ">=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if visibility>s*8+4: misses+=4"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "9",
+   "class": "1",
+   "was": "updates>s*6+8",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if updates>s*6+8: misses+=8"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "9",
+   "class": "1",
+   "was": "updates>s*6+8",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if updates>s*6+8: misses+=8"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "9",
+   "class": "1",
+   "was": ">",
+   "became": ">=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if updates>s*6+8: misses+=8"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "16",
+   "class": "1",
+   "was": "dst.len<counts.len",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if dst.len<counts.len: return -2"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "16",
+   "class": "1",
+   "was": "<",
+   "became": "<=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if dst.len<counts.len: return -2"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "16",
+   "class": "1",
+   "was": "dst.len<counts.len",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if dst.len<counts.len: return -2"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "18",
+   "class": "1",
+   "was": "<",
+   "became": "<=",
+   "result": "refused",
+   "seconds": "0",
+   "source": "for i in 0..<counts.len:"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "19",
+   "class": "1",
+   "was": "<",
+   "became": "<=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if counts[i]<previous: return -1"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "19",
+   "class": "1",
+   "was": "counts[i]<previous",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if counts[i]<previous: return -1"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "22",
+   "class": "1",
+   "was": "<",
+   "became": "<=",
+   "result": "refused",
+   "seconds": "0",
+   "source": "for i in 0..<counts.len:"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "32",
+   "class": "1",
+   "was": "not",
+   "became": "(removed)",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if not initial: failures+=1"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "32",
+   "class": "1",
+   "was": "not initial",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if not initial: failures+=1"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "32",
+   "class": "1",
+   "was": "not initial",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if not initial: failures+=1"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "33",
+   "class": "1",
+   "was": "not settled",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if not settled: failures+=2"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "33",
+   "class": "1",
+   "was": "not settled",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if not settled: failures+=2"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "33",
+   "class": "1",
+   "was": "not",
+   "became": "(removed)",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if not settled: failures+=2"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "34",
+   "class": "1",
+   "was": "!=",
+   "became": "==",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if (valid&3)!=3 or after<before or after-before!=2: failures+=4"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "34",
+   "class": "1",
+   "was": "or",
+   "became": "and",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if (valid&3)!=3 or after<before or after-before!=2: failures+=4"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "34",
+   "class": "1",
+   "was": "!=",
+   "became": "==",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if (valid&3)!=3 or after<before or after-before!=2: failures+=4"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "34",
+   "class": "1",
+   "was": "or",
+   "became": "and",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if (valid&3)!=3 or after<before or after-before!=2: failures+=4"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "35",
+   "class": "1",
+   "was": "(valid&12)!=12 or quiet!=revision",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if (valid&12)!=12 or quiet!=revision: failures+=8"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "35",
+   "class": "1",
+   "was": "or",
+   "became": "and",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if (valid&12)!=12 or quiet!=revision: failures+=8"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "35",
+   "class": "1",
+   "was": "!=",
+   "became": "==",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if (valid&12)!=12 or quiet!=revision: failures+=8"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "35",
+   "class": "1",
+   "was": "(valid&12)!=12 or quiet!=revision",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if (valid&12)!=12 or quiet!=revision: failures+=8"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "36",
+   "class": "1",
+   "was": "and",
+   "became": "or",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if (valid&16)==0 or ((valid&4)!=0 and revision==final_rev): failures+=16"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "36",
+   "class": "1",
+   "was": "(valid&16)==0 or ((valid&4)!=0 and revision==final_rev)",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if (valid&16)==0 or ((valid&4)!=0 and revision==final_rev): failures+=16"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "36",
+   "class": "1",
+   "was": "==",
+   "became": "!=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if (valid&16)==0 or ((valid&4)!=0 and revision==final_rev): failures+=16"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "36",
+   "class": "1",
+   "was": "==",
+   "became": "!=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if (valid&16)==0 or ((valid&4)!=0 and revision==final_rev): failures+=16"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "41",
+   "class": "1",
+   "was": "points.len<14 or not (y>=0.0 and bar>=30.0)",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if points.len<14 or not (y>=0.0 and bar>=30.0): return false"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "41",
+   "class": "1",
+   "was": "or",
+   "became": "and",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if points.len<14 or not (y>=0.0 and bar>=30.0): return false"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "41",
+   "class": "1",
+   "was": "points.len<14 or not (y>=0.0 and bar>=30.0)",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if points.len<14 or not (y>=0.0 and bar>=30.0): return false"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "41",
+   "class": "1",
+   "was": "and",
+   "became": "or",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if points.len<14 or not (y>=0.0 and bar>=30.0): return false"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "41",
+   "class": "1",
+   "was": "<",
+   "became": "<=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if points.len<14 or not (y>=0.0 and bar>=30.0): return false"
+  },
+  {
+   "file": "observations.lsrk",
+   "line": "56",
+   "class": "1",
+   "was": "true",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "return true"
+  }
+ ]
+}

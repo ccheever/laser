@@ -1,0 +1,37 @@
+file	line	class	was	became	result	seconds	source
+membership.lsrk	12	1	or	and	refused	74	if identities.len!=n or slots.len!=n or parts.len!=n or flags.len<n: return CL_NONE
+membership.lsrk	12	1	or	and	refused	80	if identities.len!=n or slots.len!=n or parts.len!=n or flags.len<n: return CL_NONE
+membership.lsrk	12	1	<	<=	refused	73	if identities.len!=n or slots.len!=n or parts.len!=n or flags.len<n: return CL_NONE
+membership.lsrk	12	1	or	and	refused	69	if identities.len!=n or slots.len!=n or parts.len!=n or flags.len<n: return CL_NONE
+membership.lsrk	12	1	identities.len!=n or slots.len!=n or parts.len!=n or flags.len<n	true	refused	56	if identities.len!=n or slots.len!=n or parts.len!=n or flags.len<n: return CL_NONE
+membership.lsrk	12	1	identities.len!=n or slots.len!=n or parts.len!=n or flags.len<n	false	refused	59	if identities.len!=n or slots.len!=n or parts.len!=n or flags.len<n: return CL_NONE
+membership.lsrk	12	1	!=	==	refused	68	if identities.len!=n or slots.len!=n or parts.len!=n or flags.len<n: return CL_NONE
+membership.lsrk	12	1	!=	==	refused	67	if identities.len!=n or slots.len!=n or parts.len!=n or flags.len<n: return CL_NONE
+membership.lsrk	12	1	!=	==	refused	66	if identities.len!=n or slots.len!=n or parts.len!=n or flags.len<n: return CL_NONE
+membership.lsrk	13	3	0	1	refused	49	var rows: Arena[ClComponentName]=arena_new(0)
+membership.lsrk	14	3	0	1	refused	58	var used: u32=0
+membership.lsrk	15	1	<	<=	refused	1	for i in 0..<n:
+membership.lsrk	16	1	names[i]==CL_NONE	false	refused	78	if names[i]==CL_NONE: return CL_NONE
+membership.lsrk	16	1	==	!=	refused	75	if names[i]==CL_NONE: return CL_NONE
+membership.lsrk	16	1	names[i]==CL_NONE	true	refused	74	if names[i]==CL_NONE: return CL_NONE
+membership.lsrk	17	1	!=	==	refused	74	let id=cl_component_names_add(edit rows:,generation: 0,name: names[i],identity: identities[i],slot: slots[i]!=0,parts: parts[i]!=0,text:,ends:,packages:,exports:)
+membership.lsrk	17	1	!=	==	refused	76	let id=cl_component_names_add(edit rows:,generation: 0,name: names[i],identity: identities[i],slot: slots[i]!=0,parts: parts[i]!=0,text:,ends:,packages:,exports:)
+membership.lsrk	17	3	0	1	refused	63	let id=cl_component_names_add(edit rows:,generation: 0,name: names[i],identity: identities[i],slot: slots[i]!=0,parts: parts[i]!=0,text:,ends:,packages:,exports:)
+membership.lsrk	17	3	0	1	refused	54	let id=cl_component_names_add(edit rows:,generation: 0,name: names[i],identity: identities[i],slot: slots[i]!=0,parts: parts[i]!=0,text:,ends:,packages:,exports:)
+membership.lsrk	17	3	0	1	refused	54	let id=cl_component_names_add(edit rows:,generation: 0,name: names[i],identity: identities[i],slot: slots[i]!=0,parts: parts[i]!=0,text:,ends:,packages:,exports:)
+membership.lsrk	18	1	!=	==	refused	89	if id!=i: return CL_NONE
+membership.lsrk	18	1	id!=i	false	refused	77	if id!=i: return CL_NONE
+membership.lsrk	18	1	id!=i	true	refused	60	if id!=i: return CL_NONE
+membership.lsrk	20	3	0	1	refused	56	let package=cl_component_package(rows:,generation: 0,component: id)
+membership.lsrk	21	1	package==CL_NONE	true	refused	70	if package==CL_NONE: continue
+membership.lsrk	21	1	package==CL_NONE	false	refused	79	if package==CL_NONE: continue
+membership.lsrk	21	1	==	!=	refused	90	if package==CL_NONE: continue
+membership.lsrk	22	1	used>=selected.len	false	refused	78	if used>=selected.len: return CL_NONE
+membership.lsrk	22	1	used>=selected.len	true	refused	69	if used>=selected.len: return CL_NONE
+membership.lsrk	22	1	>=	>	refused	64	if used>=selected.len: return CL_NONE
+membership.lsrk	23	2	<<	>>	refused	64	selected[used]=(as_u64(i)<<32)|as_u64(package)
+membership.lsrk	23	2	|	&	refused	59	selected[used]=(as_u64(i)<<32)|as_u64(package)
+membership.lsrk	23	3	32	33	refused	62	selected[used]=(as_u64(i)<<32)|as_u64(package)
+membership.lsrk	23	3	32	31	refused	53	selected[used]=(as_u64(i)<<32)|as_u64(package)
+membership.lsrk	24	3	1	2	refused	62	used+=1
+membership.lsrk	24	3	1	0	refused	62	used+=1

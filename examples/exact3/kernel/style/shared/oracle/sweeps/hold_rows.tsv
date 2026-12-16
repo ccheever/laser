@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/hold_rows.lsrk	13	1	handle>=children.len	true	refused	2	if handle>=children.len: return 3
+shared/linked/hold_rows.lsrk	13	1	>=	>	refused	2	if handle>=children.len: return 3
+shared/linked/hold_rows.lsrk	15	1	==	!=	refused	2	if loan.refs==0: return 3
+shared/linked/hold_rows.lsrk	15	1	loan.refs==0	false	refused	2	if loan.refs==0: return 3
+shared/linked/hold_rows.lsrk	22	1	(value>>32)!=0	false	refused	2	if (value>>32)!=0: return value
+shared/linked/hold_rows.lsrk	22	1	!=	==	refused	2	if (value>>32)!=0: return value
+shared/linked/hold_rows.lsrk	24	1	or	and	refused	2	if handle!=KS_NO_BLOCK and (handle>=children.len or children[handle].refs==0): return 12884901888
+shared/linked/hold_rows.lsrk	24	1	==	!=	refused	2	if handle!=KS_NO_BLOCK and (handle>=children.len or children[handle].refs==0): return 12884901888
+shared/linked/hold_rows.lsrk	24	1	handle!=KS_NO_BLOCK and (handle>=children.len or children[handle].refs==0)	true	refused	2	if handle!=KS_NO_BLOCK and (handle>=children.len or children[handle].refs==0): return 12884901888
+shared/linked/hold_rows.lsrk	28	1	==	!=	refused	2	if i==column: return value
+shared/linked/hold_rows.lsrk	29	1	slot==KS_NO_BLOCK	false	refused	2	if slot==KS_NO_BLOCK: return initial[i]
+shared/linked/hold_rows.lsrk	29	1	slot==KS_NO_BLOCK	true	refused	2	if slot==KS_NO_BLOCK: return initial[i]
+shared/linked/hold_rows.lsrk	37	1	ks_row_child_release(handle:,edit children:)!=0	false	refused	2	if ks_row_child_release(handle:,edit children:)!=0: return 3
+shared/linked/hold_rows.lsrk	45	1	(before>>32)!=0	true	refused	2	if (before>>32)!=0: return as_u32(before>>32)
+shared/linked/hold_rows.lsrk	47	1	!=	==	refused	2	if old!=KS_NO_BLOCK and (old>=children.len or children[old].refs==0): return 3
+shared/linked/hold_rows.lsrk	47	1	old!=KS_NO_BLOCK and (old>=children.len or children[old].refs==0)	true	refused	2	if old!=KS_NO_BLOCK and (old>=children.len or children[old].refs==0): return 3
+shared/linked/hold_rows.lsrk	47	1	>=	>	refused	2	if old!=KS_NO_BLOCK and (old>=children.len or children[old].refs==0): return 3
+shared/linked/hold_rows.lsrk	49	1	==	!=	refused	2	if slot!=KS_NO_BLOCK and counts[slot]==1:
+shared/linked/hold_rows.lsrk	50	1	==	!=	refused	2	if as_u32(before)==value: return 0
+shared/linked/hold_rows.lsrk	52	1	status!=0	true	refused	2	if status!=0: return status
+shared/linked/hold_rows.lsrk	52	1	!=	==	refused	2	if status!=0: return status
+shared/linked/hold_rows.lsrk	55	1	<	<=	refused	0	for i in 0..<initial.len:
+shared/linked/hold_rows.lsrk	58	1	status!=0	false	refused	2	if status!=0:
+shared/linked/hold_rows.lsrk	59	1	ks_hold_revert(slot:,column:,end: i,value:,initial:,words:,edit children:)!=0	false	refused	2	if ks_hold_revert(slot:,column:,end: i,value:,initial:,words:,edit children:)!=0: return 3
+shared/linked/hold_rows.lsrk	59	1	ks_hold_revert(slot:,column:,end: i,value:,initial:,words:,edit children:)!=0	true	refused	2	if ks_hold_revert(slot:,column:,end: i,value:,initial:,words:,edit children:)!=0: return 3
+shared/linked/hold_rows.lsrk	59	1	!=	==	refused	2	if ks_hold_revert(slot:,column:,end: i,value:,initial:,words:,edit children:)!=0: return 3
+shared/linked/hold_rows.lsrk	62	1	status!=0	true	refused	2	if status!=0:
+shared/linked/hold_rows.lsrk	70	1	>=	>	refused	2	if owner>=ids.len or initial.len==0: return 2
+shared/linked/hold_rows.lsrk	70	1	==	!=	refused	2	if owner>=ids.len or initial.len==0: return 2
+shared/linked/hold_rows.lsrk	71	1	and	or	refused	2	if source!=KS_NO_BLOCK and source>=ids.len: return 2
+shared/linked/hold_rows.lsrk	72	1	counts.len>words.len/initial.len	false	refused	2	if counts.len>words.len/initial.len: return 1
+shared/linked/hold_rows.lsrk	72	1	counts.len>words.len/initial.len	true	refused	2	if counts.len>words.len/initial.len: return 1
+shared/linked/hold_rows.lsrk	74	1	>=	>	refused	2	if slot==KS_NO_BLOCK or slot>=counts.len or counts[slot]!=1 or (source!=KS_NO_BLOCK and ids[source]==slot):
+shared/linked/hold_rows.lsrk	79	1	==	!=	refused	2	if handle==KS_NO_BLOCK: continue
+shared/linked/hold_rows.lsrk	80	1	>=	>	refused	2	if handle>=children.len: return 3
+shared/linked/hold_rows.lsrk	82	1	<	<=	refused	0	for j in 0..<i:
+shared/linked/hold_rows.lsrk	83	1	words[start+j]==handle	true	refused	2	if words[start+j]==handle: need+=1
+shared/linked/hold_rows.lsrk	84	1	children[handle].refs<need	true	refused	2	if children[handle].refs<need: return 3
+shared/linked/hold_rows.lsrk	86	1	status!=0	true	refused	2	if status!=0: return status
+shared/linked/hold_rows.lsrk	88	1	ks_row_child_release(handle: words[start+i],edit children:)!=0	false	refused	2	if ks_row_child_release(handle: words[start+i],edit children:)!=0: return 3

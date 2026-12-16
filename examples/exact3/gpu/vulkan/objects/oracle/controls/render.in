@@ -1,0 +1,82 @@
+pub fn traces() -> Vec<(Result<u64>, Vec<u64>)> {
+    let mut cases = Vec::new();
+    for path in [Path::Legacy, Path::Core, Path::Extension] {
+        for ext in [false, true] {
+            for fail in 0..3 {
+                for n in 0..=4 {
+                    cases.push(one(path, ext, fail, n, 0));
+                }
+            }
+        }
+    }
+    cases
+}
+
+pub fn generated(seed: u64) -> (Result<u64>, Vec<u64>) {
+    let path = [Path::Legacy, Path::Core, Path::Extension][(seed % 3) as usize];
+    one(
+        path,
+        seed & 4 != 0,
+        ((seed >> 4) % 5) as u32,
+        ((seed >> 8) % 9) as i32,
+        seed,
+    )
+}
+
+fn one(path: Path, ext: bool, fail: u32, n: i32, seed: u64) -> (Result<u64>, Vec<u64>) {
+    use ash::vk::Handle;
+    let capture = Rc::new(RefCell::new(Vec::new()));
+    let cx = Rc::new(Context {
+        raw: Raw((path != Path::Legacy) as u64, capture.clone(), fail),
+        extensions: Extensions {
+            render_pass2: ext.then(|| Raw(2, capture.clone(), fail)),
+        },
+        profile: Profile { render_pass2: path },
+    });
+    let a: Vec<_> = (0..n * 2 + 1)
+        .map(|i| {
+            vk::AttachmentDescription::default()
+                .flags(vk::AttachmentDescriptionFlags::MAY_ALIAS)
+                .format(vk::Format::from_raw(37 + i + ((seed >> 16) & 15) as i32))
+                .samples(vk::SampleCountFlags::from_raw(
+                    1 << ((i as u64 + (seed >> 20)) % 3),
+                ))
+                .load_op(vk::AttachmentLoadOp::from_raw(((seed >> 32) % 3) as i32))
+                .store_op(vk::AttachmentStoreOp::DONT_CARE)
+                .stencil_load_op(vk::AttachmentLoadOp::DONT_CARE)
+                .initial_layout(vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL)
+                .final_layout(vk::ImageLayout::DEPTH_STENCIL_ATTACHMENT_OPTIMAL)
+        })
+        .collect();
+    let refs: Vec<_> = (0..n)
+        .map(|i| vk::AttachmentReference {
+            attachment: i as u32,
+            layout: vk::ImageLayout::GENERAL,
+        })
+        .collect();
+    let target: Vec<_> = (0..n)
+        .map(|i| vk::AttachmentReference {
+            attachment: if (i as u64 + (seed >> 32)) % 2 == 0 {
+                u32::MAX
+            } else {
+                (n + i) as u32
+            },
+            layout: vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL,
+        })
+        .collect();
+    let ds = ((n as u64 + (seed >> 28)) % 2 == 0).then(|| vk::AttachmentReference {
+        attachment: (2 * n) as u32,
+        layout: vk::ImageLayout::DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+    });
+    let answer = cx.render_pass(
+        &a,
+        &refs,
+        if n < 2 || seed & 64 != 0 {
+            &[]
+        } else {
+            &target
+        },
+        ds,
+    );
+    (answer.map(|o| o.0.as_raw()), capture.take())
+}

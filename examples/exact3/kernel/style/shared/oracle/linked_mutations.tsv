@@ -8,3 +8,30 @@ dimension	segment_axis	d.x<16 and d.y<16	d.x<15 and d.y<16
 resolve	role_matching	role: (rows[p+5]&1)!=0	role: false
 computed	ancestor_direction	if property==42: return node>>31	if property==42: return node>>30
 relative	retained_slot	plan[count]=256+right	plan[count]=255+right
+projection	projected_handle	return KsRowValue(tag: item.tag,payload: item.handle	return KsRowValue(tag: item.tag,payload: item.tag
+paint	wire_mode	live: false,wire: true,pos: 0	live: false,wire: false,pos: 0
+calculation	public_grammar	ks_calc_build(s: text,mode: 5,linked:	ks_calc_build(s: text,mode: 0,linked:
+grid_wire	grid_last_enum	if id==36: return 4	if id==36: return 3
+insets	linked_owners	return ks_style_env_link(state)	return state
+role_sheet	selection_owner	if selection:	if not selection:
+validation	matrix_range	if data.len!=6: return false	if data.len==6: return false
+wide_values	live_generation	if ks_wide_id(slot:,generation: item.generation)!=id: return 0xffffffff	if ks_wide_id(slot:,generation: item.generation)==id: return 0xffffffff
+gradient_ramp	interior_weight	let t=u32_to_f64(k)/16.0	let t=u32_to_f64(k)/32.0
+variables	scale_group	column>=5 or not num_utf8(expr): return ~as_u64(0)	column>=4 or not num_utf8(expr): return ~as_u64(0)
+wire_mask	ignore_word	if (words[j]&reserved[j])!=0: return 13	if (words[j]&reserved[j])!=0: return 0
+animation	missing_inset	if kind>=6 or not ks_timeline_is_linked(state)	if kind>=5 or not ks_timeline_is_linked(state)
+byte_keys	weak_lifetime	if item.id!=id or item.refs==0 or item.refs==0xffffffff	if item.id!=id or item.refs==0xffffffff
+borders	wrong_side	let shadowed=side==0 or side==3	let shadowed=side==1 or side==3
+grammar_ops	shadow_mode	if mode>2 or not num_utf8(s)	if mode>=2 or not num_utf8(s)
+box_controls	control_switch	key: b"switch-width",col: 0	key: b"switch-height",col: 0
+effect_link	timeline_only	linked: (state.flags&2)!=0	linked: (state.flags&1)!=0
+font_rows	inherited_multiple	if line.payload==1: bits=f32_to_bits	if line.payload==2: bits=f32_to_bits
+build_files	path_limit	if next.key>9: return -1	if next.key>=9: return -1
+entry_parsers	missing_palette	if not ks_css_linked(group: 6,web:,state:)	if not ks_css_linked(group: 7,web:,state:)
+geometry	path_ratio	svg_length(rows:,n: count)/authored	svg_length(rows:,n: count)*authored
+arc_ranges	same_answer	let at=calls*5	let at=calls*0
+family	lost_stack_id	pos: q,v: as_u64(id)	pos: q,v: as_u64(id)+1
+dispatch	omit_newline	if req.op==9: status=2	if req.op==8: status=2
+equivalence	compare_handle	if a.len!=b.len: return 0	if left.payload==right.payload: return 1
+hold_rows	forget_detach	if slot!=KS_NO_BLOCK and counts[slot]==1:	if slot!=KS_NO_BLOCK and counts[slot]>=1:
+block_pool	retire_live	if row.refs!=0 or row.first>pool.len	if row.refs==0 or row.first>pool.len

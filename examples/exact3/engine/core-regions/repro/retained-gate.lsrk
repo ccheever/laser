@@ -1,0 +1,4 @@
+// Update 7 still refuses storing a named operation in a record.
+record CrKept:
+	render: fn(u32) -> u32
+	depth: u32

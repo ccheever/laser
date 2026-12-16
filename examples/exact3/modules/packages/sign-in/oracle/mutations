@@ -40,3 +40,9 @@ revocation_bounds:si_revocations	users[2]+=1	users[2]+=0
 long_user:si_revoked	0..<id.len	0..<(id.len&127)
 root_user:si_revocations	if users.len<8: return 4294967295	if users.len<=8: return 4294967295
 root_user:si_revocations	if op==2: return 0	if false: return 0
+revoked_siblings:si_revocations	users[link]=users[node+2]	users[link]=0
+grant_flags:si_grant_part	state.mismatch=1	state.mismatch=2
+grant_flags:si_grant_part	state.found=1	state.found=2
+odd_page_limit:si_store	words.len<=cap/2	words.len<cap/2
+odd_page_limit:si_store	if words.len<=cap/2:	if false:
+provider_suffix:si_error	not last or n>dst.len	not last or n>=dst.len

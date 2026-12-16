@@ -1,6 +1,6 @@
 """Overlay only tested entry points in scratch. No changes to the reference tree."""
 from pathlib import Path
-from .checks import instrument, test_executable, forbid_skips, edge_cases, paths, check_answers
+from .checks import instrument, test_executable, forbid_skips, edge_cases, paths, check_answers, check_data, overflow, other_answers
 import os, shutil, re, json, hashlib
 
 def install(src):
@@ -153,10 +153,19 @@ def install(src):
         }
 """)
     section("members.rs","        issuing.sort_unstable_by_key", "            let target = Target::Member", """
-        let keys:Vec<_>=issuing.iter().map(|r|r.0 as u64).collect();
-        let mut order=vec![0;keys.len()];
-        assert!(Directory::default().0.get_mut().issue_order(0,&keys,&mut order).unwrap());
-        let mut slots:Vec<_>=issuing.into_iter().map(Some).collect();
+        let mut keys=Vec::new();
+        keys.try_reserve(issuing.len())?;
+        keys.extend(issuing.iter().map(|r|r.0 as u64));
+        let mut order=Vec::new();
+        order.try_reserve(keys.len())?;
+        order.resize(keys.len(),0);
+        if !Directory::try_new()?.0.get_mut().issue_order(0,&keys,&mut order)
+            .map_err(|_|CoreFault::AllocationRefused)? {
+            return Err(CoreFault::AllocationRefused);
+        }
+        let mut slots=Vec::new();
+        slots.try_reserve(issuing.len())?;
+        slots.extend(issuing.into_iter().map(Some));
         for i in order {
             let (_,at,family,id,work)=slots[i as usize].take().unwrap();
 """)
@@ -364,14 +373,17 @@ def integrated(run,work,crate,reference,scratch):
                 raise ValueError("public example mismatch")
         finally:
             probe.unlink()
+        overflow(run,work,src)
         calls["adapter_paths"]=paths(run,work,src)
         exe=test_executable(run,work,"exact-core-data")
-        altered=check_answers(run,exe,calls["adapter_paths"])
+
         forbid_skips(run,calls["adapter_paths"],[exe,"cd_path_","--test-threads=1"],killed)
         # Compare internal probes separately. They do not count toward either suite.
         for file,probe in [("mutations/due.rs","due"),("members/sweeps.rs","order"),("lib.rs","reload"),("lib.rs","binding_controls"),("lib.rs","charges_probe"),("polls.rs","modules"),("viewport.rs","constructors")]:
             with (src/file).open("a") as f:
                 f.write(Path("oracle/"+probe+".rs").read_text())
+        with (src/"lib.rs").open("a") as f:
+            f.write(Path("oracle/reserve_refusal.rs").read_text())
         log=run("cargo","test","--offline","--locked","-p","exact-core-data","--lib","cd_trace_","--","--nocapture","--test-threads=1",cwd=work)
         probes=re.findall(r'CDV ([^\n]+)',log)
         expected=[l for l in Path("oracle/state.txt").read_text().splitlines() if l.split()[0] in ("due","order","reload","schema","poll","nopoll")]
@@ -383,6 +395,12 @@ def integrated(run,work,crate,reference,scratch):
         # direct wrappers. A direct test may never supply missing coverage.
         through_adapter=set().union(*calls.values())
         assert through_adapter==set(killed)
+        altered=check_answers(run,exe,through_adapter)
+        changed=check_data(run,exe,through_adapter)
+        changed+=other_answers(run,exe,scratch.parent/"debug/examples/core_vectors",calls)
+        for key,marker in [('CD_SKIP_ENTRY','CD_SKIPPED'),('CD_ALTER_ENTRY','CD_ALTERED')]:
+            log=run("env",key+"=index_reserve_live",exe,"cd_control_reserve_refusal","--ignored","--nocapture")
+            assert marker+" index_reserve_live" in log and '1 passed' in log
         log=run(exe,"cd_control_","--nocapture","--test-threads=1")
         calls["binding_controls"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
         assert set(calls["binding_controls"])<=through_adapter, set(calls["binding_controls"])-through_adapter
@@ -401,4 +419,4 @@ def integrated(run,work,crate,reference,scratch):
     finally:
         (crate/"build.rs").unlink(missing_ok=True)
         shutil.copytree(reference/"src",src,dirs_exist_ok=True)
-    return counts,calls,killed,edges,altered
+    return counts,calls,killed,edges,altered,changed

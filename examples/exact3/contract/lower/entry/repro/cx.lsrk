@@ -1,0 +1,6 @@
+// The same row number can refer to a different design after fallback.
+// Resolve a captured row from the retained scan in its own generation.
+fn cl_repro_cx(resolve: fn(generation: u64, scan: u32, row: u32) -> u32) -> bool:
+  let first=resolve(generation: 1, scan: 1, row: 1)
+  let second=resolve(generation: 2, scan: 1, row: 1)
+  return first!=second and first==resolve(generation: 1, scan: 1, row: 1)

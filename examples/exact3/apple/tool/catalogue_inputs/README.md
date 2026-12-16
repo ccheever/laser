@@ -20,7 +20,7 @@ Archive stream positions and worker budgets are u64. One job owns each mutable s
 | archive_command | launch, directory_config, assignment, AtArchiveCommand | K selects the launcher, insertion point and both TOML values. Rust holds arguments, constructs Command and sets its environment. |
 | run_recipe_command, run_recipe_output | output, completion, command | The host executes at the chosen cwd and provides process observations. K selects the error class, converts lossy UTF-8, trims success text and composes both diagnostics. |
 | cargo, job_limit, jobs_for | cargo, limit, jobs, job_value, core_error | K parses the environment value and encodes a share. The host counts cores, reads the environment and sets the Command. |
-| run | entries, schedule, next, share, claim, reply, complete, publish, AtCiReceipt | K selects entry directories, manages worker queues and request identities, cancels and selects the first worker error. Rust lends synchronized storage, runs callbacks and moves opaque results by ticket. See NOTES.md for the serial zero-job exception. |
+| run | entries, schedule, queue_new, dispatch, settle, publish, AtRecipeQueue, AtCiReceipt | K selects entry directories, manages worker queues and request identities, cancels and selects the first worker error. Rust lends synchronized storage, runs callbacks and moves opaque results by ticket. See NOTES.md for the serial zero-job exception. |
 | publish_with_compiler outcomes | audit, totals | K selects verification and checks worker and entry order. The producer lends hit and bypass observations. |
 | archive_recipes, rust_archive_args, rust_archive_in | recipe, archive, part | K selects the arguments, emits length-prefixed bytes and identifies each borrowed continuation. Rust constructs the returned strings. |
 | catalogue_flags, push_rustflags | flags, cfg, token, rustflags | K owns the seven token texts, their order and the configuration syntax. Rust interns the returned bytes. |
@@ -28,13 +28,13 @@ Archive stream positions and worker budgets are u64. One job owns each mutable s
 | Snapshot.listing and manifests | manifests, save_listing, verify_listing, AtSourceListing | K orders and deduplicates full manifest names, checks the argument range and compares manifests before raw bytes. Rust executes git and retains the original buffers. |
 | Inputs.common_files, shared_watch, loader, exempt | common_files, common_hit, shared_watch, loader_list, exempt | K freezes present non-manifest paths, merges the watch set including absences, preserves loader order and requires lexical and canonical paths under one exemption. Rust supplies paths and canonicalization. |
 | Inputs.source_roots and source_owners | source_map, nearest, AtSourceScope | K merges component keys and classifies paths, including owners outside the selected closures. Rust supplies the selected inputs and ancestor sequence. |
-| locked_packages | identities, digests, AtLockIdentity | K rejects duplicate identities and resolves package and node digest IDs in separate maps. Rust still projects and serializes the TOML records, orders edges and frames fields. |
+| locked_packages | project_lock, identities, digests, AtLockRecord, AtLockIdentity | K parses and projects the root and package TOML, renders canonical bytes, rejects duplicate identities and resolves package and node digest IDs. Rust still orders edges and frames fields. |
 | Inputs.load_from and Snapshot.watch callbacks | resolve, resolved, watch_request, observed, AtMetadataCall, AtWatchCall | K issues a single resolver request and retains the first observation on each path. Rust invokes the supplied callbacks and lends result slots. |
 | Settings and Inputs bytes | bytes_add, bytes_get, bytes_release, AtDiscoveryBytes | K owns span offsets, live generation, release and checked lookup. Rust lends separate growable buffers for wrapper, host and digests. |
 | Settings.hash, bypass, settings | config, build_environment, feed, finish, settings, discover, options, AtSettings | K classifies common TOML overrides, hashes the stream, selects dispatcher options and keeps the first refusal. Rust chooses fields and interprets target-specific flags. |
 | load_recipes arguments, packages, targets | batch, AtRecipeRange, AtRecipeMember, AtSpan | K indexes each argument, resolves the first flag pair and lends the sorted sets. The producer converts spans to arguments and paths. |
 | Inputs.load_from read | read_begin, read_complete, AtRecipeRead | K orders watch and read, validates completion identity and decides when NotFound is allowed. Rust executes the providers and retains the bytes. |
-| Inputs.bypass, snapshot, loader, wrapper, load, fixture | open, refuse, seal, bypassed, AtInputs, sources, scope, walk, AtCiGraphRow | K publishes the early or resolved job, chooses source roots and visits non-dev dependencies. Rust runs the resolver, parses lock records, emits canonical TOML and owns the fixture. |
+| Inputs.bypass, snapshot, loader, wrapper, load, fixture | open, refuse, seal, bypassed, AtInputs, sources, scope, walk, AtCiGraphRow | K publishes the early or resolved job, chooses source roots and visits non-dev dependencies. Rust runs the resolver and retains the fixture storage. |
 | Metadata, Package, Target, Resolve, Node, Dependency, Kind | normalize, metadata, AtCargoMetadata | K builds typed ranges, selects roots, resolves package identity slots and orders features and traversal edges. Rust retains the serde output, strings and filesystem observations. |
 | key, frame, archive_key | key, feed, finish, archive_key | K composes SHA-256 keys and streams framed and raw data. Rust callers outside this group still have their sha2 frame API. |
 | covers, verify_archive | covers, edges, archive_slot, target_slot | K selects package and target rows and applies coverage to a path bucket. Rust interns paths and retains the listing and backing tables. |
@@ -103,7 +103,7 @@ eight extra UTF-8 window cases. A seeded generator runs 5.4 million
 comparisons. It covers both archive builders, catalogue flags and
 rustflags on selected tokens and independent lists.
 
-For this revision the full check seeds watch.lsrk and storage.lsrk
+For this revision the full check seeds projection.lsrk and queue.lsrk
 and runs the targeted regressions for these two edited modules.
 A change to other implementations or their vectors invalidates
 their earlier measurements. Evidence separates live results from historical
@@ -122,3 +122,14 @@ with W set to the check's at_catalogue_inputs output directory.
 It compares the K ID list and the linked path conversion with an
 optimized Rust stable sort and deduplication. The raw timings and
 process peaks are in oracle/storage-pairs.json.
+
+For the lock projection comparison run python3 -B oracle/projection_bench.py
+with the same W and RUST_TREE after a full check. The command builds
+the locked TOML crate offline, compares all projected bytes and measures
+nine rotated pairs. See oracle/projection-pairs.json.
+
+
+After the full check, python3 -B oracle/queue_bench.py times the
+linked queue and original Rust runner using the same 50 entries.
+The nine alternating pairs include callback and result ownership.
+See oracle/queue-pairs.json for wall time and peak process RSS.

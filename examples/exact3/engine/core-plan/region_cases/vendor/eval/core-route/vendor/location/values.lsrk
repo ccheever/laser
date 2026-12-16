@@ -66,7 +66,7 @@ fn loc_without_fragment(edit a: Slice[u32], v: u32) -> u32:
 
 fn loc_same_dest(a: Slice[u32], x: u32, y: u32) -> bool:
   facets no_gc, fuel
-  if loc_route_of(a: a, v: x)!=loc_route_of(a: a, v: y): return false
+  if (x==0)!=(y==0) or not loc_eq(a: a, s: loc_rname(a: a, row: loc_route_of(a: a, v: x)), t: loc_rname(a: a, row: loc_route_of(a: a, v: y))): return false
   var p=loc_head(a: a, xs: loc_params(a: a, v: x))
   var q=loc_head(a: a, xs: loc_params(a: a, v: y))
   while p!=0 and q!=0:

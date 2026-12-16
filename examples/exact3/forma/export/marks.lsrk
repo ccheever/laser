@@ -1,0 +1,110 @@
+fn forma_ex_role(s,name: Slice[u8]) -> bool:
+	if forma_export_names(s:,name:): return true
+	return name.len>=7 and name.eq_at(0,b"-exact-") and forma_export_names(s:,name: name.tail(7))
+
+fn forma_ex_mentions(s: Slice[u8],field,side: u32,name: Slice[u8],edit tmp: Slice[u8]) -> u32:
+	let t=s.tail(forma_string_pos(data: s,field:)).take(forma_count(s:,field:))
+	let n=forma_export_sides(s: t,dial: true,edit dst: tmp)
+	if n==FORMA_SHORT: return n
+	var pos: u32=0
+	if side!=0: pos=4+tmp.read_u32_le(0)
+	if forma_ex_role(s: tmp.tail(pos+4).take(tmp.read_u32_le(pos)),name:): return 1
+	return 0
+
+fn forma_ex_own(s: Slice[u8],token,condition: u32) -> u32:
+	facets no_gc, fuel
+	let count=forma_count(s:,field: condition)
+	if count==0: return 0
+	for i in 0..<forma_count(s:,field: token+28):
+		let conds=forma_entry(s:,field: token+28,i:)+20
+		if forma_count(s:,field: conds)!=count: continue
+		var equal=true
+		for j in 0..<count:
+			let x=forma_entry(s:,field: condition,i: j)
+			let y=forma_entry(s:,field: conds,i: j)
+			if not forma_xeq(s:,a: x,b: y) or not forma_xeq(s:,a: x+4,b: y+4):
+				equal=false
+				break
+		if equal: return i+1
+	return FORMA_SHORT
+
+fn forma_ex_lost(s: Slice[u8],token,op,selected: u32,name: Slice[u8],edit tmp: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for side in 0..<2:
+		let fresh=forma_ex_mentions(s:,field: op+12,side:,name:,edit tmp:)
+		if fresh==FORMA_SHORT: return fresh
+		if fresh!=0: continue
+		var count: u32=1
+		if selected==FORMA_SHORT: count=forma_count(s:,field: 12)
+		for k in 0..<count:
+			var b=selected
+			if b==FORMA_SHORT:
+				let modes=forma_xfield(s:,field: 12,i: k)
+				let condition=op+8
+				var holds=true
+				for j in 0..<forma_count(s:,field: condition):
+					let pair=forma_entry(s:,field: condition,i: j)
+					var found=false
+					for i in 0..<forma_count(s:,field: modes):
+						let m=forma_entry(s:,field: modes,i:)
+						if forma_xeq(s:,a: m,b: pair) and forma_xeq(s:,a: m+4,b: pair+4): found=true
+					if not found: holds=false
+				if not holds: continue
+				b=forma_ex_branch(s:,token:,under: 8,modes:,dark: side!=0)
+				if b!=0 and forma_count(s:,field: forma_entry(s:,field: token+28,i: b-1)+20)>forma_count(s:,field: condition): continue
+			var old=token+12
+			if b!=0: old=forma_entry(s:,field: token+28,i: b-1)
+			let mentioned=forma_ex_mentions(s:,field: old,side:,name:,edit tmp:)
+			if mentioned!=0: return mentioned
+	return 0
+
+fn forma_ex_mark_target(s: Slice[u8],key: Slice[u8],tab: Slice[u32],count: u32) -> u32:
+	facets no_gc, fuel
+	let exact=forma_xlookup(s:,key:,tab:,start: 0,count:)
+	if exact!=0: return forma_entry(s:,field: 4,i: exact-1)
+	for i in 0..<forma_count(s:,field: 4):
+		let row=forma_entry(s:,field: 4,i:)
+		if s.read_u32_le(row+12)==0: continue
+		for k in 0..<2:
+			let field=row+8+4*k
+			if forma_edit_ascii(a: key,b: s.tail(forma_string_pos(data: s,field:)).take(forma_count(s:,field:))): return row
+	return 0
+
+// First declarations win, including role aliases. An operation either
+// emits one dial command or a pin with the ordered names it stopped reading.
+@export_abi
+pub fn forma_import_marks_of(s: Slice[u8],edit tab: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let count=forma_xindex(s:,field: 4,start: 0,last: false,edit tab:)
+	if count==0: return FORMA_SHORT
+	var p: u32=0
+	for i in 0..<forma_count(s:,field: 0):
+		let op=forma_entry(s:,field: 0,i:)
+		let tag=s.read_u32_le(op)
+		if tag==1:
+			p=forma_write(edit dst:,pos: p,v: 1)
+			p=forma_write(edit dst:,pos: p,v: i)
+		if tag!=2: continue
+		let key=s.tail(forma_string_pos(data: s,field: op+4)).take(forma_count(s:,field: op+4))
+		let row=forma_ex_mark_target(s:,key:,tab:,count:)
+		if row==0: continue
+		let token=s.read_u32_le(row+4)
+		let selected=forma_ex_own(s:,token:,condition: op+8)
+		var n: u32=0
+		let start=p
+		for j in 0..<forma_count(s:,field: row+16):
+			let field=forma_xfield(s:,field: row+16,i: j)
+			let name=s.tail(forma_string_pos(data: s,field:)).take(forma_count(s:,field:))
+			let lost=forma_ex_lost(s:,token:,op:,selected:,name:,edit tmp:)
+			if lost==FORMA_SHORT: return lost
+			if lost!=0:
+				if n==0:
+					p=forma_write(edit dst:,pos: p,v: 2)
+					p=forma_write(edit dst:,pos: p,v: i)
+					p=forma_write(edit dst:,pos: p,v: 0)
+				p=forma_string(edit dst:,pos: p,s: name)
+				if p==FORMA_SHORT: return p
+				n+=1
+		if n!=0:
+			let linked=forma_write(edit dst:,pos: start+8,v: n)
+	return p

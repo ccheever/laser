@@ -1,6 +1,6 @@
 {
   "source_sha256": "0be6beaa92ea501c19038b3937b5c44c28542da9c9e8387fd249dba7c8563cf2",
-  "oracle_sha256": "d43aa02abd8a50e0bd027cd5d1d2a4471f2037abade24bbb92c2749d812aa04f",
+  "oracle_sha256": "b09d1758ecd6edd431fd194dd5d1801e54c7e718d5e7a0e39b70890ec33a57ee",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -14,7 +14,7 @@
     },
     {
       "command": "laser build portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o world.wasm",
-      "approved": 3171,
+      "approved": 3253,
       "residual": 1346
     }
   ],
@@ -31,16 +31,406 @@
       "python3 -B oracle/controls/pipeline.py"
     ],
     "harvested_tests": 14,
-    "vectors": 363,
-    "mutants_rejected": 35,
+    "vectors": 398,
+    "mutants_rejected": 37,
+    "mutation_results": [
+      {
+        "module": "manifest",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_manifest_41",
+          "test_at_world_manifest_42",
+          "test_at_world_manifest_43"
+        ]
+      },
+      {
+        "module": "audit",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_audit_16",
+          "test_at_world_audit_18",
+          "test_at_world_audit_21",
+          "test_at_world_audit_36"
+        ]
+      },
+      {
+        "module": "admission",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_bundle_20"
+        ]
+      },
+      {
+        "module": "admission",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_bundle_10"
+        ]
+      },
+      {
+        "module": "admission",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_bake_target_3"
+        ]
+      },
+      {
+        "module": "audit",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_audit_16",
+          "test_at_world_audit_24",
+          "test_at_world_audit_25",
+          "test_at_world_audit_35",
+          "test_at_world_audit_36"
+        ]
+      },
+      {
+        "module": "audit",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_symbols_50"
+        ]
+      },
+      {
+        "module": "sets",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_exports_2",
+          "test_at_world_exports_3",
+          "test_at_world_exports_5",
+          "test_at_world_exports_6"
+        ]
+      },
+      {
+        "module": "sets",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_verify_11",
+          "test_at_world_verify_19"
+        ]
+      },
+      {
+        "module": "sets",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_markers_9"
+        ]
+      },
+      {
+        "module": "policy",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_renderer_2",
+          "test_at_world_renderer_19",
+          "test_at_world_renderer_20",
+          "test_at_world_renderer_24"
+        ]
+      },
+      {
+        "module": "policy",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_renderer_26"
+        ]
+      },
+      {
+        "module": "admission",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_flags_63"
+        ]
+      },
+      {
+        "module": "admission",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_filename_53",
+          "test_at_world_filename_56",
+          "test_at_world_filename_58",
+          "test_at_world_filename_60"
+        ]
+      },
+      {
+        "module": "manifest",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_manifest_34",
+          "test_at_world_manifest_35",
+          "test_at_world_manifest_37",
+          "test_at_world_manifest_38",
+          "test_at_world_manifest_39",
+          "test_at_world_manifest_44"
+        ]
+      },
+      {
+        "module": "manifest",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_contacts_8"
+        ]
+      },
+      {
+        "module": "target",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_target_job"
+        ]
+      },
+      {
+        "module": "emit",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_attach_4",
+          "test_at_world_attach_5",
+          "test_at_world_attach_6",
+          "test_at_world_attach_7"
+        ]
+      },
+      {
+        "module": "emit",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_hooks_21",
+          "test_at_world_hooks_22",
+          "test_at_world_hooks_24"
+        ]
+      },
+      {
+        "module": "emit",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_source_34",
+          "test_at_world_source_35",
+          "test_at_world_source_36",
+          "test_at_world_source_37",
+          "test_at_world_source_38",
+          "test_at_world_source_39",
+          "test_at_world_source_40",
+          "test_at_world_source_41",
+          "test_at_world_source_42",
+          "test_at_world_source_43",
+          "test_at_world_source_44",
+          "test_at_world_source_45",
+          "test_at_world_source_46",
+          "test_at_world_source_47",
+          "test_at_world_source_48",
+          "test_at_world_source_49",
+          "test_at_world_source_50",
+          "test_at_world_source_51",
+          "test_at_world_source_52",
+          "test_at_world_source_53",
+          "test_at_world_source_54",
+          "test_at_world_source_55",
+          "test_at_world_source_56",
+          "test_at_world_source_57",
+          "test_at_world_source_62",
+          "test_at_world_source_63",
+          "test_at_world_source_64",
+          "test_at_world_source_65",
+          "test_at_world_source_66",
+          "test_at_world_source_67",
+          "test_at_world_source_68",
+          "test_at_world_source_69",
+          "test_at_world_source_70",
+          "test_at_world_source_71",
+          "test_at_world_source_72",
+          "test_at_world_source_73"
+        ]
+      },
+      {
+        "module": "emit",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_source_34",
+          "test_at_world_source_35",
+          "test_at_world_source_36",
+          "test_at_world_source_37",
+          "test_at_world_source_42",
+          "test_at_world_source_43",
+          "test_at_world_source_44",
+          "test_at_world_source_45",
+          "test_at_world_source_46",
+          "test_at_world_source_47",
+          "test_at_world_source_48",
+          "test_at_world_source_49",
+          "test_at_world_source_50",
+          "test_at_world_source_51",
+          "test_at_world_source_52",
+          "test_at_world_source_53",
+          "test_at_world_source_54",
+          "test_at_world_source_55",
+          "test_at_world_source_56",
+          "test_at_world_source_57",
+          "test_at_world_source_62",
+          "test_at_world_source_63",
+          "test_at_world_source_64",
+          "test_at_world_source_65",
+          "test_at_world_source_66",
+          "test_at_world_source_67",
+          "test_at_world_source_68",
+          "test_at_world_source_69"
+        ]
+      },
+      {
+        "module": "recipes",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_ld_23"
+        ]
+      },
+      {
+        "module": "recipes",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_platform_29"
+        ]
+      },
+      {
+        "module": "table",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_table_6",
+          "test_at_world_table_7",
+          "test_at_world_table_8",
+          "test_at_world_table_9"
+        ]
+      },
+      {
+        "module": "table",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_resolve_3",
+          "test_at_world_resolve_4"
+        ]
+      },
+      {
+        "module": "archive",
+        "fast": false,
+        "witnesses": [
+          "test_at_world_phases"
+        ]
+      },
+      {
+        "module": "walk",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_walk_order"
+        ]
+      },
+      {
+        "module": "policy",
+        "fast": false,
+        "witnesses": [
+          "test_at_world_metadata"
+        ]
+      },
+      {
+        "module": "staging",
+        "fast": false,
+        "witnesses": [
+          "test_at_world_stage"
+        ]
+      },
+      {
+        "module": "staging",
+        "fast": false,
+        "witnesses": [
+          "test_at_world_members"
+        ]
+      },
+      {
+        "module": "manifest",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_artifact_1",
+          "test_at_world_artifact_2",
+          "test_at_world_artifact_3"
+        ]
+      },
+      {
+        "module": "archive",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_assembled_7",
+          "test_at_world_assembled_8",
+          "test_at_world_assembled_10",
+          "test_at_world_assembled_11",
+          "test_at_world_assembled_13",
+          "test_at_world_assembled_14",
+          "test_at_world_assembled_16",
+          "test_at_world_assembled_17",
+          "test_at_world_assembled_19",
+          "test_at_world_assembled_20",
+          "test_at_world_assembled_22",
+          "test_at_world_assembled_23",
+          "test_at_world_assembled_28",
+          "test_at_world_assembled_29",
+          "test_at_world_assembled_31",
+          "test_at_world_assembled_32",
+          "test_at_world_assembled_34",
+          "test_at_world_assembled_35"
+        ]
+      },
+      {
+        "module": "refusal",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_refusal_8"
+        ]
+      },
+      {
+        "module": "recipes",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_inspect_13",
+          "test_at_world_inspect_14",
+          "test_at_world_inspect_15",
+          "test_at_world_inspect_20",
+          "test_at_world_inspect_21",
+          "test_at_world_inspect_22"
+        ]
+      },
+      {
+        "module": "target",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_retries"
+        ]
+      },
+      {
+        "module": "storage",
+        "fast": true,
+        "witnesses": [
+          "test_at_world_storage"
+        ]
+      },
+      {
+        "module": "policy",
+        "fast": false,
+        "witnesses": [
+          "test_at_world_diagnostic_capacity"
+        ]
+      }
+    ],
+    "guard_tests": [
+      "contacts_allocation",
+      "artifact_cursor"
+    ],
+    "recorder_flags": [],
+    "adapter_tests": {
+      "command": "./large --test-threads=1",
+      "passed": 5,
+      "input_bytes": 268435454
+    },
     "generated_native": {
       "command": "./reference generated:: --nocapture --test-threads=1",
       "iterations": 1000000,
-      "checks_per_iteration": 8,
+      "checks_per_iteration": 11,
       "seed": "0x5e1ec7"
     },
-    "private_cases": 11,
-    "passed_per_arm": 374,
+    "private_cases": 14,
+    "passed_per_arm": 412,
     "arms": [
       "optimized",
       "sanitized",
@@ -48,6 +438,14 @@
       "wasm32"
     ],
     "mutations": [
+      [
+        "if s[i]==10:\n\t\t\tline+=1\n\t\t\tcolumn=0",
+        "if s[i]==10 or s[i]==13:\n\t\t\tline+=1\n\t\t\tcolumn=0"
+      ],
+      [
+        "if marker.len==0: continue",
+        "if marker.len==0: return 0"
+      ],
       [
         ">=13 and bytes",
         ">13 and bytes"
@@ -190,10 +588,10 @@
       ]
     ],
     "driver": {
-      "signature": "bb279c1e98126578e4c92062933cb32cfd779d949a8f54315dfdd0e7197c6386",
-      "observations": 207,
-      "observations_sha256": "9552e739ce431df1b63e194870cf9e29e36bbba397b32a057e91c17aece6edbe",
-      "harness_sha256": "725600add0e075f1de4d0fb4b027c21a91fd585601afc0b0c37e20d3a142338e",
+      "signature": "1a16de7acdac89203b248c61205427b94fcfb0e1740f614cda152bbd81cc830f",
+      "observations": 225,
+      "observations_sha256": "88d87f31f24dcd8f3f7f2e99394155738ac438993e92e3c2c410f39f0ce6a967",
+      "harness_sha256": "0f2b9e0bc7792c9ff35ee0386bc7629662b1af9d7edd7346516294f429b96ae4",
       "rejected_bypasses": [
         "at_world_app_contacts",
         "at_world_archive",
@@ -239,7 +637,7 @@
     }
   },
   "rung3": {
-    "signature": "bb279c1e98126578e4c92062933cb32cfd779d949a8f54315dfdd0e7197c6386",
+    "signature": "1a16de7acdac89203b248c61205427b94fcfb0e1740f614cda152bbd81cc830f",
     "tests": [
       {
         "command": "cargo test --offline --locked -p exact-apple-tool --lib build::world:: -- --test-threads=1",
@@ -248,29 +646,40 @@
         "passed": 23,
         "failed": 0,
         "ignored": 0,
-        "nested_reports": 2
+        "nested_reports": 2,
+        "incomplete": 0,
+        "infrastructure_errors": [],
+        "name": "world"
       },
       {
         "command": "cargo test --offline --locked -p exact-apple-tool --test plant_life_world -- --test-threads=1 --ignored",
-        "status": 0,
+        "status": 101,
         "suites": 1,
-        "passed": 1,
-        "failed": 0,
+        "passed": 0,
+        "failed": 1,
         "ignored": 0,
-        "nested_reports": 0
+        "nested_reports": 0,
+        "incomplete": 0,
+        "infrastructure_errors": [
+          "error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again"
+        ],
+        "refusal": "error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\n---- plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world stdout ----\n\nthread 'plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world' (215650693) panicked at apple/tool/tests/plant_life_world.rs:17:50:\nbuild apps/plant-life for iOS Simulator: Internal(\"baking multi-family assets for exact-game-plant-life failed\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\ne/web/bun-pin.mjs:11:60)\n      at $TREE/game/web/bun-pin.mjs:15:1\n\nBun v1.4.2 (macOS arm64)\n\nFAILED\n\nfailures:\n\n---- plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world stdout ----\n\nthread 'plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world' (215650693) panicked at apple/tool/tests/plant_life_world.rs:17:50:\nbuild apps/plant-life for iOS Simulator: Internal(\"baking multi-family assets for exact-game-plant-life failed\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.29s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test plant_life_world`\n",
+        "failures": [
+          "plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world"
+        ],
+        "name": "plant"
       },
       {
         "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
-        "status": 101,
+        "status": 0,
         "suites": 14,
-        "passed": 127,
-        "failed": 1,
+        "passed": 128,
+        "failed": 0,
         "ignored": 77,
         "nested_reports": 0,
-        "refusal": "---- appkit_navigation_scroll_keeps_native_range_and_indicator_clearance stdout ----\n\nthread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (208818613) panicked at host/macos/tests/navigation_insets.rs:60:5:\nmain/main.swift:2895: Precondition failed: only the resting offset is due\n",
-        "failures": [
-          "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance"
-        ]
+        "incomplete": 0,
+        "infrastructure_errors": [],
+        "name": "macos"
       },
       {
         "command": "cargo test --offline --locked -p exact-apple-tool --no-fail-fast -- --test-threads=1",
@@ -280,8 +689,37 @@
         "failed": 7,
         "ignored": 333,
         "nested_reports": 4,
-        "refusal": "---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (209032286) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\n---- caltrain_release_names_the_missing_app_source_carrier stdout ----\n\nthread 'caltrain_release_names_the_missing_app_source_carrier' (209080765) panicked at apple/tool/tests/compile_products.rs:26:9:\n\nrunning 1 test\ntest caltrain_release_names_the_missing_app_source_carrier ... FAILED\n\n---- row_recycle::row_recycle_seed_wrapper_anchors_match_current_swift_sources stdout ----\n\nthread 'row_recycle::row_recycle_seed_wrapper_anchors_match_current_swift_sources' (209141409) panicked at apple/tool/tests/list/row_recycle.rs:111:9:\nxcrun.py anchor check failed for mode=\"\" seed=\"\": Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n---- all_origin_seed_anchors_resolve_exactly_once stdout ----\nError: Internal(\"origin probe expected one anchor \\\"        DispatchQueue.main.asyncAfter(\\\\n          deadline: .now() + .nanoseconds(Int(exact_origin_deadline_ns(start))), execute: work)\\\", found 0\")\n\n\n---- row_raster_host_eligibility_swap_a11y_and_stale_restore_hold_on_simulator stdout ----\nError: Internal(\"swiftc failed:\\n$TREE/apple/swift/ApplierApply.swift:751:7: error: cannot find 'bindLinkMenu' in scope\\n 749 |       bindSpringLink(self, view, nil)\\n 750 |       bindDragLink(self, view, nil)\\n 751 |       bindLinkMenu(self, view, nil)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 752 |       detachGestureBridge(id)\\n 753 |       retireTextSelection(self, view)\\n\\n$TREE/apple/swift/ApplierApply.swift:984:7: error: cannot find 'bindLinkMenu' in scope\\n 982 |       bindSpringLink(self, view, n)\\n 983 |       bindDragLink(self, view, n)\\n 984 |       bindLinkMenu(self, view, n)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 985 |       if !skipAccess { syncAccess(view, id, n, snapshot) }\\n 986 |     }\\n\")\n\n\n---- row_raster_compiles_with_session_view_and_emits_zero_symbols_when_unselected stdout ----\nError: Internal(\"swiftc (row_raster=false) failed:\\n$TREE/apple/swift/ApplierApply.swift:751:7: error: cannot find 'bindLinkMenu' in scope\\n 749 |       bindSpringLink(self, view, nil)\\n 750 |       bindDragLink(self, view, nil)\\n 751 |       bindLinkMenu(self, view, nil)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 752 |       detachGestureBridge(id)\\n 753 |       retireTextSelection(self, view)\\n\\n$TREE/apple/swift/ApplierApply.swift:984:7: error: cannot find 'bindLinkMenu' in scope\\n 982 |       bindSpringLink(self, view, n)\\n 983 |       bindDragLink(self, view, n)\\n 984 |       bindLinkMenu(self, view, n)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 985 |       if !skipAccess { syncAccess(view, id, n, snapshot) }\\n 986 |     }\\n\")\n\n\n---- arguments::argument_fixture_has_an_executed_scene_reference stdout ----\n\nthread 'arguments::argument_fixture_has_an_executed_scene_reference' (209270899) panicked at apple/tool/tests/vectors/arguments.rs:64:172:\ncalled `Result::unwrap()` on an `Err` value: \"fixture hook \\\"  view\\\\n    svg\\\": expected one anchor, got 0\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nok\ntest nonfinite_rect_json_guard_and_live_region_debounce_pass_with_w1_seeds ... ok\ntest spring_link_rechecks_the_window_hit_and_presented_destination ... ok\ntest style_rounded_corner_clipping_on_scene_scroll_and_box_with_w1_seed ... ok\ntest text_measurement_resolves_family_stretch_optical_variations_and_features ... ok\n\ntest result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 143.92s\n\n   Doc-tests exact_apple_tool\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 7 targets failed:\n    `-p exact-apple-tool --lib`\n    `-p exact-apple-tool --test compile_products`\n    `-p exact-apple-tool --test list`\n    `-p exact-apple-tool --test origin_startup`\n    `-p exact-apple-tool --test row_raster_host_sim`\n    `-p exact-apple-tool --test row_raster_link`\n    `-p exact-apple-tool --test vectors`\n",
+        "incomplete": 0,
+        "infrastructure_errors": [],
+        "refusal": "---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (215800587) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\n---- caltrain_release_names_the_missing_app_source_carrier stdout ----\n\nthread 'caltrain_release_names_the_missing_app_source_carrier' (215842083) panicked at apple/tool/tests/compile_products.rs:26:9:\n\nrunning 1 test\ntest caltrain_release_names_the_missing_app_source_carrier ... FAILED\n\n---- row_recycle::row_recycle_seed_wrapper_anchors_match_current_swift_sources stdout ----\n\nthread 'row_recycle::row_recycle_seed_wrapper_anchors_match_current_swift_sources' (215881351) panicked at apple/tool/tests/list/row_recycle.rs:111:9:\nxcrun.py anchor check failed for mode=\"\" seed=\"\": Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n---- all_origin_seed_anchors_resolve_exactly_once stdout ----\nError: Internal(\"origin probe expected one anchor \\\"        DispatchQueue.main.asyncAfter(\\\\n          deadline: .now() + .nanoseconds(Int(exact_origin_deadline_ns(start))), execute: work)\\\", found 0\")\n\n\n---- row_raster_host_eligibility_swap_a11y_and_stale_restore_hold_on_simulator stdout ----\nError: Internal(\"swiftc failed:\\n$TREE/apple/swift/ApplierApply.swift:751:7: error: cannot find 'bindLinkMenu' in scope\\n 749 |       bindSpringLink(self, view, nil)\\n 750 |       bindDragLink(self, view, nil)\\n 751 |       bindLinkMenu(self, view, nil)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 752 |       detachGestureBridge(id)\\n 753 |       retireTextSelection(self, view)\\n\\n$TREE/apple/swift/ApplierApply.swift:984:7: error: cannot find 'bindLinkMenu' in scope\\n 982 |       bindSpringLink(self, view, n)\\n 983 |       bindDragLink(self, view, n)\\n 984 |       bindLinkMenu(self, view, n)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 985 |       if !skipAccess { syncAccess(view, id, n, snapshot) }\\n 986 |     }\\n\")\n\n\n---- row_raster_compiles_with_session_view_and_emits_zero_symbols_when_unselected stdout ----\nError: Internal(\"swiftc (row_raster=false) failed:\\n$TREE/apple/swift/ApplierApply.swift:751:7: error: cannot find 'bindLinkMenu' in scope\\n 749 |       bindSpringLink(self, view, nil)\\n 750 |       bindDragLink(self, view, nil)\\n 751 |       bindLinkMenu(self, view, nil)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 752 |       detachGestureBridge(id)\\n 753 |       retireTextSelection(self, view)\\n\\n$TREE/apple/swift/ApplierApply.swift:984:7: error: cannot find 'bindLinkMenu' in scope\\n 982 |       bindSpringLink(self, view, n)\\n 983 |       bindDragLink(self, view, n)\\n 984 |       bindLinkMenu(self, view, n)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 985 |       if !skipAccess { syncAccess(view, id, n, snapshot) }\\n 986 |     }\\n\")\n\n\n---- arguments::argument_fixture_has_an_executed_scene_reference stdout ----\n\nthread 'arguments::argument_fixture_has_an_executed_scene_reference' (216020505) panicked at apple/tool/tests/vectors/arguments.rs:64:172:\ncalled `Result::unwrap()` on an `Err` value: \"fixture hook \\\"  view\\\\n    svg\\\": expected one anchor, got 0\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n ok\ntest nonfinite_rect_json_guard_and_live_region_debounce_pass_with_w1_seeds ... ok\ntest spring_link_rechecks_the_window_hit_and_presented_destination ... ok\ntest style_rounded_corner_clipping_on_scene_scroll_and_box_with_w1_seed ... ok\ntest text_measurement_resolves_family_stretch_optical_variations_and_features ... ok\n\ntest result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 96.51s\n\n   Doc-tests exact_apple_tool\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 7 targets failed:\n    `-p exact-apple-tool --lib`\n    `-p exact-apple-tool --test compile_products`\n    `-p exact-apple-tool --test list`\n    `-p exact-apple-tool --test origin_startup`\n    `-p exact-apple-tool --test row_raster_host_sim`\n    `-p exact-apple-tool --test row_raster_link`\n    `-p exact-apple-tool --test vectors`\n",
         "failures": [
+          "all_origin_seed_anchors_resolve_exactly_once",
+          "arguments::argument_fixture_has_an_executed_scene_reference",
+          "caltrain_release_names_the_missing_app_source_carrier",
+          "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result",
+          "row_raster_compiles_with_session_view_and_emits_zero_symbols_when_unselected",
+          "row_raster_host_eligibility_swap_a11y_and_stale_restore_hold_on_simulator",
+          "row_recycle::row_recycle_seed_wrapper_anchors_match_current_swift_sources"
+        ],
+        "name": "apple"
+      }
+    ],
+    "claimed": false,
+    "comparison": {
+      "world": {
+        "matched_stock": []
+      },
+      "plant": {
+        "matched_stock": [
+          "plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world"
+        ],
+        "blocked": "error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again"
+      },
+      "macos": {
+        "matched_stock": []
+      },
+      "apple": {
+        "matched_stock": [
           "all_origin_seed_anchors_resolve_exactly_once",
           "arguments::argument_fixture_has_an_executed_scene_reference",
           "caltrain_release_names_the_missing_app_source_carrier",
@@ -291,19 +729,18 @@
           "row_recycle::row_recycle_seed_wrapper_anchors_match_current_swift_sources"
         ]
       }
-    ],
-    "claimed": false
+    }
   },
   "sampled_sweep": {
     "compiler_pins": {
       "admission": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "archive": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "audit": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "audit": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "bytes": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "emit": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "escape": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "headers": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "manifest": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "manifest": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "policy": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "recipes": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "refusal": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -316,12 +753,36 @@
     },
     "command": "./check.sh sweep",
     "seed": 17,
-    "max_per_file": 4,
+    "limits": {
+      "admission": 4,
+      "archive": 4,
+      "audit": 40,
+      "bytes": 4,
+      "emit": 4,
+      "escape": 0,
+      "headers": 0,
+      "manifest": 40,
+      "policy": 4,
+      "recipes": 4,
+      "refusal": 4,
+      "sets": 4,
+      "staging": 4,
+      "storage": 4,
+      "table": 4,
+      "target": 4,
+      "walk": 4
+    },
     "files": 17,
-    "trials": 60,
-    "refused": 59,
+    "trials": 132,
+    "refused": 129,
     "survivors": [
-      "bytes.lsrk@30"
+      "bytes.lsrk@30",
+      "manifest.lsrk@123",
+      "manifest.lsrk@160"
+    ],
+    "rejected_by_guard_tests": [
+      "manifest.lsrk@123",
+      "manifest.lsrk@160"
     ],
     "provenance": "Recorded kmutate samples, see oracle/sweeps and research.md"
   },
@@ -338,100 +799,5 @@
       "row_raster_host_eligibility_swap_a11y_and_stale_restore_hold_on_simulator",
       "row_recycle::row_recycle_seed_wrapper_anchors_match_current_swift_sources"
     ]
-  },
-  "supplementary": {
-    "simulator": {
-      "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "test_sha256": "807673b6b97761a95f7bb7c077b827c5b8f80758b2866f574fee5aefc1000c74",
-      "bun": "1.4.5",
-      "command": "cargo test --offline --locked -p exact-apple-tool --test plant_life_world -- --test-threads=1 --ignored",
-      "plant-life": {
-        "matched_sha256": {
-          "Links.h": "62c6924ac6f05c3b012a1587756096e50430a5225deedb41aa5acafc93a3a997",
-          "Links.swift": "b042f6cfa03ce9e620978a12d4df7431906e60b9ca02f0988e67df5bc57281a8",
-          "Scene.h": "9907d1a432cb3482b71e7e91bf0dd73525a1822f3b5db92c978a273f3e119770",
-          "Bridge.h": "643b1e5a2748e83a5867bca8497b52a1cc81a45ff736ecdf71df4fc13ddcc8f3",
-          "world-table/lib.rs": "925f6d3d57422961fc69cc715a06e3135c7e92a8bd08395d43afd389d8a21e5e",
-          "world-table/Cargo.lock": "cbb61af6094321405985ba21d49f58c51739b70ced7df839791c1845db022fb4",
-          "world-table/world-0.assets": "cfe96a56db4c8c7da37c7bbd0eca734702593ffaa177a9ad6af0541b4850a287",
-          "world-table/world-0.shaders": "4fc736eeb1872db8214e5fb0f0bf721564e0f9767b52fa80b9d5a3079ded6da6",
-          "world-table/world-0.meta.json": "79517c736eaddaf760e021c1e8b7e47f20ca86a7e15a7791b3c42320e6c1b9ba",
-          "world-table/Cargo.toml": "72290319a49b0322d3fc0ca0ecd301b4920fa21d39e0082a77d58bc863d75c9f",
-          "Hello.app/haptics/plant.ahap": "de1f0de0d9de7f66728db639accee5b9763f63276565f9d80b3cefc5986d6c14",
-          "Hello.app/haptics/harvest.ahap": "bc06c1d84261fc46e3253a554eacdaac5d5eb1ffa1e36ff949f6fc3e24e7eaa3"
-        },
-        "libraries": 40,
-        "identical_executables": false,
-        "identical_symbol_lists": false,
-        "exports": [
-          "_exact_world_audio_configure",
-          "_exact_world_audio_release",
-          "_exact_world_audio_render_planar",
-          "_exact_world_audio_retain",
-          "_exact_world_audio_set_interrupted",
-          "_exact_world_close",
-          "_exact_world_ended",
-          "_exact_world_frame_count",
-          "_exact_world_gamepad_axis",
-          "_exact_world_gamepad_button",
-          "_exact_world_gamepad_left",
-          "_exact_world_gamepad_ready",
-          "_exact_world_key",
-          "_exact_world_key_usage",
-          "_exact_world_mount",
-          "_exact_world_pointer",
-          "_exact_world_post_message",
-          "_exact_world_resize",
-          "_exact_world_set_focus",
-          "_exact_world_set_pressure",
-          "_exact_world_set_safe_area",
-          "_exact_world_set_suspended",
-          "_exact_world_set_visible",
-          "_exact_world_take_anchors",
-          "_exact_world_take_haptics",
-          "_exact_world_take_record",
-          "_exact_world_take_refusal"
-        ]
-      },
-      "hello": {
-        "matched_sha256": {
-          "Links.h": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "Links.swift": "0f55703d1ef22b24c20bcccc8885d614523112a91733ddaa5be0177759143a0c",
-          "Scene.h": "b7954a8ec16d8705e9ba9e1327b5168d8b1634dd794abd7771105b775cc5fe37",
-          "Bridge.h": "d4984e0f93124d0776ca608926601085e067d56805c0686337748c8fce1008af"
-        },
-        "libraries": 25,
-        "identical_executables": true,
-        "identical_symbol_lists": true
-      }
-    },
-    "dependents": "oracle/controls/dependents.json",
-    "join": "oracle/controls/join.json",
-    "update6": "oracle/controls/update6.json",
-    "macos_repeat_counts": [
-      {
-        "status": 101,
-        "passed": 127,
-        "failed": 1,
-        "ignored": 77
-      },
-      {
-        "status": 0,
-        "passed": 128,
-        "failed": 0,
-        "ignored": 77
-      }
-    ],
-    "ios_counts": {
-      "status": 101,
-      "passed": 71,
-      "failed": 2,
-      "ignored": 86,
-      "failures": [
-        "a_refused_publication_or_fixture_leaves_both_journeys_observable",
-        "resident_tests::replacement_compile_refusal_leaves_no_output"
-      ]
-    }
   }
 }
