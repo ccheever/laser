@@ -693,6 +693,14 @@ raw keys. Keep the table in the same store as the session.
 
 ## forma_emit
 
+For src/forma_import_css.rs replace the whole-app predicate and
+admission_with_overlay choice with `shared/css_admission.lsrk`.
+Start `cli_css_admit` after folding succeeds. On op 0 request file
+metadata and call `cli_css_file`. Use `cli_css_dispatch` on a fresh
+session to choose admission(text, svgs, None) or compile_path_all
+on the app with false. Return its diagnostics in order, then
+`cli_css_finish` and retire the session with its design overlay.
+
 For src/forma_import_css.rs create the session's op 34 request for a
 staged overlay check. Use `cli_call_open` and `cli_call_resume` from
 `shared/with_context.lsrk` for each attempt, including a refusal. Cache
@@ -913,4 +921,7 @@ The `history_edits.lsrk` join on 3214567e passed 97 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
 
 The `kept_rows.lsrk` join on 3214567e passed 100 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `css_admission.lsrk` join on 3214567e passed 103 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.

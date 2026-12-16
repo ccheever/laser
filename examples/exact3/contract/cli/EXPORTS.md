@@ -641,3 +641,14 @@ and checked file in the same generation. It uses cs_file_read and
 ct_checked_find to exclude syntax errors, stale or refused checks and
 foreign roots. Import vendor/contract/syntax/shared/document.lsrk and
 vendor/contract/types/shared/checked.lsrk unchanged as siblings.
+
+## CSS import admission
+
+[css_admission.lsrk](shared/css_admission.lsrk) uses `CliCssAdmission`
+(u32 text, svgs, app, path and op). `cli_css_admit` selects file
+inspection (0) or standalone admission (1). `cli_css_file` supplies
+the file result once. `cli_css_dispatch` accepts a fresh session and
+returns 1 for standalone, 2 for an app build and 0 on refusal. Only
+the build installs a nonempty overlay. `cli_css_finish` consumes the
+outstanding reply.
+Operation 5 rejects a missing text or SVG handle before any filesystem request.

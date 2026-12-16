@@ -48,7 +48,7 @@ retained::Kept	payload	contract/cli/src/retained.rs,contract/cli/src/session.rs	
 bake::layout::FixedLeaf	callback	contract/cli/src/bake/layout.rs	632	adopted
 bake::layout::TextLeaf	callback	contract/cli/src/bake/layout.rs	632	adopted
 bake::layout::key_to_view	map	contract/cli/src/bake/layout.rs	632	adopted
-forma_import_css::admission_with_overlay	callback	contract/cli/src/forma_import_css.rs	583	open
+forma_import_css::admission_with_overlay	callback	contract/cli/src/forma_import_css.rs	583	published
 publication::Artifact	payload	contract/cli/src/publication.rs	574	open
 publication::Slot	storage	contract/cli/src/publication.rs	574	open
 publication::Transaction	object	contract/cli/src/publication.rs	574	open
