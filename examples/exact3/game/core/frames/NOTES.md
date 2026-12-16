@@ -45,6 +45,14 @@ pool and a World observer across each, each_always and global, including
 the supplied closure, tracked deadlines and cleanup on unwind. The
 linked Rust Cell and callback counters are still the live backing.
 
+For tests/gather.rs the Disjoint replay now probes member pages and real stamp
+words. Both 8,000 and 64,000 unrelated movers are covered. A dense
+loan also reads ten consecutive members. Please expose the World
+column-to-page index with the revision watermark, primary and fallback
+windows and actual presence mask for each selected observer. The closed
+replay supplies these from the fixture. The full game still needs the
+sparse resource and cross-reader directory tied to that observer.
+
 ### Shared Look follow-up
 
 

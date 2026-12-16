@@ -94,6 +94,10 @@ def instance_cases(lines):
 
 def reader_cases(lines):
     for line in lines:
+        if line.startswith('members '):
+            _,n,mode,count,bounded=line.split()
+            yield f'gc_frames_movers(n: {n}, mode: {mode}, expected: {count}, bounded: {bounded})'
+            continue
         n,scan,expected,high=line.split()
         yield f'gc_frames_range_law(n: {n}, scan: {scan}, expected: {expected}, high: {high})'
 
@@ -221,7 +225,7 @@ def replay(name):
 def providers(name):
     if name=='readers':
         core=Path(os.environ.get('FRAMES_CORE',home.parent))
-        return [core/'shared'/'meter.lsrk']
+        return [core/'shared'/(part+'.lsrk') for part in ('meter','versions','fetch','loan','effective')]
     if name=='pair':
         core=Path(os.environ.get('FRAMES_CORE',home.parent))
         return [core/'shared'/(part+'.lsrk') for part in ('payload','instance')]
