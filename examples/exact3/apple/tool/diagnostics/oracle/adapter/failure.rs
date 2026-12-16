@@ -10,6 +10,7 @@ fn capture(tag: u32, text: String) -> String {
     loop {
         let end = bytes.len().min(at + PIECE);
         let cut = at + diag_k::at_lossy_cut(&bytes[at..end], end == bytes.len()).unwrap() as usize;
+        assert!(cut > at || bytes.is_empty(), "K refused a {}-byte window", end - at);
         let n = diag_k::at_failure_new(tag, &bytes[at..cut], &mut v[at..cut]).unwrap();
         assert_eq!(n as usize, cut - at);
         at = cut;
