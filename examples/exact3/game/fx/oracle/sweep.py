@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     w=Path(d)
     s='\n'.join(((vendor if f.startswith('part') and f[4].isdigit() else root)/f).read_text()
                  for f in Path('order').read_text().splitlines())
-    if os.environ.get('FX_FILE')=='owner.lsrk':
+    if os.environ.get('FX_FILE') in ('owner.lsrk','table_row.lsrk'):
         import owner
         owner.build(run,laser,w,s,dev=True)
         owner.probe(run,root,w,laser)
