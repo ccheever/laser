@@ -70,6 +70,25 @@ after an ordered pair of shaping replies. The consumer uses the owner's
 four unchanged modules. The provider replies are scripted. Live solver
 registration and exact raw fragment positions remain open in engine.rs.
 
+### Fleet build from a clean integration clone
+
+The stock `./check.sh build` at aa4e82d684f passed in 19.64 seconds. It
+built the Rust adapter's smaller K library. Inline and several shared
+modules were absent. I fast-forwarded a clean local clone of the integration
+branch to e2fed9d722 and repeated the command with a fresh output directory
+and no Rust checkout. It passed in 25.86 seconds and left the clone clean.
+The integration branch itself remains under coordinator control.
+
+All five commands were Lean-checked K builds. The two portable targets
+used the same 153 sources across all 16 groups and 26 shared modules.
+The other builds covered the native measurements owner and the geometry
+and ranges imports. The joined source and Wasm binary were byte-identical
+to those produced by `./check.sh joined`. The command ran no tests and
+built no Rust. In disposable copies, an invalid new group and a failing
+Wasm compiler each returned exit 1 and left no successful build report.
+Only the launcher, aggregation code and documentation changed. The K
+inputs and vectors were unchanged, so no new mutation sweep was due.
+
 ### Final crate check
 
 On December 15 at 20:13 Pacific, `./check.sh` passed on 3214567e

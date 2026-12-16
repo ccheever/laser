@@ -551,3 +551,33 @@ that their offline transcripts do not grow on subsequent checks. The
 corpus requests. The [report](REPORT.md) retains the earlier launcher
 failure, the exact test counts, the reference failures and the prerequisites
 for further coverage.
+
+## Fleet build scope on 3214567e
+
+The build-only command used the integration harness's input list. That
+harness links inline separately for its Rust tests, so a successful
+build could miss a broken inline or shared module. The old source had
+SHA-256 `4bba5c44dec327c5875e9ce7d67214d3cf044da7a853764ee856d36de9a2d582`.
+The build-only command now uses the full gate's ordered, deduplicated
+source list. It compiles the measurement owner as a separate native
+library and retains the standalone geometry and ranges import builds.
+The adapter and the removal probes continue using their existing linkage.
+
+I cloned the local integration repository at aa4e82d684f. The existing
+command passed in 19.64 seconds. After a local fast-forward to e2fed9d722,
+`./check.sh build` passed in 25.86 seconds on a clean checkout with a
+separate output directory and a nonexistent Rust tree. The five commands
+were all `laser build --release --lean` invocations. The source SHA-256
+was `2aaed0fe5511efbb95e100c60fd1395de7213f4f27f0455f51f51cca24106e37`.
+It agrees with [combined.json](combined.json) and the independent
+[joined run](shared/joined.json). Their group lists, shared modules and
+Lean counts agree too. The 586,178-byte Wasm result matched byte for byte.
+The clone remained clean.
+
+I checked both failure paths on a disposable copy. A new manifest row
+whose K entry called an undefined function failed the native build with
+a `[LSR0102]` diagnostic for the unknown function `missing_group_symbol`.
+With the original
+manifest and `LASER_WASM_CC=/usr/bin/false`, native compilation succeeded
+and wasm32 failed. Both commands exited 1 and removed the prior scratch
+`build.json`. No group file or shared declaration changed in the port.
