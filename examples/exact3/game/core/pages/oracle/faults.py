@@ -9,11 +9,12 @@ projection=os.environ.get('PAGES_PROJECTION')=='1'
 if projection:
     src=subprocess.check_output(['python3','store.py',str(g),'--source'],cwd=o,text=True)
 else:
-    src=read(data/'text.lsrk')+read(data/'digest.lsrk')
-    src+=''.join(read(g/f) for f in read(g/'join').split())
+    src=source(g)
     production=src
     src+=''.join(read(o/(f+'.lsrk')) for f in ('replay','map_replay','edges','order','boundaries'))
-    src+=subprocess.check_output(['python3','generate.py'],cwd=o,text=True)
+    vectors=subprocess.check_output(['python3','generate.py'],cwd=o,text=True)
+    assert vectors==read(o/'vectors.lsrk')
+    src+=vectors
 tests=re.findall(r'^pub fn (test_gc_pages_\w+)\(\) -> (bool|u32):',src,re.M)
 assert len(tests)>=(10 if projection else 53)
 src+='\npub fn verify_pages() -> u32:\n\tfacets fuel\n'
