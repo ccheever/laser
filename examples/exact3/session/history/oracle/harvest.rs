@@ -6,6 +6,7 @@ use serde_json::{json, Value};
 #[test]
 fn history_oracle() {
     history_short_turns();
+    history_release_pages();
     let mut rows = vec![];
     // Reader resize and dialog reset, plus independent absent, empty and present edits.
     let mut viewport = exact_engine_api::DEFAULT_VIEWPORT;
