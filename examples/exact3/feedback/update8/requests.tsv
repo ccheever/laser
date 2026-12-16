@@ -196,6 +196,9 @@ laser check repro/85-alias/app.lsrk	repro/85-alias/app.lsrk: K line 2: invalid o
 laser check repro/85-alias/draft.lsrk	accepted	accepted
 laser check repro/85-alias/literal.lsrk	accepted	accepted
 laser check repro/86-when.lsrk	repro/86-when.lsrk: K line 2: [LSR0013] expected expression; found `}`	repro/86-when.lsrk: K line 2: [LSR0013] expected expression; found `}`
+laser check repro/87-late-compress.lsrk	[LSR0102] Error line 3:2 (138..176): unknown K function `sha256_compress`	[LSR0102] Error line 3:2 (138..176): unknown K function `sha256_compress`
+laser check repro/87-late-provider.lsrk	[LSR0102] Error line 3:2 (103..146): unknown K function `sha256_digest`	[LSR0102] Error line 3:2 (103..146): unknown K function `sha256_digest`
+laser check repro/87-late-utf8.lsrk	[LSR0102] Error line 3:2 (106..172): unknown K function `validate_utf8_range`	[LSR0102] Error line 3:2 (106..172): unknown K function `validate_utf8_range`
 laser check repro/88-zero-ties.lsrk	accepted	accepted
 laser check repro/89-test-arm.lsrk	accepted	accepted
 laser check repro/delivery-undefined-call.lsrk	[LSR0102] Error line 7:3 (200..234): unknown K function `missing_initializer`	[LSR0102] Error line 7:3 (200..234): unknown K function `missing_initializer`
@@ -238,6 +241,9 @@ laser build repro/trial-host/web.lsrk --host --release --target=wasm32 -o $OUT/t
 laser lower-k repro/17-host-call-extern.lsrk	repro/17-host-call-extern.lsrk: K line 2: expected fn or pub fn	repro/17-host-call-extern.lsrk: K line 2: host operations need standalone check or build --host
 laser lower-k repro/17-seam-brotli.lsrk	repro/17-seam-brotli.lsrk: K line 2: expected fn or pub fn	repro/17-seam-brotli.lsrk: K line 2: host operations need standalone check or build --host
 laser lower-k repro/17-seam-files.lsrk	repro/17-seam-files.lsrk: K line 1: expected fn or pub fn	repro/17-seam-files.lsrk: K line 1: host operations need standalone check or build --host
+laser lower-k repro/87-late-compress.lsrk	accepted	repro/87-late-compress.lsrk: [LSR0102] unknown K function `sha256_compress`
+laser lower-k repro/87-late-provider.lsrk	accepted	repro/87-late-provider.lsrk: [LSR0102] unknown K function `sha256_digest`
+laser lower-k repro/87-late-utf8.lsrk	accepted	repro/87-late-utf8.lsrk: [LSR0102] unknown K function `validate_utf8_range`
 laser lower-k repro/delivery-undefined-call.lsrk	accepted	repro/delivery-undefined-call.lsrk: [LSR0102] unknown K function `missing_initializer`
 laser lower-k repro/trial-host/color.lsrk	repro/trial-host/color.lsrk: K line 2: expected fn or pub fn	repro/trial-host/color.lsrk: K line 2: host operations need standalone check or build --host
 laser lower-k repro/trial-host/graph.lsrk	repro/trial-host/graph.lsrk: K line 2: expected fn or pub fn	repro/trial-host/graph.lsrk: repro/trial-host/graph.lsrk: K line 2: expected fn or pub fn

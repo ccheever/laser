@@ -15,6 +15,30 @@
 | 65 Weak handles | Not satisfied | 1 | 906 | 0 | 906 |
 | 38 Panic propagation | Not satisfied | 1 | 461 | 0 | 461 |
 
+[inferred] **Hold the fleet update until four ports can supply their
+standard functions before lowering.** All 11 requested joined builds
+pass. Five additional joins depend on the previous behavior of
+[87](repro/delivery-undefined-call.md). They lower on the pin and fail
+on the trial. Run `laser lower-k FILE` on the K input from each linked
+script, before it combines the result with the standard Beam source.
+These are lowering probes outside the timed builds.
+
+| Port and join | First diagnostic on the trial | Minimal input |
+|---|---|---|
+| [data/crypto replay](../data/crypto/oracle/kreplay.sh) | ``[LSR0102] unknown K function `validate_utf8_range` `` | [UTF-8](repro/87-late-utf8.lsrk) |
+| [trust replay](../trust/oracle/kreplay.sh) and [web/output trust](../web/output/oracle/adapter/bootstrap.py) | ``[LSR0102] unknown K function `sha256_digest` `` | [Digest](repro/87-late-provider.lsrk) |
+| [delivery transfer and trust](../delivery/oracle/check.py) | ``[LSR0102] unknown K function `sha256_compress` `` | [Compression](repro/87-late-compress.lsrk) |
+
+[observed] For each reduction, prepend `std/utf8.lsr` or `std/sha256.lsr`
+to the pin's lowered Beam. Both compilers accept `laser check` on that
+join. In the [guide](workarounds.md) the same digest join is the only
+one of 37 K snippets to fail on the trial. All 37 pass on the pin.
+The [Beam import](repro/10-std-import-target.lsr) uses
+`use std.sha256.{sha256_digest}`. With `--std-dir "$STD"` both compilers
+pass `laser test` on all three arms, build both targets and pass the
+wasm32 test. This verifies the small example. The four ports still
+need a way to name these functions in K or a change to their joins.
+
 [observed] The trial is `ea114b5aa98ba1f8df6bd15910f314c2e783712d`.
 The fleet pin is `3214567e49a7c269f30b969994aa3e2fde1541a2`. Both
 use the same Lean checker. The 14 commits leave its sources unchanged.
@@ -194,12 +218,26 @@ allowing whitespace after the colon. Of those, 61 check on both versions,
 An isolated fragment can lack a provider. No new private function
 parameter case in this scan establishes a completed runtime callback.
 
-[observed] The [602 paired commands](update8/requests.tsv) include checks
-of all 200 original K and Beam files and eight new inputs. The guide's
+[observed] The [608 paired commands](update8/requests.tsv) include checks
+of all 200 original K and Beam files and eleven new inputs. The guide's
 `python3 examples/check.py` also passed all 12 examples on each compiler.
 A Rust client and a Node instance each added child 42 to `OwSnapshot`
 and read `OrPoint.x` as zero from `OrHolder`. The wasm32 read replaced
 a nonzero sentinel. The tests for 15 each returned one on wasm32.
+
+[observed] For the auxiliary reproducers in `repro/` the following
+results agree on both compilers. Use the corresponding build in the
+[command pairs](update8/requests.tsv).
+
+* After the 131072-byte stack build,
+  `node 04-wasm-stack-driver.js "$OUT/test.wasm"` prints
+  `status 0 result 49 bytes changed below the stack 0`.
+* After the native export, `clang -I "$OUT/abi" 05-slice-i64-driver.c "$OUT/abi/05-slice-i64-export.c" -o "$OUT/driver"`
+  gives `passing 'LaserSliceU8' to parameter of incompatible type 'LaserSliceI64'`.
+  The old driver uses a different slice type from the generated header.
+* `rustc -O --crate-name zero_ties 88-zero-ties.rs -o "$OUT/zero"`
+  followed by `"$OUT/zero"` selects the second zero's sign in all four
+  columns. Both K test runs agree on all four input pairs.
 
 ## Fleet impact
 
@@ -237,3 +275,55 @@ column counts only a row whose remaining work the trial supplies.
 still has to connect its caller, supply missing behavior and replay
 the row's tests. Neither the host reductions nor static forwarding
 demonstrate another partial row that can close.
+
+## Existing ports
+
+[observed] **All 11 joined native builds pass on both compilers.
+No crate loses approvals.** The trial approves 457 more of the same
+116,378 checks. `plan` gains 252 and `toolchain` gains 87. Each pair
+below runs from pin to trial. Wall and CPU times are arithmetic means
+in seconds over two fresh builds per compiler. C counts files that
+differ after removing only the opening compiler banner, out of the
+generated `.c` files. With the banner, all 118 differ.
+
+| Crate | Joined input | Result | Lean approved | Residual | C changed | Wall s | CPU s |
+|---|---|---|---:|---:|---:|---:|---:|
+| `android/hybrid` | `hybrid.lsrk` | pass → pass | 3,694 → 3,715 | 2,869 → 2,848 | 1/8 | 13.03 → 16.17 | 11.05 → 9.68 |
+| `contract/syntax` | `joined.lsrk` | pass → pass | 12,634 → 12,646 | 6,176 → 6,164 | 1/1 | 33.24 → 38.11 | 29.41 → 31.05 |
+| `kernel/style` | `style.lsrk` | pass → pass | 7,123 → 7,162 | 3,060 → 3,021 | 1/1 | 21.99 → 25.31 | 19.70 → 21.30 |
+| `layout/block` | `combined.lsrk` | pass → pass | 11,991 → 11,992 | 9,144 → 9,143 | 1/1 | 15.02 → 17.03 | 13.52 → 15.38 |
+| `layout/corpus` | `corpus.lsrk` | pass → pass | 7,507 → 7,534 | 2,356 → 2,329 | 1/1 | 11.89 → 10.58 | 10.34 → 9.82 |
+| `layout/flex` | `link_native64.lsrk` | pass → pass | 12,632 → 12,632 | 9,310 → 9,310 | 1/1 | 17.18 → 17.16 | 14.10 → 13.90 |
+| `layout/grid` | `joined.lsrk` | pass → pass | 3,970 → 3,978 | 2,140 → 2,132 | 0/1 | 5.60 → 6.02 | 4.56 → 4.90 |
+| `gpu/metal` | `metal_joined.lsrk` | pass → pass | 613 → 613 | 477 → 477 | 0/52 | 4.48 → 3.09 | 6.48 → 6.92 |
+| `plan` | `all.lsrk` | pass → pass | 7,237 → 7,489 | 3,229 → 2,977 | 1/1 | 13.38 → 16.56 | 12.18 → 15.15 |
+| `store/file-host` | `joined.lsrk` | pass → pass | 345 → 355 | 241 → 231 | 1/5 | 2.01 → 2.34 | 1.56 → 1.41 |
+| `toolchain` | `xtc.lsrk` | pass → pass | 6,510 → 6,597 | 3,120 → 3,033 | 9/46 | 11.15 → 15.30 | 20.83 → 21.63 |
+| **Total** | | **11 → 11** | 74,256 → 74,713 | 42,122 → 41,665 | | 148.97 → 167.68 | 143.73 → 151.14 |
+
+[observed] The sum of mean times changed by **+18.71 s wall
+(+12.6%)** and **+7.41 s CPU (+5.2%)**.
+With the pin first the wall totals were 143.78 and 170.31 s.
+With the trial first they were 165.04 and 154.16 s in execution order.
+Both retained rounds use a different compiler for each side. An
+attempt that invoked the trial twice was discarded and rerun with the
+compiler paths checked. Two pairs on a busy shared host cannot
+establish a stable speed change.
+
+[observed] Run each crate's `check.sh build` in a scratch checkout to
+the point where it invokes the joined native build. Capture its working
+directory and arguments, then replay that command on the same generated
+input with separate caches and output directories. For `layout/flex`
+the combined file comes from `oracle/link.py`, before the smaller
+`flex.lsrk` gate. The [44 build records](update8/builds.tsv) give root
+hashes, commands, individual timings and results. Use each command in
+its staged directory with a fresh `OUT`. The SHA-256 covers the root
+file. Its imported files stay in the same checkout for both compilers.
+
+[observed] Time the compiler and its children through exit with a
+monotonic clock and Linux `wait4` user plus system CPU. Preparation,
+the rest of the crate gate and any extra C export are outside the
+timer. For `layout/flex` and `layout/grid` repeat with `--emit-abi`
+to read the C. Compare by basename across the entire generated graph.
+17 files change beyond the banner. `layout/grid` gains eight approvals
+with identical C bodies. `layout/flex` changes C at unchanged counts.
