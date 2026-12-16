@@ -36,3 +36,88 @@ caught the fifth mismatch at host.rs:597. Keeping the names separate
 preserves the K refusal through the native cleanup. Main-thread posting
 is selected independently of zero-size suppression so a queued zero-size
 request retains the layer for the same interval as Rust.
+
+## Scope and failure evidence
+
+The stock Metal and painter tests ran with the pinned toolchain offline.
+A separate stock `cargo test --offline --locked -p exact-gpu-metal --test
+pacing -- --ignored` finished with `pacing: 0 failures`. The first joined
+trial under concurrent build load also finished the cycles, with this
+output from the windowed test.
+
+```
+FAIL events: rate change cycle 145: updates at 30.0 Hz after setting 60
+FAIL events: rate change cycle 147: updates at 30.0 Hz after setting 60
+FAIL events: rate change cycle 161: updates at 30.0 Hz after setting 60
+pacing: 3 failures
+```
+
+That trial took 17.175 s for the 600 full-cadence display link frames
+and 29.973 s for half cadence. Stock took 5.008 s and 10.013 s.
+The different loads and lack of paired live runs preclude attributing
+the difference to K or excluding a regression. The host lifecycle
+regression in the next trial was independent of timing. Its output was
+
+```
+panicked at metal/tests/window/host.rs:597:9:
+[Reply { submission: SubmissionId(109), generation: 1, body: PresentSkipped { surface: SurfaceId(7) } }, Reply { submission: SubmissionId(109), generation: 1, body: Committed }, Reply { submission: SubmissionId(109), generation: 1, body: Presentation(PresentSkipped) }]
+```
+
+After the route correction the same lifecycle printed
+`host layer lifecycle: passed`. The two debug stop traces originally
+reported `test_gm_surfaces_request_24` and `test_gm_surfaces_request_26`
+as failed. Both now pass. The first benchmark scaffold also failed with
+`non-impl item macro in impl item position: include`. Including the whole
+impl at module scope fixed that build.
+
+## Reproduction and limits
+
+The driver stages the lead's shared rows, native helpers and full graph
+unchanged. No local copy of the device or manifest is needed. K uses
+device format tags and borrows exact descriptors through the lead's
+adapters. The Rust-only SDK calls include Objective-C selectors, AppKit
+window handles, Core Graphics session queries, Dispatch and callback
+registration. No platform math was ported. K compares CGSize components
+directly, including ordinary IEEE zero equality. The native layer's
+identity is an opaque value borrowed for one comparison.
+
+The private Rust harness extracts the exact unmodified bodies it observes.
+Its test doubles cannot establish real SDK scheduling or device lifetimes.
+The Apple run executes the upstream fixtures themselves. The separate
+stock probe samples public inputs, including IDs and extents from three
+fixtures. It does not serialize full frame command streams. The vector
+count is a count of assertions, including repeated observations.
+
+For the two sampled mutation sweeps run from this directory with TMPDIR
+under the build tree. The command below shows the surface sweep. For the
+view sweep use gm_view.lsrk and view-replay. Keep the original reports
+when changing the compiler or vector inputs. The check compares their
+content hashes before reporting a count.
+
+```sh
+kmutate gm_surfaces.lsrk --root .. --jobs 1 --max 40 --seed 1 \
+  --run 'export CARGO_TARGET_DIR="$KMUTATE_ROOT/work"; cd surfaces; ./check.sh replay' \
+  --out "$TMPDIR/surfaces-mutations.tsv"
+```
+
+The 40 source substitutions in calls.py restore one original method at a
+time and check the lost call sites. They run before compilation because
+some old method bodies refer to deleted fields. This detects a complete
+body reversion. It cannot prove that all successful calls consume the K
+answer. The runtime early-return checks cover a subset. A per-method
+compiled stock-answer control for every entry remains a gap. No review
+or shipping replacement is claimed.
+
+## Verification
+
+The view graph contains the surface provider and its native dependencies.
+It approved 32 of 61 Lean sites. The surface graph alone approved 21 of
+50. Their 29 residual checks overlap and stay in generated code. The
+joined native and wasm32 builds each approved 601 of 1087 sites. The
+Node smoke test exercises the joined entry. It cannot run Metal.
+
+The first repository gate passed caps and issues but reported
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`Gate exceeded its 60-second budget` at 60.02 s. Direct validation
+reported zero errors. An unchanged retry passed 22 cap regressions,
+issue format and all 2,305 references across 60,899 files in 52.80 s.

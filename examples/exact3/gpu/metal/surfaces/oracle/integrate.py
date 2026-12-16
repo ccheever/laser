@@ -11,6 +11,7 @@ sys.path.insert(0,str(Path("oracle").resolve()))
 import join, integration, calls
 sys.path.insert(0,str(group.parent))
 from public import probe
+from cases import verify
 
 commands=[]
 def run(args,log,expected_failure=False,**kwargs):
@@ -77,6 +78,7 @@ def main():
             report[pkg]=integration.counts(output)
             if pkg=="metal":
                 assert "host layer lifecycle: passed" in output
+                verify(src/"metal",output+timed)
                 report["surface_cases"]=re.findall(r"test ((?:window_tests::|window_change_tests::|host::)\w+) \.\.\. ok",output)
                 chunk=output.split("Running tests/surface.rs")[1].split("test result:")[0]
                 report["surface_cases"]+=re.findall(r"test (\w+) \.\.\. ok",chunk)
