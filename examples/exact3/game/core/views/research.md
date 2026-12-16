@@ -959,3 +959,120 @@ Camera 147 across fourteen suites with none ignored. All 15 render
 traces reached K. Fourteen reached the break insertion call and
 eight reached the transfer. The 166-row Core ledger accepted the
 individual receipt. Both assigned source rows remain partial.
+
+## Shared View and presentation providers through 6af607bf61
+
+The two source rows remain partial at rung 3. The registered games
+exercise the new bindings. The original Core and Camera tests still
+run unchanged. All new code for the integration lives under Views.
+The owner builds use the lead's source projection. The ordinary
+exports in shared.tsv come directly from the shared join.
+
+### View
+
+* GcAnchorRevision replaces the Arc comparison. The paged writer
+  obtains a fresh token before staging fragments and installs the
+  revision only with the completed name. The issuer persists across
+  views, copies and restores. A receiving View keeps its own anchor
+  even if a restored rig has exactly the same id and geometry.
+* The separate Motion probe uses the original Counter and two InsetRig
+  definitions. It registers their concrete field projections and clone
+  observer. GcRigSlot handles install, edits, step, reframe, copy, cut
+  and release. A reused ViewId with different anchor coordinates and
+  an intentionally stale reframe distinguish the producers. Private
+  Rust test definitions have distinct type identities. Their original
+  callbacks and any unregistered game type still run through Rust.
+* The scratch Owner conversion holds one GcKeyHead per captured
+  sequence, plus immutable page storage. Live and logged clones
+  acquire and release the same header. gc_pieces_compare follows the
+  absolute cursor, even for adjacent inputs using 4,095 and 4,096
+  byte pages. The public probe sorts and redeclares two keys longer
+  than 128 KiB differing at the last character. Proof comparison
+  uses the same key operations without joining the byte streams.
+  The borrowed index still searches a Rust collection. The current
+  adapter finds an old instance in declaration order before handing
+  its stable claim handle to the layer. This can take quadratic
+  work in the number of declarations.
+* The renderer session publishes camera words on the same ticket
+  as the immutable overlay rows. A restart enumerates the index.
+  Incremental reads use gc_overlay_event and gc_change_notice.
+  gc_overlay_read returns current and visible prior words for the
+  registered scalar types. Open types use a borrowed slot. The
+  adapter returns the projection before finishing the ticket and
+  retiring the claims. A guard cancels interrupted reads.
+* The private ticket has no external renderer identity. The
+  renderer's GcInstanceKey and the ordinal reader still require
+  contiguous key slices. Reading's generated transfer binding
+  rejects a length above i32::MAX. No physical GiB run was made.
+
+### Presentation
+
+Each detached projection converts four record streams into bounded
+loans before calling K. The widths in words are 10 for physical rows,
+4 for dependency records, 1 for breaks and 2 for group turns. Every
+page can supply up to 64 records of each kind. K owns the counts,
+revision, seal, active page prefixes and retained scalar claims,
+including previous values. The thirteen-word stream header passes
+between page owners without an independent Rust cursor. The converter
+zeros each loan after append. Only a sealed read repopulates it. A
+137-row game changes and reuses the same keys across three pages.
+The shared provider tests also exercise independent stream lengths,
+cancellation and reverse retirement. The existing single-page owner
+entry remains covered for compatibility. The integrated path never
+recaptures a flattened stream.
+
+The complete producer still needs typed scope lists, sparse staging
+and index mappings, LookRows and bake, open value operations and game
+callbacks for both passes. See [the requests for the lead](NOTES.md).
+The original View slot repro still fails at line 4 on the stored
+operation. The Frames repro still fails at line 16 with LSR0106 on
+the missing look_rows field.
+
+### Failures observed while integrating
+
+The first overlay build reported LSR0202 for an unused change-value
+import. Removing that import exposed the empty test entry during
+assembly. The completed graph contains explicit lifetime and first
+read tests. In the first frame comparison, the ninth frame rejected
+a removal. Rust records RowAt::NONE on removal. The K transfer needs
+the original nonzero birth even if a removed value will never be
+returned. The converter now captures the birth before deleting the
+row. An early scratch Core test linked the prior snapshot binding
+against the new archive and failed with an undefined clear symbol.
+Rebuilding the matching pair fixed the link. A subsequent integrated
+run passed 887 Core cases with 19 ignored. The scratch source patch
+also had to insert the closed rig methods after locating the original
+KeptView implementation to keep its match unique.
+
+### Mutation sweeps and release comparison
+
+Only reading.lsrk and snapshot.lsrk changed among implementation
+files. The overlay sweep first refused 34 of 40 faults. New checks
+read the initial valid ticket directly, inspect real claim counts
+after rejecting an insertion and exercise both a short output and
+the first index past the end. The second sweep refused 38 and the
+last refused 39. The equivalent early return on line 82 still
+executes release on the just-acquired key. The failed transfer
+cannot publish a row or event. Releasing restores pool.used and
+leaves the root unchanged. Both paths return zero.
+
+The first snapshot sweep refused 33 of 40 faults. The added cases
+check a second begin, an oversized close header, an invalid prior
+token, mixed single-bank and paged capture in both directions,
+and untouched output for an absent predecessor. They restore the
+injected stale token before releasing the real claim. All 40 final
+faults were refused. Neither final sweep had a timeout.
+
+Across the 19 files, the pinned samples contain 839 changes with
+831 refusals and eight equivalent changes. The independent audit
+case in audit.lsrk is listed separately in mutation-survivors.tsv.
+The sample commits for reading and snapshot are 2d9c458b39 and
+e5e26aa78f. Each hash includes all 16 staged provider files.
+
+I also ran the integrated game in release mode. The full debug
+driver could not compile against the optimized library. The missing
+methods were kv::presented and LookRows::work. The standalone
+generated_turns driver used the identical game and frame stream,
+omitting its debug-only outside_read assertion. All 1,024 lines
+matched both the unmodified Rust run and the clean export. The
+normal debug gate retains its assertions and both API checks.
