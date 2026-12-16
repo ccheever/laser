@@ -27,7 +27,8 @@ def stage(ctx,output):
         program+=f"""
 @export_abi
 pub fn test_ct_expansion_{i}() -> bool:
-  return ct_expansion_case(src: {ctx.lit(bytes.fromhex(src))}, operation: {op}, status: {status}, ambiguous: {ambiguous}, instances_expected: {instances}, captured: {captured}, roots: {roots}, names: {names})
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  return ct_expansion_case(src: {ctx.lit(bytes.fromhex(src))}, operation: {op}, status: {status}, ambiguous: {ambiguous}, instances_expected: {instances}, captured: {captured}, roots: {roots}, names: {names}, edit scratch: scratch.as_mut_slice())
 """
     (ctx.work/"probe.lsrk").write_text(program)
 

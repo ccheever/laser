@@ -6,7 +6,7 @@ from "expansion.lsrk" import CtExpansion, ct_input_ambiguous, ct_input_expand
 
 // Small source fixture loans follow contract-syntax's source_tests.
 // All expected facts come from the pinned Rust parser and inliner.
-fn ct_expansion_case(src: Slice[u8], operation, status, ambiguous, instances_expected, captured, roots, names: u32) -> bool:
+fn ct_expansion_case(src: Slice[u8], operation, status, ambiguous, instances_expected, captured, roots, names: u32, edit scratch: Slice[u64]) -> bool:
   var raw: FixedArray[u32,384]=fixed_new()
   var tokens: FixedArray[u32,768]=fixed_new()
   var errors: FixedArray[u32,140]=fixed_new()
@@ -36,8 +36,7 @@ fn ct_expansion_case(src: Slice[u8], operation, status, ambiguous, instances_exp
   var types: FixedArray[u8,512]=fixed_new()
   var items: FixedArray[u32,384]=fixed_new()
   var bytes: FixedArray[u8,1024]=fixed_new()
-  var scratch: FixedArray[u64,4096]=fixed_new()
-  let normalized=cs_source_normalize(input: a, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), buf: buf.as_slice(), generation: 2, edit lease: b, edit entries: right, edit links: lb, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice(), edit payload: payload.as_mut_slice(), edit spans: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit items: items.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+  let normalized=cs_source_normalize(input: a, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), buf: buf.as_slice(), generation: 2, edit lease: b, edit entries: right, edit links: lb, edit scratch:, edit dst: dst.as_mut_slice(), edit payload: payload.as_mut_slice(), edit spans: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit items: items.as_mut_slice(), edit bytes: bytes.as_mut_slice())
   if normalized.status!=0: return false
   var found: Arena[CsAmbiguous]=arena_new(0)
   let count=ct_input_ambiguous(lease: b, edit entries: right, edit links: lb, cells: payload.as_slice(), ranges: spans.as_slice(), text: bytes.as_slice(), edit found:)
