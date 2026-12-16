@@ -4,6 +4,20 @@ All 11 source files (3,840 lines) are complete at rung 3. No files
 remain at rungs 0, 1 or 2. There are no dedicated test files or rung 4
 claims. No implementation blocker remains.
 
+## Shared timer limit for semantics/difftest
+
+The standalone K import in [shared/timer.lsrk](shared/timer.lsrk)
+returns the same u32 limit of 4,096 as the production module and the
+Rust values vector. [EXPORTS.md](EXPORTS.md) gives the stable signature.
+The consumer retains the due counter. Its adoption belongs to the
+semantics/difftest lane.
+
+The focused rerun covered one import test, both values tests with all
+352 committed vectors on Pilot and both native arms, and five Wasm
+boundary checks in a scratch consumer. Both possible timer mutations
+were refused. This publication leaves the analysis implementation and
+coverage unchanged. The full crate figures below are from round 3.
+
 ## Round 3
 
 The reviewer confirmed all rows. I added eleven K replay vectors and

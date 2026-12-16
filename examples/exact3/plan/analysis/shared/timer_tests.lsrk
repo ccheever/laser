@@ -1,0 +1,5 @@
+from "timer.lsrk" import pa_timer_fire_limit
+
+pub fn test_pa_timer_fire_limit() -> bool:
+	let limit=pa_timer_fire_limit()
+	return 4095<limit and 4096>=limit

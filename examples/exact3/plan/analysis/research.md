@@ -116,6 +116,22 @@ uses exact-num's ShortestDebug for whole sizes. The 46 scan and 569
 projection cases passed, with 14 rejected mutations including a two-hop
 derive. Comparison and media order are observable.
 
+## Shared timer limit
+
+The K module boundary exposes functions. A zero-argument u32 accessor
+lets the difftest due loop import the fixed allowance without the plan
+reader or any scratch loans. The caller tracks consumed fires or the
+remaining allowance. The accessor must agree with PA_TIMER_FIRE_LIMIT
+and the value that oracle/values.rs records from Rust. The import test
+checks 4,095 and 4,096. A separate Wasm caller also checked zero, 4,097
+and u32::MAX. No consumer source was edited.
+
+The new module has its own [two sampled faults](shared/sweep.tsv).
+On the round 3 compiler both literal changes failed the fast scalar
+comparison. The timer check verifies the [digest](shared/sweep.sha256)
+of the compiler pin, both K files, checker, production lib and Rust
+vectors. Run the timer sweep only after its inputs change.
+
 ## Ownership and dependencies
 
 The parser allocates nodes by advancing the work cursor and returns the
