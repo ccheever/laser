@@ -1076,3 +1076,32 @@ generated_turns driver used the identical game and frame stream,
 omitting its debug-only outside_read assertion. All 1,024 lines
 matched both the unmodified Rust run and the clean export. The
 normal debug gate retains its assertions and both API checks.
+
+### Clean verification of 659697b50e
+
+The final check ran in a clean Git export. All source hashes stayed
+unchanged. The reference replay matched 835 vectors, 121 regular
+tests and 68 named faults per path. The import graphs added 48 tests
+per path, including 13 snapshot and two reading tests. The execution
+paths were native optimized, ASan/UBSan, Pilot and wasm32. The five
+new provider traces matched 1,660 Rust observations on wasm32. The
+generated comparison matched one million inputs each for thirteen
+operations. The native driver matched all 1,024 frames. The release
+and debug lens harnesses each agreed on two valid and six invalid inputs.
+
+The 70 contracted entries returned at all 73 sites. The driver
+refused 70 skips, five individual site skips, 70 replacements and
+the separately compiled discarded pixel result. The 70 stock
+substitutions are preflight checks. Core passed 887 cases across ten
+suites with 19 ignored. Camera passed 147 across fourteen suites
+with none ignored. The assigned modules account for 118 cases.
+All 15 render traces reached K. Four used the new read owner and
+segmented key capture. The closed slot and detached page methods
+were observed in the separate probe.
+
+Lean approved 503 of 842 sites with 339 residual on each standalone
+target and 4,717 of 8,559 with 3,842 residual in the combined library.
+The 383-source join had zero diagnostics. All 22 compared artifacts
+matched a separate build with RUST_TREE unset. npm run check passed.
+The 166-row ledger recognized the individual Views receipt and all
+14 path and newline counts matched. No row was promoted.
