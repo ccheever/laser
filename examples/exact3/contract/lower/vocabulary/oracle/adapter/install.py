@@ -78,7 +78,7 @@ def install(lower):
         let names=std::str::from_utf8(&buf[..n as usize]).unwrap();
         names.split_terminator(char::from(0)).map(|word| {{
             let id=crate::cl_ffi::cl_tags_{target}(word.as_bytes()).unwrap();
-            let (name,data)=descriptor(word,id);
+            let (name,data)=descriptor(word,id,{str(target=='tag').lower()});
             (name,{conversion})
         }}).collect()'''
         if name=='attrs_ref':

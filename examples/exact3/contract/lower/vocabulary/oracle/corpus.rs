@@ -147,6 +147,13 @@ fn main() {
         "page-break-after",
         "div",
         "colum",
+        "app-grid",
+        "writing-mode",
+        "-exact-press-scale",
+        "placeholder-color",
+        "widht",
+        "vieu",
+        "qqqqzzzzxxx",
         "className",
         "view",
     ] {

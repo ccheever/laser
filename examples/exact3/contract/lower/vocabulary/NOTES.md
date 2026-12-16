@@ -1,5 +1,17 @@
 ## For the lead
 
+### Shared vocabulary lookups after 2eb275736a
+
+The adapter calls cl_hint_open, cl_hint_refusal and cl_hint_tag from
+shared/hints.lsrk. The module test, synthetic occurrence, lint calls,
+message IDs and duplicate removal are all in K. Rust still projects
+typed Tag and AttrTarget references, including attrs_ref's static
+slice and the static schema spelling pool. The published byte ranges
+do not carry Rust lifetimes. To remove those last caches, supply a
+caller interface that borrows ordinal ranges from one schema instance
+instead of returning &'static [(&str, AttrTarget)] and &'static str.
+The earlier requests for lint and module replies below are resolved.
+
 ### Dataset writer after 2eb275736a
 
 The standalone projection uses shared/dataset_writer.lsrk from the

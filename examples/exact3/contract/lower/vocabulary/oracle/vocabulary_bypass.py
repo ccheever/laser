@@ -33,7 +33,7 @@ def instrument(abi,work):
     Ok(out_ret)
 }}
 '''
-    path.write_text(re.sub(r'^(pub fn ((?:cl_tags_|base_find|cl_dataset_|cl_vocab_|cl_part_colors_|cl_editor_grammar_|cl_style_hosts_|motion_dsl_capacity)\w*)\(.*? -> Result<(\w+), LaserError> \{)([\s\S]*?)    Ok\(out_ret\)\n\}',add,abi.read_text(),flags=re.M))
+    path.write_text(re.sub(r'^(pub fn ((?:cl_tags_|cl_hint_|base_find|cl_dataset_|cl_vocab_|cl_part_colors_|cl_editor_grammar_|cl_style_hosts_|motion_dsl_capacity)\w*)\(.*? -> Result<(\w+), LaserError> \{)([\s\S]*?)    Ok\(out_ret\)\n\}',add,abi.read_text(),flags=re.M))
     return path
 
 def refused(command,expected,names,mode,marker):

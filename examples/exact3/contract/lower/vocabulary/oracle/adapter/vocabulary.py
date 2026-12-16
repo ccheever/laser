@@ -3,10 +3,12 @@ from pathlib import Path
 def bypass(text,replace):
     for name,arg in [('accepts','prop as u32'),('default','row.bit() as u32'),
                      ('style_longhand','id.bit() as u32'),('screen_lock_note','name.as_bytes()'),
-                     ('tag_note','name.as_bytes()'),('open_set','name.as_bytes(),crate::native::is_module_tag(name)')]:
+                     ('tag_note','name.as_bytes()')]:
         text=replace(text,'fn '+name+'(',f'schema_field(|dst| crate::cl_ffi::cl_vocab_{name}({arg},dst).unwrap())')
     text=text.replace('pub use exact_kernel_style::detents::{detent_out_of_order, detent_word};','')
+    text=text.replace('use contract_syntax::{Attr, Expr, Span};','use contract_syntax::Span;')
     methods={
+        'open_set':'schema_field(|dst| crate::cl_ffi::cl_hint_open(name.as_bytes(),dst).unwrap())',
         'shorthand_rows':'schema_rows(name)',
         'codec':'vocabulary_result(256,|dst| crate::cl_ffi::cl_vocab_codec(row.bit() as u32,dst).unwrap()).unwrap()',
         'takes_roles':'crate::cl_ffi::cl_vocab_takes_roles(row.bit() as u32).unwrap()',
@@ -25,19 +27,15 @@ def bypass(text,replace):
     }
     entries''',
         'refusal':'''let span=Span::default();
-    let tag=crate::lint::unknown_tag(name,span);
+    let n=8192+4*name.len();
     let mut payload=vec![0;name.len()+4];
-    let mut fields=[0;4];
-    assert!(crate::cl_ffi::cl_vocab_hint_request(name.as_bytes(),&mut payload,&mut fields).unwrap());
-    let request=std::str::from_utf8(&payload[..fields[1] as usize]).unwrap();
-    let (target,key)=request.split_at(fields[0] as usize);
-    let attr=crate::lint::unknown_attr(target,&Attr{
-        name:key.into(),value:Expr::Bool(fields[2]!=0,span),span,written:fields[3]!=0,
-    });
-    let mut bytes=vec![0;tag.id.len()+tag.message.len()+attr.id.len()+attr.message.len()];
-    vocabulary_result(name.len()+bytes.len()+64,|dst|
-        crate::cl_ffi::cl_vocab_hints(name.as_bytes(),tag.id.as_bytes(),tag.message.as_bytes(),
-        attr.id.as_bytes(),attr.message.as_bytes(),&[span.source_id,span.line,span.col,span.end_col,0],&mut bytes,dst).unwrap()).unwrap()''',
+    let mut tag=vec![0;n];
+    let mut attr=vec![0;n];
+    let mut bytes=vec![0;2*n];
+    vocabulary_result(2*n+name.len()+64,|dst|
+        crate::cl_ffi::cl_hint_refusal(name.as_bytes(),
+        &[span.source_id,span.line,span.col,span.end_col,0],
+        &mut payload,&mut tag,&mut attr,&mut bytes,dst).unwrap()).unwrap()''',
     }
     for name,body in methods.items():
         text=replace(text,'fn '+name+'(',body)

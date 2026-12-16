@@ -11,6 +11,7 @@ from pathlib import Path
 
 from join_group import assemble, wasm_join, modules
 from vocabulary_cases import tests
+from services import examples
 from tool_identity import identity, require_unchanged
 from base_snapshots import audit_base
 from inputs import generated
@@ -114,7 +115,7 @@ if mode=='k':
     build()
     sys.exit(0)
 raw=vectors.read_text()
-cases=tests(raw)+'\n'+Path('oracle/boundaries.lsrk').read_text()+'\n'+Path('oracle/job_tests.lsrk').read_text()+'\n'+Path('oracle/service_tests.lsrk').read_text()
+cases=tests(raw)+'\n'+Path('oracle/boundaries.lsrk').read_text()+'\n'+Path('oracle/job_tests.lsrk').read_text()+'\n'+Path('oracle/service_tests.lsrk').read_text()+'\n'+examples()
 names=re.findall(r'^pub fn (test_cl_vocabulary_\w+)\(',cases,re.M)
 assert len(names)>1
 test=work/'parity.lsrk'

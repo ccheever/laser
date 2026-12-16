@@ -24,6 +24,9 @@ runtime cl_dataset_write_project
 runtime cl_editor_grammar_check_source
 runtime cl_editor_grammar_generate_textmate_grammar
 runtime cl_editor_grammar_generate_treesitter_grammar
+runtime cl_hint_open
+runtime cl_hint_refusal
+runtime cl_hint_tag
 runtime cl_part_colors_check_part_colors
 runtime cl_part_colors_components
 runtime cl_part_colors_declaration
@@ -46,10 +49,7 @@ runtime cl_vocab_compile_attr
 runtime cl_vocab_default
 runtime cl_vocab_detent_out_of_order
 runtime cl_vocab_detent_word
-runtime cl_vocab_hint_request
-runtime cl_vocab_hints
 runtime cl_vocab_html_tags
-runtime cl_vocab_open_set
 runtime cl_vocab_renamed
 runtime cl_vocab_screen_lock_note
 runtime cl_vocab_shorthand_rows
