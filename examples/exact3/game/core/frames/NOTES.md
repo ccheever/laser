@@ -77,6 +77,27 @@ the ninth call. The sorted owner search and physical hint probes run in
 K. The wasm32 report includes the fresh vector flag and read count.
 The replay uses no host-issued tokens.
 
+### Presentation callbacks and scoped keys
+
+For src/present.rs the fixed Field root runs setup, tick and present
+against the same values. The previous word is visible through changed,
+including a previous zero. The declaration path performs the typed
+downcast before dispatch. A mismatched type never reaches equality.
+The closed owner keeps separate staged and live claims. Adjacent
+instance comparisons in the linked publication path now lend both
+full scopes and byte slices to K.
+
+The uncovered calls are each, each_always and global with a caller
+closure and a revision-pinned World and Reads loan. The published
+Field prefix has no member removal, generation replacement, outside
+read recorder or arbitrary closure dispatch. Downcast supplies an
+immutable word only. A heterogeneous producer still needs its concrete
+registration, conversion and drop body. The linked Owner::Instance
+interface in Looks stores Rc<[u8]> and cannot hold a GcInstanceKey.
+Please expose a session-owned key pool shared by the staging and
+published directories, with an ordered teardown after the final reader,
+so the same handle can span calls and cross the Looks boundary.
+
 ## Session loans
 
 The immutable u64 token specialization now calls Reads and Looks.

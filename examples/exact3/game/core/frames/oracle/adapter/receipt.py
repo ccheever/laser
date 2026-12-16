@@ -20,7 +20,7 @@ def bridge():
     }
     joined=(home/'join').read_text().splitlines()
     assert [p for p in joined if p not in ['warm.lsrk','keys.lsrk']]==list(sections)
-    parts=[(home.parent/'reads/recorder.lsrk').read_text()]
+    parts=[(home/'pair.lsrk').read_text(),(home.parent/'reads/recorder.lsrk').read_text()]
     for path, end in sections.items():
         src=(home/path).read_text()
         if end:
