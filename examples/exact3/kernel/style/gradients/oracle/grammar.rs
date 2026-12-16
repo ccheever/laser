@@ -44,7 +44,7 @@ fn compare(s: &[u8], mask: bool) -> bool {
     };
     let actual = ks_check(text, mask);
     assert_eq!(
-        actual.as_deref().map_err(|&e|e),
+        actual.as_deref().map_err(|&e| e),
         expected.as_ref().map(|m| m.layers()).map_err(|&e| e),
         "mask={mask} {text:?}"
     );
@@ -53,7 +53,7 @@ fn compare(s: &[u8], mask: bool) -> bool {
 fn main() {
     let n = 1_000_000;
     let mut rng = Gen(203984195);
-    let mut good = [0; 6];
+    let mut good = [0; 8];
     let ws = [
         "", " ", "\t", "\n", "\r\n", "\x0b", "\x0c", "\u{2003}", "\0",
     ];
@@ -179,6 +179,29 @@ fn main() {
         }
         let ok = compare(&s, false);
         let mask = compare(&s, true);
+        let mut spans = [0; 4];
+        let count = k::ks_grad_open_image(false, false, &s, &mut spans).unwrap();
+        let parsed = if let Ok(text) = std::str::from_utf8(&s) {
+            let got = ks_parts(text, false, count, spans).ok();
+            let want = BackgroundImage::parse(text);
+            assert_eq!(
+                got.as_deref(),
+                want.as_ref().map(BackgroundImage::layers),
+                "parse {text:?}"
+            );
+            got.is_some()
+        } else {
+            assert_eq!(count, 5, "invalid image {s:?}");
+            false
+        };
+        let ink = match i % 4 {
+            0 => a,
+            1 => b,
+            2 => arg.as_str(),
+            _ => layer.as_str(),
+        };
+        let actual = ks_ink(ink);
+        assert_eq!(actual, ColorValue::parse_light_dark(ink), "ink {ink:?}");
         let sep = [' ', ',', '(', ')', '🍏', '\0', ';', '\t', 'e'][rng.next() % 9];
         let (split, refused) = if let Ok(text) = std::str::from_utf8(&s) {
             let parts = split_top(text, sep);
@@ -206,10 +229,16 @@ fn main() {
             .as_bytes(),
             false,
         );
-        for (v, pass) in good
-            .iter_mut()
-            .zip([ok, mask, split, refused, got.is_ok(), stop])
-        {
+        for (v, pass) in good.iter_mut().zip([
+            ok,
+            mask,
+            split,
+            refused,
+            got.is_ok(),
+            stop,
+            parsed,
+            actual.is_some(),
+        ]) {
             *v += pass as usize
         }
     }

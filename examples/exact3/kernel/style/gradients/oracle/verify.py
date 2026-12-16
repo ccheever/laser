@@ -52,7 +52,7 @@ def suites(name,env=None):
         if env:
             called=sorted(set(trace.read_text().splitlines()))
             c.stage.setdefault('suite_bindings',{})[pkg]=called
-            if pkg=='exact-kernel-style': assert 'ks_gradient_samples' in called
+            if pkg=='exact-kernel-style': assert 'ks_grad_pixels' in called
         rows=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; .*? (\d+) filtered out',log)
         assert rows and all(a==b==d=='0' for _,a,b,d in rows),log
         n=sum(int(x) for x,*_ in rows)
@@ -68,26 +68,56 @@ def controls(env):
     calls=set(trace.read_text().splitlines())
     needed=set(re.findall(r'k::(ks_\w+)\(', '\n'.join(x.read_text() for x in here.rglob('*.rs') if x.stem not in ['examples','grammar','access','math','bench'])))
     assert calls and needed<=calls,needed-calls
-    refused=[]
-    for key in sorted(calls):
-        outcome=subprocess.run([exe],env=dict(os.environ,**env,KS_SKIP_K=key),capture_output=True,timeout=60)
-        if outcome.returncode or outcome.stdout!=control.encode(): refused.append(key)
-    c.stage.update(bindings=sorted(calls),refused=refused,
-                   skip_command='KS_SKIP_K=<binding> $CARGO_TARGET_DIR/integrated/release/examples/gradients')
-    assert set(refused)==calls,calls-set(refused)
+    assert control==(here/'vectors.txt').read_text()
+    c.stage.update(bindings=sorted(calls),adapter_entries=sorted(needed))
+    for mode,field in [('KS_SKIP_K','refused'),('KS_REPLACE_K','replaced')]:
+        refused=[]
+        for key in sorted(calls):
+            outcome=subprocess.run([exe],env=dict(os.environ,**env,**{mode:key}),capture_output=True,timeout=60)
+            if outcome.returncode or outcome.stdout!=control.encode(): refused.append(key)
+        c.stage[field]=refused
+        c.stage[field+'_command']=mode+'=<binding> $CARGO_TARGET_DIR/integrated/release/examples/gradients'
+        print(mode,len(refused),'of',len(calls),flush=True)
+        assert set(refused)==calls,calls-set(refused)
+
+def instrument(path):
+    bypass.instrument(path)
+    # Execute K normally, preserving edits, then substitute its return.
+    def replace(m):
+        return m[1]+"""
+    static REPLACE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *REPLACE.get_or_init(|| std::env::var("KS_REPLACE_K").as_deref()==Ok("%s")) {
+        return Ok(Default::default());
+    }
+    Ok(out_ret)""" % m[2]
+    text,n=re.subn(r'(?ms)(^pub fn (ks_\w+)\([^\n]*?\{\n(?:(?!^}).)*?LaserError::from_status\(st\)\?;)\s*Ok\(out_ret\)',replace,path.read_text())
+    assert n
+    path.write_text(text)
 
 def check():
     if work.exists(): shutil.rmtree(work)
     abi.mkdir(parents=True)
     c.stage['base']=snapshot.validate()
     report['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
-    report['compiler_pin']=run('git','rev-parse','--verify',os.environ['K_PIN']+'^{commit}').strip()
+    report['compiler_pin']=os.environ['K_PIN']
     if c.standalone:
         report['rustc']='unused'
     else:
         report['rustc']=run('rustc','--version').strip()
         assert report['rustc'].split()[1]==os.environ['RUSTUP_TOOLCHAIN'] and report['rust_pin']
-    body=group.code()
+    import linked
+    body=linked.link(group.tests(),work/'api.lsrk')
+    c.stage['modules']=linked.modules
+    c.stage['api_sha256']=hashlib.sha256((work/'api.lsrk').read_bytes()).hexdigest()
+    if not c.bench:
+        probe=work/'imports.lsrk'
+        shutil.copy(here/'imports.lsrk',probe)
+        if c.standalone:
+            assert json.loads(run(laser,'check',probe,'--json'))['ok']
+        else:
+            imports=json.loads(run(laser,'test',probe,'--json'))
+            assert imports['arms']==c.arms and imports['passed']
+            c.stage['import_tests']=imports['passed']
     src=work/'style.lsrk'
     src.write_text(body)
     c.stage=report['rung1']
@@ -96,7 +126,7 @@ def check():
     run(laser,'build',src,'--release','--lean','--emit-abi',abi,'--static-lib',abi/'libstyle.a','--json')
     run(laser,'build',src,'--release','--lean','--target=wasm32','-o',work/'style.wasm','--json')
     if c.standalone: return
-    if not c.bench: bypass.instrument(abi/'style.rs')
+    if not c.bench: instrument(abi/'style.rs')
     run('rustc','-O','--edition=2021','--crate-name','laser_style','--crate-type','rlib',abi/'style.rs',
         '-Lnative='+str(abi),'-lstatic=style','--out-dir',abi)
     flags=f'-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib'
@@ -140,7 +170,9 @@ def check():
     c.stage=report['rung2']
     import sweep, audit
     c.stage['faults']=sweep.manual(c)
-    c.stage['sweeps']=audit.collect(report['compiler_pin'])
+    import guards
+    c.stage['guard_faults']=guards.check(c,body)
+    c.stage['sweeps']=audit.collect(report['compiler_pin'],guards=c.stage['guard_faults'])
     c.stage['fault_command']='$LASER test <focused-control-or-fault>.lsrk --json'
     report['gradient_rung3']=True
 
@@ -151,4 +183,4 @@ except Exception as error:
     raise
 finally:
     if not c.standalone:
-        (here.parent/('baseline.json' if c.bench else 'evidence.json')).write_text(json.dumps(report,indent=2)+'\n')
+        (c.target/('baseline.json' if c.bench else 'evidence.json')).write_text(json.dumps(report,indent=2)+'\n')

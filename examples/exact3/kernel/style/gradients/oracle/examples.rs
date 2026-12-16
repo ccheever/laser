@@ -11,9 +11,9 @@ fn emit(mode: u32, meta: u32, s: &[u8], t: &[u8], trace: &[u8]) {
     let head = u32s(&[
         mode,
         meta,
-        s.len() as u32,
-        t.len() as u32,
-        trace.len() as u32,
+        u32::try_from(s.len()).unwrap(),
+        u32::try_from(t.len()).unwrap(),
+        u32::try_from(trace.len()).unwrap(),
     ]);
     for b in head.iter().chain(s).chain(t).chain(trace) {
         print!("{b:02x}")
@@ -41,13 +41,17 @@ fn image(s: &str, mask: bool) {
     match answer {
         Err(e) => t.extend_from_slice(e.as_bytes()),
         Ok(m) => {
-            t.extend_from_slice(&(m.layers().len() as u32).to_le_bytes());
+            t.extend_from_slice(&(u32::try_from(m.layers().len()).unwrap()).to_le_bytes());
             for g in m.layers() {
                 t.extend(u32s(&packed_kind(g.kind)));
                 let how = g
                     .interpolation
                     .map_or(0, |h| 1 + (h.space as u32) | ((h.hue as u32) << 8));
-                t.extend(u32s(&[how, g.repeating as u32, g.stops.len() as u32]));
+                t.extend(u32s(&[
+                    how,
+                    g.repeating as u32,
+                    u32::try_from(g.stops.len()).unwrap(),
+                ]));
                 t.extend(u64s(&positions(&g.stops)));
                 if !mask {
                     for (w, h) in [(137.5, 84.), (0., 0.), (-3., 24.5)] {
@@ -263,7 +267,7 @@ fn main() {
         for c in [',', ' ', '(', ')', '🍏', '\t'] {
             let mut t = vec![];
             for p in split_top(s, c) {
-                t.extend_from_slice(&(p.len() as u32).to_le_bytes());
+                t.extend_from_slice(&(u32::try_from(p.len()).unwrap()).to_le_bytes());
                 t.extend_from_slice(p.as_bytes())
             }
             emit(0, c as u32, s.as_bytes(), &t, &[])
@@ -361,7 +365,7 @@ fn print_layers(image: &BackgroundImage, mode: ColorText) {
             let start = text.len();
             color_text(&mut text, s.color, mode);
             points.extend(u64s(&[packed_point(s.at, s.unit as u32)]));
-            points.extend(u32s(&[(text.len() - start) as u32]));
+            points.extend(u32s(&[u32::try_from(text.len() - start).unwrap()]));
         }
     }
     let rendered = if mode == ColorText::Css {
@@ -384,7 +388,7 @@ fn print_layers(image: &BackgroundImage, mode: ColorText) {
     input.extend(points);
     emit(
         9,
-        headers.len() as u32,
+        u32::try_from(headers.len()).unwrap(),
         &input,
         rendered.as_bytes(),
         text.as_bytes(),
@@ -394,7 +398,7 @@ fn samples(g: &Gradient, dark: bool) {
     let rows: Vec<_> = g
         .stops
         .iter()
-        .flat_map(|s| response(s, dark, &style::wide::wide, true))
+        .flat_map(|s| response(s, dark, &style::wide::wide, true, |c, d| c.resolve(d).0))
         .collect();
     let mut t = u32s(&[
         method_code(g.interpolation(dark)),

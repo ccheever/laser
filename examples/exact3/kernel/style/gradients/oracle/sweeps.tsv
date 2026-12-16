@@ -1,11 +1,13 @@
-file	seeded	refused	equivalent	sha256	command
-geometry.lsrk	40	39	1	ef516a655947770855e02553029059a570eb78829245c0a657150733abe04e7a	kmutate gradients/geometry.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40
-ramp.lsrk	40	37	3	076d8c23e56bf5786ac7d6b83b513653ff8967e11674581a98fa261b19f71a21	kmutate gradients/ramp.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40
-placed.lsrk	40	40	0	bf6448ced052ef4c9a882d2163debd86966bcc369410a1d5095c12f43a8e1a9b	kmutate gradients/placed.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40
-grammar.lsrk	40	39	1	91554706578e6eb0d2e0eb0f0560c29f85d7f88d0555e1e76bd956ae4227926d	kmutate gradients/grammar.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40
-prelude.lsrk	40	40	0	830e1073eeeb265aed3492a02a6b7141d278a6b0bcd25e2a894336f22058161d	kmutate gradients/prelude.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40
-publish.lsrk	40	39	1	7e003b723447bf4564a31f25df37e98b029a46c53a496a801e2ecca40fe9ec34	kmutate gradients/publish.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40
-text.lsrk	40	40	0	43e0cb25d107b614321a89cc894f064724be876162fed614c2dc6b5a00e848af	kmutate gradients/text.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py text' --jobs 2 --max 40
-samples.lsrk	40	40	0	7d761992718da60f3ab744a605e5655b9b8c4b0c3896710aec716c6a5ad6d963	kmutate gradients/samples.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py samples' --jobs 2 --max 40
-image.lsrk	40	38	2	d6b9059086b2f965b1992081d53487bccdc67202d970bb6520fd976532cbb717	kmutate gradients/image.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py image' --jobs 2 --max 40
-reader.lsrk	40	40	0	09956519dc2f11b43b0f971b62560de4ae7cf0b6147311d3e9deb62eec6c6ef5	kmutate gradients/reader.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py reader' --jobs 2 --max 40
+file	seeded	refused	equivalent	sha256	command	rechecked
+geometry.lsrk	40	39	1	ef516a655947770855e02553029059a570eb78829245c0a657150733abe04e7a	kmutate gradients/geometry.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40	0
+ramp.lsrk	40	37	3	076d8c23e56bf5786ac7d6b83b513653ff8967e11674581a98fa261b19f71a21	kmutate gradients/ramp.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40	0
+placed.lsrk	40	40	0	bf6448ced052ef4c9a882d2163debd86966bcc369410a1d5095c12f43a8e1a9b	kmutate gradients/placed.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40	0
+grammar.lsrk	40	39	1	91554706578e6eb0d2e0eb0f0560c29f85d7f88d0555e1e76bd956ae4227926d	kmutate gradients/grammar.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40	0
+prelude.lsrk	40	40	0	830e1073eeeb265aed3492a02a6b7141d278a6b0bcd25e2a894336f22058161d	kmutate gradients/prelude.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40	0
+publish.lsrk	40	39	1	7e003b723447bf4564a31f25df37e98b029a46c53a496a801e2ecca40fe9ec34	kmutate gradients/publish.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40	0
+text.lsrk	40	40	0	43e0cb25d107b614321a89cc894f064724be876162fed614c2dc6b5a00e848af	kmutate gradients/text.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py text' --jobs 2 --max 40	0
+samples.lsrk	40	40	0	7d761992718da60f3ab744a605e5655b9b8c4b0c3896710aec716c6a5ad6d963	kmutate gradients/samples.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py samples' --jobs 2 --max 40	0
+image.lsrk	40	38	2	d6b9059086b2f965b1992081d53487bccdc67202d970bb6520fd976532cbb717	kmutate gradients/image.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py image' --jobs 2 --max 40	0
+reader.lsrk	40	40	0	09956519dc2f11b43b0f971b62560de4ae7cf0b6147311d3e9deb62eec6c6ef5	kmutate gradients/reader.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py reader' --jobs 2 --max 40	0
+session.lsrk	40	35	4	f4c674d6fcc8d86be9f4e291f113846ea833e354a4c1a7bee9df7dbedabac233	kmutate gradients/session.lsrk --root . --fast 'python3 -B gradients/oracle/bridge.py session fast' --run 'python3 -B gradients/oracle/bridge.py session test' --jobs 2 --max 40	1
+placement.lsrk	31	31	0	6107188b3776500ab46a672da7680ff36a2cc44309dc3b6ed8f1dbb52df6ce25	kmutate gradients/placement.lsrk --root . --fast 'python3 -B gradients/oracle/bridge.py placement fast' --run 'python3 -B gradients/oracle/bridge.py placement test' --jobs 2 --max 40	0

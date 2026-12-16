@@ -21,7 +21,8 @@ impl Gradient {
             &mut g,
             &mut out,
         )
-        .unwrap() as usize;
+        .map(|n| u32::try_from(n).expect("gradient placement exceeds the K stop table") as usize)
+        .unwrap();
         if n > out.len() {
             out.resize(n, 0);
             n = k::ks_grad_place(
@@ -30,7 +31,10 @@ impl Gradient {
                 &mut g,
                 &mut out,
             )
-            .unwrap() as usize;
+            .map(|n| {
+                u32::try_from(n).expect("gradient placement exceeds the K stop table") as usize
+            })
+            .unwrap();
         }
         let source: Vec<_> = self
             .stops
@@ -57,17 +61,38 @@ impl Gradient {
             )
             .unwrap();
             let action = result >> 32;
-            let interpolation = match action {
-                1 | 2 => self.interpolation,
-                3 => None,
-                4 => panic!("index out of bounds: the len is 0 but the index is 0"),
-                _ => panic!("invalid K gradient"),
+            if action == 4 {
+                panic!("index out of bounds: the len is 0 but the index is 0")
+            }
+            if action == 2 {
+                let code = self.method(dark, wide);
+                let mut selected = self.capture(dark, wide, true, code);
+                assert!(k::ks_grad_place_positions(
+                    &points[..result as u32 as usize],
+                    &mut selected
+                )
+                .unwrap());
+                resolved = Some(Self::project_pixels(code, &selected));
+                continue;
+            }
+            let source = k::KsGradient {
+                repeating: u32::from(self.repeating),
+                kind: packed_kind(self.kind)[0],
+                stops: u32::try_from(self.stops.len()).unwrap(),
+                interpolation: method_code(self.interpolation),
             };
+            let layer = k::ks_grad_placed_layer(source, result).unwrap();
+            assert!(layer.repeating <= 1 && layer.kind == source.kind);
             let ramp = Gradient {
                 kind: self.kind,
-                repeating: false,
-                interpolation,
-                stops: (0..result as u32 as usize)
+                repeating: layer.repeating != 0,
+                interpolation: if layer.interpolation == 0 {
+                    None
+                } else {
+                    assert_eq!(layer.interpolation, source.interpolation);
+                    self.interpolation
+                },
+                stops: (0..layer.stops as usize)
                     .map(|i| Stop {
                         at: f32::from_bits(points[i]),
                         unit: StopUnit::Percent,
@@ -75,10 +100,7 @@ impl Gradient {
                     })
                     .collect(),
             };
-            if action != 2 {
-                return (ramp, geometric(&g));
-            }
-            resolved = Some(pixels(&ramp.resolved_with(dark, wide)));
+            return (ramp, geometric(&g));
         }
     }
 }

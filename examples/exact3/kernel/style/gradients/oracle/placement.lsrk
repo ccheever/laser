@@ -1,0 +1,38 @@
+@export_abi
+fn test_ks_grad_placed_pixels() -> bool:
+	var points: FixedArray[u32,3]=fixed_new()
+	var stops: FixedArray[KsRampStop,2]=fixed_new()
+	var one: FixedArray[KsRampStop,1]=fixed_new()
+	var work: FixedArray[u64,90]=fixed_new()
+	var dst: FixedArray[u64,18]=fixed_new()
+	points[0]=0x41c80000
+	points[1]=0x42960000
+	stops[0]=KsRampStop(at: 0,pixel: 0xff0000ff,kind: 1,x: 0x3ff0000000000000,y: 0,z: 0,alpha: 0x3ff0000000000000,flags: 0)
+	stops[1]=KsRampStop(at: 0,pixel: 0x0000ffff,kind: 1,x: 0,y: 0,z: 0x3ff0000000000000,alpha: 0x3ff0000000000000,flags: 0)
+	if ks_grad_place_positions(points: points.as_slice(),edit stops: stops.as_mut_slice()): return false
+	if ks_grad_place_positions(points: points.as_slice().take(1),edit stops: one.as_mut_slice()): return false
+	if ks_grad_place_positions(points: points.as_slice().take(1),edit stops: stops.as_mut_slice()): return false
+	if stops[0].at!=0 or stops[1].at!=0: return false
+	if not ks_grad_place_positions(points: points.as_slice().take(2),edit stops: stops.as_mut_slice()): return false
+	if ks_grad_pixels(code: 0,stops: stops.as_slice(),edit scratch: work.as_mut_slice(),edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=0xff0000ff00000000 or dst[1]!=0xff0000ff3e800000 or dst[2]!=0x0000ffff3f400000 or dst[3]!=0x0000ffff3f800000: return false
+	points[0]=0
+	points[1]=0x42c80000
+	if not ks_grad_place_positions(points: points.as_slice().take(2),edit stops: stops.as_mut_slice()): return false
+	if ks_grad_pixels(code: 1,stops: stops.as_slice(),edit scratch: work.as_mut_slice().take_mut(84),edit dst: dst.as_mut_slice())!=17: return false
+	if ks_grad_pixels(code: 1,stops: stops.as_slice(),edit scratch: work.as_mut_slice().take_mut(85),edit dst: dst.as_mut_slice().take_mut(17))!=17: return false
+	return dst[0]==0xff0000ff00000000 and dst[8]==0x800080ff3f000000 and dst[16]==0x0000ffff3f800000
+
+@export_abi
+fn test_ks_grad_placed_layer() -> bool:
+	let source=KsGradient(repeating: 1,kind: 3,stops: 4,interpolation: 9)
+	for i in 0..<5:
+		for n in 1..<4:
+			let layer=ks_grad_placed_layer(source:,publication: (as_u64(i)<<32)|as_u64(n))
+			if layer.kind!=3 or layer.stops!=n: return false
+			if i==1:
+				if layer.repeating!=0 or layer.interpolation!=9: return false
+			else if i==3 and n==2:
+				if layer.repeating!=0 or layer.interpolation!=0: return false
+			else if layer.repeating!=0xffffffff: return false
+	return true

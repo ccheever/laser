@@ -1,0 +1,15 @@
+// Isolate admission from the two shape checks. Each of the three
+// predicates must suffice when both others are false.
+@export_abi
+fn test_ks_session_independent_guards() -> bool:
+	var rows: FixedArray[u64,24]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var stops: FixedArray[KsRampStop,1]=fixed_new()
+	var extra: FixedArray[KsRampStop,2]=fixed_new()
+	let bad: u32=0xffffffff
+	rows[0]=0x700000000
+	if ks_grad_capture(explicit: 0,dark: false,decided: false,rows: rows.as_slice().take(12),ids: ids.as_slice(),edit stops: stops.as_mut_slice())!=bad: return false
+	rows[0]=0
+	if ks_grad_capture(explicit: 0,dark: false,decided: false,rows: rows.as_slice(),ids: ids.as_slice(),edit stops: stops.as_mut_slice())!=bad: return false
+	if ks_grad_capture(explicit: 0,dark: false,decided: false,rows: rows.as_slice().take(12),ids: ids.as_slice(),edit stops: extra.as_mut_slice())!=bad: return false
+	return ks_grad_capture(explicit: 0,dark: false,decided: false,rows: rows.as_slice().take(12),ids: ids.as_slice(),edit stops: stops.as_mut_slice())==1

@@ -8,3 +8,5 @@ text.lsrk
 samples.lsrk
 image.lsrk
 reader.lsrk
+session.lsrk
+placement.lsrk

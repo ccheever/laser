@@ -48,7 +48,7 @@ def generated(cargo,ex,stage,env):
     count,raw=output.split(' ',1)
     n=int(count)
     counts=json.loads(raw)
-    names=['image','mask','split','refused','header','stop']
+    names=['image','mask','split','refused','header','stop','parse','ink']
     assert n>=1000000 and len(counts)==len(names) and all(0<v<n for v in counts)
     stage['gradients_generated']=dict(per_entry=n,seed="203984195",accepted=dict(zip(names,counts)))
     print('gradients',n,counts,flush=True)

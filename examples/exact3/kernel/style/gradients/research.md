@@ -172,3 +172,74 @@ for take and LSR1003 for conflicting loans. Separate fixed arrays
 sufficed. An early attempt to isolate the reader tests included two
 copies of ks_gt_record and ks_replay_gradients (LSR0102). Selecting
 only the replay helpers before the original dispatcher resolved it.
+
+## Shared gradient session
+
+[observed] The lead's selected modules supply the ramp mixer. Selecting
+the mix implementation twice in the flat source produced a duplicate
+ColorEndpoint. The gradient provider now contributes the formatter
+and its dependencies. The parent module selector generated one api.lsrk
+for grammar_ops, gradient_ramp, paint, role_sheet and wide_values. Two
+sibling import tests cover linked layer admission, grammar calls, role
+text, wire text, the role sheet, lookup, resolution and interpolation.
+The parent vendor CLI encountered the storage ledger mismatch in
+oracle/groups.py before selecting sources. The focused run passes the
+same source manifests directly to the production join and module selector.
+
+[observed] The first Wasm probe rejected record array windows and a
+zero-sized record array. The fixed replay specializes the sample cases
+by stop count. Splitting preparation and output comparison resolved the
+Wasm proof failure at ks_gt_session_2, _3 and _4. The genuine empty
+slice also runs through the public Rust method. During the first live
+harness edit a process loaded the old run.py and the new sweep.py and
+failed with AttributeError for run.isolated. The rerun starts with
+consistent imports.
+
+[observed] The initial session sweep rejected 35 of 40 mutations. Four
+survivors preserve the result for the reasons in mutation-survivors.tsv.
+The fifth combined two independent refusal conditions. A new vector
+isolates each of the three guards. Both possible changes of or to and
+fail on that fixture. The original TSV retains the initial observation.
+
+## Shared gradient placement
+
+[observed] Passing an edited stop slice directly as a shared parameter
+failed with LSR0105. The call now ends the edit before the immutable
+loan for resolution. The caller retains the original registry for both
+passes. The adapter does not rebuild a temporary Rust gradient during
+averaging. The focused K replay checks short and exact capacities,
+the two stop orderings and the interpolation and repeat fields of the
+published descriptor. All 31 available placement mutations were refused
+by the Wasm replay.
+
+[observed] The reference and candidate agreed on one million inputs
+to each of the six earlier grammar paths, linked image parsing and
+the shared color parser. Of the latter two, the accepted counts were
+99,024 and 147,090. Each entry checks the result or refusal directly.
+
+[observed] The nine new ordered timing pairs in baseline.json measured
+2.2785 times the Rust duration at the median. Both paths peaked at
+2,359,296 bytes. The measurements were taken on a shared Linux x86-64
+host with concurrent builds. They support retaining the Rust shipping
+path. They do not predict frame latency or a different target.
+
+## Archive verification after both source rows
+
+[observed] The clean archive of 3e9fa0e20a passed 158 tests on native
+O3, ASan/UBSan, Pilot and Node Wasm. Two sibling import cases passed on
+the first three targets. Native and Wasm builds retained 834 runtime
+checks each, with 2,022 sites approved by Lean on each target. Building
+without a Rust tree produced the same K source hash as the replay and
+benchmark. The original and integrated suites both passed 153 style and
+30 SVG file tests. Style reached 25 distinct bindings. The dependent
+linked the overlay without a direct gradient call. The fixed oracle
+reached 30, and each individual skip and result replacement changed
+the outcome. The 3,264 records matched for both implementations.
+
+[observed] During the first session check I edited the replay helper
+while it was in use. The process reported `AttributeError: module 'run'
+has no attribute 'isolated'`. Restarting with consistent sources passed.
+The clean archive verified the recorded sweeps for the ten unchanged
+files and the two new files. Across 471 mutations, 458 failed initially,
+one failed on recheck and 12 were equivalent. This Linux run provides
+no macOS results. The parent ledger issue is recorded in NOTES.md.

@@ -1,0 +1,50 @@
+from "api.lsrk" import KsPaintRow, KsPackedColor, KsThemeTable, KsThemeColor, KsRampStop, KsWideValue, KsWideSlot, KsValues, ks_paint_row, ks_color_parse_light_dark, ks_color_reference_css, ks_color_wire_text, ks_color_resolve, ks_roles_theme_css, ks_wide_lookup, ks_gradient_stop, ks_gradient_resolved_with, ks_gradient_interpolated_with, ks_gradient_linked, ks_gradient_header, ks_gradient_read_stop, ks_gradient_finish
+
+@export_abi
+fn test_ks_gradient_imports() -> bool:
+	facets fuel
+	var parts: FixedArray[u64,32]=fixed_new()
+	var fields: FixedArray[u32,13]=fixed_new()
+	var req: FixedArray[u64,4]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	let layer=b"linear-gradient(red, blue)"
+	if ks_gradient_linked(web: false,linked: false,text: layer,edit parts: parts.as_mut_slice())!=1: return false
+	if ks_gradient_header(text: layer,edit words: parts.as_mut_slice(),edit fields: fields.as_mut_slice())!=0: return false
+	if ks_gradient_read_stop(s: b"red 0% 100%",conic: false,edit words: parts.as_mut_slice(),edit text: tmp.as_mut_slice(),edit request: req.as_mut_slice())!=0: return false
+	if req[1]!=2 or req[2]!=0 or req[3]!=0x42c80000: return false
+	if ks_gradient_finish(radial: false,edit stops: req.as_mut_slice().take_mut(2))!=0: return false
+	let ink=ks_color_parse_light_dark(table: KsThemeTable(handle: 0,count: 0),rows: fields.as_slice(),pool: b"",query: b"light-dark(red, blue)",profiles: b"",inside: false,edit scratch: tmp.as_mut_slice())
+	if ink.tag!=1: return false
+	let v=KsPackedColor(tag: ink.tag,bits: ink.bits)
+	var rows: FixedArray[KsPaintRow,1]=fixed_new()
+	rows[0]=ks_paint_row(tag: 2,id: 0,value: v)
+	let role=KsPackedColor(tag: 2,bits: 0)
+	let none=KsPackedColor(tag: 7,bits: 0)
+	if ks_color_resolve(v: role,accent: none,rows: rows.as_slice(),dark: true,neutral: false)!=0xffff: return false
+	if ks_color_reference_css(v: role,rows: rows.as_slice(),pool: b"",neutral: false,live: false,edit dst: tmp.as_mut_slice())!=32: return false
+	if ks_color_wire_text(v: role,rows: rows.as_slice(),pool: b"",neutral: false,edit dst: tmp.as_mut_slice())!=32: return false
+	if ks_roles_theme_css(rows: rows.as_slice(),pool: b"",neutral: false,live: false,edit dst: tmp.as_mut_slice())==0: return false
+	return tmp.as_slice().eq_at(0,b":root{--exact-canvas:light-dark(#ff0000ff, #0000ffff);")
+
+@export_abi
+fn test_ks_gradient_lookup_imports() -> bool:
+	facets fuel
+	var keys: FixedArray[u32,1]=fixed_new()
+	var handles: FixedArray[u32,1]=fixed_new()
+	var slots: FixedArray[KsWideSlot,1]=fixed_new()
+	var values: FixedArray[KsWideValue,1]=fixed_new()
+	var pool: FixedArray[u64,5]=fixed_new()
+	var rows: FixedArray[KsPaintRow,1]=fixed_new()
+	var stops: FixedArray[KsRampStop,1]=fixed_new()
+	var samples: FixedArray[u64,10]=fixed_new()
+	var pixels: FixedArray[u64,2]=fixed_new()
+	keys[0]=4096
+	let h=ks_wide_lookup(id: 4096,captured: true,view: KsValues(first: 0,count: 1),keys: keys.as_slice(),handles: handles.as_slice(),slots: slots.as_slice())
+	if h!=0: return false
+	values[0]=KsWideValue(light: 0,dark: 0xffffffff,text: 0,lightModern: 1,darkModern: 0)
+	pool[0]=0x3ff0000000000000
+	pool[3]=pool[0]
+	stops[0]=ks_gradient_stop(at: 0,c: KsPackedColor(tag: 4,bits: 4096),accent: KsPackedColor(tag: 7,bits: 0),rows: rows.as_slice(),dark: false,neutral: false,handle: h,values: values.as_slice(),words: pool.as_slice())
+	if ks_gradient_interpolated_with(authored: 0,stops: stops.as_slice(),edit samples: samples.as_mut_slice())!=2: return false
+	if ks_gradient_resolved_with(authored: 0,stops: stops.as_slice(),edit scratch: samples.as_mut_slice(),edit dst: pixels.as_mut_slice())!=2: return false
+	return pixels[0]==0xff0000ff00000000 and pixels[1]==0xff0000ff3f800000

@@ -39,11 +39,32 @@ grammar and shared single-precision math. No new shared declarations.
   3 clears interpolation and 4 requests the reference bounds panic.
   Low bits give the returned count. See ../EXPORTS.md for colors.
 
-The shared check currently stops in oracle/shared.py waiting() with
-KeyError ('StyleValue', 'kernel/style/src/style/cells.rs'). Refresh
-SEAMS.tsv from current ledgers, including the gradient pin line counts
-1179, 145 and 674. The focused run uses the parent provider and overlay
-helpers independently of the waiting ledger.
+The stock shared/vendor.py invocation at 2eb275736a stops in
+oracle/groups.py:25 with AssertionError for storage. Reconcile
+GROUPS.tsv with storage/coverage.csv and regenerate the aggregate.
+The parent table still has the old gradient line counts and partial
+rows. Use the group ledger with 1179, 145 and 674 lines. The focused
+builder reads all the same production manifests and calls the parent's
+production(), declared() and shared/vendor.py module() directly.
+
+Gradient_ramp supplies the shared color mixer. The gradients provider
+selects only the missing formatter and dependencies. Keep a single
+ColorInterpolation and mixer in the flat join. The shared type index
+already supplies KsGradient, KsBackgroundImage and KsStop. The linked
+selector prunes those three from api.lsrk. External users needing them
+should import shared/types.lsrk until gradient_ramp.exports lists them.
+
+The published wide lookup accepts a captured view or slots. The public
+Rust Lookup can be an arbitrary closure, including a different return
+for each invocation of one ID. It cannot be replaced by a single map.
+The host invokes that closure in order. K receives one borrowed
+KsValues view per occurrence, retains the selected stop and chooses
+the method only after the first pass. For a fully K-owned callback
+across the Rust ABI we need an imported callable for the host lookup
+that returns the pinned KsWideValue and its two five-word halves.
+The role_sheet callback writes a complete sheet. Gradient.rs refers to
+theme_css in a comment and never asks for a sheet. The import test
+checks this callback alongside the role CSS and wire writers.
 
 ## Rendering ABI
 
@@ -97,3 +118,13 @@ source files. Refresh the waiting ledger to retire both rows. The
 group invokes the parent join via SOURCES.txt, including reader.lsrk.
 The shared portable provider needs the interpolation formatter, mix
 and linear conversions listed in oracle/inputs.py.
+
+## Placement callback
+
+A mode-one publication requests resolution. Keep the source descriptor
+and callback alive, capture the same stop order and lend the normalized
+prefix of points to ks_grad_place_positions. Pass the edited KsRampStop
+slice to ks_grad_pixels. A second publication with the resulting pixels
+uses the shared color table for the solid average. ks_grad_placed_layer
+returns the final KsGradient descriptor, with an absent interpolation on
+the solid path. A malformed publication returns 0xffffffff in repeating.
