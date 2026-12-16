@@ -411,3 +411,14 @@ the completed viewport producer for blocks and the 33fccc41a4 archive
 for the other group producers. All 15 group scripts returned zero.
 The full command retained exit 3 for the paired paragraph failures.
 See [the final comparison](REPORT.md) and [combined.json](combined.json).
+
+## Population generation on Update 7
+
+The first generator differential exercised a K set with Rust keys.
+The integrated generator now takes only a corpus, a set and caller-owned
+buffers. The same K call produces each ordered tree and renders all three
+keys before inserting them into the shared byte map. A one-seed comparison
+checks exact bytes per family before the population totals can conceal
+a projection error. The recorder keeps the previous vector prefix and
+adds 19 single trees, 19 prefixes and all 28 sets. See
+[generator findings](generator/research.md) for retry and ownership rules.

@@ -1,6 +1,6 @@
 # Layout corpus lead report
 
-The lead has taken all sixteen groups in dependency order. No group remains open.
+All sixteen groups have lead implementations. The staffing state is in [GROUPS.tsv](GROUPS.tsv).
 The pinned corpus fails the paragraph checks in stock Rust and with K.
 That failure prevents rung 3. The tables below track the highest passing
 evidence for each file.
@@ -16,7 +16,7 @@ The record declarations were frozen in 5f1f9f83f before the plan in
 | 4 | 0 | 0 |
 | Total | 102 | 29,942 |
 
-Coverage by status includes 19 complete (3,988 lines), 81 partial (25,654 lines), 2 replayed (300 lines).
+Coverage by status includes 20 complete (4,858 lines), 80 partial (24,784 lines), 2 replayed (300 lines).
 
 Each source or test appears in one group only. The root coverage table
 contains frames. Every other table is under the named directory. Rung 2
@@ -27,24 +27,25 @@ on a partial row applies to the described behavior only.
 All 16 groups reached differential testing. Integration is blocked
 across the crate. For each partial file the coverage note identifies
 the tested behavior and the part still in Rust. The incomplete named
-solver-removal target stays at rung 0. The other 80 partial files have
+solver-removal target stays at rung 0. The other 79 partial files have
 rung 2 for the stated subset. No release change is proposed.
 
 ### Shared interfaces and completed rows
 
 All 26 interfaces are published. [SEAMS.tsv](SEAMS.tsv) orders them by
 the remaining Rust lines that depend on each. The original inventory in
-508ab9185 covered 82 distinct waiting files and 25,792 lines. Two groups
+508ab9185 covered 82 distinct waiting files and 25,792 lines. Three groups
 now use the shared storage in place of their Rust constructors.
 
 | Completed source | Rust lines | K output | Evidence |
 |---|---:|---|---|
 | `controls/scroll_flex.rs` | 94 | Property payloads, family, 52 ordered names and full trees | [Flex](flex/evidence.json) |
 | `controls/viewport_direction.rs` | 56 | Case and name arenas, family, 24 ordered names and full trees | [Blocks](blocks/evidence.json) |
+| `generate.rs` | 870 | Family labels, all 19,000 trees and 84 distinct-key counts | [Generator](generator/evidence.json) |
 
-Both adapters decode K output. Omitted calls and substituted answers
-fail the checks. This moves 150 lines to complete at rung 2. Eighty
-partial files with 25,642 lines still use at least one Rust boundary.
+The adapters decode K output. Omitted calls and substituted answers
+fail the checks. These three changes move 1,020 lines to complete at rung 2.
+The 79 partial files with 24,772 lines still use at least one Rust boundary.
 A file can depend on several interfaces. Their waiting counts overlap.
 The separate 12-line solver removal test needs upstream source repairs.
 
@@ -53,7 +54,7 @@ records and 81 public operations. [LEAD-NOTES.md](LEAD-NOTES.md) maps
 imports to each group's remaining Rust work. [NEEDS.md](NEEDS.md) lists
 the APIs required from other owners. The [publication log](shared/gates.tsv)
 records each module's sibling tests and both joined library builds.
-The [latest joined check](shared/joined.json) includes both adoptions.
+The [latest joined check](shared/joined.json) checks all three adoptions.
 The paired Rust suites run separately as part of the full crate command.
 
 Two [layout API tests](providers.json) exercise acceptance and refusal
@@ -98,8 +99,8 @@ The three K test arms are optimized native, native with sanitizers and
 Pilot. Each runs the same tests. The two private measurement tests use
 a native owner. The targeted fault column counts separate changes
 that each caused at least one test to fail. It excludes sweep and
-skip trials. The [supplementary sample](mutation-pins.tsv) covers 140
-production files. The 26 new modules and two edited producers account
+skip trials. The [supplementary sample](mutation-pins.tsv) covers 141
+production files. The new population producer rejected five of five on 3214567e. The 26 new modules and two edited producers account
 for 85 refusals in 87 trials on 335a4d45. The other 112 files retain
 their earlier samples. [Nine survivors](mutation-survivors.tsv) have
 equivalent results on the stated domains.
@@ -108,7 +109,7 @@ equivalent results on the stated domains.
 |---|---:|---:|---:|---:|---:|
 | frames | 790 | 788 | 26 | 198 | 200 |
 | styles | 556 | 556 | 11 | 31 | 32 |
-| generator | 235 | 235 | 10 | 44 | 45 |
+| generator | 277 | 277 | 15 | 49 | 50 |
 | engine | 1102 | 1102 | 12 | 20 | 20 |
 | captures | 314 | 314 | 14 | 15 | 16 |
 | computed | 644 | 644 | 11 | 11 | 12 |
@@ -124,7 +125,7 @@ equivalent results on the stated domains.
 | equivalence | 635 | 635 | 11 | 8 | 8 |
 | shared | 47 | 47 | 0 | 77 | 79 |
 | layout API borrower | 2 | 2 | 0 | 0 | 0 |
-| Total | 9,805 | 9,803 | 243 | 741 | 750 |
+| Total | 9,847 | 9,845 | 248 | 746 | 755 |
 
 ### Equivalence
 
@@ -257,15 +258,14 @@ state are K-owned. The live job and emitting tree still use Rust. See
 
 All 19,000 seeded documents across 19 families agree with the reference,
 including property order, track and text bytes, child depths, strata and
-refusal keys. The root adapter replaces generate(seed). The generator's own
-test compares the reconstructed Node as well as the output tape and rejects a
-bypass. The ledger still provides the shape strings used for variety.
-The combined check on 42466c26f passed both joined builds (43 sources),
-all three additional group scripts and all frame checks except the
-stock and integrated paragraph failures. It returned 3. The supplementary
-sample now rejects 44 of 45 mutations, with one equivalent result on
-the unused return from the legacy builder.
-See generator/coverage.csv and generator/evidence.json.
+refusal keys. The adapter calls K for all eight generator entry points,
+including the test-only population function. K selects the range,
+generates each tree, produces HTML and both ledger projections, and
+stores distinct keys. Rust lends disposable buffers and decodes results.
+Native and Wasm matched all three totals for both sets of every corpus.
+The checks reject skipped generation, missing labels, omitted population
+work and replacement counts. See [generator coverage](generator/coverage.csv)
+and [generator evidence](generator/evidence.json).
 
 ### Styles and generated readers
 
