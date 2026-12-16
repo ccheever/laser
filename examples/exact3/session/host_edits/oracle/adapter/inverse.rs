@@ -8,6 +8,12 @@
         let count = k::ses_host_inverse(&bytes,forward.after_sha256.as_bytes(),forward.was.as_bytes(),
             forward.start.try_into().unwrap(),forward.written.len().try_into().unwrap(),
             &mut after,&mut diff).unwrap();
+        if count == -3 {
+            let text = std::str::from_utf8(&bytes).unwrap();
+            let _ = &text[..forward.start];
+            let _ = &text[..end];
+            unreachable!();
+        }
         if count < 0 { return source_moved(self.at,&forward.file,&accepted.id,None); }
         let before = String::from_utf8(bytes).unwrap();
         let after = String::from_utf8(after).unwrap();

@@ -84,5 +84,9 @@ pub fn ses_host_inverse(text, digest, was: Slice[u8], start, length: u32, edit a
 	if base_compare(a: digest,b: hex.as_slice())!=0: return -2
 	let end=start+length
 	let bytes=ses_edit_splice(text:,replacement: was,start:,end:,edit dst: after)
-	if bytes<0: return -1
+	if bytes<0:
+		// An impossible journal cut is different from a moved file.
+		if base_validate(text)==as_u64(text.len):
+			if not ses_host_boundary(s:text,p:start) or not ses_host_boundary(s:text,p:end): return -3
+		return -1
 	return ses_edit_changed_lines(text:,replacement: was,start:,end:,edit dst: diff)

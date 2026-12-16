@@ -29,9 +29,9 @@
   },
   "splice": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "sha256": "a0335ef6f049cdd55421c39bbd2c9780e36a0f8e6bfbf256187bf665280df8f3",
+    "sha256": "bdcb267e06241b6a00973a29646a916e6ddccfdc6d28710586f270b0830d53d5",
     "seeded": 40,
-    "refused": 38,
-    "survived": 2
+    "refused": 40,
+    "survived": 0
   }
 }
