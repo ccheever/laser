@@ -1194,3 +1194,12 @@ existing one-field CpIndexWork compatible for old clients. The writer
 can adopt the loan in the current compact tree before introducing
 segmented pages. Check rollback_limit.rs against the actual journal
 after wiring each counted read. The parent still records that difference.
+
+### Windows and rows after the 64-bit map update
+
+Rows now returns CoreColumnRead and takes a separate present flag.
+The joined build adapts the two old calls from windows/zeroes.lsrk.
+Use present: value!=0 on the set update and as_u64(found.present)
+on membership. Once both calls change in the group, the parent
+projection becomes a no-op. The joined check also reruns the stock
+window zero vectors on the current rows map.

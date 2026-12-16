@@ -3097,3 +3097,12 @@ build, LEAN 12,327/17,077. The new clocks formatter duplicated the
 writer_timer seed literal. Scoping that edit to the original ce_put
 argument restored 1,210 unique seed locations. The focused timer trace
 passed 1/1 and caught the original case change, 0/1 on the mutant.
+
+### Joined map signature correction
+
+The first joined build through 6af607bf61 failed LSR0106 on six
+arguments to seven-argument cp_rows_change and LSR0105 on CoreColumnRead
+where windows expected u64. The parent now passes presence on insert
+and removal and reads presence for membership. The 28 original zero
+set operations and initial store checks passed 2/2 on native three-arm
+and 2/2 on wasm32, LEAN 149/263. The complete join is being rerun.

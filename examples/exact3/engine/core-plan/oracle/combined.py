@@ -165,6 +165,35 @@ def evaluator_projection(text, native):
     return re.sub(pattern, shared, text, flags=re.M)
 
 
+def zero_membership(source):
+    """Adapt the old zero set to the row map's explicit presence flag."""
+    write = "cp_rows_change(edit root: current, edit store:, edit nodes:, cell: 0, key:, value:)"
+    read = "return cp_rows_position(tree: current.tree, nodes:, cell: 0, key:)"
+    if write not in source and read not in source:
+        return source
+    if source.count(write) != 1 or source.count(read) != 1:
+        raise ValueError("unexpected zero set interface")
+    return source.replace(write, write[:-1] + ", present: value!=0)").replace(
+        read, "let found=" + read.removeprefix("return ") + "\n\t\treturn as_u64(found.present)")
+
+
+def zero_suite():
+    """Exercise the joined row signatures with the window writer's stock cases."""
+    text = Path("vendor/base/text.lsrk").read_text()
+    rows = Path("windows/oracle/zero.txt").read_text().splitlines()
+    data = "".join("\\x%02x" % v for row in rows for v in json.loads(row))
+    fragments = [text[text.index("pub fn base_scalar("):text.index("// Case data")],
+                 Path("rows/vendor/read.lsrk").read_text(),
+                 Path("rows/vendor/core/ordered.lsrk").read_text(),
+                 next(line for line in Path("rows/runs.lsrk").read_text().splitlines()
+                      if line.startswith("const CP_ROWS_NONE:")),
+                 Path("rows/index.lsrk").read_text(), Path("rows/readers.lsrk").read_text(),
+                 zero_membership(Path("windows/zeroes.lsrk").read_text()),
+                 Path("windows/oracle/zero.lsrk").read_text(),
+                 f'pub fn test_cp_windows_zero() -> u32:\n\tfacets no_gc, fuel\n\treturn cp_windows_zero_vectors(data: b"{data}")\n']
+    return "\n".join(fragments), len(rows)
+
+
 def joined(landed):
     # The index join supplies types once plus the base UTF-8 functions.
     fragments = [("index", join())]
@@ -234,6 +263,8 @@ def joined(landed):
                 # group_base already checked the standalone snapshot.
                 continue
             text = path.read_text()
+            if path == Path("windows/zeroes.lsrk"):
+                text = zero_membership(text)
             if path.name == "types.lsrk" and text == Path("types.lsrk").read_text():
                 continue
             if group in {"sites", "native"} and path.parts[1] == "vendor":
@@ -461,6 +492,17 @@ def build(records, work, landed):
         contract = name.removesuffix("_tests") + "_contract.js"
         if (shared / contract).exists():
             execute(records, name + "_contract", ["node", contract, name + ".wasm"], shared)
+    if {"windows", "rows"} <= set(landed):
+        code, cases = zero_suite()
+        (work / "zero.lsrk").write_text(code)
+        total = len(re.findall(r"^pub fn test_", code, re.M))
+        execute(records, "zero", [LASER, "test", "zero.lsrk"], work, observations=cases)
+        if not total or records[-1].get("passed") != total:
+            records[-1].update(exit=1, failure="incomplete window membership checks")
+        execute(records, "zero_wasm", [LASER, "build", "zero.lsrk", "--release", "--lean",
+                "--target=wasm32", "-o", "zero.wasm"], work)
+        execute(records, "zero_node", ["node", str(probe / "wasm.js"), "zero.wasm",
+                "--suite", "zero.lsrk", str(total)], work, observations=cases)
     body, owners, spans = joined(landed)
     shutil.copyfile("types.lsrk", work / "types.lsrk")
     helpers = imported_owner(body)
