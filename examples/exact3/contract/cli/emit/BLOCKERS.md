@@ -83,14 +83,17 @@ do
 done
 ```
 
-    missing_typescript.lsrk:   [LSR0102] Error line 2607:2 (173395..173483): unknown K function `cli_compile_path_source_all`
-    missing_typescript_refusals.lsrk:   [LSR0102] Error line 2607:2 (173400..173429): unknown K function `cli_compile`
+    missing_typescript.lsrk:   [LSR0102] Error line 2678:2 (176867..176955): unknown K function `cli_compile_path_source_all`
+    missing_typescript_refusals.lsrk:   [LSR0102] Error line 2678:2 (176872..176901): unknown K function `cli_compile`
 
 ## Integration
 
 The isolated build implements each assigned writer and issues dependency
 requests. The file, graph, module, compilation, Plan revalidation, Forma
-parse and checked symbol node operations come from their Rust owners.
+parse and raw checked shapes and aliases come from their Rust owners.
+K interprets both node forms, including aliased records, enum labels,
+pending children and unsupported types. The shared ts_nodes module
+covers the full callback.
 Joining another group's K providers requires matching leases and request
 handlers at the crate level. These are external calls from the assigned
 files. See [NOTES.md](NOTES.md) for the interface.
@@ -108,7 +111,9 @@ for border_radius_top_left. None of the failures is an assigned case.
 Both arms kept all original assertions. These are Rust test failures
 outside the emitter. There is no missing K syntax to reproduce here.
 See [the paired suite logs](oracle/suite-output.txt.gz). Separate from
-the correctness gate, all three integrated writer intervals exceed parity with Rust.
+the correctness gate, all three integrated writers and the checked
+record comparison are slower than Rust. The checked record took
+4.29 times the Rust time with a paired 95% interval of 3.79–4.58.
 The unknown-timer snapshot comparison remains inconclusive.
 
 ## Shared driver build friction
