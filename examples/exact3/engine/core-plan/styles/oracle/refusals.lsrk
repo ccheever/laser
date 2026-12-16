@@ -1,0 +1,32 @@
+
+@export_abi
+pub fn test_cp_styles_bad_spans() -> bool:
+	var a:FixedArray[u32,16]=fixed_new()
+	a[1]=1
+	a[2]=1
+	a[3]=8
+	let pool=b"x#123456"
+	if cp_colour(pool:,rows:a.as_slice(),name:b"x")!=cp_styles_span(lo:1,hi:8): return false
+	if cp_colour(pool:,rows:a.as_slice(),name:b"")!=CP_STYLES_MISS: return false
+	if cp_colour(pool:,rows:a.as_slice(),name:b"\xff")!=CP_STYLES_MISS: return false
+	if cp_colour(pool:,rows:a.as_slice(),name:b"xx")!=CP_STYLES_MISS: return false
+	if cp_colour(pool:b"\xff#123456",rows:a.as_slice(),name:b"x")!=CP_STYLES_MISS: return false
+	if cp_colour(pool:,rows:a.as_slice().take(9),name:b"x")!=CP_STYLES_MISS: return false
+	a[3]=9
+	if cp_colour(pool:,rows:a.as_slice(),name:b"x")!=CP_STYLES_MISS: return false
+	a[3]=0
+	if cp_colour(pool:,rows:a.as_slice(),name:b"x")!=CP_STYLES_MISS: return false
+	a[3]=8
+	a[5]=9
+	if cp_colour(pool:,rows:a.as_slice(),name:b"x")!=CP_STYLES_MISS: return false
+	a[5]=0
+	a[6]=256
+	if cp_styles_find(pool:,rows:a.as_slice(),name:b"x")!=0xffffffff: return false
+	a[6]=255
+	if cp_styles_find(pool:,rows:a.as_slice(),name:b"x")!=0: return false
+	a[9]=1
+	a[10]=1
+	a[11]=8
+	if cp_colour(pool:,rows:a.as_slice(),name:b"x")!=CP_STYLES_MISS: return false
+	a[1]=0
+	return cp_colour(pool:,rows:a.as_slice(),name:b"x")==cp_styles_span(lo:1,hi:8)
