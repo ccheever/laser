@@ -573,3 +573,22 @@ run. Section measurements are noisy and do not establish parity. The
 host load, eight-pair sample and partial provider boundary limit the
 inference. An optimization pass needs a profile of the integrated
 publication and a repeat of every affected comparison.
+
+### Control comparison
+
+[observed] The [first run](audit-first.json) failed the equality gate
+because unmodified Rust had one extra failure, at mechanism_matrix.rs
+line 208. Running its stock binary again failed there on a different
+mechanism pair. The [unchanged repeat](evidence.json) passed the gate.
+Both builds passed that matrix case on the repeat. Their 43 whole-suite
+failures and five routes failures matched by name, panic location and,
+after normalizing random temporary paths, first message. The original
+Cargo failures remain visible in the evidence. The [audit response](AUDIT-RESPONSE.md)
+gives the totals, negative controls and reproduction steps. The two full
+runs produced identical rung 2 records. Both include a fresh sweep.
+
+[decision] Two source rows remain complete and four partial at rung 2.
+Both test rows remain replayed at rung 1. A comparison with the same
+observed Rust failures does not qualify as an integrated pass under
+the porting ladder. The stock-only failure on the first run also shows
+why a single observation cannot establish that the suite is stable.

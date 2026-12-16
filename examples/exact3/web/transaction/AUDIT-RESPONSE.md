@@ -99,3 +99,29 @@ The assertion reported a TextColor BadColor diagnostic for
 gave the same assertion for `modal-command+design-mode`. The adapted
 test passed. I retained the strict equality check and repeated the full
 run. The five routes failures matched in both builds.
+
+## Unchanged repeat
+
+The [repeat](evidence.json) exited 0 on the same compiler, mutation inputs
+and production digest. Its entire rung 2 record matches the first run.
+Both stock and adapted builds passed the matrix test. All 25 assigned
+cases and seven bake cases passed. The routes and whole suites had the
+following identical results on both builds.
+
+| Suite | Passed | Failed | Ignored | Cargo exit |
+|---|---:|---:|---:|---:|
+| Routes | 86 | 5 | 21 | 101 |
+| Whole web, 88 targets | 1,041 | 43 | 250 | 101 |
+
+The gate compared every failing test name and panic location. I also
+compared first message lines after normalizing random temporary directory
+names. They matched for both suites. There are no new failures in this
+comparison. The Rust failures and variability of the earlier matrix
+result remain open. No row was promoted to rung 3.
+
+The adapter refused six restored Rust modules and 64 changed call sites.
+All 54 visited K bindings were tested with an omission. Receipts caught
+32 omissions that passed the original assertions. Replacing the return
+value after each of five WebFile calls either changed the publication
+or failed the test. Section timings and integrated costs are recorded
+in [research.md](research.md#audit-pass-on-3214567e).
