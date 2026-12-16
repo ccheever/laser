@@ -1,5 +1,24 @@
 # Grant diagnostics
 
+## Interface and ownership
+
+| Rust item | K entry or representation | Owner |
+|---|---|---|
+| `grants::kept_names` (also `kept_secret_names`) | `cli_grants_check` in kept mode, then `cli_kept_names` | K selects the source, validates the whole grant and commits the ordered name ranges. |
+| `grants::check` | `cli_grants_check`, `cli_grant_order`, `cli_child_import`, `cli_grant_metadata`, `cli_grant_uses`, `cli_grant_schedule`, `cli_grant_publish` | K advances the directory and read cursors, chooses warnings and publishes one diagnostic batch. |
+| `grants::source_use` | `cli_grant_walk` and `cli_source_use` | K owns the traversal stack and picks the first one-based span handle. Zero means absent. |
+| `literals::Lit` with `text`, `joined`, `grant` | Four u32 words per literal | K writes the byte bounds and flags into a synchronous loan. The caller retains the source. |
+| `literals::literals` | `cli_literals` | K owns the scalar and offset cursors, parenthesis and substitution stacks and result length. |
+| `literals::decode_grant` | `cli_decode_grant` | K owns escape validation and decoded byte count. |
+| `literals::keys` | `cli_grant_keys` | K publishes ordered ranges or an uncertain result. |
+
+Each call starts with fresh state. The adapter holds the backing allocations,
+paths, handles and original syntax while K runs. On a trap the adapter
+discards temporary storage. It copies successful values before releasing
+the loans. The account cases are executable tests with no public API.
+
+## Reader boundary
+
 The lexer borrows valid UTF-8 bytes and publishes literal ranges in declaration
 order. Each CliLit row on this boundary is start, exclusive end, joined, grant.
 The first two words represent a borrowed string. Offsets and stacks use at
