@@ -80,6 +80,14 @@
       "exit": 1,
       "passed": 38,
       "failed": 6
+    },
+    {
+      "command": "rustc --edition=2021 -O -Aexplicit_builtin_cfgs_in_flags --cfg target_os=\"android\" host.rs -L . -lstatic=port -o adapter",
+      "exit": 0
+    },
+    {
+      "command": "./adapter",
+      "exit": 0
     }
   ],
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -95,5 +103,6 @@
   "three_arm": 44,
   "wasm": 44,
   "mutations": 5,
-  "android": "Mock NDK only"
+  "android": "Mock NDK only",
+  "adapter_traces": 11
 }

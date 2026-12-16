@@ -1,3 +1,5 @@
 The property double supplies the complete Android buffer. The original module and K agreed on a million inputs. JNI and AAudio still need a device.
 
 The AAudio harness compiles the original cfg-gated module with local type doubles and linked NDK symbols. It observes create, setter values, open, delete, rate, control status, disconnect notifications, close and final Arc count. The release step is inferred from that final count. No device timing, callback races or JNI calls are exercised. Host time and generic callback slots remain outside K. Compare the alternating decimal SDK workload by seven paired wall-clock samples including the generated call boundary. Process peak RSS includes startup.
+
+The separate adapter now replays the same calls with K generating each setup and teardown request. The mock records both executions and requires byte-identical traces. Its no-device symbols are test doubles only. The shim retains raw pointer conversions, Arc lifetimes, atomics, error strings and callback invocation. The projection of error text to a category can miss wording changes.

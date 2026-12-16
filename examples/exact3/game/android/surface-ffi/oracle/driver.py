@@ -8,7 +8,14 @@ def harvest():
     compile_oracle()
     e['property_inputs']=int(run('./probe'))
 def integrated():
+    exec((oracle/'adapter/install.py').read_text(),globals())
+    host=work/'host.rs'
+    host.write_text(host.read_text().replace('reference/lib.rs','candidate/lib.rs'))
+    run('rustc','--edition=2021','-O','-Aexplicit_builtin_cfgs_in_flags','--cfg','target_os="android"','host.rs','-L','.','-lstatic=port','-o','adapter')
+    run('./adapter')
+    assert (work/'vectors.lsrk').read_bytes()==saved.read_bytes()
     e['android']='Mock NDK only'
+    e['adapter_traces']=saved.read_text().count('pub fn test_open_')
 def bench():
     src=(oracle/'bench.rs').read_text()
     for file,start,end in re.findall(r'// extract (\S+) \|(.*)\|(.*)',src):
