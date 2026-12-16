@@ -243,6 +243,7 @@ def check():
     from snapshot import validate
     stage["base"] = validate()
     runpy.run_path("shared/oracle/color_api.py")["verify"]()
+    runpy.run_path("shared/oracle/svg_api.py")["verify"]()
     for d in (abi,work/"stock",work/"integrated",work/"native"):
         if d.exists(): shutil.rmtree(d)
     abi.mkdir(parents=True)

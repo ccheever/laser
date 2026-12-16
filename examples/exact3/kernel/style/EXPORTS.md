@@ -1092,3 +1092,22 @@ Use the full session registry for named replacements and retained
 wide identities. Result 2 publishes the stroke with width bits in
 word 7. Event 3 advances. Result 0 terminates the list and values
 above 2 are diagnostic codes.
+
+## SVG measurements
+
+Select `geometry`. For attribute strings call `ks_svg_text_property`.
+For a dimension call `ks_svg_resolve_property` with modes 0 through 4
+for x, y, diagonal, default coordinate and optional length. The upper
+word is 1 for a value, 0 for absence or 4 for bad storage. The lower
+word contains binary32 bits. Pass the five calculation context words
+and environment fields from the same snapshot. Supply the admitted
+comparison tree, projection space of at least its length and one stack
+word per node, at least one word in all. SVG percentages use the
+selected local basis. Viewport units keep the outer window dimensions.
+
+Pass seven words per segment to `ks_svg_dash_scale` and the authored
+pathLength as binary64. Missing, nonpositive and nonfinite lengths
+select unity. `ks_svg_dash_path` writes these segments into caller
+storage. It returns the segment count, 0xfffffffe on short buffers
+and 0xffffffff for an incomplete path. Reject those errors before
+scaling. Existing parsed paths can be measured directly.

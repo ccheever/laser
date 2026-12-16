@@ -523,6 +523,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 - From `validation` import `ks_rows_nested_finite` for `RowValue::nested_finite`.
 - From `insets` import `ks_env_region_substitution` for `Env::region_substitution`.
 - From `effect_link` import `ks_effects_grammar_link` for `effects::grammar_link`, `ks_effects_picker` for `effects::picker`.
+- From `geometry` import `ks_svg_resolve_property` for `svg::resolve_property`, `ks_svg_dash_scale` for `svg::dash_scale`.
 
 ### timelines
 

@@ -2124,3 +2124,23 @@ checks preserved session bits and invalid color spans. Native O3,
 ASan and UBSan, Pilot and Wasm passed all 49 tests. Confusing
 palette registration with stroke failed four cases. The fast stage
 refused all 40 changes without a timeout.
+
+## Measurements for SVG properties and paths
+
+The shared selector combines the viewport stage with calculation
+substitution and evaluation. Local percentages and window units use
+separate bases. Six measurement declarations come from the same
+svg-parse snapshot used by the path grammar. The check compares them
+against that snapshot after removing host exports and trailing comments.
+Seventeen Rust rows cover attribute text, four dimensions on five
+bases, and five paths at six authored lengths. An additional K case
+exercises comparison, viewport, inset, absent segment and short stores.
+Native O3, ASan plus UBSan, Pilot and Node Wasm passed all 18 cases.
+The ratio reversal failed five cases.
+
+Five of the first forty faults survived. A capacity test now uses
+exactly six calculation words and three stack slots. A short segment
+and an exact fit exercise both bounds. The cubic from zero through
+(1,0) and (0,0) to (1999998,0) has polygon length 2000000 and chord
+1999998. Its difference is exactly the subdivision tolerance.
+The fast stage refused all forty on the revised vectors.

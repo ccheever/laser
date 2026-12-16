@@ -151,7 +151,7 @@ serde_json::Error	payload	kernel/style/build.rs	451	open
 shadow::Parsers	callback	kernel/style/src/style/shadow.rs	396	published
 svg::DashArray	storage	kernel/style/src/style/finite.rs,kernel/style/src/svg/mod.rs	354	published
 svg::Viewport	object	kernel/style/src/svg/length.rs,kernel/style/src/svg/shape.rs	353	published
-svg::resolve_property	callback	kernel/style/src/svg/length.rs,kernel/style/src/svg/shape.rs	353	open
+svg::resolve_property	callback	kernel/style/src/svg/length.rs,kernel/style/src/svg/shape.rs	353	published
 AnimationRange	payload	kernel/style/src/style/finite.rs,kernel/style/src/timeline/range.rs	338	published
 RotateAxis	payload	kernel/style/src/style/space.rs	333	published
 space::Parsers	callback	kernel/style/src/style/space.rs	333	published
@@ -187,7 +187,7 @@ svg::TransformOrigin	payload	kernel/style/src/style/finite.rs,kernel/style/src/s
 control::Range	payload	kernel/style/src/control.rs	180	published
 control::limit_text_borrow	payload	kernel/style/src/control.rs	180	published
 exact_svg_parse::ViewBox	payload	kernel/style/src/svg/shape.rs	177	open
-svg::dash_scale	callback	kernel/style/src/svg/shape.rs	177	open
+svg::dash_scale	callback	kernel/style/src/svg/shape.rs	177	published
 svg::polyline	storage	kernel/style/src/svg/shape.rs	177	published
 svg::AttributeLength	payload	kernel/style/src/svg/length.rs	176	published
 exact_motion::Keyframes	storage	kernel/style/src/wire/animation.rs	153	open
