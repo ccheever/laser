@@ -48,7 +48,7 @@ def instrument(work, src):
                 'gs_writer':'5u64 << 32', 'gs_probe':'u64::MAX',
                 'gs_empty':'(pair as u32) == 0', 'gs_release':'u32::MAX',
                 'gs_held':'u32::MAX', 'gs_guard_new':'GsRowLoan::default()',
-                'gs_guard_read':'u32::MAX', 'gs_guard_write':'u32::MAX',
+                'gs_guard_offset':'u64::MAX', 'gs_guard_read':'u32::MAX', 'gs_guard_write':'u32::MAX',
                 'gs_guard_drop':'u32::MAX', 'gs_guard_watch':'u32::MAX',
                 'gs_shape_matches':'!out_ret', 'gs_shape_push':'GsShape::default()',
                 'gs_hold_conflict':'GsConflict { at: u32::MAX, ..Default::default() }',

@@ -61,11 +61,14 @@ def install(src, stock, replace, body):
             }
             steps >>= 4;
         }''')
+    guard = replace(guard, "    /// The row's address once", '    _row:', '')
+    guard = guard.replace('            written: std::ptr::null_mut(),\n', '')
+    guard = guard.replace('&*self.written', '&*self.private_row()')
     guard = body(guard, 'mark', '        self.prepare(true, true);')
     guard = body(guard, 'set_if_neq', '''
         if !self.prepare(**self != value, false) { return false; }
         // SAFETY: prepare published an exclusive address for this guard.
-        unsafe { *self.written = value; }
+        unsafe { *self.private_row() = value; }
         true''')
     guard = guard.replace('if self.written.is_null() {', '''let read = crate::k::gs_guard_read(&self.loan).unwrap();
             assert!(read <= 1);
@@ -73,7 +76,7 @@ def install(src, stock, replace, body):
     guard = body(guard, 'deref_mut', '''
         self.prepare(true, false);
         // SAFETY: the private address is pinned until this guard drops.
-        unsafe { &mut *self.written }''')
+        unsafe { &mut *self.private_row() }''')
     guard = guard.replace('if self.hold != COVERED {',
         '''let drop_action = crate::k::gs_guard_drop(self.hold, COVERED, true).unwrap();
         assert!(matches!(drop_action, 0 | 2));

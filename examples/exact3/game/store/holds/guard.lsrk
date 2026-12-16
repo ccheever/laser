@@ -57,3 +57,10 @@ pub fn gs_guard_watch(watch: GsWatching, closing: bool) -> u32:
 	if watch.bits==0: return 0
 	if closing: return 2
 	return 1
+
+// Recover a private row from its retained page without a cached host
+// address. The type witness supplies the layout of the actual allocation.
+@export_abi
+pub fn gs_guard_offset(loan: GsRowLoan, offset, stride, bytes: u64) -> u64:
+	if loan.count!=1 or gs_loan_write(loan:)!=2: return 18446744073709551615
+	return gs_slot_address(row: loan.first, rows: loan.width, offset:, stride:, size: bytes)

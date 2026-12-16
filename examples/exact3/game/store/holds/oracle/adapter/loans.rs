@@ -40,18 +40,31 @@ impl<C> Mut<'_, C> {
         }
     }
 
+    fn private_row(&self) -> *mut C {
+        let kind = self.column.kind();
+        let offset = kind.offset as u64;
+        let bytes = offset + kind.page_bytes();
+        let at = crate::k::gs_guard_offset(&self.loan, offset, kind.size as u64, bytes).unwrap();
+        assert!(at <= bytes);
+        let page = self.column.page((self.loan.start / self.loan.width) as usize);
+        assert!(!page.is_null());
+        // SAFETY: the loan pins this private backing. K validated the
+        // row offset for the column layout, including a zero-sized C.
+        unsafe { page.add(at as usize).cast() }
+    }
+
     fn prepare(&mut self, differs: bool, mark: bool) -> bool {
         let mut next = self.loan;
         match crate::k::gs_guard_write(&mut next, differs, mark).unwrap() {
-            0 => assert!(!self.written.is_null()),
+            0 => {}
             1 => return false,
             2 => {
                 #[cfg(debug_assertions)]
                 self.guard_watch(false);
                 // SAFETY: a hold on this row excludes all conflicting accesses.
-                self.written = unsafe { self.column.write_as::<C>(self.loan.start) };
+                unsafe { self.column.write_as::<C>(self.loan.start); }
             }
-            3 => self.written = self.column.touch(self.loan.start).cast(),
+            3 => { self.column.touch(self.loan.start); }
             _ => unreachable!("invalid guard transition"),
         }
         self.loan = next;
