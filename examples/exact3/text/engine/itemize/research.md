@@ -109,8 +109,60 @@ only the independent itemize run.
 The audit checks 29 required returns and two supplemental returns.
 A separate witness compares 292 values. The control and 44 fixed faults
 use the same three builds as the ordinary replay. The original kmutate sweep
-took six candidates from each of eight files and refused all 48. This is a sample. The initial storage and cache survivors led to
+took six candidates from each of eight files and refused all 48.
+This is a sample. The initial storage and cache survivors led to
 explicit invalid-state cases. K record slices lack the scalar prefix
 operation, so the equality entry accepts a count per borrowed slice.
 The wasm proof initially failed on the paragraph decoder. Splitting
 decoding from the polling loops kept every comparison and passed Lean.
+
+## Audit follow-up
+
+The compiler's version string reported 3214567e. The latest published
+snapshot here was 007. The four files in the lead's base directory
+matched the snapshot byte for byte. There is no floating arithmetic
+with untyped f32 literals in the group. The raw integer conversion in
+the advance calculation is followed by f64 arithmetic.
+
+The full check builds separate stock and linked libraries after running
+the pinned suites. A generator seeded with 0x5ca1ab1e compares one
+million cases in order. Each case exercises itemization, isolated shaping,
+cache construction and a line query. It varies joining, grapheme splits,
+fallback limits, non-finite replies and out-of-range indices. The corpus
+includes isolated controls, a long open-bracket stack, a 4,097-byte word,
+empty text and offsets at and beyond u32::MAX. Inputs are Rust str or
+Flow. Arbitrary malformed byte strings cannot enter these interfaces.
+The generator also tests invalid ranges through the middle of scalars.
+The first mismatch prints the case number, text, limit, provider fault,
+expected output and observed output. The transcript uses Rust Debug on
+both sides under the pinned compiler. The original fixed packs still
+compare the individual fields, raw floats and step order directly.
+
+Nine malformed fallback scenarios compare the unwind payloads. The
+first run found missing assertion operands in the uncovered-text error.
+The adapter now reconstructs the assertion from the K cursor. It encodes
+an unrepresentable provider range as a guaranteed invalid range at the
+same position. Previously conversion could panic before K had checked
+an earlier grapheme split. The linked run now reports the same first
+failure as Rust. A wide line cut is above every representable cluster.
+The adapter passes the upper sentinel for ordering and retains the full
+index for the safety query. The full source and output tables are still
+bounded by the engine's u32 ABI. No multi-gigabyte allocation was tested.
+
+The separate native controls cover all 31 required portable calls
+and five projection owner methods. Each executable bypasses one entry
+before dispatch. It invokes the stock executable after the simulated
+early return and compares the output. The two cancellation hooks run in
+Drop and return false without unwinding. The return audit rejects every
+bypass, including those with the stock answer. The ordinary linked run
+requires all 36 successful calls. Only the supplemental driver overrides
+the release panic strategy to allow catching the Rust assertions.
+
+The larger storage sample first refused 32 of 40 faults. Added cases
+require empty output arenas, check each input span separately, inspect
+the actual inline word, preserve earlier words on a failed safety row
+append and reject a reply of a different type with a matching generation.
+All 40 were refused by the fast stage on rerun. The other seven files
+retain 42 sampled refusals. The 44 fixed faults use their original
+program hashes and compiler pin. The check rebuilds the test strings
+and verifies the keys before accepting any saved result.
