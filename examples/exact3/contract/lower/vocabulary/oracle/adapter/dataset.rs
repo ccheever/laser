@@ -184,19 +184,26 @@ impl Lowerer<'_> {
         let words: Vec<u32> = (0..u32::try_from(attrs.len()).unwrap()).collect();
         let mut keys = vec![0; text.len() + 64 * attrs.len()];
         let mut order = vec![0; 3 * words.len()];
-        let mut replies = vec![0; words.len()];
+
         let mut meta = [0; 4];
         let mut asm = Asm::new();
         let mut depth = locals;
         let mut at = Span::default();
-        loop {
-            let status = crate::cl_ffi::cl_dataset_bindings(
-                &text, &rows, &words, &replies, &mut keys, &mut order, &mut meta,
-            )
-            .unwrap();
-            if status == 0 {
-                break;
-            }
+        let mut status = crate::cl_ffi::cl_dataset_bindings(
+            &text,
+            &rows,
+            &words,
+            &[],
+            &mut keys,
+            &mut order,
+            &mut meta,
+        )
+        .unwrap();
+        while status != 0 {
+            assert!(
+                matches!(status, 1 | 3),
+                "invalid bindings projection {status}"
+            );
             let i = meta[2] as usize;
             let a = attrs[i];
             match status {
@@ -216,7 +223,7 @@ impl Lowerer<'_> {
                 Ty::Option(t) => (t, 5),
                 t => (t, 0),
             };
-            replies[i] = match inner {
+            let reply = match inner {
                 Ty::String => delta + 1,
                 Ty::Enum(_) => delta + 2,
                 Ty::Number => delta + 3,
@@ -224,13 +231,27 @@ impl Lowerer<'_> {
                 Ty::Unknown => delta + 5,
                 _ => 11,
             };
+            status = crate::cl_ffi::cl_dataset_binding_resume(&order, reply, &mut meta).unwrap();
         }
         asm.native_props(crate::expr::members(meta[0] as usize, at)?);
-        bindings.push(crate::prop_row(
-            PropId::Dataset,
-            self.b.code(asm),
-            meta[1] != 0,
-        ));
+        let code = self.b.code(asm);
+        let mut row = [0; 5];
+        assert!(
+            crate::cl_ffi::cl_dataset_publish(code.offset, code.len, meta[1], 4, &mut row).unwrap()
+        );
+        bindings.push(BindingsRow {
+            kind: match row[0] {
+                0 => exact_plan::BindingKind::Prop,
+                1 => exact_plan::BindingKind::Style,
+                _ => panic!("bad binding kind"),
+            },
+            id: u16::try_from(row[1]).unwrap(),
+            expr: exact_plan::Code {
+                offset: row[2],
+                len: row[3],
+            },
+            written: row[4] != 0,
+        });
         Ok(())
     }
 }

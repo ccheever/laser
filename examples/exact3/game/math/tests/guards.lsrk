@@ -274,3 +274,14 @@ pub fn test_gm_guard_operators() -> bool:
 	let expected=b"a|(b==c)\na or (b!=c)\na&b\na and b\n"
 	let output=buf.as_slice()
 	return n==expected.len and output.eq_at(0,expected)
+
+pub fn test_gm_guard_branches() -> bool:
+	var stack: FixedArray[u32, 2]=fixed_new()
+	var buf: FixedArray[u8, 128]=fixed_new()
+	// Reject a close at depth zero before the comma can index the stack.
+	let bad=gm_shader_fns(s: b"),", defs: b"", edit stack: stack.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if bad!=0: return false
+	let n=gm_shader_fns(s: b"if x { return 1i32; } else if y { return 2i32; }", defs: b"", edit stack: stack.as_mut_slice(), edit dst: buf.as_mut_slice())
+	let expected=b"if x:\n\treturn as_i32(1)\nelse if y:\n\treturn as_i32(2)\n"
+	let output=buf.as_slice()
+	return n==expected.len and output.eq_at(0,expected)

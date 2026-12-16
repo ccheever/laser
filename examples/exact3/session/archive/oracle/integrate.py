@@ -42,7 +42,7 @@ def install(ws, work, abi):
     code,n=re.subn(r"(?m)^    let st = unsafe \{ laser_(ses_archive_\w+)\(.*$",hit,(abi/"port.rs").read_text())
     assert n>0
     # Change only the measured lengths passed to K in a separate run of
-    # the existing oversized test. K must assign both typed slot routes.
+    # the existing oversized test. K must assign both paged routes.
     begin="    let st = unsafe { laser_ses_archive_route("
     assert code.count(begin)==1
     code=code.replace(begin, """    let (words,bytes)=if std::env::var_os("SES_MEASURE_PROBE").is_some() {
@@ -126,30 +126,40 @@ def skip_controls(ws,work,report):
     required=set(re.findall(r"k::(ses_archive_\w+)\(",Path("oracle/adapter/store.rs").read_text()))
     contract=set(Path("oracle/bindings.txt").read_text().split())
     assert contract and contract==required,contract.symmetric_difference(required)
-    assert required==set(report["exact-session"]["bindings"]),required.symmetric_difference(report["exact-session"]["bindings"])
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        case="oversized_newer_generation_does_not_return_older_spilled_generation"
+        hits=Path(tmp)/"calls"
+        hits.mkdir()
+        p=subprocess.run([exe,case],cwd=ws/"session",text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+            env=dict(os.environ,TMPDIR=tmp,SES_MEASURE_PROBE=tmp,SES_HITS=str(hits)),timeout=60)
+        routes=sorted(int(path.name) for path in Path(tmp).iterdir() if path.name.isdigit())
+        assert p.returncode==0 and "1 passed" in p.stdout and routes==[0xfffffffe,0xffffffff],(routes,p.stdout[-1000:])
+        measured={x.name for x in hits.iterdir()}
+        report["synthetic_sizes"]=dict(case=case,routes=routes,exit=p.returncode,bindings=sorted(measured))
+    ordinary=set(report["exact-session"]["bindings"])
+    overflow={"ses_archive_plan","ses_archive_page","ses_archive_compact"}
+    assert required-overflow<=ordinary,required-overflow-ordinary
+    assert overflow<=measured,overflow-measured
+    assert required==ordinary|measured,required.symmetric_difference(ordinary|measured)
     rejected={}
     for name in sorted(required):
         case="oversized_newer_generation_does_not_return_older_spilled_generation"
-        if name.endswith(("_defaults","_expired_count","_disk_bytes","_ram_len","_check")):
+        if name.endswith(("_defaults","_expired_count","_disk_bytes","_ram_len","_check","_access")):
             case="ram_cap_and_16mib_disk_ring_enforce_bounds_provenance_expired_and_stale_generation"
         if name.endswith(("_get_ram","_has_ram_ticket")):
             case="answer_authorization_counts_held_and_archived_lookups"
         with tempfile.TemporaryDirectory(dir=work) as tmp:
             marker=Path(tmp)/"skip"
+            env=dict(os.environ,TMPDIR=tmp,SES_SKIP=name,SES_SENTINEL=str(marker))
+            if name in overflow:
+                env["SES_MEASURE_PROBE"]=tmp
             p=subprocess.run([exe,case],cwd=ws/"session",text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
-                env=dict(os.environ,TMPDIR=tmp,SES_SKIP=name,SES_SENTINEL=str(marker)),timeout=60)
+                env=env,timeout=60)
             (work/(name+".log")).write_text(p.stdout)
             assert marker.is_file() and marker.read_text()==name, (name,p.stdout[-500:])
             leaked=bool(list(Path(tmp).glob("exact-abandoned-*")))
             assert p.returncode!=0 or leaked,(name,p.stdout[-500:])
-            rejected[name]=dict(case=case,exit=p.returncode,leak=leaked)
-    with tempfile.TemporaryDirectory(dir=work) as tmp:
-        case="oversized_newer_generation_does_not_return_older_spilled_generation"
-        p=subprocess.run([exe,case],cwd=ws/"session",text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
-            env=dict(os.environ,TMPDIR=tmp,SES_MEASURE_PROBE=tmp),timeout=60)
-        routes=sorted(int(path.name) for path in Path(tmp).iterdir() if path.name.isdigit())
-        assert p.returncode==0 and "1 passed" in p.stdout and routes==[0xfffffffe,0xffffffff],(routes,p.stdout[-1000:])
-        report["synthetic_sizes"]=dict(case=case,routes=routes,exit=p.returncode)
+            rejected[name]=dict(case=case,exit=p.returncode,leak=leaked,synthetic=name in overflow)
     report["skip_rejected"]=rejected
     print(len(rejected),"skipped bindings rejected",flush=True)
 

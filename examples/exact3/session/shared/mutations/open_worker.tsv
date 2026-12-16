@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/open_worker.lsrk	16	1	panicked	true	refused	1	if panicked: return SesOpenOutcome.Panicked
+shared/open_worker.lsrk	25	1	w.state!=0	true	refused	1	if w.state!=0: return 0
+shared/open_worker.lsrk	25	1	!=	==	refused	2	if w.state!=0: return 0
+shared/open_worker.lsrk	27	1	written	false	refused	2	if written: w.state=2
+shared/open_worker.lsrk	35	1	verdict==0	true	refused	2	if verdict==0: return 0
+shared/open_worker.lsrk	35	1	==	!=	refused	1	if verdict==0: return 0
+shared/open_worker.lsrk	39	1	checkpoint==0	false	refused	2	if checkpoint==0: return 0
+shared/open_worker.lsrk	39	1	checkpoint==0	true	refused	2	if checkpoint==0: return 0

@@ -1,4 +1,7 @@
-# Archive audit response
+# Archive audit response on compiler 91ed8193
+
+This records the update 5 audit. The current storage model, counts and
+remaining limits are in README.md and research.md.
 
 One file is assigned here, `session/src/abandoned.rs`. Its 980 lines
 remain partial at rung 2. The independent audit found no incorrect

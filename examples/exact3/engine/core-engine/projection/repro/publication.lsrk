@@ -1,0 +1,4 @@
+// The caller of Staged::install retains the staged row's child list.
+pub record CeProjectionItem:
+	node: u32
+	children: Slice[u32]

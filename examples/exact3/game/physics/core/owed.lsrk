@@ -5,17 +5,27 @@ const PC_LAYOUT_MARK: u8=255
 // retry with exactly edited+targeted words. Code 5 means unpublished output.
 pub fn pc_read_saved(src: Slice[u8], edit ids: Slice[u32]) -> PcOwed:
 	facets no_gc, fuel
+	return pc_read_owed(saved: true, src:, edit ids:)
+
+@export_abi
+pub fn pc_owed_decode(src: Slice[u8], edit ids: Slice[u32]) -> PcOwed:
+	facets no_gc, fuel
+	return pc_read_owed(saved: false, src:, edit ids:)
+
+// Only the outer capability blob has an empty encoding and version escape.
+// A plain Owed always starts with a bool, even for the default value.
+fn pc_read_owed(saved: bool, src: Slice[u8], edit ids: Slice[u32]) -> PcOwed:
+	facets no_gc, fuel
 	var result=PcOwed(fresh: false, edited: 0, targeted: 0, pos: 0, code: 0, at: 0)
-	if src.len==0: return result
+	if saved and src.len==0: return result
 	var r=gd_reader()
-	if src[0]==PC_LAYOUT_MARK:
+	if saved and src[0]==PC_LAYOUT_MARK:
 		r.pos=1
 		let version=gd_read(edit r:, src:, kind: 3)
 		// MIGRATIONS is empty even for a marked version 1.
 		if r.code==0: r.code=4
 	else:
 		result.fresh=gd_read(edit r:, src:, kind: 0)!=0
-		if r.code!=0: r.code=2
 		for run in 0..<2:
 			if r.code==0:
 				let n=gd_length(edit r:, src:, count: true)
@@ -47,6 +57,11 @@ pub fn pc_read_saved(src: Slice[u8], edit ids: Slice[u32]) -> PcOwed:
 pub fn pc_save(fresh: bool, edited, targeted: Slice[u32], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if not fresh and edited.len==0 and targeted.len==0: return 0
+	return pc_owed_encode(fresh:, edited:, targeted:, edit dst:)
+
+@export_abi
+pub fn pc_owed_encode(fresh: bool, edited, targeted: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
 	if 9+%(as_u64(edited.len)+%as_u64(targeted.len))*%4>as_u64(dst.len): return 0xffffffff
 	dst[0]=0
 	if fresh: dst[0]=1
@@ -115,3 +130,21 @@ pub fn pc_owed_restore(empty, typed: bool) -> u32:
 	if typed: return 1
 	if empty: return 0
 	return 2
+
+// An evolution plan belongs to the record inside the capability envelope.
+// Empty and versioned envelopes do not contain a record in this layout.
+@export_abi
+pub fn pc_owed_evolved(plan, saved: bool, src: Slice[u8]) -> bool:
+	return plan and (not saved or (src.len>0 and src[0]!=PC_LAYOUT_MARK))
+
+// Check both output lengths before publishing a checkpoint or fork.
+@export_abi
+pub fn pc_owed_copy(fresh: bool, edited, targeted: Slice[u32], edit changes: Slice[u32], edit targets: Slice[u32]) -> PcOwed:
+	facets no_gc, fuel
+	var result=PcOwed(fresh:, edited: edited.len, targeted: targeted.len, pos: 0, code: 0, at: 0)
+	if changes.len!=edited.len or targets.len!=targeted.len:
+		result.code=5
+		return result
+	for i in 0..<edited.len: changes[i]=edited[i]
+	for i in 0..<targeted.len: targets[i]=targeted[i]
+	return result

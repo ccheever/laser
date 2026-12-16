@@ -47,4 +47,7 @@ def install(src, folder, method):
     s=s.replace("for _ in 0..64 {","""let start=tree_k::la_tree_rewind_start(tree_count(removed.child_epochs.len())).unwrap();
         while removed.child_epochs.len()>start as usize {""")
     s=method(s,"restore_fields",body=(folder/"restore.rs").read_text())
-    p.write_text(s)
+    s=s.replace("        let has_leaf =", "        self.journal_leaves();\n        let has_leaf =")
+    s=s.replace("        let mut held=Some(snap);","        self.journal_leaves();\n        let mut held=Some(snap);")
+    s=s.replace("        let popped = self.free.pop()", "        self.journal_leaves();\n        let popped = self.free.pop()")
+    p.write_text(s+(folder/"leaf.rs").read_text())

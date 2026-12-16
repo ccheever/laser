@@ -1,0 +1,37 @@
+pub fn test_xcli_session_keys() -> bool:
+	facets fuel
+	var d: FixedArray[u8,64]=fixed_new()
+	let raw=b"dir/a.contract"
+	if cli_cx_key_step(kind: 0,phase: 0,answer: 0,raw:,reply: b"",edit dst: d.as_mut_slice()).value!=1: return false
+	if cli_cx_key_step(kind: 0,phase: 1,answer: 1,raw:,reply: b"",edit dst: d.as_mut_slice()).value!=2: return false
+	if cli_cx_key_step(kind: 0,phase: 2,answer: 1,raw:,reply: b"",edit dst: d.as_mut_slice()).value!=3: return false
+	if not d.as_slice().eq_at(0,b"dir"): return false
+	if cli_cx_key_step(kind: 0,phase: 3,answer: 0,raw:,reply: b"/editor",edit dst: d.as_mut_slice()).value!=4: return false
+	let result=cli_cx_key_step(kind: 0,phase: 4,answer: 0,raw:,reply: b"/editor",edit dst: d.as_mut_slice())
+	return result.status==0 and result.progress==18 and d.as_slice().eq_at(0,b"/editor/a.contract")
+
+pub fn test_xcli_session_requests() -> bool:
+	facets fuel
+	var r=CliRequest(session: 2,generation: 3,sequence: 0,op: 0,handle: 0,flags: 0,start: 0,length: 0,offset: 0)
+	var c=CliCompletion(session: 2,generation: 3,sequence: 0,result: 4,errno: 0,mode: 0,size: 0,device: 0,inode: 0)
+	for i in 0..<3:
+		var tag: u32=0
+		if i==2: tag=3
+		var status: u32=0
+		if i==2: status=xcli_session_call(edit req: r,handle: 3,target: b"android",source: false)
+		else: status=xcli_session_call(edit req: r,handle: 3,target: b"ios",source: i==0)
+		if status!=4 or r.sequence!=i+1 or r.handle!=3: return false
+		if i==0:
+			if r.op!=34 or r.flags!=0: return false
+		else:
+			if i==1: tag=7
+			if r.op!=25 or r.flags!=tag: return false
+		if xcli_session_call(edit req: r,handle: 8,target: b"ios",source: true)!=1: return false
+		if xcli_session_done(edit req: r,reply: c).status!=6: return false
+		c.sequence=r.sequence
+		c.errno=i
+		if i==2: c.errno=5
+		let result=xcli_session_done(edit req: r,reply: c)
+		if result.status!=c.errno or result.progress!=1 or r.op!=0: return false
+		if i!=2 and result.value!=4: return false
+	return true

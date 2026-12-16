@@ -496,3 +496,80 @@ publication operations needed by `lib.rs`. The existing driver
 still needs to populate them from inference. The checked-file lease
 must be closed before releasing the syntax and type generations.
 Publication alone changes no coverage status.
+
+### lead surface read
+
+The K payload store now supplies `surface_arguments.rs` (30 lines).
+The native and Wasm diagnostic replay, joined lookup, one million
+generated comparisons and both suppression and substitution checks
+passed. The type payload still affects `frame.rs` and `lib.rs`.
+The three published joined results are in
+[shared-results.json](oracle/shared-results.json).
+
+### lead frame edit
+
+Use `ct_frame_retype` to change the selected entry after copying a
+branch. `ct_frame_binding` reads metadata and the current type from
+the same K frame. The stock and component group adapters both route
+their one direct assignment through that edit in the disposable
+application. Test the original and the changed branch. An unchanged
+copy still has the old type. The waiting row is `frame.rs` (50).
+
+### Driver replay
+
+The standalone check passed on 335a4d45. Both live K exports were
+detected when suppressed independently. All tests in scope_tests
+and tests/pages passed unmodified. The driver stays open because
+its coverage refers only to the two installed operations.
+
+### Downstream verification
+
+All five shared publications now have joined results. Read
+[EXPORTS.md](EXPORTS.md) for the files and
+[shared-results.json](oracle/shared-results.json) for the tested
+revisions. The shared consumer test uses only these K modules and
+one generation. Its 13 waiting consumer paths still belong to
+contract/lower and contract/cli.
+
+### lead sink
+
+Use `ct_refusal_edit`, `ct_refusal_cut` and `ct_refusal_retain`
+from shared/refusals.lsrk for the mutable error prefix. Use
+`ct_hole_find` and `ct_hole_edit` from shared/hole_store.lsrk
+for the typed hole directory. Both serve `sink.rs` (59). The
+private Rust API borrows projections and translates final results.
+
+### driver diagnostics
+
+Keep both loans and their backing pools alive until `lib.rs`
+publishes ordered refusals and holes. A typed-hole fallback uses
+the first live entry. Direct route refusals retain duplicates.
+The driver still owes its inference walk, source signatures and
+published types for `lib.rs` (1,497).
+
+### Driver catalog
+
+Stage shared/catalog.lsrk beside the original shared.lsrk. Install
+`ct_types_create`, `ct_types_edit_shapes` and `ct_types_edit` at
+file setup and component publication. Use `ct_types_find`,
+`ct_types_shapes` and `ct_types_component` for the reader. The
+shape map handle refers to the ordered shape rows already available
+to lower. Use `ct_style_attr` for the resolved style target. These
+all affect the same `lib.rs` row (1,497). Rust still constructs
+the checker objects in the current driver.
+
+### Driver source and declaration maps
+
+Use `ct_signature_find` and `ct_signature_edit` from
+shared/signatures.lsrk for `ComponentTypes.sources` and `Shapes.fns`.
+Use `ct_variant_fields` to read `Shapes.tagged_enums` in declaration
+order. `lib.rs` (1,497 lines) is common to all three requests.
+The store receives unified type IDs. The driver still needs to
+supply the unification results and the runner-owned classification.
+
+### Lead sink verification
+
+The [joined sink result](oracle/sink-joined.json) includes the new
+ordered error and hole directories. All 49 individual skips and
+two wrong type projections affected the end answer. This closes
+`sink.rs` (59 lines) while the separate driver remains open.

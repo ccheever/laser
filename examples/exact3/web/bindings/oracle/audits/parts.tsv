@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+parts.lsrk	8	1	op==0	true	refused	5	if op==0: return web_bindings_quoted(s: value, edit dst:)
+parts.lsrk	10	1	op==1	false	refused	6	if op==1:
+parts.lsrk	12	1	not web_sanitize_append(s: name, edit dst:, edit n:)	true	refused	7	if not web_sanitize_append(s: name, edit dst:, edit n:): return -1
+parts.lsrk	13	1	not web_sanitize_append(s: b"';if(v==='LinkText')return ", edit dst:, edit n:)	false	refused	7	if not web_sanitize_append(s: b"';if(v==='LinkText')return ", edit dst:, edit n:): return -1
+parts.lsrk	15	1	<	<=	SURVIVED	5	if size<0: return size
+parts.lsrk	15	1	size<0	false	refused	6	if size<0: return size
+parts.lsrk	15	1	size<0	true	refused	8	if size<0: return size
+parts.lsrk	17	1	not	(removed)	refused	5	if not web_sanitize_append(s: b";throw Error('A live routed link tint needs LinkText or inherit')})(", edit dst:, edit n:): return -1
+parts.lsrk	17	1	not web_sanitize_append(s: b";throw Error('A live routed link tint needs LinkText or inherit')})(", edit dst:, edit n:)	true	refused	7	if not web_sanitize_append(s: b";throw Error('A live routed link tint needs LinkText or inherit')})(", edit dst:, edit n:): return -1
+parts.lsrk	18	1	not web_sanitize_append(s: value, edit dst:, edit n:)	false	refused	7	if not web_sanitize_append(s: value, edit dst:, edit n:): return -1
+parts.lsrk	19	1	not	(removed)	refused	6	if not web_sanitize_append(s: b")", edit dst:, edit n:): return -1
+parts.lsrk	19	1	not web_sanitize_append(s: b")", edit dst	true	refused	1	if not web_sanitize_append(s: b")", edit dst:, edit n:): return -1
+parts.lsrk	20	1	op==2	true	refused	5	else if op==2:
+parts.lsrk	20	1	==	!=	refused	5	else if op==2:
+parts.lsrk	20	1	op==2	false	refused	5	else if op==2:
+parts.lsrk	21	1	not	(removed)	refused	5	if not web_sanitize_append(s: name, edit dst:, edit n:): return -1
+parts.lsrk	21	1	not web_sanitize_append(s: name, edit dst:, edit n:)	false	refused	6	if not web_sanitize_append(s: name, edit dst:, edit n:): return -1
+parts.lsrk	22	1	not web_sanitize_append(s: b":", edit dst:, edit n:)	true	refused	9	if not web_sanitize_append(s: b":", edit dst:, edit n:): return -1
+parts.lsrk	22	1	not web_sanitize_append(s: b":", edit dst:, edit n:)	false	refused	7	if not web_sanitize_append(s: b":", edit dst:, edit n:): return -1
+parts.lsrk	23	1	not	(removed)	refused	8	if not web_sanitize_append(s: value, edit dst:, edit n:): return -1
+parts.lsrk	24	1	==	!=	refused	6	else if op==3:
+parts.lsrk	24	1	op==3	false	refused	7	else if op==3:
+parts.lsrk	25	1	==	!=	refused	5	if base_compare(a: value, b: other)==0: return 0
+parts.lsrk	25	1	base_compare(a: value, b: other)==0	true	refused	8	if base_compare(a: value, b: other)==0: return 0
+parts.lsrk	26	1	not	(removed)	refused	7	if not web_sanitize_append(s: b"SVG pattern ", edit dst:, edit n:): return -1
+parts.lsrk	26	1	not web_sanitize_append(s: b"SVG pattern ", edit dst:, edit n:)	false	refused	7	if not web_sanitize_append(s: b"SVG pattern ", edit dst:, edit n:): return -1
+parts.lsrk	26	1	not web_sanitize_append(s: b"SVG pattern ", edit dst:, edit n:)	true	refused	7	if not web_sanitize_append(s: b"SVG pattern ", edit dst:, edit n:): return -1
+parts.lsrk	27	1	not	(removed)	refused	5	if not web_sanitize_append(s: name, edit dst:, edit n:): return -1
+parts.lsrk	28	1	not web_sanitize_append(s: b" needs the same tile length in each theme mode or an explicit state binding", edit dst:, edit n:)	false	refused	7	if not web_sanitize_append(s: b" needs the same tile length in each theme mode or an explicit state binding", edit dst:, edit n:): return -1
+parts.lsrk	43	1	!=	==	refused	8	if (flags&1)!=0: writes+=4
+parts.lsrk	44	1	==	!=	refused	6	if (flags&6)==6:
+parts.lsrk	44	1	(flags&6)==6	true	refused	5	if (flags&6)==6:
+parts.lsrk	44	1	(flags&6)==6	false	refused	8	if (flags&6)==6:
+parts.lsrk	46	1	not literal	false	refused	8	if not literal: writes+=16
+parts.lsrk	46	1	not	(removed)	refused	6	if not literal: writes+=16
+parts.lsrk	46	1	not literal	true	refused	8	if not literal: writes+=16
+parts.lsrk	47	1	and	or	refused	6	if literal and (flags&8)!=0 and (flags&48)!=0: writes+=32
+parts.lsrk	47	1	literal and (flags&8)!=0 and (flags&48)!=0	true	refused	5	if literal and (flags&8)!=0 and (flags&48)!=0: writes+=32
+parts.lsrk	47	1	!=	==	refused	12	if literal and (flags&8)!=0 and (flags&48)!=0: writes+=32
+parts.lsrk	47	1	and	or	refused	8	if literal and (flags&8)!=0 and (flags&48)!=0: writes+=32

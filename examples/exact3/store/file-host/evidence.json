@@ -1,7 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "commands": [
@@ -11,8 +11,8 @@
     "verified_functions": 37,
     "total_functions": 70,
     "counterexamples": 0,
-    "approved": 284,
-    "residual": 194
+    "approved": 285,
+    "residual": 193
   },
   "rung2": {
     "commands": [
@@ -662,7 +662,8 @@
       "cd $CARGO_TARGET_DIR/fh/joined && $LASER check types.lsrk",
       "cd $CARGO_TARGET_DIR/fh/joined && $LASER test records.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh/joined && $LASER verify joined.lsrk --lean --json",
-      "cd $CARGO_TARGET_DIR/fh/joined && $LASER build joined.lsrk --release --lean --emit-abi . --static-lib libjoined.a"
+      "cd $CARGO_TARGET_DIR/fh/joined && $LASER build joined.lsrk --release --lean --emit-abi . --static-lib libjoined.a",
+      "cd $CRATE && /Applications/Xcode.app/Contents/Developer/usr/bin/python3 -B checks/seams.py $CARGO_TARGET_DIR/fh/joined"
     ],
     "groups": {
       "core": "passed",
@@ -712,6 +713,7 @@
       "disk/lease.lsrk",
       "handles/handles.lsrk",
       "handles/retire.lsrk",
+      "handles/directory.lsrk",
       "log/log.lsrk",
       "segments/segments.lsrk",
       "recovery/heads.lsrk",
@@ -722,9 +724,125 @@
       "store/store.lsrk",
       "probes/probes.lsrk"
     ],
-    "sha256": "9e09bbf8f80f703d03fccac709f3f2ef2c2b674b6951e282296be7f9d8b3dc00",
-    "approved": 319,
-    "residual": 223,
+    "sha256": "ad7d3bf069bd1fc43f432c8245ebbb7f283c104153e9e06abe35678977fa5291",
+    "modules": [
+      "types.lsrk",
+      "shared/name_journal.lsrk",
+      "shared/name_ops.lsrk"
+    ],
+    "approved": 329,
+    "residual": 228,
+    "targets": {
+      "shared": {
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 22,
+        "sha256": "e234db2ea76c430fb8453ac10c93bd5df90e8af906e2ff1332f90e40fdf62005",
+        "modules": [
+          "shared/name_journal.lsrk",
+          "shared/name_ops.lsrk",
+          "shared/failure_text.lsrk",
+          "shared/lease_owner.lsrk",
+          "types.lsrk",
+          "shared/name_session.lsrk",
+          "shared/volume_owner.lsrk"
+        ]
+      },
+      "fixtures": {
+        "approved": 84,
+        "residual": 73,
+        "counterexamples": 12,
+        "unsupported_cross_module_probes": [
+          "refuse_fh_failure_flag",
+          "refuse_fh_failure_kind",
+          "test_fh_lease_owner",
+          "refuse_fh_lease",
+          "test_fh_name_session",
+          "test_fh_journal_retry",
+          "refuse_fh_row",
+          "refuse_fh_sixth",
+          "refuse_fh_event",
+          "refuse_fh_frame",
+          "refuse_fh_root",
+          "refuse_fh_head"
+        ]
+      },
+      "modules": {
+        "failure_text.lsrk": {
+          "approved": 5,
+          "residual": 11
+        },
+        "lease_owner.lsrk": {
+          "approved": 1,
+          "residual": 0
+        },
+        "name_journal.lsrk": {
+          "approved": 1,
+          "residual": 6
+        },
+        "name_ops.lsrk": {
+          "approved": 3,
+          "residual": 2
+        },
+        "name_session.lsrk": {
+          "approved": 4,
+          "residual": 0
+        },
+        "volume_owner.lsrk": {
+          "approved": 2,
+          "residual": 0
+        }
+      },
+      "reused_proofs": [
+        "lease_owner.lsrk",
+        "name_journal.lsrk",
+        "name_ops.lsrk",
+        "name_session.lsrk",
+        "volume_owner.lsrk"
+      ],
+      "retirement": {
+        "snapshots": 525,
+        "generated_paths": 1000000,
+        "rejected": [
+          "skip-retirement_step",
+          "replace-retirement_step",
+          "skip-retirement_event",
+          "replace-retirement_event",
+          "skip-retirement_at",
+          "replace-retirement_at",
+          "skip-fh_retire",
+          "replace-fh_retire",
+          "skip-fh_retired_log",
+          "replace-fh_retired_log"
+        ]
+      },
+      "boundary_controls": [
+        "requires s.count<5 and s.used<=data.len",
+        "requires s.count<=5 and s.used<data.len",
+        "if false:"
+      ],
+      "wasm32": {
+        "passed": 1538,
+        "node": "v24.20.0",
+        "contracts": 9,
+        "sha256": "ca25c250ee82687034b1be3648d41af8b4cf4bcddb03242292bdf92001d061fd",
+        "modules": [
+          "types.lsrk",
+          "shared/name_journal.lsrk",
+          "shared/name_ops.lsrk",
+          "shared/failure_text.lsrk",
+          "shared/lease_owner.lsrk",
+          "shared/name_session.lsrk",
+          "shared/volume_owner.lsrk"
+        ],
+        "build": "wasm32 --release --lean",
+        "vectors": 46065,
+        "retire_snapshots": 525
+      }
+    },
     "reused": [
       "core",
       "identity",
@@ -740,18 +858,18 @@
       "probes"
     ],
     "group_evidence": {
-      "core": "b8c6987cf45502f678829c7af0f494cd2856def208ad7efdf8f657694999737a",
-      "identity": "c31cd8105582c328994c53a107911b64b925695d2399b77ee70e2fbe3968f1f9",
-      "disk": "40f43e7813cc4a3ed837b2a4f5971a6771fa7aad6030cd90377a164d57ef096d",
-      "handles": "203f6ffeadbded74a951c8ac97c1bcbe9d41bcf70aa0a7e5bfd468aa5f22d49e",
-      "log": "68d9e4cc2a7098ef95b85e8058d02cfc5e25cac759f54804a90eb751eba1de73",
-      "segments": "52d9073e44ab431ecc5ae9cd8e9129fc6d4a48b910d403d22910f176218ef7f6",
-      "recovery": "6b16f4a2bbad020687c6a901354c768a90045376652d70c3cc3ca125ac311f53",
-      "fill": "78aac35fe5b0be13512a81f20a802d0512517fd5d99c02a206125e53c5d2d2be",
-      "volume": "54c16c9d2c31fa6c4301c370b4d858ef89e717ea3ac525edfe11abd599863c9c",
-      "native": "9d593d8d575ffbd77c426b4840d583ad885680a3d7bb7e3e889ac1f0aed0c1a1",
-      "store": "ec210418549e7db7cabc94cb1b4782849d5c98c0d5df1df0076ec3dd31145c61",
-      "probes": "74091c68317adb7ccd4e88bd3f14c36ffeb2371f21b83d3bbaa704dfcd44a845"
+      "core": "7727e7d44295e76b6043829d6146216cfdbc10b9c9c0158a2d7b6c90951edd23",
+      "identity": "730bdb20f3a5a842dfa1f515a408d2474bedd5a96f8554806e091f6d73234ef2",
+      "disk": "c6d761bcd005a7ad3dced49d8145970bc2c39a4e0c459e669292723c3a58e609",
+      "handles": "1b688fdbbefddc7e2e52af78368ef7f010f97c1e7ded818105b301ae89824a54",
+      "log": "89a64b91156b55ede859565d694b30ef3ab41fa7f6666b4fddaee673dca6f088",
+      "segments": "40a100493d5032bf5bbe877c5777d2b10efbcedc6e1efa38cc8757549aacd80b",
+      "recovery": "20bc60a25ed8ef134e1c39abc4e03e8358a09dceda0c9bb340e81d186e45ab77",
+      "fill": "f2596404d305fea436309c67c53f4f14e0249e9cfc1e5b7bae59779e0bbe9bcc",
+      "volume": "5b6b66ece803642fdecf3816bb11d5a548aebd185e55efd8987fd37604f20923",
+      "native": "f6e418f554fde2d2bbff3a7e5996c4131b0b44a601ede655101dcc264841952a",
+      "store": "6d42a1ea7c55bcd6120d610d34e0623e8e8b72b35bc5123516fcbc0345aab388",
+      "probes": "fef0584f23c9b136edd775a82752cece5fb2fa89db2b1b55f8a5e02f7fcbfaf9"
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",

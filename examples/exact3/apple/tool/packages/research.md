@@ -252,3 +252,112 @@ the per-field Rust allocation and reconstruction. The reference still
 uses Operation in the unmodified Rust generator. A call can retain
 the buffer across the compiler process without a K borrow crossing
 the ABI. No measurement yet isolates that saving.
+
+## Repeated samples and integration
+
+[observed] The staging archive passed 329 native and Wasm checks, 35
+hand-seeded changes and the four scoped tool runs (8, 5, 2 and 1).
+The active dependent passed 128. The five ignored Swift cases were
+run separately. Their ordinary run lists them as ignored. The last
+two passes in the tool count include one Rust-only link-map fixture
+before connecting the symbols group.
+
+[observed] Resampled reuse, cache and interfaces with seed 1024 and
+SWEEP_TIMEOUT=240. The Swift cache-flag guard at reuse.lsrk line 17
+survived changing false to true on malformed UTF-8. The existing help
+test exercised a different guard in the Clang probe. Added byte ff to
+the Swift test and repeated the same sample. All twelve current
+changes failed, including the interface completion guard on line 33.
+The current 75 samples have 71 refusals, two equivalent variants and
+two timeouts. The discarded cache writer result in mutation-survivors.tsv
+was from the earlier sample. Commit 6128412780 retains that table.
+
+## Fixture scope
+
+[observed] The two additional probes call create, cold_route, document
+and verify_document directly from the original fixture file. Each
+probe reads both providers through the schema owner and asks K to
+emit the provider surface. The entry provider produces calls and views
+and a sample scheme. The document provider has a view alone. Both SDKs
+produced FolioKit, then the linked graph staged and signed it. Each
+probe linked a minimal executable with the emitted flags and ad hoc
+signed the containing bundle. The original verifier checked the two
+signatures, the framework executable and the absence of Modules. The
+linked library passed ten cases including these two. The probes
+make no assertions about displayed content, app startup or gestures.
+The fixture stays partial while real launch scenarios are unavailable.
+
+## Lead graph on 549c1a092f
+
+[observed] Release and Lean accepted 267 sources across controls,
+diagnostics, symbols, selection, seeds and packages. The total was
+9,581 approved sites and 5,761 residual sites. The integration test
+uses the symbols and packages pair, including the shared types file.
+Its counts are 1,843 and 1,093, respectively. In isolation packages
+has 1,301 approvals and 798 residual sites. In the full join the
+compiler rejected duplicate plan and TOML declarations. See the
+328-source build transcript in joined-failure.json. The subset build
+does not qualify the full graph.
+
+## Expanded check
+
+[observed] The default run regenerated 357 Rust answers and passed
+those plus seven private cases on optimized native, ASan with UBSan,
+Pilot and Wasm. The Wasm test module had 5,878 approved checks and
+865 residual checks. Each of 38 deliberate faults failed a named
+test. The source audit found all eight original test modules or files
+unchanged and checked 27 forwarding names. The unmodified tool cases
+passed in groups of eight, five, two and one, alongside the two extra
+fixture probes. The active dependent ran 128 tests, with 77 ignored.
+The live symbol test now uses the K ledger. See evidence.json.
+
+[observed] npm run check exceeded its total minute on three attempts.
+The last run passed all seven budget categories, then the caps tests
+timed out. Running its remaining commands separately passed all 22
+caps tests, issue format and ref-check (328 LLP documents, 2,233
+references in 54,229 files). The combined gate remains a failure.
+
+## Outer suite after linking symbols
+
+[observed] The wider tool library rerun reported 425 passes, one
+failure, 43 ignored and one filtered. The two extra passes are the
+fixture probes. The same 423 original cases passed. The scoped suite
+and this outer run overlap, so do not add the counts. The unmodified
+reference bodies and the new archive both returned 101 for the exact
+Swift ceiling assertion. See tool-evidence.json, ratchet-reference.json
+and ratchet-linked.json. No threshold or unowned source changed.
+
+## AppKit product checks
+
+[observed] The first additional ignored AppKit run passed the cold
+protocol launch. The PDF view test obtained “stale” instead of “visible”
+at ibex.rs:440 after the original framework verifier had succeeded.
+Two TypeScript applications could not reach their builds because the
+private HOME lacked bin/esbuild. See appkit-initial.json. To distinguish
+test environment problems from regressions, rerun with the existing
+versioned tools via EXACT_TS_TOOLS_DIR and compare with an isolated
+copy of the same Rust pin. The stock harness checks that every Rust
+source in apple/tool and host/macos matches the pin before invoking
+Cargo on the selected tests.
+
+## Shared reader and device catalogue
+
+[observed] The merge at 3dfd1fda9d removed the plan collisions.
+The full graph still failed, now with missing base_toml, base_toml_get
+and base_toml_sorted. The two TOML readers became identical. The join
+renames the first and removes the second by digest. With a byte
+equality check followed by disabling scoped_toml in the scratch
+Python process only, the 353-source graph passed native and Wasm
+with 13,753 approvals and 7,732 residual sites. All five Wasm smoke
+calls passed. The unchanged six-group subset built 267 sources with
+9,596 approvals and 5,754 residual sites. See NOTES.md for the fix.
+The previous 328-source failure remains in joined-failure.json.
+
+[observed] The device publisher refused its first commit with “the
+archive source list changed” after the probe and adapter were updated
+during compilation. On a fixed tree it restored all 50 archives
+and verified the publication. The ordinary Cargo launcher and the
+Python direct launcher still asked for catalogue fc1250d7, while the
+publisher verified 1b570b3f. Running the same test binary immediately
+after prebuild in its shell proceeded to product compilation. No
+stamp or product verification was modified.

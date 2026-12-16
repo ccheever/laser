@@ -16,3 +16,4 @@ if tag>=6:	if tag>=7:
 op>3	op>4
 tag>7	tag>8
 data[0]!=6	data[0]<6
+\x21\x22\x1c	\x21\x1c\x22
