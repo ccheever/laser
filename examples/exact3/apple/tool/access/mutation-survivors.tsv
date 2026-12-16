@@ -1,0 +1,3 @@
+file	line	was	became	reason
+inert.lsrk	7	<	<=	The only differing length is eight. A header without any node slots returns zero for every ID even with a zero node count.
+socket.lsrk	7	false	true	The second Boolean selects uppercase hexadecimal digits. base_padded never reads it for decimal formatting.

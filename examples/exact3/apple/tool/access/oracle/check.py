@@ -32,14 +32,14 @@ def run(name, cmd, rung=2, cwd=work, env=None, allow=False):
         if not allow: raise RuntimeError(row)
     return log,row
 
-def join():
+def join(vendor=False):
     latest = sorted((root/"../../../base/snapshot").iterdir())[-1]
-    for f in Path("vendor/base").glob("*.lsrk"):
+    for f in Path("vendor/base").rglob("*.lsrk"):
         assert f.read_bytes()==(latest/f.name).read_bytes()
     report["base"]=latest.name
     print("base",latest.name)
     shutil.copyfile("../types.lsrk",work/"types.lsrk")
-    return "\n".join(Path(f).read_text() for f in Path("order").read_text().splitlines())
+    return "\n".join(Path(f).read_text().replace('from "fields.lsrk" import base_Decimal, base_Width',"") for f in Path("order").read_text().splitlines() if not vendor or "/" in f)
 
 def build(source, stem="access", lib="access"):
     (work/(stem+".lsrk")).write_text(source)
@@ -52,7 +52,6 @@ def check_vectors(name,values):
     f=Path("oracle",name+".jsonl")
     data="".join(json.dumps(v,separators=(",",":"),ensure_ascii=False)+"\n" for v in values)
     assert data
-    if not f.exists() and os.environ.get("ACCESS_INITIAL")=="1": f.write_text(data)
     assert f.read_text()==data,name+" oracle mismatch"
 
 def harvest():
@@ -121,8 +120,16 @@ def main(mode):
         bench(work,run)
         Path("baseline.json").write_text(json.dumps(report,indent=2)+"\n")
         return
-    if mode=="full": harvest()
-    replay(source,tests())
+    import observations, joined, plans, mutate
+    ctx=sys.modules[__name__]
+    if mode=="full":
+        harvest()
+        plans.harvest(ctx)
+        observations.harvest(ctx)
+        observations.generated(ctx)
+    replay(source,tests()+observations.cases(ctx)+Path("oracle/private.lsrk").read_text())
+    replay(joined.graph(ctx),plans.cases(ctx),"plans")
+    if mode=="full": mutate.audit(ctx)
 
 if __name__=="__main__":
     mode=sys.argv[1] if len(sys.argv)>1 else "full"

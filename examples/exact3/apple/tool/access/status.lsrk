@@ -1,0 +1,117 @@
+fn at_access_same(s,word: Slice[u8]) -> bool:
+	return s.len==word.len and s.eq_at(0,word)
+
+fn at_access_phase(s: Slice[u8]) -> u32:
+	if at_access_same(s:, word: b"phase initial"): return 1
+	if at_access_same(s:, word: b"phase mount"): return 2
+	if at_access_same(s:, word: b"phase unrelated"): return 3
+	if at_access_same(s:, word: b"phase change"): return 4
+	if at_access_same(s:, word: b"phase remove"): return 5
+	if at_access_same(s:, word: b"phase conceal"): return 6
+	if at_access_same(s:, word: b"phase hidden-mount"): return 7
+	if at_access_same(s:, word: b"phase hidden-change"): return 8
+	if at_access_same(s:, word: b"phase reveal"): return 9
+	return 0
+
+// The wire is a sequence of little-endian byte counts followed by each
+// UTF-8 row. No row separator is reserved. Marker errors have priority.
+@export_abi
+pub fn at_access_posts(log: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var phase: u32=0
+	var at: u32=0
+	var missing=false
+	var failure: u32=0
+	while at<log.len:
+		if log.len-at<4: return 255
+		let size=log.read_u32_le(at)
+		at+=4
+		if size>log.len-at: return 255
+		let row=log.tail(at).take(size)
+		if base_validate(row)!=as_u64(size): return 255
+		at+=size
+		if row.len>=6 and row.eq_at(0,b"phase "):
+			if at_access_phase(row)!=phase+1: return 1
+			if missing and failure==0: failure=10+phase
+			phase+=1
+			missing=phase==2 or phase==4 or phase==9
+		else if phase==0: failure=2
+		else if row.len>=5 and row.eq_at(0,b"post ") and failure==0:
+			var correct=at_access_same(s: row, word: b"post Second status")
+			if phase==2: correct=at_access_same(s: row, word: b"post First status")
+			if not missing or not correct: failure=10+phase
+			missing=false
+	if phase!=9: return 1
+	if missing and failure==0: return 19
+	return failure
+
+// Parse even extra fields. A bad number precedes a wrong field count.
+fn at_access_counts(s: Slice[u8], edit counts: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	var n: u32=0
+	while at<s.len:
+		let first=base_scalar(s:, at:)
+		if base_whitespace(as_u32(first)):
+			at=as_u32(first>>32)
+			continue
+		let start=at
+		while at<s.len:
+			let pair=base_scalar(s:, at:)
+			if base_whitespace(as_u32(pair)): break
+			at=as_u32(pair>>32)
+		var value: FixedArray[u64,1]=fixed_new()
+		let code=base_integer(s: s.tail(start).take(at-start), is_signed: false, edit dst: value.as_mut_slice())
+		if code==3: return 2
+		if code!=0: return 1
+		if n<5: counts[n]=value[0]
+		n+=1
+	if n!=5: return 3
+	return 0
+
+// The caller adopts one cold count, or the first failure's numeric
+// operands. Compare by subtraction to preserve Rust's saturating bound.
+@export_abi
+pub fn at_access_work(log: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if dst.len<3: return 255
+	var at: u32=0
+	var phase: u32=0
+	var cold: u64=0
+	var attempts: u64=0
+	var ordinary: FixedArray[u64,2]=fixed_new()
+	var counts: FixedArray[u64,5]=fixed_new()
+	while at<log.len:
+		if log.len-at<4: return 255
+		let size=log.read_u32_le(at)
+		at+=4
+		if size>log.len-at: return 255
+		let row=log.tail(at).take(size)
+		if base_validate(row)!=as_u64(size): return 255
+		at+=size
+		if row.len>=6 and row.eq_at(0,b"phase "): phase=at_access_phase(row)
+		if row.len<5 or not row.eq_at(0,b"work "): continue
+		let status=at_access_counts(s: row.tail(5), edit counts: counts.as_mut_slice())
+		if status!=0: return status
+		for j in 0..<2:
+			let scope=counts[1+j*2]
+			let visits=counts[2+j*2]
+			if visits>scope and visits-scope>counts[0]:
+				dst[0]=visits
+				dst[1]=counts[0]
+				dst[2]=scope
+				return 4
+		if attempts==0: cold=counts[4]
+		attempts+=1
+		if phase==3 or phase==4:
+			let index=phase-3
+			ordinary[index]+=counts[2]+counts[4]
+	if attempts<9 or cold==0:
+		dst[0]=attempts
+		return 5
+	if ordinary[0]!=2 or ordinary[1]!=2:
+		dst[0]=ordinary[0]
+		dst[1]=ordinary[1]
+		return 6
+	dst[0]=cold
+	return 0
