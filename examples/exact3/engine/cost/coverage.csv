@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/cost/src/counter.rs,54,src,complete,2,counter.lsrk types.lsrk,K owns bracket state and charge. Host services process reads and the timed closure
-engine/cost/src/lib.rs,404,src,partial,2,types.lsrk stats.lsrk laws.lsrk drive.lsrk text.lsrk styled.lsrk summary.lsrk,K projects changes and owns drain state and report decoding. Host calls Engine and Snapshot and still compares Scene Tables. Sample and Value are boundary types
-engine/cost/src/resident.rs,186,src,complete,2,resident.lsrk,K owns pool and lock transitions and move policy. Host performs atomic and raw memory effects
+engine/cost/src/counter.rs,54,src,complete,2,counter.lsrk types.lsrk,K owns bracket state and charge. Host provides process and clock reads and the closure. The compiler applies overflow policy on K signal 15
+engine/cost/src/lib.rs,404,src,partial,2,types.lsrk stats.lsrk laws.lsrk drive.lsrk text.lsrk styled.lsrk summary.lsrk,K streams font and median loans and decodes reports. Rust calls Engine and Snapshot and compares Scene Tables. Packed summary and drive buffers still have u32 lengths
+engine/cost/src/resident.rs,186,src,complete,2,resident.lsrk,K owns allocation policy and pool state. Host supplies System memory and mlock and executes atomic or pointer effects
 engine/cost/src/rows.rs,156,src,partial,2,rows.lsrk types.lsrk fixture.lsrk stats.lsrk,K checks text and folds timed readings into logs and facts. Host calls Engine and Snapshot. Plan is specialized until Contract CLI compiles the source
 engine/cost/src/tests.rs,659,test,untouched,0,,Blocking acceptance stops in wide_source
 engine/cost/src/turn_tests.rs,301,test,untouched,0,,Workload cursor and ignored turn drives stop in wide_source

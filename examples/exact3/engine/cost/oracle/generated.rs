@@ -260,6 +260,16 @@ pub fn compare() {
             metric_bits(k),
             "font i={i} {text:?} {size:?} {width:?}"
         );
+        assert_eq!(
+            metric_bits(Platform::measure(&stock::Font, &text, size, width)),
+            metric_bits(port::text_parts(
+                std::iter::once((text.as_str(), size)),
+                width,
+                0,
+                7
+            )),
+            "chunked plain {i} {text:?} {size:?} {width:?}"
+        );
         let split = text
             .char_indices()
             .nth((i % 5) as usize)
@@ -280,6 +290,19 @@ pub fn compare() {
             metric_bits(StyledPlatform::measure(&stock::Font, &m)),
             metric_bits(StyledPlatform::measure(&port::Font, &m)),
             "styled i={i} {text:?} {size:?} {offer:?}"
+        );
+        let (tag, constraint) = match offer {
+            AxisOffer::Definite(w) => (0, w),
+            AxisOffer::MinContent => (1, 0.),
+            AxisOffer::MaxContent => (2, 0.),
+        };
+        let segments = runs
+            .iter()
+            .map(|run| (run.text.as_ref(), run.style.font_size));
+        assert_eq!(
+            metric_bits(StyledPlatform::measure(&stock::Font, &m)),
+            metric_bits(port::text_parts(segments, constraint, tag, 5)),
+            "chunked styled {i} {text:?} {size:?} {offer:?}"
         );
         reports(&text, r, i);
         drain(r, i);
@@ -399,6 +422,39 @@ pub fn compare() {
         );
         done += 1;
     }
+    for n in [1, 2, 3, 16, 17, 129, 4097, 1_048_577] {
+        let values: Vec<_> = (0..n).map(|_| next(&mut seed)).collect();
+        let expected = stock::median(values.clone());
+        assert_eq!(
+            port::median_parts(&values, if n < 5000 { 3 } else { 65536 }),
+            expected
+        );
+        assert_eq!(port::median(values), expected);
+    }
+    for n in [1_048_576, 1_048_577] {
+        let label = "a".repeat(n - 1) + "🦀";
+        let mut a = stock::Sample::default();
+        let mut b = port::Sample::default();
+        a.texts.push(label.clone());
+        b.texts.clone_from(&a.texts);
+        let mut c = a.clone();
+        let mut d = b.clone();
+        assert_eq!(stock::same(&a, &c), port::same(&b, &d));
+        c.texts[0].pop();
+        c.texts[0].push('🌏');
+        d.texts.clone_from(&c.texts);
+        assert_eq!(stock::same(&a, &c), port::same(&b, &d));
+        assert_eq!(
+            metric_bits(Platform::measure(&stock::Font, &label, 9., 13.)),
+            metric_bits(Platform::measure(&port::Font, &label, 9., 13.))
+        );
+        let runs = [TextRun::new(&label, ResolvedStyle::initial())];
+        let m = styled(&runs, AxisOffer::MaxContent);
+        assert_eq!(
+            metric_bits(StyledPlatform::measure(&stock::Font, &m)),
+            metric_bits(StyledPlatform::measure(&port::Font, &m))
+        );
+    }
     for n in [0, 1, 10, 100000] {
         for mode in 0..3 {
             let rust=serde_json::to_vec(&(1..=n).map(|id|json!({
@@ -418,7 +474,7 @@ pub fn compare() {
     }
     println!(
         "{}",
-        json!({"plain":done,"styled":done,"summary_report":done,"same_frame":done,
+        json!({"plain":done,"chunked_plain":done,"chunked_styled":done,"styled":done,"summary_report":done,"same_frame":done,
         "name":done,"raw_utf8":done,"work":done,"row_text":done,"phase_cursor":done,"law":done,"calibration":done,"drain":done,"witness":done,"press_reports":press_reports()})
     );
 }

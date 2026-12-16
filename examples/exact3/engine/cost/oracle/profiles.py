@@ -23,3 +23,9 @@ for overflow,debug in [('on','off'),('off','on'),('off','off'),('on','on')]:
     assert run.stdout and ('rust=Err' in run.stdout)==(overflow=='on')
     data.append(dict(command=args,results=run.stdout.splitlines()))
 (d/'profiles.json').write_text(json.dumps(data))
+
+(d/'zeros.rs').write_bytes(Path('oracle/zeros.rs').read_bytes())
+subprocess.run(['rustc','--edition=2021','-O','-C','link-arg=cost.o','zeros.rs','-o','zeros'],cwd=d,check=True)
+with (d/'zeros.log').open('w') as log:
+    subprocess.run([d/'zeros'],cwd=d,check=True,stdout=log)
+print((d/'zeros.log').read_text())

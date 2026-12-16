@@ -32,3 +32,38 @@ pub fn ec_styled(runs: Slice[u8], width: f32, offer: u32, prefer_width: bool, ed
 		pos+=len
 		bytes+=len
 	return ec_metrics(count:, bytes:, size:, width:, offer:, prefer_width:, edit dst:)
+
+// Stream scalar-aligned parts when the text or packed run list exceeds
+// one ABI loan. Only a complete part changes the cumulative counts.
+@export_abi
+pub fn ec_text_part(text: Slice[u8], size: f32, first: bool, edit totals: Slice[u64]) -> bool:
+	facets fuel
+	requires totals.len==3
+	var at: u32=0
+	var count: u64=0
+	while at<text.len:
+		let next=base_scalar(s: text, at:)
+		if as_u32(next)==0xffffffff: return false
+		at=as_u32(next>>32)
+		count+=1
+	if first:
+		totals[0]=0
+		totals[1]=0
+		totals[2]=as_u64(f32_to_bits(size))
+	totals[0]+=count
+	totals[1]+=as_u64(text.len)
+	return true
+
+// Keep a sticky bit below the binary32 rounding position. Directly
+// passing large counts through f64 can round a second time at a tie.
+fn ec_length(n: u64) -> f32:
+	if n<0x20000000000000: return f64_to_f32(i64_to_f64(as_i64(n)))
+	var high=n>>16
+	if (n&65535)!=0: high=high|1
+	return f64_to_f32(i64_to_f64(as_i64(high))*65536.0)
+
+@export_abi
+pub fn ec_text_done(totals: Slice[u64], width: f32, offer: u32, prefer_width: bool, edit dst: Slice[u32]) -> bool:
+	requires totals.len==3
+	if dst.len<3 or offer>2: return false
+	return ec_render_metrics(count: ec_length(totals[0]), bytes: ec_length(totals[1]), size: f32_from_bits(as_u32(totals[2])), width:, offer:, prefer_width:, edit dst:)

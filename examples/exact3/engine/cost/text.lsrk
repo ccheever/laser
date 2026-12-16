@@ -37,12 +37,15 @@ pub fn ec_font(text: Slice[u8], size, width: f32, offer: u32, edit dst: Slice[u3
 	return ec_metrics(count:, bytes: text.len, size:, width:, offer:, prefer_width: false, edit dst:)
 
 fn ec_metrics(count, bytes: u32, size, width: f32, offer: u32, prefer_width: bool, edit dst: Slice[u32]) -> bool:
+	return ec_render_metrics(count: f64_to_f32(u32_to_f64(count)), bytes: f64_to_f32(u32_to_f64(bytes)), size:, width:, offer:, prefer_width:, edit dst:)
+
+fn ec_render_metrics(count, bytes, size, width: f32, offer: u32, prefer_width: bool, edit dst: Slice[u32]) -> bool:
 	var w=width
 	if offer==1: w=0.0
 	if offer==2: w=f32_from_bits(0x7f800000)
 	let half: f32=0.5
 	let factor: f32=0.8
-	let natural=f64_to_f32(u32_to_f64(count))*size*half
+	let natural=count*size*half
 	var lines: f32=1.0
 	if w>0.0:
 		let q=natural/w
@@ -52,7 +55,7 @@ fn ec_metrics(count, bytes: u32, size, width: f32, offer: u32, prefer_width: boo
 				let trunc=f64_to_i32_sat(f32_to_f64(q))
 				if f32_to_f64(q)>i32_to_f64(trunc): lines=f64_to_f32(i32_to_f64(trunc+1))
 	else:
-		if bytes>0: lines=f64_to_f32(u32_to_f64(bytes))
+		if bytes>0.0: lines=bytes
 	var measured=natural
 	if w<natural or natural!=natural: measured=w
 	// The pinned arm64 min picks the negative zero. The x86-64 release
