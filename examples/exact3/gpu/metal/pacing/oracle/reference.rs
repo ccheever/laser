@@ -12,14 +12,24 @@ mod oracle {
         preferred: f32,
     }
     mod ffi {
-        pub type SendDrawable = ();
+        pub struct SendDrawable(pub Option<Texture>);
+        pub struct Texture(pub usize, pub usize);
+        impl Texture {
+            pub fn width(&self) -> usize {
+                self.0
+            }
+            pub fn height(&self) -> usize {
+                self.1
+            }
+        }
+        pub fn native<T>(_: &str, f: impl FnOnce() -> T) -> Result<T, String> {
+            Ok(f())
+        }
+        pub fn drawable_texture(t: &Option<Texture>) -> Option<&Texture> {
+            t.as_ref()
+        }
         pub fn host_time_ns() -> u64 {
             97
-        }
-    }
-    impl Pending {
-        fn matches(&self, _: [u32; 2]) -> Result<bool, String> {
-            Ok(false)
         }
     }
     fn loan(n: u64) -> Pending {
@@ -29,6 +39,26 @@ mod oracle {
         }
     }
     pub fn run() {
+        for (w, h) in [(0, 0), (32, 32), (16, 32), (256, 256), (u32::MAX, 1)] {
+            for (width, height) in [
+                (w as usize, h as usize),
+                (32, 16),
+                (16, 32),
+                (0, 0),
+                (1 << 32, 0),
+                (32, (1 << 32) + 32),
+            ] {
+                for (drawable, texture) in [(false, false), (true, false), (true, true)] {
+                    let mut p = loan(1);
+                    p.drawable = drawable
+                        .then(|| ffi::SendDrawable(texture.then_some(ffi::Texture(width, height))));
+                    println!(
+                        "gm_pacing_matches(drawable: {drawable}, texture: {texture}, width: {width}, height: {height}, w: {w}, h: {h})=={}",
+                        p.matches([w, h]).unwrap()
+                    );
+                }
+            }
+        }
         for bits in [
             0, 1, 0x80000000, 0x3f000000, 0x3f7fffff, 0x3f800000, 0x3f800001, 0x3fc00000,
             0x40000000, 0x40000001, 0x40400000, 0x7f800000, 0xff800000, 0x7fc00001,

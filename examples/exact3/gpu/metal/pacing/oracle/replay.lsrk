@@ -1,4 +1,4 @@
-from "gm_pacing.lsrk" import gm_pacing_latency, gm_pacing_rate, gm_pacing_step
+from "gm_pacing.lsrk" import gm_pacing_matches, gm_pacing_latency, gm_pacing_rate, gm_pacing_step
 fn gm_test_rate(present: bool, bits, a, b, c: u32) -> bool:
 	var result: FixedArray[u32, 3]=fixed_new()
 	let n=gm_pacing_rate(present:, bits:, edit range: result.as_mut_slice())
