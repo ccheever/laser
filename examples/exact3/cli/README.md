@@ -149,7 +149,7 @@ Rust in its adapter subdirectory, including probes.
 
 | Directory | Harness lines | Adapter lines |
 |---|---:|---:|
-| Root | 1,888 | 319 |
+| Root | 1,894 | 319 |
 | parse | 1,495 | 352 |
 | catalog | 1,508 | 297 |
 | fix | 4,244 | 1,256 |
@@ -158,11 +158,13 @@ Rust in its adapter subdirectory, including probes.
 | process | 1,774 | 733 |
 | launch | 1,329 | 543 |
 | feedback | 6,030 | 2,853 |
-| dev | 4,285 | 2,109 |
+| dev | 4,402 | 2,117 |
 | Shared tests and driver | 1,190 | 0 |
 
 The module
 schema provider supplies another 313 lines of borrowed adapter code.
 The delivery provider supplies 78 lines for the typed site loan.
+The Apple device provider supplies four unchanged Rust fragments
+totaling 435 lines before selection in the temporary join.
 These counts exclude generated bindings and
 vectors. None of this scaffolding earns source credit.

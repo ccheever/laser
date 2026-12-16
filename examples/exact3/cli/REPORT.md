@@ -2,6 +2,14 @@
 
 The CLI port remains experimental. Shipping Rust remains in place.
 
+## December 15, 23:36 Pacific
+
+The Apple provider join passed the four additional interactive tests
+on both implementations. The device group is vendored unchanged.
+Dev passed 1,138 tests per backend, 3,308 Wasm calls, 189 directed
+faults and the host comparisons. Rust still performs the actual
+macOS build and iOS resident publication. No real device was started.
+
 ## December 15, 23:27 Pacific
 
 All 618 platform runner traces matched the original. Dev passed

@@ -264,3 +264,30 @@ guard and comparison as the explicit checks? Test empty, truncated,
 exact and longer names, varying the mismatch position. Compare the
 release assembly and Wasm code size and require unchanged bounds
 proofs before replacing explicit guards. Retain Rust for now.
+
+## Apple device bridge
+
+The CLI's K choice controller can now use the provider's pool merge,
+inventory parsing, installation probes, remembered-device store and
+launch steps. The provider files and its four Rust adapter fragments
+are unchanged on disk. The temporary join binds them to the CLI ABI,
+uses the public device and product types and skips the inherent
+implementation belonging to the upstream Rust crate. Its is_booted
+call goes directly to at_is_booted.
+
+A rustc --test probe failed because the release graph uses panic=abort.
+The separate provider comparison invokes all four original test bodies
+sequentially in each arm. Only test attributes and function visibility
+in the private harness change. These tests cover filtering, ranking,
+persistence and PID parsing. The original CLI suite remains intact.
+The controller still needs a resident publication from the platform
+builder. Interactive device launch, log streaming and preflight cannot
+be inferred from passing headless tests.
+
+## Sub-RFC for shared component bindings
+
+Two adapters currently import the same device record and retarget
+the generated symbols to one library. Could a binding name an
+existing module containing the identical declared type? Reject
+layout-only matches and mismatched lifetimes. Compare link time,
+binary size and FFI calls against the current single-library join.

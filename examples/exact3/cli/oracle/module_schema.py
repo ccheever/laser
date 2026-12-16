@@ -44,7 +44,13 @@ def select(folder,containment=None,debug_only=False):
         todo|={'ms_release_check','ms_debug'}
     if folder.name=='devices':
         paths.append(folder.parent/'types.lsrk')
-        todo={'at_rank_rows','at_is_booted','at_os_label','at_devices_trim'}
+        todo={'at_available_rows','at_boot_and_raise','at_devices_message',
+              'at_devices_trim','at_human_args','at_human_launch',
+              'at_installed_on','at_is_booted','at_list_available',
+              'at_os_label','at_parse_launch_pid','at_pool_filename',
+              'at_pool_merge','at_rank_rows','at_read_pool_udids',
+              'at_read_remembered','at_remembered_path','at_remembered_step',
+              'at_spawn_log_stream','at_write_remembered','at_log_predicate','at_parse_ios_version'}
     if folder.name=='providers':
         paths=sorted(folder.rglob('*.lsrk'))+[folder.parents[2]/'vendor/base/json.lsrk']
         todo={'sa_build','web_records_build_refusal'}

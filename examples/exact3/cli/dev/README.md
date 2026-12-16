@@ -133,3 +133,15 @@ retiring its predecessor. xcli_mac_bundle selects the cache entry
 eligible for removal after a failed spawn or a successful switch.
 The host performs the actual build, child operations and filesystem
 effects. Both runners start with zeroed state.
+
+## Apple device provider
+
+The simulator adapter uses unchanged sources under vendor/apple.
+The assembler selects the device functions and their dependencies
+from apple/tool/devices and the shared types file. The Rust bridge
+reuses the provider's public HumanSimulator and Selection types and
+supplies simulator::simctl. The inventory, pool, remembered file,
+installation probes, raising the device, launch command and log
+arguments go through the K provider. All four interactive provider
+tests also execute on the joined library with isolated temporary
+storage. They do not launch a real application or simulator.

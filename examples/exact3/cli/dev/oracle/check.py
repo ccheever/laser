@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,os,re,shutil,sys
 sys.path[:0]=['dev/oracle','oracle','fix/oracle']
-import run, batch, runner, sim, command, terminal, watch, route, response, http_cases, asset_cases, live
+import run, batch, devices, runner, sim, command, terminal, watch, route, response, http_cases, asset_cases, live
 from module_schema import select
 group=Path('dev').resolve()
 oracle=group/'oracle'
@@ -58,6 +58,7 @@ def main():
         report['command']=command.compare(run,w,oracle)
         report['sim']=sim.compare(run,w,oracle)
         report['runners']=runner.compare(run,w,oracle)
+        report['device_provider']=devices.compare(run,w,oracle)
         print('Transcripts',report['terminal'],flush=True)
     if mode=='bench':
         import cost
