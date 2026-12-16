@@ -18,13 +18,13 @@ Use `./check.sh k` for standalone replay and `./check.sh bench` for paired measu
 | merge_entries, unprojected_payload, resource_failure, resource_value, literal, optional_result | web_expr_merge, web_expr_payload, web_expr_literal, web_expr_optional | Reader owns entry flags, bindings and text spans |
 | fold_function, event_arguments, joins_strings, check_list, ordered_instruction, can_refuse | web_expr_fold, web_expr_arguments, web_expr_join, web_expr_list, web_expr_ordered, web_expr_refuses | Eval supplies value operations. K selects guards and emission order |
 | page_read, request_expr, page_budget, call | web_expr_page, web_expr_read, web_expr_budget, web_expr_call | Page scope owns budget, helpers and trap deltas |
-| scripts::finite_helper, SCRIPT_START, script | web_expr_finite_helper, WEB_SCRIPT_START, web_expr_script | K assembles bytes from head, helper and encoder provider results |
-| dataset::collect_dataset, collect_native_props, definitions | web_dataset_program, web_dataset_collect, web_dataset_emit, web_dataset_definitions | K owns key checks, field order, omissions and object bytes |
+| scripts::finite_helper, SCRIPT_START, script | web_expr_finite_helper, WEB_SCRIPT_START, web_expr_script, web_expressions_piece | K assembles bytes from head, helper and encoder provider results |
+| dataset::collect_dataset, collect_native_props, definitions | web_dataset_program, web_dataset_collect, web_dataset_emit, web_dataset_definitions, web_dataset_pairs | K owns key checks, field order, omissions and object bytes |
 | guarded_dataset_resources, guard_resource_turn | web_dataset_plan, web_dataset_guarded, web_dataset_turn, web_dataset_guard_runtime | K selects roots, follows dependencies and rewrites runtime |
 | project_record, Scope::{Off,Live,Layout,NativeView}, live, enabled, string, group, lower_group | web_dataset_project, web_dataset_scope, web_dataset_group, web_dataset_emit | K owns stack projection and source ranges |
 | Word, surface_colors, snapshot_words | web_dataset_has_colors, web_dataset_color, web_dataset_color_value, web_dataset_plan and web_expressions_group | K scans the plan string table. Rust retains general layout and snapshot publication |
 | dataset::format::text | web_dataset_text | K unwraps one option and owns scalar formatting and NUL refusal |
-| number_rows::wire | web_number_rows | K selects hook, checks uniqueness and emits retained-row helper and body |
+| number_rows::wire | web_number_rows, web_expressions_piece | K selects hook, checks uniqueness and emits retained-row helper and body |
 
 All production items are internal to the Rust crate. Reexports stay with their defining
 groups. Tests, including their public fixture helpers, stay Rust. Synchronous writers
@@ -43,6 +43,13 @@ plan's original bytecode. Read [NOTES.md](NOTES.md) for the shared
 frame and fact tables and numbering agreed with lower. The shared WebScope, WebExpr and WebCollectedError
 are the lead's declarations. They are not redeclared here.
 
+* The adapters send scripts, hook sources and dataset strings larger
+  than 1 MiB in bounded UTF-8 windows. web_expressions_piece returns the
+  consumed byte count and the next field or hook count. K keeps partial
+  anchors for the next window and checks uniqueness across all windows.
+  Scripts visit the prefix, head, helpers, encoder and suffix in K order.
+  On a late error the host discards all unpublished bytes. Growth of the
+  common destination stops at the ABI maximum.
 * `web_expr_read` borrows code, facts and names, then flags, frame shift,
   output scratch, three u32 metadata cells and the destination. Facts are
   one byte string per instruction with an optional empty suffix. Encode
@@ -59,7 +66,9 @@ are the lead's declarations. They are not redeclared here.
 * `web_dataset_emit` accepts triples of key, kind digit and payload.
   The modes are scalar, omitted, live JS, refused scalar and nonliteral
   key. `web_dataset_constant` decodes a string map in scratch and returns
-  -9 to request the live path. The joined
+  -9 to request the live path. web_dataset_pairs returns the same decoded
+  keys and values as a sorted sequence of span pairs. Ordinary fields
+  still use the Rust lowerer to register paint effects. The joined
   web_dataset_collect validates each triple with the edits provider.
   Pass one parsed-shadow bit per field. It returns sorted, distinct CSS
   spans and the JS object. On a domain error the set contains earlier
@@ -112,16 +121,19 @@ Set RUST_TREE to the disposable reference for checks that use Rust.
 The default check compares a fresh Cargo harvest with committed vectors,
 verifies the lead join, builds both targets, replays the vectors, samples
 mutations and runs the focused suite, library, dependent, integration
-targets in batches, the publication matrix and doc tests. Failures are preserved. The default
-check exits unsuccessfully when integration fails.
+targets in batches, the publication matrix and doc tests. It retains
+the raw exits and matches failed test names to stock Rust controls.
+It rejects new failures, incomplete suites and any focused failure.
+A stock failure still prevents promotion to rung 3.
 
 `./check.sh k` needs no Rust source. `./check.sh combined` checks the
 lead's sanitize, facts, edits, lower, active walk and expressions join. Only this
 join includes paint.lsrk, which calls web_part_rule from edits. `./check.sh mutate` uses
-kmutate and the Wasm probe. It retains earlier results by source digest
-and pin. Pass stems explicitly to repeat a sweep after changing a test
-or vector, for example `./check.sh mutate scope page`. The three complete
-sources use all generated faults. Results for partial files are samples. `./check.sh focused` additionally traces
+kmutate with one worker, up to 40 seeded changes per file and the
+development Wasm build first. A surviving variant must also pass release
+Wasm with Lean. Reuse requires matching compiler, assembly, scripts,
+vectors, vendor and result digests. Passing stems explicitly forces
+those files to run. The mutation counts describe samples. `./check.sh focused` additionally traces
 the test bindings on this Linux Cargo build layout after the target and
 library have been built. The full Cargo trace is in oracle/calls.json. A focused relink writes
 oracle/calls-focused.json. On a busy

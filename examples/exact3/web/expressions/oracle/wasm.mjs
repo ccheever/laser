@@ -158,7 +158,7 @@ for (const row of (readFileSync("oracle/vectors.tsv","utf8")+readFileSync("oracl
         const mem=Buffer.from(k.memory.buffer)
         for (const [i,v] of [heap+24,a.length,heap+40,4].entries())mem.writeUInt32LE(v,heap+i*4)
         a.forEach((v,i)=>mem.writeUInt32LE(Number(v),heap+24+i*4))
-        const want=expected.length?String(expected).split(",").map(Number):[]
+        const want=JSON.parse(String(expected))
         assert.equal(k.laser_web_expr_outer_reads(heap,t%256,(t>>8)%256,t>>16,heap+8,heap+16),0)
         assert.equal(mem.readBigInt64LE(heap+16),BigInt(want.length/2))
         want.forEach((v,i)=>assert.equal(mem.readUInt32LE(heap+40+i*4),v))
