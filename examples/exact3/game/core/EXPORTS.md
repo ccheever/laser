@@ -552,3 +552,20 @@ by oracle/providers.py during every joined build.
 | Fetch, Query and Holds | fetch.lsrk, versions.lsrk |
 | Marks and ChangedPages | effective.lsrk |
 | Work and PresentWork | meter.lsrk |
+
+## Game Data dependencies available to Core consumers
+
+Copy the sibling files listed below from shared/. [Game Data's
+exports](../data/EXPORTS.md) specify the field layouts, operation
+names, refusal codes and capacity retry rules. Core checks these
+sources and their three import tests against that publication.
+
+| Interface | Vendor files |
+|---|---|
+| Shape, About and Wire | records.lsrk, shapes.lsrk |
+| Data encode and decode | records.lsrk, shapes.lsrk, values.lsrk |
+| Fragment and DecodeError | records.lsrk, diagnostics.lsrk |
+
+Keep GdsGraph with its initialized words and bytes. A shape handle
+indexes that graph. A GdsFragment retains offsets into GdsNotes.
+Retain the notes bytes as long as any such offset is reachable.

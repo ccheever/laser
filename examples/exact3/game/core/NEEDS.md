@@ -92,7 +92,7 @@ No additional Store operation is requested for this interface.
 
 ## game/data · `Shape / About / Wire`
 
-Supply a retained shape graph and defaults with recursive migration, ordering and complete shape equality. Core already joins the reader, codec and traversal.
+Game Data published this provider. Use the retained shape graph, declarations, defaults, evolution and wire plans in [shapes.lsrk](shared/shapes.lsrk) with records.lsrk. Keep the original display path for render and first_difference.
 
 5,588 lines across the following rows.
 
@@ -107,7 +107,7 @@ Supply a retained shape graph and defaults with recursive migration, ordering an
 
 ## game/data · `Data::encode / decode`
 
-Expose registered typed encoders and decoders over the existing reader and writer, including custom decode failures and byte positions. Structural skipping alone loses effects.
+Game Data published this provider. Use [values.lsrk](shared/values.lsrk) with records.lsrk and shapes.lsrk for typed events, writes and custom failures. Each game still has to apply its own effects.
 
 4,187 lines across the following rows.
 
@@ -121,7 +121,7 @@ Expose registered typed encoders and decoders over the existing reader and write
 
 ## game/data · `Fragment / DecodeError`
 
-Expose owned diagnostics with original site, path and message, preserving details through scope and load errors. Reuse refusal.lsrk for supported forms.
+Game Data published this provider. Use [diagnostics.lsrk](shared/diagnostics.lsrk) with records.lsrk. Keep the immutable notes bytes live with every fragment through scope and load errors.
 
 1,526 lines across the following rows.
 

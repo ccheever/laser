@@ -5,6 +5,20 @@ import re
 directory = Path(__file__).resolve().parents[1] / 'shared'
 
 
+def data_module(path, source):
+    """Keep generated Data internals module-local in the single-file build."""
+    private = source.split('// Private copies of game/data declarations.\n')
+    assert len(private) == 2 and 'pub ' not in private[1]
+    names = re.findall(r'^(?:fn|record|const) (\w+)', private[1], re.M)
+    assert names and len(names) == len(set(names))
+    # Only rewrite complete identifiers in code. The byte strings and
+    # comments are data, and the Gds interface belongs to the provider.
+    prefix = 'gc_' + path.stem + '_'
+    symbols = {name: prefix + name for name in names}
+    token = r'//[^\n]*|b"(?:[^"\\]|\\.)*"|\b\w+\b'
+    return re.sub(token, lambda m: symbols.get(m[0], m[0]), source)
+
+
 def internal(path):
     source = path.read_text()
     if path.parent != directory:
@@ -23,6 +37,8 @@ def internal(path):
             else:
                 assert dependency in (directory / 'join').read_text().splitlines()
             source = source.replace(line, '')
+    if path.name in ('shapes.lsrk', 'values.lsrk', 'diagnostics.lsrk'):
+        source = data_module(path, source)
     return source.replace('pub fn ', 'fn ').replace('pub record ', 'record ')
 
 

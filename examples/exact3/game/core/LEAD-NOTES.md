@@ -2654,3 +2654,26 @@ shared/effective.lsrk supplies page probes, sparse membership and the
 merged primary and fallback words. The mark for a removal is observed
 even when the row is absent. Use the same rule to populate the renderer's
 resolved pose samples before sealing a read.
+
+## Game Data providers
+
+### Schema, Saves and Archives
+
+Use gds_shape_declare for the current schema. A decoded shape lacks
+names, type names and defaults. Preserve the graph before comparison,
+plan creation, conversion and locating retired fields. The published
+wire graph rejects repeated tags and depths over 64. Keep the existing
+rendering and first_difference operations where these are required.
+
+### Saves, Tree, Looks and Queue
+
+Use gds_read_next and gds_write_* for registered values. Apply each
+typed event to the detached value in order. Supply gds_read_fail with
+the callback's byte position when the game rejects an event. Game
+types still need their own construction, release and rollback operations.
+
+### Content, Reads and Saves
+
+Retain the immutable GdsNotes bytes with GdsFragment through scope and
+load errors. Propagate the original site, path and message. A short
+buffer leaves the used prefix unchanged for retry.

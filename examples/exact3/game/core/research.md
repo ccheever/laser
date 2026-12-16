@@ -2510,3 +2510,31 @@ edits failed in the directed replay. The remaining threshold edit
 leaves invalid restart 3 unchanged. Four tests passed on each native
 arm and Wasm with 117 of 211 checks approved per target. Both controls
 were rejected and all 54 Rust observations still matched.
+
+### Store join with all four renderer providers
+
+The joined build in core.QMwaNBIB passed on both targets with
+7,773/13,989 checks approved and 6,216 residual checks per target.
+The production Wasm module occupies 592,820 bytes.
+
+### Game Data shared providers
+
+Core copies the four Game Data files and three client tests unchanged.
+The modules bring private copies of Data helpers. The single-file
+projection prefixes their private declarations and references in code
+to retain module scope. It leaves byte literals, public Gds identifiers
+and fields intact. This keeps Delivery's earlier GDReader and its
+users independent of the newer private layout. The provider check
+compares every copy with the owner before assembly.
+
+The data.sh check rebuilds the Rust vectors offline, checks the golden
+answers and uses Game Data's replay generator. The driver calls Core's
+projected bodies beside Game Data's own public declarations. The nine
+families cover 2,048 inputs and 14 altered answers. Separate import
+drivers check the original sibling modules. The interfaces expose
+events and references. Per-game construction, migration callbacks,
+claim retention and destruction stay with the consuming groups.
+
+[observed] All 36 replay tests passed on three native arms and Wasm
+with the 2,048 original inputs and 14 altered answers. The Wasm replay
+build approved 2,252 of 5,112 checks with 2,860 residual.
