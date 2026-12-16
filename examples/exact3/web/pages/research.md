@@ -120,7 +120,7 @@ missing sibling services are listed in [the blocker report](BLOCKERS.md).
 
 The [raw baseline](oracle/baseline.txt) measures 11 alternating pairs of
 300,000 fragment id validations over the same 12 strings. Median elapsed
-times were 1,901,209 ns in Rust and 894,500 ns through the K binding.
+times were 18,881,791 ns in Rust and 1,179,250 ns through the K binding.
 Every checksum was 175,000. Neither predicate allocates heap storage or
 retains state. The combined benchmark process peaked at 2,129,920 bytes
 RSS in a fresh run, including the driver and startup. This does not
