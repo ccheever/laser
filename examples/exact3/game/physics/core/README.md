@@ -120,6 +120,12 @@ The check compares each authored geometry file and binary flight with
 stock, then discards the temporary pair. The per-family digests, counts,
 commands and calls are under grid in [observed.json](oracle/observed.json).
 
+The path comparison supplies private placement and support samples to
+the Rust expressions and K. It exercises one million stage, bounds, pair
+and attachment inputs. Each binary32 and binary64 field sees signed
+zero, infinities, NaN and subnormals. Comparisons require identical bits
+except for NaN payloads, where both sides must produce NaN.
+
 The `modules` file lists the full K input, including the dependencies
 of optional vendor code. The manifest join resolves the decimal import
 against the preceding fields file. Three direct tests of the join run
@@ -181,7 +187,7 @@ opcode or layout ID from a dedicated group of public Rust calls. It then
 replays one test per observed entry and operation, returning
 an error before the K call. The replay must log that exact bypass and
 fail. The [return probes](oracle/controls.py) also alter one successful
-result for each of the 290 entries. Each dispatch operation must fail
+result for each of the 294 entries. Each dispatch operation must fail
 its public test. Other calls must cause a test failure or a reproducible
 change in later K inputs. The report distinguishes these outcomes.
 A seeded Rust replacement of `lanes::low` must fail this gate. The
@@ -237,10 +243,10 @@ See [the audit response](AUDIT-RESPONSE.md) for the defects and their tests.
 
 ## Scaffolding
 
-The 3,567 implementation lines exclude vendor files and scaffolding.
+The 3,639 implementation lines exclude vendor files and scaffolding.
 Counting physical lines including blanks, the Rust oracle and smoke
-programs use 2,117 lines. The adapter uses 609 Rust and 996 Python
-lines. Build, traversal and evidence scripts add 1,522 Python lines.
-The checks use 1,587 K lines including shape fixtures, 56 lines of
+programs use 2,215 lines. The adapter uses 609 Rust and 1,046 Python
+lines. Build, traversal and evidence scripts add 1,668 Python lines.
+The checks use 1,654 K lines including shape fixtures, 56 lines of
 JavaScript and 20 of shell. The vector list, emitted ABI, temporary
 overlay sources and logs are excluded.

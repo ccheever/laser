@@ -237,7 +237,66 @@ pub fn test_extra_tier_kinematic() -> bool:
 	pairs[0]=3
 	return pc_pushes(movers: selected.take(1), pairs: pairs.as_slice(), edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice())==1
 
+fn pc_path_fixture() -> bool:
+	if pc_travel_high(f32_from_bits(0xff9fbb98))!=0.0: return false
+	if f32_to_bits(pc_travel_low(d: f32_from_bits(0x80000000), ieee: true))!=0x80000000: return false
+	if f32_to_bits(pc_travel_low(d: f32_from_bits(0x80000000), ieee: false))!=0: return false
+	if f32_to_bits(pc_travel_low(d: f32_from_bits(0xff800000), ieee: false))!=0xff800000: return false
+	if f32_to_bits(pc_travel_high(f32_from_bits(0x7f800000)))!=0x7f800000: return false
+	if pc_travel_low(d: f32_from_bits(0xffc00000), ieee: true)!=0.0: return false
+	let z=gm_v3_zero()
+	let x=gm_v3_x()
+	let travel=GMV3(x: -1.0, y: 2.0, z: -3.0)
+	let end=GMV3(x: 4.0, y: 5.0, z: 6.0)
+	let near=GMV3(x: -1.0, y: 0.0, z: -3.0)
+	let far=GMV3(x: 4.0, y: 7.0, z: 6.0)
+	var lo=z
+	var hi=end
+	if pc_path_bounds(travel:, outer_lo: near, outer_hi: far, edit lo:, edit hi:): return false
+	if lo.x!=(-1.0) or lo.y!=0.0 or lo.z!=(-3.0) or hi.x!=4.0 or hi.y!=7.0 or hi.z!=6.0: return false
+	if not pc_path_bounds(travel: x, outer_lo: near, outer_hi: far, edit lo:, edit hi:): return false
+	lo=z
+	hi=z
+	if not pc_path_bounds(travel:, outer_lo: z, outer_hi: far, edit lo:, edit hi:): return false
+	var m: FixedArray[f32, 1]=fixed_new()
+	m[0]=17.0
+	if pc_path_stage(same: true, travel: z, angle: 0.0, radius: 7.0, edit margin: m.as_mut_slice())!=0 or m[0]!=17.0: return false
+	if pc_path_stage(same: false, travel: z, angle: 0.0, radius: 7.0, edit margin: m.as_mut_slice())!=2 or m[0]!=0.0: return false
+	if pc_path_stage(same: true, travel: x, angle: 0.0, radius: 7.0, edit margin: m.as_mut_slice())!=1: return false
+	if pc_path_stage(same: true, travel: z, angle: 0.25, radius: 7.0, edit margin: m.as_mut_slice())!=1 or m[0]!=1.75: return false
+	if pc_path_stage(same: true, travel:, angle: 3.0, radius: 7.0, edit margin: m.as_mut_slice())!=1 or m[0]!=14.0: return false
+	if pc_path_pair(lo: z, hi: end, other_lo: end, other_hi: far, same: false, layers: 1, touches: 2, other_layers: 2, other_touches: 1, mode: PC_SWEPT, other_mode: 0)!=1: return false
+	if pc_path_pair(lo: z, hi: z, other_lo: x, other_hi: end, same: false, layers: 1, touches: 2, other_layers: 2, other_touches: 1, mode: PC_SWEPT, other_mode: 0)!=2: return false
+	if pc_path_pair(lo: z, hi: end, other_lo: end, other_hi: far, same: true, layers: 1, touches: 2, other_layers: 2, other_touches: 1, mode: PC_SWEPT, other_mode: 0)!=0: return false
+	if pc_path_pair(lo: z, hi: end, other_lo: end, other_hi: far, same: false, layers: 1, touches: 1, other_layers: 2, other_touches: 1, mode: PC_SWEPT, other_mode: 0)!=0: return false
+	if pc_path_pair(lo: z, hi: end, other_lo: end, other_hi: far, same: false, layers: 2, touches: 2, other_layers: 2, other_touches: 1, mode: PC_SWEPT, other_mode: 0)!=0: return false
+	if pc_path_pair(lo: z, hi: end, other_lo: far, other_hi: far, same: false, layers: 1, touches: 2, other_layers: 2, other_touches: 1, mode: PC_SWEPT, other_mode: 0)!=0: return false
+	if pc_path_pair(lo: far, hi: far, other_lo: z, other_hi: end, same: false, layers: 1, touches: 2, other_layers: 2, other_touches: 1, mode: PC_SWEPT, other_mode: 0)!=0: return false
+	if pc_path_pair(lo: z, hi: end, other_lo: end, other_hi: far, same: false, layers: 1, touches: 2, other_layers: 2, other_touches: 1, mode: 0, other_mode: 0)!=0: return false
+	var a=pc_anchor_new(owner_pose: gm_pose_identity(), mobile: gm_pose_identity(), at: 0.0, round: false, translating: true)
+	let v=pc_point_from(x)
+	let p=pc_point_from(end)
+	let q=pc_point_from(travel)
+	var h: FixedArray[f64, 6]=fixed_new()
+	h[0]=1.0
+	h[1]=2.0
+	h[2]=3.0
+	h[4]=5.0
+	h[5]= -2.0
+	if pc_attachment(edit anchor: a, dir: v, principal: p, axis: q, heights: h.as_slice(), slop: 2.0)!=0 or a.gap!=3.0 or a.depth!=1.75 or not pc_point_eq(a: a.normal, b: v): return false
+	h[3]=1.0
+	if pc_attachment(edit anchor: a, dir: v, principal: p, axis: q, heights: h.as_slice(), slop: 1.0)!=1 or a.gap!=4.0 or not pc_point_eq(a: a.normal, b: p): return false
+	h[5]=2.0
+	return pc_attachment(edit anchor: a, dir: v, principal: p, axis: q, heights: h.as_slice(), slop: 1.0)==2 and a.gap==7.0 and pc_point_eq(a: a.normal, b: q)
+
 pub fn test_extra_tier_sweep_paths() -> bool:
+	if not pc_path_fixture(): return false
+	if pc_strikes(support: 2, normal_speed: -0.75, sleep: 0.0, threshold: 0.75): return false
+	if not pc_strikes(support: 3, normal_speed: -1.0, sleep: 1.0, threshold: 0.75): return false
+	if f32_to_bits(pc_grant(clock: 0.0, elapsed: 0.0, endpoint: f32_from_bits(0x80000000)))!=0: return false
+	if pc_grant(clock: 1.0, elapsed: 1.0, endpoint: -1.0)!=0.0: return false
+	if pc_grant(clock: 1.0, elapsed: 0.0, endpoint: -1.0)!=0.0: return false
+	if pc_grant(clock: 1.0, elapsed: 1.0, endpoint: f32_from_bits(0x7fc00000))!=0.0: return false
 	if pc_strikes(support: 0, normal_speed: -1.0, sleep: 1.0, threshold: 0.0): return false
 	if pc_owes_impact(speed: -1.0, moving: false, restitution: 0.0, threshold: 0.0): return false
 	if f32_to_bits(pc_grant(clock: 0.01, elapsed: 0.0, endpoint: 1.0))!=0x3f7d70a4: return false
@@ -262,7 +321,15 @@ pub fn test_extra_tier_sweep_paths() -> bool:
 	moved.offset=x
 	moved.velocity=gm_v3_neg(moved.p)
 	if pc_place(r: moved, normal: x, time: 1.0).x!=0.0: return false
+	moved.target=false
+	if pc_place(r: moved, normal: x, time: 1.0).x!=(-1.0): return false
+	moved.swept=true
+	if pc_place(r: moved, normal: x, time: 1.0).x!=(-33554432.0): return false
 	moved=b
+	moved.start=x
+	if pc_interval(a:, b: moved, n: x, sigma: 0.0, start: 0.0, lo: 0.0, hi: 2.0)!=(-1.0): return false
+	moved.start=z
+	if f32_to_bits(pc_straight_advance(a: moved, b: moved, n: x, sigma: 0.0, terminal: 0.0, clock: 0.0, elapsed: 0.0, end: f32_from_bits(1)))!=0x7f800000: return false
 	moved.start=GMV3(x: 2.0, y: 0.0, z: 0.0)
 	if pc_interval(a:, b: moved, n: x, sigma: 0.0, start: 1.0, lo: 1.0, hi: 2.0)!=0.0: return false
 	if f32_to_bits(pc_straight_advance(a:, b: a, n: x, sigma: 0.0, terminal: 0.0, clock: 0.0, elapsed: 0.0, end: 1.0))!=0x7f800000: return false

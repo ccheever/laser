@@ -1,6 +1,6 @@
 # Physics core observations
 
-See [the latest verification](#latest-verification-after-the-independent-audit) for the current compiler, timings and limitations. The earlier sections record successive experiments.
+See [the latest verification](#sweep-paths-and-attachment) for the current compiler, timings and limitations. The earlier sections record successive experiments.
 
 The baseline is 500,000 scratch charges with the same bounded counts,
 successes and capacity refusals. Alternate order for eight pairs and
@@ -757,7 +757,7 @@ uncredited. The blockers include the four portable buffer limits, two
 constant or metadata projections, two typed map and change interfaces,
 and six private solver or tier operations.
 
-## Latest verification after the independent audit
+## Verification after the independent audit
 
 Both archives use e9976314de with Laser 3214567e and Rust 1.100.1
 at Exact3 fa6a2bcc. The integration tree aa4e82d684 supplied 430 game
@@ -833,7 +833,7 @@ in Rust and 985,459 ns in K. Peak child RSS was 2,015,232 bytes. The
 K timing includes conversion at the call boundary. This small workload
 cannot predict solver throughput on the shared host.
 
-### Latest extended comparison
+### Extended comparison after the audit
 
 Both archives retained all 68,860 entries unchanged. The default gate
 exited 0. Extended mode exited 101. The paired outcomes match the six
@@ -875,3 +875,42 @@ It requires a live K return for each batch. Both tick divisions produced
 captured solver results, not a rerun of the separate C++ material judge.
 Only the shared test file advances from untouched to replayed. The
 capture helper remains a Rust fixture with no independent case.
+
+## Sweep paths and attachment
+
+The new compiler can pass a local array of three numeric rows for
+editing. The [attachment reduction](tier_sweep_paths.lsrk) uses that
+facility with a length precondition on the six support heights. K
+chooses the earliest maximum, updates the anchor and scales the depth.
+The tier supplies authored support and the separating axis. K also
+decides which placement to request, expands the swept box in place,
+tests it against the cached bound and filters changed pairs. The
+private World query and proxy iterator, placement and Flight remain
+in the two tier crates. This is still a partial source file.
+
+[Generated path checks](oracle/flight.rs) inject the pinned expressions
+for placement, expansion and attachment into a scratch test. Input 289
+exposed a negative signaling NaN, 0xff9fbb98. The compiled max selected
+NaN where Rust selected positive zero. Comparing the magnitude bits
+before arithmetic fixes this for both infinities as well. The grant
+probe for (0, 0, -0) originally returned negative zero. The strict
+positive test now agrees with the positive zero in Rust. The comparisons
+require exact bits except that two NaNs may have different payloads.
+Nine new [regression mutations](oracle/audit-regressions.tsv) test
+these branches and equality at the edge of a box.
+
+The ordinary and extended stages both passed with the new path code.
+Lean approved 1,113 of 1,759 checks on both targets. The 646 others
+remain active. All 2,626 replay rows, 25 boundary checks, three full
+manifest cases, 36 million decoder inputs, one million path inputs and
+1,200 post-step hashes agreed. All 294 bypasses failed. Altered returns
+failed 265 tests and changed later inputs in 29 cases. Of 951 mutation
+trials, 934 were rejected and 17 were equivalent. All 136 targeted faults
+failed. The original full run stopped on an incorrect relative path
+to the Rust fixture. Resolving it from the generator fixed that failure.
+The rerun preserved all 68,863 archive entries. The closure used the
+vendor snapshot from aa4e82d684 before the concurrent dependency merge.
+The raw six reference failures retained the earlier assertions. A
+separate x86-64 Linux edge run passed. The median charge timings were
+2,081,208 ns for Rust and 2,174,583 ns for K after warmup, with a peak
+resident set of 2,015,232 bytes.

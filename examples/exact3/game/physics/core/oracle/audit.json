@@ -5245,12 +5245,12 @@
       "vendor": "b1fca8564c5a9062fe9994fd12a0c29aa50f83606e2af535500e906cae38ceb4",
       "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
       "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "implementation": "9b1da72a1c7590fb53c8f2adb1df1233f1f94fd97340b5c673fb8ed9439cd8fd",
+      "implementation": "45952da4d36d61374e3a0b08d19020e0d9c64d4197a0ed5608d679cb5e5037c1",
       "trials": [
-        "ed936762f92f2c0a36c6a29a027da9cf9fbf8c3a132c9b85f2283cd835d61ddf"
+        "87bbaaaf6bb1e483840171d51fa202760e8603be8b2353904cb33fcf16aafdc4"
       ]
     },
-    "inputs_sha256": "0e381a00a74ddaeb0488e029577110df1ef6c2e27dd7c9d36cbe7949d8414bf9",
+    "inputs_sha256": "e83e4b9386b76a0af128b2c670472f9ac9fd28619e54426916461cd7ff0afe19",
     "command": [
       "kmutate",
       "tier_sweep_paths.lsrk",
@@ -5271,148 +5271,119 @@
       "--out",
       "$S/mutation-audit/tier_sweep_paths.tsv"
     ],
-    "exit": 0,
-    "output": "kmutate: tier_sweep_paths.lsrk: 266 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: tier_sweep_paths.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: tier_sweep_paths.lsrk: the fast command refused 40; the whole command ran on the other 0\n",
+    "exit": 1,
+    "output": "kmutate: tier_sweep_paths.lsrk: 395 possible faults, trying 40; unchanged copy passed in 2 s\nkmutate: tier_sweep_paths.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: tier_sweep_paths.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED tier_sweep_paths.lsrk:7  `<` -> `<=`   if support<2 and struck: return 2\n",
     "rows": [
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "3",
-        "class": "1",
-        "was": "<=",
-        "became": "<",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if gap<=slop: return 3"
-      },
       {
         "file": "tier_sweep_paths.lsrk",
         "line": "7",
         "class": "1",
-        "was": "support<2 and struck",
+        "was": "<",
+        "became": "<=",
+        "result": "SURVIVED",
+        "seconds": "3",
+        "source": "if support<2 and struck: return 2",
+        "equivalence": "For support 2 and struck both branches return 2. All other inputs follow the same branches."
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "19",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return -normal_speed>threshold"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "28",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return delta>0.0 and delta>=(f32_to_f64(clock)-f32_to_f64(start))/8.0"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if dt>zero: return dt"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "38",
+        "class": "1",
+        "was": "left>zero",
         "became": "true",
         "result": "refused",
         "seconds": "1",
-        "source": "if support<2 and struck: return 2"
+        "source": "if left>zero: return left"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "12",
+        "line": "44",
         "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "return support==1 or support==2"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "18",
-        "class": "1",
-        "was": "pc_unstruck(support)",
+        "was": "coordinate>PC_SWEEP_MAX_COORDINATE",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
-        "source": "if pc_unstruck(support): return -normal_speed>sleep"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "18",
-        "class": "1",
-        "was": ">",
-        "became": ">=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if pc_unstruck(support): return -normal_speed>sleep"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "18",
-        "class": "1",
-        "was": "pc_unstruck(support)",
-        "became": "false",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if pc_unstruck(support): return -normal_speed>sleep"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "24",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
-        "seconds": "0",
-        "source": "return speed<minimum and (moving or (restitution>zero and speed<(-threshold)))"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "24",
-        "class": "1",
-        "was": ">",
-        "became": ">=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "return speed<minimum and (moving or (restitution>zero and speed<(-threshold)))"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "33",
-        "class": "1",
-        "was": "clock+(elapsed+dt)<=endpoint",
-        "became": "false",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if clock+(elapsed+dt)<=endpoint:"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "33",
-        "class": "1",
-        "was": "<=",
-        "became": "<",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if clock+(elapsed+dt)<=endpoint:"
+        "seconds": "1",
+        "source": "if coordinate>PC_SWEEP_MAX_COORDINATE:"
       },
       {
         "file": "tier_sweep_paths.lsrk",
         "line": "47",
         "class": "1",
-        "was": ">",
-        "became": ">=",
+        "was": "support>PC_SWEEP_MAX_SUPPORT_COORDINATE",
+        "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if support>PC_SWEEP_MAX_SUPPORT_COORDINATE:"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "53",
+        "line": "50",
         "class": "1",
-        "was": "radius<PC_SWEEP_MIN_RADIUS",
-        "became": "true",
+        "was": "rate>f32_to_f64(PC_SWEEP_MAX_RATE)",
+        "became": "false",
         "result": "refused",
-        "seconds": "0",
-        "source": "if radius<PC_SWEEP_MIN_RADIUS:"
+        "seconds": "1",
+        "source": "if rate>f32_to_f64(PC_SWEEP_MAX_RATE):"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "82",
+        "line": "50",
         "class": "1",
-        "was": "o!=zero",
-        "became": "true",
+        "was": ">",
+        "became": ">=",
         "result": "refused",
-        "seconds": "0",
-        "source": "if o!=zero: span+=four*gm_abs(pc_component(p: normal, i:))*(gm_abs(pc_component(p: origin, i:))+gm_abs(o))"
+        "seconds": "1",
+        "source": "if rate>f32_to_f64(PC_SWEEP_MAX_RATE):"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "83",
+        "line": "78",
         "class": "1",
-        "was": "rate!=zero",
+        "was": "l!=zero",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
-        "source": "if rate!=zero: span+=pc_angular_span(centre:, rate:, reach:, h:)"
+        "seconds": "2",
+        "source": "if l!=zero: span+=gm_abs(pc_component(p: normal, i:))*(two*gm_abs(pc_component(p: origin, i:))+eight*gm_abs(l)*h)"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "89",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "let empty=PcClosing(found: false, speed: 0.0, a: z, b: z)"
       },
       {
         "file": "tier_sweep_paths.lsrk",
@@ -5421,18 +5392,18 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if touching and (not face.fastest.found or speed<face.fastest.speed):"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "94",
+        "line": "95",
         "class": "1",
-        "was": "true",
+        "was": "share",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
-        "source": "face.fastest=PcClosing(found: true, speed:, a:, b:)"
+        "seconds": "1",
+        "source": "if share:"
       },
       {
         "file": "tier_sweep_paths.lsrk",
@@ -5441,7 +5412,7 @@
         "was": "share",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if share:"
       },
       {
@@ -5451,7 +5422,7 @@
         "was": "speed<face.low",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if speed<face.low: face.low=speed"
       },
       {
@@ -5461,7 +5432,7 @@
         "was": "speed>face.high",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if speed>face.high: face.high=speed"
       },
       {
@@ -5471,17 +5442,37 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if face.fastest.found and face.count>1 and face.high-face.low<=tolerance and face.high<zero:"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "113",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if dir>=zero: return pc_norm_zero(pc_lower(x))"
       },
       {
         "file": "tier_sweep_paths.lsrk",
         "line": "120",
         "class": "1",
-        "was": "not",
-        "became": "(removed)",
+        "was": "not r.clamped and not r.swept and not gm_v3_eq(a: r.offset, b: gm_v3_zero())",
+        "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
+        "source": "if not r.clamped and not r.swept and not gm_v3_eq(a: r.offset, b: gm_v3_zero()):"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "120",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "2",
         "source": "if not r.clamped and not r.swept and not gm_v3_eq(a: r.offset, b: gm_v3_zero()):"
       },
       {
@@ -5491,48 +5482,18 @@
         "was": "r.target",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if r.target:"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "126",
+        "line": "122",
         "class": "1",
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if not r.carried: return source"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "126",
-        "class": "1",
-        "was": "not r.carried",
-        "became": "true",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if not r.carried: return source"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "132",
-        "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "for j in 0..<2:"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "139",
-        "class": "1",
-        "was": "lo!=start or start<=r.at or r.carried",
+        "was": "r.target",
         "became": "true",
         "result": "refused",
         "seconds": "1",
-        "source": "if lo!=start or start<=r.at or r.carried: left=pc_place(r:, normal:, time: lo)"
+        "source": "if r.target:"
       },
       {
         "file": "tier_sweep_paths.lsrk",
@@ -5541,27 +5502,27 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if lo!=start or start<=r.at or r.carried: left=pc_place(r:, normal:, time: lo)"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "141",
+        "line": "139",
         "class": "1",
-        "was": "<",
-        "became": "<=",
+        "was": "<=",
+        "became": "<",
         "result": "refused",
-        "seconds": "0",
-        "source": "for i in 0..<3:"
+        "seconds": "1",
+        "source": "if lo!=start or start<=r.at or r.carried: left=pc_place(r:, normal:, time: lo)"
       },
       {
         "file": "tier_sweep_paths.lsrk",
         "line": "159",
         "class": "1",
         "was": "count==0",
-        "became": "true",
+        "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if count==0: return f32_from_bits(0x7f800000)"
       },
       {
@@ -5569,9 +5530,9 @@
         "line": "163",
         "class": "1",
         "was": "hi==end",
-        "became": "true",
+        "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if hi==end: charge=f32_to_f64(terminal)"
       },
       {
@@ -5579,7 +5540,7 @@
         "line": "163",
         "class": "1",
         "was": "hi==end",
-        "became": "false",
+        "became": "true",
         "result": "refused",
         "seconds": "1",
         "source": "if hi==end: charge=f32_to_f64(terminal)"
@@ -5601,28 +5562,8 @@
         "was": "not safe and adjacent",
         "became": "false",
         "result": "refused",
-        "seconds": "3",
-        "source": "if not safe and adjacent:"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "166",
-        "class": "1",
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused",
         "seconds": "1",
         "source": "if not safe and adjacent:"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "171",
-        "class": "1",
-        "was": "adjacent",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if adjacent: return pc_grant(clock:, elapsed:, endpoint: lo)"
       },
       {
         "file": "tier_sweep_paths.lsrk",
@@ -5631,48 +5572,108 @@
         "was": "fixed_by!=0xffffffffffffffff",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if fixed_by!=0xffffffffffffffff: return fixed_by"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "189",
+        "line": "201",
         "class": "1",
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
-        "source": "if first==a and second==b: r.tag=PC_INCOMPATIBLE_PATHS"
+        "seconds": "1",
+        "source": "requires rows.len==3 and heights.len==6"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "189",
+        "line": "201",
         "class": "1",
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
-        "source": "if first==a and second==b: r.tag=PC_INCOMPATIBLE_PATHS"
+        "seconds": "1",
+        "source": "requires rows.len==3 and heights.len==6"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "189",
+        "line": "215",
         "class": "1",
-        "was": "first==a and second==b",
-        "became": "false",
+        "was": "==",
+        "became": "!=",
         "result": "refused",
-        "seconds": "0",
-        "source": "if first==a and second==b: r.tag=PC_INCOMPATIBLE_PATHS"
+        "seconds": "1",
+        "source": "requires heights.len==6"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "190",
+        "line": "229",
         "class": "1",
-        "was": "a==b",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if same and travel.x==zero and travel.y==zero and travel.z==zero and angle==zero: return 0"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "229",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if same and travel.x==zero and travel.y==zero and travel.z==zero and angle==zero: return 0"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "231",
+        "class": "1",
+        "was": "(f32_to_bits(angle)&0x7fffffff)<=0x7f800000 and angle<two",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
-        "source": "if a==b: r.tag=PC_INVALID"
+        "seconds": "1",
+        "source": "if (f32_to_bits(angle)&0x7fffffff)<=0x7f800000 and angle<two: turn=angle"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "251",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return a.x<=b.x and a.y<=b.y and a.z<=b.z"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "251",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return a.x<=b.x and a.y<=b.y and a.z<=b.z"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "265",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if same or (layers&other_touches)==0 or (other_layers&touches)==0: return 0"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "265",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if same or (layers&other_touches)==0 or (other_layers&touches)==0: return 0"
       }
     ]
   },
@@ -10059,10 +10060,10 @@
       "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "implementation": "55c086d8af4e7e6e4b1815c69594828c304ccc16d6c9761c5d90961d14801f5c",
       "trials": [
-        "82c26f0990c4f358ea288d24bc1801990b2884e2c86a6d379a2de00b1b376012"
+        "a6501d4abddd2a9b3b2a0fae4fa467f9049ffc0c306dd8461e69ab88ab309b3b"
       ]
     },
-    "inputs_sha256": "5ecc10e1076eb3ebebb0c714764e80474ac4dcd68e0abb62ee64d35002b0951c",
+    "inputs_sha256": "c1d8b92f3f159daea8b795366eab54f8daca71926f6ef21b4c7e72c3b05d48ea",
     "command": [
       "kmutate",
       "turning.lsrk",
@@ -10084,7 +10085,7 @@
       "$S/mutation-audit/turning.tsv"
     ],
     "exit": 1,
-    "output": "kmutate: turning.lsrk: 214 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: turning.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: turning.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED turning.lsrk:83  `>` -> `>=`   if clock>=65535 and clock-65535>limit: limit=clock-65535\n",
+    "output": "kmutate: turning.lsrk: 214 possible faults, trying 40; unchanged copy passed in 2 s\nkmutate: turning.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: turning.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED turning.lsrk:83  `>` -> `>=`   if clock>=65535 and clock-65535>limit: limit=clock-65535\n",
     "rows": [
       {
         "file": "turning.lsrk",
@@ -10093,7 +10094,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if r.index!=64:"
       },
       {
@@ -10123,7 +10124,7 @@
         "was": "c.action==1",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if c.action==1:"
       },
       {
@@ -10133,7 +10134,7 @@
         "was": "c.action==1",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if c.action==1:"
       },
       {
@@ -10143,7 +10144,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if endpoint<=0.0 and c.lo>c.clock+c.elapsed:"
       },
       {
@@ -10153,7 +10154,7 @@
         "was": ">",
         "became": ">=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if endpoint<=0.0 and c.lo>c.clock+c.elapsed:"
       },
       {
@@ -10163,7 +10164,7 @@
         "was": "endpoint<=0.0 and c.lo>c.clock+c.elapsed",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if endpoint<=0.0 and c.lo>c.clock+c.elapsed:"
       },
       {
@@ -10183,7 +10184,7 @@
         "was": "safe",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if safe:"
       },
       {
@@ -10193,7 +10194,7 @@
         "was": "r.bad<r.end and f32_from_bits(f32_to_bits(pc_norm_zero(r.good))+%1)==r.bad",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if r.bad<r.end and f32_from_bits(f32_to_bits(pc_norm_zero(r.good))+%1)==r.bad:"
       },
       {
@@ -10213,7 +10214,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if start>d and endpoint>=(-d) and endpoint<=d: r.good=r.bad"
       },
       {
@@ -10223,7 +10224,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if start>d and endpoint>=(-d) and endpoint<=d: r.good=r.bad"
       },
       {
@@ -10233,7 +10234,7 @@
         "was": ">",
         "became": ">=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if start>d and endpoint>=(-d) and endpoint<=d: r.good=r.bad"
       },
       {
@@ -10243,7 +10244,7 @@
         "was": ">",
         "became": ">=",
         "result": "SURVIVED",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if clock>=65535 and clock-65535>limit: limit=clock-65535",
         "equivalence": "When clock minus 65535 equals limit the extra assignment writes the same limit."
       },
@@ -10254,7 +10255,7 @@
         "was": "clock>=65535 and clock-65535>limit",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if clock>=65535 and clock-65535>limit: limit=clock-65535"
       },
       {
@@ -10264,7 +10265,7 @@
         "was": "not gm_finite(error)",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not gm_finite(error): action=0"
       },
       {
@@ -10274,7 +10275,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if c.action==1:"
       },
       {
@@ -10284,7 +10285,7 @@
         "was": "c.action==1",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if c.action==1:"
       },
       {
@@ -10294,7 +10295,7 @@
         "was": "c.action==1",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if c.action==1:"
       },
       {
@@ -10304,7 +10305,7 @@
         "was": "snap_negative",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if snap_negative: return r"
       },
       {
@@ -10314,7 +10315,7 @@
         "was": "snap_negative",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if snap_negative: return r"
       },
       {
@@ -10324,7 +10325,7 @@
         "was": "room>=0.0 and room<c.error and c.first<c.limit",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if room>=0.0 and room<c.error and c.first<c.limit:"
       },
       {
@@ -10334,7 +10335,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if room>=0.0 and room<c.error and c.first<c.limit:"
       },
       {
@@ -10344,7 +10345,7 @@
         "was": "c.action==2 and room<c.error",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if c.action==2 and room<c.error: return r"
       },
       {
@@ -10354,7 +10355,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if c.action==2 and room<c.error: return r"
       },
       {
@@ -10364,7 +10365,7 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if c.action==2 and room<c.error: return r"
       },
       {
@@ -10374,7 +10375,7 @@
         "was": "(f64_to_bits(r.room)&0x7ff0000000000000)==0x7ff0000000000000 or r.room<0.0",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if (f64_to_bits(r.room)&0x7ff0000000000000)==0x7ff0000000000000 or r.room<0.0: return r"
       },
       {
@@ -10384,7 +10385,7 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if (f64_to_bits(r.room)&0x7ff0000000000000)==0x7ff0000000000000 or r.room<0.0: return r"
       },
       {
@@ -10394,7 +10395,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if r.room>=c.error or c.clock==c.first:"
       },
       {
@@ -10404,7 +10405,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if r.room>=c.error or c.clock==c.first:"
       },
       {
@@ -10414,7 +10415,7 @@
         "was": "true",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "r.ok=true"
       },
       {
@@ -10424,7 +10425,7 @@
         "was": "c.clock<=c.limit",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if c.clock<=c.limit: return r"
       },
       {
@@ -10434,7 +10435,7 @@
         "was": "gm_q_dot(a: goal, b: placed)<zero",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if gm_q_dot(a: goal, b: placed)<zero: sign=-1.0"
       },
       {
@@ -10454,7 +10455,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if i!=1:"
       },
       {
@@ -10474,7 +10475,7 @@
         "was": "x!=y",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if x!=y: return x<y"
       },
       {
@@ -10484,7 +10485,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "return ((a|b)&127)==PC_SWEPT"
       }
     ]
