@@ -1,0 +1,19 @@
+entry	branch	result
+lib.rs::app_id		constant;alter:answer
+lib.rs::canvas_surfaces		constant;alter:panic
+lib.rs::distance_m		swap:answer
+lib.rs::draw		swap:answer
+lib.rs::draw_2d		swap:answer
+lib.rs::draw_2d	map	swap:answer
+lib.rs::draw_2d	other	swap:answer
+lib.rs::draw_2d	plot	swap:answer
+lib.rs::query		swap:answer
+lib.rs::query	board	swap:answer
+lib.rs::query	defaultLocation	swap:answer
+lib.rs::query	nearest	swap:answer
+lib.rs::query	nextTrains	swap:answer
+lib.rs::query	other	swap:answer
+lib.rs::query	search	swap:answer
+lib.rs::query	station	swap:answer
+lib.rs::query	stations	swap:answer
+lib.rs::train_progress		swap:answer

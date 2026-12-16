@@ -118,6 +118,22 @@ impl<T: Answer + Copy + Default + PartialEq> Answer for Slice<'_, T> {
         u64::from_le_bytes(b[..8].try_into().unwrap()) as usize <= self.0.len()
     }
 }
+// With ORACLE_PERTURB_ONLY=n only the n-th K return in scope that has
+// another answer to take is replaced, so a state machine that crashes when
+// every step gets another input's answer can still show that one replaced
+// step changes what it answers.
+fn chosen_return() -> bool {
+    thread_local! {
+        static COUNT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+    let Some(n) = std::env::var("ORACLE_PERTURB_ONLY").ok().and_then(|n| n.parse::<usize>().ok()) else {
+        return true;
+    };
+    COUNT.with(|c| {
+        c.set(c.get() + 1);
+        c.get() == n
+    })
+}
 thread_local! {
     static SEEN_ANSWERS: RefCell<std::collections::HashMap<&'static str, Vec<Vec<Vec<u8>>>>> =
         RefCell::new(std::collections::HashMap::new());
@@ -170,7 +186,7 @@ pub fn answer(function: &'static str, parts: &mut [&mut dyn Answer]) {
         if list.len() < 32 && !list.contains(&own) {
             list.push(own.clone());
         }
-        chosen
+        chosen.filter(|_| chosen_return())
     });
     if let Some(answer) = chosen {
         // Say that K's answer was replaced by a different one, so an

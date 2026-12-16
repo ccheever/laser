@@ -382,4 +382,15 @@ fn drawing() {
             );
         }
     }
+    // '#adapter' lines are read only through the adapter. They show the
+    // answer for each unknown surface without a panic, after the map draws,
+    // so the answer swap of the adapter probe has another answer to give.
+    let ctx = Context2d::new();
+    for surface in ["other", "plot"] {
+        let shown = match caltrain_data::Caltrain.draw_2d(surface, &[], &ctx, &frame) {
+            Ok(drawn) => format!("ok {drawn}"),
+            Err(e) => format!("err {e}"),
+        };
+        println!("#adapter draw_2d {surface} {shown}");
+    }
 }
