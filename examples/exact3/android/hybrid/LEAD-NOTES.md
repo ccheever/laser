@@ -1070,3 +1070,21 @@ For dynamic_colours.rs connect request 2 from
 `shared/delivery_api.lsrk` to `ah_dynamic_colours_set_dynamic_palette`.
 Both positive results return true to Java. Keep the refresh bit
 inside the session. A VM read error bypasses the setter entirely.
+
+## Confirmed dialog stores
+
+### Dialogs
+
+The joined Rust suite and the isolated dialog check now use
+modal_api.lsrk for the open stack, frame_api.lsrk for the last
+EXDG projection and invokers_api.lsrk for deferred invokers. All
+three have an integrated consumer. Their SEAMS.tsv states are
+adopted. Live scene projection and engine delivery still use
+the host loans in NEEDS.md.
+
+### Delta, flight and session
+
+Preserve these dialog stores across incremental turns. On refusal
+use the dialog cache reset operation. The session frame is a
+different frame loan. Do not clear the open stack when discarding
+a pending frame.

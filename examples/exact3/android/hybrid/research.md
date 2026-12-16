@@ -1651,3 +1651,14 @@ delivery module were run afresh. Adding that module to a scratch
 copy of jni/join.txt before dispatch.lsrk and strings.lsrk passed
 `laser check` in both the two-module group and eight-module joined
 graph. This checks compatibility before adoption.
+
+## Integrated dialog stores on update 7
+
+The isolated dialog pass captured 1,087 observations and replayed
+340 distinct rows in 18 tests. The adapter passed 52 tests with
+one platform test ignored. All 42 bypasses and 23 directed faults
+were caught. That includes early returns from the stack publisher,
+invoker detach and frame writer. The same three stores participated
+in the joined suite. This raises adopted local seams from four to
+seven, with 36 others published for group adoption. The source row
+remains partial while the live snapshot and engine supply loans.
