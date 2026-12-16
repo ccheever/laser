@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-js/intl-pack/src/lib.rs,539,src,partial,3,tags.lsrk locale.lsrk tables.lsrk baked.lsrk pack.lsrk entry.lsrk layout.lsrk,K builds pools and directories and fallback data. K validates locales and interns and orders and serializes records. Offline Rust serde still traverses ICU provider types
+js/intl-pack/src/lib.rs,539,src,complete,3,tags.lsrk locale.lsrk tables.lsrk baked.lsrk pack.lsrk entry.lsrk layout.lsrk provider.lsrk,K owns marker schedules and provider rows and both serializations. Offline bindings call ICU4X iter_ids/load/Serialize for pinned foreign data. No Rust exporter or serde at runtime.
 js/intl-pack/tests/seeded.rs,582,test,replayed,3,oracle/native.rs,Six real assets byte checked and original tests passed

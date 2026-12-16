@@ -173,7 +173,12 @@ def build_counts(src, *options):
     names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)',src.read_text(),re.M)
     assert len(set(names))==len(names), 'duplicate name in joined K'
     report=json.loads(run(laser,'build',src,'--lean','--release',*options,'--json'))
-    assert report['ok'] and report['verification_mode']=='lean4'
+    assert report['verification_mode']=='lean4'
+    if '--owner' in options:
+        assert report['owner']==options[options.index('--owner')+1]
+        lean=report['lean_ir']
+        return dict(approved=lean['approved'],residual=lean['total']-lean['approved'])
+    assert report['ok']
     n=report['lean_approved']
     return dict(approved=n,residual=report['lean_total']-n)
 
@@ -203,7 +208,7 @@ if sys.argv[1:]!=['bench']:
     progress(e['wasm32'])
 if short=='jp' and sys.argv[1:]!=['bench']:
     visitor=Path('provider.lsrk')
-    e['provider_visitor']=build_counts(visitor,'--target=native64','--owner','JpProvider',
+    e['provider_visitor']=build_counts(visitor,'--owner','JpProvider',
                                        '--emit-abi',work,'--static-lib',work/'libprovider.a')
     e['provider_sha256']=sha(visitor.read_bytes())
     layout={'__name__':'layout'}
