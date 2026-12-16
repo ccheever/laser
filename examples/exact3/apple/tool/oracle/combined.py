@@ -370,6 +370,7 @@ def catalogue_tests(manifest_path=None):
                    TMPDIR=str(folder), CARGO_TARGET_DIR=str(folder/"cargo"))
         phases = ["initial", "publications", "helper"]
         if mode == "linked":
+            phases.insert(1,"seed")
             phases.append("compare")
         for phase in phases:
             compiler_guard.verify(pin)

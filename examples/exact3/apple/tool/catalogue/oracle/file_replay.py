@@ -160,7 +160,43 @@ def run():
 
 
 
-def publications():
+def seed():
+    """Give the linked publisher an independent copy of committed stock entries."""
+    assert mode=="linked"
+    source=reports/"replay-stock/publication-store"
+    target=base/"publication-store"
+    target.mkdir(exist_ok=True)
+    copied={}
+    def checksum(path):
+        assert not path.is_symlink() and path.is_dir()
+        digest=path/"sha256"
+        archive=path/"archive.a"
+        assert not digest.is_symlink() and not archive.is_symlink()
+        key,expected=digest.read_text().splitlines()
+        assert key==path.name and re.fullmatch("[0-9a-f]{64}",expected)
+        hasher=hashlib.sha256()
+        with archive.open("rb") as stream:
+            for block in iter(lambda:stream.read(1024*1024),b""):
+                hasher.update(block)
+        assert hasher.hexdigest()==expected,path
+        return expected
+    for entry in sorted(source.iterdir()) if source.exists() else []:
+        if not re.fullmatch("[0-9a-f]{64}",entry.name):continue
+        expected=checksum(entry)
+        dest=target/entry.name
+        if not dest.exists():
+            dest.mkdir()
+            for name in ("archive.a","sha256"):
+                shutil.copyfile(entry/name,dest/name)
+        assert checksum(dest)==expected
+        assert not (dest/"archive.a").samefile(entry/"archive.a")
+        copied[entry.name]=expected
+    compiler_guard.verify(pin)
+    (base/"restoration-inputs.json").write_text(json.dumps(copied,indent=2)+"\n")
+    print("Checked private archive copies",len(copied),flush=True)
+
+
+def publications(snapshots_only=False):
     # Continue in the workspace that ran the case-by-case comparisons.
     # Leave all generated archives in an explicit private store.
     saved=json.loads((base/"results.json").read_text())
@@ -197,6 +233,7 @@ def publications():
     for suffix,child in [("",env),*([("-device",device)] if runtime else [])]:
         probe=dict(child,EXACT_TEST_CATALOGUE_SNAPSHOT=str(store),EXACT_TEST_CATALOGUE_HASHES=str(base/("hashes"+suffix+".json")))
         invoke(binary,"tests","capture_reuse_catalogue",probe,suffix)
+    if snapshots_only:return
     invoke(hourly,"hourly","resident_host",env)
     invoke(hourly,"hourly","device_catalogue",env)
     invoke(hourly,"hourly","simulator_catalogue",env)
@@ -311,12 +348,23 @@ def compare():
     assert not diff
     causes=failures(reports/"replay-stock",left)
     assert causes==failures(reports/"replay-linked",right)
-    results={"causes":causes,"stock":left,"linked":right,"tests":len(expected),"invocations":len(right["cases"]),
+    archives={}
+    for suffix in ("","-device"):
+        case="build::catalogue::tests::capture_reuse_catalogue"+suffix
+        if case not in left["cases"] or left["cases"][case]["exit"]:continue
+        stock,linked=[json.loads((reports/("replay-"+provider)/("hashes"+suffix+".json")).read_bytes())
+                      for provider in ("stock","linked")]
+        assert stock==linked and len(stock)==7
+        assert all(re.fullmatch("[0-9a-f]{64}",v) for v in stock.values())
+        archives[case]=stock
+    results={"archives":archives,"causes":causes,"stock":left,"linked":right,"tests":len(expected),"invocations":len(right["cases"]),
              "failed_cases":[key for key,row in right["cases"].items() if row["exit"]]}
+    seeds=reports/"replay-linked/restoration-inputs.json"
+    results["private_archive_inputs"]=json.loads(seeds.read_bytes())
     compiler_guard.verify(pin)
     (reports/"catalogue-cases.json").write_text(json.dumps(results,indent=2)+"\n")
     print(results["tests"],results["invocations"],results["failed_cases"],flush=True)
 
 
 if __name__=="__main__":
-    {"initial":run,"publications":publications,"helper":helper,"compare":compare}[sys.argv[3] if len(sys.argv)>3 else "initial"]()
+    {"initial":run,"seed":seed,"snapshots":lambda:publications(True),"publications":publications,"helper":helper,"compare":compare}[sys.argv[3] if len(sys.argv)>3 else "initial"]()

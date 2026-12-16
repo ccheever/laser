@@ -7,16 +7,17 @@ The 34 groups account for all 274 assigned files and 117,666 Rust lines.
 
 | Highest rung | Catalogue files | Catalogue lines | All files | All lines |
 | --- | ---: | ---: | ---: | ---: |
-| 0 | 4 | 1,901 | 207 | 93,930 |
-| 1 | 0 | 0 | 5 | 1,772 |
-| 2 | 4 | 2,000 | 62 | 21,964 |
+| 0 | 2 | 78 | 200 | 89,635 |
+| 1 | 0 | 0 | 4 | 1,523 |
+| 2 | 6 | 3,823 | 70 | 26,508 |
 | 3 | 0 | 0 | 0 | 0 |
 | 4 | 0 | 0 | 0 | 0 |
 
 Catalogue store, remote and compiler input audit are complete at rung 2.
 The main catalogue is partial. All requested shared interfaces are published or adopted.
-Across the crate 26 files are complete (8,430 lines), 13 partial (7,663 lines)
-and 28 replayed (7,643 lines). Publication and resident builds are in progress.
+Across the crate 28 files are complete (9,497 lines), 11 partial (7,139 lines)
+and 35 replayed (11,395 lines). The remaining 200 files are untouched.
+The hourly device, simulator and resident comparisons are in progress.
 Rung 3 remains open. The stock Swift
 size ratchet and iOS diagnostic mismatch still fail. Simulator qualification
 needs an isolated service. The process test targeting PID 1 stays excluded.
@@ -1717,7 +1718,20 @@ All four cases of catalogue_publication_tests.rs now have linked inputs.
 The restart after archive 18 compiled 16 of 34 entries. The restart
 after 29 compiled five. Stock restart times were 11.23 and 8.66 seconds,
 and the linked restarts took 84.82 and 91.11 seconds. These were separate
-runs during large changes in host load and available disk space. They
-are diagnostic timings, not an alternating benchmark. The changed-input
+runs during large changes in host load and available disk space. Use
+these timings only for diagnosis. The runs did not alternate. The changed-input
 refusal passed. The two ignored failures above remain visible. The
 aggregate now has 69 rung 2 files and 25,029 lines at that rung.
+
+## Catalogue test file on the 504-source graph
+
+The initial comparison now includes the snapshot phase and covers all
+31 catalogue tests, all four publication tests and the hourly reader
+refusal. Of 41 invocations per side, 35 passed and six failed for
+matching reasons. The new pinned failure was the missing device library
+directory during capture_reuse_catalogue. With the supplemental runtime,
+stock built seven device archives and the linked path restored seven from
+an independently checked copy. All seven names and SHA-256 values match.
+The archive digests and control results are in catalogue/oracle/initial-cases.json.
+The independent helper probe passed all four linked calls. The stock
+helper and the remaining hourly publications still need comparison.

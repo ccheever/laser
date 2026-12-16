@@ -58,7 +58,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 1,852 Rust reference and probe lines, 2,622 Rust adapter lines and 6,503 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 1,852 Rust reference and probe lines, 2,622 Rust adapter lines and 6,546 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -344,3 +344,13 @@ catalogue module with the original function inventory, flags stock
 fallbacks and verifies the seven forwarding or initialization functions.
 Entry::recipe_directory now calls through the K recipe runner. The guard
 supplements the return-value controls and cannot establish ownership alone.
+
+The stock publication phase populates a private store. The seed step
+copies only committed archive directories into the linked store. It
+checks the directory key, the archive digest on both sides and distinct
+file identities. The linked run must still find each key, restore its
+archive and pass the original publication assertions. For each successful
+seven-archive snapshot the comparator checks filenames and SHA-256 values.
+The snapshots phase permits stopping after these two calls and resuming
+with publications in the same workspace. Each recorded case is run once
+per initial pass. Use a fresh AT_WORK for a cold measurement.

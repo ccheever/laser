@@ -112,11 +112,11 @@ For typed calls the caller retains its plan. K emits the exact opener,
 link, argument and style spellings. The adapter interns these bytes for
 the Rust reference lifetimes.
 
-The controls and shared harness has 238 Rust lines, 69 Rust adapter
-lines and 1,743 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 3,660 Rust lines, 1,589 Rust adapter
-lines and 4,015 Python lines including adapter tools. Counts cover both
-oracle directories and exclude generated bindings, evidence and vectors.
+The top-level oracle has 301 Rust reference lines, 69 Rust adapter lines
+and 3,088 Python, shell and JavaScript lines. The controls oracle has
+668, 42 and 952 respectively. The selection oracle has 3,856, 1,602 and
+4,714. Catalogue has 1,852, 2,622 and 6,546. These counts include adapter
+tools and exclude vectors, evidence and generated bindings.
 The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See
 [research.md](research.md) and [selection observations](selection/research.md)

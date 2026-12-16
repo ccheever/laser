@@ -699,3 +699,18 @@ lookup moved into the recipe runner. Reintroducing each of the other
 54 original bodies independently caused the structural guard to fail.
 The guard checks for retained text and missing callers. The isolated
 runtime controls are still necessary to show that returned values matter.
+
+### Snapshot equality and cache isolation
+
+The stock snapshot built all seven archives. A private clone of those
+entries let the linked publisher exercise its restore branch. It restored
+seven of seven and produced the same name-to-digest map. This checks
+selection, content and publication. It gives no evidence for a cold build
+speedup. The ordinary gate copies the committed stock entries, verifies
+both digests, rejects hard links and ignores lock files and staging paths.
+A scratch fixture with a changed source byte, a changed destination byte
+and an incorrect key failed all three checks individually. The unchanged
+fixture passed twice. The pinned library lookup failed before publication
+in both copies. Both supplemental runs used the same installed device
+runtime. See the pinned and supplemental records separately in
+catalogue/oracle/initial-cases.json.
