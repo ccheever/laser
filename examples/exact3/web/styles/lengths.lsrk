@@ -185,7 +185,7 @@ pub fn web_styles_reads(id: u32, s: Slice[u8], edit blocks: Slice[u8], edit name
 		let number=web_styles_decimal(s:, at: i)
 		let dimension=number!=i
 		i=number
-		if variable and (dimension or cdo or cdc or not web_styles_start(s:, i:)):
+		if variable and (dimension or cdc or not web_styles_start(s:, i:)):
 			variable=false
 			if why==0:
 				let pos=web_styles_reason(id:, edit dst:)

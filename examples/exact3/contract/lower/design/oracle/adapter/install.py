@@ -17,6 +17,17 @@ def install(lower,work):
     patch(src/'theme/packages.rs','packages.rs')
     package=src/'theme/packages.rs'
     original=package.read_text()
+    a=original.index('    let own: Vec<String>')
+    b=original.index('    for (k, source)',a)
+    original=original[:a]+'''    let pack=|dst:&mut Vec<u8>,kind:u8,s:&str|{
+        dst.push(kind);
+        dst.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+        dst.extend(s.as_bytes());
+    };
+    let mut app=Vec::new();
+    for t in &merged.tokens {pack(&mut app,4,&t.name.value);}
+    for t in &merged.icons {pack(&mut app,5,&t.name.value);}
+'''+original[b:]
     a=original.index('        if k as u32 >=')
     b=original.index('    }\n    (Some(merged)',a)
     original=original[:a].replace('        let ns = namespace(package);','')+(here/'merge.inc').read_text()+original[b:]
@@ -40,6 +51,9 @@ def install(lower,work):
     patch(src/'theme.rs','theme.rs')
     theme=src/'theme.rs'
     original=theme.read_text()
+    a=original.index('    cx.measures = folding')
+    b=original.index('    let inherited = folding',a)
+    original=original[:a]+(here/'lint.inc').read_text()+original[b:]
     a=original.index('    match v {',original.index("fn leaves<'e>"))
     b=original.index('/// Whether every string',a)
     theme.write_text(original[:a]+(here/'leaves.inc').read_text()+original[b:])

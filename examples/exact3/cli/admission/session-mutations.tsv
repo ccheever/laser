@@ -1,0 +1,10 @@
+file	line	class	was	became	result	seconds	source
+admission/session.lsrk	10	3	1	2	refused	7	var reply: u32=1
+admission/session.lsrk	10	3	1	0	refused	8	var reply: u32=1
+admission/session.lsrk	11	1	hit.start!=CLI_SESSION_NONE	false	refused	9	if hit.start!=CLI_SESSION_NONE: reply=2
+admission/session.lsrk	11	1	!=	==	refused	8	if hit.start!=CLI_SESSION_NONE: reply=2
+admission/session.lsrk	11	1	hit.start!=CLI_SESSION_NONE	true	refused	8	if hit.start!=CLI_SESSION_NONE: reply=2
+admission/session.lsrk	11	3	2	3	refused	8	if hit.start!=CLI_SESSION_NONE: reply=2
+admission/session.lsrk	11	3	2	1	refused	7	if hit.start!=CLI_SESSION_NONE: reply=2
+admission/session.lsrk	17	1	source	true	refused	17	if source: return cli_compile_session_check_path_source(edit req:,args: handle)
+admission/session.lsrk	17	1	source	false	refused	9	if source: return cli_compile_session_check_path_source(edit req:,args: handle)

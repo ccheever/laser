@@ -1,11 +1,32 @@
-import os,subprocess,shutil,sys
+import os,subprocess,shutil,sys,json,tempfile
 from pathlib import Path
 work=Path(os.environ['TMPDIR'])
 src=Path(os.environ['RUST_TREE'])
-tree=work/'tree'
 here=Path(__file__).resolve().parent
-if not tree.exists():
-    shutil.copytree(src,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+sys.path.insert(0,str(here.parent))
+import results
+os.environ.update(CARGO_NET_OFFLINE='true',RUST_TEST_THREADS='2')
+os.environ['NODE_OPTIONS']='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"'
+
+def cargo(directory,package,log,flags=()):
+    cmd=['cargo','test','--locked','--offline','-p',package,*flags,'--no-fail-fast']
+    print(' '.join(cmd),flush=True)
+    with log.open('w') as stream:
+        status=subprocess.run(cmd,cwd=directory,stdout=stream,stderr=subprocess.STDOUT)
+    return log.read_text(),status.returncode
+
+routes='exact-web-routes-check'
+print('unmodified Rust control',flush=True)
+control,code=cargo(src,routes,work/'control-routes.log')
+try:
+    results.dependent(control,code)
+except AssertionError:
+    print(control[-2400:],file=sys.stderr)
+    raise
+# Isolate every run from previous source revisions and adapter rewrites.
+copy=tempfile.TemporaryDirectory(dir=work,prefix='web-')
+tree=Path(copy.name)
+shutil.copytree(src,tree,symlinks=True,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.git','target'))
 def install(name,body):
     dest=tree/'web/src'/name
     if dest.read_text()!=body:
@@ -75,17 +96,13 @@ install('build_entry.rs',s+'\n'+(here/'effects.rs').read_text())
 lib=work/'libpublication.rlib'
 subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','publication',
                 work/'publication.rs','-L',work,'-lstatic=publication','-O','-o',lib],check=True)
-os.environ['NODE_OPTIONS']='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"'
-os.environ.update(RUSTC_WORKSPACE_WRAPPER=str(here/'compiler.py'),PUBLICATION_LIB=str(lib),
-                  CARGO_NET_OFFLINE='true',RUST_TEST_THREADS='2')
-# A rebuilt archive must invalidate Cargo's scratch publisher even if the
-# forwarding code stayed byte-identical.
-(tree/'web/src/embed_build.rs').touch()
-for package,flags in [('exact-static-web',['--lib','--test','caltrain-home','--test','multi_window_1212','--test','llp1184_web_p2']),('exact-web-routes-check',[])]:
-    cmd=['cargo','test','--locked','--offline','-p',package,*flags,'--no-fail-fast']
-    print(' '.join(cmd),flush=True)
-    log=work/(package+'.log')
-    with log.open('w') as stream:
-        status=subprocess.run(cmd,cwd=tree,stdout=stream,stderr=subprocess.STDOUT)
-    print(log.read_text(),flush=True)
-    if status.returncode: sys.exit(status.returncode)
+os.environ.update(RUSTC_WORKSPACE_WRAPPER=str(here/'compiler.py'),PUBLICATION_LIB=str(lib))
+flags=['--lib','--test','caltrain-home','--test','multi_window_1212','--test','llp1184_web_p2']
+web,rc=cargo(tree,'exact-static-web',work/'exact-static-web.log',flags)
+print(web,flush=True)
+if rc: sys.exit(rc)
+assert len(results.suites(web))==4 and all(r['passed'] and not r['failed'] for r in results.suites(web))
+mixed,rc=cargo(tree,routes,work/'exact-web-routes-check.log')
+print(mixed,flush=True)
+comparison=results.compare(control,code,mixed,rc)
+print('control comparison '+json.dumps(comparison),flush=True)

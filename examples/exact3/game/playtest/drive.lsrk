@@ -1,0 +1,46 @@
+// Canonical Data layout for the drive envelope, pin and event variants.
+// The two borrowed byte strings are spliced after the first and last
+// scalar spans. Each piece fits even when the complete log exceeds 4 GiB.
+@export_abi
+pub fn pt_wire(tag: u32, recorded: bool, v: Slice[u64], first,second: u64, edit dst: Slice[u8]) -> u32:
+	if tag>8 or v.len!=16 or dst.len<70: return 0
+	if not gd_limit(first) or not gd_limit(second): return 0
+	var p: u32=0
+	var cut: u32=0
+	if tag==7:
+		if not gd_limit(v[3]): return 0
+		p=gd_len(edit dst:,at: p,size: first)
+		cut=p
+		for i in 0..<3:
+			p=gd_put(edit dst:,at: p,kind: 4,bits: v[i])
+		p=gd_len(edit dst:,at: p,size: v[3])
+	else:
+		if tag==8:
+			p=gd_len(edit dst:,at: p,size: 1)
+			p=gd_put(edit dst:,at: p,kind: 4,bits: v[0])
+			p=gd_put(edit dst:,at: p,kind: 4,bits: v[1])
+		else:
+			if recorded: p=gd_put(edit dst:,at: p,kind: 4,bits: v[0])
+			p=gd_put(edit dst:,at: p,kind: 4,bits: v[1])
+			p=gd_put(edit dst:,at: p,kind: 1,bits: v[2])
+			p=gd_put(edit dst:,at: p,kind: 3,bits: as_u64(tag))
+			if tag==3:
+				for i in 3..<9:
+					p=gd_put(edit dst:,at: p,kind: 3,bits: v[i])
+				p=gd_put(edit dst:,at: p,kind: 0,bits: v[9])
+				if v[9]==1:
+					for i in 10..<16:
+						p=gd_put(edit dst:,at: p,kind: 3,bits: v[i])
+			else:
+				if tag==6:
+					p=gd_put(edit dst:,at: p,kind: 4,bits: v[3])
+					p=gd_put(edit dst:,at: p,kind: 4,bits: v[4])
+				else:
+					p=gd_len(edit dst:,at: p,size: first)
+					cut=p
+					if tag==2:
+						p=gd_put(edit dst:,at: p,kind: 9,bits: v[3])
+						p=gd_put(edit dst:,at: p,kind: 9,bits: v[4])
+					if tag==5: p=gd_len(edit dst:,at: p,size: second)
+	if p==GD_NONE: return 0
+	return (cut<<8)|p

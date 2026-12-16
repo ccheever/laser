@@ -16,9 +16,9 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 12920.673,
+      "elapsed_ms": 15607.7,
       "wasm": 2,
-      "census_sha256": "7223df1b2a126d0fdd75e1d6eb105c92dbeaeab08eeef060287fdb6aee987a1e"
+      "census_sha256": "c2dcaad1a36f84b8a9b76c774ed7cb64c1af386a76b2bc3b7e430e185aab8070"
     }
   },
   "rung3": {},
@@ -28,6 +28,6 @@
     "$LASER build $TMPDIR/eventconsumer.lsrk --lean --release --target=wasm32 -o $TMPDIR/eventconsumer.wasm",
     "node oracle/wasm.mjs $TMPDIR/eventconsumer.wasm"
   ],
-  "source_sha256": "30c7bc0e03eb20133eb8a2de6a5680cb9548c3b93f686b23508901f05e331ba6",
+  "source_sha256": "6eb621d7fe7b6bc9ba0e6c1ce10a2a4896ad69b739faeb12238e3e75f863ee93",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

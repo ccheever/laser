@@ -45,6 +45,18 @@ fn xtc_test_stage(flags,cut: u32,trace: Slice[u8],held,tag: u64) -> bool:
 
 pub fn test_xtc_origin_private() -> bool:
 	facets no_gc, fuel
+	var root_bytes: FixedArray[u8,64]=fixed_new()
+	root_bytes[32]=23
+	root_bytes[63]=19
+	var answer: FixedArray[u8,32]=fixed_new()
+	if not xtc_origin_digest(exists: true,previous: true,digests: root_bytes.as_slice(),version: 2,edit dst: answer.as_mut_slice()): return false
+	if answer[0]!=23 or answer[31]!=19: return false
+	if xtc_origin_digest(exists: true,previous: true,digests: root_bytes.as_slice(),version: 0x100000002,edit dst: answer.as_mut_slice()): return false
+	if xtc_origin_digest(exists: false,previous: false,digests: root_bytes.as_slice(),version: 1,edit dst: answer.as_mut_slice()): return false
+	if xtc_origin_digest(exists: false,previous: false,digests: root_bytes.as_slice().take(32),version: 1,edit dst: answer.as_mut_slice().take_mut(31)): return false
+	if answer[0]!=23 or answer[31]!=19: return false
+	if not xtc_origin_digest(exists: false,previous: false,digests: root_bytes.as_slice().take(32),version: 1,edit dst: answer.as_mut_slice()): return false
+	if answer[0]!=0 or answer[31]!=0: return false
 	if not xtc_finish_private(): return false
 	if not xtc_guard_invalid(): return false
 	if not xtc_test_scan_protocol(): return false
@@ -58,9 +70,11 @@ pub fn test_xtc_origin_private() -> bool:
 	if xtc_origin_merge(timestamp: true,seq: 0,hash: b"",edit current: wide.as_mut_slice(),edit digest: digest.as_mut_slice(),edit reason: text.as_mut_slice())!=255: return false
 	if xtc_origin_merge(timestamp: true,seq: 0,hash: b"",edit current: state.as_mut_slice(),edit digest: digest.as_mut_slice().take_mut(31),edit reason: text.as_mut_slice())!=255: return false
 	if xtc_origin_merge(timestamp: true,seq: 0,hash: b"",edit current: state.as_mut_slice(),edit digest: digest.as_mut_slice(),edit reason: text.as_mut_slice().take_mut(63))!=255: return false
+	// Exercise the public guard with a well-formed state first. A broken
+	// guard must fail this assertion before it can trap in the typed writer.
+	if xtc_origin_clock(head: 1,now: 1,prior: 0,time_floor: 1,present: true,live: true,edit state: wide.as_mut_slice(),edit reason: text.as_mut_slice().take_mut(31))!=255: return false
 	if xtc_origin_clock(head: 1,now: 1,prior: 0,time_floor: 1,present: true,live: true,edit state: job.as_mut_slice(),edit reason: text.as_mut_slice())!=255: return false
 	if xtc_origin_clock(head: 1,now: 1,prior: 0,time_floor: 1,present: true,live: true,edit state: state.as_mut_slice(),edit reason: text.as_mut_slice())!=255: return false
-	if xtc_origin_clock(head: 1,now: 1,prior: 0,time_floor: 1,present: true,live: true,edit state: wide.as_mut_slice(),edit reason: text.as_mut_slice().take_mut(31))!=255: return false
 	if xtc_origin_stage(action: 0,flags: 8,edit job: job.as_mut_slice(),ticket: 0,ok: true)!=255: return false
 	if xtc_origin_stage(action: 0,flags: 0,edit job: job.as_mut_slice().take_mut(4),ticket: 0,ok: true)!=255: return false
 	if xtc_origin_merge(timestamp: false,seq: 2,hash: b"",edit current: state.as_mut_slice(),edit digest: digest.as_mut_slice(),edit reason: text.as_mut_slice())!=255: return false
@@ -215,6 +229,10 @@ fn xtc_guard_loan(which: u32) -> bool:
 	if which==10: floor[0]=1
 	if which==11: floor[2]=3
 	let h=c.as_slice()
+	// Header-only validation must reject each bad digest loan before
+	// entering the typed comparison. Still exercise both full calls.
+	if which==8 or which==9:
+		if xtc_origin_signer(mode: 0,migrated: true,version: 0,domain: b"d",channel: b"c",chain: h.take(chain),realm: b"d",stream: b"c",pin: words.as_slice().take(cp),root_hash: h.take(root),target_hash: h.take(target),stamp_hash: h.take(mark),edit live: floor.as_mut_slice().take_mut(n),edit targets: a.as_mut_slice().take_mut(ta),edit stamp: b.as_mut_slice().take_mut(tb),edit why: why.as_mut_slice().take_mut(cap))!=255: return false
 	if which<12:
 		return xtc_origin_signer(mode:,migrated: true,version: 0,domain: b"d",channel: b"c",chain: h.take(chain),realm: b"d",stream: b"c",pin: words.as_slice().take(cp),root_hash: h.take(root),target_hash: h.take(target),stamp_hash: h.take(mark),edit live: floor.as_mut_slice().take_mut(n),edit targets: a.as_mut_slice().take_mut(ta),edit stamp: b.as_mut_slice().take_mut(tb),edit why: why.as_mut_slice().take_mut(cap))==255
 	n=6

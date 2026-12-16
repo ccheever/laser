@@ -1,0 +1,39 @@
+// Scratch is private to the operation. Retry only a capacity refusal.
+// Before growing, all results from that attempt remain unpublished.
+@export_abi
+fn p3_owned_contact(a: P3ConvexFrame, sa: Slice[u32], b: P3ConvexFrame, sb: Slice[u32], last: GMV3, cap: u32, handicap, single: bool, limit: u32) -> P3ConvexContact:
+	facets fuel
+	requires limit<=536870911
+	var poly: Arena[u32]=arena_new(0)
+	var buffer: Arena[u32]=arena_new(0)
+	var hits: Arena[u32]=arena_new(0)
+	var scratch=p3_scratch_create(key: 0, limit:)
+	var result=p3_arena_contact(a:, sa:, b:, sb:, last:, cap:, handicap:, single:, edit poly:, edit buffer:, edit hits:)
+	// Each growth consumes at least one bit of the u32 capacity
+	// range or reaches the caller limit. Bound even a stalled retry.
+	for attempt in 0..<32:
+		if result.status!=8: break
+		if not p3_scratch_grow(edit row: scratch, edit poly:, edit buffer:, edit hits:): return result
+		result=p3_arena_contact(a:, sa:, b:, sb:, last:, cap:, handicap:, single:, edit poly:, edit buffer:, edit hits:)
+	return result
+
+// Scratch is private to the operation. Retry only a capacity refusal.
+// Before growing, all results from that attempt remain unpublished.
+@export_abi
+fn p3_owned_mesh_contact(frame: P3ConvexFrame, s: Slice[u32], shape: P3ConvexFrame, points: Slice[u32], request: P3GeoMeshRequest, edit scratch: P3ContactScratch) -> P3GeoMeshContact:
+	facets fuel
+	requires scratch.limit<=536870911
+	var poly: Arena[u32]=arena_new(0)
+	var buffer: Arena[u32]=arena_new(0)
+	var hits: Arena[u32]=arena_new(0)
+	scratch.capacity=0
+	var result=p3_arena_mesh_contact(frame:, s:, shape:, points:, request:, edit poly:, edit buffer:, edit hits:)
+	// Each growth consumes at least one bit of the u32 capacity
+	// range or reaches the caller limit. Bound even a stalled retry.
+	for attempt in 0..<32:
+		if result.status!=8: break
+		if not p3_scratch_grow(edit row: scratch, edit poly:, edit buffer:, edit hits:): return result
+		result=p3_arena_mesh_contact(frame:, s:, shape:, points:, request:, edit poly:, edit buffer:, edit hits:)
+	if result.status==0:
+		if not p3_scratch_charge(edit row: scratch, nodes: result.visits, triangles: result.tests, regions: 0): result.status=9
+	return result

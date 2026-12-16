@@ -13,6 +13,8 @@ pub fn test_web_lower_intern_keys() -> bool:
 			rows[i*6+3]=1
 	rows[20]=2
 	rows[26]=3
+	if web_lower_mapped(edit rows: rows.as_mut_slice().take_mut(24), root: 3, dimension: true, text: b"abxyz", names: b"kak", spans: spans.as_slice().take(9), edit dst: buf.as_mut_slice())!=-3: return false
+	if web_lower_mapped(edit rows: rows.as_mut_slice().take_mut(24), root: 3, dimension: true, text: b"abxyz", names: b"kak", spans: spans.as_slice(), edit dst: buf.as_mut_slice())!=-3: return false
 	let n=web_lower_mapped(edit rows: rows.as_mut_slice(), root: 4, dimension: true, text: b"abxyz", names: b"kak", spans: spans.as_slice(), edit dst: buf.as_mut_slice())
 	if n!=13 or not buf.as_slice().eq_at(0,b"(z?(y?a:b):b)"): return false
 	if rows[12]!=1 or rows[18]!=2 or rows[24]!=1: return false
@@ -38,5 +40,8 @@ pub fn test_web_lower_intern_plan() -> bool:
 	if web_lower_plan_facts(data:, bodies: bodies.as_slice(), flags:, edit offsets: offsets.as_mut_slice(), edit ops: ops.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
 	if not dst.as_slice().eq_at(0,b"\x01\x03\x00"): return false
 	if web_lower_plan_facts(data:, bodies: bodies.as_slice(), flags:, edit offsets: offsets.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(9), edit dst: dst.as_mut_slice())!=-1: return false
+	// A truncated Number must not turn into a constant derive.
+	if web_lower_plan_facts(data: b"\x04\x28\x07\x00\x00\x00\x00\x28\x00", bodies: bodies.as_slice(), flags:, edit offsets: offsets.as_mut_slice(), edit ops: ops.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if not dst.as_slice().eq_at(0,b"\x01\x03\x00") or ops[8]!=0xffffffff: return false
 	bodies[5]=2
 	return web_lower_plan_facts(data:, bodies: bodies.as_slice(), flags:, edit offsets: offsets.as_mut_slice(), edit ops: ops.as_mut_slice(), edit dst: dst.as_mut_slice())==-3

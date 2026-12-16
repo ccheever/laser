@@ -21,6 +21,7 @@ fn main() {
     let mut events = [0; 4096];
     let mut msg = [0; 2048];
     let mut maps = [0; 2048];
+    let mut view = [0; 8192];
     let mut seed = 0x5ca7_103d_u32;
     let mut next = |lim| {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -152,6 +153,35 @@ fn main() {
                     cells[at..at + 4],
                     [span.line as u64, span.col as u64, span.end_col as u64, 87]
                 );
+                // The CLI and lowering accessors must accept every
+                // accepted grammar result on its original buffers.
+                let size = state.map(|w| w as usize);
+                let used = cs_p_tree_view(
+                    r.value,
+                    &rows[..4 * size[16]],
+                    &cells[..size[17]],
+                    &ranges[..2 * size[18]],
+                    &kinds[..size[18]],
+                    &edges[..size[19]],
+                    &buf[..size[20]],
+                    &mut view,
+                ).unwrap() as usize;
+                assert!((6..=view.len()).contains(&used), "{input}");
+                assert_eq!(view[..5], [r.value, 51, variant as u32, 87, 0]);
+                let mut next_record = 0;
+                while next_record < used {
+                    let node = view[next_record] as usize;
+                    let kind = view[next_record + 1];
+                    assert_eq!(rows[4 * node], kind);
+                    assert_eq!(rows[4 * node + 1], view[next_record + 2]);
+                    let children = view[next_record + 5] as usize;
+                    next_record += 6;
+                    for &target in &view[next_record..next_record + children] {
+                        assert_eq!(rows[4 * target as usize], kind);
+                    }
+                    next_record += children;
+                }
+                assert_eq!(next_record, used);
                 success += 1;
                 peak = peak.max(state[16]);
             }

@@ -1,0 +1,7 @@
+from "module_factory.lsrk" import SesModuleFactory, ses_factory_new
+pub fn test_bad_factory_kind() -> bool:
+	let a=ses_factory_new(kind: 2,callback: 1)
+	return a.state==0
+pub fn test_bad_factory_ref() -> bool:
+	let a=ses_factory_new(kind: 0,callback: 0)
+	return a.state==0

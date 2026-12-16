@@ -1,0 +1,59 @@
+from "xtc_headlog.lsrk" import XtcLedger, xtc_ledger_new, xtc_ledger_visit, xtc_ledger_frame
+
+pub fn test_ledger_index() -> bool:
+	facets no_gc, fuel
+	for i in 0..<5:
+		var row=xtc_ledger_new(count: 4)
+		if row.count!=4 or row.request!=4 or row.found!=0: return false
+		for j in 0..<4:
+			let slot=4-as_u64(j)
+			if xtc_ledger_visit(edit row:,slot: 0,commit: b"a",key: b"a"): return false
+			if xtc_ledger_visit(edit row:,slot: slot+1,commit: b"a",key: b"a"): return false
+			if row.request!=slot: return false
+			if i==j:
+				if not xtc_ledger_visit(edit row:,slot:,commit: b"a",key: b"a"): return false
+				if row.found!=slot: return false
+				break
+			if j==0:
+				if not xtc_ledger_visit(edit row:,slot:,commit: b"aa",key: b"a"): return false
+			else:
+				if not xtc_ledger_visit(edit row:,slot:,commit: b"a",key: b"b"): return false
+		if row.request!=0 or (row.found==0)!=(i==4): return false
+		if (row.phase==0)!=(i==4): return false
+		if xtc_ledger_visit(edit row:,slot: 0,commit: b"",key: b""): return false
+	var top=xtc_ledger_new(count: 0xffffffffffffffff)
+	if not xtc_ledger_visit(edit row: top,slot: 0xffffffffffffffff,commit: b"",key: b""): return false
+	if top.found!=0xffffffffffffffff or top.phase!=2: return false
+	var empty=xtc_ledger_new(count: 0)
+	if empty.phase!=0: return false
+	if xtc_ledger_visit(edit row: empty,slot: 1,commit: b"a",key: b"a"): return false
+	top.request=2
+	if xtc_ledger_visit(edit row: top,slot: 2,commit: b"",key: b""): return false
+	top.phase=1
+	top.request=0
+	if xtc_ledger_visit(edit row: top,slot: 0,commit: b"",key: b""): return false
+	top.request=4
+	top.count=3
+	if xtc_ledger_visit(edit row: top,slot: 4,commit: b"a",key: b"a"): return false
+	var dst: FixedArray[u8,5]=fixed_new()
+	dst[4]=123
+	if xtc_ledger_frame(head: b"a\n!",edit tail: dst.as_mut_slice().take_mut(3))!=4 or dst[0]!=0: return false
+	if xtc_ledger_frame(head: b"a\n!",edit tail: dst.as_mut_slice().take_mut(4))!=4: return false
+	if not dst.as_slice().eq_at(0,b"a\n!\n") or dst[4]!=123: return false
+	if xtc_ledger_frame(head: b"",edit tail: dst.as_mut_slice())!=1: return false
+	return dst[0]==10
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_ledger_index(): return 1
+	return 0
+
+@export_abi
+pub fn xtc_headlog_contract(op,n: u32) -> u32:
+	facets no_gc, fuel
+	var row=xtc_ledger_new(count: 2)
+	row.phase=n
+	row.request=as_u64(op)
+	if xtc_ledger_visit(edit row:,slot: 1,commit: b"",key: b""): return 1
+	return 0

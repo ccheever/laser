@@ -12,3 +12,6 @@ argument.lsrk
 matching.lsrk
 walk.lsrk
 forest.lsrk
+initializers.lsrk
+memo.lsrk
+gate_state.lsrk

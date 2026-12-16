@@ -15,7 +15,7 @@ def install(lower):
     code=proj.read_text().replace('u8::from(tag == "tr")','u8::from(cl_ffi::cl_tables_tag(tag.as_bytes()).unwrap()==5)')
     proj.write_text(code)
     attrs=lower/'attrs.rs'
-    code=attrs.read_text()
+    code=attrs.read_text().replace("err, expr, fields, lint", "err, expr, lint")
     attrs.write_text(code[:code.index('pub(super) fn check_owner_clearance')]+(here/'attrs.rs').read_text())
     handlers=lower/'handlers.rs'
     code=handlers.read_text()
@@ -37,6 +37,8 @@ def install(lower):
     code=code[:code.index("            route_ids.push(")]+(here/"settings.rs").read_text()+code[code.index("            let map_kind ="):]
     code=code[:code.index("        for rd in &routes.redirects")]+(here/"redirects.rs").read_text()+code[code.index("        // @"+'ref LLP 1116.009 D2'):]
     code=code[:code.index("/// Possible links from the first")]+code[code.index("fn may_name("):]
+    start=code.index('        let default_pending =', code.index('fn compile_route_guards('))
+    code=code[:start]+(here/'guards.rs').read_text()+'\n'+code[code.index('    pub(crate) fn compile_path(',start):]
     routes.write_text(code+'\n'+(here/'routes.rs').read_text())
 
     path=lower/'match_view.rs'
@@ -45,19 +47,9 @@ def install(lower):
     path.write_text(code[:start]+(here/'defaults.rs').read_text()+code[code.index('\n}',start):])
     code=handlers.read_text()
     start=code.index('        // HTML submits')
-    stop=code.index('        let (name, args)',start)
-    handlers.write_text(code[:start]+"""
-        let mut dst=vec![0;event.len()+512];
-        let r=cl_ffi::cl_handlers(tag.as_bytes(),event.as_bytes(),control.unwrap_or("").as_bytes(),&mut dst).unwrap();
-        if r!=0{return Err(crate::attribute_projection::error(&dst[..r as usize],a.span))}
-"""+code[stop:])
-    code=handlers.read_text()
-    code=code[:code.index('        let (name, args)')]+(here/'action.rs').read_text()+code[code.index('        let valid = contract_analyze'):]
-    code=code[:code.index('        let valid = contract_analyze')]+(here/'arity.rs').read_text()+code[code.index('        // Then optionally'):]
+    code=code[:start]+(here/'action.rs').read_text()+(here/'arity.rs').read_text()+(here/'publish.rs').read_text()
     shutil.copy(here/'message_input.rs',lower/'message_input.rs')
     with (lower/'lib.rs').open('a') as f: f.write('\nmod message_input;\n')
-    code=code[:code.index('        // Then optionally')]+(here/'payload.rs').read_text()+code[code.index('        let mut codes'):]
-    code=code[:code.index('        let mut codes')]+(here/'publish.rs').read_text()
     handlers.write_text(code.replace('use crate::{err, LowerError','use crate::{LowerError'))
     code=attrs.read_text()
     code=code.replace("if prop == exact_kernel_style::PropId::Text && ty == Ty::Number {",
@@ -73,6 +65,7 @@ def install(lower):
     for index,name in enumerate(['"decorations"','"atoms"','"atomFaces"','"keep-mounted"','"navigationTabAccessory"','"window" if tag == "link"'],1):
         assert name+' =>' in special
         special=special.replace(name+' =>',str(index)+' =>')
+    special=special[:special.index('            5 =>')]+(here/'role.rs').read_text()
     code=code[:start]+special+code[stop:]
     start=code.index('        let module = native::is_module_tag')
     attrs.write_text(code[:start]+(here/'guard.rs').read_text()+code[code.index('        match target {',start):])

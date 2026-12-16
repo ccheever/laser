@@ -1,6 +1,7 @@
 """Call each published replay function against the same compiled session."""
 import hashlib
 import json
+from replay_result import complete
 import os
 from pathlib import Path
 import runpy
@@ -75,10 +76,10 @@ def replay(groups,full,incremental=False):
             if list(old["cases"].items())[1:]!=list(report["cases"].items())[1:]:
                 raise ValueError("group tests changed")
             print("Reusing identical joined library and group replay",old["replay_sha256"])
-            for key in ("commands","arms","group_passed","group_wasm"):
+            for key in ("commands","group_passed","arms","group_wasm"):
                 report[key]=old[key]
         else:
-            result=json.loads(run(laser,"test",suite.name,"--pilot-fuel","300000000","--json"))
+            result=complete(json.loads(run(laser,"test",suite.name,"--pilot-fuel","300000000","--json")),"suite.lsrk")
             assert result["ok"] and not result["fuel_exhausted"]
             assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
             report.update(group_passed=result["passed"],arms=result["arms"])

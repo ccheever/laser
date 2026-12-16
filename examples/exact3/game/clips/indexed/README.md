@@ -37,3 +37,5 @@ done
 ```
 
 [Initial runs](oracle/kmutate.tsv) guided the added tests. The [repeat sample](oracle/kmutate-final.tsv) rejected 59 of 61 seeded changes. [Equivalence notes](mutation-survivors.tsv) cover the remaining 2. The separate fixed mutations are required on every full check.
+
+[Compiler pins by file](oracle/kmutate-pins.tsv) identify the separate discovery samples. Unchanged files retain their original samples. The full check reruns every mandatory mutation on the recorded build compiler.

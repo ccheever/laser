@@ -45,7 +45,8 @@ impl BoxChildren {
         Self::storage(walk)
     }
     pub fn has_raw_text(&self,tree:&dyn LayoutTree,node:NodeKey) -> bool {
-        k::la_box_children_has_raw_text(self.words(),tree.text(node).len().try_into().unwrap()).unwrap()
+        if k::la_box_children_scan_text(self.words()).unwrap()==0 {return false}
+        k::la_box_children_has_raw_text(self.words(),tree.text(node).len() as u64).unwrap()
     }
     pub fn scan_text(&mut self, tree:&dyn LayoutTree,node:NodeKey) -> Option<bool> {
         if k::la_box_children_scan_text(self.words()).unwrap()==0 {return Some(false)}
