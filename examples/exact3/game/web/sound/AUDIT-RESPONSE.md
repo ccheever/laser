@@ -2,7 +2,7 @@
 
 ## Sound boundary
 
-The audit confirmed the native counts. The sounding native, deliveries and allocation suites run against the adapter. They cover take_from. The separate export and rollback comparisons use the generated harness. The typed session, Sound storage and pointer exports remain host work.
+The audit confirmed the native counts. The sounding native, deliveries and allocation suites run against the adapter. They cover take_from. The separate export and rollback comparisons use the generated harness. A separate final-step control checks that the status after reader cloning and delivery still comes from K. The typed session, Sound storage and pointer exports remain host work.
 
 ## F3 · Mutation inputs and totals
 

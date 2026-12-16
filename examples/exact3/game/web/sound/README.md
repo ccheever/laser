@@ -30,4 +30,4 @@ The native sensitivity check verified 8 controls in oracle/entries.txt. Each gen
 
 The separate seed 1 sweeps rejected 8 of 8 mutations. See AUDIT-RESPONSE.md for the verified inputs and test categories. The shared driver is in game/web/store/oracle. To repeat the main sweep, export TINY_DRIVER as the absolute path of that run.py. Use `kmutate sound.lsrk --root . --fast './check.sh mutant' --run './check.sh replay' --max 8 --seed 1 --jobs 1`.
 
-Scaffolding includes 65 local Rust adapter lines, 108 other harness and benchmark lines, 677 K test and vector lines, and 4 shell lines. The shared harness adds 527 lines counted once under game/web/store. These and generated bindings are excluded from implementation counts.
+Scaffolding includes 65 local Rust adapter lines, 140 other harness and benchmark lines, 677 K test and vector lines, and 4 shell lines. The shared harness adds 527 lines counted once under game/web/store. These and generated bindings are excluded from implementation counts.
