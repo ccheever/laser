@@ -20,7 +20,7 @@ def bridge():
     seed=reducer.replace("gdr_deadline","gdr_deadline_min").replace("ends[i]>latest","ends[i]<latest").replace("latest: u64=0","latest: u64=18446744073709551615")
     (work/"derive.lsrk").write_text(source+"\n"+seed)
     sp.run([laser,"build",work/"derive.lsrk","--release","--lean","--static-lib",work/"libgdr.a","--emit-abi",work/"abi"],check=True)
-    sp.run(["rustc","-O","--edition=2021","--crate-name=gdr","--crate-type=rlib",here/"bridge.rs","-L",work,"-lstatic=gdr","-o",work/"libgdr.rlib"],check=True)
+    sp.run(["rustc","-O","--edition=2021","--crate-name=gdr","--cfg","gdr_checked","--crate-type=rlib",here/"bridge.rs","-L",work,"-lstatic=gdr","-o",work/"libgdr.rlib"],check=True)
 
 def listing(s):
     s=replace(s,'if section == "tracks" {','let section_id=gdr::gdr_section(section.to_string().as_bytes(),tracks_seen,false).unwrap();\n            if section_id==5 || section_id==9 {')
@@ -59,18 +59,28 @@ def listing(s):
     return s
 
 def data(s):
+    s=replace(s,"    explicit_tag: bool,", "    flags: u8,")
+    s=replace(s,"            explicit_tag,","            flags: slots[i].flags as u8,")
+    s=replace(s,"let mut out: Vec<Field> = Vec::new();","let mut out: Vec<Field> = Vec::new(); let mut slots=vec![gdr::GdrSlot::default();fields.len()];")
+    s=replace(s,"let mut variants = Vec::new();","let mut variants = Vec::new(); let mut tags=vec![gdr::GdrSlot::default();data.variants.len()];")
+    s=replace(s,"let mut seen = Vec::new();","let mut clauses=Vec::new();")
+    s=replace(s,"if seen.contains(&key) {",'''clauses.push(match key {"extent"=>0,"step"=>1,"group"=>2,_=>3});
+        if gdr::gdr_about(0,0,&[],1,&clauses).unwrap().code!=0 {''')
+    s=replace(s,"seen.push(key);","")
+    s=replace(s,"if !input.generics.params.is_empty() {","if gdr::gdr_type(!input.generics.params.is_empty(),false,false,false).unwrap()==1 {")
+
     s=replace(s,'if !["ticks", "srgb8"].contains(&unit.value().as_str()) {','if gdr::gdr_about(0,0,unit.value().as_bytes(),0,&[]).unwrap().code!=0 {')
     s=replace(s,'if out.retired.contains(&tag) {','if gdr::select(&out.retired,tag)!=u32::MAX {')
     s=replace(s,'match head(&field.ty).as_deref() {','let h=head(&field.ty); let reason=gdr::gdr_head(h.as_deref().unwrap_or("").as_bytes(),a.owned).unwrap(); match h.as_deref() {')
     s=replace(s,'Some(kind @ ("Vec" | "String")) if !a.owned','Some(kind) if reason==7')
     s=replace(s,'Some(kind @ ("Cell" | "RefCell" | "UnsafeCell" | "OnceCell" | "Mutex" | "RwLock"))','Some(kind) if reason==11')
-    s=splice(s,'let tag = a.tag.unwrap_or(', 'return Err(Error::new(field.span(), format!("tag', '''let decision=gdr::gdr_tag(&out.iter().map(|f|f.tag).collect::<Vec<_>>(),retired,explicit_tag,a.tag.unwrap_or_default()).unwrap();
+    s=splice(s,'let tag = a.tag.unwrap_or(', 'return Err(Error::new(field.span(), format!("tag', '''let decision=gdr::gdr_slot(&mut slots,i as u32,retired,explicit_tag,a.default,a.owned,gdr::CHECKED,a.tag.unwrap_or_default()).unwrap();
         let tag=decision.tag;
         assert_ne!(decision.code,4,"tag overflow");
         if decision.code==5 {
             ''')
     s=replace(s,"if retired.contains(&tag) {","if decision.code==6 {")
-    s=splice(s,'let tag = va.tag.unwrap_or(', 'return Err(Error::new(v.span()', '''let decision=gdr::gdr_tag(&variants.iter().map(|(_,t,_,_):&(_,u32,_,_)|*t).collect::<Vec<_>>(),&[],va.tag.is_some(),va.tag.unwrap_or_default()).unwrap();
+    s=splice(s,'let tag = va.tag.unwrap_or(', 'return Err(Error::new(v.span()', '''let decision=gdr::gdr_slot(&mut tags,variants.len() as u32,&[],va.tag.is_some(),false,false,gdr::CHECKED,va.tag.unwrap_or_default()).unwrap();
                 let tag=decision.tag;
                 assert_ne!(decision.code,4,"tag overflow");
                 if decision.code==5 {
@@ -89,7 +99,7 @@ def data(s):
     };
 ''')
     s=replace(s,'encode: quote!(#(__d::Data::encode(&self.#members, w);)*),','encode,')
-    s=splice(s,'        let planned = fields.iter()', '        alts.push(', '''        let flags:Vec<_>=fields.iter().map(|f|u8::from(f.explicit_tag)+2*u8::from(f.default)).collect();
+    s=splice(s,'        let planned = fields.iter()', '        alts.push(', '''        let flags:Vec<_>=fields.iter().map(|f|f.flags).collect();
         let planned=gdr::gdr_planned(&flags,!retired.is_empty()).unwrap();
         let (put,get)=actions(fields,planned,true);
         let vid=gdr::gdr_variant(gdr::gdr_id(enum_name.as_bytes()).unwrap(),*tag).unwrap();
