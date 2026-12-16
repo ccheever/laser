@@ -1,0 +1,86 @@
+# Independent audit response
+
+The audit found no differing answer in the unmodified build. It identified
+three surviving mutations, two gaps in the checks and a macOS linker
+failure. The current scope remains partial Linux integration. All test
+inputs use temporary fixtures.
+
+## F1 through F3
+
+* **F1 and M5**. The slot emitter writes the reviewer's sequence-nine
+  map, including the empty pair, NUL, DEL, slash, U+001F, U+2028 and
+  emoji. The next write spans bytes 30 through 33. Rust supplies the
+  canonical bytes, digest and lookup results. The release generator
+  also exercises this range. The gate changes the raw-copy cutoff from
+  32 to 31.
+* **F2 and M8**. The Android emitter now puts two conflicting domains
+  before the path, in both orders, and checks repeated paths too.
+  The public Rust verifier supplies the expectations. Generated inputs
+  include the same orderings. The gate removes the first-domain guard.
+* **F3 and M4**. Both absent/corrupt orders now require the upstream
+  corruption reason. Two absent slots still yield an empty store.
+  The gate changes the conjunction in sec_latest to a disjunction.
+
+The gate also changes prefix ordering (M1), skips the first byte of a
+shrinking copy (M2), accepts a second leading digit after zero (M3),
+drops the failed recovery completion (M6), and rejects the final digit
+of u64::MAX (M7). The prefix test looks on either side of the stored
+key. It shortens the preceding value and checks the shifted bytes.
+The slot fixtures keep sequence seven and its zero-prefixed spelling
+with the same checksum. Recovery and revision tests exercise both
+outcomes. See oracle/mutations.tsv for the exact edits and
+evidence.json for the failing test of each fault.
+
+## F4
+
+The list in oracle/adapter/bindings.tsv is independent of the adapter.
+Every listed binding must run in a passing test. The guard then tries
+both an early error and an altered successful response. For the latter,
+the real K call must finish successfully and its answer must change.
+Each trial must print the specific marker and fail a named test.
+This establishes a witness per binding. It does not prove that all
+uses of a binding depend on its answer.
+
+The check also compiles the actual file entry adapter with one regular
+file fixture. The unmodified adapter must detect both perturbations.
+Replacing the call with a Rust answer leaves no call trace. Keeping
+the call and discarding the unwrapped result still detects an early
+error, but the changed success passes. The guard must reject each
+fault for that specific reason. See rung3.entry_controls.
+
+## F5
+
+Both Unix hosts regenerate the file group from Rust. The check copies
+the pinned crate to scratch and appends a test module under file.
+This gives the emitter the same private file constructor as upstream's
+Unix tests, including on Apple. The output between two sentinels must
+match the committed K bytes. A separate public probe checks the
+platform-specific constructor. On Linux all seven file vectors matched.
+A macOS execution remains unverified.
+
+## E1
+
+The reported SDK stub error arose in Homebrew ld64.lld. On Darwin the
+runner locates the active SDK and Apple clang through xcrun. The wrapper
+removes the forced LLD option from native test links and preserves the
+sanitizer options. Wasm still uses the selected LLVM. Three argument
+routing checks passed with local stand-ins on Linux. No Mac was
+available to reproduce the native link or the subsequent UBSan hang.
+The runner rejects invalidated or incomplete test entries and sets a
+one-hour native timeout. E1 still needs a Darwin run.
+
+## Additional discrepancy
+
+Testing two consecutive empty keys with values empty and then
+`last` exposed a real mismatch. Both decoded pairs started at the
+same offset. Heapsort could choose the older value and reject a valid
+checksum. The regression failed on optimized native, ASan/UBSan and
+Pilot before the fix. Each pair now consumes a distinct position,
+using space already budgeted for the encoded quotes. Key and value
+UTF-8 are validated independently. The fixed case, its reverse
+mutation and generated comparisons exercise this path.
+
+K now allocates both temporary arenas and calculates the output size.
+The adapter allocates the ABI output buffer. The large-input limits,
+remaining Rust work and missing platform runs are listed in BLOCKERS.md
+and coverage.csv. Base radix and ignore match snapshot 007 byte for byte.

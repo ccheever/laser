@@ -91,7 +91,16 @@ def bypass(cases,required,root,env,work):
         name,mode=job
         choices=called[name] if mode=='SKIP' else changeable[name]
         tag='SKIPPED' if mode=='SKIP' else 'ALTERED'
-        for path,case,_ in sorted(choices,key=lambda x:(x[2],x[1])):
+        # A trace can reach a binding without testing the particular
+        # result. Try direct observations before longer filesystem walks.
+        first={
+            'sec_pending':'seeded_stage_unlink_eio_preserves_refusal_and_retries_under_the_lease',
+            'sec_binding':'seeded_moved_readiness_record_requires_flushing_the_destination_parent',
+            'sec_protect':'seeded_exposure_marker_replaces_entries_another_writer_could_remove',
+            'sec_private':'seeded_absent_ordinary_delete_preserves_private_permissions',
+            'sec_wait':'contract::error_and_wait',
+        }.get(name,'') if mode=='ALTER' else ''
+        for path,case,_ in sorted(choices,key=lambda x:(not x[1].endswith(first),x[2],x[1])):
             cwd=root/('modules/packages/local-auth' if 'exact_pkg_local_auth-' in path else 'secrets')
             child={**env,'EXACT_K_'+mode:name}
             child.pop('EXACT_K_TRACE')
