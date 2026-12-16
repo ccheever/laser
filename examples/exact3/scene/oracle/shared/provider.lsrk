@@ -1,0 +1,49 @@
+from "scene_records.lsrk" import Header, Acknowledgement, FieldHints
+from "scene_catalogue.lsrk" import SceneLayout, SceneName, SceneField, scene_layout, scene_field, scene_name_byte, scene_array_id, scene_table_id, scene_canonical
+from "scene_store.lsrk" import Revision, Tables, Array, SceneRow, scene_revision, scene_header, scene_settle, scene_put, scene_array, scene_row_at, scene_revision_release, scene_alive
+from "scene_rows0.lsrk" import scene_write_field_hints, scene_get_field_hints
+
+@export_abi
+fn test_scene_catalogue() -> bool:
+	facets fuel
+	for f in 0..<256:
+		for i in 0..<66:
+			let shape=scene_layout(features: f, table: i)
+			let id=scene_table_id(features: f, table: i)
+			if id==4294967295:
+				if shape.words!=0: return false
+				continue
+			if scene_canonical(features: f, id: id)!=i: return false
+			if shape.count==0 or shape.name.count==0: return false
+			for j in 0..<shape.count:
+				let field=scene_field(table: i, index: j)
+				if field.name.count==0 or field.word+field.width*field.repeat>shape.words: return false
+	if scene_layout(features: 0, table: 1).words!=3 or scene_layout(features: 2, table: 1).words!=4: return false
+	if scene_layout(features: 0, table: 6).words!=12 or scene_layout(features: 2, table: 6).words!=12: return false
+	if scene_array_id(features: 0, table: 69)!=scene_array_id(features: 128, table: 69): return false
+	if scene_array_id(features: 255, table: 62)!=65 or scene_array_id(features: 255, table: 69)!=69: return false
+	return scene_name_byte(name: scene_field(table: 16, index: 3).name, index: 0)==114
+
+@export_abi
+fn test_scene_field_loan() -> bool:
+	facets fuel
+	var rev=scene_revision(id: 11, features: 2, header: scene_header(features: 2, session: 3, generation: 7, revision: 9, base: 0, whole: 1))
+	var rows: Arena[SceneRow]=arena_new(0)
+	var words: Arena[u32]=arena_new(0)
+	var children: Arena[u32]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var dst: FixedArray[u32,17]=fixed_new()
+	let hints=FieldHints(node: 7,capitalization: 2,keyboard: 6,returnkey: 3,content: 21,correction_off: 1,spelling_off: 0,multiple: 0,markdown: 0,content_sizing: 0,substitutions_off: 1,secure: 0,coloured: 1,light: 5,dark: 6,placeholder_offset: 88,placeholder_count: 111)
+	if not scene_write_field_hints(features: 2, v: hints, edit dst: dst.as_mut_slice()): return false
+	let empty=dst.as_slice().take(0)
+	if not scene_put(edit rev: rev, edit rows: rows, edit words: words, edit children: children, edit utf8: bytes, table: 16, data: dst.as_slice(), kids: empty, text: b"Name", upsert: true): return false
+	let loan=scene_array(bank: rev.bank, rows: rows, table: 16)
+	let slot=scene_row_at(bank: rev.bank, rows: rows, loan: loan, index: 0)
+	if slot>=rows.len: return false
+	let v=scene_get_field_hints(words: words, row: rows.at(slot))
+	if v.placeholder_offset!=0 or v.placeholder_count!=4 or v.content!=21 or v.keyboard!=6: return false
+	if scene_settle(edit rev: rev, ack: Acknowledgement(session: 3,revision: 9,generation: 8), outcome: 1): return false
+	let original=rev.ack
+	if not scene_settle(edit rev: rev, ack: original, outcome: 1) or scene_settle(edit rev: rev, ack: original, outcome: 2): return false
+	scene_revision_release(edit rev: rev, edit rows: rows, edit words: words, edit children: children, edit utf8: bytes)
+	return not scene_alive(bank: rev.bank, loan: loan) and bytes.len==0 and rows.len==0

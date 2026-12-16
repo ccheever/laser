@@ -1,0 +1,409 @@
+// Scene catalogue declarations. Refresh with oracle/shared_declarations.py.
+
+from "scene_records.lsrk" import Node, Text, Label, Authored, Font, Slop, Entry, Site, Paint, PaintOrder, TextColour, ClipRect, Heading, TextStyle, ImageSource, ImageStyle, FieldHints, Dialog, DialogPart, Invocation, Effect, SnapPort, SnapArea
+from "scene_store.lsrk" import SceneRow, scene_word, scene_wide
+from "scene_catalogue.lsrk" import SceneLayout, SceneName, scene_layout
+
+pub fn scene_get_node(words: Arena[u32], row: SceneRow) -> Node:
+	return Node(node: scene_word(words:, row:, i: 0), generation: scene_word(words:, row:, i: 1), kind: scene_word(words:, row:, i: 2), flags: scene_word(words:, row:, i: 3), x: scene_word(words:, row:, i: 4), y: scene_word(words:, row:, i: 5), width: scene_word(words:, row:, i: 6), height: scene_word(words:, row:, i: 7), children_offset: scene_word(words:, row:, i: 8), children_count: scene_word(words:, row:, i: 9))
+
+pub fn scene_write_node(features: u32, v: Node, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 0)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.generation
+	if dst.len>2: dst[2]=v.kind
+	if dst.len>3: dst[3]=v.flags
+	if dst.len>4: dst[4]=v.x
+	if dst.len>5: dst[5]=v.y
+	if dst.len>6: dst[6]=v.width
+	if dst.len>7: dst[7]=v.height
+	if dst.len>8: dst[8]=v.children_offset
+	if dst.len>9: dst[9]=v.children_count
+	return true
+
+pub fn scene_get_text(words: Arena[u32], row: SceneRow) -> Text:
+	return Text(node: scene_word(words:, row:, i: 0), text_offset: scene_word(words:, row:, i: 1), text_count: scene_word(words:, row:, i: 2), selectable: scene_word(words:, row:, i: 3))
+
+pub fn scene_write_text(features: u32, v: Text, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 1)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.text_offset
+	if dst.len>2: dst[2]=v.text_count
+	if dst.len>3: dst[3]=v.selectable
+	return true
+
+pub fn scene_get_label(words: Arena[u32], row: SceneRow) -> Label:
+	return Label(node: scene_word(words:, row:, i: 0), label_offset: scene_word(words:, row:, i: 1), label_count: scene_word(words:, row:, i: 2))
+
+pub fn scene_write_label(features: u32, v: Label, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 2)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.label_offset
+	if dst.len>2: dst[2]=v.label_count
+	return true
+
+pub fn scene_get_authored(words: Arena[u32], row: SceneRow) -> Authored:
+	return Authored(node: scene_word(words:, row:, i: 0), role: scene_word(words:, row:, i: 1), state: scene_word(words:, row:, i: 2), value: scene_word(words:, row:, i: 3))
+
+pub fn scene_write_authored(features: u32, v: Authored, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 3)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.role
+	if dst.len>2: dst[2]=v.state
+	if dst.len>3: dst[3]=v.value
+	return true
+
+pub fn scene_get_font(words: Arena[u32], row: SceneRow) -> Font:
+	return Font(node: scene_word(words:, row:, i: 0), size: scene_word(words:, row:, i: 1))
+
+pub fn scene_write_font(features: u32, v: Font, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 4)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.size
+	return true
+
+pub fn scene_get_slop(words: Arena[u32], row: SceneRow) -> Slop:
+	return Slop(node: scene_word(words:, row:, i: 0), top: scene_word(words:, row:, i: 1), right: scene_word(words:, row:, i: 2), bottom: scene_word(words:, row:, i: 3), left: scene_word(words:, row:, i: 4))
+
+pub fn scene_write_slop(features: u32, v: Slop, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 5)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.top
+	if dst.len>2: dst[2]=v.right
+	if dst.len>3: dst[3]=v.bottom
+	if dst.len>4: dst[4]=v.left
+	return true
+
+pub fn scene_get_entry(words: Arena[u32], row: SceneRow) -> Entry:
+	return Entry(visit: scene_wide(words:, row:, i: 0), node: scene_word(words:, row:, i: 2), outlet: scene_word(words:, row:, i: 3), order: scene_word(words:, row:, i: 4), presentation: scene_word(words:, row:, i: 5), url_offset: scene_word(words:, row:, i: 6), url_count: scene_word(words:, row:, i: 7), route: scene_word(words:, row:, i: 8), modal_group: scene_word(words:, row:, i: 9), column: scene_word(words:, row:, i: 10), presented_stack: scene_word(words:, row:, i: 11))
+
+pub fn scene_write_entry(features: u32, v: Entry, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 6)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	dst[0]=as_u32(v.visit)
+	dst[1]=as_u32(as_u64(v.visit)>>32)
+	if dst.len>2: dst[2]=v.node
+	if dst.len>3: dst[3]=v.outlet
+	if dst.len>4: dst[4]=v.order
+	if dst.len>5: dst[5]=v.presentation
+	if dst.len>6: dst[6]=v.url_offset
+	if dst.len>7: dst[7]=v.url_count
+	if dst.len>8: dst[8]=v.route
+	if dst.len>9: dst[9]=v.modal_group
+	if dst.len>10: dst[10]=v.column
+	if dst.len>11: dst[11]=v.presented_stack
+	return true
+
+pub fn scene_get_site(words: Arena[u32], row: SceneRow) -> Site:
+	return Site(node: scene_word(words:, row:, i: 0), site: scene_word(words:, row:, i: 1))
+
+pub fn scene_write_site(features: u32, v: Site, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 7)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.site
+	return true
+
+pub fn scene_get_paint(words: Arena[u32], row: SceneRow) -> Paint:
+	return Paint(node: scene_word(words:, row:, i: 0), background_light: scene_word(words:, row:, i: 1), background_dark: scene_word(words:, row:, i: 2), top: scene_word(words:, row:, i: 3), top_light: scene_word(words:, row:, i: 4), top_dark: scene_word(words:, row:, i: 5), right: scene_word(words:, row:, i: 6), right_light: scene_word(words:, row:, i: 7), right_dark: scene_word(words:, row:, i: 8), bottom: scene_word(words:, row:, i: 9), bottom_light: scene_word(words:, row:, i: 10), bottom_dark: scene_word(words:, row:, i: 11), left: scene_word(words:, row:, i: 12), left_light: scene_word(words:, row:, i: 13), left_dark: scene_word(words:, row:, i: 14), top_left_x: scene_word(words:, row:, i: 15), top_left_y: scene_word(words:, row:, i: 16), top_right_x: scene_word(words:, row:, i: 17), top_right_y: scene_word(words:, row:, i: 18), bottom_right_x: scene_word(words:, row:, i: 19), bottom_right_y: scene_word(words:, row:, i: 20), bottom_left_x: scene_word(words:, row:, i: 21), bottom_left_y: scene_word(words:, row:, i: 22))
+
+pub fn scene_write_paint(features: u32, v: Paint, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 8)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.background_light
+	if dst.len>2: dst[2]=v.background_dark
+	if dst.len>3: dst[3]=v.top
+	if dst.len>4: dst[4]=v.top_light
+	if dst.len>5: dst[5]=v.top_dark
+	if dst.len>6: dst[6]=v.right
+	if dst.len>7: dst[7]=v.right_light
+	if dst.len>8: dst[8]=v.right_dark
+	if dst.len>9: dst[9]=v.bottom
+	if dst.len>10: dst[10]=v.bottom_light
+	if dst.len>11: dst[11]=v.bottom_dark
+	if dst.len>12: dst[12]=v.left
+	if dst.len>13: dst[13]=v.left_light
+	if dst.len>14: dst[14]=v.left_dark
+	if dst.len>15: dst[15]=v.top_left_x
+	if dst.len>16: dst[16]=v.top_left_y
+	if dst.len>17: dst[17]=v.top_right_x
+	if dst.len>18: dst[18]=v.top_right_y
+	if dst.len>19: dst[19]=v.bottom_right_x
+	if dst.len>20: dst[20]=v.bottom_right_y
+	if dst.len>21: dst[21]=v.bottom_left_x
+	if dst.len>22: dst[22]=v.bottom_left_y
+	return true
+
+pub fn scene_get_paint_order(words: Arena[u32], row: SceneRow) -> PaintOrder:
+	return PaintOrder(node: scene_word(words:, row:, i: 0), rank: as_i64(scene_wide(words:, row:, i: 2)), isolated: scene_word(words:, row:, i: 4), policy: scene_word(words:, row:, i: 5))
+
+pub fn scene_write_paint_order(features: u32, v: PaintOrder, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 9)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	dst[2]=as_u32(v.rank)
+	dst[3]=as_u32(as_u64(v.rank)>>32)
+	if dst.len>4: dst[4]=v.isolated
+	if dst.len>5: dst[5]=v.policy
+	return true
+
+pub fn scene_get_text_colour(words: Arena[u32], row: SceneRow) -> TextColour:
+	return TextColour(node: scene_word(words:, row:, i: 0), light: scene_word(words:, row:, i: 1), dark: scene_word(words:, row:, i: 2))
+
+pub fn scene_write_text_colour(features: u32, v: TextColour, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 10)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.light
+	if dst.len>2: dst[2]=v.dark
+	return true
+
+pub fn scene_get_clip_rect(words: Arena[u32], row: SceneRow) -> ClipRect:
+	return ClipRect(node: scene_word(words:, row:, i: 0), x: scene_word(words:, row:, i: 1), y: scene_word(words:, row:, i: 2), width: scene_word(words:, row:, i: 3), height: scene_word(words:, row:, i: 4))
+
+pub fn scene_write_clip_rect(features: u32, v: ClipRect, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 11)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.x
+	if dst.len>2: dst[2]=v.y
+	if dst.len>3: dst[3]=v.width
+	if dst.len>4: dst[4]=v.height
+	return true
+
+pub fn scene_get_heading(words: Arena[u32], row: SceneRow) -> Heading:
+	return Heading(node: scene_word(words:, row:, i: 0), level: scene_word(words:, row:, i: 1), size: scene_word(words:, row:, i: 2), weight: scene_word(words:, row:, i: 3))
+
+pub fn scene_write_heading(features: u32, v: Heading, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 12)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.level
+	if dst.len>2: dst[2]=v.size
+	if dst.len>3: dst[3]=v.weight
+	return true
+
+pub fn scene_get_text_style(words: Arena[u32], row: SceneRow) -> TextStyle:
+	return TextStyle(node: scene_word(words:, row:, i: 0), weight: scene_word(words:, row:, i: 1), alignment: scene_word(words:, row:, i: 2), own_weight: scene_word(words:, row:, i: 3), line_height_set: scene_word(words:, row:, i: 4), line_height: scene_word(words:, row:, i: 5), baseline: scene_word(words:, row:, i: 6), clamp: scene_word(words:, row:, i: 7), overflow: scene_word(words:, row:, i: 8), whitespace: scene_word(words:, row:, i: 9), spacing: scene_word(words:, row:, i: 10), slant: scene_word(words:, row:, i: 11), numeric: scene_word(words:, row:, i: 12), decoration: scene_word(words:, row:, i: 13), direction: scene_word(words:, row:, i: 14), family: scene_word(words:, row:, i: 15), hyphens: scene_word(words:, row:, i: 16), trim: scene_word(words:, row:, i: 17), edge: scene_word(words:, row:, i: 18))
+
+pub fn scene_write_text_style(features: u32, v: TextStyle, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 13)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.weight
+	if dst.len>2: dst[2]=v.alignment
+	if dst.len>3: dst[3]=v.own_weight
+	if dst.len>4: dst[4]=v.line_height_set
+	if dst.len>5: dst[5]=v.line_height
+	if dst.len>6: dst[6]=v.baseline
+	if dst.len>7: dst[7]=v.clamp
+	if dst.len>8: dst[8]=v.overflow
+	if dst.len>9: dst[9]=v.whitespace
+	if dst.len>10: dst[10]=v.spacing
+	if dst.len>11: dst[11]=v.slant
+	if dst.len>12: dst[12]=v.numeric
+	if dst.len>13: dst[13]=v.decoration
+	if dst.len>14: dst[14]=v.direction
+	if dst.len>15: dst[15]=v.family
+	if dst.len>16: dst[16]=v.hyphens
+	if dst.len>17: dst[17]=v.trim
+	if dst.len>18: dst[18]=v.edge
+	return true
+
+pub fn scene_get_image_source(words: Arena[u32], row: SceneRow) -> ImageSource:
+	return ImageSource(node: scene_word(words:, row:, i: 0), kind: scene_word(words:, row:, i: 1), source_offset: scene_word(words:, row:, i: 2), source_count: scene_word(words:, row:, i: 3))
+
+pub fn scene_write_image_source(features: u32, v: ImageSource, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 14)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.kind
+	if dst.len>2: dst[2]=v.source_offset
+	if dst.len>3: dst[3]=v.source_count
+	return true
+
+pub fn scene_get_image_style(words: Arena[u32], row: SceneRow) -> ImageStyle:
+	return ImageStyle(node: scene_word(words:, row:, i: 0), fit: scene_word(words:, row:, i: 1), extend: scene_word(words:, row:, i: 2), tint: scene_word(words:, row:, i: 3), light: scene_word(words:, row:, i: 4), dark: scene_word(words:, row:, i: 5), symbol_ink: scene_word(words:, row:, i: 6), symbol_rendering: scene_word(words:, row:, i: 7), palette_count: scene_word(words:, row:, i: 8), palette_1_light: scene_word(words:, row:, i: 9), palette_1_dark: scene_word(words:, row:, i: 10), palette_1_role: scene_word(words:, row:, i: 11), palette_2_light: scene_word(words:, row:, i: 12), palette_2_dark: scene_word(words:, row:, i: 13), palette_2_role: scene_word(words:, row:, i: 14), palette_3_light: scene_word(words:, row:, i: 15), palette_3_dark: scene_word(words:, row:, i: 16), palette_3_role: scene_word(words:, row:, i: 17))
+
+pub fn scene_write_image_style(features: u32, v: ImageStyle, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 15)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.fit
+	if dst.len>2: dst[2]=v.extend
+	if dst.len>3: dst[3]=v.tint
+	if dst.len>4: dst[4]=v.light
+	if dst.len>5: dst[5]=v.dark
+	if dst.len>6: dst[6]=v.symbol_ink
+	if dst.len>7: dst[7]=v.symbol_rendering
+	if dst.len>8: dst[8]=v.palette_count
+	if dst.len>9: dst[9]=v.palette_1_light
+	if dst.len>10: dst[10]=v.palette_1_dark
+	if dst.len>11: dst[11]=v.palette_1_role
+	if dst.len>12: dst[12]=v.palette_2_light
+	if dst.len>13: dst[13]=v.palette_2_dark
+	if dst.len>14: dst[14]=v.palette_2_role
+	if dst.len>15: dst[15]=v.palette_3_light
+	if dst.len>16: dst[16]=v.palette_3_dark
+	if dst.len>17: dst[17]=v.palette_3_role
+	return true
+
+pub fn scene_get_field_hints(words: Arena[u32], row: SceneRow) -> FieldHints:
+	return FieldHints(node: scene_word(words:, row:, i: 0), capitalization: scene_word(words:, row:, i: 1), keyboard: scene_word(words:, row:, i: 2), returnkey: scene_word(words:, row:, i: 3), content: scene_word(words:, row:, i: 4), correction_off: scene_word(words:, row:, i: 5), spelling_off: scene_word(words:, row:, i: 6), multiple: scene_word(words:, row:, i: 7), markdown: scene_word(words:, row:, i: 8), content_sizing: scene_word(words:, row:, i: 9), substitutions_off: scene_word(words:, row:, i: 10), secure: scene_word(words:, row:, i: 11), coloured: scene_word(words:, row:, i: 12), light: scene_word(words:, row:, i: 13), dark: scene_word(words:, row:, i: 14), placeholder_offset: scene_word(words:, row:, i: 15), placeholder_count: scene_word(words:, row:, i: 16))
+
+pub fn scene_write_field_hints(features: u32, v: FieldHints, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 16)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.capitalization
+	if dst.len>2: dst[2]=v.keyboard
+	if dst.len>3: dst[3]=v.returnkey
+	if dst.len>4: dst[4]=v.content
+	if dst.len>5: dst[5]=v.correction_off
+	if dst.len>6: dst[6]=v.spelling_off
+	if dst.len>7: dst[7]=v.multiple
+	if dst.len>8: dst[8]=v.markdown
+	if dst.len>9: dst[9]=v.content_sizing
+	if dst.len>10: dst[10]=v.substitutions_off
+	if dst.len>11: dst[11]=v.secure
+	if dst.len>12: dst[12]=v.coloured
+	if dst.len>13: dst[13]=v.light
+	if dst.len>14: dst[14]=v.dark
+	if dst.len>15: dst[15]=v.placeholder_offset
+	if dst.len>16: dst[16]=v.placeholder_count
+	return true
+
+pub fn scene_get_dialog(words: Arena[u32], row: SceneRow) -> Dialog:
+	return Dialog(node: scene_word(words:, row:, i: 0), kind: scene_word(words:, row:, i: 1), commanded: scene_word(words:, row:, i: 2), closedby: scene_word(words:, row:, i: 3), has_detents: scene_word(words:, row:, i: 4), grabber: scene_word(words:, row:, i: 5), title_or_detents_offset: scene_word(words:, row:, i: 6), title_or_detents_count: scene_word(words:, row:, i: 7))
+
+pub fn scene_write_dialog(features: u32, v: Dialog, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 17)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.kind
+	if dst.len>2: dst[2]=v.commanded
+	if dst.len>3: dst[3]=v.closedby
+	if dst.len>4: dst[4]=v.has_detents
+	if dst.len>5: dst[5]=v.grabber
+	if dst.len>6: dst[6]=v.title_or_detents_offset
+	if dst.len>7: dst[7]=v.title_or_detents_count
+	return true
+
+pub fn scene_get_dialog_part(words: Arena[u32], row: SceneRow) -> DialogPart:
+	return DialogPart(node: scene_word(words:, row:, i: 0), owner: scene_word(words:, row:, i: 1), part: scene_word(words:, row:, i: 2), style: scene_word(words:, row:, i: 3))
+
+pub fn scene_write_dialog_part(features: u32, v: DialogPart, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 18)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.owner
+	if dst.len>2: dst[2]=v.part
+	if dst.len>3: dst[3]=v.style
+	return true
+
+pub fn scene_get_invocation(words: Arena[u32], row: SceneRow) -> Invocation:
+	return Invocation(node: scene_word(words:, row:, i: 0), target: scene_word(words:, row:, i: 1), command: scene_word(words:, row:, i: 2))
+
+pub fn scene_write_invocation(features: u32, v: Invocation, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 19)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.target
+	if dst.len>2: dst[2]=v.command
+	return true
+
+pub fn scene_get_effect(words: Arena[u32], row: SceneRow) -> Effect:
+	return Effect(node: scene_word(words:, row:, i: 0), opacity: scene_word(words:, row:, i: 1), interactive: scene_word(words:, row:, i: 2), disabled_styled: scene_word(words:, row:, i: 3))
+
+pub fn scene_write_effect(features: u32, v: Effect, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 20)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.opacity
+	if dst.len>2: dst[2]=v.interactive
+	if dst.len>3: dst[3]=v.disabled_styled
+	return true
+
+pub fn scene_get_snap_port(words: Arena[u32], row: SceneRow) -> SnapPort:
+	return SnapPort(node: scene_word(words:, row:, i: 0), axes: scene_word(words:, row:, i: 1), mandatory: scene_word(words:, row:, i: 2), padding_top: scene_word(words:, row:, i: 3), padding_right: scene_word(words:, row:, i: 4), padding_bottom: scene_word(words:, row:, i: 5), padding_left: scene_word(words:, row:, i: 6))
+
+pub fn scene_write_snap_port(features: u32, v: SnapPort, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 21)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.axes
+	if dst.len>2: dst[2]=v.mandatory
+	if dst.len>3: dst[3]=v.padding_top
+	if dst.len>4: dst[4]=v.padding_right
+	if dst.len>5: dst[5]=v.padding_bottom
+	if dst.len>6: dst[6]=v.padding_left
+	return true
+
+pub fn scene_get_snap_area(words: Arena[u32], row: SceneRow) -> SnapArea:
+	return SnapArea(node: scene_word(words:, row:, i: 0), owner: scene_word(words:, row:, i: 1), x_align: scene_word(words:, row:, i: 2), y_align: scene_word(words:, row:, i: 3), x: scene_word(words:, row:, i: 4), y: scene_word(words:, row:, i: 5), width: scene_word(words:, row:, i: 6), height: scene_word(words:, row:, i: 7))
+
+pub fn scene_write_snap_area(features: u32, v: SnapArea, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 22)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.owner
+	if dst.len>2: dst[2]=v.x_align
+	if dst.len>3: dst[3]=v.y_align
+	if dst.len>4: dst[4]=v.x
+	if dst.len>5: dst[5]=v.y
+	if dst.len>6: dst[6]=v.width
+	if dst.len>7: dst[7]=v.height
+	return true

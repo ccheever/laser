@@ -1,0 +1,287 @@
+from "scene_records.lsrk" import Header, Acknowledgement, Node, Removal, Replace
+from "scene_catalogue.lsrk" import SceneName, SceneLayout, scene_layout, scene_features, scene_schema, scene_table_id, scene_canonical, scene_enabled
+
+// One bank is four distinct K arenas. All indices are element indices.
+// Descriptors are sorted by (canonical table, key). Node keys here are IDs.
+pub record SceneRow:
+	table: u32
+	key: u64
+	at: u32
+	width: u32
+	start: u32
+	count: u32
+	parent: u32
+	link: u32
+	effects: u32
+	order: u32
+
+pub record Tables:
+	id: u64
+	epoch: u64
+	header: Header
+	features: u32
+	first: u32
+	count: u32
+	roots: u32
+	words: u32
+	children: u32
+	bytes: u32
+
+pub record Revision:
+	bank: Tables
+	ack: Acknowledgement
+	settled: u32
+
+pub record SceneError:
+	code: u32
+	table: u32
+	key: u64
+	detail: u64
+
+pub record Snapshot:
+	shown: Tables
+	staged: Tables
+	pending: u32
+	serial: u64
+	error: SceneError
+
+pub record Array:
+	id: u64
+	epoch: u64
+	generation: u32
+	table: u32
+	start: u32
+	count: u32
+	serial: u64
+
+pub record Sides:
+	rows: Array
+
+pub record Item:
+	node: Node
+	children: Array
+	parent: u32
+	has_parent: u32
+
+pub fn scene_error(code, table: u32, key, detail: u64) -> SceneError:
+	return SceneError(code:, table:, key:, detail:)
+
+pub fn scene_header(features: u32, session: u64, generation: u32, revision, base: u64, whole: u32) -> Header:
+	return Header(session:,revision:,base:,tables: 0,schema: scene_schema(features: features),generation:,whole:,roots: 0)
+
+pub fn scene_empty(id: u64, features: u32, header: Header) -> Tables:
+	return Tables(id:,epoch: 1,header:,features: scene_features(bits: features),first: 0,count: 0,roots: 0,words: 0,children: 0,bytes: 0)
+
+pub fn scene_snapshot(id: u64, features: u32) -> Snapshot:
+	let bank=scene_empty(id: id, features: features, header: scene_header(features: features, session: 0, generation: 0, revision: 0, base: 0, whole: 0))
+	return Snapshot(shown: bank,staged: bank,pending: 0,serial: 0,error: scene_error(code: 0, table: 0, key: 0, detail: 0))
+
+pub fn scene_revision(id: u64, features: u32, header: Header) -> Revision:
+	let ack=Acknowledgement(session: header.session,revision: header.revision,generation: header.generation)
+	return Revision(bank: scene_empty(id: id, features: features, header: header),ack:,settled: 0)
+
+// Outcome 1 acknowledges, 2 rejects. The original identity survives rebasing.
+pub fn scene_settle(edit rev: Revision, ack: Acknowledgement, outcome: u32) -> bool:
+	if rev.bank.id==0 or rev.settled!=0 or outcome<1 or outcome>2: return false
+	if ack.session!=rev.ack.session or ack.revision!=rev.ack.revision or ack.generation!=rev.ack.generation: return false
+	rev.settled=outcome
+	return true
+
+pub fn scene_span(bank: Tables, table, start, count: u32) -> Array:
+	return Array(id: bank.id,epoch: bank.epoch,generation: bank.header.generation,table:,start:,count:,serial: 0)
+
+pub fn scene_alive(bank: Tables, loan: Array) -> bool:
+	return bank.id!=0 and loan.id==bank.id and loan.epoch==bank.epoch and loan.generation==bank.header.generation
+
+pub fn scene_borrowed(s: Snapshot, loan: Array) -> bool:
+	return scene_alive(bank: s.shown, loan: loan) and (loan.table!=71 or loan.serial==s.serial)
+
+pub fn scene_bound(bank: Tables, rows: Arena[SceneRow], table: u32, key: u64) -> u32:
+	facets fuel
+	var lo=bank.first
+	var hi=lo+bank.count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let r=rows.at(mid)
+		if r.table<table or (r.table==table and r.key<key): lo=mid+1
+		else: hi=mid
+	return lo
+
+pub fn scene_find(bank: Tables, rows: Arena[SceneRow], table: u32, key: u64) -> u32:
+	facets fuel
+	if bank.id==0: return rows.len
+	let i=scene_bound(bank: bank, rows: rows, table: table, key: key)
+	if i<bank.first+bank.count:
+		let r=rows.at(i)
+		if r.table==table and r.key==key: return i
+	return rows.len
+
+pub fn scene_array(bank: Tables, rows: Arena[SceneRow], table: u32) -> Array:
+	facets fuel
+	if table==66: return scene_span(bank: bank, table: 66, start: 0, count: bank.children)
+	if table==68: return scene_span(bank: bank, table: 68, start: 0, count: bank.bytes)
+	if table>69 or (table<66 and not scene_enabled(features: bank.features, table: table)):
+		var empty=scene_span(bank: bank, table: table, start: 0, count: 0)
+		empty.id=0
+		return empty
+	let first=scene_bound(bank: bank, rows: rows, table: table, key: 0)
+	let stop=scene_bound(bank: bank, rows: rows, table: table+1, key: 0)
+	return scene_span(bank: bank, table: table, start: first, count: stop-first)
+
+pub fn scene_sides(bank: Tables, rows: Arena[SceneRow]) -> Sides:
+	facets fuel
+	let first=scene_bound(bank: bank, rows: rows, table: 1, key: 0)
+	let stop=scene_bound(bank: bank, rows: rows, table: 66, key: 0)
+	return Sides(rows: scene_span(bank: bank, table: 72, start: first, count: stop-first))
+
+pub fn scene_roots(bank: Tables) -> Array:
+	return scene_span(bank: bank, table: 66, start: bank.roots, count: bank.header.roots)
+
+pub fn scene_row_at(bank: Tables, rows: Arena[SceneRow], loan: Array, index: u32) -> u32:
+	if not scene_alive(bank: bank, loan: loan) or index>=loan.count: return rows.len
+	if loan.table==66 or loan.table==68 or loan.table==70 or loan.table==71: return rows.len
+	return loan.start+index
+
+pub fn scene_text_span(bank: Tables, row: SceneRow) -> Array:
+	if row.table==0: return scene_span(bank: bank, table: 68, start: 0, count: 0)
+	return scene_span(bank: bank, table: 68, start: row.start, count: row.count)
+
+pub fn scene_word(words: Arena[u32], row: SceneRow, i: u32) -> u32:
+	if i>=row.width: return 0
+	return words.at(row.at+i)
+
+pub fn scene_wide(words: Arena[u32], row: SceneRow, i: u32) -> u64:
+	return as_u64(scene_word(words: words, row: row, i: i))|(as_u64(scene_word(words: words, row: row, i: i+1))<<32)
+
+pub fn scene_removal(row: SceneRow, features: u32) -> Removal:
+	facets fuel
+	return Removal(key: row.key,table: scene_table_id(features: features, table: row.parent))
+
+pub fn scene_replace(row: SceneRow) -> Replace:
+	return Replace(node: as_u32(row.key),from: row.parent)
+
+pub fn scene_descriptor(table: u32, key: u64, at, width, start, count: u32) -> SceneRow:
+	return SceneRow(table:,key:,at:,width:,start:,count:,parent: 0,link: 0,effects: 0,order: 0)
+
+pub fn scene_mask(features, table: u32) -> u64:
+	facets fuel
+	let id=scene_table_id(features: features, table: table)
+	if id>=63: return 9223372036854775808
+	return as_u64(1)<<id
+
+pub fn scene_trim(bank: Tables, edit rows: Arena[SceneRow], edit words: Arena[u32], edit children: Arena[u32], edit utf8: Arena[u8]) -> unit:
+	facets fuel
+	while rows.len>bank.first+bank.count: rows.pop()
+	while words.len>bank.words: words.pop()
+	while children.len>bank.children: children.pop()
+	while utf8.len>bank.bytes: utf8.pop()
+
+pub fn scene_revision_release(edit rev: Revision, edit rows: Arena[SceneRow], edit words: Arena[u32], edit children: Arena[u32], edit utf8: Arena[u8]) -> unit:
+	let dead=scene_revision(id: 0, features: 0, header: scene_header(features: 0, session: 0, generation: 0, revision: 0, base: 0, whole: 0))
+	rev=dead
+	rows.clear()
+	words.clear()
+	children.clear()
+	utf8.clear()
+
+pub fn scene_release(edit s: Snapshot, edit rows: Arena[SceneRow], edit words: Arena[u32], edit children: Arena[u32], edit utf8: Arena[u8]) -> unit:
+	s=scene_snapshot(id: 0, features: 0)
+	rows.clear()
+	words.clear()
+	children.clear()
+	utf8.clear()
+
+pub fn scene_revision_roots(edit rev: Revision, edit children: Arena[u32], roots: Slice[u32]) -> bool:
+	facets fuel
+	var bank=rev.bank
+	if bank.id==0 or bank.count!=0 or children.len!=0 or rev.settled!=0: return false
+	for i in 0..<roots.len:
+		if not children.push(roots[i]):
+			children.clear()
+			return false
+	var h=bank.header
+	h.roots=roots.len
+	bank.header=h
+	bank.children=roots.len
+	bank.epoch+=1
+	rev.bank=bank
+	return true
+
+fn scene_insert(edit rows: Arena[SceneRow], at: u32, row: SceneRow) -> bool:
+	facets fuel
+	var j=rows.len
+	if not rows.push(row): return false
+	while j>at:
+		let before=rows.at(j-1)
+		rows[j]=before
+		j-=1
+	rows[at]=row
+	return true
+
+pub fn scene_revision_mark(edit rev: Revision, edit rows: Arena[SceneRow], removal: Removal, replace: bool) -> bool:
+	facets fuel
+	var bank=rev.bank
+	if bank.id==0 or rev.settled!=0: return false
+	var row=scene_descriptor(table: 67, key: removal.key, at: 0, width: 0, start: 0, count: 0)
+	var h=bank.header
+	if replace:
+		row.table=69
+		row.parent=removal.table
+	else:
+		row.parent=scene_canonical(features: bank.features, id: removal.table)
+		h.tables=h.tables|scene_mask(features: bank.features, table: row.parent)
+	let at=scene_bound(bank: bank, rows: rows, table: row.table, key: row.key)
+	if not scene_insert(edit rows: rows, at: at, row: row): return false
+	bank.header=h
+	bank.count+=1
+	bank.epoch+=1
+	rev.bank=bank
+	return true
+
+// Incoming words are repr(C) slots, including padding. Rebase spans here.
+pub fn scene_put(edit rev: Revision, edit rows: Arena[SceneRow], edit words: Arena[u32], edit children: Arena[u32], edit utf8: Arena[u8], table: u32, data, kids: Slice[u32], text: Slice[u8], upsert: bool) -> bool:
+	facets fuel
+	var bank=rev.bank
+	if bank.id==0 or rev.settled!=0 or not scene_enabled(features: bank.features, table: table): return false
+	let layout=scene_layout(features: bank.features, table: table)
+	if data.len!=layout.words or (table!=0 and kids.len!=0) or (layout.text==255 and text.len!=0): return false
+	var key=as_u64(data[0])
+	if table==6: key=key|(as_u64(data[1])<<32)
+	var row=scene_descriptor(table: table, key: key, at: words.len, width: data.len, start: utf8.len, count: text.len)
+	if table==0:
+		row.start=children.len
+		row.count=kids.len
+	for i in 0..<data.len:
+		if not words.push(data[i]):
+			scene_trim(bank: bank, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8)
+			return false
+	for i in 0..<kids.len:
+		if not children.push(kids[i]):
+			scene_trim(bank: bank, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8)
+			return false
+	for i in 0..<text.len:
+		if not utf8.push(text[i]):
+			scene_trim(bank: bank, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8)
+			return false
+	if table==0 or layout.text!=255:
+		var off=layout.text
+		if table==0: off=8
+		words[row.at+off]=row.start
+		words[row.at+off+1]=row.count
+	let at=scene_bound(bank: bank, rows: rows, table: table, key: key)
+	if upsert and at<rows.len and rows.at(at).table==table and rows.at(at).key==key:
+		rows[at]=row
+	else if scene_insert(edit rows: rows, at: at, row: row):
+		bank.count+=1
+	else:
+		scene_trim(bank: bank, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8)
+		return false
+	var h=bank.header
+	h.tables=h.tables|scene_mask(features: bank.features, table: table)
+	bank.header=h
+	bank.words=words.len
+	bank.bytes=utf8.len
+	bank.children=children.len
+	bank.epoch+=1
+	rev.bank=bank
+	return true

@@ -1,0 +1,165 @@
+from "scene_data.lsrk" import scene_byte
+
+pub record Host:
+	id: u32
+
+pub record SceneName:
+	start: u32
+	count: u32
+
+pub record SceneField:
+	name: SceneName
+	tag: u32
+	word: u32
+	width: u32
+	repeat: u32
+	check: u32
+	low: u32
+	high: u32
+
+pub record SceneLayout:
+	name: SceneName
+	count: u32
+	words: u32
+	alignment: u32
+	text: u32
+
+fn scene_meta(group, at: u32) -> u32:
+	return scene_byte(group: group, i: at)+scene_byte(group: group, i: at+1)*256
+
+fn scene_label_at(group, at: u32) -> SceneName:
+	return SceneName(start: scene_meta(group: group, at: at), count: scene_byte(group: group, i: at+2))
+
+pub fn scene_name_byte(name: SceneName, index: u32) -> u32:
+	if index>=name.count: return 256
+	return scene_byte(group: 0, i: name.start+index)
+
+pub fn scene_schema(features: u32) -> u32:
+	if (features&8)!=0:
+		if (features&4)!=0: return 197
+		if (features&2)!=0: return 196
+		if (features&65)!=0: return 191
+		return 147
+	if (features&4)!=0: return 112
+	if (features&2)!=0: return 111
+	if (features&65)!=0: return 106
+	return 61
+
+pub fn scene_features(bits: u32) -> u32:
+	var f=bits
+	if (bits&4)!=0: f=f|2
+	if (f&3)!=0: f=f|64
+	return f
+
+pub fn scene_enabled(features, table: u32) -> bool:
+	if table>=66: return false
+	let needed=scene_byte(group: 2, i: table*14+6)
+	return (scene_features(bits: features)&needed)==needed
+
+// Stable source index -> selected Table discriminant.
+pub fn scene_table_id(features, table: u32) -> u32:
+	facets fuel
+	if not scene_enabled(features: features, table: table): return 4294967295
+	var id: u32=0
+	for i in 0..<table:
+		if scene_enabled(features: features, table: i): id+=1
+	return id
+
+pub fn scene_canonical(features, id: u32) -> u32:
+	facets fuel
+	var n: u32=0
+	for i in 0..<66:
+		if scene_enabled(features: features, table: i):
+			if n==id: return i
+			n+=1
+	return 4294967295
+
+// 66 children, 67 removals, 68 utf8, 69 replaces.
+pub fn scene_array_id(features, table: u32) -> u32:
+	facets fuel
+	if table<62: return scene_table_id(features: features, table: table)
+	if table<66:
+		if not scene_enabled(features: features, table: table): return 4294967295
+		return scene_table_id(features: features, table: table)+3
+	if table>69: return 4294967295
+	var n: u32=0
+	for i in 0..<62:
+		if scene_enabled(features: features, table: i): n+=1
+	if table==69:
+		n+=1
+		if (features&32)!=0: n+=3
+	return n+(table-66)
+
+pub fn scene_field(table, index: u32) -> SceneField:
+	var at: u32=4294967200
+	if table<69 and index<scene_byte(group: 2, i: 14*table+5):
+		at=(scene_meta(group: 2, at: 14*table+3)+index)*12
+	return SceneField(name: scene_label_at(group: 1, at: at),tag: scene_byte(group: 1, i: at+3),word: scene_byte(group: 1, i: at+4),width: scene_byte(group: 1, i: at+5),repeat: scene_byte(group: 1, i: at+6),check: scene_byte(group: 1, i: at+8),low: scene_byte(group: 1, i: at+9),high: scene_meta(group: 1, at: at+10))
+
+pub fn scene_layout(features, table: u32) -> SceneLayout:
+	facets fuel
+	var t=table
+	if t>=69 or (t<66 and not scene_enabled(features: features, table: t)): t=69
+	let at=t*14
+	var count=scene_byte(group: 2, i: at+5)
+	let align=scene_byte(group: 2, i: at+7)
+	var words=scene_byte(group: 2, i: at+12)
+	if t==1 or t==6 or t==13:
+		let first=scene_meta(group: 2, at: at+3)
+		while count>0:
+			let pos=(first+count-1)*12
+			if (scene_features(bits: features)&scene_byte(group: 1, i: pos+7))==scene_byte(group: 1, i: pos+7): break
+			count-=1
+			words=scene_byte(group: 1, i: pos+4)
+	if align==2: words+=words%2
+	return SceneLayout(name: scene_label_at(group: 2, at: at),count:,words:,alignment: align,text: scene_byte(group: 2, i: at+8))
+
+pub fn scene_accepts(field: SceneField, bits: u32) -> bool:
+	if field.check==1: return bits>=field.low and bits<=field.high
+	if field.check==2: return bits<=1065353216 or bits==2147483648
+	if field.check==3: return bits<2139095040 or bits==2147483648
+	return true
+
+pub fn scene_trait(index, column: u32) -> SceneName:
+	if index>=57 or column>2: return SceneName(start: 0,count: 0)
+	return scene_label_at(group: 5, at: index*10+column*3)
+
+pub fn scene_trait_value(index: u32) -> u32:
+	if index>=57: return 4294967295
+	return scene_byte(group: 5, i: index*10+9)
+
+fn scene_role_index(features, role: u32) -> u32:
+	if role>=90: return 90
+	if (features&9)==0 and role>=6: return role+1
+	return role
+
+pub fn scene_role_name(features, role: u32) -> SceneName:
+	return scene_label_at(group: 4, at: 4*scene_role_index(features: features, role: role))
+
+pub fn scene_from_content(features, role: u32) -> bool:
+	return scene_byte(group: 4, i: 4*scene_role_index(features: features, role: role)+3)==1
+
+fn scene_kind_index(features, kind: u32) -> u32:
+	if kind>=24: return 24
+	if (features&1)==0 and kind>=6: return kind+1
+	return kind
+
+pub fn scene_kind_name(features, kind: u32) -> SceneName:
+	return scene_label_at(group: 3, at: 11*scene_kind_index(features: features, kind: kind))
+
+pub fn scene_kind_role(features, kind: u32) -> u32:
+	let i=scene_kind_index(features: features, kind: kind)
+	if i>=24: return 4294967295
+	let role=scene_byte(group: 3, i: i*11+9+((features>>3)&1))
+	if role>=6 and (features&9)==0: return role-1
+	return role
+
+pub fn scene_kind_tier(features, kind, flags: u32, host: Host) -> u32:
+	let i=scene_kind_index(features: features, kind: kind)
+	if i>=24 or host.id>2: return 4294967295
+	if (flags&4)!=0 and host.id!=1: return 2
+	return scene_byte(group: 3, i: i*11+3+3*((features>>3)&1)+host.id)
+
+pub fn scene_raises(table: u32, host: Host) -> u32:
+	if host.id>2 or table>=66: return 0
+	return scene_byte(group: 2, i: table*14+9+host.id)
