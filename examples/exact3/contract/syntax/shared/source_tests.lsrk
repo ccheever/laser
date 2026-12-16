@@ -1269,9 +1269,33 @@ fn cs_probe_route_screens(b: CsAstLease, edit right: Arena[CsAstEntry], payload:
       h=cs_probe_optional_expr(hash: h, id: as_u32(payload[field.start+1]), edit right:, payload:)
   return h
 
+fn cs_probe_sequences(start, list: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  for i in spans[2*list]..<spans[2*list+1]:
+    let seq=right.at(items[i])
+    h=cs_probe_word(hash: h*%257+%156, id: as_u32(payload[seq.start]), spans:, bytes:)
+    let site=right.at(as_u32(payload[seq.start+6]))
+    h=h*%257+%as_u32(payload[site.start])
+    for j in 1..<4:
+      h=cs_probe_optional_expr(hash: h, id: as_u32(payload[seq.start+j]), edit right:, payload:)
+    let options=as_u32(payload[seq.start+4])
+    for j in spans[2*options]..<spans[2*options+1]:
+      let option=right.at(items[j])
+      h=cs_probe_word(hash: h, id: as_u32(payload[option.start]), spans:, bytes:)
+      h=cs_probe_optional_expr(hash: h, id: as_u32(payload[option.start+1]), edit right:, payload:)
+      let at=right.at(as_u32(payload[option.start+2]))
+      h=h*%257+%as_u32(payload[at.start+1])
+    if payload[seq.start+5]!=4294967295:
+      let done=right.at(as_u32(payload[seq.start+5]))
+      h=cs_probe_word(hash: h, id: as_u32(payload[done.start]), spans:, bytes:)
+      let at=right.at(as_u32(payload[done.start+1]))
+      h=h*%257+%as_u32(payload[at.start+1])
+  return h
+
 fn cs_probe_sections(start, node: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
   var h=start
   let c=right.at(node)
+  h=cs_probe_sequences(start: h, list: as_u32(payload[c.start+12]), edit right:, payload:, spans:, items:, bytes:)
   let params=right.at(as_u32(payload[c.start+17]))
   let list=as_u32(payload[params.start+3])
   for i in spans[2*list]..<spans[2*list+1]:
@@ -1859,3 +1883,6 @@ fn test_cs_read_params() -> bool:
 
 fn test_cs_read_parts() -> bool:
   return cs_probe_view_fields(src: b"component Panel:\n  parts:\n    surface: paint shape space\n", digest: 3627858287)
+
+fn test_cs_read_sequence() -> bool:
+  return cs_probe_view_fields(src: b"component App:\n  sequence intro mount:\n    play(tracks, bpm=120, ended=done)\n", digest: 3488358161)

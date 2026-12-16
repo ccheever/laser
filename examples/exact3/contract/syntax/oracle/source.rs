@@ -190,6 +190,23 @@ fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
         }
     }
     for c in &file.components {
+        for seq in &c.sequences {
+            add(156);
+            word(add, &seq.name);
+            add(seq.span.line);
+            for e in [seq.gate.as_ref(), seq.key.as_ref(), Some(&seq.tracks)] {
+                optional_expr(add, e);
+            }
+            for (key, value, at) in &seq.options {
+                word(add, key);
+                optional_expr(add, Some(value));
+                add(at.col);
+            }
+            if let Some((action, at)) = &seq.ended {
+                word(add, action);
+                add(at.col);
+            }
+        }
         for p in &c.params.list {
             add(142);
             word(add, &p.name);

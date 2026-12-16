@@ -551,6 +551,7 @@ fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: b
     if cs_p_at_ident(p:, tokens:, text:, word: b"mutation"): field=9
     if cs_p_at_ident(p:, tokens:, text:, word: b"action"): field=10
     if cs_p_at_ident(p:, tokens:, text:, word: b"task"): field=11
+    if cs_p_at_ident(p:, tokens:, text:, word: b"sequence"): field=12
     if field!=0:
       var id=CS_NONE
       var persist=CS_NONE
@@ -558,6 +559,8 @@ fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: b
         id=cs_source_resource(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit a: decl, edit q:)
       else if field==11:
         id=cs_source_task(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit a: decl, edit q:)
+      else if field==12:
+        id=cs_source_sequence(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit a: decl, edit q:)
       else if field==9:
         id=cs_source_mutation(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:)
       else if field==10:
@@ -616,7 +619,7 @@ fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: b
     for i in 0..<total:
       let item=bindings.at(i)
       if item.field==CS_SOURCE_VNEXT and not items.push(item): return cs_ex_full(edit x:)
-  for field in 1..<12:
+  for field in 1..<13:
     if field==4: continue
     for i in 0..<total:
       let item=bindings.at(i)

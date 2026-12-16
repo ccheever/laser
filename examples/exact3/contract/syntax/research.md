@@ -2939,3 +2939,11 @@ their token positions are still live. The 29 added Rust comparisons
 include recovery at the first invalid row, duplicate sections and
 disabled declarations. All 63 tests passed on three engines and
 2673 native results matched Wasm.
+
+The sequence reader replays only the declaration grammar. A play
+reply lists the operand IDs and original token sites, so key and
+gate expressions are allocated once. Sequence and task options
+share the same type 184 encoder. All 33 new projections matched
+Rust including duplicate ended clauses and members positions.
+All 64 tests passed on three engines and 2706 native results
+matched Wasm.

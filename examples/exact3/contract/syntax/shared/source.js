@@ -10,6 +10,18 @@ const sections = ['@header:\n      text "Title"', '@header', '@header:', '@heade
   '@header {\n      div\n    }'].map(body=>'component Foo:\n  view:\n    '+body+'\n')
 const cases = [
   ...sections,
+  ...['mount','when ready','when true','key=revision','when open key=track.id'].flatMap(
+    gate=>['play(tracks)', 'play(tracks, bpm=120, ended=done)', 'play([track], swing=n+1, loop=true)',
+      'play(load(x), bpm=tempo, ended=stop, volume=level)'].map(
+      body=>'component App:\n  sequence intro '+gate+':\n    '+body+'\n')),
+  ...['play()', 'play(bpm=120)', 'play(tracks, other)', 'play(tracks, ended=1)',
+    'play(tracks, ended=x, ended=y)', 'other(tracks)', 'tracks', 'play(a)\n    play(b)'].map(
+      body=>'component App:\n  sequence intro mount:\n    '+body+'\n'),
+  'component App:\n  sequence intro:\n    play(tracks)\n',
+  'component App:\n  sequence intro mount:\n',
+  'component App:\n  sequence intro mount:\n    play(tracks)\n  members "extra"\n',
+  'component App:\n  /- sequence intro mount:\n    play(tracks)\n  state a = 1\n',
+  'members App:\n  sequence intro mount:\n    play(tracks)\n',
   ...['radius: length = "radius.md" range="0..40" step=1', 'shade: box-shadow = "raised"',
     'shade: box-shadow-light = "raised" control="color" label="Shade" group="box" priority=2',
     'if: color = "#eee"', 'name: string = "hello" options="a,b" help="hint"\n    size: length = "8pt" step=0.25',

@@ -435,6 +435,10 @@ adapter, fixture or host parsing callback enters the module.
   The duration is in milliseconds. Frame and change have a zero
   placeholder with their own source site. Disabled timer lines with
   expression children still return status 4.
+  Component field 12 holds type 156 sequences. Fields 0 through 6
+  carry name, optional gate, optional key, tracks, ordered options,
+  optional ended action and the sequence span. Each ended action is
+  a type 172 pair of its name and source span.
   File field 7 holds type 29 constant styles. Attribute rows in field
   3 preserve order and spelling. A disabled line is parsed and removed
   before checking duplicates across the style. Inheritance, parameters,
