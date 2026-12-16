@@ -30,7 +30,7 @@ def link(d):
     src=(d/"abi/chunks.rs").read_text()
     pattern=r"(laser_(web_\w+)\([^\n]+\n    LaserError::from_status\(st\)\?;\n    )Ok\(out_ret\)"
     traced,n=re.subn(pattern,lambda m: m[1]+f'Ok(crate::returned("{m[2]}", out_ret))',src)
-    assert n and n==src.count("Ok(out_ret)")
+    assert n and n==len(re.findall(r"^pub fn web_",src,re.M))
     (d/"checked.rs").write_text(traced+Path("oracle/trace.rs").read_text())
     sp.run(["rustc","--edition=2021","--crate-type=rlib","--crate-name=chunks","-O",d/"checked.rs",
            "-L",d,"-lstatic=chunks","-o",d/"libchecked.rlib"],check=True)
@@ -46,13 +46,21 @@ def suite(d,tree,opts,log):
     return dict(command=" ".join(cmd),code=r.returncode,suites=len(counts),
                 **{k:sum(int(x[i]) for x in counts) for i,k in enumerate(("passed","failed","ignored"))})
 
-def generate(d,tree,libs,name="generate"):
+def force_pages(code):
+    # Exercise exactly the integrated code with every field fragmented.
+    assert "const PACKED: usize = PAGE_BYTES;" in code
+    return (code.replace("const PACKED: usize = PAGE_BYTES;", "const PACKED: usize = 0;")
+                .replace("const WINDOW: usize = 65536;", "const WINDOW: usize = 64;")
+                .replace("chunks::took(", "chunks::page_took("))
+
+def generate(d,tree,libs,name="generate",pages=False):
     import json
     from link import compile_rs
     src=tree/"web/src"
     text=f'#[path="{src}/chunk_policy.rs"] mod policy;\n'
     text+='mod adapted {use super::policy::{DocumentCspPolicy,ChunkCapabilities,CspError,ImportMap};\n'
     text+=buffer+(adapter/"policy.rs").read_text()+"}\n"+Path(f"oracle/{name}.rs").read_text()
+    if pages: text=force_pages(text)
     binary=compile_rs(d,tree,libs,name,text,["--extern",f"chunks={d}/libchecked.rlib"])
     return json.loads(sp.check_output([binary]))
 
@@ -81,7 +89,7 @@ def generate_js(d,tree,libs):
     binary=rust.compile_rs(d,tree,libs,"generate_js",text,["--extern",f"chunks={d}/libchecked.rlib"])
     return int(sp.check_output([binary]))
 
-def adapter_probe(d,tree,libs):
+def adapter_probe(d,tree,libs,pages=False):
     import link as rust
     api=(tree/"web/src/chunk_api.rs").read_text()
     original=api[api.index("pub fn check_chunk_ratchets"):api.index("    let mut nested_total")]
@@ -114,6 +122,11 @@ def adapter_probe(d,tree,libs):
         text+='use super::policy::{DocumentCspPolicy,ChunkCapabilities,CspError,ImportMap};\n'
         text+='use super::reference::{FunctionSpan,ChunkRatchetError};\n'+body+"}\n"
     text+=Path("oracle/adapter_probe.rs").read_text()
+    if pages:
+        text=force_pages(text)
+        # Reuse the same substitution controls without rerunning the
+        # independent, single-slice ratchet corpus.
+        text=text[:text.index("    let mut seed =")]+'    println!("{} {} {} {}", bypass.len(), rust.len(), corrupted.len(), discarded.len());\n}\n'
     binary=rust.compile_rs(d,tree,libs,"adapter_probe",text,["--extern",f"chunks={d}/libchecked.rlib"])
     return map(int,sp.check_output([binary]).split())
 

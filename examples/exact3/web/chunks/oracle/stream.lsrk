@@ -1,0 +1,166 @@
+fn web_chunks_check_html(s: Slice[u8], spans: Slice[u32], error: Slice[u8], window: u32) -> bool:
+	facets fuel
+	var q: FixedArray[u64,14]=fixed_new()
+	var i: u32=0
+	for step in 0..<4096:
+		let at=as_u32(q[0])
+		let end=as_u32(q[1])
+		let bytes=s.take(end).tail(at)
+		var count=bytes.len
+		if count>window: count=window
+		let rc=web_chunks_html(data: bytes.take(count), size: as_u64(s.len), start: 0, end: 0, mapped: 0, edit q: q.as_mut_slice())
+		if rc==0: return i==spans.len and error.len==0
+		if rc==1: continue
+		if rc==2:
+			if i+1>=spans.len: return false
+			if q[12]!=as_u64(spans[i]) or q[13]-q[12]!=as_u64(spans[i+1]): return false
+			i+=2
+			continue
+		var dst: FixedArray[u8,100]=fixed_new()
+		let n=web_chunks_error_page(code: rc, valid: q[12], length: q[13], file: b"", first: 1, last: 1, edit dst: dst.as_mut_slice())
+		return n==as_i64(error.len) and web_chunks_equal(a: dst.as_slice().take(error.len), b: error)
+	return false
+
+fn web_chunks_check_hash(data, expected: Slice[u8], url: u8) -> bool:
+	facets fuel
+	var h: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,44]=fixed_new()
+	var i: u32=0
+	while data.len-i>=64:
+		if web_chunks_hash_page(data: data.tail(i).take(64), offset: as_u64(i), last: 0, url:, edit state: h.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+		i+=64
+	let n=web_chunks_hash_page(data: data.tail(i), offset: as_u64(i), last: 1, url:, edit state: h.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and web_chunks_equal(a: dst.as_slice().take(expected.len), b: expected)
+
+fn web_chunks_check_header(mode, flags: u8, scripts, styles, origins: u32, store: Slice[u8], rows: Slice[u32], expected: Slice[u8], error: i64, capacity: u32) -> bool:
+	facets fuel
+	var q: FixedArray[u64,6]=fixed_new()
+	var slots: FixedArray[u64,17]=fixed_new()
+	var scratch: FixedArray[u8,512]=fixed_new()
+	var pos: u32=0
+	for step in 0..<512:
+		if q[0]==7: return error==0 and pos==expected.len
+		var index=as_u32(q[1])
+		var count=scripts
+		if q[0]==2:
+			index+=scripts
+			count=styles
+		else if q[0]>=3:
+			index+=scripts+styles
+			count=origins
+		var start: u32=0
+		var size: u32=0
+		if q[0]!=0 and as_u32(q[1])<count:
+			start=rows[2*index]
+			size=rows[2*index+1]
+		var at: u32=0
+		var other_size: u32=0
+		if q[0]==5:
+			let j=scripts+styles+as_u32(q[3])
+			at=rows[2*j]
+			other_size=rows[2*j+1]
+		let offset=as_u32(q[2])
+		var n=size-offset
+		var m: u32=0
+		if offset<other_size: m=other_size-offset
+		else: at=0
+		if n>24 and q[0]>=4: n=24
+		if m>24: m=24
+		if m!=0: at+=offset
+		let result=web_chunks_header(mode:, flags:, scripts: as_u64(scripts), styles: as_u64(styles), origins: as_u64(origins), text: store.tail(start+offset).take(n), other: store.tail(at).take(m), size: as_u64(size), other_size: as_u64(other_size), edit q: q.as_mut_slice(), edit slots: slots.as_mut_slice().take_mut(capacity), edit dst: scratch.as_mut_slice())
+		if result<0: return result==error
+		if error==0:
+			let written=as_u32(result)
+			if written>expected.len-pos: return false
+			if not web_chunks_equal(a: scratch.as_slice().take(written), b: expected.tail(pos).take(written)): return false
+			pos+=written
+	return false
+
+// Exercise multi-gigabyte coordinates without an equivalently large K
+// allocation. The window is borrowed again after validation.
+pub fn test_web_chunks_stream_offset() -> bool:
+	var q: FixedArray[u64,14]=fixed_new()
+	let offset: u64=4294967296
+	let suffix=b"<script>x</script>"
+	let size=offset+as_u64(suffix.len)
+	for i in 0..<3:
+		let rc=web_chunks_html(data: b"", size:, start: 0, end: offset, mapped: 1, edit q: q.as_mut_slice())
+		if i<2 and rc!=1: return false
+		if i==2 and rc!=3: return false
+	if web_chunks_html(data: b"", size:, start: 0, end: offset, mapped: 1, edit q: q.as_mut_slice())!=1: return false
+	if q[0]!=offset or q[1]!=size: return false
+	if web_chunks_html(data: suffix, size:, start: 0, end: offset, mapped: 1, edit q: q.as_mut_slice())!=1: return false
+	if web_chunks_html(data: suffix, size:, start: 0, end: offset, mapped: 1, edit q: q.as_mut_slice())!=2: return false
+	if q[12]!=offset+8 or q[13]!=offset+9: return false
+	if web_chunks_html(data: suffix.tail(9), size:, start: 0, end: offset, mapped: 1, edit q: q.as_mut_slice())!=0: return false
+	q[0]=offset
+	q[2]=0
+	q[3]=1
+	if web_chunks_html(data: b"\xff", size:, start: 0, end: offset, mapped: 1, edit q: q.as_mut_slice())!=-1: return false
+	q[1]=offset+1
+	if web_chunks_html(data: b"\xff", size:, start: 0, end: offset, mapped: 1, edit q: q.as_mut_slice())!=-2: return false
+	if q[12]!=offset or q[13]!=1: return false
+	var dst: FixedArray[u8,96]=fixed_new()
+	let n=web_chunks_error_page(code: -2, valid: q[12], length: q[13], file: b"", first: 1, last: 1, edit dst: dst.as_mut_slice())
+	return n>0 and web_chunks_equal(a: dst.as_slice().take(as_u32(n)), b: b"invalid utf-8 sequence of 1 bytes from index 4294967296")
+
+pub fn test_web_chunks_stream_windows() -> bool:
+	var q: FixedArray[u64,14]=fixed_new()
+	if web_chunks_html(data: b"", size: 25, start: 0, end: 0, mapped: 0, edit q: q.as_mut_slice().take_mut(13))!=-1: return false
+	if web_chunks_html(data: b"", size: 25, start: 0, end: 0, mapped: 3, edit q: q.as_mut_slice())!=-13: return false
+	if web_chunks_html(data: b"", size: 25, start: 0, end: 0, mapped: 2, edit q: q.as_mut_slice())!=-3: return false
+	if web_chunks_html(data: b"", size: 25, start: 26, end: 0, mapped: 1, edit q: q.as_mut_slice())!=-3: return false
+	if web_chunks_html(data: b"", size: 25, start: 25, end: 26, mapped: 1, edit q: q.as_mut_slice())!=1: return false
+	let text=b"abcdefghijklmnopqrstuvw\xc3\xa9"
+	if web_chunks_html(data: text.take(23), size: 25, start: 25, end: 26, mapped: 1, edit q: q.as_mut_slice())!=-1: return false
+	if web_chunks_html(data: text.take(24), size: 25, start: 25, end: 26, mapped: 1, edit q: q.as_mut_slice())!=1: return false
+	if q[0]!=23: return false
+	if web_chunks_html(data: text.tail(23), size: 25, start: 25, end: 26, mapped: 1, edit q: q.as_mut_slice())!=1: return false
+	if web_chunks_html(data: text, size: 25, start: 25, end: 26, mapped: 1, edit q: q.as_mut_slice())!=3: return false
+	return web_chunks_html(data: b"", size: 25, start: 25, end: 26, mapped: 1, edit q: q.as_mut_slice())==-3
+
+pub fn test_web_chunks_stream_hash_guards() -> bool:
+	var h: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,44]=fixed_new()
+	if web_chunks_hash_page(data: b"", offset: 0, last: 1, url: 0, edit state: h.as_mut_slice().take_mut(7), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_chunks_hash_page(data: b"", offset: 0, last: 1, url: 0, edit state: h.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(43))!=-1: return false
+	if web_chunks_hash_page(data: b"", offset: 1, last: 1, url: 0, edit state: h.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_chunks_hash_page(data: b"", offset: 0, last: 2, url: 0, edit state: h.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_chunks_hash_page(data: b"", offset: 0, last: 0, url: 2, edit state: h.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_chunks_hash_page(data: b"x", offset: 0, last: 0, url: 1, edit state: h.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	return web_chunks_hash_page(data: b"", offset: 0x8000000000000000, last: 1, url: 1, edit state: h.as_mut_slice(), edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_chunks_stream_header_slots() -> bool:
+	var q: FixedArray[u64,6]=fixed_new()
+	var slots: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	q[0]=4
+	let text=b"https://a"
+	if web_chunks_origins(text:, other: b"", size: 9, other_size: 0, count: 2, edit q: q.as_mut_slice(), edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	return web_chunks_origins(text:, other: b"", size: 9, other_size: 0, count: 1, edit q: q.as_mut_slice(), edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())==0 and q[0]==6
+
+pub fn test_web_chunks_stream_header_template() -> bool:
+	var q: FixedArray[u64,6]=fixed_new()
+	var slots: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	for i in 0..<2:
+		q[0]=1
+		q[1]=1
+		let n=web_chunks_header(mode: 3, flags: as_u8(i*8), scripts: 1, styles: 0, origins: 0, text: b"", other: b"", size: 0, other_size: 0, edit q: q.as_mut_slice(), edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if n<6 or q[0]!=7: return false
+		if web_chunks_equal(a: dst.as_slice().take(6), b: b" blob:")!=(i==1): return false
+	return true
+
+pub fn test_web_chunks_stream_error_fragments() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=web_chunks_error_page(code: -4, valid: 0, length: 0, file: b"first", first: 1, last: 0, edit dst: dst.as_mut_slice())
+	if n!=19 or not web_chunks_equal(a: dst.as_slice().take(19), b: b"The policy of first"): return false
+	let m=web_chunks_error_page(code: -4, valid: 0, length: 0, file: b"/next", first: 0, last: 1, edit dst: dst.as_mut_slice())
+	return m==20 and web_chunks_equal(a: dst.as_slice().take(20), b: b"/next: InvalidDigest")
+
+pub fn test_web_chunks_stream_html_fold() -> bool:
+	if not web_chunks_folded(s: b"AZ", word: b"az"): return false
+	if web_chunks_folded(s: b"[", word: b"{"): return false
+	if web_chunks_element(s: b"NoScript>", close: false)!=5: return false
+	if web_chunks_element(s: b"noscriptx", close: false)!=0: return false
+	return web_chunks_element(s: b"noscriptx", close: true)==5

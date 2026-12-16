@@ -7,3 +7,5 @@ chunk_closure.lsrk
 unicode.lsrk
 chunk_diagnostic.lsrk
 chunk_semantic.lsrk
+vendor/base/digest.lsrk
+chunk_stream.lsrk

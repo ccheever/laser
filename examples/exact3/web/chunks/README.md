@@ -20,8 +20,9 @@ this design have executable evidence.
 | missing_session_helpers | web_chunks_resolve(2), web_missing_session_helpers | Partial. K intersects unresolved names with required helpers |
 | chunk_policy::digest, inline_digest | web_digest, web_inline_digest | K owns hash and encoding scratch |
 | inline_scripts | web_inline_scripts | K selects ordered script body spans over borrowed HTML |
-| ImportMap | WebSpan and digest row | publication lends an optional range per file |
+| ImportMap | WebSpan or u64 endpoints and digest row | publication lends an optional range per file |
 | policies | web_policies | K builds ordered policy entries and returns the first refusal |
+| Larger policy inputs and outputs | web_chunks_hash_page, web_chunks_html, web_chunks_header, web_chunks_error_page | K requests byte ranges, owns SHA state, scanning, validation, deduplication and output fragments |
 | ChunkCapabilities | WebChunkCapabilities | caller supplies Wasm and verified worker flags |
 | CspError | WebCspError | K selects InvalidDigest or InvalidFrameOrigin |
 | DocumentCspPolicy | WebDocumentCspPolicy | caller supplies script, style, frame and capability tables |
@@ -41,20 +42,19 @@ filename. Each sort uses a heap of span descriptors with row number as
 the tie breaker.
 
 The adapter lends bytes, packs rows, grows outputs and reconstructs Rust
-values. Document pages usually hold up to 16 MiB or 65,536 rows. A larger
-row gets a page to itself. K returns sorted triples per page. The adapter
-inserts the page results into the caller's serde_json map in page order.
-It discards the map if a later page fails. Aggregate HTML can exceed 4 GiB.
-A single packed row, a CSP argument store and each individual ABI slice
-still need to fit u32. These bounds follow the shared interface. No
-equivalence above the individual slice limit is claimed. Output buffers
-grow by doubling with a final step capped at u32::MAX. The adapter probe
-checks both sides of that transition without allocating a 4 GiB buffer.
+values. Document pages hold up to 16 MiB or 65,536 rows. K returns sorted
+triples per page. The adapter inserts results into the caller's serde_json
+map in page order and discards it if a later page fails. A larger row
+uses 64 KiB windows with u64 coordinates. The same window protocol
+handles large digests, inline scans, headers and filenames. A CSP table
+uses this path when its bytes plus 16 bytes per word exceed 16 MiB.
+Every individual slice fits u32. A row and its completed output can
+exceed 4 GiB on a 64-bit host with sufficient memory.
 
 The standalone JavaScript fragment supports ASCII identifiers and
 retains source offsets. For arbitrary modules the integrated adapter
 calls oxc_parser and oxc_semantic. It packs raw parser fields, scope
-and reference rows into one batch, subject to the same u32 ABI bounds.
+and reference rows into one batch, whose byte and word counts must each fit u32.
 K selects the first function, reduces writes by binding, checks for
 context declarations and destructuring, unites live names, sorts
 insertion points and emits the templates and context. It also selects
@@ -75,6 +75,11 @@ trees go under the scratch Cargo target. Run from this group directory.
   checks, builds with embed and runs the mutation campaign. It gates the
   claimed rungs and writes evidence.json. Any rung 3 claim automatically
   enables the full integration run.
+* `./check.sh large` checks a 4 GiB valid origin twice and compares the
+  full CSP with Rust. Allow more than 12 GiB of free RAM for the input
+  and both outputs. The ordinary gate also tests a single document
+  crossing 4 GiB and an invalid 4 GiB origin using zero-filled virtual
+  memory, plus a forced small-window header comparison.
 * `./check.sh full` runs all of the above plus unfiltered Cargo suites for
   three packages in an adapted disposable tree. It fails on any suite
   failure. Allow space for linking the entire web suite.
@@ -88,12 +93,13 @@ trees go under the scratch Cargo target. Run from this group directory.
   the standalone fragment. `joined` checks the lead build with embed.
 * `./check.sh mutate` uses kmutate on changed production implementations.
   The history in oracle/mutation-history.json keys each result by a
-  SHA-256 digest of the original compiler pin and the actual replay
-  with its imported files. Reuse is scoped to the current compiler. A changed replay, including
-  changes to its vectors or tests, invalidates the corresponding entry.
+  SHA-256 digest of the sweep compiler pin and the actual replay with
+  its imports. The compiler must match the running pin. A second digest
+  covers the replay driver, raw tests and vectors. A change to either
+  digest invalidates the corresponding entry.
   Each site runs a checked native build of the affected replay family
-  from the mutated copy. The clean and combined-seed replays still use
-  laser test. See [mutation-survivors.tsv](mutation-survivors.tsv) for equivalences.
+  from the mutated copy. Surviving sites also run laser test on that
+  copy. Sweeps use two jobs and at most 40 faults per file. See [mutation-survivors.tsv](mutation-survivors.tsv) for equivalences.
 * `./check.sh repro` checks the escaped binding regression against Rust.
 * `./check.sh diagnostic` compares the standalone parser with Oxc for
   an unclosed function. It still fails. The normal replay also checks
@@ -101,7 +107,7 @@ trees go under the scratch Cargo target. Run from this group directory.
 * `./check.sh bench` prints raw pairs for ratchets256.
 
 Outside coverage the oracle, generated-input checks and benchmark have
-1,329 Rust lines, 678 Python lines, 354 K fixture lines and 14 JavaScript
-lines for Wasm. The adapter has 469 Rust lines and 10 Python lines. The
+1,517 Rust lines, 791 Python lines, 520 K fixture lines and 14 JavaScript
+lines for Wasm. The adapter has 700 Rust lines and 10 Python lines. The
 two reproductions add 12 Rust and 12 K lines. Counts exclude generated
 bindings, vector data and the shell launcher.
