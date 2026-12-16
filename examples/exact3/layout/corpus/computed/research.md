@@ -43,3 +43,15 @@ integer power. The three-arm replay accepted 668 cases after adding
 24 Rust observations including unreachable spellings. The decimal
 words are transported by named Debug fields since the reference hides
 their representation. A refused spelling returns -7.
+
+## Style projections
+
+The per-field replay covers 195 distinct rows from defaults, projected
+declaration samples and targeted styles, including nested minmax, both
+repeat forms, clamped insertions, the debug-form ratio scanner and
+signed lines. A second call lends one byte less than the recorded size.
+Thirty exact and binary percentage controls also compare error order.
+All 893 checks passed on three arms. The shared reader selects the
+57 box and 15 text offsets into a length-prefixed word tape. The direct
+field tests alone do not verify their assembly. Use the complete style
+differential before relying on the adapter.

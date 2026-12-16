@@ -30,3 +30,28 @@ fn lcm_decimal_test(lo, hi, exp: u32, ok: bool, expected: Slice[u8]) -> bool:
 	let n=lc_computed_decimal(lo:, hi:, exponent: as_i32(exp), edit dst: dst.as_mut_slice())
 	if not ok: return n== -7
 	return n==as_i64(expected.len) and dst.as_slice().eq_at(0, expected)
+
+fn lcm_check_field(row: u32, packed, debug, expected: Slice[u8]) -> bool:
+	facets fuel
+	var f: FixedArray[u32, 128]=fixed_new()
+	let n=packed.len/4
+	for i in 0..<n: f[i]=packed.read_u32_le(i*4)
+	var stack: FixedArray[u32, 128]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let count=lc_computed_field(row:, f: f.as_slice().take(n), debug:, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if count!=as_i64(expected.len) or not dst.as_slice().eq_at(0, expected): return false
+	if expected.len==0: return true
+	return lc_computed_field(row:, f: f.as_slice().take(n), debug:, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(expected.len-1))== -1
+
+fn lcm_check_percent(p: u32, binary: bool, packed, debug, read, browser, expected: Slice[u8], count, first: u32) -> bool:
+	facets fuel
+	var f: FixedArray[u32, 4]=fixed_new()
+	if lc_computed_percentage(p:, binary:, edit dst: f.as_mut_slice())!=4: return false
+	for i in 0..<4:
+		if f[i]!=packed.read_u32_le(i*4): return false
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=lc_computed_percentage_failures(p:, width: f.as_slice(), debug:, read:, browser:, edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if n!=as_i64(count) or not dst.as_slice().eq_at(0, expected): return false
+	if count==0: return true
+	return ends[0]==first and ends[count-1]==expected.len

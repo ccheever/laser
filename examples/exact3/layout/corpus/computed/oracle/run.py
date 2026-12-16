@@ -4,7 +4,15 @@ from source import *
 def suite(data):
     src=[(folder/'replay.lsrk').read_text()]
     for i,(tag,*args) in enumerate(data):
-        if tag=='decimal':
+        if tag=='percent':
+            p,binary,f,debug,read_value,browser,errors=args
+            packed=words([x if x<2**31 else x-2**32 for x in f])
+            call=f'lcm_check_percent(p: {p}, binary: {str(binary).lower()}, packed: {packed}, debug: {raw(debug)}, read: {raw(read_value)}, browser: {raw(browser)}, expected: {raw("".join(errors))}, count: {len(errors)}, first: {len(errors[0]) if errors else 0})'
+        elif tag=='field':
+            row,f,debug,expected=args
+            packed=words([x if x<2**31 else x-2**32 for x in f])
+            call=f'lcm_check_field(row: {row}, packed: {packed}, debug: {raw(debug)}, expected: {raw(expected)})'
+        elif tag=='decimal':
             (lo,hi,exp),answer=args
             call=f'lcm_decimal_test(lo: {lo}, hi: {hi}, exp: {exp}, ok: {str(answer is not None).lower()}, expected: {raw(answer or "")})'
         elif tag=='agree':
@@ -39,7 +47,7 @@ def suite(data):
     return '\n'.join(src)
 
 def extra():
-    adapter=read('adapter').replace('let result = k::lc_computed_agree','if std::env::args().len()>1{return false;}let result = k::lc_computed_agree')
+    adapter=read('fields')+read('adapter').replace('let result = k::lc_computed_agree','if std::env::args().len()>1{return false;}let result = k::lc_computed_agree')
     assert 'args().len()' in adapter
     exe=compile_oracle('computed_native','mod adapter {'+adapter+'}\n'+read('native'),{'computed.rs':read('grammar')},['computed'])
     result=json.loads(run(exe))
@@ -58,7 +66,7 @@ faults={
     'repeat':('if count==0: return 0','if count==1: return 0'),
     'missing':('if not defined: return','if defined: return'),
     'flow':('index==53 and base_compare','index==52 and base_compare'),
-    'border':('index+50','index+51'),
+    'border':('72+(index-22)','72+(index-21)'),
     'percent':('f32_from_bits(bits))*100.0','f32_from_bits(bits))*10.0'),
 }
 verify('computed',modules,suite,faults,extra)

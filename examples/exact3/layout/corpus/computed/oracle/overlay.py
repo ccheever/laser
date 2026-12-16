@@ -1,25 +1,36 @@
-"""Wire the computed-value operations into the disposable test crate."""
+"""Install forwarding bodies only in the scratch corpus crate."""
 from pathlib import Path
+
+def replace(s,name,body):
+    i=s.index('{',s.index('fn '+name+'('))
+    return s[:i+1]+'\n    '+body+s[s.index('\n}',i):]
 
 def install(src,original):
     main=src/'main.rs'
     main.write_text(main.read_text()+'\n#[cfg(test)] mod lc_computed;\n')
-    (src/'lc_computed.rs').write_bytes(Path('computed/oracle/adapter.rs').read_bytes())
+    root=Path('computed/oracle')
+    (src/'lc_computed.rs').write_text(''.join((root/f).read_text()+'\n' for f in ['fields.rs','adapter.rs']))
     s=(original/'computed.rs').read_text()
+    readers=',\n'.join(f'(|b,t| crate::lc_computed::engine(b,t).swap_remove({i})) as Read' for i in range(72))
+    s=s[:s.index('fn length(')]+'''
+pub static ROWS: std::sync::LazyLock<Vec<(&'static str,Read)>> = std::sync::LazyLock::new(|| {
+    names().into_iter().zip(['''+readers+''']).collect()
+});
+''' +s[s.index('pub fn names('):]
     for name,call in {
         'names':'names()',
+        'engine':'engine(style,text)',
         'browser':'browser_value(values,i)',
-        'border':'measurement(width.raw() as u32,false)',
         'agree':'agree(engine,browser)',
         'expand_repeats':'expand(value)',
+        'percentage_failures':'percentage_failures(write,browser)',
+        'written_percentage':'percentage(p,false)',
+        'binary_fraction_percentage':'percentage(p,true)',
     }.items():
-        i=s.index('{',s.index('fn '+name+'('))
         body='crate::lc_computed::'+call
         if name=='browser': body='(0..ROWS.len()).map(|i|'+body+').collect()'
-        s=s[:i+1]+'\n    '+body+s[s.index('\n}',i):]
-    old='format!("{}%", f64::from(p) * 100.)'
-    assert old in s
-    (src/'computed.rs').write_text(s.replace(old,'crate::lc_computed::measurement(p.to_bits(),true)'))
+        s=replace(s,name,body)
+    (src/'computed.rs').write_text(s)
     s=(original/'observe.rs').read_text()
     i=s.index('        for ((name, _)')
     s=s[:i]+'''        for (row,(engine,browser)) in engine.iter().zip(&browser).enumerate() {

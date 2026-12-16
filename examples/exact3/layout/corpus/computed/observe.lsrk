@@ -2,6 +2,7 @@
 pub fn lc_observe_disagreements(label: Slice[u8], index, row: u32, a, b: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if row>=72: return -2
+	if base_validate(label)!=as_u64(label.len) or base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -5
 	if lc_computed_agree(a:, b:): return 0
 	var pos: FixedArray[u32, 2]=fixed_new()
 	var buf: FixedArray[u8, 32]=fixed_new()

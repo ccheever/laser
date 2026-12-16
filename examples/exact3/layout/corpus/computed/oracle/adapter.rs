@@ -17,7 +17,7 @@ fn text(mut capacity: usize, mut call: impl FnMut(&mut [u8]) -> i64) -> String {
     loop {
         let mut buf = vec![0; capacity];
         match call(&mut buf) {
-            -1 => capacity = capacity.checked_mul(2).expect("capacity overflow"),
+            -1 => capacity = grow(capacity),
             -2 => panic!("balanced repeat()"),
             -3 => panic!("repeat(count, tracks)"),
             -4 => panic!("capacity overflow"),
@@ -73,4 +73,77 @@ pub fn difference(label: &str, i: usize, row: usize, a: &str, b: &str) -> String
         )
         .unwrap()
     })
+}
+
+fn strings(bytes: &[u8], ends: &[u32]) -> Vec<String> {
+    let mut at=0;
+    ends.iter().map(|&end| {
+        let v=std::str::from_utf8(&bytes[at..end as usize]).unwrap().to_owned();
+        at=end as usize;
+        v
+    }).collect()
+}
+
+fn grow(n:usize)->usize {
+    let next=n.saturating_mul(2).min(u32::MAX as usize);
+    assert!(next>n,"capacity overflow");
+    next
+}
+
+pub fn engine(style:&BoxStyle, text:&TextStyle)->Vec<String>{
+    let f=pack(style,text);
+    let mut stack=vec![0;f.data.len()];
+    let mut ends=[0;72];
+    let mut buf=vec![0;512];
+    loop {
+        let n=k::lc_computed_engine(&f.boxes,&f.text,&f.data,f.ratio.as_bytes(),&mut stack,&mut ends,&mut buf).unwrap();
+        match n {
+            -1=>buf.resize(grow(buf.len()),0),
+            -7=>{
+                // Resolve the opaque Debug value only on refusal.
+                for field in style.size.into_iter().chain(style.min_size).chain(style.max_size).chain(style.margin).chain(style.padding).chain(style.inset).chain([style.flex_basis]).chain(style.gap) {
+                    if let LengthValue::AuthoredPercent(p)=field {
+                        let [a,b,e]=parts(p);
+                        if k::lc_computed_decimal(a,b,e as i32,&mut [0;48]).unwrap()==-7 {panic!("no decimal states the percentage {p:?}");}
+                    }
+                }
+                panic!("no decimal states the percentage");
+            }
+            -8=>panic!("index out of bounds: the len is 0 but the index is 0"),
+            -9=>panic!("index out of bounds: the len is 1 but the index is 1"),
+            _=>return strings(&buf[..usize::try_from(n).unwrap()],&ends)
+        }
+    }
+}
+
+pub fn percentage(p:u16,binary:bool)->BoxStyle {
+    let mut v=[0;4];
+    assert_eq!(k::lc_computed_percentage(p.into(),binary,&mut v).unwrap(),4);
+    let mut style=BoxStyle::default();
+    style.size[0]=match v[0] {
+        2=>LengthValue::Percent(f32::from_bits(v[1])),
+        3 if v[1]==0=>LengthValue::AuthoredPercent("0".parse().unwrap()),
+        3=>LengthValue::AuthoredPercent(format!("{}e{}",v[1],v[3] as i32+2).parse().unwrap()),
+        _=>unreachable!(),
+    };
+    style
+}
+
+pub fn percentage_failures(write:fn(u16)->BoxStyle, browser:&[(u16,String)])->Vec<String>{
+    let mut failures=Vec::new();
+    for (p,value) in browser {
+        let style=write(*p);
+        let width=length_words(style.size[0]);
+        let debug=format!("{:?}",style.size[0]);
+        let values=engine(&style,&TextStyle::default());
+        let mut ends=[0;2];
+        let mut buf=vec![0;256];
+        loop {
+            let count=k::lc_computed_percentage_failures((*p).into(),&width,debug.as_bytes(),values[8].as_bytes(),value.as_bytes(),&mut ends,&mut buf).unwrap();
+            if count== -1 {buf.resize(grow(buf.len()),0); continue;}
+            failures.extend(strings(&buf,&ends[..usize::try_from(count).unwrap()]));
+            break;
+        }
+    }
+    failures
 }

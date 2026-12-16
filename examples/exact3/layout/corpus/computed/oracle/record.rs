@@ -1,5 +1,7 @@
 pub fn lc_record() {
     record_decimals();
+    record_styles();
+    record_percent();
     use serde_json::json;
     for (i, n) in names().into_iter().enumerate() {
         println!("{}", json!(["name", i, n]));
