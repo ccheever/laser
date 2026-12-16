@@ -197,8 +197,17 @@ struct Case {
     limit: i32,
 }
 type Trace = Vec<Vec<Vec<u64>>>;
-fn record(trace: &mut Trace, input: [u64; 6], text: [&str; 3], result: Vec<u64>) {
+fn record(trace: &mut Trace, input: [u64; 6], text: [&str; 3], mut result: Vec<u64>) {
     host(|h| {
+        // Only fallback arithmetic is allowed to vary in NaN sign/payload.
+        // Array copies, argument slots and wire words retain their exact bits.
+        if input[0] == 2 && !h.log.iter().any(|event| event[0] == 171) {
+            for word in &mut result {
+                if f32::from_bits(u32::try_from(*word).unwrap()).is_nan() {
+                    *word = 0x7fc00000;
+                }
+            }
+        }
         let mut row = vec![input.to_vec()];
         row.extend(text.map(|s| bytes(s.as_bytes())));
         row.push(result);

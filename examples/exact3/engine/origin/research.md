@@ -53,10 +53,10 @@ rlib visible to the direct caller. The original unsafe-code ban stays.
 
 ## Ownership and limits after the dependency refresh
 
-The integrated snapshot 513a16a27 supplied the latest Plan modules
-and base 006 files for this check. The main origin library links the collection-api
-lib and digest files with the matching base 006 text module. Joining private sources still matters because EoClocks uses
-bool fields and the collection digest uses internal helpers. No frozen
+The Plan snapshot was taken from 513a16a27. On aa4e82d684 all 19
+vendored base modules match snapshot 007 byte for byte. The main
+library links the collection-api lib and digest with the same text
+module. The join includes the private digest helpers and EoClocks. No frozen
 type was changed. The host lends initialized arrays and owns Rust object
 lifetimes. These are the local replacements for behavior that Rust
 provided through its containers.
@@ -65,28 +65,29 @@ provided through its containers.
   lookup. One code offset produces one read, including a missing read.
   The scratch adapter still allocates a table when there are no sets.
   It copies typed answers into the caller's BTreeMap.
-* A paged five-word ticket log replaces the issued map. The ledger
+* The paged EoIssued table replaces the issued map. The ledger
   cannot check a Rust ReplyStamp itself. Rust validates the session
   and epoch before K sees a ticket. K rejects mismatched owners,
   operations, reused answers and superseded reads. Refused values stay
   retryable. K maps the u64 session ticket to a 256-slot page and a
   local ordinal. Only that page is lent across the ABI.
-* The cursor index hashes the entire token in K. The Rust adapter holds
-  a growing array of buckets with separate frames for each token. A
+* K hashes the complete token and maintains collision chains in EoCursor
+  rows. The adapter lends row storage and byte frames for each token. A
   hit requires matching bytes in every frame. This removes the shared
   u32 byte offset and the scan of every earlier token on a miss.
   Position, pending acknowledgement and settlement are separate. A
   later refusal can replace an unaccepted acknowledgement. K owns the
   next-page decision. Rust owns URLs, row values and request payloads.
-* The hook hashes offset and length together. K stores collision chains
-  of one-based ordinals. Rust stores the lowered instructions. Snapshot
+* The hook batches sites into a single eo_prepare call. K stores nested
+  code ranges and collision chains of one-based ordinals. Rust stores the lowered instructions. Snapshot
   overrides still select the first matching slot. Borrowed scopes, marked evaluation, backup
   writes, engine startup, typed plan and value ownership still require
   the Rust dependencies. The publication protocol requests restoration
   inside the core callback, then selects the appropriate log operation.
 
-The origin group is open in core-engine/GROUPS.tsv. No implementation
-of ce_new_origin or ce_apply_origin_writes was found in this snapshot.
+The initial dependency snapshot lacked the CoreEngine origin policy.
+The update 7 snapshot includes ce_new_origin and ce_apply_origin_writes.
+The latter orders the transfer but the core still owns the live session.
 The evaluator's ce_drive and origin-state's os_capture have separate
 representations for a live frame. A Rust closure still hands a reborrowed
 Scope to the argument evaluator. The updated Plan dependency contains the collection encoder and reader.
@@ -147,7 +148,7 @@ A successful call does not establish that all work in that test was in K.
 The examples compare stdout, including the two session surface drives.
 No linker map or product-size equivalence is inferred from the seeds.
 
-On 91ed8193, the [latest timing run](oracle/field-current.csv) gave
+On 91ed8193, the previous timing run gave
 128,750 ns Rust and 210,167 ns K at the median with the same checksum.
 Several pairs varied by large factors on the shared machine. This is
 a baseline for crossing the ABI. It cannot estimate the cost of a full
@@ -175,7 +176,7 @@ actual failing origin test. A compile error does not count as refusal
 in that gate. Automatic kmutate sampling separately uses its own
 classification. Surviving equivalent changes are documented in the TSV.
 
-## Mutation audit
+## Mutation audit on the previous pin
 
 With 91ed8193, all 61 named faults caused failing origin tests.
 kmutate sampled 548 changes across 14 implementation files and refused
@@ -202,7 +203,7 @@ explicit key. Adding `key=n.id` to the supplemental input made the
 unmodified driver pass. These three controls confer no origin coverage.
 
 
-## Generated differential and skip controls
+## Previous generated differential and skip controls
 
 The seeded Rust binary invokes 25 native entries one million times
 each or more. It generates a million fresh enum, entity, optional,
@@ -237,7 +238,7 @@ The native and wasm32 libraries each retained 277 runtime checks after
 names, ignored results and program outputs in the current evidence.
 
 
-## Combined dependency result
+## Combined dependency result on the previous pin
 
 The [combined evidence](oracle/linked.json) records the six dependency
 libraries and the same origin source hash as the default check. The
@@ -260,7 +261,7 @@ link mixed LLVM 23 bitcode with Apple LLVM 21. The generated driver
 uses rustc -O over the normal pinned Cargo artifacts.
 
 
-## Clean checkout audit
+## Previous clean checkout audit
 
 The runner previously updated the tracked vector, call and evidence
 files. The archived runner now treats committed vectors, call traces
@@ -306,3 +307,106 @@ the old JavaScript memory view. The runner now obtains a fresh view
 after every wasm call. The four cases passed on all three native arms and
 wasm32. Changing the magic error, callback boundary or scalar check
 caused a replay failure. The three test rows now meet rung 2.
+
+## Update 7 on 3214567e
+
+The unchanged implementation passed the full refresh and linked suite
+before the new ownership checks. The refresh approved 484 of 759 sites
+on each target, up two from 91ed8193. The original 544 K cases passed,
+as did the four Plan inputs. The 69 skipped calls and 13 changed results
+were rejected in each build. The base snapshot is 007. The later merge
+to aa4e82d684 added CoreEngine origin support files, copied unchanged.
+Its ce_apply_origin_writes selects the sequence of requests. It does
+not retain the live core session or call the supplied fallback.
+
+### What moved
+
+* **lib.rs** uses K-defined EoDoor and EoIssued records instead of
+  splitting a ticket between Rust and a five-word loan. K names the
+  page and capacity, verifies the page, stores the entire identity,
+  checks admission and spends only an accepted or superseded reply.
+  The adapter supplies initialized pages. A stale page cannot answer
+  a different ticket with the same low byte. The last u64 ticket,
+  a full loan and an unissued slot are covered.
+* **served.rs** uses EoFlight for the live request, cancellation,
+  outstanding writes and conversion costs. eo_delivery spends the
+  request and sets the staging flag on success. The public counter
+  snapshot is constructed on access. A test-only field accepts the
+  extra cost that served_tests.rs injects directly, and passes it
+  into K. The first integration build found that field access and
+  a mutable borrow held across delivery. Both are fixed.
+* **paged.rs** uses EoPage and a K-owned hash index. EoCursor rows
+  hold the bucket directory, chains, full hashes and u64 lengths.
+  K rebuilds chains when the storage grows. A candidate can resume
+  after a same-length hash collision. Rust lends the record array
+  and the variable-size byte frames, each at most 1 MiB plus the
+  four-byte frame length. Paging.max_pages is u16 at the Rust pin.
+* **links.rs** retains only the selection word. K resolves all five
+  slots in EoBindings. The adapter binds dependency signatures on
+  demand. The constant products remain available. The runtime calls
+  for the clock codecs, builders and three accessors cannot be used
+  in a Rust constant expression.
+* **hook.rs** sends all site ranges to eo_prepare under one capacity
+  contract. K deduplicates them in first-use order, stores both the
+  bucket head and the nested range in EoSite, and returns the exact
+  prefix to lower. Invalid chain tests exposed a nonterminating
+  mutant. Both traversals are now bounded by the loan or live count.
+  Two abandoned mutation attempts and an interrupted intermediate
+  generator run are excluded from the evidence.
+
+These changes leave all five rows partial. Rust still performs the
+core transaction, binds the request and the decoded view, supplies
+host function addresses and reborrows the live marked Scope. The
+reproducers in repro/ cover the remaining boundaries. The CoreEngine
+probe now tests an exported rollback operation. The hook probe uses
+an actual named operation and exercises forwarding into a nested visit.
+
+### Verification changes
+
+The replay driver checks the exit status and version 2 JSON report.
+It requires the expected entry, a complete run, no exhaustion and
+the exact set of test names. A named fault needs an actual failing
+origin test. The Rust-free replay passed 549 origin and four Plan
+cases on native, ASan/UBSan, Pilot and wasm32. The wasm origin tests
+certified 3,936 of 5,164 sites. The library certified 406 of 670,
+leaving 264 residual checks. Named fields removed indexed accesses
+from eo_source, eo_account and eo_page. The same-source comparison
+above separates that change from compiler improvements.
+
+The audit hashes each implementation and the tests generated for it.
+All 280 new faults in door, served, paged, links, hook, session and
+rows were refused. The seven other modules retained their 91ed8193
+results with the original compiler pin. The combined sample refused
+543 of 548 with five [equivalent changes](mutation-survivors.tsv)
+and no timeouts. The timing run in [field-current.csv](oracle/field-current.csv)
+has 11 pairs. Median Rust and K times were 128,500 and 213,833 ns
+respectively, with checksum 33,779,200 in every pair.
+
+The current generator covers 27 entries with a million cases each,
+including both width and size bit patterns in eo_measure and the boot
+clock's f64 parameter. Forced samples include both zeros, both infinities,
+a NaN and both signs of a subnormal. The comparison tests raw payloads
+when Rust passes them through and checks the clamped result by bits.
+The run found 687,977 invalid UTF-8 inputs and 905,195 row refusals.
+The original and mixed suites passed 177 origin and five dependent cases.
+Both ignored models passed at seed 7. There were 74,998 observations,
+474 distinct events, 294 direct vectors, 192 successful-call traces,
+71 rejected skipped calls and 26 rejected changes to successful results.
+
+[The linked result](oracle/linked.json) uses the same library hash,
+compiler and Rust pin. It passed the same 177 origin and five dependent
+cases, two ignored models, five default endpoints and nine fixtures,
+including all 71 skip and 26 wrong-result challenges. Its six additional
+libraries cover core-fetch, core-eval and origin-state. The native state
+owner build emits no ordinary site summary.
+
+The [mutation manifest](oracle/mutation-inputs.json) separates the inputs
+used for each sample from the current checkout. The sample hash covers
+the compiler pin, the full joined K source including shared and vendored
+code and the exact tests passed to the compiler. The seven historical
+joins were reconstructed from 935c85d2df and matched the implementation
+and test hashes in the table. They retain their earlier pin. The current
+checks also cover the replay scripts and each module's result rows.
+The ordinary command verifies the manifest without seeding faults.
+The mutation command writes candidate results and a new manifest under
+the build directory when an input changes.

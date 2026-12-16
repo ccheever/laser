@@ -16,6 +16,9 @@ import deps
 import directed
 import prepare
 import observe
+import results
+import repository
+import writer_check
 from prepare import rust_tree, work, overlay
 
 subset = set(sys.argv[2:]) if sys.argv[1:2]==["probe"] else set()
@@ -33,14 +36,14 @@ phase = report["rung1"] = dict(commands=[])
 cargo = ["cargo", "test", "--offline", "--locked", "-p", "exact-js-ibex"]
 
 
-def run(*args, cwd=None, reject=False):
+def run(*args, cwd=None, expected=0):
     cmd = shlex.join(list(map(str, args))).replace(str(work), "$CARGO_TARGET_DIR/ibx-check").replace(laser, "$LASER")
     if cwd:
         cmd = f"(cd {str(cwd).replace(str(work), '$CARGO_TARGET_DIR/ibx-check')} && {cmd})"
     phase["commands"].append(cmd)
     print(cmd, flush=True)
     proc = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    if bool(proc.returncode) != reject:
+    if proc.returncode != expected:
         (work/"last-failure.log").write_text(proc.stdout)
         if "verify" in args and proc.stdout.startswith("{"):
             print(json.loads(proc.stdout).get("certification_errors"),flush=True)
@@ -70,14 +73,7 @@ def build(body):
 
 def bench():
     rust = rust_tree()/"js/ibex/src"
-    wire = (rust/"wire.rs").read_text()
-    (work/"writer.rs").write_text("const MAX_COUNT: usize=1<<26;\n" +
-        wire[wire.index("struct ReplyWriter {"):wire.index("    /// Meter")] +
-        wire[wire.index("    fn check_additional("):wire.index("    #[inline]\n    fn push(&mut self, b:")] + "}\n")
-    writer=(work/"writer.rs").read_text()
-    bridge=Path("oracle/adapter/wire.rs").read_text()
-    (work/"writer_k.rs").write_text(writer[:writer.index("    fn make_room(")] +
-        bridge[bridge.index("fn make_room("):bridge.index("fn check_collection_budget(")] + "}\n")
+    writer_check.extract(rust,work)
     shutil.copy("oracle/bench.rs", work)
     os.environ.update(K_ABI=str(abi/"ibx.rs"), SHIPPING=str(rust/"wire/strings.rs"),
                       ADAPTER=str(Path("oracle/adapter/strings.rs").resolve()))
@@ -93,7 +89,8 @@ def replay(name, body, tests, mutations):
     wasm = work/(name+".wasm")
     src.write_text(body + tests)
     checked=audit.scan(body+tests)
-    v = json.loads(run(laser, "test", src, "--json"))
+    v = json.loads(run(laser, "test", src, "--json", "--native-timeout-ms", "3600000"))
+    results.complete(v,src)
     assert v["ok"] and v["passed"] == tests.count("pub fn test_ibx_") > 0
     assert sorted(v["arms"]) == ["native-asan-ubsan", "native-o3", "pilot"]
     run(laser, "build", src, "--lean", "--release", "--target=wasm32", "--wasm-ld-arg", f"-zstack-size={audit.STACK}", "-o", wasm)
@@ -107,7 +104,8 @@ def replay(name, body, tests, mutations):
     program, groups = directed.batch(name, body, mutations)
     mutant = work/(name+"_mutants.lsrk")
     mutant.write_text(program)
-    verdict = json.loads(run(laser, "test", mutant, "--json", reject=True))
+    verdict = json.loads(run(laser, "test", mutant, "--json", "--native-timeout-ms", "3600000", expected=1))
+    results.complete(verdict,mutant)
     phase[name]["failing_tests"] = directed.check(verdict,groups)
     phase[name]["rejected"] = [[old,new] for old,new,_ in mutations]
     phase[name]["mutant_sha256"] = sha(mutant.read_bytes())
@@ -137,7 +135,9 @@ def strings(body):
         log = run(*cargo, "--all-features", "--lib", "harvest", "--", "--test-threads=1", cwd=overlay)
         harvested=totals(log)[0]
         assert harvested and (work/'local.stock').stat().st_size
-        if not subset: generated()
+        if not subset:
+            phase["stock_profiles"]=counter_profiles("stock")
+            generated()
         # Replay only vectors reproduced by the stock Rust run.
         for name in extra + ["wire"]:
             compare_vector(work/(name+"_cases.lsrk"), Path("oracle",name+"_cases.txt"))
@@ -205,6 +205,25 @@ def totals(log):
     return [sum(map(int,col)) for col in zip(*counts)]
 
 
+def counter_profiles(kind):
+    observed=[]
+    for checked,debug in [("true","false"),("false","true")]:
+        trace=work/f"overflow-{checked}.{kind}"
+        trace.unlink(missing_ok=True)
+        os.environ.update(IBX_COUNTER_TRACE=str(trace),IBX_CHECKED=checked)
+        package="profile.test.package.exact-js-ibex."
+        log=run(*cargo,"--config",package+"overflow-checks="+checked,
+                "--config",package+"debug-assertions="+debug,
+                "--all-features","--lib","counter_profiles_only","--","--nocapture",cwd=overlay)
+        (work/f"overflow-{checked}.{kind}.log").write_text(log)
+        assert totals(log)[0] and "counter_profiles_only" in log and trace.stat().st_size
+        if kind=="adapted":
+            assert trace.read_bytes()==trace.with_suffix(".stock").read_bytes()
+        observed.append(dict(overflow_checks=checked,debug_assertions=debug,passed=totals(log)[0],
+                             trace_sha256=sha(trace.read_bytes())))
+    return observed
+
+
 def integration():
     prepare.adapt(abi)
     trace=observe.start(abi)
@@ -249,6 +268,8 @@ def integration():
     phase["supplemental"]=dict(modules=supplemental+["local_trace"],passed=totals(log)[0],
         local_trace_sha256=sha((work/'local.stock').read_bytes()))
     phase["all_calls"]=observe.check(trace)
+    phase["adapted_profiles"]=counter_profiles("adapted")
+    assert phase["adapted_profiles"]==report["rung2"]["stock_profiles"]
     phase["negative_controls"]=observe.reject_missing(phase["all_calls"])
     phase["coverage"]=audit.coverage(rust_tree(),overlay,observe.required_calls())
     phase["manifest_sha256"]=sha(Path("oracle/calls.tsv").read_bytes())
@@ -308,7 +329,9 @@ else:
         log = run(*cargo, "--all-features", "--lib", cwd=overlay)
         print(log.split("test result: ")[-1])
     elif not sys.argv[1:]:
+        phase["writer_adapter"]=writer_check.check(rust_tree()/"js/ibex/src",work,abi,run,core)
         integration()
+        report["repository"] = repository.check(work)
     destination = work/("replay.json" if sys.argv[1:] else "evidence.json")
     temporary = destination.with_suffix(".tmp")
     temporary.write_text(json.dumps(report,indent=2)+"\n")

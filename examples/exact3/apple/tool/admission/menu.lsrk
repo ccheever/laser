@@ -1,0 +1,152 @@
+// Node IDs in each child list follow plan order, including children
+// mounted through a repeat arm. Direct parents remain independently visible.
+fn at_admission_under(p: Slice[u8], id,parent: u32) -> bool:
+	let real=at_admission_parent(p:, id:)
+	if real!=AT_ADMISSION_NONE: return real==parent
+	let at=p.read_u32_le(at_admission_node(id)+24)
+	return p.read_u32_le(at)!=0 and p.read_u32_le(at+4)==parent
+
+fn at_admission_route(p: Slice[u8], id: u32) -> u32:
+	facets fuel
+	let at=p.read_u32_le(at_admission_node(id)+24)
+	for i in 0..<p.read_u32_le(at):
+		let n=p.read_u32_le(at+4+4*i)
+		if at_admission_has(p:, id: n, prop: 51): return n
+	return AT_ADMISSION_NONE
+
+fn at_admission_event(p: Slice[u8], id,event: u32) -> bool:
+	facets fuel
+	let at=p.read_u32_le(at_admission_node(id)+20)
+	let n=p.read_u32_le(at)
+	if event==AT_ADMISSION_NONE: return n!=0
+	for j in 0..<n:
+		if as_u32(p[at+4+j])==event: return true
+	return false
+
+fn at_admission_button(p: Slice[u8], id: u32) -> bool:
+	if at_admission_type(p:, id:)!=8 or not at_admission_is(p:, id:, prop: 15, word: b"button"): return false
+	if at_admission_has(p:, id:, prop: 69) or at_admission_has(p:, id:, prop: 70): return false
+	if at_admission_has(p:, id:, prop: 238) or at_admission_has(p:, id:, prop: 45): return false
+	return not at_admission_has(p:, id:, prop: 14)
+
+fn at_admission_visible(p: Slice[u8], id: u32) -> bool:
+	facets fuel
+	let node=at_admission_node(id)
+	let first=p.read_u32_le(node+12)
+	for j in 0..<p.read_u32_le(node+16):
+		let b=at_admission_binding(p:, id: first+j)
+		if p.read_u32_le(b)!=1: continue
+		let style=p.read_u32_le(b+4)
+		if (style==31 or style==146) and not at_admission_all(p:, b:, rule: 4, other: 0): return false
+	return true
+
+fn at_admission_context(p: Slice[u8], id: u32) -> bool:
+	return at_admission_has(p:, id:, prop: 238) and not at_admission_every(p:, id:, prop: 238, rule: 5)
+
+fn at_admission_link(p: Slice[u8], id: u32) -> bool:
+	return at_admission_type(p:, id:)==6 and at_admission_has(p:, id:, prop: 14) and at_admission_is(p:, id:, prop: 21, word: b"link") and at_admission_event(p:, id:, event: 9)
+
+fn at_admission_root(p: Slice[u8], id: u32) -> bool:
+	return at_admission_type(p:, id:)==0 and at_admission_is(p:, id:, prop: 45, word: b"auto") and at_admission_is(p:, id:, prop: 21, word: b"menu")
+
+fn at_admission_menu(p: Slice[u8], id: u32) -> bool:
+	return at_admission_root(p:, id:) and at_admission_has(p:, id:, prop: 44)
+
+fn at_admission_expr(p: Slice[u8], id,prop: u32) -> u32:
+	let b=at_admission_last(p:, id:, prop:)
+	if b==AT_ADMISSION_NONE: return AT_ADMISSION_NONE
+	return p.read_u32_le(b+8)
+
+// Match unmodified forwarded expressions first. Otherwise remove the
+// invoker's extra repeat depth from each LoadItem operand.
+fn at_admission_points(p: Slice[u8], id,prop,root: u32) -> bool:
+	facets fuel
+	let d=at_admission_distance(p:, id:, root:, same_top: false)
+	if d==AT_ADMISSION_NONE: return false
+	let a=at_admission_expr(p:, id:, prop:)
+	let b=at_admission_expr(p:, id: root, prop: 44)
+	if a==AT_ADMISSION_NONE or b==AT_ADMISSION_NONE: return false
+	if at_admission_same(p:, a:, b:): return true
+	let n=p.read_u32_le(a)
+	if n!=p.read_u32_le(b): return false
+	let left=p.tail(a+4).take(n)
+	let right=p.tail(b+4).take(n)
+	var r=plan_reader_new()
+	var t=plan_reader_new()
+	while r.pos<n and t.pos<n:
+		let x=plan_bytecode_decode(edit r:, data: left)
+		let y=plan_bytecode_decode(edit r: t, data: right)
+		if plan_sticky_failed(r) or plan_sticky_failed(t) or x.op!=y.op: return false
+		if x.arg1!=y.arg1 or x.arg2!=y.arg2 or x.number!=y.number: return false
+		if x.op==10:
+			if x.arg0<as_u64(d) or x.arg0-as_u64(d)!=y.arg0: return false
+		else if x.arg0!=y.arg0: return false
+	return true
+
+fn at_admission_item(p: Slice[u8], id: u32, image: bool) -> bool:
+	facets fuel
+	if not at_admission_button(p:, id:): return false
+	let role=at_admission_constant(p:, id:, prop: 21)
+	if not at_admission_named(p:, at: role, word: b"button") and not at_admission_named(p:, at: role, word: b"menuitem") and not at_admission_named(p:, at: role, word: b"menuitemcheckbox"): return false
+	var label=false
+	var icon=false
+	for j in 0..<p.read_u32_le(0):
+		if not at_admission_under(p:, id: j, parent: id): continue
+		if label or at_admission_parent(p:, id: j)!=id: return false
+		let kind=at_admission_type(p:, id: j)
+		if kind==1: label=true
+		else if image and not icon and kind==2: icon=true
+		else: return false
+	return label
+
+fn at_admission_hide(p: Slice[u8], id: u32) -> bool:
+	let at=at_admission_constant(p:, id:, prop: 47)
+	if at==AT_ADMISSION_NONE: return false
+	return cp_native_tables_is_popover_hide_action(s: p.tail(at+4).take(p.read_u32_le(at)))
+
+fn at_admission_nested(p: Slice[u8], root: u32) -> u32:
+	facets fuel
+	var inner=AT_ADMISSION_NONE
+	for i in 0..<p.read_u32_le(0):
+		if at_admission_under(p:, id: i, parent: root) and at_admission_menu(p:, id: i):
+			if inner!=AT_ADMISSION_NONE: return 0xfffffffe
+			inner=i
+	return inner
+
+fn at_admission_submenu(p: Slice[u8], root,inner,route: u32, edit accepted: Arena[u8]) -> bool:
+	facets fuel
+	if inner==0xfffffffe or at_admission_parent(p:, id: inner)!=root: return false
+	if at_admission_same(p:, a: at_admission_expr(p:, id: root, prop: 44), b: at_admission_expr(p:, id: inner, prop: 44)): return false
+	let n=p.read_u32_le(0)
+	var local=false
+	var routes: u32=0
+	for j in 0..<n:
+		if at_admission_route(p:, id: j)!=route: continue
+		if at_admission_menu(p:, id: j) and at_admission_nested(p:, root: j)!=AT_ADMISSION_NONE: routes+=1
+		if not at_admission_context(p:, id: j): continue
+		if not at_admission_link(p:, id: j) or not at_admission_points(p:, id: j, prop: 238, root:): return false
+		local=true
+	if not local or routes!=1: return false
+	var opened=false
+	for pass in 0..<2:
+		var parent=root
+		if pass==1: parent=inner
+		var any=false
+		for id in 0..<n:
+			if id==inner or not at_admission_under(p:, id:, parent:): continue
+			if not at_admission_item(p:, id:, image: true) or not at_admission_visible(p:, id:): return false
+			if not at_admission_event(p:, id:, event: AT_ADMISSION_NONE):
+				if opened or parent!=root or at_admission_parent(p:, id:)!=root: return false
+				if at_admission_has(p:, id:, prop: 47) or not at_admission_is(p:, id:, prop: 21, word: b"button"): return false
+				if not at_admission_points(p:, id:, prop: 46, root: inner): return false
+				opened=true
+			else:
+				if not at_admission_event(p:, id:, event: 0) or not at_admission_hide(p:, id:): return false
+				if not at_admission_points(p:, id:, prop: 46, root: parent): return false
+			any=true
+		if not any: return false
+	if not opened: return false
+	accepted[root]=1
+	for j in 0..<n:
+		if at_admission_under(p:, id: j, parent: root) or at_admission_under(p:, id: j, parent: inner): accepted[j]=1
+	return true

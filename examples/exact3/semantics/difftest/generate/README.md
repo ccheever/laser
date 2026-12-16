@@ -66,7 +66,7 @@ statement traces with the RNG state on both sides of each request.
 A private test covers computed dot-only arguments.
 
 The installed read and navigation adapters have 129 Rust lines.
-Another 283 Rust lines supply test instrumentation. The extraction
-and replay builder has 228 Python lines and the stateful K replay
+Another 374 Rust lines supply test instrumentation. The extraction
+and replay builder has 230 Python lines and the stateful K replay
 helpers have 211 lines. The production implementation remains
 independent of these files and of the Rust tree.

@@ -1,0 +1,145 @@
+use crate::{bridge as k,*};
+#[cfg(test)] use crate::convert as cv;
+use ash::vk;
+
+pub(crate) struct Formats(std::cell::RefCell<Vec<u64>>);
+impl Default for Formats {
+    fn default()->Self { Self(std::cell::RefCell::new(vec![0;14+12*(22+16*34)])) }
+}
+impl Formats {
+    fn publish(&self,row:[u64;12]) {
+        let mut q=self.0.borrow_mut();
+        q[0]=1;
+        q[2..14].copy_from_slice(&row);
+        assert!(k::gv_admission_property(&mut q).unwrap()<2);
+    }
+    pub(super) fn query(&self,f:vk::Format,u:vk::ImageUsageFlags)->Option<[u64;12]> {
+        let mut q=self.0.borrow_mut();
+        q[0]=0;
+        q[2]=f.as_raw() as u64;
+        q[3]=u.as_raw() as u64;
+        match k::gv_admission_property(&mut q).unwrap() {
+            0=>None,1=>Some(q[2..14].try_into().unwrap()),_=>panic!("invalid snapshot loan"),
+        }
+    }
+    pub(crate) fn optimal(&self,f:vk::Format)->vk::FormatFeatureFlags {
+        vk::FormatFeatureFlags::from_raw(self.query(f,vk::ImageUsageFlags::empty()).unwrap()[3] as u32)
+    }
+}
+
+pub(crate) fn formats(cx:&ffi::Context)->Formats {
+    let dst=Formats::default();
+    let mut q=[0;6];
+    loop {
+        let action=k::gv_admission_probe(&mut q).unwrap();
+        let f=vk::Format::from_raw(q[3] as i32);
+        match action {
+            0=>return dst,
+            1=>{
+                let p=cx.format_features(f);
+                q[5]=p.optimal_tiling_features.as_raw() as u64;
+                dst.publish([q[3],0,p.linear_tiling_features.as_raw() as u64,q[5],
+                    p.buffer_features.as_raw() as u64,0,0,0,0,0,0,1]);
+            }
+            2=>{
+                let result=cx.image_limits(f,vk::ImageUsageFlags::from_raw(q[4] as u32));
+                let success=result.is_ok();
+                let p=result.unwrap_or_default();
+                dst.publish([q[3],q[4],0,q[5],0,p.sample_counts.as_raw() as u64,
+                    p.max_extent.width as u64,p.max_extent.height as u64,p.max_array_layers as u64,
+                    p.max_mip_levels as u64,p.max_resource_size,success as u64]);
+            }
+            _=>panic!("invalid format cursor"),
+        }
+    }
+}
+
+pub(super) fn buffer(cx:&ffi::Context,read:bool,size:u64)->Option<u64> {
+    let device=cx.admission_physical();
+    let mut q=[0,device,read as u64,size,0,device,cx.max_buffer_size];
+    match k::gv_admission_buffer(&mut q).unwrap() {
+        0=>Some(q[4]),1=>None,_=>panic!("invalid context loan"),
+    }
+}
+
+pub(super) fn explain(code:u32,args:&[u64])->String {
+    let mut q=[0;40];
+    q[0]=code as u64;
+    q[1..1+args.len()].copy_from_slice(args);
+    let len=k::gv_admission_explain(&mut q).unwrap();
+    let bytes=q[8..].iter().flat_map(|x|x.to_le_bytes()).take(len as usize).collect();
+    String::from_utf8(bytes).unwrap()
+}
+
+pub(crate) fn check_shader_capabilities(a:&BakedVulkanShader,c:Capabilities)->Result<(),String> {
+    for module in &a.modules {
+        if scan(module,c.0 as u64,65536){return Err(explain(1,&[]));}
+    }
+    Ok(())
+}
+pub(super) fn check_compute_workgroup_size([x,y,z]:[u32;3],l:&vk::PhysicalDeviceLimits)->Result<(),String>{
+    let [a,b,c]=l.max_compute_work_group_size;
+    let mut q=[x,y,z,a,b,c,l.max_compute_work_group_invocations].map(u64::from);
+    if k::gv_admission_compute(&mut q).unwrap()!=0 {return Err(explain(2,&q));}
+    Ok(())
+}
+pub(super) fn check_transient_texture(d:&TextureDesc,levels:u32,lazy:bool)->Result<(),String>{
+    let mut q=[d.usage.0 as u64,levels as u64,d.layers as u64,lazy as u64];
+    match k::gv_admission_transient(&mut q).unwrap(){
+        0=>Ok(()),code=>Err(explain(10+code,&[])),
+    }
+}
+
+// Preserve the iterator shape used by the unmodified whole-check tests.
+// Only K inserts, orders or combines keys. This representation has no map.
+#[derive(Default)]
+pub(crate) struct Minimums(Vec<((u32,u32),u64)>);
+impl<'a> IntoIterator for &'a Minimums {
+    type Item=(&'a (u32,u32),&'a u64);
+    type IntoIter=std::iter::Map<std::slice::Iter<'a,((u32,u32),u64)>,
+        fn(&'a ((u32,u32),u64))->Self::Item>;
+    fn into_iter(self)->Self::IntoIter {self.0.iter().map(|(key,n)|(key,n))}
+}
+
+pub(super) fn footprint(size:Size,format:Format,max:u64)->Result<usize,String>{
+    let mut q=[format as u64,size.width as u64,size.height as u64,max,0];
+    if k::gv_admission_footprint(&mut q).unwrap()!=0 {return Err(explain(3,&[]));}
+    usize::try_from(q[4]).map_err(|_|explain(3,&[]))
+}
+pub(super) fn binding(kind:BindingKind,offset:u64,size:u64,l:&vk::PhysicalDeviceLimits)->Result<(),String>{
+    let mut q=[(kind==BindingKind::Uniform) as u64,offset,size,l.min_uniform_buffer_offset_alignment,
+        l.min_storage_buffer_offset_alignment,l.max_uniform_buffer_range as u64,l.max_storage_buffer_range as u64];
+    if k::gv_admission_binding(&mut q).unwrap()!=0 {return Err(explain(4,&q));}
+    Ok(())
+}
+pub(super) fn layout_totals(sets:&[&[BindingLayout]],l:&vk::PhysicalDeviceLimits)->Result<(),String>{
+    let mut q=vec![sets.len() as u64,l.max_bound_descriptor_sets as u64,l.max_per_stage_resources as u64];
+    q.extend([l.max_per_stage_descriptor_uniform_buffers,l.max_per_stage_descriptor_storage_buffers,
+        l.max_per_stage_descriptor_sampled_images,l.max_per_stage_descriptor_storage_images,
+        l.max_per_stage_descriptor_samplers,l.max_descriptor_set_uniform_buffers,
+        l.max_descriptor_set_storage_buffers,l.max_descriptor_set_sampled_images,
+        l.max_descriptor_set_storage_images,l.max_descriptor_set_samplers].map(u64::from));
+    for e in sets.iter().flat_map(|s|s.iter()) {q.extend([e.kind as u64,e.visibility as u64]);}
+    match k::gv_admission_layout(&mut q).unwrap(){
+        0=>Ok(()),code=>Err(explain(4+code,&[])),
+    }
+}
+pub(crate) fn minimums(entries:&[&ShaderEntryReflection])->Minimums {
+    let mut q=vec![];
+    for b in entries.iter().flat_map(|e|&e.bindings) {
+        q.extend([b.group as u64,b.binding as u64,b.min_binding_size]);
+    }
+    let count=k::gv_admission_minimums(&mut q).unwrap();
+    Minimums::from_words(&q,count as usize)
+}
+impl Minimums {
+    pub(super) fn from_words(q:&[u64],count:usize)->Self {
+        Self(q.chunks_exact(3).take(count).map(|row|((row[0] as u32,row[1] as u32),row[2])).collect())
+    }
+}
+pub(super) fn vertex_alignment(format:VertexFormat)->u64 {
+    (k::gv_admission_vertex(&mut [format as u64]).unwrap()>>8) as u64
+}
+pub(super) fn vertex_width(format:VertexFormat)->u64 {
+    (k::gv_admission_vertex(&mut [format as u64]).unwrap()&255) as u64
+}

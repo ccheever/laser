@@ -6,6 +6,12 @@ warning: unused import: `exact_plan::bytecode::instructions`
   |
   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
 
+warning: unused imports: `active` and `plan as web_plan`
+ --> web/src/app_data_rust_plan.rs:4:13
+  |
+4 | use crate::{active, plan as web_plan};
+  |             ^^^^^^  ^^^^^^^^^^^^^^^^
+
 warning: unused imports: `Opcode` and `Stdlib`
  --> web/src/app_data_rust_plan.rs:6:40
   |
@@ -56,19 +62,19 @@ warning: function `mark` is never used
 43 | pub(crate) fn mark(b: &mut PlanBuilder, selected: &[bool]) -> Vec<(usize, Code)> {
    |               ^^^^
 
-warning: `exact-static-web` (lib) generated 9 warnings (run `cargo fix --lib -p exact-static-web` to apply 4 suggestions)
-    Finished `test` profile [unoptimized] target(s) in 11.71s
+warning: `exact-static-web` (lib) generated 10 warnings (run `cargo fix --lib -p exact-static-web` to apply 5 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 1m 09s
      Running tests/root-repeat.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/13fb538823d40832/out/root_repeat-13fb538823d40832)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.64s
 
      Running tests/root-route.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/6932d666cc52f8ff/out/root_route-6932d666cc52f8ff)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
 
      Running tests/root-static.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/bbe6f8ff3e6fd31a/out/root_static-bbe6f8ff3e6fd31a)
 
@@ -79,7 +85,7 @@ failures:
 
 ---- words_beside_live_fixture_reports_resource_reason_and_keeps_bytes stdout ----
 
-thread 'words_beside_live_fixture_reports_resource_reason_and_keeps_bytes' (3870885) panicked at web/tests/root-static.rs:251:13:
+thread 'words_beside_live_fixture_reports_resource_reason_and_keeps_bytes' (2410886) panicked at web/tests/root-static.rs:251:13:
 index.html.brotli=3055/3054
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -87,14 +93,14 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     words_beside_live_fixture_reports_resource_reason_and_keeps_bytes
 
-test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.29s
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.58s
 
 error: test failed, to rerun pass `-p exact-static-web --test root-static`
      Running tests/root-submit.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/6673d61698854621/out/root_submit-6673d61698854621)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
 error: 1 target failed:
     `-p exact-static-web --test root-static`

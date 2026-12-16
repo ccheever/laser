@@ -1,0 +1,20 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/solver_rows.lsrk",
+  "sha256": "7debc0e987f66777c24cedde93fdb94a39950195855392a940402c2c3b6b9902",
+  "command": [
+    "kmutate",
+    "shared/solver_rows.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit solver_rows",
+    "--max",
+    "150"
+  ],
+  "tried": 38,
+  "refused": 38,
+  "timed_out": 0,
+  "survivors": []
+}

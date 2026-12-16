@@ -18,6 +18,7 @@ source = Path('observed.rs').read_text()
 answers = {
     'pair': '((left_namespace,left_index,left).cmp(&(right_namespace,right_index,right)) as i32 + 2) as u32',
     'cleanup': 'u32::from(drops && index < count)',
+    'report': 'words.len() == 15',
     'order': 'ids.iter().copied().collect::<std::collections::BTreeSet<_>>().len() as u32',
     'sparse': 'pages < world',
     'all': 'outside || stale || rerun',

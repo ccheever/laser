@@ -1,0 +1,33 @@
+{
+  "source": "782c1f8dc1",
+  "entry": "./check.sh build",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "rust_sources": 0,
+  "unset": [
+    "RUST_TREE",
+    "LANE_ROOT",
+    "EXACT3_BASE",
+    "KPORT"
+  ],
+  "clean_cache": true,
+  "matched": {
+    "ct.lsrk": "5cd16aabf7eb66e7a7525dfd6e5d041116cab9a0167262040c955c0930ede763",
+    "libjoined.a": "b0d957fc704b63813125578ddc8466e237bf208fd33c6e64e3a7aff498602bd8",
+    "ct.wasm": "07edd2228594b35a806244d94a0c84bd74c75442f399e198d97a735972d50732",
+    "combined/ct.rs": "e5d5a54784d80bcc73efa6f6815f9c1bd0fcd80b830c6efc30becdf482344376"
+  },
+  "builds": [
+    "built 3 modules (-O3, 0/3 CAS hits, 805.47 ms, elided=69, emitted=76, cache=413 KiB, LEAN 173/251)",
+    "built 5 modules (-O3, 2/5 CAS hits, 971.98 ms, elided=127, emitted=157, cache=607 KiB, LEAN 188/349)",
+    "built 5 modules (-O3, 2/5 CAS hits, 616.94 ms, elided=143, emitted=112, cache=708 KiB, LEAN 183/302)",
+    "built 4 modules (-O3, 3/4 CAS hits, 763.68 ms, elided=99, emitted=139, cache=777 KiB, LEAN 136/279)",
+    "built 4 modules (-O3, 1/4 CAS hits, 965.87 ms, elided=170, emitted=193, cache=1242 KiB, LEAN 296/499)",
+    "built 4 modules (-O3, 3/4 CAS hits, 1390.08 ms, elided=179, emitted=244, cache=1359 KiB, LEAN 271/525)",
+    "built 2 modules (-O3, 1/2 CAS hits, 1234.43 ms, elided=90, emitted=175, cache=1640 KiB, LEAN 224/401)",
+    "built 4 modules (-O3, 3/4 CAS hits, 2070.19 ms, elided=250, emitted=398, cache=2088 KiB, LEAN 384/792)",
+    "built 5 modules (-O3, 4/5 CAS hits, 889.05 ms, elided=204, emitted=297, cache=2465 KiB, LEAN 331/632)",
+    "Joined native ['algebra', 'lead', 'events', 'routes', 'collections', 'data', 'checks', 'calls', 'patterns', 'components', 'facts', 'holes', 'driver'] {'approved': 8714, 'residual': 7562}",
+    "Joined wasm32 ['algebra', 'lead', 'events', 'routes', 'collections', 'data', 'checks', 'calls', 'patterns', 'components', 'facts', 'holes', 'driver'] {'approved': 8714, 'residual': 7562}"
+  ]
+}

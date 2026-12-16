@@ -12,13 +12,13 @@ items still in Rust. K entry points have the prefix `web_control_`.
 | hand, outside | hand, outside, reference | Wrapper takes a reference once, document retains the original |
 | writer, absent, mark, notes | writer, mark, notes | Build supplies writer availability. K owns refusal, result prefix and ordered diagnostic bytes |
 | gesture_values::slots | slots | Borrow the frozen subset of the document map, no second cache |
-| facts::unconditional, listened, ColdControls::cut | unconditional, listened, cut | Plan owns ancestry and lowered events. Cold document receives structural flags |
+| facts::unconditional, listened, ColdControls::cut | ancestor, unconditional, listened, cut | Plan owns ancestry and lowered events. Cold document receives structural flags |
 | Hooks::retires, all_read, closed, blocked, door, present_repair, return_order | flags, fragment | Hook owner supplies flags, K returns selection bits and writes exact fragments |
 | facts::tested | tested | Caller lends tests in order and receives the conditional bytes |
 | ControlSource {site, tag, test_id, source, parts} | WebControlSource, source, index | Site indexes and optional string references live with the needs report |
 | Needs {early_input, early_input_source, controls, control_sources, union}, needs | WebNeeds, needs, index, complete, json, token | K selects ordered sites, parts and union for each document |
 | Needs::readonly_sites, readonly_diagnostic, editable | readonly, diagnostic, level, editable | Iterate selected sites in order. Provenance supplies ranges |
-| text::Reader::{Single,Multi,Either,Absent,Mixed}, join, input | reader_join, reader_input | Value tag with u32 handler index, no retained borrow |
+| text::Reader::{Single,Multi,Either,Absent,Mixed}, join, input | reader_choose, reader_value | Value tag and separate u64 handler index, no retained borrow |
 | Hooks::single_line, input_text, fresh_only, drops_controls | flags, fresh | Pure queries and one fresh flag delta returned to hooks |
 | Hooks::text_activation, text_history, text_rows | text, history, text_rows | K owns script selection and row deltas. Hooks owns the shared activation fallback |
 | Hooks::ordinary_activation, ordinary_bootstrap, ordinary_rows | ordinary, bootstrap, ordinary_rows | K emits native writer, restoration and row fragments for interfering bindings |
@@ -34,32 +34,39 @@ at Exact3. Use `./check.sh bench` for paired samples. Shipping Rust stays.
 
 ## What runs
 
-Use `./check.sh k` for the isolated library, Lean, Rust reader and cold
-probes, the three K test builds, a reader mutation and wasm replay.
+Use `./check.sh k` for the isolated library, Lean, committed reader and
+cold vectors, the three K test builds, a reader mutation and wasm replay.
 `./check.sh differential` also recompiles the unmodified Rust suites and
 the harvesting wrappers, checks the committed vectors, generates text
 and JSON inputs, samples mutations and checks the join with embed and events.
 `./check.sh` includes the integrated suites and writes evidence even if
 a Cargo suite fails. It uses the host's offline runner for fixtures.
+Focused tests must pass. For the two wider suites, failed names are
+repeated against stock Rust. The comparison accepts only a matching
+failure set with the same panic sites. The raw status and counts of
+each Cargo invocation remain separate from this comparison.
 `./check.sh bench` writes paired reader and activation samples. Use
 LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE, LASER_CACHE_DIR
 and CARGO_TARGET_DIR from the port environment. The K build needs no
 Rust source. The differential and integration harnesses need the pin.
 
 The 16 implementation files each have a kmutate sample with seed 1172
-and a limit of 40. Under compiler update 6 the check retains results
-for unchanged files from oracle/sweep.json, including the original
-compiler pin. It checks the hashes of the K files, shared declarations,
-vectors, wasm harness and mutation trial first. A changed implementation
+and a limit of 40. The check retains a result from oracle/sweep.json
+only on the same compiler. It checks the hashes of the K files,
+shared declarations, every vendored file, committed vectors, private
+tests, wasm harness and mutation trial first. A changed implementation
 gets a new sample. Changes to common inputs invalidate all samples.
 Use `CONTROL_RESWEEP=1 ./check.sh` to audit all files independently.
 A forced differential run uses up to six edits per file. Each unchanged
-control copy must pass in wasm. Every check also seeds eight specific
+control copy must pass in wasm. Each differential or full check seeds twelve
 semantic edits and replays the previously accepted token replacements
 in oracle/regress.tsv. If the same operator occurs twice on a line the
 replay tries both locations. It requires an assertion failure. A build
 error or timeout fails the replay. To run that part alone, set TMPDIR to
 a fresh scratch directory and run `python3 -B oracle/regress.py`.
+This always runs the native maximum-length ancestry test too.
+It needs a 64-bit host and cc. The tables reserve virtual address
+space and touch only the pages used by the test.
 
 The evaluator snapshot names the Exact3 K integration revision and the
 hash of each input in vendor/engine/core-eval/snapshot.json. It supplies
@@ -107,8 +114,17 @@ Zero means absent.
   oracle/adapter/flags.rs. `ordinary_rows` and `text_rows` produce
   attributes, record, binding, rebind, listeners, press and click in
   parts 0 through 6. Ordinary part 7 is prepended to the caller's retire
-  suffix. Reader values use the low byte for the tag and the next four
-  bytes for an index. The document keeps all interned static strings.
+  suffix. The document keeps all interned static strings.
+* `reader_choose` takes each reader's tag and full u64 payload. Its
+  low byte is the result tag. Bit 8 selects the right input for an
+  indexed result. `reader_value` and `text_parts` format the selected
+  index directly. The compact `reader_join`, `reader_input` and
+  `text_rows` entry points remain available to the replay harness.
+  They take an eight-bit tag and 56-bit index in one word.
+* `ancestor` asks the adapter for one parent at a time. A negative
+  result rejects the mount and zero accepts it. Positive results
+  are one-based node IDs. The caller retains the plan and lends the
+  next parent and arm facts. A walk longer than the plan is refused.
 
 ### Cold plan and source requests
 
@@ -169,20 +185,23 @@ are recorded separately. The group remains experimental.
 
 ### Scaffolding
 
-The 1,740 production K lines exclude vendor files. Under oracle, adapter/
-contains 864 Rust and 70 Python lines. The harvesting and adapter paths
-share 288 Rust lines in plan.rs and inputs.rs. The remaining 3,000 top-level
-Rust, Python, JavaScript, shell and private K test lines are harness code. No
+The 1,776 production K lines exclude vendor files. Under oracle, adapter/
+contains 881 Rust and 70 Python lines. The harvesting and adapter paths
+share 288 Rust lines in plan.rs and inputs.rs. The remaining 3,552 top-level
+Rust, C, Python, JavaScript, shell and private K test lines are harness code. No
 generated binding, test double, vector, dependency or harness contributes
 to the six source-file counts.
 
 To repeat the combined build separately, set TMPDIR to a fresh scratch
 directory and run `python3 -B oracle/joined.py` from here. The default
-checks embed, events and controls. Four lowered event rows also exercise
+checks embed, events and controls. The order file stages base JSON
+before any group can resolve json.lsrk to the markdown helper. When
+events brings in active and shared, the driver includes hooks for
+active's cold predicates. Four lowered event rows also exercise
 eight listener outcomes across ordinary and text fields. Append `all`
 for every landed web group or `available` for the roster that excludes
-the lead's held groups. At 549c1a092f both broader builds fail to
-resolve an images import. See NOTES.md for the exact dependency.
+the lead's held groups. The lead fixed the images import identified
+at 549c1a092f. See NOTES.md for the original dependency.
 The separate 38-group diagnostic at 7ed7c602a used
 `python3 -B oracle/joined.py available --without-css` with the older
 hold list. The dependent suite writes two JSON reports to target/

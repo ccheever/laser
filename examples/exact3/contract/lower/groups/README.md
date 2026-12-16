@@ -80,8 +80,14 @@ bodies and omits the extra fixture modules. The generated bindings record
 successful calls. The check requires hits in both unmodified suites
 and every dispatch operation across those suites and the fixtures.
 Operation zero in binding_traces denotes the separate accessory export.
-The comparison build also perturbs 27 installed answers, then reinstates
-four Rust bodies after their K calls and requires the test to fail.
+The comparison build perturbs 33 installed answers and restores ten
+original bodies after their K calls. A separate test build inside the
+integration stage pairs every installed operation with its original
+Rust function. It changes each native reply in turn and checks the
+materialized result. For each operation a second compiled variant
+discards that result and returns Rust's. The gate requires the exact
+discard diagnostic for each variant. See oracle/entries.py and the
+installed_entries field in evidence.json.
 oracle/installed.sha256 pins the reviewed production replacements in the
 isolated lower crate. Review generated changes before updating these hashes.
 
@@ -113,11 +119,15 @@ isolated lower crate. Review generated changes before updating these hashes.
   ./check.sh live replays the extra fixtures with the built library.
   Run the Cargo phases serially within a target.
 * The default check validates the saved mutation sample against source,
-  reruns five regression mutations and seeds 86 fresh result faults.
+  reruns six regression mutations and seeds 86 fresh result faults.
   ./check.sh all additionally repeats the per-file sample in scratch.
+  oracle/mutation-inputs.json indexes the historical sample rows by the
+  commit recording them, the complete contract/lower tree and compiler
+  pin. These hashes document the archived inputs. The default run does
+  not count a saved sample as a new mutation run.
 
 The 2,232 top-level K lines exclude vendor and scaffolding. The adapter
-directory holds 1,283 lines including its installer and comparison cases.
-Other oracle sources total 1,797 lines, excluding stored vectors.
+directory holds 1,452 lines including its installer and comparison cases.
+Other oracle sources total 1,947 lines, excluding stored vectors.
 Generated bindings and the borrowed parent adapter fragments are build
 inputs outside these counts.

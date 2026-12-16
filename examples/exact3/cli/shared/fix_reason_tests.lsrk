@@ -1,0 +1,31 @@
+from "fix_reason.lsrk" import XcliFixReason, xcli_fix_text_save, xcli_fix_reason_start, xcli_fix_reason_save
+
+pub fn test_reason_strings() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,41]=fixed_new()
+	var r=xcli_fix_reason_start(at: 1)
+	if r.id!=1 or r.end!=1 or r.detail!=1 or r.title!=1 or r.category!=0 or r.severity!=0: return false
+	for n in 1..<25:
+		if xcli_fix_reason_save(edit r:,id: b"ID",detail: b"proof",title: b"lost",category: 8,severity: 2,edit dst: dst.as_mut_slice().take_mut(n))!=(n==24): return false
+		if n<24 and (r.end!=1 or dst[1]!=0): return false
+	if r.id!=1 or r.detail!=7 or r.title!=16 or r.end!=24 or r.category!=8 or r.severity!=2: return false
+	if not dst.as_slice().eq_at(1,b"\x02\x00\x00\x00ID\x05\x00\x00\x00proof\x04\x00\x00\x00lost"): return false
+	if not xcli_fix_reason_save(edit r:,id: b"",detail: b"",title: b"",category: 0,severity: 0,edit dst: dst.as_mut_slice().take_mut(36)): return false
+	if r.id!=24 or r.detail!=28 or r.title!=32 or r.end!=36 or r.category!=0 or r.severity!=0: return false
+	if xcli_fix_reason_save(edit r:,id: b"",detail: b"",title: b"",category: 1,severity: 1,edit dst: dst.as_mut_slice().take_mut(36)): return false
+	return r.end==36 and r.id==24 and r.category==0 and dst[0]==0 and dst[36]==0
+
+pub fn test_reason_text() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,12]=fixed_new()
+	for n in 1..<9:
+		let end=xcli_fix_text_save(at: 1,text: b"x\x00!",edit dst: dst.as_mut_slice().take_mut(n))
+		if n==8:
+			if end!=8 or not dst.as_slice().eq_at(1,b"\x03\x00\x00\x00x\x00!"): return false
+		else if end!=1 or dst[1]!=0: return false
+	let m=xcli_fix_text_save(at: 8,text: b"",edit dst: dst.as_mut_slice())
+	return m==12 and dst.as_slice().read_u32_le(8)==0
+
+@export_abi
+pub fn xcli_test_reason() -> bool:
+	return test_reason_strings() and test_reason_text()

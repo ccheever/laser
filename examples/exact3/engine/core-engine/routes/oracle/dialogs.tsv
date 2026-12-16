@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-dialogs.lsrk	5	1	name.len==9 and name.eq_at(0,b"showModal")	false	refused	1	if name.len==9 and name.eq_at(0,b"showModal"): return 3
-dialogs.lsrk	5	1	and	or	refused	1	if name.len==9 and name.eq_at(0,b"showModal"): return 3
-dialogs.lsrk	6	1	name.len==5 and name.eq_at(0,b"close")	true	refused	1	if name.len==5 and name.eq_at(0,b"close"): return 4
-dialogs.lsrk	6	1	name.len==5 and name.eq_at(0,b"close")	false	refused	1	if name.len==5 and name.eq_at(0,b"close"): return 4
-dialogs.lsrk	13	1	required	true	refused	1	if required:
-dialogs.lsrk	15	1	session	false	refused	1	if session: actions=actions|4
-dialogs.lsrk	34	1	op==0	true	refused	1	if op==0: return as_u64(names)+as_u64(count)
-dialogs.lsrk	36	1	count!=0 or (op==1 and names!=0)	false	refused	1	if count!=0 or (op==1 and names!=0): return 1
+dialogs.lsrk	12	1	not attached	true	refused	2	if not attached: actions=2
+dialogs.lsrk	12	1	not attached	false	refused	2	if not attached: actions=2
+dialogs.lsrk	15	1	session	true	refused	2	if session: actions=actions|4
+dialogs.lsrk	20	1	or	and	refused	2	return prior or declared
+dialogs.lsrk	25	1	selected	false	refused	2	if selected: return 7
+dialogs.lsrk	36	1	!=	==	refused	2	if count!=0 or (op==1 and names!=0): return 1
 dialogs.lsrk	36	1	count!=0 or (op==1 and names!=0)	true	refused	1	if count!=0 or (op==1 and names!=0): return 1
-dialogs.lsrk	47	1	false	true	refused	1	if open.len>stack.len: return false
-dialogs.lsrk	47	1	open.len>stack.len	true	refused	1	if open.len>stack.len: return false
-dialogs.lsrk	57	1	not	(removed)	refused	1	if not accepted: return 0
-dialogs.lsrk	57	1	not accepted	true	refused	1	if not accepted: return 0
-dialogs.lsrk	58	1	flight and session==other and revision==serial and generation==epoch	true	refused	1	if flight and session==other and revision==serial and generation==epoch: return 2
-dialogs.lsrk	58	1	==	!=	refused	1	if flight and session==other and revision==serial and generation==epoch: return 2
-dialogs.lsrk	58	1	flight and session==other and revision==serial and generation==epoch	false	refused	1	if flight and session==other and revision==serial and generation==epoch: return 2
-dialogs.lsrk	71	1	first>children.len or count>children.len-first	false	refused	1	if first>children.len or count>children.len-first: return 4294967295
-dialogs.lsrk	72	1	>	>=	refused	1	if size>stack.len or count>stack.len-size: return 4294967295
-dialogs.lsrk	72	1	size>stack.len or count>stack.len-size	true	refused	1	if size>stack.len or count>stack.len-size: return 4294967295
-dialogs.lsrk	80	1	!=	==	refused	1	if rows.len%8!=0 or found.len<commands.len: return false
-dialogs.lsrk	84	1	!=	==	refused	1	while size!=0:
-dialogs.lsrk	85	1	>	>=	refused	1	if size>stack.len or left==0: return false
-dialogs.lsrk	85	1	==	!=	refused	2	if size>stack.len or left==0: return false
-dialogs.lsrk	85	1	or	and	refused	1	if size>stack.len or left==0: return false
-dialogs.lsrk	88	1	==	!=	refused	1	if pos==0 or pos>rows.len/8: continue
-dialogs.lsrk	88	1	pos==0 or pos>rows.len/8	false	refused	1	if pos==0 or pos>rows.len/8: continue
-dialogs.lsrk	92	1	!=	==	refused	1	if id!=0 and (rows[at+6]&64)!=0:
-dialogs.lsrk	92	1	!=	==	refused	1	if id!=0 and (rows[at+6]&64)!=0:
-dialogs.lsrk	94	1	as_u32(commands[i])==id	false	refused	1	if as_u32(commands[i])==id: found[i]=pos
-dialogs.lsrk	98	1	!=	==	refused	1	if pos!=0: commands[i]=(commands[i]&0xffffffff00000000)|as_u64(rows[(pos-1)*8+7])
-dialogs.lsrk	103	1	n>0	false	refused	1	while n>0:
-dialogs.lsrk	105	1	!=	==	refused	1	if as_u32(pending[n])==target: return (pending[n]>>32)!=4
-dialogs.lsrk	107	1	true	false	refused	1	if presented[i]==target: return true
-dialogs.lsrk	108	1	false	true	refused	1	return false
-dialogs.lsrk	115	1	prior>pending.len or commands.len>pending.len-prior or commands.len!=found.len	false	refused	1	if prior>pending.len or commands.len>pending.len-prior or commands.len!=found.len: return 4294967295
-dialogs.lsrk	115	1	>	>=	refused	1	if prior>pending.len or commands.len>pending.len-prior or commands.len!=found.len: return 4294967295
-dialogs.lsrk	120	1	i<prior	false	refused	1	if i<prior: cmd=pending[i]
-dialogs.lsrk	120	1	i<prior	true	refused	1	if i<prior: cmd=pending[i]
-dialogs.lsrk	124	1	(cmd>>32)==4 and not ce_routes_open(target: as_u32(cmd), presented:, pending:, count:)	true	refused	1	if (cmd>>32)==4 and not ce_routes_open(target: as_u32(cmd), presented:, pending:, count:): continue
-dialogs.lsrk	124	1	==	!=	refused	1	if (cmd>>32)==4 and not ce_routes_open(target: as_u32(cmd), presented:, pending:, count:): continue
+dialogs.lsrk	36	1	!=	==	refused	2	if count!=0 or (op==1 and names!=0): return 1
+dialogs.lsrk	36	1	count!=0 or (op==1 and names!=0)	false	refused	2	if count!=0 or (op==1 and names!=0): return 1
+dialogs.lsrk	36	1	or	and	refused	2	if count!=0 or (op==1 and names!=0): return 1
+dialogs.lsrk	42	1	(actions[i]>>32)==3	true	refused	2	if (actions[i]>>32)==3: return true
+dialogs.lsrk	42	1	true	false	refused	2	if (actions[i]>>32)==3: return true
+dialogs.lsrk	43	1	false	true	refused	2	return false
+dialogs.lsrk	47	1	open.len>stack.len	false	refused	2	if open.len>stack.len: return false
+dialogs.lsrk	47	1	open.len>stack.len	true	refused	2	if open.len>stack.len: return false
+dialogs.lsrk	49	1	true	false	refused	2	return true
+dialogs.lsrk	58	1	==	!=	refused	2	if flight and session==other and revision==serial and generation==epoch: return 2
+dialogs.lsrk	58	1	==	!=	refused	2	if flight and session==other and revision==serial and generation==epoch: return 2
+dialogs.lsrk	63	1	false	true	refused	2	if dst.len<pending.len: return false
+dialogs.lsrk	71	1	>	>=	refused	2	if first>children.len or count>children.len-first: return 4294967295
+dialogs.lsrk	71	1	first>children.len or count>children.len-first	true	refused	2	if first>children.len or count>children.len-first: return 4294967295
+dialogs.lsrk	72	1	>	>=	refused	2	if size>stack.len or count>stack.len-size: return 4294967295
+dialogs.lsrk	72	1	or	and	refused	2	if size>stack.len or count>stack.len-size: return 4294967295
+dialogs.lsrk	80	1	rows.len%8!=0 or found.len<commands.len	true	refused	1	if rows.len%8!=0 or found.len<commands.len: return false
+dialogs.lsrk	84	1	<	<=	refused	0	for root in 0..<roots.len:
+dialogs.lsrk	85	1	==	!=	refused	2	if roots[root]==0 or roots[root]>rows.len/8: continue
+dialogs.lsrk	86	1	==	!=	refused	1	if stack.len==0: return false
+dialogs.lsrk	90	1	size!=0	false	refused	1	while size!=0:
+dialogs.lsrk	94	1	pos==0 or pos>rows.len/8	false	refused	2	if pos==0 or pos>rows.len/8: continue
+dialogs.lsrk	95	1	left==0	false	refused	2	if left==0: return false
+dialogs.lsrk	99	1	and	or	refused	2	if id!=0 and (rows[at+6]&64)!=0:
+dialogs.lsrk	99	1	!=	==	refused	1	if id!=0 and (rows[at+6]&64)!=0:
+dialogs.lsrk	99	1	id!=0 and (rows[at+6]&64)!=0	false	refused	2	if id!=0 and (rows[at+6]&64)!=0:
+dialogs.lsrk	101	1	as_u32(commands[i])==id	true	refused	2	if as_u32(commands[i])==id: found[i]=pos
+dialogs.lsrk	112	1	as_u32(pending[n])==target	true	refused	2	if as_u32(pending[n])==target: return (pending[n]>>32)!=4
+dialogs.lsrk	114	1	true	false	refused	2	if presented[i]==target: return true
+dialogs.lsrk	115	1	false	true	refused	2	return false
+dialogs.lsrk	122	1	>	>=	refused	2	if prior>pending.len or commands.len>pending.len-prior or commands.len!=found.len: return 4294967295
+dialogs.lsrk	122	1	or	and	refused	2	if prior>pending.len or commands.len>pending.len-prior or commands.len!=found.len: return 4294967295
+dialogs.lsrk	129	1	found[i-prior]==0	false	refused	1	if found[i-prior]==0: continue

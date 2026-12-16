@@ -1,0 +1,123 @@
+from "shared.lsrk" import GmMinimum, GmObject, GmBound, GmPipeline, GmView, GmArchiveEntry
+from "rows.lsrk" import GmPrepared, GmPipelineWork, GmComputeState, GmTargetKey
+from "gm_resource_tables.lsrk" import gm_resources_minima, gm_resources_library, gm_resources_group, gm_resources_collect, gm_resources_key, gm_resources_object, gm_resources_work, gm_resources_publish, gm_resources_compute, gm_resources_project_view
+
+pub fn test_gm_resources_minimums() -> bool:
+	facets fuel
+	var data: FixedArray[GmMinimum,6]=fixed_new()
+	data[0]=GmMinimum(group: 7,binding: 0,bytes: 6)
+	data[1]=GmMinimum(group: 0,binding: 9,bytes: 8)
+	data[2]=GmMinimum(group: 7,binding: 0,bytes: 5)
+	data[3]=GmMinimum(group: 0,binding: 9,bytes: 0xffffffffffffffff)
+	data[4]=GmMinimum(group: 0,binding: 2,bytes: 17)
+	if gm_resources_minima(edit input: data.as_mut_slice())!=3: return false
+	let a=data[0]
+	let b=data[1]
+	let c=data[2]
+	return a.group==0 and a.binding==2 and a.bytes==17 and b.binding==9 and b.bytes==0xffffffffffffffff and c.group==7 and c.binding==0 and c.bytes==6
+
+fn gm_match_library(shader, layout: u8, compute: bool, expected: u32) -> bool:
+	facets fuel
+	var keys: FixedArray[u8,256]=fixed_new()
+	var name: FixedArray[u8,32]=fixed_new()
+	var digest: FixedArray[u8,32]=fixed_new()
+	keys[31]=1
+	keys[63]=3
+	keys[95]=1
+	keys[127]=7
+	keys[159]=2
+	keys[191]=5
+	name[31]=shader
+	digest[31]=layout
+	return gm_resources_library(edit keys: keys.as_mut_slice(),shader: name.as_slice(),layout: digest.as_slice(),compute:)==expected and keys[223]==shader and keys[255]==layout
+
+pub fn test_gm_resources_library_keys() -> bool:
+	facets fuel
+	var keys: FixedArray[u8,128]=fixed_new()
+	if gm_resources_library(edit keys: keys.as_mut_slice(),shader: b"",layout: b"",compute: true)!=1: return false
+	if not gm_match_library(shader: 1,layout: 7,compute: true,expected: 1): return false
+	if not gm_match_library(shader: 1,layout: 8,compute: false,expected: 3): return false
+	if not gm_match_library(shader: 1,layout: 8,compute: true,expected: 0): return false
+	if not gm_match_library(shader: 2,layout: 3,compute: true,expected: 2): return false
+	if not gm_match_library(shader: 0,layout: 4,compute: true,expected: 3): return false
+	return gm_match_library(shader: 3,layout: 2,compute: true,expected: 3)
+
+pub fn test_gm_resources_ordered_group() -> bool:
+	facets fuel
+	var data: FixedArray[GmBound,2]=fixed_new()
+	var keys: FixedArray[u32,2]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	keys[0]=7
+	keys[1]=2
+	data[0]=GmBound(binding: 7,kind: 1,native: 17,offset: 77,length: 8)
+	data[1]=GmBound(binding: 2,kind: 0,native: 0xffffffff,offset: 0xfffffffff,length: 2)
+	if not gm_resources_group(edit items: data.as_mut_slice(),keys: keys.as_slice(),edit order: order.as_mut_slice()): return false
+	let a=data[0]
+	let b=data[1]
+	return a.binding==2 and a.kind==0 and a.native==0x100000000 and a.offset==0xfffffffff and a.length==2 and b.binding==7 and b.kind==1 and b.native==18 and b.offset==0 and b.length==0
+
+pub fn test_gm_resources_key_order() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,4]=fixed_new()
+	ends[1]=1
+	ends[2]=2
+	ends[3]=3
+	if gm_resources_collect(keys: b"acb",offsets: ends.as_slice())!=1: return false
+	if gm_resources_collect(keys: b"acd",offsets: ends.as_slice())!=2: return false
+	if gm_resources_collect(keys: b"bca",offsets: ends.as_slice())!=0: return false
+	if gm_resources_collect(keys: b"acc",offsets: ends.as_slice())!=0xffffffff: return false
+	var target: FixedArray[GmTargetKey,1]=fixed_new()
+	var data: FixedArray[u8,128]=fixed_new()
+	target[0]=GmTargetKey(format: 93,mask: 243,blend: 0,src_rgb: 0,dst_rgb: 0,op_rgb: 0,src_alpha: 0,dst_alpha: 0,op_alpha: 0)
+	let seal=b"0123456789abcdef0123456789abcdef"
+	let n=gm_resources_key(seal:,vertex: b"v",fragment: b"f",has_fragment: true,samples: 4,has_depth: true,depth: 7,input: target.as_slice(),edit dst: data.as_mut_slice())
+	if n!=73 or data[34]!=0 or data[35]!=1 or data[37]!=102 or data[46]!=4 or data[47]!=1 or data[55]!=7 or data[63]!=93 or data[71]!=3: return false
+	return gm_resources_key(seal:,vertex: b"",fragment: b"f",has_fragment: false,samples: 1,has_depth: false,depth: 8,input: target.as_slice(),edit dst: data.as_mut_slice())==60
+
+fn gm_check_work(kind: u32, middle_error: bool, expected: u32) -> bool:
+	facets fuel
+	var jobs: FixedArray[GmPipelineWork,3]=fixed_new()
+	var prepared: FixedArray[GmPrepared,3]=fixed_new()
+	var err: u32=0
+	if middle_error: err=1
+	jobs[0]=GmPipelineWork(command_index: 1,id: 17,prepared: 55,error: 0)
+	jobs[1]=GmPipelineWork(command_index: 3,id: 19,prepared: 55,error: err)
+	jobs[2]=GmPipelineWork(command_index: 5,id: 23,prepared: 55,error: 0)
+	let n=gm_resources_work(edit jobs: jobs.as_mut_slice(),kind:,edit prepared: prepared.as_mut_slice())
+	if n!=expected: return false
+	for i in 0..<n:
+		let job=jobs[i]
+		if job.prepared!=i or job.command_index!=i*2+1: return false
+		if job.error!=0: continue
+		var item=prepared[i]
+		item.depth=as_u64(i)
+		if item.desc!=job.id or item.minimums!=job.id or item.stages!=job.id or item.descriptor!=as_u64(i)+1: return false
+		var row=GmPipeline(state: 0,depth: 0,desc: 0,stages: 0,minimums: 0,workgroup: 0)
+		var entry=GmArchiveEntry(seal: 0,pipeline_key: 0,descriptor: 5)
+		if not gm_resources_publish(item:,edit result: row,edit entry:): return false
+		if row.state!=as_u64(job.id)+1 or row.desc!=item.desc or row.stages!=item.stages or row.minimums!=item.minimums or row.workgroup!=0xffffffff: return false
+		if (row.depth!=0)!=(i!=0): return false
+		if kind==1:
+			if entry.descriptor!=as_u64(i)+1 or entry.seal!=i+1 or entry.pipeline_key!=i+1: return false
+		else if entry.descriptor!=0: return false
+	return true
+
+pub fn test_gm_resources_prepared() -> bool:
+	facets fuel
+	return gm_check_work(1,false,3) and gm_check_work(0,true,2) and gm_check_work(2,false,3)
+
+pub fn test_gm_resources_payloads() -> bool:
+	facets fuel
+	var row=GmObject(kind: 9,index: 32,native: 11,data: 10)
+	if gm_resources_object(row:,key: 0x900000020)!=10: return false
+	if gm_resources_object(row:,key: 0x900000021)!=0xffffffff: return false
+	if gm_resources_object(row:,key: 0x800000020)!=0xffffffff: return false
+	row.native=0
+	if gm_resources_object(row:,key: 0x900000020)!=0xffffffff: return false
+	var state=GmComputeState(state: 0,slots: 0,work_x: 0,work_y: 0,work_z: 0,minimums: 0)
+	if not gm_resources_compute(id: 13,x: 7,y: 11,z: 15,edit output: state): return false
+	if state.state!=14 or state.slots!=13 or state.work_x!=7 or state.work_y!=11 or state.work_z!=15 or state.minimums!=13: return false
+	var view=GmView(native: 0,texture: 0,base_mip: 0,mip_count: 0,transient: 0)
+	if gm_resources_project_view(edit view:,token: 8,texture: 7,levels: 5,usage: 16,base: 1,count: 2,mip: true)!=1: return false
+	if view.native!=8 or view.texture!=7 or view.base_mip!=1 or view.mip_count!=2 or view.transient!=1: return false
+	return gm_resources_project_view(edit view:,token: 9,texture: 8,levels: 5,usage: 0,base: 1,count: 2,mip: false)==0 and view.mip_count==5

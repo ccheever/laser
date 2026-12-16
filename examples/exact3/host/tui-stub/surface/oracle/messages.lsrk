@@ -1,0 +1,52 @@
+fn tui_expect_message(decode: bool,code,x,y: u32,raw,text,want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,192]=fixed_new()
+	if tui_wire_message(decode:,code:,x:,y:,raw:,text:,edit dst: dst.as_mut_slice().take_mut(want.len-1))!=want.len: return false
+	if dst[0]!=0: return false
+	if tui_wire_message(decode:,code:,x:,y:,raw:,text:,edit dst: dst.as_mut_slice().take_mut(want.len))!=want.len: return false
+	return dst.as_slice().eq_at(0,want)
+
+pub fn test_tui_decode_messages() -> bool:
+	facets fuel
+	if not tui_expect_message(decode: true,code: 1,x: 8,y: 5,raw: b"",text: b"",want: b"decode call args: Truncated { needed: 8, available: 5 }"): return false
+	if not tui_expect_message(decode: true,code: 10,x: 4294967295,y: 0,raw: b"",text: b"",want: b"decode call args: BadCount(4294967295)"): return false
+	if not tui_expect_message(decode: true,code: 11,x: 0,y: 0,raw: b"",text: b"",want: b"decode call args: BadUtf8"): return false
+	if not tui_expect_message(decode: true,code: 16,x: 255,y: 0,raw: b"",text: b"",want: b"decode call args: UnknownValueTag(255)"): return false
+	if not tui_expect_message(decode: true,code: 17,x: 0,y: 0,raw: b"",text: b"",want: b"decode call args: NonFiniteValue"): return false
+	if not tui_expect_message(decode: true,code: 18,x: 0,y: 0,raw: b"",text: b"",want: b"decode call args: ValueTooDeep"): return false
+	return tui_expect_message(decode: true,code: 0xfffffffe,x: 2,y: 1,raw: b"",text: b"",want: b"expected 2 argument(s), got 1")
+
+pub fn test_tui_nested_messages() -> bool:
+	facets fuel
+	let raw=b"\x06\x02\x00\x00\x00\x03\x07\x02\x00\x00\x00\x01\x01\x05\x03"
+	if not tui_expect_message(decode: false,code: 15,x: 2,y: 1,raw:,text: b"",want: b"plan arg type mismatch: expected String, got Record([Bool(true), Option(Some(Unit))])"): return false
+	if not tui_expect_message(decode: false,code: 15,x: 0,y: 3,raw:,text: b"",want: b"plan arg type mismatch: expected Number, got Option(Some(Unit))"): return false
+	if not tui_expect_message(decode: false,code: 15,x: 1,y: 4,raw:,text: b"",want: b"plan arg type mismatch: expected Bool, got Unit"): return false
+	if not tui_expect_message(decode: false,code: 15,x: 3,y: 0,raw: b"\x01\x00",text: b"",want: b"plan arg type mismatch: expected Unit, got Bool(false)"): return false
+	if not tui_expect_message(decode: false,code: 15,x: 4,y: 0,raw: b"\x03",text: b"",want: b"plan arg type mismatch: expected Option, got Unit"): return false
+	if not tui_expect_message(decode: false,code: 15,x: 5,y: 0,raw: b"\x03",text: b"",want: b"plan arg type mismatch: expected List, got Unit"): return false
+	if not tui_expect_message(decode: false,code: 15,x: 6,y: 0,raw: b"\x03",text: b"",want: b"plan arg type mismatch: expected Record, got Unit"): return false
+	var dst: FixedArray[u8,1]=fixed_new()
+	if tui_wire_message(decode: true,code: 0,x: 0,y: 0,raw:,text: b"",edit dst: dst.as_mut_slice())!=0: return false
+	if tui_wire_message(decode: false,code: 0,x: 0,y: 0,raw:,text: b"",edit dst: dst.as_mut_slice())!=0: return false
+	if tui_wire_message(decode: false,code: 15,x: 2,y: 0,raw: b"",text: b"",edit dst: dst.as_mut_slice())!=0: return false
+	if tui_wire_message(decode: false,code: 15,x: 7,y: 0,raw:,text: b"",edit dst: dst.as_mut_slice())!=0: return false
+	return tui_wire_message(decode: false,code: 15,x: 0,y: 5,raw:,text: b"",edit dst: dst.as_mut_slice())==0
+
+pub fn test_tui_wire_diagnostics() -> bool:
+	facets fuel
+	if not tui_expect_message(decode: false,code: 10,x: 76,y: 0,raw: b"name",text: b"x",want: b"argument nesting depth exceeded"): return false
+	if not tui_expect_message(decode: false,code: 11,x: 76,y: 0,raw: b"name",text: b"x",want: b"reply nesting depth exceeded"): return false
+	if not tui_expect_message(decode: false,code: 12,x: 76,y: 0,raw: b"name",text: b"x",want: b"unknown type id 76"): return false
+	if not tui_expect_message(decode: false,code: 13,x: 76,y: 0,raw: b"name",text: b"x",want: b"option type missing elem"): return false
+	if not tui_expect_message(decode: false,code: 14,x: 76,y: 0,raw: b"name",text: b"x",want: b"list type missing elem"): return false
+	if not tui_expect_message(decode: false,code: 16,x: 76,y: 0,raw: b"name",text: b"x",want: b"expected number, got x"): return false
+	if not tui_expect_message(decode: false,code: 17,x: 76,y: 0,raw: b"name",text: b"x",want: b"non-finite number in reply"): return false
+	if not tui_expect_message(decode: false,code: 18,x: 76,y: 0,raw: b"name",text: b"x",want: b"expected boolean, got x"): return false
+	if not tui_expect_message(decode: false,code: 19,x: 76,y: 0,raw: b"name",text: b"x",want: b"expected array, got x"): return false
+	if not tui_expect_message(decode: false,code: 20,x: 76,y: 0,raw: b"name",text: b"x",want: b"expected object, got x"): return false
+	if not tui_expect_message(decode: false,code: 21,x: 76,y: 0,raw: b"name",text: b"x",want: b"expected string, got x"): return false
+	if not tui_expect_message(decode: false,code: 22,x: 76,y: 0,raw: b"name",text: b"x",want: b"OOM setting field `x`"): return false
+	if not tui_expect_message(decode: false,code: 23,x: 76,y: 0,raw: b"name",text: b"x",want: b"[76]: x"): return false
+	if not tui_expect_message(decode: false,code: 24,x: 76,y: 0,raw: b"name",text: b"x",want: b".name: x"): return false
+	return true

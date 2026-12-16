@@ -12,12 +12,7 @@ s=patch(s,'        match name {','\n}\n','''        let mut why=vec![0;name.len(
         Ok([Self::Vulkan,Self::MetalMacOs,Self::MetalIos,Self::MetalIosSimulator][op as usize])
     }
     pub fn name(self)->&'static str {
-        static NAMES: [std::sync::OnceLock<String>;4]=[const{std::sync::OnceLock::new()};4];
-        NAMES[self as usize].get_or_init(||{
-            let mut s=vec![0;8];
-            s.truncate(k::gb_name(self as u32,&mut s,0).unwrap() as usize);
-            String::from_utf8(s).unwrap()
-        })
+        TARGET_NAMES[self as usize]
     }
     pub fn capabilities(self)->Capabilities{Capabilities(k::gb_caps(self as u32).unwrap().into())}
     pub fn target_format(self)->Format{
@@ -25,7 +20,7 @@ s=patch(s,'        match name {','\n}\n','''        let mut why=vec![0;name.len(
     }
     pub fn metal_target(self)->Option<MetalTarget>{
         [MetalTarget::MacOs,MetalTarget::Ios,MetalTarget::IosSimulator].get(k::gb_metal(self as u32).unwrap() as usize).copied()
-    }'''.replace('s.truncate(k::gb_name(self as u32,&mut s,0).unwrap() as usize);','let n=k::gb_name(self as u32,&mut s,0).unwrap();s.truncate(n as usize);'))
+    }''')
 s=patch(s,'        let mut out = String::new();','\n    }','''        let mut bytes=vec![0;self.world.len()+384];
         let n=k::gb_meta(self.world.as_bytes(),self.target as u32,&self.bundle_sha256,&self.manifest_sha256,self.key_rows.try_into().unwrap(),self.shader_count.try_into().unwrap(),self.layout_count.try_into().unwrap(),&mut bytes).unwrap();
         bytes.truncate(n as usize);
@@ -45,23 +40,19 @@ s=s.replace('if decl.layouts.is_empty() {','if k::gb_declare(true,!decl.layouts.
 s=patch(s,'        if !reflection\n','        {\n            return Err','''        if k::gb_declare(false,false,true,false,reflection.entries.iter().any(|e|e.stage==Stages::Compute)).unwrap()!=0
 ''')
 s=s.replace('if !reflection.entries.iter().any(|e| e.stage == Stages::Vertex) {','if k::gb_declare(true,true,true,reflection.entries.iter().any(|e|e.stage==Stages::Vertex),false).unwrap()!=0 {')
-s=s.replace('by_text: BTreeMap<String, usize>,','source:Vec<u8>,ends:Vec<u32>,').replace('handles: BTreeMap<u32, usize>,','handles:Vec<u32>,')
-s=s.replace('impl CaptureAccumulator {','''impl CaptureAccumulator {
-    fn find(&self,text:&str)->Option<usize>{
-        let id=k::gb_module(text.as_bytes(),&self.source,&self.ends).unwrap() as usize;
-        (id!=self.ends.len()).then_some(id)
-    }
-    fn append(&mut self,text:&str){
-        self.source.extend_from_slice(text.as_bytes());
-        self.ends.push(self.source.len().try_into().unwrap());
-    }
-    fn lookup(&self,handle:u32)->Option<usize>{
-        let id=k::gb_lookup(&self.handles,handle).unwrap();
-        (id!=u32::MAX).then_some(id as usize)
-    }''')
-for name in ['text','decl.wgsl']:
-    s=s.replace('self.by_text.get(&'+name+').copied()','self.find(&'+name+')')
-    s=s.replace('self.by_text.insert('+name+'.clone(), idx);','self.append(&'+name+');')
+s=patch(s,'#[derive(Default)]\nstruct CaptureAccumulator','    fn scan_frame', (oracle/'adapter/catalog.rs').read_text())
+s=patch(s,'                    let idx = match self.by_text','                    self.handles.insert', '''                    let idx=self.modules.intern(0,true,text.as_bytes())
+                        .map_err(|e|format!("{world}: captured WGSL failed reflection: {e}"))?;
+''')
+s=patch(s,'                    let layouts = &mut self.modules','                }\n                Command::CreateCompute', '''                    self.layout(idx,&desc.vertices)?;
+''')
+s=patch(s,'                    let layouts = &mut self.modules','                }\n                _ =>', '''                    self.layout(idx,&[])?;
+''')
+for stage,action in [('compute','self.layout(idx,&[])?;'),('render','for layout in &decl.layouts {self.layout(idx,layout)?;}')]:
+    s=patch(s,'            let idx = match self.by_text','        }\n        Ok(())', '''            let idx=self.modules.intern(0,true,decl.wgsl.as_bytes())
+                .map_err(|e|format!("{world}: declared STAGE WGSL `{}` failed reflection: {e}",decl.name))?;
+            ACTION
+'''.replace('STAGE',stage).replace('ACTION',action))
 s=s.replace('self.handles.insert(handle.index, idx);','''if !k::gb_bind(&mut self.handles,handle.index,idx as u32).unwrap(){
                         self.handles.resize(self.handles.len()+3,0);
                         assert!(k::gb_bind(&mut self.handles,handle.index,idx as u32).unwrap());
@@ -93,23 +84,25 @@ lib.write_text(s)
 s=lib.read_text()
 s=patch(s,"    let table = expected_table_inner(\n        spec.name,","\n}\n\n/// Bake a complete",(oracle/'adapter/capture.rs').read_text())
 s=patch(s,"        if self.modules.is_empty()", "        Ok(CapturedShaders { table, modules })",'''        let keys:Vec<u8>=table.0.values().flat_map(|row|row.key.0).collect();
-        let actual:Vec<_>=self.modules.iter().flat_map(|m|m.key.0).collect();
-        let layouts:Vec<_>=self.modules.iter().map(|m|m.layouts.len().try_into().unwrap()).collect();
+        let n=self.modules.rows().len();
+        let mut actual=vec![0;32*n];
+        let mut layouts=vec![0;n];
+        assert!(k::gb_project(self.modules.rows(),self.variants.rows(),&self.modules.data,&mut actual,&mut layouts).unwrap());
+        let key=|i:usize|ShaderKey(actual[i*32..i*32+32].try_into().unwrap());
         let mut keep=vec![0;layouts.len()];
         let result=k::gb_finalize(&keys,&actual,&layouts,&mut keep).unwrap();
         let i=result as u32 as usize;
         match result>>32 {
             0=>{}
             1=>return Err(format!("{world}: world emitted zero shader modules during bake capture")),
-            2=>return Err(format!("{world}: captured pipeline for shader key {} absent from expected selection table",hex_encode(&self.modules[i].key.0))),
+            2=>return Err(format!("{world}: captured pipeline for shader key {} absent from expected selection table",hex_encode(&key(i).0))),
             3=>{
                 let (selection,row)=table.0.iter().nth(i).unwrap();
                 return Err(format!("{world}: expected selection `{}` {:?} (key {}) captured no pipeline during bake",selection.name,selection.words,hex_encode(&row.key.0)));
             }
             _=>unreachable!()
         }
-        let mut values:Vec<_>=self.modules.into_iter().map(Some).collect();
-        let modules=keep[..i].iter().map(|id|values[*id as usize].take().unwrap()).collect();
+        let modules=keep[..i].iter().map(|&id|self.materialize(id as usize,key(id as usize))).collect();
 ''')
 s=patch(s,"    for module in &captured.modules {","    if requests.is_empty()",'''    let mut cursor=[0;3];
     let counts:Vec<u32>=captured.modules.iter().map(|m|m.layouts.len().try_into().unwrap()).collect();

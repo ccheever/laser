@@ -23,7 +23,82 @@ fn check(f: Writer, key: &[u8], expected: &str, buf: &mut [u8], short: bool) {
 fn fields(v: Vec<String>) -> String {
     v.into_iter().map(|s| s + "\0").collect()
 }
+// Follow the spelling rule in the Rust CLI. Every generated argv includes
+// at least one actual name and has no terminating help or invalid flag.
+fn lookup_name(s: &str) -> bool {
+    !s.contains('\0') && (!s.starts_with('-') || (s.len() > 2 && !s.starts_with("--")))
+}
+fn compare(args: &[String], case: usize) -> u8 {
+    let rust = capture(vocab::run, args);
+    let order = crate::ORDER.take();
+    let got = capture(port::run, args);
+    assert_eq!(got, rust, "case {case} args={args:?}");
+    assert_eq!(crate::ORDER.take(), order, "order {case} args={args:?}");
+    got.0
+}
+fn edited(s: &str, mode: usize, next: &mut impl FnMut() -> usize) -> String {
+    let mut letters: Vec<_> = s.chars().collect();
+    let i = next() % letters.len();
+    let alphabet = [
+        'İ',
+        'K',
+        'Σ',
+        'ẞ',
+        'Å',
+        'ǅ',
+        '\u{200d}',
+        '\u{feff}',
+        '\u{a0}',
+        'Ａ',
+        '\u{10400}',
+        char::MAX,
+        'x',
+        '-',
+        '_',
+        '\n',
+        '\u{1}',
+    ];
+    let c = alphabet[next() % alphabet.len()];
+    match mode {
+        0 => letters.insert(i, c),
+        1 => letters[i] = c,
+        2 => {
+            letters.remove(i);
+        }
+        3 => {
+            let j = (i + 1) % letters.len();
+            letters.swap(i, j);
+        }
+        4 => return s.to_uppercase(),
+        5 => letters.truncate(i),
+        6 => return format!("{}{s}", c.to_string().repeat(next() % 9)),
+        7 => {
+            return format!(
+                "{}{s}",
+                ["-exact-", "data-", "aria-", "::placeholder ", ":active "][next() % 5]
+            )
+        }
+        8 => return format!("{s}{}", "x".repeat(120 + next() % 41)),
+        9 => return format!("{s}s"),
+        10 => return s.to_lowercase(),
+        11 => return format!("{s}{c}"),
+        12 => return format!("{}{}", s, &s[..s.char_indices().nth(i).unwrap().0]),
+        _ => (),
+    }
+    letters.into_iter().collect()
+}
 pub fn run() {
+    let corpus: Vec<Vec<String>> =
+        serde_json::from_slice(&std::fs::read("inputs.json").unwrap()).unwrap();
+    let mut pool: Vec<_> = corpus
+        .iter()
+        .flatten()
+        .filter(|s| !s.is_empty() && lookup_name(s))
+        .collect();
+    pool.sort_unstable();
+    pool.dedup();
+    let (mut refused, mut multi, mut json, mut flags) = (0, 0, 0, 0);
+
     let mut table = HashMap::new();
     for c in concepts::concepts() {
         let row = format!(
@@ -157,22 +232,53 @@ pub fn run() {
             &mut buf,
             short,
         );
-        let mut args = if name.contains('\0') {
-            vec!["--help".to_owned(), key.to_owned()]
-        } else {
-            vec![name]
-        };
-        if i % 1024 != 0 {
-            args.push(if next() & 1 == 0 { "--help" } else { "--bad" }.into());
-        } else if next() & 1 == 0 {
-            args.insert(0, "--json".into());
+        let mut args: Vec<String> = Vec::new();
+        if i % 3 == 0 {
+            args.push("--json".into());
+            json += 1;
         }
-        assert_eq!(
-            capture(port::run, &args),
-            capture(vocab::run, &args),
-            "args={args:?}"
-        );
+        if i % 50 == 0 {
+            args.push("--all".into());
+        }
+        let count = if i % 4 == 0 { 2 + next() % 3 } else { 1 };
+        multi += usize::from(count > 1);
+        for j in 0..count {
+            let base = pool[next() % pool.len()];
+            let mut word = if j > 0 && next() % 4 == 0 {
+                args.last().unwrap().clone()
+            } else {
+                edited(base, (i + j) % 14, &mut next)
+            };
+            if !lookup_name(&word) {
+                word.insert(0, 'x');
+            }
+            assert!(lookup_name(&word));
+            args.push(word);
+        }
+        let code = compare(&args, i);
+        assert!(code <= 1, "unexpected usage {args:?}");
+        refused += usize::from(code == 1);
+        if i % 1024 == 0 {
+            args.push(if i % 2048 == 0 { "--help" } else { "--bad" }.into());
+            compare(&args, i);
+            flags += 1;
+        }
         total += 1;
+    }
+    assert!(refused > 0 && refused < total);
+    let mut edges = 0;
+    for args in [
+        vec!["a".repeat(100_000)],
+        vec!["é".repeat(50_000)],
+        vec![format!("data-{}", "x".repeat(70_000))],
+        vec![char::MAX.to_string().repeat(1000)],
+        vec!["slice".to_string(); 2000],
+        std::iter::once("--json".into())
+            .chain(vec!["cont".into(); 500])
+            .collect(),
+    ] {
+        compare(&args, total + edges);
+        edges += 1;
     }
     for b in 128..=255 {
         for f in [
@@ -195,6 +301,6 @@ pub fn run() {
             -2
         );
     }
-    std::println!("generated {total} per reader, 12 readers, plus 128 invalid single bytes each");
+    std::println!("generated {total} per reader, 12 readers, plus 128 invalid single bytes each. lookup={total} refused={refused} json={json} multi={multi} extra_flags={flags} large={edges}");
     assert_eq!(total, 1_000_000);
 }

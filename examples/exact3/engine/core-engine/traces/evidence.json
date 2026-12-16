@@ -1,0 +1,314 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "passed": true,
+  "rungs": {
+    "1": {
+      "dispatch": {
+        "commands": [
+          "laser verify dispatch.lsrk --lean --target=native64 --json",
+          "laser build dispatch.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libdispatch.a",
+          "laser verify dispatch.lsrk --lean --target=wasm32 --json",
+          "laser build dispatch.lsrk --lean --target=wasm32 --release -o dispatch.wasm"
+        ],
+        "native64": {
+          "approved": 0,
+          "residual": 0
+        },
+        "wasm32": {
+          "approved": 0,
+          "residual": 0
+        }
+      }
+    },
+    "2": {
+      "verified": {
+        "native64": {
+          "approved": 73,
+          "residual": 6
+        },
+        "wasm32": {
+          "approved": 73,
+          "residual": 6
+        }
+      },
+      "commands": [
+        "laser verify campaign.lsrk --lean --target=native64 --json",
+        "laser verify campaign.lsrk --lean --target=wasm32 --json",
+        "laser test campaign.lsrk --json --native-timeout-ms 3600000",
+        "laser build campaign.lsrk --target=wasm32 --release --lean -o campaign.wasm",
+        "node ../oracle/wasm_test.js campaign.wasm",
+        "invert session presence",
+        "bypass raw clock refusal query in ce_post_step"
+      ],
+      "source": "d5def54b242ff7dd121a90f1f49f3cd35c80f5e590413e8f105fc79d6039d0c9",
+      "tests": 68,
+      "wasm_tests": 68,
+      "arms": [
+        "Native -O3",
+        "ASan/UBSan",
+        "Pilot"
+      ],
+      "mutated_failures": 68,
+      "bypass_clock_failures": 67,
+      "cases": {
+        "fuzz_tests::actions::queues::a_live_head_cannot_drive_a_later_deadline": {
+          "post": 3,
+          "revision": 2,
+          "distinct": 3
+        },
+        "fuzz_tests::actions::queues::a_rearmed_continuation_reports_its_retry_without_replaying_the_answer": {
+          "post": 3,
+          "revision": 2,
+          "distinct": 3
+        },
+        "fuzz_tests::actions::queues::a_refused_answer_reports_the_reader_and_the_other_committed_write": {
+          "post": 3,
+          "revision": 2,
+          "distinct": 3
+        },
+        "fuzz_tests::actions::queues::a_refusing_due_item_allows_an_unrelated_due_write": {
+          "post": 3,
+          "revision": 4,
+          "distinct": 3
+        },
+        "fuzz_tests::actions::queues::generated_queue_heads_are_reachable_across_refused_replies": {
+          "post": 253,
+          "revision": 80,
+          "distinct": 3
+        },
+        "fuzz_tests::actions::seeded_action_turns_disagree_with_the_snapshot_oracle": {
+          "post": 28,
+          "revision": 123,
+          "distinct": 3
+        },
+        "fuzz_tests::calls::the_state_oracle_refuses_an_impure_call": {
+          "post": 950,
+          "revision": 447,
+          "distinct": 4
+        },
+        "fuzz_tests::carried::the_state_oracle_refuses_a_column_that_keeps_its_first_value": {
+          "post": 1542,
+          "revision": 646,
+          "distinct": 4
+        },
+        "fuzz_tests::checks::a_closed_theme_choice_uses_its_own_document_in_each_fresh_session": {
+          "post": 2,
+          "revision": 28,
+          "distinct": 3
+        },
+        "fuzz_tests::checks::a_parent_split_into_many_runs_installs_in_one_pass": {
+          "post": 2,
+          "revision": 24,
+          "distinct": 3
+        },
+        "fuzz_tests::checks::a_short_generated_pass_on_every_plan": {
+          "post": 351,
+          "revision": 656,
+          "distinct": 4
+        },
+        "fuzz_tests::checks::a_stale_route_projection_is_refused": {
+          "post": 474,
+          "revision": 427,
+          "distinct": 4
+        },
+        "fuzz_tests::checks::an_inert_back_is_refused": {
+          "post": 15,
+          "revision": 47,
+          "distinct": 4
+        },
+        "fuzz_tests::checks::each_notes_oracle_refuses_its_seeded_defect": {
+          "post": 674,
+          "revision": 271,
+          "distinct": 3
+        },
+        "fuzz_tests::checks::each_oracle_refuses_its_seeded_defect": {
+          "post": 9857,
+          "revision": 5293,
+          "distinct": 6
+        },
+        "fuzz_tests::checks::nested_runs_inside_a_kept_or_moved_group_keep_the_preorder": {
+          "post": 4,
+          "revision": 48,
+          "distinct": 3
+        },
+        "fuzz_tests::checks::pressing_one_counter_compares_its_child_once": {
+          "post": 4,
+          "revision": 24,
+          "distinct": 3
+        },
+        "fuzz_tests::checks::probe_move_head_to_tail_time": {
+          "post": 5,
+          "revision": 45,
+          "distinct": 3
+        },
+        "fuzz_tests::checks::probe_nested_sizes": {
+          "post": 9,
+          "revision": 108,
+          "distinct": 3
+        },
+        "fuzz_tests::checks::the_first_rows_are_held_to_a_whole_projection": {
+          "post": 0,
+          "revision": 8,
+          "distinct": 2
+        },
+        "fuzz_tests::checks::the_fresh_box_refuses_each_frozen_style_rule_on_its_own_edit": {
+          "post": 12,
+          "revision": 120,
+          "distinct": 3
+        },
+        "fuzz_tests::generated_turns_agree_with_a_fresh_session": {
+          "post": 29329,
+          "revision": 34288,
+          "distinct": 4
+        },
+        "fuzz_tests::notes::a_fresh_notes_session_keeps_failed_reads_and_their_retry_controls": {
+          "post": 8,
+          "revision": 24,
+          "distinct": 3
+        },
+        "fuzz_tests::notes::a_refused_huge_text_after_untaken_navigation_keeps_the_host_numbers": {
+          "post": 10,
+          "revision": 12,
+          "distinct": 3
+        },
+        "fuzz_tests::notes::generated_notes_turns_agree_with_a_fresh_session": {
+          "post": 3119,
+          "revision": 549,
+          "distinct": 3
+        },
+        "fuzz_tests::notes::probe_press_and_back": {
+          "post": 6,
+          "revision": 36,
+          "distinct": 3
+        },
+        "fuzz_tests::notes::probe_reply_and_press_in_one_revision": {
+          "post": 3,
+          "revision": 21,
+          "distinct": 3
+        },
+        "fuzz_tests::notes::the_cost_probe_counts_every_row_and_numbers_none": {
+          "post": 19,
+          "revision": 59,
+          "distinct": 3
+        }
+      },
+      "sha256": "f3783dabd9fb4c09b64eafeee75fcb5ea45cd4d81fc0eef82c6374a2d0eb4aaa"
+    }
+  },
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "mode": "traces",
+  "integration": {
+    "baseline": {
+      "command": "exact_core_engine-1ca33994af598d49 fuzz_tests:: --include-ignored",
+      "passed": 28
+    },
+    "observed": {
+      "command": "cargo test --offline --locked -p exact-core-engine --lib fuzz_tests:: -- --include-ignored",
+      "passed": 28
+    },
+    "adapted": {
+      "command": "cargo test --offline --locked -p exact-core-engine --lib fuzz_tests:: -- --include-ignored",
+      "passed": 28
+    }
+  },
+  "files": {
+    "engine/core-engine/src/fuzz_tests.rs": {
+      "cases": [
+        "fuzz_tests::generated_turns_agree_with_a_fresh_session"
+      ],
+      "ignored": 0,
+      "sha256": "1cbcb0257cd8e9b982f2a40d5af564aa1c4e34c60e746b62551f5eeb20d6e952"
+    },
+    "engine/core-engine/src/fuzz_tests/actions.rs": {
+      "cases": [
+        "fuzz_tests::actions::seeded_action_turns_disagree_with_the_snapshot_oracle"
+      ],
+      "ignored": 0,
+      "sha256": "57be7b517c703f0c8054592cebeec00ac21404efd6166d0c0511bc780bdd8b3c"
+    },
+    "engine/core-engine/src/fuzz_tests/actions/queues.rs": {
+      "cases": [
+        "fuzz_tests::actions::queues::generated_queue_heads_are_reachable_across_refused_replies",
+        "fuzz_tests::actions::queues::a_refusing_due_item_allows_an_unrelated_due_write",
+        "fuzz_tests::actions::queues::a_live_head_cannot_drive_a_later_deadline",
+        "fuzz_tests::actions::queues::a_rearmed_continuation_reports_its_retry_without_replaying_the_answer",
+        "fuzz_tests::actions::queues::a_refused_answer_reports_the_reader_and_the_other_committed_write"
+      ],
+      "ignored": 0,
+      "sha256": "5afa3f8fa84669ef95d6966f4e424403460dfe361c299d93cc667a3a57fc46a6"
+    },
+    "engine/core-engine/src/fuzz_tests/calls.rs": {
+      "cases": [
+        "fuzz_tests::calls::the_state_oracle_refuses_an_impure_call"
+      ],
+      "ignored": 0,
+      "sha256": "5b8a443d4707f247dabf7e86a49338b68905a68ed40a6ff3e67636b09815053a"
+    },
+    "engine/core-engine/src/fuzz_tests/carried.rs": {
+      "cases": [
+        "fuzz_tests::carried::the_state_oracle_refuses_a_column_that_keeps_its_first_value"
+      ],
+      "ignored": 0,
+      "sha256": "579906fc42e77500fde325b40698c50ede084db7462edd501ad2fa4ea96b9723"
+    },
+    "engine/core-engine/src/fuzz_tests/checks.rs": {
+      "cases": [
+        "fuzz_tests::checks::each_oracle_refuses_its_seeded_defect",
+        "fuzz_tests::checks::a_stale_route_projection_is_refused",
+        "fuzz_tests::checks::an_inert_back_is_refused",
+        "fuzz_tests::checks::the_first_rows_are_held_to_a_whole_projection",
+        "fuzz_tests::checks::each_notes_oracle_refuses_its_seeded_defect",
+        "fuzz_tests::checks::a_short_generated_pass_on_every_plan",
+        "fuzz_tests::checks::pressing_one_counter_compares_its_child_once",
+        "fuzz_tests::checks::probe_nested_sizes",
+        "fuzz_tests::checks::nested_runs_inside_a_kept_or_moved_group_keep_the_preorder",
+        "fuzz_tests::checks::a_parent_split_into_many_runs_installs_in_one_pass",
+        "fuzz_tests::checks::probe_move_head_to_tail_time",
+        "fuzz_tests::checks::the_fresh_box_refuses_each_frozen_style_rule_on_its_own_edit",
+        "fuzz_tests::checks::a_closed_theme_choice_uses_its_own_document_in_each_fresh_session"
+      ],
+      "ignored": 2,
+      "sha256": "b63237ea44f3747f841db9419bc668d4ef6de9eeb6145006f506ccebfe0ed0b9"
+    },
+    "engine/core-engine/src/fuzz_tests/defects.rs": {
+      "cases": [],
+      "ignored": 0,
+      "sha256": "0733cc385474e5b88de43e9c5097bb133c11283282f070f2ea59a8fdae894791"
+    },
+    "engine/core-engine/src/fuzz_tests/image.rs": {
+      "cases": [],
+      "ignored": 0,
+      "sha256": "3a864d4cd749556514853731a039cda34ff733eba172a25f286cc408e06a773e"
+    },
+    "engine/core-engine/src/fuzz_tests/notes.rs": {
+      "cases": [
+        "fuzz_tests::notes::a_fresh_notes_session_keeps_failed_reads_and_their_retry_controls",
+        "fuzz_tests::notes::generated_notes_turns_agree_with_a_fresh_session",
+        "fuzz_tests::notes::probe_reply_and_press_in_one_revision",
+        "fuzz_tests::notes::a_refused_huge_text_after_untaken_navigation_keeps_the_host_numbers",
+        "fuzz_tests::notes::the_cost_probe_counts_every_row_and_numbers_none",
+        "fuzz_tests::notes::probe_press_and_back"
+      ],
+      "ignored": 2,
+      "sha256": "48df122c3e5308ba2b8ad1d88a82b46903c6befe60b82e1f1cfa69274b7c2f49"
+    },
+    "engine/core-engine/src/fuzz_tests/routes.rs": {
+      "cases": [],
+      "ignored": 0,
+      "sha256": "377dbb853585bf60fbb8bdc0b6568af2106e8d36fb2422e833edbdd6148daf6f"
+    },
+    "engine/core-engine/src/fuzz_tests/styled.rs": {
+      "cases": [],
+      "ignored": 0,
+      "sha256": "1b9114528ec7fe7dc2df30df03fc7b48d1396c052652c8bcae906fc4bac85c8b"
+    },
+    "engine/core-engine/tests/support/action_queue.rs": {
+      "cases": [],
+      "ignored": 0,
+      "sha256": "7d195606b6fc845879587f3ee226fa9eef8d23ce7b7a0bd6e4278d86720609bb"
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

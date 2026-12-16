@@ -1,0 +1,42 @@
+// Canonical chain [(7,11)] and spelling [(12,13),(7,11)].
+fn xtc_chain_case(a,b,n,m,start: u32, present,want: bool) -> bool:
+	facets no_gc, fuel
+	var line: FixedArray[u64,2]=fixed_new()
+	var way: FixedArray[u64,4]=fixed_new()
+	var row: FixedArray[u64,9]=fixed_new()
+	var ids: FixedArray[u64,7]=fixed_new()
+	line[0]=7
+	line[1]=11
+	way[0]=12
+	way[1]=13
+	way[2]=7
+	way[3]=11
+	for i in 0..<9: row[i]=99
+	for i in 0..<7: ids[i]=98
+	if xtc_place_chain(present:,dev: 7,ino: 11,start:,line: line.as_slice().take(a),way: way.as_slice().take(b),edit row: row.as_mut_slice().take_mut(n),edit ids: ids.as_mut_slice().take_mut(m))!=want: return false
+	if not want:
+		for i in 0..<9:
+			if row[i]!=99: return false
+		for i in 0..<7:
+			if ids[i]!=98: return false
+		return true
+	if present and row[0]!=1 or not present and row[0]!=0: return false
+	if row[1]!=7 or row[2]!=11 or row[3]!=0 or row[8]!=99: return false
+	if row[4]!=as_u64(start) or row[5]!=as_u64(a/2) or row[6]!=as_u64(start)+as_u64(a) or row[7]!=as_u64(b/2): return false
+	for i in 0..<a:
+		if ids[i]!=line[i]: return false
+	for i in 0..<b:
+		if ids[a+i]!=way[i]: return false
+	return ids[a+b]==98
+
+pub fn test_xtc_ancestry() -> bool:
+	facets no_gc, fuel
+	for a in 0..<3:
+		for b in 0..<5:
+			for n in 7..<10:
+				for m in 0..<8:
+					let want=n==8 and a+b<=m and a%2==0 and b%2==0
+					if not xtc_chain_case(a:,b:,n:,m:,start: 0,present: false,want:): return false
+					if not xtc_chain_case(a:,b:,n:,m:,start: 0xffffffff-a-b,present: true,want:): return false
+					if a+b!=0 and not xtc_chain_case(a:,b:,n:,m:,start: 0xffffffff-a-b+1,present: true,want: false): return false
+	return true

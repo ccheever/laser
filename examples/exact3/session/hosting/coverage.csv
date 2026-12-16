@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/hosts.rs,1468,src,untouched,0,,Interface only
-session/src/hosts/journal.rs,219,src,untouched,0,,Interface only
-session/src/hosts/replay.rs,51,src,partial,2,replay.lsrk,K launch and cleanup order. Physical paths and carrier handles stay with the driver
-session/src/hosts_tests.rs,918,test,untouched,0,,Interface only
-session/src/hosts_tests/reader_sequences_tests.rs,342,test,untouched,0,,Interface only
-session/src/hosts_tests/secure_journal_tests.rs,1171,test,untouched,0,,Interface only
+session/src/hosts.rs,1468,src,partial,2,hosts.lsrk releases.lsrk operations.lsrk names.lsrk tables.lsrk,"K owns ticket aliases, release rows, checkpoint history, edit lookup and rewind. Rust retains carrier callbacks, channels, undo payloads and serde_json for Record, Answered and Identity."
+session/src/hosts/journal.rs,219,src,partial,2,journal.lsrk diagnostics.lsrk,"K formats replay verdicts and disposition errors. Rust holds Record, Completion, Place and Identity and renders nested Debug values."
+session/src/hosts/replay.rs,51,src,partial,2,replay.lsrk paths.lsrk,"K joins Unix paths and schedules launch and cleanup. Rust owns tempfile handles, calls launch_resident and formats unexpected Answered payloads."
+session/src/hosts_tests.rs,918,test,replayed,2,hosts.lsrk names.lsrk journal.lsrk operations.lsrk tables.lsrk,All 14 tests reached K. The wait case ran on a resident thread
+session/src/hosts_tests/reader_sequences_tests.rs,342,test,partial,0,journal.lsrk hosts.lsrk,2 of 5 passed including one Studio-only case. Bun blocked 3 Web::launch_at cases
+session/src/hosts_tests/secure_journal_tests.rs,1171,test,partial,0,journal.lsrk hosts.lsrk replay.lsrk,12 of 14 passed. Bun blocked 2 Web::launch_at cases

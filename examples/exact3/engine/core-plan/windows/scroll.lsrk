@@ -1,0 +1,91 @@
+// AppKit may move the clip more than once between replies. Keep
+// directional reserve in viewport units. Consult a mounted endpoint
+// only when its prefix is needed. Reply 1 requests the first prefix,
+// 2 the prefix after the last row. A request leaves the leads unchanged.
+fn cp_windows_minimum(a, b: f64) -> f64:
+	if b<a: return b
+	return a
+
+fn cp_windows_maximum(a, b: f64) -> f64:
+	if b>a: return b
+	return a
+
+@export_abi
+pub fn cp_windows_scroll(offset, height, total, step, estimate, old_above, old_below: f64, first, stop, count, supplied: u32, top_prefix, end_prefix: f64, edit leads: Slice[u64]) -> u32:
+	facets no_gc
+	if leads.len!=2 or first>stop or stop>count or supplied>3 or height<=0.0: return 3
+	let end=offset+height
+	if offset<0.0 or end>total: return 0
+	var forward: u32=0
+	var previous=old_above
+	var reverse=old_below
+	var distance=0.0-step
+	if step>0.0:
+		forward=1
+		previous=old_below
+		reverse=old_above
+		distance=step
+	var lead: FixedArray[f64,2]=fixed_new()
+	lead[0]=f64_from_bits(leads[0])
+	lead[1]=f64_from_bits(leads[1])
+	let fast=distance>height
+	let shortfall=2.0*distance-height*lead[forward]
+	let dense=estimate<=height*0.125
+	let grow=fast or (dense and shortfall>=estimate)
+	var finish=false
+	if (grow and (previous>=1.5 or reverse>=1.5)) or (dense and previous>1.5):
+		var remaining=offset
+		if forward==1: remaining=total-end
+		remaining=remaining/height
+		var burst=cp_windows_minimum(a: 3.0*distance/height, b: 3.2)
+		if not grow: burst=cp_windows_minimum(a: previous, b: burst)
+		let two=2.0*distance/height
+		let halfway=(1.5+burst)/2.0
+		if dense and reverse<=1.0 and previous<cp_windows_maximum(a: two, b: halfway) and remaining>=1.0+burst:
+			burst=cp_windows_minimum(a: burst, b: cp_windows_maximum(a: two, b: (previous+burst)/2.0))
+		let ahead=cp_windows_maximum(a: lead[forward], b: cp_windows_minimum(a: burst, b: remaining-1.0))
+		lead[forward]=ahead
+		let clipped=burst-cp_windows_minimum(a: ahead, b: remaining)
+		if fast and clipped>0.0 and first<stop:
+			var loaded=end_prefix-end
+			if forward==1:
+				if (supplied&1)==0: return 1
+				loaded=offset-top_prefix
+			else if (supplied&2)==0: return 2
+			lead[1-forward]=cp_windows_maximum(a: 1.0, b: cp_windows_minimum(a: loaded/height, b: 1.0+clipped))
+		finish=fast
+	if not finish and first<stop:
+		var travel: f64=0.0
+		if dense and previous>=1.5: travel=3.0*step
+		let above=lead[0]*height
+		let below=lead[1]*height
+		let top=offset-above
+		let bottom=end+below
+		if top<0.0 and bottom<total:
+			if (supplied&2)==0: return 2
+			let limit=cp_windows_minimum(a: height, b: cp_windows_maximum(a: above, b: 0.0-travel)-offset)
+			let keep=cp_windows_maximum(a: 0.0, b: cp_windows_minimum(a: end_prefix-bottom, b: limit))
+			lead[1]=(below+keep)/height
+		else if bottom>total and top>0.0:
+			if (supplied&1)==0: return 1
+			let limit=cp_windows_minimum(a: height, b: cp_windows_maximum(a: below, b: travel)+end-total)
+			let keep=cp_windows_maximum(a: 0.0, b: cp_windows_minimum(a: top-top_prefix, b: limit))
+			lead[0]=(above+keep)/height
+		else if top>=0.0 and bottom<=total and stop-first>1:
+			let transfer=cp_windows_minimum(a: reverse, b: 1.5)
+			if transfer>lead[forward] and ((step>0.0 and first==0) or (step<0.0 and stop==count)):
+				if (supplied&2)==0: return 2
+				if (supplied&1)==0: return 1
+				let span=end_prefix-top_prefix
+				let spare=span/height-2.0
+				lead[forward]=cp_windows_maximum(a: lead[forward], b: cp_windows_minimum(a: transfer, b: spare))
+				var back=total-end
+				if forward==1: back=offset
+				if dense and back-distance>height:
+					let loaded=(span-back-height)/height
+					lead[forward]=cp_windows_maximum(a: lead[forward], b: cp_windows_minimum(a: loaded, b: 3.2))
+				if back-distance<=height and back<=height*transfer and back+height*(1.0+transfer)<=span:
+					lead[1-forward]=transfer
+	leads[0]=f64_to_bits(lead[0])
+	leads[1]=f64_to_bits(lead[1])
+	return 0

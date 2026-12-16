@@ -1,3 +1,12 @@
+vendor/base/libm/cube.lsrk
+vendor/base/libm/elementary.lsrk
+vendor/base/libm/fused.lsrk
+vendor/base/libm/integral.lsrk
+vendor/base/libm/logarithm.lsrk
+vendor/base/libm/power.lsrk
+vendor/base/libm/roots.lsrk
+vendor/base/libm/single.lsrk
+vendor/base/libm/trig.lsrk
 vendor/color/types.lsrk
 vendor/color/platform.lsrk
 vendor/color/hue.lsrk

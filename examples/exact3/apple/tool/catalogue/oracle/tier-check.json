@@ -1,0 +1,92 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "graph": "7e72067f04410d6784855e33c3ce1d470a5837589f08750e388f89912af79c6b",
+  "results": {
+    "reads": {
+      "test": "catalogue_tests.rs",
+      "case": "the_tier_admits_a_declared_reader_and_the_catalogue_s_own_publisher",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_permission": 101,
+        "AT_REPLACE_permission": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_permission": 0,
+        "AT_REPLACE_permission": 0
+      }
+    },
+    "verify": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_stamp_refuses_an_incomplete_or_different_publication",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_stamp": 101,
+        "AT_REPLACE_stamp": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_stamp": 0,
+        "AT_REPLACE_stamp": 0
+      }
+    },
+    "private_prebuilt": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_private_publication_cannot_be_found_by_its_key",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_private": 101,
+        "AT_REPLACE_private": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_private": 0,
+        "AT_REPLACE_private": 0
+      }
+    },
+    "tier_prebuilt": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_private_publication_cannot_be_found_by_its_key",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_products": 101,
+        "AT_REPLACE_products": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_products": 0,
+        "AT_REPLACE_products": 0
+      }
+    },
+    "declared": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_private_publication_cannot_be_found_by_its_key",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_hourly": 101,
+        "AT_REPLACE_hourly": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_hourly": 0,
+        "AT_REPLACE_hourly": 0
+      }
+    },
+    "read": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_private_publication_cannot_be_found_by_its_key",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_routing": 101,
+        "AT_REPLACE_routing": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_routing": 0,
+        "AT_REPLACE_routing": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,102 @@
+// Findings are staged as four length-prefixed UTF-8 fields. The file is
+// the common manifest path held by the caller for the entire batch.
+fn cli_pf_start(edit dst: Slice[u8], edit n: u32) -> bool:
+	if dst.len-n<4: return false
+	n+=4
+	return true
+
+fn cli_pf_end(edit dst: Slice[u8], start, n: u32) -> bool:
+	let len=n-start-4
+	for i in 0..<4:
+		dst[start+i]=as_u8((len>>(i*8))&255)
+	return true
+
+fn cli_pf_out(edit dst: Slice[u8], edit n: u32, text: Slice[u8]) -> bool:
+	let start=n
+	if not cli_pf_start(edit dst:, edit n:): return false
+	if not ms_put(edit dst:,edit n:,v: text): return false
+	return cli_pf_end(edit dst:,start:,n:)
+
+fn cli_pf_write(edit dst: Slice[u8], edit n: u32, s: Slice[u8], p: u32) -> bool:
+	if cli_pf_tag(s,p)!=1: return false
+	return cli_pf_out(edit dst:,edit n:,text: s.tail(p+5).take(s.read_u32_le(p)-1))
+
+fn cli_pf_escape(text: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	for i in 0..<text.len:
+		if n==dst.len: return false
+		let c=text[i]
+		if c==47 or c==126:
+			dst[n]=126
+			n+=1
+			if n==dst.len: return false
+			dst[n]=48
+			if c==47: dst[n]=49
+		else:
+			dst[n]=c
+		n+=1
+	return true
+
+@export_abi
+pub fn cli_preflight_segment(text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_validate(text)!=as_u64(text.len): return -2
+	var n: u32=0
+	if not cli_pf_escape(text:,edit dst:,edit n:): return -1
+	return as_i64(n)
+
+fn cli_pf_part(edit dst: Slice[u8], edit n: u32, s: Slice[u8], p: u32) -> bool:
+	if p==MS_NONE: return true
+	if cli_pf_tag(s,p)!=1 or not ms_put(edit dst:,edit n:,v: b"/"): return false
+	return cli_pf_escape(text: s.tail(p+5).take(s.read_u32_le(p)-1),edit dst:,edit n:)
+
+fn cli_pf_pointer(edit dst: Slice[u8], edit n: u32, s, prefix: Slice[u8], a,b,c: u32) -> bool:
+	let start=n
+	if not cli_pf_start(edit dst:,edit n:): return false
+	if not ms_put(edit dst:,edit n:,v: prefix): return false
+	if not cli_pf_part(edit dst:,edit n:,s:,p: a): return false
+	if not cli_pf_part(edit dst:,edit n:,s:,p: b): return false
+	if not cli_pf_part(edit dst:,edit n:,s:,p: c): return false
+	return cli_pf_end(edit dst:,start:,n:)
+
+// Decimal indexes retain the last occurrence in an array roster.
+fn cli_pf_package_pointer(edit dst: Slice[u8], edit n: u32, s: Slice[u8], roster, name: u32, missing: bool) -> bool:
+	let start=n
+	if not cli_pf_start(edit dst:,edit n:): return false
+	if not ms_put(edit dst:,edit n:,v: b"/packages"): return false
+	if cli_pf_tag(s,roster)==7:
+		if missing or cli_pf_pair(s:,obj: roster,key: name)!=MS_NONE:
+			if not cli_pf_part(edit dst:,edit n:,s:,p: name): return false
+	else if cli_pf_tag(s,roster)==6:
+		if missing:
+			if not ms_put(edit dst:,edit n:,v: b"/-"): return false
+		else:
+			var found=MS_NONE
+			var index: u32=0
+			var p=cli_pf_first(s,roster)
+			while p!=MS_NONE:
+				if ms_equal(s:,a: p,b: name): found=index
+				p=cli_pf_next(s:,list: roster,item: p)
+				index+=1
+			if found!=MS_NONE:
+				if not ms_put(edit dst:,edit n:,v: b"/"): return false
+				if not ms_dec(edit dst:,edit n:,value: as_u64(found)): return false
+	return cli_pf_end(edit dst:,start:,n:)
+
+// Format only fixed templates. User strings are copied verbatim and
+// cannot introduce placeholders. Bytes 1..4 select the four arguments.
+fn cli_pf_message(edit dst: Slice[u8], edit n: u32, s: Slice[u8], name: u32, fmt: Slice[u8], a,b,c,d: u32) -> bool:
+	let start=n
+	if not cli_pf_start(edit dst:,edit n:): return false
+	for i in 0..<fmt.len:
+		let code=fmt[i]
+		if code>=1 and code<=4:
+			var p=a
+			if code==2: p=b
+			if code==3: p=c
+			if code==4: p=d
+			if not ms_write(edit dst:,edit n:,s:,p:): return false
+		else:
+			if n==dst.len: return false
+			dst[n]=code
+			n+=1
+	if not cli_pf_end(edit dst:,start:,n:): return false
+	return cli_pf_write(edit dst:,edit n:,s:,p: name)

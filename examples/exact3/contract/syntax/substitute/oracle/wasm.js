@@ -6,7 +6,7 @@ const mem = api.memory.buffer
 let count = 0
 for(const file of ["names","vectors"]) {
   for(const line of fs.readFileSync(file+".txt","utf8").trimEnd().split("\n")) {
-    const [want,data] = file=="names"?line.split(" "):[1,line]
+    const [want,data] = file=="names"?line.split("|"):[1,line]
     const raw=Buffer.from(data,"hex")
     new Uint32Array(mem,base,2).set([base+32,raw.length])
     new Uint8Array(mem,base+32,raw.length).set(raw)

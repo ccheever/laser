@@ -155,3 +155,16 @@ growth request lend the enlarged span again. The API owner supplies
 Keep the two optional fields, signed coordinates, writing and both
 alignment codes. The queue and shared targets together cover the
 last outstanding state in both files.
+
+## Child cursor on compiler 3214567e
+
+### frame
+
+For `layout/flex/src/lib.rs` (287 lines), remove the stored
+`fn(NodeKey) -> BoxChildren`. Keep the existing `FxFrame.measured`
+field from `fx_f_open`. Import `fx_children_open` from
+`shared/factory.lsrk` and lend five cursor words when initializing
+the layout or intrinsic request. K matches the stored choice and
+invokes the layout API's raw or measured constructor. Decode its
+answer at the trait boundary. Return refusal on failure. No new
+callback, borrowed walk or pointer survives pooling.

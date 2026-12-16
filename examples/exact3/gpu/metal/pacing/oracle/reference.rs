@@ -1,133 +1,88 @@
 mod oracle {
-    use std::sync::{Arc, Condvar, Mutex, MutexGuard};
-    use std::time::{Duration, Instant};
+    use std::sync::{Condvar, Mutex, MutexGuard};
     include!("original.rs");
+    include!("host.rs");
+    include!("dispatch.rs");
+    include!("device.rs");
+    #[cfg(generated)]
+    include!("generated.rs");
+    include!("lifecycle.rs");
     type Claim = ();
-    #[derive(Clone, Copy)]
-    struct DisplayUpdate {
-        serial: u64,
-    }
+    include!("cell.rs");
     struct CAFrameRateRange {
         minimum: f32,
         maximum: f32,
         preferred: f32,
     }
     mod ffi {
-        pub type SendDrawable = ();
-        #[derive(Default)]
-        pub struct LinkThread { pub done: bool, pub bad: bool, pub joins:u32 }
-        impl LinkThread {
-            pub fn finished(&self) -> bool { self.done }
-            pub fn resume(&self) -> Result<(),String> { Ok(()) }
-            pub fn join(&mut self) -> Result<(),String> {
-                self.joins+=1;
-                if self.bad { Err("join".into()) } else { Ok(()) }
+        include!("loans.rs");
+        pub struct SendDrawable(pub Option<Texture>);
+        pub struct Texture(pub usize, pub usize);
+        impl Texture {
+            pub fn width(&self) -> usize {
+                self.0
             }
+            pub fn height(&self) -> usize {
+                self.1
+            }
+        }
+        pub fn native<T>(_: &str, f: impl FnOnce() -> T) -> Result<T, String> {
+            Ok(f())
+        }
+        pub fn drawable_texture(t: &Option<Texture>) -> Option<&Texture> {
+            t.as_ref()
         }
         pub fn host_time_ns() -> u64 {
             97
         }
     }
-    impl Pending {
-        fn matches(&self, _: [u32; 2]) -> Result<bool, String> {
-            Ok(false)
-        }
-    }
     fn loan(n: u64) -> Pending {
         Pending {
             drawable: None,
-            update: DisplayUpdate { serial: n },
-        }
-    }
-    fn outcome(code: u32) -> Option<Result<(), String>> {
-        match code { 0 => None, 1 => Some(Ok(())), _ => Some(Err("detach".into())) }
-    }
-    fn pacer(report: u32) -> Pacer {
-        let shared = Arc::new(Shared::default());
-        shared.slot().detached = outcome(report);
-        Pacer { shared, link: ffi::LinkThread::default(), outcome: None }
-    }
-    fn lifecycle() {
-        for metal in [false,true] {
-            for ca in [false,true] {
-                println!("gm_pacing_source(metal: {metal},ca: {ca})=={}",choose_source(metal,ca));
-            }
-        }
-        for report in 0..3 {
-            let reported = report != 0;
-            let ok = report == 1;
-            let p = pacer(report);
-            let claim = p.orphan(()).map_or(0,|(_,ok)| if ok {1} else {2});
-            assert_eq!(p.shared.slot().orphan.is_some(),claim==0);
-            println!("gm_pacing_claim(reported: {reported},ok: {ok})=={claim}");
-            for kind in 0..4 {
-                let state = match kind {
-                    0 => Paced::Off("off"),
-                    1 => Paced::Link(pacer(report)),
-                    2 => Paced::Stopping(pacer(report),"stopped"),
-                    _ => Paced::Undetached("failed".into()),
-                };
-                let observed = match state.pacing() {
-                    Pacing::NextDrawable(_) => 0, Pacing::DisplayLink => 1,
-                    Pacing::Stopping(_) => 2, Pacing::Undetached => 3,
-                };
-                assert_eq!(state.layer_free(),observed==0);
-                println!("gm_pacing_status(kind: {kind},reported: {reported},ok: {ok})=={observed}");
-            }
-            for finished in [false,true] {
-                for cached in [false,true] {
-                    for bad in [false,true] {
-                        let mut p = pacer(report);
-                        p.link.done = finished;
-                        p.link.bad = bad;
-                        if cached { p.outcome = Some(Err("cached".into())); }
-                        let answer = p.detached();
-                        let action = match &answer {
-                            None => 0,
-                            Some(Err(e)) if e=="cached" => 1,
-                            Some(_) if reported => 4,
-                            Some(_) => 5,
-                        };
-                        assert_eq!(answer, p.detached());
-                        assert_eq!(p.link.joins, u32::from(action>=4));
-                        if action>=4 && bad { assert_eq!(answer,Some(Err("join".into()))); }
-                        println!("gm_test_join(cached: {cached},reported: {reported},finished: {finished},action: {action})");
-                    }
-                }
-            }
-        }
-        for held in [false,true] {
-            for ok in [false,true] {
-                let shared = Shared::default();
-                shared.slot().orphan = held.then_some(());
-                let mut released = false;
-                shared.detached(if ok { Ok(()) } else { Err("detach".into()) }, |_| released=true);
-                let slot=shared.slot();
-                println!("gm_test_release(held: {held},ok: {ok},released: {released},left: {},report: {})",
-                    slot.orphan.is_some(),if slot.detached.as_ref().unwrap().is_ok() {1} else {2});
-            }
-        }
-        for mask in 0..8 {
-            let (fault,resizing,pending) = (mask&1!=0,mask&2!=0,mask&4!=0);
-            let p=pacer(0);
-            {
-                let mut s=p.shared.slot();
-                s.fault=fault.then(|| "fault".into());
-                s.awaiting_resize=resizing;
-                s.pending=pending.then(||loan(13));
-            }
-            let action=match p.next(Duration::ZERO) {
-                Ok(None)=>0, Err(_)=>1, Ok(Some(_))=>2,
-            };
-            assert_eq!(p.shared.slot().pending.is_some(),pending && action!=2);
-            println!("gm_pacing_take(fault: {fault},resizing: {resizing},pending: {pending})=={action}");
+            update: DisplayUpdate { serial: n, arrived: 0.0, target: 0.0, target_presentation: 0.0, drawable_id: 0 },
         }
     }
     pub fn run() {
+        #[cfg(generated)]
+        if std::env::args().nth(1).as_deref() == Some("generated") {
+            return generated();
+        }
+        cell_paths();
         lifecycle();
+        dispatch::run();
+        device_paths();
+        let mut seed = 0x9e3779b9u32;
+        for _ in 0..64 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            println!(
+                "gm_pacing_latency(bits: {seed})=={}",
+                validate_latency(f32::from_bits(seed)).is_ok()
+            );
+        }
+        for (w, h) in [(0, 0), (32, 32), (16, 32), (256, 256), (u32::MAX, 1)] {
+            for (width, height) in [
+                (w as usize, h as usize),
+                (32, 16),
+                (16, 32),
+                (0, 0),
+                (1 << 32, 0),
+                (32, (1 << 32) + 32),
+            ] {
+                for (drawable, texture) in [(false, false), (true, false), (true, true)] {
+                    let mut p = loan(1);
+                    p.drawable = drawable
+                        .then(|| ffi::SendDrawable(texture.then_some(ffi::Texture(width, height))));
+                    println!(
+                        "gm_pacing_matches(drawable: {drawable}, texture: {texture}, width: {width}, height: {height}, w: {w}, h: {h})=={}",
+                        p.matches([w, h]).unwrap()
+                    );
+                }
+            }
+        }
         for bits in [
             0, 1, 0x80000000, 0x3f000000, 0x3f7fffff, 0x3f800000, 0x3f800001, 0x3fc00000,
-            0x40000000, 0x40000001, 0x40400000, 0x7f800000, 0xff800000, 0x7fc00001,
+            0x40000000, 0x40000001, 0x40400000, 0x40800000, 0x41f00000, 0x42700000, 0x7f800000,
+            0xff800000, 0x7fc00001,
         ] {
             let x = f32::from_bits(bits);
             println!(
@@ -175,7 +130,7 @@ mod oracle {
                     let arg = if op == 2 { 7 } else { 9 } + u64::from(stale);
                     {
                         let mut s = shared.slot();
-                        s.pending = held.then(|| loan(3));
+                        s.pending = held.then(|| loan(3)).into();
                         s.paused = paused;
                         s.stopping = stopping;
                         s.awaiting_resize = true;
@@ -192,7 +147,7 @@ mod oracle {
                             0
                         }
                         1 => {
-                            let pause = shared.deliver(None, DisplayUpdate { serial: 0 }, arg);
+                            let pause = shared.deliver(None, loan(0).update, arg);
                             let published = shared.slot().delivered != 7;
                             u32::from(pause) + 2 * u32::from(published)
                         }
@@ -246,6 +201,7 @@ mod oracle {
         }
     }
 }
+use oracle::pacing_tests;
 fn main() {
     oracle::run()
 }

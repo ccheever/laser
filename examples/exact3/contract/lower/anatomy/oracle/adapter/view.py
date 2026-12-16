@@ -1,0 +1,49 @@
+from pathlib import Path
+here=Path(__file__).resolve().parent
+
+def install(a):
+    a.write_text(a.read_text()+'\n'+(here/'view.rs').read_text()+(here/'label.rs').read_text())
+    lib=a.parent/'anatomy/library.rs'
+    text=lib.read_text()
+    start=text.index('/// Texts by literal')
+    end=text.index('/// What the button rules',start)
+    text=text[:start]+text[end:]
+    start=text.index('    let mut labels = std::collections::HashMap::new();')
+    end=text.index('    let cx = Buttons',start)
+    text=text[:start]+'    let labels = super::AnatomyView::new(&c.view);\n'+text[end:]
+    text=text.replace("labels: Labels<'a>", "labels: super::AnatomyView<'a>")
+    start=text.index('cx.labels\n')
+    end=text.index('\n            }),',start)
+    text=text[:start]+'cx.labels.label(id).is_none_or(|(e, bound)| cx.mentions(e, state, &bound))'+text[end:]
+    lib.write_text(text)
+    text=a.read_text()
+    start=text.index('fn element(')
+    end=text.index('/// The styles a node',start)
+    a.write_text(text[:start]+(here/'elements.rs').read_text()+'\n'+text[end:])
+    text=lib.read_text()
+    start=text.index("fn elements<'n>")
+    end=text.index('\n}',start)+2
+    lib.write_text(text[:start]+"""fn elements<'n>(nodes: &'n [Node], f: &mut dyn FnMut(&'n [Attr])) {
+        for node in super::anatomy_elements(nodes,None) {
+            let Node::Element {attrs,..}=node else {unreachable!()};
+            f(attrs);
+        }
+    }"""+text[end:])
+    slot=a.parent/'anatomy/slot.rs'
+    text=slot.read_text()
+    start=text.index("fn placement<'c>")
+    end=text.index('\n}',start)+2
+    slot.write_text(text[:start]+(here/'placement.rs').read_text()+text[end:])
+    platform=a.parent/'anatomy/platform.rs'
+    text=platform.read_text()
+    start=text.index('fn uses(')
+    end=text.index('\n}',start)+2
+    platform.write_text(text[:start]+"""fn uses(nodes: &[Node], name: &str) -> bool {
+        let mut view=super::AnatomyView::new(nodes);
+        let key=view.name(name);
+        match cl_ffi::cl_anatomy_uses(&view.data,&view.payload,key).unwrap() {
+            0=>false,
+            1=>true,
+            _=>panic!("invalid component view"),
+        }
+    }"""+text[end:])

@@ -1,7 +1,7 @@
 from pathlib import Path
 import re,sys
 def prefix(root,body,join,vendor):
-    from groups import sources,vendor_deps,PLAN_ROWS,CHECKED_MODULES
+    from groups import sources,vendor_deps,PLAN_ROWS,CHECKED_MODULES,builder_sources
     files=[root/'vendor'/(k+'.lsrk') for k in vendor_deps['styles'] if k.startswith(('kernel/','num/'))]
     for g in ['tags','locales','values','styles','transforms']:
         files+=sources(root/g)
@@ -10,11 +10,18 @@ def prefix(root,body,join,vendor):
     files+=sorted(p for p in (root/'shared').glob('*.lsrk') if not p.stem.endswith('_test'))
     files+=[root/'controls/view.lsrk',root/'controls/fields.lsrk']
     files+=sorted((root/'expressions').glob('*.lsrk'))+[root/'vendor/base/table.lsrk']
+    files+=[root/'components/regions.lsrk']
     files+=vendor
     raw=join.library(syntax=True)+'\n'+'\n'.join(join.joined(p).expandtabs(2) for p in files)
     declarations=join.joined(root/'types.lsrk')
     blocks={}
     for part in re.split(r'\n(?=[^ \t\n])',raw.replace(declarations,'')):
+        m=re.match(r'(?:pub )?(?:fn|const|record|sum) (\w+)',part)
+        if m: blocks[m[1]]=part
+    # Resolve repeated Plan dependencies before checking the builder
+    # against the same declarations the standalone join will import.
+    _,builder=builder_sources(root,'\n'.join(blocks.values()))
+    for part in re.split(r'\n(?=[^ \t\n])',builder):
         m=re.match(r'(?:pub )?(?:fn|const|record|sum) (\w+)',part)
         if m: blocks[m[1]]=part
     live=set()

@@ -1,4 +1,5 @@
 local
+leases
 confined
 cache
 record
@@ -15,3 +16,7 @@ tree
 recheck
 winwrite
 locations
+winpath
+ancestry
+projection
+ntcache
