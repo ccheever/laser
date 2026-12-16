@@ -6,31 +6,31 @@
   "sdk": null,
   "wire_sha256": "41748ad3dda93f1680f93d635cd5d569b7df469ecb8120da71b1e04208e39d72",
   "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source": "f8f7638b7820519ac955c6c0f74122ce8e78652533c1d7b955a67aefe1c5a51a",
+  "source": "df3460784334766e3504680b4b0711420b0665916214d776292e8c6583d5dc7e",
   "rung1": {
     "command": "laser verify --lean and laser build --lean --release",
     "targets": {
       "native64": {
-        "approved": 919,
-        "residual": 534
+        "approved": 1266,
+        "residual": 822
       },
       "wasm32": {
-        "approved": 919,
-        "residual": 534
+        "approved": 1266,
+        "residual": 822
       }
     }
   },
   "rung2": {
     "command": "./check.sh (cargo build --offline --locked --release, rustc -O, laser test, node wasm.mjs and wasm-replay.mjs)",
-    "tests": 234,
-    "vectors": 180,
-    "wasm": 234,
+    "tests": 253,
+    "vectors": 196,
+    "wasm": 253,
     "wasm_physics": 26,
-    "mutants": 52,
+    "mutants": 58,
     "edges": {
-      "tests": 35,
-      "wasm": 35,
-      "mutants": 8,
+      "tests": 45,
+      "wasm": 45,
+      "mutants": 11,
       "command": "./check.sh edges"
     },
     "large_action_bytes": "4294967382",
@@ -47,6 +47,7 @@
       "display",
       "cap_read",
       "fragment",
+      "mail_plan",
       "decode_unit",
       "encode_unit",
       "decode_bool",
@@ -61,13 +62,13 @@
       "encode_f64"
     ],
     "generated_per_entry": 1000000,
-    "imports": 269
+    "imports": 298
   },
   "rung3": {
     "physics": 26,
     "command": "cargo test --offline --locked -p <package> in adapter scratch copy",
     "content": "Content wasm32 probe passed 1",
-    "required_entries": 24,
+    "required_entries": 25,
     "bypasses_rejected": [
       "gc_history_admit",
       "gc_history_apply_next",
@@ -82,6 +83,7 @@
       "gc_history_fragment",
       "gc_history_frame",
       "gc_history_keep_input",
+      "gc_history_mail_plan",
       "gc_history_preview",
       "gc_history_publish",
       "gc_history_restore_check",
