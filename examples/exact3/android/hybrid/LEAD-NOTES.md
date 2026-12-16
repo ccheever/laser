@@ -561,3 +561,23 @@ when invalidating encoded child lists.
 Import `shared/rows_store.lsrk` for lib.rs. Retain a directory
 with a variable-width list for every sent parent, including
 parents with an empty list.
+
+## Sent generations
+
+### Delta
+
+Import `shared/retained_api.lsrk` in delta.rs. Pass the
+generation as a single word to `ah_retained_update`. Use
+`ah_index_get` for the preceding value and `ah_index_set`
+with erase on retirement.
+
+### Flight
+
+Import `shared/rows_api.lsrk` in flight.rs. Invalidate retained
+generations with `ah_index_reset` alongside the child directory.
+
+### Session
+
+Import `shared/rows_store.lsrk` for lib.rs. Keep one word per
+ID for generations in an independent directory. A generation
+of zero is present.

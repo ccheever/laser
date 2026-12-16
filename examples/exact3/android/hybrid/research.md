@@ -1190,3 +1190,11 @@ missing, repeated and maximum keys and removes a row with an
 empty value. The adapter passed 54 tests with one ignored.
 Omitting the erasure failed the added case. This adoption changes
 the host projection and reuses the previous K sweep.
+
+## Isolated trial for generation — Sent generations
+
+The map of last sent node generations now uses a separate row
+directory. Its fixture covers zero and maximum generation,
+replacement, retirement and invalidation. The isolated adapter
+passed 55 tests with one ignored. A zero count and a skipped
+reset each failed the fixture. K sources are unchanged.

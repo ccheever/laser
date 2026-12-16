@@ -269,3 +269,7 @@ exposes an empty slice until its first publication.
 The sent child directory uses parent IDs as keys. Child order
 and multiplicity are significant. A missing parent differs from
 a parent with a zero-length value.
+
+The sent generation directory uses node IDs and one word per
+value. Generation zero and the maximum u32 are both valid.
+Read the number of retained IDs with `ah_index_count`.
