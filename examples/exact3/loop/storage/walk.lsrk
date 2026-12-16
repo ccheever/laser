@@ -1,0 +1,176 @@
+// Operation 2. First three words are mode, pruning policy and live count.
+// Remaining bytes hold NUL-terminated live names followed by protected paths.
+// Report words 24..29: before, after, directories, scans, visits, unlinks.
+// State after word 63 contains 5-word candidates followed by 4-word frames.
+fn lo_storage_end(b: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	var i=p
+	while i<b.len and b[i]!=0: i+=1
+	return i
+
+fn lo_storage_hex(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<name.len:
+		let c=name[i]
+		if not ((c>=48 and c<=57) or (c>=97 and c<=102)): return false
+	return true
+
+fn lo_storage_dot(name: Slice[u8]) -> bool:
+	return lo_storage_is(s: name, key: b".") or lo_storage_is(s: name, key: b"..")
+
+fn lo_storage_contains(input: Slice[u8], start, end: u32, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p=start
+	while p<end:
+		let q=lo_storage_end(b: input, p:)
+		if lo_storage_is(s: input.tail(p).take(q-p), key: name): return true
+		p=q+1
+	return false
+
+fn lo_storage_buffer(edit s: Slice[u64], b: Slice[u8], op, flag, handle, start: u64) -> u32:
+	let code=lo_storage_request(edit s:, op:, flag:, handle:)
+	s[9]=start
+	s[10]=as_u64(b.len)-start
+	s[14]=s[10]
+	return code
+
+fn lo_storage_walk_start(edit s: Slice[u64], input, b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if input.len<24: return lo_storage_finish(edit s:, error: 100)
+	let mode=input.read_u64_le(0)
+	let count=input.read_u64_le(16)
+	if mode>3 or input.read_u64_le(8)>2 or count>as_u64(input.len): return lo_storage_finish(edit s:, error: 100)
+	s[20]=mode
+	s[30]=64
+	var p: u32=24
+	for i in 0..<as_u32(count):
+		let q=lo_storage_end(b: input, p:)
+		if q==input.len: return lo_storage_finish(edit s:, error: 100)
+		p=q+1
+	if p<input.len and input[input.len-1]!=0: return lo_storage_finish(edit s:, error: 100)
+	s[21]=as_u64(p)
+	s[31]=as_u64(p)
+	if mode==1 and count==0:
+		s[32]=1
+		return lo_storage_finish(edit s:, error: 0)
+	if mode<=1: return lo_storage_request(edit s:, op: 2, flag: 40, handle: 0)
+	s[19]=1
+	if mode==3: return lo_storage_buffer(edit s:, b:, op: 7, flag: 44, handle: 1, start: 0)
+	return lo_storage_request(edit s:, op: 6, flag: 43, handle: 1)
+
+fn lo_storage_next_root(edit s: Slice[u64], b, input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	while s[22]<s[23]:
+		let p=as_u32(s[22])
+		let q=lo_storage_end(b:, p:)
+		if as_u64(q)>=s[23]: return lo_storage_finish(edit s:, error: 100)
+		s[22]=as_u64(q)+1
+		let name=b.tail(p).take(q-p)
+		if lo_storage_dot(name): continue
+		s[28]+=1
+		if s[20]==3: return lo_storage_item(edit s:, op: 20, flag: 47, handle: 0, at: p, count: name.len)
+		let shared=lo_storage_is(s: name, key: b"prebuilt-artifacts")
+		if not shared and (name.len!=64 or not lo_storage_hex(name)):
+			return lo_storage_item(edit s:, op: 20, flag: 46, handle: 0, at: p, count: name.len)
+		s[33]=0
+		if shared or lo_storage_contains(input:, start: 24, end: as_u32(s[21]), name:): s[33]=1
+		let code=lo_storage_item(edit s:, op: 6, flag: 45, handle: 1, at: p, count: name.len)
+		s[9]=s[23]
+		s[10]=8
+		return code
+	if s[20]==3: return lo_storage_finish(edit s:, error: 0)
+	return lo_storage_protected(edit s:, b:, input:)
+
+fn lo_storage_remove_next(edit s: Slice[u64], b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s[19]==1:
+		if s[34]==s[30]: return lo_storage_request(edit s:, op: 6, flag: 58, handle: 1)
+		let i=as_u32(s[34])
+		s[34]+=5
+		return lo_storage_item(edit s:, op: 2, flag: 50, handle: 1, at: as_u32(s[i]), count: as_u32(s[i+1]))
+	let frame=as_u32(s[30]+(s[19]-2)*4)
+	while s[frame+2]<s[frame+3]:
+		let p=as_u32(s[frame+2])
+		let q=lo_storage_end(b:, p:)
+		if as_u64(q)>=s[frame+3]: return lo_storage_finish(edit s:, error: 100)
+		s[frame+2]=as_u64(q)+1
+		let name=b.tail(p).take(q-p)
+		if lo_storage_dot(name): continue
+		s[28]+=1
+		return lo_storage_item(edit s:, op: 2, flag: 50, handle: s[19], at: p, count: name.len)
+	s[35]=s[frame]
+	s[36]=s[frame+1]
+	return lo_storage_request(edit s:, op: 5, flag: 52, handle: s[19])
+
+fn lo_storage_remove(edit s: Slice[u64], b, input: Slice[u8], r: Slice[u64]) -> u32:
+	let stage=s[4]
+	if stage==50:
+		if r[2]==2 or r[2]==3:
+			return lo_storage_item(edit s:, op: 9, flag: 53, handle: s[19], at: as_u32(s[7]), count: as_u32(s[8]))
+		if r[2]==4 or r[2]==5:
+			if s[19]==1:
+				return lo_storage_item(edit s:, op: 20, flag: 55, handle: 0, at: as_u32(s[7]), count: as_u32(s[8]))
+			s[37]+=1
+			return lo_storage_item(edit s:, op: 20, flag: 56, handle: 0, at: as_u32(s[7]), count: as_u32(s[8]))
+		if r[2]!=0: return lo_storage_finish(edit s:, error: 43)
+		let f=as_u32(s[30]+(s[19]-2)*4)
+		s[f]=s[7]
+		s[f+1]=s[8]
+		s[f+2]=s[23]
+		return lo_storage_buffer(edit s:, b:, op: 7, flag: 51, handle: s[19], start: s[23])
+	if r[2]!=0: return lo_storage_finish(edit s:, error: 43)
+	if stage==51:
+		s[27]+=1
+		s[23]+=r[5]
+		let f=as_u32(s[30]+(s[19]-2)*4)
+		s[f+3]=s[23]
+	if stage==52:
+		return lo_storage_item(edit s:, op: 9, flag: 54, handle: s[19], at: as_u32(s[35]), count: as_u32(s[36]))
+	if stage==53 or stage==54:
+		s[29]+=1
+		if s[19]==1: s[26]+=s[as_u32(s[34])-3]
+	if (stage==56 or stage==57) and s[19]>1:
+		return lo_storage_request(edit s:, op: 5, flag: 57, handle: s[19])
+	if stage==58:
+		s[25]=lo_storage_available(blocks: r[1], size: r[5])
+		return lo_storage_request(edit s:, op: 20, flag: 59, handle: 0)
+	if stage==59:
+		if s[20]==1 and input.read_u64_le(8)==2 and s[37]>0: return lo_storage_finish(edit s:, error: 44)
+		return lo_storage_finish(edit s:, error: 0)
+	return lo_storage_remove_next(edit s:, b:)
+
+fn lo_storage_walk(edit s: Slice[u64], edit b: Slice[u8], input: Slice[u8], r: Slice[u64]) -> u32:
+	let stage=s[4]
+	if stage<=41:
+		if r[2]==1: return lo_storage_finish(edit s:, error: 0)
+		if r[2]==4: return lo_storage_finish(edit s:, error: 41)
+		if r[2]!=0: return lo_storage_finish(edit s:, error: 40)
+		if stage==40: return lo_storage_request(edit s:, op: 2, flag: 41, handle: 1)
+		return lo_storage_request(edit s:, op: 5, flag: 42, handle: 1)
+	if stage==42:
+		if s[20]==0:
+			s[19]=0
+			s[12]=1
+			return lo_storage_finish(edit s:, error: 0)
+		return lo_storage_request(edit s:, op: 6, flag: 43, handle: 1)
+	if stage>=60: return lo_storage_resolve(edit s:, edit b:, input:, r:)
+	if stage>=50: return lo_storage_remove(edit s:, b:, input:, r:)
+	if r[2]!=0: return lo_storage_finish(edit s:, error: 43)
+	if stage==43:
+		s[24]=lo_storage_available(blocks: r[1], size: r[5])
+		return lo_storage_buffer(edit s:, b:, op: 7, flag: 44, handle: 1, start: 0)
+	if stage==44:
+		s[27]=1
+		s[23]=r[5]
+	if stage==45:
+		if r[1]!=1 and r[1]!=2:
+			return lo_storage_item(edit s:, op: 20, flag: 46, handle: 0, at: as_u32(s[7]), count: as_u32(s[8]))
+		if r[1]!=1 or s[33]==0:
+			let i=as_u32(s[30])
+			s[i]=s[7]
+			s[i+1]=s[8]
+			if r[1]==1: s[i+2]=1
+			s[i+3]=r[5]
+			s[i+4]=b.read_u64_le(as_u32(s[23]))
+			s[30]+=5
+	return lo_storage_next_root(edit s:, b:, input:)

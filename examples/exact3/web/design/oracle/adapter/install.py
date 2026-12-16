@@ -65,34 +65,37 @@ def install(tree,dest):
 ''')
     s=s.replace('let same = original.same_scripts(&shape);','let same = original.scripts.matches(&shape.scripts);')
     s=s.replace('table: serde_json::json!({"styles":delta.styles,"sites":delta.shift,"inputs_sha256":hash}),',
-        'table: table(&delta.styles,&delta.shift,&hash,None,None),')
+        'table: table(&delta.styles,&delta.shift,&hash,&[],None),')
     splice('        let scheme_changed', '        Ok(SourceEdit {','''        let action=k::web_design_prepare_source(original.changes(&shape,same),original.sheet(&shape),false).unwrap();
         if action<0 { return Err(design_refused(action,"")) }
-        let table=table(&candidate.styles,&candidate.sites,&hash,None,shape.css(action).as_ref());
+        let table=table(&candidate.styles,&candidate.sites,&hash,&[],shape.css(action).as_ref());
 ''')
     splice('    (color(before)', '\n}', '''    k::web_design_shift(true,true,false,false,color(before),color(next),shadow(before),shadow(next)).unwrap().then_some(())''')
     splice('        let mut table = serde_json::json!({"styles":delta', '        return Ok(TokenEdit {','''        let shape=if delta.paired_color {
             design.baseline()?.pair_color(census.edit_scheme)?.map(Arc::new)
         } else {None};
         let sheet=shape.as_ref().and_then(|s|s.css(1));
-        let dials=(!delta.dial_sites.is_empty()).then(||serde_json::to_value(&delta.dial_sites).unwrap());
-        let table=table(&delta.styles,&delta.shift,&prepared.inputs_sha256,dials,sheet.as_ref());
+        let table=table(&delta.styles,&delta.shift,&prepared.inputs_sha256,&delta.dial_sites,sheet.as_ref());
 ''')
     splice('    if original.environment != edited.environment', '    let paint = if reopen','''    let changes=original.changes(&edited,original.scripts.matches(&edited.scripts));
     let action=k::web_design_prepare_token_edit(changes,original.sheet(&edited),target.is_dial(),false,false).unwrap();
     if action<0 { return Err(design_refused(action,name)) }
     let reopen=action==2;
     let sheet=edited.css(action);
-    let table=table(&census.styles,&census.sites,&prepared.inputs_sha256,None,sheet.as_ref());
+    let table=table(&census.styles,&census.sites,&prepared.inputs_sha256,&[],sheet.as_ref());
     let shape=sheet.map(|_|Arc::new(edited.installed()));
 ''')
     splice('// The ordinary Forma writer', '#[cfg(test)]\n#[test]', '')
-    for f in ['messages.rs','bridge.rs']:
+    s=s.replace('serde_json::json!({"routes":routes,"bytes":bytes,"stored":stored})',
+                'payload::timing(4,&[routes as u64,bytes as u64,stored as u64])')
+    s=s.replace('serde_json::json!({"shifts":1,"sites":0})','payload::timing(5,&[])')
+    assert 'serde_json::json!' not in s
+    for f in ['messages.rs','bridge.rs','table.rs','payload.rs']:
         shutil.copyfile(here/f,dest/'web/src'/f)
     (dest/'web/src/tokens.rs').write_text(s)
     (dest/'web/src/lib.rs').touch()
     paint=(here.parents[2]/'edits/oracle/adapter/paint_ranges.rs').read_text()
-    (dest/'web/src/paint_ranges.rs').write_text('use design as web_edits;\n'+paint)
+    (dest/'web/src/paint_ranges.rs').write_text('use design as web_edits;\n'+paint+'\n'+(here/'shift.rs').read_text())
 
 def add_sources(dest):
     folder=dest/'web/src'
@@ -147,6 +150,7 @@ def add_sources(dest):
     # archive. Only the generated crate's name changes at the seam.
     for source in (here.parents[2]/'edits/oracle/adapter').glob('*.rs'):
         (folder/source.name).write_text(source.read_text().replace('web_edits::','design::'))
+    with (folder/'paint_ranges.rs').open('a') as f: f.write('\n'+(here/'shift.rs').read_text())
     (folder/'paint_edit/omission.rs').unlink(missing_ok=True)
 
 def add_verdicts(dest):

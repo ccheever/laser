@@ -1,0 +1,84 @@
+from "fields.lsrk" import P3GridSlot, P3Fields, P3FeatureName, p3_fields, p3_grid_read, p3_fields_begin, p3_fields_publish, p3_grid_slot, p3_fields_pair, p3_cluster_visit, p3_names_append, p3_feature_name
+
+pub fn test_fields_revision() -> bool:
+	facets fuel
+	var state=p3_fields()
+	var grids: Arena[P3GridSlot]=arena_new(0)
+	var tiny: Arena[P3GridSlot]=arena_new(1)
+	if state.ready or state.indexed or state.cold or state.low!=0 or state.high!=0 or state.digest!=0: return false
+	if not p3_fields_begin(edit state:, digest: 0): return false
+	if p3_grid_read(edit grids: tiny, slot: 1, clusters: 3): return false
+	if not p3_grid_read(edit grids:, slot: 0xffffffff, clusters: 1): return false
+	if not p3_fields_publish(edit state:, digest: 0, grids:, meshes: 1) or state.indexed: return false
+	if p3_fields_begin(edit state:, digest: 0) or not p3_fields_begin(edit state:, digest: 7): return false
+	if p3_fields_publish(edit state:, digest: 7, grids:, meshes: 2) or state.digest!=0: return false
+	if not p3_grid_read(edit grids:, slot: 3, clusters: 2): return false
+	if not p3_fields_publish(edit state:, digest: 7, grids:, meshes: 2) or not state.indexed or state.digest!=7: return false
+	if p3_grid_slot(grids:, kind: 1, ordinal: 1)!=0xffffffff or p3_grid_slot(grids:, kind: 2, ordinal: 2)!=0xffffffff: return false
+	if p3_grid_slot(grids:, kind: 2, ordinal: 1)!=3 or p3_grid_slot(grids:, kind: 2, ordinal: 0)!=0xffffffff: return false
+	if not p3_fields_pair(edit state:, low: 1, high: 3) or p3_fields_pair(edit state:, low: 1, high: 3): return false
+	if not p3_fields_pair(edit state:, low: 2, high: 3) or not p3_fields_pair(edit state:, low: 2, high: 4): return false
+	if p3_fields_begin(edit state:, digest: 7): return false
+	return p3_fields_pair(edit state:, low: 2, high: 4)
+
+pub fn test_fields_clusters() -> bool:
+	facets fuel
+	var ids: Arena[u32]=arena_new(0)
+	var tiny: Arena[u32]=arena_new(1)
+	var grid=P3GridSlot(slot: 0, clusters: 3)
+	if p3_cluster_visit(edit ids:, grid:, id: 3, intersects: true)!=0: return false
+	if p3_cluster_visit(edit ids:, grid:, id: 0x100000000, intersects: true)!=0: return false
+	if p3_cluster_visit(edit ids:, grid:, id: 0, intersects: false)!=0: return false
+	if p3_cluster_visit(edit ids: tiny, grid:, id: 1, intersects: true)!=2: return false
+	if p3_cluster_visit(edit ids:, grid:, id: 2, intersects: true)!=1: return false
+	if p3_cluster_visit(edit ids:, grid:, id: 2, intersects: true)!=1: return false
+	grid.slot=0xffffffff
+	if p3_cluster_visit(edit ids:, grid:, id: 1, intersects: true)!=0: return false
+	return ids.len==2 and ids.at(0)==2 and ids.at(1)==2
+
+pub fn test_fields_names() -> bool:
+	facets fuel
+	var names: Arena[P3FeatureName]=arena_new(0)
+	var tiny: Arena[P3FeatureName]=arena_new(24)
+	var words: FixedArray[u32, 8]=fixed_new()
+	for i in 0..<7: words[i]=0x80000000+i
+	if p3_names_append(edit names:, ordinals: words.as_slice(), exposed: 0): return false
+	if p3_names_append(edit names:, ordinals: words.as_slice().take(6), exposed: 0): return false
+	if p3_names_append(edit names: tiny, ordinals: words.as_slice().take(7), exposed: 65) or tiny.len!=0: return false
+	if not p3_names_append(edit names:, ordinals: words.as_slice().take(7), exposed: 65): return false
+	words[0]=9
+	if not p3_names_append(edit names:, ordinals: words.as_slice().take(7), exposed: 2): return false
+	for i in 0..<7:
+		if p3_feature_name(names:, raw: i)!=0x80000000+i: return false
+		if names.at(i).exposed!=(i==0 or i==6): return false
+	return names.len==14 and names.at(8).exposed and p3_feature_name(names:, raw: 7)==9
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_fields_revision(): return 1
+	if not test_fields_clusters(): return 2
+	if not test_fields_names(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_fields_pair(n: u32) -> u32:
+	var state=p3_fields()
+	state.ready=n==0
+	if p3_fields_pair(edit state:, low: 1, high: 2): return 1
+	return 0
+
+@export_abi
+pub fn p3_guard_fields_exposed(n: u32) -> u32:
+	facets fuel
+	var names: Arena[P3FeatureName]=arena_new(0)
+	var words: FixedArray[u32, 7]=fixed_new()
+	if p3_names_append(edit names:, ordinals: words.as_slice(), exposed: n): return 1
+	return 0
+
+@export_abi
+pub fn p3_guard_fields_name(n: u32) -> u32:
+	facets fuel
+	var names: Arena[P3FeatureName]=arena_new(0)
+	if not names.push(P3FeatureName(ordinal: 0, exposed: true)): return 1
+	return p3_feature_name(names:, raw: n)

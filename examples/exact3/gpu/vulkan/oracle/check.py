@@ -185,7 +185,8 @@ def build():
     proof=proof or re.search(r"LEAN (\d+)/(\d+)",r)
     approved,total=map(int,proof.groups()) if proof else (0,0)
     assert proof or "Lean CheckIr (no sites)" in r
-    (S/"gvslots.lsrk").write_text("".join(Path(p).read_text() for p in ["shared.lsrk","core/slots.lsrk","oracle/adapter/slots_owner.lsrk"]))
+    owner = 'from "shared.lsrk" import GvSlot\n' + Path("core/slots.lsrk").read_text()
+    (S/"gvslots.lsrk").write_text(owner + Path("oracle/adapter/slots_owner.lsrk").read_text())
     run([laser,"build",S/"gvslots.lsrk","--owner","GvSlots","--release","--lean","--emit-abi",S/"slotabi","--static-lib",S/"libgvslots.a"],"owner.log")
     return dict(owner="GvSlots",approved=approved,total=total,unapproved=total-approved,checks_elided=elided,residual=emitted)
 
@@ -211,8 +212,9 @@ if mode in ("integration","check"):
     if mode=="integration": sys.exit(0)
 stats=replay()
 if mode in ("check","mutations"):
-    campaigns=mutations.campaigns(S,commands)
-    targeted=mutations.targeted(S,commands)
+    campaigns=mutations.campaigns()
+    explicit_records={}
+    targeted=mutations.targeted(S,explicit_records)
     print("targeted refusals",targeted)
 if mode=="check":
     rustc=run(["rustc","--version"],"rustc.log").strip()
@@ -222,5 +224,5 @@ if mode=="check":
         assert re.fullmatch(r"[a-f0-9]{40}",os.environ[key])
     data=dict(exact3=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],
               inventory=scope,rustc=rustc,host=[platform.system(),platform.machine()],
-              rust_harness_tests=n,commands=commands,rung1=lean,rung2=stats,mutations=targeted,kmutate=campaigns,integration=integration)
+              rust_harness_tests=n,commands=commands,rung1=lean,rung2=stats,mutations=targeted,explicit_records=explicit_records,kmutate=campaigns,integration=integration)
     Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")

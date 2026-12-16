@@ -15,11 +15,17 @@ laser = os.environ["LASER"]
 pin = pins["K_PIN"]
 evidence = dict(compiler_pin=pin, exact3_pin=pins["EXACT3_PIN"], rustc=subprocess.check_output(["rustc", "--version"], text=True).strip(),
                 host=platform.platform(), rungs={str(i): [] for i in [1, 2, 3]})
+
+
+def compiler_identity():
+    return subprocess.check_output([laser, "--version"], text=True).strip()
+
+
+evidence["compiler_version"] = compiler_identity()
+if "git=" + pin not in evidence["compiler_version"].split():
+    raise SystemExit("LASER does not match K_PIN")
 failed = []
 output_lock = Lock()
-pin_path = Path(pins["KPORT"]) / "compiler-pin" if "KPORT" in pins else None
-if pin_path and pin_path.exists() and pin != pin_path.read_text().strip():
-    raise SystemExit("source the current environment before checking")
 
 
 def save():
@@ -47,6 +53,7 @@ def run(rung, name, args, cwd=Path(".")):
         ("imported_walks", r"(\d+) imported Directory walks passed"),
         ("live_batches", r"(\d+) live Directory batches matched"),
         ("inputs_per_entry", r"(\d+) generated inputs per entry"),
+        ("visitor_outputs", r"(\d+) visitor outputs verified"),
         ("entries_observed", r"(\d+) K entries observed"),
         ("bypasses_rejected", r"(\d+) adapter bypasses rejected"),
         ("scale_cases", r"(\d+) scale comparisons matched"),
@@ -59,6 +66,7 @@ def run(rung, name, args, cwd=Path(".")):
         ("extra_equivalences", r"(\d+) additional equivalent edits rechecked"),
         ("vendor_files", r"(\d+) files match \d+"),
         ("snapshot", r"files match (\d+)"),
+        ("stock_requests", r"(\d+) stock requests verified on"),
         ("vectors", r"(\d+) native vectors matched"),
         ("stable_race_inputs", r"(\d+) distinct race inputs verified on stable fixtures"),
         ("tests", r"(\d+)/\d+ passed \(Native"),
@@ -165,8 +173,8 @@ if not build["exit"] and not harvest["exit"]:
         failed.append("incomplete integration")
     faults.result()
     pool.shutdown()
-if pin_path and pin_path.exists() and pin != pin_path.read_text().strip():
-    failed.append("compiler pin changed during check")
+if compiler_identity() != evidence["compiler_version"]:
+    failed.append("compiler changed during check")
 evidence["failed_steps"] = failed
 evidence["passed"] = not failed
 save()

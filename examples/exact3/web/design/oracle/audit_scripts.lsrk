@@ -1,0 +1,10 @@
+pub fn test_web_design_index_load() -> bool:
+	var slots: Arena[u32]=arena_new(0)
+	var rows: Arena[WebDesignRoute]=arena_new(0)
+	let item=WebDesignRoute(hash: 7, start: 0, file: 0, a: 0, b: 0, c: 0, d: 0, e: 0, policy: 0, same: 0)
+	for j in 0..<4:
+		if not web_design_append(edit slots:, edit rows:, item:): return false
+		if slots.len!=8: return false
+	if slots.at(7)!=1 or slots.at(0)!=2: return false
+	if not web_design_append(edit slots:, edit rows:, item:): return false
+	return rows.len==5 and slots.len==16 and slots.at(11)==5

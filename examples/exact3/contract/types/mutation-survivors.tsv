@@ -11,3 +11,8 @@ shared/type_rows.lsrk	87	pending!=0 or names!=0	false	The preceding bounds force
 shared/refusals.lsrk	58	dst!=i	true	When dst equals i the copy reads the live row and writes it back to itself. The live count is greater than i and is unchanged.
 shared/refusals.lsrk	60	false	true	The validated keep mask advances dst at most once per earlier row. Here dst is less than the live count, so the replacement always succeeds.
 shared/hole_store.lsrk	57	>	>=	The extra iteration copies w[pos-1] to w[pos+6]. The position is at least one and the new entry immediately overwrites all seven destination words, including pos+6.
+shared/checker.lsrk	47	<=	<	The only affected input is operation 11. The initial successor is operation plus one (12). The original branch sets it to 12 and none of the later cases applies to 11.
+shared/advice.lsrk	83	>	>=	At offset equal to the display length a zero size has already failed. Every positive size exceeds the remaining zero bytes and returns the same status 3.
+shared/declarations.lsrk	25	<	<=	The extra iteration at operation 22 sees a count of one and immediately breaks. Both versions return the same publication cursor with position zero.
+shared/resolution.lsrk	59	<	<=	At equality a nonempty name exceeds the zero remaining bytes. With an empty name the first writer gets zero capacity for a nonempty literal and refuses without writing. Either path returns MAX without changing the loan.
+shared/source_use.lsrk	40	false	true	base_digits negates only when is_signed and bit 63 is set. The prior count is zero-extended from u32, so bit 63 is always clear and both calls emit identical digits.

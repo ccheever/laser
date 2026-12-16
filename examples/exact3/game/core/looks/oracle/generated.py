@@ -19,7 +19,7 @@ def check(game, work, rlib, deps):
     result=dict(wide_names=dict(bytes=length,lookups=lookups,probes=probes),seed=3861,per_entry=n,entries=['gc_publish_limit','gc_owner_ordered_ordinal',
         'gc_publish_names_insert','gc_publish_names_get','gc_publish_names_remove','gc_looks_name_op (invalid UTF-8)',
         'gc_looks_directory_step insert','gc_looks_directory_step get','gc_looks_directory_step remove',
-        'gc_looks_log_probe read','gc_looks_log_probe expire','gc_looks_advance','gc_looks_cursor','Curve::ease','Track::at','Track::at_fraction','gc_looks_shape_equal','gc_looks_diagnostic'],
+        'gc_looks_log_probe read','gc_looks_log_probe expire','gc_looks_advance','gc_looks_cursor','Curve::ease','Track::at','Track::at_fraction','gc_looks_mix u8, Quat, Pose','gc_looks_until','gc_looks_encode','gc_looks_decode','gc_looks_shape_equal','gc_looks_diagnostic'],
         accepted_payloads=accepted,refused_payloads=n-accepted)
     print(result,flush=True)
     return result

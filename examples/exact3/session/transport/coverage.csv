@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/client.rs,180,src,partial,2,client.lsrk,K owner retains request state and checkpoint and typed refusal arenas. Rust UnixStream BufReader and API send receive Engine payload conversion and Answer Debug remain. Single arena uses u32 indices
-session/src/directories.rs,72,src,complete,2,absolute.lsrk directories.lsrk,K owns paged Unix names and normalization and the lookup retry and cleanup protocol. Rust provides current_dir temp_dir canonicalize OpenOptions create_new write_all drop and PathBuf projection
+session/src/client.rs,180,src,partial,2,client.lsrk,K owns request and checkpoint plus shared SesClientLog placement publication and lookup over K page owners. Rust lends directory memory and opaque slots and retains UnixStream BufReader API send receive Engine projection and Answer Debug
+session/src/directories.rs,72,src,complete,2,absolute.lsrk directories.lsrk,K owns paged Unix names and normalization and the shared SesRootCheck ticket plus retry and cleanup. Rust provides current_dir temp_dir canonicalize OpenOptions create_new write_all drop and PathBuf projection
 session/tests/descriptors.rs,33,test,replayed,2,client.lsrk oracle/harvest.rs oracle/calls.jsonl,One live descriptor cleanup case passed with the linked client
 session/tests/engine_client.rs,1194,test,replayed,2,client.lsrk oracle/harvest.rs oracle/calls.jsonl,21 live cases passed with the linked client
 session/tests/isolation.rs,147,test,replayed,2,client.lsrk directories.lsrk oracle/harvest.rs oracle/calls.jsonl,Five live isolation cases passed

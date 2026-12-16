@@ -1,0 +1,1286 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    {
+      "command": "$LASER check $TMPDIR/joint.d76y8ypu/webjoined.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 oracle/arguments.rs -o $TMPDIR/arguments",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 $RUST_TREE/web/build.rs -o $TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-static-web --lib web_active_",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $TMPDIR/publication.lsrk --target=native64 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $TMPDIR/publication.lsrk --target=wasm32 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/publication.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libpublication.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/publication.lsrk --release --lean --target=wasm32 -o $TMPDIR/publication.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/active_store.lsrk --owner WebActiveStore --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libpage.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/reply_store.lsrk --owner WebReplyStore --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libreply.a",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/publication.mjs $TMPDIR/publication.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-name=exact_markdown --crate-type=rlib $RUST_TREE/markdown/src/lib.rs -o $TMPDIR/libexact_markdown.rlib",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O $TMPDIR/reader.rs --extern exact_markdown=$TMPDIR/libexact_markdown.rlib -o $TMPDIR/reader",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/reader",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/reader parse",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $TMPDIR/webactive.lsrk --target=native64 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $TMPDIR/webactive.lsrk --target=wasm32 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/webactive.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebactive.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/webactive.lsrk --release --lean --target=wasm32 --wasm-shim oracle/adapter/reader.c --wasm-opt-size -o $TMPDIR/webactive.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/reader.mjs $TMPDIR/webactive.wasm oracle/parse.tsv",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -O $TMPDIR/publication_bench.rs -L $TMPDIR -l static=publication -o $TMPDIR/publication_bench",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/publication_bench",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -O oracle/owner_bench.rs -L $TMPDIR -l static=page -o $TMPDIR/owner_bench",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/owner_bench pair",
+      "exit": 0
+    },
+    {
+      "command": "/usr/bin/time -l $TMPDIR/owner_bench rust",
+      "exit": 0
+    },
+    {
+      "command": "/usr/bin/time -l $TMPDIR/owner_bench k",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -O $TMPDIR/bench.rs --extern exact_markdown=$TMPDIR/libexact_markdown.rlib -L $TMPDIR -l static=webactive -o $TMPDIR/bench",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/bench",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 $RUST_TREE/web/build.rs -o $TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "env OUT_DIR=$TMPDIR/reference_out RUSTC=rustc $TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm_bench.mjs $TMPDIR/reference_out/reader.wasm $TMPDIR/webactive.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/webactive.lsrk --release --lean --target=wasm32 --wasm-shim $TMPDIR/trace.c --wasm-opt-size -o $TMPDIR/trace.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/reader_guard.mjs $TMPDIR/reference_out/reader.wasm $TMPDIR/trace.wasm prepare parse size",
+      "exit": 0
+    }
+  ],
+  "failures": [],
+  "mode": "check",
+  "joint": {
+    "groups": [
+      "draw",
+      "timers",
+      "events",
+      "controls",
+      "hooks",
+      "bindings",
+      "active"
+    ],
+    "files": 159,
+    "output": "check $JOINT/webjoined.lsrk (5 modules): OK (21708.00 ms, 0 diags, 3406/9462 checks deleted)\n"
+  },
+  "js_bytes": {
+    "auth.js": 13155,
+    "live_markdown.js": 2386,
+    "event_stream.js": 3552
+  },
+  "build_commands": 4,
+  "build_failures": {
+    "-12": "compile Markdown: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }",
+    "-13": "compile reader: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }",
+    "-22": "Install the workspace wasm32-unknown-unknown target",
+    "-23": "assertion failed: compile().args([\"--crate-type=cdylib\", \"src/live_reader.rs\",\n                                    \"--extern\"]).arg(format!(\"exact_markdown={}\",\n                            library.display())).arg(\"-o\").arg(out.join(\"reader.wasm\")).status().expect(\"compile reader\").success()"
+  },
+  "cargo_environment": {
+    "OUT_DIR": [
+      "cargo:rerun-if-changed=../markdown/src\ncargo:rerun-if-changed=src/live_reader.rs\n",
+      "Cargo output"
+    ],
+    "RUSTC": [
+      "cargo:rerun-if-changed=../markdown/src\ncargo:rerun-if-changed=src/live_reader.rs\n",
+      "Cargo compiler"
+    ]
+  },
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "suite_controls": true,
+  "harvested": {
+    "auth": 23,
+    "web": 35,
+    "walk": 3
+  },
+  "publication_native64": {
+    "approved": 1147,
+    "residual": 352
+  },
+  "publication_wasm32": {
+    "approved": 1147,
+    "residual": 352
+  },
+  "publication_wasm": {
+    "vectors": 42,
+    "calls": 83
+  },
+  "publication_three_arm": {
+    "ok": true,
+    "passed": 102,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 7844.123,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "publicationtest.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_web_active_resolve",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_single_fetch",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_lower_rust_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_lower_rust_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_error_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_error_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_error_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_error_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_build_k_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_build_k_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_build_k_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_bad_request",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_command_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_command_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_command_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_command_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_walk_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_walk_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_walk_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_factory_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_factory_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_factory_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_seen_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_seen_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_seen_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_seen_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_script_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_refusal_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_refusal_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_patch_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_patch_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_patch_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_factory_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_factory_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_factory_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_factory_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_factory_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_factory_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_seen_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_seen_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_seen_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_seen_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_script_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_refusal_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_refusal_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_patch_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_patch_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_patch_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_sites",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_tables",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_idle",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_build_protocol",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_build_failure",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_walk_closure",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_private_admission",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_order",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_stream_emission",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_build_diagnostics",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_stream_names",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_router_reads",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_capture",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_stream_jobs",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_event_admission",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_pages",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_staging",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_handler_end",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_cold",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_writer",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_store",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_store_budget",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_control_script",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_state",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_candidates",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_rejections",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_fetch_guards",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_writer_guards",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
+  },
+  "publication_tests": 102,
+  "mutations": [
+    [
+      "gates[i]>1",
+      "gates[i]>=1"
+    ],
+    [
+      "value: issuer, unique:",
+      "value: session, unique:"
+    ],
+    [
+      "start: at+anchor.len)>=0: return -18",
+      "start: at+anchor.len+1)>=0: return -18"
+    ],
+    [
+      "if part==17 or part==18:",
+      "if part==17 or part==17:"
+    ],
+    [
+      "if not early and kind==0: return pos",
+      "if not early and kind!=0: return pos"
+    ],
+    [
+      "if i>0 and ids[i]==-1: continue",
+      "if i>0 and ids[i]!=-1: continue"
+    ],
+    [
+      "if r.table!=WEB_ACTIVE_BINDING: continue",
+      "if r.table==WEB_ACTIVE_BINDING: continue"
+    ],
+    [
+      "b\",raw:parsed\"",
+      "b\",raw:parse\""
+    ],
+    [
+      "b\"resources.map(row=>row.pageLimit?null:row.value)\"",
+      "b\"resources.map(row=>row.value)\""
+    ],
+    [
+      "b\"if(row.reader)patchMarkdown(node,row);else if(row.text!==undefined){\"",
+      "b\"if(row.reader)patchMarkdown(node,row);\""
+    ],
+    [
+      "if idle<100 or idle>3600000: return -17",
+      "if idle<=100 or idle>3600000: return -17"
+    ],
+    [
+      "dst[4]=r.closed\n\treturn true",
+      "dst[4]=r.closed\n\treturn false"
+    ],
+    [
+      "if ids.len!=3 or params.len!=3",
+      "if ids.len!=3 and params.len!=3"
+    ],
+    [
+      "if step==1:",
+      "if step==0:"
+    ],
+    [
+      "if stages!=0 or uses>1",
+      "if stages!=0 or uses>2"
+    ],
+    [
+      "if snapshot or guarded or trapping:",
+      "if guarded or trapping:"
+    ],
+    [
+      "if button!=0: return result",
+      "if button==0: return result"
+    ],
+    [
+      "jobs[n]=i",
+      "jobs[n]=j"
+    ],
+    [
+      "done.status==1",
+      "done.status==2"
+    ],
+    [
+      "done.status==1",
+      "done.status!=2"
+    ],
+    [
+      "if prop==42 and kind!=11",
+      "if prop==42 and kind==11"
+    ],
+    [
+      "dst[used+3]=ins.arg1",
+      "dst[used+3]=ins.arg0"
+    ],
+    [
+      "if op==7:\n\t\t\t\tif id>=derives.len",
+      "if op==0:\n\t\t\t\tif id>=derives.len"
+    ]
+  ],
+  "base": "007",
+  "webactive_native64": {
+    "approved": 1352,
+    "residual": 1894
+  },
+  "webactive_wasm32": {
+    "approved": 1352,
+    "residual": 1894
+  },
+  "wasm_vectors": 95,
+  "account_bench": {
+    "workload": "1000 account_script calls",
+    "columns": "rust_ns k_ns rust_control_ns checksum",
+    "k_buffer_bytes": 32768,
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "plain": {
+      "samples": [
+        [
+          215416,
+          166959,
+          231459,
+          13216000
+        ],
+        [
+          229292,
+          142875,
+          250042,
+          13216000
+        ],
+        [
+          310125,
+          207916,
+          247125,
+          13216000
+        ],
+        [
+          257041,
+          157375,
+          212000,
+          13216000
+        ],
+        [
+          215000,
+          212041,
+          339959,
+          13216000
+        ],
+        [
+          430042,
+          185792,
+          223500,
+          13216000
+        ],
+        [
+          252375,
+          218875,
+          253916,
+          13216000
+        ],
+        [
+          264166,
+          197334,
+          232334,
+          13216000
+        ],
+        [
+          255958,
+          205250,
+          262416,
+          13216000
+        ],
+        [
+          236333,
+          151041,
+          182250,
+          13216000
+        ],
+        [
+          302042,
+          139083,
+          284500,
+          13216000
+        ]
+      ],
+      "length": 13155,
+      "rust_output_capacity": 13155,
+      "medians": [
+        255958,
+        185792,
+        247125,
+        13216000
+      ],
+      "paired": -85292,
+      "interval": [
+        -162959,
+        -33500
+      ]
+    },
+    "paginated": {
+      "samples": [
+        [
+          4993291,
+          98550000,
+          4928375,
+          13268000
+        ],
+        [
+          4908458,
+          109997208,
+          4948084,
+          13268000
+        ],
+        [
+          4896750,
+          105048125,
+          4936792,
+          13268000
+        ],
+        [
+          4906125,
+          110307958,
+          4947834,
+          13268000
+        ],
+        [
+          4654166,
+          111499208,
+          4624916,
+          13268000
+        ],
+        [
+          11076667,
+          112904709,
+          4923875,
+          13268000
+        ],
+        [
+          4925458,
+          166672083,
+          4564667,
+          13268000
+        ],
+        [
+          5669084,
+          118203417,
+          4930375,
+          13268000
+        ],
+        [
+          4908125,
+          114481792,
+          4901166,
+          13268000
+        ],
+        [
+          4883875,
+          113979667,
+          4919625,
+          13268000
+        ],
+        [
+          4982333,
+          116490708,
+          4929417,
+          13268000
+        ]
+      ],
+      "length": 13236,
+      "rust_output_capacity": 16312,
+      "medians": [
+        4908458,
+        112904709,
+        4928375,
+        13268000
+      ],
+      "paired": 106845042,
+      "interval": [
+        100151375,
+        112534333
+      ]
+    }
+  },
+  "store_bench": {
+    "scope": "Equivalent Rust index and projection vs K native owner, excluding lowering and JS. Nanoseconds per batch, Rust then K.",
+    "samples": {
+      "8": {
+        "repetitions": 500,
+        "pairs": [
+          [
+            573791,
+            606875
+          ],
+          [
+            520625,
+            598542
+          ],
+          [
+            491125,
+            597542
+          ],
+          [
+            448875,
+            593208
+          ],
+          [
+            454250,
+            595458
+          ],
+          [
+            449167,
+            590375
+          ],
+          [
+            447917,
+            594500
+          ],
+          [
+            446333,
+            595083
+          ],
+          [
+            443750,
+            590417
+          ],
+          [
+            445708,
+            589625
+          ],
+          [
+            441958,
+            589625
+          ]
+        ],
+        "medians": [
+          448875,
+          594500
+        ],
+        "paired": 143917,
+        "interval": [
+          77917,
+          147667
+        ]
+      },
+      "256": {
+        "repetitions": 40,
+        "pairs": [
+          [
+            1359542,
+            6625666
+          ],
+          [
+            1054042,
+            5824250
+          ],
+          [
+            953625,
+            5822750
+          ],
+          [
+            960625,
+            5833708
+          ],
+          [
+            955959,
+            5825166
+          ],
+          [
+            2095750,
+            5824333
+          ],
+          [
+            1281792,
+            7634625
+          ],
+          [
+            1211417,
+            7585583
+          ],
+          [
+            1184666,
+            7610792
+          ],
+          [
+            1053834,
+            7619417
+          ],
+          [
+            972792,
+            5851750
+          ]
+        ],
+        "medians": [
+          1054042,
+          5851750
+        ],
+        "paired": 4878958,
+        "interval": [
+          4770208,
+          6426126
+        ]
+      },
+      "1024": {
+        "repetitions": 3,
+        "pairs": [
+          [
+            626666,
+            4935875
+          ],
+          [
+            788041,
+            6666958
+          ],
+          [
+            754209,
+            6794959
+          ],
+          [
+            647542,
+            5090541
+          ],
+          [
+            435125,
+            4903167
+          ],
+          [
+            448875,
+            4893209
+          ],
+          [
+            369458,
+            4895125
+          ],
+          [
+            358458,
+            4890791
+          ],
+          [
+            343292,
+            4897958
+          ],
+          [
+            352500,
+            4897000
+          ],
+          [
+            340875,
+            4899084
+          ]
+        ],
+        "medians": [
+          435125,
+          4899084
+        ],
+        "paired": 4532333,
+        "interval": [
+          4442999,
+          5878917
+        ]
+      }
+    },
+    "peak_rss_bytes_2048": {
+      "rust": 3555328,
+      "k": 3342336
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  },
+  "workload": "reader prepare 14000 resizes",
+  "columns": "rust_ns k_ns rust_control_ns checksum",
+  "samples": [
+    [
+      373000,
+      400167,
+      352625,
+      0
+    ],
+    [
+      434084,
+      367000,
+      372958,
+      0
+    ],
+    [
+      317500,
+      325625,
+      307625,
+      0
+    ],
+    [
+      321125,
+      333541,
+      338791,
+      0
+    ],
+    [
+      306542,
+      336458,
+      308958,
+      0
+    ],
+    [
+      316292,
+      382875,
+      318000,
+      0
+    ],
+    [
+      321166,
+      370416,
+      316791,
+      0
+    ],
+    [
+      317375,
+      363041,
+      317917,
+      0
+    ],
+    [
+      310417,
+      362959,
+      307334,
+      0
+    ],
+    [
+      319584,
+      397958,
+      317667,
+      0
+    ],
+    [
+      309250,
+      389708,
+      308041,
+      0
+    ]
+  ],
+  "bytes_per_buffer": 16384,
+  "reader_controls": {
+    "entries": 3,
+    "refused": 3,
+    "substitutions": [
+      "prepare",
+      "parse",
+      "size"
+    ]
+  }
+}

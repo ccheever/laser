@@ -1,0 +1,144 @@
+from "versions.lsrk" import GsColumnPage
+from "versions.lsrk" import GsColumnValue
+
+// Bind one page of the query plan in term order. Each term names the
+// actual selected page (including a fallback). Overlapping readers are
+// allowed. A writer needs exclusive backing. Filter terms observe too.
+pub record GsFetchTerm:
+	id: u32
+	kind: u64
+	version: u64
+	write: u32
+	filter: u32
+
+pub record GsFetchScope:
+	first: u32
+	count: u32
+	rows: u32
+	page: u32
+	open: u32
+
+pub record GsFetchRun:
+	start: u32
+	count: u32
+
+pub fn gs_fetch_empty() -> GsFetchScope:
+	return GsFetchScope(first: 0, count: 0, rows: 0, page: 0, open: 0)
+
+pub fn gs_fetch_term(page: GsColumnPage, id, write, filter: u32) -> GsFetchTerm:
+	return GsFetchTerm(id:, kind: page.kind, version: page.version, write:, filter:)
+
+fn gs_observe_item(term: u32) -> bool:
+	return term==0
+
+fn gs_observe_filter(term: u32) -> bool:
+	return term==1
+
+fn gs_fetch_observe(edit terms: Arena[GsFetchTerm], edit observed: Slice[u64], start: u32, accept: fn(u32) -> bool) -> u32:
+	var next=start
+	for i in 0..<terms.len:
+		let t=terms.at(i)
+		if accept(t.filter):
+			observed[next]=t.kind
+			next+=1
+	return next
+
+// One stack per live query owner. Verify before appending. No observer
+// receives a partial list. Close nested scopes in reverse acquisition order.
+pub fn gs_fetch_open(edit pages: Arena[GsColumnPage], edit stack: Arena[GsFetchTerm], edit terms: Arena[GsFetchTerm], readonly, observe: bool, edit observed: Slice[u64]) -> GsFetchScope:
+	let none=gs_fetch_empty()
+	if terms.len==0 or (observe and observed.len<terms.len): return none
+	// Cursor::start observes the plan before attempting to acquire it.
+	if observe:
+		let end=gs_fetch_observe(edit terms:, edit observed:, start: 0, accept: gs_observe_item)
+		let total=gs_fetch_observe(edit terms:, edit observed:, start: end, accept: gs_observe_filter)
+		if total!=terms.len: return none
+	let first=stack.len
+	var rows: u32=0
+	var page: u32=0
+	for i in 0..<terms.len:
+		let term=terms.at(i)
+		if term.id>=pages.len or term.write>1 or term.filter>1: return none
+		if term.write!=0 and (readonly or term.filter!=0): return none
+		let p=pages.at(term.id)
+		if p.refs==0 or (term.write!=0 and p.refs!=1): return none
+		if p.kind!=term.kind or p.version!=term.version: return none
+		if p.rows!=64 and p.rows!=512: return none
+		if i==0:
+			rows=p.rows
+			page=p.page
+		if p.rows!=rows or p.page!=page: return none
+		for j in 0..<first:
+			let held=stack.at(j)
+			if held.id==term.id and (held.write!=0 or term.write!=0): return none
+		for j in 0..<i:
+			let earlier=terms.at(j)
+			if earlier.id==term.id and (earlier.write!=0 or term.write!=0): return none
+	for i in 0..<terms.len:
+		let term=terms.at(i)
+		if not stack.push(term):
+			for j in 0..<i:
+				stack.pop()
+			return none
+	return GsFetchScope(first:, count: terms.len, rows:, page:, open: 1)
+
+pub fn gs_fetch_close(edit scope: GsFetchScope, edit stack: Arena[GsFetchTerm]) -> bool:
+	if scope.open!=1 or scope.first>stack.len or scope.count!=stack.len-scope.first: return false
+	for i in 0..<scope.count:
+		stack.pop()
+	scope.open=0
+	return true
+
+// Input bits are the upstream query plan's membership intersection,
+// including exclusions. Return each maximal dense span in ascending order.
+pub fn gs_fetch_run(scope: GsFetchScope, members: Slice[u64], start: u32) -> GsFetchRun:
+	let end=GsFetchRun(start: scope.rows, count: 0)
+	if scope.open!=1 or start>=scope.rows or members.len!=scope.rows/64: return end
+	var first=scope.rows
+	for i in start..<scope.rows:
+		if (members[i>>6]&(as_u64(1)<<(i&63)))!=0:
+			if first==scope.rows: first=i
+		else if first!=scope.rows: return GsFetchRun(start: first, count: i-first)
+	return GsFetchRun(start: first, count: scope.rows-first)
+
+// Never return a pointer. Resolve the live backing again at each access.
+pub fn gs_fetch_find(scope: GsFetchScope, edit stack: Arena[GsFetchTerm], edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue], term, row: u32, write: bool) -> u32:
+	let none: u32=4294967295
+	if scope.open!=1 or scope.first>stack.len or scope.count>stack.len-scope.first: return none
+	if term>=scope.count or row>=scope.rows: return none
+	let h=stack.at(scope.first+term)
+	if h.filter!=0 or (write and h.write==0) or h.id>=pages.len: return none
+	let p=pages.at(h.id)
+	if p.kind!=h.kind or p.version!=h.version or p.page!=scope.page or p.rows!=scope.rows: return none
+	if p.refs==0 or (write and p.refs!=1) or p.start>values.len or row>=values.len-p.start: return none
+	let at=p.start+row
+	if values.at(at).present==0: return none
+	return at
+
+// A host callback that can unwind receives only a completed, detached read
+// batch. The stack is restored before it sees the first value. No allocation,
+// callbacks or failure-prone user code run while the caller holds a raw view.
+pub fn gs_fetch_collect(edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue], edit stack: Arena[GsFetchTerm], edit terms: Arena[GsFetchTerm], members: Slice[u64], edit observed: Slice[u64], edit result: Arena[GsColumnValue]) -> bool:
+	var scope=gs_fetch_open(edit pages:, edit stack:, edit terms:, readonly: true, observe: true, edit observed:)
+	if scope.open==0: return false
+	let base=result.len
+	var ok=members.len==scope.rows/64
+	var pos: u32=0
+	while ok and pos<scope.rows:
+		let run=gs_fetch_run(scope:, members:, start: pos)
+		if run.count==0: break
+		for i in 0..<run.count:
+			for j in 0..<scope.count:
+				if stack.at(scope.first+j).filter==0:
+					let at=gs_fetch_find(scope:, edit stack:, edit pages:, edit values:, term: j, row: run.start+i, write: false)
+					if at==4294967295 or not result.push(values.at(at)):
+						ok=false
+						break
+			if not ok: break
+		pos=run.start+run.count
+	let released=gs_fetch_close(edit scope:, edit stack:)
+	if not ok:
+		let n=result.len
+		for i in base..<n:
+			result.pop()
+	return ok and released

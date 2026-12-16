@@ -5,7 +5,7 @@ See [coverage.csv](coverage.csv) for the subset implemented and checked. Names
 in the K column have the prefix `gp_`. A record uses the corresponding public
 Rust field names or the same field order in a flat buffer. Tags follow Rust
 declaration order unless documented. Coordinates are f32, lengths and indices
-u32, byte and credit totals u64. No borrowed view survives a call.
+u32, public mask search indices and byte and credit totals u64. No borrowed view survives a call.
 
 | Rust surface including reexports | K representation or operation | Ownership and publication |
 |---|---|---|
@@ -16,13 +16,13 @@ u32, byte and credit totals u64. No borrowed view survives a call.
 | Transform, identity, translate, scale, rotate, multiply, map_point, clip_to_device | matrix, map_point, device_points | Pure affine math, temporary polygon storage belongs to clipper |
 | PathVerb (Move, Line, Quad, Cubic, QuarterArc, Close), Path, default, new, verbs, move_to, line_to, quad_to, cubic_to, close, rect, round_rect | verb stream, append_verb, box_path | Path owns finite input stream, readers borrow it |
 | Contour, Path::flatten, flatten_within, user_contours_within, stroke_within | contour ranges, path with space and credit, stroke | Job releases pending work and publishes points only on success |
-| STRIP_HEIGHT, RasterStats, RowSpan, at, SparseStripMask, coverage, rasterize | STRIP_HEIGHT, stats, span, row_at, lookup_step, lookup_byte, raster | Rasterizer owns active edges, events and coalesced spans |
+| STRIP_HEIGHT, RasterStats, RowSpan, at, SparseStripMask, coverage, rasterize | STRIP_HEIGHT, stats, span, row_at, Search, lookup_start, lookup_step, lookup_byte, raster | Rasterizer owns active edges, events and coalesced spans |
 | ClipState (Unclipped, ScissorRect, Mask), ClipStack, new, current, save, restore, clip, apply | clip tag, saved words, save, restore, push_clip, clip | Stack retains saved masks until popped, new result owns spans |
 | BLUR_SAMPLES, blur_samples | BLUR_SAMPLES, blur_samples, box_pass | A status bit separates refusal from any u64 charge. Replay charges before rasterizing, blur owns temporary image |
 | SCRATCH, COPY_BUDGET, Budget, CompositeOp::reads_destination | SCRATCH, copy limits, budget, reads_destination, refusal | Copy planner charges regions and breaks, closes groups before conflicting draws |
 | EXGL_MAGIC, EXGL_MIN_VERSION, EXGL_MAX_VERSION, EXGL_FLAG_RTL, EXGL_DECO_UNDERLINE, EXGL_DECO_LINE_THROUGH | same constants | Immutable |
 | ExglDoc, ExglLine, ExglRun, ExglGlyph, decode_exgl, encode_exgl_v3 | flat text, line, run, glyph ranges, decode_exgl, encode_exgl_v3 | Decoder validates before publication, document owns UTF-8 and ordered rows |
-| GLYPH_ATLAS_DIM, GlyphFormat, GlyphBitmap, GlyphRasterizer::rasterize, GlyphKey, CachedGlyph, GlyphUpload | GLYPH_ATLAS_DIM, format tag, bitmap, raster request, key, location, upload | Host supplies requested bitmap, job retains shared pixels |
+| GLYPH_ATLAS_DIM, GlyphFormat, GlyphBitmap, GlyphRasterizer::rasterize, GlyphKey, CachedGlyph, GlyphUpload | GLYPH_ATLAS_DIM, format tag, bitmap, raster request, key, read_cache, location, upload | Host supplies requested bitmap, job retains shared pixels |
 | GlyphAtlasCache, default, new, dim, clear, cached_count, take_uploads, insert_with | GlyphInput, Packing, bank_init, find, pack_cache, cache_count, cache_budget, bank_rebind, pad, pending_push, pending_next, uploads | Cache owns two shelf sets and pending uploads, in-flight shelves pinned until completion |
 | BLUR_MAX_RADIUS, BLUR_TILE_DIM, BLUR_UNIFORM_STRIDE, gaussian_weights | same constants, gaussian_weights | Tile planner owns ordered halos and weights |
 | PAINTER_WGSL, DESTINATION_WGSL, GLYPH_WGSL, BLUR_WGSL, vertex_layout | shader, vertex_layout | Immutable shader assets, device consumes descriptors |
@@ -46,7 +46,7 @@ and emits Rust bindings from those same record definitions. The join order and e
   discard unpublished buffers.
 * K owns shelf placement and eviction, raster request indices, glyph
   positions, palette conversion, frame resource descriptors and pass
-  order. The device implements the requests. Base 006 supplies UTF-8
+  order. The device implements the requests. Base 007 supplies UTF-8
   checking and shared libm functions. The copied device schema supplies
   the descriptor tags.
 * K controls list admission, batch selection, staging limits, uniform
@@ -54,17 +54,17 @@ and emits Rust bindings from those same record definitions. The join order and e
   driver phases, retries, resets and trim.
   The host lends slabs, forwards status codes, polls and submits to the
   device and supplies shader or raster results by key.
-* [inbox.lsrk](inbox.lsrk) writes the messages and bytes, manages FIFO
+* [inbox.lsrk](inbox.lsrk) chooses the slot and writes the messages and bytes, manages FIFO
   delivery and releases the live prefix. The pending creation triples
   stay in the session slab. Rust translates device enum values and
   mirrors public scalar fields. Fill opacity enters `gp_ink` as u32 bits
   so K preserves signed zero and the sign and payload of a quiet NaN.
 * [cache.lsrk](cache.lsrk) selects the bank, computes the space needed
-  for a new entry, places the glyph and returns its upload geometry and
+  for a new entry, decodes resident glyphs, places new entries and returns upload geometry and
   staging charge. A hit returns its original dimensions and no upload.
   The host retains Arc bitmap identity and calls the supplied rasterizer.
 * [journal.lsrk](journal.lsrk) converts the merged step rows directly
-  into pass inputs. It stages each tile's copy ranges and supplies the
+  into pass inputs. It publishes tile rows, stages their copy ranges and supplies the
   scissor and region for each transfer. No Rust vector of reconstructed
   steps or retained per-submission BlurTile objects intervenes.
 * The three partial rows still require Rust to assemble typed batches,
@@ -100,8 +100,12 @@ Rust copy under `CARGO_TARGET_DIR/gp-oracle`, runs the painter and
 exact-canvas-painter suites, checks runtime calls and compares encoded frames.
 It compares 20 formatted refusals, 512 atlas operations and 256 submissions
 against unmodified Rust in addition to the fixed cases. The latter include
-whole encoded frames, errors and reply state. Nine extra record and color
-boundary tests run on Wasm.
+whole encoded frames, errors and reply state. Public mask coverage is
+compared with stock Rust in four build profiles. For direct rustc builds
+outside the Cargo wrapper, pair an explicit overflow override with
+`--cfg painter_overflow_checks` or `--cfg painter_wrapping`. The two
+default profiles need no extra flags. The check compares both overrides
+and verifies that a flipped K return bit reaches the caller.
 
 [Evidence](evidence.json) records commands, pins, counts, generated
 differentials and diagnostics. The [audit response](AUDIT-RESPONSE.md)
@@ -112,7 +116,7 @@ the modified units. Each command tests a temporary copy. Keep the
 
 ```bash
 mkdir -p "$CARGO_TARGET_DIR/painter-mutations"
-for file in atlas.lsrk cache.lsrk color.lsrk gpu.lsrk inbox.lsrk journal.lsrk payload.lsrk refusal.lsrk; do
+for file in raster.lsrk cache.lsrk inbox.lsrk journal.lsrk; do
     kmutate "$file" --root . --run "python3 oracle/mutations.py ${file%.lsrk}" \
         --out "$CARGO_TARGET_DIR/painter-mutations/${file%.lsrk}.tsv"
 done
@@ -121,13 +125,13 @@ done
 The full check exits 1 on this Linux host after writing evidence. Six
 unmodified GPU tests cannot open a graphics adapter in either stock or
 adapted Rust. Metal examples and platform-only tests require macOS.
-All 408 geometry vectors now run with arenas in Wasm as well as native
+All 427 geometry vectors now run with arenas in Wasm as well as native
 code. The Wasm runner reloads views after memory growth. The generated
 math comparison checks NaNs by class and distinguishes signed zeros.
 The harness disables Cargo release LTO so rustc can link the archives.
 [Research notes](research.md) give the measurement limits.
 
-The adapter has 2,470 physical Rust and Python lines. The rest of the
-harness has 6,576 source lines in oracle and check.sh including the K
+The adapter has 2,498 physical Rust and Python lines. The rest of the
+harness has 6,845 source lines in oracle and check.sh including the K
 boundary cases, benchmark launcher and math reference. The harness,
 generated bindings, shared snapshots and vector data earn no port credit.

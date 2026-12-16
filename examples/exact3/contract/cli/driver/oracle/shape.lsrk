@@ -1,0 +1,17 @@
+fn cli_driver_shape_case(plan, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,1024]=fixed_new()
+	if expected.len>0:
+		if cli_driver_shapes(s: plan, edit d: dst.as_mut_slice().take_mut(expected.len-1))!=-1: return false
+	let n=cli_driver_shapes(s: plan, edit d: dst.as_mut_slice().take_mut(expected.len))
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_cli_driver_shapes_bad_loan() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	if cli_driver_shapes(s: b"", edit d: dst.as_mut_slice())!=-2: return false
+	if not cli_driver_fact_field(fields: b"a|b", field: b"a"): return false
+	if not cli_driver_fact_field(fields: b"a|b", field: b"b"): return false
+	if not cli_driver_fact_field(fields: b"a\x00b\x00", field: b"b"): return false
+	if cli_driver_fact_field(fields: b"a\x00b\x00", field: b""): return false
+	return not cli_driver_fact_field(fields: b"a|b", field: b"")

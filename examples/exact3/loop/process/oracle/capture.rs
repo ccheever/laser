@@ -206,10 +206,25 @@ fn lo_process_vectors() {
     for doc in [r#"{"x":["\ud800",truX]}"#,r#"{"x":[1e400,truX]}"#,r#"{"pid":"wrong"}"#,
         r#"["",0]"#,r#"[1,"a\tb"]"#,r#"[1,"\u0061b"]"#,r#"[1,"é"]"#,
         r#"{"pid":[]}"#,r#"{"expires":{}}"#,r#"[1,false]"#,r#"[true,0]"#,
-        "null","true","12",r#""bad""#,r#"{"x":["\ud800",falX]}"#] {
+        "null","true","12",r#""bad""#,r#"{"x":["\ud800",falX]}"#,
+        "[1,2","[1,2,]","[1,2,33]",r#"{"pid":1,"pid" :2}"#,
+        "{\"pid\":1,\"expires\":2,\"expires\"\n:3}",
+        r#"{"x":-"#,r#"{"x":1e"#,r#"{"x":1."#,r#"{"x":[1,]}"#,r#"{"x":{"a":1,}}"#,
+        r#"{"x":["\udc00\ud"#,r#"{"x":"\udc00\ud80g","pid":1}"#,
+        "[1,2,","[1,2 \n ","[1,2,  \n 333]","[1,2 3]","[1,2,{}]",
+        r#"{"pid":1,"pid"  }"#, r#"{"x":1e+"#, r#"{"x":-}"#,
+        r#"{"x":["\ud800\udgge"]}"#, r#"{"x":["\udc00\q"]}"#,
+        r#"{"x":[1-400]}"#, r#"{"x":{"a":1-4}}"#, r#"{"x":[1-"#, r#"{"x":[01]}"#, r#"{"x":[-0-1],"pid":1}"#, r#"{"x":[1.5-2]}"#] {
         std::fs::write(&holder,doc).unwrap();
         let e=crate::lease::Lease::acquire(&path,Duration::ZERO).err().unwrap();
         rows.push(json!(["holder_error",doc,e.strip_prefix(&format!("{}: ",holder.display())).unwrap()]));
+    }
+    for name in ["1+", "++1", "1+2", "+12", "1++", "+", "+0", "0+1"] {
+        rows.push(json!(["pid",name,name.parse::<i32>().ok().filter(|n|*n>0).unwrap_or(0)]));
+    }
+    for name in ["/d/.a", "/d/.a/", "/d/.."] {
+        let lock=Path::new(name);
+        rows.push(json!(["holder_path",name,lock.parent(),lock.with_extension("holder.json")]));
     }
     std::fs::write(std::env::var("LO_VECTORS").unwrap(),
         serde_json::to_string_pretty(&rows).unwrap()).unwrap();

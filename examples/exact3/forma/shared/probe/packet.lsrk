@@ -1,0 +1,355 @@
+// Convert a trusted materialization to the checker's offset table.
+// Copies of the selected spelling and its location travel together.
+fn forma_pr_end(s: Slice[u8],i: u32) -> u32:
+	return i+20+s.read_u32_le(i+20)
+
+fn forma_pr_next(s: Slice[u8],i: u32) -> u32:
+	return i+4+s.read_u32_le(i)
+
+fn forma_pr_many(s: Slice[u8],first: u32) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	var i=first
+	while i!=0:
+		n+=1
+		i=s.read_u32_le(i)
+	return n
+
+fn forma_pr_children(s: Slice[u8],first,tag: u32) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	var i=forma_pr_end(s:,i: first)
+	while i<s.len and s.read_u32_le(i+24)==tag:
+		n+=1
+		i=forma_pr_end(s:,i:)
+	return n
+
+fn forma_pr_put(edit dst: Slice[u8],i,v: u32) -> unit:
+	let done=forma_write(edit dst:,pos: i,v:)
+
+fn forma_pr_loc(edit dst: Slice[u8],i,field,line,col: u32) -> unit:
+	forma_pr_put(edit dst:,i:,v: field)
+	forma_pr_put(edit dst:,i: i+4,v: line)
+	forma_pr_put(edit dst:,i: i+8,v: col)
+
+// Start of a copied list. Zero always means allocation failure here.
+fn forma_pr_list(edit dst: Slice[u8],i,p,n: u32) -> u32:
+	if p>dst.len or dst.len-p<4 or n>(dst.len-p-4)/4: return 0
+	forma_pr_put(edit dst:,i:,v: p)
+	forma_pr_put(edit dst:,i: p,v: n)
+	return p+4+4*n
+
+fn forma_pr_fields(s: Slice[u8],start,stop,base,field,pos: u32,pairs: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var a=start
+	var n: u32=0
+	while a<stop:
+		a=forma_pr_next(s:,i: a)
+		if pairs: a=forma_pr_next(s:,i: a)
+		n+=1
+	var p=forma_pr_list(edit dst:,i: field,p: pos,n:)
+	if p==0: return 0
+	a=start
+	for j in 0..<n:
+		let ptr=pos+4+4*j
+		let b=forma_pr_next(s:,i: a)
+		if pairs:
+			if dst.len-p<8: return 0
+			forma_pr_put(edit dst:,i: ptr,v: p)
+			forma_pr_put(edit dst:,i: p,v: base+a)
+			forma_pr_put(edit dst:,i: p+4,v: base+b)
+			p+=8
+			a=forma_pr_next(s:,i: b)
+		else:
+			forma_pr_put(edit dst:,i: ptr,v: base+a)
+			a=b
+	return p
+
+fn forma_pr_when(s: Slice[u8],row,base,field,pos: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_pr_children(s:,first: row,tag: 11)
+	var p=forma_pr_list(edit dst:,i: field,p: pos,n:)
+	if p==0: return 0
+	var a=forma_pr_end(s:,i: row)
+	for j in 0..<n:
+		if dst.len-p<24: return 0
+		forma_pr_put(edit dst:,i: pos+4+4*j,v: p)
+		forma_pr_loc(edit dst:,i: p,field: base+a+40,line: s.read_u32_le(a+16),col: s.read_u32_le(a+36))
+		forma_pr_put(edit dst:,i: p+12,v: s.read_u32_le(a+28))
+		forma_pr_put(edit dst:,i: p+16,v: s.read_u32_le(a+32))
+		let stop=forma_pr_end(s:,i: a)
+		p=forma_pr_fields(s:,start: forma_pr_next(s:,i: a+40),stop:,base:,field: p+20,pos: p+24,pairs: true,edit dst:)
+		if p==0: return 0
+		a=stop
+	return p
+
+fn forma_pr_row(s: Slice[u8],row,base,tag,p: u32,edit dst: Slice[u8]) -> u32:
+	if dst.len-p<36: return 0
+	forma_pr_loc(edit dst:,i: p,field: base+row+36,line: s.read_u32_le(row+28),col: s.read_u32_le(row+32))
+	let stop=forma_pr_end(s:,i: row)
+	let kind=forma_pr_next(s:,i: row+36)
+	if tag==2:
+		forma_pr_put(edit dst:,i: p+12,v: s.read_u32_le(kind))
+		return forma_pr_fields(s:,start: kind+4,stop:,base:,field: p+16,pos: p+20,pairs: false,edit dst:)
+	if tag==10: return p+12
+	var v=kind+4
+	forma_pr_put(edit dst:,i: p+24,v: 0)
+	if tag==3: forma_pr_put(edit dst:,i: p+24,v: s.read_u32_le(kind))
+	else if s.read_u32_le(kind)!=FORMA_SHORT:
+		forma_pr_put(edit dst:,i: p+24,v: base+kind)
+		v=forma_pr_next(s:,i: kind)
+	forma_pr_loc(edit dst:,i: p+12,field: base+v+4,line: s.read_u32_le(row+16),col: s.read_u32_le(v))
+	var a=forma_pr_next(s:,i: v+4)
+	var at=p+36
+	if tag==3 or tag==9:
+		forma_pr_put(edit dst:,i: p+28,v: 0)
+		let has=s.read_u32_le(a)
+		a+=4
+		if has!=0:
+			if dst.len-at<8: return 0
+			forma_pr_put(edit dst:,i: p+28,v: at)
+			forma_pr_put(edit dst:,i: at,v: base+a)
+			a=forma_pr_next(s:,i: a)
+			forma_pr_put(edit dst:,i: at+4,v: base+a)
+			a=forma_pr_next(s:,i: a)
+			at+=8
+	else:
+		at=forma_pr_when(s:,row:,base:,field: p+28,pos: at,edit dst:)
+		if at==0: return 0
+	return forma_pr_fields(s:,start: a,stop:,base:,field: p+32,pos: at,pairs: true,edit dst:)
+
+fn forma_pr_children_pack(s: Slice[u8],row,base,tag,field,pos: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_pr_children(s:,first: row,tag:)
+	var p=forma_pr_list(edit dst:,i: field,p: pos,n:)
+	if p==0: return 0
+	var a=forma_pr_end(s:,i: row)
+	for j in 0..<n:
+		forma_pr_put(edit dst:,i: pos+4+4*j,v: p)
+		p=forma_pr_row(s:,row: a,base:,tag:,p:,edit dst:)
+		if p==0: return 0
+		a=forma_pr_end(s:,i: a)
+	return p
+
+fn forma_pr_group(s: Slice[u8],first,base,tag,field,extra,pos: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_pr_many(s:,first:)
+	var p=forma_pr_list(edit dst:,i: field,p: pos,n: n+extra)
+	if p==0: return 0
+	var a=first
+	for j in 0..<n:
+		forma_pr_put(edit dst:,i: pos+4+4*j,v: p)
+		if tag==8:
+			if dst.len-p<16: return 0
+			forma_pr_loc(edit dst:,i: p,field: base+a+36,line: s.read_u32_le(a+28),col: s.read_u32_le(a+32))
+			p=forma_pr_children_pack(s:,row: a,base:,tag: 9,field: p+12,pos: p+16,edit dst:)
+		else: p=forma_pr_row(s:,row: a,base:,tag:,p:,edit dst:)
+		if p==0: return 0
+		a=s.read_u32_le(a)
+	return p
+
+// Lower supplies the identities of its parameters and components. It
+// never resolves an override or supplies a folded value to this pass.
+fn forma_pr_parameters(s,defs: Slice[u8],heads: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var list: u32=0
+	var names: u32=0
+	if defs.len!=0:
+		if defs.len<8: return 0
+		list=defs.read_u32_le(0)
+		names=defs.read_u32_le(4)
+	let tokens=forma_pr_many(s:,first: heads[4])
+	let icons=forma_pr_many(s:,first: heads[5])
+	let params=forma_pr_many(s:,first: heads[6])
+	var count: u32=0
+	var comp=heads[8]
+	while comp!=0:
+		count+=forma_pr_children(s:,first: comp,tag: 9)
+		comp=s.read_u32_le(comp)
+	let size: u64=32+20*as_u64(list)+4*as_u64(names+tokens+icons)+32*as_u64(count)+24*as_u64(params)
+	if size+as_u64(defs.len)+as_u64(s.len)>as_u64(dst.len): return 0
+	let root=as_u32(size)
+	let base=forma_add(edit dst:,pos: root,s: defs)
+	let end=forma_add(edit dst:,pos: base,s:)
+	forma_pr_put(edit dst:,i: 0,v: list)
+	forma_pr_put(edit dst:,i: 4,v: names)
+	forma_pr_put(edit dst:,i: 8,v: 0)
+	forma_pr_put(edit dst:,i: 12,v: 0)
+	forma_pr_put(edit dst:,i: 16,v: tokens)
+	forma_pr_put(edit dst:,i: 20,v: icons)
+	forma_pr_put(edit dst:,i: 24,v: count)
+	forma_pr_put(edit dst:,i: 28,v: params)
+	var p: u32=32
+	var a: u32=8
+	for i in 0..<list+names:
+		var fields: u32=1
+		if i<list: fields=4
+		for j in 0..<fields:
+			if defs.len-a<4 or defs.read_u32_le(a)>defs.len-a-4: return 0
+			p=forma_write(edit dst:,pos: p,v: root+a)
+			a=forma_pr_next(s: defs,i: a)
+		if i<list:
+			if defs.len-a<4: return 0
+			p=forma_write(edit dst:,pos: p,v: defs.read_u32_le(a))
+			a+=4
+	if defs.len!=0 and a!=defs.len: return 0
+	for tag in 4..<6:
+		var t=heads[tag]
+		while t!=0:
+			p=forma_write(edit dst:,pos: p,v: base+t+36)
+			t=s.read_u32_le(t)
+	comp=heads[8]
+	while comp!=0:
+		let n=forma_pr_children(s:,first: comp,tag: 9)
+		var r=forma_pr_end(s:,i: comp)
+		for j in 0..<n:
+			let k=forma_pr_next(s:,i: r+36)
+			let v=forma_pr_next(s:,i: k)
+			p=forma_write(edit dst:,pos: p,v: base+comp+36)
+			p=forma_write(edit dst:,pos: p,v: base+r+36)
+			p=forma_write(edit dst:,pos: p,v: base+k)
+			p=forma_write(edit dst:,pos: p,v: base+v+4)
+			p=forma_add(edit dst:,pos: p,s: s.tail(r+28).take(8))
+			p=forma_write(edit dst:,pos: p,v: s.read_u32_le(r+16))
+			p=forma_write(edit dst:,pos: p,v: s.read_u32_le(v))
+			r=forma_pr_end(s:,i: r)
+		comp=s.read_u32_le(comp)
+	var t=heads[6]
+	while t!=0:
+		let k=forma_pr_next(s:,i: t+36)
+		var v=k+4
+		if s.read_u32_le(k)!=FORMA_SHORT: v=forma_pr_next(s:,i: k)
+		p=forma_write(edit dst:,pos: p,v: base+t+36)
+		p=forma_write(edit dst:,pos: p,v: base+v+4)
+		p=forma_add(edit dst:,pos: p,s: s.tail(t+28).take(8))
+		p=forma_write(edit dst:,pos: p,v: s.read_u32_le(t+16))
+		p=forma_write(edit dst:,pos: p,v: s.read_u32_le(v))
+		t=s.read_u32_le(t)
+	if p!=root: return 0
+	return end
+
+fn forma_pr_after_param(s: Slice[u8],r: u32) -> u32:
+	let kind=forma_pr_next(s:,i: r+24)
+	return forma_pr_next(s:,i: forma_pr_next(s:,i: kind))
+
+fn forma_pr_extras(s: Slice[u8],tag: u32) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	var r: u32=0
+	while r<s.len:
+		if s.read_u32_le(r)==tag: n+=1
+		r=forma_pr_after_param(s:,r:)
+	return n
+
+fn forma_pr_install(s: Slice[u8],base,pos,nt,ni: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	var r: u32=0
+	var tokens=nt
+	var icons=ni
+	while r<s.len:
+		if dst.len-p<40: return 0
+		let tag=s.read_u32_le(r)
+		let src=s.read_u32_le(r+20)
+		let k=forma_pr_next(s:,i: r+24)
+		let v=forma_pr_next(s:,i: k)
+		var where=dst.read_u32_le(12)+4+4*tokens
+		var kind=base+k
+		if tag==2: tokens+=1
+		else:
+			kind=0
+			where=dst.read_u32_le(16)+4+4*icons
+			icons+=1
+		forma_pr_put(edit dst:,i: where,v: p)
+		forma_pr_loc(edit dst:,i: p,field: base+r+24,line: s.read_u32_le(r+4),col: s.read_u32_le(r+8))
+		forma_pr_loc(edit dst:,i: p+12,field: base+v,line: s.read_u32_le(r+12),col: s.read_u32_le(r+16))
+		forma_pr_put(edit dst:,i: p+24,v: kind)
+		var whens=p+36
+		if src!=0:
+			let row=forma_entry(s: dst,field: 20,i: src-1)
+			whens=dst.read_u32_le(row+28)
+		forma_pr_put(edit dst:,i: p+28,v: whens)
+		forma_pr_put(edit dst:,i: p+32,v: p+36)
+		forma_pr_put(edit dst:,i: p+36,v: 0)
+		p+=40
+		r=forma_pr_next(s:,i: v)
+	return p
+
+// Optional vocabulary. Each of the four lists starts with a count.
+// Roles have a name, system bit, two fallbacks and the accent bit.
+fn forma_pr_vocab(v: Slice[u8],base,pos: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	var a: u32=0
+	for i in 0..<4:
+		var count: u32=0
+		if v.len!=0:
+			if v.len-a<4: return 0
+			count=v.read_u32_le(a)
+			a+=4
+		let first=p+4
+		p=forma_pr_list(edit dst:,i: 32+i*4,p:,n: count)
+		if p==0: return 0
+		for j in 0..<count:
+			if v.len-a<4 or v.read_u32_le(a)>v.len-a-4: return 0
+			let slot=first+4*j
+			let name=base+a
+			a=forma_pr_next(s: v,i: a)
+			if i==1 or i==3:
+				forma_pr_put(edit dst:,i: slot,v: name)
+				continue
+			forma_pr_put(edit dst:,i: slot,v: p)
+			p=forma_write(edit dst:,pos: p,v: name)
+			var fields: u32=1
+			if i==0:
+				if v.len-a<4: return 0
+				p=forma_write(edit dst:,pos: p,v: v.read_u32_le(a))
+				a+=4
+				fields=2
+			for k in 0..<fields:
+				if v.len-a<4 or v.read_u32_le(a)>v.len-a-4: return 0
+				p=forma_write(edit dst:,pos: p,v: base+a)
+				a=forma_pr_next(s: v,i: a)
+			if i==0:
+				if v.len-a<4: return 0
+				p=forma_write(edit dst:,pos: p,v: v.read_u32_le(a))
+				a+=4
+			if p==FORMA_SHORT: return 0
+	if a!=v.len: return 0
+	return p
+
+fn forma_pr_pack(s,laid,vocab: Slice[u8],heads: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let t=forma_add(edit dst:,pos: 48,s:)
+	let v=forma_add(edit dst:,pos: t,s: laid)
+	var p=forma_add(edit dst:,pos: v,s: vocab)
+	if p==FORMA_SHORT: return 0
+	if heads[1]!=0: forma_pr_put(edit dst:,i: 0,v: 48+heads[1]+36)
+	else:
+		forma_pr_put(edit dst:,i: 0,v: p)
+		p=forma_write(edit dst:,pos: p,v: 0)
+	for tag in 2..<7:
+		var extra: u32=0
+		if tag==4 or tag==5: extra=forma_pr_extras(s: laid,tag: tag-2)
+		p=forma_pr_group(s:,first: heads[tag],base: 48,tag:,field: (tag-1)*4,extra:,pos: p,edit dst:)
+		if p==0: return 0
+	p=forma_pr_group(s:,first: heads[8],base: 48,tag: 8,field: 24,extra: 0,pos: p,edit dst:)
+	if p==0: return 0
+	forma_pr_put(edit dst:,i: 28,v: 0)
+	if heads[7]!=0:
+		p=forma_pr_children_pack(s:,row: heads[7],base: 48,tag: 10,field: 28,pos: p,edit dst:)
+		if p==0: return 0
+	p=forma_pr_install(s: laid,base: t,pos: p,nt: forma_pr_many(s:,first: heads[4]),ni: forma_pr_many(s:,first: heads[5]),edit dst:)
+	if p==0: return 0
+	return forma_pr_vocab(v: vocab,base: v,pos: p,edit dst:)
+
+pub fn forma_probe_packet(rows,bindings,vocab: Slice[u8],heads: Slice[u32],authored: bool,edit params: Slice[u8],edit index: Slice[u32],edit tab: Slice[u32],edit tmp: Slice[u8],edit laid: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if heads.len!=9: return 0
+	let end=forma_pr_parameters(s: rows,defs: bindings,heads:,edit dst: params)
+	if end==0: return 0
+	let s=params.take(end)
+	let n=forma_params_index(s:,edit tab: index)
+	if n==FORMA_SHORT: return 0
+	let m=forma_params_laid(authored:,s:,index: index.take(n),edit tab:,edit tmp:,edit dst: laid)
+	if m==FORMA_SHORT: return 0
+	return forma_pr_pack(s: rows,laid: laid.take(m),vocab:,heads:,edit dst:)

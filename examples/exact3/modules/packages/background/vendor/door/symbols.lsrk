@@ -1,23 +1,68 @@
-// K interns validated UTF-8 by content. The host may cache a String
-// projection but never assigns an identity. Zero denotes absence.
-fn door_name(edit text: Arena[DoorChar], data: Slice[u8]) -> u64:
+// Length-prefixed UTF-8 and opaque payloads use one byte per slot.
+// No partial packet is published when a push fails.
+fn door_fits(used,n,limit: u32) -> bool:
+	facets no_gc
+	return as_u64(used)+as_u64(n)+4<=as_u64(limit)
+
+fn door_size(text: Arena[DoorChar], p: u32) -> u32:
 	facets no_gc, fuel
-	if not gr_utf8(data): return 0
+	var size: u32=0
+	for i in 0..<4:
+		let byte=text.at(p+i)
+		size=size|(as_u32(byte.n)<<(i*8))
+	return size
+
+fn door_save(edit text: Arena[DoorChar], data: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return door_save_limited(edit text:,data:,limit: 4294967295)
+
+fn door_save_limited(edit text: Arena[DoorChar], data: Slice[u8], limit: u32) -> u64:
+	facets no_gc, fuel
+	let start=text.len
+	if not door_fits(used: start,n: data.len,limit:): return 4294967295
+	let end=data.len+4
+	for i in 0..<end:
+		var b: u8=0
+		if i<4:
+			b=as_u8(data.len>>(i*8))
+		else:
+			b=data[i-4]
+		if not text.push(DoorChar(n: b)):
+			while text.len>start:
+				text.pop()
+			return 4294967295
+	return as_u64(start)
+
+fn door_load(text: Arena[DoorChar], p: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=door_size(text:,p:)
+	if dst.len<n: return n
+	for i in 0..<n:
+		let v=text.at(p+4+i)
+		dst[i]=v.n
+	return n
+
+fn door_lookup(text: Arena[DoorChar], data: Slice[u8]) -> u64:
+	facets no_gc, fuel
 	var p: u32=0
 	while p<text.len:
-		let size=text.at(p)
-		if size.n==data.len:
+		let size=door_size(text:,p:)
+		if size==data.len:
 			var same=true
 			for i in 0..<data.len:
-				let c=text.at(p+1+i)
-				if c.n!=as_u32(data[i]):
+				let c=text.at(p+4+i)
+				if c.n!=data[i]:
 					same=false
 					break
 			if same: return as_u64(p)+1
-		p+=size.n+1
-	let head=text.push(DoorChar(n: data.len))
-	let checked=door_pushed(ok: head,slot: p)
-	for i in 0..<data.len:
-		let ok=text.push(DoorChar(n: as_u32(data[i])))
-		let saved=door_pushed(ok:,slot: i)
-	return as_u64(p)+1
+		p+=size+4
+	return 0
+
+fn door_name(edit text: Arena[DoorChar], data: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gr_utf8(data): return 0
+	let existing=door_lookup(text:,data:)
+	if existing!=0: return existing
+	let p=door_save(edit text:,data:)
+	if p==4294967295: return 0
+	return p+1

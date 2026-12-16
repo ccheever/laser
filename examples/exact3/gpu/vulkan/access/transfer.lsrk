@@ -1,0 +1,221 @@
+// The belt and recording lend one block: length, alignment, device
+// limit, newly allocated buffer (zero while asking), idle count, active
+// count, offset, span index, allocation size, number allocated or dropped,
+// then 44 quota counters for sizes 2^20..2^63. Five words per chunk:
+// native, capacity, used, recycled, prepared. Idle rows precede active.
+// Released handles are returned after the live prefix in the same rows.
+const GV_ACCESS_BELT: u32=54
+
+fn gv_access_belt_valid(q: Slice[u64]) -> bool:
+	if q.len<GV_ACCESS_BELT: return false
+	let room=as_u64((q.len-GV_ACCESS_BELT)/5)
+	return q[4]<=room and q[5]<=room-q[4]
+
+fn gv_access_chunk(i:u32) -> u32:
+	return GV_ACCESS_BELT+5*i
+
+fn gv_access_class(size:u64) -> u32:
+	var n:u64=1048576
+	for i in 0..<44:
+		if size==n: return 10+i
+		n=n<<1
+	return 0
+
+@export_abi
+pub fn gv_transfer_reserve(edit q:Slice[u64]) -> u32:
+	facets fuel
+	if not gv_access_belt_valid(q): return 3
+	let n=as_u32(q[4]+q[5])
+	let next=gv_access_chunk(n)
+	var args:FixedArray[u64,8]=fixed_new()
+	if q[5]!=0:
+		args[0]=1
+		args[1]=q[next-3]
+		args[2]=q[next-4]
+	args[3]=q[0]
+	args[4]=q[1]
+	args[5]=q[2]
+	let result=gv_access_reserve(edit q:args.as_mut_slice())
+	if result==2: return 2
+	if result==0:
+		q[6]=args[6]
+		q[7]=q[5]-1
+		q[next-3]=args[6]+q[0]
+		return 0
+	let size=args[7]
+	var pos=n
+	for i in 0..<as_u32(q[4]):
+		if q[gv_access_chunk(i)+1]==size: pos=i
+	var at=next
+	if pos==n:
+		if q.len-next<5: return 3
+		q[8]=size
+		if q[3]==0: return 1
+		q[at]=q[3]
+		q[at+3]=0
+		q[at+4]=1
+		q[9]=q[9]+1
+	else:
+		let handle=q[gv_access_chunk(pos)]
+		for i in pos..<(n-1):
+			let p=gv_access_chunk(i)
+			for j in 0..<5:
+				q[p+j]=q[p+j+5]
+		q[4]=q[4]-1
+		at=next-5
+		q[at]=handle
+		q[at+3]=1
+		q[at+4]=0
+	q[at+1]=size
+	q[at+2]=q[0]
+	q[6]=0
+	q[7]=q[5]
+	q[5]=q[5]+1
+	return 0
+
+// First use of a recycled chunk needs a transfer read/write barrier
+// in both directions. Return that request once.
+@export_abi
+pub fn gv_transfer_prepare(edit q:Slice[u64]) -> u32:
+	if not gv_access_belt_valid(q): return 3
+	if q[7]>=q[5]: return 4
+	let p=gv_access_chunk(as_u32(q[4]+q[7]))
+	if q[p+4]!=0: return 0
+	q[p+4]=1
+	q[6]=q[p]
+	q[8]=4096
+	q[9]=6144
+	return 1
+
+fn gv_access_belt_return(edit q:Slice[u64], mode:u32) -> u32:
+	facets fuel
+	if not gv_access_belt_valid(q): return 3
+	let idle=as_u32(q[4])
+	let total=as_u32(q[4]+q[5])
+	if mode==0 and idle==total: return 0
+	// A temporary count per class keeps the earliest idle rows through
+	// truncation. No row moves until every size has been validated.
+	var kept:FixedArray[u64,54]=fixed_new()
+	for i in 0..<total:
+		if gv_access_class(q[gv_access_chunk(i)+1])==0: return 4
+	if mode==0:
+		for j in 10..<54:
+			q[j]=0
+		for i in idle..<total:
+			let slot=gv_access_class(q[gv_access_chunk(i)+1])
+			q[slot]=q[slot]+3
+	var live:u32=0
+	var dropped:u32=0
+	for i in 0..<total:
+		let p=gv_access_chunk(i)
+		let slot=gv_access_class(q[p+1])
+		let active=mode==0 and i>=idle
+		var discard=false
+		if mode==2:
+			discard=i>=idle and q[p+3]==0
+		else:
+			discard=not active and kept[slot]>=q[slot]
+		if discard:
+			dropped+=1
+			continue
+		if not active:
+			kept[slot]=kept[slot]+1
+			q[p+2]=0
+			q[p+3]=0
+			q[p+4]=0
+		// Rotate this row before the rejected suffix, preserving order.
+		for k in 0..<5:
+			let value=q[p+k]
+			for j in 0..<dropped:
+				let dest=p-j*5+k
+				q[dest]=q[dest-5]
+			q[gv_access_chunk(live)+k]=value
+		live+=1
+	if mode!=0: q[5]=0
+	q[4]=as_u64(live)-q[5]
+	q[9]=as_u64(dropped)
+	return 0
+
+@export_abi
+pub fn gv_transfer_accepted(edit q:Slice[u64]) -> u32:
+	facets fuel
+	return gv_access_belt_return(edit q:,mode:0)
+
+@export_abi
+pub fn gv_transfer_finish(edit q:Slice[u64]) -> u32:
+	facets fuel
+	return gv_access_belt_return(edit q:,mode:1)
+
+@export_abi
+pub fn gv_transfer_abort(edit q:Slice[u64]) -> u32:
+	facets fuel
+	return gv_access_belt_return(edit q:,mode:2)
+
+// Read order remains unchanged. Produce ascending unique host-read
+// chunk indices in the second half of the loan.
+@export_abi
+pub fn gv_transfer_reads(edit q:Slice[u64]) -> u32:
+	facets fuel
+	if q.len<2 or q[0]>as_u64((q.len-2)/2): return 3
+	let n=as_u32(q[0])
+	let start=2+n
+	var end=start
+	for i in 0..<n:
+		let c=q[2+i]
+		var at=start
+		for j in start..<end:
+			if q[j]>=c: break
+			at+=1
+		if at<end and q[at]==c: continue
+		for j in 0..<(end-at):
+			q[end-j]=q[end-j-1]
+		q[at]=c
+		end+=1
+	q[1]=as_u64(end-start)
+	return 0
+
+// Mapped allocation: native identity, mapped length, offset and count,
+// mapping present; produce handle and half-open byte window.
+@export_abi
+pub fn gv_access_window(edit q:Slice[u64]) -> u32:
+	if q.len<8: return 3
+	let buffer=GvChunk(buffer:q[0],capacity:q[1],used:0,recycled:0,prepared:0)
+	if q.len>=10:
+		if q[8]==2:
+			q[5]=buffer.buffer
+			return 0
+		// Rust surface instrumentation charges a read before mapping.
+		// Report the carry separately so the Rust build can apply its
+		// own overflow policy before publishing the wrapped total.
+		if q[8]==1:
+			let prior=q[9]
+			q[9]=prior+%q[3]
+			if q[9]<prior: q[8]=3
+	if q[4]==2: return 4
+	if q[4]==0: return 1
+	if q[2]>buffer.capacity or q[3]>buffer.capacity-q[2]: return 2
+	q[5]=buffer.buffer
+	q[6]=q[2]
+	q[7]=q[2]+q[3]
+	return 0
+
+// Reply order is the original read order. The host copies each window
+// while the mapped memory is live, before returning chunks to the belt.
+// Read and reply rows: kind, readback id, dimensions, format, chunk,
+// offset, byte length. Rust's wire tags are 2 and 9.
+@export_abi
+pub fn gv_transfer_replies(edit q:Slice[u64]) -> u32:
+	facets fuel
+	if q.len<1 or q[0]>as_u64((q.len-1)/8): return 3
+	let n=as_u32(q[0])
+	for i in 0..<n:
+		if q[1+i*8]>1: return 2
+	for i in 0..<n:
+		let at=1+i*8
+		if q[at]==0: q[at]=2
+		else:
+			q[at]=9
+			q[at+2]=0
+			q[at+3]=0
+			q[at+4]=0
+	return 0

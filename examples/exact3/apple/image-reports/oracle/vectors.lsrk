@@ -1,0 +1,12 @@
+pub fn test_ir_0() -> bool:
+  return ir_case(raw:19,session:18446744073709551615,target:37,offset:9223372036854775808,maximum:13848991066629341184,completed:false,reply:false,expected:false)
+pub fn test_ir_1() -> bool:
+  return ir_case(raw:19,session:18446744073709551614,target:37,offset:9218868437227405312,maximum:13848991066629341184,completed:true,reply:false,expected:false)
+pub fn test_ir_2() -> bool:
+  return ir_case(raw:19,session:18446744073709551613,target:37,offset:9221120237041090626,maximum:13848991066629341184,completed:false,reply:true,expected:true)
+pub fn test_ir_3() -> bool:
+  return ir_case(raw:19,session:18446744073709551612,target:37,offset:3,maximum:13848991066629341184,completed:true,reply:true,expected:true)
+pub fn test_ir_4() -> bool:
+  return ir_case(raw:19,session:18446744073709551611,target:37,offset:4,maximum:13848991066629341184,completed:false,reply:false,expected:false)
+pub fn test_ir_5() -> bool:
+  return ir_case(raw:19,session:18446744073709551610,target:37,offset:5,maximum:13848991066629341184,completed:true,reply:false,expected:false)

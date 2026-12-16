@@ -36,7 +36,7 @@ use bindings::ffi as dt_ffi;
     for i,entry in enumerate(bypass):
         fault=sp.run([build/'shrink','15',str(i)],capture_output=True)
         refused(fault,entry,build)
-    return result.stdout,dict(jobs=rounds,attempts=int(result.stderr.split()[4]),bypasses=list(bypass),reply_controls=list(bypass))
+    return result.stdout,dict(jobs=rounds,attempts=int(result.stderr.split()[4]),bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass))
 
 def compare(build,rounds):
     lib=(src/'lib.rs').read_text()
@@ -87,7 +87,7 @@ use original::omitted_at;
         fault=sp.run([build/'compare','15',str(i)],capture_output=True)
         refused(fault,entry,build)
     return r.stdout,dict(pairs=rounds,seeds=rounds,projections=rounds,tests=run,
-                         captured=int(r.stderr.split()[-1]),bypasses=list(bypass),reply_controls=list(bypass))
+                         captured=int(r.stderr.split()[-1]),bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass))
 
 def property_corpus(build,rounds):
     body=(src/'property_corpus.rs').read_text().replace('fn directive(', 'pub fn directive(')
@@ -114,7 +114,7 @@ def property_corpus(build,rounds):
     for i,entry in enumerate(bypass):
         fault=sp.run([build/'sidecar','20',str(i)],cwd=build,capture_output=True)
         refused(fault,entry,build)
-    return r.stdout,dict(paths=rounds,directives=rounds,workflow_pairs=rounds,bypasses=list(bypass),reply_controls=list(bypass))
+    return r.stdout,dict(paths=rounds,directives=rounds,workflow_pairs=rounds,bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass))
 
 def gate(build,rounds):
     (build/'dt_directory.rs').write_text(Path('oracle/directory.rs').read_text())
@@ -157,7 +157,7 @@ def gate(build,rounds):
     for i,entry in enumerate(bypass):
         fault=sp.run([build/'gates','8',str(i)],cwd=build,capture_output=True)
         refused(fault,entry,build)
-    return r.stdout,dict(hashes=rounds,frames=rounds,orders=rounds,bypasses=list(bypass),reply_controls=list(bypass),
+    return r.stdout,dict(hashes=rounds,frames=rounds,orders=rounds,bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass),
                          inputs=r.stderr.decode().split()[-1])
 
 def batch(build,rounds):
@@ -187,7 +187,7 @@ def batch(build,rounds):
     for i,entry in enumerate(bypass):
         fault=sp.run([build/'batches','12',str(i)],cwd=build,capture_output=True,env=env)
         refused(fault,entry,build)
-    return r.stdout,dict(plans=rounds,labels=rounds*2,bypasses=list(bypass),reply_controls=list(bypass))
+    return r.stdout,dict(plans=rounds,labels=rounds*2,bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass))
 
 def corpus(build,rounds):
     directory=Path('oracle/directory.rs').read_text()
@@ -227,7 +227,7 @@ def corpus(build,rounds):
     for i,entry in enumerate(bypass):
         fault=sp.run([build/'corpus_cases','32',str(i)],cwd=build,capture_output=True)
         refused(fault,entry,build)
-    return r.stdout,dict(programs=rounds,path_orders=rounds,file_jobs=6,bypasses=list(bypass),reply_controls=list(bypass))
+    return r.stdout,dict(programs=rounds,path_orders=rounds,file_jobs=6,bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass))
 
 def record(build,rounds):
     import json
@@ -267,4 +267,4 @@ fn stock(scripts:&[Scripted],prepared:&[Prepared],observations:&[Vec<String>],di
     cases,size=map(int,r.stderr.split())
     fault=sp.run([build/'records','8','skip'],cwd=build,capture_output=True)
     refused(fault,'dt_encode',build)
-    return r.stdout,dict(encodings=rounds,cases=cases,bytes=size,bypasses=list(bypass),reply_controls=list(bypass))
+    return r.stdout,dict(encodings=rounds,cases=cases,bytes=size,bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass))

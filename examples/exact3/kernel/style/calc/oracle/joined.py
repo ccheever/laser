@@ -1,0 +1,26 @@
+"""Lead entry point for the unchanged component controls and combined replay."""
+from pathlib import Path
+import json
+import runpy
+import sys
+
+here = Path(__file__).resolve().parent
+calc = runpy.run_path(str(here/"run.py"))
+import check as c
+from groups import declared
+
+c.work.mkdir(parents=True,exist_ok=True)
+body=calc["code"]()
+declared(body)
+path=c.work/"calc_joined.lsrk"
+path.write_text(body+calc["tests"]()+(here/"boundaries/replay.lsrk").read_text()
+                +(here/"actions/replay.lsrk").read_text())
+control=json.loads(c.run(c.laser,"test",path,"--json"))
+assert control["ok"] and control["arms"]==c.arms and control["passed"]>0
+read=runpy.run_path(str(here/"receipts.py"))["read"]
+base=read(calc,c.laser)
+combined=read(calc,c.laser,True)
+result=dict(tests=control["passed"],arms=c.arms,commands=c.stage["commands"],
+            refused=base["refused"]+base["boundaries"]["refused"],action_sweep=combined)
+(here.parent/"joined.json").write_text(json.dumps(result,indent=2)+"\n")
+print(result["tests"],len(result["refused"]))

@@ -90,7 +90,7 @@ pub(crate) fn image_control_hit(plan: &exact_plan::Plan) -> bool {
         match crate::at_bridge::at_selection_image_control_hit(&sites, &mut scratch).expect("K image hit") {
             0 => return false,
             1 => return true,
-            2 => scratch.resize(scratch.len().checked_mul(2).unwrap(), 0),
+            2 => scratch.resize(at_views::larger(scratch.len()), 0),
             _ => panic!("invalid plan ancestry"),
         }
     }
@@ -363,7 +363,7 @@ pub(crate) fn header_search(plan: &exact_plan::Plan) -> bool {
             &plan.code, &v.spans, &v.text, plan.router.is_some(), &mut scratch).expect("K header search") {
             0 => return false,
             1 => return true,
-            2 => scratch.resize(scratch.len().checked_mul(2).unwrap(), 0),
+            2 => scratch.resize(at_views::larger(scratch.len()), 0),
             _ => panic!("invalid plan ancestry"),
         }
     }
@@ -378,7 +378,7 @@ pub(crate) fn prompt_fields(plan: &exact_plan::Plan) -> bool {
             &plan.code, &v.spans, &v.text, &mut scratch).expect("K prompt fields") {
             0 => return false,
             1 => return true,
-            2 => scratch.resize(scratch.len().checked_mul(2).unwrap(), 0),
+            2 => scratch.resize(at_views::larger(scratch.len()), 0),
             _ => panic!("invalid plan ancestry"),
         }
     }
@@ -569,7 +569,7 @@ pub(crate) fn press_haptics(plan: &exact_plan::Plan) -> bool {
             &v.spans, &v.text, &t.text, &mut t.p, &mut work, &mut values).expect("K press haptics") {
             0 => return false,
             1 => return true,
-            2 => work.resize(work.len().checked_mul(2).unwrap(), 0),
+            2 => work.resize(at_views::larger(work.len()), 0),
             _ => panic!("invalid press query status"),
         }
     }
@@ -631,7 +631,7 @@ pub fn vector_sites(plan: &exact_plan::Plan) -> std::collections::BTreeSet<u32> 
         match crate::at_bridge::at_selection_vector_sites(&sites, &roots, &parents, &boundaries,
                 &mut stack, &mut walked, &mut marked).expect("K vector sites") {
             0 => return marked.iter().enumerate().filter_map(|(i, &m)| (m != 0).then_some(i as u32)).collect(),
-            2 => stack.resize(stack.len().checked_mul(2).unwrap(), 0),
+            2 => stack.resize(at_views::larger(stack.len()), 0),
             _ => panic!("invalid vector inputs"),
         }
     }

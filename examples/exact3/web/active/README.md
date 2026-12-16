@@ -19,7 +19,7 @@ more space only for -1. Never reuse an index with a different generation.
 | handler_codes, resource_inputs | active_handler_codes, active_resource_inputs | ordered plan code references |
 | reached, writable | active_walk modes 2 and 1 | Rust supplies plan roots and facts retains writable |
 | depends, changing_regions, reads_state | active_depends, active_changing_regions, active_reads_state | filters over visited loads and immutable slot facts |
-| auth::lower | active_auth_lower | K appends interned strings, fetches and header ranges to the draft plan once |
+| auth::lower | active_auth_lower, active_auth_resolve, active_auth_commit | K appends interned strings, fetches and header ranges to the draft plan once |
 | declared, refusal | active_auth_declared, active_auth_refusal | read-only fetch names and publication constraints, first diagnostic |
 | factory, seen, reply_fields | active_auth_factory, active_auth_seen, active_auth_reply_fields | K owns JS wrapping and template checks |
 | runtime | active_auth_runtime | K prepares account script and applies ordered edits to activation |
@@ -45,13 +45,19 @@ events, hooks, draw, timers and bindings. The wider graph includes those modules
 once. WebRequest and WebCompletion come from the lead's types.lsrk.
 Build mode zero requests the reference compilation for comparison. Mode
 one requests the K reader. The host resolves paths and executes commands.
-It supplies Cargo environment values and handles OS startup errors.
+It supplies Cargo environment values, OS paths and the Debug representation
+of a spawn error. K selects the failure, emits its full text and includes
+the supplied OS detail. The test harness compares the text with the panic
+of the unmodified script for both spawns and both unsuccessful exits.
 
 * Accounts use numeric plan rows, string ends and caller-owned output
   capacity. K computes new row contents, refusal order and template bytes.
   The plan owner applies accepted rows. Contract supplies WebAuth and the
-  resource owner supplies quoted strings. An error discards the private
-  draft, including previously successful edits.
+  resource owner supplies quoted strings. K resolves the local strings
+  against one existing string at a time using its full length. The adapter
+  no longer flattens the plan's entire string table into one u32 slice.
+  When an edit fails, the activation keeps all earlier successful edits.
+  The scripts and activation still need to fit individual u32 slices.
 * Live replies use a WebReplyStore instance. It owns typed stream rows
   keyed by name, wide site IDs and a unique set of packed Code values.
   K checks fetches, resolves and validates callbacks in declaration
@@ -81,11 +87,16 @@ suites offline and checks mutation receipts. A recorded sample includes the comp
 digests of its source, tests and individual outcomes. A missing or
 changed sample runs kmutate again. To force a fresh sweep, run
 `./check.sh sweep` in a disposable copy without sweep.json.
-The full check writes evidence.json and returns nonzero on a failing suite. The build
-cache and copied sources live under CARGO_TARGET_DIR/web_active.
+The full check writes evidence.json. Assigned cases and the focused
+design probe must pass. For web and its dependent the check runs the
+stock tests on the same host first. It rejects a new failure name, a
+moved panic, missing tests, changed inventory or an abnormal exit. Raw
+Cargo results stay in integration.json. A pass means the adapter added
+no observed failure. Shared failures still block rung 3. The build cache
+and copied sources live under CARGO_TARGET_DIR/web_active.
 
-For separate runs, `./check.sh verify` uses the recorded publication
-vectors. `./check.sh integrate` harvests the originals and runs the four
+For separate runs, `./check.sh verify` builds the K units and replays
+committed vectors without a Rust tree. `./check.sh integrate` harvests the originals and runs the four
 assigned test files including the opt-in publisher. `./check.sh bench`
 rebuilds reader and account timings. The full and integrate modes also
 measure the page index. `./check.sh sweep` checks the sampled mutations.
@@ -100,10 +111,24 @@ The private Rust oracle adds tests to scratch copies of the original
 module. It compares generated page scripts and reply results against
 the linked build before running the original tests. The loader checks
 the four assigned test files against the pin. The generated binding
-probe records successful calls and compares them with oracle/calls.tsv
-and oracle/reply-calls.tsv. Four negative controls replace actual calls
-with Rust values that give identical answers on their fixtures. They
-must change the trace. Test expectations are never refreshed by a run.
+probe records successful calls and compares them with oracle/calls.tsv,
+oracle/reply-calls.tsv and oracle/auth-calls.tsv. Four owner controls
+substitute equivalent Rust answers. Each of the eight auth functions
+runs with its stock body substituted in a separate branch of the same
+test executable. The answers must stay identical and the corresponding
+calls must disappear. A second challenge changes valid K results after
+each call and requires an observable difference. The three reader exports
+get individual stock substitutions in a test-only Wasm instance. The
+build check requires a trace for both modes, checks the module in Cargo's
+output directory and finds the same bytes in the emitted page script.
+The normal check never refreshes expectations.
+
+The reader reserves 16 MiB of scratch per instance plus input, output
+and other linear memory. See wasm-baseline.json for both module sizes,
+initial memory and memory after the workload. The maximum is tested in
+the native differential and through the small Wasm shim. Markdown's
+finite scale factors are compared by bits. These entries have no
+platform transcendental functions or arithmetic NaN results.
 
 The two small programs in repro demonstrate the remaining host loan
 limitations. They are excluded from the production order. The imported
@@ -112,8 +137,11 @@ join supplies the same declarations once in its combined module.
 
 ## Scaffolding
 
-The adapter directory contains 906 lines, including the 24-line Wasm
-shim. The other harness sources contain 2811 lines, with 1104 Python,
-850 Rust, 145 JavaScript and 712 K. The launcher adds 13 lines.
-Generated bindings, fixtures, receipts and copied original bodies are
-excluded. Neither adapter nor harness counts as ported code.
+The adapter and oracle are supporting test code. Their sources, generated
+bindings, fixtures, receipts and copied original bodies are excluded from
+ported lines. The audited files and the individual controls are detailed
+in [the audit response](AUDIT-RESPONSE.md).
+
+The adapter has 972 lines (946 Rust and 26 C). Oracle sources outside
+the adapter total 3,620 lines (1,526 Python, 1,170 Rust, 751 K and
+173 JavaScript). The shell launcher adds 14 lines.

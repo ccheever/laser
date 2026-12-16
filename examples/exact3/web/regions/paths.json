@@ -6,9 +6,9 @@
   "command": "./check.sh paths",
   "probe_build": {
     "command": "laser build regions.lsrk --release --lean --static-lib libregions.a --emit-abi abi + --target=wasm32",
-    "approved": 2240,
-    "residual": 1052,
-    "wasm_bytes": 303259
+    "approved": 4590,
+    "residual": 1779,
+    "wasm_bytes": 487683
   },
   "per_entry": 1000000,
   "entries": [

@@ -201,7 +201,17 @@ probe inherits another probe's replacements. The appended record's
 `params` and `tokens` are table handles for lower's `cl_design_probe`
 when the same loan also holds the merged design. The complete record
 is usable directly as well. Pass the resulting design index and the
-same probe key to both `forma_folds_begin` and `forma_probe_fold`.
+same probe key to `forma_check_probe` in [probe.lsrk](shared/probe.lsrk).
+The checker builds the parameter index, evaluates references, runs
+the dial and icon checks and seals the reply in the existing result
+arena. Give it lower's declarations and the vocabulary. It reads the
+selected values directly from the materialized rows. A diagnostic
+header has no corresponding `FormaFolding`. Read it using
+`forma_folds_error`. The sample [K caller](shared/test_probe.lsrk)
+checks two presentations of Card.gap and a refused third value.
+`./shared/check.sh lower` additionally exercises lower's own calls.
+Run `python3 oracle/vendor.py "$destination"` to stage the generated
+checker sibling with the parser and shared sources.
 See [EXPORTS.md](EXPORTS.md#design-package-and-override-materialization)
 for byte offsets and lifetime rules.
 
@@ -231,9 +241,9 @@ groups land.
 ### Adoption of source groups
 
 The three theme importers now share `FormaOrigins`. Astryx is the
-first complete row at this boundary, 575 lines. Shadcn and Tailwind
-retain partial status until K owns the sheet and the outstanding
-shadcn callback state. Reuse the settlement directory directly for
+first complete row at this boundary, 575 lines. The shadcn and
+Tailwind checks now also cover the sheet and shadcn callbacks.
+These two rows add 1,967 source lines at rung 3. Reuse the settlement directory directly for
 ordered source groups and keep its loan alive across any check.
 
 ### shadcn and Tailwind
@@ -243,3 +253,11 @@ after executing the commands. The shared literal and draft operations
 own retries and early stopping. The packed theme axis supplies the
 ownership name even without a new axis. See the tests beside each
 module for exact-size loans and misses.
+
+### DTCG reader
+
+Use [the exchange tape](dtcg/NOTES.md) throughout token collection.
+Resolve inherited references against the original root. Preserve
+member order and work charges even for a parent whose keys are all
+overridden. The CLI transfer keeps the same generation and baseline
+until a complete import is available.

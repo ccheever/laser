@@ -217,3 +217,44 @@ pub fn arm_cases() {
         }
     }
 }
+
+pub fn quoted(text: &str) {
+    let mut f = parse("component App\n  state mode = \"a\"\n  view\n    text mode\n").unwrap();
+    let at = f.components[0].span;
+    f.components[0].states[0].expr = Expr::Str(text.into(), at);
+    let form = PropertyForm::Hold {
+        name: "mode".into(),
+        test: PropertyTest::In(vec![V::String("no".into())]),
+    };
+    probe(&f, &expand(&f).unwrap(), &[prop(PropertyKind::Always, form)]);
+}
+
+// The public API accepts independently assembled File and Expanded values.
+// Command membership is a set over all send declarations.
+pub fn module_commands() {
+    use ModuleKind::{Event, Send, Source};
+    let mut file = parse("component App\n  state n = 1\n  action go\n    n = 2\n  view\n    text n\n").unwrap();
+    let mut expanded = expand(&file).unwrap();
+    let span = expanded.root.span;
+    expanded.root.actions[0].body.push(Stmt::Command {
+        name: "nativeCall".into(), args: vec![], span,
+    });
+    let module = |name: &str, kind| ModuleDecl {
+        name: name.into(), declared: name.into(), package: "test".into(),
+        extension: "test".into(), kind, options: vec![], words: vec![],
+        answers: None, args: vec![], raised: String::new(), hold: 0,
+        budget: 0, handler: None, live: false, request: String::new(),
+        sync: None, data_only: false, imported: false, view_only: false,
+        substitute: String::new(), span,
+    };
+    let ps = [prop(PropertyKind::After("go".into()),
+                   PropertyForm::OnlyWrites(vec!["n".into()]))];
+    for kinds in [vec![Source], vec![Event], vec![Send], vec![Source, Send],
+                  vec![Send, Source], vec![Event, Source], vec![Event, Source, Send]] {
+        file.modules = vec![module("different", Send)];
+        for &kind in &kinds { file.modules.push(module("nativeCall", kind)); }
+        let checks = check_suggestions(&expanded, &file, &ps);
+        assert_eq!(matches!(checks[0], SuggestionCheck::Keep), kinds.contains(&Send));
+        probe(&file, &expanded, &ps);
+    }
+}

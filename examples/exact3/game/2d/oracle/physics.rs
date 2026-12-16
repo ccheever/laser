@@ -69,6 +69,7 @@ fn physics(seed: &mut u32) {
     }
     for tick in [0, 1, 1 << 32, u64::MAX] {
         for phase in [
+            f32::NEG_INFINITY, f32::from_bits(1), f32::from_bits(0x80000001),
             0.,
             -0.,
             0.5,

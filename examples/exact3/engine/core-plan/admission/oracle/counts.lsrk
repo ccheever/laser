@@ -1,0 +1,22 @@
+@export_abi
+pub fn test_cp_admission_count_growth() -> u32:
+  var book:FixedArray[u64,8]=fixed_new()
+  let pool=b"bab"
+  if core_admission_count(pool:,at:0,size:1,count:0,supported:true,edit book:book.as_mut_slice())!=0: return 1
+  if book[0]!=0: return 2
+  if core_admission_count(pool:,at:0,size:1,count:1,supported:true,edit book:book.as_mut_slice())!=0: return 3
+  if core_admission_count(pool:,at:1,size:1,count:2,supported:true,edit book:book.as_mut_slice())!=0: return 4
+  if core_admission_count(pool:,at:2,size:1,count:3,supported:true,edit book:book.as_mut_slice())!=0: return 5
+  if core_admission_count(pool:,at:1,size:2,count:1,supported:true,edit book:book.as_mut_slice())!=11: return 6
+  if book[0]!=2 or book[1]!=0 or book[2]!=4294967297 or book[3]!=2: return 7
+  if book[5]!=4294967296 or book[6]!=4: return 8
+  return 0
+
+@export_abi
+pub fn test_cp_admission_count_errors() -> u32:
+  var pair:FixedArray[u64,2]=fixed_new()
+  pair[0]=18446744073709551615
+  if core_admission_add(count:1,supported:false,edit pair:pair.as_mut_slice())!=16: return 1
+  if pair[0]!=18446744073709551615 or pair[1]!=0: return 2
+  if core_admission_count(pool:b"",at:1,size:0,count:0,supported:true,edit book:pair.as_mut_slice())!=10: return 3
+  return 0
