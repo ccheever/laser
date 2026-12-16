@@ -27,3 +27,25 @@ Release each loan when the call returns. Keep the table and storage
 together across a pause. Discard a trapped draft. The test borrower
 in [test_targets.lsrk](shared/test_targets.lsrk) exercises the import
 and edit contracts directly.
+
+## Pending out-of-flow entries
+
+Import `FxPending` and its five functions from
+[pending.lsrk](shared/pending.lsrk). The record stores `head` then
+`count`, both u32 slot counts. Each slot holds 17 u64 words from
+[layout/api's projection](vendor/layout/api/projection.lsrk).
+Allocate storage separately. Preserve it and the record together
+across a pause. For every loan, the span must hold at least
+`17 * (head + count)` words. Use disjoint inputs and outputs.
+
+| Function | Contract |
+| --- | --- |
+| `fx_pending_new` | Create an empty queue at offset zero. |
+| `fx_pending_need` | Supply capacity in words. Zero admits an append. One means exhausted. Any larger result requests that many initialized words with the old prefix preserved. |
+| `fx_pending_push` | Supply exactly 17 input words. Zero means the new entry is live. Any other result has the same meaning as for `fx_pending_need` and leaves both loans unchanged. |
+| `fx_pending_at` | Supply a logical index less than count and a 17-word destination. Copy the entry without consuming it. |
+| `fx_pending_pop` | Supply a 17-word destination. False means empty and leaves the output unchanged. True consumes the first entry and resets the head when the queue drains. |
+
+The [sibling caller](shared/test_pending.lsrk) covers growth,
+compaction, preservation of a free tail slot, empty output, capacity
+limits and the width and range checks.

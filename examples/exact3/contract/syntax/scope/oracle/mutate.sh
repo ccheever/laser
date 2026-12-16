@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 if [[ -n ${KMUTATE_ROOT:-} ]]; then
   cat "$SC_BASE" $(cat sources.txt) "$SC_REPLAY" >trial.lsrk
   # The same K tests as the three-arm run. Keep every checked operation.
@@ -38,6 +37,6 @@ grep -q 'if (laser_test_' main.c
 if [[ $# -eq 0 ]]; then set -- $(cat sources.txt); fi
 status=0
 for file in "$@"; do
-  kmutate "$file" --root . --run 'bash oracle/mutate.sh' --max "${SC_SAMPLE:-2}" --jobs "${SC_JOBS:-2}" --out "$run/$file.tsv" || status=1
+  kmutate "$file" --root . --run 'bash oracle/mutate.sh' --max "${SC_SAMPLE:-5}" --jobs "${SC_JOBS:-2}" --out "$run/$file.tsv" || status=1
 done
 exit "$status"

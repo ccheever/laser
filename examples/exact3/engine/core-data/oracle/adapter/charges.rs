@@ -27,3 +27,11 @@ impl KeyCharges {
         assert!(self.0.borrow_mut().record_key(0,region,bytes.try_into().unwrap()).unwrap());
     }
 }
+
+impl KeyCharges {
+    pub(crate) fn staged(&self,index:usize,operation:u32)->usize {
+        let n=self.0.borrow_mut().staged(0,index.try_into().unwrap(),operation).unwrap();
+        assert_ne!(n,u64::MAX);
+        n.try_into().unwrap()
+    }
+}

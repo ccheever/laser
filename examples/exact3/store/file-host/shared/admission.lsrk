@@ -1,0 +1,37 @@
+// Token 0 means Reject. Other tokens belong to the API provider and
+// include the caller's admission batch. Never consume a decision twice.
+pub record AdmissionCall:
+	saved: u32
+	decided: u32
+	accepted: u32
+	unnamed: u32
+
+pub fn admission_begin() -> AdmissionCall:
+	return AdmissionCall(saved: 0,decided: 0,accepted: 0,unnamed: 0)
+
+pub fn admission_empty(edit s: AdmissionCall, token: u32, still_absent: bool) -> bool:
+	if token==0 and still_absent: return false
+	s.saved=token
+	s.decided=1
+	return true
+
+// Return 1 to invoke the callback, 2 for a directory sync, 3 to
+// advance publication and 0 for refusal. A recorded epoch forces a
+// fresh callback even if the first probe saw an empty directory.
+pub fn admission_read(edit s: AdmissionCall, recorded: bool, answered: bool, token: u32, made: bool, found_empty: bool) -> u32:
+	var answer=token
+	if not recorded and s.decided!=0:
+		answer=s.saved
+	else:
+		if not answered: return 1
+	s.decided=0
+	s.accepted=answer
+	if answer==0: return 0
+	if made or found_empty: return 2
+	return 3
+
+pub fn admission_synced(edit s: AdmissionCall, error: u32) -> bool:
+	if error==0: return true
+	s.unnamed=error
+	s.accepted=0
+	return false

@@ -30,3 +30,23 @@ fn shrink_schedule(base:&Checkpoint,schedule:&[ScheduledInput],horizon:u64,max:u
     }
     unreachable!()
 }
+
+// At the first failing step k the best schedule is half-open. The fork
+// runs for at most eight ticks and the single evaluation prevents ddmin
+// from removing an erroneously retained event later.
+#[test]
+fn shrink_horizon_cut() {
+    let mut sim=Sim::new::<ShrinkGame>((),1,Identity::default()).unwrap();
+    let checkpoint=sim.checkpoint();
+    for k in 1..=4 {
+        for t in 0..=5 {
+            let event=press(t,"boom");
+            let report=shrink_schedule(&checkpoint,std::slice::from_ref(&event),8,1,
+                ForkBudget{ticks:40,bytes:1024*1024},|child|child.tick().0==k)
+                .unwrap().unwrap();
+            assert_eq!(report.shrunk_ticks,k);
+            assert_eq!(report.shrunk_inputs,usize::from(t<k));
+            assert_eq!(report.reduced_schedule,if t<k {vec![event]} else {vec![]});
+        }
+    }
+}

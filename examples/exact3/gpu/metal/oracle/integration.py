@@ -18,21 +18,16 @@ def adapters():
 
 def overlay(tree, modules):
     metal = tree / "metal"
-    for path in Path("oracle/adapter").glob("*.rs"):
+    adapters_dir = Path("oracle/adapter")
+    timestamp_parts = ("probe.rs", "requests.rs", "resolve.rs")
+    timestamp_host = metal / "src/ffi/timestamps.rs"
+    timestamp_host.write_text("#![allow(unsafe_code)]\nuse super::*;\n" +
+                              "\n".join((adapters_dir / f).read_text() for f in timestamp_parts))
+    for path in adapters_dir.glob("*.rs"):
+        if path.name in timestamp_parts:
+            continue
         dst = metal / "src" / path.name
-        if path.name == "probe.rs":
-            dst = metal / "src/ffi/timestamps.rs"
-            host = dst.read_text()
-            start = host.index("pub(crate) fn timestamp_counter_set(")
-            end = host.index("pub(crate) fn sample_timestamps(")
-            fmt = 'format!("Metal counter sample buffer: {}", error_text(Some(&e)))'
-            assert host.count(fmt) == 1
-            host = host.replace(fmt,"buffer_error(&error_text(Some(&e)))")
-            dst.write_text(host[:start] + path.read_text() + "\n" + host[end:])
-        elif path.name == "resolve.rs":
-            dst = metal / "src/ffi/timestamps.rs"
-            dst.write_text(dst.read_text().split("pub(crate) fn resolve_timestamps(")[0] + path.read_text())
-        elif path.name == "memory.rs":
+        if path.name == "memory.rs":
             dst.write_text(dst.read_text().split("fn object(")[0] + path.read_text())
         else:
             shutil.copyfile(path, dst)

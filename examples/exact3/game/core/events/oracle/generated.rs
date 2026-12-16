@@ -60,6 +60,85 @@ fn anchors(a:&Anchors)->Vec<u8>{
     w.into_bytes()
 }
 
+// K's rows of an anchors section, read at `at` in the save form (lists
+// false) or the frame form (lists true).
+struct Rows{primary:Vec<k::GcEventsAnchorRow>,held:Vec<k::GcEventsHeldRow>,read:k::GcEventsRows}
+
+fn rows(src:&[u8],at:usize,lists:bool)->Rows{
+    let mut primary=vec![k::GcEventsAnchorRow::default();src.len()/13+1];
+    let mut held=vec![k::GcEventsHeldRow::default();src.len()/39+1];
+    let read=k::gc_events_rows_read(src,at as u32,true,lists,&mut primary,&mut held).unwrap();
+    primary.truncate(read.primary as usize);
+    held.truncate(read.held as usize);
+    Rows{primary,held,read}
+}
+
+fn write(r:&Rows,mode:u32,dst:&mut [u8])->u32{
+    k::gc_events_rows_write(&r.primary,r.primary.len() as u32,&r.held,r.held.len() as u32,mode,dst).unwrap()
+}
+
+// The save form K writes back from its rows, as a block result.
+fn canonical(src:&[u8],dst:&mut [u8])->k::GcBlockResult{
+    let r=rows(src,0,false);
+    if r.read.status!=0 {return k::GcBlockResult{status:r.read.status,at:r.read.at,length:0};}
+    k::GcBlockResult{status:0,at:r.read.at,length:write(&r,0,dst)}
+}
+
+fn text(r:&Rows,kind:u32,index:usize,pretty:bool)->String{
+    let mut dst=vec![0u8;2048*(1+r.primary.len()+r.held.len())];
+    let n=k::gc_events_rows_text(&r.primary,r.primary.len() as u32,&r.held,r.held.len() as u32,kind,index as u32,pretty,&mut dst).unwrap();
+    String::from_utf8(dst[..n as usize].to_vec()).unwrap()
+}
+
+// Rust's rows of `a` against K's rows of the same bytes: Debug text,
+// lookups and both list forms.
+fn same_rows(i:u32,a:&Anchors,x:u32){
+    let src=anchors(a);
+    let r=rows(&src,0,false);
+    assert_eq!((r.read.status,r.primary.len(),r.held.len()),(0,a.primary.len(),a.slots.len()),"rows {i} {src:02x?}");
+    for (j,row) in a.primary.iter().enumerate(){
+        assert_eq!(text(&r,0,j,false),format!("{row:?}"),"text {i}");
+        assert_eq!(text(&r,0,j,true),format!("{row:#?}"),"pretty {i}");
+    }
+    for (j,row) in a.slots.iter().enumerate(){
+        assert_eq!(text(&r,1,j,false),format!("{row:?}"),"text {i}");
+        assert_eq!(text(&r,1,j,true),format!("{row:#?}"),"pretty {i}");
+    }
+    assert_eq!(text(&r,2,1,false),format!("{a:?}"),"anchors text {i}");
+    assert_eq!(text(&r,2,1,true),format!("{a:#?}"),"anchors pretty {i}");
+    let mut both=Writer::new();
+    a.primary.encode(&mut both);
+    a.slots.encode(&mut both);
+    let mut dst=vec![0;both.as_bytes().len()+8];
+    let n=write(&r,1,&mut dst[3..]);
+    assert_eq!(&dst[3..3+n as usize],both.as_bytes(),"lists {i}");
+    let back=rows(&dst[..3+n as usize+2],3,true);
+    assert_eq!((back.read.status,back.read.at,back.primary==r.primary,back.held==r.held),(0,3+n,true,true),"frame {i}");
+    let mut alone=Writer::new();
+    a.primary.encode(&mut alone);
+    let n=write(&r,2,&mut dst);
+    assert_eq!(&dst[..n as usize],alone.as_bytes(),"primary {i}");
+    let player=Player(x.to_be_bytes()[1]);
+    for (pl,view) in a.primary.iter().map(|c|(c.0,c.1)).chain([(player,x),(player,0)]){
+        let want=a.primary.iter().position(|c|c.0==pl&&c.1==view).map_or(u32::MAX,|j|j as u32);
+        assert_eq!(k::gc_events_rows_primary(&r.primary,r.primary.len() as u32,pl.0,view).unwrap(),want,"primary {i}");
+    }
+    for (pl,view,slot) in a.slots.iter().map(|h|(h.player,h.pointer.view,h.slot)).chain([(player,x,ContactSlot::First),(player,x,ContactSlot::Second)]){
+        for slot in [slot,ContactSlot::First,ContactSlot::Second]{
+            let want=a.slot_anchor(pl,view,slot);
+            let got=k::gc_events_rows_find(&r.held,r.held.len() as u32,pl.0,view,slot as u32).unwrap();
+            assert_eq!(want,(got!=u32::MAX).then(||[r.held[got as usize].ax,r.held[got as usize].ay]),"find {i}");
+        }
+    }
+}
+
+// The sample row K admits for one pointer.
+fn sample(pl:Player,slot:ContactSlot,p:&Pointer)->k::GcEventsHeldRow{
+    let (o,d)=p.ray.map_or(([0;3],[0;3]),|r|(r.origin,r.direction));
+    k::GcEventsHeldRow{player:pl.0,slot:slot as u32,x:p.position[0],y:p.position[1],width:p.view_size[0],height:p.view_size[1],
+        view:p.view,phase:p.phase as u32,ray:u8::from(p.ray.is_some()),ox:o[0],oy:o[1],oz:o[2],dx:d[0],dy:d[1],dz:d[2],ax:0,ay:0,owned:0}
+}
+
 fn main(){
     let mut seed=0x9e3779b9u32;
     let mut counts=[0usize;6];
@@ -98,16 +177,24 @@ fn main(){
         let mut down=p;
         down.phase=PointerPhase::Down;
         if x&16!=0 {a.admit(pl,slot,down,x&1==1);}
+        if x&1024!=0 {a.primary.push(ContactAnchor(Player(x.to_be_bytes()[2]),x>>3,[-(x as i32),i32::MIN]));}
         let src=anchors(&a);
+        let mut r=rows(&src,0,false);
+        assert_eq!(r.read.status,0,"rows {i} {src:02x?}");
         let seen=a.admit(pl,slot,p,x&2==0);
-        let ans=k::gc_events_contact_admit(&src,&data::encode(&p),pl.0,slot as u32,x&2==0,&mut dst).unwrap();
-        assert_eq!(ans.at,u32::from(seen),"admit {i} {src:?} {p:?}");
-        compare("admit",i,&src,Ok(anchors(&a)),ans,&dst);
+        let count=r.held.len() as u32;
+        r.held.push(k::GcEventsHeldRow::default());
+        let ans=k::gc_events_rows_admit(&mut r.held,count,&[sample(pl,slot,&p)],x&2==0).unwrap();
+        assert_eq!((ans.status,ans.at),(0,u32::from(seen)),"admit {i} {src:?} {p:?}");
+        r.held.truncate(ans.held as usize);
+        let written=write(&r,0,&mut dst);
+        assert_eq!(&dst[..written as usize],anchors(&a).as_slice(),"admit {i} {src:02x?} {p:?}");
+        if i%4==0 {same_rows(i,&a,x);}
         let mut raw=anchors(&a);
         damage(&mut raw,x);
         let mut reader=Reader::new(&raw);
         let want=Anchors::read(&mut reader).and_then(|a|{reader.finish()?;Ok(anchors(&a))});
-        let got=k::gc_events_anchors(&raw,true,&mut dst).unwrap();
+        let got=canonical(&raw,&mut dst);
         counts[1]+=usize::from(compare("anchors",i,&raw,want,got,&dst));
 
         let event=InputEvent{at:Tick(x.into()),player:pl,kind};

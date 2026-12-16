@@ -1,0 +1,67 @@
+file	line	class	was	became	result	seconds	source
+shared/invokers.lsrk	7	3	0	1	refused	1	return AhInvokerQueue(count:0)
+shared/invokers.lsrk	10	1	rank>=s.count or rank>=0x7fffffff	true	refused	0	if rank>=s.count or rank>=0x7fffffff: return 0xffffffff
+shared/invokers.lsrk	10	1	rank>=s.count or rank>=0x7fffffff	false	refused	0	if rank>=s.count or rank>=0x7fffffff: return 0xffffffff
+shared/invokers.lsrk	10	1	>=	>	refused	1	if rank>=s.count or rank>=0x7fffffff: return 0xffffffff
+shared/invokers.lsrk	10	1	or	and	refused	1	if rank>=s.count or rank>=0x7fffffff: return 0xffffffff
+shared/invokers.lsrk	10	1	>=	>	refused	0	if rank>=s.count or rank>=0x7fffffff: return 0xffffffff
+shared/invokers.lsrk	10	3	0xffffffff	0x100000000	refused	0	if rank>=s.count or rank>=0x7fffffff: return 0xffffffff
+shared/invokers.lsrk	10	3	0xffffffff	0xfffffffe	refused	0	if rank>=s.count or rank>=0x7fffffff: return 0xffffffff
+shared/invokers.lsrk	10	3	0x7fffffff	0x7ffffffe	refused	0	if rank>=s.count or rank>=0x7fffffff: return 0xffffffff
+shared/invokers.lsrk	10	3	0x7fffffff	0x80000000	refused	0	if rank>=s.count or rank>=0x7fffffff: return 0xffffffff
+shared/invokers.lsrk	11	3	2	1	refused	1	return rank*2
+shared/invokers.lsrk	11	3	2	3	refused	0	return rank*2
+shared/invokers.lsrk	14	1	count>=0x7fffffff	true	refused	0	if count>=0x7fffffff: return 0xffffffffffffffff
+shared/invokers.lsrk	14	1	count>=0x7fffffff	false	refused	0	if count>=0x7fffffff: return 0xffffffffffffffff
+shared/invokers.lsrk	14	1	>=	>	refused	0	if count>=0x7fffffff: return 0xffffffffffffffff
+shared/invokers.lsrk	14	3	0xffffffffffffffff	0xfffffffffffffffe	refused	0	if count>=0x7fffffff: return 0xffffffffffffffff
+shared/invokers.lsrk	14	3	0x7fffffff	0x7ffffffe	refused	0	if count>=0x7fffffff: return 0xffffffffffffffff
+shared/invokers.lsrk	14	3	0xffffffffffffffff	0x10000000000000000	refused	0	if count>=0x7fffffff: return 0xffffffffffffffff
+shared/invokers.lsrk	14	3	0x7fffffff	0x80000000	refused	1	if count>=0x7fffffff: return 0xffffffffffffffff
+shared/invokers.lsrk	15	2	+	-	refused	0	return 2*as_u64(count)+2
+shared/invokers.lsrk	15	3	2	1	refused	1	return 2*as_u64(count)+2
+shared/invokers.lsrk	15	3	2	3	refused	1	return 2*as_u64(count)+2
+shared/invokers.lsrk	15	3	2	1	refused	1	return 2*as_u64(count)+2
+shared/invokers.lsrk	15	3	2	3	refused	0	return 2*as_u64(count)+2
+shared/invokers.lsrk	18	1	<=	<	refused	1	requires s.count<=bank.len
+shared/invokers.lsrk	19	1	s.count>bank.len/2	true	refused	0	if s.count>bank.len/2: return 0xffffffffffffffff
+shared/invokers.lsrk	19	1	>	>=	refused	0	if s.count>bank.len/2: return 0xffffffffffffffff
+shared/invokers.lsrk	19	1	s.count>bank.len/2	false	refused	0	if s.count>bank.len/2: return 0xffffffffffffffff
+shared/invokers.lsrk	19	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if s.count>bank.len/2: return 0xffffffffffffffff
+shared/invokers.lsrk	19	3	0xffffffffffffffff	0x10000000000000000	refused	0	if s.count>bank.len/2: return 0xffffffffffffffff
+shared/invokers.lsrk	19	3	2	3	refused	0	if s.count>bank.len/2: return 0xffffffffffffffff
+shared/invokers.lsrk	19	3	2	1	refused	0	if s.count>bank.len/2: return 0xffffffffffffffff
+shared/invokers.lsrk	20	3	2	3	refused	1	let at=2*s.count
+shared/invokers.lsrk	20	3	2	1	refused	1	let at=2*s.count
+shared/invokers.lsrk	21	1	<	<=	refused	0	if bank.len-at<2: return ah_invokers_room(count:s.count)
+shared/invokers.lsrk	21	1	bank.len-at<2	false	refused	0	if bank.len-at<2: return ah_invokers_room(count:s.count)
+shared/invokers.lsrk	21	1	bank.len-at<2	true	refused	0	if bank.len-at<2: return ah_invokers_room(count:s.count)
+shared/invokers.lsrk	21	2	-	+	refused	1	if bank.len-at<2: return ah_invokers_room(count:s.count)
+shared/invokers.lsrk	21	3	2	3	refused	0	if bank.len-at<2: return ah_invokers_room(count:s.count)
+shared/invokers.lsrk	21	3	2	1	refused	1	if bank.len-at<2: return ah_invokers_room(count:s.count)
+shared/invokers.lsrk	23	2	+	-	refused	1	bank[at+1]=command
+shared/invokers.lsrk	23	3	1	2	refused	0	bank[at+1]=command
+shared/invokers.lsrk	23	3	1	0	refused	0	bank[at+1]=command
+shared/invokers.lsrk	24	3	1	0	refused	0	s.count+=1
+shared/invokers.lsrk	24	3	1	2	refused	0	s.count+=1
+shared/invokers.lsrk	25	3	0	1	refused	0	return 0
+shared/invokers.lsrk	28	1	>	>=	refused	1	if s.count>space/2: return 0xffffffff
+shared/invokers.lsrk	28	1	s.count>space/2	true	refused	0	if s.count>space/2: return 0xffffffff
+shared/invokers.lsrk	28	1	s.count>space/2	false	refused	0	if s.count>space/2: return 0xffffffff
+shared/invokers.lsrk	28	3	2	3	refused	1	if s.count>space/2: return 0xffffffff
+shared/invokers.lsrk	28	3	0xffffffff	0x100000000	refused	0	if s.count>space/2: return 0xffffffff
+shared/invokers.lsrk	28	3	2	1	refused	0	if s.count>space/2: return 0xffffffff
+shared/invokers.lsrk	28	3	0xffffffff	0xfffffffe	refused	1	if s.count>space/2: return 0xffffffff
+shared/invokers.lsrk	29	1	s.count==0	false	refused	0	if s.count==0: return 0
+shared/invokers.lsrk	29	1	s.count==0	true	refused	0	if s.count==0: return 0
+shared/invokers.lsrk	29	1	==	!=	refused	0	if s.count==0: return 0
+shared/invokers.lsrk	29	3	0	1	refused	0	if s.count==0: return 0
+shared/invokers.lsrk	29	3	0	1	refused	1	if s.count==0: return 0
+shared/invokers.lsrk	30	2	+	-	refused	0	let n=ah_invokers_find(s:,rank:s.count-1)+2
+shared/invokers.lsrk	30	2	-	+	refused	1	let n=ah_invokers_find(s:,rank:s.count-1)+2
+shared/invokers.lsrk	30	3	2	3	refused	0	let n=ah_invokers_find(s:,rank:s.count-1)+2
+shared/invokers.lsrk	30	3	1	0	refused	1	let n=ah_invokers_find(s:,rank:s.count-1)+2
+shared/invokers.lsrk	30	3	1	2	refused	0	let n=ah_invokers_find(s:,rank:s.count-1)+2
+shared/invokers.lsrk	30	3	2	1	refused	0	let n=ah_invokers_find(s:,rank:s.count-1)+2
+shared/invokers.lsrk	31	1	detach	false	refused	0	if detach: s=ah_invokers_create()
+shared/invokers.lsrk	31	1	detach	true	refused	0	if detach: s=ah_invokers_create()

@@ -24,7 +24,7 @@ def clean(text):
         text=text.replace(str(path), '$'+key)
     return text
 
-def run(*args, cwd=here, negative=False, env=None):
+def run(*args, cwd=here, negative=False, env=None, test_entry=False):
     cmd=list(map(str,args))
     # macOS 27 SDK stubs can require newer TAPI support than ld64.lld.
     # Ask Clang to use the SDK default for native test executables only.
@@ -42,6 +42,12 @@ def run(*args, cwd=here, negative=False, env=None):
     if env and 'PT_SKIP' in env:
         entry['skip']=env['PT_SKIP']
     report['commands'].append(entry)
+    if test_entry:
+        result=json.loads(p.stdout)
+        if any(e['status']=='invalidated' for e in result['entries']):
+            entry['invalidated']=True
+            return p.stdout
+        assert p.returncode==int(negative), (entry,result)
     if alter:
         entry["alter"]=alter
         assert p.returncode==0 or (p.returncode==101 and "test result: FAILED" in p.stdout),entry
@@ -53,6 +59,33 @@ def run(*args, cwd=here, negative=False, env=None):
         print(entry['output'])
         raise RuntimeError(entry['cmd'])
     return p.stdout
+
+def native_tests(path, family=None):
+    """Update 7 distinguishes test failures from invalidated native runs."""
+    names=set(re.findall(r"^(?:pub )?fn (test_\w+)\(",path.read_text(),re.M))
+    assert names, path
+    for attempt in range(2):
+        data=json.loads(run(laser,'test',path,'--json','--native-timeout-ms','3600000',
+                            negative=family is not None, test_entry=True))
+        assert data['test_report_version']==2 and not data['entry_errors'],data
+        entry,=data['entries']
+        assert Path(entry['path']).resolve()==path.resolve()
+        if entry['status']=='invalidated' and not attempt:
+            print("invalidated native run, retrying",path.name,flush=True)
+            continue
+        assert entry['status']=='complete' and not entry['error'],entry
+        results={t['name']:t['status'] for t in entry['tests']}
+        assert results.keys()==names and len(entry['tests'])==len(names)
+        assert set(results.values())<={'passed','failed'},entry
+        failed=sorted(name for name,status in results.items() if status=='failed')
+        assert len(failed)==data['failed'] and len(names)-len(failed)==data['passed']
+        if family is None:
+            assert data['ok'] and not failed,data
+            print(f"{path.name} {len(names)}/{len(names)} passed",flush=True)
+        else:
+            assert not data['ok'] and any(n.startswith('test_pt_'+family+'_') for n in failed),data
+            report.setdefault('mutation_failures',[]).append(failed)
+        return len(names)
 
 def rust_args():
     crates=['playtest','core','data','id_pass','replay']
@@ -382,13 +415,12 @@ def main():
     replay=Path('oracle/replay.lsrk').read_text()
     suite=work/'suite.lsrk'
     suite.write_text(body+replay+''.join(groups.values()))
-    result=run(laser,'test',suite)
-    print(result[-400:],flush=True)
+    native_total=native_tests(suite)
     run(laser,'build',suite,'--lean','--target=wasm32','--release','--wasm-ld-arg','-zstack-size=1048576','-o',work/'suite.wasm')
     wasm=run('node','oracle/wasm.mjs',work/'suite.wasm')
     print(wasm,flush=True)
     total=suite.read_text().count('pub fn test_')
-    assert f'{total}/{total} passed' in result and wasm.startswith(str(total)+' ')
+    assert native_total==total and wasm.startswith(str(total)+' ')
     shutil.copy(work/'abi/pt.rs',work/'fast.rs')
     # The Rust build gets its configured two jobs. Each K loop is serial.
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -404,7 +436,7 @@ def audit(body):
     guard=work/'guard.lsrk'
     guard.write_text(focus(joined(['gd_fields'])+Path('oracle/audit.lsrk').read_text(),'guard'))
     total=guard.read_text().count("pub fn test_")
-    assert total>0 and f'{total}/{total} passed' in run(laser,'test',guard)
+    assert total>0 and native_tests(guard)==total
     wasm=work/'guard.wasm'
     run(laser,'build',guard,'--lean','--target=wasm32','--release','-o',wasm)
     assert run('node','oracle/wasm.mjs',wasm).startswith(f'{total} ')
@@ -422,8 +454,7 @@ def mutations(body,replay,groups,total,wasm):
         assert body.count(old)==1,old
         mutant=work/'mutant.lsrk'
         mutant.write_text(focus(body.replace(old,new)+replay+groups[family],family))
-        failure=run(laser,'test',mutant,negative=True)
-        assert 'FAIL test_pt_'+family in failure,failure[-1200:]
+        native_tests(mutant,family)
         killed.append(line)
         if len(killed)%25==0:print("mutations checked",len(killed),flush=True)
     report['rungs'][2]=dict(tests=total,wasm=wasm.strip(),

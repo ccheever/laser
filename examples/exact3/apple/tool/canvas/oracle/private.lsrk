@@ -1,0 +1,9 @@
+pub fn test_at_canvas_seal() -> bool:
+	return at_canvas_sealed(1048576) and not at_canvas_sealed(1048577)
+
+pub fn test_at_canvas_bad_loan() -> bool:
+	var buf: FixedArray[u8, 1]=fixed_new()
+	if at_recorded_canvas_check_plan(rows: b"x", names: b"", edit dst: buf.as_mut_slice())!=-4294967296: return false
+	if at_recorded_canvas_check_plan(rows: b"\x0a\x02\x00\x00\x00\x00\x00\x00\x00", names: b"x", edit dst: buf.as_mut_slice())!=-4294967296: return false
+	if at_recorded_canvas_check_plan(rows: b"\x0a\x01\x00\x00\x00\x01\x00\x00\x00", names: b"x", edit dst: buf.as_mut_slice())!=-4294967296: return false
+	return at_recorded_canvas_check_plan(rows: b"\x0a\x00\x00\x00\x00\x01\x00\x00\x00", names: b"\xff", edit dst: buf.as_mut_slice())==-4294967296

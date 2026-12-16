@@ -1,0 +1,137 @@
+from "plan_view.lsrk" import web_view_valid, web_view_nodes, web_view_regions, web_view_baked_arm, web_view_none, web_view_str_is
+from "walk.lsrk" import web_active_walk, web_active_resource_inputs, web_active_handler_codes
+
+fn web_expressions_live(nodes, regions, arms, baked: Slice[u32], site: u32) -> bool:
+	facets fuel
+	var parent=nodes[site*8+1]
+	var arm=nodes[site*8+2]
+	// A valid path cannot visit more sites than the two tables contain.
+	let limit=web_view_nodes(nodes)+web_view_regions(regions)+1
+	for step in 0..<limit:
+		if parent!=web_view_none():
+			let p=parent*8
+			parent=nodes[p+1]
+			arm=nodes[p+2]
+		else:
+			if arm==web_view_none(): return true
+			if not web_view_baked_arm(regions:, arms:, baked:, arm:): return false
+			let r=arms[arm]*10
+			parent=regions[r+1]
+			arm=regions[r+2]
+	return false
+
+fn web_expressions_code_span(rows: Slice[u32], index: u32) -> u64:
+	return (as_u64(rows[index])<<32)|as_u64(rows[index+1])
+
+// Gather every visible binding, including repeated properties. Recovery
+// omits only status text with the exact recognized instruction sequence.
+fn web_expressions_roots(recovery: bool, prop: u32, data: Slice[u8], nodes, regions, arms, bindings, handlers, actions, baked: Slice[u32], args, derives: Slice[u64], edit roots: Slice[u64]) -> i64:
+	facets fuel
+	if not web_view_valid(nodes:, regions:, arms:, bindings:, handlers:, actions:) or baked.len!=web_view_regions(regions): return -3
+	var n: u32=0
+	let sites=web_view_nodes(nodes)
+	for s in 0..<sites:
+		if not web_expressions_live(nodes:, regions:, arms:, baked:, site: s): continue
+		let at=s*8
+		let nb=nodes[at+5]
+		for j in 0..<nb:
+			let b=(nodes[at+4]+j)*5
+			let selected=bindings[b]==0 and bindings[b+1]==prop
+			if not recovery and not selected: continue
+			let start=bindings[b+2]
+			let len=bindings[b+3]
+			if start>data.len or len>data.len-start: return -3
+			if recovery and selected and web_dataset_status(data.tail(start).take(len)): continue
+			if n==roots.len: return -1
+			roots[n]=web_expressions_code_span(rows: bindings, index: b+2)
+			n+=1
+		if not recovery: continue
+		let nh=nodes[at+7]
+		for j in 0..<nh:
+			let h=(nodes[at+6]+j)*4
+			let a=handlers[h+1]*5
+			let start=handlers[h+2]
+			let len=handlers[h+3]
+			if start>args.len or len>args.len-start: return -3
+			let size=web_active_handler_codes(body: web_expressions_code_span(rows: actions, index: a+3), args: args.tail(start).take(len), edit dst: roots.tail_mut(n))
+			if size<0: return size
+			n+=as_u32(size)
+	if recovery:
+		let nr=web_view_regions(regions)
+		for r in 0..<nr:
+			if roots.len-n<2: return -1
+			roots[n]=web_expressions_code_span(rows: regions, index: r*10+4)
+			roots[n+1]=web_expressions_code_span(rows: regions, index: r*10+6)
+			n+=2
+		if derives.len>roots.len-n: return -1
+		for i in 0..<derives.len:
+			roots[n]=derives[i]
+			n+=1
+	return as_i64(n)
+
+fn web_expressions_resources(resources: Slice[u32], args, pages: Slice[u64], edit ranges: Slice[u64], edit ends: Slice[u32]) -> i64:
+	facets fuel
+	let count=resources.len/7
+	if ends.len<count: return -1
+	var used: u32=0
+	for i in 0..<count:
+		let size=web_active_resource_inputs(row: resources.tail(7*i).take(7), args:, pages:, edit dst: ranges.tail_mut(used))
+		if size<0: return size
+		used+=as_u32(size)
+		ends[i]=used
+	return as_i64(used)
+
+fn web_expressions_scan(mode: u32, dst: Slice[u64]) -> i64:
+	facets fuel
+	let rows=dst.len/6
+	for i in 0..<rows:
+		let op=as_u32(dst[6*i+1])
+		if mode==2:
+			if op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60): return 2
+		else if web_dataset_runtime(op:, id: as_u32(dst[6*i+2])): return 1
+	return 0
+
+// 0: runtime read of the given code. 1: guarded dataset resources.
+// 2: recovery flags (1 gated, 2 reads status). 3: reached slot ids.
+// -1 retries with larger workspaces. -3 is a malformed plan.
+@export_abi
+pub fn web_dataset_plan(mode, prop, router: u32, data: Slice[u8], nodes, regions, arms, bindings, handlers, actions, baked: Slice[u32], derives, args, pages: Slice[u64], resources: Slice[u32], init, given: Slice[u64], edit roots, edit ranges: Slice[u64], edit ends: Slice[u32], edit stack, edit dst: Slice[u64]) -> i64:
+	facets fuel
+	if mode>3 or resources.len%7!=0: return -3
+	let count=resources.len/7
+	if mode==1 and not web_dataset_guarded(resources: count, router: router!=0, reads: true): return 0
+	if mode==2:
+		for i in 0..<count:
+			if resources[7*i+4]!=0: return 1
+		if count!=1: return 0
+	var n=given.len
+	if mode==1 or mode==2:
+		let size=web_expressions_roots(recovery: mode==2, prop:, data:, nodes:, regions:, arms:, bindings:, handlers:, actions:, baked:, args:, derives:, edit roots:)
+		if size<0: return size
+		n=as_u32(size)
+	else:
+		if n>roots.len: return -1
+		for i in 0..<n: roots[i]=given[i]
+	let used=web_expressions_resources(resources:, args:, pages:, edit ranges:, edit ends:)
+	if used<0: return used
+	var query: u32=0
+	if mode==3: query=2
+	let written=web_active_walk(mode: query, wanted: 0, router:, data:, roots: roots.take(n), derives:, resources: ranges.take(as_u32(used)), ends: ends.take(count), init:, seeds: nodes.take(0), edit stack:, edit dst:)
+	if written<0 or mode==3: return written
+	return web_expressions_scan(mode:, dst: dst.take(as_u32(written)))
+
+// surface_colors can avoid layout lowering entirely unless a literal
+// names a color property. String ids refer to the shared plan string pool.
+@export_abi
+pub fn web_dataset_has_colors(data: Slice[u8], strs: Slice[u32], text: Slice[u8]) -> bool:
+	facets fuel
+	var r=plan_reader_new()
+	while r.pos<data.len:
+		let ins=plan_bytecode_instructions(edit r:, data:)
+		if plan_sticky_failed(r): return false
+		if ins.op!=2: continue
+		let id=as_u32(ins.arg0)
+		if web_view_str_is(strs:, text:, id:, want: b"exact-selection-color"): return true
+		if web_view_str_is(strs:, text:, id:, want: b"exact-selection-background"): return true
+		if web_view_str_is(strs:, text:, id:, want: b"exact-scrollbar-color"): return true
+	return false

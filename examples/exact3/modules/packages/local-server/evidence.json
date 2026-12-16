@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
@@ -10,7 +10,7 @@
     "$CARGO_TARGET_DIR/debug/examples/harvest",
     "cargo build --locked --offline -p exact-pkg-local-server --example limits",
     "$CARGO_TARGET_DIR/debug/examples/limits",
-    "laser test replay.lsrk",
+    "laser test replay.lsrk --json --native-timeout-ms 3600000",
     "laser build run.lsrk --target=wasm32 --release --lean -o run.wasm",
     "node ./oracle/wasm.cjs",
     "cargo rustc --offline --locked -p exact-pkg-local-server --example generate -- -C opt-level=3 -L $WORK -lstatic=local",
@@ -24,10 +24,14 @@
     "cargo test --offline --locked -p exact-pkg-local-server --lib -- --exact ffi_tests::the_jni_entry_points_take_and_return_only_primitives --show-output",
     "cargo test --offline --locked -p exact-pkg-local-server --lib -- --exact --test-threads=1 callback_tests::the_host_header_must_name_this_loopback_listener tests::seeded_non_loopback_bind_and_bad_pipe_names_are_refused ffi_tests::the_jni_entry_points_take_and_return_only_primitives wake::tests::a_pending_wake_wins_over_a_ready_listener host_tests::a_queued_bind_runs_only_when_the_holder_releases_its_lease",
     "cargo test --offline --locked -p exact-pkg-local-server --lib --no-run --message-format=json",
+    "$CONTROL_BINARY ffi::bind_refusals --exact --show-output --test-threads=1",
     "$CONTROL_BINARY ffi::recovers_poisoned_session --exact --show-output --test-threads=1",
     "$CONTROL_BINARY ffi_tests::the_c_abi_binds_closes_and_frees_one_session_through_its_slot --exact --show-output --test-threads=1",
     "$CONTROL_BINARY ffi_tests::the_jni_entry_points_take_and_return_only_primitives --exact --show-output --test-threads=1",
+    "$CONTROL_BINARY wake::poll_retries_only_interruption --exact --show-output --test-threads=1",
     "$CONTROL_BINARY wake::tcp_pair_delivers_wake_byte --exact --show-output --test-threads=1",
+    "$CONTROL_BINARY wake::tcp_propagates_bind_error --exact --show-output --test-threads=1",
+    "$CONTROL_BINARY wake::tcp_retries_foreign_peer --exact --show-output --test-threads=1",
     "$CONTROL_BINARY wake::tests::a_pending_wake_wins_over_a_ready_listener --exact --show-output --test-threads=1",
     "$CONTROL_BINARY wake::unix_pair_sets_nonblocking --exact --show-output --test-threads=1",
     "$CONTROL_BINARY wake::unsupported_pair_reports_reason --exact --show-output --test-threads=1",
@@ -57,36 +61,44 @@
     "LS_FAULT=ls_wake_arg.byte $CONTROL_BINARY wake::tcp_pair_delivers_wake_byte --exact --show-output --test-threads=1",
     "LS_FAULT=ls_wake_arg.port $CONTROL_BINARY wake::tcp_pair_delivers_wake_byte --exact --show-output --test-threads=1",
     "LS_FAULT=ls_unavailable.reason $CONTROL_BINARY wake::unsupported_pair_reports_reason --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_ffi.null_handle $CONTROL_BINARY ffi::bind_refusals --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_ffi.null_record $CONTROL_BINARY ffi::bind_refusals --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_ffi.host_low $CONTROL_BINARY ffi::bind_refusals --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_ffi.host_high $CONTROL_BINARY ffi::bind_refusals --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_ffi.port_low $CONTROL_BINARY ffi::bind_refusals --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_ffi.port_high $CONTROL_BINARY ffi::bind_refusals --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_ffi.host_code $CONTROL_BINARY ffi::bind_refusals --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_ffi.jni_code $CONTROL_BINARY ffi::bind_refusals --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_pair.tcp_0 $CONTROL_BINARY wake::tcp_retries_foreign_peer --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_pair.tcp_2 $CONTROL_BINARY wake::tcp_retries_foreign_peer --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_pair.tcp_3 $CONTROL_BINARY wake::tcp_retries_foreign_peer --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_pair.tcp_4 $CONTROL_BINARY wake::tcp_retries_foreign_peer --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_pair.tcp_5 $CONTROL_BINARY wake::tcp_retries_foreign_peer --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_pair.tcp_6 $CONTROL_BINARY wake::tcp_retries_foreign_peer --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_pair.tcp_7 $CONTROL_BINARY wake::tcp_retries_foreign_peer --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_pair.tcp_8 $CONTROL_BINARY wake::tcp_retries_foreign_peer --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_pair.tcp_10 $CONTROL_BINARY wake::tcp_retries_foreign_peer --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_pair.foreign $CONTROL_BINARY wake::tcp_retries_foreign_peer --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_pair.bind_error $CONTROL_BINARY wake::tcp_propagates_bind_error --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_poll.eintr $CONTROL_BINARY wake::poll_retries_only_interruption --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_poll.error $CONTROL_BINARY wake::poll_retries_only_interruption --exact --show-output --test-threads=1",
     "xcrun --find swiftc",
     "$CARGO_TARGET_DIR/debug/build/exact-pkg-auth-session/8678086f3e6f8105/out/exact_pkg_auth_session-8678086f3e6f8105 --ignored --exact tests::swift_adapter_refuses_userinfo_auth_urls",
-    "laser test mutant.lsrk",
-    "laser test digit.lsrk",
-    "kmutate address.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe address.lsrk --out $WORK/address.lsrk.tsv",
-    "kmutate authority.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe authority.lsrk --out $WORK/authority.lsrk.tsv",
-    "kmutate effects.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe effects.lsrk --out $WORK/effects.lsrk.tsv",
-    "kmutate ffi.lsrk --root . --seed 1 --max 40 --timeout 300 --run ./check.sh probe ffi.lsrk --out $WORK/ffi.lsrk.tsv",
-    "kmutate http.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe http.lsrk --out $WORK/http.lsrk.tsv",
-    "kmutate query.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe query.lsrk --out $WORK/query.lsrk.tsv",
-    "kmutate response.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe response.lsrk --out $WORK/response.lsrk.tsv",
-    "kmutate schema.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe schema.lsrk --out $WORK/schema.lsrk.tsv",
-    "kmutate server.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe server.lsrk --out $WORK/server.lsrk.tsv",
-    "kmutate session.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe session.lsrk --out $WORK/session.lsrk.tsv",
-    "kmutate transport.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe transport.lsrk --out $WORK/transport.lsrk.tsv",
-    "kmutate wake.lsrk --root . --seed 1 --max 40 --timeout 300 --run ./check.sh probe wake.lsrk --out $WORK/wake.lsrk.tsv",
-    "kmutate websocket.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe websocket.lsrk --out $WORK/websocket.lsrk.tsv"
+    "laser test mutant.lsrk --json --native-timeout-ms 3600000",
+    "laser test digit.lsrk --json --native-timeout-ms 3600000"
   ],
   "base": {
-    "ascii.lsrk": "006",
-    "codec.lsrk": "006",
-    "radix.lsrk": "006",
-    "text.lsrk": "006"
+    "ascii.lsrk": "007",
+    "codec.lsrk": "007",
+    "radix.lsrk": "007",
+    "text.lsrk": "007"
   },
   "rung1": {
-    "approved": 446,
-    "residual": 390,
+    "approved": 448,
+    "residual": 388,
     "sha256": "0a76ab974376545fbaba92fe948acd3eee0501f3c9992da405f6bdc704f9578e"
   },
-  "binary_sha256": "e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706",
+  "binary_sha256": "4ddf376a188259dc9e37f3d015c5338e0a55510a6a1b0b646e5bbfadb9dbdaf4",
   "rung2": {
     "vectors": 291,
     "private": 23,
@@ -104,83 +116,85 @@
       "address.lsrk": {
         "program_sha256": "1d0a34f89e6a927695cffb0d6a37c0cfa33cdfaab89624e269a93e14f5bea4b3",
         "seeded": 5,
-        "equivalent": 0,
-        "refused": 5
+        "refused": 5,
+        "equivalent": 0
       },
       "authority.lsrk": {
         "program_sha256": "5bff47113a94cdfeed2e6007c389fef81769b9531e9293ac7309753cf1500f93",
         "seeded": 5,
-        "equivalent": 0,
-        "refused": 5
+        "refused": 5,
+        "equivalent": 0
       },
       "effects.lsrk": {
         "program_sha256": "0312bd98fc816201e54c5448756cbb66e2d9d2fcdcd1da68f03b75ccb081a37c",
         "seeded": 5,
-        "equivalent": 0,
-        "refused": 5
+        "refused": 5,
+        "equivalent": 0
       },
       "ffi.lsrk": {
         "program_sha256": "5095f6826dbe25e17dedf8a66998904eba43a8919e661c82de4f20be639fa92a",
         "seeded": 40,
-        "equivalent": 0,
-        "refused": 40
+        "refused": 40,
+        "equivalent": 0
       },
       "http.lsrk": {
         "program_sha256": "260c54170dcd0e17a49707f821b3c5329c83b9be8b4ac2ec3ead81970330c6f2",
         "seeded": 5,
-        "equivalent": 0,
-        "refused": 5
+        "refused": 5,
+        "equivalent": 0
       },
       "query.lsrk": {
         "program_sha256": "f30e2ab181c38618f6cddf2b41552fa69f4276f4d0ef0d1e00a6aa28aa13f147",
         "seeded": 5,
-        "equivalent": 0,
-        "refused": 5
+        "refused": 5,
+        "equivalent": 0
       },
       "response.lsrk": {
         "program_sha256": "5c844ffe6aabfec3a50197355c9343c40bdd68e108be00359557c94f100cc03d",
         "seeded": 5,
-        "equivalent": 0,
-        "refused": 5
+        "refused": 5,
+        "equivalent": 0
       },
       "schema.lsrk": {
         "program_sha256": "8b91db828197a7026a03fa9b163ed8e95fffcfdb3d47e4b749e8ba89487404b2",
         "seeded": 2,
-        "equivalent": 0,
-        "refused": 2
+        "refused": 2,
+        "equivalent": 0
       },
       "server.lsrk": {
         "program_sha256": "55d7a5bd3eb2595e80b99e7d5c7a5fc83ed26ecf1545c462a3ff1c57180a1b50",
         "seeded": 5,
-        "equivalent": 0,
-        "refused": 5
+        "refused": 5,
+        "equivalent": 0
       },
       "session.lsrk": {
         "program_sha256": "eacd1d84cb0fd39efaf05488bfbf3dceb6cdf46419768d783d8fbec3f043f8cf",
         "seeded": 5,
-        "equivalent": 0,
-        "refused": 5
+        "refused": 5,
+        "equivalent": 0
       },
       "transport.lsrk": {
         "program_sha256": "5b53e476a29dc871e4d51f8148c5d0470a426ada6db0a0a13f4cda11c3905a16",
         "seeded": 5,
-        "equivalent": 0,
-        "refused": 5
+        "refused": 5,
+        "equivalent": 0
       },
       "wake.lsrk": {
         "program_sha256": "59578fa9221084b50de87c6a3515242288733ded3e82021619ec81c85d5bb185",
         "seeded": 40,
-        "equivalent": 0,
-        "refused": 40
+        "refused": 40,
+        "equivalent": 0
       },
       "websocket.lsrk": {
         "program_sha256": "35f49a96a7815c4cdce456ca289f45e2c0266bf1c7a6f0bad870ff0cfc452622",
         "seeded": 5,
-        "equivalent": 0,
-        "refused": 5
+        "refused": 5,
+        "equivalent": 0
       }
     },
-    "scan_mode": "separate scan commands"
+    "scan_mode": "verified archive",
+    "scan_laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "scan_binary_sha256": "e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706"
   },
   "rung3": {
     "exact-pkg-local-server": {
@@ -225,7 +239,7 @@
         }
       },
       "wake_arguments": {
-        "0": 56,
+        "0": 55,
         "1": 16,
         "2": 4
       }
@@ -341,7 +355,28 @@
       "ls_wake_arg.timeout": "wake::tests::a_pending_wake_wins_over_a_ready_listener",
       "ls_wake_arg.byte": "wake::tcp_pair_delivers_wake_byte",
       "ls_wake_arg.port": "wake::tcp_pair_delivers_wake_byte",
-      "ls_unavailable.reason": "wake::unsupported_pair_reports_reason"
+      "ls_unavailable.reason": "wake::unsupported_pair_reports_reason",
+      "ls_ffi.null_handle": "ffi::bind_refusals",
+      "ls_ffi.null_record": "ffi::bind_refusals",
+      "ls_ffi.host_low": "ffi::bind_refusals",
+      "ls_ffi.host_high": "ffi::bind_refusals",
+      "ls_ffi.port_low": "ffi::bind_refusals",
+      "ls_ffi.port_high": "ffi::bind_refusals",
+      "ls_ffi.host_code": "ffi::bind_refusals",
+      "ls_ffi.jni_code": "ffi::bind_refusals",
+      "ls_pair.tcp_0": "wake::tcp_retries_foreign_peer",
+      "ls_pair.tcp_2": "wake::tcp_retries_foreign_peer",
+      "ls_pair.tcp_3": "wake::tcp_retries_foreign_peer",
+      "ls_pair.tcp_4": "wake::tcp_retries_foreign_peer",
+      "ls_pair.tcp_5": "wake::tcp_retries_foreign_peer",
+      "ls_pair.tcp_6": "wake::tcp_retries_foreign_peer",
+      "ls_pair.tcp_7": "wake::tcp_retries_foreign_peer",
+      "ls_pair.tcp_8": "wake::tcp_retries_foreign_peer",
+      "ls_pair.tcp_10": "wake::tcp_retries_foreign_peer",
+      "ls_pair.foreign": "wake::tcp_retries_foreign_peer",
+      "ls_pair.bind_error": "wake::tcp_propagates_bind_error",
+      "ls_poll.eintr": "wake::poll_retries_only_interruption",
+      "ls_poll.error": "wake::poll_retries_only_interruption"
     }
   },
   "dependent_hourly": {

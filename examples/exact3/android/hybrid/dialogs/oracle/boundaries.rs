@@ -22,6 +22,7 @@ fn ah_dialog_boundaries() {
     assert!(!s.open_dialog(&snap, 4));
     assert_eq!(s.reconcile(&snap), (vec![(4, 1)], true));
     s.hidden_roots.insert(6);
+    assert!(s.hidden_roots.contains(&6));
     s.projection_dirty = false;
     s.clear_cache();
     assert!(s.hidden_roots.is_empty() && s.projection_dirty);
