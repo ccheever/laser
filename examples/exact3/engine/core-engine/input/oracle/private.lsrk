@@ -112,11 +112,11 @@ pub fn test_ce_input_composition() -> bool:
 @export_abi
 pub fn test_ce_input_ranges() -> bool:
 	var next:FixedArray[u64,1]=fixed_new()
-	if ce_input_settle(attempt:9998,target:3,edge:true,measured:false,offset:4.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,edit next:next.as_mut_slice())!=33 or next[0]!=f64_to_bits(2.0): return false
-	if ce_input_settle(attempt:9999,target:3,edge:false,measured:true,offset:4.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,edit next:next.as_mut_slice())!=0: return false
-	if ce_input_settle(attempt:9999,target:2,edge:false,measured:true,offset:4.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,edit next:next.as_mut_slice())!=16: return false
-	if ce_input_settle(attempt:10000,target:2,edge:false,measured:true,offset:4.0,corrected:2.0,maximum:5.0,prior:5.0,limit:5.0,edit next:next.as_mut_slice())!=16: return false
-	if ce_input_settle(attempt:0,target:3,edge:false,measured:false,offset:6.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,edit next:next.as_mut_slice())!=35 or next[0]!=f64_to_bits(5.0): return false
+	if ce_input_settle(attempt:9998,target:3,edge:true,measured:false,offset:4.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,ieee_zero:false,edit next:next.as_mut_slice())!=33 or next[0]!=f64_to_bits(2.0): return false
+	if ce_input_settle(attempt:9999,target:3,edge:false,measured:true,offset:4.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,ieee_zero:false,edit next:next.as_mut_slice())!=0: return false
+	if ce_input_settle(attempt:9999,target:2,edge:false,measured:true,offset:4.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,ieee_zero:false,edit next:next.as_mut_slice())!=16: return false
+	if ce_input_settle(attempt:10000,target:2,edge:false,measured:true,offset:4.0,corrected:2.0,maximum:5.0,prior:5.0,limit:5.0,ieee_zero:false,edit next:next.as_mut_slice())!=16: return false
+	if ce_input_settle(attempt:0,target:3,edge:false,measured:false,offset:6.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,ieee_zero:false,edit next:next.as_mut_slice())!=35 or next[0]!=f64_to_bits(5.0): return false
 	if ce_input_window(at:7.0,maximum:5.0,limit:6.0,end:false,native:true,actions:true,appkit:true,completed:true,edges:false,remeasures:true,edit dst:next.as_mut_slice())!=770 or next[0]!=f64_to_bits(6.0): return false
 	if ce_input_window(at:5.0,maximum:5.0,limit:5.0,end:false,native:true,actions:false,appkit:true,completed:true,edges:true,remeasures:true,edit dst:next.as_mut_slice())!=3: return false
 	if ce_input_window(at:5.0,maximum:5.0,limit:5.0,end:false,native:false,actions:false,appkit:false,completed:false,edges:false,remeasures:true,edit dst:next.as_mut_slice())!=1: return false

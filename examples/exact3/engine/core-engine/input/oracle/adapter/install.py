@@ -346,7 +346,7 @@ def scroll(text):
     text=span(text,'            let next = match target','        }\n        self.log.refused.push', '''
             let mut next=[0;1];
             let mode=match target {WindowTarget::Prepare=>0,WindowTarget::Anchor=>1,WindowTarget::End=>2,WindowTarget::NativeClip=>3};
-            let op=input_k::ce_input_settle(attempt,mode,edge!=0,frame.measured,offset,corrected,maximum,frame.offset,frame.maximum,&mut next).unwrap();
+            let op=input_k::ce_input_settle(attempt,mode,edge!=0,frame.measured,offset,corrected,maximum,frame.offset,frame.maximum,cfg!(target_arch="aarch64"),&mut next).unwrap();
             offset=f64::from_bits(next[0]);
             target=match op {
                 0=>return Ok(Some(ScrollPosition{offset,maximum})),16=>break,
