@@ -18,6 +18,7 @@ def reference():
     (d/'cargo.jsonl').write_text(output)
     paths=set()
     libs={}
+    choices={}
     for line in output.splitlines():
         row=json.loads(line)
         if row['reason']=='compiler-message':
@@ -27,12 +28,27 @@ def reference():
             path=Path(filename)
             if path.suffix in ['.rlib','.so','.dylib','.dll']:
                 paths.add(path.parent)
-                libs[row['target']['name']]=path
+                name=row['target']['name']
+                choices.setdefault(name,[]).append(path)
+                libs[name]=path
     run(sys.executable,'oracle/harvest.py',cwd=root)
+    # Cargo may also produce host copies of serde with different features.
+    # Link a type witness instead of depending on artifact order or hashes.
+    deps=['-Ldependency='+str(p) for p in sorted(paths)]
+    (d/'probe.rs').write_text('pub fn check<T:serde::Serialize>(t:T){let _=serde_json::to_string(&t);}')
+    def compatible():
+        for s in choices['serde']:
+            for j in choices['serde_json']:
+                result=subprocess.run(['rustc','--crate-type=lib','--emit=metadata','probe.rs',
+                    '--extern','serde='+str(s),'--extern','serde_json='+str(j),*deps],cwd=d,stderr=subprocess.PIPE)
+                if not result.returncode: return s,j
+        raise RuntimeError(result.stderr.decode())
+    libs['serde'],libs['serde_json']=compatible()
     args=[]
     for name in ['exact_js_ts_build','serde_json','serde','sha2','exact_js_admit','exact_js_prelude','exact_module_schema']:
         args+=['--extern',name+'='+str(libs[name])]
     args+=['-Ldependency='+str(p) for p in sorted(paths)]
+    (d/'args.json').write_text(json.dumps(args))
     if 'bench' in sys.argv:
         from bench import bench
         bench(d,rust,args)
@@ -54,6 +70,10 @@ def build():
     for f in Path('vendor/admit').glob('*.lsrk'):
         assert f.read_bytes()==(Path('../admit')/f.name).read_bytes()
     assert Path('vendor/schema/module_schema.lsrk').read_bytes()==Path('../../modules/schema/shared/module_schema.lsrk').read_bytes()
+    schema=Path('vendor/schema')
+    for f in (schema/'oracle/order').read_text().split():
+        if f!='shared/module_schema.lsrk':
+            assert (schema/f).read_bytes()==(Path('../../modules/schema')/f).read_bytes()
     prepare(d)
     evidence={}
     for target in ['native64','wasm32']:
@@ -88,10 +108,26 @@ def check():
         two['mutation']={'change':'key.len>128 to >=128','failed':fail['failed']}
     finally:
         src.write_text(original)
+    import recheck
+    two['seeds']=dict(command='python3 oracle/recheck.py',results=recheck.check())
     evidence['rung2']=two
     evidence['rung3']={'status':'unproven'}
-    subprocess.run([sys.executable,'oracle/adapter/integration.py','exact-js-ts-build','exact-static-web'],check=False)
-    results=json.loads((d/'integration.json').read_text())
+    sys.path.insert(0,str(root/'oracle/adapter'))
+    import integration
+    integration.overlay()
+    cmd='rustc --edition=2021 -O -Awarnings exercise.rs -Lnative=. -lstatic=tsbuild'
+    run(*cmd.split(),*json.loads((d/'args.json').read_text()))
+    count=int(run('./exercise'))
+    assert count==1000000
+    two['native']=dict(command=cmd+' with reference libraries then ./exercise',iterations=count)
+    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    results={}
+    for package in ['exact-js-ts-build','exact-macos']:
+        results[package]=integration.run(package)
+        (d/'integration.json').write_text(json.dumps(results,indent=2))
+        if results[package]['exit']: break
+    if not results['exact-js-ts-build']['exit']:
+        evidence['skip_test']=integration.skip_test()
     evidence['mixed']=results
     ok=len(results)==2 and all(row['passed'] and not row['exit'] and row['calls'] for row in results.values())
     evidence['mixed_pass']=ok

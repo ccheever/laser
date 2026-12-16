@@ -8,8 +8,16 @@ def check():
         name=table.stem
         original=Path(name+'.lsrk')
         rows=list(csv.DictReader(table.open(),delimiter='\t'))
-        baseline=next(r for r in rows if r['result']=='refused')
+        baseline=next(r for r in rows if r['result']=='refused' and '..<' not in r['source'])
         verify=[baseline]+[r for r in rows if r['result']=='SURVIVED']
+        if name=='policy':
+            for token,changed in [('index>=11','index>=10'),('op==10 and skip','op==10 or skip')]:
+                at=next(i for i,line in enumerate(original.read_text().splitlines(),1) if token in line)
+                verify.append(dict(line=at,was=token,became=changed))
+        if name=='local':
+            for token,changed in [('op==2 and not runtime','op==2 and runtime'),('job[1]<count','job[1]<=count'),('if browser:', 'if not browser:')]:
+                at=next(i for i,line in enumerate(original.read_text().splitlines(),1) if token in line)
+                verify.append(dict(line=at,was=token,became=changed))
         if name=='driver':
             row=next(r for r in rows if r['line']=='8')
             verify.append(dict(row,was='s.len>',became='s.len>='))

@@ -4,11 +4,11 @@ js/ts-build/src/admit_tests.rs,67,test,untouched,0,,Rust unchanged. Partial inpu
 js/ts-build/src/check.rs,228,src,partial,1,policy.lsrk driver.lsrk,K harness and config and argv and byte columns and scheduling. Rust runner and diagnostic routing
 js/ts-build/src/collected.rs,56,src,partial,1,policy.lsrk,K validates input and controls request order and cleanup. Rust projects errors and checker request
 js/ts-build/src/define.rs,74,src,complete,2,define.lsrk,K sorted packed map and JSON literals within the portable slice ABI
-js/ts-build/src/lib.rs,534,src,partial,1,policy.lsrk driver.lsrk,K builds commands and resolves tools and classifies package and hashes bytes. Rust orchestrates build and serde manifest and bytecode
-js/ts-build/src/local.rs,182,src,partial,1,local.lsrk policy.lsrk driver.lsrk,K emits bindings and browser commands and factory. Rust schema extraction and enum Debug and browser bundle driver
+js/ts-build/src/lib.rs,534,src,partial,1,policy.lsrk driver.lsrk,K owns build cursor and commands and resolves tools and classifies package and hashes bytes. Rust bundle assembly and serde manifest and bytecode
+js/ts-build/src/local.rs,182,src,partial,1,local.lsrk policy.lsrk driver.lsrk,K emits bindings and bridges and browser commands and factory and controls IO order. Rust schema resolution and status projection
 js/ts-build/src/local/bytes.rs,148,src,complete,1,local.lsrk,K owns shape closure and conditional codec emission for schema loans
 js/ts-build/src/main.rs,57,src,partial,1,policy.lsrk vendor/base/007/codec.lsrk,K mode and hex. Rust CLI serde and IO
-js/ts-build/src/snapshot.rs,1035,src,partial,1,policy.lsrk,K path normalization and package identifiers and accounting. Rust queue and manifests and filesystem and OXC visitor
+js/ts-build/src/snapshot.rs,1035,src,partial,1,policy.lsrk,K candidate order and path normalization and package identifiers and accounting. Rust queue and manifests and filesystem and OXC visitor
 js/ts-build/src/tests.rs,532,test,untouched,0,,Rust unchanged. Partial input replay only
 js/ts-build/tests/corpus.rs,844,test,untouched,0,,16 tool-dependent early returns
 js/ts-build/tests/graph.rs,65,test,untouched,0,,Cargo metadata graph assertion has no calls into ts-build

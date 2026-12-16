@@ -10,6 +10,7 @@ with tempfile.TemporaryDirectory() as work:
     if test!='vectors': shutil.copy('oracle/'+test+'.lsrk',d)
     p=d/(test+'.lsrk')
     src=p.read_text()
+    if test=='bindings': src+=Path('oracle/local_requests.lsrk').read_text()
     if test=='maps': src+=Path('oracle/offsets.lsrk').read_text()
     if test=='rules':
         src+=Path('oracle/guards.lsrk').read_text()

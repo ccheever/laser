@@ -1,4 +1,4 @@
-from "policy.lsrk" import ts_collected, ts_tools, ts_schedule, ts_add, ts_small, ts_mode, ts_spec
+from "policy.lsrk" import ts_build, ts_collected, ts_tools, ts_schedule, ts_add, ts_small, ts_mode, ts_spec
 
 fn ts_send(edit job:Slice[u64],ok:bool,name:Slice[u8])->u32:
   return ts_collected(edit job:,ok:,more:name.len>0,name:,bytes:72)
@@ -57,4 +57,25 @@ fn test_resolution()->bool:
   if ts_spec(b"")!=0 or ts_spec(b"/root")!=0 or ts_spec(b"node:")!=0: return false
   if ts_spec(b"exact:x")!=0 or ts_spec(b"data:")!=0 or ts_spec(b"http:")!=0 or ts_spec(b"https:")!=0: return false
   if ts_spec(b"local/n")!=1 or ts_spec(b".")!=2 or ts_spec(b"#")!=3 or ts_spec(b"bare")!=4: return false
+  return true
+
+fn test_build_requests()->bool:
+  facets no_gc, fuel
+  for flags in 0..<8:
+    let hoisted=(flags&1)!=0
+    let local=(flags&2)!=0
+    let skip=(flags&4)!=0
+    for op in 0..<17:
+      var want=op+1
+      if op==0 and hoisted: want=2
+      if op==1: want=3
+      if op==7 and not local: want=9
+      if op==10 and skip: want=12
+      if op==13 or op==14: want=op+2
+      if op>=15: want=op
+      if ts_build(op:,ok:true,hoisted:,local:,skip:)!=want: return false
+      if op>=1 and op<=12:
+        want=14
+        if op<=2: want=16
+      if ts_build(op:,ok:false,hoisted:,local:,skip:)!=want: return false
   return true

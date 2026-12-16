@@ -269,3 +269,70 @@ pub fn ts_collected(edit job:Slice[u64],ok,more:bool,name:Slice[u8],bytes:u64)->
         job[0]=3
       if op==8: job[3]=10
   return as_u32(job[0])
+
+// Candidate cursor. Files start with the unchanged base, then every suffix,
+// then the ESM substitutions. A directory emits leaf names for host join.
+// -1 ends the iteration, -2 requests more space without publishing a path.
+@export_abi
+pub fn ts_candidate(base:Slice[u8],directory:bool,index:u32,edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  var stem=base.len
+  var ext=index
+  if directory:
+    if index>=11: return -1
+    stem=5
+    ext=index+1
+  else:
+    if index>15: return -1
+    if index>=13:
+      let k=index-13
+      var group:u32=0
+      if ts_ends(s:base,w:b".js"): group=1
+      if ts_ends(s:base,w:b".jsx"): group=2
+      if ts_ends(s:base,w:b".mjs"): group=3
+      if ts_ends(s:base,w:b".cjs"): group=4
+      if ts_ends(s:base,w:b".d.ts"): group=5
+      if ts_ends(s:base,w:b".d.mts"): group=6
+      if ts_ends(s:base,w:b".d.cts"): group=7
+      if group==0: return -1
+      let lengths=b"03444566"
+      let order=b"0001252153654758aba  b  "
+      let c=order[group*3+k]
+      if c==32: return -1
+      ext=as_u32(c)-48
+      if c>=97: ext=as_u32(c)-87
+      stem-=as_u32(lengths[group])-48
+  let suffixes=b".ts.tsx.mts.cts.d.ts.d.mts.d.cts.js.jsx.mjs.cjs.json"
+  let offsets=b"\x00\x00\x03\x07\x0b\x0f\x14\x1a\x20\x23\x27\x2b\x2f\x34"
+  let pos=as_u32(offsets[ext])
+  let suffix=suffixes.tail(pos).take(as_u32(offsets[ext+1])-pos)
+  if stem>dst.len or suffix.len>dst.len-stem: return -2
+  let leaf=b"index"
+  for i in 0..<stem:
+    if directory:
+      dst[i]=leaf[i]
+    else:
+      dst[i]=base[i]
+  for i in 0..<suffix.len:
+    dst[stem+i]=suffix[i]
+  return as_i64(stem+suffix.len)
+
+// Build snapshot request cursor. Failure closes a live stage exactly once.
+// 1 explicit roots, 2 hoisted, 3 canonicalize, 4 entry, 5 read, 6 entry_source,
+// 7 local probe, 8 reexport, 9 write entry, 10 declarations, 11 check,
+// 12 bundle, 13 close after success, 14 close after error, 15 publish, 16 refuse.
+@export_abi
+pub fn ts_build(op:u32,ok,hoisted,local,skip:bool)->u32:
+  if op==0:
+    if hoisted: return 2
+    return 1
+  if op==13: return 15
+  if op==14: return 16
+  if op>=15: return op
+  if not ok:
+    if op<=2: return 16
+    return 14
+  if op<=2: return 3
+  if op==7 and not local: return 9
+  if op==10 and skip: return 12
+  return op+1

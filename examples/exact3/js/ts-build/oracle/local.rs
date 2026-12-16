@@ -42,7 +42,20 @@ fn bytes_ty() -> TypeRef {
 }
 
 fn main() {
-    println!("from \"local.lsrk\" import ts_generate");
+    println!("from \"local.lsrk\" import ts_generate, ts_bridge, ts_local, ts_stage_local");
+    for (i, body) in [BRIDGE_TS, BROWSER_TS].iter().enumerate() {
+        println!("fn test_bridge{i}()->bool:\n  facets no_gc, fuel\n  var dst:FixedArray[u8,{}]=fixed_new()",body.len());
+        println!("  if ts_bridge(browser:{},edit dst:dst.as_mut_slice().take_mut({}))!= -1: return false",i==1,body.len()-1);
+        println!(
+            "  if ts_bridge(browser:{},edit dst:dst.as_mut_slice())!={}: return false",
+            i == 1,
+            body.len()
+        );
+        println!(
+            "  return dst.as_slice().eq_at(0,{})",
+            literal(body.as_bytes())
+        );
+    }
     let mut schema = ModuleSchema {
         shapes: vec![
             shape(
@@ -75,7 +88,11 @@ fn main() {
         ],
         enums: vec![EnumDecl {
             name: "Color".into(),
-            members: vec!["red".into(), "green".into()],
+            members: vec![
+                "red".into(),
+                "green".into(),
+                "a\n\"\\\0💡\u{301}\u{7f}".into(),
+            ],
             doc: String::new(),
         }],
         operations: vec![

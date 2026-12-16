@@ -66,10 +66,7 @@ def patch(src):
     p=src/'local.rs'
     s=body(p.read_text(),'pub(super) fn binding(','''    ts_k_ffi::policy::ffi::ts_binding(path.as_bytes()).unwrap()''')
     s=s.replace('mod bytes;', (here/'schema.rs').read_text()).replace('use std::fmt::Write;','')
-    s=s[:s.index('    let mut text =')]+'''    if runtime { fs::write(stage.join(BRIDGE), BRIDGE_TS)?; }
-    let text=SchemaLoan::generate(&schema,id,runtime);
-'''+s[s.index('    fs::write(stage.join(format!'):s.index('fn fields(')]+s[s.index('// This module lives'):]
-    p.write_text(s)
+    p.write_text(s[:s.index('pub(super) fn stage(')]+(here/'browser.rs').read_text())
     p=src/'snapshot.rs'
     s=body(p.read_text(),'pub(super) fn account(','''        self.bytes=k::ts_add(self.bytes, bytes as u64).unwrap();''')
     s=body(s,'pub(super) fn small(','''        k::ts_small(self.bytes,declarations as u64,harness as u64,self.expands_types).unwrap()''')
@@ -124,8 +121,11 @@ def patch(src):
     s=s[:s.index('        .args([')]+'''        .args(crate::driver::argv(1,"",&[]))
 '''+s[s.index('        .current_dir(stage)'):]
     p.write_text(s.replace('config.to_string()', 'config'))
-    p=src/'local.rs'
+    (src/'build_cursor.rs').write_bytes((here/'build.rs').read_bytes())
+    p=src/'lib.rs'
+    s=p.read_text().replace('mod driver;', 'mod driver;\nmod build_cursor;')
+    s=body(s,'fn build_snapshot(', '    build_cursor::run(tools,req,public_env,output,roots)')
+    p.write_text(s.replace('    mut roots: Option<snapshot::PackageRoots>', '    roots: Option<snapshot::PackageRoots>'))
+    p=src/'snapshot.rs'
     s=p.read_text()
-    s=s[:s.index('        .args([')]+'''        .args(crate::driver::argv(3,"",&[]))
-'''+s[s.index('        .env_remove("NODE_PATH")'):]
-    p.write_text(s[:s.index('    Ok(format!(')]+'    Ok(crate::driver::bind(&bundle))\n}\n')
+    p.write_text(s[:s.index('const SOURCE_EXTENSIONS')]+(here/'candidates.rs').read_text()+s[s.index('fn collect_exports_targets'):])

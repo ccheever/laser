@@ -73,7 +73,7 @@ impl SchemaLoan {
         for e in &schema.enums {
             view.declaration(2, &e.name, e.members.len());
             for member in &e.members {
-                view.field(&format!("{member:?}"), false, &TypeRef::Unit)
+                view.field(member, false, &TypeRef::Unit)
             }
         }
         for op in &schema.operations {

@@ -1,4 +1,447 @@
-from "policy.lsrk" import ts_normalize, ts_types, ts_intl, ts_digest, ts_normal, ts_package, ts_strip, ts_split, ts_column, ts_reserved, ts_binding
+from "policy.lsrk" import ts_normalize, ts_types, ts_intl, ts_digest, ts_normal, ts_package, ts_strip, ts_split, ts_column, ts_reserved, ts_binding, ts_candidate
+fn test_candidates0()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,64]=fixed_new()
+  let base=b""
+  if ts_candidate(base:,directory:false,index:0,edit dst:dst.as_mut_slice().take_mut(0))!=0: return false
+  if not dst.as_slice().eq_at(0,b""): return false
+  if ts_candidate(base:,directory:false,index:1,edit dst:dst.as_mut_slice().take_mut(3))!=3: return false
+  if not dst.as_slice().eq_at(0,b".ts"): return false
+  if ts_candidate(base:,directory:false,index:2,edit dst:dst.as_mut_slice().take_mut(4))!=4: return false
+  if not dst.as_slice().eq_at(0,b".tsx"): return false
+  if ts_candidate(base:,directory:false,index:3,edit dst:dst.as_mut_slice().take_mut(4))!=4: return false
+  if not dst.as_slice().eq_at(0,b".mts"): return false
+  if ts_candidate(base:,directory:false,index:4,edit dst:dst.as_mut_slice().take_mut(4))!=4: return false
+  if not dst.as_slice().eq_at(0,b".cts"): return false
+  if ts_candidate(base:,directory:false,index:5,edit dst:dst.as_mut_slice().take_mut(5))!=5: return false
+  if not dst.as_slice().eq_at(0,b".d.ts"): return false
+  if ts_candidate(base:,directory:false,index:6,edit dst:dst.as_mut_slice().take_mut(6))!=6: return false
+  if not dst.as_slice().eq_at(0,b".d.mts"): return false
+  if ts_candidate(base:,directory:false,index:7,edit dst:dst.as_mut_slice().take_mut(6))!=6: return false
+  if not dst.as_slice().eq_at(0,b".d.cts"): return false
+  if ts_candidate(base:,directory:false,index:8,edit dst:dst.as_mut_slice().take_mut(3))!=3: return false
+  if not dst.as_slice().eq_at(0,b".js"): return false
+  if ts_candidate(base:,directory:false,index:9,edit dst:dst.as_mut_slice().take_mut(4))!=4: return false
+  if not dst.as_slice().eq_at(0,b".jsx"): return false
+  if ts_candidate(base:,directory:false,index:10,edit dst:dst.as_mut_slice().take_mut(4))!=4: return false
+  if not dst.as_slice().eq_at(0,b".mjs"): return false
+  if ts_candidate(base:,directory:false,index:11,edit dst:dst.as_mut_slice().take_mut(4))!=4: return false
+  if not dst.as_slice().eq_at(0,b".cjs"): return false
+  if ts_candidate(base:,directory:false,index:12,edit dst:dst.as_mut_slice().take_mut(5))!=5: return false
+  if not dst.as_slice().eq_at(0,b".json"): return false
+  return ts_candidate(base:,directory:false,index:13,edit dst:dst.as_mut_slice())== -1
+fn test_candidates1()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,64]=fixed_new()
+  let base=b"lib/index"
+  if ts_candidate(base:,directory:false,index:0,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"lib/index"): return false
+  if ts_candidate(base:,directory:false,index:1,edit dst:dst.as_mut_slice().take_mut(12))!=12: return false
+  if not dst.as_slice().eq_at(0,b"lib/index.ts"): return false
+  if ts_candidate(base:,directory:false,index:2,edit dst:dst.as_mut_slice().take_mut(13))!=13: return false
+  if not dst.as_slice().eq_at(0,b"lib/index.tsx"): return false
+  if ts_candidate(base:,directory:false,index:3,edit dst:dst.as_mut_slice().take_mut(13))!=13: return false
+  if not dst.as_slice().eq_at(0,b"lib/index.mts"): return false
+  if ts_candidate(base:,directory:false,index:4,edit dst:dst.as_mut_slice().take_mut(13))!=13: return false
+  if not dst.as_slice().eq_at(0,b"lib/index.cts"): return false
+  if ts_candidate(base:,directory:false,index:5,edit dst:dst.as_mut_slice().take_mut(14))!=14: return false
+  if not dst.as_slice().eq_at(0,b"lib/index.d.ts"): return false
+  if ts_candidate(base:,directory:false,index:6,edit dst:dst.as_mut_slice().take_mut(15))!=15: return false
+  if not dst.as_slice().eq_at(0,b"lib/index.d.mts"): return false
+  if ts_candidate(base:,directory:false,index:7,edit dst:dst.as_mut_slice().take_mut(15))!=15: return false
+  if not dst.as_slice().eq_at(0,b"lib/index.d.cts"): return false
+  if ts_candidate(base:,directory:false,index:8,edit dst:dst.as_mut_slice().take_mut(12))!=12: return false
+  if not dst.as_slice().eq_at(0,b"lib/index.js"): return false
+  if ts_candidate(base:,directory:false,index:9,edit dst:dst.as_mut_slice().take_mut(13))!=13: return false
+  if not dst.as_slice().eq_at(0,b"lib/index.jsx"): return false
+  if ts_candidate(base:,directory:false,index:10,edit dst:dst.as_mut_slice().take_mut(13))!=13: return false
+  if not dst.as_slice().eq_at(0,b"lib/index.mjs"): return false
+  if ts_candidate(base:,directory:false,index:11,edit dst:dst.as_mut_slice().take_mut(13))!=13: return false
+  if not dst.as_slice().eq_at(0,b"lib/index.cjs"): return false
+  if ts_candidate(base:,directory:false,index:12,edit dst:dst.as_mut_slice().take_mut(14))!=14: return false
+  if not dst.as_slice().eq_at(0,b"lib/index.json"): return false
+  return ts_candidate(base:,directory:false,index:13,edit dst:dst.as_mut_slice())== -1
+fn test_candidates2()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,64]=fixed_new()
+  let base=b"\xc3\xa9.js"
+  if ts_candidate(base:,directory:false,index:0,edit dst:dst.as_mut_slice().take_mut(5))!=5: return false
+  if not dst.as_slice().eq_at(0,b"\xc3\xa9.js"): return false
+  if ts_candidate(base:,directory:false,index:1,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b"\xc3\xa9.js.ts"): return false
+  if ts_candidate(base:,directory:false,index:2,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"\xc3\xa9.js.tsx"): return false
+  if ts_candidate(base:,directory:false,index:3,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"\xc3\xa9.js.mts"): return false
+  if ts_candidate(base:,directory:false,index:4,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"\xc3\xa9.js.cts"): return false
+  if ts_candidate(base:,directory:false,index:5,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b"\xc3\xa9.js.d.ts"): return false
+  if ts_candidate(base:,directory:false,index:6,edit dst:dst.as_mut_slice().take_mut(11))!=11: return false
+  if not dst.as_slice().eq_at(0,b"\xc3\xa9.js.d.mts"): return false
+  if ts_candidate(base:,directory:false,index:7,edit dst:dst.as_mut_slice().take_mut(11))!=11: return false
+  if not dst.as_slice().eq_at(0,b"\xc3\xa9.js.d.cts"): return false
+  if ts_candidate(base:,directory:false,index:8,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b"\xc3\xa9.js.js"): return false
+  if ts_candidate(base:,directory:false,index:9,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"\xc3\xa9.js.jsx"): return false
+  if ts_candidate(base:,directory:false,index:10,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"\xc3\xa9.js.mjs"): return false
+  if ts_candidate(base:,directory:false,index:11,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"\xc3\xa9.js.cjs"): return false
+  if ts_candidate(base:,directory:false,index:12,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b"\xc3\xa9.js.json"): return false
+  if ts_candidate(base:,directory:false,index:13,edit dst:dst.as_mut_slice().take_mut(5))!=5: return false
+  if not dst.as_slice().eq_at(0,b"\xc3\xa9.ts"): return false
+  if ts_candidate(base:,directory:false,index:14,edit dst:dst.as_mut_slice().take_mut(6))!=6: return false
+  if not dst.as_slice().eq_at(0,b"\xc3\xa9.tsx"): return false
+  if ts_candidate(base:,directory:false,index:15,edit dst:dst.as_mut_slice().take_mut(7))!=7: return false
+  if not dst.as_slice().eq_at(0,b"\xc3\xa9.d.ts"): return false
+  return ts_candidate(base:,directory:false,index:16,edit dst:dst.as_mut_slice())== -1
+fn test_candidates3()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,64]=fixed_new()
+  let base=b".jsx"
+  if ts_candidate(base:,directory:false,index:0,edit dst:dst.as_mut_slice().take_mut(4))!=4: return false
+  if not dst.as_slice().eq_at(0,b".jsx"): return false
+  if ts_candidate(base:,directory:false,index:1,edit dst:dst.as_mut_slice().take_mut(7))!=7: return false
+  if not dst.as_slice().eq_at(0,b".jsx.ts"): return false
+  if ts_candidate(base:,directory:false,index:2,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b".jsx.tsx"): return false
+  if ts_candidate(base:,directory:false,index:3,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b".jsx.mts"): return false
+  if ts_candidate(base:,directory:false,index:4,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b".jsx.cts"): return false
+  if ts_candidate(base:,directory:false,index:5,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b".jsx.d.ts"): return false
+  if ts_candidate(base:,directory:false,index:6,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b".jsx.d.mts"): return false
+  if ts_candidate(base:,directory:false,index:7,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b".jsx.d.cts"): return false
+  if ts_candidate(base:,directory:false,index:8,edit dst:dst.as_mut_slice().take_mut(7))!=7: return false
+  if not dst.as_slice().eq_at(0,b".jsx.js"): return false
+  if ts_candidate(base:,directory:false,index:9,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b".jsx.jsx"): return false
+  if ts_candidate(base:,directory:false,index:10,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b".jsx.mjs"): return false
+  if ts_candidate(base:,directory:false,index:11,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b".jsx.cjs"): return false
+  if ts_candidate(base:,directory:false,index:12,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b".jsx.json"): return false
+  if ts_candidate(base:,directory:false,index:13,edit dst:dst.as_mut_slice().take_mut(4))!=4: return false
+  if not dst.as_slice().eq_at(0,b".tsx"): return false
+  if ts_candidate(base:,directory:false,index:14,edit dst:dst.as_mut_slice().take_mut(3))!=3: return false
+  if not dst.as_slice().eq_at(0,b".ts"): return false
+  if ts_candidate(base:,directory:false,index:15,edit dst:dst.as_mut_slice().take_mut(5))!=5: return false
+  if not dst.as_slice().eq_at(0,b".d.ts"): return false
+  return ts_candidate(base:,directory:false,index:16,edit dst:dst.as_mut_slice())== -1
+fn test_candidates4()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,64]=fixed_new()
+  let base=b"x.mjs"
+  if ts_candidate(base:,directory:false,index:0,edit dst:dst.as_mut_slice().take_mut(5))!=5: return false
+  if not dst.as_slice().eq_at(0,b"x.mjs"): return false
+  if ts_candidate(base:,directory:false,index:1,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b"x.mjs.ts"): return false
+  if ts_candidate(base:,directory:false,index:2,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"x.mjs.tsx"): return false
+  if ts_candidate(base:,directory:false,index:3,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"x.mjs.mts"): return false
+  if ts_candidate(base:,directory:false,index:4,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"x.mjs.cts"): return false
+  if ts_candidate(base:,directory:false,index:5,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b"x.mjs.d.ts"): return false
+  if ts_candidate(base:,directory:false,index:6,edit dst:dst.as_mut_slice().take_mut(11))!=11: return false
+  if not dst.as_slice().eq_at(0,b"x.mjs.d.mts"): return false
+  if ts_candidate(base:,directory:false,index:7,edit dst:dst.as_mut_slice().take_mut(11))!=11: return false
+  if not dst.as_slice().eq_at(0,b"x.mjs.d.cts"): return false
+  if ts_candidate(base:,directory:false,index:8,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b"x.mjs.js"): return false
+  if ts_candidate(base:,directory:false,index:9,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"x.mjs.jsx"): return false
+  if ts_candidate(base:,directory:false,index:10,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"x.mjs.mjs"): return false
+  if ts_candidate(base:,directory:false,index:11,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"x.mjs.cjs"): return false
+  if ts_candidate(base:,directory:false,index:12,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b"x.mjs.json"): return false
+  if ts_candidate(base:,directory:false,index:13,edit dst:dst.as_mut_slice().take_mut(5))!=5: return false
+  if not dst.as_slice().eq_at(0,b"x.mts"): return false
+  if ts_candidate(base:,directory:false,index:14,edit dst:dst.as_mut_slice().take_mut(7))!=7: return false
+  if not dst.as_slice().eq_at(0,b"x.d.mts"): return false
+  if ts_candidate(base:,directory:false,index:15,edit dst:dst.as_mut_slice().take_mut(6))!=6: return false
+  if not dst.as_slice().eq_at(0,b"x.d.ts"): return false
+  return ts_candidate(base:,directory:false,index:16,edit dst:dst.as_mut_slice())== -1
+fn test_candidates5()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,64]=fixed_new()
+  let base=b"a.cjs"
+  if ts_candidate(base:,directory:false,index:0,edit dst:dst.as_mut_slice().take_mut(5))!=5: return false
+  if not dst.as_slice().eq_at(0,b"a.cjs"): return false
+  if ts_candidate(base:,directory:false,index:1,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b"a.cjs.ts"): return false
+  if ts_candidate(base:,directory:false,index:2,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"a.cjs.tsx"): return false
+  if ts_candidate(base:,directory:false,index:3,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"a.cjs.mts"): return false
+  if ts_candidate(base:,directory:false,index:4,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"a.cjs.cts"): return false
+  if ts_candidate(base:,directory:false,index:5,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b"a.cjs.d.ts"): return false
+  if ts_candidate(base:,directory:false,index:6,edit dst:dst.as_mut_slice().take_mut(11))!=11: return false
+  if not dst.as_slice().eq_at(0,b"a.cjs.d.mts"): return false
+  if ts_candidate(base:,directory:false,index:7,edit dst:dst.as_mut_slice().take_mut(11))!=11: return false
+  if not dst.as_slice().eq_at(0,b"a.cjs.d.cts"): return false
+  if ts_candidate(base:,directory:false,index:8,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b"a.cjs.js"): return false
+  if ts_candidate(base:,directory:false,index:9,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"a.cjs.jsx"): return false
+  if ts_candidate(base:,directory:false,index:10,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"a.cjs.mjs"): return false
+  if ts_candidate(base:,directory:false,index:11,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"a.cjs.cjs"): return false
+  if ts_candidate(base:,directory:false,index:12,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b"a.cjs.json"): return false
+  if ts_candidate(base:,directory:false,index:13,edit dst:dst.as_mut_slice().take_mut(5))!=5: return false
+  if not dst.as_slice().eq_at(0,b"a.cts"): return false
+  if ts_candidate(base:,directory:false,index:14,edit dst:dst.as_mut_slice().take_mut(7))!=7: return false
+  if not dst.as_slice().eq_at(0,b"a.d.cts"): return false
+  if ts_candidate(base:,directory:false,index:15,edit dst:dst.as_mut_slice().take_mut(6))!=6: return false
+  if not dst.as_slice().eq_at(0,b"a.d.ts"): return false
+  return ts_candidate(base:,directory:false,index:16,edit dst:dst.as_mut_slice())== -1
+fn test_candidates6()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,64]=fixed_new()
+  let base=b"file.d.ts"
+  if ts_candidate(base:,directory:false,index:0,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"file.d.ts"): return false
+  if ts_candidate(base:,directory:false,index:1,edit dst:dst.as_mut_slice().take_mut(12))!=12: return false
+  if not dst.as_slice().eq_at(0,b"file.d.ts.ts"): return false
+  if ts_candidate(base:,directory:false,index:2,edit dst:dst.as_mut_slice().take_mut(13))!=13: return false
+  if not dst.as_slice().eq_at(0,b"file.d.ts.tsx"): return false
+  if ts_candidate(base:,directory:false,index:3,edit dst:dst.as_mut_slice().take_mut(13))!=13: return false
+  if not dst.as_slice().eq_at(0,b"file.d.ts.mts"): return false
+  if ts_candidate(base:,directory:false,index:4,edit dst:dst.as_mut_slice().take_mut(13))!=13: return false
+  if not dst.as_slice().eq_at(0,b"file.d.ts.cts"): return false
+  if ts_candidate(base:,directory:false,index:5,edit dst:dst.as_mut_slice().take_mut(14))!=14: return false
+  if not dst.as_slice().eq_at(0,b"file.d.ts.d.ts"): return false
+  if ts_candidate(base:,directory:false,index:6,edit dst:dst.as_mut_slice().take_mut(15))!=15: return false
+  if not dst.as_slice().eq_at(0,b"file.d.ts.d.mts"): return false
+  if ts_candidate(base:,directory:false,index:7,edit dst:dst.as_mut_slice().take_mut(15))!=15: return false
+  if not dst.as_slice().eq_at(0,b"file.d.ts.d.cts"): return false
+  if ts_candidate(base:,directory:false,index:8,edit dst:dst.as_mut_slice().take_mut(12))!=12: return false
+  if not dst.as_slice().eq_at(0,b"file.d.ts.js"): return false
+  if ts_candidate(base:,directory:false,index:9,edit dst:dst.as_mut_slice().take_mut(13))!=13: return false
+  if not dst.as_slice().eq_at(0,b"file.d.ts.jsx"): return false
+  if ts_candidate(base:,directory:false,index:10,edit dst:dst.as_mut_slice().take_mut(13))!=13: return false
+  if not dst.as_slice().eq_at(0,b"file.d.ts.mjs"): return false
+  if ts_candidate(base:,directory:false,index:11,edit dst:dst.as_mut_slice().take_mut(13))!=13: return false
+  if not dst.as_slice().eq_at(0,b"file.d.ts.cjs"): return false
+  if ts_candidate(base:,directory:false,index:12,edit dst:dst.as_mut_slice().take_mut(14))!=14: return false
+  if not dst.as_slice().eq_at(0,b"file.d.ts.json"): return false
+  if ts_candidate(base:,directory:false,index:13,edit dst:dst.as_mut_slice().take_mut(7))!=7: return false
+  if not dst.as_slice().eq_at(0,b"file.js"): return false
+  if ts_candidate(base:,directory:false,index:14,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b"file.mjs"): return false
+  if ts_candidate(base:,directory:false,index:15,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b"file.cjs"): return false
+  return ts_candidate(base:,directory:false,index:16,edit dst:dst.as_mut_slice())== -1
+fn test_candidates7()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,64]=fixed_new()
+  let base=b"a.d.mts"
+  if ts_candidate(base:,directory:false,index:0,edit dst:dst.as_mut_slice().take_mut(7))!=7: return false
+  if not dst.as_slice().eq_at(0,b"a.d.mts"): return false
+  if ts_candidate(base:,directory:false,index:1,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b"a.d.mts.ts"): return false
+  if ts_candidate(base:,directory:false,index:2,edit dst:dst.as_mut_slice().take_mut(11))!=11: return false
+  if not dst.as_slice().eq_at(0,b"a.d.mts.tsx"): return false
+  if ts_candidate(base:,directory:false,index:3,edit dst:dst.as_mut_slice().take_mut(11))!=11: return false
+  if not dst.as_slice().eq_at(0,b"a.d.mts.mts"): return false
+  if ts_candidate(base:,directory:false,index:4,edit dst:dst.as_mut_slice().take_mut(11))!=11: return false
+  if not dst.as_slice().eq_at(0,b"a.d.mts.cts"): return false
+  if ts_candidate(base:,directory:false,index:5,edit dst:dst.as_mut_slice().take_mut(12))!=12: return false
+  if not dst.as_slice().eq_at(0,b"a.d.mts.d.ts"): return false
+  if ts_candidate(base:,directory:false,index:6,edit dst:dst.as_mut_slice().take_mut(13))!=13: return false
+  if not dst.as_slice().eq_at(0,b"a.d.mts.d.mts"): return false
+  if ts_candidate(base:,directory:false,index:7,edit dst:dst.as_mut_slice().take_mut(13))!=13: return false
+  if not dst.as_slice().eq_at(0,b"a.d.mts.d.cts"): return false
+  if ts_candidate(base:,directory:false,index:8,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b"a.d.mts.js"): return false
+  if ts_candidate(base:,directory:false,index:9,edit dst:dst.as_mut_slice().take_mut(11))!=11: return false
+  if not dst.as_slice().eq_at(0,b"a.d.mts.jsx"): return false
+  if ts_candidate(base:,directory:false,index:10,edit dst:dst.as_mut_slice().take_mut(11))!=11: return false
+  if not dst.as_slice().eq_at(0,b"a.d.mts.mjs"): return false
+  if ts_candidate(base:,directory:false,index:11,edit dst:dst.as_mut_slice().take_mut(11))!=11: return false
+  if not dst.as_slice().eq_at(0,b"a.d.mts.cjs"): return false
+  if ts_candidate(base:,directory:false,index:12,edit dst:dst.as_mut_slice().take_mut(12))!=12: return false
+  if not dst.as_slice().eq_at(0,b"a.d.mts.json"): return false
+  if ts_candidate(base:,directory:false,index:13,edit dst:dst.as_mut_slice().take_mut(5))!=5: return false
+  if not dst.as_slice().eq_at(0,b"a.mjs"): return false
+  return ts_candidate(base:,directory:false,index:14,edit dst:dst.as_mut_slice())== -1
+fn test_candidates8()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,64]=fixed_new()
+  let base=b".d.cts"
+  if ts_candidate(base:,directory:false,index:0,edit dst:dst.as_mut_slice().take_mut(6))!=6: return false
+  if not dst.as_slice().eq_at(0,b".d.cts"): return false
+  if ts_candidate(base:,directory:false,index:1,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b".d.cts.ts"): return false
+  if ts_candidate(base:,directory:false,index:2,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b".d.cts.tsx"): return false
+  if ts_candidate(base:,directory:false,index:3,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b".d.cts.mts"): return false
+  if ts_candidate(base:,directory:false,index:4,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b".d.cts.cts"): return false
+  if ts_candidate(base:,directory:false,index:5,edit dst:dst.as_mut_slice().take_mut(11))!=11: return false
+  if not dst.as_slice().eq_at(0,b".d.cts.d.ts"): return false
+  if ts_candidate(base:,directory:false,index:6,edit dst:dst.as_mut_slice().take_mut(12))!=12: return false
+  if not dst.as_slice().eq_at(0,b".d.cts.d.mts"): return false
+  if ts_candidate(base:,directory:false,index:7,edit dst:dst.as_mut_slice().take_mut(12))!=12: return false
+  if not dst.as_slice().eq_at(0,b".d.cts.d.cts"): return false
+  if ts_candidate(base:,directory:false,index:8,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b".d.cts.js"): return false
+  if ts_candidate(base:,directory:false,index:9,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b".d.cts.jsx"): return false
+  if ts_candidate(base:,directory:false,index:10,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b".d.cts.mjs"): return false
+  if ts_candidate(base:,directory:false,index:11,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b".d.cts.cjs"): return false
+  if ts_candidate(base:,directory:false,index:12,edit dst:dst.as_mut_slice().take_mut(11))!=11: return false
+  if not dst.as_slice().eq_at(0,b".d.cts.json"): return false
+  if ts_candidate(base:,directory:false,index:13,edit dst:dst.as_mut_slice().take_mut(4))!=4: return false
+  if not dst.as_slice().eq_at(0,b".cjs"): return false
+  return ts_candidate(base:,directory:false,index:14,edit dst:dst.as_mut_slice())== -1
+fn test_candidates9()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,64]=fixed_new()
+  let base=b".ts"
+  if ts_candidate(base:,directory:false,index:0,edit dst:dst.as_mut_slice().take_mut(3))!=3: return false
+  if not dst.as_slice().eq_at(0,b".ts"): return false
+  if ts_candidate(base:,directory:false,index:1,edit dst:dst.as_mut_slice().take_mut(6))!=6: return false
+  if not dst.as_slice().eq_at(0,b".ts.ts"): return false
+  if ts_candidate(base:,directory:false,index:2,edit dst:dst.as_mut_slice().take_mut(7))!=7: return false
+  if not dst.as_slice().eq_at(0,b".ts.tsx"): return false
+  if ts_candidate(base:,directory:false,index:3,edit dst:dst.as_mut_slice().take_mut(7))!=7: return false
+  if not dst.as_slice().eq_at(0,b".ts.mts"): return false
+  if ts_candidate(base:,directory:false,index:4,edit dst:dst.as_mut_slice().take_mut(7))!=7: return false
+  if not dst.as_slice().eq_at(0,b".ts.cts"): return false
+  if ts_candidate(base:,directory:false,index:5,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b".ts.d.ts"): return false
+  if ts_candidate(base:,directory:false,index:6,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b".ts.d.mts"): return false
+  if ts_candidate(base:,directory:false,index:7,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b".ts.d.cts"): return false
+  if ts_candidate(base:,directory:false,index:8,edit dst:dst.as_mut_slice().take_mut(6))!=6: return false
+  if not dst.as_slice().eq_at(0,b".ts.js"): return false
+  if ts_candidate(base:,directory:false,index:9,edit dst:dst.as_mut_slice().take_mut(7))!=7: return false
+  if not dst.as_slice().eq_at(0,b".ts.jsx"): return false
+  if ts_candidate(base:,directory:false,index:10,edit dst:dst.as_mut_slice().take_mut(7))!=7: return false
+  if not dst.as_slice().eq_at(0,b".ts.mjs"): return false
+  if ts_candidate(base:,directory:false,index:11,edit dst:dst.as_mut_slice().take_mut(7))!=7: return false
+  if not dst.as_slice().eq_at(0,b".ts.cjs"): return false
+  if ts_candidate(base:,directory:false,index:12,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b".ts.json"): return false
+  return ts_candidate(base:,directory:false,index:13,edit dst:dst.as_mut_slice())== -1
+fn test_candidates10()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,64]=fixed_new()
+  let base=b"a.js.b"
+  if ts_candidate(base:,directory:false,index:0,edit dst:dst.as_mut_slice().take_mut(6))!=6: return false
+  if not dst.as_slice().eq_at(0,b"a.js.b"): return false
+  if ts_candidate(base:,directory:false,index:1,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"a.js.b.ts"): return false
+  if ts_candidate(base:,directory:false,index:2,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b"a.js.b.tsx"): return false
+  if ts_candidate(base:,directory:false,index:3,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b"a.js.b.mts"): return false
+  if ts_candidate(base:,directory:false,index:4,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b"a.js.b.cts"): return false
+  if ts_candidate(base:,directory:false,index:5,edit dst:dst.as_mut_slice().take_mut(11))!=11: return false
+  if not dst.as_slice().eq_at(0,b"a.js.b.d.ts"): return false
+  if ts_candidate(base:,directory:false,index:6,edit dst:dst.as_mut_slice().take_mut(12))!=12: return false
+  if not dst.as_slice().eq_at(0,b"a.js.b.d.mts"): return false
+  if ts_candidate(base:,directory:false,index:7,edit dst:dst.as_mut_slice().take_mut(12))!=12: return false
+  if not dst.as_slice().eq_at(0,b"a.js.b.d.cts"): return false
+  if ts_candidate(base:,directory:false,index:8,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"a.js.b.js"): return false
+  if ts_candidate(base:,directory:false,index:9,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b"a.js.b.jsx"): return false
+  if ts_candidate(base:,directory:false,index:10,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b"a.js.b.mjs"): return false
+  if ts_candidate(base:,directory:false,index:11,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b"a.js.b.cjs"): return false
+  if ts_candidate(base:,directory:false,index:12,edit dst:dst.as_mut_slice().take_mut(11))!=11: return false
+  if not dst.as_slice().eq_at(0,b"a.js.b.json"): return false
+  return ts_candidate(base:,directory:false,index:13,edit dst:dst.as_mut_slice())== -1
+fn test_candidates11()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,64]=fixed_new()
+  let base=b"a.JS"
+  if ts_candidate(base:,directory:false,index:0,edit dst:dst.as_mut_slice().take_mut(4))!=4: return false
+  if not dst.as_slice().eq_at(0,b"a.JS"): return false
+  if ts_candidate(base:,directory:false,index:1,edit dst:dst.as_mut_slice().take_mut(7))!=7: return false
+  if not dst.as_slice().eq_at(0,b"a.JS.ts"): return false
+  if ts_candidate(base:,directory:false,index:2,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b"a.JS.tsx"): return false
+  if ts_candidate(base:,directory:false,index:3,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b"a.JS.mts"): return false
+  if ts_candidate(base:,directory:false,index:4,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b"a.JS.cts"): return false
+  if ts_candidate(base:,directory:false,index:5,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"a.JS.d.ts"): return false
+  if ts_candidate(base:,directory:false,index:6,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b"a.JS.d.mts"): return false
+  if ts_candidate(base:,directory:false,index:7,edit dst:dst.as_mut_slice().take_mut(10))!=10: return false
+  if not dst.as_slice().eq_at(0,b"a.JS.d.cts"): return false
+  if ts_candidate(base:,directory:false,index:8,edit dst:dst.as_mut_slice().take_mut(7))!=7: return false
+  if not dst.as_slice().eq_at(0,b"a.JS.js"): return false
+  if ts_candidate(base:,directory:false,index:9,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b"a.JS.jsx"): return false
+  if ts_candidate(base:,directory:false,index:10,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b"a.JS.mjs"): return false
+  if ts_candidate(base:,directory:false,index:11,edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+  if not dst.as_slice().eq_at(0,b"a.JS.cjs"): return false
+  if ts_candidate(base:,directory:false,index:12,edit dst:dst.as_mut_slice().take_mut(9))!=9: return false
+  if not dst.as_slice().eq_at(0,b"a.JS.json"): return false
+  return ts_candidate(base:,directory:false,index:13,edit dst:dst.as_mut_slice())== -1
+fn test_index_order()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,20]=fixed_new()
+  if ts_candidate(base:b"",directory:true,index:0,edit dst:dst.as_mut_slice().take_mut(7))!= -2: return false
+  if ts_candidate(base:b"",directory:true,index:0,edit dst:dst.as_mut_slice())!=8: return false
+  if not dst.as_slice().eq_at(0,b"index.ts"): return false
+  if ts_candidate(base:b"",directory:true,index:1,edit dst:dst.as_mut_slice().take_mut(8))!= -2: return false
+  if ts_candidate(base:b"",directory:true,index:1,edit dst:dst.as_mut_slice())!=9: return false
+  if not dst.as_slice().eq_at(0,b"index.tsx"): return false
+  if ts_candidate(base:b"",directory:true,index:2,edit dst:dst.as_mut_slice().take_mut(8))!= -2: return false
+  if ts_candidate(base:b"",directory:true,index:2,edit dst:dst.as_mut_slice())!=9: return false
+  if not dst.as_slice().eq_at(0,b"index.mts"): return false
+  if ts_candidate(base:b"",directory:true,index:3,edit dst:dst.as_mut_slice().take_mut(8))!= -2: return false
+  if ts_candidate(base:b"",directory:true,index:3,edit dst:dst.as_mut_slice())!=9: return false
+  if not dst.as_slice().eq_at(0,b"index.cts"): return false
+  if ts_candidate(base:b"",directory:true,index:4,edit dst:dst.as_mut_slice().take_mut(9))!= -2: return false
+  if ts_candidate(base:b"",directory:true,index:4,edit dst:dst.as_mut_slice())!=10: return false
+  if not dst.as_slice().eq_at(0,b"index.d.ts"): return false
+  if ts_candidate(base:b"",directory:true,index:5,edit dst:dst.as_mut_slice().take_mut(10))!= -2: return false
+  if ts_candidate(base:b"",directory:true,index:5,edit dst:dst.as_mut_slice())!=11: return false
+  if not dst.as_slice().eq_at(0,b"index.d.mts"): return false
+  if ts_candidate(base:b"",directory:true,index:6,edit dst:dst.as_mut_slice().take_mut(10))!= -2: return false
+  if ts_candidate(base:b"",directory:true,index:6,edit dst:dst.as_mut_slice())!=11: return false
+  if not dst.as_slice().eq_at(0,b"index.d.cts"): return false
+  if ts_candidate(base:b"",directory:true,index:7,edit dst:dst.as_mut_slice().take_mut(7))!= -2: return false
+  if ts_candidate(base:b"",directory:true,index:7,edit dst:dst.as_mut_slice())!=8: return false
+  if not dst.as_slice().eq_at(0,b"index.js"): return false
+  if ts_candidate(base:b"",directory:true,index:8,edit dst:dst.as_mut_slice().take_mut(8))!= -2: return false
+  if ts_candidate(base:b"",directory:true,index:8,edit dst:dst.as_mut_slice())!=9: return false
+  if not dst.as_slice().eq_at(0,b"index.jsx"): return false
+  if ts_candidate(base:b"",directory:true,index:9,edit dst:dst.as_mut_slice().take_mut(8))!= -2: return false
+  if ts_candidate(base:b"",directory:true,index:9,edit dst:dst.as_mut_slice())!=9: return false
+  if not dst.as_slice().eq_at(0,b"index.mjs"): return false
+  if ts_candidate(base:b"",directory:true,index:10,edit dst:dst.as_mut_slice().take_mut(8))!= -2: return false
+  if ts_candidate(base:b"",directory:true,index:10,edit dst:dst.as_mut_slice())!=9: return false
+  if not dst.as_slice().eq_at(0,b"index.cjs"): return false
+  return ts_candidate(base:b"",directory:true,index:11,edit dst:dst.as_mut_slice())== -1
 fn test_path0()->bool:
   facets no_gc, fuel
   var dst:FixedArray[u8,128]=fixed_new()

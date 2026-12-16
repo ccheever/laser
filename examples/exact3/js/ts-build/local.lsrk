@@ -1,5 +1,5 @@
 from "text.lsrk" import base_validate
-
+from "schema_debug.lsrk" import ts_debug
 const TS_CODEC:Slice[u8]=b"\nconst $alphabet=\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\";\nfunction $encodeBytes(bytes:Uint8Array):string {\n    if (!(bytes instanceof Uint8Array)) throw new TypeError(\"expected Uint8Array\");\n    let value=0,bits=0;\n    const chars:string[]=[];\n    for(const b of bytes) {\n        value=(value<<8)|b;\n        bits+=8;\n        while(bits>=6) {\n            bits-=6;\n            chars.push($alphabet.charAt((value>>>bits)&63));\n        }\n    }\n    if(bits) chars.push($alphabet.charAt((value<<(6-bits))&63));\n    while(chars.length%4) chars.push(\"=\");\n    return chars.join(\"\");\n}\nfunction $decodeBytes(text:string):Uint8Array {\n    if (typeof text!==\"string\" || text.length%4) throw new TypeError(\"invalid base64\");\n    const bytes:number[]=[];\n    let value=0,bits=0;\n    for (const c of text) {\n        if (c===\"=\") break;\n        const n=$alphabet.indexOf(c);\n        if (n<0) throw new TypeError(\"invalid base64\");\n        value=(value<<6)|n;\n        bits+=6;\n        if(bits>=8) {\n            bits-=8;\n            bytes.push((value>>>bits)&255);\n        }\n    }\n    const result=new Uint8Array(bytes);\n    if ($encodeBytes(result)!==text) throw new TypeError(\"invalid base64\");\n    return result;\n}\n"
 
 // The schema loan has five words per declaration (tag, name, length,
@@ -137,7 +137,7 @@ fn ts_fields(text:Slice[u8],decl,fields:Slice[u32],flags:Slice[u8],p,mode:u32,ed
       continue
     if mode==1:
       if j!=0: n=ts_put(edit dst:,n:,s:b" | ")
-      n=ts_put(edit dst:,n:,s:name)
+      n=ts_debug(v:name,at:n,edit dst:)
       continue
     if not ts_converts(t:,text:,decl:,flags:): continue
     n=ts_put(edit dst:,n:,s:b",")
@@ -224,3 +224,57 @@ pub fn ts_generate(id,text:Slice[u8],decl,fields:Slice[u32],runtime:bool,edit fl
         n=ts_put(edit dst:,n:,s:b"; }\n")
   if n==0xffffffff: return -1
   return as_i64(n)
+
+const TS_BRIDGE:Slice[u8]=b"\ndeclare function __exact_turn_host(op:string, text:string): string;\nconst pending = new Map<string, [(v:any)=>void, (error:Error)=>void]>();\nexport function invoke(op:string, args:unknown):Promise<any> {\n    return new Promise((resolve,reject) => {\n        const id=__exact_turn_host(op,JSON.stringify(args));\n        pending.set(id,[resolve,reject]);\n    });\n}\nexport function __exactLocalPump():boolean {\n    const result=__exact_turn_host(\"poll\",\"\");\n    if (!result) return false;\n    const split=result.indexOf(\":\");\n    const id=result.slice(0,split);\n    const pair=pending.get(id)!;\n    pending.delete(id);\n    const payload=result.slice(split+2);\n    if(result.charAt(split+1)==\"+\") pair[0](JSON.parse(payload));\n    else pair[1](new Error(payload));\n    return true;\n}\n"
+
+const TS_BROWSER:Slice[u8]=b"\nexport function invoke(op:string,args:unknown) {\n    const i=op.indexOf(\"#\");\n    return __exactNativeCall(op.slice(0,i),op.slice(i+1),args);\n}\n"
+
+@export_abi
+pub fn ts_bridge(browser:bool,edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  var n:u32=0
+  if browser:
+    n=ts_put(edit dst:,n:,s:TS_BROWSER)
+  else:
+    n=ts_put(edit dst:,n:,s:TS_BRIDGE)
+  if n==0xffffffff: return -1
+  return as_i64(n)
+
+// A stage job resolves the schema, creates the directory, writes the bridge
+// for runtime bindings, renders the module and writes it. 6 and 7 terminate.
+@export_abi
+pub fn ts_stage_local(op:u32,ok,runtime:bool)->u32:
+  if op==0: return 1
+  if op>=6: return op
+  if not ok: return 7
+  if op==2 and not runtime: return 4
+  return op+1
+
+// Browser job words are pending request, next module and terminal status.
+// 1 tools, 2 snapshot, 3 canonicalize, 4 entry, 5 read, 6 declarations,
+// 7 checker, 8 link directory, 9 module, 10 bridge, 11 bundle, 12 bind,
+// 13 drop link, 14 drop stage, 15 publish, 16 refuse.
+@export_abi
+pub fn ts_local(edit job:Slice[u32],ok:bool,count:u32)->u32:
+  facets no_gc, fuel
+  if job.len!=3: return 0
+  let op=job[0]
+  if op>=15: return op
+  if op==14:
+    job[0]=job[2]
+  else if op==13:
+    job[0]=14
+  else if not ok and op!=0:
+    job[2]=16
+    job[0]=13
+    if op<=8: job[0]=14
+    if op<=2: job[0]=16
+  else:
+    job[0]=op+1
+    if op==8 and count==0: job[0]=10
+    if op==9:
+      if job[1]>=count: return 0
+      job[1]+=1
+      if job[1]<count: job[0]=9
+    if op==12: job[2]=15
+  return job[0]

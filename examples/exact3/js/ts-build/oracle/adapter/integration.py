@@ -71,3 +71,17 @@ if __name__=='__main__':
         results[pkg]=run(pkg)
         (tmp/'integration.json').write_text(json.dumps(results,indent=2))
         if results[pkg]['exit']: sys.exit(1)
+
+def skip_test():
+    file=src/'define.rs'
+    old=file.read_text()
+    test='define_args_are_mode_specific_sorted_json_literals'
+    cmd=['cargo','test','--offline','--locked','-p','exact-js-ts-build','--lib',test,'--','--nocapture']
+    try:
+        file.write_text(old[:old.index('    let mut buf = vec!')]+'    Vec::new()\n}\n')
+        p=subprocess.run(cmd,cwd=tree,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        (tmp/'skip.log').write_text(p.stdout)
+        assert p.returncode and '0 passed; 1 failed' in p.stdout and 'TS_K_CALL ts_define' not in p.stdout, p.stdout[-1000:]
+        return dict(command=' '.join(cmd),change='bypass ts_define and return no arguments',failed=1)
+    finally:
+        file.write_text(old)

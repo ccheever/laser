@@ -29,11 +29,16 @@ helpers=extract('src/lib.rs','node_module_pkg')+extract('src/lib.rs','sha256_hex
 helpers+=extract('src/check.rs','byte_column')+extract('src/admit.rs','is_intl_member_method')
 for name in ['normalize_relative','types_package_name','split_package_specifier','strip_query_and_fragment','is_reserved_top_level']:
     helpers+=extract('src/snapshot.rs',name)
+snapshot=(root/'src/snapshot.rs').read_text()
+helpers+=snapshot[snapshot.index('const SOURCE_EXTENSIONS'):snapshot.index('fn collect_exports_targets')]
+helpers+=Path('oracle/candidates.rs').read_text()
 (tmp/'rules.rs').write_text(common[common.index('fn literal'):]+helpers+Path('oracle/rules.rs').read_text())
 local=(root/'src/local.rs').read_text()
 stage=local[local.index('    let mut text ='):local.index('    fs::write(stage.join(format!')].replace('        fs::write(stage.join(BRIDGE), BRIDGE_TS)?;', '')
 stage='fn stage(schema:&ModuleSchema,id:&str,runtime:bool)->String {\n'+stage+'    text\n}\n'
 stage+=local[local.index('fn fields('):local.index('// This module lives')]
+stage+=local[local.index('const BRIDGE_TS'):local.index('/// Bind a graph')]
+stage+='const BROWSER_TS:&str='+local[local.index('r##"'):local.index('"##,')+3]+';\n'
 codec=(root/'src/local/bytes.rs').read_text().replace('use exact_module_schema::{FieldDecl, ModuleSchema, TypeRef};','use super::{FieldDecl,ModuleSchema,TypeRef};')
 loan=Path('oracle/adapter/schema.rs').read_text().split('        let mut buf =')[0]
 loan=loan[:loan.index('    fn generate(')]+'    fn pack(schema:&ModuleSchema)->Self {\n'+loan[loan.index('        let mut view ='):]+'        view\n    }\n}\n'
@@ -42,7 +47,7 @@ for name in ('flows','direct'):
     (tmp/(name+'.rs')).write_text(common[common.index('fn literal'):]+Path('oracle/'+name+'.rs').read_text())
 prefix=Path('oracle/maps.rs').read_text()
 prefix=prefix[prefix.index('use exact_js_admit'):prefix.index('fn map_case(')]
-(tmp/'exercise.rs').write_text('use std::path::{Path,PathBuf,Component};\n'+prefix+private+helpers[helpers.index('fn sha256_hex'):]+Path('oracle/exercise.rs').read_text()+'\nuse sha2::{Digest,Sha256};\n')
+(tmp/'exercise.rs').write_text('use std::path::{Path,PathBuf,Component};\n'+prefix+private+helpers[helpers.index('fn sha256_hex'):helpers.index('const SOURCE_EXTENSIONS')]+Path('oracle/exercise.rs').read_text()+'\nuse sha2::{Digest,Sha256};\n')
 check=(root/'src/check.rs').read_text()
 lib=(root/'src/lib.rs').read_text()
 h=check[check.index('const HARNESS'):check.index('pub fn types(')]

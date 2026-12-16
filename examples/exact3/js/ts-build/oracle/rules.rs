@@ -2,7 +2,8 @@ use sha2::{Digest, Sha256};
 use std::path::{Component, Path, PathBuf};
 
 fn main() {
-    println!("from \"policy.lsrk\" import ts_normalize, ts_types, ts_intl, ts_digest, ts_normal, ts_package, ts_strip, ts_split, ts_column, ts_reserved, ts_binding");
+    println!("from \"policy.lsrk\" import ts_normalize, ts_types, ts_intl, ts_digest, ts_normal, ts_package, ts_strip, ts_split, ts_column, ts_reserved, ts_binding, ts_candidate");
+    candidates();
     for (i, s) in [
         "",
         "/",
