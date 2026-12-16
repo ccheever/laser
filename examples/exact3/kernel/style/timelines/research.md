@@ -171,7 +171,7 @@ nine placements with the original test intervals, and writer output for
 nonfinite offsets. The generated comparison covered ten million calls.
 The old combined counts above belong to a different source join. Current
 [evidence](evidence.json) records 96 focused tests and 30 explicit
-faults. The style suite passed 153 tests and reached 11 timeline bindings.
+faults. The first style run passed 153 tests and reached 11 timeline bindings.
 The 30 SVG tests passed without touching a timeline binding.
 
 [observed] The first 160 sampled changes produced twelve survivors.
@@ -360,3 +360,40 @@ and 2,572,288 bytes respectively. Rust control changes ranged from
 [inferred] Retain Rust. All measured pairs favored it, with substantial
 variation on this shared machine. These samples cannot establish the
 cost of each boundary operation or an improvement over the last run.
+
+### Archive reproduction
+
+[observed] The first export of 1faa8caa90 ran the full group driver
+with existing Cargo targets. All 916 tracked files under kernel/style
+still matched their Git blobs after the run. The second export of
+525f60ae97 included the added boundary and adapter tests. It started
+with empty Cargo and Laser caches. Both used `git archive HEAD` and
+ran without Git metadata or the lane variables LANE_ROOT and
+EXACT3_BASE. Both ran on macOS arm64. Linux x86-64 remains untested.
+
+[observed] The 153 original style tests reached 11 bindings in the
+first export and 10 in the fresh target. The only difference in the
+two evidence.json files was ks_timeline_finite. Four additional
+runs of the integrated suite with one, two, default and default
+test threads passed 153 each and reached 10, 10, 10 and 11 bindings
+respectively. The source of the variation was not isolated. The
+[fresh evidence](evidence.json) records ten. Separate probes for
+AnimationRange::is_finite and ViewTimelineInset::is_finite both
+required that binding and detected the changed answer when it
+was skipped. The original suite alone cannot establish their coverage.
+
+[observed] The December 16 repository gate passed budgets but reported
+ETIMEDOUT for caps tests, issues and references, then “4 check(s)
+failed in 60.06s.” The four commands passed in sequence, including
+22 cap tests and 2,475 references in 74,429 files with zero errors
+or unchecked references.
+
+[observed] The second full check exited zero. All 919 tracked style
+files matched their Git blobs afterward, with no additions. The
+archived run passed 96 replay tests and four private tests on each
+of native O3, ASan/UBSan, Pilot and Node Wasm. The 153 style,
+30 SVG and 208 lowering tests passed on each side. Both deliberate
+lowering failures identified the animation-range attribute. The
+recorded sweep matched the compiler pin and every input digest.
+The evidence, entry, boundary and dependent reports match the files
+written under the fresh target.

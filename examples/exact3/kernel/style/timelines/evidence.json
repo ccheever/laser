@@ -188,7 +188,6 @@
         "ks_animation_timeline_name",
         "ks_range_name_offsets",
         "ks_timeline_css",
-        "ks_timeline_finite",
         "ks_timeline_is_linked",
         "ks_timeline_link",
         "ks_timeline_parse"
