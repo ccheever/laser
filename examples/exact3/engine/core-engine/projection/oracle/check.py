@@ -220,6 +220,19 @@ def generate():
     generated+='\n'+private[private.index('fn heaviest_increasing('):]+'\n'+P('oracle/gaps.rs').read_text()
     (work/'generated.rs').write_text(generated)
 
+def overflow():
+    probe=work/'weight.lsrk'
+    probe.write_text(join(['order.lsrk','oracle/overflow_test.lsrk']))
+    run(laser,'build',probe,'--release','--lean','--emit-abi',abi,'--static-lib',abi/'libweight.a')
+    private=(src/'publication/structure.rs').read_text()
+    (work/'overflow.rs').write_text(P('oracle/overflow.rs').read_text()+'\n'+private[private.index('fn heaviest_increasing('):])
+    modes={}
+    for checks,debug in [('no','yes'),('yes','no')]:
+        run('rustc','--edition=2021','-Awarnings','-O','-C','overflow-checks='+checks,'-C','debug-assertions='+debug,
+            'overflow.rs','-L','abi','-lstatic=weight','-o','overflow',cwd=work)
+        modes[checks]=run('./overflow',checks,cwd=work).strip()
+    return modes
+
 def main():
     quick='quick' in sys.argv
     k_only='k' in sys.argv
@@ -252,6 +265,7 @@ def main():
     build(source(),report['rungs'][1])
     if not k_only:
         generate()
+        report["overflow_checks"]=overflow()
         run('rustc','--edition=2021','-Awarnings','-O','generated.rs','-L','abi','-lstatic=projection','-lstatic=ledger','-o','generated',cwd=work)
         count,structural,owner,epochs,visits,limits=map(int,run('./generated',cwd=work).split())
         assert structural>0 and owner>0 and epochs==visits==16384

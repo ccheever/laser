@@ -1,5 +1,4 @@
 file	line	was	became	reason
-structure.lsrk	6	<	<=	The extra assignment on equality writes n back to itself when selecting the shorter length.
 candidate.lsrk	10	<	<=	The comparison runs only when the two minor keys differ.
 candidate.lsrk	11	<	<=	Ordinal is the unique index assigned at append. Heap comparisons always compare two different elements.
 candidate.lsrk	65	and	or	The private comparator receives only two checked ten-word prefixes of a 21-word packet. Both lengths are always ten.
