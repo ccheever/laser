@@ -59,3 +59,144 @@ Both were rejected at the pin. The new check and Lean verification
 also accept 36's last use, 40's reordered fields, both indexed writes
 in 70 and the field edit in 71. Mixed indentation in 40 still fails.
 These last reductions have no independent line assignment in the census.
+
+[observed] Another change affects the safety of existing builds.
+For [87](repro/delivery-undefined-call.md) both compilers reject direct
+K checks. On the pin, lowering first, building the Beam and running the
+Rust caller gives `Ok(1) [0]`. On the trial, `laser lower-k probe.lsrk`
+stops with ``[LSR0102] unknown K function `missing_initializer` ``.
+
+## What still waits
+
+[inferred] Rank by the final column above. The counts measure exposure
+to a request. They are upper bounds on the work a compiler change could
+remove. In particular, an absent K implementation is not a compiler
+refusal. Run `laser check` on each linked input except where a build is
+specified.
+
+| Waiting lines | Capability still needed | Trial refusal |
+|---:|---|---|
+| 77,758 | **25** Pass plain record inputs to a persistent owner on both targets. Carry private messages on wasm32. | [Record input](repro/25-owner-input.lsrk) gives `expected a scalar or one of this owner's private messages (plain records are result-only)`. The [private result](repro/25-owner-message.lsrk) builds on native. Wasm gives `Wasm owner build: private owner messages require a native issuing session`. |
+| 72,242 | **17** Make checked host operations available to joined callers with borrowed data and typed replies. | [Borrowed text](repro/trial-host/color.lsrk) gives `host operation: K line 2: host inputs must be integer or bool copies`. |
+| 38,869 | **14** Carry a wider value or a record in a variant. | [Wide payload](repro/14-wide-payload.lsrk) gives `K line 2: expected a variant name, Variant(field: i32) or Variant(field: u32)`. Both narrower forms check. |
+| 38,319 | **16** Accept a generic record and an implementation chosen by a trait bound. | [Generic](repro/16-generic-record.lsrk) and [trait](repro/16-trait.lsrk) both give `K line 2: expected fn or pub fn`. |
+| 33,404 | **15** Lend a caller-selected operation and its state to a public function. | [Visitor](repro/15-seam-query.lsrk) gives `[LSR0105] function parameters require a private function. Export a wrapper with a concrete target`. |
+| 31,872 | **10** Lend a slice in a record while bounding its lifetime by the source loan. | [Public view](repro/10-borrow.lsrk) gives `K line 2: public record fields require a fixed-width integer, float, bool or shared record`. |
+| 27,665 | **72** Keep a callable for later invocation. | [Stored field](repro/72-callable-field.lsrk) gives `K line 2: expected one typed field per line`. |
+| 21,380 | **05** Cross the host boundary with a typed arena binding. | Build [arena](repro/05-arena-binding.lsrk) with `--release --lean --target=wasm32 -o "$OUT/a.wasm"`. `Wasm Arena, Pool and Handle values must stay inside a call. Export a function that operates on caller slices.` |
+| 906 | **65** Upgrade a weak reference while its owner lives. | [Weak reference](repro/65-weak-handle.lsrk) gives ``[LSR0101] unknown type `Weak` ``. |
+| 461 | **38** Propagate a panic payload to the caller. | [Panic](repro/38-panic.lsrk) gives ``[LSR0102] unknown K function `panic_any` ``. |
+
+### Owner inputs
+
+[observed] From `examples/exact3/` use a fresh output directory per
+file and target. For both reductions above `name=Queue`. For the port
+use the name in the [owner register](update8/owners.tsv). The register
+contains every tracked K file declaring an owner outside `feedback/`,
+including duplicates under `vendor/` and negative inputs under `repro/`.
+A dash in a build column means that additional form was not run.
+
+```sh
+laser build "$file" --owner "$name" --lean --release --target=native64 --emit-abi "$OUT/abi"
+laser build "$file" --owner "$name" --lean --release --target=wasm32 -o "$OUT/test.wasm"
+```
+
+[observed] The same **35 of 235** files build directly on both targets.
+The first diagnostics agree in cause across targets. There are 97
+files outside vendor and repro directories, of which 15 build directly.
+Each line count below joins the failed file to request 25 through
+`coverage.csv`. Different failures can affect the same Rust row.
+
+| First result on the original file | Files | Linked Rust lines |
+|---|---:|---:|
+| Accepted | 35 | 674 |
+| Parent path rejected as a sibling import | 8 | 9,972 |
+| Missing type in a fragment | 123 | 3,729 |
+| Absent sibling in the source directory | 24 | 3,070 |
+| Missing K function | 33 | 2,427 |
+| Executable sibling where only records and imports are allowed | 1 | 1,374 |
+| Borrowed slice escapes a method | 5 | 0 |
+| Unknown identifier | 2 | 0 |
+| Unsupported method parameter | 1 | 0 |
+| Unsupported persistent local | 1 | 0 |
+| Unknown arena method | 1 | 0 |
+| Plain record argument | 1 | 0 |
+
+[observed] Of the 21 owners linked to open 25 rows, only
+[CeProjectionSizes](../engine/core-engine/projection/intrinsics.lsrk)
+stands alone. Stage the remaining 20 with the declaration providers
+and joins below. Nineteen then build unchanged on both targets.
+[CorePagedColumn](../engine/core/lead/column.lsrk) reaches the record
+argument refusal after adding its constants and three records from
+[types](../engine/core/types.lsrk). Split `id: CoreSlotId` in the three
+methods into `slot,generation: u32` and pass
+`id: CoreSlotId(slot:,generation:)` at each call. Both targets build
+that spelling. The original record refusal therefore costs **343 lines**
+before the split and zero after it. It is separate from the 77,758
+lines with no mapped owner.
+
+| Directory under `examples/exact3/` | Inputs prepared in scratch |
+|---|---|
+| `engine/core-engine/drawing` | `oracle/owners.py` stages head, payload and roster with `tests=False`. |
+| `engine/core-engine/input` | `oracle/link.py` links commands, holds and storage with `owner=True`. |
+| `engine/core-engine/projection` | `oracle/providers.py` supplies `ledger()`. |
+| `engine/core-engine/publish` | `oracle/run.py` supplies `source_code()` for queue and view. Strip `@export_abi` for view as in `build_view`. |
+| `engine/core-engine/snapshot` | `oracle/check.py` supplies `source('mount')`. |
+| `engine/core-plan/links` | `oracle/holders.py` joins the plan reference operations to the table with its record sibling. |
+| `engine/core-plan/session` | `oracle/source.py` supplies `live_owner()`, `timer_owner()` and `implementation()`. Use the lead's `imported_owner` plus `owner.lsrk` for the last. |
+| `game/core/content` | Prefix `native_owner.lsrk` with the output of `oracle/owner.py`. |
+| `game/core/delivery` | Use `pending.lsrk` with `fields.lsrk` from `oracle/owner.py`. |
+| `game/core/views` | `oracle/owners.py` joins the shared providers privately for layer, scene and snapshot. |
+
+### Host calls
+
+[observed] These are the three largest open 17 seams by distinct Rust
+source lines. Each reduction keeps one necessary boundary and removes
+other arguments or simplifies the result to isolate the first refusal.
+Run both commands with `file` pointing to the linked input.
+
+```sh
+laser build "$file" --host --release --target=native64 --emit-abi "$OUT/abi"
+laser build "$file" --host --release --target=wasm32 -o "$OUT/host.wasm"
+```
+
+| Seam | Lines | Boundary attempted | First diagnostic on both targets |
+|---|---:|---|---|
+| [web expr-eval](repro/trial-host/web.lsrk) | 9,771 | `web/src/expr_analysis.rs` passes a plan, a two-word code range and a scope to `constant`. Even the range alone fails. | `host operation: expected a fixed-width integer or bool in a host signature, got Code` |
+| [ColorValue::parse_light_dark](repro/trial-host/color.lsrk) | 5,391 | `kernel/style/src/style.rs` borrows text. Keep the bytes and ask only whether a color was found. | `host operation: K line 2: host inputs must be integer or bool copies` |
+| [StyleProps::row_projection](repro/trial-host/row.lsrk) | 5,218 | `kernel/style/build.rs` generates `get` returning a borrowed `RowValue`. Even a one-field copy fails. | `host operation: expected a fixed-width integer or bool in a host signature, got RowValue` |
+
+[observed] The [handle control](repro/trial-host/scalar.lsrk) uses
+`u32` handles. A Rust implementation and a Node instance both returned
+true then false with five calls total. The second call skipped the final
+projection. The host now owns backing storage, lifetimes and lookup.
+This control does not parse a color, evaluate an expression or return a
+borrowed row. The [sibling control](repro/trial-host/graph.lsrk) gives
+`host operation: K line 1: a host unit cannot import a sibling or define an owner`.
+
+[observed] On the scalar control, `test` and `verify` give
+`host operations need standalone check or build --host`.
+`build --host --lean` gives `host operation: unsupported host argument --lean. Use a standalone K file with runtime checks only`.
+No Pilot result is produced. A successful host binding alone supplies
+neither the three-arm tests nor the Lean evidence for rungs 1 and 2.
+
+The unchanged [files](repro/17-seam-files.lsrk) and
+[loopback](../web/output/repro/delivery-host.lsrk) declarations build
+on both targets with `--host`. The [window surface](../game/native/repro/platform.lsrk)
+builds on native64. Its `u64` reply gives
+`host operation: wasm32 host results must fit 32 bits`.
+
+[observed] In a separate [callback scan](update8/callbacks.tsv), check
+each of the 157 non-vendored K files outside `feedback/` with a top-level
+`extern fn` or a single-line function signature containing `: fn(`,
+allowing whitespace after the colon. Of those, 61 check on both versions,
+93 fail on both and only the three host examples above start checking.
+An isolated fragment can lack a provider. No new private function
+parameter case in this scan establishes a completed runtime callback.
+
+[observed] The [602 paired commands](update8/requests.tsv) include checks
+of all 200 original K and Beam files and eight new inputs. The guide's
+`python3 examples/check.py` also passed all 12 examples on each compiler.
+A Rust client and a Node instance each added child 42 to `OwSnapshot`
+and read `OrPoint.x` as zero from `OrHolder`. The wasm32 read replaced
+a nonzero sentinel. The tests for 15 each returned one on wasm32.

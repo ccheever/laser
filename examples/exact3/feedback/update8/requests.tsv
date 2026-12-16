@@ -224,6 +224,9 @@ laser build repro/trial-host/graph.lsrk --host --release --target=native64 --emi
 laser build repro/trial-host/row.lsrk --host --release --target=native64 --emit-abi $OUT/abi	repro/trial-host/row.lsrk: K line 2: expected fn or pub fn	host operation: expected a fixed-width integer or bool in a host signature, got RowValue
 laser build repro/trial-host/scalar.lsrk --host --release --target=native64 --emit-abi $OUT/abi	repro/trial-host/scalar.lsrk: K line 2: expected fn or pub fn	accepted
 laser build repro/trial-host/web.lsrk --host --release --target=native64 --emit-abi $OUT/abi	repro/trial-host/web.lsrk: K line 2: expected fn or pub fn	host operation: expected a fixed-width integer or bool in a host signature, got Code
+laser test repro/17-host-call-extern.lsrk --json	repro/17-host-call-extern.lsrk: K line 2: expected fn or pub fn	repro/17-host-call-extern.lsrk: K line 2: host operations need standalone check or build --host
+laser test repro/17-seam-files.lsrk --json	repro/17-seam-files.lsrk: K line 1: expected fn or pub fn	repro/17-seam-files.lsrk: K line 1: host operations need standalone check or build --host
+laser test repro/trial-host/scalar.lsrk --json	repro/trial-host/scalar.lsrk: K line 2: expected fn or pub fn	repro/trial-host/scalar.lsrk: K line 2: host operations need standalone check or build --host
 laser build repro/17-host-call-extern.lsrk --host --release --target=wasm32 -o $OUT/test.wasm	repro/17-host-call-extern.lsrk: K line 2: expected fn or pub fn	accepted
 laser build repro/17-seam-brotli.lsrk --host --release --target=wasm32 -o $OUT/test.wasm	repro/17-seam-brotli.lsrk: K line 2: expected fn or pub fn	host operation: K line 2: host inputs must be integer or bool copies
 laser build repro/17-seam-files.lsrk --host --release --target=wasm32 -o $OUT/test.wasm	repro/17-seam-files.lsrk: K line 1: expected fn or pub fn	accepted
@@ -235,6 +238,7 @@ laser build repro/trial-host/web.lsrk --host --release --target=wasm32 -o $OUT/t
 laser lower-k repro/17-host-call-extern.lsrk	repro/17-host-call-extern.lsrk: K line 2: expected fn or pub fn	repro/17-host-call-extern.lsrk: K line 2: host operations need standalone check or build --host
 laser lower-k repro/17-seam-brotli.lsrk	repro/17-seam-brotli.lsrk: K line 2: expected fn or pub fn	repro/17-seam-brotli.lsrk: K line 2: host operations need standalone check or build --host
 laser lower-k repro/17-seam-files.lsrk	repro/17-seam-files.lsrk: K line 1: expected fn or pub fn	repro/17-seam-files.lsrk: K line 1: host operations need standalone check or build --host
+laser lower-k repro/delivery-undefined-call.lsrk	accepted	repro/delivery-undefined-call.lsrk: [LSR0102] unknown K function `missing_initializer`
 laser lower-k repro/trial-host/color.lsrk	repro/trial-host/color.lsrk: K line 2: expected fn or pub fn	repro/trial-host/color.lsrk: K line 2: host operations need standalone check or build --host
 laser lower-k repro/trial-host/graph.lsrk	repro/trial-host/graph.lsrk: K line 2: expected fn or pub fn	repro/trial-host/graph.lsrk: repro/trial-host/graph.lsrk: K line 2: expected fn or pub fn
 laser lower-k repro/trial-host/row.lsrk	repro/trial-host/row.lsrk: K line 2: expected fn or pub fn	repro/trial-host/row.lsrk: K line 2: host operations need standalone check or build --host
@@ -327,6 +331,10 @@ laser build repro/30-wasm-ld-arg-ignored.lsrk --lean --release --target=native64
 laser build repro/31-grouped-edit.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR1003] cannot write to read-only slice parameter `b`	[LSR1003] cannot write to read-only slice parameter `b`
 laser build repro/32-cache-exported.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
 laser build repro/32-cache-private.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/33-hyphen-file-name.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/34-slice-equality.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0105] operator Eq cannot combine `Slice[u8]` and `Slice[u8]`	[LSR0105] operator Eq cannot combine `Slice[u8]` and `Slice[u8]`
+laser build repro/35-float-literal.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/35-float-literal.lsrk: K line 3: a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements	repro/35-float-literal.lsrk: K line 3: a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements
+laser build repro/36-loan-hint.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
 laser build repro/39-edit-and-read.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR1003] aliasing conflict on `c`: cannot acquire Shared access while Exclusive lock (from 176..209) is active (Law 1)	[LSR1003] aliasing conflict on `c`. An edit needs exclusive access across arguments
 laser build repro/40-constructor-order.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0109] expected constructor field `left`	accepted
 laser build repro/41-static-lib-ar.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
@@ -354,7 +362,10 @@ laser build repro/83-edit.lsrk --lean --release --target=native64 --emit-abi $OU
 laser build repro/85-alias/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/85-alias/app.lsrk: K line 2: invalid or duplicate imported name `press_targets`	repro/85-alias/app.lsrk: K line 2: invalid or duplicate imported name `press_targets`
 laser build repro/88-zero-ties.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
 laser build repro/89-test-arm.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/delivery-undefined-call.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0102] unknown K function `missing_initializer`	[LSR0102] unknown K function `missing_initializer`
 laser build repro/n17_host_call_asm.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/n17_host_call_asm.lsrk: K line 3: expected a named register or shift below 64, got #0x80	repro/n17_host_call_asm.lsrk: K line 3: expected a named register or shift below 64, got #0x80
+laser build repro/25-owner-target.lsrk --owner OwSnapshot --target=native64 --lean --release --emit-abi $OUT --static-lib $OUT/libowner.a	--target requires check, verify, build or native test on a source file	accepted
+laser build repro/n25_owner_record_result.lsrk --owner OrHolder --target=native64 --lean --release --emit-abi $OUT --static-lib $OUT/libowner.a	--target requires check, verify, build or native test on a source file	accepted
 laser build repro/25-owner-input.lsrk --owner Queue --lean --release --emit-abi $OUT/abi	native K build: expected a named .lsrk module and valid identifiers	native K build: expected a scalar or one of this owner's private messages (plain records are result-only)
 laser build repro/25-owner-message.lsrk --owner Queue --lean --release --emit-abi $OUT/abi	native K build: expected a named .lsrk module and valid identifiers	accepted
 laser build repro/25-owner-target.lsrk --owner OwSnapshot --lean --release --emit-abi $OUT/abi	native K build: expected a named .lsrk module and valid identifiers	accepted
@@ -432,6 +443,10 @@ laser test repro/26-recursion-lean.lsrk --json	accepted (1 passed)	accepted (1 p
 laser test repro/28-pilot-bool-or.lsrk --json	accepted (1 passed)	accepted (1 passed)
 laser test repro/29-c-keyword-field.lsrk --json	accepted (1 passed)	accepted (1 passed)
 laser test repro/31-grouped-edit.lsrk --json	[LSR1003] cannot write to read-only slice parameter `b`	[LSR1003] cannot write to read-only slice parameter `b`
+laser test repro/33-hyphen-file-name.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/34-slice-equality.lsrk --json	[LSR0105] operator Eq cannot combine `Slice[u8]` and `Slice[u8]`	[LSR0105] operator Eq cannot combine `Slice[u8]` and `Slice[u8]`
+laser test repro/35-float-literal.lsrk --json	repro/35-float-literal.lsrk: K line 3: a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements	repro/35-float-literal.lsrk: K line 3: a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements
+laser test repro/36-loan-hint.lsrk --json	accepted (1 passed)	accepted (1 passed)
 laser test repro/39-edit-and-read.lsrk --json	[LSR1003] aliasing conflict on `c`: cannot acquire Shared access while Exclusive lock (from 176..209) is active (Law 1)	[LSR1003] aliasing conflict on `c`. An edit needs exclusive access across arguments
 laser test repro/40-constructor-order.lsrk --json	[LSR0109] expected constructor field `left`	accepted (1 passed)
 laser test repro/42-const-call.lsrk --json	[LSR0114] invalid constant CC_SIZE. expression does not match the declared constant type	[LSR0114] invalid constant CC_SIZE. expression does not match the declared constant type
@@ -459,12 +474,12 @@ laser verify repro/trial-host/row.lsrk	repro/trial-host/row.lsrk: K line 2: expe
 laser verify repro/trial-host/scalar.lsrk	repro/trial-host/scalar.lsrk: K line 2: expected fn or pub fn	repro/trial-host/scalar.lsrk: K line 2: host operations need standalone check or build --host
 laser verify repro/trial-host/web.lsrk	repro/trial-host/web.lsrk: K line 2: expected fn or pub fn	repro/trial-host/web.lsrk: K line 2: host operations need standalone check or build --host
 laser verify repro/26-recursion-lean.lsrk --lean --json	26-recursion-lean.function 0 failed Lean cutpoint check	26-recursion-lean.function 0 failed Lean cutpoint check
-laser verify repro/36-named-view.lsrk --lean --json	{'file': 'repro/36-named-view.lsrk', 'code': 'LSR1003', 'severity': 'Error', 'message': 'aliasing conflict on `buf`: cannot acquire Exclusive access while Shared lock (from 50..64) is active (Law 1)', 'hint': 'Create and use the view inside a smaller block. Access the original storage after that block ends.', 'source': 'k', 'span_kind': 'row', 'span': [70, 78], 'loc': 'line 4:2 (70..78)'}	accepted (0/2 Lean)
-laser verify repro/40-constructor-order.lsrk --lean --json	{'file': 'repro/40-constructor-order.lsrk', 'code': 'LSR0109', 'severity': 'Error', 'message': 'expected constructor field `left`', 'hint': None, 'source': 'k', 'span_kind': 'row', 'span': [235, 266], 'loc': 'line 6:2 (235..266)'}	accepted (0/0 Lean)
+laser verify repro/36-named-view.lsrk --lean --json	[LSR1003] aliasing conflict on `buf`: cannot acquire Exclusive access while Shared lock (from 50..64) is active (Law 1)	accepted (0/2 Lean)
+laser verify repro/40-constructor-order.lsrk --lean --json	[LSR0109] expected constructor field `left`	accepted (0/0 Lean)
 laser verify repro/48-saved-index.lsrk --lean --json	48-saved-index.write failed certify bounds_eliminated	48-saved-index.write failed certify bounds_eliminated
 laser verify repro/70-field-value.lsrk --lean --json	repro/70-field-value.lsrk: K line 7: use a simple index and bind the new field value before assignment	accepted (1/3 Lean)
 laser verify repro/70-indexed-field.lsrk --lean --json	repro/70-indexed-field.lsrk: K line 6: invalid assignment target	accepted (1/2 Lean)
-laser verify repro/71-edit-field.lsrk --lean --json	{'file': 'repro/71-edit-field.lsrk', 'code': 'LSR1003', 'severity': 'Error', 'message': 'edit argument `n` of `clear` needs a writable variable', 'hint': 'Use a var or edit parameter. To change a field, edit a local copy and assign it back after the call.', 'source': 'k', 'span_kind': 'row', 'span': [110, 132], 'loc': 'line 7:2 (110..132)'}	accepted (1/1 Lean)
+laser verify repro/71-edit-field.lsrk --lean --json	[LSR1003] edit argument `n` of `clear` needs a writable variable	accepted (1/1 Lean)
 prlimit --as=536870912 -- laser --version	accepted	accepted
 laser build examples/adapter/probe.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
 laser build examples/arena/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
@@ -483,7 +498,7 @@ laser build repro/01-needle-forms.lsrk --lean --release --target=wasm32 -o $OUT/
 laser build repro/01-needle-nonliteral.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
 laser build repro/02-undefined-call.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0102] unknown K function `close`	[LSR0102] unknown K function `close`
 laser build repro/03-f32-literal-precision.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
-laser build repro/04-wasm-stack-frame.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	wasm32 clang failed (exit status: 1):	wasm32 clang failed (exit status: 1):
+laser build repro/04-wasm-stack-frame.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	wasm32 clang failed (exit status: 1): <stdin>:1474:10: error: stack frame size (65552) exceeds limit (65536) in 'laser_sf_probe' [-Werror,-Wframe-larger-than]	wasm32 clang failed (exit status: 1): <stdin>:1474:10: error: stack frame size (65552) exceeds limit (65536) in 'laser_sf_probe' [-Werror,-Wframe-larger-than]
 laser build repro/05-arena-binding.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	error: 05-arena-binding.ab_refresh: Wasm Arena, Pool and Handle values must stay inside a call. Export a function that operates on caller slices.	error: 05-arena-binding.ab_refresh: Wasm Arena, Pool and Handle values must stay inside a call. Export a function that operates on caller slices.
 laser build repro/05-slice-i64-export.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
 laser build repro/05-slice-i64-local.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
@@ -513,7 +528,7 @@ laser build repro/11-lean-loop-count-plus-one.lsrk --lean --release --target=was
 laser build repro/11-lean-loop-index-expression.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
 laser build repro/12-arena-slice-view.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
 laser build repro/13-pilot-fuel.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
-laser build repro/13-pilot-slice-copy.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	wasm32 clang failed (exit status: 1):	wasm32 clang failed (exit status: 1):
+laser build repro/13-pilot-slice-copy.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	wasm32 clang failed (exit status: 1): <stdin>:1483:10: error: stack frame size (2097152) exceeds limit (65536) in 'laser_test_pc_probe' [-Werror,-Wframe-larger-than]	wasm32 clang failed (exit status: 1): <stdin>:1483:10: error: stack frame size (2097152) exceeds limit (65536) in 'laser_test_pc_probe' [-Werror,-Wframe-larger-than]
 laser build repro/14-sum-payload.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
 laser build repro/14-unsigned-payload.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
 laser build repro/14-wide-payload.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/14-wide-payload.lsrk: K line 2: expected a variant name, Variant(field: i32) or Variant(field: u32)	repro/14-wide-payload.lsrk: K line 2: expected a variant name, Variant(field: i32) or Variant(field: u32)
@@ -553,6 +568,10 @@ laser build repro/30-wasm-ld-arg-ignored.lsrk --lean --release --target=wasm32 -
 laser build repro/31-grouped-edit.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR1003] cannot write to read-only slice parameter `b`	[LSR1003] cannot write to read-only slice parameter `b`
 laser build repro/32-cache-exported.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
 laser build repro/32-cache-private.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/33-hyphen-file-name.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/34-slice-equality.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0105] operator Eq cannot combine `Slice[u8]` and `Slice[u8]`	[LSR0105] operator Eq cannot combine `Slice[u8]` and `Slice[u8]`
+laser build repro/35-float-literal.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/35-float-literal.lsrk: K line 3: a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements	repro/35-float-literal.lsrk: K line 3: a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements
+laser build repro/36-loan-hint.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
 laser build repro/39-edit-and-read.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR1003] aliasing conflict on `c`: cannot acquire Shared access while Exclusive lock (from 176..209) is active (Law 1)	[LSR1003] aliasing conflict on `c`. An edit needs exclusive access across arguments
 laser build repro/40-constructor-order.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0109] expected constructor field `left`	accepted
 laser build repro/41-static-lib-ar.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
@@ -580,4 +599,5 @@ laser build repro/83-edit.lsrk --lean --release --target=wasm32 -o $OUT/test.was
 laser build repro/85-alias/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/85-alias/app.lsrk: K line 2: invalid or duplicate imported name `press_targets`	repro/85-alias/app.lsrk: K line 2: invalid or duplicate imported name `press_targets`
 laser build repro/88-zero-ties.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
 laser build repro/89-test-arm.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/delivery-undefined-call.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0102] unknown K function `missing_initializer`	[LSR0102] unknown K function `missing_initializer`
 laser build repro/n17_host_call_asm.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/n17_host_call_asm.lsrk: K line 3: expected a named register or shift below 64, got #0x80	repro/n17_host_call_asm.lsrk: K line 3: expected a named register or shift below 64, got #0x80
