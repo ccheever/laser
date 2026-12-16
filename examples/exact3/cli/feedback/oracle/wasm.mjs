@@ -563,4 +563,30 @@ calls++
         calls++
     }
 }
+for(let i=0;i<4;i++){
+    const fields=[0,1,2,3].map(j=>put(j,i===j?[255]:'valid'))
+    assert.equal(k.laser_xcli_settings_result(5,0,0,...fields,view(4,512),view(5,512),view(6,1),base),0)
+    assert.equal(m.readBigInt64LE(base),-2n)
+    calls++
+    if(i<3){
+        assert.equal(k.laser_xcli_feedback_result(3,...fields.slice(0,3),view(4,512),view(5,512),view(6,1),base),0)
+        assert.equal(m.readBigInt64LE(base),-2n)
+        calls++
+    }
+}
+for(const op of [3,4,5,6,41,42]){
+    const args=[put(0,'ab"\x01'),put(1,'\n'),put(2,'zz')]
+    assert.equal(k.laser_xcli_feedback_result(op,...args,view(3,512),view(4,512),view(5,1),base),0)
+    const n=Number(m.readBigInt64LE(base)),t=m.readUInt32LE(start(5))
+    assert(n>0 && t>0)
+    for(const [a,b,c] of [[0,t,1],[n-1,t,1],[n,t-1,1],[n,0,1],[n,t,0]]){
+        m[start(3)+a]=m[start(4)+b]=233
+        assert.equal(k.laser_xcli_feedback_result(op,...args,view(3,a),view(4,b),view(5,c),base),0)
+        assert.equal(m.readBigInt64LE(base),c===0?-2n:-1n)
+        assert.equal(m[start(3)+a],233)
+        assert.equal(m[start(4)+b],233)
+        calls++
+    }
+    calls++
+}
 console.log(calls)

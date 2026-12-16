@@ -521,3 +521,11 @@ projections. Wasm ran 5,634 calls. A direct adapter assembly replaces
 the former sequence of source rewrites. The generated modules differed
 only by blank lines and the unused default URL constant. All 20 action
 variants have K counterparts. There is no claim of integrated parity.
+
+The automatic 40-change sweeps initially refused 39 in settings
+and 38 in results. A settings mutation removed validation of the
+endpoint and display. Two result mutations each changed a different
+OR on the same line. Invalid bytes in each argument now refuse all
+three when replayed separately. Short buffers and a missing size
+slot are checked directly for six result forms. The unchanged Wasm
+run made 5,677 calls.
