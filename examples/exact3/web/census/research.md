@@ -185,7 +185,9 @@ file name with or without the app prefix. These checks are now in
 oracle/issue_tests.lsrk. The [identical sample](oracle/location-recheck.json)
 then rejected all 16 changes in admit_issue. The three updated files
 therefore account for 49 refusals and three equivalent edits.
-The ten unedited files retain their hash-checked
+The expanded replay passed 282 tests on each native arm and Wasm and
+rejected all 38 explicit faults. Its production source hash matches the
+initial full build. The ten unedited files retain their hash-checked
 335a4d45 results in [prior mutations](oracle/prior-mutations.json).
 
 ## Earlier integrated experiment on 335a4d45
@@ -265,3 +267,8 @@ passed separately. The [repeat](oracle/failures/repository-repeat.txt)
 passed the budget checks, 22 caps tests and issue formatting before
 timing out during reference validation. Running the latter on its own
 checked 2,169 references across 49,102 files with zero errors.
+
+[Observed] On 3214567e the [repository gate](oracle/failures/repository-diagnostic.txt)
+passed budgets but exceeded 60 seconds. [Separate runs](oracle/failures/repository-diagnostic-parts.txt)
+passed all four checks, including 22 caps cases and 2,305 references in
+60,871 files. The original timeout remains a failed run.
