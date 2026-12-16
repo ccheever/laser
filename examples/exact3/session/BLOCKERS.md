@@ -498,3 +498,16 @@ metadata. The joined code reads its public checkpoint handle separately.
   next write. A prior seed also exposed a missing assertion on the
   diagnostic column. REPORT.md records the failure and the new
   independently targeted column checks.
+
+### Driver hits and the archive replay
+
+The 17-group library passed the production build on native64 and
+wasm32. Adding the driver tests to the archive replay exposed the
+same limit with ses_hit_append and ses_hit_next imported from
+hits.lsrk. The compiler refused the wasm32 test build with
+`Wasm arena loans between modules exclude custom shims and linker arguments`.
+The replay stages the unchanged bodies locally. The library keeps the
+imports. oracle/test_combined.py exercises an append and read on the
+archive stack and checks that the original module remains unchanged.
+A configurable wasm32 test stack with arena imports would remove
+this extra assembly step.

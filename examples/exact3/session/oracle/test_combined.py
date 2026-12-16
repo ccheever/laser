@@ -75,12 +75,41 @@ pub fn test_read() -> bool:
         raise AssertionError("different duplicate provider accepted")
 
 
+def driver_arena(root):
+    from suite import replay_source
+    dest=Path("driver_arena")
+    dest.mkdir()
+    (dest/"types.lsrk").write_bytes((root/"types.lsrk").read_bytes())
+    (dest/"hits.lsrk").write_bytes((root/"shared/hits.lsrk").read_bytes())
+    body='''from "types.lsrk" import SesHit
+from "hits.lsrk" import ses_hit_append, ses_hit_next
+
+pub fn test_ses_driver_replay_loan() -> bool:
+	var hits: Arena[SesHit]=arena_new(0)
+	var cursor: FixedArray[u32,1]=fixed_new()
+	var hit=SesHit(work: 0,reply: 0)
+	if not ses_hit_append(edit hits:,event: 1,work: 3,reply: 5): return false
+	if not ses_hit_next(edit hits:,edit observed: cursor.as_mut_slice(),edit hit:): return false
+	return hit.work==3 and hit.reply==5 and cursor[0]==1
+'''
+    (dest/"session.lsrk").write_text(body)
+    replay=replay_source(dest)
+    assert (dest/"session.lsrk").read_text()==body
+    assert 'from "hits.lsrk"' not in replay and replay.count('fn ses_hit_append(')==1
+    (dest/"consumer.lsrk").write_text(replay)
+    subprocess.run([os.environ["LASER"],"build","consumer.lsrk","--lean","--release","--target=wasm32",
+                    "--wasm-ld-arg","-zstack-size=1048576","-o","consumer.wasm"],cwd=dest,check=True)
+    assert int(subprocess.check_output(["node",root/"checks/oracle/wasm.js","consumer.wasm"],cwd=dest))==1
+    print("Driver hit arena passed on the archive replay stack")
+
+
 if __name__=="__main__":
     root=Path.cwd()
     with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as stage:
         os.chdir(stage)
         try:
             Path("types.lsrk").write_bytes((root/"types.lsrk").read_bytes())
+            driver_arena(root)
             shared_reader()
             exercise()
         finally:

@@ -1007,3 +1007,13 @@ one. The random binding comparison checked the whole diagnostic, but
 that comparison had run with the intact library. Reusing the three
 mounted Rust spans makes both coordinate substitutions observable in
 the K replay. The compiler assignment now has a distinct seed.
+
+### Driver event loans in the session test build
+
+A combined module with the driver hit arena compiled on both targets
+and passed the native replay. The archive test needs a larger wasm32
+stack, and that option rejects the driver import of a mutable hit
+arena. Moving just the hit helpers into the test module, as for the
+other arena providers, passed the small wasm32 append and read test.
+There is no change to the production library, the hit representation
+or the archive test workload.
