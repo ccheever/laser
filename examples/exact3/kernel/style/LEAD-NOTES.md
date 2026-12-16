@@ -480,9 +480,12 @@ The group's coverage ledger records which Rust calls still need an adapter.
 ### lengths
 
 - From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`.
+- From `resolve` import `ks_theme_color` for `theme::resolved`.
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
 - From `calculation` import `ks_calc_parse_dimension` for `calc::parse_dimension`, `ks_calc_expression_lookup` for `calc::expression_lookup`.
+- From `relative` import `ks_style_props_set_resolved` for `StyleProps::set_resolved`.
 - From `insets` import `ks_relative_unit_px` for `relative::unit_px`, `ks_metrics_override` for `metrics::override`.
+- From `scale` import `ks_scale_evaluate` for `scale::evaluate`.
 - From `variables` import `ks_scale_substitute` for `scale::substitute`, `ks_theme_measurement` for `theme::measurement`, `ks_theme_recorded` for `theme::recorded`.
 - From `box_controls` import `ks_control_metric_lookup` for `control::metric_lookup`.
 - From `family` import `ks_typeface_stack_lookup` for `typeface::stack_lookup`.
@@ -502,6 +505,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 ### rows
 
 - From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_resolve` for `ColorValue::resolve`, `ks_color_fallback` for `ColorValue::fallback`.
+- From `resolve` import `ks_theme_color` for `theme::resolved`.
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
 - From `grid_wire` import `ks_grid_check_decode` for `grid::check_decode`, `ks_grid_check_encode` for `grid::check_encode`, `ks_grid_parsers` for `grid::Parsers`.
 - From `insets` import `ks_env_hooks` for `Env::Hooks`, `ks_env_region_substitution` for `Env::region_substitution`.
@@ -516,6 +520,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 ### storage
 
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `relative` import `ks_style_props_set_resolved` for `StyleProps::set_resolved`.
 - From `build_files` import `ks_build_file_requests` for `build::file_requests`.
 - From `dispatch` import `ks_diagnostic_arguments` for `fmt::Arguments`, `ks_diagnostic_stderr` for `stderr::lock_and_write`.
 - From `equivalence` import `ks_style_props_typed_equality` for `StyleProps::typed_equality`.
@@ -536,7 +541,10 @@ The group's coverage ledger records which Rust calls still need an adapter.
 ### tree
 
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `relative` import `ks_style_props_set_resolved` for `StyleProps::set_resolved`.
 - From `insets` import `ks_relative_unit_px` for `relative::unit_px`.
+- From `computed` import `ks_style_node_ref_computed_row` for `StyleNodeRef::computed_row`.
+- From `tree` import `ks_style_control_start` for `StyleTree::control_start`.
 
 ### wire
 

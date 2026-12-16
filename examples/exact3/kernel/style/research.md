@@ -2341,3 +2341,18 @@ The Rust type and public schema import requests remain in NEEDS.md.
 The clean build at c7201725e6 passed in 58.21 seconds. The repository
 check passed in 33.39 seconds with 337 docs, 2,475 references and no
 errors.
+
+## Callback index verification
+
+Five earlier callback entries already had documented K providers
+but were missing from shared/callbacks.tsv. The index now lists all
+63 operations, including theme resolution, scale, computed node rows,
+control starts and resolved property installation. The joined check
+matches each published callback to one public function in its named
+selector. A scratch copy accepted the complete mapping and rejected
+a removed row, a duplicate row and an entry pointing to a missing
+function. The aggregate still matches the 80 paths in the group ledgers.
+
+The clean 1e3b39e8e9 joined build passed in 55.99 seconds. The
+repository check passed in 21.80 seconds across 337 documents and
+74,593 files with 2,475 references and no errors.

@@ -56,6 +56,7 @@ def waiting():
             assert sizes.setdefault(path,int(row['rust_lines']))==int(row['rust_lines'])
     pending=set()
     names=set()
+    callbacks=set()
     states={}
     last=sum(sizes.values())
     with open('SEAMS.tsv') as stream:
@@ -75,10 +76,23 @@ def waiting():
             assert total==int(item['lines waiting']) and total<=last,name
             last=total
             pending.update(paths)
+            if item['kind']=='callback' and state!='open':
+                callbacks.add(name)
             states[state]=states.get(state,0)+1
     assert pending==set(sizes),set(sizes)-pending
     assert not requested
-    return dict(states=states,partial=len(local),lines=sum(sizes[p] for p in local),
+    # Catch missing mappings and renamed/private operations before a consumer
+    # tries to import an advertised selector.
+    import re
+    mapped=set()
+    with open('shared/callbacks.tsv') as stream:
+        for name,module,entry in csv.reader(stream,delimiter='\t'):
+            assert name not in mapped,name
+            source=Path('shared/linked',module+'.lsrk').read_text()
+            assert re.search(r'^pub fn '+re.escape(entry)+r'\(',source,re.M),(name,module,entry)
+            mapped.add(name)
+    assert callbacks==mapped,sorted(callbacks^mapped)
+    return dict(callbacks=len(mapped),states=states,partial=len(local),lines=sum(sizes[p] for p in local),
                 consumer_files=len(sizes)-len(local),consumer_lines=sum(sizes[p] for p in sizes.keys()-local))
 
 
