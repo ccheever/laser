@@ -8,7 +8,11 @@ requests. The runner expects Python 3.9+, Node, Cargo, rustc and the
 workspace's build tools on PATH with Cargo dependencies cached. The
 integration run puts `$HOME/.bun-1.4.5/bin` first and checks Bun 1.4.5
 before starting. If the directory is absent, supply that Bun on PATH.
-The registration test runs unchanged.
+The registration test runs unchanged. On macOS the baked probe
+uses the Metal tools selected by Xcode or the Rust build's
+EXACT_METAL_TOOLCHAIN and EXACT_METAL_SDK_MACOSX overrides. If
+xcrun cannot start Metal, the runner also checks for a mounted,
+sealed, read-only Apple Metal toolchain. It installs nothing.
 The check prints its staging directory. All generated evidence and
 samples land under that copy of keys. To publish a run, review its
 output and copy the resulting files into the checkout after it exits.
@@ -118,7 +122,7 @@ the target representation even where the host still owns a field.
 The Rust oracle has 296 lines of vector harvesting, 322 lines of
 generated comparisons, 46 lines in the public facade probe and 48
 benchmark lines. The adapter fragments have 339 Rust lines. The group
-also has 483 K test lines, 664 Python lines and 22 shell lines including
+also has 483 K test lines, 702 Python lines and 22 shell lines including
 the sweep and check entry points. No scaffolding counts toward coverage.
 See research.md for the mutation protocol, failed trials and remaining
 integration work.

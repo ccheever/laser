@@ -75,3 +75,66 @@ from the first accepted baseline before fault injection. It restores
 them even if a later directed check raises. It then passes the original
 work directory to oracle/mutate.py for the T3 control. The separate
 clean replay path also stays available while the faults run.
+
+## G4 · Current Lean totals and runtime checks
+
+The joined build now approves 2,241 of 3,005 sites with 764 residuals
+on each target. The group approves 363 of 606 sites with 243 residuals
+on each. The new K diagnostic branches add five approvals and seven
+sites relative to the audit's 2,236/2,998 and 358/599. These are the
+portable verification results under the entry conditions.
+
+The first archive run after the fixes passed 736 tests in 38 programs,
+including Bun registration, and rejected 27 bypasses and 27 changed
+results. Its separate baked run stopped in exact-gpu-metal because the
+Xcode command could not launch Metal. An installed, mounted Apple
+Metal compiler and linker built the same kernel successfully. The
+runner now discovers those tools through the Rust build's supported
+environment on macOS when needed. No test is skipped for this issue.
+
+## Mutation checks and remaining coverage
+
+The 40-fault sweeps of tokens.lsrk and diagnostic.lsrk used the fast
+file-specific replay and a single job. Diagnostics refused every fault.
+The line 21 EOF equivalent in tokens.lsrk was the only survivor and is
+explained in mutation-survivors.tsv. T3 is a separate arithmetic fault
+outside the tool's sampled condition changes. Combining these two
+sweeps with unchanged receipts yields 453 refusals among 460 sampled
+changes. The seven equivalents are listed individually. The prelude
+is constant data without a candidate mutation.
+
+shader.rs retains its confirmed complete rung 3 row. The two new
+registration diagnostics run through K and are checked by the linked
+Rust vectors and public client. keys.rs remains partial because of
+public map mutation and conversion. keyed.rs retains live slot and
+GPU publication and the named parts list in Rust. snippet.rs still
+uses Rust for Data reflection and static references. These three
+rows remain partial at rung 3. The definition-site macros and empty
+method in baked.rs stay untouched at rung 0. The five Rust test paths
+remain replayed at rung 3.
+
+## Final reproduction
+
+I ran both commands below from a fresh extraction of git archive
+a76d80a527. The build had no Rust tree variable, and the comparison
+used the pinned Exact3 tree. The commands ran with no lane variables.
+The host was macOS arm64 with compiler 3214567e and Rust 1.100.1.
+
+```sh
+./check.sh build
+./check.sh
+```
+
+Both commands exited zero. All 76,861 archived files were unchanged.
+The build produced the native static library and the Wasm module.
+The linked reference matched 422 vectors in 26 replay tests. Two
+edge tests and the replay passed on all three native configurations
+and Wasm. The sibling recheck passed on the native configurations.
+The check refused 43 directed faults and T3. All seven categories
+of one million comparisons passed along with the 22 part cases.
+Bun 1.4.5 executed the registration test. All 38 Cargo programs
+passed with 736 tests and 10 ordinary ignores. All 27 bypasses and
+27 altered answers were refused. The separate baked delivery test
+passed in 65.66 seconds. The receipt stage then verified the 460
+sampled changes. See evidence.json for the recorded commands and
+hashes. Linux x86-64 was not exercised on this machine.

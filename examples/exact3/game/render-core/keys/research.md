@@ -556,3 +556,32 @@ had checksum 236869. Median K time was 45.63% below shipping Rust
 Rust (129.98 to 209.57% above). Peak RSS in bytes was 2,228,224 for
 shipping Rust and 2,113,536 each for K and flat Rust. This small input
 benchmark measures the existing K entry and does not measure chunking.
+
+The first archive rerun at 5d1d06bdd9 passed the 736 Cargo cases and
+both sets of 27 binding controls. Baked delivery failed after 25.80s
+in exact-gpu-metal with “cannot execute tool 'metal' due to missing
+Metal Toolchain”. Xcode's shim reported the same error from its
+version command. Both metal and metallib were already present on a
+sealed Apple MobileAsset volume. The compiler identified itself as
+32023.922 and produced a 4,322-byte library for the original clamp
+kernel when given the SDK from xcrun. The updated runner supplies
+the Rust build's EXACT_METAL_TOOLCHAIN and EXACT_METAL_SDK_MACOSX
+only where Xcode needs that fallback or the caller specifies an
+override. The lookup has no fixed mount path. The first tree
+comparison found zero changes in 76,860 files despite that failure.
+
+The rerun from archive a76d80a527 completed on macOS arm64 with
+the compiler at 3214567e and rustc 1.100.1. The committed vendor
+bytes matched base snapshot 007. The K-only build and full check
+left 76,861 files unchanged. Lean approved 363 of 606 group sites
+and 2,241 of 3,005 joined sites per target. No prior approval total
+fell. The 422 linked vectors, 26 replay tests, two edge tests,
+sibling recheck, 43 directed mutations and the separate T3 control
+passed. All seven million-case comparisons agreed with Rust and
+the 22 bounded part tests passed. The original 38 programs passed
+736 cases with 10 ignored during the regular run. The separate
+baked delivery probe passed in 65.66s with the installed Metal tools.
+Every one of 27 skipped calls and 27 replaced results failed its
+control. The restored tests.lsrk and tests.wasm matched the clean
+baseline. All 41 mutation input hashes matched. The receipt checks
+reported 453 refused and seven equivalents. No coverage row rose.
