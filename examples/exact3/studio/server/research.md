@@ -59,3 +59,21 @@ A board mutation removed the stop for a partial UTF-8 tail. Its native
 test program stopped making progress. I terminated that specific program,
 discarded that sweep, bounded the loop by the raw input length and repeated
 the board sweep. The completed corpus includes the incomplete tail.
+
+## Verification
+
+The compiler approved 539 of 841 sites including the referenced shared
+code. The others keep runtime checks. Three-arm replay and a separate
+Wasm execution ran 232 tests. Native generated workloads use seed 1844579
+and compare one million requests, one million names and one million
+percent-decoded strings. The generator is intentionally bounded. It
+does not exhaust combinations of header sizes, socket packetization,
+Unicode or the Studio JSON schema.
+
+The recorded sweep sampled 40 faults per file. Of the 240 changes, 233
+were rejected on the first completed pass per final source, three more
+by subsequently added tests and four produce the same observable answer.
+Each stored TSV begins with the SHA-256 of the implementation. The three
+rechecks correspond to path, entropy and entropy_both in seeds.py.
+A fresh portable run also seeds eleven other faults, including skipping
+the request parser. Evidence includes the failing test name for each.
