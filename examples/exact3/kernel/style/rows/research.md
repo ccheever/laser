@@ -197,3 +197,31 @@ f32 zero back into its original expression. The production library,
 replay and targeted checks use the merged dependency. The targeted
 Wasm results for the first eight modules are keyed by compiler,
 test, source, runner and every substitution.
+
+## Current baseline and mutation sweeps
+
+[observed] The [nine paired rounds](baseline.json) use the lead's
+position-try parsing, canonical CSS and drop workload. Each binary
+warms up for 7,000 calls and measures 140,000. Seven outputs and the
+4,200,000 checksum agree on every run. The two builds produced the
+same joined K source and native archive as the regular correctness
+run. The Rust benchmark uses the workspace release profile.
+
+| Arm | Minimum ms | Median ms | Maximum ms | Peak RSS MiB |
+|---|---:|---:|---:|---:|
+| Stock | 41.23 | 111.32 | 148.36 | 1.50 |
+| Integrated | 34.36 | 66.75 | 139.49 | 2.25 |
+| Stock control | 60.32 | 101.61 | 121.27 | 1.50 |
+
+[observed] Median paired change was -37.53 percent. The range of
+stock samples and the separate stock control show substantial timing
+variation. These samples cannot isolate the cost of the row operations.
+
+[observed] The [sweep ledger](oracle/sweeps.tsv) covers all fourteen
+production files with 559 edits. The replay caught 531. There were
+no timeouts. The [equivalence ledger](mutation-survivors.tsv)
+accounts for 28 accepted edits. The updated renderer caught 38 of 40.
+One survivor computes zero from a zero-sized basis. The other maps
+the legacy -1 return through the following length conversion to
+the same unsigned sentinel. The direct negative runs use the
+lead's refusal checker with separate controls for each nested fixture.
