@@ -1,0 +1,45 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "setup": {
+    "commands": [
+      "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
+      "rustc --version",
+      "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example harvest"
+    ]
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/ks-build/tactic.lsrk --lean --target=native64 --json"
+    ],
+    "native64": {
+      "approved": 125,
+      "residual": 57,
+      "functions": 35,
+      "verified": 20
+    }
+  },
+  "rung2": {
+    "commands": [
+      "$LASER test $CARGO_TARGET_DIR/ks-build/tactic.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/tactic.lsrk --json"
+    ],
+    "vectors": 690,
+    "passed": 1,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "opposites"
+    ]
+  },
+  "rung3": {},
+  "wasm32": {},
+  "crate_rung3": false,
+  "failures": [],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35"
+}

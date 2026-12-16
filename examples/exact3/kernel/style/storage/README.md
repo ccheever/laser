@@ -61,7 +61,7 @@ publish no result. Callers drop staging buffers on traps.
 | lib | `diagnostic` | `ks_lib_diagnostic` | host boundary |
 | error | Domain conversion, Debug, Display, equality and Error markers | `ks_decode_error_from_style_domain_error`, `ks_error_debug`, `ks_error_format`, `ks_error_equal`, ABI markers | K owns discriminants and formatting decisions. Rust lends static text and formats primitive fields. |
 | build | `main`, `generate` | `ks_build_action`, `ks_build_path`, `ks_build_schema`, `ks_generate` | K owns the request sequence, schema decode, staging and generation. Host performs IO. |
-| build/codec | `role_default` | `ks_default_expr` role branch | K searches borrowed eight-column colors. |
+| build/codec | `role_default` | `ks_role_default` role branch | K searches borrowed eight-column colors. |
 | build/rare, cold, validate | private emitters | `ks_emit_storage`, `ks_write_validate_domain` | K writes the schema and refusal text. |
 | ratio, position_try | Default | `ks_aspect_ratio_default`, `ks_position_try_fallbacks_default`, `ks_block_tactic_default` | K returns by value. |
 
