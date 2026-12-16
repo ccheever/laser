@@ -139,6 +139,9 @@ def run_suites(work, report):
                     assert original[package][key]==row[key], (package,key,original[package][key],row[key])
     reached = {name for row in report['commands'] for name in row.get('symbols',{})}
     report['unreached'] = sorted(ENTRIES-reached)
+    # The stock crate has no call to archive-free admission. All other
+    # entries ran on this corpus. A new missing call must fail the check.
+    assert ENTRIES-reached <= {'xtc_admit_step'}, report['unreached']
     if any(r['exit'] for r in original.values()):
         report['status'] = 'blocked by stock test failures'
     elif report['unreached']:

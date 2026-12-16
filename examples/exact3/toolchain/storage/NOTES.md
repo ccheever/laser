@@ -58,3 +58,10 @@ on resume. XtcFileLease also covers the ancestor handles. Still needed
 from exact-filesystem are Directory root/child, metadata and identity
 operations on NT handles. The working-root prefix boundary and absolute
 spelling need native Windows observations.
+
+For cache_windows.rs K now accepts the bytes of the completed marker
+read, uses the same Complete and index as Unix, and retains the lock
+and private file leases until close or transfer. The missing interface
+is still native NT read_bounded, private_child/private_file, lock_stream
+and enumeration with identity and timestamps. The slash-separated
+test names cannot validate Windows ACLs or reparse behavior.

@@ -325,10 +325,15 @@ def check():
     if mode=='replay':return
     report['replay_sha256']=sha((source+body).encode())
     from mutations import compare_seeds
-    compare_seeds(oracle, work, source, raw, body,
-                  None, wasm, report['rungs'])
-    print('storage refused',counts['refused'],'mutations',flush=True)
-    integration()
+    # Cargo only reads the completed native library and bindings. Wasm
+    # faults use private directories and a different rung of the report.
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        suites=pool.submit(integration)
+        compare_seeds(oracle, work, source, raw, body,
+                      None, wasm, report['rungs'])
+        print('storage refused',counts['refused'],'mutations',flush=True)
+        suites.result()
 try:
     check()
     report['passed']=True

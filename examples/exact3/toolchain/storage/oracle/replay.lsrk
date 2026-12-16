@@ -431,6 +431,13 @@ fn xtc_marker_trial(input, expected, digest: Slice[u8], accepted: bool) -> bool:
 	var order: FixedArray[u32, 8]=fixed_new()
 	var meta: FixedArray[u64, 8]=fixed_new()
 	let ok=xtc_marker_decode(s: input, edit scratch: scratch.as_mut_slice(), edit buf: buf.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice())
+	var read: FixedArray[u64,32]=fixed_new()
+	read[10]=1
+	read[11]=5
+	read[13]=as_u64(input.len)
+	if xtc_win_complete(j: read.as_slice(),s: input,edit scratch: scratch.as_mut_slice(),edit buf: buf.as_mut_slice(),edit meta: meta.as_mut_slice(),edit rows: rows.as_mut_slice(),edit order: order.as_mut_slice())!=ok: return false
+	read[13]+=1
+	if xtc_win_complete(j: read.as_slice(),s: input,edit scratch: scratch.as_mut_slice(),edit buf: buf.as_mut_slice(),edit meta: meta.as_mut_slice(),edit rows: rows.as_mut_slice(),edit order: order.as_mut_slice()): return false
 	if not ok: return not accepted
 	if not accepted: return false
 	var name: FixedArray[u8, 256]=fixed_new()
@@ -542,7 +549,7 @@ fn xtc_win_cache_test(kind: u32) -> bool:
 	for i in 0..<5:
 		let op=xtc_win_step(action:,kind:,parent_kind: 0,parent_slot: 0,path: b"cache",edit j: j.as_mut_slice(),reply: r.as_slice())
 		if op==0:
-			if j[10]!=1 or j[2]!=0: return false
+			if j[28]!=0 or j[29]!=0 or j[10]!=1 or j[2]!=0: return false
 			if kind==4: return i==4 and j[9]==8
 			return i==3 and j[13]==8
 		if i==0 and op!=1: return false
@@ -757,7 +764,7 @@ fn xtc_recheck_private() -> bool:
 
 fn xtc_winwrite_trial(count: u64, inputs, tape: Slice[u8], status: u64) -> bool:
 	facets no_gc, fuel
-	var j: FixedArray[u64, 16]=fixed_new()
+	var j: FixedArray[u64, 32]=fixed_new()
 	var r: FixedArray[u64, 3]=fixed_new()
 	var at: u32=0
 	var next: u32=0
@@ -797,11 +804,11 @@ fn xtc_winwrite_trial(count: u64, inputs, tape: Slice[u8], status: u64) -> bool:
 			if not inputs.eq_at(start+len+as_u32(j[4]),arg): return false
 		else if n!=0: return false
 		at+=5+n
-	return at==tape.len and j[2]==status and j[8]==0 and j[9]==0 and j[10]==0
+	return j[26]==0 and j[28]==0 and j[29]==0 and at==tape.len and j[2]==status and j[8]==0 and j[9]==0 and j[10]==0
 
 fn xtc_winwrite_cancel(cut: u32) -> bool:
 	facets no_gc, fuel
-	var j: FixedArray[u64, 16]=fixed_new()
+	var j: FixedArray[u64, 32]=fixed_new()
 	var r: FixedArray[u64, 3]=fixed_new()
 	var live: FixedArray[u8, 20]=fixed_new()
 	var action: u32=0
@@ -811,7 +818,7 @@ fn xtc_winwrite_cancel(cut: u32) -> bool:
 		if op==0:
 			for n in 0..<20:
 				if live[n]!=0: return false
-			return canceled and j[2]==99
+			return j[26]==0 and j[28]==0 and j[29]==0 and canceled and j[2]==99
 		if op==255: return false
 		if i==cut:
 			action=2

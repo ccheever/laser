@@ -1,4 +1,8 @@
 [
+ ["if j[13]!=as_u64(s.len)","if j[13]==as_u64(s.len)"],
+ ["changed_ns: pair[1]","changed_ns: frac"],
+ ["generation:,release: op==8","generation:,release: false"],
+ ["j[26]=0\n\telse if not xtc_storage_live","j[26]=token\n\telse if not xtc_storage_live"],
  ["let held=parent!=0","let held=parent==0"],
  ["or j[25]!=as_u64(parent)","or j[25]==as_u64(parent)"],
  ["generation: gen,release: op==4","generation: gen,release: false"],
