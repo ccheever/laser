@@ -132,9 +132,9 @@ refusal priority. Two small models pass the asset parser before testing
 the missing clip and short pose range. The indexed CLI replay now checks
 every transition including when the clock result becomes observable.
 
-The default kmutate sample across 16 top-level K files produced
-536 edits. The native vector runner exited nonzero for 508 and accepted
-28. No seed timed out. A nonzero run can include a compiler rejection,
+The default kmutate sample across 24 top-level K files produced
+736 edits. The native vector runner exited nonzero for 697 and accepted
+39. No seed timed out. A nonzero run can include a compiler rejection,
 runtime trap or CPU guard. The targeted edits below require an explicit
 failing replay group. Each sweep first checks the unmodified copy.
 The raw results are in `oracle/kmutate-*.tsv`, including header-only

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+directory.lsrk	4	1	a.id<b.id	false	refused	3	if a.id<b.id: return 0
+directory.lsrk	5	1	a.id>b.id	true	refused	2	if a.id>b.id: return 2
+directory.lsrk	5	1	a.id>b.id	false	refused	2	if a.id>b.id: return 2
+directory.lsrk	10	1	x<y	true	refused	3	if x<y: return 0
+directory.lsrk	11	1	x>y	false	refused	2	if x>y: return 2
+directory.lsrk	12	1	a.size<b.size	false	refused	3	if a.size<b.size: return 0
+directory.lsrk	19	1	<	<=	refused	0	for depth in 0..<32:
+directory.lsrk	20	1	>=	>	refused	2	if parent>=end/2: break
+directory.lsrk	22	1	child+1<end	true	refused	2	if child+1<end:
+directory.lsrk	22	1	child+1<end	false	refused	3	if child+1<end:
+directory.lsrk	23	1	gcx_compare(a: rows[child], b: rows[child+1], pool:)==0	true	refused	3	if gcx_compare(a: rows[child], b: rows[child+1], pool:)==0: child+=1
+directory.lsrk	26	1	!=	==	refused	3	if gcx_compare(a:, b:, pool:)!=0: break
+directory.lsrk	40	1	r.start>pool.len	false	refused	2	if r.start>pool.len: return 0
+directory.lsrk	42	1	<	<=	refused	1	for i in 0..<n/2:
+directory.lsrk	44	1	<	<=	refused	0	for i in 1..<n:
+directory.lsrk	51	1	rows[i-1].id==rows[i].id	true	refused	3	if rows[i-1].id==rows[i].id: return i
+directory.lsrk	59	1	>=	>	refused	3	if low>=high: break
+directory.lsrk	59	1	low>=high	true	refused	3	if low>=high: break
+directory.lsrk	62	1	v==id	true	refused	3	if v==id: return i
+directory.lsrk	63	1	<	<=	SURVIVED	2	if v<id: low=i+1
+directory.lsrk	63	1	v<id	false	refused	2	if v<id: low=i+1
+directory.lsrk	70	1	false	true	refused	2	if i>=rows.len: return false
+directory.lsrk	71	1	true	false	refused	2	if id_only: return true
+directory.lsrk	71	1	id_only	true	refused	2	if id_only: return true
+directory.lsrk	73	1	>	>=	refused	3	if r.start>pool.len: return false
+directory.lsrk	73	1	false	true	refused	3	if r.start>pool.len: return false
+directory.lsrk	74	1	!=	==	refused	3	if r.size!=name.len or r.size>pool.len-r.start: return false
+directory.lsrk	74	1	false	true	refused	2	if r.size!=name.len or r.size>pool.len-r.start: return false
+directory.lsrk	74	1	or	and	refused	2	if r.size!=name.len or r.size>pool.len-r.start: return false
+directory.lsrk	75	1	<	<=	refused	0	for j in 0..<name.len:
+directory.lsrk	76	1	false	true	refused	2	if pool[r.start+j]!=name[j]: return false
+directory.lsrk	76	1	pool[r.start+j]!=name[j]	false	refused	3	if pool[r.start+j]!=name[j]: return false
+directory.lsrk	81	1	<	<=	SURVIVED	2	requires right>0 and right<rows.len
+directory.lsrk	81	1	and	or	SURVIVED	2	requires right>0 and right<rows.len
+directory.lsrk	84	1	>	>=	refused	2	if a.start>pool.len or b.start>pool.len: return false
+directory.lsrk	84	1	a.start>pool.len or b.start>pool.len	false	refused	3	if a.start>pool.len or b.start>pool.len: return false
+directory.lsrk	84	1	or	and	refused	3	if a.start>pool.len or b.start>pool.len: return false
+directory.lsrk	84	1	a.start>pool.len or b.start>pool.len	true	refused	3	if a.start>pool.len or b.start>pool.len: return false
+directory.lsrk	85	1	a.size>pool.len-a.start or b.size>pool.len-b.start	false	refused	2	if a.size>pool.len-a.start or b.size>pool.len-b.start: return false
+directory.lsrk	85	1	>	>=	refused	2	if a.size>pool.len-a.start or b.size>pool.len-b.start: return false

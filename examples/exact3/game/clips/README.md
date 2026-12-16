@@ -51,7 +51,7 @@ refreshing the [evidence](evidence.json) and [samples](oracle/bench.csv)
 in this directory. Neither command updates the checkout.
 
 For an independent sweep from this directory run
-`kmutate FILE.lsrk --root . --jobs 3 --timeout 24 --run 'python3 -B oracle/mutate.py'`
+`kmutate FILE.lsrk --root . --jobs 3 --timeout 40 --run 'python3 -B oracle/mutate.py'`
 for each top-level implementation file. For both indexed files append `indexed` to the Python command.
 The mutation runner joins the copied sources and checks the entire
 committed vector set for that build. See [research](research.md).
@@ -67,8 +67,8 @@ signed zeros, compare by bits. Wire data keeps every bit of a NaN payload.
 The seeded checks compare one million spring prefixes and one million
 model admission decisions with the unmodified Rust readers.
 
-The harness and replay contain 2022 lines, the adapter contains
-378 lines and the launcher adds 15 lines. Counts use `wc -l` for Rust,
+The harness and replay contain 2574 lines, the adapter contains
+555 lines and the launcher adds 15 lines. Counts use `wc -l` for Rust,
 K, Python and JavaScript under `oracle/` and `oracle/adapter/`. They
 exclude generated bindings, vectors, TSV files and other build output.
 
