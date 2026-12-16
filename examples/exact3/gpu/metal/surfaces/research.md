@@ -200,3 +200,44 @@ before changing the count. Its release check borrows GmLayer without
 moving the native retain. The nine K tests include the arena operations
 for session, window size, thread and layer displacement. The actual
 cross-thread owners use typed records and retain no K arena across a call.
+
+## Evidence after the shared handoff
+
+The compiler and linker used the binary selected by the sourced lane
+environment. Its reported compiler commit was 3214567e49a7. The header
+of the shared compiler notes named dc92ac9b, so the check records the
+binary's actual pin. The imported slots graph approved 234 of 300 Lean
+sites. The combined native and wasm32 graphs each approved 640 of 1129.
+The 489 residual sites keep runtime checks. The archive had 216 distinct
+ABI exports and the Node smoke test passed. The three K arms passed
+97 tests, including the new nine, and the same 542 observations. This
+group does not parse or decode a byte grammar. Pixels move opaquely.
+
+The pre-handoff full run and teardown controls are in the evidence at
+8ac721a937. For the new build the joined stock and overlay probes each
+matched 68 observations. The Metal suite passed 247, with five ignored.
+The painter suite passed 60, with seven ignored. The conversion measurement
+ran separately and passed, as did the snapshot probe. The scoped total is
+the 24 normally run names plus the conversion case. The custom lifecycle
+fixture also passed. The three negative builds called K and then replaced
+a runtime result, each with the following output in its own run.
+
+```
+test layer_presents_on_the_frame_command_buffer ... FAILED
+test window_tests::a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not ... FAILED
+test host::another_host_device_is_refused_before_claiming_its_layer ... FAILED
+```
+
+These cover texture selection, session visibility and device admission.
+They leave the per-entry proof incomplete. The static substitution check
+covers 41 stock bodies and identifies three new helpers. It cannot detect
+a call whose result is deliberately ignored. Earlier counts in this file
+refer to earlier revisions. The new resource and pending projections may
+need to allocate a temporary K arena. No fault injection proves parity
+under native allocation failure. The shared field, thread, selector and
+retain limits in NOTES.md still apply.
+
+The gate run started before the merge was interrupted. After the merge
+the four gate components passed individually. Caps passed all 22
+regressions, issue format passed and ref-check reported 337 LLP documents,
+2371 references and 66377 files with zero errors and zero unchecked.

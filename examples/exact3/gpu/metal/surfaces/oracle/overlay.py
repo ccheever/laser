@@ -155,3 +155,24 @@ def bypass(tree,cargo,run):
         ("surface.rs","        if !gm_surfaces::gm_surfaces_present","        return Ok(());","surface","scaled_present_preserves_layer_drawable_size_and_refuses_oversized"),
         ("surface.rs","        let action=gm_surface::gm_surface_observe","        return Ok(None);","surface","layer_presents_on_the_frame_command_buffer"),
         ("surface.rs","        gm_surface::gm_surface_visible","        return false;","surface","layer_presents_on_the_frame_command_buffer")])
+
+
+def wrong_answers(tree,cargo,run):
+    """Execute K normally, then replace the selected answer at its consumer."""
+    refused=[]
+    for file,call,wrong,target,name in [
+        ("surface.rs","gm_surfaces_texture(Kind::Texture as u32,texture.index,staged.is_some(),&object)","0u32","surface","layer_presents_on_the_frame_command_buffer"),
+        ("window.rs","gm_surfaces_session(session)","0u32","lib","a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not"),
+        ("host.rs","gm_surfaces_reserve(owner,&mut state,host,main,release)","1u32","lib","another_host_device_is_refused_before_claiming_its_layer"),
+    ]:
+        p=tree/"metal/src"/file
+        original=p.read_text()
+        try:
+            replace(p,call+".unwrap()",call+".map(|_|"+wrong+").unwrap()")
+            args=["--lib"] if target=="lib" else ["--test",target]
+            log=run(cargo(tree,*args,name),file+"-answer.log",expected_failure=True)
+            assert name+" ... FAILED" in log and "test result: FAILED" in log
+            refused.append(dict(file=file,call=call.split("(")[0],refused=name))
+        finally:
+            p.write_text(original)
+    return refused

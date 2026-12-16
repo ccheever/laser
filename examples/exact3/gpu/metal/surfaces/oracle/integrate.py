@@ -78,7 +78,7 @@ def main():
             report[pkg]=integration.counts(output)
             if pkg=="metal":
                 assert "host layer lifecycle: passed" in output
-                verify(src/"metal",output+timed)
+                report["scoped_counts"]=verify(src/"metal",output+timed)
                 report["surface_cases"]=re.findall(r"test ((?:window_tests::|window_change_tests::|host::)\w+) \.\.\. ok",output)
                 chunk=output.split("Running tests/surface.rs")[1].split("test result:")[0]
                 report["surface_cases"]+=re.findall(r"test (\w+) \.\.\. ok",chunk)
@@ -86,14 +86,19 @@ def main():
                 assert "real_metal_memory_with_glyphs_blur_and_two_active_slots_stays_within_12_mib ... ok" in output
             print(pkg,report[pkg],flush=True)
         report["snapshot"]=snapshot(tree)
+        save(report)
+        from surfaces.oracle import overlay
+        report["wrong_answers"]=overlay.wrong_answers(tree,cargo,run)
+        save(report)
         report["runtime_controls"]=bypass(tree)
+        save(report)
         try:
             report["windowed"]=live(tree)
         except (AssertionError, RuntimeError):
             # Preserve completed suites and the failing window result together.
             output=(work/"windowed.log").read_text()
             report["window_failure"]=[line for line in output.splitlines()
-                                      if line.startswith(("FAIL ","pacing: ","NOT RUN here:"))]
+                                      if line.startswith(("FAIL ","pacing: ","NOT RUN here:","host layer lifecycle","live resize","cycles ","teardown "))]
             save(report)
             raise
     else:
