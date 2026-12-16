@@ -67,10 +67,7 @@ impl L0Interpreter {
                     _ => unreachable!(),
                 })
             }
-            0 => Err(format!(
-                "unknown operation {op:?} in {}",
-                self.schema.package_id
-            )),
+            0 => Err(message(0, &format!("{op:?}"), &self.schema.package_id, 0)),
             id => Ok(L0Outcome::Value(default_value_for_type(
                 &self.schema,
                 &self.schema.operations[usize::try_from(id).unwrap() - 1].result,

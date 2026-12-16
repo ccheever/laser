@@ -1,0 +1,29 @@
+// Rust supplies only the borrowed value or foreign Debug fragment.
+@export_abi
+pub fn db_message(code: u32, value: Slice[u8], second: Slice[u8], step: u32, edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if code==0:
+    var p=db_append(edit dst:, p: 0, value: b"unknown operation ")
+    p=db_append(edit dst:, p: p, value: value)
+    p=db_append(edit dst:, p: p, value: b" in ")
+    p=db_append(edit dst:, p: p, value: second)
+    return db_size(p)
+  if code==1:
+    var p=db_append(edit dst:, p: 0, value: b"door-alphabet trace parity mismatch:\x0a  double: ")
+    p=db_append(edit dst:, p: p, value: value)
+    p=db_append(edit dst:, p: p, value: b"\x0a  reference: ")
+    p=db_append(edit dst:, p: p, value: second)
+    return db_size(p)
+  if code==6:
+    let p=db_append(edit dst:, p: 0, value: b"reducer failed repeat-execution purity at step ")
+    if p>dst.len: return -1
+    let n=base_digits(bits: as_u64(step), is_signed: false, edit dst: dst.tail_mut(p))
+    if n<0: return -1
+    return as_i64(p)+n
+  if code==7:
+    let p=db_append(edit dst:, p: 0, value: b"reducer failed fork-versus-replay purity at step ")
+    if p>dst.len: return -1
+    let n=base_digits(bits: as_u64(step), is_signed: false, edit dst: dst.tail_mut(p))
+    if n<0: return -1
+    return db_size(db_append(edit dst:, p: p+as_u32(n), value: b" (hidden cross-step state detected)"))
+  return -2

@@ -208,3 +208,16 @@ fn arithmetic_build_policy() {
         assert_ne!(cfg!(debug_assertions), overflow_checked());
     }
 }
+
+#[test]
+fn operation_diagnostic() {
+    let schema = sample_schema();
+    let name = "a\nλ";
+    let expected = format!("unknown operation {name:?} in {}", schema.package_id);
+    assert_eq!(
+        L0Interpreter::new(schema)
+            .evaluate_operation(name)
+            .unwrap_err(),
+        expected
+    );
+}

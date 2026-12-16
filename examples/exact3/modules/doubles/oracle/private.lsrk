@@ -277,3 +277,27 @@ pub fn test_db_last_binding() -> bool:
   for i in 0..<3:
     rows[i]=DbBinding(start: i, split: i+1, end: i+1, slot: i)
   return db_lookup(rows: rows.as_slice(), data: b"abc", key: b"c")==3
+
+pub fn test_db_messages() -> bool:
+  var d: FixedArray[u8, 128]=fixed_new()
+  for i in 0..<30:
+    let n=db_message(code: 0, value: b"\x22miss\x22", second: b"x", step: 0, edit dst: d.as_mut_slice().take_mut(i))
+    if i<29 and n!=-1: return false
+    if i==29 and n!=29: return false
+  if not d.as_slice().eq_at(0, b"unknown operation \x22miss\x22 in x"): return false
+  for i in 0..<70:
+    let n=db_message(code: 1, value: b"[]", second: b"[None]", step: 0, edit dst: d.as_mut_slice().take_mut(i))
+    if i<69 and n!=-1: return false
+    if i==69 and n!=69: return false
+  if not d.as_slice().eq_at(0, b"door-alphabet trace parity mismatch:\x0a  double: []\x0a  reference: [None]"): return false
+  for i in 0..<49:
+    let n=db_message(code: 6, value: b"", second: b"", step: 0, edit dst: d.as_mut_slice().take_mut(i))
+    if i<48 and n!=-1: return false
+    if i==48 and n!=48: return false
+  if not d.as_slice().eq_at(0, b"reducer failed repeat-execution purity at step 0"): return false
+  for i in 0..<88:
+    let n=db_message(code: 7, value: b"", second: b"", step: 100, edit dst: d.as_mut_slice().take_mut(i))
+    if i<87 and n!=-1: return false
+    if i==87 and n!=87: return false
+  if not d.as_slice().eq_at(0, b"reducer failed fork-versus-replay purity at step 100 (hidden cross-step state detected)"): return false
+  return db_message(code: 99, value: b"", second: b"", step: 0, edit dst: d.as_mut_slice())==-2

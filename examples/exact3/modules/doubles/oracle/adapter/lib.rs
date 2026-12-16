@@ -667,10 +667,14 @@ pub fn compare_door_traces(
     {
         Ok(())
     } else {
-        Err(format!(
-            "door-alphabet trace parity mismatch:\n  double: {a:?}\n  reference: {b:?}"
-        ))
+        Err(message(1, &format!("{a:?}"), &format!("{b:?}"), 0))
     }
+}
+fn message(code: u32, value: &str, second: &str, step: u32) -> String {
+    String::from_utf8(bytes(|d| {
+        k::db_message(code, value.as_bytes(), second.as_bytes(), step, d).unwrap()
+    }))
+    .unwrap()
 }
 pub fn bounded_reorder_schedules<T: Clone>(events: &[T], max_reorder: usize) -> Vec<Vec<T>> {
     let mut words = vec![0; events.len() + 1];
@@ -720,13 +724,23 @@ pub fn verify_reducer_purity<R: L1Reducer>(
     loop {
         let action =
             k::db_purity(phase, i, schedule.len().try_into().unwrap(), fork, equal).unwrap();
-        match action{
-            3=>{phase=1;i=0;state=reducer.initial_state();continue}
-            4=>{phase=2;i=fork;state=checkpoint.clone();continue}
-            5=>return Ok(()),
-            6=>return Err(format!("reducer failed repeat-execution purity at step {}",i-1)),
-            7=>return Err(format!("reducer failed fork-versus-replay purity at step {} (hidden cross-step state detected)",i-1)),
-            2=>checkpoint=state.clone(),_=>{}
+        match action {
+            3 => {
+                phase = 1;
+                i = 0;
+                state = reducer.initial_state();
+                continue;
+            }
+            4 => {
+                phase = 2;
+                i = fork;
+                state = checkpoint.clone();
+                continue;
+            }
+            5 => return Ok(()),
+            6 | 7 => return Err(message(action, "", "", i - 1)),
+            2 => checkpoint = state.clone(),
+            _ => {}
         }
         let (env, input) = &schedule[usize::try_from(i).unwrap()];
         let entry = reducer.step(&state, input, env);
