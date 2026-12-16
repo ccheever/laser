@@ -115,7 +115,7 @@ names and the live element traversal remain borrowed. The locations
 group's mapped style positions do not supply this element and binding
 index. Its ordinal order is the source map's order.
 
-## Timing and memory
+## Timing and memory before the refresh
 
 The seven alternating pairs in oracle/bench.json used 1,009 spelling pairs
 repeated 500 times. Median K time was 21,862,083 ns and median Rust time
@@ -125,7 +125,7 @@ validates UTF-8 while the Rust caller already holds strings. K was slower
 in this sample. The workload says little about allocation and repeated
 packet packing for a complete graph. Retain the Rust path in production.
 
-## Evidence and limits
+## Evidence and limits before the refresh
 
 The Rust observations include 1,009 spelling pairs, 25 serialized design
 states, 39 diagnostic records, 8 hide decisions, 80 ordered alias closures,
@@ -165,7 +165,7 @@ runs recorded a call into the K library. This is a variable gate and
 the comparison still reports any added failure. The last paired run is
 recorded independently in oracle/integration.json.
 
-## Final comparison
+## Second comparison before the refresh
 
 The second stock and adapted runs had the same counts as the first pair.
 The adapter alone again failed compile_cost, with "apps/notes/app.contract:
@@ -211,13 +211,14 @@ The untouched Cargo runs still test the original compiler, tools and
 diagnostics. Some tests do not enter this group's public operations.
 A second test binary includes those case bodies and imports a shim for
 their Contract calls. It runs the real Rust operation, then reads the
-fixture before the next write or cleanup. Every selected snapshot must
-have parameters or diagnostics. For package cases K groups all parameters
+fixture before the next write or cleanup. Each snapshot must supply
+parameters, diagnostics or strings from an in-memory plan. For package cases K groups all parameters
 and computes the level and reach chains. The oracle compares those with
 the first-seen groups and Designs results from the Rust fixture. For
 refusals it additionally compares the complete located message, including
 the resolved path, with forma_params::located. The snapshot ledger pins
-the number of parameters and diagnostics and the load result in order.
+parameter counts, diagnostic counts, load results and the number of
+plan strings in order.
 No supplemental case counts toward the integrated call trace. The check
 requires direct or supplemental evidence for each case marked replayed.
 
@@ -291,3 +292,20 @@ both sides of every tuple in the 25 design vectors and each corresponding
 index above 2^32. A generated Rust comparison includes usize::MAX. The
 small arena test forces the allocation refusal. The controls run each
 altered adapter through the same build entry used for the paired check.
+
+## Library and graph providers
+
+The library reader borrows Described rows, folded token names, edges
+and base lists. K emits the whole library JSON array. It treats an exact
+token differently from an expression, follows token dependencies with
+a stack, and deduplicates each chain node's ordered answer. Its tests
+cover cycles, an overriding token with the spelling of a base, a failed
+fold, quotes, control characters, UTF-8 and a one-row arena. The generated
+comparison runs the public Rust library function on every case. Every
+101st input includes a checked design with two linked tokens.
+
+Integration revision 9103dc16d5 supplied the graph path policy.
+The group check joins ../graph/sources.lsrk intact and replays all 54
+path decisions in the graph owner's beside.tsv plus overlay and missing
+parent cases. The edit adapter supplies manifest and file completions to
+cli_design_path_in. Graph still needs live providers for a GraphBase.

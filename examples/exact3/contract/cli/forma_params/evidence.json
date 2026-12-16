@@ -5,20 +5,20 @@
       {
         "command": "$LASER build forma.lsrk --lean --release --static-lib libforma.a --emit-abi abi",
         "exit": 0,
-        "approved": 1070,
-        "total": 1958,
-        "residual": 888
+        "approved": 1160,
+        "total": 2094,
+        "residual": 934
       },
       {
         "command": "$LASER --version",
         "exit": 0
       },
       {
-        "command": "$LASER build cases.lsrk --target=wasm32 --lean --release --wasm-export laser_test_cli_fp_invalid --wasm-export laser_test_cli_fp_words_0 --wasm-export laser_test_cli_fp_words_100 --wasm-export laser_test_cli_fp_words_200 --wasm-export laser_test_cli_fp_words_300 --wasm-export laser_test_cli_fp_words_400 --wasm-export laser_test_cli_fp_words_500 --wasm-export laser_test_cli_fp_words_600 --wasm-export laser_test_cli_fp_words_700 --wasm-export laser_test_cli_fp_words_800 --wasm-export laser_test_cli_fp_words_900 --wasm-export laser_test_cli_fp_words_1000 --wasm-export laser_test_cli_fp_publish --wasm-export laser_test_cli_fp_empty_axis --wasm-export laser_test_cli_fp_tuple_limit --wasm-export laser_test_cli_fp_design_0 --wasm-export laser_test_cli_fp_roles_0 --wasm-export laser_test_cli_fp_design_1 --wasm-export laser_test_cli_fp_roles_1 --wasm-export laser_test_cli_fp_design_2 --wasm-export laser_test_cli_fp_roles_2 --wasm-export laser_test_cli_fp_abi --wasm-export laser_test_cli_fp_design_3 --wasm-export laser_test_cli_fp_design_4 --wasm-export laser_test_cli_fp_design_5 --wasm-export laser_test_cli_fp_design_6 --wasm-export laser_test_cli_fp_design_7 --wasm-export laser_test_cli_fp_design_8 --wasm-export laser_test_cli_fp_design_9 --wasm-export laser_test_cli_fp_design_10 --wasm-export laser_test_cli_fp_design_11 --wasm-export laser_test_cli_fp_design_12 --wasm-export laser_test_cli_fp_design_13 --wasm-export laser_test_cli_fp_design_14 --wasm-export laser_test_cli_fp_design_15 --wasm-export laser_test_cli_fp_design_16 --wasm-export laser_test_cli_fp_design_17 --wasm-export laser_test_cli_fp_design_18 --wasm-export laser_test_cli_fp_design_19 --wasm-export laser_test_cli_fp_design_20 --wasm-export laser_test_cli_fp_design_21 --wasm-export laser_test_cli_fp_design_22 --wasm-export laser_test_cli_fp_design_23 --wasm-export laser_test_cli_fp_design_24 --wasm-export laser_test_cli_fp_admission --wasm-export laser_test_cli_fp_entry --wasm-export laser_test_cli_fp_extra_0 --wasm-export laser_test_cli_fp_extra_8 --wasm-export laser_test_cli_fp_extra_16 --wasm-export laser_test_cli_fp_extra_24 --wasm-export laser_test_cli_fp_extra_32 --wasm-export laser_test_cli_fp_extra_40 --wasm-export laser_test_cli_fp_extra_48 --wasm-export laser_test_cli_fp_extra_56 --wasm-export laser_test_cli_fp_extra_64 --wasm-export laser_test_cli_fp_extra_72 --wasm-export laser_test_cli_fp_extra_80 --wasm-export laser_test_cli_fp_extra_88 --wasm-export laser_test_cli_fp_extra_96 --wasm-export laser_test_cli_fp_extra_104 --wasm-export laser_test_cli_fp_extra_112 --wasm-export laser_test_cli_fp_extra_120 --wasm-export laser_test_cli_fp_extra_128 --wasm-export laser_test_cli_fp_select --wasm-export laser_test_cli_fp_fallback --wasm-export laser_test_cli_fp_code_0 --wasm-export laser_test_cli_fp_code_30 --wasm-export laser_test_cli_fp_code_60 --wasm-export laser_test_cli_fp_code_90 --wasm-export laser_test_cli_fp_code_120 --wasm-export laser_test_cli_fp_code_150 --wasm-export laser_test_cli_fp_code_180 --wasm-export laser_test_cli_fp_code_210 --wasm-export laser_test_cli_fp_flow --wasm-export laser_test_cli_fp_components --wasm-export laser_test_cli_fp_pinning --wasm-export laser_test_cli_fp_queue_limit --wasm-export laser_test_cli_fp_fold_policy --wasm-export laser_test_cli_fp_edit_policy --wasm-export laser_test_cli_fp_paths --wasm-export laser_test_cli_fp_motion_spans --wasm-export laser_test_cli_fp_plan --wasm-export laser_test_cli_fp_short_edges_0 --wasm-export laser_test_cli_fp_short_edges_1 --wasm-export laser_test_cli_fp_edge_capacity --wasm-export laser_test_cli_fp_nodes --wasm-export laser_test_cli_fp_diagnostic --wasm-export laser_test_cli_fp_projection --wasm-export laser_test_cli_fp_visit --wasm-export laser_test_cli_fp_digests --wasm-export laser_test_cli_fp_step_edges --wasm-export laser_test_cli_fp_step_0 --wasm-export laser_test_cli_fp_step_1 --wasm-export laser_test_cli_fp_step_2 --wasm-export laser_test_cli_fp_step_3 --wasm-export laser_test_cli_fp_step_4 --wasm-export laser_test_cli_fp_step_5 --wasm-export laser_test_cli_fp_step_6 --wasm-export laser_test_cli_fp_step_7 --wasm-export laser_test_cli_fp_step_8 --wasm-export laser_test_cli_fp_step_9 --wasm-export laser_test_cli_fp_step_10 --wasm-export laser_test_cli_fp_step_11 --wasm-export laser_test_cli_fp_step_12 --wasm-export laser_test_cli_fp_step_13 --wasm-export laser_test_cli_fp_step_14 --wasm-export laser_test_cli_fp_step_15 --wasm-export laser_test_cli_fp_step_16 --wasm-export laser_test_cli_fp_step_17 --wasm-export laser_test_cli_fp_step_18 --wasm-export laser_test_cli_fp_step_19 --wasm-export laser_test_cli_fp_step_20 --wasm-export laser_test_cli_fp_step_21 --wasm-export laser_test_cli_fp_step_22 --wasm-export laser_test_cli_fp_step_23 --wasm-export laser_test_cli_fp_step_24 -o cases.wasm",
+        "command": "$LASER build cases.lsrk --target=wasm32 --lean --release --wasm-export laser_test_cli_fp_invalid --wasm-export laser_test_cli_fp_words_0 --wasm-export laser_test_cli_fp_words_100 --wasm-export laser_test_cli_fp_words_200 --wasm-export laser_test_cli_fp_words_300 --wasm-export laser_test_cli_fp_words_400 --wasm-export laser_test_cli_fp_words_500 --wasm-export laser_test_cli_fp_words_600 --wasm-export laser_test_cli_fp_words_700 --wasm-export laser_test_cli_fp_words_800 --wasm-export laser_test_cli_fp_words_900 --wasm-export laser_test_cli_fp_words_1000 --wasm-export laser_test_cli_fp_publish --wasm-export laser_test_cli_fp_empty_axis --wasm-export laser_test_cli_fp_tuple_limit --wasm-export laser_test_cli_fp_design_0 --wasm-export laser_test_cli_fp_roles_0 --wasm-export laser_test_cli_fp_design_1 --wasm-export laser_test_cli_fp_roles_1 --wasm-export laser_test_cli_fp_design_2 --wasm-export laser_test_cli_fp_roles_2 --wasm-export laser_test_cli_fp_abi --wasm-export laser_test_cli_fp_design_3 --wasm-export laser_test_cli_fp_design_4 --wasm-export laser_test_cli_fp_design_5 --wasm-export laser_test_cli_fp_design_6 --wasm-export laser_test_cli_fp_design_7 --wasm-export laser_test_cli_fp_design_8 --wasm-export laser_test_cli_fp_design_9 --wasm-export laser_test_cli_fp_design_10 --wasm-export laser_test_cli_fp_design_11 --wasm-export laser_test_cli_fp_design_12 --wasm-export laser_test_cli_fp_design_13 --wasm-export laser_test_cli_fp_design_14 --wasm-export laser_test_cli_fp_design_15 --wasm-export laser_test_cli_fp_design_16 --wasm-export laser_test_cli_fp_design_17 --wasm-export laser_test_cli_fp_design_18 --wasm-export laser_test_cli_fp_design_19 --wasm-export laser_test_cli_fp_design_20 --wasm-export laser_test_cli_fp_design_21 --wasm-export laser_test_cli_fp_design_22 --wasm-export laser_test_cli_fp_design_23 --wasm-export laser_test_cli_fp_design_24 --wasm-export laser_test_cli_fp_admission --wasm-export laser_test_cli_fp_entry --wasm-export laser_test_cli_fp_extra_0 --wasm-export laser_test_cli_fp_extra_8 --wasm-export laser_test_cli_fp_extra_16 --wasm-export laser_test_cli_fp_extra_24 --wasm-export laser_test_cli_fp_extra_32 --wasm-export laser_test_cli_fp_extra_40 --wasm-export laser_test_cli_fp_extra_48 --wasm-export laser_test_cli_fp_extra_56 --wasm-export laser_test_cli_fp_extra_64 --wasm-export laser_test_cli_fp_extra_72 --wasm-export laser_test_cli_fp_extra_80 --wasm-export laser_test_cli_fp_extra_88 --wasm-export laser_test_cli_fp_extra_96 --wasm-export laser_test_cli_fp_extra_104 --wasm-export laser_test_cli_fp_extra_112 --wasm-export laser_test_cli_fp_extra_120 --wasm-export laser_test_cli_fp_extra_128 --wasm-export laser_test_cli_fp_select --wasm-export laser_test_cli_fp_fallback --wasm-export laser_test_cli_fp_code_0 --wasm-export laser_test_cli_fp_code_30 --wasm-export laser_test_cli_fp_code_60 --wasm-export laser_test_cli_fp_code_90 --wasm-export laser_test_cli_fp_code_120 --wasm-export laser_test_cli_fp_code_150 --wasm-export laser_test_cli_fp_code_180 --wasm-export laser_test_cli_fp_code_210 --wasm-export laser_test_cli_fp_flow --wasm-export laser_test_cli_fp_components --wasm-export laser_test_cli_fp_pinning --wasm-export laser_test_cli_fp_queue_limit --wasm-export laser_test_cli_fp_fold_policy --wasm-export laser_test_cli_fp_edit_policy --wasm-export laser_test_cli_fp_paths --wasm-export laser_test_cli_fp_motion_spans --wasm-export laser_test_cli_fp_plan --wasm-export laser_test_cli_fp_short_edges_0 --wasm-export laser_test_cli_fp_short_edges_1 --wasm-export laser_test_cli_fp_edge_capacity --wasm-export laser_test_cli_fp_nodes --wasm-export laser_test_cli_fp_diagnostic --wasm-export laser_test_cli_fp_projection --wasm-export laser_test_cli_fp_visit --wasm-export laser_test_cli_fp_digests --wasm-export laser_test_cli_fp_step_edges --wasm-export laser_test_cli_fp_step_0 --wasm-export laser_test_cli_fp_step_1 --wasm-export laser_test_cli_fp_step_2 --wasm-export laser_test_cli_fp_step_3 --wasm-export laser_test_cli_fp_step_4 --wasm-export laser_test_cli_fp_step_5 --wasm-export laser_test_cli_fp_step_6 --wasm-export laser_test_cli_fp_step_7 --wasm-export laser_test_cli_fp_step_8 --wasm-export laser_test_cli_fp_step_9 --wasm-export laser_test_cli_fp_step_10 --wasm-export laser_test_cli_fp_step_11 --wasm-export laser_test_cli_fp_step_12 --wasm-export laser_test_cli_fp_step_13 --wasm-export laser_test_cli_fp_step_14 --wasm-export laser_test_cli_fp_step_15 --wasm-export laser_test_cli_fp_step_16 --wasm-export laser_test_cli_fp_step_17 --wasm-export laser_test_cli_fp_step_18 --wasm-export laser_test_cli_fp_step_19 --wasm-export laser_test_cli_fp_step_20 --wasm-export laser_test_cli_fp_step_21 --wasm-export laser_test_cli_fp_step_22 --wasm-export laser_test_cli_fp_step_23 --wasm-export laser_test_cli_fp_step_24 --wasm-export laser_test_cli_fp_library --wasm-export laser_test_cli_fp_design_path -o cases.wasm",
         "exit": 0,
-        "approved": 2205,
-        "total": 3378,
-        "residual": 1173
+        "approved": 2371,
+        "total": 3590,
+        "residual": 1219
       }
     ],
     "2": [
@@ -50,7 +50,7 @@
         "command": "$LASER test cases.lsrk --pilot-fuel 200000000 --json",
         "exit": 0,
         "ok": true,
-        "passed": 116,
+        "passed": 118,
         "failed": 0,
         "arms": [
           "native-o3",
@@ -62,7 +62,7 @@
       {
         "command": "node $HERE/oracle/wasm.js",
         "exit": 0,
-        "passed": 116
+        "passed": 118
       },
       {
         "command": "rustc --edition=2024 -Awarnings -O controls.rs -L . -lstatic=forma",
@@ -86,7 +86,7 @@
         "command": "python3 -Bu oracle/integrate.py",
         "exit": 0,
         "detail": "oracle/integration.json",
-        "sha256": "1bef8f827dfcfc7b74025a17a0f80cfe7d0f256eebd8182094f0fb0a1ea74362",
+        "sha256": "d28150a9b7ef0d54e0e0c3398cf58bdc8f166386a7122e070539c3a83886909a",
         "rung3": false,
         "only_stock": [],
         "only_adapted": [],
@@ -113,7 +113,7 @@
             "recovered": 516,
             "output": [
               "error: test failed, to rerun pass `-p contract --test compile_cost`",
-              "thread '<unknown>' (6993621) has overflowed its stack",
+              "thread '<unknown>' (7070859) has overflowed its stack",
               "fatal runtime error: stack overflow, aborting",
               "error: test failed, to rerun pass `-p contract --test it`",
               "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
@@ -121,7 +121,7 @@
               "error: test failed, to rerun pass `-p contract --test ported`",
               "error: test failed, to rerun pass `-p contract --test preflight`",
               "error: test failed, to rerun pass `-p contract --test vnext`",
-              "thread '<unknown>' (7004175) has overflowed its stack",
+              "thread '<unknown>' (7072043) has overflowed its stack",
               "fatal runtime error: stack overflow, aborting",
               "error: 7 targets failed:"
             ]
@@ -148,7 +148,7 @@
             "recovered": 516,
             "output": [
               "error: test failed, to rerun pass `-p contract --test compile_cost`",
-              "thread '<unknown>' (7036403) has overflowed its stack",
+              "thread '<unknown>' (7085089) has overflowed its stack",
               "fatal runtime error: stack overflow, aborting",
               "error: test failed, to rerun pass `-p contract --test it`",
               "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
@@ -156,7 +156,7 @@
               "error: test failed, to rerun pass `-p contract --test ported`",
               "error: test failed, to rerun pass `-p contract --test preflight`",
               "error: test failed, to rerun pass `-p contract --test vnext`",
-              "thread '<unknown>' (7038091) has overflowed its stack",
+              "thread '<unknown>' (7088036) has overflowed its stack",
               "fatal runtime error: stack overflow, aborting",
               "error: 7 targets failed:"
             ]
@@ -167,6 +167,10 @@
         "entered_k": 47
       }
     ]
+  },
+  "graph_policy": {
+    "sha256": "1c166a465e0027bd079d1432981cc91e3abe62ef9d8f0410e219a4b75b91e8f6",
+    "vectors": 54
   },
   "snapshot": "007",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -201,6 +205,7 @@
     "projection": "4a59526faec56638d86d8796fd6d7b02d11c5e768f70de90efc0bd88b1bf53d2",
     "visitors": "2b126d9d808b5c4af8f49d2efe5b742d18dcd734a51a674cb659c0ff4b90ca51",
     "steps": "41473d5a6de3f894e73d70b1ecbd31017bc0ee06bb4ca2c7ac396ce0b2a5945a",
+    "library": "cb10093aec334b65d67baa3a990c3167c1bacb91225579b549d8be2dad248c47",
     "flow_rows": "361a87cb09e07e6ad71cb853f62d44142220c5a5555f0c7a89c04f4c7b8a2767",
     "node_ids": "f0d0c39e3d4eae6c1da7dd53610d7afa80bf026ba3fce913f39c85765327eae1",
     "name_rows": "e8a6c4a5d0078394a45bbb6d38a99bdc47bdecbcd4b81e3cb5aad1cc6bb7b662"
@@ -628,6 +633,7 @@
       "forma_params::packaged",
       "forma_params::new",
       "forma_params::hide",
+      "forma_params::library",
       "forma_params::components",
       "forma_uses::names",
       "forma_uses::sites",
@@ -643,11 +649,12 @@
       "forma_uses::icon_sites",
       "forma_uses::motion_instances"
     ],
-    "source_refused": 34,
-    "source_discard_refused": 34,
+    "source_refused": 35,
+    "source_discard_refused": 35,
     "runtime_bindings": [
       "cli_aliases",
       "cli_bare",
+      "cli_design_path_in",
       "cli_designs_parsed",
       "cli_designs_read",
       "cli_edit_design_token",
@@ -673,6 +680,7 @@
       "cli_fp_visit",
       "cli_hide",
       "cli_icon_sites",
+      "cli_library",
       "cli_motion_instances",
       "cli_motion_sites",
       "cli_names",
@@ -681,8 +689,8 @@
       "cli_shown",
       "cli_shown_index_fmt_debug"
     ],
-    "skipped_refused": 34,
-    "discarded_refused": 34
+    "skipped_refused": 36,
+    "discarded_refused": 36
   },
   "generated": {
     "per_entry": 1000000,
@@ -710,7 +718,8 @@
       "cli_fp_visit (strings)",
       "cli_fp_visit (spans)",
       "cli_fp_changed",
-      "cli_fp_step"
+      "cli_fp_step",
+      "cli_library"
     ]
   },
   "sweeps": {
@@ -1091,6 +1100,27 @@
       "seeded": 40,
       "refused": 40,
       "sha256": "a5f32ef992c8dc4d63bf6d05d30e8ab585114a51d989bfbf16be65aa0c014593"
+    },
+    "library": {
+      "command": [
+        "kmutate",
+        "library.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 40,
+      "sha256": "7643439d9dd16465579be505f64a667d94f8e3d83af615a10211feb5af650078"
     },
     "flow_rows": {
       "command": [

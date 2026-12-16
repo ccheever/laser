@@ -167,6 +167,50 @@ fn compare_expr(text: &str, serial: usize) {
     );
 }
 
+use forma_params::AppParams;
+use fp::Packet;
+include!("library.rs");
+fn compare_library(text: &str, i: usize, design: &exact_forma::Design, buf: &mut [u8]) {
+    let value = match i % 6 {
+        0 => format!("calc({text} space.md + radius.sm + space.md)"),
+        1 => " base2 ".into(),
+        2 => format!("base2 {text} base"),
+        3 => format!("{text}.radius.full"),
+        4 => format!("{text} base2 space.md"),
+        _ => text.to_string(),
+    };
+    let app = AppParams {
+        library: vec![(
+            text.into(),
+            "entry".into(),
+            contract_lower::anatomy::Described {
+                parts: vec![(text.into(), vec!["x".into(), text.into()], i % 2 == 0)],
+                variants: vec![("kind".into(), vec![text.into()])],
+                chain: vec![(text.into(), vec![("pad".into(), value)])],
+                library: i % 3 == 1,
+            },
+        )],
+        ..AppParams::default()
+    };
+    let d = (i % 101 == 0).then_some(design);
+    let expected = forma_params::library(&app, d);
+    let folding = contract_lower::with_package_designs(d.cloned(), &app.packages).and_then(|d| {
+        exact_forma::check_design_cached(
+            forma_params::laid(&d, &app, None),
+            &contract_lower::forma_vocab(),
+        )
+        .ok()
+    });
+    if d.is_some() {
+        assert!(folding.is_some())
+    }
+    let packet = fp_library_input(&app, folding.as_ref());
+    let n = k::cli_library(&packet.0, buf).unwrap();
+    assert!(n >= 0, "library {i} status {n}");
+    let got: Value = serde_json::from_slice(&buf[..n as usize]).unwrap();
+    assert_eq!(got, expected, "library {i}");
+}
+
 fn main() {
     let total = std::env::args().nth(1).unwrap().parse::<usize>().unwrap();
     let p = contract::compile("component App\n  view\n    text \"x\" color=\"#112233\"\n").unwrap();
@@ -216,6 +260,9 @@ fn main() {
     design.roles = vec!["AccentColor".into(), "-exact-secondary-label".into()];
     let mut design_data = loans::Packet::pack(&design);
     let design_bytes = design_data.0.len();
+    let lib_design =
+        exact_forma::parse("forma t\n\ntheme\n  base = #111111\n  base2 = base\n").unwrap();
+    let mut lib_buf = vec![0; 8192];
     let mut positive = 0;
     for i in 0..total {
         buf.clear();
@@ -277,6 +324,7 @@ fn main() {
             text.push_str(&format!(", line {}", next(&mut seed)))
         }
         compare_expr(&text, i);
+        compare_library(&text, i, &lib_design, &mut lib_buf);
         let mut raw = text.as_bytes().to_owned();
         if i % 16 == 0 {
             raw.push([0xff, 0x80, 0xc0, 0xed][(i >> 4) % 4]);

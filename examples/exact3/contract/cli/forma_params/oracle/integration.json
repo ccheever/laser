@@ -141,7 +141,7 @@
       "recovered": 516,
       "output": [
         "error: test failed, to rerun pass `-p contract --test compile_cost`",
-        "thread '<unknown>' (6993621) has overflowed its stack",
+        "thread '<unknown>' (7070859) has overflowed its stack",
         "fatal runtime error: stack overflow, aborting",
         "error: test failed, to rerun pass `-p contract --test it`",
         "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
@@ -149,7 +149,7 @@
         "error: test failed, to rerun pass `-p contract --test ported`",
         "error: test failed, to rerun pass `-p contract --test preflight`",
         "error: test failed, to rerun pass `-p contract --test vnext`",
-        "thread '<unknown>' (7004175) has overflowed its stack",
+        "thread '<unknown>' (7072043) has overflowed its stack",
         "fatal runtime error: stack overflow, aborting",
         "error: 7 targets failed:"
       ]
@@ -295,7 +295,7 @@
       "recovered": 516,
       "output": [
         "error: test failed, to rerun pass `-p contract --test compile_cost`",
-        "thread '<unknown>' (7036403) has overflowed its stack",
+        "thread '<unknown>' (7085089) has overflowed its stack",
         "fatal runtime error: stack overflow, aborting",
         "error: test failed, to rerun pass `-p contract --test it`",
         "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
@@ -303,7 +303,7 @@
         "error: test failed, to rerun pass `-p contract --test ported`",
         "error: test failed, to rerun pass `-p contract --test preflight`",
         "error: test failed, to rerun pass `-p contract --test vnext`",
-        "thread '<unknown>' (7038091) has overflowed its stack",
+        "thread '<unknown>' (7088036) has overflowed its stack",
         "fatal runtime error: stack overflow, aborting",
         "error: 7 targets failed:"
       ]
@@ -451,6 +451,7 @@
       "cli_fold_with",
       "cli_fp_member",
       "cli_fp_message",
+      "cli_library",
       "cli_params_of",
       "cli_shown"
     ],
@@ -490,6 +491,7 @@
       "cli_fold_with",
       "cli_fp_member",
       "cli_fp_message",
+      "cli_library",
       "cli_params_of",
       "cli_shown"
     ],
@@ -497,6 +499,7 @@
       "cli_fold_with",
       "cli_fp_member",
       "cli_fp_message",
+      "cli_library",
       "cli_params_of",
       "cli_shown"
     ],
@@ -515,6 +518,7 @@
       "cli_fp_diagnose",
       "cli_fp_member",
       "cli_fp_message",
+      "cli_library",
       "cli_params_of",
       "cli_shown"
     ],
@@ -524,6 +528,7 @@
       "cli_fold_with",
       "cli_fp_member",
       "cli_fp_message",
+      "cli_library",
       "cli_params_of",
       "cli_shown"
     ],
@@ -533,6 +538,7 @@
       "cli_fold_with",
       "cli_fp_member",
       "cli_fp_message",
+      "cli_library",
       "cli_params_of",
       "cli_shown"
     ],
@@ -540,6 +546,7 @@
       "cli_fold_with",
       "cli_fp_member",
       "cli_fp_message",
+      "cli_library",
       "cli_params_of",
       "cli_shown"
     ],
@@ -547,6 +554,7 @@
       "cli_fold_with",
       "cli_fp_member",
       "cli_fp_message",
+      "cli_library",
       "cli_params_of",
       "cli_shown"
     ],
@@ -554,6 +562,7 @@
       "cli_fold_with",
       "cli_fp_member",
       "cli_fp_message",
+      "cli_library",
       "cli_params_of",
       "cli_shown"
     ],
@@ -595,6 +604,7 @@
       "cli_fp_member",
       "cli_fp_message",
       "cli_fp_plan_sites",
+      "cli_library",
       "cli_params_of",
       "cli_relative_files",
       "cli_shown"
@@ -603,6 +613,7 @@
       "cli_fold_with",
       "cli_fp_member",
       "cli_fp_message",
+      "cli_library",
       "cli_params_of",
       "cli_shown"
     ],
@@ -617,6 +628,7 @@
       "cli_fp_projection",
       "cli_fp_short",
       "cli_hide",
+      "cli_library",
       "cli_params_of",
       "cli_shown"
     ],
@@ -624,6 +636,7 @@
       "cli_fold_with",
       "cli_fp_member",
       "cli_fp_message",
+      "cli_library",
       "cli_params_of",
       "cli_shown"
     ],

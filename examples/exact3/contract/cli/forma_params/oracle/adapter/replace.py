@@ -15,6 +15,11 @@ def params(s):
     s=splice(s,'    let band = app', '\n}', read('packaged'))
     s=splice(s,'fn words(text:',"/// The IR's tokens with every",Path(__file__).with_name('components.rs').read_text()+'\n')
     s=splice(s,'fn short(p:',"/// The IR's `library`",'')
+    s=splice(s,'    let reaches = |value: &str|', '\n}', """
+    let b=fp_library_input(app,folding.as_ref());
+    let result=buffer(|dst|cli_k::cli_library(&b.0,dst).unwrap()).unwrap();
+    serde_json::from_str(&result).unwrap()""")
+    s+='\n'+read('library')
     s=splice(s,'    let mut groups:', '                let num =',read('projection'))
     s=s.replace('folded_icons.get(q.token.as_str())?', 'f.icons.get(fields[i*3+2] as usize)?')
     s=s.replace('folded_tokens.get(q.token.as_str())?', 'f.tokens.get(fields[i*3+1] as usize)?')

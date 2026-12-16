@@ -52,8 +52,8 @@ within a lease are u32. Missing IDs are 0xffffffff.
 ## What runs
 
 This is a partial port. The table above also names the intended join
-points. Three entries are still entirely with the provider,
-`cli_laid`, `cli_joined_all` and `cli_library`. Other entries have
+points. Two entries still belong to the provider,
+`cli_laid` and `cli_joined_all`. Other entries have
 the boundaries below. A successful differential comparison applies to
 only the K operations within each partial Rust file.
 
@@ -75,6 +75,9 @@ only the K operations within each partial Rust file.
   actual folding, edit application, file I/O, publication, component
   metadata and final IR objects are Rust. The admission and edit
   controllers expect synchronous completions from those owners.
+* The K library reader consumes the anatomy and folding providers.
+  It handles token and base-name reachability, duplicate suppression,
+  and JSON emission for parts, variants and slot chains.
 * `uses`, `reads`, `sites`, `spans`, `plan_reads`, `instances` and
   `visitors` select aliases, icon and motion reads, track bytecode
   provenance, close slot and derive reads, select state parts and
@@ -86,7 +89,7 @@ only the K operations within each partial Rust file.
 
 ## Joining and release
 
-Stage the CLI shared schema and the unchanged app parameter operations
+Include graph/sources.lsrk once for the edit path. Stage the CLI shared schema and the unchanged app parameter operations
 beside the consumer. `oracle/providers.py` assembles lowerer operations
 from the local copies. `oracle/check.py` gives the exact order. The
 core-eval width constant comes before the group modules. Move all imports
@@ -119,8 +122,7 @@ run and never edits the given source tree.
   committed vectors, runs optimized, sanitizer, Pilot and Wasm tests,
   compares generated inputs and supplemental fixtures, exercises the
   adapter controls, verifies mutation records, runs both Cargo suites
-  and traces each
-  assigned case in isolation. See evidence.json and oracle/integration.json.
+  and traces each assigned case in isolation. See evidence.json and oracle/integration.json.
   The comparison gate rejects new named failures, missing assigned cases
   and missing calls in the design fixtures. A baseline failure still
   disqualifies rung 3. Check both recorded Cargo exits independently.

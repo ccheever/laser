@@ -68,6 +68,8 @@ def source_controls(root,rust):
 # Each expression is one valid ABI boundary. Public text comparisons
 # and arbitrary codes have separate generated Rust differential runs.
 probes={
+'design_path_in':'true,u32::MAX,true,false,true,1',
+'library':'&z,&mut dst',
 'fp_step':'&z,24,0,false,&mut u,&mut dst',
 'fp_visit':'&[],&[],false,&mut u,&mut dst',
 'fp_changed':'&[],&[],&[]',

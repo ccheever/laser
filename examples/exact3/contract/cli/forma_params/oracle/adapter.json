@@ -77,8 +77,9 @@
   "forma_params": {
     "entries": {
       "edit_design_token_in": {
-        "sha": "6e99d93dc84a0ced1955a38cd248602dd2f4aad13c6a4af928402641f1ffff42",
+        "sha": "7bf8659c24dadf0a79882e87eff61f663053f2f1db68c92d0fd5621023e5257a",
         "bindings": [
+          "cli_design_path_in",
           "cli_edit_design_token",
           "cli_edit_design_token_in",
           "cli_fp_restore"
@@ -150,6 +151,13 @@
         ],
         "stock": "hide"
       },
+      "library": {
+        "sha": "386c380c9060dfe6a9e3cfeeb6649e3cd1c326cf86bcec0fe74f75227c2354ab",
+        "bindings": [
+          "cli_library"
+        ],
+        "stock": "library"
+      },
       "components": {
         "sha": "fe65da13e6494b7b9535023016ccebc2bf0aca2ff9b145bce35d38536700b0be",
         "bindings": [
@@ -157,6 +165,11 @@
           "cli_fp_short"
         ],
         "stock": "components"
+      },
+      "fp_library_input": {
+        "sha": "17aecb83703e87f7c025ef00c418ea88373a7176363b5a61228a8981e1c75b8e",
+        "bindings": [],
+        "stock": null
       },
       "buffer": {
         "sha": "31b645aedff3b27f36984a7b8a5051c33a6d7eb289b551bf3d5df5118d9eebf5",
@@ -188,7 +201,7 @@
         "stock": null
       }
     },
-    "sha": "8de1023280a52a02cefe43b3e8a7b07e137a103b9ce450b9dd84cd5627a0c1e7"
+    "sha": "a17444ed9e104e03d400bfd91c7bbdd8493fb63072af620dfd14f1e41e92afca"
   },
   "forma_uses": {
     "entries": {

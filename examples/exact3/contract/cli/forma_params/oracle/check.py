@@ -14,7 +14,7 @@ if mode == 'replay':
     temp = tempfile.TemporaryDirectory(dir=work)
     work = Path(temp.name)
 env['TMPDIR'] = str(work)
-modules = ['words','index','levels','answers','queries','params','uses','reads','sites','components','policy','spans','plan_reads','instances','diagnostic','projection','visitors','steps']
+modules = ['words','index','levels','answers','queries','params','uses','reads','sites','components','policy','spans','plan_reads','instances','diagnostic','projection','visitors','steps','library']
 info = dict(host=platform.platform(), rungs={'1':[], '2':[], '3':[]})
 
 def run(cmd, cwd=work, rung=2, data=None):
@@ -81,7 +81,8 @@ def cases():
     return out+tests(oracle,literal)
 
 def stage():
-    import providers
+    import providers,graph
+    info["graph_policy"]=dict(sha256=hashlib.sha256(graph.source.read_bytes()).hexdigest(),vectors=len(graph.vectors.read_text().splitlines()))
     shutil.copy("flow_rows.lsrk",work)
     shutil.copy("node_ids.lsrk",work)
     shutil.copy("name_rows.lsrk",work)
@@ -96,6 +97,7 @@ def stage():
     wire=Path("vendor/core-eval/wire.lsrk")
     assert wire.read_bytes()==Path("../../../engine/core-eval/wire.lsrk").read_bytes()
     src=wire.read_text().splitlines()[0]+'\n'+'\n'.join(Path(m+'.lsrk').read_text() for m in modules)
+    src+="\n"+graph.source.read_text()
     shutil.copy(Path(env.get('FP_SHARED',here.parent/'shared.lsrk')),work)
     src='\n'.join([s for s in src.splitlines() if s.startswith('from ')]+[s for s in src.splitlines() if not s.startswith('from ')])
     (work/'forma.lsrk').write_text(src)
@@ -104,8 +106,8 @@ def stage():
     assert 'approved' in info['rungs']['1'][-1]
 
 def replay():
-    import extra,bytecode,sites,components,policy,spans,plan,nodes,diagnostic,projection,visitors,steps
-    s=(work/'forma.lsrk').read_text()+'\n'+cases()+'\n'+extra.tests(oracle,literal)+"\n"+bytecode.tests(oracle,literal)+sites.tests(oracle,literal)+components.tests(oracle,literal)+policy.tests(oracle,literal)+spans.tests(oracle,literal)+plan.tests(oracle,literal)+nodes.tests(oracle,literal)+diagnostic.tests(oracle,literal)+projection.tests(oracle,literal)+visitors.tests(oracle,literal)+steps.tests(oracle,literal)
+    import graph,extra,bytecode,sites,components,policy,spans,plan,nodes,diagnostic,projection,visitors,steps,library
+    s=(work/'forma.lsrk').read_text()+'\n'+cases()+'\n'+extra.tests(oracle,literal)+"\n"+bytecode.tests(oracle,literal)+sites.tests(oracle,literal)+components.tests(oracle,literal)+policy.tests(oracle,literal)+spans.tests(oracle,literal)+plan.tests(oracle,literal)+nodes.tests(oracle,literal)+diagnostic.tests(oracle,literal)+projection.tests(oracle,literal)+visitors.tests(oracle,literal)+steps.tests(oracle,literal)+library.tests(oracle,literal)+graph.tests()
     (work/'cases.lsrk').write_text(s)
     expected=re.findall(r'^pub fn (test_\w+)\(',s,re.M)
     p=json.loads(run([laser,'test','cases.lsrk','--pilot-fuel','200000000','--json']))
