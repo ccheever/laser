@@ -28,3 +28,10 @@ The planned benchmark is ordered opening on the same captured trees in
 optimized Rust and K. Compare alternating raw elapsed times and peak
 process RSS, checking the ordered output before timing. These measurements
 are a baseline only. Shipping Rust stays.
+
+Run `./check.sh seed` for the initial projected family and
+`./check.sh bench` for the paired samples. The full fixture run uses
+RUST_TREE, CARGO_TARGET_DIR, LASER, LASER_LEAN_CHECK and LASER_CACHE_DIR.
+The first selector slice leaves tree construction and persistent state
+in the host. The Rust fixture harness, adapters and generated bindings
+are scaffolding, excluded from coverage.
