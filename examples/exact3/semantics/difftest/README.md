@@ -229,33 +229,26 @@ forwards other invocations to Bun. The dependent's missing-package test
 still exercises resolution and removal. No test source, fixture content,
 Lean answer or gate digest is changed.
 
-Sample additional faults from this directory. The results are in
-[mutations.tsv](oracle/mutations.tsv) and the explanations in
-[mutation-survivors.tsv](mutation-survivors.tsv). Each sample starts
-from a clean copy of this crate.
+The [original samples](oracle/mutations.tsv) and
+[survivor notes](mutation-survivors.tsv) record exploratory faults.
+The current check verifies [19 saved sweeps](oracle/seeded) against
+the assembled K, imported files, scripts, vectors and pins. Each
+failed test has a Wasm witness. A changed input triggers a fresh
+sweep. The separate [category sample](validation/research.md) runs
+the fixed Wasm stage before the full replay on surviving changes.
+
+For the coordinated freeze, rebuild the records once from this
+directory. Each file has at most 40 changes per sweep.
 
 ```bash
-export TMPDIR="$CARGO_TARGET_DIR/dt/tmp"
-mkdir -p "$TMPDIR"
-kmutate lead/rng.lsrk --root . --run './oracle/mutate.sh rng' --max 65
-for unit in state_path census mirror; do
-    kmutate "lead/$unit.lsrk" --root . --run "./oracle/mutate.sh $unit wasm" --max 40
-done
-```
-
-For the new shared modules use the module name with the focused check.
-For example, the following commands reproduce the two complete sweeps.
-
-```bash
-kmutate shared/strings.lsrk --root . --run 'python3 -B oracle/seams.py strings mutate' --max 200 --timeout 45
-kmutate generate/reads.lsrk --root . --run './generate/check.sh mutate' --max 500 --timeout 20
+DT_REFRESH_SWEEPS=1 ./check.sh k
 ```
 
 The ten groups have 3,406 K implementation lines. The shared modules
 add 2,616 implementation lines, 2,249 K test lines and the unchanged
 292-line schema. The unchanged vendor sources total 8,572 K lines.
 Excluded root scaffolding includes 425 Rust adapter and control lines, another
-946 Rust lines under oracle, 1,660 Python, 270 K, 32 JavaScript
+946 Rust lines under oracle, 1,953 Python, 270 K, 32 JavaScript
 and 32 shell lines.
 The Python scripts handle staging, oracle extraction, comparisons,
 publication checks and accounting. See the [generator](generate/README.md)

@@ -45,8 +45,8 @@ write return success in the bounded expression formatter. The third
 excluded the valid full-buffer cursor before processing parameters.
 The private short-argument replay now checks each failed prefix and a
 full buffer with two different verb requirements. The [same 40 changes](oracle/nav-mutations.tsv)
-were rejected on rerun, with no timeouts. Reproduce from the crate root
-with the command below.
+were rejected on rerun, with no timeouts. The following command records
+the original sampling procedure.
 
 ```bash
 kmutate generate/nav.lsrk --root . --run './generate/check.sh mutate' --max 40 --timeout 90

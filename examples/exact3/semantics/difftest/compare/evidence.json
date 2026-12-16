@@ -27,6 +27,13 @@
           "runner",
           "divergence",
           "normalize"
+        ],
+        "rust_substitutions": [
+          "groups",
+          "run",
+          "runner",
+          "divergence",
+          "normalize"
         ]
       },
       "vector_sha256": "b3bc15aa07fe21ce3621517b6bcf50b791490971745c579ae331326857a3028c",
@@ -115,6 +122,14 @@
           "compare"
         ],
         "reply_controls": [
+          "seed_of",
+          "strip_lifted_component_lines",
+          "chunks",
+          "omitted_at",
+          "dt_flat",
+          "compare"
+        ],
+        "rust_substitutions": [
           "seed_of",
           "strip_lifted_component_lines",
           "chunks",
@@ -210,6 +225,13 @@
           "directive"
         ],
         "reply_controls": [
+          "companion",
+          "load",
+          "cases",
+          "check",
+          "directive"
+        ],
+        "rust_substitutions": [
           "companion",
           "load",
           "cases",
@@ -326,6 +348,19 @@
           "write_record",
           "verify_derivation"
         ],
+        "rust_substitutions": [
+          "mode",
+          "programs",
+          "hash",
+          "digest",
+          "order",
+          "frame",
+          "inputs",
+          "check_checksum",
+          "publish",
+          "write_record",
+          "verify_derivation"
+        ],
         "inputs": "885f1cf1f97f4ef239379b28e20e237350f390ed307cecb64ae717cd7f3322ed"
       },
       "vector_sha256": "b9617f3f0a601321a6cba7c9d058f35d3748480bf42a598af85832f0a557348c",
@@ -427,6 +462,15 @@
           "dt_publish",
           "dt_batch_bounds",
           "dt_workers"
+        ],
+        "rust_substitutions": [
+          "dt_label",
+          "compile",
+          "prepare",
+          "check",
+          "dt_publish",
+          "dt_batch_bounds",
+          "dt_workers"
         ]
       },
       "vector_sha256": "cfd0dd590a68a8400895513e2068a02ba7277bd6a3c93dab2a017e7d5c28009a",
@@ -521,6 +565,18 @@
           "walk"
         ],
         "reply_controls": [
+          "corpus",
+          "dt_sorted_files",
+          "dt_name",
+          "expectations_on",
+          "collect",
+          "stored_variant",
+          "stored_variants",
+          "prerendered_variants",
+          "explore",
+          "walk"
+        ],
+        "rust_substitutions": [
           "corpus",
           "dt_sorted_files",
           "dt_name",
@@ -672,6 +728,9 @@
           "dt_encode"
         ],
         "reply_controls": [
+          "dt_encode"
+        ],
+        "rust_substitutions": [
           "dt_encode"
         ]
       },

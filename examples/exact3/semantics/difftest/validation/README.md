@@ -32,5 +32,5 @@ Preparation, type checking, module emission and command execution
 remain in Rust. See the parent API for the check and run entry points.
 
 The adapters occupy 68 Rust lines. The probe has 120 Rust lines and
-the replay 83 K lines. Python uses 105 lines here plus 172 shared
+the replay 83 K lines. Python uses 105 lines here plus 284 shared
 runner and control lines. The shell wrapper has 12 lines. The Wasm guard probe uses 18 JavaScript lines.

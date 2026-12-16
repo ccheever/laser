@@ -52,7 +52,7 @@ The survivor disabled saturation of the cursor at the event count.
 A new direct high-index test exercises the last u32 index without
 allocating an enormous case. The comparison sample rejected 38 with
 two survivors. The added short output and non-handler prefix tests
-exercise those exact cases. Each check now seeds all three survivors.
+exercise those exact cases. The fixed sweeps now include all three survivors.
 A separate selected boundary fault changed <= to < for a moved answer
 at the exact missing-reply position. The added Rust vector places both
 at the beginning of the first step.
