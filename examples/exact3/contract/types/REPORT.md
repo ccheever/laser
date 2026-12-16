@@ -1913,3 +1913,15 @@ operation on all three native test arms. The first component
 mutation pass caught 28 of 40. The follow-up checks include
 short loans, overflowing counts, declaration collisions,
 conflicting types, invalid names and the absence of partial edits.
+
+The [lower run](oracle/component-joined.json) passed 38 shared
+tests per target. Native and Wasm Lean each approved 8,558 sites
+and retained 7,495 checks. The checker projections matched in
+both builds. Removing any of nine publication operations changed
+the observable result. The 285 unmodified Cargo cases agreed with
+stock, with three ignored lower tests. This run predates the
+additional tests for short buffers and computed misses. The
+second mutation pass caught 39 of 40. A named lookup would
+catch a stale frame later, masking a weakened guard. Four new
+probes exercise absent computed operands, which have no fallback
+name to resolve.
