@@ -50,7 +50,7 @@ wireCount	dst[0]=as_u8(tag)	dst[0]=as_u8(tag+1)
 encodeIndex	dst[5]=as_u8(id)	dst[5]=as_u8(id+1)
 encodeBits	as_u8(bits>>(8*i))	as_u8(bits>>(7*i))
 encodeRow	as_u8(row>>(8*i))	as_u8(row>>(8*i+1))
-short	if dst.len<n: return 0	if dst.len<=n: return 0
+short	if as_u64(writer.limit)<writer.needed: return 0	if as_u64(writer.limit)<=writer.needed: return 0
 wireFinite	(bits&0x7fffffff)>=0x7f800000	(bits&0x7fffffff)>0x7f800000
 wireOne	if scalar!=1.0	if scalar==1.0
 wireCap	if tag==5 and scalar<=0.0	if tag==5 and scalar<0.0
@@ -61,7 +61,7 @@ ordered	row<=prev	row<prev
 missing	(mask[row/64]>>(row%64))	(mask[row/64]>>(row%63))
 wireExpression	if tag==7 and (row==64 or row==69)	if tag==7 and (row==65 or row==69)
 wireUnit	ks_viewport_unit_all(index)==SC_NONE	ks_viewport_unit_all(index)!=SC_NONE
-wireEOF	if s.len-at<4: return 4	if s.len-at<=4: return 4
+wireEOF	if reader.limit-reader.pos<4: return 4	if reader.limit-reader.pos<=4: return 4
 weight	if v>65535: return SC_NONE	if v>=65535: return SC_NONE
 typeStyle	dst[0]==SC_NONE and sc_eq(a: word	dst[0]!=SC_NONE and sc_eq(a: word
 typeWeight	dst[2]==SC_NONE and ks_len_uint	dst[2]!=SC_NONE and ks_len_uint
@@ -116,7 +116,7 @@ foldLimit	(value.aBits&0x7fffffff)>=0x4c000000	(value.aBits&0x7fffffff)>0x4c0000
 foldKind	if value.tag!=2 or (value.aBits	if value.tag==2 or (value.aBits
 advance	state[0]=remaining-1	state[0]=remaining-2
 pending	state[2]=dst[1]	state[2]=SC_NONE
-ready	dst[4]=0x3f800000	dst[4]=0
+ready	dst[4]=held.valueBits	dst[4]=0
 fontPixel	if (bits>>31)!=0: return 0	if (bits>>31)==0: return 0
 initialRoot	tag:,id: index,root: 0x41800000	tag:,id: index,root: 0x41880000
 afterRead	if route==2 or route==3: return route	if route==2 or route==3: return 0

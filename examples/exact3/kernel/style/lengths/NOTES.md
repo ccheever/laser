@@ -144,3 +144,10 @@ arbitrary Fn(&str) -> Option<u16>. It can distinguish two spellings
 with the same key. Retain the single raw-span request for that case.
 ks_typeface_key implements the whole public key_of operation. The
 binding converts component spans and returned StyleValue words.
+
+For relative/wire.rs the decoder registers each validated font
+tree with its original key before acknowledging the pending row.
+KsReader and KsWriter own prefix counts. The caller still supplies
+the typed Reader and Writer, the shared font codec and the live
+style snapshot. Provide a persistent key-to-slot mapping shared by
+that snapshot and the comparison interner as requested above.

@@ -16,7 +16,9 @@ let mut state=[u32::MAX;3];
             }
             3=>{
                 let id=StyleId::from_bit(d[1]).unwrap();
-                font=Some(Unit::FontMath(crate::style::Comparison::decode_font(r,id)?));
+                let expression=crate::style::Comparison::decode_font(r,id)?;
+                crate::ln::register(&expression);
+                font=Some(Unit::FontMath(expression));
             }
             6=>return Ok(()),
             _=>unreachable!(),

@@ -1,3 +1,4 @@
+from "types.lsrk" import KsReader, KsWriter, KsRelativeEntry
 // Each call owns one complete wire prefix, including byte offset on
 // refusal. The caller commits the consumed prefix even on error.
 // Font expressions use the comparison codec after the 5-byte header.
@@ -6,8 +7,9 @@ fn ks_len_extra(tag: u32) -> bool:
 
 @export_abi
 fn ks_len_encode(row,tag,id,bits: u32,edit dst: Slice[u8]) -> u32:
+	var writer=KsWriter(pos: 0,limit: dst.len,needed: 2)
 	if row==SC_NONE:
-		if dst.len<2: return 0
+		if writer.limit<2: return 0
 		dst[0]=as_u8(tag)
 		dst[1]=as_u8(tag>>8)
 		return 2
@@ -15,13 +17,15 @@ fn ks_len_encode(row,tag,id,bits: u32,edit dst: Slice[u8]) -> u32:
 	var n: u32=9
 	if ks_len_extra(tag): n=10
 	if tag==7: n=5
-	if dst.len<n: return 0
+	writer.needed=as_u64(n)
+	if as_u64(writer.limit)<writer.needed: return 0
 	for i in 0..<4: dst[i]=as_u8(row>>(8*i))
 	dst[4]=as_u8(tag)
 	if n==10: dst[5]=as_u8(id)
 	if n!=5:
 		for i in 0..<4: dst[n-4+i]=as_u8(bits>>(8*i))
-	return n
+	writer.pos=n
+	return writer.pos
 
 fn ks_len_valid(row,tag,id,bits: u32) -> bool:
 	if (bits&0x7fffffff)>=0x7f800000: return false
@@ -39,9 +43,10 @@ fn ks_len_valid(row,tag,id,bits: u32) -> bool:
 fn ks_len_read(s: Slice[u8],mask: Slice[u64],header: bool,prev: u32,edit dst: Slice[u32]) -> u32:
 	if mask.len<4 or dst.len<6: return 5
 	for i in 0..<6: dst[i]=0
+	var reader=KsReader(pos: 0,limit: s.len)
 	if header:
 		dst[5]=2
-		if s.len<2: return 4
+		if reader.limit<2: return 4
 		dst[0]=2
 		let count=as_u32(s[0])|(as_u32(s[1])<<8)
 		var total: u32=0
@@ -51,32 +56,33 @@ fn ks_len_read(s: Slice[u8],mask: Slice[u64],header: bool,prev: u32,edit dst: Sl
 		dst[1]=count
 		return 1
 	dst[5]=4
-	if s.len<4: return 4
+	if reader.limit<4: return 4
 	dst[0]=4
 	let row=s.read_u32_le(0)
 	if row>=256 or (prev!=SC_NONE and row<=prev): return 0
 	if ((mask[row/64]>>(row%64))&1)==0: return 0
 	dst[1]=row
 	dst[5]=1
-	if s.len<5: return 4
+	if reader.limit<5: return 4
 	dst[0]=5
 	let tag=as_u32(s[4])
 	dst[2]=tag
 	if tag==7 and (row==64 or row==69): return 3
 	if tag>6: return 0
 	var index: u32=0
-	var at: u32=5
+	reader.pos=5
 	if ks_len_extra(tag):
-		if s.len<6: return 4
+		if reader.limit<6: return 4
 		index=as_u32(s[5])
-		at=6
-		dst[0]=at
+		reader.pos=6
+		dst[0]=reader.pos
 		dst[3]=index
 		if tag==6 and ks_viewport_unit_all(index)==SC_NONE: return 0
 	dst[5]=4
-	if s.len-at<4: return 4
-	let bits=s.read_u32_le(at)
-	dst[0]=at+4
+	if reader.limit-reader.pos<4: return 4
+	let bits=s.read_u32_le(reader.pos)
+	reader.pos+=4
+	dst[0]=reader.pos
 	dst[4]=bits
 	if not ks_len_valid(row:,tag:,id: index,bits:): return 0
 	return 2
@@ -95,10 +101,11 @@ fn ks_len_advance(s: Slice[u8],mask: Slice[u64],fontReady: bool,edit state: Slic
 	if state[2]!=SC_NONE:
 		if remaining==SC_NONE or not fontReady: return 5
 		dst[0]=0
-		dst[1]=state[2]
-		dst[2]=7
-		dst[3]=0
-		dst[4]=0x3f800000
+		let held=KsRelativeEntry(row: state[2],unit: 7,argument: 0,valueBits: 0x3f800000)
+		dst[1]=held.row
+		dst[2]=held.unit
+		dst[3]=held.argument
+		dst[4]=held.valueBits
 		state[2]=SC_NONE
 	else:
 		if fontReady: return 5
