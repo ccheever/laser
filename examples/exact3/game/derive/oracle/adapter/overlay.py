@@ -16,11 +16,9 @@ def splice(src,start,end,text):
 
 def bridge():
     source=join(work)
-    reducer=Path("list.lsrk").read_text().split("// Section ids")[0]
-    seed=reducer.replace("gdr_deadline","gdr_deadline_min").replace("ends[i]>latest","ends[i]<latest").replace("latest: u64=0","latest: u64=18446744073709551615")
-    (work/"derive.lsrk").write_text(source+"\n"+seed)
+    (work/"derive.lsrk").write_text(source)
     sp.run([laser,"build",work/"derive.lsrk","--release","--lean","--static-lib",work/"libgdr.a","--emit-abi",work/"abi"],check=True)
-    sp.run(["rustc","-O","--edition=2021","--crate-name=gdr","--cfg","gdr_checked","--crate-type=rlib",here/"bridge.rs","-L",work,"-lstatic=gdr","-o",work/"libgdr.rlib"],check=True)
+    sp.run(["rustc","-O","--edition=2021","--crate-name=gdr","--crate-type=rlib",here/"bridge.rs","-L",work,"-lstatic=gdr","-o",work/"libgdr.rlib"],check=True)
 
 def listing(s):
     s=replace(s,'if section == "tracks" {','let section_id=gdr::gdr_section(section.to_string().as_bytes(),tracks_seen,false).unwrap();\n            if section_id==5 || section_id==9 {')
@@ -91,15 +89,15 @@ def data(s):
     s=replace(s,'match head(&field.ty).as_deref() {','let h=head(&field.ty); let reason=gdr::gdr_head(h.as_deref().unwrap_or("").as_bytes(),a.owned).unwrap(); match h.as_deref() {')
     s=replace(s,'Some(kind @ ("Vec" | "String")) if !a.owned','Some(kind) if reason==7')
     s=replace(s,'Some(kind @ ("Cell" | "RefCell" | "UnsafeCell" | "OnceCell" | "Mutex" | "RwLock"))','Some(kind) if reason==11')
-    s=splice(s,'let tag = a.tag.unwrap_or(', 'return Err(Error::new(field.span(), format!("tag', '''let decision=gdr::gdr_slot(&mut slots,i as u32,retired,explicit_tag,a.default,a.owned,gdr::CHECKED,a.tag.unwrap_or_default()).unwrap();
+    s=splice(s,'let tag = a.tag.unwrap_or(', 'return Err(Error::new(field.span(), format!("tag', '''let decision=gdr::gdr_slot(&mut slots,i as u32,retired,explicit_tag,a.default,a.owned,CHECKED,a.tag.unwrap_or_default()).unwrap();
         let tag=decision.tag;
-        assert_ne!(decision.code,4,"tag overflow");
+        if decision.code==4 { panic!("attempt to add with overflow"); }
         if decision.code==5 {
             ''')
     s=replace(s,"if retired.contains(&tag) {","if decision.code==6 {")
-    s=splice(s,'let tag = va.tag.unwrap_or(', 'return Err(Error::new(v.span()', '''let decision=gdr::gdr_slot(&mut tags,variants.len() as u32,&[],va.tag.is_some(),false,false,gdr::CHECKED,va.tag.unwrap_or_default()).unwrap();
+    s=splice(s,'let tag = va.tag.unwrap_or(', 'return Err(Error::new(v.span()', '''let decision=gdr::gdr_slot(&mut tags,variants.len() as u32,&[],va.tag.is_some(),false,false,CHECKED,va.tag.unwrap_or_default()).unwrap();
                 let tag=decision.tag;
-                assert_ne!(decision.code,4,"tag overflow");
+                if decision.code==4 { panic!("attempt to add with overflow"); }
                 if decision.code==5 {
                     ''')
     s=replace(s,'let short = ty.to_string();','let short = ty.to_string(); let id=gdr::gdr_id(name.as_bytes()).unwrap();')
@@ -144,21 +142,7 @@ def data(s):
 
 def assets(s):
     s=replace(s,'if clause != "facts" {','if !gdr::gdr_facts(clause.to_string().as_bytes()).unwrap() {')
-    return replace(s,'consts.push(quote! { #vis const #name: #ty = <#ty>::named(#path); });','''let type_name=match ty {
-            syn::Type::Path(t)=>t.path.segments.last().map(|s|quote!(#s).to_string()),
-            _=>None,
-        };
-        let k=gdr::gdr_asset_kind(type_name.as_deref().unwrap_or("").as_bytes()).unwrap();
-        let len=d.facts.len() as u32;
-        let row=gdr::gdr_asset(path.value().as_bytes(),k,code as u32,line,0,len,len).unwrap();
-        if row.code!=0 {return Err(syn::Error::new(path.span(),"a rectangle is written `<picture path>#<name>`"));}
-        let id=row.handle;let key=row.key;let line=row.line;let code=row.generated!=0;
-        let handle=match k {
-            3=>quote!(#ty { picture: ::exact_game_asset::Picture(#id), key:#key }),
-            0=>quote!(<#ty>::named(#path)),
-            _=>quote!(#ty(#id)),
-        };
-        consts.push(quote! { #vis const #name: #ty = #handle; });''')
+    return replace(s,'consts.push(quote! { #vis const #name: #ty = <#ty>::named(#path); });',(here/"assets.rs").read_text())
 
 def library(s):
     s=replace(s,'''let package = identity.replace('-', "_").to_uppercase();''','''let mut suffix=vec![0u8; identity.len().saturating_mul(4).min(u32::MAX as usize)];
@@ -207,7 +191,7 @@ os.execv(os.environ["GDR_RUSTC"],["rustc",*args])
     rustc.chmod(0o755)
     lib=work/"libgdr.rlib"
     opts=f"--extern=gdr={lib} -Ldependency={work}"
-    return {**os.environ,"PATH":f"{tools}:"+os.environ["PATH"],"GDR_LIB":str(lib),"GDR_RUSTC":shutil.which("rustc"),"RUSTFLAGS":opts,"RUSTDOCFLAGS":opts,"CARGO_TARGET_DIR":str(work/"integrated"),"RUST_TEST_THREADS":"2"}
+    return {**os.environ,"PATH":f"{tools}:"+os.environ["PATH"],"RUSTC_WORKSPACE_WRAPPER":str(here/"mode.py"),"GDR_LIB":str(lib),"GDR_RUSTC":shutil.which("rustc"),"RUSTFLAGS":opts,"RUSTDOCFLAGS":opts,"CARGO_TARGET_DIR":str(work/"integrated"),"RUST_TEST_THREADS":"2"}
 
 def integration():
     bridge()

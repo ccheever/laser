@@ -34,6 +34,7 @@ def mutants(suite):
     checked=[]
     small_src=join(work,False)+small()
     for label,before,after in [
+        ("first track","for j in 0..<i:\n\t\t\t\tlet prev=paths[j]","for j in 1..<i:\n\t\t\t\tlet prev=paths[j]"),
         ("tracks","ends[i]>latest","ends[i]<latest"),
         ("membership","i<tracked","i>tracked"),
         ("list","a.section>section","a.section<section"),
@@ -90,6 +91,10 @@ def main():
     suite=join(work)+corpus()+small()
     result=test(suite)
     assert result["ok"],result
+    owned={p.name:set(re.findall(r"(?m)^pub fn (test_\w+)",p.read_text())) for p in Path("oracle").glob("own_*.lsrk")}
+    passed={t["name"] for t in result["entries"][0]["tests"] if t["status"]=="passed"}
+    assert owned and all(names and names<=passed for names in owned.values()),(owned,passed)
+    print("ownership",sorted(set.union(*owned.values())),flush=True)
     print("three arms",result["passed"],flush=True)
     if "replay" in sys.argv: return
     verify=build()
@@ -108,6 +113,8 @@ def main():
     counts=integration()
     from adapter.probe import probe
     counts["stock_consumer"]=probe()
+    from adapter.boundaries import boundaries
+    counts["boundaries"]=boundaries()
     from adapter.controls import controls
     counts["sensitivity"]=controls()
     print(counts["sensitivity"],flush=True)

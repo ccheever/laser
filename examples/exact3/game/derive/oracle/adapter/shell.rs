@@ -32,3 +32,7 @@ fn actions(fields:&[Field], planned:bool, variant:bool) -> (TokenStream,TokenStr
     };
     (encode,decode)
 }
+
+// Stable rustc gates cfg(overflow_checks). mode.py forwards an explicit
+// codegen setting from this proc macro's invocation, including Cargo's.
+const CHECKED: bool = cfg!(gdr_check) || (!cfg!(gdr_wrap) && cfg!(debug_assertions));

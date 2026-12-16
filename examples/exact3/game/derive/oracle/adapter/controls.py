@@ -70,7 +70,7 @@ def instrument():
     (folder/"challenge.rs").write_text(abi)
     (folder/"bridge.rs").write_text('include!("challenge.rs");\n'+bridge.split("\n",1)[1])
     lib=folder/"libgdr.rlib"
-    sp.run(["rustc","--edition=2021","--crate-name=gdr","--cfg","gdr_checked","--crate-type=rlib",
+    sp.run(["rustc","--edition=2021","--crate-name=gdr","--crate-type=rlib",
             folder/"bridge.rs","-L",work,"-lstatic=gdr","-o",lib],check=True)
     return entries,consumer(compile_macro(folder,"r9_macro",lib),lib)
 

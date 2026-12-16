@@ -41,3 +41,16 @@ pub fn test_path_table() -> bool:
 		if i==5 and output[4].track!=4294967295: return false
 	paths[4]=GdrPath(start: 0, size: 1, section: 4)
 	return gdr_bind(paths: paths.as_slice(), text: b"\xffbcdabcdaabcdx", edit output: output.as_mut_slice())==1
+
+pub fn test_first_track() -> bool:
+	var rows: FixedArray[GdrPath, 2]=fixed_new()
+	var out: FixedArray[GdrBinding, 2]=fixed_new()
+	rows[0]=GdrPath(start: 0, size: 1, section: 5)
+	rows[1]=GdrPath(start: 1, size: 1, section: 5)
+	if gdr_bind(paths: rows.as_slice(), text: b"ab", edit output: out.as_mut_slice())!=0: return false
+	if out[0].column.code!=0 or out[1].column.code!=0 or out[1].column.index!=1: return false
+	if gdr_bind(paths: rows.as_slice(), text: b"aa", edit output: out.as_mut_slice())!=0: return false
+	if out[0].column.code!=0 or out[1].column.code!=3: return false
+	rows[0]=GdrPath(start: 0, size: 1, section: 4)
+	if gdr_bind(paths: rows.as_slice(), text: b"aa", edit output: out.as_mut_slice())!=0: return false
+	return out[0].track==0 and out[0].column.tracked==1 and out[1].column.code==2
