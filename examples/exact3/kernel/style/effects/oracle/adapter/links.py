@@ -37,8 +37,7 @@ fn route(publish:bool)->u32 {
         return Err("`-webkit-text-stroke` is not linked into this artifact")
     }
     grammar(text)''')])
-    forward('symbols',[('impl SymbolPalette','parse(','''if route(false)==0 {return None}
-        Self::grammar(css)''')])
+    forward('symbols',[('impl SymbolPalette','parse(','''Self::grammar(css)''')])
     for owner,kind in [('impl BoxShadows',1),('impl TextShadow',2)]:
         path=root/'shadow.rs'
         s=path.read_text()

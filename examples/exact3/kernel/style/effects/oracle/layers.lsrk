@@ -135,3 +135,19 @@ fn test_ks_fx_invalid_resume() -> bool:
 	state[14]=8
 	let v=ks_fx_layers(kind: 3,s:,start: false,reply: color,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice())
 	return v.tag==0xffffffff and v.payload==21 and rows[81]==0
+
+@export_abi
+fn test_ks_fx_palette_gate() -> bool:
+	facets fuel
+	var state: FixedArray[u32,18]=fixed_new()
+	var rows: FixedArray[u32,10]=fixed_new()
+	var tags: FixedArray[u32,1]=fixed_new()
+	var bits: FixedArray[u64,1]=fixed_new()
+	let color=KsPackedColor(tag: 0,bits: 0xff)
+	for i in 0..<2:
+		var flags: u32=63
+		if i==1: flags=64
+		let v=ks_fx_session(flags:,web: true,kind: 4,s: b"red",start: true,reply: color,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice())
+		if i==0 and v.payload!=22: return false
+		if i==1 and v.payload!=1: return false
+	return true

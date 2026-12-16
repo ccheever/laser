@@ -224,11 +224,14 @@ fn spelling(c: ColorValue, mode: ColorText) -> String {
             roles::ks_fx_live(), mode == ColorText::Wire, dst).unwrap())
 }
 pub fn paint(kind: u32, s: &str) -> Result<Vec<Row>, &'static str> {
+    session(kind,s,0,false)
+}
+pub fn session(kind:u32, s:&str, flags:u32, web:bool) -> Result<Vec<Row>, &'static str> {
     let (mut state, mut rows, mut tags, mut bits) = ([0; 18], [0; 80], [0; 8], [0; 8]);
     let mut reply = None;
     let mut start = true;
     loop {
-        let v = k::ks_fx_layers(kind, s.as_bytes(), start, pack(reply),
+        let v = k::ks_fx_session(flags, web, kind, s.as_bytes(), start, pack(reply),
                                &mut state, &mut rows, &mut tags, &mut bits).unwrap();
         if v.tag != u32::MAX {
             return Ok(project(v, &rows));
@@ -239,6 +242,7 @@ pub fn paint(kind: u32, s: &str) -> Result<Vec<Row>, &'static str> {
                 let word = &s[state[11] as usize..state[12] as usize];
                 reply = request_color(v.payload, word);
             }
+            22 => return Err("unlinked grammar"),
             code => return Err(PAINT[code as usize]),
         }
     }

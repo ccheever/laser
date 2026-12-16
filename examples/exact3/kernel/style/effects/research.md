@@ -176,3 +176,8 @@ The transform entry uses ks_space_parsers for both gated forms.
 ks_backdrop_parse. Its unlinked sentinel is distinct from an empty
 filter and from each named parse refusal. The private direct parser
 used by the Rust tests supplies the published bit explicitly.
+
+[observed] Palette reads now enter ks_symbols_linked for the first
+word and for each subsequent continuation. The shared link mask
+distinguishes an unlinked palette from a rejected token. The public
+Rust return type maps both to None.

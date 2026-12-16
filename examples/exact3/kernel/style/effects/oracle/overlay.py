@@ -34,7 +34,7 @@ def apply(dest):
     ])
     forward('stroke',[('','grammar(','super::fx::stroke(text)')])
     forward('symbols',[
-        ('impl SymbolPalette','grammar(','Some(Self(super::fx::paint(4,css).ok()?.into_iter().map(|v|v.1.unwrap()).collect()))'),
+        ('impl SymbolPalette','grammar(','Some(Self(super::fx::session(4,css,LINKED.lock().unwrap()[0],cfg!(target_arch="wasm32")).ok()?.into_iter().map(|v|v.1.unwrap()).collect()))'),
         ('impl SymbolPalette','text(','super::fx::text(4,self.0.iter().map(|c|([0;5],Some(*c))),mode)')
     ])
     forward('shadow',[
