@@ -1667,26 +1667,30 @@ on both targets. Their addition accounts for 43 more approvals and
 one more runtime check on this lane. The individual binding checks
 still exercise storage and destruction.
 
-I applied only dc6c57eaec to aa4e82d684f in a clean sparse clone
-containing this crate. The clone had no other Exact3 directories or
-Rust checkout. I also built the lane tree, which adds flow/inline.lsrk
-and flow/edges.lsrk. Both runs started with empty compiler caches,
-no lane or Rust tree variables and a guard on the command path. It
-refused Cargo, rustc and any Laser command other than verification
-or building joined.lsrk with Lean. Both logs contain exactly one
+I applied only dc6c57eaec to aa4e82d684f in two clean clones. One
+contained the full Laser repository and the other only this crate.
+The source, native object and Wasm module were byte-identical across
+clones. Both working trees stayed clean. I also built the lane tree,
+which adds flow/inline.lsrk and flow/edges.lsrk. All three runs
+started with empty compiler caches, no lane or Rust tree variables
+and a guard on the command path. It refused Cargo, rustc and any
+Laser command other than verification or building joined.lsrk with
+Lean. Each log contains exactly one
 verify and one release build per target. Clang produced an arm64
 object. The Wasm output had the WebAssembly version 1 header.
 
 | Tree | Production K files | Engine declarations | Joined symbols | Approved / checked per target | Wall seconds |
 |---|---:|---:|---:|---:|---:|
-| aa4e82d684f plus build fix | 64 | 458 | 1,423 | 1,487 / 935 | 17.74 |
+| aa4e82d684f plus build fix, full checkout | 64 | 458 | 1,423 | 1,487 / 935 | 17.11 |
+| aa4e82d684f plus build fix, crate only | 64 | 458 | 1,423 | 1,487 / 935 | 17.74 |
 | Lane at dc6c57eaec | 66 | 465 | 1,430 | 1,496 / 943 | 20.17 |
 
 The file count excludes vendors and test sources. Every top-level
 engine declaration occurred once in its joined source, with no
 test functions. The [sibling evidence](shared/evidence.json) gives
-the lane digest and counts. These are individual build observations
-under load. They establish no execution speed or adoption claim.
+the lane digest and counts. The [full check](evidence.json) produced
+the same lane digest. Wall times measure the build command alone,
+after checkout, in individual runs under load. They establish no execution speed or adoption claim.
 
 In disposable copies, removing a scanner owner file, a shared visitor
 module or the item owner entry in flow/native.txt each stopped the

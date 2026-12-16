@@ -104,11 +104,13 @@ Pilot. Replaying the same vectors in more modes adds tests only.
 | Total | 18,362 | 618 | 393 | 275 |
 
 The [build command](README.md#reproducing-the-combined-check)
-includes all four owner declarations in the same program. A
-[clean checkout](research.md#joined-production-build-on-3214567e)
-of the crate at aa4e82d684f with only dc6c57eaec applied built both
-targets in 17.74 seconds with no Rust tools or tests. The
-joined build has 1,430 symbols on both targets. Lean approved
+includes all four owner declarations in the same program. With only
+dc6c57eaec applied to aa4e82d684f, the [clean builds](research.md#joined-production-build-on-3214567e)
+took 17.11 seconds in the full clone and 17.74 seconds with just
+this crate. Both produced identical native and Wasm binaries without
+Rust compilation or tests. The lane also includes the inline stack
+and edge cursor. Its joined build took 20.17 seconds and has 1,430
+symbols on both targets. Lean approved
 1,496 sites and retained 943 runtime checks per target. There were
 zero counterexamples. All 78 frozen records crossed sibling calls
 as arguments, editable arguments, results and pairs of editable rows.
