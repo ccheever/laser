@@ -1802,3 +1802,18 @@ active keys written to the two-word diagnostic. Key 1 is Buffer
 and key 2 is Leaking. Code 2 refuses invalid storage, a failed
 step or exhausted clock. Discard that proof state on failure.
 A divergence keeps the caller at the next tick.
+
+## Game Derive
+
+The four gdr_ modules in shared/ are byte copies of
+[Game Derive's publication](../derive/EXPORTS.md). Use one copy of
+Core's records, shapes and values siblings. The descriptor tests
+exercise 33 layouts including both contact modes. Import GdrField,
+GdrValue and GdrResult from gdr_fields. Keep the handle returned by
+gdr_core_register with the declarations, names, types and capacities
+for that registration. Pair gdr_stage with the trusted handle and
+expected concrete type id. Reject failed reads before publication.
+Run the game's named checks, then gdr_retain into private storage.
+Retry a short text buffer before committing any event references.
+Use gdr_encode to write and gdr_evolve for a declared field plan.
+The import tests are deriverows_test and deriveconstruct_test.

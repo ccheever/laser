@@ -126,7 +126,7 @@ Game Data published this provider. Use [diagnostics.lsrk](shared/diagnostics.lsr
 
 ## game/derive · `Data derive`
 
-Generate fixed K game descriptors and operations for fields, tags, defaults, owned values and checked construction. Preserve type-specific implementations. Select a custom decoder by the concrete game type even when its declared shape is scalar. Delivery needs to construct the result and restore the specified reader state after a rejected field. Saves needs the same binding for evolution and queued arguments. Keep authoring names, hints and defaults alongside the wire shape. Schema, Looks and Saves need paired accessors and constructors for owned fields, custom codecs, defaults evaluated on demand and rollback after partial construction. Include stable codec identity, typed clone and drop, and the original failure location.
+[Game Derive](../derive/EXPORTS.md) published the fixed Core layouts, checked construction and Data operations. Core now carries its four gdr_ modules unchanged in shared/. Use gdr_core_register for the selected contact mode and gdr_stage and gdr_retain for construction. Each game still supplies its own effects, custom reader, default, owner and destructor operations. Preserve failure paths and typed rollback when binding those operations. Queued and evolving payloads need the original registered field plan.
 
 4,212 lines across the following rows.
 

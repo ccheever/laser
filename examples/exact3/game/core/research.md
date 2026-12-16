@@ -3935,3 +3935,21 @@ including exhausted tickets, a full word bank, an oversized
 directory and preallocated storage. The remaining two equivalent
 edits concern a second read in the same epoch and a live scalar
 loan. See the survivor ledger.
+
+## Importing Game Derive
+
+Game Derive's publication from 34212197ac supplies the fixed
+descriptors and checked constructor. Its shapes and values match
+Core byte for byte. Its records file is a prefix of the current
+Game Data file. Core keeps the newer declarations. The root
+projection renames the private helpers in gdr_fields and gdr_codec
+to preserve sibling visibility. No imported K implementation was
+edited. The provider check compares all four modules to the owner.
+
+The owner's Rust collector reproduced 33 wire descriptors from
+the pinned Core. Both the single-contact and two-contact paths
+ran. All 34 descriptor tests and four construction tests passed
+on three native arms and Wasm. Lean approved 1,060 of 2,222 sites
+for the descriptor client and 1,055 of 2,225 for construction on
+each target. These tests run unchanged with the owning crate's
+fixtures in the combined check.

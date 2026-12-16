@@ -10,6 +10,10 @@ def data_module(path, source):
     private = source.split('// Private copies of game/data declarations.\n')
     assert len(private) == 2 and 'pub ' not in private[1]
     names = re.findall(r'^(?:fn|record|const) (\w+)', private[1], re.M)
+    return private_symbols(path, source, names)
+
+
+def private_symbols(path, source, names):
     assert names and len(names) == len(set(names))
     # Only rewrite complete identifiers in code. The byte strings and
     # comments are data, and the Gds interface belongs to the provider.
@@ -97,6 +101,11 @@ def internal(path):
             source = source.replace(line, '')
     if path.name in ('shapes.lsrk', 'values.lsrk', 'diagnostics.lsrk', 'fields.lsrk', 'sort.lsrk'):
         source = data_module(path, source)
+    if path.name in ('gdr_fields.lsrk', 'gdr_codec.lsrk'):
+        # The derive owner also vendors private Data operations. Limit
+        # their names to this sibling, retaining all public gdr_ names.
+        names = re.findall(r'^(?:fn|record|const) (\w+)', source, re.M)
+        source = private_symbols(path, source, names)
     return source.replace('pub fn ', 'fn ').replace('pub record ', 'record ')
 
 

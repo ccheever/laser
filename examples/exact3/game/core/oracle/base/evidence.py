@@ -154,6 +154,13 @@ def shared_checks():
         reports[name] = dict(three_arm=count, names=names, wasm=count, lean=targets,
                              sha256=digest(driver), wasm_sha256=digest(f'shared/{name}.wasm'))
     assert reports['look']['three_arm'] >= 5
+    assert reports['deriverows']['three_arm'] == 34
+    assert reports['deriveconstruct']['three_arm'] == 4
+    shapes = Path('derive-rows/shapes.txt')
+    assert digest(shapes) == digest(g.parent/'derive/oracle/core_shapes.txt')
+    assert len(shapes.read_text().splitlines()) == 33
+    reports['deriverows']['rust_shapes'] = 33
+    reports['deriverows']['rust_shapes_sha256'] = digest(shapes)
 
     def verify_trace(name, tests_min, metric, expected, description, prefix=None, reference_name=None):
         assert reports[name]['three_arm'] >= tests_min

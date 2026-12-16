@@ -88,3 +88,7 @@ scratchslot.lsrk
 lookdecode.lsrk
 payloadread.lsrk
 scratchrun.lsrk
+gdr_fields.lsrk
+gdr_codec.lsrk
+gdr_core.lsrk
+gdr_construct.lsrk

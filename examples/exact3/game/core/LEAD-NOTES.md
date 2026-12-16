@@ -4097,3 +4097,22 @@ derived row on open and rebuilds it on load. The diagnostic
 lists every scratch type used in that tick. For arbitrary games
 keep the World proof actions, real save, checkpoint, rebuild and
 hash operations until each has its own game body.
+
+## Core Data derive bindings
+
+### Content, Tree, Events, Delivery, Schema and History
+
+Use shared/gdr_core.lsrk and its gdr_fields, gdr_codec and
+gdr_construct siblings together with Core's existing Game Data
+modules. Use the registration's actual contact setting for Pending,
+InputKind and InputEvent. Use exact.links for hierarchy and
+exact.authoring.description for authoring. Identity, Message,
+CueKey and Cue use their declared names. Registry takes the
+returned descriptors for its concrete game types. See EXPORTS.md.
+
+gdr_stage validates a whole value before construction. Apply the
+game's checks before gdr_retain. Use the retained events and owned
+pool for later reads. Keep custom Data effects and their rollback
+in the game. A caller with no declared shape can use the separate
+payloadread reader. These descriptors do not replace the game
+operations or change coverage by themselves.
