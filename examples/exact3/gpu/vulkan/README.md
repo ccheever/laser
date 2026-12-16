@@ -98,8 +98,8 @@ operation and return a completion as specified in the plan.
 
 Run `./check.sh build` for the production K graph alone. Set `LASER`,
 `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` and use
-Python 3.10 or newer. Both targets run Lean. The native worker session also builds with Lean
-under `worker/`. The native archive
+Python 3.10 or newer. Both targets run Lean. The full check builds the native
+worker session separately under `worker/`. The native archive
 `libvulkan.a`, bindings in `abi/`, `vulkan.wasm` and logs go under
 `$CARGO_TARGET_DIR/vulkan_join/`. After both targets succeed, `build.json`
 in that directory records the source digests, group order, compiler

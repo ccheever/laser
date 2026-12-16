@@ -218,8 +218,9 @@ to the Wasm ABI. Group sources and provider files stay unchanged.
 The workers manifest supplies six portable units. The compiler, handoff,
 warm_queue and compiler_owner sources are private in the production
 graph. Both targets check them with their callers. Only owner mode emits
-a persistent session, so run workers/oracle/owner.py's production recipe
-as an additional native build. Link worker/libgvcompiler.a beside
+a persistent session. The full integration check separately runs the
+production recipe in workers/oracle/owner.py. Owner mode compiles Rust
+metadata internally, so keep it outside the fleet build. Link worker/libgvcompiler.a beside
 libvulkan.a and load worker/ownerabi/gvcompiler.rs as worker_bridge::compiler.
 The generated session keeps its own private copies of executable helper
 bodies. No Rust compiler runs in build mode.
@@ -227,7 +228,7 @@ bodies. No Rust compiler runs in build mode.
 An empty manifest explicitly marks a group with no production K. A
 missing manifest or omitted source fails the build. The full check
 invokes the same build command with the Rust tree and lane paths unset.
-Require a fresh build.json recording both targets and the owner build.
+Require a fresh build.json recording exactly two K target builds.
 Replay the resulting artifacts directly under $CARGO_TARGET_DIR/vulkan_join.
 
 Run ./check.sh joined to check the shared rows and assemble the production

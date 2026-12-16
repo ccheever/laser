@@ -187,8 +187,7 @@ def build(rows):
     native = compile_target("native64", S/"libvulkan.a", b"!<arch>\n",
                             ["--emit-abi", S/"abi", "--static-lib"], "joined")
     wasm = compile_target("wasm32", S/"vulkan.wasm", b"\0asm\1\0\0\0", ["-o"], "joined-wasm")
-    owner = worker_archive()
-    return dict(wasm_lean=wasm, shared=shared, worker_owner_sha256=owner, order=order, sources=list(map(str, files)),
+    return dict(wasm_lean=wasm, shared=shared, order=order, sources=list(map(str, files)),
                 providers=list(parts), approved=native[0], sites=native[1],
                 sha256=seams.sha(S/"vulkan.lsrk"), providers_sha256={n: seams.sha(S/n) for n in imports},
                 schema_sha256=seams.sha(S/"shared.lsrk"))
@@ -209,8 +208,8 @@ def fleet_build(rows):
     if combined["order"] != [r["group"] for r in rows]:
         raise SystemExit("fleet build skipped or reordered Vulkan groups")
     builds = result["commands"]
-    if len(builds) != 3 or "--owner GvWorkersCompiler --lean --release" not in builds[2]["command"] or builds[2]["exit"]:
-        raise SystemExit("expected two production targets and the native worker session")
+    if len(builds) != 2:
+        raise SystemExit("expected exactly two production targets")
     for entry, target in zip(builds, ("native64", "wasm32")):
         args = entry["command"].split()
         if (entry["exit"] or args[:3] != ["$LASER", "build", "$JOIN/vulkan.lsrk"]
@@ -229,6 +228,10 @@ def combine(rows):
     schema.update(passed=result["passed"],arms=result["arms"])
     run([laser,"build",S/"consumer.lsrk","--target=native64","--release","--lean"],"schema_native64",cwd=S)
     combined = fleet_build(rows)
+    # --owner validates its generated Rust binding with rustc. The fleet
+    # compiles the session declarations as part of both K target graphs,
+    # and only the integration check needs the separate native ABI.
+    combined["worker_owner_sha256"] = worker_archive()
     actual=int(run(["node","adapter/oracle/render.cjs",S/"vulkan.wasm","adapter/oracle/native-vectors"],"joined-render"))
     assert actual==len(Path("adapter/oracle/native-vectors").read_bytes().splitlines())
     flow=int(run(["node","adapter/oracle/runtime.cjs",S/"vulkan.wasm","adapter/oracle/runtime-vectors"],"joined-runtime"))
