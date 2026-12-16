@@ -37,6 +37,8 @@ def sources(group):
             name = row.split("#", 1)[0].strip()
             if name:
                 path = (folder / name).resolve()
+                if group == "diagnostics" and path.parent == folder/"vendor/op":
+                    path = ROOT/"vendor/cli/op"/path.name
                 if not path.is_relative_to(ROOT) or path.suffix != ".lsrk":
                     raise ValueError(f"bad production path {group}/{name}")
                 yield path
@@ -261,22 +263,48 @@ def group_target(group, env):
     return target
 
 
+def reference_peers(clone, group, snapshots):
+    # Group scripts compare vendored sources against independently
+    # published originals. The scratch tree has no siblings by default.
+    exact3 = clone.parents[1]
+    (exact3/"base").mkdir()
+    (exact3/"base/snapshot").symlink_to(snapshots.resolve(), target_is_directory=True)
+    if group == "diagnostics":
+        for vendor, ref in [("op", "cli/op"), ("diag", "diag")]:
+            folder = exact3 / ref
+            folder.mkdir(parents=True)
+            for file in (clone/group/"vendor"/vendor).glob("*.lsrk"):
+                shutil.copyfile(snapshots.resolve().parents[1]/ref/file.name, folder/file.name)
+                if vendor == "op":
+                    # Match the independently vendored provider selected
+                    # by sources(). Leave the group's checkout untouched.
+                    shutil.copyfile(clone/"vendor/cli/op"/file.name, file)
+
+
 def run_copy(group, arguments, details=None):
     # A group's own script can refresh that group's evidence. Never write
     # its checkout from the lead lane. Copy the shared files with it.
     with tempfile.TemporaryDirectory(prefix=group+"-", dir=WORK) as scratch:
         clone = Path(scratch) / "apple/tool"
         shutil.copytree(ROOT, clone, symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        if group == "symbols" and not arguments:
+            import symbol_receipts
+            refreshed = symbol_receipts.stage(clone)
+            if details is not None and refreshed:
+                details["refreshed_receipts"] = refreshed
         import limits
+        if group == "seeds" and not arguments:
+            limits.seed_workspace(clone)
+        skipped = limits.process_boundary(clone, group)
+        if skipped and details is not None:
+            details["excluded_process_test"] = skipped
         limited = limits.bound(clone, group)
         if details is not None and limited:
             details["mutation_schedule"] = limited
         # Some group checks open the original sibling path directly.
         # Recreate that layout in the isolated tree for read-only comparisons.
         snapshots = Path(os.environ.get("AT_BASE_SNAPSHOTS", ROOT.parents[1] / "base/snapshot"))
-        peer = Path(scratch) / "base"
-        peer.mkdir()
-        (peer/"snapshot").symlink_to(snapshots.resolve(), target_is_directory=True)
+        reference_peers(clone, group, snapshots)
         env = os.environ.copy()
         if group == "selection":
             # The original selection suite uses the controls Cargo overlay.

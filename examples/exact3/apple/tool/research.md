@@ -827,3 +827,20 @@ capacity guard left billions of invalid iterations. After stopping that
 trial I added an upfront bound. Every checkpoint needs at least its
 terminator. Even the smallest possible output must fit before the
 loop starts.
+
+### Evidence under a moving compiler
+
+Symbols reported stale receipts before the command could write its
+evidence. In an isolated copy I repeated both suites on 3214567e49a7.
+The combined checker accepts those two results only for matching
+source, provider, vectors, test harness, frozen types, compiler and
+checker hashes. The serial Cargo invocation is recorded separately.
+The original exit status of the integration run remains visible.
+
+The diagnostic comparison needs two published siblings beyond base.
+The combined runner copies those reference files from the Exact3 K
+tree. Three operation files differed in the writer's checkout. The
+lead copy of cli/op contains the five files selected by diagnostics,
+unchanged. Both the assembled library and the private group checker
+consume those files. The reference comparison uses the independent
+publisher tree.

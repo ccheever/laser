@@ -1,0 +1,185 @@
+{
+  "toolchain": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+  },
+  "sources": {
+    "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+    "symbols/AUDIT-RESPONSE.md": "876e7b1b84104fb93375696838bcaa3fb6bb2af585e924446464c4ed005873be",
+    "symbols/NOTES.md": "d84922ff7661a7f5c0ce56ef0b5ab6a0ee835acd7968f02c6709789323e68cac",
+    "symbols/README.md": "993dd2fa2b9e8ff18586bd4aef1f36267763b6fb4f04af131f32d8c6479160b6",
+    "symbols/REPORT.md": "52bb402b9d57b7f6713699f2c9f6e330aa9896a2bf00724b350910ee17080d59",
+    "symbols/bench.json": "514b251b5084cb4ef0f618a8476559708bdd22062bf1ccc9739d9b20826c8959",
+    "symbols/check.sh": "e3b0e836ff691194ce14f08df7be2578426acf1c924a25018491f76181b2e055",
+    "symbols/coverage.csv": "b06527ce667d2f291279d2eed1df879100fec13130026409de0bdb0c583dd98f",
+    "symbols/escape.lsrk": "394ebb380465ece176d58b543d9e22ebf258827891a63728e386d0d8ce7e2eab",
+    "symbols/files.lsrk": "ced7771b2081ef2d646dfd6fa1face4e44c9a2e9a00293c285092f54c8a755b8",
+    "symbols/forbidden.lsrk": "bb355d41012846688c21d6c23e7744e72d39de3c5144be62f896ac5dac4e5135",
+    "symbols/io.lsrk": "c70b7613ef28a4272b8c7b3054a11ff7782d65b0d0dc06a2cd5b72826c98851b",
+    "symbols/joined.json": "88706e25adc28c152b0ecd8c3307c0197b5541742b27f0f60c7e1a05541cf891",
+    "symbols/ledger.lsrk": "e1f9c322318233be8dd9c437e65ad6c12245e11a49ef04e37d8fd4985c1d81a8",
+    "symbols/live.lsrk": "e4461dc4aa01f17341a099fe1d5e74d504033bab1f46b2dfb3f3d25bfa35bf48",
+    "symbols/map.lsrk": "f014576434030d7b2ad1a2115102c67c318cf4e4c648a9c44efae51d1d684f4c",
+    "symbols/mutation-survivors.tsv": "6bb535cb772691d68e14a13cec44652b8b14301879f0ea0b482676d98b35a457",
+    "symbols/names.lsrk": "551eb090cbea68ccdebe3d91d279e445084b3c1436eacb45cec093b8e47fd654",
+    "symbols/oracle/adapter/build.rs": "ef5040904a69afcb9e5fa41870db12e8571a18f7d3a0da26ff91b7298cf2c429",
+    "symbols/oracle/adapter/constants.rs": "0f78fb5f8f1f4a67a0761fa65a014e57a2322c0568b29a9d687b28f4ef282816",
+    "symbols/oracle/adapter/ledger.rs": "4b652b67d91b203dc37bed12332ea7365f47c76f416972c7147aa80799fc5a3f",
+    "symbols/oracle/adapter/probe.rs": "e958b9462f79646d6297e59d1dc0649c038227a9bdaa592b0b185709a9458900",
+    "symbols/oracle/audit.py": "700a13bd62fb0df20bf4e661893bab387298ce9b21f14ff7540109545a8c56ad",
+    "symbols/oracle/automatic.py": "4140a07d7e4c009b11cf3bf3170246717c192f663e4dd04e67aaaf83aac43e17",
+    "symbols/oracle/bench.py": "61ccc2ae314af6627c31231c6687e8eff4874b0d44d30421658554d5e0b8d424",
+    "symbols/oracle/bench.rs": "ffff881c12b383f42155a5ff5714f927ac5dee91f7fc3f0661815f919678c55e",
+    "symbols/oracle/check.py": "37e2b19fbcfddf862bef2891e69ac396150a0f5dce1bb4638eebb883e938e036",
+    "symbols/oracle/common.rs": "e64df87f4fcf48bd77a4bb5aa48b87910a3beb42fbe6496ce018a5ac39babbef",
+    "symbols/oracle/debug.py": "da957b43d4485ee630c12d46ac936a724e1d855f3740f675f8c427b566e7a1fe",
+    "symbols/oracle/debug.rs": "fd854915bdcddecef089d948c8648f7ce5cf05afe119afa192170ed598d8ae1d",
+    "symbols/oracle/files.rs": "8cf0e141bf989be8ed47068a61c6df7ed336d659a8c4b331ec9959158df8d9da",
+    "symbols/oracle/generate.py": "94caf167ed85e61d533099b26c6c094967dc8594d70fb9bc6891edc579d7cd63",
+    "symbols/oracle/generated.rs": "ef5dd4b7143a5eaca9adad109e6dc7e2e6c1469a93f300cdae46c3f54008741b",
+    "symbols/oracle/integrate.py": "19bbf0651bed12afa0b4806a5daea34199d15689702eb3a9eccdbfdc2714cc3d",
+    "symbols/oracle/join.py": "5c7a61826299d75ab3d65bf7d2d509feebfbeb20d4fd9f2499aca03a00cee7c4",
+    "symbols/oracle/mutate.sh": "d0e8fa23631935266404340ecd8c08417408f1c917a01befdcc47c9345fd5e4d",
+    "symbols/oracle/names.tsv": "5b00946c87ae2332f235a51a148361b7b0f61a11e2b631afd0217ea714cd2564",
+    "symbols/oracle/private.lsrk": "4589856855767ebd965138fd61a2f9790acbb731fefbe730abba136ce703c4b5",
+    "symbols/oracle/reference.rs": "9bd5debfb324e36a34fa5cfb00bb4c0d59c679dcda7904d7551191244d91e5d9",
+    "symbols/oracle/replay.lsrk": "0a1e94e37f7bac8d7781d8abefd9b2991ddd76a2c61a8b97ea968731c64bde52",
+    "symbols/oracle/vectors.rs": "64d89a53b0e431822b9a066969c5d3a1bddd145e206a7b0788943bdde443b2de",
+    "symbols/oracle/vectors.tsv": "3e084f6649ef1f12ca5c318c9dbe4291f562aa3b24981f31f953f4d3d11cab4a",
+    "symbols/oracle/wasm.js": "5d1048d7a176856398f3f1350f045426bbd9c5e160a9c47d2cab5ca11e52901d",
+    "symbols/order": "c009726f11b341763d9f2ecd913637fcc31a3cf0e856a67783d26e80cada6817",
+    "symbols/render.lsrk": "a1098cbdddbdc7118b7ac81a121dabc4f84dfa71c7f5386584839b3d5f840fd6",
+    "symbols/research.md": "54fd463d7cc5a58a77685d15a4931a4cd8a60f4106ccf0fcbf73ee2114dbc007",
+    "symbols/v0.lsrk": "39ab4d2694eb20046e9d25e7849515bcd5fcf66758714d3d6d81e833fc39fb9c",
+    "symbols/vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "symbols/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+  },
+  "serial_driver": "c1bad527d1b4a0db0c86d00f9958265139f86d2da3549e2fb59ff9c66348eb69",
+  "receipts": {
+    "mutations.json": {
+      "identity": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "k_sha256": "ead03a714af4d9695d04196bb57d0157a1464910abbffad9a83b2a3d86ca9612"
+      },
+      "command": "./check.sh mutate",
+      "files": {
+        "names.lsrk": {
+          "seeded": 12,
+          "refused": 12,
+          "equivalent_lines": []
+        },
+        "io.lsrk": {
+          "seeded": 12,
+          "refused": 11,
+          "equivalent_lines": [
+            24
+          ]
+        },
+        "v0.lsrk": {
+          "seeded": 40,
+          "refused": 40,
+          "equivalent_lines": []
+        },
+        "ledger.lsrk": {
+          "seeded": 12,
+          "refused": 12,
+          "equivalent_lines": []
+        },
+        "map.lsrk": {
+          "seeded": 12,
+          "refused": 11,
+          "equivalent_lines": [
+            187
+          ]
+        },
+        "escape.lsrk": {
+          "seeded": 0,
+          "refused": 0,
+          "equivalent_lines": []
+        },
+        "live.lsrk": {
+          "seeded": 12,
+          "refused": 12,
+          "equivalent_lines": []
+        },
+        "forbidden.lsrk": {
+          "seeded": 12,
+          "refused": 12,
+          "equivalent_lines": []
+        },
+        "render.lsrk": {
+          "seeded": 12,
+          "refused": 12,
+          "equivalent_lines": []
+        },
+        "files.lsrk": {
+          "seeded": 12,
+          "refused": 12,
+          "equivalent_lines": []
+        }
+      },
+      "seeded": 136,
+      "refused": 134
+    },
+    "integration.json": {
+      "identity": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "k_sha256": "ead03a714af4d9695d04196bb57d0157a1464910abbffad9a83b2a3d86ca9612"
+      },
+      "baseline": {
+        "command": "cargo test --jobs 1 --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+        "exit": 101,
+        "passed": 423,
+        "failed": 1,
+        "ignored": 43,
+        "measured": 0,
+        "filtered": 1,
+        "output": "failures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 156.81s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`"
+      },
+      "overlay": {
+        "ledger": {
+          "command": "cargo test --jobs 1 --offline --locked -p exact-apple-tool --lib -- --test-threads=1 ledger::tests::",
+          "exit": 0,
+          "passed": 19,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 449
+        },
+        "consumers": {
+          "command": "cargo test --jobs 1 --offline --locked -p exact-apple-tool --no-fail-fast --test account_origin --test native_input_links --test ratchets --test sign_in -- --test-threads=1",
+          "exit": 0,
+          "passed": 12,
+          "failed": 0,
+          "ignored": 9,
+          "measured": 0,
+          "filtered": 0
+        },
+        "library": {
+          "command": "cargo test --jobs 1 --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+          "exit": 101,
+          "passed": 423,
+          "failed": 1,
+          "ignored": 43,
+          "measured": 0,
+          "filtered": 1,
+          "output": "failures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 246.20s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`"
+        },
+        "dependent": {
+          "command": "cargo test --jobs 1 --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+          "exit": 0,
+          "passed": 128,
+          "failed": 0,
+          "ignored": 77,
+          "measured": 0,
+          "filtered": 0
+        }
+      },
+      "claimed": false,
+      "skipped": "The termination test targets PID 1, outside the permitted process set."
+    }
+  }
+}

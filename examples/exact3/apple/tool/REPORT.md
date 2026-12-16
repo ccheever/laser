@@ -1970,3 +1970,35 @@ was active, for a possible fifth heavy process at 23:52 Pacific. I
 paused the trial and stopped its own process tree by verified PID.
 The unfinished sweep is excluded. K now rejects a count larger than
 the entire output capacity before processing the list.
+
+## Combined checker retries on 3214567e49a7
+
+The diagnostics comparison in the original scratch tree failed first
+on a missing diag/revision.lsrk. Once the reference directories were
+present, it also flagged stale CLI operation sources. The combined
+graph and the private checker now use the five current cli/op sources
+under vendor/cli/op. All 13 publication comparisons passed. Altering
+one scratch reference made the original gate fail again.
+
+The fresh symbols adapter and stock libraries each had 423 passed,
+one failed, 43 ignored and one excluded signal case. Both failures
+report 23,066 Swift lines against 23,000. The ledger had 19 passes,
+the consumer suites had 12 and the macOS dependent had 128 with 77
+ignored. The integration command exited 1 and claims no rung 3.
+The checked-in receipts retain the failure output and the single-job
+Cargo setting used in scratch. The group writer's directory is unchanged.
+The private checker accepted the new receipts and passed all 620
+cases per arm, 20 adapter probes, 14 bypasses and 42 directed mutations.
+
+The combined checker filters the original PID 1 termination case out
+of seeds and catalogue_inputs before launching their library tests.
+I also applied that filter to the upcoming checks in the existing
+scratch run. The seeds runner already selects its own simctl device
+set in scratch. It now runs the integration libraries and the waves
+in sequence with a private home and deterministic Swift compilation.
+The full run remains in progress.
+
+The 527-source native and Wasm builds both had 17,270 approved sites
+and 9,666 residual. Wasm exposed 962 exports and passed five smoke
+calls. The repository check passed with 337 LLP documents, 2,475
+references and no unchecked files.
