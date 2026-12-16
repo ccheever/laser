@@ -1,0 +1,25 @@
+// Count past the end on a short loan. Only the final result publishes bytes.
+fn at_swift_put(edit dst: Slice[u8], edit n: u64, s: Slice[u8]) -> unit:
+	facets fuel
+	let start=n
+	n+=as_u64(s.len)
+	if n>as_u64(dst.len): return
+	let pos=as_u32(start)
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+
+fn at_swift_finish(n: u64, capacity: u32) -> i64:
+	if n>as_u64(capacity): return -as_i64(n)
+	return as_i64(n)
+
+@export_abi
+pub fn at_scene_catalogue(vectors, scene_admission, native_hints, typography, images: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u64=0
+	at_swift_put(edit dst:, edit n:, s: b"rust")
+	if vectors: at_swift_put(edit dst:, edit n:, s: b"-vectors")
+	if scene_admission: at_swift_put(edit dst:, edit n:, s: b"-admission")
+	else if native_hints: at_swift_put(edit dst:, edit n:, s: b"-native")
+	else if typography: at_swift_put(edit dst:, edit n:, s: b"-typography")
+	if vectors and images: at_swift_put(edit dst:, edit n:, s: b"-images")
+	return at_swift_finish(n:, capacity: dst.len)

@@ -67,6 +67,9 @@ def test_report(path, mutant=False):
     assert result['ok']==(not mutant) and bool(result['failed'])==mutant
     return result
 
+if not build_only and sys.argv[1:]!=['bench']:
+    e['mutation_sweeps']=json.loads(run('python3',Path(__file__).with_name('manifest.py')))
+
 # Require the published base snapshot even for an archive without Git metadata.
 base = root.parents[1]/"base"
 e["base_snapshot"]=max(p.name for p in (base/"snapshot").iterdir() if p.name.isdigit())
@@ -170,7 +173,12 @@ def build_counts(src, *options):
     names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)',src.read_text(),re.M)
     assert len(set(names))==len(names), 'duplicate name in joined K'
     report=json.loads(run(laser,'build',src,'--lean','--release',*options,'--json'))
-    assert report['ok'] and report['verification_mode']=='lean4'
+    assert report['verification_mode']=='lean4'
+    if '--owner' in options:
+        assert report['owner']==options[options.index('--owner')+1]
+        lean=report['lean_ir']
+        return dict(approved=lean['approved'],residual=lean['total']-lean['approved'])
+    assert report['ok']
     n=report['lean_approved']
     return dict(approved=n,residual=report['lean_total']-n)
 
@@ -187,8 +195,17 @@ if short=='jp':
 src.write_text(production)
 e['source_sha256']=sha(production.encode())
 progress("building with Lean")
-e['native64']=build_counts(src,'--target=native64','--emit-abi',work,
+native_flags=['--target=native64']
+if short=='jc':
+    native_code=production+'\n'+Path('catalogue.lsrk').read_text()
+    src.write_text(native_code)
+    e['catalogue_sha256']=sha(src.read_bytes())
+    native_flags=['--owner','JcCatalogue']
+e['native64']=build_counts(src,*native_flags,'--emit-abi',work,
                            '--static-lib',work/('lib'+short+'.a'))
+if short=='jc':
+    src=work/'portable.lsrk'
+    src.write_text(production)
 progress(e['native64'])
 os.environ['K_LIB']=str(work)
 os.environ['K_ABI']=str(work/(short+'.rs'))
@@ -199,6 +216,10 @@ if sys.argv[1:]!=['bench']:
     e['wasm32']=build_wasm(src,work/(short+'.wasm'))
     progress(e['wasm32'])
 if short=='jp' and sys.argv[1:]!=['bench']:
+    visitor=Path('provider.lsrk')
+    e['provider_visitor']=build_counts(visitor,'--owner','JpProvider',
+                                       '--emit-abi',work,'--static-lib',work/'libprovider.a')
+    e['provider_sha256']=sha(visitor.read_bytes())
     layout={'__name__':'layout'}
     exec(Path("oracle/layout.py").read_text(),layout)
     manual=work/'export.lsrk'
@@ -244,7 +265,7 @@ for row in generated.splitlines():
     api, count, valid=row.split()
     assert int(count)>=1_000_000 and 0<int(valid)<=int(count),row
     e["generated"][api]=dict(compared=int(count),accepted=int(valid))
-required={"ja":{"global_access","decode_arg_list"},"jp":{"locale","pack_base","pack_collator"},
+required={"ja":{"access","global_access","decode_arg_list"},"jp":{"locale","pack_base","pack_collator"},
           "jc":{"from_postcard","compare"}}
 assert set(e["generated"])==required[short]
 print(name,e["generated"],flush=True)
@@ -253,6 +274,13 @@ reference_traces=example('entry')
 if short=="jp":
     # Re-export provider records in scratch. Neither build consumes this copy.
     run("python3","oracle/freeze.py",ref)
+    e["provider_streams"]={}
+    for line in Path('oracle/provider.sha256').read_text().splitlines():
+        expected, leaf=line.split()
+        actual=sha((ref/leaf).read_bytes())
+        assert actual==expected,leaf
+        e["provider_streams"][leaf]=actual
+    assert set(e["provider_streams"])=={"base.records","collation.records"}
     run("rustc","--edition=2021","oracle/layout.rs","-L",work,"-l","static=export","-o",work/"export",
         env=dict(os.environ,K_ABI=str(work/"export.rs")))
     run(work/"export",cwd=ref)
@@ -284,12 +312,33 @@ def negative(program, prefix=''):
     e['witnesses'].extend(tests)
     progress(f"{len(rows)} mutations refused")
 
+if short=='jp':
+    provider={'__name__':'provider'}
+    exec(Path("oracle/provider.py").read_text(),provider)
+    fixture=provider['source']()
+    stats=positive(fixture,work/'provider_tests.lsrk')
+    e['provider_visitor'].update(tests=stats['passed'],arms=stats['arms'])
+    broken=work/'provider_fault.lsrk'
+    broken.write_text(fixture.replace('if kind==8:', 'if kind==9:'))
+    fault=test_report(broken,True)
+    assert [f['test'] for f in fault['failures']]==['test_jp_provider']
+    e['provider_visitor']['refused']='kind==8 to kind==9'
+
 boundary=Path('oracle/boundaries.lsrk').read_text()
 assert Path('oracle/helpers.lsrk').read_text() in vectors
 extra=boundary
+if short=="ja": extra+="\n"+Path("oracle/mode_cases.lsrk").read_text()
 if short=='jc':
     window, extra=boundary.split('\n',1)
     assert vectors.startswith(window+'\n')
+    fixture=native_code+'\n'+window+'\n'+Path('oracle/catalogue_cases.lsrk').read_text()
+    result=positive(fixture,work/'catalogue_tests.lsrk')
+    e['catalogue_cases']=dict(tests=result['passed'],arms=result['arms'])
+    broken=work/'catalogue_fault.lsrk'
+    broken.write_text(fixture.replace('if numeric: option+=4','if numeric: option+=0'))
+    fault=test_report(broken,True)
+    assert 'test_jc_catalogue' in [f['test'] for f in fault['failures']]
+    e['catalogue_cases']['refused']='numeric option bit'
 tests=code+'\n'+vectors
 path=work/(short+'_tests.lsrk')
 stats=positive(tests+'\n'+extra,path)

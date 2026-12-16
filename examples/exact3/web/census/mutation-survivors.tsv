@@ -18,5 +18,5 @@ admission.lsrk	176	3	1	2	The parent matches whenever the root does. Its negative
 data.lsrk	10	1	<	<=	The two production tables start with a pipe. Every key that reaches the lookup begins with a lowercase letter, so the first match cannot start at offset zero.
 diagnostics.lsrk	64	1	<	<=	On equality the maximum is already the incoming byte count. Writing the same count leaves the state unchanged.
 entries.lsrk	31	1	>	>=	Clamping end to rows.len when it already equals rows.len stores the same integer.
-entries.lsrk	32	1	>	>=	Equal boundary keys delimit two ordered runs. The stable merge takes every left tie first, producing the same sequence as skipping this merge.
 entries.lsrk	122	1	<	<=	When count is zero the reader left rows empty. No ordinals are written and both paths return zero.
+census.lsrk	181	3	20	21	Every u64 fits in twenty decimal digits. The output uses only the prefix whose length base_digits returned.

@@ -6,7 +6,7 @@ def check(g):
     s=g.S
     adapter=Path("oracle/adapter/limits.in").read_text()+Path("oracle/adapter/scan.in").read_text()
     methods=Path("oracle/adapter/image.in").read_text()+Path("oracle/adapter/select.in").read_text()
-    entries=sorted(set(re.findall(r"(?:k|bridge)::(gv_\w+)\(",adapter+methods)))
+    entries=sorted(set(re.findall(r"(?:k|bridge)::(gv_\w+)\(",adapter+methods+Path("oracle/adapter/pipeline.in").read_text())))
     code=Path("oracle/extended.in").read_text().split("use limits::*;")[0].replace("../src/","gpu/vulkan/src/")
     host=Path("oracle/host.in").read_text()
     code+=host[host.index("mod trace"):host.index("mod present")]
@@ -50,7 +50,8 @@ def check(g):
     words=[json.loads(line[11:]) for line in out.splitlines() if line.startswith("descriptor ")]
     reasons=[line[7:] for line in out.splitlines() if line.startswith("reason ")]
     extra=[]
-    for before,reason,code in zip(words[-3:],reasons,[62,65,68],strict=True):
+    assert len(words)>=3 and len(reasons)==3
+    for before,reason,code in zip(words[-3:],reasons,[62,65,68]):
         error=reason.encode()
         after=[len(error)]+[0]*39+before[40:]
         for i,b in enumerate(error): after[8+i//8]|=b<<(8*(i%8))

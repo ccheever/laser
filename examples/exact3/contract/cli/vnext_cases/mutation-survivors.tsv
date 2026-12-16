@@ -1,0 +1,2 @@
+file	line	was	became	equivalence
+repairs.lsrk	10	false	true	base_sha256 calls crypto_digest with 256 and a fixed 32-byte output. That branch always writes and returns 32 so this return is unreachable.

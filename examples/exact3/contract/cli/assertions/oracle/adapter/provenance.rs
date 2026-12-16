@@ -20,7 +20,7 @@ fn attach_span(obj:&mut serde_json::Value,span:Span,prov:Option<&PathLoans<'_>>)
         None=>(&[],&[],&[]),
     };
     let mut loc=[0;5];
-    let mut dst=vec![0;paths.len()*3];
+    let mut dst=vec![0;(paths.len()*3).min(u32::MAX as usize)];
     assert!(cli_k::cli_span_label(prov.is_some(),span.source_id,span.line,span.col,span.end_col,
         root,paths,ends,&mut loc,&mut dst).unwrap());
     if loc[0]!=u32::MAX {

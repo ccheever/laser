@@ -11,3 +11,4 @@ pub record CeDrawEdge:
 pub record CeDrawTicket:
 	ticket: u64
 	target: u32
+	next: u32

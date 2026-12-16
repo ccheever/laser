@@ -1,0 +1,67 @@
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell, gc_payload_empty, gc_payload_put, gc_payload_find, gc_payload_share, gc_payload_release
+
+// Instance keys are immutable claims in a dedicated pool. Pack the
+// scope with namespace first so unsigned order matches tuple order.
+// Only the token survives relocation. Never compare two pool offsets.
+pub record GcInstanceKey:
+	claim: GcPayload
+
+pub fn gc_instance_empty(namespace, index: u32) -> GcInstanceKey:
+	let scope=(as_u64(namespace)<<32)|as_u64(index)
+	return GcInstanceKey(claim: gc_payload_empty(scope))
+
+fn gc_instance_matches(cell: GcPayloadCell, edit bytes: Arena[u8], key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if key.len!=cell.size: return false
+	for i in 0..<key.len:
+		if bytes.at(cell.start+i)!=key[i]: return false
+	return true
+
+pub fn gc_instance_intern(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit dst: GcInstanceKey, key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	var claim=dst.claim
+	if claim.generation!=0: return false
+	for i in 0..<cells.len:
+		let cell=cells.at(i)
+		if cell.claims==0 or cell.kind!=claim.kind: continue
+		if not gc_instance_matches(cell:, edit bytes:, key:): continue
+		let source=GcPayload(kind: cell.kind, slot: i, generation: cell.generation)
+		if not gc_payload_share(edit cells:, source:, edit dst: claim): return false
+		dst.claim=claim
+		return true
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: claim, value: key): return false
+	dst.claim=claim
+	return true
+
+pub fn gc_instance_token(edit cells: Arena[GcPayloadCell], key: GcInstanceKey) -> u64:
+	let root=key.claim
+	let cell=gc_payload_find(edit cells:, root:)
+	if cell.claims==0: return 0
+	return (as_u64(root.generation)<<32)|as_u64(root.slot)
+
+pub fn gc_instance_drop(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit key: GcInstanceKey) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=bytes.len
+	var root=key.claim
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root:): return false
+	key.claim=root
+	return true
+
+// Return 1 less, 2 equal, 3 greater or zero for a stale operand.
+pub fn gc_instance_order(edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], left, right: GcInstanceKey) -> u32:
+	facets no_gc, fuel
+	let a=gc_payload_find(edit cells:, root: left.claim)
+	let b=gc_payload_find(edit cells:, root: right.claim)
+	if a.claims==0 or b.claims==0: return 0
+	if a.kind<b.kind: return 1
+	if a.kind>b.kind: return 3
+	for i in 0..<a.size:
+		if i>=b.size: return 3
+		let x=bytes.at(a.start+i)
+		let y=bytes.at(b.start+i)
+		if x<y: return 1
+		if x>y: return 3
+	if a.size<b.size: return 1
+	return 2

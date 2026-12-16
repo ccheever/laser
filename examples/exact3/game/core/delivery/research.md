@@ -604,3 +604,143 @@ The bridge requests size first and copies the written bytes into the
 Rust Writer. This experiment does not separate those costs. A retained
 graph and a provider bulk-byte operation are candidates for later
 measurement. There is no evidence for replacing the shipping path.
+
+## Detached image backing at 9103dc16d5
+
+The storage seam separates the live Outbox from a checkpoint. GcPending
+still owns live rows, ordinals, digest and the probe table. The adapter
+used to carry a detached Image of two Rust streams while portable K
+functions calculated a cut and compacted those same buffers. Now
+[GcDetached](detached.lsrk) owns GcOutboxImage, both row arenas, both
+byte arenas, reader tickets, a private loan and its cut. It imports
+[shared/mail.lsrk](../shared/mail.lsrk), including the producer's
+validation of offsets, byte lengths, UTF-8 and source tags. The provider
+owns the generation and serial. The host issues a distinct u64 identity
+per new Outbox with a checked atomic increment. A clone gets another
+identity. Reopening the same object keeps its image identity but resets
+live numbering. No pointer is used as an identity.
+
+A capture takes the digest, offsets and streams from one borrow of the
+live session or a successful open of both lists. Rust crosses the session
+boundary with temporary slices and reuses these buffers for output.
+A take reads both confirmed prefixes, projects the host records, and
+reads both suffixes under the same K loan. A discard needs only the
+suffixes. Their offsets are relative to the returned byte arrays.
+A full read does not use a confirmation tick. In particular, a record
+emitted at u64::MAX survives a save. Save and autosave writers use
+checkpoint() to get both canonical lists and the digest together.
+Restoring either list with an invalid public encoding returns the
+original Reader error before replacing live state.
+
+The direct graph imports mail_ops from the lead's mail_provider.py
+and data_shape from shape.py. The native session compiler on 3214567e
+only permits declaration siblings. Its private entry uses the lead's
+internal projection of mail, the same mail_ops and the three UTF-8
+functions from the generated Data module. It has 67 of 122 check
+sites approved. The portable test with the explicit imports builds
+with 373 of 581 Wasm sites approved. The residual checks stay enabled.
+
+The private test cases exercise a nonmonotone suffix, a present source,
+empty recapture, rejected ownership, duplicate calls, bad UTF-8, an
+invalid source tag, short loans and successful retry. The first sweep
+missed three false-to-true edits on loan, cut and ticket failures.
+The added test uses a separate owner built from the same method bodies
+and injects failed slot growth and a stale ticket. All 40 seeded
+edits to detached.lsrk then failed the fast Wasm check. The native,
+forced-check and Pilot tests pass on the unmodified graph. The
+[receipt](oracle/detached-sweep.json) hashes the exact staged inputs.
+
+With seed 8332128805811602833 the native differential takes one million
+message images and one million cue images through capture. It rebuilds
+the Rust list count from the supplied row count and checks that each
+offset agrees with the length of the previously encoded Rust values.
+On success it compares every output byte, offset, extent and digest.
+Messages had 709,815 accepts and 290,185 refusals. Cues had 646,854
+accepts and 353,146 refusals. The independent million-operation live
+history includes 7,877 clones, 7,763 restores, 38,841 takes, 31,306
+discards, 156,682 messages and 757,531 cues. It checks values and
+digest against the pinned Rust Outbox after transfers.
+
+Only detached.lsrk changed among production K files. The earlier
+registered sweep is historical because shared/records.lsrk gained
+GdsSort, GdsOrder, GdsField and GdsFields. The check pins the full
+new hash and still checks the exact former 3,133-byte declaration
+prefix. The new records are outside the registered consumer's imports.
+The registered differential and parity cases still run on the new
+provider. No unchanged file was selected for kmutate.
+
+Seven optimized [benchmark pairs](oracle/detached-bench.csv) each
+ran eight rounds of 8,000 cue appends and a confirmed take. All counts,
+digests and checksums matched, including the second Rust samples.
+Median time was 20.83 ms for K and 8.47 ms for Rust. Median peak RSS
+was 7,584 KiB and 4,656 KiB respectively. The second Rust median was
+11.38 ms. This workload includes live numbering, copying across the
+session boundary, the detached arenas and projection to host types.
+It does not isolate the cost of an individual call.
+
+The first two-session version passed the standalone Cargo suites.
+The lead's combined native adapter exposed a stricter constraint in
+ten_thousand_seeded_header_mutations_load_the_same_world_or_refuse.
+Mutation 26 took 129 allocations against the bound of 128. Reusing
+the live session moved that failure to mutation 56. An independent
+count over the same input sequence found all 420 successful loads
+used 129 allocations. A second owner allocation did not fit.
+
+The final native builder joins the two independent field lists and
+the original method bodies into one owner. Shared types and helper
+bodies occur once. The combined native entry has 290 of 481 sites
+approved. The isolated GcDetached build still provides a direct
+binding for generated invalid frames and offsets. A checkpoint
+restore uses clone_from on the existing target and clears its live
+cue index through install, even if the incoming length is unchanged.
+A fork starts a distinct session. The original joined test then
+passed all 10,000 mutations with 128 allocations at most. After
+naming the detached fields explicitly for this join, a fresh sweep
+of detached.lsrk again refused 40 of 40 edits with no timeouts.
+
+The open Data and derive boundaries remain in [NOTES.md](NOTES.md).
+The generated native session binding also guards each individual slice
+at i32::MAX. These checks and the u32 portable extents preclude a claim
+of unrestricted large-stream parity.
+
+### Joined native check of the Simulation and Saves clients
+
+The 310-source Core join at 9103dc16d5 compiled with 9,500 of 17,199
+sites approved. I used the lead's joined World and Schema overlays
+together with Delivery's overlay from 5d336ec974. The original tests
+passed 887 Core cases, including 74 doctests, with 19 ignored by
+default. All 16 Drift cases passed. The joined test of the 10,000
+header mutations passed as described above. The lead's bypass
+executable refused 98 omissions. Its separate Delivery audit matched
+185 public outcomes and rejected 109 omitted K calls, 21 substituted
+Data results and eight substituted detached results. The latter
+include both capture modes, four reads, initialization and release.
+The probe also checks distinct fork identities and retained identity
+through open and checkpoint restore.
+
+Run the following from Delivery in a shell with the lane environment,
+RUST_TREE, CARGO_TARGET_DIR and LASER_CACHE_DIR set. This is a
+targeted native integration run. The lead owns the complete per-group
+suite and aggregate coverage.
+
+```bash
+set -euo pipefail
+export GC_ROOT="$(cd .. && pwd -P)" PYTHONDONTWRITEBYTECODE=1
+source oracle/bun.sh
+j=$(mktemp -d "$CARGO_TARGET_DIR/joined.XXXXXXXX")
+export TMPDIR="$j" CARGO_TARGET_DIR="$j/cargo" CARGO_PROFILE_RELEASE_LTO=false
+cd "$j"
+python3 "$GC_ROOT/oracle/join.py" "$j"
+python3 "$GC_ROOT/oracle/adapter/owner.py" "$j"
+"$LASER" build joined.lsrk --lean --release --target=native64 \
+    --emit-abi combined --static-lib libjoined.a
+(cd "$GC_ROOT" && xargs cat < base/join && cat oracle/base/growth.lsrk) > gc.lsrk
+bash "$GC_ROOT/oracle/adapter/test.sh" "$j"
+```
+
+The joined source SHA-256 was
+`2a45622875c4599ca0c27053bcc93d7ae6a6713b2c8935334976db9ac3c11c85`.
+In the standalone run and the joined run the private pending owner,
+its field declarations and registered Data client matched byte for byte.
+The owner SHA-256 was
+`da393415bc3af46a794b257d92bd5e75f6cabe96d90752f6137a63e4f439adf7`.

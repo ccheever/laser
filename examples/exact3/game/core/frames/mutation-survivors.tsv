@@ -30,3 +30,8 @@ pair.lsrk	19	0	1	The left claim stays live when the right is released, including
 pair.lsrk	20	pool.used!=0	false	Only two claims can enter this initially empty pool. Their successful drops necessarily leave zero bytes.
 pair.lsrk	20	0	1	The surviving change alters the unreachable return after both drops. The other sampled zero on the same line changes the comparison and is refused.
 readers.lsrk	62	false	true	The local bank is either disabled or successfully opened with all 54 cells. If opening failed, the first add would return false. Reset therefore always succeeds at this point.
+attempt.lsrk	20	false	true	The unconditional cursor loop returns at exhaustion, on a short loan or on refusal. It has no break to reach the trailing return.
+attempt.lsrk	99	>=	>	At equality the resource slot maps exactly to kinds.len. The checked increment rejects that index before reading or writing it. Both branches therefore return false without a write.
+pending_owner.lsrk	16	count>rows.len	false	The private count starts at zero. Push publishes a row before raising it. Reset only lowers it. The owner never shrinks the arena.
+pending_owner.lsrk	16	0	1	The return is guarded by count exceeding the row arena length. Only successful pushes can increase count and every such push stores a complete row first.
+publication.lsrk	54	>=	>	The extra name equals candidate.names and fits u32. On this set branch gc_projection_publish checks the same upper bound before writing a cell. It rejects the name and leaves the same prefix.

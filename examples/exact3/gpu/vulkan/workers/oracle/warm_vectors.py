@@ -39,6 +39,27 @@ def render(oracle):
             effects=[] if not log else list(map(int,log[0].split(",")))
             data="".join("\\x%02x"%(m if m>0 else 16+(1<<(-m-1))) for m in effects)
             opened.append(f'gv_workers_open(flags: {flags}, at: {at}, code: {code}, expected: {answer}, effects: b"{data}")')
+        elif op=="retry":
+            at,first,retry=v
+            new_test("retry_"+at)
+            all_cases.append("\tvar q: FixedArray[u32, 9]=fixed_new()")
+            step(0,1,0,0)
+            step(1,0,0,2)
+            if at=="2":
+                step(2,2,-4,-4)
+            else:
+                assert at=="5"
+                for i in range(2,6):
+                    step(2,i,0,i+1 if i<5 else 0)
+            step(10,int(at=="5"),0,first)
+            step(1,0,0,2)
+            for i in range(2,6):
+                step(2,i,0,i+1 if i<5 else (6 if at=="5" else 0))
+            if at=="5":
+                for next_op in (6,6,0):
+                    step(2,6,0,next_op)
+            step(10,int(at=="5"),0,retry)
+            all_cases.append("\treturn true")
         elif op=="register":
             flags,at,loaded,entries,*log=v
             if entries=="0":

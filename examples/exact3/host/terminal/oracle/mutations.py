@@ -1,5 +1,8 @@
 # One targeted semantic error per implementation, checked on the same vectors.
 seeds = {
+    "keys_space_lock": ("((q-1)&63)!=0","((q-1)&127)!=0"),
+    "keys_surrogate_end": ("c<=57343","c<57343"),
+    "color_hint": ("hint.len>0","hint.len>1"),
     "raster": ("mask&63", "mask&62"),
     "raster_cells": ("col+=w","col+=1"),
     "color": ("x<=115", "x<115"),
@@ -16,6 +19,7 @@ seeds = {
     "image": ("<=67108864","<67108864"),
     "inline": ("flags[i]&2","flags[i]&1"),
     "inline_credit": ("pending<16","pending<=16"),
+    "inline_pending": ("fifo[i]=fifo[i+1]","fifo[i]=fifo[i]"),
     "inline_history": ("rows[i-1]=rows[i]","rows[i-1]=0"),
     "input": ("if multi: dst[n]=10","if not multi: dst[n]=10"),
     "input_edit": ("ends[caret-1]<after","ends[caret-1]<=after"),
@@ -56,6 +60,10 @@ seeds.update({
     "keys_invalid": ("return (as_u64(i)<<32)|as_u64(repl)", "return (as_u64(i+1)<<32)|as_u64(repl)"),
     "measure_crlf": ("return paragraph","return not paragraph"),
     "measure_control": ("and g[0]==9", "and g[0]==8"),
+    "measure_stream": ("state[3]-=state[7]","state[3]-=state[6]"),
+    "measure_fold": ("if carry[2]!=0","if carry[2]==0"),
+    "measure_total": ("totals[1]+=as_u64(widths.len)","totals[1]+=1"),
+    "measure_scan": ("if not finish or not have","if finish or not have"),
     "raster_cover": ("if width/height>aspect:", "if width/height<aspect:"),
     "raster_scalar": ("if size<=1","if size<=2"),
     "surface_error": ('b" Rgb24)"','b" Rgb32)"'),

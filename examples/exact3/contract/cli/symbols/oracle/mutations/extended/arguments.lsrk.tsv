@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+arguments.lsrk	6	1	<	<=	refused	2	if p.len<4: return -2
+arguments.lsrk	6	1	p.len<4	false	refused	2	if p.len<4: return -2
+arguments.lsrk	8	1	>	>=	refused	2	if count>(p.len-4)/4: return -2
+arguments.lsrk	8	1	count>(p.len-4)/4	false	refused	2	if count>(p.len-4)/4: return -2
+arguments.lsrk	8	1	count>(p.len-4)/4	true	refused	3	if count>(p.len-4)/4: return -2
+arguments.lsrk	11	1	false	true	refused	5	var literal=false
+arguments.lsrk	16	1	<	<=	refused	0	for i in 0..<count:
+arguments.lsrk	18	1	not cli_sym_valid(p:, id:)	true	refused	2	if not cli_sym_valid(p:, id:): return -2
+arguments.lsrk	19	1	not	(removed)	refused	1	let flag=not literal
+arguments.lsrk	21	1	flag and cli_sym_key(p:, id:, key: b"--stdin")	true	refused	2	if flag and cli_sym_key(p:, id:, key: b"--stdin"):
+arguments.lsrk	23	1	flag and cli_sym_key(p:, id:, key: b"--editor")	false	refused	2	else if flag and cli_sym_key(p:, id:, key: b"--editor"):
+arguments.lsrk	23	1	flag and cli_sym_key(p:, id:, key: b"--editor")	true	refused	2	else if flag and cli_sym_key(p:, id:, key: b"--editor"):
+arguments.lsrk	23	1	and	or	refused	6	else if flag and cli_sym_key(p:, id:, key: b"--editor"):
+arguments.lsrk	26	1	n==0	false	refused	2	if n==0: input=id
+arguments.lsrk	26	1	==	!=	refused	2	if n==0: input=id
+arguments.lsrk	27	1	n==1	false	refused	2	if n==1: named=literal
+arguments.lsrk	27	1	n==1	true	refused	3	if n==1: named=literal
+arguments.lsrk	28	1	==	!=	refused	1	if n==2: name=id
+arguments.lsrk	28	1	n==2	false	refused	3	if n==2: name=id
+arguments.lsrk	28	1	n==2	true	SURVIVED	2	if n==2: name=id
+arguments.lsrk	30	1	==	!=	refused	1	if dst.len==0: return -1
+arguments.lsrk	32	1	and	or	refused	2	if n==1 and (cli_sym_key(p:, id: input, key: b"--help") or cli_sym_key(p:, id: input, key: b"-h")):
+arguments.lsrk	32	1	n==1 and (cli_sym_key(p:, id: input, key: b"--help") or cli_sym_key(p:, id: input, key: b"-h"))	true	refused	3	if n==1 and (cli_sym_key(p:, id: input, key: b"--help") or cli_sym_key(p:, id: input, key: b"-h")):
+arguments.lsrk	32	1	or	and	refused	2	if n==1 and (cli_sym_key(p:, id: input, key: b"--help") or cli_sym_key(p:, id: input, key: b"-h")):
+arguments.lsrk	32	1	n==1 and (cli_sym_key(p:, id: input, key: b"--help") or cli_sym_key(p:, id: input, key: b"-h"))	false	refused	2	if n==1 and (cli_sym_key(p:, id: input, key: b"--help") or cli_sym_key(p:, id: input, key: b"-h")):
+arguments.lsrk	35	1	or	and	refused	1	if n!=1 and (n!=3 or not named): return 1
+arguments.lsrk	35	1	not	(removed)	refused	1	if n!=1 and (n!=3 or not named): return 1
+arguments.lsrk	35	1	and	or	refused	1	if n!=1 and (n!=3 or not named): return 1
+arguments.lsrk	36	1	stdin>1 or editor>1	true	refused	2	if stdin>1 or editor>1: return 1
+arguments.lsrk	36	1	or	and	refused	3	if stdin>1 or editor>1: return 1
+arguments.lsrk	36	1	>	>=	refused	3	if stdin>1 or editor>1: return 1
+arguments.lsrk	37	1	==	!=	refused	1	if p.read_u32_le(input)>0 and p[input+4]==45: return 1
+arguments.lsrk	37	1	p.read_u32_le(input)>0 and p[input+4]==45	true	refused	1	if p.read_u32_le(input)>0 and p[input+4]==45: return 1
+arguments.lsrk	37	1	>	>=	refused	3	if p.read_u32_le(input)>0 and p[input+4]==45: return 1
+arguments.lsrk	37	1	and	or	refused	3	if p.read_u32_le(input)>0 and p[input+4]==45: return 1
+arguments.lsrk	38	1	dst.len<2	true	refused	2	if dst.len<2: return -1
+arguments.lsrk	38	1	<	<=	refused	1	if dst.len<2: return -1
+arguments.lsrk	38	1	dst.len<2	false	refused	2	if dst.len<2: return -1
+arguments.lsrk	43	1	n==3	false	refused	2	if n==3:
+arguments.lsrk	43	1	n==3	true	refused	2	if n==3:

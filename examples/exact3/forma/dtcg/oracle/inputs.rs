@@ -6,8 +6,12 @@ fn row(op: u32, raw: &str, name: &str, expected: &[u8]) {
 }
 
 fn bytes(op: u32, raw: &str, field: &[u8], expected: &[u8]) {
+    wire(op,raw.as_bytes(),field,expected)
+}
+
+fn wire(op:u32,raw:&[u8],field:&[u8],expected:&[u8]){
     let mut data = op.to_le_bytes().to_vec();
-    for bytes in [raw.as_bytes(),field,expected] {
+    for bytes in [raw,field,expected] {
         data.extend((bytes.len() as u32).to_le_bytes());
         data.extend(bytes);
     }
@@ -38,6 +42,16 @@ fn document(raw: &str, keys: &[&str]) {
 
 pub(super) fn harvest() {
     groups();
+    kind_inputs();
+    resolve_inputs();
+    mode_inputs();
+    pen_inputs();
+    token_inputs();
+    document_inputs();
+    file_inputs();
+    figma_inputs();
+    studio_inputs();
+    resolver_inputs();
     for raw in ["", "$root", " $root ", "ROOT", "1", "--1-12", "__0", "É9", "9$",
                 " 00--s ", "x.2", "Vår blå--gray", "a_\t !7", "  #☃️😅 ", "-.-", "X-! y-Z",
                 "a\u{2007}b", "FAMILY", " -\u{a0} ", "U+6", "1A αβ - 9", "a💙-2"] {

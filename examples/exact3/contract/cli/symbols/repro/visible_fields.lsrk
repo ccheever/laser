@@ -1,0 +1,9 @@
+from "compile_call.lsrk" import CliCompileCall
+from "driver_entry.lsrk" import cli_compile, cli_compile_path_source_all
+
+// Both real driver calls return pending requests. Neither has a plan to
+// boot until parse (12) or path analysis (11) returns a completion.
+pub fn test_cli_visible_fields_needs_plan() -> bool:
+	let text: CliCompileCall=cli_compile(0)
+	let path: CliCompileCall=cli_compile_path_source_all(path: 1, source: 0, mapped: false)
+	return text.stage==12 and text.plan==4294967295 and path.stage==11 and path.plan==4294967295

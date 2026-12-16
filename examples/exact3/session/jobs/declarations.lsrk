@@ -1,0 +1,31 @@
+from "jobs_forma.lsrk" import forma_lines, forma_parse, forma_edit_names, forma_edit_resolve
+
+@export_abi
+pub fn ses_jobs_lines(src: Slice[u8]) -> u64:
+	var tmp: FixedArray[u32,1]=fixed_new()
+	return forma_lines(src:,edit rows: tmp.as_mut_slice().take_mut(0))
+
+@export_abi
+pub fn ses_jobs_parse(src: Slice[u8], edit lines: Slice[u32], edit words: Slice[u32], edit tmp: Slice[u8], edit tape: Slice[u8]) -> u64:
+	return forma_parse(src:,edit lines:,edit words:,edit tmp:,edit dst: tape)
+
+@export_abi
+pub fn ses_jobs_index(tape, roles: Slice[u8], edit heads: Slice[u32], edit rows: Slice[u32]) -> u32:
+	return forma_edit_names(t: tape,roles:,edit heads:,edit rows:)
+
+// The capture is private. The rows and tape must come from the same
+// successful parse. A refused lookup publishes no span.
+@export_abi
+pub fn ses_jobs_resolve(tape, roles, name: Slice[u8], heads, rows: Slice[u32], edit span: Slice[u32]) -> bool:
+	if heads.len==0 or span.len<3: return false
+	var err: FixedArray[u8,2048]=fixed_new()
+	let result=forma_edit_resolve(t: tape,roles:,name:,heads:,rows:,edit err: err.as_mut_slice())
+	if result>=as_u64(rows.len/8): return false
+	let at=as_u32(result)*8
+	let col=rows[at+2]
+	let size=tape.read_u32_le(rows[at])
+	if size>4294967295-col: return false
+	span[0]=rows[at+1]
+	span[1]=col
+	span[2]=col+size
+	return true

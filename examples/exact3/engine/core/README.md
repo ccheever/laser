@@ -11,8 +11,10 @@ segments including the trailing empty segment, 39,628 across 94 files
 
 ## Build and check
 
-Run `./check.sh build` from this directory for the native production
-join without a Rust tree. Set `LASER`, `LASER_LEAN_CHECK`,
+Run `./check.sh build` from this directory for the joined build without
+a Rust tree: the whole crate's K is verified with Lean and built for
+native64 and wasm32, with no test and no Rust build (under three minutes
+from a clean clone). Set `LASER`, `LASER_LEAN_CHECK`,
 `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` in the environment first.
 Set `RUST_TREE` to the unmodified Exact3 checkout for `./check.sh`.
 The gate snapshots the crate under the Cargo target, builds
@@ -37,7 +39,14 @@ The driver prints its output directory first. It generates Rust vectors
 once and runs a matching subset of the replay tests on each changed
 copy. Scores count the default sample of up to 40 faults per file.
 Each has a 120-second timeout. A timeout earns no rejection credit.
-The full gate retains its named mutations and longer traces.
+Sweeps run 40 faults with two jobs, and the replay is also the `--fast`
+stage. Sweep only a file whose K or vectors changed. The full gate
+retains its named mutations and longer traces. A group check records
+each seeded fault it refuses under the hash of the compiler binary and
+the whole faulted unit, which embeds the K, the tests and the vectors.
+An unchanged fault is not rebuilt (`LASER_CACHE_DIR/refused-seeds`), and
+the group's evidence counts the reused refusals (`mutations_cached`). A
+surviving fault is never recorded, so it reruns every time.
 
 [GROUPS.tsv](GROUPS.tsv) assigns the 94 paths to 15 groups and gives
 the integration order. The lead owns the common definitions, group A
@@ -50,8 +59,11 @@ arms and wasm32 with Lean on both targets, and the root check runs it
 first. [SEAMS.tsv](SEAMS.tsv) lists each Rust-held type or callback
 that keeps a row partial, largest first, with its state.
 [NEEDS.md](NEEDS.md) lists those owned by other crates.
-Native sources join `types.lsrk` once, followed by base snapshot 005
-and the production sources in the order recorded by the build. The
+Native sources join `types.lsrk` once, followed by the vendored base
+(`vendor/base`, snapshot 007) and the production sources in the order
+recorded by the build. `check.sh` compares each vendored base file with
+the published snapshots by content, prints the newest one it equals, and
+fails when it equals none (`oracle/base_snapshot.py`). The
 initial shared file at `c4524635` now has additional records for
 style values, token entries, reader marks and their visit cursor. See [PLAN.md](PLAN.md) for
 the importable subset, group manifests and integration procedure.

@@ -3,7 +3,7 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "sha256": "52a5878530e5a06579635f631fdba08d4585fa688a1e3c6292e6668a15914d1a",
+  "sha256": "ef48a324aa60aea3cf23930adb7bf53f72fdc610fcb1daaa286bbc8838105600",
   "commands": [
     "rustc --version",
     "(cd $TMPDIR/generated_stock && cargo build --release --offline --locked -p exact-text -p exact-layout -p exact-text-tables --message-format=json)",
@@ -11,6 +11,8 @@
     "clang -std=c11 -O3 -ffp-contract=off -c generated_abi/engine.c -o generated.o",
     "llvm-ar rcsD libgenerated.a generated.o",
     "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=generated generated_abi/engine.rs -o libgenerated.rlib",
+    "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$TMPDIR/target/release -L dependency=$TMPDIR/target/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$TMPDIR/target/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$TMPDIR/target/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$TMPDIR/target/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$TMPDIR/target/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$TMPDIR/target/release/build/hashbrown/f1900028538c59f7/out --extern engine_k=libgenerated.rlib --extern exact_text=$TMPDIR/target/release/libexact_text.rlib --cfg edge_profile $ENGINE/oracle/edge_bench.rs -o edge_profile",
+    "./edge_profile",
     "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$TMPDIR/target/release -L dependency=$TMPDIR/target/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$TMPDIR/target/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$TMPDIR/target/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$TMPDIR/target/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$TMPDIR/target/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$TMPDIR/target/release/build/hashbrown/f1900028538c59f7/out --extern engine_k=libgenerated.rlib --extern exact_text=$TMPDIR/target/release/libexact_text.rlib --extern exact_layout=$TMPDIR/target/release/libexact_layout.rlib $ENGINE/oracle/cow_profile.rs -o cow_profile",
     "./cow_profile",
     "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$TMPDIR/target/release -L dependency=$TMPDIR/target/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$TMPDIR/target/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$TMPDIR/target/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$TMPDIR/target/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$TMPDIR/target/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$TMPDIR/target/release/build/hashbrown/f1900028538c59f7/out --extern engine_k=libgenerated.rlib --extern exact_text=$TMPDIR/target/release/libexact_text.rlib --cfg meter --extern exact_layout=$TMPDIR/target/release/libexact_layout.rlib $ENGINE/oracle/cow_profile.rs -o cow_profile",
@@ -30,130 +32,130 @@
       ],
       "ns": [
         [
-          572250,
-          4911875,
-          6374334,
-          562542
+          2908292,
+          4537500,
+          3577708,
+          798208
         ],
         [
-          564125,
-          4392834,
-          4158500,
-          2454750
+          570000,
+          4648375,
+          3594667,
+          1911791
         ],
         [
-          568125,
-          3693291,
-          2635542,
-          562416
+          559041,
+          3556834,
+          2595292,
+          559500
         ],
         [
-          559792,
-          3676917,
-          3830792,
-          553042
+          554500,
+          3528500,
+          2594709,
+          560083
         ],
         [
-          549084,
-          3516000,
-          2543417,
-          548500
+          552459,
+          3545541,
+          2845333,
+          721833
         ],
         [
-          554250,
-          3511750,
-          2654708,
-          543000
+          572792,
+          3768708,
+          2672833,
+          651000
         ],
         [
-          545916,
-          3829375,
-          2131167,
-          511375
+          558875,
+          3504625,
+          3109125,
+          675875
         ],
         [
-          554084,
-          3409417,
-          2114709,
-          502375
+          583542,
+          3967125,
+          2511584,
+          610584
         ],
         [
-          545042,
-          3739625,
-          3067042,
-          685708
+          563083,
+          3593375,
+          2569917,
+          509750
         ],
         [
-          559834,
-          4845791,
-          3571458,
-          708125
+          511583,
+          3647417,
+          2554083,
+          500792
         ],
         [
-          590458,
-          4858750,
-          3245625,
-          556916
+          788458,
+          3821458,
+          2725833,
+          565958
         ],
         [
-          557459,
-          4733750,
-          3060334,
-          562709
+          572000,
+          3794208,
+          2693125,
+          553958
         ],
         [
-          547666,
-          3581125,
-          2545709,
-          548750
+          634375,
+          3719750,
+          2547208,
+          616958
         ],
         [
-          860459,
-          6068041,
-          2140542,
-          500375
+          518709,
+          3570750,
+          2602292,
+          578584
         ],
         [
-          699625,
-          3598917,
-          3153375,
-          953750
+          839667,
+          3536125,
+          2564667,
+          519417
         ],
         [
-          1049291,
-          3895292,
-          3212291,
-          815958
+          600292,
+          3462375,
+          3088000,
+          660792
         ],
         [
-          866792,
-          5582667,
-          2846375,
-          569416
+          566958,
+          3634250,
+          2769833,
+          774625
         ],
         [
-          558125,
-          3624583,
-          2613000,
-          560000
+          517750,
+          3050541,
+          2276709,
+          508000
         ],
         [
-          552041,
-          3520375,
-          2545583,
-          554833
+          502875,
+          3586125,
+          2632333,
+          565125
         ],
         [
-          557125,
-          3508000,
-          2572583,
-          546875
+          510375,
+          3002958,
+          2611875,
+          548167
         ],
         [
-          550750,
-          3513417,
-          2559167,
-          559334
+          502625,
+          3010875,
+          2146542,
+          506875
         ]
       ],
       "peak_bytes": [
@@ -285,24 +287,24 @@
         ]
       ],
       "integrated_pct": [
-        533.6,
-        550.08,
-        678.7
+        486.36,
+        536.34,
+        579.84
       ],
       "eager_pct": [
-        290.38,
-        364.67,
-        462.72
+        327.07,
+        367.94,
+        414.42
       ],
       "eager_vs_integrated_pct": [
-        -35.35,
-        -27.66,
-        -17.53
+        -29.02,
+        -27.03,
+        -21.15
       ],
       "noise_pct": [
-        -6.33,
-        -1.0,
-        1.56
+        -3.15,
+        1.01,
+        13.65
       ],
       "peak": [
         6274,
@@ -311,10 +313,10 @@
         6274
       ],
       "median_ns": [
-        558125,
-        3693291,
-        2654708,
-        559334
+        563083,
+        3586125,
+        2611875,
+        565958
       ]
     },
     "clean": {
@@ -324,130 +326,130 @@
       ],
       "ns": [
         [
-          395041,
-          1243750,
-          1329084,
-          402083
+          395417,
+          1459416,
+          1501333,
+          395334
         ],
         [
-          396625,
-          1244292,
-          1326375,
-          395542
+          486959,
+          1266000,
+          1415125,
+          472083
         ],
         [
-          394791,
-          1247833,
-          1355708,
-          396750
+          486041,
+          1247042,
+          1284209,
+          484333
         ],
         [
-          396625,
-          1258209,
-          1326167,
-          394458
+          484791,
+          1255209,
+          1297500,
+          485459
         ],
         [
-          394208,
-          1241291,
+          484750,
+          1245375,
+          1344541,
+          486500
+        ],
+        [
+          484667,
+          1242042,
+          1292792,
+          484541
+        ],
+        [
+          484500,
+          1240084,
           1328792,
-          397000
+          558125
         ],
         [
-          394959,
-          1243792,
-          1323917,
-          394875
+          304875,
+          1588916,
+          1673541,
+          542958
         ],
         [
-          394500,
-          1238417,
-          1305167,
-          396500
+          304750,
+          1530208,
+          1541833,
+          483375
         ],
         [
-          396458,
-          1240834,
-          1322375,
+          395167,
+          1551375,
+          1440750,
+          475958
+        ],
+        [
+          483875,
+          1615333,
+          1374500,
+          434250
+        ],
+        [
+          522916,
+          1269250,
+          1303750,
+          302625
+        ],
+        [
+          395250,
+          1232667,
+          1426459,
+          457666
+        ],
+        [
+          497916,
+          1696625,
+          1443791,
+          571541
+        ],
+        [
+          306041,
+          1380625,
+          1310041,
+          485916
+        ],
+        [
+          486250,
+          1245208,
+          1298334,
+          484958
+        ],
+        [
+          488500,
+          1246208,
+          1292417,
+          484792
+        ],
+        [
+          491625,
+          1280291,
+          1279208,
+          484417
+        ],
+        [
+          531166,
+          1350750,
+          1334209,
           394292
         ],
         [
-          398083,
-          1241417,
-          1319375,
-          396500
+          566417,
+          1353084,
+          1452542,
+          394166
         ],
         [
-          396667,
-          1248541,
-          1308541,
-          394125
-        ],
-        [
-          394292,
-          1247208,
-          1317792,
-          396375
-        ],
-        [
-          396542,
-          1241250,
-          1318209,
-          394708
-        ],
-        [
-          430958,
-          1809584,
-          1531375,
-          401333
-        ],
-        [
-          517916,
-          1445208,
-          1331625,
-          396584
-        ],
-        [
-          748250,
-          2287625,
-          2226292,
-          572083
-        ],
-        [
-          644334,
-          1800833,
-          2228166,
-          573125
-        ],
-        [
-          1738000,
-          1849750,
-          1949084,
-          397584
-        ],
-        [
-          514334,
-          2981458,
-          1299917,
-          396500
-        ],
-        [
-          393791,
-          1250209,
-          1306416,
-          395250
-        ],
-        [
-          487458,
-          1580792,
-          1284000,
-          393292
-        ],
-        [
-          479792,
-          1383959,
-          2093042,
-          588084
+          473000,
+          1268250,
+          1559000,
+          629042
         ]
       ],
       "peak_bytes": [
@@ -579,24 +581,24 @@
         ]
       ],
       "integrated_pct": [
-        205.73,
-        214.76,
-        217.23
+        155.95,
+        159.98,
+        269.08
       ],
       "eager_pct": [
-        197.53,
-        233.55,
-        237.08
+        164.22,
+        177.37,
+        264.59
       ],
       "eager_vs_integrated_pct": [
-        -2.68,
-        5.66,
-        6.86
+        -1.22,
+        3.37,
+        7.35
       ],
       "noise_pct": [
-        -19.32,
-        -0.46,
-        0.51
+        -3.05,
+        -0.02,
+        20.44
       ],
       "peak": [
         0,
@@ -605,11 +607,18 @@
         0
       ],
       "median_ns": [
-        396625,
-        1248541,
-        1326167,
-        396500
+        484750,
+        1269250,
+        1344541,
+        484417
       ]
     }
+  },
+  "edge_calls": {
+    "begin": 9303,
+    "lower": 74426,
+    "upper": 65472,
+    "ties": 5149,
+    "successor": 2657
   }
 }

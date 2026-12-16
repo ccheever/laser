@@ -2,7 +2,7 @@
 
 No row advanced to complete. The three source files have partial rung 2
 implementations. The publication row now uses the shared K artifact,
-slot and transaction records in addition to the diagnostic batch. The two
+slot and transaction records. Reach now edits the shared K Plan. The two
 integration test files have captured Rust inputs. The owning groups
 have yet to supply their K compiler and command entry points.
 [Audit response](AUDIT-RESPONSE.md) explains each change and control.
@@ -20,35 +20,47 @@ have yet to supply their K compiler and command entry points.
 * The comparison used compiler 3214567e, its matching Lean checker and
   Rust 1.100.1 at Exact3 fa6a2bcc. The merged crates match the compiler
   pin. The standalone K check and native archive build passed with
-  RUST_TREE and EXACT3_BASE unset.
-* All 317 cases passed on optimized native, ASan/UBSan, Pilot and
-  Node Wasm. These include 265 Rust observations and 52 protocol tests.
-  The compiler's combined JSON report marked all three files complete.
-  Lean approved 1,376 of 2,036 native sites and 2,690 of 3,383 Wasm
-  sites in the original build. The shared build had 110 of 156 native
-  and 285 of 333 Wasm sites approved. The new publication store had
-  117 of 166 native and 248 of 305 Wasm sites approved. The rest
-  retain runtime checks.
+  RUST_TREE and EXACT3_BASE unset for all four archives. The combined
+  JSON replay reported five complete files, 327 passes and no entry
+  errors or fuel exhaustion.
+* All 327 cases passed on optimized native, ASan/UBSan, Pilot and
+  Node Wasm. The main 303 include 265 Rust observations. Separate
+  files cover two surface boundaries, ten shared-record tests, six
+  publication tests and six Plan edits, including four complete Rust
+  image comparisons. Lean approved the following sites. All remaining
+  sites keep their runtime checks.
+
+  | Build | Native | Wasm replay |
+  | --- | ---: | ---: |
+  | Main | 1,381/2,047 | 2,711/3,410 |
+  | Surface boundary replay | Same library | 1,393/2,059 |
+  | Shared records | 110/156 | 285/333 |
+  | Publication store | 117/166 | 248/305 |
+  | Plan editor | 1,299/1,793 | 1,334/1,828 |
+
 * Seventeen million generated operation comparisons matched. The
   manifest comparison models successful callbacks. The typed journal
   comparison checks acceptance and decoded fields. Two further checks
   cover sorted lock insertion and first matching tool.
 * All 35 skipped binding calls were refused. Reversing timestamp order
-  broke 28 tests. The column mutation failed the new multiline vector.
-* The combined repository gate timed out after 60 seconds. Each part
-  passed separately, including budgets, 22 regression tests, issue
-  format and 2,371 LLP references with zero errors.
+  broke 29 tests. The column and Cargo suffix controls both failed
+  their named tests.
+* The repository gate passed in 26.97 seconds, including budgets,
+  22 regression tests, issue format and 2,371 LLP references with
+  zero errors.
 * Nine paired million-comparison
-  samples had medians of 59.809 ms for Rust and 17.969 ms for K.
-  Combined peak RSS was 2 MiB. This measures the newest-source
+  samples had medians of 32.282 ms for Rust and 9.492 ms for K.
+  Combined peak RSS was 2,129,920 bytes. This measures the newest-source
   comparator and excludes the directory traversal.
-* The publication store sweep rejected all 40 changes without a timeout.
-  The six unchanged modules retain 234 of 240 mutation refusals.
-  The original five ran on 335a4d45 and publish_seams ran on 3214567e.
-  The [equivalence table](mutation-survivors.tsv)
-  explains all six survivors. None timed out. All 18 skip and answer
-  replacement controls were detected, along with eight handwritten
-  early returns and both Rust-reader substitutions.
+* All five requested sweeps ran on 3214567e. Four refused 40/40.
+  Surface refused 37/40 after the new vectors. The two unchanged
+  shared-record and store campaigns retained 39/40 and 40/40 on the
+  same pin. The new Plan editor refused 39/40. Together the eight
+  campaigns refused 315 of 320, with no timeouts.
+  [The table](mutation-survivors.tsv) explains the survivors.
+  All 20 skip and ID faults were detected along with eight early
+  returns, two pre-call reader replacements and eight Rust answers
+  substituted after a successful K call.
 * The focused recovery suite passed 16 tests and the join with K agent
   faces passed 19. Both included all six assigned tests. The separate
   observation confirmed K execution for all eight public functions.
@@ -68,7 +80,8 @@ have yet to supply their K compiler and command entry points.
   K must reconstruct its private tables between calls because native
   owners cannot import the executable shared modules at this pin.
 * Reach retains Rust auth and native hatch callbacks, projection of
-  compiler objects and Plan changes. K now resolves source
+  compiler objects, Plan conversion and final app ID assignment.
+  K edits hatch, module and tool rows, resolves source
   locations and emits manifest refusals through the shared batch.
 * Surface has a Rust path for declarations and Plans beyond the K
   transport limit. The separate TypeScript producer is in map.rs.

@@ -69,9 +69,6 @@ schema.lsrk	381	1	j==1	true	refused	13
 streams.lsrk	60	1	not	(removed)	refused	29
 streams.lsrk	113	1	==	!=	refused	28
 streams.lsrk	122	1	n==CLI_MF_FULL or d[0]==33	false	refused	30
-strings.lsrk	52	1	failure!=0	false	refused	12
-strings.lsrk	174	1	code==3	true	refused	6
-strings.lsrk	225	1	chosen==CLI_MF_FULL	false	refused	11
 tree.lsrk	173	1	kind==3	false	refused	19
 tree.lsrk	182	1	==	!=	refused	19
 tree.lsrk	188	1	kind==12	false	refused	22
@@ -81,3 +78,163 @@ watch.lsrk	32	1	not emit	false	refused	13
 widgets.lsrk	70	1	i!=0 and i!=stop	false	refused	21
 widgets.lsrk	168	1	"t.at(i).tag!=3 or cli_mf_unknown(t:, b:, id: i, keys: b""value title"")!=0"	true	refused	16
 widgets.lsrk	200	1	error!=0	true	refused	16
+publication.lsrk	10	1	mode>4 or last>9 or status>2	false	refused	4
+publication.lsrk	10	1	or	and	refused	2
+publication.lsrk	10	1	>	>=	refused	2
+publication.lsrk	10	1	>	>=	refused	2
+publication.lsrk	12	1	last==0	false	refused	4
+publication.lsrk	12	1	last==0	true	refused	2
+publication.lsrk	17	1	==	!=	refused	7
+publication.lsrk	19	1	mode==1	true	refused	4
+publication.lsrk	19	1	==	!=	refused	3
+publication.lsrk	20	1	==	!=	refused	3
+publication.lsrk	20	1	mode==2	false	refused	3
+publication.lsrk	26	1	exists and status!=2	true	refused	3
+publication.lsrk	28	1	==	!=	refused	3
+publication.lsrk	28	1	last==3	false	refused	3
+publication.lsrk	30	1	==	!=	refused	4
+publication.lsrk	31	1	==	!=	refused	3
+publication.lsrk	32	1	matches	true	refused	5
+publication.lsrk	36	1	last==4	false	refused	2
+publication.lsrk	39	1	==	!=	refused	3
+publication.lsrk	39	1	op==1 or op==5	true	refused	3
+publication.lsrk	42	1	n<0	false	refused	4
+publication.lsrk	47	1	<=	<	refused	4
+publication.lsrk	49	1	<	<=	refused	1
+publication.lsrk	63	1	==	!=	refused	33
+publication.lsrk	63	1	as_u32(scalar)==4294967295	true	refused	5
+publication.lsrk	65	1	after<0	true	refused	2
+publication.lsrk	67	1	end==0	false	refused	3
+publication.lsrk	71	1	after<0	false	refused	4
+publication.lsrk	88	1	mid<start or end<mid or end>fields.len	true	refused	3
+publication.lsrk	88	1	>	>=	refused	3
+publication.lsrk	89	1	!=	==	refused	4
+publication.lsrk	89	1	i!=0	true	refused	3
+publication.lsrk	93	1	size<0	true	refused	4
+publication.lsrk	96	1	<	<=	refused	4
+publication.lsrk	100	1	n<0	true	refused	4
+publication.lsrk	100	1	<	<=	SURVIVED	7
+publication.lsrk	102	1	start!=fields.len	true	refused	4
+publication.lsrk	109	1	n<0	false	refused	4
+publication.lsrk	109	1	<	<=	SURVIVED	6
+publication.lsrk	109	1	n<0	true	refused	2
+expression.lsrk	5	1	>=	>	refused	2
+expression.lsrk	5	1	and	or	refused	2
+expression.lsrk	5	1	<=	<	refused	2
+expression.lsrk	5	1	and	or	refused	2
+expression.lsrk	5	1	<=	<	refused	3
+expression.lsrk	5	1	or	and	refused	2
+expression.lsrk	11	1	<	<=	refused	2
+expression.lsrk	17	1	c!=92 or i==s.len	true	refused	2
+expression.lsrk	17	1	!=	==	refused	2
+expression.lsrk	18	1	n==text.len	false	refused	2
+expression.lsrk	22	1	s[i-1]!=117 or s.len-i<4	false	refused	2
+expression.lsrk	25	1	not cli_mf_hex(s[i+j])	true	refused	3
+expression.lsrk	27	1	text.len-n<6	false	refused	2
+expression.lsrk	27	1	text.len-n<6	true	refused	2
+expression.lsrk	44	1	end.len<=stage.len-i and stage.eq_at(i,end)	true	refused	1
+expression.lsrk	44	1	end.len<=stage.len-i and stage.eq_at(i,end)	false	refused	1
+expression.lsrk	59	1	>	>=	SURVIVED	6
+expression.lsrk	65	1	quoted	false	refused	2
+expression.lsrk	70	1	c==93	false	refused	3
+expression.lsrk	70	1	==	!=	refused	1
+expression.lsrk	71	1	==	!=	refused	2
+expression.lsrk	72	1	c==40	false	refused	2
+expression.lsrk	72	1	c==40	true	refused	3
+expression.lsrk	72	1	==	!=	refused	2
+expression.lsrk	73	1	c==41	true	refused	2
+expression.lsrk	73	1	c==41	false	refused	3
+expression.lsrk	81	1	>	>=	refused	2
+expression.lsrk	93	1	<	<=	refused	2
+expression.lsrk	99	1	and	or	refused	2
+expression.lsrk	99	1	==	!=	refused	1
+expression.lsrk	99	1	s.len!=0 and s[0]==94	false	refused	3
+expression.lsrk	101	1	i<s.len	false	refused	2
+expression.lsrk	103	1	==	!=	refused	2
+expression.lsrk	104	1	>=	>	refused	2
+expression.lsrk	105	1	not	(removed)	refused	2
+expression.lsrk	107	1	not	(removed)	refused	2
+expression.lsrk	107	1	"not cli_mf_expr_copy(s: b"")"", edit n"	true	refused	1
+expression.lsrk	111	1	"not cli_mf_expr_copy(s: b""^"", edit n:, edit d:)"	true	refused	2
+expression.lsrk	112	1	count>=ends.len	true	refused	2
+expression.lsrk	113	1	not cli_mf_expr_copy(s: s.tail(i), edit n:, edit d:)	false	refused	1
+directory.lsrk	14	1	<=	<	refused	2
+directory.lsrk	20	1	ids.len<count or scratch.len<count	true	refused	2
+directory.lsrk	20	1	or	and	refused	3
+directory.lsrk	20	1	ids.len<count or scratch.len<count	false	refused	2
+directory.lsrk	20	1	<	<=	refused	3
+directory.lsrk	20	1	<	<=	refused	2
+directory.lsrk	23	1	<	<=	refused	1
+directory.lsrk	25	1	end<pos or end>data.len	false	refused	2
+directory.lsrk	25	1	or	and	refused	3
+directory.lsrk	25	1	end<pos or end>data.len	true	refused	3
+directory.lsrk	25	1	>	>=	refused	2
+directory.lsrk	25	1	<	<=	refused	2
+directory.lsrk	26	1	not names.push(CliMfFilename(start: pos, len: end-pos))	false	refused	2
+directory.lsrk	26	1	not names.push(CliMfFilename(start: pos, len: end-pos))	true	refused	2
+directory.lsrk	26	1	not	(removed)	refused	2
+directory.lsrk	29	1	!=	==	refused	2
+directory.lsrk	29	1	pos!=data.len	true	refused	2
+directory.lsrk	29	1	pos!=data.len	false	refused	2
+directory.lsrk	29	2	-	+	refused	0
+directory.lsrk	30	1	<	<=	refused	1
+directory.lsrk	32	1	step>=count	true	refused	3
+directory.lsrk	32	1	step>=count	false	SURVIVED	9
+directory.lsrk	32	1	>=	>	SURVIVED	8
+directory.lsrk	34	1	<	<=	refused	32
+directory.lsrk	34	1	first<count	false	refused	2
+directory.lsrk	36	1	<	<=	SURVIVED	8
+directory.lsrk	36	1	step<count-first	false	refused	3
+directory.lsrk	36	1	step<count-first	true	refused	3
+directory.lsrk	36	2	+	-	refused	2
+directory.lsrk	38	1	step<count-mid	true	refused	2
+directory.lsrk	38	1	step<count-mid	false	refused	2
+directory.lsrk	38	1	<	<=	SURVIVED	11
+directory.lsrk	41	1	<	<=	refused	1
+directory.lsrk	42	1	y==last or (x<mid and cli_mf_before(data:, names:, a: ids[x], b: ids[y]))	false	refused	3
+directory.lsrk	42	1	or	and	refused	2
+directory.lsrk	42	1	<	<=	refused	2
+directory.lsrk	42	1	==	!=	refused	3
+directory.lsrk	42	1	and	or	refused	2
+directory.lsrk	42	1	y==last or (x<mid and cli_mf_before(data:, names:, a: ids[x], b: ids[y]))	true	refused	2
+directory.lsrk	49	1	<	<=	refused	1
+strings.lsrk	26	1	!=	==	refused	4
+strings.lsrk	36	1	not	(removed)	refused	4
+strings.lsrk	36	1	"path.len<=5 or not path.eq_at(path.len-5,b"".json"")"	false	refused	4
+strings.lsrk	50	1	t.at(file).tag==3	false	refused	4
+strings.lsrk	54	1	not	(removed)	refused	4
+strings.lsrk	59	1	t.at(file).tag==3	false	refused	4
+strings.lsrk	64	1	not bytes.push(0)	false	refused	34
+strings.lsrk	69	1	ok<= -10	false	refused	4
+strings.lsrk	69	1	ok<= -10	true	refused	4
+strings.lsrk	74	1	false	true	SURVIVED	29
+strings.lsrk	75	1	not cli_mf_flat(u:, root:)	false	refused	4
+strings.lsrk	77	1	i!=0	false	refused	4
+strings.lsrk	85	1	not tables.push(item)	false	refused	4
+strings.lsrk	119	1	not	(removed)	refused	4
+strings.lsrk	135	1	==	!=	refused	3
+strings.lsrk	166	1	code==1	true	refused	4
+strings.lsrk	206	1	<	<=	SURVIVED	27
+strings.lsrk	215	1	file!=0	false	refused	5
+strings.lsrk	216	1	not	(removed)	refused	3
+strings.lsrk	237	1	false	true	refused	4
+strings.lsrk	245	1	i!=0	false	refused	4
+strings.lsrk	256	1	code<=4	false	refused	4
+strings.lsrk	258	1	code==6	false	refused	4
+strings.lsrk	259	1	==	!=	refused	4
+strings.lsrk	267	1	not tmp.push(0)	true	refused	4
+strings.lsrk	291	1	t.at(t.at(file).parent).tag==1	true	refused	4
+strings.lsrk	299	1	j!=0	false	refused	4
+strings.lsrk	302	1	==	!=	refused	4
+strings.lsrk	329	1	files==0	true	refused	3
+strings.lsrk	330	1	structured	false	refused	5
+strings.lsrk	331	1	declared==0	true	refused	4
+strings.lsrk	334	1	and	or	refused	3
+strings.lsrk	334	1	==	!=	refused	4
+strings.lsrk	334	1	==	!=	refused	4
+strings.lsrk	356	1	list.tag==1	true	refused	4
+strings.lsrk	361	1	entry.tag!=1 or entry.count!=2	false	refused	4
+strings.lsrk	361	1	!=	==	refused	4
+strings.lsrk	361	1	entry.tag!=1 or entry.count!=2	true	refused	4
+strings.lsrk	377	1	n==CLI_MF_FULL	true	refused	4
+strings.lsrk	377	1	==	!=	refused	4

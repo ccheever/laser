@@ -697,3 +697,102 @@ a ratio within each pair gives a median of 1.018 and second and eighth
 values of 0.897 and 1.179. Median peak RSS was 111,050,752 bytes for K
 and 110,149,632 for Rust. See pages.json for executable hashes, cases
 and raw pairs. Parity remains unresolved. Retain the Rust implementation.
+
+## Independent audit at aa4e82d684
+
+The bindings import of active/walk.lsrk made the group join depend on
+private functions in events. Adding events exposed hooks, which in turn
+uses controls. The group now requests all three plus active. The lead's
+joiner already deduplicates Markdown sources in the active group. The
+additional Markdown assembly compares the bytes of joined modules with
+the pinned copies and appends the missing modules. This preserves the
+single Markdown library without renaming or replacing shared functions.
+
+### Drafts larger than a K slice
+
+Short inputs do not bound the output of a forwarded action. An empty
+body with 2^32−1 parameters has two long parameter lists. Request
+streams can also exceed u32::MAX by combining the properties and actions
+or by adding the first and last tags to the largest list. The new
+segments.lsrk takes a u64 token position and produces one bounded page.
+A parameter, literal or field handle is never split. The large-field
+path expands only those handles. The next page starts at a token chosen
+by K's fixed-width page contract. This avoids producing a monolithic
+temporary K draft, though Rust still holds the final output String.
+
+For arms and uses, independently group each name list with K. Preserve
+the first two names and pass a grouped tail as one opaque string. This
+keeps the exact tests for zero, one and two names and the greater-than-two
+case. K still chooses whether to emit the parameter list. The host
+recomputes frame lengths after expansion as for ordinary field handles.
+The partial baked-entry and shape JSON paths use handles for large fields
+too. Empty property slots stay empty so K can distinguish explicit null.
+
+Before implementation the first new Wasm vector returned −3 where one
+byte was expected. The 105 new windows include the end of a list across
+2^32 and a closure opening after that position. Two-token pages replay
+the existing arm, use, curry and request examples through the real native
+bridge. The larger checks cross the ordinary 16,384-token switch and
+use embedded NULs. We did not materialize a 4 GiB result. The main
+remaining width concern is the single u32 metadata loan. The partial
+plan and Markdown readers still require contiguous input.
+
+### Performance after the audit
+
+These are fresh results with compiler 3214567e and rustc 1.100.1.
+Each section has one warm-up pair and nine alternating measured pairs.
+The central range is the second through eighth within-pair time ratios.
+The unpaired median times need not divide to the paired median. Memory
+is process peak RSS. Raw observations, capacities and Rust/Rust controls
+are in the corresponding JSON files.
+
+| Workload | K ms | Rust ms | Median K / Rust | Central range | K RSS bytes | Rust RSS bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| Declarations | 6.285 | 4.438 | 1.368 | 1.257–3.264 | 2,981,888 | 2,899,968 |
+| View arms | 47.910 | 45.228 | 1.040 | 0.879–1.509 | 3,555,328 | 3,653,632 |
+| Factories | 8.142 | 2.992 | 3.042 | 1.813–3.618 | 3,145,728 | 2,981,888 |
+| Typed rows | 14.544 | 1.870 | 7.687 | 6.106–13.823 | 3,440,640 | 2,981,888 |
+| Encoded rows | 14.111 | 3.958 | 3.565 | 2.367–8.962 | 3,457,024 | 3,309,568 |
+| Wide callback, shipping | 95.432 | 110.742 | 0.730 | 0.556–1.236 | 5,373,952 | 9,830,400 |
+| Wide callback, compact | 63.774 | 24.269 | 2.705 | 2.259–3.013 | 5,341,184 | 4,096,000 |
+
+The extra wide workload builds 64 forwarded action callbacks with
+16,385 parameters, no captured values and changing action IDs.
+oracle/wide.py extracts the unbound parameter and forwarding code from
+component_factories.rs. Shipping Rust formats a vector of strings and
+clones them for the second list. A second Rust control writes the first
+list directly into a String and copies its span into the forwarded call.
+Both controls and K must agree byte for byte at six arities including
+16,383, 16,384, 16,385 and 32,768 before timing. The timed checksums
+must also agree. These are synthetic width tests.
+
+The interval against shipping Rust crosses one. The compact Rust
+writer wins clearly and uses less memory. K currently formats the same
+indices twice and grows a fresh temporary for each page. A later pass
+should measure page reuse and copying a previously computed list with
+K-specified ranges. The declaration, factory and row comparisons still
+favor Rust and arm parity is unresolved. No adoption is warranted.
+
+### Integrated comparison through 9103dc16d5
+
+[The nine-case run](pages.json) pairs the release K archive linked into
+the Cargo test executable with unmodified Rust in the same test profile.
+I copied the linked binary after the focused check and verified the K
+symbol there and its absence from the stock binary. Each timed process
+runs all nine library cases serially and must pass all nine. Times
+include startup, the surrounding Rust pipeline and adapter work. One
+warm-up pair preceded nine measured pairs in alternating order.
+
+The paired median K/Rust time ratio was 1.015. The second and eighth
+ratios were 0.936 and 1.159. Separate time medians were 1,088.261 ms
+and 1,007.300 ms. Median peak RSS was 110,264,320 and 109,445,120 bytes,
+respectively. This is a test-profile integration baseline on a shared
+host. It cannot establish optimized production parity. Keep Rust.
+
+The clean run on 1c46758e21 and the later joined source produced the
+same failure sets. Full-suite K traffic varied between the runs.
+The first web suite recorded 409,022 first reads, the second 409,412.
+The check requires a read of each of the eleven operations in the
+complete files. The total may vary. The additional five shape operations
+produced 13,733 returns on the second run. Both runs recorded 8,449
+first reads from the routes package. No full suite called the projection.

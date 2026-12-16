@@ -16,7 +16,7 @@ if [[ ${1:-} != build ]]; then
   export RUST_TREE
 fi
 cd "$here"
-unset NORM_SKIP KMUTATE_ROOT
+unset NORM_SKIP NORM_CHALLENGE KMUTATE_ROOT
 export PYTHONNOUSERSITE=1
 source "$group/oracle/build.sh"
 if [[ ${1:-} == build ]]; then exit 0; fi
@@ -44,11 +44,14 @@ failed=0
 bash "$group/oracle/mutate.sh" 2>&1 | tee mutation-run.log || failed=1
 wait "$parity_pid" || failed=1
 if [[ $failed != 0 ]]; then exit 1; fi
+python3 -B "$group/oracle/guards.py"
+python3 -B "$group/oracle/progress.py"
 python3 -B "$group/oracle/audit.py"
+cat "$group"/oracle/guards/*.lsrk "$group/oracle"/progress*.lsrk > guards.lsrk
+PYTHONPATH="$group/oracle" python3 -B -c 'from parity import run,Path;run(Path("guards.lsrk"))'
 ./driver generate >generated.log 2>&1 &
 generate_pid=$!
 python3 -B "$group/oracle/reached.py" || failed=1
-python3 -B "$group/oracle/boundaries.py" || failed=1
 wait "$generate_pid" || failed=1
 cat generated.log
 if [[ $failed != 0 ]]; then exit 1; fi

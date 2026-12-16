@@ -1,0 +1,137 @@
+const AT_WINDOWS_FIT: Slice[u8]=b"\x22)) { [weak self] ctx in let n = self?.snapshot?.entries.first(where: { $0.visit == visit })?.node ?? 0; let h = n != 0 ? (self?.snapshot?.node(n)?.height ?? 0) : 0; return h > 0 ? min(max(1, CGFloat(h).rounded(.up)), ctx.maximumDetentValue) : ctx.maximumDetentValue }"
+const AT_WINDOWS_PCT: Slice[u8]=b"\x22)) { ctx in max(1, ctx.maximumDetentValue * CGFloat("
+const AT_WINDOWS_PCT_END: Slice[u8]=b")) }"
+const AT_WINDOWS_PT: Slice[u8]=b"\x22)) { ctx in min(max(1, CGFloat("
+const AT_WINDOWS_PT_END: Slice[u8]=b")), ctx.maximumDetentValue) }"
+const AT_WINDOWS_PLAIN: Slice[u8]=b"  @inline(__always) func declaredRouteDetents(_ route: UInt32, visit: UInt64) -> [UISheetPresentationController.Detent]? { nil }\x0a"
+const AT_WINDOWS_CASES: Slice[u8]=b"  func declaredRouteDetents(_ route: UInt32, visit: UInt64) -> [UISheetPresentationController.Detent]? {\x0a    switch route {\x0a"
+const AT_WINDOWS_DEFAULT: Slice[u8]=b"    default: return nil\x0a    }\x0a  }\x0a"
+const AT_WINDOWS_HOST: Slice[u8]=b"  private func ensureWindowHost() -> WindowHost { if let h = windowHost as? WindowHost { return h }; let h = WindowHost(); windowHost = h; return h }\x0a  func publishWindowActivity() { ensureWindowHost().publishActivity(self) }\x0a  func drainWindowIntents() { ensureWindowHost().drainIntents(self) }\x0a  func syncWindowAuthFence() { ensureWindowHost().syncAuthFence(self) }\x0a  func exportWindowRestorationActivity() -> NSUserActivity? { ensureWindowHost().exportRestorationActivity(self) }\x0a  func restoreWindowActivity(_ activity: NSUserActivity) -> Bool { ensureWindowHost().restoreActivity(self, activity) }\x0a  func isWindowAtURL(_ url: String) -> Bool { ensureWindowHost().committedWebpageURL == url }\x0a"
+const AT_WINDOWS_HOST_STUB: Slice[u8]=b"  @inline(__always) func publishWindowActivity() {}\x0a  @inline(__always) func drainWindowIntents() {}\x0a  @inline(__always) func syncWindowAuthFence() {}\x0a  @inline(__always) func exportWindowRestorationActivity() -> NSUserActivity? { nil }\x0a  @inline(__always) func restoreWindowActivity(_ activity: NSUserActivity) -> Bool { false }\x0a  @inline(__always) func isWindowAtURL(_ url: String) -> Bool { false }\x0a"
+const AT_WINDOWS_SPLIT: Slice[u8]=b"  private func ensureSplitHost() -> SplitHost { if let h = splitHost as? SplitHost { return h }; let h = SplitHost(); splitHost = h; return h }\x0a  func syncSplitColumns(_ outlet: UInt32, _ entries: [ExactSceneEntry], _ build: (ExactSceneEntry) -> UIViewController, _ makeNav: (UInt32) -> UINavigationController) -> Bool { ensureSplitHost().syncColumns(self, outlet: outlet, entries: entries, buildController: build, makeNavController: makeNav) }\x0a  func splitColumnCount(_ outlet: UInt32) -> Int { (splitHost as? SplitHost)?.columnCount(outlet: outlet) ?? 0 }\x0a  func layoutSplitColumns(_ outlet: UInt32) { (splitHost as? SplitHost)?.layoutColumns(self, outlet: outlet) }\x0a  func splitColumnNavs() -> [UINavigationController] { (splitHost as? SplitHost)?.allSecondaryNavs() ?? [] }\x0a  func splitColumnOwner(_ nav: UINavigationController) -> (outlet: UInt32, column: UInt32)? { (splitHost as? SplitHost)?.owner(of: nav) }\x0a  func splitColumnNav(_ outlet: UInt32, _ column: UInt32) -> UINavigationController? { (splitHost as? SplitHost)?.nav(outlet: outlet, column: column) }\x0a  func teardownSplitColumns(_ outlet: UInt32) { (splitHost as? SplitHost)?.teardownSecondaryColumns(outlet: outlet) }\x0a  func disposeSplitHost() { (splitHost as? SplitHost)?.dispose(); splitHost = nil }\x0a"
+const AT_WINDOWS_SPLIT_STUB: Slice[u8]=b"  @inline(__always) func routeSplitWidths() -> [UInt32: (width: CGFloat, min: CGFloat, max: CGFloat)] { [:] }\x0a  @inline(__always) func syncSplitColumns(_ outlet: UInt32, _ entries: [ExactSceneEntry], _ build: (ExactSceneEntry) -> UIViewController, _ makeNav: (UInt32) -> UINavigationController) -> Bool { false }\x0a  @inline(__always) func splitColumnCount(_ outlet: UInt32) -> Int { 0 }\x0a  @inline(__always) func layoutSplitColumns(_ outlet: UInt32) {}\x0a  @inline(__always) func splitColumnNavs() -> [UINavigationController] { [] }\x0a  @inline(__always) func splitColumnOwner(_ nav: UINavigationController) -> (outlet: UInt32, column: UInt32)? { nil }\x0a  @inline(__always) func splitColumnNav(_ outlet: UInt32, _ column: UInt32) -> UINavigationController? { nil }\x0a  @inline(__always) func teardownSplitColumns(_ outlet: UInt32) {}\x0a  @inline(__always) func disposeSplitHost() {}\x0a"
+const AT_WINDOWS_CREATE: Slice[u8]=b"  func createSessionInApp(_ app: UnsafeMutableRawPointer, _ id: UInt64, _ primary: Bool, _ rooted: Bool, _ w: Float, _ h: Float, _ font: Float, _ openAtCreation: Bool) -> UnsafeMutableRawPointer? {\x0a    let box = Unmanaged.passRetained(WeakSessionBox(self)).toOpaque()\x0a    let made = "
+const AT_WINDOWS_PARAMS: Slice[u8]=b"(app, id, primary, rooted, w, h, font, "
+const AT_WINDOWS_WAKE: Slice[u8]=b", nil, 0, box, exactWakeSessionBox, exactDropSessionBox)\x0a    "
+const AT_WINDOWS_KEEP: Slice[u8]=b"if let made { keepTurnRecords(made) }; "
+const AT_WINDOWS_CREATED: Slice[u8]=b"return made\x0a  }\x0a"
+const AT_WINDOWS_CREATE_STUB: Slice[u8]=b"  @inline(__always) func createSessionInApp(_ app: UnsafeMutableRawPointer, _ id: UInt64, _ primary: Bool, _ rooted: Bool, _ w: Float, _ h: Float, _ font: Float, _ openAtCreation: Bool) -> UnsafeMutableRawPointer? { nil }\x0a"
+
+// 0 invalid, 1 medium, 2 large, 3 fit, 4 percentage, 5 points.
+record AtWindowsDetent:
+	kind: u32
+	bits: u64
+
+fn at_windows_detent(word: Slice[u8]) -> AtWindowsDetent:
+	facets no_gc, fuel
+	if word.len==6 and word.eq_at(0,b"medium"): return AtWindowsDetent(kind: 1, bits: 0)
+	if word.len==5 and word.eq_at(0,b"large"): return AtWindowsDetent(kind: 2, bits: 0)
+	if word.len==11 and word.eq_at(0,b"fit-content"): return AtWindowsDetent(kind: 3, bits: 0)
+	var size=word.len
+	let pct=size>0 and word[size-1]==37
+	if pct: size-=1
+	let parsed=base_read_decimal(s: word.take(size), single: false)
+	if parsed.status!=0 or parsed.bits==0 or parsed.bits>=0x7ff0000000000000: return AtWindowsDetent(kind: 0, bits: 0)
+	if not pct: return AtWindowsDetent(kind: 5, bits: parsed.bits)
+	let v=f64_from_bits(parsed.bits)
+	if v>100.0: return AtWindowsDetent(kind: 0, bits: 0)
+	return AtWindowsDetent(kind: 4, bits: f64_to_bits(v/100.0))
+
+fn at_windows_expr(start: i64, item: AtWindowsDetent, route, index: u32, emit: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if item.kind==1: return at_windows_put(pos: start, s: b".medium()", emit:, edit dst:)
+	if item.kind==2: return at_windows_put(pos: start, s: b".large()", emit:, edit dst:)
+	var pos=at_windows_put(pos: start, s: b".custom(identifier: .init(\x22exact.route.", emit:, edit dst:)
+	pos=at_windows_uint(pos:, value: route, emit:, edit dst:)
+	if item.kind==3: pos=at_windows_put(pos:, s: b".fit.", emit:, edit dst:)
+	if item.kind==4: pos=at_windows_put(pos:, s: b".pct.", emit:, edit dst:)
+	if item.kind==5: pos=at_windows_put(pos:, s: b".pt.", emit:, edit dst:)
+	pos=at_windows_uint(pos:, value: index, emit:, edit dst:)
+	if item.kind==3:
+		pos=at_windows_put(pos:, s: AT_WINDOWS_FIT, emit:, edit dst:)
+		return pos
+	if item.kind==4: pos=at_windows_put(pos:, s: AT_WINDOWS_PCT, emit:, edit dst:)
+	else: pos=at_windows_put(pos:, s: AT_WINDOWS_PT, emit:, edit dst:)
+	pos=at_windows_exponent(pos:, bits: item.bits, emit:, edit dst:)
+	if item.kind==4: pos=at_windows_put(pos:, s: AT_WINDOWS_PCT_END, emit:, edit dst:)
+	else: pos=at_windows_put(pos:, s: AT_WINDOWS_PT_END, emit:, edit dst:)
+	return pos
+
+fn at_windows_cases(rows: Slice[u32], text: Slice[u8], emit: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: i64=0
+	var p: u32=0
+	while p<rows.len:
+		let route=rows[p]
+		let count=rows[p+1]
+		p+=2
+		var first=true
+		for i in 0..<count:
+			let word=text.tail(rows[p]).take(rows[p+1])
+			p+=2
+			let item=at_windows_detent(word:)
+			if item.kind==0: continue
+			if first:
+				if pos==0: pos=at_windows_put(pos:, s: AT_WINDOWS_CASES, emit:, edit dst:)
+				pos=at_windows_put(pos:, s: b"    case ", emit:, edit dst:)
+				pos=at_windows_uint(pos:, value: route, emit:, edit dst:)
+				pos=at_windows_put(pos:, s: b": return [", emit:, edit dst:)
+				first=false
+			else: pos=at_windows_put(pos:, s: b", ", emit:, edit dst:)
+			pos=at_windows_expr(start: pos, item:, route:, index: i, emit:, edit dst:)
+		if not first: pos=at_windows_put(pos:, s: b"]\n", emit:, edit dst:)
+	if pos==0: pos=at_windows_put(pos:, s: AT_WINDOWS_PLAIN, emit:, edit dst:)
+	else: pos=at_windows_put(pos:, s: AT_WINDOWS_DEFAULT, emit:, edit dst:)
+	return pos
+
+fn at_windows_splits(start: i64, splits: Slice[u32], emit: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos=at_windows_put(pos: start, s: b"  func routeSplitWidths() -> [UInt32: (width: CGFloat, min: CGFloat, max: CGFloat)] { [", emit:, edit dst:)
+	if splits.len==0: pos=at_windows_put(pos:, s: b":", emit:, edit dst:)
+	for j in 0..<splits.len/4:
+		let p=j*4
+		if j!=0: pos=at_windows_put(pos:, s: b", ", emit:, edit dst:)
+		pos=at_windows_uint(pos:, value: splits[p], emit:, edit dst:)
+		pos=at_windows_put(pos:, s: b": (width: ", emit:, edit dst:)
+		pos=at_windows_uint(pos:, value: splits[p+1], emit:, edit dst:)
+		pos=at_windows_put(pos:, s: b", min: ", emit:, edit dst:)
+		pos=at_windows_uint(pos:, value: splits[p+2], emit:, edit dst:)
+		pos=at_windows_put(pos:, s: b", max: ", emit:, edit dst:)
+		pos=at_windows_uint(pos:, value: splits[p+3], emit:, edit dst:)
+		pos=at_windows_put(pos:, s: b")", emit:, edit dst:)
+	pos=at_windows_put(pos:, s: b"] }\n", emit:, edit dst:)
+	pos=at_windows_put(pos:, s: AT_WINDOWS_SPLIT, emit:, edit dst:)
+	return pos
+
+@export_abi
+pub fn at_emit_session_hooks(window_host, in_app_abi, in_app_styled, resident, route_split: bool, splits, rows: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if splits.len%4!=0 or not at_windows_valid(rows:, text:): return AT_WINDOWS_INVALID
+	var pos: i64=0
+	for phase in 0..<2:
+		let emit=phase==1
+		pos=0
+		if window_host:
+			pos=at_windows_cases(rows:, text:, emit:, edit dst:)
+			pos=at_windows_put(pos:, s: AT_WINDOWS_HOST, emit:, edit dst:)
+		else:
+			pos=at_windows_put(pos:, s: AT_WINDOWS_PLAIN, emit:, edit dst:)
+			pos=at_windows_put(pos:, s: AT_WINDOWS_HOST_STUB, emit:, edit dst:)
+		if window_host and route_split:
+			pos=at_windows_splits(start: pos, splits:, emit:, edit dst:)
+		else: pos=at_windows_put(pos:, s: AT_WINDOWS_SPLIT_STUB, emit:, edit dst:)
+		if window_host and in_app_abi:
+			pos=at_windows_put(pos:, s: AT_WINDOWS_CREATE, emit:, edit dst:)
+			if in_app_styled: pos=at_windows_put(pos:, s: b"exact_session_create_styled_in_app", emit:, edit dst:)
+			else: pos=at_windows_put(pos:, s: b"exact_session_create_in_app", emit:, edit dst:)
+			pos=at_windows_put(pos:, s: AT_WINDOWS_PARAMS, emit:, edit dst:)
+			if in_app_styled: pos=at_windows_put(pos:, s: b"measureStyledText, ", emit:, edit dst:)
+			else: pos=at_windows_put(pos:, s: b"measureText, ", emit:, edit dst:)
+			if resident: pos=at_windows_put(pos:, s: b"appLinks()", emit:, edit dst:)
+			else: pos=at_windows_put(pos:, s: b"appLinks(openAtCreation)", emit:, edit dst:)
+			pos=at_windows_put(pos:, s: AT_WINDOWS_WAKE, emit:, edit dst:)
+			if not resident: pos=at_windows_put(pos:, s: AT_WINDOWS_KEEP, emit:, edit dst:)
+			pos=at_windows_put(pos:, s: AT_WINDOWS_CREATED, emit:, edit dst:)
+		else: pos=at_windows_put(pos:, s: AT_WINDOWS_CREATE_STUB, emit:, edit dst:)
+		if pos>as_i64(dst.len): return -pos
+	return pos

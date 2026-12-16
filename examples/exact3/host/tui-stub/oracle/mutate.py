@@ -17,12 +17,9 @@ def mutate(name, dest):
     prior, cases = focused(name, read("oracle/vectors.txt"))
     (root / "prior.txt").write_text(prior)
     (root / "expected.txt").write_text(cases)
-    cmd = 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-    cmd += f'cat prior.txt {file.name} expected.txt > cases.lsrk && "$LASER" test cases.lsrk'
-    report = dest / f"{name}.tsv"
-    report.unlink(missing_ok=True)
-    p = subprocess.run(["kmutate", file.name, "--root", ".", "--run", cmd, "--out", report], cwd=root)
-    assert p.returncode in (0, 1) and report.is_file()
+    import sweep
+    cmd = f'cat prior.txt {file.name} expected.txt > cases.lsrk && "$LASER" test cases.lsrk'
+    sweep.run(root, file.name, "cases.lsrk", cmd, dest / f"{name}.tsv")
 
 
 def report(names, dest):

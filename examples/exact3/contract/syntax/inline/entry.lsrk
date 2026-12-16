@@ -75,5 +75,18 @@ pub fn cs_in_apply(op, x, y, z: u32, edit a: Slice[u64]) -> u32:
   else if op==74: result=cs_in_slot_policy(edit a:, c: x, node: y, input: z)
   else if op==75: result=cs_in_fill_error(edit a:, name: x, sp: y, errors: z)
   else if op==76: result=cs_in_nav_key(edit a:, file: x, body: y, context: z)
+  if op==80: result=cs_in_expansion(edit a:, pass: x, traversal: y, errors: z)
+  else if op==81: result=cs_component_actions(edit a:, expanded: x)
+  else if op==82: result=cs_in_stage(edit a:, plan: x, bodies: y, excluded: z)
+  else if op==83: result=cs_in_record(edit a:, stage: x, event: y)
+  else if op==85: result=cs_in_frames(edit a:, name: x, provides: y)
+  else if op==86: result=cs_in_enter(edit a:, frames: x, child: y)
+  else if op==87: result=cs_in_enter_fill(edit a:, frames: x, site: y, errors: z)
+  else if op==88: result=cs_in_leave(edit a:, frames: x)
+  else if op==92: result=cs_in_cached_derives(edit a:, stage: x, name: y, reply: z)
+  else if op==93: result=cs_in_cached_clock(edit a:, stage: x, file: y)
+  else if op==96:
+    cs_in_rename_reply(edit a:, task: x, value: y)
+    result=cs_norm_get(a:, x: cs_in_first(a:, x: x), i: cs_in_second(a:, x: x))
   if a[0]==0: return CS_NONE
   return result

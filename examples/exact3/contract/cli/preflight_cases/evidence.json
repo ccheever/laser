@@ -1,0 +1,381 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    {
+      "cmd": "$LASER --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo test --offline --locked -p contract --test preflight --test it --no-run --message-format=json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2024 --test harvest.rs @dependencies.args -o harvest",
+      "exit": 0
+    },
+    {
+      "cmd": "$TMPDIR/harvest --test-threads=1",
+      "exit": 101
+    },
+    {
+      "cmd": "cargo test --offline --locked --no-fail-fast -p contract --test it --test preflight -- --test-threads=2 --exact a_declared_file_dependency_can_live_beside_the_app a_forwarded_primary_component_has_the_same_grant_requirements a_malformed_implicit_import_preserves_the_next_view_package a_package_imported_only_by_typescript_counts_in_the_roster a_reached_imported_component_can_place_a_workspace_view a_stale_generated_manifest_cannot_restore_revoked_grants a_typescript_only_recording_import_requires_the_microphone_and_usage_description all_invalid_operation_slices_name_the_declaration_on_every_entry an_android_entry_requires_its_reached_android_permission an_unplaced_recorder_does_not_require_its_grant apple_admits_ios_even_when_the_manifest_declares_only_web broken_edges_preserve_independent_reexported_requirements capability_names_do_not_supply_origin_scopes legacy_config_and_pinned_roster_build_and_match_the_web_packagers_schema live_activity_build_lowers_imported_component_and_state_aliases local_widget_declarations_match_the_saved_record miswiring::a_choice_of_swipe_actions_is_read_arm_by_arm miswiring::a_geometry_read_in_a_child_is_checked_against_the_whole_view miswiring::a_geometry_read_of_an_id_no_element_has_is_named miswiring::a_geometry_read_that_might_name_an_element_is_not_named miswiring::a_literal_swipe_name_must_fit_all_fixed_template_text miswiring::a_navigation_key_that_never_meets_its_route_is_named_with_its_repair miswiring::a_navigation_split_where_no_host_reads_it_is_named_with_its_repair miswiring::a_replace_that_may_not_be_refused_or_reached_at_launch_is_not_named miswiring::a_replace_the_router_refuses_at_launch_is_named_with_its_repair miswiring::a_select_after_a_push_is_named_with_the_forms_that_land_the_visit miswiring::a_swipe_action_inside_the_content_or_without_the_other_is_named miswiring::a_swipe_action_outside_its_scroll_is_named_with_its_repair miswiring::a_swipe_row_wired_inside_its_scroll_is_not_named miswiring::a_template_location_names_its_path miswiring::an_image_source_that_is_neither_a_symbol_nor_a_file_is_named_with_its_repair miswiring::navigation_back_checks_only_provably_missing_controls miswiring::navigation_back_names_a_press_controls_id_not_an_action miswiring::navigation_keys_that_meet_or_that_the_compiler_cannot_read_are_not_named module_schema_platform_settings_are_checked_at_their_paths named_snapshot_roots_resolve_imported_components no_imports_still_refuse_an_unused_package_roster package_resolution_cannot_follow_a_link_outside_the_app platform_compilers_refuse_the_same_unused_package reached_members_use_the_members_files_import_aliases refusal_remedies::a_conditional_action_prop_is_refused_at_its_argument refusal_remedies::a_conditional_action_provider_is_refused_at_its_binding refusal_remedies::a_conditional_handler_is_told_to_be_one_action_that_chooses refusal_remedies::a_derived_action_choice_is_refused_at_its_binding refusal_remedies::a_helper_above_the_root_is_told_to_move_below_it refusal_remedies::a_misspelled_enum_member_is_named_with_the_member_it_meant refusal_remedies::a_typed_states_initializer_is_refused_as_the_states refusal_remedies::action_refusals_keep_independent_child_use_errors refusal_remedies::an_action_body_call_keeps_priority_without_hiding_child_use_errors refusal_remedies::an_action_held_outside_a_prop_is_refused_where_it_is_written refusal_remedies::child_action_aliases_resolve_before_binding_validation refusal_remedies::conditional_action_providers_follow_shadowing_and_slot_scope regressions::a_host_command_does_not_reach_a_same_named_module_operation regressions::a_linked_entry_admits_the_publishers_data_module regressions::alternate_build_entry_admits_its_sibling_data_module regressions::an_import_alias_called_copy_text_keeps_its_declared_package regressions::an_interrupted_slot_leaves_foreign_files_and_never_blocks_a_retry regressions::carried_event_and_route_sources_keep_their_grants regressions::carried_watch_keeps_the_grant_of_its_implementation_owner regressions::declared_clipboard_writer_is_reached_by_the_host_command regressions::distinct_plans_contend_for_each_shared_bundle_file regressions::every_plan_writer_takes_the_destination_lock_and_replaces_the_package_record regressions::interrupted_publication_recovers_before_retrying regressions::ios_spoken_names_report_the_invalid_entry_or_the_array_limit regressions::manifest_patterns_accept_activity_labels_and_filter_protocol_urls regressions::plan_output_refusal_preserves_the_admission_sidecar regressions::preflight_accepts_a_hoisted_declared_dependency_inside_its_workspace regressions::publication_and_preflight_refuse_the_same_outside_root_link regressions::recovery_refuses_a_linked_slot_without_touching_its_target regressions::retry_rolls_back_an_interrupted_install_even_if_the_new_writer_is_refused regressions::saved_calls_recover_interface_and_legacy_grants_from_the_plan regressions::typescript_import_types_do_not_require_a_runtime_package regressions::web_preflight_requires_an_env_mapping_without_resolving_its_value root_lexer_refusal_precedes_typescript_imports schema_reports_nested_typos_and_platform_shapes seeded_keys_name_the_nearest_key_in_their_object seeded_manifest_refusals_are_aggregated_and_build_preserves_output seeded_slice_target_refusal_reports_unsupported_android_slice_before_permissions seeded_target_refusal_reports_each_unsupported_package the_passkey_relying_party_is_reported_beside_a_data_only_import three_packages_pass_offline_before_build_and_keep_unused_slices_out watch_pages_require_the_route_sources_grant_and_permission watch_requirements_are_shared_across_build_entries widget_build_lowers_the_imported_component_and_props_aliases workspace_interface_operations_and_each_supplied_setting_are_checked",
+      "exit": 101
+    },
+    {
+      "cmd": "cargo test --offline --locked --no-fail-fast -p exact-agent-mcp -- --test-threads=2",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build syntax.lsrk --lean --release --target=native64 --symbol-prefix pf_lex_ --static-lib libsyntax.a --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build publisher.lsrk --lean --release --target=native64 --symbol-prefix pf_publish_ --static-lib libpublisher.a --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build publish_seams.lsrk --lean --release --target=native64 --symbol-prefix pf_seam_ --static-lib libpublish_seams.a --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build turn.lsrk --lean --release --target=native64 --symbol-prefix pf_turn_ --static-lib libturn.a --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build order.lsrk --lean --release --target=native64 --symbol-prefix pf_order_ --static-lib liborder.a --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2024 --crate-type=rlib -O syntax_ffi.rs -L native=. -l static=syntax -o libsyntax_ffi.rlib",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2024 --crate-type=rlib -O cli_k.rs -L native=. -l static=order -l static=turn -l static=publisher -l static=publish_seams -o libcli_k.rlib",
+      "exit": 0
+    },
+    {
+      "cmd": "python3 -B $CONTRACT/syntax/oracle/adapter/install.py",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2024 -O $GROUP/oracle/generated.rs @dependencies.args --extern cli_k=libcli_k.rlib --extern syntax_ffi=libsyntax_ffi.rlib -o generated",
+      "exit": 0
+    },
+    {
+      "cmd": "./generated",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo test --offline --locked --no-fail-fast -p contract --test it --test preflight -- --test-threads=2 --exact a_declared_file_dependency_can_live_beside_the_app a_forwarded_primary_component_has_the_same_grant_requirements a_malformed_implicit_import_preserves_the_next_view_package a_package_imported_only_by_typescript_counts_in_the_roster a_reached_imported_component_can_place_a_workspace_view a_stale_generated_manifest_cannot_restore_revoked_grants a_typescript_only_recording_import_requires_the_microphone_and_usage_description all_invalid_operation_slices_name_the_declaration_on_every_entry an_android_entry_requires_its_reached_android_permission an_unplaced_recorder_does_not_require_its_grant apple_admits_ios_even_when_the_manifest_declares_only_web broken_edges_preserve_independent_reexported_requirements capability_names_do_not_supply_origin_scopes legacy_config_and_pinned_roster_build_and_match_the_web_packagers_schema live_activity_build_lowers_imported_component_and_state_aliases local_widget_declarations_match_the_saved_record miswiring::a_choice_of_swipe_actions_is_read_arm_by_arm miswiring::a_geometry_read_in_a_child_is_checked_against_the_whole_view miswiring::a_geometry_read_of_an_id_no_element_has_is_named miswiring::a_geometry_read_that_might_name_an_element_is_not_named miswiring::a_literal_swipe_name_must_fit_all_fixed_template_text miswiring::a_navigation_key_that_never_meets_its_route_is_named_with_its_repair miswiring::a_navigation_split_where_no_host_reads_it_is_named_with_its_repair miswiring::a_replace_that_may_not_be_refused_or_reached_at_launch_is_not_named miswiring::a_replace_the_router_refuses_at_launch_is_named_with_its_repair miswiring::a_select_after_a_push_is_named_with_the_forms_that_land_the_visit miswiring::a_swipe_action_inside_the_content_or_without_the_other_is_named miswiring::a_swipe_action_outside_its_scroll_is_named_with_its_repair miswiring::a_swipe_row_wired_inside_its_scroll_is_not_named miswiring::a_template_location_names_its_path miswiring::an_image_source_that_is_neither_a_symbol_nor_a_file_is_named_with_its_repair miswiring::navigation_back_checks_only_provably_missing_controls miswiring::navigation_back_names_a_press_controls_id_not_an_action miswiring::navigation_keys_that_meet_or_that_the_compiler_cannot_read_are_not_named module_schema_platform_settings_are_checked_at_their_paths named_snapshot_roots_resolve_imported_components no_imports_still_refuse_an_unused_package_roster package_resolution_cannot_follow_a_link_outside_the_app platform_compilers_refuse_the_same_unused_package reached_members_use_the_members_files_import_aliases refusal_remedies::a_conditional_action_prop_is_refused_at_its_argument refusal_remedies::a_conditional_action_provider_is_refused_at_its_binding refusal_remedies::a_conditional_handler_is_told_to_be_one_action_that_chooses refusal_remedies::a_derived_action_choice_is_refused_at_its_binding refusal_remedies::a_helper_above_the_root_is_told_to_move_below_it refusal_remedies::a_misspelled_enum_member_is_named_with_the_member_it_meant refusal_remedies::a_typed_states_initializer_is_refused_as_the_states refusal_remedies::action_refusals_keep_independent_child_use_errors refusal_remedies::an_action_body_call_keeps_priority_without_hiding_child_use_errors refusal_remedies::an_action_held_outside_a_prop_is_refused_where_it_is_written refusal_remedies::child_action_aliases_resolve_before_binding_validation refusal_remedies::conditional_action_providers_follow_shadowing_and_slot_scope regressions::a_host_command_does_not_reach_a_same_named_module_operation regressions::a_linked_entry_admits_the_publishers_data_module regressions::alternate_build_entry_admits_its_sibling_data_module regressions::an_import_alias_called_copy_text_keeps_its_declared_package regressions::an_interrupted_slot_leaves_foreign_files_and_never_blocks_a_retry regressions::carried_event_and_route_sources_keep_their_grants regressions::carried_watch_keeps_the_grant_of_its_implementation_owner regressions::declared_clipboard_writer_is_reached_by_the_host_command regressions::distinct_plans_contend_for_each_shared_bundle_file regressions::every_plan_writer_takes_the_destination_lock_and_replaces_the_package_record regressions::interrupted_publication_recovers_before_retrying regressions::ios_spoken_names_report_the_invalid_entry_or_the_array_limit regressions::manifest_patterns_accept_activity_labels_and_filter_protocol_urls regressions::plan_output_refusal_preserves_the_admission_sidecar regressions::preflight_accepts_a_hoisted_declared_dependency_inside_its_workspace regressions::publication_and_preflight_refuse_the_same_outside_root_link regressions::recovery_refuses_a_linked_slot_without_touching_its_target regressions::retry_rolls_back_an_interrupted_install_even_if_the_new_writer_is_refused regressions::saved_calls_recover_interface_and_legacy_grants_from_the_plan regressions::typescript_import_types_do_not_require_a_runtime_package regressions::web_preflight_requires_an_env_mapping_without_resolving_its_value root_lexer_refusal_precedes_typescript_imports schema_reports_nested_typos_and_platform_shapes seeded_keys_name_the_nearest_key_in_their_object seeded_manifest_refusals_are_aggregated_and_build_preserves_output seeded_slice_target_refusal_reports_unsupported_android_slice_before_permissions seeded_target_refusal_reports_each_unsupported_package the_passkey_relying_party_is_reported_beside_a_data_only_import three_packages_pass_offline_before_build_and_keep_unused_slices_out watch_pages_require_the_route_sources_grant_and_permission watch_requirements_are_shared_across_build_entries widget_build_lowers_the_imported_component_and_props_aliases workspace_interface_operations_and_each_supplied_setting_are_checked",
+      "exit": 101
+    },
+    {
+      "cmd": "cargo test --offline --locked --no-fail-fast -p exact-agent-mcp -- --test-threads=2",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo test --offline --locked -p contract --test preflight --test it --no-run --message-format=json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2024 --test harvest.rs @dependencies.args -o harvest",
+      "exit": 0
+    },
+    {
+      "cmd": "$TMPDIR/harvest --test-threads=1",
+      "exit": 101
+    },
+    {
+      "cmd": "$TMPDIR/integrated/debug/build/contract/002473556fefd7bc/out/it-002473556fefd7bc --exact refusal_remedies::a_conditional_handler_is_told_to_be_one_action_that_chooses",
+      "exit": 0
+    },
+    {
+      "cmd": "$CARGO_TARGET_DIR/debug/build/contract/002473556fefd7bc/out/it-002473556fefd7bc --exact refusal_remedies::a_conditional_handler_is_told_to_be_one_action_that_chooses",
+      "exit": 0
+    },
+    {
+      "cmd": "$TMPDIR/integrated/debug/build/contract/002473556fefd7bc/out/it-002473556fefd7bc --exact refusal_remedies::a_conditional_handler_is_told_to_be_one_action_that_chooses",
+      "exit": 101
+    },
+    {
+      "cmd": "$TMPDIR/integrated/debug/build/contract/002473556fefd7bc/out/it-002473556fefd7bc --exact miswiring::a_swipe_action_outside_its_scroll_is_named_with_its_repair",
+      "exit": 0
+    },
+    {
+      "cmd": "$CARGO_TARGET_DIR/debug/build/contract/002473556fefd7bc/out/it-002473556fefd7bc --exact miswiring::a_swipe_action_outside_its_scroll_is_named_with_its_repair",
+      "exit": 0
+    },
+    {
+      "cmd": "$TMPDIR/integrated/debug/build/contract/002473556fefd7bc/out/it-002473556fefd7bc --exact miswiring::a_swipe_action_outside_its_scroll_is_named_with_its_repair",
+      "exit": 101
+    },
+    {
+      "cmd": "$TMPDIR/integrated/debug/build/contract/5f01fa33bd7fc650/out/preflight-5f01fa33bd7fc650 --exact seeded_manifest_refusals_are_aggregated_and_build_preserves_output",
+      "exit": 0
+    },
+    {
+      "cmd": "$CARGO_TARGET_DIR/debug/build/contract/5f01fa33bd7fc650/out/preflight-5f01fa33bd7fc650 --exact seeded_manifest_refusals_are_aggregated_and_build_preserves_output",
+      "exit": 0
+    },
+    {
+      "cmd": "$TMPDIR/integrated/debug/build/contract/5f01fa33bd7fc650/out/preflight-5f01fa33bd7fc650 --exact seeded_manifest_refusals_are_aggregated_and_build_preserves_output",
+      "exit": 101
+    },
+    {
+      "cmd": "$TMPDIR/integrated/debug/build/contract/002473556fefd7bc/out/it-002473556fefd7bc --exact miswiring::an_image_source_that_is_neither_a_symbol_nor_a_file_is_named_with_its_repair",
+      "exit": 0
+    },
+    {
+      "cmd": "$CARGO_TARGET_DIR/debug/build/contract/002473556fefd7bc/out/it-002473556fefd7bc --exact miswiring::an_image_source_that_is_neither_a_symbol_nor_a_file_is_named_with_its_repair",
+      "exit": 0
+    },
+    {
+      "cmd": "$TMPDIR/integrated/debug/build/contract/002473556fefd7bc/out/it-002473556fefd7bc --exact miswiring::an_image_source_that_is_neither_a_symbol_nor_a_file_is_named_with_its_repair",
+      "exit": 101
+    },
+    {
+      "cmd": "$TMPDIR/integrated/debug/build/contract/002473556fefd7bc/out/it-002473556fefd7bc --exact refusal_remedies::a_conditional_handler_is_told_to_be_one_action_that_chooses",
+      "exit": 0
+    },
+    {
+      "cmd": "$CARGO_TARGET_DIR/debug/build/contract/002473556fefd7bc/out/it-002473556fefd7bc --exact refusal_remedies::a_conditional_handler_is_told_to_be_one_action_that_chooses",
+      "exit": 0
+    },
+    {
+      "cmd": "$TMPDIR/integrated/debug/build/contract/002473556fefd7bc/out/it-002473556fefd7bc --exact refusal_remedies::a_conditional_handler_is_told_to_be_one_action_that_chooses",
+      "exit": 101
+    },
+    {
+      "cmd": "$TMPDIR/integrated/debug/build/contract/5f01fa33bd7fc650/out/preflight-5f01fa33bd7fc650 --exact regressions::plan_output_refusal_preserves_the_admission_sidecar",
+      "exit": 0
+    },
+    {
+      "cmd": "$CARGO_TARGET_DIR/debug/build/contract/5f01fa33bd7fc650/out/preflight-5f01fa33bd7fc650 --exact regressions::plan_output_refusal_preserves_the_admission_sidecar",
+      "exit": 0
+    },
+    {
+      "cmd": "$TMPDIR/integrated/debug/build/contract/5f01fa33bd7fc650/out/preflight-5f01fa33bd7fc650 --exact regressions::plan_output_refusal_preserves_the_admission_sidecar",
+      "exit": 101
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test stages.lsrk --json",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test manifests.lsrk --json",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test lexical.lsrk --json",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build stages.lsrk --lean --release --target=wasm32 --wasm-export laser_test_cli_preflight_cases_text_callbacks --wasm-export laser_test_cli_preflight_cases_warning_order -o stages.wasm",
+      "exit": 0
+    },
+    {
+      "cmd": "node $GROUP/oracle/wasm.js stages.wasm 2",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build replay.lsrk --lean --release --target=wasm32 --wasm-export laser_test_cli_preflight_cases_bad_store --wasm-export laser_test_cli_preflight_cases_entry_1 --wasm-export laser_test_cli_preflight_cases_entry_2 --wasm-export laser_test_cli_preflight_cases_entry_3 --wasm-export laser_test_cli_preflight_cases_entry_4 --wasm-export laser_test_cli_preflight_cases_entry_5 --wasm-export laser_test_cli_preflight_cases_entry_6 --wasm-export laser_test_cli_preflight_cases_entry_7 --wasm-export laser_test_cli_preflight_cases_entry_8 --wasm-export laser_test_cli_preflight_cases_entry_9 --wasm-export laser_test_cli_preflight_cases_entry_10 --wasm-export laser_test_cli_preflight_cases_entry_11 --wasm-export laser_test_cli_preflight_cases_entry_12 --wasm-export laser_test_cli_preflight_cases_entry_13 --wasm-export laser_test_cli_preflight_cases_entry_14 --wasm-export laser_test_cli_preflight_cases_entry_15 --wasm-export laser_test_cli_preflight_cases_entry_16 --wasm-export laser_test_cli_preflight_cases_entry_17 --wasm-export laser_test_cli_preflight_cases_entry_18 --wasm-export laser_test_cli_preflight_cases_entry_19 --wasm-export laser_test_cli_preflight_cases_entry_20 --wasm-export laser_test_cli_preflight_cases_entry_21 --wasm-export laser_test_cli_preflight_cases_entry_22 --wasm-export laser_test_cli_preflight_cases_entry_23 --wasm-export laser_test_cli_preflight_cases_entry_24 --wasm-export laser_test_cli_preflight_cases_entry_25 --wasm-export laser_test_cli_preflight_cases_entry_26 --wasm-export laser_test_cli_preflight_cases_entry_27 --wasm-export laser_test_cli_preflight_cases_entry_28 --wasm-export laser_test_cli_preflight_cases_entry_29 --wasm-export laser_test_cli_preflight_cases_entry_30 --wasm-export laser_test_cli_preflight_cases_entry_31 --wasm-export laser_test_cli_preflight_cases_entry_32 --wasm-export laser_test_cli_preflight_cases_entry_33 --wasm-export laser_test_cli_preflight_cases_entry_34 --wasm-export laser_test_cli_preflight_cases_entry_35 --wasm-export laser_test_cli_preflight_cases_entry_36 --wasm-export laser_test_cli_preflight_cases_entry_37 --wasm-export laser_test_cli_preflight_cases_entry_38 --wasm-export laser_test_cli_preflight_cases_entry_39 --wasm-export laser_test_cli_preflight_cases_entry_40 --wasm-export laser_test_cli_preflight_cases_entry_41 --wasm-export laser_test_cli_preflight_cases_entry_42 --wasm-export laser_test_cli_preflight_cases_entry_43 --wasm-export laser_test_cli_preflight_cases_entry_44 --wasm-export laser_test_cli_preflight_cases_entry_45 --wasm-export laser_test_cli_preflight_cases_entry_46 --wasm-export laser_test_cli_preflight_cases_entry_47 --wasm-export laser_test_cli_preflight_cases_entry_48 --wasm-export laser_test_cli_preflight_cases_entry_49 --wasm-export laser_test_cli_preflight_cases_entry_50 --wasm-export laser_test_cli_preflight_cases_entry_51 --wasm-export laser_test_cli_preflight_cases_entry_52 --wasm-export laser_test_cli_preflight_cases_entry_53 --wasm-export laser_test_cli_preflight_cases_entry_54 --wasm-export laser_test_cli_preflight_cases_entry_55 --wasm-export laser_test_cli_preflight_cases_entry_56 --wasm-export laser_test_cli_preflight_cases_entry_57 --wasm-export laser_test_cli_preflight_cases_entry_58 --wasm-export laser_test_cli_preflight_cases_entry_59 --wasm-export laser_test_cli_preflight_cases_entry_60 --wasm-export laser_test_cli_preflight_cases_entry_61 --wasm-export laser_test_cli_preflight_cases_entry_62 --wasm-export laser_test_cli_preflight_cases_entry_63 --wasm-export laser_test_cli_preflight_cases_entry_64 --wasm-export laser_test_cli_preflight_cases_entry_65 --wasm-export laser_test_cli_preflight_cases_entry_66 --wasm-export laser_test_cli_preflight_cases_entry_67 --wasm-export laser_test_cli_preflight_cases_entry_68 --wasm-export laser_test_cli_preflight_cases_entry_69 --wasm-export laser_test_cli_preflight_cases_entry_70 --wasm-export laser_test_cli_preflight_cases_entry_71 --wasm-export laser_test_cli_preflight_cases_entry_72 --wasm-export laser_test_cli_preflight_cases_entry_73 --wasm-export laser_test_cli_preflight_cases_entry_74 --wasm-export laser_test_cli_preflight_cases_entry_75 --wasm-export laser_test_cli_preflight_cases_entry_76 --wasm-export laser_test_cli_preflight_cases_entry_77 --wasm-export laser_test_cli_preflight_cases_entry_78 --wasm-export laser_test_cli_preflight_cases_entry_79 --wasm-export laser_test_cli_preflight_cases_entry_80 --wasm-export laser_test_cli_preflight_cases_entry_81 --wasm-export laser_test_cli_preflight_cases_entry_82 --wasm-export laser_test_cli_preflight_cases_entry_83 --wasm-export laser_test_cli_preflight_cases_entry_84 --wasm-export laser_test_cli_preflight_cases_entry_85 --wasm-export laser_test_cli_preflight_cases_entry_86 --wasm-export laser_test_cli_preflight_cases_entry_87 --wasm-export laser_test_cli_preflight_cases_entry_88 --wasm-export laser_test_cli_preflight_cases_entry_89 --wasm-export laser_test_cli_preflight_cases_entry_90 --wasm-export laser_test_cli_preflight_cases_entry_91 --wasm-export laser_test_cli_preflight_cases_entry_92 --wasm-export laser_test_cli_preflight_cases_entry_93 --wasm-export laser_test_cli_preflight_cases_entry_94 --wasm-export laser_test_cli_preflight_cases_entry_95 --wasm-export laser_test_cli_preflight_cases_entry_96 --wasm-export laser_test_cli_preflight_cases_entry_97 --wasm-export laser_test_cli_preflight_cases_entry_98 --wasm-export laser_test_cli_preflight_cases_entry_99 --wasm-export laser_test_cli_preflight_cases_entry_100 --wasm-export laser_test_cli_preflight_cases_entry_101 --wasm-export laser_test_cli_preflight_cases_entry_102 --wasm-export laser_test_cli_preflight_cases_entry_103 --wasm-export laser_test_cli_preflight_cases_entry_104 --wasm-export laser_test_cli_preflight_cases_entry_105 --wasm-export laser_test_cli_preflight_cases_entry_106 --wasm-export laser_test_cli_preflight_cases_entry_107 --wasm-export laser_test_cli_preflight_cases_entry_108 -o replay.wasm",
+      "exit": 0
+    },
+    {
+      "cmd": "node $GROUP/oracle/wasm.js replay.wasm 109",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build manifests.lsrk --lean --release --target=wasm32 --wasm-export laser_test_cli_preflight_cases_entry_json_1 --wasm-export laser_test_cli_preflight_cases_entry_json_2 --wasm-export laser_test_cli_preflight_cases_entry_json_3 --wasm-export laser_test_cli_preflight_cases_entry_json_4 --wasm-export laser_test_cli_preflight_cases_entry_json_5 --wasm-export laser_test_cli_preflight_cases_entry_json_6 --wasm-export laser_test_cli_preflight_cases_entry_json_7 --wasm-export laser_test_cli_preflight_cases_entry_json_8 --wasm-export laser_test_cli_preflight_cases_entry_json_9 --wasm-export laser_test_cli_preflight_cases_entry_json_10 --wasm-export laser_test_cli_preflight_cases_entry_json_11 --wasm-export laser_test_cli_preflight_cases_entry_json_12 --wasm-export laser_test_cli_preflight_cases_entry_json_13 --wasm-export laser_test_cli_preflight_cases_entry_json_14 --wasm-export laser_test_cli_preflight_cases_entry_json_15 --wasm-export laser_test_cli_preflight_cases_entry_json_16 --wasm-export laser_test_cli_preflight_cases_entry_json_17 --wasm-export laser_test_cli_preflight_cases_entry_json_18 --wasm-export laser_test_cli_preflight_cases_entry_json_19 --wasm-export laser_test_cli_preflight_cases_entry_json_20 --wasm-export laser_test_cli_preflight_cases_entry_json_21 --wasm-export laser_test_cli_preflight_cases_entry_json_22 --wasm-export laser_test_cli_preflight_cases_entry_json_23 --wasm-export laser_test_cli_preflight_cases_entry_json_24 --wasm-export laser_test_cli_preflight_cases_entry_json_25 --wasm-export laser_test_cli_preflight_cases_entry_json_26 --wasm-export laser_test_cli_preflight_cases_entry_json_27 --wasm-export laser_test_cli_preflight_cases_entry_json_28 --wasm-export laser_test_cli_preflight_cases_entry_json_29 --wasm-export laser_test_cli_preflight_cases_entry_json_30 --wasm-export laser_test_cli_preflight_cases_entry_json_31 --wasm-export laser_test_cli_preflight_cases_regressions_json_32 --wasm-export laser_test_cli_preflight_cases_regressions_json_33 --wasm-export laser_test_cli_preflight_cases_regressions_json_34 --wasm-export laser_test_cli_preflight_cases_regressions_json_35 --wasm-export laser_test_cli_preflight_cases_regressions_json_36 --wasm-export laser_test_cli_preflight_cases_regressions_json_37 --wasm-export laser_test_cli_preflight_cases_regressions_json_38 --wasm-export laser_test_cli_preflight_cases_regressions_json_39 --wasm-export laser_test_cli_preflight_cases_regressions_json_40 --wasm-export laser_test_cli_preflight_cases_regressions_json_41 --wasm-export laser_test_cli_preflight_cases_regressions_json_42 --wasm-export laser_test_cli_preflight_cases_regressions_json_43 --wasm-export laser_test_cli_preflight_cases_regressions_json_44 --wasm-export laser_test_cli_preflight_cases_regressions_json_45 --wasm-export laser_test_cli_preflight_cases_regressions_json_46 --wasm-export laser_test_cli_preflight_cases_regressions_json_47 --wasm-export laser_test_cli_preflight_cases_regressions_json_48 --wasm-export laser_test_cli_preflight_cases_regressions_json_49 --wasm-export laser_test_cli_preflight_cases_regressions_json_50 --wasm-export laser_test_cli_preflight_cases_regressions_json_51 --wasm-export laser_test_cli_preflight_cases_regressions_json_52 --wasm-export laser_test_cli_preflight_cases_regressions_json_53 --wasm-export laser_test_cli_preflight_cases_regressions_json_54 --wasm-export laser_test_cli_preflight_cases_regressions_json_55 --wasm-export laser_test_cli_preflight_cases_regressions_json_56 --wasm-export laser_test_cli_preflight_cases_regressions_json_57 --wasm-export laser_test_cli_preflight_cases_regressions_json_58 --wasm-export laser_test_cli_preflight_cases_regressions_json_59 --wasm-export laser_test_cli_preflight_cases_regressions_json_60 --wasm-export laser_test_cli_preflight_cases_regressions_json_61 --wasm-export laser_test_cli_preflight_cases_regressions_json_62 --wasm-export laser_test_cli_preflight_cases_regressions_json_63 --wasm-export laser_test_cli_preflight_cases_entry_json_64 --wasm-export laser_test_cli_preflight_cases_entry_json_65 --wasm-export laser_test_cli_preflight_cases_entry_json_66 --wasm-export laser_test_cli_preflight_cases_entry_json_67 --wasm-export laser_test_cli_preflight_cases_entry_json_68 --wasm-export laser_test_cli_preflight_cases_entry_json_69 --wasm-export laser_test_cli_preflight_cases_entry_json_70 --wasm-export laser_test_cli_preflight_cases_entry_json_71 --wasm-export laser_test_cli_preflight_cases_entry_json_72 --wasm-export laser_test_cli_preflight_cases_entry_json_73 --wasm-export laser_test_cli_preflight_cases_entry_json_74 --wasm-export laser_test_cli_preflight_cases_entry_json_75 --wasm-export laser_test_cli_preflight_cases_entry_json_76 --wasm-export laser_test_cli_preflight_cases_entry_json_77 --wasm-export laser_test_cli_preflight_cases_entry_json_78 --wasm-export laser_test_cli_preflight_cases_entry_json_79 --wasm-export laser_test_cli_preflight_cases_entry_json_80 --wasm-export laser_test_cli_preflight_cases_entry_json_81 --wasm-export laser_test_cli_preflight_cases_entry_json_82 -o manifests.wasm",
+      "exit": 0
+    },
+    {
+      "cmd": "node $GROUP/oracle/wasm.js manifests.wasm 82",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build lexical.lsrk --lean --release --target=wasm32 --wasm-export laser_test_cli_preflight_cases_entry_lex_0 --wasm-export laser_test_cli_preflight_cases_entry_lex_1 --wasm-export laser_test_cli_preflight_cases_entry_lex_2 --wasm-export laser_test_cli_preflight_cases_entry_lex_3 --wasm-export laser_test_cli_preflight_cases_entry_lex_4 --wasm-export laser_test_cli_preflight_cases_entry_lex_5 --wasm-export laser_test_cli_preflight_cases_entry_lex_6 --wasm-export laser_test_cli_preflight_cases_entry_lex_7 --wasm-export laser_test_cli_preflight_cases_entry_lex_8 --wasm-export laser_test_cli_preflight_cases_entry_lex_9 --wasm-export laser_test_cli_preflight_cases_entry_lex_10 --wasm-export laser_test_cli_preflight_cases_entry_lex_11 --wasm-export laser_test_cli_preflight_cases_entry_lex_12 --wasm-export laser_test_cli_preflight_cases_entry_lex_13 --wasm-export laser_test_cli_preflight_cases_entry_lex_14 --wasm-export laser_test_cli_preflight_cases_entry_lex_15 --wasm-export laser_test_cli_preflight_cases_entry_lex_16 --wasm-export laser_test_cli_preflight_cases_entry_lex_17 --wasm-export laser_test_cli_preflight_cases_entry_lex_18 --wasm-export laser_test_cli_preflight_cases_entry_lex_19 --wasm-export laser_test_cli_preflight_cases_entry_lex_20 --wasm-export laser_test_cli_preflight_cases_entry_lex_21 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_22 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_23 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_24 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_25 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_26 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_27 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_28 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_29 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_30 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_31 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_32 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_33 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_34 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_35 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_36 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_37 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_38 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_39 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_40 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_41 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_42 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_43 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_44 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_45 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_46 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_47 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_48 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_49 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_50 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_51 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_52 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_53 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_54 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_55 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_56 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_57 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_58 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_59 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_60 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_61 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_62 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_63 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_64 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_65 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_66 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_67 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_68 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_69 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_70 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_71 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_72 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_73 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_74 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_75 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_76 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_77 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_78 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_79 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_80 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_81 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_82 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_83 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_84 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_85 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_86 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_87 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_88 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_89 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_90 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_91 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_92 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_93 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_94 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_95 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_96 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_97 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_98 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_99 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_100 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_101 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_102 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_103 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_104 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_105 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_106 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_107 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_108 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_109 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_110 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_111 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_112 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_113 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_114 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_115 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_116 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_117 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_118 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_119 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_120 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_121 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_122 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_123 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_124 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_125 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_126 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_127 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_128 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_129 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_130 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_131 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_132 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_133 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_134 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_135 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_136 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_137 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_138 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_139 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_140 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_141 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_142 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_143 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_144 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_145 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_146 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_147 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_148 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_149 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_150 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_151 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_152 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_153 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_154 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_155 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_156 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_157 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_158 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_159 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_160 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_161 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_162 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_163 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_164 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_165 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_166 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_167 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_168 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_169 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_170 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_171 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_172 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_173 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_174 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_175 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_176 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_177 --wasm-export laser_test_cli_preflight_cases_miswiring_lex_178 --wasm-export laser_test_cli_preflight_cases_entry_lex_179 --wasm-export laser_test_cli_preflight_cases_entry_lex_180 --wasm-export laser_test_cli_preflight_cases_entry_lex_181 --wasm-export laser_test_cli_preflight_cases_entry_lex_182 --wasm-export laser_test_cli_preflight_cases_entry_lex_183 --wasm-export laser_test_cli_preflight_cases_entry_lex_184 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_185 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_186 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_187 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_188 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_189 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_190 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_191 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_192 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_193 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_194 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_195 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_196 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_197 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_198 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_199 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_200 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_201 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_202 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_203 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_204 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_205 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_206 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_207 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_208 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_209 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_210 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_211 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_212 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_213 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_214 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_215 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_216 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_217 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_218 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_219 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_220 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_221 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_222 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_223 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_224 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_225 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_226 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_227 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_228 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_229 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_230 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_231 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_232 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_233 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_234 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_235 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_236 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_237 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_238 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_239 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_240 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_241 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_242 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_243 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_244 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_245 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_246 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_247 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_248 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_249 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_250 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_251 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_252 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_253 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_254 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_255 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_256 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_257 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_258 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_259 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_260 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_261 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_262 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_263 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_264 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_265 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_266 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_267 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_268 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_269 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_270 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_271 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_272 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_273 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_274 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_275 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_276 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_277 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_278 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_279 --wasm-export laser_test_cli_preflight_cases_refusal_remedies_lex_280 --wasm-export laser_test_cli_preflight_cases_regressions_lex_281 --wasm-export laser_test_cli_preflight_cases_regressions_lex_282 --wasm-export laser_test_cli_preflight_cases_regressions_lex_283 --wasm-export laser_test_cli_preflight_cases_regressions_lex_284 --wasm-export laser_test_cli_preflight_cases_regressions_lex_285 --wasm-export laser_test_cli_preflight_cases_regressions_lex_286 --wasm-export laser_test_cli_preflight_cases_regressions_lex_287 --wasm-export laser_test_cli_preflight_cases_regressions_lex_288 --wasm-export laser_test_cli_preflight_cases_regressions_lex_289 --wasm-export laser_test_cli_preflight_cases_regressions_lex_290 --wasm-export laser_test_cli_preflight_cases_regressions_lex_291 --wasm-export laser_test_cli_preflight_cases_regressions_lex_292 --wasm-export laser_test_cli_preflight_cases_regressions_lex_293 --wasm-export laser_test_cli_preflight_cases_regressions_lex_294 --wasm-export laser_test_cli_preflight_cases_regressions_lex_295 --wasm-export laser_test_cli_preflight_cases_entry_lex_296 --wasm-export laser_test_cli_preflight_cases_entry_lex_297 --wasm-export laser_test_cli_preflight_cases_entry_lex_298 --wasm-export laser_test_cli_preflight_cases_entry_lex_299 --wasm-export laser_test_cli_preflight_cases_entry_lex_300 --wasm-export laser_test_cli_preflight_cases_entry_lex_301 -o lexical.wasm",
+      "exit": 0
+    },
+    {
+      "cmd": "node $GROUP/oracle/wasm.js lexical.wasm 302",
+      "exit": 0
+    }
+  ],
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "lines": {
+    "contract/cli/tests/it/miswiring.rs": 832,
+    "contract/cli/tests/it/refusal_remedies.rs": 421,
+    "contract/cli/tests/preflight.rs": 1471,
+    "contract/cli/tests/preflight/regressions.rs": 1069
+  },
+  "native": {
+    "syntax": {
+      "approved": 669,
+      "residual": 487
+    },
+    "publisher": {
+      "approved": 1376,
+      "residual": 660
+    },
+    "publish_seams": {
+      "approved": 110,
+      "residual": 46
+    },
+    "turn": {
+      "approved": 15,
+      "residual": 15
+    },
+    "order": {
+      "approved": 15,
+      "residual": 23
+    }
+  },
+  "generated": {
+    "per_entry": 1000000,
+    "refused": {
+      "base_json": 375019,
+      "cs_lex": 674310,
+      "order": 683159
+    },
+    "seed": 3568384174
+  },
+  "controls": {
+    "entries": {
+      "compile": {
+        "binding": "cli_preflight_cases_step",
+        "test": "refusal_remedies::a_conditional_handler_is_told_to_be_one_action_that_chooses",
+        "stock_refused": true,
+        "corruption_refused": true
+      },
+      "compile_warned": {
+        "binding": "cli_preflight_cases_step",
+        "test": "miswiring::a_swipe_action_outside_its_scroll_is_named_with_its_repair",
+        "stock_refused": true,
+        "corruption_refused": true
+      },
+      "order": {
+        "binding": "cli_preflight_cases_order",
+        "test": "seeded_manifest_refusals_are_aggregated_and_build_preserves_output",
+        "stock_refused": true,
+        "corruption_refused": true
+      },
+      "warnings": {
+        "binding": "cli_preflight_cases_warnings",
+        "test": "miswiring::an_image_source_that_is_neither_a_symbol_nor_a_file_is_named_with_its_repair",
+        "stock_refused": true,
+        "corruption_refused": true
+      },
+      "lexer": {
+        "binding": "cs_lex",
+        "test": "refusal_remedies::a_conditional_handler_is_told_to_be_one_action_that_chooses",
+        "stock_refused": true,
+        "corruption_refused": true
+      },
+      "publication": {
+        "binding": "cli_publish_plan_output",
+        "test": "regressions::plan_output_refusal_preserves_the_admission_sidecar",
+        "stock_refused": true,
+        "corruption_refused": true
+      }
+    },
+    "stock_refused": 6,
+    "corruption_refused": 6
+  },
+  "integration": {
+    "assigned": 85,
+    "passed": 84,
+    "failed": [
+      "miswiring::a_template_location_names_its_path"
+    ],
+    "dependent": "exact-agent-mcp",
+    "dependent_passed": 19,
+    "observed_calls": [
+      "compile",
+      "compile_warned",
+      "lexer",
+      "order",
+      "publication",
+      "warnings"
+    ],
+    "matching_capture_rows": 1196,
+    "files": {
+      "preflight.rs": 34,
+      "preflight/regressions.rs": 21,
+      "it/miswiring.rs": 18,
+      "it/refusal_remedies.rs": 12
+    }
+  },
+  "mutations": {
+    "order": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "8b40f36a01d71d12ade36f7028bafdcac759141a5c3a6023ca25d28b0901483d",
+      "total": 40,
+      "refused": 39
+    },
+    "turn": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "ec73e7896911635e3515d344e8f96ee469c427ef3c98d843d041aa1956afd551",
+      "total": 40,
+      "refused": 35
+    }
+  },
+  "three_arm_tests": {
+    "stages": 2,
+    "replay": 109,
+    "manifests": 82,
+    "lexical": 302
+  },
+  "wasm": {
+    "stages": {
+      "passed": 2,
+      "approved": 34,
+      "residual": 15
+    },
+    "replay": {
+      "passed": 109,
+      "approved": 387,
+      "residual": 23
+    },
+    "manifests": {
+      "passed": 82,
+      "approved": 550,
+      "residual": 366
+    },
+    "lexical": {
+      "passed": 302,
+      "approved": 961,
+      "residual": 505
+    }
+  },
+  "vectors": {
+    "total": 1196,
+    "sha256": "f86d4453746fe5c31301de64f88862dec732fbcd2890b706acf18150230e15a1",
+    "args": 166,
+    "kind": 269,
+    "lex": 618,
+    "manifest": 193,
+    "rows": 108,
+    "publish": 8,
+    "saved": 15
+  },
+  "rungs": {
+    "1": "native and wasm Lean reports",
+    "2": "three-arm component comparisons only",
+    "3": "blocked by stock failure and Rust producers"
+  }
+}

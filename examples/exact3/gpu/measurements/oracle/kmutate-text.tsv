@@ -1,4 +1,4 @@
-file	line	class	was	became	result	seconds	source
-text.lsrk	12	1	>=	>	refused	37	return r.n>=t.len and s.eq_at(r.p,t)
-text.lsrk	62	1	end<s.len and s[end]!=10	false	refused	37	while end<s.len and s[end]!=10: end+=1
-text.lsrk	136	1	n==6 and a[5]==0 and a[4]==0 and a[3]==0 and a[2]==0 and a[1]==0 and a[0]==0 and j<1074	false	SURVIVED	52	if n==6 and a[5]==0 and a[4]==0 and a[3]==0 and a[2]==0 and a[1]==0 and a[0]==0 and j<1074:
+file	line	class	was	became	result	seconds	source	row_sha256
+text.lsrk	12	1	>=	>	refused	37	return r.n>=t.len and s.eq_at(r.p,t)	1f21e496409a5d08212290de51c1ade57da061f7d9bb4fb3c35f475e04df4e0f
+text.lsrk	62	1	end<s.len and s[end]!=10	false	refused	37	while end<s.len and s[end]!=10: end+=1	5497b8bf86c32672ac6335398b370f461868d181762fa1fca7a87b32dd5652d0
+text.lsrk	136	1	n==6 and a[5]==0 and a[4]==0 and a[3]==0 and a[2]==0 and a[1]==0 and a[0]==0 and j<1074	false	SURVIVED	52	if n==6 and a[5]==0 and a[4]==0 and a[3]==0 and a[2]==0 and a[1]==0 and a[0]==0 and j<1074:	3564754c30bd4b937cc984e4d8b72e57c0c4a5dcc2d832777b6484a7a9a6bb29

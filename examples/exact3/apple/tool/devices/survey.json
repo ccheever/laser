@@ -1,7 +1,7 @@
 {
   "identity": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "tests": "477b53dc74d9630724648f8e3ba0a0978bb875f87bffe9288f14f2ecc334d55b",
+    "tests": "2c70c01cb6d63d141d034585ebee0fad8f54913358a590174cfc06705ada4978",
     "vectors": "b6e90a2c85d10c8eca0ab4a186e933d06b84d1bbb1f8c22fccd18761e7dacbbe",
     "shared": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
     "vendor": {
@@ -14,34 +14,247 @@
       "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
     },
     "runner": {
-      "survey.py": "d4b8d8b196f2bcc215206a5bd565fbb659c4ef2099dec01662cc92d4334f0f37",
+      "survey.py": "6ed72eea7742c57aa9467041af96cc2f8f8720b73609567d22612e671d3a6976",
       "wasm.js": "5dff5750fd44c2430c8ab6b745e616d4c64322674e57d87ab594ac368f3c477b",
-      "audit.py": "1f1c24ce7004c37049e68894df3f355bcdea62865acfee0403532eb3e99ea473"
+      "audit.py": "eb59966a6dd02ed233caf02d9263879e15832632659f5935d1402813daa8c072"
     },
     "sources": {
       "interactive.lsrk": "5f6aac85eea18d790ee6b4d525dead096ec062031acecc0afcb0a3d39833323a",
       "common.lsrk": "00cffcf08806ce486830f163c82a328660d00d2a55138e711e39b7e6f1887fbe",
       "values.lsrk": "540e0da286db05c59bd5c9164a12e75822d3ffbf7d1120dca5e63d330af795fa",
-      "pin.lsrk": "0eed0e16de4b43f5221132c1fe9592d43cb5a44d516fa8827835ca3c805758ea",
-      "candidates.lsrk": "85ec0b9cc8adaed956912a34e99cb2e779a463e27c3ef3911e9c646084365107",
+      "pin.lsrk": "7d278df512391c47ce02b42920bac36b6ef64b64a81f00fa6b6a449d0ce7b45f",
+      "candidates.lsrk": "494d6d0a4d6940ddc1028bdd41a10c08857766bf9d7f00ecff4316a7a4e714c8",
       "select.lsrk": "eb8f6d00c29919bc9dc901d376590635e6e552bfcaf4a212164df6509f635caa",
       "simulator.lsrk": "d6d6c6c2c56d32b73a8d6f295c143fb6ff9be99c3ccc1bbc005e7acecd482a6b",
-      "events.lsrk": "1ff17affddd8e46222668d080cf74a206bbae2f67e6bd58fe3ccfed101a63bc8",
+      "events.lsrk": "7511794217ece37a8b808edf0c4113873eab0818a95b94d855be0e406f474bec",
       "memory.lsrk": "753fe0cf7350e7cd7e25f301893713a484a3f3fe4f3dbec1f4382a52e7176c71",
-      "leases.lsrk": "1a003766f35a1d716088556f7604a2e8f2651c8a1da0de5c0a38da0ee2e47620",
+      "leases.lsrk": "eca47fd882d412db8714e44f66ed52b3e4847fce0240303805cde3c333400a66",
       "commands.lsrk": "ab3053c8b979ed921d2a0da4c66dfbdc18691dd3398a130b4f9e8a495e0e59cd",
       "lifecycle.lsrk": "0755bf17ca59a60ab7ab06da785d8576dd5de23528506add40654bab5a292c85",
-      "human.lsrk": "9e55c950628237391a64f09b9bf54e87e25fec2d1ecb2a137aa16a30d9dd7aaa",
+      "human.lsrk": "4082068c633c80dead24d2cc1be4f78008f487e787a4783fa1c53d4c578bc20f",
       "tree.lsrk": "3048148d7239037369139fd1d0960ad4a3e42f3dc24b5783d0e83861e5765bb6",
       "storage.lsrk": "3df6e7b5b4f747485d7533fdbe7872581babca5ed78483ce07a7408fb421aa5d",
-      "native.lsrk": "2dee770f52308c0562a0651cd4c7ac297d42750211eaf552ac46518408bb5b7b",
+      "native.lsrk": "8f63ecf060197ca8f6fb196b6437d14683603861d5170b20d128f0524a7f55cd",
       "diagnostics.lsrk": "31f796b85596752b93cf002bf3290448e8a1d01c7b42254ca77e4973cf4d9ec0",
       "lease_json.lsrk": "178013eb0f5361c6d49334912e17e57a8351c7064c02a94f5885a5d9e2ff23ca",
+      "ownership.lsrk": "ff1463c0f011d8b02c93bddf92eae4357972cf79a51a29da71f9a282aaba6b64",
+      "handles.lsrk": "32a10604998dafb8413922791e55dd3779d371241b7cae66f20ed7ccf1a94483",
       "oracle/fixtures.lsrk": "90f674e092e0e3dba48635b843be43868c8454d5e6d8813598bc35b2ab5f26b8",
       "oracle/observations.lsrk": "629bd22310e838b5d4ef6f5f5561147d574c60ba490bf6195fa9e16013f36607",
       "oracle/url.lsrk": "db6076fbbfa4fb9993da46f01006caf004c4461f3626b3b6bf95193c91e27c70"
     },
-    "joined": "959e8ac5e5b1709d199385da6ca75a1eb9a17fe033344685fe8a0e91082d6af8"
+    "joined": "3f359ffe02832e74f21e4c99a75879efa2beb61adc12ae5cf84fadb7dc156091",
+    "publications": {
+      "lease_values.lsrk": "6e2c73f4d069be275b19dddc562f9a4d52000942ad97c3ac86d7c2be5e26f45f",
+      "lease_file.lsrk": "788fc2147edd8fce98ad5dda1ff0d252cc52b4d8f69f63e094c9c7686d9825af",
+      "installed_udids.lsrk": "35efa59570ab737217affcb899818900839577f1dcfa1673e64c22b574cd4bb5",
+      "input_names.lsrk": "423c59bdb79748547bfa168169785762001096ece159675b2e12e4690edcfdf4",
+      "pool_udids.lsrk": "bc3ffc6ea7b0f639927ccd2ceff7bbdbd0be4d09c3da2fd4063e31263806d83e",
+      "human_choice.lsrk": "d2e83099387cb8979bd80cf1a3b765cfe6d6a469926caab470ec12bd8c816dbc",
+      "human_simulator.lsrk": "fd5cc853b8e5ca5fba796bc648f028a624f1e00655395fc69fd7bfc1fd950157",
+      "discovery_bytes.lsrk": "c9d1deb4509cdead184b6082e755144368fd1057977893bb48f2e246aade1fb7",
+      "candidate_index.lsrk": "9a7199a7e351144b3fa5876962a7190aac64745d7a53eb5c7e9440782cec1ab3",
+      "device_inventory.lsrk": "5b0b01d09f3d5ccb52af2ee52a993ebe3f1cc7bd8f589f33423f510e4aa2386a",
+      "simulator_pin.lsrk": "d6ac1ff5f1a3d425a256cb40e7dd4d111fad59e223b51edfcdc868b076ca6f08",
+      "simulator_owner.lsrk": "86382b4eae95b94be8dd2375ef0e399ed06fcc38ccb04a5a2897a93008c7d5e2",
+      "observed_event.lsrk": "101d04ffdc9739dfd38921ea249a7011e5baa6fd3d3ae82e379dcab17fae9e6a",
+      "event_stream.lsrk": "9c47030e0076daaa3e91a38d090cfcfeb1af3f10aad0da126dce79ae856431e6",
+      "simctl_child.lsrk": "1059d1f649869ab9060eb0cc6c52306a84eb8164d9917738b1acdf284f23d289",
+      "device_command.lsrk": "07b3211afcdfa1518449a5a4fef00e6a01f9da74160af0ef45e846cad9db4498"
+    }
+  },
+  "origins": {
+    "interactive.lsrk": "cda38024c42ae8ffc64f0ec6542c14c2ff8704491567f3ff80ede7b796cfa396",
+    "common.lsrk": "cda38024c42ae8ffc64f0ec6542c14c2ff8704491567f3ff80ede7b796cfa396",
+    "values.lsrk": "cda38024c42ae8ffc64f0ec6542c14c2ff8704491567f3ff80ede7b796cfa396",
+    "candidates.lsrk": "bdd7680575e759b2f2adf4c4bbd528bc41c186e5d65bea146bb113993e9a52a4",
+    "select.lsrk": "cda38024c42ae8ffc64f0ec6542c14c2ff8704491567f3ff80ede7b796cfa396",
+    "simulator.lsrk": "cda38024c42ae8ffc64f0ec6542c14c2ff8704491567f3ff80ede7b796cfa396",
+    "memory.lsrk": "cda38024c42ae8ffc64f0ec6542c14c2ff8704491567f3ff80ede7b796cfa396",
+    "commands.lsrk": "cda38024c42ae8ffc64f0ec6542c14c2ff8704491567f3ff80ede7b796cfa396",
+    "lifecycle.lsrk": "cda38024c42ae8ffc64f0ec6542c14c2ff8704491567f3ff80ede7b796cfa396",
+    "human.lsrk": "bdd7680575e759b2f2adf4c4bbd528bc41c186e5d65bea146bb113993e9a52a4",
+    "tree.lsrk": "cda38024c42ae8ffc64f0ec6542c14c2ff8704491567f3ff80ede7b796cfa396",
+    "storage.lsrk": "cda38024c42ae8ffc64f0ec6542c14c2ff8704491567f3ff80ede7b796cfa396",
+    "native.lsrk": "bdd7680575e759b2f2adf4c4bbd528bc41c186e5d65bea146bb113993e9a52a4",
+    "diagnostics.lsrk": "cda38024c42ae8ffc64f0ec6542c14c2ff8704491567f3ff80ede7b796cfa396",
+    "lease_json.lsrk": "cda38024c42ae8ffc64f0ec6542c14c2ff8704491567f3ff80ede7b796cfa396",
+    "oracle/fixtures.lsrk": "cda38024c42ae8ffc64f0ec6542c14c2ff8704491567f3ff80ede7b796cfa396",
+    "oracle/observations.lsrk": "cda38024c42ae8ffc64f0ec6542c14c2ff8704491567f3ff80ede7b796cfa396",
+    "oracle/url.lsrk": "cda38024c42ae8ffc64f0ec6542c14c2ff8704491567f3ff80ede7b796cfa396",
+    "pin.lsrk": "c29e19e7230d968bb1ab85a864a84827b0cd73674abeafd1c85ec413d64695ed",
+    "events.lsrk": "c29e19e7230d968bb1ab85a864a84827b0cd73674abeafd1c85ec413d64695ed",
+    "leases.lsrk": "c29e19e7230d968bb1ab85a864a84827b0cd73674abeafd1c85ec413d64695ed",
+    "ownership.lsrk": "c29e19e7230d968bb1ab85a864a84827b0cd73674abeafd1c85ec413d64695ed",
+    "handles.lsrk": "c29e19e7230d968bb1ab85a864a84827b0cd73674abeafd1c85ec413d64695ed"
+  },
+  "sweeps": {
+    "bdd7680575e759b2f2adf4c4bbd528bc41c186e5d65bea146bb113993e9a52a4": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "tests": "2c70c01cb6d63d141d034585ebee0fad8f54913358a590174cfc06705ada4978",
+      "vectors": "b6e90a2c85d10c8eca0ab4a186e933d06b84d1bbb1f8c22fccd18761e7dacbbe",
+      "shared": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "vendor": {
+        "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+        "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+      },
+      "runner": {
+        "survey.py": "6ed72eea7742c57aa9467041af96cc2f8f8720b73609567d22612e671d3a6976",
+        "wasm.js": "5dff5750fd44c2430c8ab6b745e616d4c64322674e57d87ab594ac368f3c477b",
+        "audit.py": "eb59966a6dd02ed233caf02d9263879e15832632659f5935d1402813daa8c072"
+      },
+      "sources": {
+        "interactive.lsrk": "5f6aac85eea18d790ee6b4d525dead096ec062031acecc0afcb0a3d39833323a",
+        "common.lsrk": "00cffcf08806ce486830f163c82a328660d00d2a55138e711e39b7e6f1887fbe",
+        "values.lsrk": "540e0da286db05c59bd5c9164a12e75822d3ffbf7d1120dca5e63d330af795fa",
+        "pin.lsrk": "7d278df512391c47ce02b42920bac36b6ef64b64a81f00fa6b6a449d0ce7b45f",
+        "candidates.lsrk": "494d6d0a4d6940ddc1028bdd41a10c08857766bf9d7f00ecff4316a7a4e714c8",
+        "select.lsrk": "eb8f6d00c29919bc9dc901d376590635e6e552bfcaf4a212164df6509f635caa",
+        "simulator.lsrk": "d6d6c6c2c56d32b73a8d6f295c143fb6ff9be99c3ccc1bbc005e7acecd482a6b",
+        "events.lsrk": "7511794217ece37a8b808edf0c4113873eab0818a95b94d855be0e406f474bec",
+        "memory.lsrk": "753fe0cf7350e7cd7e25f301893713a484a3f3fe4f3dbec1f4382a52e7176c71",
+        "leases.lsrk": "eca47fd882d412db8714e44f66ed52b3e4847fce0240303805cde3c333400a66",
+        "commands.lsrk": "ab3053c8b979ed921d2a0da4c66dfbdc18691dd3398a130b4f9e8a495e0e59cd",
+        "lifecycle.lsrk": "0755bf17ca59a60ab7ab06da785d8576dd5de23528506add40654bab5a292c85",
+        "human.lsrk": "4082068c633c80dead24d2cc1be4f78008f487e787a4783fa1c53d4c578bc20f",
+        "tree.lsrk": "3048148d7239037369139fd1d0960ad4a3e42f3dc24b5783d0e83861e5765bb6",
+        "storage.lsrk": "3df6e7b5b4f747485d7533fdbe7872581babca5ed78483ce07a7408fb421aa5d",
+        "native.lsrk": "8f63ecf060197ca8f6fb196b6437d14683603861d5170b20d128f0524a7f55cd",
+        "diagnostics.lsrk": "31f796b85596752b93cf002bf3290448e8a1d01c7b42254ca77e4973cf4d9ec0",
+        "lease_json.lsrk": "178013eb0f5361c6d49334912e17e57a8351c7064c02a94f5885a5d9e2ff23ca",
+        "ownership.lsrk": "ff1463c0f011d8b02c93bddf92eae4357972cf79a51a29da71f9a282aaba6b64",
+        "handles.lsrk": "32a10604998dafb8413922791e55dd3779d371241b7cae66f20ed7ccf1a94483",
+        "oracle/fixtures.lsrk": "90f674e092e0e3dba48635b843be43868c8454d5e6d8813598bc35b2ab5f26b8",
+        "oracle/observations.lsrk": "629bd22310e838b5d4ef6f5f5561147d574c60ba490bf6195fa9e16013f36607",
+        "oracle/url.lsrk": "db6076fbbfa4fb9993da46f01006caf004c4461f3626b3b6bf95193c91e27c70"
+      },
+      "joined": "3f359ffe02832e74f21e4c99a75879efa2beb61adc12ae5cf84fadb7dc156091",
+      "publications": {
+        "lease_values.lsrk": "6e2c73f4d069be275b19dddc562f9a4d52000942ad97c3ac86d7c2be5e26f45f",
+        "lease_file.lsrk": "788fc2147edd8fce98ad5dda1ff0d252cc52b4d8f69f63e094c9c7686d9825af",
+        "installed_udids.lsrk": "35efa59570ab737217affcb899818900839577f1dcfa1673e64c22b574cd4bb5",
+        "input_names.lsrk": "423c59bdb79748547bfa168169785762001096ece159675b2e12e4690edcfdf4",
+        "pool_udids.lsrk": "bc3ffc6ea7b0f639927ccd2ceff7bbdbd0be4d09c3da2fd4063e31263806d83e",
+        "human_choice.lsrk": "d2e83099387cb8979bd80cf1a3b765cfe6d6a469926caab470ec12bd8c816dbc",
+        "human_simulator.lsrk": "fd5cc853b8e5ca5fba796bc648f028a624f1e00655395fc69fd7bfc1fd950157",
+        "discovery_bytes.lsrk": "c9d1deb4509cdead184b6082e755144368fd1057977893bb48f2e246aade1fb7",
+        "candidate_index.lsrk": "9a7199a7e351144b3fa5876962a7190aac64745d7a53eb5c7e9440782cec1ab3",
+        "device_inventory.lsrk": "5b0b01d09f3d5ccb52af2ee52a993ebe3f1cc7bd8f589f33423f510e4aa2386a",
+        "simulator_pin.lsrk": "d6ac1ff5f1a3d425a256cb40e7dd4d111fad59e223b51edfcdc868b076ca6f08",
+        "simulator_owner.lsrk": "86382b4eae95b94be8dd2375ef0e399ed06fcc38ccb04a5a2897a93008c7d5e2",
+        "observed_event.lsrk": "101d04ffdc9739dfd38921ea249a7011e5baa6fd3d3ae82e379dcab17fae9e6a",
+        "event_stream.lsrk": "9c47030e0076daaa3e91a38d090cfcfeb1af3f10aad0da126dce79ae856431e6",
+        "simctl_child.lsrk": "1059d1f649869ab9060eb0cc6c52306a84eb8164d9917738b1acdf284f23d289",
+        "device_command.lsrk": "07b3211afcdfa1518449a5a4fef00e6a01f9da74160af0ef45e846cad9db4498"
+      }
+    },
+    "c29e19e7230d968bb1ab85a864a84827b0cd73674abeafd1c85ec413d64695ed": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "tests": "d976cf61179f431c818af20cadf5331546c61c2a40f42ff55a562cde4010511e",
+      "vectors": "b6e90a2c85d10c8eca0ab4a186e933d06b84d1bbb1f8c22fccd18761e7dacbbe",
+      "shared": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "vendor": {
+        "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+        "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+      },
+      "runner": {
+        "survey.py": "6ed72eea7742c57aa9467041af96cc2f8f8720b73609567d22612e671d3a6976",
+        "wasm.js": "5dff5750fd44c2430c8ab6b745e616d4c64322674e57d87ab594ac368f3c477b",
+        "audit.py": "eb59966a6dd02ed233caf02d9263879e15832632659f5935d1402813daa8c072"
+      },
+      "sources": {
+        "interactive.lsrk": "5f6aac85eea18d790ee6b4d525dead096ec062031acecc0afcb0a3d39833323a",
+        "common.lsrk": "00cffcf08806ce486830f163c82a328660d00d2a55138e711e39b7e6f1887fbe",
+        "values.lsrk": "540e0da286db05c59bd5c9164a12e75822d3ffbf7d1120dca5e63d330af795fa",
+        "pin.lsrk": "7d278df512391c47ce02b42920bac36b6ef64b64a81f00fa6b6a449d0ce7b45f",
+        "candidates.lsrk": "85ec0b9cc8adaed956912a34e99cb2e779a463e27c3ef3911e9c646084365107",
+        "select.lsrk": "eb8f6d00c29919bc9dc901d376590635e6e552bfcaf4a212164df6509f635caa",
+        "simulator.lsrk": "d6d6c6c2c56d32b73a8d6f295c143fb6ff9be99c3ccc1bbc005e7acecd482a6b",
+        "events.lsrk": "7511794217ece37a8b808edf0c4113873eab0818a95b94d855be0e406f474bec",
+        "memory.lsrk": "753fe0cf7350e7cd7e25f301893713a484a3f3fe4f3dbec1f4382a52e7176c71",
+        "leases.lsrk": "eca47fd882d412db8714e44f66ed52b3e4847fce0240303805cde3c333400a66",
+        "commands.lsrk": "ab3053c8b979ed921d2a0da4c66dfbdc18691dd3398a130b4f9e8a495e0e59cd",
+        "lifecycle.lsrk": "0755bf17ca59a60ab7ab06da785d8576dd5de23528506add40654bab5a292c85",
+        "human.lsrk": "9e55c950628237391a64f09b9bf54e87e25fec2d1ecb2a137aa16a30d9dd7aaa",
+        "tree.lsrk": "3048148d7239037369139fd1d0960ad4a3e42f3dc24b5783d0e83861e5765bb6",
+        "storage.lsrk": "3df6e7b5b4f747485d7533fdbe7872581babca5ed78483ce07a7408fb421aa5d",
+        "native.lsrk": "2dee770f52308c0562a0651cd4c7ac297d42750211eaf552ac46518408bb5b7b",
+        "diagnostics.lsrk": "31f796b85596752b93cf002bf3290448e8a1d01c7b42254ca77e4973cf4d9ec0",
+        "lease_json.lsrk": "178013eb0f5361c6d49334912e17e57a8351c7064c02a94f5885a5d9e2ff23ca",
+        "ownership.lsrk": "ff1463c0f011d8b02c93bddf92eae4357972cf79a51a29da71f9a282aaba6b64",
+        "handles.lsrk": "32a10604998dafb8413922791e55dd3779d371241b7cae66f20ed7ccf1a94483",
+        "oracle/fixtures.lsrk": "90f674e092e0e3dba48635b843be43868c8454d5e6d8813598bc35b2ab5f26b8",
+        "oracle/observations.lsrk": "629bd22310e838b5d4ef6f5f5561147d574c60ba490bf6195fa9e16013f36607",
+        "oracle/url.lsrk": "db6076fbbfa4fb9993da46f01006caf004c4461f3626b3b6bf95193c91e27c70"
+      },
+      "joined": "71bdc053e243f2e63457bd91755403cba77b4d388595f9bb2949f13228ff31ea",
+      "publications": {
+        "lease_values.lsrk": "6e2c73f4d069be275b19dddc562f9a4d52000942ad97c3ac86d7c2be5e26f45f",
+        "lease_file.lsrk": "788fc2147edd8fce98ad5dda1ff0d252cc52b4d8f69f63e094c9c7686d9825af",
+        "device_inventory.lsrk": "5b0b01d09f3d5ccb52af2ee52a993ebe3f1cc7bd8f589f33423f510e4aa2386a",
+        "discovery_bytes.lsrk": "c9d1deb4509cdead184b6082e755144368fd1057977893bb48f2e246aade1fb7",
+        "simulator_pin.lsrk": "d6ac1ff5f1a3d425a256cb40e7dd4d111fad59e223b51edfcdc868b076ca6f08",
+        "simulator_owner.lsrk": "86382b4eae95b94be8dd2375ef0e399ed06fcc38ccb04a5a2897a93008c7d5e2",
+        "observed_event.lsrk": "101d04ffdc9739dfd38921ea249a7011e5baa6fd3d3ae82e379dcab17fae9e6a",
+        "event_stream.lsrk": "9c47030e0076daaa3e91a38d090cfcfeb1af3f10aad0da126dce79ae856431e6",
+        "simctl_child.lsrk": "1059d1f649869ab9060eb0cc6c52306a84eb8164d9917738b1acdf284f23d289",
+        "device_command.lsrk": "07b3211afcdfa1518449a5a4fef00e6a01f9da74160af0ef45e846cad9db4498"
+      }
+    },
+    "cda38024c42ae8ffc64f0ec6542c14c2ff8704491567f3ff80ede7b796cfa396": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "tests": "477b53dc74d9630724648f8e3ba0a0978bb875f87bffe9288f14f2ecc334d55b",
+      "vectors": "b6e90a2c85d10c8eca0ab4a186e933d06b84d1bbb1f8c22fccd18761e7dacbbe",
+      "shared": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "vendor": {
+        "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+        "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+      },
+      "runner": {
+        "survey.py": "d4b8d8b196f2bcc215206a5bd565fbb659c4ef2099dec01662cc92d4334f0f37",
+        "wasm.js": "5dff5750fd44c2430c8ab6b745e616d4c64322674e57d87ab594ac368f3c477b",
+        "audit.py": "1f1c24ce7004c37049e68894df3f355bcdea62865acfee0403532eb3e99ea473"
+      },
+      "sources": {
+        "interactive.lsrk": "5f6aac85eea18d790ee6b4d525dead096ec062031acecc0afcb0a3d39833323a",
+        "common.lsrk": "00cffcf08806ce486830f163c82a328660d00d2a55138e711e39b7e6f1887fbe",
+        "values.lsrk": "540e0da286db05c59bd5c9164a12e75822d3ffbf7d1120dca5e63d330af795fa",
+        "pin.lsrk": "0eed0e16de4b43f5221132c1fe9592d43cb5a44d516fa8827835ca3c805758ea",
+        "candidates.lsrk": "85ec0b9cc8adaed956912a34e99cb2e779a463e27c3ef3911e9c646084365107",
+        "select.lsrk": "eb8f6d00c29919bc9dc901d376590635e6e552bfcaf4a212164df6509f635caa",
+        "simulator.lsrk": "d6d6c6c2c56d32b73a8d6f295c143fb6ff9be99c3ccc1bbc005e7acecd482a6b",
+        "events.lsrk": "1ff17affddd8e46222668d080cf74a206bbae2f67e6bd58fe3ccfed101a63bc8",
+        "memory.lsrk": "753fe0cf7350e7cd7e25f301893713a484a3f3fe4f3dbec1f4382a52e7176c71",
+        "leases.lsrk": "1a003766f35a1d716088556f7604a2e8f2651c8a1da0de5c0a38da0ee2e47620",
+        "commands.lsrk": "ab3053c8b979ed921d2a0da4c66dfbdc18691dd3398a130b4f9e8a495e0e59cd",
+        "lifecycle.lsrk": "0755bf17ca59a60ab7ab06da785d8576dd5de23528506add40654bab5a292c85",
+        "human.lsrk": "9e55c950628237391a64f09b9bf54e87e25fec2d1ecb2a137aa16a30d9dd7aaa",
+        "tree.lsrk": "3048148d7239037369139fd1d0960ad4a3e42f3dc24b5783d0e83861e5765bb6",
+        "storage.lsrk": "3df6e7b5b4f747485d7533fdbe7872581babca5ed78483ce07a7408fb421aa5d",
+        "native.lsrk": "2dee770f52308c0562a0651cd4c7ac297d42750211eaf552ac46518408bb5b7b",
+        "diagnostics.lsrk": "31f796b85596752b93cf002bf3290448e8a1d01c7b42254ca77e4973cf4d9ec0",
+        "lease_json.lsrk": "178013eb0f5361c6d49334912e17e57a8351c7064c02a94f5885a5d9e2ff23ca",
+        "oracle/fixtures.lsrk": "90f674e092e0e3dba48635b843be43868c8454d5e6d8813598bc35b2ab5f26b8",
+        "oracle/observations.lsrk": "629bd22310e838b5d4ef6f5f5561147d574c60ba490bf6195fa9e16013f36607",
+        "oracle/url.lsrk": "db6076fbbfa4fb9993da46f01006caf004c4461f3626b3b6bf95193c91e27c70"
+      },
+      "joined": "959e8ac5e5b1709d199385da6ca75a1eb9a17fe033344685fe8a0e91082d6af8"
+    }
   },
   "results": {
     "interactive.lsrk": [
@@ -266,154 +479,6 @@
         "source": "if s[i]==10:"
       }
     ],
-    "pin.lsrk": [
-      {
-        "file": "pin.lsrk",
-        "line": "6",
-        "class": "1",
-        "was": "runtime",
-        "became": "true",
-        "result": "refused",
-        "source": "if runtime: return at_devices_put(edit d:, p: 0, s: at_devices_runtime)"
-      },
-      {
-        "file": "pin.lsrk",
-        "line": "31",
-        "class": "1",
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused",
-        "source": "if not at_devices_contains(b:, t:, list: all, value: device) or not at_devices_contains(b:, t:, list: supported, value: device):"
-      },
-      {
-        "file": "pin.lsrk",
-        "line": "39",
-        "class": "1",
-        "was": "version.tag!=6",
-        "became": "false",
-        "result": "refused",
-        "source": "if version.tag!=6: return at_devices_result(code: 2, n: at_devices_put(edit d:, p:, s: b\"simulator runtime has no version\"))"
-      },
-      {
-        "file": "pin.lsrk",
-        "line": "41",
-        "class": "1",
-        "was": "!=",
-        "became": "==",
-        "result": "refused",
-        "source": "if build.tag!=6: return at_devices_result(code: 2, n: at_devices_put(edit d:, p:, s: b\"simulator runtime has no build version\"))"
-      },
-      {
-        "file": "pin.lsrk",
-        "line": "53",
-        "class": "1",
-        "was": "base_validate(runtime)!=as_u64(runtime.len) or base_validate(device)!=as_u64(device.len)",
-        "became": "true",
-        "result": "refused",
-        "source": "if base_validate(runtime)!=as_u64(runtime.len) or base_validate(device)!=as_u64(device.len): return 0xffffffffffffffff"
-      },
-      {
-        "file": "pin.lsrk",
-        "line": "65",
-        "class": "1",
-        "was": "!=",
-        "became": "==",
-        "result": "refused",
-        "source": "if base_validate(runtime)!=as_u64(runtime.len) or base_validate(device)!=as_u64(device.len) or base_validate(id)!=as_u64(id.len): return 0xffffffffffffffff"
-      },
-      {
-        "file": "pin.lsrk",
-        "line": "76",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "source": "if a.tag==1:"
-      },
-      {
-        "file": "pin.lsrk",
-        "line": "79",
-        "class": "1",
-        "was": "at_devices_has(b:, t:, parent: i, key: b\"udid\", value: id) and at_devices_has(b:, t:, parent: i, key: b\"state\", value: b\"Booted\") and at_devices_has(b:, t:, parent: i, key: b\"deviceTypeIdentifier\", value: device)",
-        "became": "false",
-        "result": "refused",
-        "source": "if at_devices_has(b:, t:, parent: i, key: b\"udid\", value: id) and at_devices_has(b:, t:, parent: i, key: b\"state\", value: b\"Booted\") and at_devices_has(b:, t:, parent: i, key: b\"deviceTypeIdentifier\", value: device): return 0"
-      }
-    ],
-    "candidates.lsrk": [
-      {
-        "file": "candidates.lsrk",
-        "line": "61",
-        "class": "1",
-        "was": ">",
-        "became": ">=",
-        "result": "refused",
-        "source": "if n>ids.len-i: return 2"
-      },
-      {
-        "file": "candidates.lsrk",
-        "line": "64",
-        "class": "1",
-        "was": "at_devices_same(a: part, b: value)",
-        "became": "false",
-        "result": "refused",
-        "source": "if at_devices_same(a: part, b: value): found=1"
-      },
-      {
-        "file": "candidates.lsrk",
-        "line": "82",
-        "class": "1",
-        "was": "t.at(runtime).tag!=6 or t.at(state).tag!=6 or t.at(ty).tag!=6",
-        "became": "true",
-        "result": "refused",
-        "source": "if t.at(runtime).tag!=6 or t.at(state).tag!=6 or t.at(ty).tag!=6: return false"
-      },
-      {
-        "file": "candidates.lsrk",
-        "line": "82",
-        "class": "1",
-        "was": "!=",
-        "became": "==",
-        "result": "refused",
-        "source": "if t.at(runtime).tag!=6 or t.at(state).tag!=6 or t.at(ty).tag!=6: return false"
-      },
-      {
-        "file": "candidates.lsrk",
-        "line": "102",
-        "class": "1",
-        "was": "inventory and v.major<16",
-        "became": "true",
-        "result": "refused",
-        "source": "if inventory and v.major<16: return true"
-      },
-      {
-        "file": "candidates.lsrk",
-        "line": "116",
-        "class": "1",
-        "was": "p>d.len",
-        "became": "false",
-        "result": "refused",
-        "source": "if p>d.len: return at_devices_bad"
-      },
-      {
-        "file": "candidates.lsrk",
-        "line": "157",
-        "class": "1",
-        "was": "not at_devices_allocate(n: s.len, edit storage: text)",
-        "became": "false",
-        "result": "refused",
-        "source": "if not at_devices_allocate(n: s.len, edit storage: text): return 0xffffffffffffffff"
-      },
-      {
-        "file": "candidates.lsrk",
-        "line": "179",
-        "class": "1",
-        "was": "not at_devices_sort(b:, t:, edit rows:)",
-        "became": "false",
-        "result": "refused",
-        "source": "if not at_devices_sort(b:, t:, edit rows:): return 0xffffffffffffffff"
-      }
-    ],
     "select.lsrk": [
       {
         "file": "select.lsrk",
@@ -562,80 +627,6 @@
         "source": "if used==pids.len: return at_devices_bad"
       }
     ],
-    "events.lsrk": [
-      {
-        "file": "events.lsrk",
-        "line": "6",
-        "class": "1",
-        "was": "pid.len==0 or base_validate(waiting)!=as_u64(waiting.len)",
-        "became": "true",
-        "result": "refused",
-        "source": "if pid.len==0 or base_validate(waiting)!=as_u64(waiting.len): return 0xffffffffffffffff"
-      },
-      {
-        "file": "events.lsrk",
-        "line": "6",
-        "class": "1",
-        "was": "pid.len==0 or base_validate(waiting)!=as_u64(waiting.len)",
-        "became": "false",
-        "result": "refused",
-        "source": "if pid.len==0 or base_validate(waiting)!=as_u64(waiting.len): return 0xffffffffffffffff"
-      },
-      {
-        "file": "events.lsrk",
-        "line": "6",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
-        "source": "if pid.len==0 or base_validate(waiting)!=as_u64(waiting.len): return 0xffffffffffffffff"
-      },
-      {
-        "file": "events.lsrk",
-        "line": "23",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
-        "source": "if at_devices_eq(b:, token: sub, key: b\"org.exact.skeleton\") or at_devices_eq(b:, token: sub, key: b\"org.exact.launch\"):"
-      },
-      {
-        "file": "events.lsrk",
-        "line": "30",
-        "class": "1",
-        "was": "tag>=16",
-        "became": "true",
-        "result": "refused",
-        "source": "if tag>=16:"
-      },
-      {
-        "file": "events.lsrk",
-        "line": "39",
-        "class": "1",
-        "was": "<=",
-        "became": "<",
-        "result": "refused",
-        "source": "if process.tag==10 or (process.tag==9 and process.bits<=0x7fffffffffffffff): pid[0]=as_i32(process.bits)"
-      },
-      {
-        "file": "events.lsrk",
-        "line": "54",
-        "class": "1",
-        "was": "not at_devices_ack(edit job:, done:)",
-        "became": "false",
-        "result": "refused",
-        "source": "if not at_devices_ack(edit job:, done:): return 3"
-      },
-      {
-        "file": "events.lsrk",
-        "line": "55",
-        "class": "1",
-        "was": "job[2]==0",
-        "became": "true",
-        "result": "refused",
-        "source": "if job[2]==0: return at_devices_request(edit job:, phase: 1, op: 23, count: 0)"
-      }
-    ],
     "memory.lsrk": [
       {
         "file": "memory.lsrk",
@@ -708,80 +699,6 @@
         "became": "false",
         "result": "refused",
         "source": "if phase==1: op=8"
-      }
-    ],
-    "leases.lsrk": [
-      {
-        "file": "leases.lsrk",
-        "line": "12",
-        "class": "1",
-        "was": "now>18446744073709548015",
-        "became": "false",
-        "result": "refused",
-        "source": "if now>18446744073709548015: return at_devices_bad"
-      },
-      {
-        "file": "leases.lsrk",
-        "line": "30",
-        "class": "1",
-        "was": "job[8]!=0",
-        "became": "false",
-        "result": "refused",
-        "source": "if job[8]!=0: return 2"
-      },
-      {
-        "file": "leases.lsrk",
-        "line": "38",
-        "class": "1",
-        "was": "phase==1",
-        "became": "true",
-        "result": "refused",
-        "source": "if phase==1:"
-      },
-      {
-        "file": "leases.lsrk",
-        "line": "44",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "source": "if phase==3 and done[5]==0:"
-      },
-      {
-        "file": "leases.lsrk",
-        "line": "47",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
-        "source": "if phase==3 or phase==1:"
-      },
-      {
-        "file": "leases.lsrk",
-        "line": "60",
-        "class": "1",
-        "was": "!=",
-        "became": "==",
-        "result": "refused",
-        "source": "if base_validate(path)!=as_u64(path.len) or base_validate(error)!=as_u64(error.len): return at_devices_bad"
-      },
-      {
-        "file": "leases.lsrk",
-        "line": "60",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
-        "source": "if base_validate(path)!=as_u64(path.len) or base_validate(error)!=as_u64(error.len): return at_devices_bad"
-      },
-      {
-        "file": "leases.lsrk",
-        "line": "66",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "source": "if readable and base_validate(held)==as_u64(held.len): p=at_devices_put(edit d:, p:, s: held)"
       }
     ],
     "commands.lsrk": [
@@ -932,80 +849,6 @@
         "source": "if phase==1:"
       }
     ],
-    "human.lsrk": [
-      {
-        "file": "human.lsrk",
-        "line": "18",
-        "class": "1",
-        "was": "root.tag==1",
-        "became": "false",
-        "result": "refused",
-        "source": "if root.tag==1: i=2"
-      },
-      {
-        "file": "human.lsrk",
-        "line": "36",
-        "class": "1",
-        "was": "d.len-p<4",
-        "became": "false",
-        "result": "refused",
-        "source": "if d.len-p<4: return at_devices_bad"
-      },
-      {
-        "file": "human.lsrk",
-        "line": "40",
-        "class": "1",
-        "was": "p==at_devices_bad",
-        "became": "false",
-        "result": "refused",
-        "source": "if p==at_devices_bad: return p"
-      },
-      {
-        "file": "human.lsrk",
-        "line": "40",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "source": "if p==at_devices_bad: return p"
-      },
-      {
-        "file": "human.lsrk",
-        "line": "51",
-        "class": "1",
-        "was": "job[17]>=as_u64(hits.len)",
-        "became": "true",
-        "result": "refused",
-        "source": "if job[17]>=as_u64(hits.len): return 1"
-      },
-      {
-        "file": "human.lsrk",
-        "line": "76",
-        "class": "1",
-        "was": "and",
-        "became": "or",
-        "result": "refused",
-        "source": "if phase==0 and not booted: return at_devices_request(edit job:, phase: 1, op: 21, count: 30)"
-      },
-      {
-        "file": "human.lsrk",
-        "line": "78",
-        "class": "1",
-        "was": "!=",
-        "became": "==",
-        "result": "refused",
-        "source": "if done[5]!=0 and base_find(s: reply, needle: b\"current state: Booted\", start: 0)<0: return at_devices_end(edit job:, error: done[5])"
-      },
-      {
-        "file": "human.lsrk",
-        "line": "83",
-        "class": "1",
-        "was": "phase==4 and done[5]!=0",
-        "became": "false",
-        "result": "refused",
-        "source": "if phase==4 and done[5]!=0: return at_devices_request(edit job:, phase: 5, op: 21, count: 0)"
-      }
-    ],
     "tree.lsrk": [
       {
         "file": "tree.lsrk",
@@ -1152,80 +995,6 @@
         "became": "true",
         "result": "refused",
         "source": "if code!=0: return at_devices_result(code: 1, n: at_devices_error(s: raw, code:, cursor:, start: 0, edit d:))"
-      }
-    ],
-    "native.lsrk": [
-      {
-        "file": "native.lsrk",
-        "line": "25",
-        "class": "1",
-        "was": "size>as_u64(d.len)",
-        "became": "false",
-        "result": "refused",
-        "source": "if size>as_u64(d.len): return 0x300000000|size"
-      },
-      {
-        "file": "native.lsrk",
-        "line": "25",
-        "class": "1",
-        "was": "size>as_u64(d.len)",
-        "became": "true",
-        "result": "refused",
-        "source": "if size>as_u64(d.len): return 0x300000000|size"
-      },
-      {
-        "file": "native.lsrk",
-        "line": "69",
-        "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "source": "if base_compare(a: b.tail(r.start).take(r.length), b: value)<0: lo=mid+1"
-      },
-      {
-        "file": "native.lsrk",
-        "line": "69",
-        "class": "1",
-        "was": "base_compare(a: b.tail(r.start).take(r.length), b: value)<0",
-        "became": "true",
-        "result": "refused",
-        "source": "if base_compare(a: b.tail(r.start).take(r.length), b: value)<0: lo=mid+1"
-      },
-      {
-        "file": "native.lsrk",
-        "line": "79",
-        "class": "1",
-        "was": "b.len-p<4",
-        "became": "true",
-        "result": "refused",
-        "source": "if b.len-p<4: return at_devices_bad"
-      },
-      {
-        "file": "native.lsrk",
-        "line": "91",
-        "class": "1",
-        "was": "not rows.push(row)",
-        "became": "false",
-        "result": "refused",
-        "source": "if not rows.push(row): return at_devices_bad"
-      },
-      {
-        "file": "native.lsrk",
-        "line": "105",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "source": "if op==1 or op==2: return at_simulator_operation(op: op+1, id:, name: b\"\", runtime: b\"\", device: b\"\", edit d:)"
-      },
-      {
-        "file": "native.lsrk",
-        "line": "116",
-        "class": "1",
-        "was": "phase>2",
-        "became": "true",
-        "result": "refused",
-        "source": "if phase>2: return 0xffffffffffffffff"
       }
     ],
     "diagnostics.lsrk": [
@@ -1596,6 +1365,598 @@
         "became": "false",
         "result": "refused",
         "source": "if t.at(at_devices_member(b:, t:, parent: opened, key: b\"opened\")).tag!=8: return at_devices_join3(a: b\"the system reported it did not open \", b: url, c: b\"\", edit d:)"
+      }
+    ],
+    "pin.lsrk": [
+      {
+        "file": "pin.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "runtime",
+        "became": "false",
+        "result": "refused",
+        "source": "if runtime: return at_devices_put(edit d:, p: 0, s: at_devices_runtime)"
+      },
+      {
+        "file": "pin.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "source": "if not at_devices_contains(b:, t:, list: all, value: device) or not at_devices_contains(b:, t:, list: supported, value: device):"
+      },
+      {
+        "file": "pin.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if version.tag!=6: return at_devices_result(code: 2, n: at_devices_put(edit d:, p:, s: b\"simulator runtime has no version\"))"
+      },
+      {
+        "file": "pin.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": "version.tag!=6",
+        "became": "false",
+        "result": "refused",
+        "source": "if version.tag!=6: return at_devices_result(code: 2, n: at_devices_put(edit d:, p:, s: b\"simulator runtime has no version\"))"
+      },
+      {
+        "file": "pin.lsrk",
+        "line": "59",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if base_validate(runtime)!=as_u64(runtime.len) or base_validate(device)!=as_u64(device.len) or base_validate(id)!=as_u64(id.len): return 0xffffffffffffffff"
+      },
+      {
+        "file": "pin.lsrk",
+        "line": "66",
+        "class": "1",
+        "was": "not at_devices_allocate(n: s.len, edit storage: text)",
+        "became": "true",
+        "result": "refused",
+        "source": "if not at_devices_allocate(n: s.len, edit storage: text): return 0xffffffffffffffff"
+      },
+      {
+        "file": "pin.lsrk",
+        "line": "70",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if kind==1: return at_devices_pin_check(b: text.as_slice(), t:, runtime:, device:, edit d:)"
+      },
+      {
+        "file": "pin.lsrk",
+        "line": "78",
+        "class": "1",
+        "was": "at_devices_has(b:, t:, parent: i, key: b\"udid\", value: id) and at_devices_has(b:, t:, parent: i, key: b\"state\", value: b\"Booted\") and at_devices_has(b:, t:, parent: i, key: b\"deviceTypeIdentifier\", value: device)",
+        "became": "false",
+        "result": "refused",
+        "source": "if at_devices_has(b:, t:, parent: i, key: b\"udid\", value: id) and at_devices_has(b:, t:, parent: i, key: b\"state\", value: b\"Booted\") and at_devices_has(b:, t:, parent: i, key: b\"deviceTypeIdentifier\", value: device): return 0"
+      }
+    ],
+    "events.lsrk": [
+      {
+        "file": "events.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "pid.len==0 or base_validate(waiting)!=as_u64(waiting.len)",
+        "became": "true",
+        "result": "refused",
+        "source": "if pid.len==0 or base_validate(waiting)!=as_u64(waiting.len): return 0xffffffffffffffff"
+      },
+      {
+        "file": "events.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "pid.len==0 or base_validate(waiting)!=as_u64(waiting.len)",
+        "became": "false",
+        "result": "refused",
+        "source": "if pid.len==0 or base_validate(waiting)!=as_u64(waiting.len): return 0xffffffffffffffff"
+      },
+      {
+        "file": "events.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if pid.len==0 or base_validate(waiting)!=as_u64(waiting.len): return 0xffffffffffffffff"
+      },
+      {
+        "file": "events.lsrk",
+        "line": "23",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if at_devices_eq(b:, token: sub, key: b\"org.exact.skeleton\") or at_devices_eq(b:, token: sub, key: b\"org.exact.launch\"):"
+      },
+      {
+        "file": "events.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "tag>=16",
+        "became": "true",
+        "result": "refused",
+        "source": "if tag>=16:"
+      },
+      {
+        "file": "events.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "source": "if process.tag==10 or (process.tag==9 and process.bits<=0x7fffffffffffffff): pid[0]=as_i32(process.bits)"
+      },
+      {
+        "file": "events.lsrk",
+        "line": "54",
+        "class": "1",
+        "was": "not at_devices_ack(edit job:, done:)",
+        "became": "false",
+        "result": "refused",
+        "source": "if not at_devices_ack(edit job:, done:): return 3"
+      },
+      {
+        "file": "events.lsrk",
+        "line": "55",
+        "class": "1",
+        "was": "job[2]==0",
+        "became": "true",
+        "result": "refused",
+        "source": "if job[2]==0: return at_devices_request(edit job:, phase: 1, op: 23, count: 0)"
+      }
+    ],
+    "leases.lsrk": [
+      {
+        "file": "leases.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "job.len<18",
+        "became": "false",
+        "result": "refused",
+        "source": "if job.len<18: return 1"
+      },
+      {
+        "file": "leases.lsrk",
+        "line": "38",
+        "class": "1",
+        "was": "job[5]!=0",
+        "became": "false",
+        "result": "refused",
+        "source": "if job[5]!=0:"
+      },
+      {
+        "file": "leases.lsrk",
+        "line": "55",
+        "class": "1",
+        "was": "phase==3",
+        "became": "false",
+        "result": "refused",
+        "source": "if phase==3: job[4]=done[5]"
+      },
+      {
+        "file": "leases.lsrk",
+        "line": "60",
+        "class": "1",
+        "was": "file==at_devices_bad",
+        "became": "true",
+        "result": "refused",
+        "source": "if file==at_devices_bad: return 3"
+      },
+      {
+        "file": "leases.lsrk",
+        "line": "71",
+        "class": "1",
+        "was": "base_validate(path)!=as_u64(path.len) or base_validate(error)!=as_u64(error.len)",
+        "became": "false",
+        "result": "refused",
+        "source": "if base_validate(path)!=as_u64(path.len) or base_validate(error)!=as_u64(error.len): return at_devices_bad"
+      },
+      {
+        "file": "leases.lsrk",
+        "line": "91",
+        "class": "1",
+        "was": "job[8]!=0",
+        "became": "true",
+        "result": "refused",
+        "source": "if job[8]!=0: return 2"
+      },
+      {
+        "file": "leases.lsrk",
+        "line": "126",
+        "class": "1",
+        "was": "code!=0",
+        "became": "false",
+        "result": "refused",
+        "source": "if code!=0: return at_devices_error(s: raw, code:, cursor:, start: 0, edit d:)"
+      },
+      {
+        "file": "leases.lsrk",
+        "line": "137",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "if ends[i]<start: return 0x200000000"
+      }
+    ],
+    "ownership.lsrk": [
+      {
+        "file": "ownership.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if state.len!=6 or job.len<27: return false"
+      },
+      {
+        "file": "ownership.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "if state.len!=6 or job.len<27: return false"
+      },
+      {
+        "file": "ownership.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "source": "if not at_simulator_commit(edit row:, job:, generation:): return false"
+      },
+      {
+        "file": "ownership.lsrk",
+        "line": "48",
+        "class": "1",
+        "was": "not published",
+        "became": "true",
+        "result": "refused",
+        "source": "if not published:"
+      },
+      {
+        "file": "ownership.lsrk",
+        "line": "52",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "source": "if not at_device_inventory_release(edit value:, generation: 1): return 0xffffffffffffffff"
+      },
+      {
+        "file": "ownership.lsrk",
+        "line": "58",
+        "class": "1",
+        "was": "device.len>at_devices_bad-runtime.len or not at_devices_allocate(n: runtime.len+device.len, edit storage: bytes)",
+        "became": "false",
+        "result": "refused",
+        "source": "if device.len>at_devices_bad-runtime.len or not at_devices_allocate(n: runtime.len+device.len, edit storage: bytes): return 0xffffffffffffffff"
+      },
+      {
+        "file": "ownership.lsrk",
+        "line": "73",
+        "class": "1",
+        "was": "slot>=rows.len",
+        "became": "false",
+        "result": "refused",
+        "source": "if slot>=rows.len: return 0xffffffffffffffff"
+      },
+      {
+        "file": "ownership.lsrk",
+        "line": "82",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if n==0: return 0xffffffffffffffff"
+      }
+    ],
+    "handles.lsrk": [
+      {
+        "file": "handles.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if job.len!=27 or launch.len!=4: return false"
+      },
+      {
+        "file": "handles.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "not at_device_command_spawn(edit job: cmd, generation:, child:)",
+        "became": "false",
+        "result": "refused",
+        "source": "if not at_device_command_spawn(edit job: cmd, generation:, child:): return false"
+      },
+      {
+        "file": "handles.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": "job[4]!=0",
+        "became": "false",
+        "result": "refused",
+        "source": "if job[4]!=0:"
+      },
+      {
+        "file": "handles.lsrk",
+        "line": "45",
+        "class": "1",
+        "was": "cmd.phase==4",
+        "became": "true",
+        "result": "refused",
+        "source": "if cmd.phase==4:"
+      },
+      {
+        "file": "handles.lsrk",
+        "line": "61",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if job.len!=18 or child==at_devices_bad or lines==at_devices_bad: return false"
+      },
+      {
+        "file": "handles.lsrk",
+        "line": "75",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if job.len!=18: return at_devices_bad"
+      },
+      {
+        "file": "handles.lsrk",
+        "line": "97",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "source": "if not at_observed_push(edit rows:, tag:, message: 0, messages: 1, pid: pid[0]): return 0xffffffffffffffff"
+      },
+      {
+        "file": "handles.lsrk",
+        "line": "97",
+        "class": "1",
+        "was": "not at_observed_push(edit rows:, tag:, message: 0, messages: 1, pid: pid[0])",
+        "became": "false",
+        "result": "refused",
+        "source": "if not at_observed_push(edit rows:, tag:, message: 0, messages: 1, pid: pid[0]): return 0xffffffffffffffff"
+      }
+    ],
+    "candidates.lsrk": [
+      {
+        "file": "candidates.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "x.minor!=y.minor",
+        "became": "false",
+        "result": "refused",
+        "source": "if x.minor!=y.minor: return x.minor>y.minor"
+      },
+      {
+        "file": "candidates.lsrk",
+        "line": "82",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if t.at(runtime).tag!=6 or t.at(state).tag!=6 or t.at(ty).tag!=6: return false"
+      },
+      {
+        "file": "candidates.lsrk",
+        "line": "104",
+        "class": "1",
+        "was": "dt.tag!=6",
+        "became": "false",
+        "result": "refused",
+        "source": "if dt.tag!=6: ty=0"
+      },
+      {
+        "file": "candidates.lsrk",
+        "line": "134",
+        "class": "1",
+        "was": "t.at(sim.state).tag==6",
+        "became": "true",
+        "result": "refused",
+        "source": "if t.at(sim.state).tag==6:"
+      },
+      {
+        "file": "candidates.lsrk",
+        "line": "159",
+        "class": "1",
+        "was": "error==0xffffffffffffffff",
+        "became": "false",
+        "result": "refused",
+        "source": "if error==0xffffffffffffffff: return error"
+      },
+      {
+        "file": "candidates.lsrk",
+        "line": "171",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "source": "if not at_devices_allocate(n: s.len, edit storage: text): return 0xffffffffffffffff"
+      },
+      {
+        "file": "candidates.lsrk",
+        "line": "187",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if a.tag==1 and at_devices_member(b:, t:, parent: devices, key: name)==i+1:"
+      },
+      {
+        "file": "candidates.lsrk",
+        "line": "189",
+        "class": "1",
+        "was": "j<a.end",
+        "became": "false",
+        "result": "refused",
+        "source": "while j<a.end:"
+      }
+    ],
+    "human.lsrk": [
+      {
+        "file": "human.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "code!=0",
+        "became": "false",
+        "result": "refused",
+        "source": "if code!=0: return at_devices_pool_error(code:)"
+      },
+      {
+        "file": "human.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "job[8]!=0",
+        "became": "true",
+        "result": "refused",
+        "source": "if job[8]!=0: return 2"
+      },
+      {
+        "file": "human.lsrk",
+        "line": "56",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if job[5]!=0:"
+      },
+      {
+        "file": "human.lsrk",
+        "line": "60",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if phase==1:"
+      },
+      {
+        "file": "human.lsrk",
+        "line": "61",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "if done[5]!=0 and base_find(s: reply, needle: b\"current state: Booted\", start: 0)<0: return at_devices_end(edit job:, error: done[5])"
+      },
+      {
+        "file": "human.lsrk",
+        "line": "66",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "if phase==4 and done[5]!=0: return at_devices_request(edit job:, phase: 5, op: 21, count: 0)"
+      },
+      {
+        "file": "human.lsrk",
+        "line": "66",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if phase==4 and done[5]!=0: return at_devices_request(edit job:, phase: 5, op: 21, count: 0)"
+      },
+      {
+        "file": "human.lsrk",
+        "line": "75",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if code==36: return at_devices_bad"
+      }
+    ],
+    "native.lsrk": [
+      {
+        "file": "native.lsrk",
+        "line": "28",
+        "class": "1",
+        "was": "state.tag==6",
+        "became": "false",
+        "result": "refused",
+        "source": "if state.tag==6: size+=at_devices_width(state)"
+      },
+      {
+        "file": "native.lsrk",
+        "line": "63",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if base_validate(field)!=as_u64(size): return false"
+      },
+      {
+        "file": "native.lsrk",
+        "line": "84",
+        "class": "1",
+        "was": "choice.substring",
+        "became": "true",
+        "result": "refused",
+        "source": "if choice.substring: tag=256"
+      },
+      {
+        "file": "native.lsrk",
+        "line": "98",
+        "class": "1",
+        "was": "not at_devices_allocate(n: s.len, edit storage: data)",
+        "became": "true",
+        "result": "refused",
+        "source": "if not at_devices_allocate(n: s.len, edit storage: data): return 0xffffffffffffffff"
+      },
+      {
+        "file": "native.lsrk",
+        "line": "141",
+        "class": "1",
+        "was": "succeeded",
+        "became": "false",
+        "result": "refused",
+        "source": "if succeeded: next+=1"
+      },
+      {
+        "file": "native.lsrk",
+        "line": "148",
+        "class": "1",
+        "was": "next!=hits.len",
+        "became": "false",
+        "result": "refused",
+        "source": "if next!=hits.len: return at_devices_bad"
+      },
+      {
+        "file": "native.lsrk",
+        "line": "148",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if next!=hits.len: return at_devices_bad"
+      },
+      {
+        "file": "native.lsrk",
+        "line": "160",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "source": "return at_devices_merge_ids(b:, installed: true, mac:, hits:, edit d:)"
       }
     ]
   }

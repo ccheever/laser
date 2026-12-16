@@ -1,0 +1,77 @@
+pub fn test_cli_fw_session_storage() -> bool:
+	facets fuel
+	var head=CliFwStore(count: 0,used: 0,indexed: 0)
+	var rows: FixedArray[CliFwAtom,16]=fixed_new()
+	var data: FixedArray[u8,40]=fixed_new()
+	var table: FixedArray[u64,64]=fixed_new()
+	var s: FixedArray[u32,207]=fixed_new()
+	let ops=b"\x00\x01\x02\x03\x02\x07\x01\x02"
+	let expected=b"\x01\x02\x06\x01\x01\x01\x02\x01"
+	for i in 0..<ops.len:
+		let op=as_u32(ops[i])
+		let v=cli_fw_session(edit head:,edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit table: table.as_mut_slice(),edit s: s.as_mut_slice(),op:,key: b"key",print: b"print",job: b"job")
+		if v!=as_i64(as_u32(expected[i])): return false
+		if i==0 and (head.count!=1 or head.used!=3): return false
+		if i==3 and (head.count!=2 or head.used!=6 or not data.as_slice().eq_at(0,b"keyjob")): return false
+		let busy=cli_fw_read(head:,rows: rows.as_slice(),data: data.as_slice(),s: s.as_slice(),op: 10,key: b"")
+		if busy!=(i==3 or i==4): return false
+	if not data.as_slice().eq_at(0,b"keyprint") or head.count!=2 or head.used!=8: return false
+	if not cli_fw_read(head:,rows: rows.as_slice(),data: data.as_slice(),s: s.as_slice(),op: 12,key: b"key"): return false
+	if cli_fw_read(head:,rows: rows.as_slice(),data: data.as_slice(),s: s.as_slice(),op: 11,key: b"key"): return false
+	if cli_fw_session(edit head:,edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit table: table.as_mut_slice(),edit s: s.as_mut_slice(),op: 8,key: b"broken",print: b"q",job: b"job2")!=1: return false
+	if cli_fw_read(head:,rows: rows.as_slice(),data: data.as_slice(),s: s.as_slice(),op: 11,key: b"absent"): return false
+	return cli_fw_read(head:,rows: rows.as_slice(),data: data.as_slice(),s: s.as_slice(),op: 11,key: b"broken")
+
+pub fn test_cli_fw_session_pins() -> bool:
+	var head=CliFwStore(count: 5,used: 5,indexed: 20)
+	var rows: FixedArray[CliFwAtom,5]=fixed_new()
+	var data: FixedArray[u8,5]=fixed_new()
+	var s: FixedArray[u32,199]=fixed_new()
+	let alphabet=b"abcde"
+	for i in 0..<5:
+		rows[i]=CliFwAtom(first: i,size: 1,mark: 3)
+		data[i]=alphabet[i]
+	s[0]=1
+	s[1]=1
+	s[3]=1
+	s[4]=4
+	s[5]=2
+	s[6]=3
+	s[197]=1
+	if not cli_fw_release(edit head:,edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit s: s.as_mut_slice()): return false
+	if head.count!=4 or head.used!=4 or head.indexed!=0 or not data.as_slice().eq_at(0,b"bcde"): return false
+	if s[4]!=3 or s[5]!=1 or s[6]!=2 or s[197]!=0: return false
+	head.indexed=20
+	if not cli_fw_release(edit head:,edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit s: s.as_mut_slice()): return false
+	if head.indexed!=20: return false
+	s[3]=0
+	s[1]=0
+	if not cli_fw_release(edit head:,edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit s: s.as_mut_slice()): return false
+	return head.count==1 and head.used==1 and data[0]==98
+
+pub fn test_cli_fw_session_edges() -> bool:
+	var head=CliFwStore(count: 0,used: 0,indexed: 0)
+	var rows: FixedArray[CliFwAtom,4]=fixed_new()
+	var data: FixedArray[u8,8]=fixed_new()
+	var table: FixedArray[u64,16]=fixed_new()
+	var s: FixedArray[u32,199]=fixed_new()
+	if not cli_fw_mark(edit rows: rows.as_mut_slice(),id: 0): return false
+	if cli_fw_session(edit head:,edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit table: table.as_mut_slice(),edit s: s.as_mut_slice().take_mut(197),op: 1,key: b"a",print: b"a",job: b"a")!=1: return false
+	if cli_fw_session(edit head:,edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit table: table.as_mut_slice(),edit s: s.as_mut_slice().take_mut(197),op: 0,key: b"a",print: b"a",job: b"a")!=4: return false
+	if head.count!=1 or head.used!=1 or s[0]!=0: return false
+	s[1]=64
+	if cli_fw_session(edit head:,edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit table: table.as_mut_slice(),edit s: s.as_mut_slice(),op: 0,key: b"a",print: b"a",job: b"a")!=1: return false
+	s[198]=2
+	if cli_fw_read(head:,rows: rows.as_slice(),data: data.as_slice(),s: s.as_slice(),op: 13,key: b"a"): return false
+	if not cli_fw_read(head:,rows: rows.as_slice(),data: data.as_slice(),s: s.as_slice(),op: 12,key: b"a"): return false
+	s[0]=0
+	s[3]=1
+	if not cli_fw_read(head:,rows: rows.as_slice(),data: data.as_slice(),s: s.as_slice().take(197),op: 10,key: b""): return false
+	head.count=4
+	if not cli_fw_read(head:,rows: rows.as_slice(),data: data.as_slice(),s: s.as_slice(),op: 10,key: b""): return false
+	head.count=5
+	if cli_fw_read(head:,rows: rows.as_slice(),data: data.as_slice(),s: s.as_slice(),op: 10,key: b""): return false
+	head.count=1
+	if cli_fw_read(head:,rows: rows.as_slice(),data: data.as_slice(),s: s.as_slice().take(196),op: 10,key: b""): return false
+	s[0]=2
+	return not cli_fw_read(head:,rows: rows.as_slice(),data: data.as_slice(),s: s.as_slice(),op: 10,key: b"")

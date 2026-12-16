@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+admit.lsrk	88	1	!=	==	refused	26	if r.code!=0: return 0
+admit.lsrk	122	1	r.code!=0	false	SURVIVED	436	if r.code!=0: return false
+admit.lsrk	162	1	not wb_typeref(s:, edit r:)	true	refused	49	if not wb_typeref(s:, edit r:): return WB_ADMIT_INVALID
+admit.lsrk	192	1	max>all-total	true	refused	24	if max>all-total: total=all
+admit.lsrk	214	1	r.pos-b>rem	false	refused	20	if r.pos-b>rem: return wb_fail(edit r:, code: WE_EOF, at: b, x: 0, y: 0)
+admit.lsrk	224	1	as_u64(s.len)>WB_VALUE	false	refused	366	if as_u64(s.len)>WB_VALUE: return WB_ADMIT_SIZE
+admit.lsrk	245	1	id==0	true	refused	25	if id==0:
+admit.lsrk	252	1	<=	<	refused	24	if module and id<=13:

@@ -1,0 +1,11 @@
+@export_abi
+fn test_ks_clip_rule_and_same_url() -> bool:
+	facets fuel
+	var shape: FixedArray[u64,2]=fixed_new()
+	var rows: FixedArray[u32,7]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	rows[0]=1
+	if ks_clip_path_css(tag: 2,rule: 2,id: b"",shape: shape.as_slice(),rows: rows.as_slice(),edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_clip_path_css(tag: 2,rule: 1,id: b"",shape: shape.as_slice(),rows: rows.as_slice(),edit dst: dst.as_mut_slice())<=0: return false
+	let url=KsClipPath(tag: 1,url: 0,rule: 0,commands: 1,shape: 0)
+	return ks_clip_equal(a: url,b: url,leftId: b"x",rightId: b"x",leftShape: shape.as_slice().take(0),rightShape: shape.as_slice().take(0),leftRows: rows.as_slice().take(0),rightRows: rows.as_slice().take(0))

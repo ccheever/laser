@@ -1,0 +1,42 @@
+# {"command":["kmutate","repairs.lsrk","--root",".","--jobs","2","--max","40","--fast","if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat fast.head repairs.lsrk fast.tail > subject.lsrk && \"$LASER\" test subject.lsrk --json --pilot-fuel 300000000","--run","if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat full.head repairs.lsrk full.tail > subject.lsrk && \"$LASER\" test subject.lsrk --json --pilot-fuel 300000000"],"inputs":{"digest.lsrk":"686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa","fast.head":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","fast.tail":"da750dc9e5f373084cefa7c43c67c1673b35e3db62cfe24b1b2172e7ec51dc47","fields.lsrk":"05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581","full.head":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","full.tail":"da750dc9e5f373084cefa7c43c67c1673b35e3db62cfe24b1b2172e7ec51dc47","number.lsrk":"19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee","radix.lsrk":"51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a","repairs.lsrk":"3caa89ed78a7d92a0e060e03a82b720d911cda6979e3fe47ec5af0aee060b637","sweep.py":"c05b5dc96970afe6eb59aff9815b4ade73eb709ddf92dc554dc5f35e1c0d9d82","text.lsrk":"dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"},"pin":"3214567e49a7c269f30b969994aa3e2fde1541a2"}
+file	line	class	was	became	result	seconds	source
+repairs.lsrk	8	1	revision.len!=71 or not revision.eq_at(0,b"sha256:")	true	refused	2	if revision.len!=71 or not revision.eq_at(0,b"sha256:"): return false
+repairs.lsrk	8	1	!=	==	refused	2	if revision.len!=71 or not revision.eq_at(0,b"sha256:"): return false
+repairs.lsrk	8	1	revision.len!=71 or not revision.eq_at(0,b"sha256:")	false	refused	2	if revision.len!=71 or not revision.eq_at(0,b"sha256:"): return false
+repairs.lsrk	8	1	not	(removed)	refused	2	if revision.len!=71 or not revision.eq_at(0,b"sha256:"): return false
+repairs.lsrk	8	1	or	and	refused	3	if revision.len!=71 or not revision.eq_at(0,b"sha256:"): return false
+repairs.lsrk	8	1	false	true	refused	2	if revision.len!=71 or not revision.eq_at(0,b"sha256:"): return false
+repairs.lsrk	10	1	!=	==	refused	2	if base_sha256(s: source,edit dst: bytes.as_mut_slice())!=32: return false
+repairs.lsrk	10	1	base_sha256(s: source,edit dst: bytes.as_mut_slice())!=32	false	refused	0	if base_sha256(s: source,edit dst: bytes.as_mut_slice())!=32: return false
+repairs.lsrk	10	1	false	true	SURVIVED	4	if base_sha256(s: source,edit dst: bytes.as_mut_slice())!=32: return false
+repairs.lsrk	12	1	<	<=	refused	0	for i in 0..<32:
+repairs.lsrk	14	1	revision[7+i*2]!=hex[v>>4] or revision[8+i*2]!=hex[v&15]	true	refused	2	if revision[7+i*2]!=hex[v>>4] or revision[8+i*2]!=hex[v&15]: return false
+repairs.lsrk	14	1	!=	==	refused	2	if revision[7+i*2]!=hex[v>>4] or revision[8+i*2]!=hex[v&15]: return false
+repairs.lsrk	14	1	revision[7+i*2]!=hex[v>>4] or revision[8+i*2]!=hex[v&15]	false	refused	2	if revision[7+i*2]!=hex[v>>4] or revision[8+i*2]!=hex[v&15]: return false
+repairs.lsrk	21	1	!=	==	refused	3	if rows.len%5!=0 or base_validate(source)!=as_u64(source.len): return -2
+repairs.lsrk	21	1	rows.len%5!=0 or base_validate(source)!=as_u64(source.len)	false	refused	3	if rows.len%5!=0 or base_validate(source)!=as_u64(source.len): return -2
+repairs.lsrk	25	1	<	<=	refused	0	for i in 0..<rows.len/5:
+repairs.lsrk	27	1	!=	==	refused	2	if rows[p]!=0: continue
+repairs.lsrk	27	1	rows[p]!=0	false	refused	2	if rows[p]!=0: continue
+repairs.lsrk	28	1	and	or	refused	3	if applied==0 and not cli_vnext_revision(source:,revision:): return -3
+repairs.lsrk	28	1	applied==0 and not cli_vnext_revision(source:,revision:)	true	refused	3	if applied==0 and not cli_vnext_revision(source:,revision:): return -3
+repairs.lsrk	33	1	>	>=	refused	2	if start<cursor or end<start or end>source.len or b<a or b>text.len: return -2
+repairs.lsrk	33	1	or	and	refused	2	if start<cursor or end<start or end>source.len or b<a or b>text.len: return -2
+repairs.lsrk	33	1	>	>=	refused	3	if start<cursor or end<start or end>source.len or b<a or b>text.len: return -2
+repairs.lsrk	33	1	start<cursor or end<start or end>source.len or b<a or b>text.len	true	refused	2	if start<cursor or end<start or end>source.len or b<a or b>text.len: return -2
+repairs.lsrk	33	1	or	and	refused	3	if start<cursor or end<start or end>source.len or b<a or b>text.len: return -2
+repairs.lsrk	33	1	or	and	refused	2	if start<cursor or end<start or end>source.len or b<a or b>text.len: return -2
+repairs.lsrk	34	1	<	<=	refused	3	if start<source.len and (source[start]&192)==128: return -2
+repairs.lsrk	34	1	start<source.len and (source[start]&192)==128	false	refused	2	if start<source.len and (source[start]&192)==128: return -2
+repairs.lsrk	34	1	start<source.len and (source[start]&192)==128	true	refused	2	if start<source.len and (source[start]&192)==128: return -2
+repairs.lsrk	35	1	end<source.len and (source[end]&192)==128	false	refused	3	if end<source.len and (source[end]&192)==128: return -2
+repairs.lsrk	35	1	==	!=	refused	3	if end<source.len and (source[end]&192)==128: return -2
+repairs.lsrk	36	1	!=	==	refused	2	if base_validate(text.tail(a).take(b-a))!=as_u64(b-a): return -2
+repairs.lsrk	36	1	base_validate(text.tail(a).take(b-a))!=as_u64(b-a)	true	refused	2	if base_validate(text.tail(a).take(b-a))!=as_u64(b-a): return -2
+repairs.lsrk	37	1	>	>=	refused	2	if start-cursor>dst.len-n: return -1
+repairs.lsrk	38	1	<	<=	refused	0	for j in cursor..<start:
+repairs.lsrk	41	1	b-a>dst.len-n	false	refused	2	if b-a>dst.len-n: return -1
+repairs.lsrk	41	1	b-a>dst.len-n	true	refused	3	if b-a>dst.len-n: return -1
+repairs.lsrk	42	1	<	<=	refused	0	for j in a..<b:
+repairs.lsrk	47	1	source.len-cursor>dst.len-n	true	refused	2	if source.len-cursor>dst.len-n: return -1
+repairs.lsrk	47	1	>	>=	refused	2	if source.len-cursor>dst.len-n: return -1

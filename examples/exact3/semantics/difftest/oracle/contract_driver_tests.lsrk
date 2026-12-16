@@ -1,0 +1,73 @@
+// These are protocol probes. Every nontrivial producer reply is synthetic.
+pub fn test_dt_contract_text_call() -> u32:
+	var call=cli_compile(source: 7)
+	if call.source!=7 or call.stage!=12 or call.plan!=4294967295: return 1
+	for i in 12..<20:
+		if call.stage!=i: return 2
+		if not cli_compile_resume(edit turn: call, stage: i, value: i+50, map: 21, errors: 0): return 3
+	if call.stage!=0 or call.plan!=69 or call.map!=4294967295: return 4
+	return 0
+
+pub fn test_dt_contract_mapped_call() -> u32:
+	var call=cli_compile_path_mapped(path: 7)
+	if not call.mapped or call.path!=7 or call.stage!=10: return 1
+	if cli_compile_resume(edit turn: call, stage: 11, value: 9, map: 10, errors: 0): return 2
+	if not cli_compile_resume(edit turn: call, stage: 10, value: 11, map: 0, errors: 0): return 3
+	if call.stage!=11 or call.source!=11: return 4
+	if cli_compile_resume(edit turn: call, stage: 11, value: 9, map: 4294967295, errors: 0): return 5
+	if call.stage!=11 or call.plan!=4294967295: return 6
+	if not cli_compile_resume(edit turn: call, stage: 11, value: 9, map: 10, errors: 0): return 7
+	if call.stage!=0 or call.plan!=9 or call.map!=10: return 8
+	return 0
+
+pub fn test_dt_contract_refuse_call() -> u32:
+	var call=cli_compile_path_source(path: 2, source: 13)
+	if call.stage!=11 or call.source!=13: return 1
+	if not cli_compile_resume(edit turn: call, stage: 11, value: 8, map: 3, errors: 4): return 2
+	if call.stage!=1 or call.errors!=1 or call.plan!=4294967295: return 3
+	if cli_compile_resume(edit turn: call, stage: 11, value: 8, map: 3, errors: 0): return 4
+	return 0
+
+pub fn test_dt_contract_properties_call() -> u32:
+	if cli_properties(parsed: false, declarations: 31, error: 9)!=9: return 1
+	if cli_properties(parsed: true, declarations: 31, error: 9)!=31: return 2
+	var rows: FixedArray[u32,30]=fixed_new()
+	for i in 0..<6:
+		let op=cli_check_properties_path(session: 3, generation: 1, history: rows.as_slice().take(i*5))
+		if i<5 and op!=40+i: return 3
+		if i==5 and op!=46: return 4
+		if i==5 and cli_check_suggestions_path(session: 3, generation: 1, history: rows.as_slice().take(i*5))!=47: return 5
+		rows[i*5]=3
+		rows[i*5+1]=1
+		rows[i*5+2]=i
+		rows[i*5+3]=op
+	if cli_check_properties_path(session: 3, generation: 1, history: rows.as_slice())!=0: return 6
+	if cli_check_properties_path(session: 3, generation: 2, history: rows.as_slice())!=6: return 7
+	rows[29]=5
+	if cli_check_properties_path(session: 3, generation: 1, history: rows.as_slice())!=5: return 8
+	return 0
+
+pub fn test_dt_due_order() -> u32:
+	// Session::due compares instants with total_cmp, then kind and index.
+	if not cp_session_data_due(at: 0x8000000000000000, due: 4, index: 0, prior_at: 0, prior: 0, prior_index: 0): return 1
+	if not cp_session_data_due(at: 0, due: 2, index: 8, prior_at: 0, prior: 3, prior_index: 0): return 2
+	if cp_session_data_due(at: 0, due: 2, index: 8, prior_at: 0, prior: 2, prior_index: 7): return 3
+	if cp_session_data_due(at: 0, due: 4, index: 0, prior_at: 0, prior: 4, prior_index: 1): return 4
+	return 0
+
+pub fn test_dt_due_limit() -> u32:
+	if cp_session_data_visit(at: 0, through: 0, last: 0, total: true, fires: 4095)!=4096: return 1
+	if cp_session_data_visit(at: 0, through: 0, last: 0, total: true, fires: 4096)!=4097: return 2
+	if cp_session_data_visit(at: 0x7ff8000000000000, through: 0, last: 0, total: false, fires: 0)!=0: return 3
+	if cp_session_data_visit(at: 0, through: 0, last: 1, total: false, fires: 4096)!=1: return 4
+	return 0
+
+pub fn test_dt_due_dispatch() -> u32:
+	if cp_session_data_run_due(data: false, select: 0, due: 4, schedule: false)!=1: return 1
+	if cp_session_data_run_due(data: false, select: 262144, due: 2, schedule: false)!=2: return 2
+	if cp_session_data_run_due(data: true, select: 0, due: 3, schedule: false)!=3: return 3
+	if cp_session_data_run_due(data: true, select: 2, due: 0, schedule: true)!=4: return 4
+	if cp_session_data_run_due(data: true, select: 2, due: 0, schedule: false)!=0: return 5
+	if not cp_session_data_defer(data: true, due: 1): return 6
+	if cp_session_data_defer(data: true, due: 2): return 7
+	return 0

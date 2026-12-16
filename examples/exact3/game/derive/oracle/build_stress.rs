@@ -1,5 +1,10 @@
 // Compare the conversions used by look_bytes on generated Rust strings.
 include!(concat!(env!("TMPDIR"),"/abi/derive.rs"));
+#[allow(dead_code)]
+mod pieces {
+    use crate as gdr;
+    include!("adapter/pieces.rs");
+}
 fn main(){
     let mut x=0x936b8a57c114329u64;
     let mut count=0;
@@ -16,6 +21,7 @@ fn main(){
             _=>format!("slot-{x:x}-{scalar}")
         };
         let rust=name.replace('-',"_").to_uppercase();
+        assert_eq!(pieces::package(&name),rust,"split {name:?}");
         let len=gdr_package(name.as_bytes(),&mut buf).unwrap();
         assert_eq!(len,rust.len() as i64,"name #{i} {name:?}");
         assert_eq!(&buf[..len as usize],rust.as_bytes(),"name #{i} {name:?}");
@@ -25,6 +31,7 @@ fn main(){
             7=>format!("{}{}",x,i),_=>x.to_string()
         };
         let stock=text.parse::<u64>().ok();
+        assert_eq!(pieces::description(&text),stock,"split {text:?}");
         let k=gdr_description(text.as_bytes()).unwrap();
         assert_eq!((k.code,k.value),stock.map(|v|(0,v)).unwrap_or((3,0)),"digest #{i} {text:?}");
         let got=gdr_bake(true,true,name.as_bytes(),name.as_bytes(),text.as_bytes(),x).unwrap();

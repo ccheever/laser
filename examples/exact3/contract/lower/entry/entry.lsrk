@@ -1,0 +1,141 @@
+// One immutable request per lowering. Port 0 checks for an ordinary
+// target. Port 1 selects an origin. Port 2 keeps the admitted tier
+// even when the file declares a collection.
+record ClEntry:
+  tier: u32
+  capture: u32
+  profile: u32
+  port: u32
+  first: bool
+  finalize: bool
+
+fn cl_lower_all_with_options(capture, profile, tier: u32) -> ClEntry:
+  return ClEntry(tier:, capture:, profile:, port: 0, first: false, finalize: false)
+
+fn cl_lower_all(capture, profile: u32) -> ClEntry:
+  return cl_lower_all_with_options(capture:, profile:, tier: 2)
+
+fn cl_lower_all_inline(capture, profile: u32) -> ClEntry:
+  return cl_lower_all_with_options(capture:, profile:, tier: 0)
+
+fn cl_lower_at_tier(tier: u32) -> ClEntry:
+  var call=cl_lower_all_with_options(capture: 0, profile: 0, tier:)
+  call.first=true
+  return call
+
+fn cl_lower() -> ClEntry:
+  return cl_lower_at_tier(2)
+
+fn cl_lower_inline() -> ClEntry:
+  return cl_lower_at_tier(0)
+
+fn cl_lower_admitted_with_options(capture, profile: u32, port: bool, tier: u32, finalize: bool) -> ClEntry:
+  var call=cl_lower_all_with_options(capture:, profile:, tier:)
+  if port:
+    call.port=2
+    call.finalize=finalize
+  return call
+
+fn cl_lower_admitted(capture, profile: u32, port, compile_components, finalize: bool) -> ClEntry:
+  return cl_lower_admitted_with_options(capture:, profile:, port:, tier: 2*as_u32(compile_components), finalize:)
+
+fn cl_lower_with_collection_port_captured(capture: u32) -> ClEntry:
+  var call=cl_lower_all(capture:, profile: 0)
+  call.port=1
+  return call
+
+fn cl_lower_with_collection_port() -> ClEntry:
+  return cl_lower_with_collection_port_captured(0)
+
+fn cl_lower_with_collection_port_mapped() -> ClEntry:
+  return cl_lower_with_collection_port_captured(2)
+
+fn cl_lower_with_collection_port_finalizing_account(capture: u32) -> ClEntry:
+  var call=cl_lower_with_collection_port_captured(capture)
+  call.finalize=true
+  return call
+
+// Called after hole and collection validation. The expansion producer
+// supplies the remaining facts. Resolve tier and flags in this generation.
+fn cl_lower_for_port_tier(call: ClEntry, cx: ClLowerCx, generation: u64, checked: u32, origin, instances, unexpanded, chrome, a11y, assets: bool) -> ClPlanLowering:
+  requires checked<4294967295 and call.tier<=2
+  var flags=as_u32(call.capture!=0)
+  if instances: flags=flags|2
+  if unexpanded: flags=flags|4
+  if not cl_component_tier_compiles_defs(call.tier) or (origin and call.port==1): flags=flags|8
+  if chrome: flags=flags|16
+  if a11y: flags=flags|32
+  if assets: flags=flags|64
+  if cl_cx_stops_at_retention(cx.stop): flags=flags|128
+  if origin: flags=flags|256
+  return cl_cli_plan_begin(generation:, checked:, wrapper: false, flags:)
+
+// A failed selective attempt has no checked lease to release yet. Open
+// only after all transformations, on the selected file revision.
+fn cl_lower_with_sites(job: ClPlanLowering, call: ClEntry, cx: ClLowerCx, revision, builder: u32, file: Slice[u32], dst: Arena[u8]) -> ClCliBuild:
+  facets fuel
+  requires builder<4294967295 and file.len>=7
+  var stop: u32=0
+  if cx.stop!=CL_NONE: stop=cx.stop+1
+  return cl_cli_build_begin(job:, checked: job.checked, revision:, builder:, kind: 0, stop:, terminal: call.profile==1, file:, dst:)
+
+fn cl_entry_open(job: ClPlanLowering, state: ClCliBuild, lowerer, sites, options: u32) -> ClCheckedJob:
+  requires lowerer<4294967295 and job.checked<4294967295 and state.app.builder<4294967295 and state.input.expanded<4294967295 and state.input.types<4294967295
+  return cl_checked_open(generation: job.generation, checked: job.checked, syntax: state.input.expanded, shapes: state.input.types, lowerer:, builder: state.app.builder, sites:, options:)
+
+// Body and builder callbacks use the same active lease. Admission,
+// surface encoding and the site seal have dedicated Plan operations.
+// Never let an arbitrary callback stand in for any of the three.
+fn cl_lower_body(edit state: ClCliBuild, edit job: ClPlanLowering, live: ClCheckedJob, phase: u32, ok, errors: bool) -> bool:
+  if live.job.phase!=1 or live.job.inputs!=job.checked or live.job.pending!=CL_NONE: return false
+  if live.syntax!=state.input.expanded or live.shapes!=state.input.types: return false
+  return cl_cli_build_reply(edit state:, edit job:, generation: live.generation, builder: live.builder, phase:, ok:, errors:)
+
+// Finish once. Reject stale, busy or unsealed jobs before committing
+// the refusal merge. A caller has already drained any requested capture,
+// including when the body stopped with no diagnostic.
+fn cl_entry_finish(edit job: ClPlanLowering, edit live: ClCheckedJob, state: ClCliBuild, dst: Arena[u8], capture, errors, warnings: u32, data: Slice[u8], rows: Slice[u32], assets: u32, edit order: Slice[u32]) -> u32:
+  facets fuel
+  if job.phase!=14 or live.job.phase!=1 or job.generation!=live.generation: return CL_NONE
+  if live.builder!=state.app.builder or live.job.inputs!=job.checked: return CL_NONE
+  var next=job
+  let count=cl_cli_plan_finish(edit state: next, generation: live.generation, data:, errors: rows, assets:, edit order:)
+  if count==CL_NONE: return CL_NONE
+  if next.result!=CL_NONE:
+    if cl_cli_result_find(state:, job: next, generation: live.generation, dst:)==0xffffffffffffffff: return CL_NONE
+  if not cl_checked_finish(edit state: live, generation: job.generation, builder: state.app.builder, result: next.result, capture:, errors:, warnings:): return CL_NONE
+  job=next
+  return count
+
+fn cl_entry_cancel(edit job: ClPlanLowering, edit live: ClCheckedJob, generation: u64, builder: u32) -> bool:
+  if job.generation!=generation or job.phase!=13 or live.job.inputs!=job.checked: return false
+  if not cl_checked_finish(edit state: live, generation:, builder:, result: CL_NONE, capture: CL_NONE, errors: CL_NONE, warnings: CL_NONE): return false
+  job.phase=16
+  job.refused=1
+  job.pending=CL_NONE
+  return true
+
+// Synchronous decisions when the checked file and builder are still
+// native loans. Return values select inline recheck, asset validation,
+// selective admission, caller spans and frame eligibility in bit order.
+@export_abi
+pub fn cl_entry_prepare(tier, stop: u32, closed, assets, origin, verification: bool) -> u32:
+  if tier>2: return CL_NONE
+  let defs=cl_component_tier_compiles_defs(tier)
+  var flags=as_u32(not defs and closed)
+  if assets and not cl_cx_stops_at_retention(stop): flags+=2
+  if defs and not origin: flags+=4
+  if not verification: flags+=8
+  if cl_component_tier_compiles_frames(tier): flags+=16
+  return flags
+
+// Only a declined selective check can trigger fallback. The selected
+// expansion needs the same carry and transform passes as a fallback.
+@export_abi
+pub fn cl_entry_revisit(selected, closed, carried, chrome, a11y: bool) -> u32:
+  if not selected and not closed: return 0
+  var flags=as_u32(not selected)
+  if carried: flags+=2
+  if chrome: flags+=4
+  if a11y: flags+=8
+  return flags
