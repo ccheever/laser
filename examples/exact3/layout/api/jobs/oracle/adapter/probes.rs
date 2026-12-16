@@ -512,29 +512,31 @@ mod jobs_audit {
 
     #[test]
     fn cache_owner() {
-        struct Table<const N: usize>(Rc<core::cell::Cell<usize>>);
+        struct Table<const N: usize>(Rc<core::cell::Cell<usize>>, Rc<core::cell::Cell<usize>>);
         impl<const N: usize> InlineCacheTable for Table<N> {
-            fn as_any_mut(&mut self) -> &mut dyn core::any::Any { self }
+            fn as_any_mut(&mut self) -> &mut dyn core::any::Any { self.1.set(self.1.get()+1); self }
             fn close(self: Box<Self>, _: &FragmentArena) { self.0.set(self.0.get()+N); }
         }
         let (mut job, _) = sample();
         let state = &mut job.state;
         let slot = &mut state.inline_cache;
         let count = Rc::new(core::cell::Cell::new(0));
+        let visits = Rc::new(core::cell::Cell::new(0));
         assert_eq!(slot.with_if_present::<Table<3>, _>(|_| 9), None);
         assert!(catch_unwind(AssertUnwindSafe(|| slot.with_or_init::<Table<3>, _>(
             || panic!("constructor"), |_| ()))).is_err());
-        assert_eq!(slot.with_or_init(|| Table::<3>(count.clone()), |_| 7), 7);
+        assert_eq!(slot.with_or_init(|| Table::<3>(count.clone(),visits.clone()), |_| 7), 7);
         assert_eq!(slot.with_if_present::<Table<3>, _>(|_| 9), Some(9));
         assert_eq!(slot.with_if_present::<Table<4>, _>(|_| 5), None);
         assert!(catch_unwind(AssertUnwindSafe(|| slot.with_or_init(
-            || Table::<4>(count.clone()), |_| ()))).is_err());
+            || Table::<4>(count.clone(),visits.clone()), |_| ()))).is_err());
         slot.close(&state.arena);
         slot.close(&state.arena);
         assert_eq!(count.get(), 3);
-        slot.with_or_init(|| Table::<4>(count.clone()), |_| ());
+        slot.with_or_init(|| Table::<4>(count.clone(),visits.clone()), |_| ());
         slot.close(&state.arena);
         assert_eq!(count.get(), 7);
+        assert_eq!(visits.get(), 5);
     }
 
     #[test]

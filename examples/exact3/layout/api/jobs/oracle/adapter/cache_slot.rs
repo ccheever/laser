@@ -17,13 +17,15 @@ impl InlineCacheSlot {
     ) -> Option<R> {
         let mut loan = self.loan.borrow_mut();
         let mut header = loan.0;
-        let mismatch = loan.1.as_mut().is_some_and(|t| !t.as_any_mut().is::<T>());
+        let present = loan.1.is_some();
+        let table = loan.1.as_mut().and_then(|t| t.as_any_mut().downcast_mut::<T>());
+        let mismatch = present && table.is_none();
         let action = jobs_k::ffi::la_jobs_inline_slot(
             self.session, self.generation, 1 + u64::from(mismatch), init.is_some(), false, &mut header,
         ).unwrap();
         match action {
             0 => return None,
-            1 => (),
+            1 => return Some(f(table.unwrap())),
             2 => panic!("mismatched inline cache table type"),
             3 => {
                 let table = init.unwrap()();
@@ -31,7 +33,7 @@ impl InlineCacheSlot {
             }
             _ => unreachable!(),
         }
-        Some(f(loan.1.as_mut().unwrap().as_any_mut().downcast_mut::<T>().unwrap()))
+        Some(f(loan.1.as_mut().unwrap().as_any_mut().downcast_mut::<T>().expect("mismatched inline cache table type")))
     }
 
     pub fn with_if_present<T: InlineCacheTable, R>(&self, f: impl FnOnce(&mut T) -> R) -> Option<R> {
