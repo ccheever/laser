@@ -18,7 +18,7 @@ root = Path(env['CARGO_TARGET_DIR']).resolve().parent
 rust = Path(env.get('RUST_TREE') or (Path(env['LANE_ROOT'])/'rust'))
 work = root/'store_miri'
 work.mkdir(exist_ok=True)
-env.update(CARGO_NET_OFFLINE='true', TMPDIR=str(work), CARGO_TARGET_DIR=str(work/'target'))
+env.update(CARGO_NET_OFFLINE='true', TMPDIR=str(work))
 toolchain = '+'+env.get('MIRI_TOOLCHAIN','nightly-2026-08-21')
 stock = rust/'game/store'
 store = work/'store'
@@ -132,6 +132,8 @@ def check():
         run('cc','-shared','-Wl,--whole-archive',archive,'-Wl,--no-whole-archive','-o',lib)
     report=dict(commands=commands, toolchain=run('rustc',toolchain,'--version').strip())
     for mode in ['stock','adapted']:
+        # copytree preserves old mtimes. Never reuse adapted objects for stock.
+        env['CARGO_TARGET_DIR']=str(work/('target-'+mode))
         env['MIRIFLAGS']='-Zmiri-strict-provenance'
         if mode=='adapted':
             adapt()
@@ -147,8 +149,9 @@ def check():
             if mode=='adapted':
                 assert set(r[0] for r in trace)=={'gs_column_prepare','gs_allocator_matches','gs_advance','gs_lend_read'}, trace
                 report['seeded_calls' if seed else 'control_calls']=trace
-            if mode=='adapted':
                 assert ('K_LEND_RESULT '+('1' if seed else '461')) in output, output[-1600:]
+            else:
+                assert not trace and 'K_LEND_RESULT' not in output
             if seed:
                 assert status and 'error: Undefined Behavior' in output and 'sound.rs:' in output, output[-1600:]
             else:

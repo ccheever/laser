@@ -19,13 +19,27 @@ if not env.get('EXACT3_PIN'):
     env['EXACT3_PIN'] = subprocess.check_output(['git','-C',rust,'rev-parse','HEAD'],text=True).strip()
 env['TMPDIR']=str(scratch.parent)
 scratch.parent.mkdir(parents=True,exist_ok=True)
+if mode==['sparse']:
+    import sparse
+    sparse.measure(here,scratch/'scratch',pin)
+    sys.exit()
+if mode not in (['audit'],['all'],['slice'],['vectors'],['bench'],['bytes'],['miri']):
+    raise SystemExit('expected slice, vectors, bytes, miri, audit, sparse, bench or no argument')
+if mode==['audit']:
+    import sweep
+    env.setdefault('LANE_ROOT',str(scratch))
+    sweep.check(here,scratch.parent,pin,True)
+    sys.exit()
 if mode in (['bytes'],['miri']):
     name = 'bytecheck' if mode==['bytes'] else 'miri'
     subprocess.run([sys.executable,'-B',f'oracle/{name}.py'],check=True)
     sys.exit()
 if mode==['all']:
     import cases
+    import sweep
     from finish import finish
+    env.setdefault('LANE_ROOT',str(scratch))
+    audit=sweep.check(here,scratch.parent,pin)
     cases.stock(rust, Path(env['CARGO_TARGET_DIR']).resolve(), scratch.parent/'stock.log')
     for name in ['bytecheck','miri']:
         subprocess.run([sys.executable,'-B',f'oracle/{name}.py'],check=True)
@@ -78,6 +92,4 @@ elif mode == ['all']:
     target = Path('store/evidence.json')
     target.unlink(missing_ok=True)
     subprocess.run(['./check.sh'], check=True)
-    finish(here, rust, scratch)
-else:
-    raise SystemExit('expected slice, vectors, bytes, miri, bench or no argument')
+    finish(here, rust, scratch, audit)

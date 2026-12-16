@@ -5,9 +5,11 @@ from pathlib import Path
 import sys
 
 from cases import compare
+import answers
+import release
 
 
-def finish(here, rust, scratch):
+def finish(here, rust, scratch, audit):
     work = scratch/'scratch'
     stage = scratch/'laser/examples/exact3/game/store'
     build = work/'store-joined-check'
@@ -17,6 +19,8 @@ def finish(here, rust, scratch):
         'oracle/replay.lsrk','oracle/adapter.py','oracle/adapter/column.py',
         'oracle/probes.tsv','oracle/mutations.tsv','oracle/observe.rs','oracle/pages.rs'))
     pairs = compare(here, rust, scratch.parent/'stock.log', work)
+    substitutions = answers.check(here,rust,work)
+    optimized = release.check(here,rust,work)
     os.chdir(here.parent)
     sys.path[0] = str(here.parent/'oracle')
     from section import verify
@@ -41,7 +45,12 @@ def finish(here, rust, scratch):
         assert miri[arm+'_lending_refuses_its_current_row']=='passed'
         assert miri[arm+'_seeded_current_copy_aliases_a_live_writer']=='UB detected'
     cases = json.loads((here/'cases.json').read_text())
-    report.update(byte_column=byte, case_replay=dict(paired=pairs, stock=cases['stock'],
+    assert audit['compiler_pin']==fresh['compiler_pin']
+    report.update(sweep=dict(totals=audit['totals'], contracts=audit['contracts'],
+                             command='./check.sh audit', inputs_sha256=audit['inputs_sha256'],
+                             details='mutation-results.json'),
+                  substituted=substitutions, release_cases=optimized,
+                  byte_column=byte, case_replay=dict(paired=pairs, stock=cases['stock'],
                   commands=cases['commands'], details='cases.json', miri=miri),
                   shared_totals=fresh['totals'], production_sha256=fresh['source_sha256'])
     path.write_text(json.dumps(report,indent=2)+'\n')

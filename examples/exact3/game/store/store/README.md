@@ -27,6 +27,21 @@ Rust still has the component representation, host panic and unwinding, and typed
 
 Compare identical optimized store operations on the same seeded indices, validating all outputs. Alternate Rust and K first after warm-up, retain the raw pairs and a repeat Rust control, and report median paired change and separate process peak RSS. This is a baseline on a shared machine. No shipping decision follows from it.
 
-The initial group oracle contains 160 Rust and 123 K lines plus a 57-line Python adapter. These are scaffolding. The inherited harness also uses the lead's joined driver, allocator oracle, adapters and generated bindings.
+The stamp benchmark compares the optimized prepared part of Column::mark with one synchronous binding call per update. [Raw samples](bench.json) include the Rust repeat and the checksum. No allocation, clone or page preparation is timed.
 
 For the integrated comparison use the pinned release test measure_one_late_page. It reports integer nanoseconds per query for 100,000 sparse queries over each of 1,024 and 8,192 entities. After two warm-ups, alternate the first executable over eleven pairs and run a Rust repeat last each round. Compare paired median percentage changes and the interquartile range of the paired changes. Measure process peak RSS separately from the query timer. This comparison includes all the joined providers. It cannot isolate the cost of store routing or page updates.
+
+## Reproduction
+
+Use the toolchain from the pinned game workspace for ordinary Cargo and rustc commands. The Miri check needs the installed nightly-2026-08-21 toolchain and its prepared MIRI_SYSROOT. On macOS the script looks for the installed cache. In a checkout exported without git metadata provide EXACT3_PIN. The script also uses Node, Python 3, a C linker, and kmutate for a fresh sweep. It builds in the parent directory of CARGO_TARGET_DIR. Keep that directory private to one run.
+
+* Run `./check.sh` for the stock suite, byte session, Miri, compiled contracts, shared join, adapted suite, native case pairs, wrong answers and release cases. It verifies the inputs of the recorded mutation sweep and runs a new sweep on mismatch. The shared root command regenerates the common part of [the evidence](evidence.json). This group command adds the individual reports.
+* Run `./check.sh audit` for a fresh sample of up to 40 faults per production file. See [the mutation report](mutation-results.json) and [equivalences](mutation-survivors.tsv).
+* Run `./check.sh slice` for the local page, fallback and poison observations, `./check.sh bytes` for the independent owner, or `./check.sh miri` for the strict-provenance alias witness. The Miri bridge exchanges only integers and booleans in scratch.
+* Run `./check.sh bench` for row stamps. Run `./check.sh sparse` after the main check to use the release binaries for the [sparse query samples](sparse.json).
+
+## What is included
+
+The six production K files contain 319 lines, including the independent 128-line byte owner. The group scaffolding comprises 573 Rust lines, 319 K test lines, 1,085 Python lines and 12 shell lines. These figures include the adapters (155 lines of Python generating Rust and 43 lines for the Miri exchange). They exclude generated bindings, vectors and the shared lead harness. The byte owner is limited to initialized byte representations and a single retained table. Typed Rust bundles, component hooks, original panic formatting and pointer lifetimes remain with Rust. See [blockers](BLOCKERS.md).
+
+The [case report](cases.json) tracks all five integration files via the original Rust assertions, live K entry names and first-line panic messages. These cases exercise the mixed implementation. The nine portable families and independent byte tests are the subset with differential and Wasm replays. The [answer controls](answers.json) run in another scratch build and replace each successful return or buffer effect independently.

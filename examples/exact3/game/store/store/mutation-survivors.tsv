@@ -1,0 +1,4 @@
+file	line	was	became	reason
+store/access.lsrk	39	<	<=	When page equals first both branches return that identical value.
+store/allocator.lsrk	32	<	<=	At equality the assignment stores the existing lowest index.
+store/bytes_owner.lsrk	95	not gs_slot_find(edit bytes:, slot:, row:)	false	gs_slot_read repeats the same pure presence test before any copy. Both paths refuse an absent row without touching dst, including a length mismatch.
