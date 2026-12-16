@@ -16,7 +16,7 @@ assert identity['compiler']==os.environ.get('K_PIN',identity['compiler'])
 evidence=dict(**identity,rungs={'1':[],'2':[],'3':[]})
 
 def run(r,*args,refuse=False,**fields):
-    cmd=shlex.join(list(map(str,args))).replace(str(laser),'$LASER').replace(str(root),'$PORT').replace(str(root.parent),'$PORT/..')
+    cmd=shlex.join(list(map(str,args))).replace(sys.executable,'python3').replace(str(laser),'$LASER').replace(str(root),'$PORT').replace(str(root.parent),'$PORT/..')
     result=subprocess.run(args,cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     log=result.stdout
     if args[0]=='rustc' and 'maps.rs' in args: cmd='rustc --edition=2021 maps.rs $CARGO_ARTIFACTS'
@@ -58,7 +58,7 @@ def oracle():
             assert row['rust']['checksum']==row['k']['checksum']
             print(row,flush=True)
             pairs.append(row)
-        Path('baseline.json').write_text(json.dumps(dict(workload='weighted surviving runs',pairs=pairs,**identity),indent=2)+'\n')
+        (work/'baseline.json').write_text(json.dumps(dict(workload='weighted surviving runs',pairs=pairs,**identity),indent=2)+'\n')
         return
     rows=run(2,'./steady','vectors')
     path=Path('oracle/steady.tsv')
@@ -127,6 +127,7 @@ def main():
         (work/'fault.lsrk').write_text((Path('runs.lsrk').read_text()+replay()).replace(before,after))
         run(2,laser,'test','fault.lsrk',mutation=[before,after],refuse=True)
 
+    run(2,sys.executable,'-B',root/'oracle/gate.py')
     import bypass
     bypass.audit(work,evidence['rungs']['2'])
     subprocess.run([sys.executable,'-B','oracle/snapshots.py'],check=True)
@@ -139,4 +140,4 @@ def main():
 if __name__=='__main__':
     try: main()
     finally:
-        if mode=='all': Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        if mode=='all': (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
