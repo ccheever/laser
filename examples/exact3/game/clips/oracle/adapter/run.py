@@ -37,6 +37,20 @@ lock.write_text(s.replace(needle,needle+'\n "laser-lane",')+'\n[[package]]\nname
 with (src/"lib.rs").open("a") as f:
     f.write("\nuse laser_lane;\n")
 exec((here/"oracle/adapter/bodies.py").read_text())
+exec((here/"oracle/adapter/dispatch.py").read_text())
+check_readers(src)
+# Recreate the audited fallback in an isolated copy. Public curves and
+# their tests still use K, but neither internal source was redirected.
+fallback=out/"rust-readers"
+fallback.mkdir()
+for name in ("clip.rs","interpolation.rs"):
+    shutil.copyfile(game/crate/"src"/name,fallback/name)
+try:
+    check_readers(fallback)
+except RuntimeError as refusal:
+    evidence["reader_control"]=dict(refused=True,reason=str(refusal))
+else:
+    raise RuntimeError("internal Rust interpolation escaped the adapter gate")
 os.environ["CARGO_TARGET_DIR"]=str(out/"adapter-target")
 os.environ["RUSTFLAGS"]="-Lnative="+str(out)
 evidence["adapter"]={}
