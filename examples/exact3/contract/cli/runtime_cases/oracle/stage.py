@@ -9,7 +9,7 @@ def stage(work,cli):
         path=work/folder
         if path.is_symlink(): path.unlink()
         path.mkdir(exist_ok=True)
-    shutil.copy(tests/"support/core_runner.rs",work/"support")
+    runner(tests,work)
     kernel=(tests/"support/test_kernel.rs").read_text()
     old="        self.tree.find_by_test_id(test_id)"
     assert kernel.count(old)==1
@@ -45,3 +45,34 @@ pub fn {name}(src:&str,name:&str)->Result<String,CompileError>{{
 }}
 """)
     return names
+
+def runner(tests,work):
+    source=(tests/'support/core_runner.rs').read_text()
+    start=source.index('        let res = self.engine.act_by_name')
+    source=source[:start]+'''        let names: Vec<_> = self.plan().actions.iter().map(|a| self.plan().str(a.name)).collect();
+        let which = names.iter().position(|s| *s == name);
+        crate::record(serde_json::json!(["act",names,name,which,format!("{params:?}")]));
+'''+source[start:]
+    start=source.index('        if res.is_err()',source.index('    fn dispatch_event('))
+    source=source[:start]+'''        let pairs:Vec<_>=self.kernel.tree().preorder_nodes().into_iter()
+            .flat_map(|n|[self.snapshot.map_back(n.id),n.id,0,0]).collect();
+        crate::record(serde_json::json!(["dispatch",view,node,kind.name(),format!("{payload:?}"),res.as_ref().err(),pairs]));
+'''+source[start:]
+    start=source.index('        self.engine\n',source.index('pub fn take_commands'))
+    end=source.index('\n    }',start)
+    source=source[:start]+'''        let result: Vec<Command> = '''+source[start:end].strip()+''';
+        crate::record(serde_json::json!(["drain",result.iter().map(|c| (&c.name,format!("{:?}",c.args))).collect::<Vec<_>>()]));
+        result'''+source[end:]
+    start=source.index('        self.viewport.width = width;')
+    source=source[:start]+'''        crate::record(serde_json::json!(["viewport",width,height,self.root_font_size]));
+'''+source[start:]
+    start=source.index('        let mut engine = from_plan_viewport')
+    source=source[:start]+'''        crate::record(serde_json::json!(["boot",url,vp.width,vp.height,vp.font,plan.actions.len()]));
+'''+source[start:]
+    for field in ('slot','derive'):
+        old=f'        self.engine.{field}_by_name(name)'
+        assert old in source
+        source=source.replace(old,'''        let value='''+old.strip()+''';
+        crate::record(serde_json::json!(["'''+field+'''",name,format!("{value:?}")]));
+        value''')
+    (work/'support/core_runner.rs').write_text(source)

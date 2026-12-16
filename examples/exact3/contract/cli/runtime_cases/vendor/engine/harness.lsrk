@@ -1,0 +1,202 @@
+// The host supplies only the result of a live numbers/target lookup and
+// the delivery verdict. A zero verdict is Accepted. Before delivery the
+// caller asks with verdict zero. Nonzero results identify the exact error.
+@export_abi
+pub fn ce_dispatch_node_event(session, mounted: bool, verdict: u32, refused: bool) -> u32:
+	if not session: return 1
+	if not mounted: return 2
+	if verdict==0: return 0
+	if refused: return 4
+	return 5
+
+@export_abi
+pub fn ce_dispatch_test_id_event(session, mounted: bool, verdict: u32, refused: bool) -> u32:
+	if session and not mounted: return 3
+	return ce_dispatch_node_event(session:, mounted:, verdict:, refused:)
+
+@export_abi
+pub fn ce_dispatch_node_event_args(session, mounted, sampled, dispatched, routes, router_changed: bool) -> u32:
+	if not session: return 1
+	if not mounted: return 2
+	if not sampled: return 6
+	if not dispatched: return 7
+	if routes and router_changed: return 8
+	return 0
+
+// Navigation returns the journal cause to record after invoking the
+// selected route action. Back carries Event::Back, the others Open(url).
+@export_abi
+pub fn ce_host_navigate_go(url: u32) -> u64:
+	return as_u64(url)<<32
+
+@export_abi
+pub fn ce_host_navigate_back() -> u64:
+	return 1
+
+@export_abi
+pub fn ce_set_committed_router(url: u32) -> u64:
+	return as_u64(url)<<32
+
+// Phase, attempts, any routed, any reset, verdict, stalled?, stalled index,
+// due kind, due index, opened count. One invocation owns one landing batch.
+// Stop before timers and polls. Reserve the callback before issuing work.
+@export_abi
+pub fn ce_land_due_now(edit state: Slice[u32], session: bool, due: u32, index: u32, deadline, now: f64) -> u32:
+	if state.len<10: return 1
+	if state[0]==2: return 0
+	if state[0]!=0: return 2
+	if not session or due>1 or deadline>now:
+		state[0]=2
+		return 0
+	if state[1]==4294967295: return 1
+	state[7]=due
+	state[8]=index
+	state[0]=1
+	return 3
+
+// Ack only the current request. On an accepted turn append the opened
+// prefix once. Refusal preserves earlier effects for the final apply.
+@export_abi
+pub fn ce_snapshot_landed(edit state: Slice[u32], attempt, verdict: u32, routed, reset: bool, opened: Slice[u32], edit pending: Slice[u32]) -> u32:
+	facets fuel
+	if state.len<10: return 1
+	if state[0]!=1 or attempt!=state[1] or attempt==4294967295 or state[7]>1: return 2
+	let n=state[9]
+	if n>pending.len: return 2
+	if verdict!=0:
+		state[4]=verdict
+		if state[7]==1:
+			state[5]=1
+			state[6]=state[8]
+		state[0]=2
+		state[1]=attempt+1
+		return 5
+	if opened.len>pending.len-n: return 1
+	for i in 0..<opened.len: pending[n+i]=opened[i]
+	state[9]=n+opened.len
+	if routed: state[2]=1
+	if reset: state[3]=1
+	state[0]=0
+	state[1]=attempt+1
+	return 0
+
+// Borrow a single session operation. A zero request is the operation's
+// typed empty result (no commands, no route, false, no values, no args).
+@export_abi
+pub fn ce_drain_session_commands(live: bool) -> u32:
+	if live: return 1
+	return 0
+
+@export_abi
+pub fn ce_committed_router(live, route: bool) -> u32:
+	if live and route: return 2
+	return 0
+
+@export_abi
+pub fn ce_defer_due_mutation(live, deferred: bool) -> u32:
+	if not live: return 0
+	if deferred: return 3
+	return 4
+
+@export_abi
+pub fn ce_queue_stall_basis(live: bool) -> u32:
+	if live: return 5
+	return 0
+
+@export_abi
+pub fn ce_resource_args_by_name(live: bool) -> u32:
+	if live: return 6
+	return 0
+
+// Delivery is always attempted, even when the session has ended.
+// The unlanded path must never enter the due loop after delivery.
+@export_abi
+pub fn ce_deliver_unlanded() -> u32:
+	return 7
+
+// Request state: serial, outstanding operation, routed, error, verdict.
+// Operations: 1 clock, 2 dispatch, 3 reproject, 4 collect window,
+// 5 mark changed, 6 apply, 7 go, 8 back, 9 set, 10 Open, 11 Back.
+// Each operation consumes its own serial. Refusal of a navigation still
+// needs a journal record. A failed dispatch never collects the window.
+@export_abi
+pub fn ce_snapshot_begin_turn(edit turn: Slice[u32], method: u32, live, mounted: bool) -> u32:
+	if turn.len<5: return 1
+	if turn[1]!=0 or method>3 or turn[0]>4294967288: return 2
+	turn[2]=0
+	turn[3]=0
+	turn[4]=0
+	if method==0:
+		let result=ce_dispatch_node_event_args(session: live, mounted:, sampled: false, dispatched: false, routes: false, router_changed: false)
+		if result!=6:
+			turn[3]=result
+			return 5
+		turn[1]=1
+	else: turn[1]=6+method
+	turn[0]+=1
+	return 3
+
+@export_abi
+pub fn ce_snapshot_finish_turn(edit turn: Slice[u32], serial, operation, verdict: u32, routes, changed, cancelled: bool) -> u32:
+	if turn.len<5: return 1
+	if turn[0]!=serial or turn[1]!=operation or operation==0 or operation>11 or serial==4294967295: return 2
+	if cancelled:
+		turn[1]=0
+		return 4
+	var request: u32=0
+	if operation==1: request=2
+	if operation==2:
+		let result=ce_dispatch_node_event_args(session: true, mounted: true, sampled: true, dispatched: verdict==0, routes:, router_changed: changed)
+		if result==7:
+			turn[1]=0
+			turn[3]=7
+			turn[4]=verdict
+			return 5
+		request=4
+		if result==8:
+			request=3
+			turn[2]=1
+	if operation>=3 and operation<=5: request=operation+1
+	if operation>=7 and operation<=9:
+		turn[4]=verdict
+		request=10
+		if operation==8: request=11
+	turn[1]=request
+	if request==0: return 0
+	turn[0]=serial+1
+	return 3
+
+// One successful landing requests reproject (bit 0), collection,
+// status change, writes and a clock journal record (bits 1 through 4).
+// Refusal requests a Then action (bit 5) or a stalled queue (bit 6)
+// before the refusal and empty clock record (bits 7 and 4).
+@export_abi
+pub fn ce_snapshot_due_effects(due: u32, accepted, routes, changed: bool) -> u32:
+	if due>1: return 0
+	if not accepted:
+		if due==0: return 176
+		return 208
+	if routes and changed: return 31
+	return 30
+
+// The request cursor controls the order of the external Session, window,
+// and journal calls. Zero completes the attempt, BAD rejects stale acks.
+// Request 1 reprojects, 2 collects, 3 marks status, 4 emits writes,
+// 5 resolves a Then action, 6 records refusal, 7 journals the clock.
+@export_abi
+pub fn ce_snapshot_due_next(edit cursor: Slice[u32], effects, ack: u32) -> u32:
+	if cursor.len<2: return 4294967295
+	if cursor[0]!=ack or ack>7: return 4294967295
+	if effects!=30 and effects!=31 and effects!=176 and effects!=208: return 4294967295
+	if ack==0: cursor[1]=effects
+	if cursor[1]!=effects: return 4294967295
+	var next: u32=0
+	if ack==0:
+		if effects==31: next=1
+		if effects==30: next=2
+		if effects==176: next=5
+		if effects==208: next=6
+	else if ack==4 or ack==6: next=7
+	else if ack!=7: next=ack+1
+	cursor[0]=next
+	return next

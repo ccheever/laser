@@ -56,12 +56,14 @@ def focused(work,opts,run,names):
         outputs+=selected
         groups[binary]=selected
     seen=sorted(p.name for p in hits.iterdir())
-    assert {'cs_lex','cs_steps_parse','ct_checks_cycles','cli_runtime_compile','cli_runtime_lookup','cli_loc_selections',
+    assert {'ce_dispatch_node_event','ce_dev_style_snapshot_map_back','ce_drain_session_commands','ce_snapshot_named',
+            'cs_lex','cs_steps_parse','ct_checks_cycles','cli_runtime_compile','cli_runtime_lookup','cli_loc_selections',
             'cli_tests_json','cli_source_map_selection_table','cli_proof_render'}<=set(seen),seen
     return artifacts,dict(cases=sorted(outputs),bindings=seen,_bins=bins,_groups=groups)
 
 def compare(report):
     a,b=report['stock'],report['adapted']
+    report['extra_targets']=sorted(set(b['targets'])-set(a['targets']))
     old=set(a['contract']['failed'])
     new=set(b['contract']['failed'])
     report.update(only_stock=sorted(old-new),only_adapted=sorted(new-old))

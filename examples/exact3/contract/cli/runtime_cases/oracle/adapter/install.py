@@ -1,6 +1,7 @@
 from pathlib import Path
 import os,shutil,sys,re
 from .workspace import prepare
+from . import engine
 
 # Observe successful K calls separately from the stock assertion result.
 def observe(text):
@@ -8,7 +9,8 @@ def observe(text):
         f=match[1]
         before=f'''
     static FIRST: std::sync::Once=std::sync::Once::new();
-    if std::env::var_os("RC_SKIP").as_deref()==Some(std::ffi::OsStr::new("{f}")) {{
+    static SKIP: std::sync::OnceLock<bool>=std::sync::OnceLock::new();
+    if *SKIP.get_or_init(|| std::env::var_os("RC_SKIP").as_deref()==Some(std::ffi::OsStr::new("{f}"))) {{
         return Err(LaserError::ContractViolation);
     }}
 '''
@@ -29,7 +31,7 @@ def install(work,run):
     prepare(tree,root)
     src=root/'contract/cli/src'
     # Use the same aliases as the published syntax and CLI adapters.
-    for lib, name in [('lookup','runtime_lookup'),('driver','runtime_driver'),('syntax','syntax_ffi'),('cycles','cycles'),('projection','projection'),('proof','cli_proof_k')]:
+    for lib, name in [('engine','runtime_engine'),('lookup','runtime_lookup'),('driver','runtime_driver'),('syntax','syntax_ffi'),('cycles','cycles'),('projection','projection'),('proof','cli_proof_k')]:
         f=work/'abi'/(lib+'.rs')
         source=observe(f.read_text())
         flags=['-lstatic='+lib]
@@ -40,6 +42,7 @@ def install(work,run):
         (work/(name+'.rs')).write_text(source)
         run('link_'+lib,['rustc','--edition=2024','--crate-name',name,'--crate-type=rlib',
                          '-O',name+'.rs','-Lnative=.',*flags])
+    engine.install(root)
     p=root/'kernel/style/src/style_tree.rs'
     body=p.read_text()
     at=body.index('    pub fn find_by_test_id(')
@@ -90,5 +93,8 @@ def install(work,run):
         assert f.read_bytes()==(root/f.relative_to(tree)).read_bytes(),f
 
 def options(work):
+    flags=['-L','dependency='+str(work)]
+    for lib in ['runtime_driver','projection','cli_proof_k','cli_k']:
+        flags.extend(['--extern',lib+'='+str(work/('lib'+lib+'.rlib'))])
     return dict(os.environ,RUSTC_WRAPPER=str(Path('oracle/adapter/compiler.py').resolve()),
-                RUNTIME_WORK=str(work), RUSTDOCFLAGS='-L dependency='+str(work)+' --extern cli_proof_k='+str(work/'libcli_proof_k.rlib'))
+                RUNTIME_WORK=str(work), RUSTDOCFLAGS=' '.join(flags))

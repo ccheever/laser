@@ -36,13 +36,25 @@ def device(src,root,pool,edges,rows,cells,want):
 def table(plan_size,size,digest,version,offset,document,original,expected):
     return [f'return cli_runtime_selection(table: {lit(original)}, document: {lit(document)}, expected: {lit(expected)})']
 
+def act(names,key,idx,args):
+    raw=[]
+    pool=bytearray()
+    for name in names:
+        raw.extend([0,len(pool),len(name.encode())])
+        pool.extend(name.encode())
+    return [f'return cli_runtime_action(raw: {pack(raw)}, pool: {lit(pool)}, key: {lit(key)})=={idx+1 if idx!=None else 0}']
+
+def dispatch(view,node,kind,payload,error,pairs):
+    assert error is None
+    return [f'return cli_runtime_dispatch(raw: {pack(pairs)}, view: {view}, node: {node})']
+
 def cases(trace,scene,groups):
-    tests={'scene':'','lookup':'','cycles':'','projection':'','selection':''}
+    tests={'scene':'','lookup':'','cycles':'','projection':'','selection':'','engine':''}
     for i,line in enumerate(trace.splitlines()):
         name,(kind,*args)=json.loads(line)
-        if kind not in ('scene','lookup','graph','device','table'):continue
-        fn={'scene':scene,'lookup':lookup,'graph':graph,'device':device,'table':table}[kind]
-        group={'graph':'cycles','device':'projection','table':'selection'}.get(kind,kind)
+        if kind not in ('scene','lookup','graph','device','table','act','dispatch'):continue
+        fn={'scene':scene,'lookup':lookup,'graph':graph,'device':device,'table':table,'act':act,'dispatch':dispatch}[kind]
+        group={'graph':'cycles','device':'projection','table':'selection','act':'engine','dispatch':'engine'}.get(kind,kind)
         if groups and group not in groups: continue
         tests[group]+=test(f'{kind}_{i}',fn(*args))
     return tests

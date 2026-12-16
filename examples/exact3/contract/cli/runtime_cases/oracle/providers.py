@@ -15,6 +15,8 @@ def check_vendor():
     for f in Path('vendor/types').glob('*'):
         folder='algebra' if f.name=='support.lsrk' else 'checks'
         assert f.read_bytes()==(Path('../../types')/folder/f.name).read_bytes(), f
+    for f in Path('vendor/engine').glob('*.lsrk'):
+        assert f.read_bytes()==(Path('../../../engine/core-engine/snapshot')/f.name).read_bytes()
     return snap.name
 
 def syntax(steps):
@@ -40,6 +42,7 @@ def syntax(steps):
 def prepare(work,run,report):
     report['snapshot']=check_vendor()
     (work/'syntax.lsrk').write_text(syntax(True))
+    (work/'engine.lsrk').write_text('\n'.join((Path('vendor/engine')/f).read_text() for f in ['harness.lsrk','snapshot.lsrk']))
     for f in Path('vendor/base').glob('*.lsrk'): shutil.copy(f,work)
     src='from "text.lsrk" import base_compare\nfrom "number.lsrk" import base_display\n'
     for name in ['support','args','cycles']:
@@ -51,7 +54,7 @@ def prepare(work,run,report):
     runpy.run_path(str(root/'oracle/queries.py'))['stage_queries'](root,work)
     run('locations_join',['python3','-B','oracle/check.py','build'],cwd=Path('../locations'),
         env=dict(os.environ,CARGO_TARGET_DIR=str(work)))
-    for name in ['syntax','cycles','projection','proof','queries']:
+    for name in ['syntax','cycles','projection','proof','queries','engine']:
         print("Building",name,flush=True)
         data=json.loads(run("native_"+name,[os.environ['LASER'],'build',name+'.lsrk','--release','--lean',
                             '--emit-abi','abi','--static-lib','lib'+name+'.a','--json']))

@@ -1,5 +1,5 @@
 {
-  "digest": "764f20b206790d2b900a6e0ff512e6f4c0950eb053c1ff26367487768f7cf8eb",
+  "digest": "740781851ece42c93d7f207d67991994323737335d13fef8f88de2738051ceb2",
   "command": [
     "kmutate",
     "body.lsrk",
@@ -26,7 +26,7 @@
       "was": "rows.len%5!=0",
       "became": "true",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "0",
       "source": "if rows.len%5!=0: return -2"
     },
     {
@@ -106,7 +106,7 @@
       "was": "dst.len<2",
       "became": "true",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "0",
       "source": "if dst.len<2: return -1"
     },
     {
@@ -256,7 +256,7 @@
       "was": ">",
       "became": ">=",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "0",
       "source": "if start>pool.len or size>pool.len-start: return -2"
     },
     {
@@ -396,7 +396,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "0",
       "source": "if n==2:"
     },
     {

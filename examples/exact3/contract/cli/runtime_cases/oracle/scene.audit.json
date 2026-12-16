@@ -1,5 +1,5 @@
 {
-  "digest": "e6635bcd2648c83d04c270e795c9378dc146f8230a48583fb64c7f155fef52ea",
+  "digest": "f34a01e0b10b5fff542d12823cbd34efdf7516fd03d3273a4136b7063da55d5b",
   "command": [
     "kmutate",
     "body.lsrk",
@@ -166,7 +166,7 @@
       "was": "+",
       "became": "-",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "0",
       "source": "if nodes[list+2]!=2: continue"
     },
     {
@@ -266,7 +266,7 @@
       "was": "+",
       "became": "-",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "0",
       "source": "let detail=children[start+1]"
     },
     {
@@ -326,7 +326,7 @@
       "was": "+",
       "became": "-",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "0",
       "source": "result[0]=nodes[list+4]"
     },
     {

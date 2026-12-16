@@ -76,7 +76,8 @@ def replay(trace,groups=None):
     decision = linker.probe(work)
     report["linker"] = decision
     opts=linker.test_env(work,decision)
-    suites=vectors_k.cases(trace,scene,groups)
+    seed=Path('oracle/seed.jsonl').read_text()
+    suites=vectors_k.cases(trace+seed,scene,groups)
     suites['driver']=''
     if not groups or 'lex' in groups:
         import zlib
@@ -120,6 +121,14 @@ def build():
     for name in ('driver','scene','lookup'):
         verified('native_'+name,name+'.lsrk',['--target=native64','--emit-abi','abi','--static-lib','lib'+name+'.a'])
 
+def generated():
+    shutil.copy("oracle/generated.rs",work)
+    run("build_generated",["rustc","-O","--edition=2024","generated.rs","-Lnative=.","-lstatic=lookup"])
+    totals=list(map(int,run("generated",["./generated"]).split()))
+    print('Generated lookup results',totals,flush=True)
+    assert len(totals)==3 and all(totals) and sum(totals)>=1_000_000
+    report["generated_lookup"]=dict(seed="0xc1057e57",matched=totals[0],short=totals[1],invalid=totals[2])
+
 def bench():
     data=next(json.loads(line)[1][1:] for line in Path("oracle/vectors.jsonl").read_text().splitlines()
               if json.loads(line)[1][0]=="scene")
@@ -135,7 +144,8 @@ def save():
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 
 def integrated():
-    out=report["integration"]={}
+    env['EXACT_ROOT']=str(work/'tree')
+    out=report["integration"]={'EXACT_ROOT':'$WORK/tree'}
     tree=Path(env['RUST_TREE']).resolve()
     workspace.prepare(tree,work/'tree')
     out["stock"]=integration.suite(work,"stock",dict(env))
@@ -152,7 +162,7 @@ def integrated():
     out['adapted']=integration.suite(work,'adapted',opts)
     integration.compare(out)
     save()
-    if out['only_adapted'] or out['adapted']['aborts']!=out['stock']['aborts']:
+    if out['only_adapted'] or out['extra_targets'] or out['adapted']['aborts']!=out['stock']['aborts']:
         raise SystemExit("see integration differences in evidence.json")
 
 def differential():
@@ -165,8 +175,18 @@ def differential():
     assert trace==vectors.read_text(),"Rust observations changed, inspect $WORK/trace"
     report["observations"]=dict(collections.Counter(json.loads(x)[1][0] for x in trace.splitlines()))
     report["test_names"]=sorted({json.loads(x)[0] for x in trace.splitlines()})
+    shutil.copy('oracle/seed.rs',work)
+    run('compile_seed',['rustc','--edition=2024','seed.rs'])
+    extra=run('seed',['./seed'])
+    assert extra==Path('oracle/seed.jsonl').read_text()
+    report['seed']=dict(value='0x8452c501',vectors=len(extra.splitlines()))
+    source_names={json.loads(line)[0] for line in trace.splitlines() if list(vectors_k.sources(line))}
+    assert source_names==set(report['test_names']),set(report['test_names'])-source_names
+    report['cases_with_sources']=len(source_names)
     providers.prepare(work,run,report)
     build()
+    verified('native_loc','locations/loc.lsrk',['--target=native64','--static-lib','locations/libloc.a'])
+    generated()
     replay(trace)
     report['mutations']=audit.audit(work,['driver','scene','lookup'])
     import csv
