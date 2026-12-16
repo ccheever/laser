@@ -65,6 +65,8 @@ def extra():
     return stats
 
 faults={
+    'decl_refusal':('if not lcs_decl(p:, x:, i: 6*i, calc: false, edit dst:, edit pos:): return false', 'if not lcs_decl(p:, x:, i: 6*i, calc: false, edit dst:, edit pos:): return true'),
+    'matched_list':('seeds[n]=first+as_u64(i)','seeds[n]=first'),
     'percent_width':('i: 6*i, calc: false, edit dst:', 'i: 6*i, calc: true, edit dst:'),
     'zero_delta':('if delta>=0:', 'if delta>0:'),
     'natural_image':('if e==3:\n\t\tlet _=lcl_add(s: b"@natural="','if e>=3:\n\t\tlet _=lcl_add(s: b"@natural="'),

@@ -242,7 +242,8 @@ fn main() {
             format!("head\n# matched seeds (first and last of each run)\n{field}\t{seed}{tail}")
         };
         let rows = if next() % 15 == 0 { a.clone() } else { rows };
-        let orig = ledger::matched(corpus, set, &rows);
+        let orig =
+            ledger::matched(corpus, set, &rows).map(|ids| ids.into_iter().collect::<Vec<_>>());
         assert_eq!(
             adapter::matched(corpus, set, &rows),
             orig,
@@ -280,9 +281,14 @@ fn main() {
             let r = i % 3 == 0;
             assert_eq!(
                 ledger::floor(set, &a, &b, r),
-                adapter::check_floor(set, &a, &b, r)
-                    .err()
-                    .unwrap_or_default()
+                adapter::check_floor(
+                    set,
+                    &a.iter().copied().collect::<Vec<_>>(),
+                    &b.iter().copied().collect::<Vec<_>>(),
+                    r
+                )
+                .err()
+                .unwrap_or_default()
             );
             let e = format!("{i}");
             let f = if next() % 2 == 0 { "a" } else { &e };

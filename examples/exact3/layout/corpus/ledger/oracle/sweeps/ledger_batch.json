@@ -29,13 +29,13 @@
     "engine/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "generator/vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
     "inline/vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
-    "ledger/ledger_batch.lsrk": "96663963ac2f78f41d4e3778e0807cf2821c6a07b8b112ae2a924fb2630ae669",
+    "ledger/ledger_batch.lsrk": "b74afbc6508ce5e51ba6e72ad374cf9381e1f8816534d37690a58c18542abd70",
     "ledger/oracle/inputs.py": "5c2c58221cfa0b13cd4856b9b9489ab04b156912322819714aefe44827d479a3",
-    "ledger/oracle/ledger_batch_checks.lsrk": "ada0d6c439b746d5f6d60bb8bbf9e5f9f22e635d4eee5bf67811d0cb9ded3255",
+    "ledger/oracle/ledger_batch_checks.lsrk": "69a24177eaa6a6745906713d6c554c566609b4fbffe2cfc34c6cbae0909501e6",
     "ledger/oracle/provenance.py": "838667313ce2d109adef04a79868894b205c246dc2cf1560db56d2e256af3ef6",
     "ledger/oracle/sweep.py": "0f82cddd715af5dcb9fbd467775f56c9d85aa8b68c5be99eac80fdb34a5a0a72",
     "ledger/oracle/sweep.sh": "e1dc6e0cf7040563983c7fc9165731063afea5ce97eceb9ea2e1951866e54e99",
-    "ledger/oracle/sweeps/ledger_batch.tsv": "5e5fad8a3e56e268845e0841488dd5773077e1a477c49d7dd7dc5afebde30da3",
+    "ledger/oracle/sweeps/ledger_batch.tsv": "fcd31d76ee6006c9a71698e1e04d1398cbd8bc31b2be2b0514da1225d8077fbd",
     "ledger/shape.lsrk": "fe9cc20e00eb054d296d51c8c942100eca5442cc09d1a5f0dec3ad614eb28f3b",
     "ledger/strata.lsrk": "b2a8c8a33f7dc576e5e47587c67ab1a80e21e885d9d3db79b372bfa96dddcfef",
     "oracle/check.py": "ffb63725b21b1e2cbf3d264e6c46e309af214775f5827fd3924a64cf522a2f9b",
@@ -79,5 +79,5 @@
     "vendor/text/engine/shared.lsrk": "2629930db772add5220f78b6e9ef71854e52c7aff0ce3e4db29a33b898ee92db"
   },
   "sampled": 40,
-  "refused": 37
+  "refused": 39
 }

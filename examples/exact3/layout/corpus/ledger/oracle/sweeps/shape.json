@@ -33,11 +33,11 @@
     "ledger/oracle/inputs.py": "5c2c58221cfa0b13cd4856b9b9489ab04b156912322819714aefe44827d479a3",
     "ledger/oracle/provenance.py": "838667313ce2d109adef04a79868894b205c246dc2cf1560db56d2e256af3ef6",
     "ledger/oracle/replay.lsrk": "1e95d898a7ffd0aea8ca48815cf8020628e32dc695e43676ca3e895aaf78b14b",
-    "ledger/oracle/shape_checks.lsrk": "1f06ae05a4e9e86b2189f0b21a085c0762956fc5b26bda541d27a15946ae9b2b",
+    "ledger/oracle/shape_checks.lsrk": "d1c8f09b29cf0dc69db196c1fe4ab931fa050cfb0eeaedb30677622db902fb9b",
     "ledger/oracle/shape_vectors.py": "860cb5a222ba1c593963ba5fc20c041572d324129843af3552384cdc1c65525b",
     "ledger/oracle/sweep.py": "0f82cddd715af5dcb9fbd467775f56c9d85aa8b68c5be99eac80fdb34a5a0a72",
     "ledger/oracle/sweep.sh": "e1dc6e0cf7040563983c7fc9165731063afea5ce97eceb9ea2e1951866e54e99",
-    "ledger/oracle/sweeps/shape.tsv": "36cf2dc76340edae25ab15860a792ebef82c17c79e455f764484154f26d34284",
+    "ledger/oracle/sweeps/shape.tsv": "465b4fae35ed255e10b4f2bbfeb7881c2b9a487d82a5cc978295e8338d999c0a",
     "ledger/shape.lsrk": "fe9cc20e00eb054d296d51c8c942100eca5442cc09d1a5f0dec3ad614eb28f3b",
     "oracle/check.py": "ffb63725b21b1e2cbf3d264e6c46e309af214775f5827fd3924a64cf522a2f9b",
     "oracle/group.py": "852e3325c309319132b45b1d80bd8b8bb5002a79be7af2f535280ed6aaa99ec5",
@@ -81,5 +81,5 @@
     "vendor/text/engine/shared.lsrk": "2629930db772add5220f78b6e9ef71854e52c7aff0ce3e4db29a33b898ee92db"
   },
   "sampled": 40,
-  "refused": 39
+  "refused": 40
 }

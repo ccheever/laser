@@ -45,7 +45,7 @@ def execute(package,adapter):
     if adapter:
         assert 'lc_box_page_page' in visited,visited
         if package=='corpus':
-            assert {'lc_representatives_next','lc_representatives_seed','lc_representatives_frames','lc_reduce_target','lc_ledger_notice','lc_ledger_observe','lc_shape_key','lc_ledger_accept','lc_ledger_verify','lc_ledger_finish','lc_representatives_parse','lc_reduce_candidate'}<=set(visited),visited
+            assert {'lc_ledger_members','lc_representatives_next','lc_representatives_seed','lc_representatives_frames','lc_reduce_target','lc_ledger_notice','lc_ledger_observe','lc_shape_key','lc_ledger_accept','lc_ledger_verify','lc_ledger_finish','lc_representatives_parse','lc_reduce_candidate'}<=set(visited),visited
     return dict(visited=visited,diagnostic=diagnostic.group().decode().splitlines() if diagnostic else [],**totals,exit=code,failures=failures,group=sorted(cases))
 
 def process_checks():

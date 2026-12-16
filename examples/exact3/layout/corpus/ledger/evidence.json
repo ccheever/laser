@@ -4,7 +4,7 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source_sha256": "3c51ce295c65d09cf23cbf291fd24374a94ea51164511c09063589af73e8cd98",
+  "source_sha256": "c59b8e4f2a670fa285a7c1602847e9505097cc9dc05264f4f5ded10cd3810420",
   "records": 402,
   "commands": [
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
@@ -66,6 +66,7 @@
     "$TMPDIR/ledger_guard fields",
     "$TMPDIR/ledger_guard verdict",
     "$TMPDIR/ledger_guard matched",
+    "$TMPDIR/ledger_guard members",
     "$TMPDIR/ledger_guard strata",
     "$TMPDIR/ledger_guard row",
     "$TMPDIR/ledger_guard index",
@@ -91,20 +92,20 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 536,
+    "passed": 538,
     "failed": 0
   },
   "native": {
-    "approved": 2829,
-    "total": 4132,
-    "residual": 1303
+    "approved": 2835,
+    "total": 4142,
+    "residual": 1307
   },
   "wasm32": {
-    "approved": 4065,
-    "total": 5431,
-    "residual": 1366
+    "approved": 4104,
+    "total": 5474,
+    "residual": 1370
   },
-  "wasm_tests": 536,
+  "wasm_tests": 538,
   "differential": {
     "bad_good_cli": [
       750511,
@@ -167,35 +168,47 @@
     "bypass_refused": true
   },
   "mutations": {
+    "decl_refusal": {
+      "was": "if not lcs_decl(p:, x:, i: 6*i, calc: false, edit dst:, edit pos:): return false",
+      "became": "if not lcs_decl(p:, x:, i: 6*i, calc: false, edit dst:, edit pos:): return true",
+      "failed": 1,
+      "tests": 131
+    },
+    "matched_list": {
+      "was": "seeds[n]=first+as_u64(i)",
+      "became": "seeds[n]=first",
+      "failed": 1,
+      "tests": 1
+    },
     "percent_width": {
       "was": "i: 6*i, calc: false, edit dst:",
       "became": "i: 6*i, calc: true, edit dst:",
-      "failed": 11,
-      "tests": 130
+      "failed": 12,
+      "tests": 131
     },
     "zero_delta": {
       "was": "if delta>=0:",
       "became": "if delta>0:",
-      "failed": 12,
-      "tests": 130
+      "failed": 13,
+      "tests": 131
     },
     "natural_image": {
       "was": "if e==3:\n\t\tlet _=lcl_add(s: b\"@natural=\"",
       "became": "if e>=3:\n\t\tlet _=lcl_add(s: b\"@natural=\"",
       "failed": 3,
-      "tests": 130
+      "tests": 131
     },
     "jump_depth": {
       "was": "or depth>opened:",
       "became": "or depth>opened+1:",
       "failed": 1,
-      "tests": 130
+      "tests": 131
     },
     "unsigned_node": {
       "was": "bits: node, is_signed: false",
       "became": "bits: node, is_signed: true",
       "failed": 1,
-      "tests": 130
+      "tests": 131
     },
     "bad_floor": {
       "was": "b\": invalid floor seed \"",
@@ -495,19 +508,19 @@
       "was": "return as_i64(actual)-as_i64(expected)",
       "became": "return as_i64(expected)-as_i64(actual)",
       "failed": 17,
-      "tests": 131
+      "tests": 132
     },
     "key": {
       "was": "b\"@natural=\"",
       "became": "b\"@natural:\"",
       "failed": 5,
-      "tests": 130
+      "tests": 131
     },
     "marker": {
       "was": "b\"+text\"",
       "became": "b\"+letter\"",
       "failed": 13,
-      "tests": 130
+      "tests": 131
     },
     "newline": {
       "was": "b\"  final newline changed\"",
@@ -711,7 +724,7 @@
       ],
       "binary": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
       "sampled": 40,
-      "refused": 37
+      "refused": 39
     },
     "representative_rows": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -731,7 +744,7 @@
       ],
       "binary": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
       "sampled": 40,
-      "refused": 39
+      "refused": 40
     },
     "witness_context": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -836,6 +849,7 @@
           "lc_ledger_from_reading",
           "lc_ledger_hook",
           "lc_ledger_matched_seeds",
+          "lc_ledger_members",
           "lc_ledger_notice",
           "lc_ledger_observe",
           "lc_ledger_recoverable",
@@ -940,16 +954,16 @@
       "captures",
       "ledger"
     ],
-    "sha256": "d26555195db3e842593dae3775af39abb28f405b16d3c16830bd0b3873d20c9d",
+    "sha256": "e22c97076f1b18d12fab7ac96821a6181b226c022efb8f55ed6312db1820fa74",
     "native": {
-      "approved": 5631,
-      "total": 8212,
-      "residual": 2581
+      "approved": 5637,
+      "total": 8222,
+      "residual": 2585
     },
     "wasm32": {
-      "approved": 5631,
-      "total": 8212,
-      "residual": 2581
+      "approved": 5637,
+      "total": 8222,
+      "residual": 2585
     }
   },
   "process": {
@@ -981,7 +995,7 @@
   },
   "rung3_passed": false,
   "adapter_controls": {
-    "entries": 33,
+    "entries": 34,
     "refused": [
       "observe",
       "notice",
@@ -999,6 +1013,7 @@
       "fields",
       "verdict",
       "matched",
+      "members",
       "strata",
       "row",
       "index",

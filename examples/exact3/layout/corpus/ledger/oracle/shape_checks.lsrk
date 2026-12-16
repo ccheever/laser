@@ -42,3 +42,20 @@ pub fn test_lc_shape_bounds() -> bool:
 	if lcl_shape_probe(nodes: row.as_slice(), props: p.take(5), mode: 0, edit dst: dst.as_mut_slice())!= -2: return false
 	if lcl_shape_probe(nodes: row.as_slice(), props: p, mode: 0, edit dst: dst.as_mut_slice())!=2: return false
 	return dst.as_slice().eq_at(0,b"()")
+
+// A size declaration does not read the extra payload, but the writer
+// checks its span before formatting the value. A rejected declaration
+// must reject the entire key even with ample room in the destination.
+pub fn test_lc_shape_bad_declaration() -> bool:
+	facets fuel
+	var row: FixedArray[i32, 8]=fixed_new()
+	row[5]=1
+	var props: FixedArray[i32, 6]=fixed_new()
+	props[0]=5
+	props[1]=3
+	props[2]=17
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if lcl_shape_probe(nodes: row.as_slice(), props: props.as_slice(), mode: 2, edit dst: dst.as_mut_slice())!=26: return false
+	if not dst.as_slice().eq_at(0,b"block[width:17%]/0:width+0"): return false
+	props[4]=1
+	return lcl_shape_probe(nodes: row.as_slice(), props: props.as_slice(), mode: 2, edit dst: dst.as_mut_slice())== -1

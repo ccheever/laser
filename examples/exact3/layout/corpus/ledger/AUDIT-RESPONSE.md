@@ -96,3 +96,36 @@ passes, one paragraph failure and 130 ignored in corpus. Parity
 agreed on 161 passes and 39 ignored. Five command comparisons and
 four real-binary substitutions passed. The separate harness rejected
 all 33 adapter bypasses and the 11 offline Rust tests passed.
+
+## Follow-up on the partial ledger row
+
+The new test `test_lc_shape_bad_declaration` first renders a valid
+percentage and then moves its extra-byte offset beyond the input.
+This catches the dropped failure return. The shape sample now catches
+all 40 faults. The default check also names each of the two changes
+on that line independently as `decl_refusal` and `percent_width`.
+
+K now publishes an ordered list of matches from the stored flags.
+The live list already came from lc_ledger_finish. Rust no longer
+builds tree sets in the live comparison. Both floor checks borrow
+the prefixes K returned. The original Rust test can still supply
+its sets through a private forwarding function. The new tests cover
+invalid set and corpus IDs, capacity, the first and last seeds,
+an empty result and a nonbinary flag. The Rust comparison checks
+the order against the original set iterator. The named mutation
+`matched_list` drops the offset, and the adapter check substitutes
+the Rust answer for `members`. The connected suite must actually
+visit lc_ledger_members.
+
+The clean checkout passed 538 tests on each backend and caught all
+67 named faults. The added malformed declaration check also depends
+on the zero delta. A, I and L now fail 13, 3 and 1 assertions.
+The declaration refusal and member offset changes fail one each.
+The four samples caught 158 of 160 mutations. The two remaining
+changes have individual explanations in [the table](mutation-survivors.tsv).
+All 26 vendored base files matched snapshot 007.
+
+The clean run repeated the Cargo and CLI results and rejected all
+34 adapter bypasses. The corpus trace contains 64 K functions including
+lc_ledger_members. The [handoff](REPORT.md) records the remaining
+browser and fixture failures and the exact coverage limits.
