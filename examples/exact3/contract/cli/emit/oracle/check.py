@@ -177,6 +177,10 @@ def main(mode):
         report['integration']={}
         suites(work,rust,tree,report['integration'])
         record_integration()
+        # Separate dependency probe with the stock writers. The driver
+        # owns dispatch only. This is not an emitter integration result.
+        run(1,['python3','-B','oracle/driver_cases.py'],root)
+        report['driver_probe']=json.loads((work/'driver-cases.json').read_text())
     os.environ['CARGO_TARGET_DIR']=target
     workers.shutdown(wait=True)
     report['audit'],report['directed']=mutations(work,env)

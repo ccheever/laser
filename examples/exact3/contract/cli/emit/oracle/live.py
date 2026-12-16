@@ -57,7 +57,7 @@ def corrupt(name):
     if name in ('cli_rust','cli_rust_json','cli_rust_with_options','cli_module_rust',
                 'cli_typescript','cli_typescript_exporting','cli_emit_invalid'):
         # A short write must retry before the caller receives a string.
-        return 'if out_ret>1 { dst[1]^=1; } else { arm("'+name+'"); }'
+        return 'if out_ret>1 { dst[1]^=1; } else { crate::arm("'+name+'"); }'
     return {
         'cli_emit_parameter':'out_ret=!out_ret;', 'cli_emit_utf8':'out_ret=!out_ret;',
         'cli_emit_defaults':'out_ret^=2;', 'cli_emit_plan_step':'out_ret=2;',
@@ -87,7 +87,7 @@ def live(work,tree,group):
             if name not in expected: return m[0]
             injected.add(name)
             return (m[0]+'\n    crate::CALLS.with(|v|v.borrow_mut().push("'+name+'"));'
-                    +'\n    if poison("'+name+'") { '+corrupt(name)+' }')
+                    +'\n    if crate::poison("'+name+'") { '+corrupt(name)+' }')
         expected=controls()
         injected=set()
         bindings=re.sub(r'pub fn (cli_\w+)\(.*?LaserError::from_status\(st\)\?;',hit,bindings,flags=re.S)

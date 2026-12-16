@@ -123,6 +123,14 @@ K driver. The underlying compile_path_output producer stays unchanged.
 The scratch symbols provider lends Ty arguments instead of implementing
 the Node callback. Its map, enum layout and alias builder stay unchanged.
 The docs replay imports both fixture texts only when testing.
+
+After both suites, [the driver probe](oracle/driver_cases.py) separately
+builds the sibling driver using its own stage.py. It temporarily restores
+the stock writers in scratch, routes the text and supplied-source entries
+through the driver's compile adapter and runs four original tests. Each
+must pass normally and fail with dispatch skipped or the stage replaced.
+This covers the request sequence. Rust still computes diagnostics, lowers
+the Plan and runs the reversal. See driver_probe in the evidence.
 A second build after each suite compares private and public results,
 observes completed calls through the generated bindings and rejects
 matching stock text supplied with the call skipped and a changed answer
@@ -146,6 +154,6 @@ no longer selects which evidence to trust. See [audit response](AUDIT-RESPONSE.m
 The benchmark uses the adapter's emit function and separately times prevalidated
 writers. See [research](research.md) for comparison limits.
 
-The check uses 3,920 lines of harness under oracle, 1,077 in oracle/adapter
+The check uses 4,031 lines of harness under oracle, 1,077 in oracle/adapter
 and six in check.sh. These counts include test code and exclude data,
 generated bindings, vendored files and shared tools.
