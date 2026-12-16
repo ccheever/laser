@@ -102,6 +102,8 @@ mod events {
             1 => 0x80000000,
             2 => 0x7f800000,
             3 => 0x7fc00001,
+            4 => 0xff800000,
+            5 => 1,
             _ => next(),
         });
         macro_rules! axes {
@@ -126,8 +128,13 @@ mod events {
                 (accepted, reads, out)
             }};
         }
-        assert_eq!(axes!(decode_pad_axes), axes!(candidate::decode_pad_axes),
-                   "source={source} bits={bits} device={} time={} values={values:?}",k.device_id,k.event_time);
+        assert_eq!(
+            axes!(decode_pad_axes),
+            axes!(candidate::decode_pad_axes),
+            "source={source} bits={bits} device={} time={} values={values:?}",
+            k.device_id,
+            k.event_time
+        );
         let kind = (next() % 10) as i32 - 1;
         let index = if bits & 1024 != 0 {
             next() as usize
@@ -144,21 +151,55 @@ mod events {
                     (0..n).map(|i| {
                         (
                             k.device_id.wrapping_add(i as i32),
-                            i as f32,
-                            k.scan_code as f32,
+                            f32::from_bits(values[i as usize * 2]),
+                            f32::from_bits(values[i as usize * 2 + 1]),
                         )
                     }),
                     |input| {
-                        posted = Some(input);
+                        let bits_of = |p: PointerSample| {
+                            (
+                                p.id,
+                                p.phase,
+                                p.at_ns,
+                                p.x_px.to_bits(),
+                                p.y_px.to_bits(),
+                                p.density.to_bits(),
+                                p.primary,
+                            )
+                        };
+                        posted = Some(match input {
+                            MotionInput::Moves(rows) => (
+                                0,
+                                false,
+                                0,
+                                rows.into_iter().map(bits_of).collect::<Vec<_>>(),
+                            ),
+                            MotionInput::Cancel { at_ns, samples } => {
+                                (1, false, at_ns, samples.into_iter().map(bits_of).collect())
+                            }
+                            MotionInput::Sample(Input::Pointer(p), fresh) => {
+                                (2, fresh, 0, vec![bits_of(p)])
+                            }
+                            MotionInput::Sample(Input::Cancel { at_ns }, fresh) => {
+                                (3, fresh, at_ns, vec![])
+                            }
+                            _ => unreachable!(),
+                        });
                         bits & 32 != 0
                     },
                 );
                 (ok, posted)
             }};
         }
-        assert_eq!(motion!(original), motion!(candidate),
-                   "kind={kind} index={index} n={n} bits={bits} device={} scan={} flags={} time={}",
-                   k.device_id,k.scan_code,k.flags,k.event_time);
+        assert_eq!(
+            motion!(original),
+            motion!(candidate),
+            "kind={kind} index={index} n={n} bits={bits} device={} scan={} flags={} time={}",
+            k.device_id,
+            k.scan_code,
+            k.flags,
+            k.event_time
+        );
     }
 }
 fn main() {
@@ -170,13 +211,18 @@ fn main() {
         state
     };
     let n = 1_000_000;
-    for _ in 0..n {
+    for i in 0..n {
         events::check(&mut next);
         let sides: [[u32; 4]; 4] = std::array::from_fn(|_| std::array::from_fn(|_| next() % 1024));
         let raw = RawViewFacts {
-            width_px: next() % 10000,
-            height_px: next() % 10000,
-            density: f32::from_bits(next()),
+            width_px: if i < 6 { 640 } else { next() % 10000 },
+            height_px: if i < 6 { 480 } else { next() % 10000 },
+            density: f32::from_bits(
+                [0, 0x80000000, 0x7f800000, 0xff800000, 0x7fc00001, 1]
+                    .get(i)
+                    .copied()
+                    .unwrap_or_else(&mut next),
+            ),
             status: Insets(sides[0]),
             navigation: Insets(sides[1]),
             caption: Insets(sides[2]),
