@@ -180,7 +180,9 @@ These changes affect the one partial row. The Rust API still requires
 borrowed objects. The coverage classification stays partial.
 
 The full run and the K-only run with a nonexistent Rust tree built
-identical inspection and replay sources. Both passed 410 tests on
+identical inspection and replay sources. The final production build
+had 1,353 Lean approvals and 846 residual checks per target. The
+additional code increased approvals by 179. Both runs passed 410 tests on
 optimized native, sanitizer, Pilot and wasm32. All 22 targeted mutations
 failed a K test. The stock and adapted engines agreed on the original
 114 observations and the additional 18 in oracle/ownership.tsv. All
@@ -220,7 +222,11 @@ operations receive matching data.
   total is 421 of 437. See [survivors](mutation-survivors.tsv).
 
 At 03cc742837 the lead's inspection subset including the Contract
-refresh passed laser check with zero diagnostics. The complete join
+refresh passed laser check with zero diagnostics. The additional
+paint, engine, origin and inspect assembly also passed with zero
+diagnostics. The engine lifecycle needs ce_stack_put and ce_stack_get
+from paint/index.lsrk, so the first three-group diagnostic omitted a
+required provider. The complete join
 stopped at the duplicate CeProjection declaration in types.lsrk and
 snapshot/mount.lsrk. Neither declaration belongs to inspection.
 
