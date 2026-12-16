@@ -1,6 +1,7 @@
 import os, subprocess, shutil, sys
 from stage import root,work,stage
 from forma import assembly
+from witness import instrument
 def edits(extended=False):
     f=root.parent/'edits'
     subprocess.run([sys.executable,'-B',f/'oracle/join.py',work/'editdep.lsrk'],check=True)
@@ -18,5 +19,5 @@ def edits(extended=False):
     if extended:
         (work/'next').mkdir(exist_ok=True)
         shutil.copyfile(work/'editdep.log',work/'next/editdep.log')
-    subprocess.run(['rustc','--edition=2021','--crate-name','linked_design','--crate-type=rlib','-O','editsabi/editdep.rs','-L','.','-l','static=editdep','-o','liblinked_design.rlib'],cwd=work,check=True)
+    subprocess.run(['rustc','--edition=2021','--crate-name','linked_design','--crate-type=rlib','-O',instrument('editsabi/editdep.rs'),'-L','.','-l','static=editdep','-o','liblinked_design.rlib'],cwd=work,check=True)
 if __name__=='__main__': edits()

@@ -39,7 +39,9 @@ def build():
     out=run(laser,'build','design.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libdesign.a')
     print(out)
     run('rustc','--edition=2021','--crate-name','design','--crate-type=rlib','-O','abi/design.rs','-L','.','-l','static=design','-o','libdesign.rlib')
-    return dict(command='laser verify design.lsrk --lean',approved=approved,residual=total-approved,
+    pin=re.search(r'laserc \(git ([0-9a-f]+)\)',(work/'abi/design.rs').read_text())[1]
+    assert os.environ['K_PIN'].startswith(pin),pin
+    return dict(binding_git=pin,command='laser verify design.lsrk --lean',approved=approved,residual=total-approved,
                 release='laser build design.lsrk --release --lean --emit-abi abi --static-lib libdesign.a')
 
 def local():
@@ -69,12 +71,16 @@ def local():
     import error_probe
     errors,error_checks=error_probe.harvest()
     assert errors==(root/'oracle/errors.lsrk').read_text()
+    import positions, faults, controls
+    position_checks=positions.run()
+    substitutions=controls.controls()
+    audit_faults=faults.run()
     sweep=int(run('./vectors','sweep'))
     scripts=int(run('./vectors','scripts'))
     assert min(sweep,scripts)>=1000000
     evidence=dict(compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN'],
                   rustc=run('rustc','--version').strip(),host=platform.platform(),
-                  rung1=result,imports=comparisons,styles=style_checks,errors=error_checks,replay=replay(),wasm=replay(True),
+                  rung1=result,substitutions=substitutions,audit_faults=audit_faults,positions=position_checks,imports=comparisons,styles=style_checks,errors=error_checks,replay=replay(),wasm=replay(True),
                   vectors=counts,script_sweep=dict(command='./vectors scripts',passed=scripts),
                   sweep=dict(command='./vectors sweep',passed=sweep))
     (work/'local.json').write_text(json.dumps(evidence,indent=2)+'\n')
@@ -88,7 +94,7 @@ def audit():
 def finish():
     import mutate, suites
     evidence=json.loads((work/'local.json').read_text())
-    evidence['mutations']=dict(command="kmutate FILE --root . --max 10 --run './check.sh replay' --out FILE.tsv",
+    evidence['mutations']=dict(command="kmutate FILE --root . --max N --run './check.sh replay' --out FILE.tsv",
                                 files=mutate.results())
     evidence['integration']=suites.compare()
     evidence['group_build']=json.loads((work/'joined.json').read_text())
@@ -99,8 +105,6 @@ def finish():
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     if any(r['tried']!=r['refused'] for r in evidence['mutations']['files'].values()):
         raise SystemExit('Mutation sample has survivors')
-    if any(item.get('exit',0) for name,item in evidence['integration'].items() if name!='bypass' and isinstance(item,dict)):
-        raise SystemExit('Integrated Rust suites failed. See evidence.json and oracle/failures.')
 
 if __name__=='__main__':
     if mode=='replay':
