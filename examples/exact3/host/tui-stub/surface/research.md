@@ -182,3 +182,16 @@ During the initial session mutation sweep, replacing the mapped lookup
 guard with true made a mutant repeatedly request the same operation.
 I stopped its native test process and excluded this sweep. The replay now
 bounds the expected effects per listener and requires a finish request.
+
+## Listener identifiers
+
+The host now lends flat descriptors, spans, bytes and generation
+keys. K stores the bucket, VM slot and raw UTF-8 bytes after validating
+the complete ID. It projects the stable retirement and survivor
+partitions independently and rebases all offsets. The host can drop
+the prior loans before running any array deletions. The existing
+VM closure still binds the bucket, optional identifier and slot.
+The host currently reserves the original text length for each
+partition and truncates to K's result, so peak space can include
+three copies. Each loan must fit the u32 ABI. A cumulative listener
+registry above that bound still needs segmented storage.

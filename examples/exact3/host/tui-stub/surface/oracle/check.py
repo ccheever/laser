@@ -90,6 +90,8 @@ def archive():
 def challenge():
     counts = dict.fromkeys(SURFACE, 0)
     faults = [f for f in FAULTS if f[0] in SURFACE] + [
+        ("frames", "names[at+j]=id[j]", "names[at+j]=0"),
+        ("frames", "selected[i]=descriptors[slot]", "selected[i]=descriptors[i]"),
         ("session", "prior==4 and result!=0", "prior==4 and result==0"),
         ("session", "if result!=0: request=6", "if result!=0: request=7"),
         ("session", "cursor[2]+=1", "cursor[2]+=2"),

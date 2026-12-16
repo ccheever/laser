@@ -31,16 +31,17 @@ def install_surface(src, replace_between):
     code += "\n" + Path("surface/oracle/adapter/frames.rs").read_text()
     span("    active_gen: u64,", "\n}", """    session: [u64;2],
     keys: Vec<u64>,
-    entries: Vec<Option<Registration>>,""")
+    entries: Listeners,""")
     span("            active_gen: 0,", "        });\n    });\n    Ok(())", """            session: [0;2],
             keys: vec![],
-            entries: vec![],""")
+            entries: Listeners::default(),""")
     edit("r_unsub_fn, staging)", "r_unsub_fn, mut session)")
     edit("            ctx.staging,", "            ctx.session,")
     edit("            ctx.active_gen = active_gen;\n            ctx.staging = staging;",
          "            surface_step(&mut ctx.session,0,active_gen,u64::from(staging));")
     span("        let mut doomed = Vec::new();", "        Some((ctx.r_listeners, doomed))",
          "        let doomed=ctx.detach(target_gen);")
+    edit("for (bucket, key_opt, idx) in doomed {", "for (bucket, key_opt, idx) in doomed.iter() {")
     edit('make_err(vm, "Detached TypedArray")', 'make_err(vm, &surface_name(21))', 2)
     edit('make_err(vm, "Detached ArrayBuffer")', 'make_err(vm, &surface_name(22))')
     edit('make_err(vm, "expected Uint8Array or ArrayBuffer")', 'make_err(vm, &surface_name(20))')
@@ -60,9 +61,9 @@ def install_surface(src, replace_between):
     edit('r_listeners, "caps", None', 'r_listeners, bucket, None')
     edit('r_unsub_fn, "caps", None', 'r_unsub_fn, bucket, None')
     span("                    ctx.gen_entries\n","                }\n            });\n            bind_unsubscribe",
-         "                    ctx.remember(op,bucket,None,idx);")
+         '                    ctx.remember(op,"",idx);')
     span("                    ctx.gen_entries.push((","                }\n            });\n            bind_unsubscribe",
-         "                    ctx.remember(op,bucket,Some(id.clone()),idx);")
+         "                    ctx.remember(op,&id,idx);")
     code += "\n" + Path("surface/oracle/adapter/session.rs").read_text()
     span("fn build_caps_obj(", "fn extract_arc_bytes(",
          Path("surface/oracle/adapter/properties.rs").read_text())
