@@ -1,6 +1,6 @@
 from "element_scope.lsrk" import ClElementScope, ClTargetFrame, ClTargetChoice, cl_target_begin, cl_target_select, cl_target_handler, cl_target_leave
 from "pool.lsrk" import ClPool, cl_pool_begin
-from "attrs.lsrk" import cl_attributes_enter
+// cl_attributes_enter is private to the flat attributes module.
 from "records.lsrk" import PlanCode, PlanText, PlanTable, PlanRange, PlanArgsRow, PlanHandlersRow, PlanEventKind
 from "admission.lsrk" import cl_admit_pending
 from "rows.lsrk" import plan_rows_new

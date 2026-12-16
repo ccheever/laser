@@ -792,3 +792,11 @@ also has new callers in the edited files. The retained_from entries
 keep both the original hash set and the matching focused program
 hash alongside the new dependency context. No new sample was drawn
 for those files.
+
+The first read-only archive at b0dab640dc passed 307 three-arm tests,
+native verification and the negative suites. Both the K-only and full
+runs then stopped with “portable.cl_attributes_enter: Wasm Arena, Pool
+and Handle values must stay inside a call.” The helper is private in
+the flat module now. Its public callers exchange slices and scalars.
+The targeted portable rebuild passed all 307 tests. I repeated the
+attribute and handler sweeps after this visibility change.
