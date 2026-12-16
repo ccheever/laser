@@ -3,7 +3,8 @@
 ## Probe sources
 
 The three helper calls in modal_sheet_bounds.rs consume Applier.swift
-and App.swift. The oracle includes the original Rust helper file. K
+and App.swift. The animation call in navigation.rs reads the same
+Applier.swift. The oracle includes the original Rust helper file. K
 borrows the sources, validates UTF-8 with base 007 text.lsrk and writes
 to a preflighted buffer. A negative result distinguishes the two
 original expect failures, invalid UTF-8 and short storage. The native
