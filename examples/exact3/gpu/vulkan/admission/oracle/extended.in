@@ -1,0 +1,87 @@
+use exact_gpu_device::*;
+use exact_gpu_manifest::vulkan::BakedVulkanShader;
+use std::collections::BTreeMap;
+use ash::vk;
+
+#[path="../src/convert.rs"]
+mod convert;
+
+mod ffi {
+    use super::*;
+    #[derive(Default)]
+    pub struct Context;
+    impl Context {
+        pub fn format_features(&self, _: vk::Format) -> vk::FormatProperties { Default::default() }
+        pub fn image_limits(&self, _: vk::Format, _: vk::ImageUsageFlags) -> Result<vk::ImageFormatProperties,()> { Err(()) }
+    }
+}
+
+#[path="../src/preflight/limits.rs"]
+mod limits;
+use limits::*;
+
+#[test]
+fn attributes() {
+    use VertexFormat::*;
+    for f in [Float32,Float32x2,Float32x3,Float32x4,Uint32,Unorm8x4] {
+        let q=[f as u64];
+        compare!(gv_admission_vertex,q,q,((vertex_alignment(f)<<8)|vertex_width(f)) as u32);
+    }
+}
+
+fn descriptors(sets:&[&[BindingLayout]],l:&vk::PhysicalDeviceLimits) {
+    let mut q=vec![sets.len() as u64, l.max_bound_descriptor_sets as u64,
+        l.max_per_stage_resources as u64];
+    q.extend([l.max_per_stage_descriptor_uniform_buffers,l.max_per_stage_descriptor_storage_buffers,
+        l.max_per_stage_descriptor_sampled_images,l.max_per_stage_descriptor_storage_images,
+        l.max_per_stage_descriptor_samplers,l.max_descriptor_set_uniform_buffers,
+        l.max_descriptor_set_storage_buffers,l.max_descriptor_set_sampled_images,
+        l.max_descriptor_set_storage_images,l.max_descriptor_set_samplers].map(u64::from));
+    for e in sets.iter().flat_map(|x|x.iter()) {
+        q.extend([e.kind as u64,e.visibility as u64]);
+    }
+    let status=match layout_totals(sets,l) {
+        Ok(())=>0, Err(e) if e.contains("set limit")=>1,
+        Err(e) if e.contains("descriptor limit")=>2, Err(e)=>panic!("{e}")
+    };
+    compare!(gv_admission_layout,q.clone(),q,status);
+}
+
+#[test]
+fn stage_limits() {
+    use BindingKind::*;
+    use Stages::*;
+    let a=fixtures::uniforms(7,Fragment);
+    let b=fixtures::uniforms(7,VertexFragment);
+    let v=fixtures::uniforms(7,Vertex);
+    for sets in [vec![&a[..]],vec![&b],vec![&a,&b],vec![&a,&v],vec![&a;5]] {
+        descriptors(&sets,&fixtures::limits());
+    }
+    let entry=|kind,visibility| BindingLayout{binding:0,kind,visibility};
+    let mut l=fixtures::limits();
+    l.max_per_stage_descriptor_storage_images=3;
+    l.max_descriptor_set_storage_images=6;
+    for kind in [Uniform, StorageRead, Texture, Sampler, DepthTexture, ComparisonSampler,
+        TextureArray, StorageReadWrite, StorageTextureWriteRgba16Float,
+        StorageTextureWriteR32Float, StorageTextureWriteRgba8Unorm,TextureUnfilterable,TextureUint] {
+        for stage in [Vertex,Fragment,VertexFragment,Compute] {
+            let one=[entry(kind,stage)];
+            for other in [Vertex,Fragment,Compute] {
+                let mut low=l;
+                low.max_per_stage_resources=1;
+                descriptors(&[&one,&[entry(kind,other)]],&low);
+            }
+        }
+        for i in 0..10 {
+            let mut low=l;
+            let fields=[&mut low.max_per_stage_descriptor_uniform_buffers,&mut low.max_per_stage_descriptor_storage_buffers,
+                &mut low.max_per_stage_descriptor_sampled_images,&mut low.max_per_stage_descriptor_storage_images,
+                &mut low.max_per_stage_descriptor_samplers,&mut low.max_descriptor_set_uniform_buffers,
+                &mut low.max_descriptor_set_storage_buffers,&mut low.max_descriptor_set_sampled_images,
+                &mut low.max_descriptor_set_storage_images,&mut low.max_descriptor_set_samplers];
+            *fields[i]=0;
+            descriptors(&[&[entry(kind,Vertex)]],&low);
+        }
+    }
+    for n in 0..=5 { descriptors(&vec![&[][..];n],&l); }
+}

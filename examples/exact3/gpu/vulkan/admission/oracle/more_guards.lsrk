@@ -1,0 +1,5 @@
+pub fn test_gv_admission_bad_layout() -> bool:
+	var q: FixedArray[u64,14]=fixed_new()
+	if gv_admission_layout(edit q: q.as_mut_slice())!=3: return false
+	if gv_admission_layout(edit q: q.as_mut_slice().take_mut(11))!=3: return false
+	return gv_admission_vertex(edit q: q.as_mut_slice().take_mut(0))==0

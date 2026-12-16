@@ -12,3 +12,12 @@ when x times y exceeds the limit divided by z. The latter product always
 fits u64. The native matrix includes maximal axes and exact invocation
 limits. The image budget is decremented only after a division check.
 The shader parser is outside this slice. No K entry reads serialized input.
+
+## Descriptor totals
+
+The extended harness stages the original limits module and calls layout_totals
+with the test's own uniforms and limits, mixed stages, every binding kind,
+and each class limit set to zero in isolation. All seven early returns
+were detected. The expanded set compared 764 vectors in 75 three-arm tests.
+Local counters die at return. Their input is flattened only after the caller
+has resolved layouts. This leaves lookup order to test at the frame boundary.

@@ -1,0 +1,36 @@
+// Inputs are device wire tags. Return alignment in the high byte and
+// attribute width in the low byte.
+@export_abi
+pub fn gv_admission_vertex(edit q: Slice[u64]) -> u32:
+	if q.len==0: return 0
+	if q[0]==5: return 260
+	if q[0]==1: return 1032
+	if q[0]==2: return 1036
+	if q[0]==3: return 1040
+	return 1028
+
+// Number of sets, set limit, resource limit, five stage and five layout
+// limits. The tail holds (kind, visibility) pairs across all sets.
+@export_abi
+pub fn gv_admission_layout(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<13 or q.len%2==0: return 3
+	if q[0]>q[1]: return 1
+	var counts: FixedArray[u32, 20]=fixed_new()
+	let classes=b"\x00\x01\x02\x04\x02\x04\x02\x01\x03\x03\x03\x02\x02"
+	for i in 0..<((q.len-13)/2):
+		let kind=as_u32(q[13+2*i])
+		let stage=q[14+2*i]
+		let col=as_u32(classes[kind])
+		counts[col]+=1
+		if stage==0 or stage==2: counts[5+col]+=1
+		if stage==1 or stage==2: counts[10+col]+=1
+		if stage==3: counts[15+col]+=1
+	for j in 0..<3:
+		var total: u32=0
+		for k in 0..<5:
+			let n=counts[5+5*j+k]
+			if as_u64(n)>q[3+k] or as_u64(counts[k])>q[8+k]: return 2
+			total+=n
+		if as_u64(total)>q[2]: return 2
+	return 0
