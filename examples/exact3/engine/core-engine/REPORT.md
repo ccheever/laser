@@ -135,6 +135,31 @@ the joint writer's parameter to OriginTurns, the new run again
 matched all 551 engine observations and passed all 41 worker tests.
 TurnLog.turns is now adopted. The API still owns the Turn payloads.
 
+[The combined build](shared/evidence.json) at 9103dc16d5 has
+258 inputs and source digest
+`c77e2a4aed7e22d9205c426ab921984b6af5984f6d5e5eeae2303d9e5662dc3e`.
+Native64 and Wasm each had 15,130 approved sites and 9,444 residual
+checks. All 70 layout cases, nine provider cases and 70 shared tests
+passed. Of 954 historical and current faults, 936 were rejected and
+18 have equivalence notes. The two new sweep reports have verified
+input hashes. The 22 earlier reports retain their original scope.
+
+The first shared run passed its tests but exited 1 when the source
+fingerprint changed during work on the adapter. The new full run
+produced identical native bindings, archive, Wasm and shared results.
+The linked evidence covers the stage before individual group checks.
+[The integration](shared/integration-evidence.json) used that same
+native archive. It passed 89 original library tests and four probes,
+with four originals ignored. Stock and adapted Cargo builds failed
+on the missing clipboard field in the external fixture. Regenerating
+only that file added one line. The diagnostic passed 330 tests and
+ignored six. Rung 3 remains blocked.
+
+[The URL test](shared/urls-evidence.json) passed 33 cases, three
+fixed negative checks and one million generated comparisons. The
+repository passed 22 checks and verified 2,475 references in 337
+LLP documents.
+
 The preceding full group run on aa4e82d684 reached snapshot before
 the merge superseded it. Snapshot passed 206 K tests, seven tests
 of exact-style, 94 engine library tests and 160 other engine tests.
@@ -145,7 +170,7 @@ There is no full-suite pass on that revision.
 
 ### Joined checks at aa4e82d684
 
-After the dependency refresh, [the shared check](shared/evidence.json)
+After the dependency refresh, the previous shared check
 passed on the 255-input graph with source digest
 `4bc404407539039e1377a00b3fc751cedf83b9c03f04da990cf0ec121ac9638e`.
 Native64 and Wasm each had 14,662 Lean approvals and 9,287 residual
@@ -185,7 +210,7 @@ These results cover the full command through native.
 value cases. The repository check passed all 22 policy checks and
 verified 2,371 references in 337 LLP documents.
 
-[The joined Rust check](shared/integration-evidence.json) used
+The previous joined Rust check used
 the archive from this same build. All 551 trace rows matched through
 16 adapters, including a drawing resource session. The dependent
 passed 41 worker tests. The library passed 89 original cases and
