@@ -4,9 +4,9 @@ updates.lsrk	5	1	ibex	true	refused	1	if ibex:
 updates.lsrk	5	1	ibex	false	refused	1	if ibex:
 updates.lsrk	8	1	delivery	false	refused	1	if delivery:
 updates.lsrk	8	1	delivery	true	refused	1	if delivery:
-updates.lsrk	10	1	ibex	false	refused	2	if ibex:
+updates.lsrk	10	1	ibex	false	refused	1	if ibex:
 updates.lsrk	10	1	ibex	true	refused	1	if ibex:
 updates.lsrk	15	1	ibex	true	refused	1	if ibex:
-updates.lsrk	15	1	ibex	false	refused	1	if ibex:
+updates.lsrk	15	1	ibex	false	refused	3	if ibex:
 updates.lsrk	18	1	delivery	true	refused	1	if delivery:
-updates.lsrk	18	1	delivery	false	refused	1	if delivery:
+updates.lsrk	18	1	delivery	false	refused	3	if delivery:
