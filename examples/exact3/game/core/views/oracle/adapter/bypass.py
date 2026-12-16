@@ -16,6 +16,8 @@ tests = list(enumerate(entries))
 calls = [row.split()[1] for row in observed]
 tests.extend((len(entries) + i, row) for i, row in enumerate(observed)
              if calls.count(calls[i]) > 1)
+tests.extend((59+i, "replacement "+name) for i,name in enumerate(
+    ("layer_put","layer_finish","snapshot_acquire","snapshot_retire")))
 for i, name in tests:
     proc = subprocess.run([probe, str(1 << i)], timeout=60, capture_output=True, text=True)
     if proc.returncode != 42 or "behavior failed" not in proc.stdout.splitlines():

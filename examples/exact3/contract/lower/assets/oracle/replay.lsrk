@@ -1,3 +1,21 @@
+fn cl_assets_whole_value(prop,allowed: Slice[u8], ends: Slice[u32], expr: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var cursor: FixedArray[u64,2]=fixed_new()
+  cursor[0]=1
+  return cl_images_check_value(prop:,allowed:,ends:,expr:,last: true,edit cursor: cursor.as_mut_slice(),edit dst:)
+
+// Preserve the original single-page wire answers in the Rust vectors.
+fn cl_assets_one_profile(text: Slice[u8], attrs: Slice[u32], edit result: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if result.len<2: return CL_NONE
+  var state: FixedArray[u64,3]=fixed_new()
+  let n=cl_declare_color_profiles(text:,attrs:,last: true,edit state: state.as_mut_slice(),edit result: result.tail_mut(2))
+  if n==CL_NONE: return n
+  for i in 0..<2:
+    result[i]=CL_NONE
+    if state[i]!=0: result[i]=as_u32(state[i]-1)
+  return n
+
 fn cl_assets_axes(s: Slice[u8], m,a,b,c,d: u32) -> bool:
   facets no_gc, fuel
   var v: FixedArray[u32,4]=fixed_new()
@@ -61,7 +79,7 @@ fn cl_assets_value(prop,allowed,raw,expr,why: Slice[u8]) -> bool:
   let count=raw.len/4
   for i in 0..<count: ends[i]=raw.read_u32_le(i*4)
   let rows=ends.as_slice()
-  let n=cl_images_check_value(prop:,allowed:,ends: rows.take(count),expr:,edit dst: dst.as_mut_slice())
+  let n=cl_assets_whole_value(prop:,allowed:,ends: rows.take(count),expr:,edit dst: dst.as_mut_slice())
   let text=dst.as_slice()
   return n==why.len and text.eq_at(0,why)
 
@@ -72,7 +90,7 @@ fn cl_assets_color(s,raw,want: Slice[u8]) -> bool:
   let count=raw.len/4
   for i in 0..<count: attrs[i]=raw.read_u32_le(i*4)
   let rows=attrs.as_slice()
-  let n=cl_declare_color_profiles(text: s,attrs: rows.take(count),edit result: result.as_mut_slice())
+  let n=cl_assets_one_profile(text: s,attrs: rows.take(count),edit result: result.as_mut_slice())
   let size=want.len/4
   if n!=size-2: return false
   for j in 0..<size:

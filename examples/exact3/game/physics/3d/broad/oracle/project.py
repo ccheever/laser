@@ -1,7 +1,7 @@
 from pathlib import Path
 from importlib.util import module_from_spec,spec_from_file_location
 projections=("bodies","geometry","mesh","convex")
-extra=("held","candidate","cold_bound")
+extra=("held","candidate","cold_bound","material","rolling")
 faults=("remove","update","query","overlapping","predict","resting_bound","endpoint_bound","allows")+extra
 def install(src,skip=False):
     spec=spec_from_file_location("bodies_project","bodies/oracle/project.py")
@@ -35,6 +35,18 @@ def install(src,skip=False):
     record=s.index("#[derive(Clone)]",start)
     functions=s.index("    pub fn allows(",record)
     read=s.index("    fn read(",functions)
+    start_material=s.index("        valid(",s.index("        let material = read::<Material>",read))
+    end_rolling=s.index("        let mut parts = Geometry::read(",start_material)
+    material="kp::p3_proxy_material(material.friction,material.restitution).unwrap()"
+    arm="kp::p3_proxy_rolling(collider.is_some(),rolling).unwrap()"
+    if skip:
+        material='if std::env::var("P3_FAULT").as_deref()==Ok("material"){0}else{'+material+'}'
+        arm='if std::env::var("P3_FAULT").as_deref()==Ok("rolling"){0}else{'+arm+'}'
+    s=s[:start_material]+f"""
+        proxy_status({material})?;
+        let rolling=if rolling {{read::<RollingResistance>(w,e).arm}} else {{0.}};
+        proxy_status({arm})?;
+"""+s[end_rolling:]
     moves=s.index("        if let Some(target) = body",read)
     post=s.index("#[derive(Clone, Default)]",moves)
     s=s[:start]+proxy+s[record:functions]+s[read:moves]+"""
@@ -47,8 +59,7 @@ def install(src,skip=False):
 """+s[post:]
     old="(p.body.id != q.body.id && bound.intersects(&q.bound) && p.allows(q))"
     assert s.count(old)==1
-    s=s.replace(old,"""kp::p3_candidate(k_filter(p.collider),k_filter(q.collider),pack_key(p.body.id),
-            pack_key(q.body.id),&to_box(bound),&to_box(q.bound)).unwrap()""")
+    s=s.replace(old,"""kp::p3_proxy_candidate(&k_proxy(p,bound),&k_proxy(q,q.bound)).unwrap()""")
     a=s.index("    pub fn held(")
     b=s.index("    pub fn update_bound(",a)
     s=s[:a]+"""

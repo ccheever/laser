@@ -17,15 +17,50 @@ are private to this group's adapter interface. Each is declared once in
 its owning K module. Use at_catalogue_walk for the borrowed Cargo graph
 and at_catalogue_scope for the primary and optional parent source owner.
 
-On 549c1a092f the full lead join collides on PLAN_RUNNER_OWNED_SOURCES,
-plan_semantics_words, plan_is_account_source, plan_runner_owned_source
-and plan_host_owned_source. The same graph without haptics built across
-316 sources. The catalogue pair alone misses base_Width, base_Decimal
-and base_float because the lead's vendor/base/number.lsrk projection
-omits the import and the float reader needed by TOML. Please include
-the full number module and its fields when joining the TOML reader,
-and deduplicate the plan source declarations. The ordinary group build
-already includes all five base sources byte for byte.
+The 355-source build on 3dfd1fda9d passes with all 12 groups. Both
+consumers now use the 16-word snapshot 007 reader. This group imports
+007/toml/reader.lsrk in cargo_config.lsrk so the join does not apply
+the old 13-word prefix. Please retire that exception when the old
+reader is gone everywhere.
+
+### Discovery jobs
+
+All six published handoffs reach catalogue_inputs.rs through the
+private overlay. Keep the declarations in types.lsrk and shared/.
+The producer can call at_catalogue_batch once before resolution.
+The first three spans per command locate -p, --target and --target-dir.
+After them come the unique packages then targets in byte order.
+Drop the whole batch on a nonzero result. The last two sizes give
+the lengths of the sorted loans. Keep rows, words and bytes alive
+through key generation. Tests calling load_from directly supply
+their own sets and can omit the recipe flags.
+
+AtInputs stores indices. Each discovery owns one collection per
+handle at slot zero and two digest slots, settings then resolved.
+at_catalogue_seal publishes one row using at_inputs_publish and
+at_inputs_get. The settings bypass wins, then the first later refusal.
+A late bypass still selects the resolved digest and host directory.
+The K read continuation records the observation before issuing op 8.
+Only a tracked source may return absence on NotFound.
+
+To replace the remaining Rust payloads we need insert, lookup, ordered
+iteration and release for package digests and watches, covered paths,
+target digests and directories, common files, source roots and owners,
+shared watches, exempt paths and loader paths. We also need byte stores
+for wrapper, digest and host handles and the resolver's directory and
+manifest maps and listing. AtSnapshot.files now uses AtWatchedInput
+with a stable slot independent of sorted path position. The absence
+sentinel differs from an unknown path. The provider takes an Arena,
+which cannot survive an ABI return. Indexed Slice[AtWatchedInput]
+variants of find, present and first_change would remove the temporary
+one-row arena on each observation. No shared layout changes requested.
+
+Metadata, Package, Target, Resolve, Node, Dependency, Kind, ArchiveInputs,
+FileState, Settings and Dispatcher still need complete payloads. Cargo
+resolution and file observations need host requests with failure and
+cleanup. The lockfile needs canonical Rust-compatible TOML output after
+projecting the package, dependency and unused-patch tables. The generic
+reader alone cannot supply the bytes fed to the digest.
 
 stream.lsrk follows keys.lsrk in the join and uses the digest functions
 from the same source unit. at_catalogue_feed accepts raw or framed
@@ -39,8 +74,7 @@ supplies root_manifest_input and host_artifacts over K.
 
 ### Host input reader
 
-At 549c1a092f the provider order contains remote.lsrk only. Please
-expose at_catalogue_host_artifacts over the three ordered Cargo
+Please expose at_catalogue_host_artifacts over the three ordered Cargo
 streams in PLAN.md. AtHostInputs already has all three required
 fields. device_inputs_tests.rs cannot be credited until its direct
 host_artifacts calls reach that implementation.

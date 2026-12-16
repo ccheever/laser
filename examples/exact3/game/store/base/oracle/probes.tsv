@@ -1,0 +1,3 @@
+entry	binary	case
+store.gs_register	paged_cursor	page_guards_copy_once_and_preserve_the_snapshot
+store.gs_transfer	paged_cursor	page_guards_copy_once_and_preserve_the_snapshot

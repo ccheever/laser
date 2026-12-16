@@ -11,12 +11,12 @@ reported by Cargo. The gate records rustc from the reference workspace.
 
 K owns the paragraph allocation directory, slot reuse and byte storage within
 a loan, construction, validation, size tags, scalar hashes, request comparison,
-deterministic shaping and fallback. Snapshot 006 text.lsrk is unchanged.
+deterministic shaping and fallback. Snapshot 007 text.lsrk is unchanged.
 The session provides memory. A full or fragmented loan can refuse and the
 caller can grow it before retry. Provider dispatch uses explicit actions.
 K writes Debug quoting to a caller-provided slice. User-defined shapers are
-external. Native-only record imports cannot carry the nested shared records
-or satisfy the standalone Wasm build, so both targets use the lead join.
+external. Both targets use the lead join. Update 7 supports imported nested rows.
+The shared layout graph still needs its common declaration order.
 
 [Raw pairs](oracle/bench.txt) show construction and destruction of a 352-byte
 paragraph 10,000 times including backing allocation, after one warm-up pair.
@@ -138,7 +138,7 @@ whether a projected table matches before Rust obtains the typed borrow.
 The counter in the callback detects a second projection. The glyph hash
 probe records the actual Hasher writes and the final digest.
 
-## Mutation search on the updated sources
+## Previous mutation search on compiler 91ed8193
 
 The search used the kmutate default seed and 40 changes per local
 implementation. It ran the vector and private Wasm checks in isolated
@@ -182,40 +182,69 @@ include two from earlier searches. This is a sample of possible edits.
 The paragraph allocator uses a cached contiguous end for sequential
 allocations. Its fragmented path orders occupied slots in an Arena
 min-heap, with O(S log S) worst-case work and O(S) temporary storage
-for S slots. The adapter now appends a scalar suffix and uses the
-target byte count for shape output. The scratch line store grows
-geometrically to avoid copying on every append. Repeated isolated
-holes can still require a scan or a larger loan.
+for S slots. The native owner appends a scalar suffix to its arena and updates
+any borrowed-string cache. Repeated isolated holes between live line
+records can still require a scan or a larger arena.
 
-## Boundaries for handoff
+## Retained storage and large loans
 
-The integration experiment keeps the Rust-visible value types, Rc
-views, graph steps, trait metadata and caller callbacks. Shared
-LaRange values stay u32. Use la_line_native_index for wider sources.
-No individual physical slice can exceed u32 elements. Constructing
-large combined text, Debug or glyph buffers may reach that limit
-before the original paragraph does. This rules out claiming complete
-source ownership or unrestricted parity. The new width cases concern
-indices, without requiring equally large initialized buffers.
+The K owner uses the original index, line and intern functions with
+whole Arena arguments. An Arena[u32] cannot be passed as a mutable
+slice in this compiler. oracle/owner.py changes the parameter type
+for the owned version, preserving the operations and leaving external
+offer data as a slice. Both variants are built from checked-in K.
+The Rust map and both Rust vectors previously backing the line index
+and packed store are gone. Only K maps a public ID to a view slot.
+The adapter retains typed Rc values because the stock trait returns
+them and the unchanged graph drains them as Steps.
 
-## Final archive
+Paragraph identity wraps one owner session. A bare From construction
+only installs the UTF-8 and digest in K. Hash queries use the stored
+digest. The first request for a Rust reference copies the bytes back.
+This can temporarily cost a second payload, plus arena spare capacity.
+An explicit capacity reservation initializes the Rust view up front.
+A shared push detaches once. No reference into an arena escapes a call.
 
-The group check ran from a fresh archive of revision 421055b54 on
-Linux-6.8.0-149-generic-x86_64-with-glibc2.39 with LANE_ROOT and KPORT unset, compiler
-91ed8193 and rustc 1.100.1 (20ddd0171 2026-11-25). It used a fresh Cargo
-target and checked that every API path and file digest remained
-unchanged. The next build unset RUST_TREE as well. Native64 and
-Wasm32 each had 1,235 of 2,298 Lean sites approved and
-1,063 residual checks. Both release builds passed.
+On the first run the old formatter aborted where Rust returned a
+430,000,002-byte result. The fixed path streams whole scalars, limiting
+the formatter buffer to 16,384 times ten plus two bytes. Shaping
+uses at most 81,925 output words and 32,768 flag bytes per call in
+addition to the Rust result. The output window is independent of
+the original paragraph size. See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md)
+for test cases and the remaining physical limits.
 
-Optimized native, ASan/UBSan and Pilot each passed 571 text tests
-and 1 graph handoff. The gate rejected 50 seeded changes and
-69 targeted changes. Wasm and the adapted release executable
-matched 498 stock vectors. Both Rust workspaces passed
-115 layout tests, 12 typesetter tests and 5 additional
-refusal and workload tests. The wide driver compared 49 outcomes
-and the trace check rejected 64 stock-only substitutions.
-The generated comparison covered 1,112,064 scalar values,
-2,048 surrogates, 1,200,000 generated valid inputs and
-1,200,000 malformed strings. See [evidence.json](evidence.json)
-for both pins, commands, digests and per-entry results.
+## Mutation search after the confirmed review
+
+The current compiler is 3214567e49a7c269f30b969994aa3e2fde1541a2.
+I repeated the shaper search, included the new owner, and searched both
+changed ABI files separately. The five unchanged production files keep
+their previous results from 91ed8193ec878057442a32463ff2c33e4a7b57be.
+The following table replaces the previous shaper sample in the aggregate.
+
+| File | Rejected by command | New test needed | Equivalent |
+|---|---:|---:|---:|
+| Unchanged five | 178 | 19 | 3 |
+| shaper.lsrk | 37 | 3 | 0 |
+| oracle/owner.lsrk | 30 | 9 | 1 |
+| oracle/shape_abi.lsrk | 25 | 13 | 2 |
+| oracle/line_abi.lsrk | 22 | 18 | 0 |
+| Total | 292 | 62 | 6 |
+
+These are command exits on 360 sampled changes. Two of the owner's
+nonzero exits were nontermination. Replacing the complete push guard
+with false removed the only operation advancing a growth loop.
+I stopped the two spinning mutant processes at lines 24 and 35 after
+observing each changed body. The command durations were 47 and 97
+seconds. kmutate reported zero outer timeouts. Future owner searches
+set a 30-second native execution timeout. The original owner passed
+on all three arms. The other searches use the vector and private Wasm
+checks, including the Node timeout described earlier.
+
+The gate replays individual changed paths on Wasm. Both positions
+of the copy bound and all three context comparisons are covered.
+Private owner tests check high-water marks and reuse of a hole.
+A budget of one byte forces allocation refusal without exhausting
+the host. Synthetic offsets exercise the addition guards without a
+multi-gigabyte allocation. The physical formatter case still allocates
+the entire 430 MB input and verifies the entire Rust result.
+The equivalence file includes two older results outside this sample.
