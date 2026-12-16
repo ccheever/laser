@@ -18,8 +18,8 @@ No speed claim or shipping substitution follows from this microbenchmark.
 
 | Rust item | K entry or row | State and release |
 |---|---|---|
-| Output, success, timed_out, code, log, elapsed_ms, cpu_ms | lo_process_run, projected to Output in the adapter | K publishes raw bytes, exit code or sentinel and accounting after wait. A shared LoOutput table is still pending |
-| command_output, stopped, MACHINE_LIMIT | lo_process_reason | Caller lends an error and keeps its bytes, K selects timeout conversion and stop class |
+| Output, success, timed_out, code, log, elapsed_ms, cpu_ms | lo_process_run writes the shared LoOutput row (../shared/process_output.lsrk) into state words 36 to 41 | K decides success, timeout and the kept code. The adapter converts the six words; Rust keeps the log bytes it read |
+| command_output, stopped, MACHINE_LIMIT | lo_process_command_output (lo_output_stopped row), lo_process_reason | Caller lends an error and keeps its bytes, K selects timeout conversion and stop class |
 | Interrupts, new, check, Drop | lo_process_subscription and lo_process_step 2 | K orders registration and teardown. Rust owns the two signal_hook tokens and reads the atomic flag |
 | HOURLY_ROW, HOURLY_CHILD_GROUPS | LO_PROCESS_ROW, LO_PROCESS_GROUPS | Static keys. Host lends values per spawn |
 | run_until, run_unless, observed, program | lo_process_step 2 | Run owns command, watch and child until cleanup. Host supplies clock, stop and observation callbacks |

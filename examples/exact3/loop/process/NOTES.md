@@ -29,6 +29,38 @@ executes the reader callbacks and checks the channel projections. See joined_pro
 a working combined link using --symbol-prefix nested_ and re-exporting
 the include and configuration error entry points alongside the joined process driver.
 
+### Process Output seam (adopted at 824fae693f)
+
+The group imports `lo_output_finish` and `lo_output_put` in run.lsrk
+and `lo_output_budget`, `lo_output_stopped` and `lo_output_put` in
+policy.lsrk from `../shared/process_output.lsrk`, unchanged; check.py
+stages it beside types.lsrk. Nothing in it is copied or redeclared.
+The run writes the row into state words 36 to 41 (the host already
+lends the 48 words); word 33 is gone. `lo_process_command_output`
+writes the budget-stop row into six words. The adapter has one
+converter, `lo_output_row`, used by the run and by command_output.
+
+Three things the step list did not anticipate:
+
+1. Step 5 expects the unmodified process cases to fail under a fixed
+   success row. None of the seven tests in process_tests.rs reads an
+   Output field, so all seven pass under it (evidence.json, bypass.original).
+   Four unmodified tests in loop/src/tests/budgets.rs do read success,
+   timed_out and code through the adapter and all four fail under it;
+   the check uses those and the group's witness. budgets.rs is not a
+   process file; if another group owns it, its tests are only borrowed
+   here as a control.
+2. The log field is always span 0: the process host holds one log per
+   Output. A caller that folds several runs (hourly) needs its own span
+   table; nothing in process needs more.
+3. `lo_output_finish` takes the code as u32 with 0xffffffff for none.
+   Rust's `ExitStatus::code()` is `Option<i32>`; on Unix an exit code is
+   0 to 255 and a signal gives None, so the u32 form loses nothing here.
+   The adapter's `unwrap_or(-1)` becomes 0xffffffff, which is none.
+
+process.rs and process_tests.rs stay partial: the guard (Group, Watch)
+and Interrupts seams are open and Rust still holds those objects.
+
 The inventory group owns read_json and write_json. Please expose the
 read path, error text, line and column as text spans and u32 positions,
 or supply a typed decoder when available. The local Holder decoder
@@ -71,7 +103,9 @@ sleep milliseconds, rewind and subscribe. Flags 106/110/118 query expiry,
 114 test marker, 130 raw observation. Wait returns the optional exit code
 (0xffffffff absent) and consumed microseconds. K rounds CPU up to ms.
 Words 20–25 hold merge, stop and ownership, 26–29 timeout, code, CPU and
-elapsed ms, 30 raw length, 31 command ownership, 32 lossy flag and 33 success.
+elapsed ms, 30 raw length, 31 command ownership and 32 lossy flag. Words
+36 to 41 hold the shared LoOutput row (success, timed_out, code or
+0xffffffff, log span 0, elapsed_ms, cpu_ms) once the run ends.
 The log is read in windows. Word 34 is the byte offset where the current
 loan starts and word 30 the bytes held in it. Lend `bytes[word 34..]` on
 every call and read to `word 34 + word 9`; grow to `word 34 + word 6`.
