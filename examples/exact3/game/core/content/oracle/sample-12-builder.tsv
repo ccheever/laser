@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+builder.lsrk	5	1	!=	==	refused	4	if nodes.len<9 or nodes.len%9!=0 or members.len%6!=0: return 4294967295
+builder.lsrk	14	1	tag==5 or tag==6	true	SURVIVED	105	if tag==5 or tag==6:
+builder.lsrk	35	1	!=	==	refused	4	if lists.len%2!=0 or columns.len%6!=0 or tools.len%3!=0 or nodes.len%9!=0 or members.len%6!=0 or assets.len%7!=0: return 0
+builder.lsrk	35	1	!=	==	refused	3	if lists.len%2!=0 or columns.len%6!=0 or tools.len%3!=0 or nodes.len%9!=0 or members.len%6!=0 or assets.len%7!=0: return 0
+builder.lsrk	46	1	not gc_build_declare(edit d:, edit assets:, asset:)	true	refused	3	if not gc_build_declare(edit d:, edit assets:, asset:): return 0
+builder.lsrk	46	1	not	(removed)	refused	4	if not gc_build_declare(edit d:, edit assets:, asset:): return 0

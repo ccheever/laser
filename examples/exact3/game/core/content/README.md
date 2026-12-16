@@ -27,7 +27,13 @@ Look-part admission compares the refusal code or successful decode count.
 Two more comparisons check closed primitive codecs and key membership.
 Another million seeded cases compare the closed Style value against
 stock Data::decode, including the exact error offset, and check its
-bytes against Data::encode after replacing a held value.
+bytes against Data::encode after replacing a held value. The same
+inputs also compare the new listing-based event decoder with the
+decoded word or refusal. oracle/loads.rs uses seed 6ba0379f13df2519 for
+one million lifecycle saves. It compares all ten observations on a
+successful restore, E0492 for a missing pending digest, and rejection
+of truncated and extended saves. The fixture maps malformed saves to
+a single status. It does not claim the full Save error surface.
 Three further million-case runs use seed `c98df1426a7051b3` in
 oracle/owned.rs. These compare the setup and current words with stock
 Data, a sealed Blob with an encoded byte vector, and the digest of
@@ -87,20 +93,19 @@ for empty values in oracle/limits.lsrk.
 Reproduce the additional sample for this review with
 
 ```sh
-SAMPLE_SIZE=8 SAMPLE_JOBS=2 SAMPLE_SEED=37 ./oracle/sample.sh native_owner.lsrk resource.lsrk style.lsrk tracking.lsrk look_error.lsrk
+SAMPLE_SIZE=6 SAMPLE_JOBS=2 SAMPLE_SEED=43 ./oracle/sample.sh builder.lsrk scopes.lsrk decoding.lsrk restore.lsrk catalog.lsrk
 ```
 
-The fast command tests only the affected K declarations. The owner
-replays a stock sealed history. The diagnostics check compares stock
-messages and delivery receipts. Only accepted edits proceed to the full
+The fast command tests the affected K declarations, including the
+lifecycle saves from stock and the empty and malformed directory cases. Only accepted edits proceed to the full
 vector suite for that build. The sample hashes the exact K inputs,
 including the provider projections, the native owner and the scripts
-and vectors in oracle. oracle/sample-11-inputs.tsv records the pin and
+and vectors in oracle. oracle/sample-12-inputs.tsv records the pin and
 SHA-256 for each file. The last step of check.sh uses repro/sweep.py to
 reconstruct those inputs. It prints a cached count only when all five
 digests and compiler pins match. A surviving mutation needs a matching
 file, line, change and reason in mutation-survivors.tsv.
-The 243 targeted checks run in the full replay.
+The 257 targeted checks run in the full replay.
 
 ### Bake delivery and fallback checks
 
@@ -214,7 +219,7 @@ retain their original constructors.
 For Style, the adapter lends keys and scalar inputs to gc_content_style_rows.
 A GcHeldDirectory owns the sorted values and spelling pool during
 construction. K packs the resulting directory with Game Data's writer.
-Each loan reads the selected span through gc_content_style_read. All
+Each bound loan reads its span through gc_content_decode_style. All
 slots share a single typed conversion function. The 8 and 64 row histories
 compare presentation work and require one rendered value to change.
 The resource and Style bindings run in the additional reference harness.
@@ -225,6 +230,38 @@ mask and suppresses duplicates. Only its new entry crosses back to the
 mixed Rust recorder. The native refusal bridge preserves borrowed and
 owned argument variants. The oracle compares text and receipt bytes
 for E0751 through E0754. The delivery panic bridge remains in Rust.
+
+### Published providers
+
+The standalone import check builds the five production files in
+oracle/published.sh against their own sibling modules. For the joined
+library, oracle/providers.py uses the same shared declarations and the
+lead's generators for the save parser, capture operations and publication
+name table. Selection ignores comments so documentation links do not
+pull unrelated providers into the library.
+
+* restore.lsrk reads the lifecycle save, extracts the sealed digest,
+  prepares the supplied Blob and its pending edit, and installs them.
+  The input history supplies the pending triple. The saved claim and
+  its digest survive admission together. The test compares the digest,
+  length and byte checksum before and after the edit and after restore,
+  plus the resolution count. The closed slot is retired before return.
+* builder.lsrk interns projected nodes and appends asset declarations
+  to a shared build before export. Existing prefixes can include edits
+  to the public Description. Revalidating all references on export
+  would change the behavior of edited descriptions.
+* catalog.lsrk binds the game-provided shape to its node on the checked
+  tool pass. The first eligibility pass preserves the whole-list error
+  order. The derived Core description shape is separately registered
+  and exported through the publication directory.
+* decoding.lsrk uses the checked listing and canonical decoder for
+  explicitly bound named and positional Style records. The event word
+  plus one represents success, including u32::MAX. Zero means refusal.
+  The custom Counted decoder remains a game callback.
+* scopes.lsrk passes the admitted scope through LookBake and reads it
+  with the original row loans. Custom unsorted directories retain
+  Rust's digest-only admission and binary search behavior. A development
+  override takes priority. Delivery reads the type's own constants.
 
 ### Reuse of supplied roots
 
@@ -298,12 +335,14 @@ execution has only build evidence at rung 1.
   adapter preserves the live Rust roots, flag and construction counter.
 * The game supplies its baked listing and row constants. The standalone
   projections of those constants and `gc_authoring_authored_bake` are
-  tested in K. Runtime validation uses `gc_authoring_look_bake`.
+  tested in K. Runtime admission uses `gc_content_validate_bake`.
+  This invokes `gc_calls_look_bake` and passes its scope to the reader.
   Digest without names calls the K writer with names disabled and then
   the K digest. The combined K helper also replays the Rust digests.
 * The adapter uses `gc_content_install` for set. It uses
   `gc_content_part_header`, `gc_content_readers`, `gc_content_part_next`
   and `gc_content_canonical` with typed game callbacks for admission.
+  The explicitly bound Style reader calls `gc_content_decode_style`.
   `gc_look_rows_set` and `gc_look_part_read` are separate K paths
   with fixed and generated tests. Work is charged in K and the Rust
   getter reads the stored counts.
@@ -325,15 +364,15 @@ whose generic implementation belongs to game data.
 | function `authoring::Authored::list` | `gc_authoring_authored_list` and `gc_content_tool_rows` | Description | src/authoring.rs#28 |
 | assoc const `authoring::Authored::BAKE` | `gc_authoring_authored_BAKE` | Description | src/authoring.rs#30 |
 | function `authoring::Authored::bake` | `gc_authoring_authored_bake` | Description | src/authoring.rs#32 |
-| trait `authoring::Listing` | `ordered listing rows and gc_authoring_listing_*` | Description | src/authoring.rs#38 |
+| trait `authoring::Listing` | `GcListing` and `gc_content_checked_tools` | Description | src/authoring.rs#38 |
 | function `authoring::Listing::params` | `gc_authoring_listing_params` | Description | src/authoring.rs#43 |
 | function `authoring::Listing::rows` | `gc_authoring_listing_rows` | Description | src/authoring.rs#45 |
 | function `authoring::Listing::looks` | `gc_authoring_listing_looks` | Description | src/authoring.rs#47 |
 | struct `authoring::Declared` (name, kind, code, path, facts, file, line) | `assets, 7 words per declaration` | Description | src/authoring.rs#61 |
 | function `authoring::describe` | `gc_content_registered` for Ordinary, `gc_authoring_describe` | Description | src/authoring.rs#80 |
 | constant `authoring::FORMAT` | `GC_AUTHORING_FORMAT` | Description | src/authoring.rs#97 |
-| struct `authoring::Description` (format, hz, chance, lists, columns, tools, nodes, assets) | `GcAuthoringDescription` | Description | src/authoring.rs#104 |
-| struct `authoring::Asset` (name, kind, code, path, facts, file, line) | `assets, 7 words per asset` | Description | src/authoring.rs#124 |
+| struct `authoring::Description` (format, hz, chance, lists, columns, tools, nodes, assets) | `GcBuildDescription` and `GcAuthoringDescription` | Description | src/authoring.rs#104 |
+| struct `authoring::Asset` (name, kind, code, path, facts, file, line) | `GcBuildAsset` | Description | src/authoring.rs#124 |
 | struct `authoring::Listed` (id, path) | `lists, 2 words per entry` | Description | src/authoring.rs#140 |
 | struct `authoring::Column` (id, list, name, short, sort, node) | `columns, 6 words per entry` | Description | src/authoring.rs#150 |
 | enum `authoring::Sort` &nbsp; Saved, SavedByEngine, Derived, DerivedByEngine, Look, Resource, Content | `gc_content_sort, column word 4` | Description | src/authoring.rs#164 |
@@ -347,7 +386,7 @@ whose generic implementation belongs to game data.
 | function `authoring::Description::commands` | `gc_authoring_description_commands` | Description | src/authoring.rs#466 |
 | function `authoring::Description::declare` | `gc_authoring_description_declare` | Description | src/authoring.rs#481 |
 | function `authoring::Description::digest` | `gc_authoring_description_digest` | Description | src/authoring.rs#498 |
-| function `authoring::Description::export` | `gc_authoring_description_export` | Description | src/authoring.rs#505 |
+| function `authoring::Description::export` | `gc_content_build_export` | Description | src/authoring.rs#505 |
 | function `authoring::Description::unchecked` | `gc_authoring_description_unchecked` | Description | src/authoring.rs#515 |
 | function `authoring::Description::digest_without_names` | `gc_authoring_description_digest_without_names` | Description | src/authoring.rs#524 |
 | function `authoring::Description::check_command_value` | `gc_authoring_description_check_command_value` | Description | src/authoring/command_value.rs#42 |
@@ -366,7 +405,7 @@ whose generic implementation belongs to game data.
 | struct `authoring::LookBake` | `GcAuthoringLookBake` | Bake | src/look_read.rs#6 |
 | function `authoring::LookBake::new` | `gc_authoring_look_bake_new` | Bake | src/look_read.rs#14 |
 | function `authoring::LookBake::description` | `gc_authoring_look_bake_description` | Bake | src/look_read.rs#24 |
-| function `authoring::look_bake` | `gc_content_describe_request` and `gc_authoring_look_bake` | Bake | src/look_read.rs#29 |
+| function `authoring::look_bake` | `gc_content_describe_request` and `gc_content_validate_bake` | Bake | src/look_read.rs#29 |
 | function `GlobalOut::look_row` | `gc_global_out_look_row` | Bake | src/look_read.rs#80 |
 | function `Out::look_row` | `gc_out_look_row` | Bake | src/look_read.rs#97 |
 | function `ViewTick::look_row` | `gc_view_tick_look_row` | Bake | src/look_read.rs#103 |
@@ -377,7 +416,7 @@ whose generic implementation belongs to game data.
 | struct `LookPart` | `GcLookPart` | Session rows | src/look_rows.rs#112 |
 | function `LookPart::decode` | `gc_look_part_decode` and `gc_content_part_unpack` | Session rows | src/look_rows.rs#169 |
 | function `LookPart::digest` | `gc_content_part_pack` and `gc_look_part_digest` | Session rows | src/look_rows.rs#173 |
-| function `LookPart::read` | `gc_look_part_read` and `gc_content_part_next` | Session rows | src/look_rows.rs#181 |
+| function `LookPart::read` | `gc_look_part_read`, `gc_content_part_next` and `gc_content_decode_style` | Session rows | src/look_rows.rs#181 |
 | `authoring::LookKind` | `game look descriptor` | Game data | src/authoring.rs |
 | `authoring::Row` | `specialized row codec` | Game data | src/authoring.rs |
 | `authoring::TableKind` | `game table descriptor` | Game data | src/authoring.rs |

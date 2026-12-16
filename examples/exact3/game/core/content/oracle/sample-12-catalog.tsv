@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+catalog.lsrk	9	1	!=	==	refused	12	if result.code!=0: return 0
+catalog.lsrk	15	1	or	and	refused	9	if declaration!=0 or not gc_pubshape_seal(edit state:, index: index.as_slice(), rows: rows.as_slice()): return 0
+catalog.lsrk	16	1	gc_pubshape_name(state:, edit index: index.as_mut_slice(), edit text: text.as_mut_slice(), name:)!=0	false	SURVIVED	100	if gc_pubshape_name(state:, edit index: index.as_mut_slice(), edit text: text.as_mut_slice(), name:)!=0: return 0
+catalog.lsrk	18	1	n==4294967295	false	refused	16	if n==4294967295: return 0
+catalog.lsrk	31	1	shape.code!=0	true	refused	14	if shape.code!=0: return 0
+catalog.lsrk	36	1	not gc_listing_add(edit state:, edit rows:, edit check: check.as_mut_slice(), graph:, words:, item:)	true	refused	10	if not gc_listing_add(edit state:, edit rows:, edit check: check.as_mut_slice(), graph:, words:, item:): return 0

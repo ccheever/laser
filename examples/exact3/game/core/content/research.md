@@ -1171,3 +1171,74 @@ the new Look recorder and Fragment entries have independent Cargo test
 hits. No evidence supports moving a partial row to complete. Nine timed
 pairs for 20,000 content hashes had medians of 6,200,607 ns in Rust and
 7,778,295 ns in K with identical checksums. Peak RSS was 10,752 KiB.
+
+## Published Content interfaces at 2eb275736a
+
+[Observed] The provider comparison passes including the earlier
+records and lerp discrepancies. The subsequent merge through 6af607bf61
+left game/core and the compiler pin unchanged. The joined projection
+now includes the lead's save parser, capture operations and publication
+name table. Selecting by identifiers in comments originally pulled in
+the Looks projection module through a documentation link. Removing
+comments from the dependency scan avoided that unrelated import.
+The independent K import check retains the original files unchanged.
+
+[Observed] For a supplied Blob, the closed harness passes the original
+save and the history's pending triple. K parses the resource directory,
+resolves the active and pending payloads, and captures the active slot.
+It advances the session to the edit tick, restores the old payload
+and digest together, retires both claims and checks for zero pool use.
+The restore tests include an empty slot and a missing pending digest.
+The stock harness confirms E0492 and the resolution count of two.
+This specialization assumes one registered supplied Blob and one edit.
+The live adapter also passes its open source plan through
+gc_initialised_check before resolving any maker.
+
+[Observed] The description builder can reuse the previous word banks.
+A single uncommitted nine-word row suffices for interning. The asset
+projection uses the same seven-word bank for incoming and committed
+rows because declaration proceeds in order. The stock and adapted
+harness export identical description bytes including the trailing digest.
+The derived Core description wire shape also matches. Rust still reflects
+the game's types and provides each concrete constructor and About tree.
+
+[Observed] The first direct Style decoder test failed on a valid input.
+The graph placement reserves GDS_HEAD plus eight words per wire byte
+before decoding. Its 18-byte input needs at least 156 words. A 160-word
+array now provides the scratch loan. The checked listing and row decoder
+cover the two bound tag-zero records. Invalid lengths and a different
+row name refuse. Authoring eligibility and whole-list duplicate detection
+still precede the per-type construction pass. Counted remains a typed
+callback because decoding a second time would change its externally
+observable work.
+
+[Observed] The bake provider can also reject a hand-built directory
+out of order. Rust compares only the description at admission and runs a
+binary search later. K preserves that contract with a digest-only retry
+for this case and retains the original loan width for subsequent reads.
+The scope tests check omitted, stale, valid and unordered directories,
+including the difference in dependency recording between view and global.
+
+[Observed] The updated check finished on 3214567e49. Ten million
+generated inputs include a million saved lifecycle cases, with 250,228
+successful restores. Missing pending content was compared by code.
+Truncated and extended saves were compared by acceptance, with one
+common malformed status. The generated inputs cover the closed format.
+The caller still supplies the history triple and the admitted game
+binding. A second build without RUST_TREE reproduced the joined source,
+Rust bindings and 433,609-byte Wasm image. Both targets approved 5,025
+of 9,217 sites. The standalone release benchmark used the release
+branch of check.sh with this independent build. Median times for
+20,000 content hashes were 6,905,162 ns in Rust and 9,005,366 ns in K.
+The combined peak was 10,752 KiB.
+
+[Observed] The first seed-43 sample began while the adapter still
+passed a scope by value instead of borrowing the generated record.
+After correcting that call and expanding the bounds tests, I stopped
+the preliminary run and repeated the five-file sweep. The final sweep
+exited 1 on four equivalent mutations. No mutation timed out. The
+verifier reproduced every input hash. The main check detected all 257
+targeted faults and the separate eight guard removals. All 55 assigned
+tests reached K. Cargo reached 64 distinct entries and the additional
+harness supplied eight more. The check detected both the early return
+and the post-call wrong answer at every one of the 72 entries.

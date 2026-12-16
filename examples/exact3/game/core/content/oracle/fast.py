@@ -22,6 +22,11 @@ def check(file):
         src = ''
         cases = ''.join(Path(name).read_text() for name in
                         ('providers', file, 'oracle/owner_replay.lsrk', 'oracle/sealed_test.lsrk'))
+    elif file in ('restore.lsrk', 'builder.lsrk', 'catalog.lsrk', 'decoding.lsrk', 'scopes.lsrk'):
+        cases = Path('oracle', Path(file).stem + '_test.lsrk').read_text()
+        if file == 'restore.lsrk':
+            from published import restore
+            cases += ''.join(restore(lines))
     elif file in ('resource.lsrk', 'tracking.lsrk', 'style.lsrk', 'look_error.lsrk'):
         cases = Path('oracle', Path(file).stem + '_test.lsrk').read_text()
         if file == 'look_error.lsrk':

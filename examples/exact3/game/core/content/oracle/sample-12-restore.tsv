@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+restore.lsrk	10	1	true	false	refused	12	return GcCaptureRow(item: GcHistoryResource(root: item.value, revision: item.revision, digest: item.digest), content: true, hashed: true)
+restore.lsrk	14	1	or	and	refused	12	if not r.ready or sample.len<3: return false
+restore.lsrk	64	1	not gc_content_observe_blob(edit cells:, edit bytes:, item: slots.at(0), edit sample: dst)	false	refused	11	if not gc_content_observe_blob(edit cells:, edit bytes:, item: slots.at(0), edit sample: dst): return 8
+restore.lsrk	75	1	not gc_captured_finish(edit pool:, edit cells:, edit bytes:, edit held:, edit moves:)	true	refused	12	if not gc_captured_finish(edit pool:, edit cells:, edit bytes:, edit held:, edit moves:): return 8
+restore.lsrk	76	1	not	(removed)	refused	16	if not gc_captured_drop(edit pool:, edit cells:, edit bytes:, edit capture:, edit saved:): return 8
+restore.lsrk	77	1	not gc_content_observe_blob(edit cells:, edit bytes:, item:, edit sample: dst.tail_mut(6))	true	refused	11	if not gc_content_observe_blob(edit cells:, edit bytes:, item:, edit sample: dst.tail_mut(6)): return 8
