@@ -34,6 +34,14 @@ fn main(){
             case!(apple_text_offer,out.to_bits(),tag,bits,space);
         }
     }
+    let mut seed=0x5eedu32;
+    for _ in 0..64 {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let white=Normal;
+        let width=Definite(f32::from_bits(seed));
+        let out:f32=match width {'''+offer+'''};
+        case!(apple_text_offer,out.to_bits(),0,seed,0);
+    }
     let mut arena=Vec::new();
     for word in ["small","","large","wght=900","café","例","🧭"] {
         let start=arena.len();
