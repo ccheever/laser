@@ -18,22 +18,22 @@
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "sha256": "cbd651c2bcec4bf437a4357846811ddc33d2e3c0a74725bb78fb347c49a40890",
+  "sha256": "8b9a54d530441e483e2fde2a3247cbff2d18356168bca5c72e6dec5fa75f7724",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 787,
-        "residual": 558
+        "approved": 816,
+        "residual": 592
       },
       "wasm32": {
-        "approved": 787,
-        "residual": 558
+        "approved": 816,
+        "residual": 592
       }
     },
     "2": {
       "geometry": 96,
-      "tests": 236,
-      "wasm": 236,
+      "tests": 238,
+      "wasm": 238,
       "mutants": 57,
       "faults": [
         [
@@ -55,7 +55,7 @@
           "finish"
         ],
         [
-          "headers",
+          "header_order",
           "counts[2]=n",
           "counts[2]=0",
           "headers"
@@ -205,7 +205,7 @@
           "native"
         ],
         [
-          "headers",
+          "header_order",
           "n>0 and ordered[n-1]==key",
           "ordered[n]==key",
           "headers"
@@ -587,7 +587,7 @@
       "library": {
         "command": "cargo test --offline --locked -p exact-core-engine --lib",
         "exit": 0,
-        "passed": 94,
+        "passed": 95,
         "failed": 0,
         "ignored": 4,
         "observed": {
@@ -1044,6 +1044,13 @@
             "ce_publish_effect",
             "ce_take_revision"
           ],
+          "publication_guards::published_headers_survive_scroll_and_reset": [
+            "view_header_clear",
+            "view_header_count",
+            "view_header_has",
+            "view_header_remove",
+            "view_header_update"
+          ],
           "publication_guards::receipt_checks_session_before_generation": [
             "ce_publish_ack",
             "ce_publish_based",
@@ -1211,7 +1218,7 @@
             "view_width"
           ]
         },
-        "trace_omissions_rejected": 450,
+        "trace_omissions_rejected": 455,
         "owned_cases": [
           "kept_tests::a_delivery_a_solver_refuses_keeps_the_refusals_name",
           "kept_tests::a_refused_rows_only_publication_retries_as_a_clean_control",
@@ -1460,6 +1467,8 @@
             "view_available",
             "view_finish",
             "view_forget",
+            "view_header_clear",
+            "view_header_count",
             "view_matches",
             "view_offer",
             "view_open",
@@ -1485,6 +1494,8 @@
             "view_available",
             "view_finish",
             "view_forget",
+            "view_header_clear",
+            "view_header_count",
             "view_matches",
             "view_offer",
             "view_open",
@@ -1510,6 +1521,8 @@
             "view_available",
             "view_finish",
             "view_forget",
+            "view_header_clear",
+            "view_header_count",
             "view_matches",
             "view_offer",
             "view_open",
@@ -1545,6 +1558,8 @@
             "view_available",
             "view_finish",
             "view_forget",
+            "view_header_clear",
+            "view_header_count",
             "view_matches",
             "view_offer",
             "view_open",
@@ -1575,6 +1590,7 @@
             "view_available",
             "view_finish",
             "view_forget",
+            "view_header_clear",
             "view_matches",
             "view_offer",
             "view_open",
@@ -1594,6 +1610,7 @@
             "view_available",
             "view_finish",
             "view_forget",
+            "view_header_clear",
             "view_matches",
             "view_offer",
             "view_open",
@@ -1605,7 +1622,6 @@
             "ce_publish_delta",
             "ce_publish_finish",
             "ce_publish_freeze",
-            "ce_publish_headers",
             "ce_publish_stage",
             "ce_publish_visits",
             "ce_publish_walk",
@@ -1615,6 +1631,9 @@
             "view_available",
             "view_finish",
             "view_forget",
+            "view_header_clear",
+            "view_header_count",
+            "view_header_update",
             "view_matches",
             "view_offer",
             "view_open",
@@ -1635,6 +1654,7 @@
             "view_available",
             "view_finish",
             "view_forget",
+            "view_header_clear",
             "view_matches",
             "view_offer",
             "view_open",
@@ -1655,6 +1675,7 @@
             "view_available",
             "view_finish",
             "view_forget",
+            "view_header_clear",
             "view_matches",
             "view_offer",
             "view_open",
@@ -1667,7 +1688,6 @@
             "ce_publish_direct",
             "ce_publish_finish",
             "ce_publish_freeze",
-            "ce_publish_headers",
             "ce_publish_stage",
             "ce_publish_visits",
             "ce_publish_walk",
@@ -1677,6 +1697,9 @@
             "view_available",
             "view_finish",
             "view_forget",
+            "view_header_clear",
+            "view_header_count",
+            "view_header_update",
             "view_matches",
             "view_offer",
             "view_open",
@@ -1713,6 +1736,7 @@
             "view_bind_dialog",
             "view_finish",
             "view_forget",
+            "view_header_clear",
             "view_matches",
             "view_offer",
             "view_open",
@@ -1732,6 +1756,7 @@
             "view_available",
             "view_finish",
             "view_forget",
+            "view_header_clear",
             "view_matches",
             "view_offer",
             "view_open",
@@ -1844,10 +1869,10 @@
     }
   },
   "site_controls": {
-    "entries": 75,
-    "sites": 94,
-    "skipped_rejected": 94,
-    "ignored_rejected": 94,
+    "entries": 79,
+    "sites": 98,
+    "skipped_rejected": 98,
+    "ignored_rejected": 98,
     "operations": {
       "ce_collect_core_row_pairs": 1,
       "ce_publish_ack": 1,
@@ -1867,7 +1892,6 @@
       "ce_publish_forget": 1,
       "ce_publish_freeze": 1,
       "ce_publish_generation": 1,
-      "ce_publish_headers": 1,
       "ce_publish_item": 1,
       "ce_publish_kept": 1,
       "ce_publish_make": 1,
@@ -1909,6 +1933,11 @@
       "view_finish": 1,
       "view_forget": 2,
       "view_freeze": 1,
+      "view_header_clear": 1,
+      "view_header_count": 1,
+      "view_header_has": 1,
+      "view_header_remove": 1,
+      "view_header_update": 1,
       "view_hold": 1,
       "view_lookup": 1,
       "view_matches": 1,
@@ -1929,8 +1958,8 @@
   "entry_builds": {
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "builds": 75,
-    "refused": 75,
+    "builds": 79,
+    "refused": 79,
     "operations": [
       "ce_collect_core_row_pairs",
       "ce_publish_ack",
@@ -1950,7 +1979,6 @@
       "ce_publish_forget",
       "ce_publish_freeze",
       "ce_publish_generation",
-      "ce_publish_headers",
       "ce_publish_item",
       "ce_publish_kept",
       "ce_publish_make",
@@ -1992,6 +2020,11 @@
       "view_finish",
       "view_forget",
       "view_freeze",
+      "view_header_clear",
+      "view_header_count",
+      "view_header_has",
+      "view_header_remove",
+      "view_header_update",
       "view_hold",
       "view_lookup",
       "view_matches",
@@ -2135,11 +2168,6 @@
       "case": "repeated_receipt_does_not_consume_the_next_flight",
       "exit": 101,
       "suite": "comparison"
-    },
-    "ce_publish_headers": {
-      "case": "kept_tests::an_open_a_solver_refuses_names_the_refusal",
-      "exit": 101,
-      "suite": "native_kept"
     },
     "ce_publish_item": {
       "case": "geometry_bits",
@@ -2343,6 +2371,31 @@
     },
     "view_freeze": {
       "case": "publication_guards::acknowledged_batch_is_delivered_once",
+      "exit": 101,
+      "suite": "library"
+    },
+    "view_header_clear": {
+      "case": "publication_guards::published_headers_survive_scroll_and_reset",
+      "exit": 101,
+      "suite": "library"
+    },
+    "view_header_count": {
+      "case": "publication_guards::published_headers_survive_scroll_and_reset",
+      "exit": 101,
+      "suite": "library"
+    },
+    "view_header_has": {
+      "case": "publication_guards::published_headers_survive_scroll_and_reset",
+      "exit": 101,
+      "suite": "library"
+    },
+    "view_header_remove": {
+      "case": "publication_guards::published_headers_survive_scroll_and_reset",
+      "exit": 101,
+      "suite": "library"
+    },
+    "view_header_update": {
+      "case": "publication_guards::published_headers_survive_scroll_and_reset",
       "exit": 101,
       "suite": "library"
     },
