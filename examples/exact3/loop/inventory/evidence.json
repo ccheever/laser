@@ -7,18 +7,25 @@
   "harvest": "cargo test --locked --offline -p exact-loop --lib inventory_vectors -- --exact",
   "vectors": 168,
   "test": "laser test replay.lsrk --json",
-  "passed_per_arm": 183,
+  "passed_per_arm": 188,
   "native": {
     "command": "laser build inventory.lsrk --release --lean --emit-abi abi --static-lib libinventory.a --json",
-    "approved": 1232,
-    "residual": 944
+    "approved": 1264,
+    "residual": 986
   },
   "wasm32": {
     "command": "laser build inventory.lsrk --release --lean --target=wasm32 -o inventory.wasm --json",
-    "approved": 1232,
-    "residual": 944
+    "approved": 1264,
+    "residual": 986,
+    "run": "node oracle/wasm.js inventory.wasm oracle/vectors.json",
+    "vectors": 133
   },
   "path_comparisons": 1000000,
+  "locks": {
+    "command": "cargo rustc --locked --offline -p exact-loop --example inventory_cases -- -C opt-level=3 -L $K_BUILD -lstatic=inventory",
+    "compared": 1000000,
+    "accepted": 500803
+  },
   "overlay": {
     "original": {
       "cargo test --locked --offline -p exact-loop --lib -- tests::lock:: tests::work_law:: --test-threads=2": [
@@ -88,8 +95,56 @@
   },
   "mutations": {
     "command": "laser test mutants.lsrk --json",
-    "refused": 37,
+    "refused": 45,
     "faults": [
+      [
+        "find_lock",
+        "end<stop and",
+        "end<=stop and",
+        "final_lock"
+      ],
+      [
+        "lock_drive",
+        "if s[31]!=0: size",
+        "if false: size",
+        120
+      ],
+      [
+        "locks",
+        "r[2]!=0 or s[6]>as_u64(b.len)",
+        "false",
+        "growth_error"
+      ],
+      [
+        "step",
+        "state[39]!=as_u64(operation) or state[0]==0 or action>2",
+        "false",
+        "growth_error"
+      ],
+      [
+        "cache_begin",
+        "s[6]>as_u64(b.len)",
+        "s[6]>=as_u64(b.len)",
+        "cache_exact"
+      ],
+      [
+        "io",
+        "as_u64(b.len)<s[6]",
+        "as_u64(b.len)<=s[6]",
+        "cache_exact"
+      ],
+      [
+        "io",
+        "stage==66",
+        "stage==65",
+        "cache_cleanup"
+      ],
+      [
+        "io",
+        "r[2]==2",
+        "r[2]==3",
+        "cache_read"
+      ],
       [
         "under",
         "directory.len==0",

@@ -57,3 +57,11 @@ requires each named mutant to fail and every original test to pass.
 The trailing slash equivalence is in mutation-survivors.tsv. The Unicode
 constant is compared with the pinned Rust generator rather than mutated
 as executable logic.
+
+The million-input lock generator produced 500,803 accepted projections.
+Each trial compares the exact Option<String> with the original lock.rs
+via a separate Cargo example. It exercises package arrays, names, versions,
+dependency ambiguity, escapes, malformed truncations and trailing comments.
+It does not cover every TOML representation serde accepts. An initial
+status guard mutant returned the same 4 that the malformed fixture expected.
+Changing the malformed tag to 5 distinguished a missing check.
