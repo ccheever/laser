@@ -1,0 +1,7 @@
+record Row:
+	value: u32
+owner Queue:
+	count: u32=0
+	fn set(item: Row) -> u32:
+		count=item.value
+		return count
