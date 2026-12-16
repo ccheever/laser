@@ -1,0 +1,199 @@
+// Issue only bounded byte loans. Absolute positions stay u64. A matching
+// page can straddle a UTF-8 scalar, so only the final cut is rounded.
+@export_abi
+pub fn ses_host_scan(a, b: Slice[u8], reverse, line: bool) -> u32:
+	facets no_gc, fuel
+	if not line and b.len!=a.len: return 0
+	for i in 0..<a.len:
+		var at=i
+		if reverse: at=a.len-1-i
+		if line:
+			if a[at]==10: return i
+		else:
+			if a[at]!=b[at]: return i
+	return a.len
+
+// One output loan may begin or end in the middle of a signed line.
+// With a zero sign copy the payload without any changes.
+@export_abi
+pub fn ses_host_write(data: Slice[u8], sign: u8, continued, finish: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	var open=continued
+	for i in 0..<data.len:
+		if sign!=0 and not open:
+			if n>=dst.len: return -1
+			dst[n]=sign
+			n+=1
+		if n>=dst.len: return -1
+		dst[n]=data[i]
+		n+=1
+		open=data[i]!=10
+	if sign!=0 and finish and open:
+		if n>=dst.len: return -1
+		dst[n]=10
+		n+=1
+	return as_i64(n)
+
+// Absolute bounds for the restored file and the two signed line runs.
+// Parts 0..2 reconstruct the file, 3 removes old lines and 4..6 add
+// the lines spanning the replacement. Source 1 is the saved text.
+pub record SesHostWindow:
+	start: u64
+	stop: u64
+	source: u32
+	sign: u8
+	finish: bool
+
+@export_abi
+pub fn ses_host_window(part: u32, size, start, end, first, last, saved: u64) -> SesHostWindow:
+	var row=SesHostWindow(start:0,stop:0,source:0,sign:0,finish:false)
+	if part==0:
+		row.stop=start
+	else if part==1 or part==5:
+		row.source=1
+		row.stop=saved
+	else if part==2:
+		row.start=end
+		row.stop=size
+	else if part==3:
+		row.start=first
+		row.stop=last
+		row.sign=45
+		row.finish=true
+	else if part==4:
+		row.start=first
+		row.stop=start
+	else:
+		row.start=end
+		row.stop=last
+		row.finish=true
+	if part>=4: row.sign=43
+	return row
+
+// SHA-256 compression is private in base. Keep its exact constants,
+// round function and initial state under local names, checked by stage.py.
+const ses_host_block_SHA256_K_ROM: Slice[u8] = b"\x98\x2f\x8a\x42\x91\x44\x37\x71\xcf\xfb\xc0\xb5\xa5\xdb\xb5\xe9\x5b\xc2\x56\x39\xf1\x11\xf1\x59\xa4\x82\x3f\x92\xd5\x5e\x1c\xab\x98\xaa\x07\xd8\x01\x5b\x83\x12\xbe\x85\x31\x24\xc3\x7d\x0c\x55\x74\x5d\xbe\x72\xfe\xb1\xde\x80\xa7\x06\xdc\x9b\x74\xf1\x9b\xc1\xc1\x69\x9b\xe4\x86\x47\xbe\xef\xc6\x9d\xc1\x0f\xcc\xa1\x0c\x24\x6f\x2c\xe9\x2d\xaa\x84\x74\x4a\xdc\xa9\xb0\x5c\xda\x88\xf9\x76\x52\x51\x3e\x98\x6d\xc6\x31\xa8\xc8\x27\x03\xb0\xc7\x7f\x59\xbf\xf3\x0b\xe0\xc6\x47\x91\xa7\xd5\x51\x63\xca\x06\x67\x29\x29\x14\x85\x0a\xb7\x27\x38\x21\x1b\x2e\xfc\x6d\x2c\x4d\x13\x0d\x38\x53\x54\x73\x0a\x65\xbb\x0a\x6a\x76\x2e\xc9\xc2\x81\x85\x2c\x72\x92\xa1\xe8\xbf\xa2\x4b\x66\x1a\xa8\x70\x8b\x4b\xc2\xa3\x51\x6c\xc7\x19\xe8\x92\xd1\x24\x06\x99\xd6\x85\x35\x0e\xf4\x70\xa0\x6a\x10\x16\xc1\xa4\x19\x08\x6c\x37\x1e\x4c\x77\x48\x27\xb5\xbc\xb0\x34\xb3\x0c\x1c\x39\x4a\xaa\xd8\x4e\x4f\xca\x9c\x5b\xf3\x6f\x2e\x68\xee\x82\x8f\x74\x6f\x63\xa5\x78\x14\x78\xc8\x84\x08\x02\xc7\x8c\xfa\xff\xbe\x90\xeb\x6c\x50\xa4\xf7\xa3\xf9\xbe\xf2\x78\x71\xc6"
+
+
+fn ses_host_block_rotr32(x: u32, n: u32) -> u32:
+	facets no_gc
+	let s: u32 = n & 31
+	let inv: u32 = (32 -% s) & 31
+	return (x >> s) | (x << inv)
+
+fn ses_host_block_sha256_compress(edit h: FixedArray[u32, 8], block: FixedArray[u8, 64]) -> u32:
+	facets fuel, no_gc
+	var w: FixedArray[u32, 64] = fixed_new()
+	var i: u32 = 0
+	while i < 16:
+		let off: u32 = i *% 4
+		if off <= 60:
+			let b0: u32 = as_u32(block.at(off))
+			let b1: u32 = as_u32(block.at(off +% 1))
+			let b2: u32 = as_u32(block.at(off +% 2))
+			let b3: u32 = as_u32(block.at(off +% 3))
+			w[i]=(b0 << 24) | (b1 << 16) | (b2 << 8) | b3
+		i = i +% 1
+	while i < 64:
+		if (i >= 16) and (i < 64):
+			let i15: u32 = i - 15
+			let i2: u32 = i - 2
+			let i16: u32 = i - 16
+			let i7: u32 = i - 7
+			let w15: u32 = w.at(i15)
+			let w2: u32 = w.at(i2)
+			let s0: u32 = (ses_host_block_rotr32(x: w15, n: 7) ^ ses_host_block_rotr32(x: w15, n: 18)) ^ (w15 >> 3)
+			let s1: u32 = (ses_host_block_rotr32(x: w2, n: 17) ^ ses_host_block_rotr32(x: w2, n: 19)) ^ (w2 >> 10)
+			let sum: u32 = ((w.at(i16) +% s0) +% w.at(i7)) +% s1
+			w[i]=sum
+		i = i +% 1
+
+	var a: u32 = h.at(0)
+	var b: u32 = h.at(1)
+	var c: u32 = h.at(2)
+	var d: u32 = h.at(3)
+	var e: u32 = h.at(4)
+	var f: u32 = h.at(5)
+	var g: u32 = h.at(6)
+	var hh: u32 = h.at(7)
+
+	var r: u32 = 0
+	while r < 64:
+		let koff: u32 = r *% 4
+		var kr: u32 = 0
+		if koff <= 252:
+			kr = ses_host_block_SHA256_K_ROM.read_u32_le(koff)
+		let s1: u32 = (ses_host_block_rotr32(x: e, n: 6) ^ ses_host_block_rotr32(x: e, n: 11)) ^ ses_host_block_rotr32(x: e, n: 25)
+		let ch: u32 = (e & f) ^ ((~e) & g)
+		let temp1: u32 = (((hh +% s1) +% ch) +% kr) +% w.at(r)
+		let s0: u32 = (ses_host_block_rotr32(x: a, n: 2) ^ ses_host_block_rotr32(x: a, n: 13)) ^ ses_host_block_rotr32(x: a, n: 22)
+		let maj: u32 = ((a & b) ^ (a & c)) ^ (b & c)
+		let temp2: u32 = s0 +% maj
+
+		hh = g
+		g = f
+		f = e
+		e = d +% temp1
+		d = c
+		c = b
+		b = a
+		a = temp1 +% temp2
+		r = r +% 1
+
+	h[0]=h.at(0) +% a
+	h[1]=h.at(1) +% b
+	h[2]=h.at(2) +% c
+	h[3]=h.at(3) +% d
+	h[4]=h.at(4) +% e
+	h[5]=h.at(5) +% f
+	h[6]=h.at(6) +% g
+	h[7]=h.at(7) +% hh
+	return 0
+
+fn ses_host_block_sha256_init_state() -> FixedArray[u32, 8]:
+	facets no_gc
+	var h: FixedArray[u32, 8] = fixed_new()
+	h[0]=0x6A09_E667
+	h[1]=0xBB67_AE85
+	h[2]=0x3C6E_F372
+	h[3]=0xA54F_F53A
+	h[4]=0x510E_527F
+	h[5]=0x9B05_688C
+	h[6]=0x1F83_D9AB
+	h[7]=0x5BE0_CD19
+	return h
+
+// Full intermediate loan lengths are multiples of 64. Only the final
+// call pads and writes the digest. The byte count includes earlier pages.
+@export_abi
+pub fn ses_host_hash(data: Slice[u8], before: u64, last: bool, edit state: Slice[u32], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if state.len<8 or dst.len<64: return false
+	if (before&63)!=0 or before>18446744073709551615-as_u64(data.len): return false
+	if not last and (data.len&63)!=0: return false
+	var h=ses_host_block_sha256_init_state()
+	if before!=0:
+		for i in 0..<8: h[i]=state[i]
+	let size=before+as_u64(data.len)
+	var blocks=data.len>>6
+	if last: blocks=as_u32((as_u64(data.len)+72)>>6)
+	var block: FixedArray[u8,64]=fixed_new()
+	var at: u64=0
+	for b in 0..<blocks:
+		for i in 0..<64:
+			var byte: u8=0
+			if at<as_u64(data.len): byte=data[as_u32(at)]
+			else if at==as_u64(data.len): byte=128
+			block[i]=byte
+			at+=1
+		if last and b+1==blocks:
+			for i in 0..<8: block[63-i]=as_u8((size<<3)>>(i*8))
+		let _=ses_host_block_sha256_compress(edit h:,block:)
+	for i in 0..<8: state[i]=h[i]
+	if last:
+		for i in 0..<64:
+			let digit=as_u8((h[i>>3]>>((7-(i&7))*4))&15)
+			if digit<10: dst[i]=digit+48
+			else: dst[i]=digit+87
+	return true

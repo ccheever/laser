@@ -9,22 +9,22 @@ import re
 # The generated list must account for every host edit binding.
 BODIES={
     "style": {
-        "styled":"style revision offer complete refusal",
+        "styled":"style revision offer complete refusal scan write",
         "shift_selection":"shift",
         "edit_style":"select",
         "style_selection":"read",
-        "protocol_refusal":"refusal",
+        "protocol_refusal":"refusal write",
     },
     "undo": {
         "saved":"saved",
-        "style":"splice link",
+        "style":"splice link hash write",
         "argument":"link",
-        "design":"design path splice link",
+        "design":"design path splice link scan hash write",
         "argument_splice":"argument saved",
         "undo_head":"head",
-        "undo":"inverse expect splice offer complete refusal link",
-        "source_moved":"refusal",
-        "nothing_to_undo":"refusal",
+        "undo":"inverse expect splice offer complete refusal link scan write window hash",
+        "source_moved":"refusal write",
+        "nothing_to_undo":"refusal write",
         "undo_with":"undo shift",
     },
 }
@@ -49,6 +49,8 @@ def controls(tree,names):
             rust=(Path(os.environ["RUST_TREE"])/path).read_text()
             dest=tree/path
             files[dest]=s=dest.read_text()
+            if module=="style":
+                s=s.replace("size>PAGE }", 'size>PAGE || std::env::var_os("SES_PAGES").is_some() }')
             for name,tags in entries.items():
                 at,_=body(s,name)
                 _,original=body(rust,name)
@@ -57,7 +59,8 @@ def controls(tree,names):
                     symbol="ses_host_"+tag
                     covered[symbol].append(module+"::"+name)
                     choices.append('"'+symbol+'"')
-                branch=('\n        if matches!(std::env::var("SES_ORIGINAL").as_deref(),Ok('
+                site='std::env::var("SES_SITE").as_deref()==Ok("'+module+'::'+name+'")'
+                branch=('\n        if '+site+' || matches!(std::env::var("SES_ORIGINAL").as_deref(),Ok('
                         +' | '.join(choices)+')) {\n            return {'+original+'\n            };\n        }')
                 s=s[:at]+branch+s[at:]
             if module=="undo":

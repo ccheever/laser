@@ -2,7 +2,7 @@ file	line	class	was	became	result	seconds	source
 style.lsrk	11	1	not	(removed)	refused	0	if not identity: return 2
 style.lsrk	18	1	answer==0	true	refused	0	if answer==0: return 0
 style.lsrk	19	1	inspect	false	refused	0	if inspect:
-style.lsrk	33	1	selected	false	refused	0	if selected:
+style.lsrk	33	1	selected	false	refused	1	if selected:
 style.lsrk	34	1	at_site	false	refused	0	if at_site: return 3
 style.lsrk	36	1	staged	true	refused	0	if staged: return 5
 style.lsrk	41	1	and	or	refused	0	return prior!=now and identity and changed
@@ -13,7 +13,7 @@ style.lsrk	69	1	mode>=2 and mode<=4	true	refused	0	if mode>=2 and mode<=4: journ
 style.lsrk	77	1	answer==0	true	refused	0	if answer==0: return 0
 style.lsrk	77	1	==	!=	refused	0	if answer==0: return 0
 style.lsrk	79	1	==	!=	refused	0	if answer==3: return 3
-style.lsrk	80	1	==	!=	refused	0	if answer==2: return 2
+style.lsrk	80	1	==	!=	refused	1	if answer==2: return 2
 style.lsrk	80	1	answer==2	false	refused	0	if answer==2: return 2
 style.lsrk	92	1	==	!=	refused	0	if op==8 or op==9:
 style.lsrk	93	1	status!=0	false	refused	0	if status!=0: return 10

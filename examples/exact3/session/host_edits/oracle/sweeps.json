@@ -1,4 +1,11 @@
 {
+  "parts": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "89ded3fc98fef921416a94bc7e8ddfda8fedde8af31ffa7ad88ab113272256f7",
+    "seeded": 40,
+    "refused": 39,
+    "survived": 1
+  },
   "lookup": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "4777a9abb51dc29c58fcff29c44ff24ca914e0438b0a22b6e2644c02079591e1",
@@ -15,7 +22,7 @@
   },
   "style": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "sha256": "c1737804cbca698c136d4f06a0b262c75008952adb8a60aae5f9534976697858",
+    "sha256": "38c5af6145315a22f65b7a2de1bcc4fb3cf47f603ae9d9d63d438ef44b17b328",
     "seeded": 40,
     "refused": 40,
     "survived": 0

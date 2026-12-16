@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+parts.lsrk	6	1	not line and b.len!=a.len	true	refused	0	if not line and b.len!=a.len: return 0
+parts.lsrk	6	1	!=	==	refused	0	if not line and b.len!=a.len: return 0
+parts.lsrk	6	1	and	or	refused	0	if not line and b.len!=a.len: return 0
+parts.lsrk	6	1	not	(removed)	refused	0	if not line and b.len!=a.len: return 0
+parts.lsrk	7	1	<	<=	refused	0	for i in 0..<a.len:
+parts.lsrk	9	1	reverse	false	refused	0	if reverse: at=a.len-1-i
+parts.lsrk	13	1	!=	==	refused	0	if a[at]!=b[at]: return i
+parts.lsrk	24	1	sign!=0 and not open	true	refused	0	if sign!=0 and not open:
+parts.lsrk	24	1	not	(removed)	refused	0	if sign!=0 and not open:
+parts.lsrk	24	1	!=	==	refused	0	if sign!=0 and not open:
+parts.lsrk	25	1	n>=dst.len	false	refused	0	if n>=dst.len: return -1
+parts.lsrk	28	1	>=	>	refused	0	if n>=dst.len: return -1
+parts.lsrk	32	1	and	or	refused	0	if sign!=0 and finish and open:
+parts.lsrk	33	1	n>=dst.len	true	refused	0	if n>=dst.len: return -1
+parts.lsrk	53	1	part==1 or part==5	false	refused	0	else if part==1 or part==5:
+parts.lsrk	56	1	==	!=	refused	0	else if part==2:
+parts.lsrk	56	1	part==2	true	refused	0	else if part==2:
+parts.lsrk	59	1	==	!=	refused	0	else if part==3:
+parts.lsrk	64	1	part==4	false	refused	0	else if part==4:
+parts.lsrk	64	1	==	!=	refused	0	else if part==4:
+parts.lsrk	71	1	>=	>	refused	0	if part>=4: row.sign=43
+parts.lsrk	91	1	off <= 60	true	SURVIVED	1	if off <= 60:
+parts.lsrk	98	1	i < 64	false	refused	0	while i < 64:
+parts.lsrk	122	1	r < 64	false	refused	0	while r < 64:
+parts.lsrk	125	1	koff <= 252	false	refused	0	if koff <= 252:
+parts.lsrk	173	1	or	and	refused	0	if (before&63)!=0 or before>18446744073709551615-as_u64(data.len): return false
+parts.lsrk	173	1	(before&63)!=0 or before>18446744073709551615-as_u64(data.len)	true	refused	0	if (before&63)!=0 or before>18446744073709551615-as_u64(data.len): return false
+parts.lsrk	173	1	!=	==	refused	0	if (before&63)!=0 or before>18446744073709551615-as_u64(data.len): return false
+parts.lsrk	174	1	not last and (data.len&63)!=0	true	refused	0	if not last and (data.len&63)!=0: return false
+parts.lsrk	176	1	!=	==	refused	0	if before!=0:
+parts.lsrk	180	1	last	true	refused	0	if last: blocks=as_u32((as_u64(data.len)+72)>>6)
+parts.lsrk	183	1	<	<=	refused	0	for b in 0..<blocks:
+parts.lsrk	186	1	<	<=	refused	0	if at<as_u64(data.len): byte=data[as_u32(at)]
+parts.lsrk	190	1	last and b+1==blocks	true	refused	0	if last and b+1==blocks:
+parts.lsrk	191	1	<	<=	refused	0	for i in 0..<8: block[63-i]=as_u8((size<<3)>>(i*8))
+parts.lsrk	194	1	last	true	refused	0	if last:
+parts.lsrk	195	1	<	<=	refused	0	for i in 0..<64:
+parts.lsrk	197	1	digit<10	false	refused	0	if digit<10: dst[i]=digit+48
+parts.lsrk	197	1	<	<=	refused	0	if digit<10: dst[i]=digit+48
+parts.lsrk	197	1	digit<10	true	refused	0	if digit<10: dst[i]=digit+48

@@ -1,0 +1,186 @@
+{
+  "hosts::style::tests::a_carrier_that_cannot_restore_a_refused_edit_is_unavailable_until_reopen": {
+    "ses_host_complete": 6,
+    "ses_host_offer": 1,
+    "ses_host_refusal@8": 1,
+    "ses_host_select": 1,
+    "ses_host_style": 1
+  },
+  "hosts::style::tests::a_held_style_scrub_compiles_and_publishes_only_the_last_value": {
+    "ses_host_complete": 10,
+    "ses_host_head": 10,
+    "ses_host_offer": 10,
+    "ses_host_read": 20,
+    "ses_host_select": 10,
+    "ses_host_shift": 20,
+    "ses_host_style": 10
+  },
+  "hosts::style::tests::a_plain_carrier_restores_the_checkpoint_when_a_source_save_refuses_the_edit": {
+    "ses_host_complete": 6,
+    "ses_host_offer": 1,
+    "ses_host_refusal@8": 1,
+    "ses_host_select": 1,
+    "ses_host_style": 1
+  },
+  "hosts::style::tests::a_staged_carrier_names_an_unsupported_selection_reader": {
+    "ses_host_read": 2,
+    "ses_host_select": 1
+  },
+  "hosts::style::tests::a_staged_carrier_reads_and_journals_the_selected_place": {
+    "ses_host_complete": 1,
+    "ses_host_head": 1,
+    "ses_host_offer": 1,
+    "ses_host_read": 2,
+    "ses_host_select": 1,
+    "ses_host_shift": 2,
+    "ses_host_style": 1
+  },
+  "hosts::style::tests::a_style_edit_preserves_the_carrier_selection_diagnostic": {
+    "ses_host_read": 3,
+    "ses_host_select": 2
+  },
+  "hosts::style::tests::a_wrong_style_reply_leaves_the_first_edit_uncommitted": {
+    "ses_host_complete": 2,
+    "ses_host_offer": 1,
+    "ses_host_refusal@5": 1,
+    "ses_host_revision": 1,
+    "ses_host_select": 1,
+    "ses_host_style": 1
+  },
+  "hosts::style::tests::a_wrong_token_reply_writes_nothing_and_the_carrier_answers_again": {
+    "ses_host_refusal@5": 1
+  },
+  "hosts::style::tests::an_incomplete_mounted_reply_is_a_protocol_diagnostic_and_reads_continue": {
+    "ses_host_read": 2,
+    "ses_host_select": 2
+  },
+  "hosts::style::tests::refused_web_candidate_does_not_expose_an_external_package_path": {
+    "ses_host_offer": 1,
+    "ses_host_revision": 1,
+    "ses_host_select": 1,
+    "ses_host_style": 1
+  },
+  "hosts::style::tests::seeded_a_declaration_replay_of_an_argument_edit_is_refused": {
+    "ses_host_argument": 2,
+    "ses_host_complete": 6,
+    "ses_host_head": 2,
+    "ses_host_link": 4,
+    "ses_host_offer": 2,
+    "ses_host_read": 4,
+    "ses_host_revision": 2,
+    "ses_host_saved": 2,
+    "ses_host_select": 2,
+    "ses_host_shift": 4,
+    "ses_host_splice": 2,
+    "ses_host_style": 2
+  },
+  "hosts::style::tests::seeded_an_unshifted_caller_refuses_the_second_held_argument_edit": {
+    "ses_host_complete": 3,
+    "ses_host_head": 1,
+    "ses_host_link": 2,
+    "ses_host_offer": 1,
+    "ses_host_read": 4,
+    "ses_host_revision": 1,
+    "ses_host_select": 2,
+    "ses_host_shift": 2,
+    "ses_host_splice": 1,
+    "ses_host_style": 1
+  },
+  "hosts::style::tests::the_staged_carrier_refuses_undo_without_touching_its_edit": {
+    "ses_host_complete": 1,
+    "ses_host_head": 1,
+    "ses_host_offer": 1,
+    "ses_host_read": 2,
+    "ses_host_select": 1,
+    "ses_host_shift": 2,
+    "ses_host_style": 1,
+    "ses_host_undo": 1
+  },
+  "hosts::style::tests::two_held_argument_edits_shift_their_caller_and_reopen_replays_their_splices": {
+    "ses_host_argument": 2,
+    "ses_host_complete": 6,
+    "ses_host_head": 2,
+    "ses_host_link": 4,
+    "ses_host_offer": 2,
+    "ses_host_read": 4,
+    "ses_host_revision": 2,
+    "ses_host_saved": 4,
+    "ses_host_select": 2,
+    "ses_host_shift": 4,
+    "ses_host_splice": 2,
+    "ses_host_style": 2
+  },
+  "hosts::undo::tests::scratch_apps_are_exclusive_and_drop_only_their_own_files": {},
+  "hosts::undo::tests::undo_without_a_resident_leaves_the_app_directory_untouched": {},
+  "measure_host_style": {
+    "ses_host_complete": 13,
+    "ses_host_head": 1,
+    "ses_host_offer": 3,
+    "ses_host_read": 9,
+    "ses_host_refusal@8": 2,
+    "ses_host_select": 8,
+    "ses_host_shift": 2,
+    "ses_host_style": 3
+  },
+  "measure_host_undo": {
+    "ses_host_argument": 44,
+    "ses_host_complete": 54,
+    "ses_host_design": 13,
+    "ses_host_expect": 12,
+    "ses_host_head": 33,
+    "ses_host_inverse": 9,
+    "ses_host_link": 38,
+    "ses_host_offer": 17,
+    "ses_host_path": 13,
+    "ses_host_refusal@1": 1,
+    "ses_host_refusal@2": 1,
+    "ses_host_refusal@3": 2,
+    "ses_host_refusal@4": 3,
+    "ses_host_refusal@5": 2,
+    "ses_host_revision": 9,
+    "ses_host_saved": 17,
+    "ses_host_select": 9,
+    "ses_host_shift": 26,
+    "ses_host_splice": 30,
+    "ses_host_style": 9,
+    "ses_host_undo": 13
+  },
+  "measure_host_undo_paged": {
+    "ses_host_argument": 44,
+    "ses_host_complete": 54,
+    "ses_host_expect": 21,
+    "ses_host_hash": 39,
+    "ses_host_head": 33,
+    "ses_host_link": 38,
+    "ses_host_offer": 17,
+    "ses_host_path": 13,
+    "ses_host_refusal@1": 1,
+    "ses_host_refusal@2": 1,
+    "ses_host_refusal@3": 2,
+    "ses_host_refusal@4": 3,
+    "ses_host_refusal@5": 2,
+    "ses_host_revision": 9,
+    "ses_host_saved": 17,
+    "ses_host_scan": 64,
+    "ses_host_select": 9,
+    "ses_host_shift": 26,
+    "ses_host_style": 9,
+    "ses_host_undo": 13,
+    "ses_host_window": 56,
+    "ses_host_write": 132
+  },
+  "style::tests::two_held_argument_edits": {
+    "ses_host_argument": 2,
+    "ses_host_complete": 6,
+    "ses_host_head": 2,
+    "ses_host_link": 4,
+    "ses_host_offer": 2,
+    "ses_host_read": 4,
+    "ses_host_revision": 2,
+    "ses_host_saved": 4,
+    "ses_host_select": 2,
+    "ses_host_shift": 4,
+    "ses_host_splice": 2,
+    "ses_host_style": 2
+  }
+}

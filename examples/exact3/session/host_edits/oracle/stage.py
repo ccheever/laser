@@ -2,7 +2,15 @@ from pathlib import Path
 import shutil
 
 
+def compression():
+    import re
+    raw=Path("vendor/base/digest.lsrk").read_text()
+    body=raw[raw.index("const base_SHA256_K_ROM"):raw.index("// Exercise the same final-block")].rstrip()
+    return re.sub(r"^(  )+",lambda m:"\t"*(len(m[0])//2),body.replace("base_","ses_host_block_"),flags=re.M)
+
+
 def stage(dest,report):
+    assert compression() in Path("parts.lsrk").read_text()
     snapshot=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
     for path in Path("vendor/base").glob("*.lsrk"):
         assert path.read_bytes()==(snapshot/path.name).read_bytes(),path

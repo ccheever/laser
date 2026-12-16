@@ -1,3 +1,4 @@
 file	line	was	became	reason
 messages.lsrk	14	>	>=	A decimal always needs at least one byte. At pos equal to capacity base_digits gets an empty loan and returns -1. Returning -1 before that call has the same effect.
 messages.lsrk	16	<	<=	The unsigned base_digits function returns -1 or a positive digit count including one for zero. A return of zero is impossible.
+parts.lsrk	91	off <= 60	true	The SHA block loop runs with i from 0 through 15. Its byte offset equals 4 times i and can never exceed 60.
