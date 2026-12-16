@@ -130,6 +130,13 @@ fn te_generated() {
 #[test]
 fn te_limits() {
     use std::panic::{catch_unwind, AssertUnwindSafe};
+    #[cfg(target_pointer_width="64")]
+    for first in [u32::MAX as usize-1, u32::MAX as usize, 1usize<<32, usize::MAX-3] {
+        let range=first..first+3;
+        let b=r::resolve("",None).line(range.clone());
+        let a=k::resolve("",None).line(range);
+        assert_eq!((a.levels,a.order),(b.levels,b.order));
+    }
     for text in ["","abc","café","א","a\u{301}","\u{2068}"] {
         for base in [0,1,2,254,255] {
             let a=catch_unwind(||k::resolve(text,Some(base)));

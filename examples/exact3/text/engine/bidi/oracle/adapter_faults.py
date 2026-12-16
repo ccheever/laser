@@ -24,6 +24,27 @@ def check():
         "te_css_read":"arg_output[0]+=1;", "te_css_config":"return Ok(1);",
         "te_css_breaks":"return Ok(-1);"
     }
+    direct=set(corrupt)
+    for suffix in "charge cluster begin inject reply seal sync text".split():
+        corrupt["te_css_"+suffix]="return Ok(false);"
+    for suffix in "line_begin start policy".split():
+        corrupt["te_direction_"+suffix]="return Ok(false);"
+    for suffix in "word poll add language".split():
+        corrupt["te_css_"+suffix]="return Ok(-1);"
+    corrupt.update({
+        "tt_bidi_class":"return Ok(0);", "tt_bidi_bracket":"return Ok(0);",
+        "te_direction_index":"return Ok(0);", "te_direction_ordered":"return Ok(0);",
+        "te_direction_poll":"return Ok(-3);", "te_direction_step":"return Ok(4);",
+        "te_direction_reads":"return Ok(0);", "te_direction_steps":"value^=1;",
+        "te_css_steps":"value^=1;", "te_css_count":"return Ok(0);",
+        "te_css_visits":"return Ok(0);", "te_css_reads":"return Ok(0);",
+        "te_css_original":"value+=1;", "te_css_restore":"return Ok(-1);",
+        "te_css_projection":"arg_meta[0]=0;", "te_css_segment":"if let Some(b)=arg_offsets.first_mut(){*b^=1;}",
+    })
+    # Cover accounting, projection and language callbacks in the same
+    # adapter that the Rust suites use. Check the public results in Rust.
+    with (src/"linebreak/css.rs").open("a") as f:
+        f.write((folder/"consume.rs").read_text())
     adapters="\n".join((src/file).read_text() for file in ("bidi.rs","linebreak/css.rs"))
     funcs=set(re.findall(r"engine_k::(\w+)\(",adapters))
     manifest=set((folder/"native.txt").read_text().split())|funcs
@@ -66,6 +87,7 @@ def check():
         path.write_text(text)
         run("rustc","--crate-type=rlib","--crate-name",lib,"--edition=2021","-O","-L","native=.",
             "-l","static="+name,path,"-o",root/("lib"+lib+".rlib"))
+    assert entries==set(corrupt),entries^set(corrupt)
     assert entries==manifest,entries^manifest
     flags=f"--extern engine_k={root}/libengine_k.rlib -L native={scratch} -L dependency={root}"
     env=dict(os.environ,TMPDIR=str(root),RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
@@ -88,8 +110,14 @@ def check():
     assert unit
     for action in ["skip","replace","wrong"]:
         refused=[]
-        for key in sorted(corrupt if action=="wrong" else entries):
-            binary,test=(unit,"te_direct_breaks") if action=="wrong" else tests[key]
+        for key in sorted(entries):
+            binary,test=tests[key]
+            if action=="wrong":
+                if key in direct or key in {"te_css_count","te_direction_ordered","te_css_poll"}: binary,test=unit,"te_direct_breaks"
+                if key in {"te_css_original","te_css_steps","te_direction_steps","te_direction_index","te_css_segment","te_css_projection","te_css_word"}:
+                    binary,test=unit,"linebreak::css::te_consume"
+                if key=="te_direction_reads":
+                    binary,test=unit,"bidi::tests::a_removed_characters_level_is_sought_a_cell_a_step"
             seed=action+":"+key
             proc=run(binary,"--exact",test,"--nocapture",cwd=dest/"text/engine",
                      env=dict(env,TE_FAULT=seed),probe=True)

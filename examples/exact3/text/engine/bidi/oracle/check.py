@@ -30,6 +30,10 @@ def main(mode):
     if mode=="bench":
         from timing import bench
         return bench(source,plan)
+    if mode in ("mutations","test"):
+        import gzip
+        for tag in plan["probes"]:
+            (scratch/(tag+".bin")).write_bytes(gzip.decompress((folder/"vectors"/(tag+".bin.gz")).read_bytes()))
     body,counts,digests=section.replay(plan)
     print(counts,flush=True)
     for name,old,new in plan["mutations"]:
@@ -65,7 +69,11 @@ def main(mode):
     commands.clear()
     tests=section.integrate(plan)
     import runtime_calls
-    integration=dict(tests=tests,native=runtime_calls.audit(["bidi"]),commands=commands.copy(),
+    expected=set((folder/"native.txt").read_text().split())
+    observed={event.name for event in (scratch/"called").iterdir()}
+    assert expected
+    runtime_calls.verify(expected,observed)
+    integration=dict(tests=tests,native=dict(successful=sorted(observed)),commands=commands.copy(),
                      bypassed=plan["bypassed"])
     for cfg in ("direction","css"):
         run("rustc","--edition=2021","--cfg",cfg,"-O","-L","native=.","-l","static=te_"+cfg,

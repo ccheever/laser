@@ -1,5 +1,6 @@
 pub(crate) struct VisualOrder {
     job: te_direction::host::Session,
+    origin: usize,
     count: usize,
     #[cfg(test)]
     level_reads: usize,
@@ -10,13 +11,16 @@ pub(crate) struct VisualOrder {
 
 impl VisualOrder {
     pub(crate) fn new(range:Range<usize>, base:u8, hyphen:Option<(usize,u8)>) -> Self {
+        // The owner addresses a loan from zero. Preserve absolute host
+        // coordinates even when the first cell does not fit in a K index.
+        let origin=range.start;
         let count=range.len();
-        let (index,level)=hyphen.map_or((u32::MAX,0),|(i,l)|(i.try_into().unwrap(),l as u32));
+        let (index,level)=hyphen.map_or((u32::MAX,0),|(i,l)|(u32::try_from(i.wrapping_sub(origin)).unwrap_or(u32::MAX),l as u32));
         let mut job=te_direction::host::Session::new(1).unwrap();
         job.create(0).unwrap();
-        assert!(job.line_begin(0,range.start.try_into().unwrap(),count.try_into().unwrap(),base.into(),index,level).unwrap());
+        assert!(job.line_begin(0,0,count.try_into().unwrap(),base.into(),index,level).unwrap());
         Self {
-            job,count,
+            job,origin,count,
             #[cfg(test)]
             level_reads:0,
             #[cfg(test)]
@@ -29,7 +33,7 @@ impl VisualOrder {
         self
     }
     pub(crate) fn with_trailing_places(mut self,from:usize)->Self{
-        assert!(self.job.policy(0,1,from.try_into().unwrap_or(u32::MAX)).unwrap());
+        assert!(self.job.policy(0,1,from.saturating_sub(self.origin).try_into().unwrap_or(u32::MAX)).unwrap());
         self
     }
     pub(crate) fn with_kept_spaces(mut self,keep:bool)->Self{
@@ -38,7 +42,8 @@ impl VisualOrder {
     }
     pub(crate) fn step(&mut self,p:&Paragraph)->bool{
         loop {
-            let idx=self.job.index(0,p.levels.is_empty()).unwrap() as usize;
+            let offset=self.job.index(0,p.levels.is_empty()).unwrap();
+            let idx=self.origin.saturating_add(offset as usize);
             let level=match p.levels.get(idx) {
                 None=>u32::MAX, Some(None)=>255, Some(Some(255))=>256, Some(Some(l))=>u32::from(*l)
             };
@@ -51,7 +56,7 @@ impl VisualOrder {
                     let mut order=vec![0;self.job.ordered(0).unwrap() as usize];
                     assert!(self.job.copy_line(0,&mut levels,&mut order).unwrap());
                     self.result.levels=levels.into_iter().map(|l|match l {255=>None,256=>Some(255),v=>Some(v.try_into().unwrap())}).collect();
-                    self.result.order=order.into_iter().map(|i|i as usize).collect();
+                    self.result.order=order.into_iter().map(|i|self.origin+i as usize).collect();
                     return true
                 }
                 1=>return false,
