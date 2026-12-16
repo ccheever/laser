@@ -241,6 +241,17 @@ r = "a\"'\"\"\"""#,
         };
         println!("pub fn test_ec_patch_root_{i}() -> bool:\n\treturn ec_cargo_root_test(s: {}, root: {}, expected: {}, error: {error})",lit(manifest.as_bytes()),lit(root),lit(text.as_bytes()));
     }
+    // Path::display shows bytes that are not UTF-8 as from_utf8_lossy does.
+    for (i, bytes) in [
+        &b"a\xf0\x9f"[..], b"\xf0\x9f\x98", b"\xed\xa0\x80", b"\xc0\xaf", b"\xe0\x80x",
+        b"\xf4\x90\x80\x80", b"\xe9\x9b\xaa\xff", b"", b"ok", b"\x80\x80\x80", b"\xf0\x9f\x98\x80\xf0",
+        b"\xe1\x80", b"\xf5x", b"\xef\xbf\xbd",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        println!("pub fn test_ec_lossy_{i}() -> bool:\n\treturn ec_lossy_test(s: {}, expected: {})", lit(bytes), lit(String::from_utf8_lossy(bytes).as_bytes()));
+    }
     for (i, (name, result)) in [
         ("echo", 1),
         ("error", 4),

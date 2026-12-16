@@ -263,6 +263,34 @@ pub fn test_ec_patch_root_5() -> bool:
 	return ec_cargo_root_test(s: b"[patch.crates-io]\x0aa={path='p'}\x0ab={path=1}", root: b"/\xff", expected: b"/\xef\xbf\xbd/p: path contains invalid UTF-8 characters", error: STYLE_BAD-7)
 pub fn test_ec_patch_root_6() -> bool:
 	return ec_cargo_root_test(s: b"[patch.crates-io]\x0aa={path='/p'}\x0ab={path=1}", root: b"/\xff", expected: b"", error: STYLE_BAD-1)
+pub fn test_ec_lossy_0() -> bool:
+	return ec_lossy_test(s: b"a\xf0\x9f", expected: b"a\xef\xbf\xbd")
+pub fn test_ec_lossy_1() -> bool:
+	return ec_lossy_test(s: b"\xf0\x9f\x98", expected: b"\xef\xbf\xbd")
+pub fn test_ec_lossy_2() -> bool:
+	return ec_lossy_test(s: b"\xed\xa0\x80", expected: b"\xef\xbf\xbd\xef\xbf\xbd\xef\xbf\xbd")
+pub fn test_ec_lossy_3() -> bool:
+	return ec_lossy_test(s: b"\xc0\xaf", expected: b"\xef\xbf\xbd\xef\xbf\xbd")
+pub fn test_ec_lossy_4() -> bool:
+	return ec_lossy_test(s: b"\xe0\x80x", expected: b"\xef\xbf\xbd\xef\xbf\xbdx")
+pub fn test_ec_lossy_5() -> bool:
+	return ec_lossy_test(s: b"\xf4\x90\x80\x80", expected: b"\xef\xbf\xbd\xef\xbf\xbd\xef\xbf\xbd\xef\xbf\xbd")
+pub fn test_ec_lossy_6() -> bool:
+	return ec_lossy_test(s: b"\xe9\x9b\xaa\xff", expected: b"\xe9\x9b\xaa\xef\xbf\xbd")
+pub fn test_ec_lossy_7() -> bool:
+	return ec_lossy_test(s: b"", expected: b"")
+pub fn test_ec_lossy_8() -> bool:
+	return ec_lossy_test(s: b"ok", expected: b"ok")
+pub fn test_ec_lossy_9() -> bool:
+	return ec_lossy_test(s: b"\x80\x80\x80", expected: b"\xef\xbf\xbd\xef\xbf\xbd\xef\xbf\xbd")
+pub fn test_ec_lossy_10() -> bool:
+	return ec_lossy_test(s: b"\xf0\x9f\x98\x80\xf0", expected: b"\xf0\x9f\x98\x80\xef\xbf\xbd")
+pub fn test_ec_lossy_11() -> bool:
+	return ec_lossy_test(s: b"\xe1\x80", expected: b"\xef\xbf\xbd")
+pub fn test_ec_lossy_12() -> bool:
+	return ec_lossy_test(s: b"\xf5x", expected: b"\xef\xbf\xbdx")
+pub fn test_ec_lossy_13() -> bool:
+	return ec_lossy_test(s: b"\xef\xbf\xbd", expected: b"\xef\xbf\xbd")
 pub fn test_ec_answer_0() -> bool:
 	return ec_answer(list: true, completion: 1)==0
 pub fn test_ec_answer_1() -> bool:
