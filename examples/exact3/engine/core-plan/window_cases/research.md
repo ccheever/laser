@@ -28,7 +28,7 @@ requests 500 times in the original order. Both arms build an index with
 the same keys before the query timer starts. Each iteration checks the
 offset bits, both bands and all segments. All seven alternating pairs
 returned the same digest. The median of K query time divided by Rust
-query time was 1.91. Both peak RSS readings were 1,536 KiB in each
+query time was 1.82 in the archive rerun. Both peak RSS readings were 1,536 KiB in each
 pair. See [the samples](baseline.json) for query times and elapsed
 process times including startup.
 
@@ -74,15 +74,15 @@ assertions.
 geometry tests in optimized native, sanitizer, Pilot and wasm32. The
 largest input has 1,001,000 rows. The three list faults and seven index
 faults each produced a completed test report with at least one failed
-case. The corpus preserves 2,835 distinct-plan replies and 9,907 window
-calls including 56 seeded or boundary probes.
+case. The initial corpus preserved 2,835 distinct-plan replies and 9,907
+window calls including 56 seeded or boundary probes.
 
 ## Assigned case inventory
 
 [observed] The test files declare 91 names. Seventy-nine run in the
 default configuration. The AppKit configuration includes 12 more and
 repeats the 15 portable revealed tests. The table counts invocations
-before deduplication. The seeded geometry case adds another 56 queries
+before deduplication. The expanded geometry case adds 116 queries
 and is excluded here.
 
 | Module and configuration | Tests | Plan calls | Window queries | Trace events |
@@ -133,7 +133,7 @@ The independent integration check still requires the whole suite.
 [observed] Stock and adapter produced the same 489 package, binary,
 test and outcome tuples. Each run has 457 core-plan passes, one
 census failure and 25 core-cost passes with six ignored. The census
-tables compare byte for byte. The original and K-backed line counts
+tables compare byte for byte. Both observed tables
 differ from the fixture at the first line. See [BLOCKERS.md](BLOCKERS.md)
 for the panic and table counts. A previously reported work limit
 failure did not recur here. I used the original assertion throughout.
@@ -146,7 +146,7 @@ entry. The AppKit trace matched 592 feedback calls, 38 position reads,
 and Debug results for actions and deliveries. Its event comparison
 checks per-test order. It does not impose an order on unrelated tests.
 
-[observed] The build and test stages were run separately. The evidence
+[observed] In the initial run the build and test stages ran separately. The evidence
 collector verified committed inputs against both harvest logs, checked
 the generated positive K programs against the tested sources, parsed
 the completed test reports and compared the unfiltered Cargo logs.
@@ -159,3 +159,33 @@ assigned to this group for kmutate. Its mutations change actual list
 and index implementations in scratch. The implementing groups retain
 the responsibility for the full source sweeps. No compiler workaround,
 new vendored dependency or extra ABI declaration was needed.
+
+## Archive audit
+
+[observed] The local integration branch reported no changes. The compiler
+pin from K_PIN, the installed pin file and Update 7 all gave 3214567e.
+The shared scan lists seven false alarms in core-plan and no confirmed
+silent defects. This group has no f32 arithmetic, public byte parser,
+serde decoder, platform math or private base implementation. All 29
+base K files checked under the parent and lists matched snapshot 007
+byte for byte, including the three entries stored under the older
+directory name 006.
+
+[observed] A separate build from the archive with RUST_TREE and
+EXACT3_BASE unset and a fresh cache produced the six native libraries
+and the generated regions Rust binding. See [standalone.json](standalone.json).
+It needed no copied Rust source tree. No workspace library discovery
+depends on Cargo's directory layout. The macOS timing branch reads
+the process peak in bytes and converts it to KiB. Only Linux x86-64
+was available for the measurements.
+
+[observed] I first ran the observer around the pinned window body in a
+temporary Rust test binary, then compared the new rows to the same probe
+under Cargo. All previous inputs remain present. The additional 60
+queries include adjacent floats around the last legal offset, signed
+zero, the least positive and negative subnormals, maximum finite values,
+infinities, NaNs, simultaneous invalid inputs and overlapping pins. The
+116 probes yield 84 successes and 32 InvalidGeometry refusals. Rust
+checks offset finiteness before viewport validity. Both return the same
+public error and no successful query emits a NaN. The probes check the
+status and charged work before any success fields.
