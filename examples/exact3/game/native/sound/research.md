@@ -29,3 +29,4 @@ The full check runs the fixed edits in oracle/mutations.json. The separate kmuta
 | system.lsrk | 18 | 18 | 0 |
 | device.lsrk | 33 | 32 | 1 |
 | worker.lsrk | 40 | 40 | 0 |
+The original mutation observations used Laser 3214567e49a7c269f30b969994aa3e2fde1541a2.

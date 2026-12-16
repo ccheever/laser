@@ -120,8 +120,8 @@
       "failed": 3,
       "ignored": 0,
       "failures": [
-        "the_first_tick_moves_the_explorer_and_tells_its_host",
         "the_drive_plays_to_its_pins",
+        "the_first_tick_moves_the_explorer_and_tells_its_host",
         "a_press_sends_the_explorer_one_stride"
       ]
     }
@@ -134,6 +134,7 @@
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "alsa_runtime": "1.2.11",
   "vectors": "068e6944f58847a9a3b03550dd737e91ea2aa1d0bd846c4e22f5e26e012400cf",
   "three_arm": 57,
   "wasm": 57,
