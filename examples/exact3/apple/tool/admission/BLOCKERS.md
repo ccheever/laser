@@ -46,3 +46,7 @@ The isolated navigation_insets test passed on stock and failed on the K-linked t
 The repository's combined npm run check exceeded its 60-second budget three times. The first timeout was the reference check. The second run timed out during the cap tests and had no remaining time for issues and references. Each component passed separately.
 
 The third run passed budgets, cap tests and issues before the reference step timed out at 60.02 seconds. The final linked library reproduced the one stock Swift failure. The final dependent result was 127 passed, 1 failed and 77 ignored, compared with 128 passed and 77 ignored on stock. No test was edited.
+
+## Scene replay on a leased device
+
+* `tests/scene_admission/cases.rs` (1,472 lines) needs mounted UIKit publications from the leased iPhone, including changed-scope counters after an appearance switch. `repro/cases.lsrk` checks the missing publication against K's work predicate. Run `python3 -B oracle/observe.py quick cases` in the check environment. Generated counter readings exercise the original Rust closure but cannot measure a paint.
