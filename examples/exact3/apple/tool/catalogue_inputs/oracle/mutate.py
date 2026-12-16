@@ -34,6 +34,7 @@ def body(name):
         for i,line in enumerate(Path('oracle/jobs.tsv').read_text().splitlines()):
             cores,v,n=line.split('\t')
             s+=f'\npub fn test_job_{i}() -> bool:\n\treturn at_catalogue_jobs(cores: {cores},value: b"{v}")=={n}\n'
+    if name in ('recipe','archive'): s+=Path('oracle/'+name+'.lsrk').read_text()
     if name in ('inputs','schedule','recipe'):
         tests=Path('oracle/state.lsrk').read_text()
         cut=tests.index('pub fn test_ci_snapshot')
