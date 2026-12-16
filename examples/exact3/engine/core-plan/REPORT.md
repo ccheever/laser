@@ -3080,3 +3080,20 @@ and 4/4 in Node on wasm32, LEAN 14/20. These are interface tests.
 The index writer still needs to connect segmented storage and the
 ordered undo stream. The caught-overflow difference in rollback_limit.rs
 remains open. The ledger stays unchanged.
+
+### Integrated through 01d6887d45 and refreshed setup
+
+Stock and overlay passed 457/458 core-plan tests. Both failed only
+app_and_declared_fixture_plans at tests/census.rs:344 with
+"census differs at line 1" and identical 7158f7fd9ec1 census hashes.
+Both passed 25/25 cost tests with six ignored and 8,153 bytes per row.
+The overlay matched all 129,084 stock observations and caught 40/40
+faults. The driver returned "2 integration runs failed or diverged"
+for the two census exits. Rung 3 remains blocked.
+
+The provider refresh through 6af607bf61 passed 1,624/1,624 on native
+three-arm in 161,077 ms and 1,624/1,624 on wasm32 after a 107,592 ms
+build, LEAN 12,327/17,077. The new clocks formatter duplicated the
+writer_timer seed literal. Scoping that edit to the original ce_put
+argument restored 1,210 unique seed locations. The focused timer trace
+passed 1/1 and caught the original case change, 0/1 on the mutant.

@@ -906,7 +906,7 @@ EDITS.update({
     'writer_parameters': ('else: cursor[2]=cursor[2]+1', 'else: cursor[2]=cursor[2]+2'),
     'writer_reset': ('dst[0]=as_u64(batch.lists.did_reset)', 'dst[0]=0'),
     'writer_intents': ('(as_u64(row.kind)<<32)|as_u64(row.payload)', '(as_u64(row.kind)<<32)|as_u64(row.payload+1)'),
-    'writer_timer': ('b"timer boot: Trap("', 'b"timer boot: trap("'),
+    'writer_timer': ('s: b"timer boot: Trap("', 's: b"timer boot: trap("'),
     'writer_boundary': ('if typed: status=2', 'if not typed: status=2'),
     'writer_role': ('let role=call[0]==6', 'let role=call[0]!=6'),
 })
