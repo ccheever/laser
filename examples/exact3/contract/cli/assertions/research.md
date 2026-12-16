@@ -597,3 +597,42 @@ overwritten temporary flag still survived. A second sample caught
 allocation cases. The new private functions accept bounded scratch
 arenas for these tests. Their public callers keep the automatic growth
 policy. The three non-equivalent edits all failed on direct replay.
+
+The final sample refused 39/40 mutations with no timeouts. Line 77
+initializes a temporary row that both branches overwrite completely
+before reading it. Changing that initializer's allowed flag has no
+effect. The twelve unchanged implementations on 91ed8193 and three
+on 335a4d45 kept their recorded sweeps. Together the 16 modules
+refused 634/640 changes. See [the survivor ledger](mutation-survivors.tsv).
+
+## Shared CLI results on 3214567e
+
+The [complete evidence](evidence.json) records the new default run.
+The standalone K run had identical verification, build, replay and
+Wasm entries. Lean approved 1,518/2,224 sites during verification and
+2,034/3,138 for each release target. The separate shared test Wasm
+build approved 338/449. Rust 1.100.1 regenerated 1,046 identical
+vectors from Exact3 fa6a2bcc. The three arms agreed on 1,071/1,071.
+Wasm matched 1,046/1,046 vectors and all 13 shared-operation tests.
+
+The million generated rounds included 32,259 short writes. All 48
+binding skips, five changed shared answers and 51 targeted mutations
+failed as intended. Fifteen passing isolated processes reached all
+29 bindings observed in the full adapted suite. Omitting each failed
+the selected test. The remaining 19 exports have differential controls
+only. Six of ten assigned cases reached this group. All three original
+tests of altered diagnostic IDs failed with the changed string.
+The repository gate passed 22 caps cases, issue formatting and
+reference checks.
+
+The full check exited 1. Only stock and adapted Cargo failed. Both
+exited 101 with 2,275 Contract passes, 116 failures and four ignored.
+The 116 names and panic locations matched. The first observed failure
+was a regions.container refusal in alert_parts.rs at line 38. Only
+the first panic message for the worst-case write budget differed,
+measuring 12.192914 ms and 11.847256 ms respectively. The growth test
+passed in both runs. Both passed the ten assigned cases, the inline
+transaction, ProductPicker and all 19 dependent tests. The 382 CLI
+test files and four dependent test files matched the pinned tree
+byte for byte. The adapted build warned about unused icu_casemap.
+The private reference methods stmts_assign and derive were unused.
