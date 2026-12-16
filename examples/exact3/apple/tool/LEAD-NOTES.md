@@ -11,7 +11,7 @@ Run each group's check.sh with an already sourced lane environment.
 Take the Rust reference from RUST_TREE. Write generated products under
 CARGO_TARGET_DIR. Put requests under a heading named “For the lead”
 in the group's NOTES.md. The coordinator has published base
-006. Copy its files unchanged. The root checker verifies every file
+007. Copy its files unchanged. The root checker verifies every file
 under vendor/base against the published snapshots, including copies
 in group directories.
 
@@ -275,6 +275,8 @@ resolver. Keep compiler-artifact order and the optional link path intact.
 
 ## packages
 
+The joined graph at 03cc742837 includes the common 16-word TOML reader without prefixing it. The new aggregate removes calls.rs from the outstanding Operation and schema requests. Keep the operation loan for local.rs. native_input_links.rs has one active case and stays partial for device products.
+
 At e8e8008207 the join takes packages/order, deduplicates the plan helpers and resolves the matching TOML reader by content. I retained the module and job ownership boundaries from NOTES.md. The routes and views rows no longer wait on the package stores. Local, calls, SDK and the top-level native view callers still do.
 
 In the packages lane, refresh the result view in oracle/wasm.js after
@@ -311,6 +313,8 @@ lifetime. An isolated test with recorded provider answers covers the
 consumer only. No shared record changed.
 
 ## catalogue_inputs
+
+The 03cc742837 overlay now uses the recipe rows, both ordered sets, input publication, read continuation and snapshot rows. The six adopted entries still list the separate catalogue.rs consumer. Keep the stable slot index in watch.lsrk. I have added the borrowed snapshot table, byte storage and projected lock record to SEAMS.tsv. Other collections are listed below. The host_artifacts and root_manifest_input entry points still need the three-stream reader and workspace TOML projection respectively. Reserve at_catalogue_declared for the existing environment predicate. The root join already uses the common 16-word reader without a legacy prefix.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/watch_call.lsrk`, using `AtRequest` and `AtCompletion` from `types.lsrk`, `AtWatchedInput` from `shared/snapshot_rows.lsrk` and `AtFileState` from `shared/file_state.lsrk`. Replace `Snapshot::watch` with `at_watch_begin` and `at_watch_complete`. Request metadata only for a new path. Retain the first observation even when absent.
 
@@ -454,6 +458,8 @@ joined library. Keep manifest failure separate from haptic rejection.
 
 ## haptics
 
+The merged tape, value and playback changes build in the 396-source graph. Keep the original Swift ratchet in the combined run.
+
 Accepted at 549c1a092f. The projection now includes PLAN_HAPTIC_KINDS
 from the vendored plan sources. Remove the local alias in the haptics
 lane on your next update. Use the projected constant and existing
@@ -463,6 +469,8 @@ The 513a16a27 interface needs no new shared layout. Keep the resource
 and cue lists inside the job. Admission only borrows a failure message.
 
 ## seeds
+
+The new page and patch helpers and the changed stage are included in the 396-source graph. Keep the writer’s ordering and wave controls.
 
 At 549c1a092f your four rows have reached rung 2. This supersedes the
 hooks-only note below. The five seed dependencies have left SEAMS.tsv.
@@ -478,6 +486,8 @@ The first hooks.lsrk joined with the four existing groups at 513a16a27.
 The 189-line seed_patches.rs remains partial at rung 1.
 
 ## diagnostics
+
+The updated schema is included in the 396-source join. Discarded two earlier exploratory builds using the old schema.
 
 The lead retains the unmodified 23,066-line Swift failure against 23,000. The combined graph uses the full JSON provider before the smaller selection projection. SDK overrides stay scoped to native K builds.
 
@@ -641,6 +651,8 @@ group already does this in oracle/check.py.
 
 ## world
 
+The 112-line plant_life_world.rs fixture is replayed on the writer’s stock and linked results at 03cc742837. This lead did not run the shared simulator.
+
 The new world/order and your job, storage, staging, audit and table modules cover all former world source seams locally. I recorded zero waiting lines for those boundaries. This does not claim an import of shared/world_*. Keep the audit before publication. The lead checker accepts either Lean count spelling. The plant_life_world Bun mismatch remains separate.
 
 Import `shared/world_stage.lsrk` into world.rs (858 lines) and its test driver (830 lines). Construct `at_world_stage_new` for each output and keep it in the build arena. Look it up by `at_world_stage_find`. At the end of `table_crate_with_dirs`, advance `at_world_stage_advance` on mkdir, manifest write, source write and the world lock child in that order. On failure preserve the child error. Only `at_world_stage_manifest` can publish the path. Use `at_world_stage_path` kinds 1 through 4 with out, 5 with app, 6 with root and 7 with out for the isolated object. Wire the same rows through the stage 1 completion of `at_world_archive`. Re-run all world tests through this path before changing coverage.
@@ -663,6 +675,8 @@ ratchet and dependent diagnostic mismatch remain integration failures.
 No live simulator target is authorized by this join.
 
 ## ordering
+
+Keep all 18 stage cells through completion and use cell 13 for error paths. The seven-cell at_ordering_window projection is available in the 396-source join.
 
 Your order and base projections are included. Keep the 18-word stage
 job alive through release. The stock and overlay Swift failures still

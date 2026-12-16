@@ -1223,3 +1223,26 @@ Published `catalogue::Catalogue` for `apple/tool/src/build/catalogue.rs` (1,439 
 ## Store opening callback
 
 Published `catalogue::publish(open_store)` for `apple/tool/src/build/catalogue.rs` (1,439 lines). 2 cases per target, 61 mutations refused. The combined `./check.sh targets` joined 393 files on native and wasm32, with 14024 Lean approvals and 7879 residuals on each. Five joined Wasm calls passed. The row still needs adoption and the bypass and replacement checks. No coverage change.
+
+## Coordinator merge 03cc742837
+
+Catalogue inputs, diagnostics, haptics, ordering, packages, seeds and world
+changed. Two exploratory joins on the preceding graph were discarded.
+The new target check joined 396 sources on both targets with 14,139
+approvals, 7,987 residual sites and five Wasm calls. It revalidated 47
+unchanged native interface reports, ran all 115 Wasm interface tests and
+reran the record and vector checks. See `joined-03cc742837.json`.
+
+The writer ledgers now give 211 rung-0 rows (95,080 lines), two rung-1
+rows (850), 61 rung-2 rows (21,736), and zero at rungs 3 and 4. Of 274
+rows and 117,666 lines, 23 are complete (7,637), 26 replayed (7,155),
+14 partial (7,794) and 211 untouched (95,080). The packages writer
+completed calls.rs (269 lines) and exercised the first native input link
+fixture. The world writer replayed plant_life_world.rs (112 lines).
+These are writer results. This lead has not run a simulator.
+
+The 112 seams comprise 28 adopted, 34 published and 50 open. Six
+catalogue_inputs handoffs have a caller in the merged overlay. Their
+catalogue.rs consumer still waits. Three schema requests no longer have
+waiting rows. Added the requested slice access, payload bytes and
+projected TOML record for catalogue_inputs.rs. Their 1,487 lines overlap.
