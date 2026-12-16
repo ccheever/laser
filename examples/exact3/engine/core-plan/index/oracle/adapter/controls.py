@@ -4,14 +4,13 @@ import re
 import shutil
 import subprocess
 
-from check import WORK, run, evidence
+from check import RUST, WORK, run, evidence
 from adapter.overlay import bridge
+from adapter.ownership import ENTRY, substitutions
 
 
 def instrument(source):
     names = []
-    pattern = r'(?m)^    (?:pub(?:\(crate\))? fn |fn (?=fmt\(|drop\())(\w+)\([^{}]*\)\s*(?:->\s*([^{}]*?))?\s*\{'
-
     def replace(match):
         name, output = match.groups()
         if name in names:
@@ -33,7 +32,7 @@ def instrument(source):
             value = 'Default::default()'
         return match[0] + f'\n        if crate::skip("{name}") {{ return {value}; }}'
 
-    result = re.sub(pattern, replace, source)
+    result = ENTRY.sub(replace, source)
     assert len(names) == len(set(names)) == len(re.findall(r'^    pub.*?fn ', source, re.M)) + 2
     return result, names
 
@@ -43,7 +42,17 @@ def probes():
     directory.mkdir()
     for file in ('sequences.rs', 'observer.rs', 'vectors.tsv'):
         shutil.copyfile(Path('oracle')/file, WORK/file)
-    (directory/'index.rs').write_text(bridge())
+    published = bridge()
+    rejected = substitutions(published, RUST)
+    (directory/'index.rs').write_text(published)
+    sequences = WORK/'sequences.rs'
+    compare = 'assert_eq!(b.order(), a.order(), "{id}");'
+    original = sequences.read_text()
+    assert original.count(compare)==1
+    sequences.write_text(original.replace(compare, compare + """
+            for (k, r) in b.order().iter().zip(a.order().iter()) {
+                assert!(Rc::ptr_eq(k, r), "{id}");
+            }"""))
     def compile_flags(checked):
         return ('env', f'OUT_DIR={WORK}/loans', f'CP_INDEX_CHECKS={checked}',
                 'rustc', '--cfg', 'test', '--edition=2024', '-Adead_code', '-Lnative=loans',
@@ -54,6 +63,13 @@ def probes():
         run(2, *compile_flags(checked), f'-Cdebug-assertions={debug}', 'observer_limits.rs', '-o', 'limits')
         assert 'matched observer limits' in run(2, './limits')
     flags = compile_flags('on')
+    for name, label in [('ties','signed zero ties'), ('identities','pointer checks'), ('floats','float observations')]:
+        shutil.copyfile(Path('index/oracle')/(name+'.rs'), WORK/(name+'.rs'))
+        run(2, *flags, '-O', name+'.rs', '-o', name)
+        report = run(2, './'+name)
+        count, = re.findall(r'^(\d+) '+label+'$', report, re.M)
+        assert int(count)>0
+        evidence['rungs']['2'][-1][label.replace(' ','_')]=int(count)
     run(2, *flags, '-Copt-level=2', Path('index/oracle/views.rs').resolve(), '-o', 'views')
     report = run(2, './views')
     samples, = re.findall(r'^(\d+) loan cases (\d+) invalid UTF-8 (\d+) short outputs$', report, re.M)
@@ -68,7 +84,11 @@ def probes():
     assert calls >= 1000000 and failures and retries
     evidence['rungs']['2'][-1].update(calls=calls, refusals=failures, rollbacks=retries,
                                        seed='4914d6d3cc1ef891')
-    source, names = instrument(bridge())
+    source, names = instrument(published)
+    assert names == rejected
+    evidence['rungs']['2'].append(dict(command='adapter.ownership.substitutions',
+        mutation='stock body after K (source gate)', tried=len(names), entries=rejected,
+        refused=len(rejected)))
     (directory/'index.rs').write_text(source)
     probe = Path('oracle/anchor_probe.rs').read_text().replace('fn main() {', 'fn main() {\n    extra_calls();')
     probe += Path('index/oracle/adapter/probe.rs').read_text()

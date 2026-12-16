@@ -10,22 +10,22 @@
         "command": "$LASER verify native.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 1059,
-        "lean_residual": 723
+        "lean_approved": 1214,
+        "lean_residual": 782
       },
       {
         "command": "$LASER verify wasm.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 1059,
-        "lean_residual": 723
+        "lean_approved": 1214,
+        "lean_residual": 782
       },
       {
         "command": "$LASER build wasm.lsrk --release --lean --target=wasm32 -o test.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 1059,
-        "lean_residual": 723
+        "lean_approved": 1214,
+        "lean_residual": 782
       },
       {
         "command": "$LASER verify lead.lsrk --lean",
@@ -85,12 +85,12 @@
         "boundaries": 34,
         "extra_operations": 9,
         "traces": 35,
-        "passed": 56,
-        "tests": 56,
+        "passed": 59,
+        "tests": 59,
         "test_report_version": 2
       },
       {
-        "command": "node $PORT/oracle/wasm.js test.wasm --suite wasm.lsrk 56",
+        "command": "node $PORT/oracle/wasm.js test.wasm --suite wasm.lsrk 59",
         "cwd": "$BUILD",
         "exit": 0,
         "operations": 2490,
@@ -98,8 +98,8 @@
         "boundaries": 34,
         "extra_operations": 9,
         "traces": 35,
-        "passed": 56,
-        "tests": 56
+        "passed": 59,
+        "tests": 59
       },
       {
         "command": "$LASER test lead.lsrk --json --native-timeout-ms 3600000",
@@ -130,6 +130,39 @@
         "exit": 0
       },
       {
+        "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=on rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=on -O ties.rs -o ties",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./ties",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "signed_zero_ties": 8
+      },
+      {
+        "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=on rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=on -O identities.rs -o identities",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./identities",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "pointer_checks": 24
+      },
+      {
+        "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=on rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=on -O floats.rs -o floats",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./floats",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "float_observations": 8576
+      },
+      {
         "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=on rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=on -Copt-level=2 $PORT/index/oracle/views.rs -o views",
         "cwd": "$BUILD",
         "exit": 0
@@ -156,6 +189,69 @@
         "refusals": 156977,
         "rollbacks": 45786,
         "seed": "4914d6d3cc1ef891"
+      },
+      {
+        "command": "adapter.ownership.substitutions",
+        "mutation": "stock body after K (source gate)",
+        "tried": 55,
+        "entries": [
+          "count",
+          "entries",
+          "fmt",
+          "new",
+          "arm",
+          "disarm",
+          "rollback",
+          "replace_keys",
+          "splice_keys",
+          "replace_keys_indexed",
+          "resize",
+          "push_back",
+          "push_front",
+          "pop_back",
+          "pop_front",
+          "len",
+          "position",
+          "order",
+          "shared_key",
+          "key",
+          "height",
+          "measurement_token_at",
+          "is_measured_at",
+          "prefix",
+          "total_height",
+          "item_gap",
+          "leading",
+          "trailing",
+          "scroll_extent",
+          "range_measured",
+          "row_at",
+          "max_offset",
+          "measurement_token",
+          "is_measured",
+          "set_measured_height",
+          "padded_extent_definitely_fits",
+          "spread_estimates",
+          "noise_at",
+          "denoised",
+          "set_measured_height_at",
+          "invalidate_all",
+          "invalidate_row",
+          "set_leading",
+          "set_trailing",
+          "capture_anchor",
+          "follows_end",
+          "retarget_anchor",
+          "restore_anchor",
+          "window",
+          "window_led",
+          "fingerprint",
+          "preview_heights",
+          "set_height",
+          "preview_total_height",
+          "drop"
+        ],
+        "refused": 55
       },
       {
         "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=on rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=on probe.rs -o probe",
@@ -241,6 +337,27 @@
         "refused": 55
       },
       {
+        "command": "kmutate --fast \"python3 -B test.py\" --run \"python3 -B test.py --native\" --max 4 --jobs 2 index/host/ties.lsrk",
+        "mutation": "host ties",
+        "tried": 4,
+        "refused": 4,
+        "sha256": "63e8a5ba3ce5db99a38dff2cb31f2cd2b42eda13bd8a3d12ea2c9ec9cf2627d4"
+      },
+      {
+        "command": "kmutate --fast \"python3 -B test.py\" --run \"python3 -B test.py --native\" --max 4 --jobs 2 index/host/debug.lsrk",
+        "mutation": "host debug",
+        "tried": 4,
+        "refused": 4,
+        "sha256": "3f4aa0d4dd917c637a9230460788298aae660caaee8b2e75129b1b8ecee70d50"
+      },
+      {
+        "command": "kmutate --fast \"python3 -B test.py\" --run \"python3 -B test.py --native\" --max 4 --jobs 2 index/host/leases.lsrk",
+        "mutation": "host leases",
+        "tried": 4,
+        "refused": 4,
+        "sha256": "9d901d5706ae8c1ddc3ff5f8752c51aae5f1b5c37f1dc7beb7cbe0ef6dbf4a38"
+      },
+      {
         "command": "kmutate --max 4 --jobs 2 index/host/geometry.lsrk",
         "mutation": "shared interface geometry",
         "tried": 4,
@@ -304,9 +421,9 @@
           "app_and_declared_fixture_plans"
         ],
         "errors": [
-          "thread '<unnamed>' (1061669610) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread '<unnamed>' (1064408057) panicked at engine/core-plan/tests/census.rs:344:9:",
           "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
-          "thread 'app_and_declared_fixture_plans' (1061669609) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "thread 'app_and_declared_fixture_plans' (1064408056) panicked at engine/core-plan/tests/census.rs:355:10:",
           "error: test failed, to rerun pass `-p exact-core-plan --test census`",
           "error: 1 target failed:"
         ],
@@ -328,9 +445,9 @@
           "app_and_declared_fixture_plans"
         ],
         "errors": [
-          "thread '<unnamed>' (1061905951) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread '<unnamed>' (1064515302) panicked at engine/core-plan/tests/census.rs:344:9:",
           "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
-          "thread 'app_and_declared_fixture_plans' (1061905950) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "thread 'app_and_declared_fixture_plans' (1064515301) panicked at engine/core-plan/tests/census.rs:355:10:",
           "error: test failed, to rerun pass `-p exact-core-plan --test census`",
           "error: 1 target failed:"
         ],
@@ -383,13 +500,33 @@
     "diagnostic": []
   },
   "fault_totals": {
-    "mutations": 289,
-    "refused": 288,
+    "mutations": 356,
+    "refused": 355,
     "mutation_batches": [
+      {
+        "mutation": "stock body after K (source gate)",
+        "tried": 55,
+        "refused": 55
+      },
       {
         "mutation": "adapter early return",
         "tried": 55,
         "refused": 55
+      },
+      {
+        "mutation": "host ties",
+        "tried": 4,
+        "refused": 4
+      },
+      {
+        "mutation": "host debug",
+        "tried": 4,
+        "refused": 4
+      },
+      {
+        "mutation": "host leases",
+        "tried": 4,
+        "refused": 4
       },
       {
         "mutation": "shared interface geometry",

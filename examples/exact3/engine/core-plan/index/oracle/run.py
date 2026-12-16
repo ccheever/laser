@@ -20,6 +20,7 @@ from published import body, tree_template
 from adapter.controls import probes
 import integration
 from host_faults import sample
+from targeted import targeted
 from sources import body as portable
 from combined import is_mutation, mutation_totals
 import sweep
@@ -78,6 +79,9 @@ def differential():
     extra, counts['extra_operations'] = boundary_tests(with_reader=False)
     suite += extra + (oracle/"geometry_test.lsrk").read_text()
     suite += (oracle/'sum_tree_test.lsrk').read_text()
+    suite += (oracle/'ties_test.lsrk').read_text()
+    suite += (oracle/'debug_test.lsrk').read_text()
+    suite += (oracle/'leases_test.lsrk').read_text()
     suite += (oracle/'work_test.lsrk').read_text()
     counts['traces'] = len({s.split('\t')[1] for s in data.splitlines() if s.startswith('trace\t')})
     n = len(re.findall(r'^pub fn test_', suite, re.M))
@@ -148,6 +152,9 @@ def mutations():
             if row['result'].lower()!='survived' or not reasons.pop(key,None):
                 raise ValueError(row)
     assert not reasons
+    targeted('ties')
+    targeted('debug')
+    targeted('leases')
     sample('geometry',portable(True)+'// FRAGMENT\n')
     sample('sum_tree',tree_template(True))
     sample('work',portable(True)+'// FRAGMENT\n')

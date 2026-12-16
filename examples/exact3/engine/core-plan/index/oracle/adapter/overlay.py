@@ -29,15 +29,34 @@ def bridge():
         native::ffi::cp_index_follows(&anchor.0).unwrap()
     }
 ''')
-    replace('            let mut start = 0;', '                .collect()\n        })', '''
-            (0..ends.len()).map(|i| {
-                let span = native::ffi::cp_index_key_span(&ends, size[0] as u32, i as u32).unwrap();
-                assert_ne!(span, u64::MAX);
-                let first = (span >> 32) as usize;
-                let count = span as u32 as usize;
-                Rc::from(std::str::from_utf8(&data[first..first+count]).unwrap())
-            })
-''')
+    def exactly(old, new):
+        nonlocal source
+        assert source.count(old) == 1, old
+        source = source.replace(old, new)
+
+    exactly('{OnceCell, RefCell}', 'RefCell')
+    exactly('pub struct SizeIndex {', 'const PAGE: usize = 256;\n\npub struct SizeIndex {')
+    exactly('keys: OnceCell<Rc<[Rc<str>]>>,', 'roots: Vec<Box<[Option<Rc<str>>; PAGE]>>,')
+    exactly('keys: OnceCell::new(),', 'roots: Vec::new(),')
+    exactly('self.call(2, 0);', 'self.bind(self.call(2, 0), &[]);')
+    exactly('self.keys.take();\n        self.call(3, 0);', 'self.bind(self.call(3, 0), &[]);')
+    exactly('for key in keys {', 'for key in &keys {')
+    exactly('result?;\n        self.keys.take();', 'result?;\n        self.bind(m, &keys);')
+    exactly('for (key, old) in middle {', 'for (key, old) in &middle {')
+    exactly('self.send(9, &bytes, &moves, msg)?;\n        self.keys.take();',
+            'let m = self.send(9, &bytes, &moves, msg)?;\n        self.bind(m, &middle.into_iter().map(|(key, _)| key).collect::<Vec<_>>());')
+    exactly('self.send(42, &bytes, &pairs, word(0))?;\n        self.keys.take();',
+            'self.bind(self.send(42, &bytes, &pairs, word(0))?, &keys);')
+    for op in (5,6):
+        exactly(f'self.send({op}, key.as_bytes(), &[], word(0))?;\n        self.keys.take();',
+                f'self.bind(self.send({op}, key.as_bytes(), &[], word(0))?, &[key]);')
+    for op in (7,8):
+        exactly(f'self.keys.take();\n        Ok(self.send({op}, &[], &[], word(0))?[0] != 0)',
+                f'let m = self.send({op}, &[], &[], word(0))?;\n        self.bind(m, &[]);\n        Ok(m[0] != 0)')
+    replace('    fn key_snapshot(', '    pub fn key(&self,',
+            Path('index/oracle/adapter/leases.rs').read_text())
+    exactly('let keys = self.key_snapshot();', 'let keys = self.order();')
+    assert 'self.keys' not in source and 'OnceCell' not in source
     replace('        if !native::ffi::cp_index_resolve_row(', '    pub fn retarget_anchor(', '''
         let old = native::ffi::cp_index_ticket(&anchor.0, viewport).unwrap();
         if old == u32::MAX {
@@ -48,25 +67,8 @@ def bridge():
         native::ffi::cp_index_reply(&mut ticket, old, new as u32).unwrap()
     }
 ''')
-    replace('        work::count(*words.last().unwrap());', '        let sums: Vec<_>', '''
-        let mut offsets = [0; 6];
-        assert!(native::ffi::cp_index_decode(&words, &mut offsets).unwrap());
-        let [n, _, first, sums, measured, last] = offsets.map(|i| i as usize);
-        work::count(words[last]);
-        assert_eq!(n, keys.len());
-        let positions = Ordered(keys, &words[3..first]);
-        let rows: Vec<_> = (0..n).map(|i| {
-            let mut w = [0; 3];
-            assert!(native::ffi::cp_index_decode_row(&words, i as u32, &mut w).unwrap());
-            RowHeight {
-                height: f64::from_bits(w[0]),
-                generation: w[1],
-                measured_epoch: (w[2] != 0).then_some(w[2]),
-            }
-        }).collect();
-        let bits = &words[sums..measured];
-        let measured = &words[measured..last];
-''')
+    replace('        #[derive(Debug)]', '// A borrow keeps',
+            Path('index/oracle/adapter/debug.rs').read_text()+'\n')
     return source
 
 

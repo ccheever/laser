@@ -16,7 +16,7 @@ exactly as index/oracle/sources.py does.
 
 The native generated bridge rejects loans beyond i32::MAX. Supporting
 all native inputs also requires segmented key transfer, a larger tree
-address space and a contract for retaining the original Rc handles.
+address space and adoption of the group handle binding.
 Do not infer allocator parity from the private K budget tests.
 
 The index coverage.csv supersedes the three inherited root rows
@@ -26,12 +26,16 @@ Keep the stock census discrepancy visible.
 Geometry now consumes the shared key spans, debug view and callback
 request/answer. Also join host/geometry.lsrk for the opaque follow flag
 and rejected key. The debug loan exposes the structure and exact bits.
-Rust Debug spelling is still required by EXPORTS.md. To preserve Rc
-identity, add a u64 caller handle per input key and a parallel handle
-loan in ordered output. Preserve the surviving handles on same-order
-replacement and carry them through checkpoints, clone and rollback.
-Release a handle only after no retained generation references it.
-The existing CpSpan has no field for the identity.
+Rust Debug spelling is still required by EXPORTS.md. For the group owner join use
+oracle/published.py. Append host/leases.lsrk to keep key handles and
+checkpoint references in the owner. Bind op 48 and the leases and
+bindings methods as shown in oracle/adapter/leases.rs. This supersedes
+the previous request for a handle field in CpSpan. The lead can keep
+the byte view for session access. A future owner clone must copy
+both active and retained handles and pin the same foreign references.
+The outer order slice is still newly allocated. Join host/ties.lsrk
+for the host zero rule and host/debug.lsrk for fingerprint layout.
+The two remaining scalar Debug conversions are str and f64.
 
 The parent ledger now passes at integration 9103dc16d5.
 

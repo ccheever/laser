@@ -1,0 +1,46 @@
+{
+  "sha256": "9d901d5706ae8c1ddc3ff5f8752c51aae5f1b5c37f1dc7beb7cbe0ef6dbf4a38",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rows": [
+    {
+      "file": "index/host/leases.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if n==CP_MISS or not cp_lease_room(edit a: prior, n: n+1): return false"
+    },
+    {
+      "file": "index/host/leases.lsrk",
+      "line": "62",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if op==3:"
+    },
+    {
+      "file": "index/host/leases.lsrk",
+      "line": "74",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if armed and prior.len==0:"
+    },
+    {
+      "file": "index/host/leases.lsrk",
+      "line": "136",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "let rebuilt=op==9 or s.rebuilds!=builds or s.length!=n"
+    }
+  ]
+}

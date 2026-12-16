@@ -2,7 +2,7 @@
 
 The branch is lane/engine-core-plan-g-index. The evidence covers only
 engine/core-plan/src/lists/index. The lead owns the full crate. Lane edits stay in the index group.
-No row was promoted after the shared interface handoff. The R12
+No row was promoted in the current retest. The R12
 differences below still affect all three rows.
 
 | Highest rung | Files | Rust lines |
@@ -16,20 +16,29 @@ differences below still affect all three rows.
 The group inherited a working K index. It now uses the five shared
 interfaces and preserves signed-zero scroll bounds, construction work,
 failed candidate charges and undo capacity after a partial reservation.
-The native adapter consumes K spans, row views and resolver tickets.
-The original lead join remains compatible. See README.md and NOTES.md
-in the index directory for the interface and requested integration changes.
+K now maintains the row-to-slot map for original Rc keys, including
+checkpoint holds, rollback, slot reuse and ordered return. The group
+adapter binds those objects in 256-entry pages. K renders fingerprint
+structure, positions, generations and epochs. The lead join is
+unchanged. See README.md and NOTES.md for integration instructions.
 
 ## Reproduction and results
 
 Run ./check.sh from examples/exact3/engine/core-plan/index with the
 lane environment. See evidence.json for pins, commands and results.
 Run ./check.sh bench for baseline.json. All three K builds and wasm32
-passed 56 of 56 tests. The lead join passed 40 of 40. The group builds
-had 1,059 Lean approvals and 723 residual sites. The lead join had
+passed 59 of 59 tests. The lead join passed 40 of 40. The group builds
+had 1,214 Lean approvals and 782 residual sites. The lead join had
 674 approvals and 685 residual. The vectors include 2,490 original
 operations, nine additional measurement operations, 54 scalar cases
 and 34 constructor and offset checks.
+
+The required pre-edit rerun passed 56/56 group tests, 40/40 lead
+tests and 288/289 controls on compiler 3214567e. Before and after
+the edits the reader and sequence oracles each ran a million cases.
+The current bridge passed 24 original-key pointer checks, eight signed
+zero ties and 8,576 floating observations. Only computed NaNs compare
+by class. See research.md for the observed NaN payload difference.
 
 A million mixed calls matched, including 156,977 refusals and 45,786
 rollback requests. All 55 adapter early returns, 176 named faults
@@ -37,12 +46,23 @@ and two additional budget faults were rejected. The sampled per-file
 mutations caught 40 of 44 initially and 43 with additional tests.
 The final comparison in geometry.lsrk is equivalent on valid inputs.
 See mutation-survivors.tsv. The original 11 files retained their verified
-cache. The three new host fragments rejected 12 of 12 edits. The
-parent count is 288 of 289 rejected. The reader harness also compares
+cache. Six host fragments rejected 24 of 24 edits. In
+addition to runtime bypass tests, the assembled-source gate refused
+55 of 55 stock-body substitutions before compilation. The combined
+total including these source checks is 355 of 356 rejected. The reader harness also compares
 a million generated inputs per entry for UTF-8 error text, key spans,
 splice offsets, debug layouts and row loans.
 
 ## Integration
+
+The first original-handle build failed an additional adapted test,
+drawn_turn_work_counts_index_entries_and_allocated_bytes. The assertion
+at work_tests.rs:356 reported
+`1000000 append: [1, 0, 1, 521, 32047060] exceeds [1, 0, 1, 1024, 98304]`.
+The flat buffer doubled in size. The revised paged binding passed
+the unchanged test in isolation. Append allocated 47,060 Rust bytes
+and prepend 67,312, both under 98,304. K arena allocations are outside
+that counter.
 
 Cargo ran offline and locked. Stock and index-only exact-core-plan
 each passed 457 and failed app_and_declared_fixture_plans. Both
@@ -76,8 +96,9 @@ seven budget categories, 22 regression tests, issue formatting and
 ## Limits and adoption
 
 * geometry.rs, 1,177 lines. The native owner rejects byte loans past
-  i32::MAX. Reconstructed keys preserve contents but lose the original
-  Rc identity. Rust binds borrowed results, Debug text and callbacks.
+  i32::MAX. Individual keys now preserve Rc identity. The outer Rc
+  slice is newly allocated. Rust supplies str and f64 Debug spellings
+  and invokes the external FnOnce. See repro/native-key.lsrk.
 * sum_tree.rs, 371 lines. A combined node arena cannot address the
   4,294,967,296 cells that a 64-bit reference permits for 1,073,741,825
   leaves. A Rust allocator abort has no returned result to compare.

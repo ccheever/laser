@@ -6,7 +6,8 @@ from pathlib import Path
 import re
 import subprocess
 
-from adapter.overlay import install
+from adapter.overlay import install, MODULE
+from adapter.ownership import approve
 from check import WORK, RUST, TARGET, evidence
 
 
@@ -50,6 +51,11 @@ def suite(mode, cwd, package):
 def compare():
     dest = WORK/'overlay'
     install(RUST, dest)
+    installed = (dest/MODULE).read_text()
+    tests = (RUST/MODULE).read_text().split('#[test]',1)[1]
+    tail = '\n#[test]' + tests
+    assert installed.endswith(tail)
+    approve(installed[:-len(tail)])
     issues = []
     for package in ('exact-core-plan', 'exact-core-cost'):
         reference, stock = suite('stock', RUST, package)

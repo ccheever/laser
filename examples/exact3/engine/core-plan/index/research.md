@@ -307,3 +307,59 @@ equivalent. The ledger now passes. The plan runs had the same 457
 passes and one census failure. Both single-thread dependent runs
 passed 35 tests with 17 ignored and the same held-byte readings as
 before. See [evidence.json](evidence.json) for individual commands.
+
+## Original handles and diagnostic rendering
+
+[observed] Before editing on compiler 3214567e the whole check again
+passed 56 tests per group arm, 40 on the lead join and 288 of 289
+fault controls. Both Cargo arms reproduced the census discrepancy.
+The old byte snapshot failed pointer identity. Distinct equal strings
+make this observable even when all text comparisons pass.
+
+[observed] A private ordered arena now names host Rc roots. On first
+membership edit in a checkpoint, K saves the ordered ids and pins each
+slot. Releasing, reusing and restoring a slot are K actions. Foreign
+objects are held by the Rust caller. The interface needs no second key
+map. Saving or restoring a checkpoint and changing the front can now
+take linear time. Repeated order calls allocate fresh outer Rc slices.
+These costs and strong-count differences matter even though all
+individual keys preserve identity. A future performance pass should
+test a deque and a journal of slot changes against front-heavy traces.
+
+[observed] The initial identity fixture wrongly assumed pop_front
+would remove a central row. Stock returned false and a later push
+failed with DuplicateKey("same"). The corrected fixture checks false,
+then empties the index by replacement. The first two surviving slot
+mutations required a genuinely exhausted checkpoint arena and an
+unchanged replacement through the owner. A renderer mutation needed
+an exactly sized destination. All three now fail in fast replay.
+
+[observed] The first floating probe exposed arithmetic NaN
+canonicalization in preview addition. For input 0xfff8000000001234
+Rust retained the payload and K produced 0x7ff8000000000000. R4
+compares that arithmetic result by class. The direct denoised result
+still compares all bits. The native arm64 tie probe selects negative
+zero for either mixed minimum and positive zero for the maximum.
+
+[inferred] The source gate complements value comparisons, since an
+equal return from the oracle is invisible to observational tests.
+The gate rejects a different assembled Rust body before compilation.
+It has to be reviewed again on any bridge change. It does not prove
+that Rust primitive Debug conversions have moved. A scalar Debug
+library and segmented owner loans would remove remaining adapter
+work without new syntax. The open FnOnce remains caller code.
+
+[observed] The first integrated run with original Rc roots failed
+drawn_turn_work_counts_index_entries_and_allocated_bytes at
+work_tests.rs:356. The million-row append measured
+`[1, 0, 1, 521, 32047060]` against `[1, 0, 1, 1024, 98304]`.
+Growing one Vec of fat pointers relocated the entire region. The host
+binding now uses 256-slot pages. A new foreign reference can require
+another page and directory growth, but existing references stay put.
+K still selects every slot and release. The Rust counter does not
+measure all K arena traffic. Passing it would not establish unchanged
+total allocation or time.
+
+[observed] The isolated original allocation test passed after paging.
+The append sample reported 47,060 Rust bytes and the prepend sample
+67,312. The test's Rust allocation bound was 98,304 on each.

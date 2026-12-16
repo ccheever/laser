@@ -19,9 +19,10 @@ counts and K sources against the parent inventory.
   [the results](oracle/faults.json) by the compiler executable, its
   version, all joined sources, tests, generators and fixed vectors.
   It reruns when those bytes change. Additional regression tests
-  exercise the surviving edits on every full check. The three
-  [host fragments](host) each have a separate [fault cache](oracle/host_faults.py)
-  keyed by the exact program that exercises that fragment.
+  exercise the surviving edits on every full check. Each [host fragment](host)
+  has its own fault cache keyed by its joined program, harness and
+  compiler. New sweeps use [targeted.py](oracle/targeted.py) with
+  a fast Wasm stage before native replay, four seeds and two jobs.
 * `./check.sh bench` records prefix and lifecycle comparisons in
   [baseline.json](baseline.json). The second includes construction,
   replacement, measurement and destruction. Both include the native
@@ -32,19 +33,16 @@ group build [sources.py](oracle/sources.py) replaces the local
 capacity helper with the shared reservation, work, anchor and view
 definitions and [loans.lsrk](loans.lsrk). The [published join](oracle/published.py)
 selects the shared reservation for allocation and the persistent
-observer for op 52, then adds the anchor and duplicate projections.
-A second build checks the
-unchanged lead join. The adapter holds a borrowable snapshot of
-the current keys, copies result strings into Rc values and spells the
-Debug text. Caller Rc identity is lost. The generated native binding
-limits byte loans to i32::MAX. The combined node arena is indexed by
-u32. Rust can represent larger inputs. See [NOTES.md](NOTES.md).
+observer for op 52, then adds the anchor and duplicate projections,
+handle tables, target min/max rule and fingerprint renderer. A second
+build checks the unchanged lead join. Native byte loans still stop at
+i32::MAX. The combined node arena has u32 indices. Rust can represent
+larger inputs. See [NOTES.md](NOTES.md).
 
 The lead supplies 1,305 lines of Rust vectors, 679 lines of probes,
-a 624-line adapter and a 58-line benchmark. The group adds 59 lines
-of Rust vector collection, 146 lines of native probe cases, 319 lines
-of K tests and 825 lines of Python including the overlay generator.
-It derives a 633-line Rust adapter under the build directory. The
+a 624-line adapter and a 58-line benchmark. The group derives a
+631-line Rust bridge in scratch. Its two hand-written Rust fragments
+are in oracle/adapter. None of the harness contributes coverage. The
 overlay removes both private Rust modules, replaces geometry and
 preserves its inline test verbatim. No harness lines count as coverage.
 
@@ -54,7 +52,8 @@ Numbers below are operations on CpSizeIndex.send. Each row names
 the Rust items and the corresponding K entry or field. The owner
 retains the arenas across calls. A consumer lends inputs and owns
 its copied results. The host binds the observer to a thread, holds
-Rust string borrows, invokes supplied closures and formats Rust Debug.
+original Rc objects, invokes open FnOnce closures and supplies primitive
+str and f64 Debug spellings for test snapshots.
 
 | Rust item | K counterpart | State and lifetime |
 |---|---|---|
@@ -64,7 +63,7 @@ Rust string borrows, invokes supplied closures and formats Rust Debug.
 | replace_keys, replace_keys_indexed, splice_keys | 4, 42, 9 | Owner publishes the key pool, buckets, rows and new generations together |
 | push_back, push_front, pop_back, pop_front | 5–8 | Owner maintains head and end counts |
 | len, position, height | 10, 11, 12 | Read live membership |
-| key, shared_key, order | 48, read_key, 36 and order | Owner copies UTF-8 out, caller pins snapshot |
+| key, shared_key, order | 48, 36, leases and bindings | K chooses original handle slots and pins them for undo |
 | fingerprint | fingerprint, cp_index_fingerprint | Caller lends word buffer for sorted positions, rows, sums and minima |
 | prefix, total_height, range_measured, row_at | 13–16 | Owner reads tree and charges visits |
 | leading, trailing, item_gap, scroll_extent, set_leading, set_trailing | 47, 14, 23, 24 | Owner retains geometry through checkpoint |
@@ -262,10 +261,17 @@ height or only epoch counts two child reads per ancestor. Updating
 both counts four. A refused estimate spread can leave an earlier
 height visible until rollback.
 
-The native adapter keeps a borrowed key snapshot from order. A shared
-key access charges one entry even when the cache is warm. The cache
-preserves the key contents and the borrow lifetime. Pointer identity
-with an Rc passed in by the caller is outside this projection.
+In the group join, cp_lease_send reserves room before membership
+changes. On success, words 6 and 7 of operations 2–9 and 42 give the
+slot count and edit count. Each binding has a high u32 destination
+and a low u32 input index, or CP_MISS for release. Rust keeps one slot in a 256-entry page
+for each foreign reference. K owns the free list, ordered ids, lazy
+checkpoint and holds. Op 48 returns the live slot in word 1. The
+leases loan projects ordered ids. An unchanged replacement retains
+the caller's original handles. A splice takes the supplied middle
+handles even for equal strings. A snapshot holds its own clones.
+The outer Rc slice is fresh on each order call. Its allocation and
+strong counts need not match Rust's shared central slice.
 
 A push can enlarge and recenter the tree before failing with status 5.
 The new tree still holds the old keys, but a capacity-dependent answer
@@ -346,8 +352,9 @@ length, generation and epoch, followed by the sorted positions.
 Each row in logical order contributes the height bits, generation
 and measured epoch or zero. Next come all sums and all minimum epochs,
 including unused cells. The final word counts the shared key reads
-and central rows. The adapter applies Rust Debug formatting to this
-loan and to the existing order snapshot. Op 53 in the harness records
+and central rows. cp_index_render writes the lists, map,
+rows, epochs, delimiters and decimal integers. Rust supplies only the
+primitive Debug bytes of each key and floating value. Op 53 in the harness records
 both the textual result and each word of the original observation.
 
 Private frame 54 sets the generation counter in the local test
@@ -356,3 +363,25 @@ before retargeting and the generation check. Once a new key needs
 a generation beyond u64::MAX, K stops charging old row reads while
 completing the key table for duplicate detection and retargeting.
 An exhausted splice charges its copied prefix and reused rows.
+
+## Generated comparisons and ownership controls
+
+[Float cases](oracle/floats.rs) vary every floating parameter, including
+each overscan lead, with signed zeros, infinities, NaN and subnormals.
+Compare result bits including a passed-through NaN payload. A NaN from
+preview addition is compared by class under R4. The optimized
+[tie probe](oracle/ties.rs) compares both operations on four ordered
+pairs of signed zeros against the K selector on this host. Wasm replay
+uses the host oracle's rule. An untested target needs its own run.
+
+The generated sequence compares key Rc pointers and fingerprint bytes
+after every step. [Identity cases](oracle/identities.rs) also use equal
+text in separate allocations. [Runtime controls](oracle/adapter/controls.py)
+execute a separate early return at every entry. A second, **source**
+gate checks the assembled bridge against [its reviewed digest](oracle/adapter/bridge.sha256)
+both for probes and after overlay installation. It rejects substitutions
+that leave a K call and append the corresponding stock body. Drop uses
+unit because the reference has no explicit Drop. These are assembly
+rejections before type checking, not compiled twin implementations.
+After any intended adapter edit, inspect the entire generated bridge
+before changing the digest.
