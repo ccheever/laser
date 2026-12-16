@@ -1839,3 +1839,21 @@ All twelve directed faults were refused. No K implementation changed
 in this group. Its mechanical evidence remains the original sample.
 The reader and writer, shared membership and flag operations approved
 304 sites and retained 452 checks per target.
+
+## Combined results with native views
+
+The joined run through bb9f3294c0 passed all fourteen groups and
+the compiler checksum matched before and after the run. The native
+and Wasm releases approved 3,844 sites and retained 2,947 checks
+each. The view group gained 64 approvals and the joined release
+gained 16 on each target. None fell. The original host suite passed
+47 tests. The joined adapter passed 179 tests with 12 ignored and
+the alternate tab suite passed 12 with one ignored.
+
+Eleven standalone results had identical inputs. The parent, text,
+native views and all shared modules ran again. The fourteen groups
+passed 167 three-arm tests and 6,898 Wasm vectors. Their native runs
+compared 35 million cases. They refused 293 bypasses, 251 directed
+faults and 2,401 of 2,434 sampled edits. The separate shared suite
+passed 117 three-arm and Wasm tests and 36 million comparisons.
+The shared probes passed all 31 imported records and four joined sums.

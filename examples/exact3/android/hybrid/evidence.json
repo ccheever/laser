@@ -141,6 +141,9 @@
     "views/codec.lsrk",
     "views/paths.lsrk",
     "views/writer.lsrk",
+    "shared/nodes_api.lsrk",
+    "shared/rows_api.lsrk",
+    "shared/flags_api.lsrk",
     "vendor/scene/types.lsrk",
     "vendor/scene/revision.lsrk",
     "vendor/scene/presented_stack.lsrk",
@@ -181,12 +184,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 3828,
-      "residual": 2939
+      "approved": 3844,
+      "residual": 2947
     },
     "wasm32": {
-      "approved": 3828,
-      "residual": 2939
+      "approved": 3844,
+      "residual": 2947
     }
   },
   "differential": {
@@ -489,7 +492,7 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "text/evidence.json",
-        "input_sha256": "6f53327ce01d847fb04c5aebc82b4c80a56e8c43f9b09f3f9595c614763ce4e9",
+        "input_sha256": "78cb66f57f78ba4f0e61035010098f7f60eff3762f3d8d96c58da3d95cc2d1ff",
         "reused": false,
         "rung1": {
           "native": {
@@ -521,7 +524,7 @@
         "exit": 0,
         "evidence": "motion/evidence.json",
         "input_sha256": "5d2f6139fd11f730f7d2f5397929fb087933337cdf6e9a6286fb653305349aed",
-        "reused": false,
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 379,
@@ -633,19 +636,19 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "views/evidence.json",
-        "input_sha256": "8bfd8e66cbd0455193f4d2c8019974472251428ed40779727351fdcd187acca8",
-        "reused": true,
+        "input_sha256": "5e4b505043fb260d77367ec6aa05655466e55c03a8555b542c4abc44eaf9513d",
+        "reused": false,
         "rung1": {
           "native": {
-            "approved": 240,
-            "residual": 344
+            "approved": 304,
+            "residual": 452
           },
           "wasm32": {
-            "approved": 240,
-            "residual": 344
+            "approved": 304,
+            "residual": 452
           }
         },
-        "bypasses": 7,
+        "bypasses": 17,
         "vectors": 236,
         "wasm": 236,
         "native": {
@@ -658,6 +661,13 @@
             1000000,
             142562,
             857438
+          ],
+          "frames": [
+            1000000,
+            62367,
+            437809,
+            583073,
+            499316
           ]
         },
         "faults": 12
