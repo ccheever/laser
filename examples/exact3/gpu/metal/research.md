@@ -1393,3 +1393,90 @@ previous fixed-vector refusals by hash. The full and cold builds
 produced identical wasm32 bytes. Coverage stays at 34 rung-3 files
 including 19 partial files and 28 rung-0 files. The [external type
 requests](NEEDS.md) and [group blockers](BLOCKERS.md) still apply.
+
+## Integration at 9103dc16d5
+
+The coordinator landed pacing, resources and surfaces. Merge
+2d51a768ff takes those three directories from integration, including
+the group evidence. The slot, delivery and detach code in the pacing
+group supersedes the earlier lead prototype. All 77 pacing, 86 resource
+and 73 surface files matched the integration checkout. A fresh fetch
+returned the same tip. A reverse merge simulation produced the exact
+lane tree with no conflicts.
+
+The [cold build records](oracle/clean-builds.csv) cover both the
+integration tip and the merged lane at a0e8fb775b. The latter took
+5.135 seconds with fresh target and compiler caches, no Rust tree and
+no test execution. All 51 listed modules were reachable. The driver
+found each of 386 generated ABI functions once in each target. Native
+and wasm32 each approved 1,519 of 2,314 Lean sites. The remaining 795
+retain runtime checks. The merged wasm32 module was 159,794 bytes,
+identical to the one in the independent joined check.
+
+Two scratch wrappers substituted a nine-byte truncation and a valid
+wasm32 file from 9103dc16d5 after compilation. The inspector refused
+the former at byte nine. It rejected the latter for missing function
+definitions. Both previously published artifacts kept their SHA-256
+values in each run. The inspector compiles the module for reflection
+without instantiating it.
+
+The ordinary joined Rust adapter passed 247 Metal tests with five
+ignored and 60 painter tests with seven ignored. The 36 Metal test
+and support files and 27 painter files matched the pin. The separate
+joined graph check passed 50 record tests, 151 shared tests and one
+link test on each of the three arms. All 151 shared tests passed on
+wasm32. The joined texture probe checked 64 traces and refused 1,024
+invalid loans. The merged graph also passed 17 thread products and
+85 counter traces with three short loans.
+
+The first native host control suppressed the diagnostic it expected
+by installing a silent panic hook for the entire test. The control
+now restores the hook immediately after the two intentional throws.
+Native passed 210 tests per arm and rejected 28 independent stock substitutions,
+including the exception, description, sysctl result and archive refusal.
+The archive fixture matched all 276 Foundation query sequences.
+
+The first root run on the merge reached surfaces before interruption.
+The previous lead lock for gm_surfaces no longer matched the landed
+K and vectors. After refreshing the 34 fixed-input faults in scratch,
+the surface check verified the new lead lock and passed 105 tests per
+arm including its own view and slot tests. No group file was edited.
+
+### Combined rerun at a0e8fb775b
+
+The root check passed archive (144), validation (29), native (210),
+pacing (62) and surfaces (105) on each of the three arms. The pacing
+integration repeated the 247 Metal and 60 painter passes. The host layer
+lifecycle passed. The optional window instrument returned 77 because
+the display was asleep. No window pass is claimed.
+
+The resources check matched 79 observations from 15 stock Rust tests
+and the descriptor fixture. It then stopped the combined run.
+
+```text
+resources/oracle/sweeps.py, line 80, in verify
+    assert cache[key]==live[key],f"stale mutation {key}"
+AssertionError: stale mutation vendor_sha256
+cd $GM_WORK/groups/resources && bash ./check.sh returned 1
+```
+
+The check includes all 49 vendor files. The recorded inventory covers
+46. All 48 current provider blobs matched their upstream contents and
+Git object IDs. The other file is a libm license. The six sets
+of imported K, vectors and raw mutation tables agree with their original
+records. The resources generator source also changed. The old and new
+generators both produced the same 142,604 bytes. [The resource handoff](LEAD-NOTES.md#resources)
+records their digest and the check needed from that group. The group
+directory and its stored hashes remain unchanged.
+
+Separate checks passed the six resources replays (147 tests), passes
+(7), transfers (25), queue (45), executor (45) and reports (138) on
+each arm. These and the independent joined checks do not establish a
+successful full run. The aggregate evidence.json remains from the last
+successful graph before the merge. The newer group ledger has 42 rows
+at rung 3 and 20 at rung 0. One of those 20 is the pacing instrument.
+
+The first attempt at a separate history API used a 19,200-byte local
+record array and exceeded the 4,096-byte local limit. The alternative
+compiles with a per-slot record loan and a u32 order buffer. That draft
+is outside the merge and has no coverage claim.

@@ -121,6 +121,17 @@ the historical digest to the imports and generator used by this replay
 and keep the independent current vendor comparison. Do not bless
 different provider bytes or count an invalidated sample.
 
+For reproduction, run `./resources/check.sh` in a scratch copy of
+a0e8fb775b and compare it with `./resources/check.sh replay`. All six
+positive replays pass, totaling 147 tests per arm. Both generators
+produced the same 142,604 bytes for 1,055 expressions. The SHA-256 of
+cases.lsrk is `003d7e57b9a203461f72caaa24d988fdc2bf28a98fdde4cbf1fba638fc0ba982`.
+The imported K, vectors and raw mutation tables still match all six
+providers. Only the resources generator fingerprint and the inventory
+of the entire vendor directory differ. Check the generated program
+and actual imports as well as the historical driver before reusing
+the sample.
+
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
 | resources.rs, indirect.rs | resources::Map | gm_directory.lsrk | Use gm_directory_find for one live key or gm_directory_next to walk occupied slots. |
