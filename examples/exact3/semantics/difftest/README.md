@@ -193,8 +193,10 @@ result is saved in the same directory as `dt-portable.json`.
 A separate Contract check consumes five rows of the proof group's own
 checked-program data and exercises its path and error protocol. The
 integrated Rust adapter uses the provider's K literal writer. The
-checked-document producer and the rest of the live compiler remain
-in Rust. See [the requests](NEEDS.md) for missing interfaces. The full
+[driver check](oracle/contract_driver_tests.lsrk) separately exercises
+four Contract request traces and three Core Plan due decisions. It
+supplies synthetic producer completions. The live checked-document
+producer, compiler and Session remain in Rust. See [the requests](NEEDS.md) for missing interfaces. The full
 command runs every group independently, saving the lead integration
 for last. It writes exit codes to combined.json even after a failure.
 It regenerates aggregate.csv from the per-writer coverage ledgers.
@@ -243,8 +245,8 @@ The [original samples](oracle/mutations.tsv) and
 The current check verifies [19 saved sweeps](oracle/seeded) against
 the assembled K, imported files, scripts, vectors and pins. Each
 failed test has a Wasm witness. A changed input triggers a fresh
-sweep. The separate [category](validation/research.md) and
-[gate record](compare/research.md) samples run the fixed Wasm stage
+sweep. The [category](validation/research.md), [gate record](compare/research.md)
+and [observation](driver/research.md) samples run the fixed Wasm stage
 before the full replay on surviving changes.
 
 For the coordinated freeze, rebuild the records once from this
@@ -254,11 +256,11 @@ directory. Each file has at most 40 changes per sweep.
 DT_REFRESH_SWEEPS=1 ./check.sh k
 ```
 
-The ten groups have 3,492 K implementation lines. The shared modules
+The ten groups have 3,547 K implementation lines. The shared modules
 add 2,616 implementation lines, 2,249 K test lines and the unchanged
-292-line schema. The unchanged vendor sources total 8,572 K lines.
+292-line schema. The unchanged vendor sources total 11,301 K lines.
 Excluded root scaffolding includes 425 Rust adapter and control lines, another
-946 Rust lines under oracle, 2,121 Python, 270 K, 32 JavaScript
+946 Rust lines under oracle, 2,248 Python, 343 K, 32 JavaScript
 and 38 shell lines.
 The Python scripts handle staging, oracle extraction, comparisons,
 publication checks and accounting. See the [generator](generate/README.md)

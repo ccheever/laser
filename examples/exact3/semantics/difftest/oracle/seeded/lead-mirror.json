@@ -5,8 +5,8 @@
     "scripts_and_vectors": {
       "check.sh": "a024ded288ef16e33794f5cbf95dd9b3bee3821b04558a0656e9dd63860c4d64",
       "lead/mirror.lsrk": "fa1110dd4bc6af29fbef474555121dd961d94e4e2c8865b43e269c1aa58c481b",
-      "oracle/assemble.py": "09f6bdb2197562c9163d30aa759374e32e9dd9faf57f19f738d3ed4b21d5b18c",
-      "oracle/check.py": "eb6bef5f735a4652ec2520e6f0246a11eff378da928ae6e42d6f0a61e8d54123",
+      "oracle/assemble.py": "7908bc97dce902b0e8d9f966ff1b0f4567d72966ec7a7bb599206dd54ceca6e2",
+      "oracle/check.py": "2b01014509bc82a0bd57e846a07f0e62b3ffd3105c719a9bf8ba3a72ba62ca14",
       "oracle/mirror.json": "732d442f6b99ead4202044a5cd197f87d550c221acba730ccd4e5cca0c3e6003",
       "oracle/mirror_replay.lsrk": "143f9f1a1218e4fc270dcee59a5dd35aa01dfeff3c1b3ab2ba2f2ed33fe0abb9",
       "oracle/replay.py": "3640ebfb7e4e1e55a5f34b5686d07766f964d9298eedc4bfc0c2ca79d47fb2ff",
@@ -15,7 +15,7 @@
       "oracle/wasm.js": "28e02b14fba82963de54b4d90dbbd3ea211481b1666f725e12325b524830a87a"
     },
     "staged": {
-      "mirror_test.lsrk": "374cf37bd619ca2887a4be1ea3d448263ddc6c14d1fb291abc011168fb5497fe",
+      "mirror_test.lsrk": "3825f47da76740bc78941d4b7c9619a0005843d4102bad0e51d4b064a93f385b",
       "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
       "shared.lsrk": "39321ca65f332809e260b9490e25610f7914e8adb316e49e75c6449ccec360c5",
       "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a"
@@ -115,11 +115,5 @@
     "laser_test_dt_mirror_0 status=0 result=7",
     "laser_test_dt_mirror_bounds status=0 result=1"
   ],
-  "sha256": "3a3f18d3aa1466181b6cf44acb03a037aa3b75df80343d8fe8c47d860b01b0f1",
-  "launcher_update": {
-    "revision": "3fa04f96f6",
-    "previous_check_sha256": "1c5422ede2a2c74c83afabc94426c6d0a7d7c6ef0c7f36a23f78e654680450aa",
-    "previous_receipt_sha256": "c6c831c39e9b71619066847713bd4d7ea6d11f648770d9c829c564ba3e65d6a8",
-    "reason": "Only the separate build branch was added. The replay and fault commands are unchanged."
-  }
+  "sha256": "095c2ea809a32257d3ee09126475ff9c75c27d6d38f56655c185f72df749249f"
 }

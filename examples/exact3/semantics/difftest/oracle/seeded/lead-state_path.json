@@ -5,8 +5,8 @@
     "scripts_and_vectors": {
       "check.sh": "a024ded288ef16e33794f5cbf95dd9b3bee3821b04558a0656e9dd63860c4d64",
       "lead/state_path.lsrk": "ad8cd9d1be9f9c9cae33f05f42d4817aa6f5cca2dd0256bad8327b2669ea5811",
-      "oracle/assemble.py": "09f6bdb2197562c9163d30aa759374e32e9dd9faf57f19f738d3ed4b21d5b18c",
-      "oracle/check.py": "eb6bef5f735a4652ec2520e6f0246a11eff378da928ae6e42d6f0a61e8d54123",
+      "oracle/assemble.py": "7908bc97dce902b0e8d9f966ff1b0f4567d72966ec7a7bb599206dd54ceca6e2",
+      "oracle/check.py": "2b01014509bc82a0bd57e846a07f0e62b3ffd3105c719a9bf8ba3a72ba62ca14",
       "oracle/replay.py": "3640ebfb7e4e1e55a5f34b5686d07766f964d9298eedc4bfc0c2ca79d47fb2ff",
       "oracle/state_edges.lsrk": "9190f334ae19180dd39e6900bc49f2f73c5d181beb01c0c7eb8357292b89e83d",
       "oracle/state_path.json": "34d0c5ffa579dcfe28a5fa76a3e1b2fa5f34f7d0438b0e59359d6d02e749df97",
@@ -70,11 +70,5 @@
     "laser_test_dt_values status=0 result=1",
     "laser_test_dt_values status=0 result=1"
   ],
-  "sha256": "dba1c996e1f5a5d28d1e2db10b30a41e623af2ea59f63932ad24eee5dc7a1e17",
-  "launcher_update": {
-    "revision": "3fa04f96f6",
-    "previous_check_sha256": "1c5422ede2a2c74c83afabc94426c6d0a7d7c6ef0c7f36a23f78e654680450aa",
-    "previous_receipt_sha256": "324cdf17827665cc44e74a969c56c611650fbe59127040515c470bb0a5c24833",
-    "reason": "Only the separate build branch was added. The replay and fault commands are unchanged."
-  }
+  "sha256": "68bc3981fd8815884346cb7c964e7475e9466d5e752fb573ea8926deb03f4ba4"
 }
