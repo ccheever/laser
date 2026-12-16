@@ -22,6 +22,10 @@ AtBody holds a u64 cursor. K selects each loan size and copies bytes into the fi
 
 The debug projection now lends raw request bytes to at_debug_body. K writes every decimal digit using unmodified base 007 radix. The independent oracle compares the same million arrays with serde_json separately under the transport and inputs dependency graphs. The live callback still compares the complete object with the original Rust expression and fails when the body writer is omitted. The remaining typed JSON values and ownership split keep this row partial.
 
+## Registry alias
+
+The five lines of lib.rs select the external FixedRegistry type, declare the carrier module and reexport it. No local Rust algorithm remains there. The registry shared by the inputs consumer still has Rust type identity. The compiler rejects the Rust path at the import with `expected a sibling .lsrk or .ts filename`. A separate numeric K record would have a different type. Keep the alias in Rust and the dispatch in at_link.
+
 ## Measured baseline
 
 With Laser 3214567e on macOS arm64, 35 cases passed per execution on O3, sanitizer, Pilot and Wasm. In 15 paired samples the median K/Rust ratio was 7.23, ranging from 2.78 to 9.64. The Rust repeat divided by the first Rust sample ranged from 0.65 to 1.92. These are observed extrema on a shared machine. Parity remains unproven. Keep shipping Rust.
