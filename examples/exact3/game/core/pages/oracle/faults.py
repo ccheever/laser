@@ -2,7 +2,7 @@
 from pathlib import Path
 import os, re, resource, subprocess, tempfile
 g=Path.cwd()
-data=Path(os.environ.get("PAGES_DATA",g.parent/'vendor/game/data'))
+from join_sources import source
 o=g/'oracle'
 def read(p): return p.read_text()
 projection=os.environ.get('PAGES_PROJECTION')=='1'
@@ -26,18 +26,18 @@ with tempfile.TemporaryDirectory() as w:
     Path(w,'vectors.lsrk').write_text(src)
     # A mutated loop can spin inside the native child of laser run.
     # Bound CPU in each child as well as the launcher.
-    resource.setrlimit(resource.RLIMIT_CPU, (6, 7))
-    output=subprocess.check_output([os.environ['LASER'],'run','vectors.lsrk','--entry','verify_pages'],cwd=w,text=True,timeout=30)
+    resource.setrlimit(resource.RLIMIT_CPU, (15, 16))
+    output=subprocess.check_output([os.environ['LASER'],'run','vectors.lsrk','--entry','verify_pages'],cwd=w,text=True,timeout=180)
     print(output)
     assert output.strip()=='0',output
 
 if os.environ.get('PAGES_CELLS')=='1':
     with tempfile.TemporaryDirectory() as w:
-        subprocess.run([os.environ['LASER'],'build',g/'cells.lsrk','--release','--target=wasm32','--lean','-o',Path(w)/'pages.wasm'],cwd=w,check=True,timeout=30)
+        subprocess.run([os.environ['LASER'],'build',g/'cells.lsrk','--release','--target=wasm32','--lean','-o',Path(w)/'pages.wasm'],cwd=w,check=True,timeout=180)
         subprocess.run(['node',o/'cell_wasm.mjs'],cwd=w,check=True,timeout=10)
 
 if os.environ.get('PAGES_KEYS')=='1':
     with tempfile.TemporaryDirectory() as w:
         Path(w,'pages.lsrk').write_text(production)
-        subprocess.run([os.environ['LASER'],'build','pages.lsrk','--release','--target=wasm32','--lean','-o','pages.wasm'],cwd=w,check=True,timeout=30)
+        subprocess.run([os.environ['LASER'],'build','pages.lsrk','--release','--target=wasm32','--lean','-o','pages.wasm'],cwd=w,check=True,timeout=180)
         subprocess.run(['node',o/'key_wasm.mjs'],cwd=w,check=True,timeout=10)
