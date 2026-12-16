@@ -1,11 +1,13 @@
 # Contract CLI integration notes
 
 [SEAMS.tsv](SEAMS.tsv) tracks CLI-owned boundaries. [NEEDS.md](NEEDS.md)
-lists the providers outside this crate. After workspace and resolver adoption the 38 partial rows
-span 21,033 assigned lines. The coordinator can still track the adopted
-402-line grant row. Projection's tests_decl and profiles' control_roles
-are now replayed and have left the waiting list. The original 26 partial
-rows covered 17,387 lines. The assignment
+lists the providers outside this crate. At merge 566a11f06f the group
+ledgers list 96 partial rows covering 49,276 assigned lines. This
+includes the newly integrated group ledgers. The earlier resolver and
+workspace snapshot had 38 partial rows covering 21,033 lines, up from
+26 covering 17,387 lines. The coordinator can track the adopted 402-line
+grant row. Projection's tests_decl and profiles' control_roles have left
+the waiting list. The assignment
 counts the final empty segment in each file. A row is counted once per
 relevant seam, so adding the seam totals would double count work.
 
@@ -13,6 +15,16 @@ relevant seam, so adding the seam totals would double count work.
 a consumer uses it under comparison. Waiting paths and sizes preserve
 the initial scope for the coordinator. Current row status comes from
 the group ledgers. Every path below is relative to contract/cli.
+
+## Integration at 566a11f06f
+
+The grants and render lanes own their evidence. This merge retained
+both files byte for byte from 9103dc16d5. Run the combined comparison
+in a scratch copy of the merged tree and retain its lead-evidence.json
+at the crate root. Leave individual group results in scratch and report
+any findings here. The incoming grants integration reported exit 101
+on both suites with no difference in failed test names. The incoming
+render evidence listed no failed steps.
 
 ## Published interfaces
 
