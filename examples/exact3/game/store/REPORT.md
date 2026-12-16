@@ -2,6 +2,14 @@
 
 This is a **partial port** on `lane/game-store-lead`. The full crate has no rung 3 claim. Shipping Rust stays. The original public interface, plan and shared record file were frozen together at `18252870`. SHA-256 of types.lsrk remains `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514c03180131`. All 61 paths and physical line counts match BRIEF.md.
 
+## Shared operations at 312292ba53
+
+I fetched the lead changes into a local clean clone of the integration branch at `31a620780c`. The build at `7701040cde` took 18.740 seconds. I fast-forwarded the same clean checkout to `b83a31c9c3` and ran with another empty cache. The build took 49.865 seconds under load. It joined 80 production files and six owners. Native64 produced 78,160 bytes and wasm32 produced 57,755 bytes. Lean approved 1,020 of 1,620 checks for each target and the other 600 remained checked at runtime. The guard recorded exactly the two Lean builds. A forced failure of either target stopped the command. The checkout stayed clean.
+
+[The shared operations](EXPORTS.md#component-identity-locations-and-watch-events) now bind a concrete type key to its declaration, intern and resolve source locations, select repeated watches and publish retained event bytes. The final change at `312292ba53` checks registry capacity before allocating a key. A cold clean build of this revision took 92.62 seconds with identical counts and sizes. Both forced target failures were detected again. The [native client](oracle/identity/client.rs) recovered two distinct declarations with matching public IDs and the two original static Location references. A direct import into the persistent owner failed. The [minimal pair](BLOCKERS.md#owner-imports-on-3214567e) shows why that client joins the functions. The host still owns concrete witnesses, typed references and arbitrary codecs. No file changes rung on this evidence.
+
+The initial repository check stopped at `caps tests: spawnSync /opt/homebrew/Cellar/node/26.9.0/bin/node ETIMEDOUT`. Issue and reference checks then also timed out and the gate reported `4 check(s) failed in 60.30s.` The retry reached the same timeout in 60.46 seconds. See [the four individual sweep results](research.md#type-and-location-witnesses-on-3214567e). The [current sweep](shared/groups/operations-audit.json) detected 39 of 40 changes at the fast stage. The remaining comparison is equivalent on an empty suffix, as recorded in [the survivor ledger](mutation-survivors.tsv).
+
 ## Integration at 31a620780c
 
 The lead merged `9103dc16d5` and then `31a620780c`. The second merge brought no changes under game/store or the base snapshots. I fetched the lead branch at `3ff621ee2b` into a fresh local clone of `31a620780c` and merged it into the disposable integration branch. Git reported no conflicts. With an empty cache the resulting checkout built in 5.044 seconds and stayed clean. A wrapper recorded exactly two Lean builds, with no Rust or test invocations.

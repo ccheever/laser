@@ -23,7 +23,35 @@ def exercise_shared(work, run, verify, digest):
         checks[str(unit)] = dict(source_sha256=digest(unit.read_text()),
             client_sha256=digest(client.read_text()), tests=count, wasm_tests=count,
             arms=result['arms'], native64=verify(client, 'native64'), wasm32=verify(client, 'wasm32'))
+    checks['shared/groups/operations.lsrk']['audit'] = check_operations()
     return checks
+
+
+def operation_inputs():
+    from faults import fixtures, sha, pin
+    paths = ('shared/groups/operations.lsrk', 'shared/groups/operations_test.lsrk',
+             'shared/groups/fields.lsrk', 'oracle/fast.py', 'oracle/mutation.py',
+             'oracle/wasm.js', 'oracle/test_report.py', 'oracle/audit.py')
+    return dict(compiler_pin=pin(), inputs={p:sha(Path(p)) for p in paths}, vendors=fixtures())
+
+
+def check_operations():
+    from audit import known
+    from faults import sha
+    audit = Path('shared/groups/operations-audit.json')
+    record = json.loads(audit.read_text())
+    assert record['environment'] == operation_inputs(), 'Refresh the operations sweep'
+    rows = record['edits']
+    assert len(rows) == 40 and record['jobs'] <= 2
+    file = 'shared/groups/operations.lsrk'
+    lines = Path(file).read_text().splitlines()
+    allowed = known()
+    for row in rows:
+        assert row['source'] == lines[int(row['line'])-1].strip() and row['was'] in row['source']
+        assert row['result'] == 'refused' or (row['result'] == 'SURVIVED' and
+               (file, row['line'], row['was'], row['became']) in allowed)
+    return dict(audit_sha256=sha(audit), seeded=len(rows),
+                refused=sum(row['result']=='refused' for row in rows))
 
 
 def check_place(work, run, digest):
@@ -40,7 +68,7 @@ def check_place(work, run, digest):
         if item['reason'] == 'compiler-artifact':
             paths.update(Path(p).parent for p in item['filenames'] if p.endswith(('.rlib', '.so', '.dylib', '.dll')))
             name = item['target']['name']
-            if name in ('exact_game_core', 'exact_game_render_core'):
+            if name in ('exact_game_core', 'exact_game_render_core', 'exact_game_store'):
                 libraries[name], = [Path(p) for p in item['filenames'] if p.endswith('.rlib')]
     source = Path('oracle/listed.rs')
     exe = work/'listed-place'
@@ -52,7 +80,30 @@ def check_place(work, run, digest):
     fixture = Path('shared/listed_test.lsrk').read_text()
     assert fixture.count('return GsListed(schema: 41, type_key: 71, '+declaration+')') == 1, declaration
     return dict(component='exact_game_render_core::Place', declaration=declaration,
-                oracle_sha256=digest(source.read_text()))
+                oracle_sha256=digest(source.read_text()),
+                witnesses=check_witnesses(work, run, digest, deps, libraries))
+
+
+def check_witnesses(work, run, digest, deps, libraries):
+    from records import joined_fragment, with_operations
+    root = Path('oracle/identity')
+    paths = with_operations([Path('types.lsrk'), root/'session.lsrk'])
+    source = work/'witnesses.lsrk'
+    source.write_text('\n'.join(map(joined_fragment, paths)))
+    abi = work/'witness-abi'
+    data = json.loads(run(os.environ['LASER'], 'build', source, '--owner', 'GsWitnesses',
+                          '--release', '--lean', '--emit-abi', abi,
+                          '--static-lib', work/'libwitnesses.a', '--json'))
+    assert data['verification_mode'] == 'lean4'
+    exe = work/'witness-client'
+    run('env', 'STORE_OWNER='+str(abi/'witnesses.rs'), 'rustc', '--edition=2021',
+        root/'client.rs', *deps, '-L', work, '-l', 'static=witnesses',
+        '--extern', 'exact_game_store='+str(libraries['exact_game_store']),
+        '--extern', 'exact_game_render_core='+str(libraries['exact_game_render_core']), '-o', exe)
+    assert run(exe).strip() == 'two types and two locations'
+    return dict(types=2, locations=2, native=data['lean_ir'],
+                inputs={p.name:digest(p.read_text()) for p in
+                        (source, root/'client.rs', root/'witness.rs')})
 
 
 def callback_inputs():

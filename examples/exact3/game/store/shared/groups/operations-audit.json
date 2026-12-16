@@ -1,0 +1,351 @@
+{
+  "environment": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "shared/groups/operations.lsrk": "95492837770b28dd8f0ca74357b607a1a4dc400d4cc09d98dafed5d39a000007",
+      "shared/groups/operations_test.lsrk": "bded0f69d572a79aab0ff4028744922b056257deecb53711674e896f8df3e1c6",
+      "shared/groups/fields.lsrk": "3a6167f6070d0b9a3c3fb9e2325af0f7001a47ad206d34f6221de52ce0a4c2d3",
+      "oracle/fast.py": "67492ea1211c53374a4148b44db87ee0c99b89ae036eff7b0ca871137cf2d2c5",
+      "oracle/mutation.py": "ebd7eee1cd6c94fbc2546104b29d20df4436767453004bad4efa058e4e748592",
+      "oracle/wasm.js": "8ac2bd5db7afd11e0d0e381367c8fdba913fd2b93a2fcf3df3b887c315ef2d73",
+      "oracle/test_report.py": "c1da4caca49009b479cef85e16e72a003a898a74f360452b47c00864a2b7db83",
+      "oracle/audit.py": "d2b6eb141d56269e001ba5b1cdbb995d3e6ee18b1144ad4ad3b15b13ea0ad7f9"
+    },
+    "vendors": {
+      "vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/data/codec.lsrk": "cc12504ed9eaff96bb29ceef2457420501d50d24bb709574ff8458c1315a2a98",
+      "vendor/data/digest.lsrk": "817b8454b3398edf496fee86feea4fda75bb9551b1c23fea338b24085f70fb93",
+      "vendor/data/refusal.lsrk": "990307623c2e55a95b0d13e9f9ae434cc26bb8eb3b32809ce3eb5fbf4ee9322c",
+      "vendor/data/text.lsrk": "d04a5820e2021f95fb1168027b7934a5eeff6d194110ee751d3e48101d4c6f3f",
+      "vendor/data/types.lsrk": "4d41854129e2bfabcea786cc0c1155b4b32f3ba86c24654b453c3ac105969712"
+    }
+  },
+  "seed": 1,
+  "jobs": 2,
+  "fast": "python3 -B oracle/fast.py shared/groups/operations.lsrk",
+  "command": "python3 -B oracle/fast.py shared/groups/operations.lsrk && python3 -B oracle/mutation.py shared/groups/operations.lsrk",
+  "edits": [
+    {
+      "line": "30",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if low!=0: return denied"
+    },
+    {
+      "line": "32",
+      "class": "1",
+      "was": "tag==1 or tag==2",
+      "became": "false",
+      "result": "refused",
+      "source": "if tag==1 or tag==2:"
+    },
+    {
+      "line": "33",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if low>255 or (tag==2 and low>1) or dst.len==0: return denied"
+    },
+    {
+      "line": "39",
+      "class": "1",
+      "was": "low>4294967295",
+      "became": "false",
+      "result": "refused",
+      "source": "if low>4294967295: return denied"
+    },
+    {
+      "line": "42",
+      "class": "1",
+      "was": "low>4294967295 or high>4294967295",
+      "became": "false",
+      "result": "refused",
+      "source": "if low>4294967295 or high>4294967295: return denied"
+    },
+    {
+      "line": "44",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "else if tag!=4: return denied"
+    },
+    {
+      "line": "45",
+      "class": "1",
+      "was": "dst.len<width",
+      "became": "false",
+      "result": "refused",
+      "source": "if dst.len<width: return denied"
+    },
+    {
+      "line": "58",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<pages.len:"
+    },
+    {
+      "line": "66",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if (rows!=64 and rows!=512) or members.len!=rows/64 or start>=rows: return false"
+    },
+    {
+      "line": "71",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "source": "return true"
+    },
+    {
+      "line": "77",
+      "class": "1",
+      "was": "entity.index!=item.entity.index or entity.generation!=item.entity.generation",
+      "became": "false",
+      "result": "refused",
+      "source": "if entity.index!=item.entity.index or entity.generation!=item.entity.generation: return false"
+    },
+    {
+      "line": "78",
+      "class": "1",
+      "was": "item.column>=columns.len or item.value.slot==4294967295",
+      "became": "true",
+      "result": "refused",
+      "source": "if item.column>=columns.len or item.value.slot==4294967295: return false"
+    },
+    {
+      "line": "81",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "source": "return true"
+    },
+    {
+      "line": "88",
+      "class": "1",
+      "was": "(fallback[i>>6]&bit)!=0",
+      "became": "true",
+      "result": "refused",
+      "source": "if (fallback[i>>6]&bit)!=0: return 2"
+    },
+    {
+      "line": "93",
+      "class": "1",
+      "was": "start>past or past>primary.len*64",
+      "became": "false",
+      "result": "refused",
+      "source": "if start>past or past>primary.len*64: return 3"
+    },
+    {
+      "line": "103",
+      "class": "1",
+      "was": "gs_page_source(primary:, fallback:, i: at)!=side",
+      "became": "true",
+      "result": "refused",
+      "source": "if gs_page_source(primary:, fallback:, i: at)!=side: break"
+    },
+    {
+      "line": "106",
+      "class": "1",
+      "was": "first<at",
+      "became": "false",
+      "result": "refused",
+      "source": "if first<at:"
+    },
+    {
+      "line": "115",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<keys.len:"
+    },
+    {
+      "line": "117",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "source": "if k.schema!=member.schema: return false"
+    },
+    {
+      "line": "119",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "return k.id==member.id and k.list==member.list and k.index==member.index and k.class==member.class"
+    },
+    {
+      "line": "120",
+      "class": "1",
+      "was": "keys.len>=limit or not keys.push(key)",
+      "became": "false",
+      "result": "refused",
+      "source": "if keys.len>=limit or not keys.push(key): return false"
+    },
+    {
+      "line": "120",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "source": "if keys.len>=limit or not keys.push(key): return false"
+    },
+    {
+      "line": "130",
+      "class": "1",
+      "was": "found.schema!=schema",
+      "became": "true",
+      "result": "refused",
+      "source": "if found.schema!=schema: return false"
+    },
+    {
+      "line": "150",
+      "class": "1",
+      "was": "line==0 or column==0 or sites.len==none",
+      "became": "false",
+      "result": "refused",
+      "source": "if line==0 or column==0 or sites.len==none: return none"
+    },
+    {
+      "line": "150",
+      "class": "1",
+      "was": "line==0 or column==0 or sites.len==none",
+      "became": "true",
+      "result": "refused",
+      "source": "if line==0 or column==0 or sites.len==none: return none"
+    },
+    {
+      "line": "154",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if s.file.first>bytes.len or file.len>bytes.len-s.file.first: return none"
+    },
+    {
+      "line": "158",
+      "class": "1",
+      "was": "equal",
+      "became": "true",
+      "result": "refused",
+      "source": "if equal: return i"
+    },
+    {
+      "line": "168",
+      "class": "1",
+      "was": "id>=sites.len",
+      "became": "false",
+      "result": "refused",
+      "source": "if id>=sites.len: return false"
+    },
+    {
+      "line": "178",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if watch.bits==0 or (closing and poisoned and not reads_poison): return none"
+    },
+    {
+      "line": "178",
+      "class": "1",
+      "was": "watch.bits==0 or (closing and poisoned and not reads_poison)",
+      "became": "true",
+      "result": "refused",
+      "source": "if watch.bits==0 or (closing and poisoned and not reads_poison): return none"
+    },
+    {
+      "line": "181",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "SURVIVED",
+      "source": "if count==0 or first>rows.len or count>rows.len-first: return none"
+    },
+    {
+      "line": "181",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if count==0 or first>rows.len or count>rows.len-first: return none"
+    },
+    {
+      "line": "192",
+      "class": "1",
+      "was": "lo>first and rows[lo-1].index==index",
+      "became": "true",
+      "result": "refused",
+      "source": "if lo>first and rows[lo-1].index==index:"
+    },
+    {
+      "line": "195",
+      "class": "1",
+      "was": "not every",
+      "became": "true",
+      "result": "refused",
+      "source": "if not every: return none"
+    },
+    {
+      "line": "203",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "source": "if how>4 or at>=sites: return false"
+    },
+    {
+      "line": "203",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "source": "if how>4 or at>=sites: return false"
+    },
+    {
+      "line": "204",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if (not had and before.len!=0) or (not has and after.len!=0): return false"
+    },
+    {
+      "line": "204",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "source": "if (not had and before.len!=0) or (not has and after.len!=0): return false"
+    },
+    {
+      "line": "206",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if start>limit or (had and start==none): return false"
+    },
+    {
+      "line": "212",
+      "class": "1",
+      "was": "has",
+      "became": "false",
+      "result": "refused",
+      "source": "if has:"
+    }
+  ]
+}
