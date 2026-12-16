@@ -9,17 +9,20 @@ On refusal the caller discards the unpublished store and scratch.
 |---|---|---|
 | TriMesh3D, Node | P3Mesh and eight-word bounds nodes | Sealed data in the shapes table |
 | TriMesh3D::seal | p3_mesh_seal | K validates each input and builds normals, incidence, adjacency, planar clusters, feature masks, projection limits and bounds tree |
-| topology | p3_mesh_view | Borrowed vertex and triangle spans in input order |
-| triangle_clusters | p3_mesh_clusters | K writes cluster numbers into a caller loan in triangle order |
+| TriMesh3D::topology | p3_mesh_topology | The Rust lifetime borrows the vertex and triangle spans K publishes in saved order |
+| TriMesh3D::triangle_clusters | p3_mesh_clusters | K writes cluster numbers into a caller loan in triangle order |
 | Data::{shape,encode,decode} | p3_mesh_shape, p3_mesh_encode, p3_mesh_decode | Schema and codec belong to the geometry layer. Decode must seal before publishing |
-| canonical, plane, support_plane, intersects, covers, regions, query_triangles | p3_mesh_ functions with the same suffix | Read sealed rows, write through checked caller loans |
-| unit_normal, admits, contact | p3_mesh_normal, p3_mesh_admits, p3_mesh_contact | Local arithmetic and per-query scratch |
+| canonical, plane, support_plane | p3_mesh_canonical, p3_mesh_origin, p3_mesh_axis, p3_mesh_support_plane | Read the sealed cluster and representative |
+| intersects, covers | p3_geo_intersects, p3_geo_covers | Geometry borrows the placed frame and mesh store |
+| regions | p3_sweep_scan, p3_region_offer, p3_mesh_pick, p3_region_visit | K enumerates and selects axes and witnesses. The caller owns the rank and visit callbacks |
+| query_triangles | p3_mesh_query_triangles, p3_mesh_query_corner | K walks the tree in order. The caller consumes a triangle before resuming |
+| unit_normal, admits, contact | p3_mesh_normal, p3_mesh_admits, p3_owned_mesh_contact, p3_owned_source_contact | K owns per-query contact arenas and charges visits on success |
 
 The table is the contract. See coverage.csv for the current boundary.
 No private redefinition of P3Mesh. The join needs GMV3 and the wide
 point operations from physics-core. Run ./check.sh in this directory.
 
-## Current slice
+## Sealed word layout
 
 The K entry receives a count pair and two packed triple arrays, XYZ
 binary32 words and vertex indices. K computes the store and work sizes.
@@ -43,17 +46,21 @@ Consumers must acquire a view only on seal success.
 | 7 | malformed input loan |
 | 8 | insufficient caller storage |
 
-Run `./check.sh` for the matching Rust harvest, native, Wasm, three-arm
-and mutation checks. `./check.sh integrated` also uses the adapter for
-the original seam, mesh corpus, saved mesh and interior-edge tests.
-The Rust harness contains 559 lines and the projection adds 148 lines.
-The adapter lends storage to K and projects published results into
-collections for remaining callers. K orders the topology and handles
-the Data schema, encoding and decoding. The Rust reader loans its
-remaining input. K returns both its consumed cursor and error offset.
-The test driver reuses the stock codec cases and requires a different
-result when each of the three trait methods is skipped. A separate
-check refuses a seal bypass.
+## Running the checks
+
+From this directory use the toolchain and pinned Rust tree described in
+[PLAN](../PLAN.md). The check takes LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR, RUST_TREE, EXACT3_PIN and K_PIN
+(or LASER_PIN) from the environment. P3_BUILD may override the scratch
+directory. The scripts run Cargo offline with the lock file.
+
+| Command | Work |
+|---|---|
+| `./check.sh` or `./check.sh integrated` | Rebuild, compare, run both Cargo trees and the runtime fault controls, then write evidence.json and integration.json. A failing full suite produces a failing exit even when it matches stock. |
+| `./check.sh verify` | Lean, Wasm, native, three-arm table and codec replay, generated decoder streams and a fresh Rust harvest. Writes verification.json. |
+| `./check.sh seeds` | Rerun the targeted K faults. The default check reuses the receipt only on matching production, harness, vectors and pins. |
+| `./check.sh sweep` | Run kmutate on the changed production files. |
+| `./check.sh bench` | Compare sealing and cluster enumeration and write raw samples to bench.json. |
 
 ## Query walk
 
@@ -78,3 +85,44 @@ reason 0x5033 means "invalid sealed topology". Code 8 requests a larger
 unpublished loan. Encoding returns the cursor after the two lists or
 GD_NONE on insufficient space. The generated decoder check includes
 nonzero starting cursors, trailing bytes and malformed inputs.
+
+## Integrated boundary
+
+The mesh-only join exposes the seal, codec and topology functions.
+The exchange files additionally require geometry and terrain. The
+[extension builder](oracle/exchange.py) resolves imports from shared/
+once, using the lead's join for the private records and the existing
+rotation, convex, mesh, geometry, bodies, broad and terrain providers.
+No vendor code is forked.
+
+* `p3_mesh_publish` selects a shape by wide ordinal, opens the range,
+  checks cluster roots and binds the view. The external game/data
+  handle keeps the immutable bytes alive across all callbacks.
+* `p3_mesh_placed_frame` borrows the selected frame. The K contact
+  provider resolves each part against its cluster count, owns growth
+  and charges accepted visits once. `p3_mesh_snapshot` publishes a
+  reduced patch with points in witness order. Source support faces
+  use terrain's separate transient store.
+* K enumerates local triangles and directions. The calling search
+  supplies its grant for each direction. K retains the selected
+  rank across clipping retries and updates the visit bound across
+  triangles. Rust delivers callbacks and resizes ABI loans.
+* Rust materializes Vec3 and index slices for topology, the normals
+  read by the compatibility test and the in-memory Data field names.
+  It retains the game/data owner, byte reader, writer and World.
+  No Rust mesh algorithm is linked into the integrated replacement.
+  The older seal-only install helper remains available to provider
+  checks that still expect the private Rust field layout.
+
+All original Cargo tests stay unchanged. [The overlay](oracle/overlay.py)
+replaces the entire mesh module in a disposable workspace. The recorder
+runs last, independently on each side. The runtime controls compile a
+second pair of copies with the same observer and modify only generated
+bindings for the negative runs. Scaffold counts are 684 lines of Rust
+observers and drivers and 253 lines of local Rust adapter sources,
+including the seal-only projection. There are also 388 K harness lines,
+98 JavaScript lines and 852 Python lines in oracle/. Borrowed provider
+adapters and generated ABI code are excluded.
+
+The native single-slice limit and the stock save failures keep the
+source partial. See [notes](NOTES.md) and [research](research.md).

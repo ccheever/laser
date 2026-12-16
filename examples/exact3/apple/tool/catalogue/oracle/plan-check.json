@@ -1,0 +1,92 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "graph": "81fc4dccca59a7cffa307a6cb7592f79c690b969c1e25f8715800290f5eabf4e",
+  "results": {
+    "check_compiler_inputs": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_plan": 101,
+        "AT_REPLACE_plan": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_plan": 0,
+        "AT_REPLACE_plan": 0
+      }
+    },
+    "read_record": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_read": 101,
+        "AT_REPLACE_read": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_read": 0,
+        "AT_REPLACE_read": 0
+      }
+    },
+    "check_path": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_visit": 101,
+        "AT_REPLACE_visit": 101,
+        "AT_SKIP_issue": 101,
+        "AT_REPLACE_issue": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_visit": 0,
+        "AT_REPLACE_visit": 0,
+        "AT_SKIP_issue": 0,
+        "AT_REPLACE_issue": 0
+      }
+    },
+    "normalize": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_normalize": 101,
+        "AT_REPLACE_normalize": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_normalize": 0,
+        "AT_REPLACE_normalize": 0
+      }
+    }
+  },
+  "generated": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "cases": 1000000,
+    "seed": "b70e83a5cc191112",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "digests": {
+      "apple_join.lsrk": "81fc4dccca59a7cffa307a6cb7592f79c690b969c1e25f8715800290f5eabf4e",
+      "abi/apple_join.rs": "961c8b8ce9f810d8d9a366898728d655183924edfc2a534edb5c0818683e8309",
+      "libat.a": "709234f147851d6c74e31eb0b6bd19896a1068ea8ac2bd3ad3deb833fe34730d",
+      "audit_functions.rs": "1e562a330f064757fa10c6aaf15f61e4bb18e70ab27de039d85c87888471a13b",
+      "plan_generated.rs": "2ea757b8c2ab4a609254c3fd8eeb761cb1a0815f1248cf62c0c43c5db6e527b7"
+    }
+  },
+  "checks": [
+    "catalogue_test.lsrk 686 passed on all three arms",
+    "Audit plans on all three arms 55",
+    "built plan_wasm (wasm32 freestanding, -O3, 205116 bytes, 1232.35 ms, elided=650, emitted=552, LEAN 1028/1600)",
+    "  wasm: plan.wasm",
+    "55 Wasm replays",
+    "686 Wasm replays"
+  ]
+}

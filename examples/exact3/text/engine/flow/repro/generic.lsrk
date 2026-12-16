@@ -1,0 +1,5 @@
+record TePayload[T]:
+	value: T
+
+pub fn te_read[T](row: TePayload[T]) -> T:
+	return row.value

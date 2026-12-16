@@ -1,0 +1,222 @@
+// Tests of the published journal log (journal.lsrk), on native64 and
+// wasm32 (shared/check.sh). Each returns true when the words behave as
+// journal.rs's TxnJournal does. Tags and classes are written as numbers:
+// a module's constants are its own.
+from "journal.lsrk" import CoreDedupStamp, CoreTouchStamp, CoreUndo, CoreTxnJournal, core_journal_stamp, core_journal_new, core_journal_first, core_journal_fresh, core_journal_work, core_journal_class, core_journal_read_stamp, core_journal_write_stamp, core_journal_read, core_journal_write, core_journal_record, core_journal_write_record, core_journal_begin, core_journal_scope, core_journal_first_touch, core_journal_note, core_journal_undo, core_journal_touched
+
+// Each tag's mark class, and 4 past the last tag.
+const SHARED_JOURNAL_CLASSES: Slice[u8]=b"\x00\x01\x00\x03\x02\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x02\x00\x02\x03\x04"
+
+fn shared_same(a, b: CoreTouchStamp) -> bool:
+	return a.turn.value==b.turn.value and a.watermark==b.watermark
+
+// A stamp is turn low, turn high, watermark; a record is tag, key low, key
+// high, image, previous stamp; the journal is stamp, heads, keyed.
+@export_abi
+pub fn test_core_shared_journal_words() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 9]=fixed_new()
+	let s=core_journal_stamp(turn: 0x500000002, watermark: 9)
+	if not core_journal_write_stamp(edit words: w.as_mut_slice(), at: 3, s:): return false
+	if w[2]!=0 or w[3]!=2 or w[4]!=5 or w[5]!=9 or w[6]!=0: return false
+	if not shared_same(a: core_journal_read_stamp(words: w.as_slice(), at: 3), b: s): return false
+	let j=CoreTxnJournal(stamp: core_journal_stamp(turn: 1, watermark: 2), head_mark: core_journal_stamp(turn: 0x300000003, watermark: 4), keyed_mark: core_journal_stamp(turn: 5, watermark: 6), limit: 7)
+	if not core_journal_write(edit state: w.as_mut_slice(), j:): return false
+	if w[0]!=1 or w[1]!=0 or w[2]!=2 or w[3]!=3 or w[4]!=3 or w[5]!=4 or w[6]!=5 or w[7]!=0 or w[8]!=6: return false
+	let back=core_journal_read(state: w.as_slice())
+	if not shared_same(a: back.stamp, b: j.stamp) or not shared_same(a: back.head_mark, b: j.head_mark): return false
+	if not shared_same(a: back.keyed_mark, b: j.keyed_mark) or back.limit!=4294967295: return false
+	var r: FixedArray[u32, 8]=fixed_new()
+	r[7]=77
+	let u=CoreUndo(tag: 15, key: 0x700000008, image: 11, previous: core_journal_stamp(turn: 0x900000001, watermark: 12))
+	if not core_journal_write_record(edit words: r.as_mut_slice(), u:): return false
+	if r[0]!=15 or r[1]!=8 or r[2]!=7 or r[3]!=11 or r[4]!=1 or r[5]!=9 or r[6]!=12 or r[7]!=77: return false
+	let v=core_journal_record(words: r.as_slice())
+	return v.tag==15 and v.key==0x700000008 and v.image==11 and shared_same(a: v.previous, b: u.previous)
+
+// Heads and keyed use the journal's marks; meta, node and layout a
+// column's; demand and layout_k carry theirs; the rest have none.
+@export_abi
+pub fn test_core_shared_journal_class() -> bool:
+	facets no_gc, fuel
+	for tag in 0..<20:
+		if core_journal_class(tag:)!=as_u32(SHARED_JOURNAL_CLASSES[tag]): return false
+	return core_journal_class(tag: 4294967295)==4 and core_journal_class(tag: 100)==4
+
+// begin sets the stamp and keeps the marks; a scope swaps the watermark.
+@export_abi
+pub fn test_core_shared_journal_scope() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 9]=fixed_new()
+	for i in 0..<9:
+		w[i]=i+20
+	if not core_journal_begin(edit state: w.as_mut_slice(), turn: 0x400000006): return false
+	if w[0]!=6 or w[1]!=4 or w[2]!=0 or w[3]!=23 or w[8]!=28: return false
+	if core_journal_scope(edit state: w.as_mut_slice(), watermark: 5)!=0 or w[2]!=5: return false
+	if core_journal_scope(edit state: w.as_mut_slice(), watermark: 9)!=5 or w[2]!=9: return false
+	if core_journal_scope(edit state: w.as_mut_slice(), watermark: 5)!=9 or w[2]!=5: return false
+	return w[0]==6 and w[1]==4 and w[3]==23
+
+// A first touch is a mark that differs from the stamp in turn (either
+// word) or watermark.
+@export_abi
+pub fn test_core_shared_journal_first_touch() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 9]=fixed_new()
+	var m: FixedArray[u32, 3]=fixed_new()
+	let stamp=core_journal_stamp(turn: 0x100000002, watermark: 3)
+	if not core_journal_write_stamp(edit words: w.as_mut_slice(), at: 0, s: stamp): return false
+	if not core_journal_write_stamp(edit words: w.as_mut_slice(), at: 3, s: stamp): return false
+	for tag in 0..<20:
+		let class=as_u32(SHARED_JOURNAL_CLASSES[tag])
+		let first=core_journal_first_touch(state: w.as_slice(), mark: m.as_slice(), tag:)
+		if class==4 and first: return false
+		if class==1 and first!=(tag==1): return false
+		if (class==0 or class==2 or class==3) and not first: return false
+	if not core_journal_write_stamp(edit words: m.as_mut_slice(), at: 0, s: stamp): return false
+	if core_journal_first_touch(state: w.as_slice(), mark: m.as_slice(), tag: 15): return false
+	if not core_journal_first_touch(state: w.as_slice(), mark: m.as_slice(), tag: 3): return false
+	for i in 0..<3:
+		m[i]=m[i]+1
+		if not core_journal_first_touch(state: w.as_slice(), mark: m.as_slice(), tag: 17): return false
+		if not core_journal_first(turn: 0x100000002, mark: 3, stored_turn: as_u64(m[0]) | (as_u64(m[1])<<32), stored_mark: as_u64(m[2])): return false
+		m[i]=m[i]-1
+	if core_journal_first_touch(state: w.as_slice(), mark: m.as_slice(), tag: 4): return false
+	w[6]=2
+	w[7]=1
+	w[8]=3
+	if core_journal_first_touch(state: w.as_slice(), mark: m.as_slice(), tag: 1): return false
+	// The keyed mark is the stamp; tags with no journal mark still record.
+	if not core_journal_first_touch(state: w.as_slice(), mark: m.as_slice(), tag: 0): return false
+	if not core_journal_first_touch(state: w.as_slice(), mark: m.as_slice(), tag: 3): return false
+	w[3]=0
+	if not core_journal_first_touch(state: w.as_slice(), mark: m.as_slice(), tag: 13): return false
+	return not core_journal_fresh(a: stamp, b: core_journal_stamp(turn: 0x100000002, watermark: 3))
+
+// A record keeps the tag's mark; a journal or column mark becomes the stamp.
+@export_abi
+pub fn test_core_shared_journal_note() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 9]=fixed_new()
+	var m: FixedArray[u32, 3]=fixed_new()
+	var r: FixedArray[u32, 7]=fixed_new()
+	for tag in 0..<20:
+		for i in 0..<9:
+			w[i]=i+1
+		m[0]=31
+		m[1]=32
+		m[2]=33
+		for i in 0..<7:
+			r[i]=99
+		let class=as_u32(SHARED_JOURNAL_CLASSES[tag])
+		let noted=core_journal_note(edit state: w.as_mut_slice(), edit mark: m.as_mut_slice(), tag:, key: 0x2000000010, image: 40+tag, edit record: r.as_mut_slice())
+		if noted==(class==4): return false
+		if class==4:
+			if r[0]!=99 or r[6]!=99 or w[3]!=4 or m[0]!=31: return false
+		else:
+			if r[0]!=tag or r[1]!=16 or r[2]!=32 or r[3]!=40+tag: return false
+			var p: u32=0
+			if tag==13: p=4
+			if tag==1: p=7
+			if class==2 or class==3: p=31
+			if p==0 and (r[4]!=0 or r[5]!=0 or r[6]!=0): return false
+			if p>0 and (r[4]!=p or r[5]!=p+1 or r[6]!=p+2): return false
+			for i in 0..<3:
+				if w[i]!=i+1: return false
+				let head=w[3+i]==w[i]
+				let keyed=w[6+i]==w[i]
+				let column=m[i]==w[i]
+				if head!=(tag==13) or keyed!=(tag==1) or column!=(class==2): return false
+	return true
+
+// Undo restores the mark a record displaced and returns its tag.
+@export_abi
+pub fn test_core_shared_journal_undo() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 9]=fixed_new()
+	var m: FixedArray[u32, 3]=fixed_new()
+	var r: FixedArray[u32, 7]=fixed_new()
+	for tag in 0..<20:
+		for i in 0..<9:
+			w[i]=i+1
+		for i in 0..<3:
+			m[i]=50+i
+		let u=CoreUndo(tag:, key: 3, image: 4, previous: core_journal_stamp(turn: 0x600000005, watermark: 7))
+		if not core_journal_write_record(edit words: r.as_mut_slice(), u:): return false
+		let class=as_u32(SHARED_JOURNAL_CLASSES[tag])
+		let undone=core_journal_undo(edit state: w.as_mut_slice(), record: r.as_slice(), edit mark: m.as_mut_slice())
+		if class==4:
+			if undone!=4294967295: return false
+		else:
+			if undone!=tag: return false
+		let moved=class==2 or class==3
+		if moved!=(m[0]==5 and m[1]==6 and m[2]==7) or (not moved and m[0]!=50): return false
+		for i in 0..<3:
+			if w[i]!=i+1: return false
+			if (w[3+i]==r[4+i])!=(tag==13) or (w[6+i]==r[4+i])!=(tag==1): return false
+	return true
+
+// A node was touched in this turn when its mark's turn is the stamp's,
+// whatever the scope.
+@export_abi
+pub fn test_core_shared_journal_touched() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 9]=fixed_new()
+	var m: FixedArray[u32, 3]=fixed_new()
+	w[0]=4
+	w[1]=5
+	w[2]=6
+	m[0]=4
+	m[1]=5
+	m[2]=9
+	if not core_journal_touched(state: w.as_slice(), mark: m.as_slice()): return false
+	m[0]=3
+	if core_journal_touched(state: w.as_slice(), mark: m.as_slice()): return false
+	m[0]=4
+	m[1]=4
+	return not core_journal_touched(state: w.as_slice(), mark: m.as_slice())
+
+// A step takes what is past start, at most the budget.
+@export_abi
+pub fn test_core_shared_journal_work() -> bool:
+	facets no_gc, fuel
+	if core_journal_work(length: 5, start: 6, budget: 1)!=18446744073709551615: return false
+	if core_journal_work(length: 5, start: 5, budget: 9)!=0: return false
+	for i in 0..<6:
+		let n=core_journal_work(length: 5, start: 2, budget: as_u64(i))
+		if i<3 and n!=as_u64(i): return false
+		if i>=3 and n!=3: return false
+	let j=core_journal_new(turn: 8)
+	return j.stamp.turn.value==8 and j.stamp.watermark==0 and j.head_mark.turn.value==0 and j.keyed_mark.watermark==0 and j.limit==4294967295
+
+// A turn as TxnJournal runs one: heads touched twice in a scope records
+// once, a nested scope records again, and replay newest first restores
+// each mark.
+@export_abi
+pub fn test_core_shared_journal_turn() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 9]=fixed_new()
+	var m: FixedArray[u32, 3]=fixed_new()
+	var log: FixedArray[u32, 28]=fixed_new()
+	var n: u32=0
+	if not core_journal_begin(edit state: w.as_mut_slice(), turn: 2): return false
+	for i in 0..<2:
+		if core_journal_first_touch(state: w.as_slice(), mark: m.as_slice(), tag: 13):
+			if not core_journal_note(edit state: w.as_mut_slice(), edit mark: m.as_mut_slice(), tag: 13, key: 0, image: 0, edit record: log.as_mut_slice().tail_mut(n*7)): return false
+			n=n+1
+	if n!=1: return false
+	if not core_journal_note(edit state: w.as_mut_slice(), edit mark: m.as_mut_slice(), tag: 15, key: 9, image: 0, edit record: log.as_mut_slice().tail_mut(7)): return false
+	n=2
+	let outer=core_journal_scope(edit state: w.as_mut_slice(), watermark: n)
+	for k in 0..<2:
+		let tag=13+2*k
+		if not core_journal_first_touch(state: w.as_slice(), mark: m.as_slice(), tag:): return false
+		if not core_journal_note(edit state: w.as_mut_slice(), edit mark: m.as_mut_slice(), tag:, key: 9, image: 0, edit record: log.as_mut_slice().tail_mut(n*7)): return false
+		n=n+1
+	if log[18]!=2 or log[25]!=2 or log[27]!=0 or w[5]!=2 or m[2]!=2: return false
+	while n>0:
+		n=n-1
+		if core_journal_undo(edit state: w.as_mut_slice(), record: log.as_slice().tail(n*7), edit mark: m.as_mut_slice())!=log[n*7]: return false
+		if n==2 and (w[3]!=2 or w[5]!=0 or m[2]!=0): return false
+	if core_journal_scope(edit state: w.as_mut_slice(), watermark: outer)!=2: return false
+	return w[2]==0 and w[3]==0 and m[0]==0 and m[1]==0

@@ -1,5 +1,6 @@
-from "types.lsrk" import CeSpan
-from "../shared/views.lsrk" import CeActiveRegion
+from "types.lsrk" import CeSpan, CeEngine, CeDevStyleSnapshot
+from "../shared/views.lsrk" import CeActiveRegion, ce_region_insert, ce_region_lower
+from "../shared/projection_store.lsrk" import CeSnapshotOwner
 
 // The plan and the resolved-use provider lend both possible bodies.
 // A caller argument shadows the derive and sees only caller frames.
@@ -27,14 +28,25 @@ pub record CeInspectReason:
 	scope: u32
 	reads: CeSpan
 
-fn ce_inspect_active(live: Slice[CeActiveRegion], key: CeActiveRegion) -> bool:
-	var lo: u32=0
-	var hi=live.len
-	while lo<hi:
-		let mid=lo+(hi-lo)/2
-		if ce_region_before(a:live[mid],b:key): lo=mid+1
-		else: hi=mid
-	return lo<live.len and not ce_region_before(a:key,b:live[lo])
+// The provider only lends rows. Insert them in the shared region set
+// and use the same ordering for lookup, including zero caller IDs.
+fn ce_inspect_active(edit regions: Arena[CeActiveRegion], key: CeActiveRegion) -> bool:
+	let at=ce_region_lower(edit regions:,key:)
+	if at==regions.len: return false
+	let row=regions.at(at)
+	return row.region==key.region and row.arm==key.arm and row.present==key.present and (key.present==0 or row.caller==key.caller)
+
+fn ce_inspect_regions(engine: CeEngine, applied: bool, live: Slice[CeActiveRegion], edit regions: Arena[CeActiveRegion]) -> bool:
+	var snapshots: Arena[CeSnapshotOwner]=arena_new(0)
+	let handle=ce_inspect_publish(engine:,applied:,pairs:0,tokens:0,regions:1,edit snapshots:)
+	if handle==0: return true
+	let image=snapshots.at(handle-1).image
+	if image.regions==0: return false
+	for i in 0..<live.len:
+		let key=live[i]
+		if key.present>1: return false
+		if ce_region_insert(edit regions:,key:)==0: return false
+	return true
 
 fn ce_inspect_compare(text: Slice[u8], ends: Slice[u32], a,b: u32) -> i32:
 	var x: u32=0
@@ -114,11 +126,13 @@ fn ce_inspect_subject(code: Slice[u8], root: CeSpan, depth: u32, chain: Slice[u6
 // 2..6 identify the first exclusion, seven means a malformed loan.
 // Frames contain sorted ranks. The caller converts only the final range.
 @export_abi
-pub fn ce_inspect_exclusion(code: Slice[u8], scopes: Slice[CeInspectScope], live: Slice[CeActiveRegion], derives: Slice[CeInspectDerive], slots,resources: u32, text: Slice[u8], ends: Slice[u32], edit order: Slice[u32], edit chosen: Slice[u8], edit seen: Slice[u8], edit jobs: Slice[CeInspectJob], edit chain: Slice[u64], edit frames: Slice[CeSpan], edit paths: Slice[u32]) -> CeInspectReason:
+pub fn ce_inspect_exclusion(engine: CeEngine, applied: bool, code: Slice[u8], scopes: Slice[CeInspectScope], live: Slice[CeActiveRegion], derives: Slice[CeInspectDerive], slots,resources: u32, text: Slice[u8], ends: Slice[u32], edit order: Slice[u32], edit chosen: Slice[u8], edit seen: Slice[u8], edit jobs: Slice[CeInspectJob], edit chain: Slice[u64], edit frames: Slice[CeSpan], edit paths: Slice[u32]) -> CeInspectReason:
 	requires scopes.len<=chain.len and scopes.len<=frames.len and derives.len<jobs.len and derives.len<=seen.len and ends.len<=chosen.len and ends.len<=order.len
 	let empty=CeSpan(first:0,count:0)
 	let invalid=CeInspectReason(status:7,scope:0,reads:empty)
 	if slots>ends.len or resources>ends.len-slots: return invalid
+	var regions: Arena[CeActiveRegion]=arena_new(0)
+	if not ce_inspect_regions(engine:,applied:,live:,edit regions:): return invalid
 	let n=ce_inspect_paths(text:,ends:,edit rows:order)
 	if n<0: return invalid
 	let count=as_u32(n)
@@ -129,7 +143,7 @@ pub fn ce_inspect_exclusion(code: Slice[u8], scopes: Slice[CeInspectScope], live
 		var arm: u64=0
 		if s.id>=s.arms.first and s.id-s.arms.first<s.arms.count: arm=as_u64(s.id-s.arms.first)
 		let key=CeActiveRegion(region:s.region,arm:,present:s.present,caller:s.caller)
-		let action=ce_excluded(kind:s.kind,index:arm,active:ce_inspect_active(live:,key:))
+		let action=ce_excluded(kind:s.kind,index:arm,active:ce_inspect_active(edit regions:,key:))
 		chain[depth]=as_u64(s.id)|(as_u64(s.present)<<32)
 		frames[depth]=empty
 		if action==0: continue

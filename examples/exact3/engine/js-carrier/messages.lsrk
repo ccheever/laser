@@ -1,0 +1,50 @@
+// Format Duration::as_millis without narrowing the u128 product.
+fn jc_millis(seconds: u64, ns: u32, pos: u32, edit dst: Slice[u8]) -> u32:
+	var digits: FixedArray[u8,20]=fixed_new()
+	let ms=ns/1000000
+	if seconds==0:
+		let n=base_digits(bits: as_u64(ms), is_signed: false, edit dst: digits.as_mut_slice())
+		return ja_append(edit dst:, pos:, text: digits.as_slice().take(as_u32(n)))
+	let n=base_digits(bits: seconds, is_signed: false, edit dst: digits.as_mut_slice())
+	let p=ja_append(edit dst:, pos:, text: digits.as_slice().take(as_u32(n)))
+	if p>dst.len or dst.len-p<3: return 4294967295
+	dst[p]=as_u8(48+ms/100)
+	dst[p+1]=as_u8(48+ms/10%10)
+	dst[p+2]=as_u8(48+ms%10)
+	return p+3
+
+@export_abi
+pub fn jc_message(code: u32, name, detail: Slice[u8], seconds: u64, ns: u32, edit dst: Slice[u8]) -> u32:
+	if base_validate(name)!=as_u64(name.len) or base_validate(detail)!=as_u64(detail.len): return 4294967295
+	if code==1: return ja_append(edit dst:, pos: 0, text: b"app.ts requires a runaway backstop. Set a positive timeout.")
+	if code==2: return ja_append(edit dst:, pos: 0, text: b"app.ts requires a bundle deadline. Set a positive bundle timeout.")
+	if code==3: return ja_append(edit dst:, pos: 0, text: b"app.ts release requires freeze_intrinsics and disable_eval. Enable both options.")
+	if code==4: return ja_append(edit dst:, pos: 0, text: b"The app.ts module thread closed. Reopen the session.")
+	if code==5: return ja_append(edit dst:, pos: 0, text: b"app.ts has no verified exports. Export the app's sources.")
+	if code==6: return ja_append(edit dst:, pos: 0, text: b"app.ts bundle deadline expired")
+	if code==7: return ja_append(edit dst:, pos: 0, text: b"app.ts")
+	if code==8: return ja_append(edit dst:, pos: 0, text: b"app.bundle.mjs")
+	if code==9: return ja_append(edit dst:, pos: 0, text: b"exact-app-module")
+	var p: u32=0
+	if code==10:
+		p=ja_append(edit dst:, pos: 0, text: b"[js:bundle-timeout] ")
+		p=ja_append(edit dst:, pos: p, text: name)
+		p=ja_append(edit dst:, pos: p, text: b": app.ts bundle build exceeded ")
+		p=jc_millis(seconds:, ns:, pos: p, edit dst:)
+		return ja_append(edit dst:, pos: p, text: b" ms. Check the compiler or increase the bundle timeout.")
+	if code==11:
+		p=ja_append(edit dst:, pos: 0, text: b"the app.ts module thread panicked while answering ")
+		p=ja_append(edit dst:, pos: p, text: name)
+		return ja_append(edit dst:, pos: p, text: b". Reopen the session.")
+	if code==12: p=ja_append(edit dst:, pos: 0, text: b"start app.ts's module thread")
+	if code==13: p=ja_append(edit dst:, pos: 0, text: b"app.ts")
+	if code==14: p=ja_append(edit dst:, pos: 0, text: b"[wire:v2] encode ")
+	if code==15: p=ja_append(edit dst:, pos: 0, text: b"[wire:v2] decode ")
+	if code==16: p=ja_append(edit dst:, pos: 0, text: b"[wire:v2] encode reply ")
+	if code==17 or code==18: p=ja_append(edit dst:, pos: 0, text: b"[wire:v2] decode reply ")
+	if code==19: p=ja_append(edit dst:, pos: 0, text: b"app.ts ")
+	p=ja_append(edit dst:, pos: p, text: name)
+	p=ja_append(edit dst:, pos: p, text: b": ")
+	if code==15: return ja_append(edit dst:, pos: p, text: b"malformed request frame")
+	if code==18: return ja_append(edit dst:, pos: p, text: b"unexpected frame kind")
+	return ja_append(edit dst:, pos: p, text: detail)

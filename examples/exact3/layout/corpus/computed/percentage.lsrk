@@ -1,0 +1,80 @@
+from "shared.lsrk" import LcProperty
+from "properties.lsrk" import lc_prop_value, lc_prop_set, lc_prop_find
+
+// The percentage probe uses the same LengthValue payload as the width row.
+// Parsing an integer trims all trailing zeros, including the digit in "0".
+@export_abi
+pub fn lc_computed_percentage(p: u32, binary: bool, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if p>65535: return -6
+	if dst.len<4: return -1
+	dst[2]=0
+	dst[3]=0
+	if binary:
+		dst[0]=2
+		dst[1]=f32_to_bits(f64_to_f32(i32_to_f64(as_i32(p)))/f32_from_bits(0x42c80000))
+	else:
+		// Property::Width(Size::Percent(p)) uses kind 5, variant 3.
+		// Publish only the field that applying this declaration writes.
+		var rows: Arena[LcProperty]=arena_new(24)
+		let declaration=lc_prop_value(kind: 5, tag: 3, a: as_i32(p), b: 0)
+		if not lc_prop_set(edit rows:, value: declaration): return -1
+		let at=lc_prop_find(edit rows:, kind: 5)
+		if at==rows.len: return -6
+		let width=rows.at(at)
+		if width.kind!=5 or width.tag!=3: return -6
+		var c=as_u32(width.a)
+		var e: i32= -2
+		while c%10==0:
+			c=c/10
+			e+=1
+			if c==0: break
+		dst[0]=3
+		dst[1]=c
+		dst[3]=as_u32(e)
+	return 4
+
+fn lcm_error_prefix(p: u32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 6]=fixed_new()
+	let n=base_digits(bits: as_u64(p), is_signed: false, edit dst: buf.as_mut_slice())
+	return base_append(s: buf.as_slice().take(as_u32(n)), edit dst:, edit state: pos) and base_append(s: b"%: engine ", edit dst:, edit state: pos)
+
+// Preserve the Debug field spelling of arbitrary caller-supplied writers.
+// The end offsets separate the two possible failures without escaping text.
+@export_abi
+pub fn lc_computed_percentage_failures(p: u32, width: Slice[u32], debug, read, browser: Slice[u8], edit ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(debug)!=as_u64(debug.len) or base_validate(read)!=as_u64(read.len) or base_validate(browser)!=as_u64(browser.len): return -5
+	var wanted: FixedArray[u32, 4]=fixed_new()
+	if width.len!=4 or lc_computed_percentage(p:, binary: false, edit dst: wanted.as_mut_slice())!=4: return -6
+	var equal=true
+	for i in 0..<4:
+		if wanted[i]!=width[i]: equal=false
+	var pos: FixedArray[u32, 2]=fixed_new()
+	var n: u32=0
+	if not equal:
+		if ends.len==0 or not lcm_error_prefix(p:, edit dst:, edit pos: pos.as_mut_slice()): return -1
+		if not base_append(s: b"field ", edit dst:, edit state: pos.as_mut_slice()): return -1
+		if not base_append(s: debug, edit dst:, edit state: pos.as_mut_slice()): return -1
+		ends[0]=pos[0]
+		n=1
+	if base_compare(a: read, b: browser)!=0:
+		if n>=ends.len or not lcm_error_prefix(p:, edit dst:, edit pos: pos.as_mut_slice()): return -1
+		if not base_append(s: b"reads ", edit dst:, edit state: pos.as_mut_slice()): return -1
+		if not base_append(s: read, edit dst:, edit state: pos.as_mut_slice()): return -1
+		if not base_append(s: b", browser ", edit dst:, edit state: pos.as_mut_slice()): return -1
+		if not base_append(s: browser, edit dst:, edit state: pos.as_mut_slice()): return -1
+		ends[n]=pos[0]
+		n+=1
+	return as_i64(n)
+
+// Resolve the observed field from the same name table as the callbacks.
+@export_abi
+pub fn lc_computed_width_row() -> u32:
+	facets fuel
+	var name: FixedArray[u8, 32]=fixed_new()
+	for i in 0..<72:
+		let n=lc_computed_names(index: i, edit dst: name.as_mut_slice())
+		if n==5 and name.as_slice().eq_at(0, b"width"): return i
+	return 0xffffffff

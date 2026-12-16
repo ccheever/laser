@@ -29,11 +29,25 @@ impl Targets {
     }
 
     fn only(self, id: &str, name: impl Fn(&Path) -> String) -> Result<Target, Refusal> {
+        self.select(id, name, false)
+    }
+
+    fn select(
+        self,
+        id: &str,
+        name: impl Fn(&Path) -> String,
+        recorded: bool,
+    ) -> Result<Target, Refusal> {
         let mut kinds = vec![1; self.literal.len()];
         kinds.resize(kinds.len() + self.computed.len(), 0);
         let mut rows: Vec<_> = self.literal.into_iter().chain(self.computed).collect();
         let mut requests = vec![0; kinds.len()];
-        let result = k::ses_edit_pick(&kinds, &mut requests).unwrap();
+        let result = if recorded {
+            k::ses_edit_recorded(&kinds, &mut requests)
+        } else {
+            k::ses_edit_pick(&kinds, &mut requests)
+        }
+        .unwrap();
         if result > 0 {
             return Ok(rows.swap_remove(result as usize - 1));
         }
@@ -50,7 +64,8 @@ impl Targets {
         loop {
             let n = k::ses_edit_explain(result, id.as_bytes(), &sites, &mut dst).unwrap();
             if n == -1 {
-                dst.resize(dst.len() * 2, 0);
+                assert!(dst.len() < u32::MAX as usize);
+                dst.resize(dst.len().saturating_mul(2).min(u32::MAX as usize), 0);
                 continue;
             }
             dst.truncate(n.try_into().unwrap());

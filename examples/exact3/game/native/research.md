@@ -542,3 +542,24 @@ was equivalent and none timed out. Full-suite mutations are a
 separate experiment. The archived pointer sample precedes the
 stronger fallback test. The archived group sample precedes the
 empty field and descending order checks.
+
+## Final run on 3214567e
+
+The corrected full run exited 0. The native and wasm32 release builds
+used the same joined source. The native proof contained 1,456 approved
+and 850 residual sites. All 2,490 tests passed on three arms. All 69
+explicit mutations were refused. The 417 linked comparisons, 300
+unmodified Cargo tests, 11 example probes and runtime audit passed.
+The stricter wheel comparison passed two million generated pairs of
+Rust and K results. The cursor retry mutant failed its named test.
+A separate probe in repro/nan.lsrk still fails on all three arms by
+design. It uses the plain expression that lost the NaN payload.
+
+The 225 trace rows cover 84 native entries, 19 in native-sound and
+six in guide. The programs overlap. The full reload transaction must
+hit the action reader and writer together. The launcher checks verify
+the editor and Metal admission refusals absent from the native tests.
+All six base files still match snapshot 007. The final measurements
+are in oracle/bench_update7.csv. The two Rust runs bracket a noisy
+shared workload. Their medians differ by about 34 milliseconds per
+batch. The histogram comparison measures storage for that array only.

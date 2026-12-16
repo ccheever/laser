@@ -32,6 +32,14 @@ pub fn test_cl_components_scoped_view() -> bool:
   t[27]=4
   if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=3: return false
   if m[0]!=1 or m[1]!=0 or m[2]!=1 or o[0]!=1 or o[1]!=3 or o[2]!=6: return false
+  // The first binder is now on the outer list. The nested
+  // list must continue to hide it after opening a fresh frame.
+  t[2]=2
+  t[6]=2
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=3: return false
+  if m[1]!=0: return false
+  t[2]=0
+  t[6]=0
   r[3]=1
   if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=3: return false
   if m[1]!=1 or m[2]!=0: return false
@@ -108,6 +116,7 @@ pub fn test_cl_components_pending_view() -> bool:
   if cl_view_add(edit rows:,generation: 2,source: 4,scope: 0,kind: 13,width: 0)!=0: return false
   let row=rows.at(0)
   if not cl_components_open_list(edit state:,edit regions:,edit limits:,edit frames:,edit names:,gen: 2,row:,cursor: 0,component: 4,pairs: scratch.as_slice().take(0)): return false
+  if cl_components_open_list(edit state:,edit regions:,edit limits:,edit frames:,edit names:,gen: 2,row:,cursor: 0,component: 4,pairs: scratch.as_slice()): return false
   var job=state.job
   job.pending=0
   state.job=job

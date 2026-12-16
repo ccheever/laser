@@ -1,0 +1,52 @@
+from "types.lsrk" import CpRegionChange, CpMountedRegion
+from "image_types.lsrk" import CpImageReads
+from "image.lsrk" import cp_image_insert
+from "mounted.lsrk" import cp_mounted_install
+from "change_types.lsrk" import CpRegionDraft
+
+// A whole render starts a new read bank. A retained-row patch
+// never replaces the mounted read set. Tag 2 denotes windows only.
+pub fn cp_change_begin(region: CpMountedRegion, outer: CpRegionChange, windows: u32) -> CpRegionDraft:
+	facets no_gc
+	var phase: u32=0
+	if region.program!=0 and (windows==0 or region.program==2):
+		if outer.tag==0 and outer.live!=0 and outer.reads!=0 and outer.reads!=region.reads: phase=1
+		if outer.tag==1 and region.rows!=0 and outer.candidate!=0: phase=1
+		if outer.tag==2 and windows!=0: phase=1
+	return CpRegionDraft(outer:, windows:, reads: CpImageReads(size: 0), phase:)
+
+// Use the bank identified by outer.reads. No staged id is visible
+// through the mounted region before acceptance.
+pub fn cp_change_read(edit draft: CpRegionDraft, edit keys: Slice[u64], id: u64) -> bool:
+	facets no_gc, fuel
+	if draft.phase!=1 or draft.outer.tag!=0 or draft.reads.size>keys.len: return false
+	var reads=draft.reads
+	if not cp_image_insert(edit reads:, edit keys:, id:): return false
+	draft.reads=reads
+	return true
+
+pub fn cp_change_decide(edit draft: CpRegionDraft, accepted: bool) -> bool:
+	facets no_gc
+	if draft.phase!=1: return false
+	if not accepted: draft.phase=5
+	else if draft.windows!=0: draft.phase=2
+	else: draft.phase=3
+	return true
+
+// Finish the window installation before exchanging outer instances.
+pub fn cp_change_windows(edit draft: CpRegionDraft, installed: u32) -> bool:
+	facets no_gc
+	if draft.phase!=2 or installed!=draft.windows: return false
+	draft.phase=3
+	return true
+
+// A patch request applies to the existing rows and live instances.
+// A whole replacement switches all three handles together. The
+// previous read bank can be reclaimed after the last reader drops.
+pub fn cp_change_install(edit draft: CpRegionDraft, edit region: CpMountedRegion) -> bool:
+	facets no_gc
+	if draft.phase!=3: return false
+	if draft.outer.tag!=2:
+		if not cp_mounted_install(edit region:, change: draft.outer): return false
+	draft.phase=4
+	return true

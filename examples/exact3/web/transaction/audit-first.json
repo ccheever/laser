@@ -1,0 +1,978 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "commands": [
+      "python3 ../../base/refresh.py vendor/base",
+      "rustc --version",
+      "$LASER build $TMPDIR/transaction.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libtransaction.a",
+      "$LASER build $TMPDIR/transaction.lsrk --release --lean --target=wasm32 -o $TMPDIR/tx.wasm"
+    ],
+    "native64": {
+      "approved": 3518,
+      "residual": 1985
+    },
+    "wasm32": {
+      "approved": 3518,
+      "residual": 1985
+    }
+  },
+  "file_map_sha256": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "production_sha256": "93b227be7afd624d6a4145e843e0e6c3df40161341b51e447a256476aa9a675c",
+  "rung2": {
+    "commands": [
+      "cargo build --release --locked --offline --manifest-path $RUST_TREE/Cargo.toml -p exact-static-web --message-format=json",
+      "rustc --edition=2021 -Cpanic=abort -O oracle/harvest.rs -L $TMPDIR -lstatic=transaction @$TMPDIR/link.args -o $TMPDIR/oracle",
+      "$TMPDIR/oracle graph",
+      "$TMPDIR/oracle writers",
+      "$TMPDIR/oracle patch",
+      "$TMPDIR/oracle vectors",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "$TMPDIR/oracle fuzz",
+      "$TMPDIR/oracle region-files",
+      "$TMPDIR/oracle writer-fuzz",
+      "$TMPDIR/oracle literal-fuzz",
+      "$TMPDIR/oracle lazy-fuzz",
+      "$TMPDIR/oracle lazy-files",
+      "$TMPDIR/oracle timer-fuzz",
+      "$TMPDIR/oracle route-fuzz",
+      "$TMPDIR/oracle graph-fuzz",
+      "$LASER build $TMPDIR/replay.lsrk --lean --release --static-lib $TMPDIR/libprobe.a",
+      "cc -ffp-contract=off oracle/runner.c $TMPDIR/libprobe.a -lm -o $TMPDIR/probe",
+      "$TMPDIR/probe",
+      "$LASER build $TMPDIR/replay.lsrk --lean --release --target=wasm32 -o $TMPDIR/probe.wasm",
+      "node oracle/run.mjs $TMPDIR/probe.wasm $TMPDIR/wasm-tests.json",
+      "python3 -B oracle/audit.py",
+      "bash oracle/mutations.sh activation_cache batch cache_rows documents eligibility folding lazy_files literal nav_rows navigation navigation_errors plan_ops pruning region_errors region_files region_graph region_tx send session single spans timers tx_lazy tx_opt tx_patch tx_wake urls walk"
+    ],
+    "fixture_count": 28,
+    "graph_records": 32,
+    "writer_records": 94,
+    "patch_vectors": 44,
+    "writer_vectors": 103,
+    "test_report_version": 2,
+    "test_entry": "complete",
+    "tests": 300,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "span_vectors": 408,
+    "generated_comparisons": 5000000,
+    "region_publication": {
+      "deferred": 100260,
+      "missing": 50260,
+      "no_anchor": 37500,
+      "spliced": 150000,
+      "steps": 1000000
+    },
+    "writer_comparisons": {
+      "deferred": 282286,
+      "patch": 1000000,
+      "wake": 1000000,
+      "written": 463093
+    },
+    "literal_comparisons": {
+      "bits": 1000000,
+      "edges": [
+        0,
+        1,
+        9223372036854775808,
+        9218868437227405312,
+        18442240474082181120,
+        9221120237041090561,
+        9223372036854775809,
+        9218868437227405311,
+        4503599627370496,
+        4607182418800017408
+      ],
+      "nonfinite": 473
+    },
+    "lazy_comparisons": {
+      "batches": 1000000,
+      "large": 512,
+      "published": 760,
+      "shared": 47,
+      "single": 1000000,
+      "wrapped": 232
+    },
+    "lazy_publication": {
+      "changed": 405,
+      "inserted": 82,
+      "maps": 1000000,
+      "replaced": 84,
+      "unchanged": 999595
+    },
+    "timer_comparisons": {
+      "off": 319670,
+      "timers": 1000000
+    },
+    "route_comparisons": {
+      "bodies": 2000000,
+      "positive": 676170,
+      "route_names": 1000000
+    },
+    "graph_comparisons": {
+      "active": 1000000,
+      "session": 1000000
+    },
+    "probe_tests": 300,
+    "wasm_arena_buffers": 9,
+    "wasm_tests": 300,
+    "audit_refused_cases": {
+      "M6": 5,
+      "M8": 6,
+      "M10": 8,
+      "M11": 231,
+      "M13": 151
+    },
+    "mutation_inputs": "c9b2e486ef12d725058f769b99f5d25c8f4e6c1e52e1984bab1644e72d1dd72d",
+    "mutation_rerun": [
+      "activation_cache",
+      "batch",
+      "cache_rows",
+      "documents",
+      "eligibility",
+      "folding",
+      "lazy_files",
+      "literal",
+      "nav_rows",
+      "navigation",
+      "navigation_errors",
+      "plan_ops",
+      "pruning",
+      "region_errors",
+      "region_files",
+      "region_graph",
+      "region_tx",
+      "send",
+      "session",
+      "single",
+      "spans",
+      "timers",
+      "tx_lazy",
+      "tx_opt",
+      "tx_patch",
+      "tx_wake",
+      "urls",
+      "walk"
+    ],
+    "mutation_seed": 1,
+    "mutation_max_per_file": {
+      "activation_cache": 4,
+      "batch": 4,
+      "cache_rows": 4,
+      "documents": 4,
+      "eligibility": 4,
+      "folding": 4,
+      "lazy_files": 4,
+      "literal": 4,
+      "nav_rows": 4,
+      "navigation": 4,
+      "navigation_errors": 4,
+      "plan_ops": 4,
+      "pruning": 4,
+      "region_errors": 4,
+      "region_files": 4,
+      "region_graph": 4,
+      "region_tx": 4,
+      "send": 4,
+      "session": 4,
+      "single": 4,
+      "spans": 4,
+      "timers": 4,
+      "tx_lazy": 4,
+      "tx_opt": 4,
+      "tx_patch": 12,
+      "tx_wake": 12,
+      "urls": 4,
+      "walk": 4
+    },
+    "mutations": {
+      "activation_cache": {
+        "inputs": "28ccb31de7654d546092e0e21afed3486001a9e959c60b809c9e1634e80d777b",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          5,
+          5,
+          20,
+          24
+        ]
+      },
+      "batch": {
+        "inputs": "1c6e4a829cd49de46680f56d111807665ded22e061ce92d1fbf2e594d433d3c6",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          49,
+          66,
+          103,
+          112
+        ]
+      },
+      "cache_rows": {
+        "inputs": "680f51b24ca96cc5abbd57cbe28ffbccf217cd93f0d21899e90bd3af3df32495",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          22,
+          60,
+          71,
+          72
+        ]
+      },
+      "documents": {
+        "inputs": "5a0a6d1fcbdef5d866673a96fb7b02dd45da6d3cdb894e19e6b0a10448b2144c",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          9,
+          16,
+          22,
+          25
+        ]
+      },
+      "eligibility": {
+        "inputs": "6aeedab6fdc3a7a3216a0e7097b9b063b9a8e73cc578ededce395e681e8495a6",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          5,
+          5,
+          18,
+          60
+        ]
+      },
+      "folding": {
+        "inputs": "8fc4e57f7b9f76dca1e4e662749af0728499b3c21482e42f0109672c26bcd3ce",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          7,
+          20,
+          43,
+          46
+        ]
+      },
+      "lazy_files": {
+        "inputs": "57b29e5512e3163dce33554142c6260261384a90dd468b190ca6f9ee2d41f068",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          16,
+          42,
+          54,
+          62
+        ]
+      },
+      "literal": {
+        "inputs": "8c1b06f93141e18aadaeb2f96e9a8f482ac9b1e697dbfacb30f09ca044bfca13",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          11,
+          26,
+          50,
+          56
+        ]
+      },
+      "nav_rows": {
+        "inputs": "230524f82cc5a90ee86bd7c9b631857df238ba8edbfe8976768af29ce92263c8",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          8,
+          23,
+          24,
+          38
+        ]
+      },
+      "navigation": {
+        "inputs": "e10a5d56ac2400ca03ee85157e49d9ef845e7126ad54b80194196e55af841d6c",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          13,
+          30,
+          52,
+          60
+        ]
+      },
+      "navigation_errors": {
+        "inputs": "64424774ed343e2135ed7927404f3bdec451beaef45c32f826f3a1cd1512a057",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          4,
+          24,
+          27,
+          36
+        ]
+      },
+      "plan_ops": {
+        "inputs": "d0e35b13c92195624811692ba98c61108501d0978dc22de903b5f95a03984c8d",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          14,
+          25,
+          45,
+          49
+        ]
+      },
+      "pruning": {
+        "inputs": "3da5890b57fd53db7c1e71c8632d16615574bd682e07084b22f7ccec9c3ad816",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          27,
+          31,
+          81,
+          94
+        ]
+      },
+      "region_errors": {
+        "inputs": "fd8ffd24cab093b77a54983ac0bb01fdeebf0baf62b8c93ea9720e0fbfde4262",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          5,
+          5,
+          9,
+          16
+        ]
+      },
+      "region_files": {
+        "inputs": "7e7b2a971ef6cccc0c2c8772922afa2bf600c37d6eabbe6a4402ec038920f5a3",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          14,
+          18,
+          27,
+          104
+        ]
+      },
+      "region_graph": {
+        "inputs": "9a4b01641a937bf919facc15a3938f3ece4db6ec282048cacd8f710881437297",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          45,
+          67,
+          93,
+          117
+        ]
+      },
+      "region_tx": {
+        "inputs": "f8475c396cda8a825cb8444b94b6cf3c1a75fdd072762cf10ec915e12bc5f7bc",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          63,
+          66,
+          97,
+          121
+        ]
+      },
+      "send": {
+        "inputs": "340525ba38a5373bb1db680aaec4308cd91680c5b2d4e0109c0b63fc0ac3b4d5",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          10,
+          39,
+          57,
+          65
+        ]
+      },
+      "session": {
+        "inputs": "90a110fdbaad0d999c6f6d2cfc7f7989d01d3c2a58d1176fbdf2fc037d9f8dae",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          58,
+          58,
+          82,
+          105
+        ]
+      },
+      "single": {
+        "inputs": "6c4b4ed4d30332a40a288f77e1a88ca27a28b6f189c9867b6ec2293594fde659",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          6,
+          17,
+          24,
+          27
+        ]
+      },
+      "spans": {
+        "inputs": "65dd69556904ab2198b6035577fec14586eab070fe0834e6094658683222840d",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          19,
+          36,
+          51,
+          68
+        ]
+      },
+      "timers": {
+        "inputs": "30d347500eea1671d314ce5f872156fb1b4020e0a52faa0f64adec2189458312",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          5,
+          6,
+          17,
+          26
+        ]
+      },
+      "tx_lazy": {
+        "inputs": "b43e0f214b3b8f06cdc0325afdecbf838d2c18d0b4e032598ab368a916d8fc43",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          120,
+          138,
+          141,
+          162
+        ]
+      },
+      "tx_opt": {
+        "inputs": "e68809ff834228f041f5e5009aaf5ba18ac1cc9cee1f825c674e06e0401ecfaf",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          31,
+          82,
+          83,
+          155
+        ]
+      },
+      "tx_patch": {
+        "inputs": "3c5c3df90053f15eb6e0b953cb500f1439c602cb01213130227fe91555f1aa0a",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 12,
+        "refused": 12,
+        "sites": [
+          48,
+          64,
+          66,
+          114,
+          128,
+          152,
+          155,
+          165,
+          179,
+          181,
+          191,
+          209
+        ]
+      },
+      "tx_wake": {
+        "inputs": "f40990fc8c82466f91808c3ae49a5f6c0c77645b47ce3293cfc10527520bd7a6",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 12,
+        "refused": 12,
+        "sites": [
+          6,
+          11,
+          25,
+          58,
+          79,
+          85,
+          96,
+          100,
+          104,
+          112,
+          122,
+          124
+        ]
+      },
+      "urls": {
+        "inputs": "f61d03d4e97b1d070b11e544d208c7bd8df1540bcd8bacb59ca79122d7d9f3ad",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          21,
+          44,
+          56,
+          56
+        ]
+      },
+      "walk": {
+        "inputs": "40436f8291ed45ca1c119f40caf43ad0f4c56b272c32ef7dd12dec0f54297157",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          13,
+          13,
+          13,
+          47
+        ]
+      }
+    },
+    "mutation_exit": 0
+  },
+  "rung3": {
+    "commands": [
+      "python3 -B oracle/adapter/stage.py",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test tx_split_adoption -- tx_ activation_cache region_tx",
+      "cargo test --offline --locked --no-fail-fast -p exact-web-bake",
+      "stock cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "stock cargo test --offline --locked --no-fail-fast -p exact-static-web",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web"
+    ],
+    "suites": {
+      "assigned": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test tx_split_adoption -- tx_ activation_cache region_tx",
+        "code": 0,
+        "suites": 2,
+        "passed": 25,
+        "failed": 0,
+        "ignored": 0,
+        "inventory": "277154250ee25100f940d7bee73d4efff0866ef5ce54dddb689fa453070d0752",
+        "valid": true,
+        "answer_replacements_refused": {
+          "web_transaction_files_lazy": {
+            "code": 101,
+            "different": true
+          },
+          "web_transaction_files_modules": {
+            "code": 101,
+            "different": true
+          },
+          "web_transaction_files_nav": {
+            "code": 0,
+            "different": true
+          },
+          "web_transaction_files_publish": {
+            "code": 101,
+            "different": true
+          },
+          "web_transaction_files_read": {
+            "code": 101,
+            "different": true
+          }
+        },
+        "dispatch": {
+          "visited": [
+            "web_activation_cache_eligible",
+            "web_mutation_gate",
+            "web_mutation_request",
+            "web_region_tx_emit",
+            "web_transaction_active",
+            "web_transaction_apply_write",
+            "web_transaction_boot_url",
+            "web_transaction_bound",
+            "web_transaction_build_nav_module",
+            "web_transaction_cache",
+            "web_transaction_cold_nav_core",
+            "web_transaction_cold_nav_intercept",
+            "web_transaction_cold_patch_eligible",
+            "web_transaction_constant_candidates",
+            "web_transaction_defer_nav_eligible",
+            "web_transaction_emit_cold_boot",
+            "web_transaction_expr_pure_static",
+            "web_transaction_files_lazy",
+            "web_transaction_files_modules",
+            "web_transaction_files_nav",
+            "web_transaction_files_publish",
+            "web_transaction_files_read",
+            "web_transaction_folded",
+            "web_transaction_guarded_split",
+            "web_transaction_hoist_mutations_eligible",
+            "web_transaction_keep_requested",
+            "web_transaction_lazy_eligible",
+            "web_transaction_literal",
+            "web_transaction_maybe_defer_boot",
+            "web_transaction_merge_flags",
+            "web_transaction_mutation_closure",
+            "web_transaction_mutation_row",
+            "web_transaction_nav_rows",
+            "web_transaction_newest_only_no_resources",
+            "web_transaction_no_delivery_routed",
+            "web_transaction_no_resources",
+            "web_transaction_patch_error",
+            "web_transaction_prune",
+            "web_transaction_prune_enabled",
+            "web_transaction_record",
+            "web_transaction_region_actions",
+            "web_transaction_region_gate",
+            "web_transaction_region_plan",
+            "web_transaction_release_single_session",
+            "web_transaction_session",
+            "web_transaction_session_probe",
+            "web_transaction_shapes",
+            "web_transaction_single",
+            "web_transaction_span",
+            "web_transaction_timers_off",
+            "web_transaction_url_kind",
+            "web_transaction_url_map",
+            "web_transaction_wire_cold_patch",
+            "web_tx_opt"
+          ],
+          "control": 0,
+          "omissions_refused": {
+            "web_activation_cache_eligible": 0,
+            "web_mutation_request": 0,
+            "web_region_tx_emit": 101,
+            "web_transaction_active": 0,
+            "web_transaction_apply_write": 0,
+            "web_transaction_boot_url": 0,
+            "web_transaction_bound": 0,
+            "web_transaction_build_nav_module": 101,
+            "web_transaction_cache": 101,
+            "web_transaction_cold_nav_core": 101,
+            "web_transaction_cold_nav_intercept": 0,
+            "web_transaction_cold_patch_eligible": 0,
+            "web_transaction_constant_candidates": 0,
+            "web_transaction_defer_nav_eligible": 0,
+            "web_transaction_emit_cold_boot": 0,
+            "web_transaction_expr_pure_static": 0,
+            "web_transaction_files_lazy": 101,
+            "web_transaction_files_modules": 101,
+            "web_transaction_files_nav": 0,
+            "web_transaction_files_publish": 101,
+            "web_transaction_files_read": 101,
+            "web_transaction_folded": 0,
+            "web_transaction_guarded_split": 101,
+            "web_transaction_hoist_mutations_eligible": 0,
+            "web_transaction_keep_requested": 0,
+            "web_transaction_lazy_eligible": 0,
+            "web_transaction_literal": 0,
+            "web_transaction_maybe_defer_boot": 0,
+            "web_transaction_mutation_closure": 0,
+            "web_transaction_mutation_row": 0,
+            "web_transaction_nav_rows": 0,
+            "web_transaction_newest_only_no_resources": 0,
+            "web_transaction_no_delivery_routed": 0,
+            "web_transaction_no_resources": 0,
+            "web_transaction_prune": 0,
+            "web_transaction_prune_enabled": 0,
+            "web_transaction_record": 101,
+            "web_transaction_region_actions": 101,
+            "web_transaction_region_gate": 101,
+            "web_transaction_region_plan": 101,
+            "web_transaction_release_single_session": 0,
+            "web_transaction_session": 101,
+            "web_transaction_session_probe": 101,
+            "web_transaction_shapes": 101,
+            "web_transaction_span": 101,
+            "web_transaction_timers_off": 0,
+            "web_transaction_url_kind": 0,
+            "web_transaction_url_map": 0,
+            "web_transaction_wire_cold_patch": 101,
+            "web_tx_opt": 101,
+            "web_mutation_gate": 101,
+            "web_transaction_merge_flags": 101,
+            "web_transaction_patch_error": 0,
+            "web_transaction_single": 101
+          },
+          "sites": 64
+        },
+        "accepted": true
+      },
+      "bake": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-web-bake",
+        "code": 0,
+        "suites": 5,
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "inventory": "de4c9d717777bbc55bf5356bce8d08bdcb19a14a030e2bcf579f6741369e9ea9",
+        "valid": true,
+        "accepted": true
+      },
+      "routes": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+        "code": 101,
+        "suites": 1,
+        "passed": 86,
+        "failed": 5,
+        "ignored": 21,
+        "inventory": "01b4e646ae47dd511f5536b967f2dfae74e5dc1c8aa57bb9cf43746ffcff20b9",
+        "failures": [
+          "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+          "declared_split::declared_split_byte_record",
+          "keyboard::seeded_keyboard_hostless_comparison",
+          "routes_publication_awaits_named_lowering",
+          "tabs::routes_tabs_script_cost"
+        ],
+        "failure_sites": [
+          "check.rs | awaited::seeded_routes_awaited_stale_missing_and_wrong_reason | web/tests/routes/awaited.rs:12:85:",
+          "check.rs | declared_split::declared_split_byte_record | web/tests/routes/declared_split.rs:92:5:",
+          "check.rs | keyboard::seeded_keyboard_hostless_comparison | web/tests/routes/keyboard.rs:193:13:",
+          "check.rs | routes_publication_awaits_named_lowering | web/tests/routes/awaited.rs:12:85:",
+          "check.rs | tabs::routes_tabs_script_cost | web/tests/routes/tabs.rs:415:5:"
+        ],
+        "valid": true,
+        "output": "thread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (1049472025) panicked at web/tests/routes/awaited.rs:12:85:\nmissing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder\nmissing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder\nmissing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder\nmissing record for known key regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_Q\nthread 'declared_split::declared_split_byte_record' (1049472628) panicked at web/tests/routes/declared_split.rs:92:5:\npaired split byte delta differs in [\"release\"]\n\n---- keyboard::seeded_keyboard_hostless_comparison stdout ----\n\nthread 'keyboard::seeded_keyboard_hostless_comparison' (1049475733) panicked at web/tests/routes/keyboard.rs:193:13:\nseed not-focusable needs \"{tag:'button',key:'n2'+k,attrs:{type:\\\"button\\\",\"\n\n---- routes_publication_awaits_named_lowering stdout ----\n\nthread 'routes\nroutes/2.html\",\"raw\":11169},{\"brotli\":883,\"file\":\"search/index.html\",\"raw\":3355}]\nroutes source: 5944 lines\n\nthread 'tabs::routes_tabs_script_cost' (1049507490) panicked at web/tests/routes/tabs.rs:415:5:\nassertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize\n\n\nfailures:\n    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason\n    declared_split::declared_split_byte_record\n    keyboard::seeded_keyboard_hostless_comparison\n    routes_publication_awaits_named_lowering\n    tabs::routes_tabs_script_cost\n\ntest result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 33.28s\n\nerror: test failed, to rerun pass `-p exact-web-routes-check --test routes`\nerror: 1 target failed:\n    `-p exact-web-routes-check --test routes`\n",
+        "stock": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+          "code": 101,
+          "suites": 1,
+          "passed": 86,
+          "failed": 5,
+          "ignored": 21,
+          "inventory": "01b4e646ae47dd511f5536b967f2dfae74e5dc1c8aa57bb9cf43746ffcff20b9",
+          "failures": [
+            "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+            "declared_split::declared_split_byte_record",
+            "keyboard::seeded_keyboard_hostless_comparison",
+            "routes_publication_awaits_named_lowering",
+            "tabs::routes_tabs_script_cost"
+          ],
+          "failure_sites": [
+            "check.rs | awaited::seeded_routes_awaited_stale_missing_and_wrong_reason | web/tests/routes/awaited.rs:12:85:",
+            "check.rs | declared_split::declared_split_byte_record | web/tests/routes/declared_split.rs:92:5:",
+            "check.rs | keyboard::seeded_keyboard_hostless_comparison | web/tests/routes/keyboard.rs:193:13:",
+            "check.rs | routes_publication_awaits_named_lowering | web/tests/routes/awaited.rs:12:85:",
+            "check.rs | tabs::routes_tabs_script_cost | web/tests/routes/tabs.rs:415:5:"
+          ],
+          "valid": true
+        },
+        "accepted": true
+      },
+      "whole": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
+        "code": 101,
+        "suites": 88,
+        "passed": 1041,
+        "failed": 43,
+        "ignored": 250,
+        "inventory": "a5711b8e5aa5023565955c92d3bccc3d1d1cec8340f9f488c037773ecb76faa0",
+        "failures": [
+          "a_literal_popover_fits_its_byte_ceiling",
+          "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
+          "changing_modes_refuse_incompatible_binding_shapes_by_name",
+          "cold_and_prunes_only_route_invariant_guards",
+          "cold_entries_match_full_publications_in_chromium",
+          "cold_entry_browser_subset",
+          "cold_scroll_publications",
+          "control_publication_matches_main_bytes",
+          "counter_closure_ratchet",
+          "covered_members_fixture_publishes",
+          "draft_is_emitted_before_publication",
+          "events_unchanged_pages_keep_all_main_artifacts",
+          "feed_closure_and_handwritten_bytes",
+          "inherited_rows_awaiting_live_pin_projection_are_named",
+          "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
+          "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+          "plain_lengths_match_the_complete_prior_publications",
+          "products_documents_are_snapshots_without_script",
+          "publish_route_requests",
+          "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors",
+          "refused_reply_and_failure_settle_their_work",
+          "refused_turns_hostless_product",
+          "regressions::unwritten_child_lengths_keep_their_publications",
+          "release_publications_keep_every_byte",
+          "release_recorder_changes_only_selected_rows",
+          "release_refuses_navigation_with_a_windowed_row_without_a_site",
+          "repairs::total_pin_publications",
+          "resident_publications_select_optional_paint_helpers",
+          "scalar_cold_counter_selects_its_fixed_helper",
+          "seeded_active_browser_steps",
+          "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+          "seeded_feed_hostless_forced_refresh",
+          "seeded_products_zero_ceiling",
+          "seeded_short_resource_recovery_leaves_the_reply_pending",
+          "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+          "seeded_text_geometry",
+          "snapshot_constant_data_preserves_delivery",
+          "standalone_form_and_static_items_keep_their_script_bounds",
+          "static_long_list_emits_declarations_and_zero_script",
+          "static_mode_pins_fold_to_the_engines_css_without_release_script",
+          "viewport_bytes_and_seeded_growth",
+          "window::window_mode_script_bytes",
+          "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
+        ],
+        "failure_sites": [
+          "tests/authored_data.rs | snapshot_constant_data_preserves_delivery | web/tests/authored_data.rs:1145:5:",
+          "tests/browser_fixture.rs | counter_closure_ratchet | web/tests/browser_fixture.rs:827:9:",
+          "tests/browser_fixture.rs | seeded_active_browser_steps | web/tests/browser_fixture.rs:873:5:",
+          "tests/browser_fixture.rs | seeded_text_geometry | web/tests/browser_fixture.rs:790:9:",
+          "tests/cold-entries.rs | cold_entries_match_full_publications_in_chromium | web/tests/cold-entries.rs:185:5:",
+          "tests/cold-entries.rs | cold_entry_browser_subset | web/tests/cold-entries.rs:185:5:",
+          "tests/delivery-cold-scroll.rs | cold_scroll_publications | web/tests/delivery-cold-scroll.rs:28:5:",
+          "tests/dimensions.rs | plain_lengths_match_the_complete_prior_publications | web/tests/dimensions.rs:907:5:",
+          "tests/dimensions.rs | regressions::unwritten_child_lengths_keep_their_publications | web/tests/dimensions/regressions.rs:27:5:",
+          "tests/draft.rs | draft_is_emitted_before_publication | web/tests/draft.rs:42:13:",
+          "tests/duo_lab_publication.rs | a_literal_popover_fits_its_byte_ceiling | web/tests/duo_lab_publication.rs:329:9:",
+          "tests/events.rs | events_unchanged_pages_keep_all_main_artifacts | web/tests/events.rs:317:5:",
+          "tests/feed.rs | feed_closure_and_handwritten_bytes | web/tests/feed.rs:69:5:",
+          "tests/feed.rs | seeded_feed_hostless_forced_refresh | web/tests/feed.rs:313:5:",
+          "tests/form.rs | standalone_form_and_static_items_keep_their_script_bounds | web/tests/form.rs:364:5:",
+          "tests/list_decl.rs | control_publication_matches_main_bytes | web/tests/list_decl.rs:521:5:",
+          "tests/list_decl.rs | long_list_fixture_writes_both_declarations_and_zero_extra_script_logic | web/tests/list_decl.rs:112:73:",
+          "tests/list_decl.rs | static_long_list_emits_declarations_and_zero_script | web/tests/list_decl.rs:159:5:",
+          "tests/llp1184_regressions.rs | r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors | web/tests/llp1184_regressions.rs:25:5:",
+          "tests/mode_pins.rs | changing_modes_refuse_incompatible_binding_shapes_by_name | web/tests/mode_pins.rs:749:5:",
+          "tests/mode_pins.rs | inherited_rows_awaiting_live_pin_projection_are_named | web/tests/mode_pins.rs:1190:69:",
+          "tests/mode_pins.rs | mode_delivery_is_selected_by_computed_pins_across_region_arms | web/tests/mode_pins.rs:1000:5:",
+          "tests/mode_pins.rs | repairs::total_pin_publications | web/tests/mode-pins/repairs.rs:108:5:",
+          "tests/mode_pins.rs | seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check | web/tests/mode_pins.rs:111:40:",
+          "tests/mode_pins.rs | static_mode_pins_fold_to_the_engines_css_without_release_script | web/tests/mode_pins.rs:90:40:",
+          "tests/mode_pins.rs | window::window_mode_script_bytes | web/tests/mode-pins/window.rs:120:5:",
+          "tests/omitted.rs | release_publications_keep_every_byte | web/tests/omitted.rs:228:5:",
+          "tests/omitted.rs | release_recorder_changes_only_selected_rows | web/tests/omitted.rs:228:5:",
+          "tests/paint_edits.rs | accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation | web/tests/paint_edits/accepted.rs:207:5:",
+          "tests/products.rs | products_documents_are_snapshots_without_script | web/tests/products.rs:152:9:",
+          "tests/products.rs | seeded_products_zero_ceiling | web/tests/products.rs:152:9:",
+          "tests/refusals.rs | refused_reply_and_failure_settle_their_work | web/tests/support/refusals.rs:799:85:",
+          "tests/refusals.rs | refused_turns_hostless_product | web/tests/support/refusals.rs:799:85:",
+          "tests/refusals.rs | release_refuses_navigation_with_a_windowed_row_without_a_site | web/tests/refusals.rs:189:28:",
+          "tests/refusals.rs | seeded_carrier_without_the_startup_script_refuses_the_routed_case | web/tests/refusals.rs:71:5:",
+          "tests/refusals.rs | seeded_short_resource_recovery_leaves_the_reply_pending | web/tests/support/refusals.rs:799:85:",
+          "tests/root-static.rs | words_beside_live_fixture_reports_resource_reason_and_keeps_bytes | web/tests/root-static.rs:251:13:",
+          "tests/route_requests.rs | publish_route_requests | web/tests/route_requests.rs:292:5:",
+          "tests/scope_publications.rs | cold_and_prunes_only_route_invariant_guards | web/tests/scope_publications.rs:103:5:",
+          "tests/scope_publications.rs | scalar_cold_counter_selects_its_fixed_helper | web/tests/scope_publications.rs:103:5:",
+          "tests/token_edits.rs | resident_publications_select_optional_paint_helpers | web/tests/token_edits.rs:463:9:",
+          "tests/turn-correctness.rs | covered_members_fixture_publishes | web/tests/turn-correctness.rs:674:5:",
+          "tests/viewport.rs | viewport_bytes_and_seeded_growth | web/tests/viewport.rs:223:5:"
+        ],
+        "valid": true,
+        "output": "thread 'snapshot_constant_data_preserves_delivery' (1049869886) panicked at web/tests/authored_data.rs:1145:5:\nassertion `left == right` failed\n  left: [[\"404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265\", \"index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad\", \"routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a\"], [\"404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265\", \"index.html a3f15afb84e4110\nthread 'counter_closure_ratchet' (1049880193) panicked at web/tests/browser_fixture.rs:827:9:\ncounter.brotli = 495\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- seeded_active_browser_steps stdout ----\n\nthread 'seeded_active_browser_steps' (1049880303) panicked at web/tests/browser_fixture.rs:873:5:\nbun test v1.4.2 (744846f84)\n\nrunning 1 test\nSITE_URL=http://127.0.0.1:49721\ntest std_site ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ign\n\n    `-p exact-static-web --test draft`\n    `-p exact-static-web --test duo_lab_publication`\n    `-p exact-static-web --test events`\n    `-p exact-static-web --test feed`\n    `-p exact-static-web --test form`\n    `-p exact-static-web --test list_decl`\n    `-p exact-static-web --test llp1184_regressions`\n    `-p exact-static-web --test mode_pins`\n    `-p exact-static-web --test omitted`\n    `-p exact-static-web --test paint_edits`\n    `-p exact-static-web --test products`\n    `-p exact-static-web --test refusals`\n    `-p exact-static-web --test root-static`\n    `-p exact-static-web --test route_requests`\n    `-p exact-static-web --test scope_publications`\n    `-p exact-static-web --test token_edits`\n    `-p exact-static-web --test turn-correctness`\n    `-p exact-static-web --test viewport`\n",
+        "stock": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
+          "code": 101,
+          "suites": 88,
+          "passed": 1040,
+          "failed": 44,
+          "ignored": 250,
+          "inventory": "a5711b8e5aa5023565955c92d3bccc3d1d1cec8340f9f488c037773ecb76faa0",
+          "failures": [
+            "a_literal_popover_fits_its_byte_ceiling",
+            "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
+            "changing_modes_refuse_incompatible_binding_shapes_by_name",
+            "cold_and_prunes_only_route_invariant_guards",
+            "cold_entries_match_full_publications_in_chromium",
+            "cold_entry_browser_subset",
+            "cold_scroll_publications",
+            "control_publication_matches_main_bytes",
+            "counter_closure_ratchet",
+            "covered_members_fixture_publishes",
+            "draft_is_emitted_before_publication",
+            "events_unchanged_pages_keep_all_main_artifacts",
+            "every_mechanism_and_pair_publishes",
+            "feed_closure_and_handwritten_bytes",
+            "inherited_rows_awaiting_live_pin_projection_are_named",
+            "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
+            "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+            "plain_lengths_match_the_complete_prior_publications",
+            "products_documents_are_snapshots_without_script",
+            "publish_route_requests",
+            "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors",
+            "refused_reply_and_failure_settle_their_work",
+            "refused_turns_hostless_product",
+            "regressions::unwritten_child_lengths_keep_their_publications",
+            "release_publications_keep_every_byte",
+            "release_recorder_changes_only_selected_rows",
+            "release_refuses_navigation_with_a_windowed_row_without_a_site",
+            "repairs::total_pin_publications",
+            "resident_publications_select_optional_paint_helpers",
+            "scalar_cold_counter_selects_its_fixed_helper",
+            "seeded_active_browser_steps",
+            "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+            "seeded_feed_hostless_forced_refresh",
+            "seeded_products_zero_ceiling",
+            "seeded_short_resource_recovery_leaves_the_reply_pending",
+            "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+            "seeded_text_geometry",
+            "snapshot_constant_data_preserves_delivery",
+            "standalone_form_and_static_items_keep_their_script_bounds",
+            "static_long_list_emits_declarations_and_zero_script",
+            "static_mode_pins_fold_to_the_engines_css_without_release_script",
+            "viewport_bytes_and_seeded_growth",
+            "window::window_mode_script_bytes",
+            "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
+          ],
+          "failure_sites": [
+            "tests/authored_data.rs | snapshot_constant_data_preserves_delivery | web/tests/authored_data.rs:1145:5:",
+            "tests/browser_fixture.rs | counter_closure_ratchet | web/tests/browser_fixture.rs:827:9:",
+            "tests/browser_fixture.rs | seeded_active_browser_steps | web/tests/browser_fixture.rs:873:5:",
+            "tests/browser_fixture.rs | seeded_text_geometry | web/tests/browser_fixture.rs:790:9:",
+            "tests/cold-entries.rs | cold_entries_match_full_publications_in_chromium | web/tests/cold-entries.rs:185:5:",
+            "tests/cold-entries.rs | cold_entry_browser_subset | web/tests/cold-entries.rs:185:5:",
+            "tests/delivery-cold-scroll.rs | cold_scroll_publications | web/tests/delivery-cold-scroll.rs:28:5:",
+            "tests/dimensions.rs | plain_lengths_match_the_complete_prior_publications | web/tests/dimensions.rs:907:5:",
+            "tests/dimensions.rs | regressions::unwritten_child_lengths_keep_their_publications | web/tests/dimensions/regressions.rs:27:5:",
+            "tests/draft.rs | draft_is_emitted_before_publication | web/tests/draft.rs:42:13:",
+            "tests/duo_lab_publication.rs | a_literal_popover_fits_its_byte_ceiling | web/tests/duo_lab_publication.rs:329:9:",
+            "tests/events.rs | events_unchanged_pages_keep_all_main_artifacts | web/tests/events.rs:317:5:",
+            "tests/feed.rs | feed_closure_and_handwritten_bytes | web/tests/feed.rs:69:5:",
+            "tests/feed.rs | seeded_feed_hostless_forced_refresh | web/tests/feed.rs:313:5:",
+            "tests/form.rs | standalone_form_and_static_items_keep_their_script_bounds | web/tests/form.rs:364:5:",
+            "tests/list_decl.rs | control_publication_matches_main_bytes | web/tests/list_decl.rs:521:5:",
+            "tests/list_decl.rs | long_list_fixture_writes_both_declarations_and_zero_extra_script_logic | web/tests/list_decl.rs:112:73:",
+            "tests/list_decl.rs | static_long_list_emits_declarations_and_zero_script | web/tests/list_decl.rs:159:5:",
+            "tests/llp1184_regressions.rs | r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors | web/tests/llp1184_regressions.rs:25:5:",
+            "tests/mechanism_matrix.rs | every_mechanism_and_pair_publishes | web/tests/mechanism_matrix.rs:208:5:",
+            "tests/mode_pins.rs | changing_modes_refuse_incompatible_binding_shapes_by_name | web/tests/mode_pins.rs:749:5:",
+            "tests/mode_pins.rs | inherited_rows_awaiting_live_pin_projection_are_named | web/tests/mode_pins.rs:1190:69:",
+            "tests/mode_pins.rs | mode_delivery_is_selected_by_computed_pins_across_region_arms | web/tests/mode_pins.rs:1000:5:",
+            "tests/mode_pins.rs | repairs::total_pin_publications | web/tests/mode-pins/repairs.rs:108:5:",
+            "tests/mode_pins.rs | seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check | web/tests/mode_pins.rs:111:40:",
+            "tests/mode_pins.rs | static_mode_pins_fold_to_the_engines_css_without_release_script | web/tests/mode_pins.rs:90:40:",
+            "tests/mode_pins.rs | window::window_mode_script_bytes | web/tests/mode-pins/window.rs:120:5:",
+            "tests/omitted.rs | release_publications_keep_every_byte | web/tests/omitted.rs:228:5:",
+            "tests/omitted.rs | release_recorder_changes_only_selected_rows | web/tests/omitted.rs:228:5:",
+            "tests/paint_edits.rs | accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation | web/tests/paint_edits/accepted.rs:207:5:",
+            "tests/products.rs | products_documents_are_snapshots_without_script | web/tests/products.rs:152:9:",
+            "tests/products.rs | seeded_products_zero_ceiling | web/tests/products.rs:152:9:",
+            "tests/refusals.rs | refused_reply_and_failure_settle_their_work | web/tests/support/refusals.rs:799:85:",
+            "tests/refusals.rs | refused_turns_hostless_product | web/tests/support/refusals.rs:799:85:",
+            "tests/refusals.rs | release_refuses_navigation_with_a_windowed_row_without_a_site | web/tests/refusals.rs:189:28:",
+            "tests/refusals.rs | seeded_carrier_without_the_startup_script_refuses_the_routed_case | web/tests/refusals.rs:71:5:",
+            "tests/refusals.rs | seeded_short_resource_recovery_leaves_the_reply_pending | web/tests/support/refusals.rs:799:85:",
+            "tests/root-static.rs | words_beside_live_fixture_reports_resource_reason_and_keeps_bytes | web/tests/root-static.rs:251:13:",
+            "tests/route_requests.rs | publish_route_requests | web/tests/route_requests.rs:292:5:",
+            "tests/scope_publications.rs | cold_and_prunes_only_route_invariant_guards | web/tests/scope_publications.rs:103:5:",
+            "tests/scope_publications.rs | scalar_cold_counter_selects_its_fixed_helper | web/tests/scope_publications.rs:103:5:",
+            "tests/token_edits.rs | resident_publications_select_optional_paint_helpers | web/tests/token_edits.rs:463:9:",
+            "tests/turn-correctness.rs | covered_members_fixture_publishes | web/tests/turn-correctness.rs:674:5:",
+            "tests/viewport.rs | viewport_bytes_and_seeded_growth | web/tests/viewport.rs:223:5:"
+          ],
+          "valid": true
+        },
+        "accepted": false
+      }
+    }
+  },
+  "accepted": false
+}

@@ -1,4 +1,7 @@
 [
+  ["id!=as_u64(file.len)", "id==as_u64(file.len)"],
+  ["name:, data: file)", "name:, data: b\"\")"],
+  ["job[3]>0xffffffff: job[3]=0xffffffff","job[3]>0xffffffff: job[3]=0xfffffffe"],
   ["if (raw&0x400)!=0: return 0xa000","if (raw&0x400)==0: return 0xa000"],
   ["if (raw&0x10)!=0: return 0x4000","if (raw&0x10)==0: return 0x4000"],
   ["if bytes[at+i]==92: bytes[at+i]=47","if bytes[at+i]!=92: bytes[at+i]=47"],

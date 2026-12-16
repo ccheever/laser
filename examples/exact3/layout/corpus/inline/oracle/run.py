@@ -10,13 +10,10 @@ import sys
 BASE=Path(__file__).resolve().parents[1]
 PARENT=Path(os.environ.get('LC_PARENT',BASE.parent/'oracle')).resolve()
 sys.path.insert(0,str(PARENT))
-from check import COMMANDS, OUT, RUST, join, native, run, test, wasm, words, raw
+from selector import parts, vectors
+from check import COMMANDS, OUT, RUST, native, run, test, wasm, words, raw
 
 FAMILIES={0: 'inline', 1: 'justify_spaces', 2: 'leading', 3: 'leading', 4: 'bidi_wrap', 5: 'bidi_pieces', 6: 'trailing_space', 7: 'vertical_align', 8: 'wrapping', 9: 'wrapping', 10: 'wrapping', 11: 'wrapping', 12: 'repairs', 13: 'paragraph_edges', 14: 'paragraph_edges'}
-
-
-def sources():
-    return join(Path('join.txt').read_text().splitlines())
 
 
 def replay(groups):
@@ -52,7 +49,8 @@ def comparisons():
 
 def main():
     mode=sys.argv[1:] or ['full']
-    src=sources()
+    original,selection=parts()
+    src=original+'\n'+selection
     lib=OUT/'inline.lsrk'
     lib.write_text(src)
     if mode==['build']:
@@ -70,7 +68,11 @@ def main():
     checks+='\n'+columns()
     tests+='\n'+checks
     n+=checks.count('pub fn test_')
-    report={'compiler_pin':os.environ['K_PIN'],'exact3_pin':os.environ['EXACT3_PIN'],
+    baseline=original+'\n'+tests.replace('pub fn test_lc_', '@export_abi\npub fn test_lc_')
+    tests+='\n'+vectors()
+    n+=3
+    from seeded import identity
+    report={**identity(),'selection_tests':3,
             'host':platform.platform(),'events':events,'families':counts,'cases':sum(counts.values())}
     report['replay']=test(src+'\n'+tests,n)
     print(report,flush=True)
@@ -86,9 +88,14 @@ def main():
     report['wasm_tests']=int(run('node','oracle/wasm.js',script.with_suffix('.wasm')))
     assert report['wasm_tests']==n
     os.chdir(BASE)
-    from challenge import challenge,trace_challenge
-    report['mutations']=challenge(src.split('// Adapted from Laser std/sha256')[0],replay)
-    report['mutations'].update(trace_challenge(comparisons(),flow,columns()))
+    from seeded import previous
+    cached=previous('inline',baseline)
+    if cached:
+        report['mutations']=cached['mutations']
+    else:
+        from challenge import challenge,trace_challenge
+        report['mutations']=challenge(src.split('// Adapted from Laser std/sha256')[0],replay)
+        report['mutations'].update(trace_challenge(comparisons(),flow,columns()))
     report['commands']=COMMANDS
     (BASE/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 

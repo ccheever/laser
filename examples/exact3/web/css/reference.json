@@ -1,0 +1,35 @@
+{
+  "commands": [
+    "cargo test --offline --locked --no-fail-fast -p exact-static-web --test shadow --test omitted --test mode_pins",
+    "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib -- css_sheet:: motion::"
+  ],
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "reference-scoped": {
+    "exit": 101,
+    "targets": 3,
+    "passed": 41,
+    "failed": 8,
+    "ignored": 32,
+    "failures": [
+      "changing_modes_refuse_incompatible_binding_shapes_by_name",
+      "inherited_rows_awaiting_live_pin_projection_are_named",
+      "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+      "release_publications_keep_every_byte",
+      "repairs::total_pin_publications",
+      "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+      "static_mode_pins_fold_to_the_engines_css_without_release_script",
+      "window::window_mode_script_bytes"
+    ]
+  },
+  "reference-modules": {
+    "exit": 0,
+    "targets": 1,
+    "passed": 4,
+    "failed": 0,
+    "ignored": 0,
+    "failures": []
+  }
+}

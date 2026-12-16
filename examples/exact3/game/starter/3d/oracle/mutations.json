@@ -1,1 +1,1 @@
-[["CT_GLIDE:i32=8", "CT_GLIDE:i32=7"], ["(mood+1)", "(mood+2)"], ["args[2]=0.38", "args[2]=0.39"]]
+[["CT_GLIDE:i32=8", "CT_GLIDE:i32=7"], ["(mood+1)", "(mood+2)"], ["args[2]=0.38", "args[2]=0.39"], ["keys:held|pressed", "keys:held&pressed"], ["item.radius=11.0", "item.radius=10.0"]]

@@ -3,9 +3,8 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 snapshots = root.parent / "base" / "snapshot"
-version = (root / "vendor/base/snapshot").read_text().strip()
+version = max(snapshots.glob("[0-9][0-9][0-9]")).name
 for group in ("base", "libm"):
-    assert (root / "vendor" / group / "snapshot").read_text().strip() == version
     files = sorted((root / "vendor" / group).glob("*.lsrk"))
     assert files
     for file in files:

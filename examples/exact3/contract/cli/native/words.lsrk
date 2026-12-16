@@ -1,0 +1,140 @@
+from "exports.lsrk" import cli_manifest_decode
+from "native_grammar.lsrk" import cl_dataset_is_word, cl_dataset_reserved, cl_is_module_tag
+from "platform.lsrk" import cli_native_mask, cli_native_platform
+from "text.lsrk" import base_compare, base_validate
+from "pull.lsrk" import base_pull
+
+// The input is the selected Manifest Value in compact display order. An
+// absent field has no bytes. Keep the original spelling for error display.
+fn cli_native_raw(s: Slice[u8], node: u32) -> u64:
+	facets no_gc, fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var offset: u32=0
+	var depth: u32=0
+	var start: u32=0
+	while true:
+		let tag=base_pull(s:, edit state: state.as_mut_slice())
+		if tag==0 or tag>=16: return 0
+		if tag==2 or tag==4:
+			if offset>node: depth-=1
+		else if tag!=5:
+			if offset==node: start=state[3]
+			offset+=7
+			if offset>node and (tag==1 or tag==3): depth+=1
+		if offset>node and depth==0: return (as_u64(start)<<32)|as_u64(state[4]-start)
+	return 0
+
+fn cli_native_put(n: i64, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if n<0 or n>as_i64(dst.len) or s.len>dst.len-as_u32(n): return -1
+	for i in 0..<s.len: dst[as_u32(n)+i]=s[i]
+	return n+as_i64(s.len)
+
+fn cli_native_error(mode, code: u32, word, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n=cli_native_put(n: 0, s: b"app.json `", edit dst:)
+	if mode==0:
+		n=cli_native_put(n:, s: b"modules`", edit dst:)
+	else if mode==1:
+		n=cli_native_put(n:, s: b"data`", edit dst:)
+	else:
+		n=cli_native_put(n:, s: b"hatches`", edit dst:)
+	if code==1:
+		if mode==0:
+			n=cli_native_put(n:, s: b" is a list of custom-element tags", edit dst:)
+		else:
+			n=cli_native_put(n:, s: b" is a list of words", edit dst:)
+	else if code==2 or code==3:
+		n=cli_native_put(n:, s: b": ", edit dst:)
+		n=cli_native_put(n:, s: detail, edit dst:)
+		if code==2:
+			n=cli_native_put(n:, s: b" is not a lowercase custom-element name (LLP 1024 D1)", edit dst:)
+		else:
+			n=cli_native_put(n:, s: b" is not a word: lowercase words of letters and digits joined by `-` (LLP 1075.003 Q2)", edit dst:)
+	else if code==4:
+		n=cli_native_put(n:, s: b": \x22", edit dst:)
+		n=cli_native_put(n:, s: word, edit dst:)
+		n=cli_native_put(n:, s: b"\x22 is not a word: lowercase words of letters and digits joined by `-` (LLP 1075.003 Q2)", edit dst:)
+	else:
+		n=cli_native_put(n:, s: b": `", edit dst:)
+		n=cli_native_put(n:, s: word, edit dst:)
+		if code==5: n=cli_native_put(n:, s: b"` is listed twice", edit dst:)
+		if code==6: n=cli_native_put(n:, s: b"` is written by the web host on its own elements (LLP 1075.003 §3.3)", edit dst:)
+		if code==7: n=cli_native_put(n:, s: b"` names its platforms as a list, as [\x22ios\x22, \x22web\x22]", edit dst:)
+		if code==8:
+			n=cli_native_put(n:, s: b"` lists `", edit dst:)
+			n=cli_native_put(n:, s: detail, edit dst:)
+			n=cli_native_put(n:, s: b"` twice", edit dst:)
+		if code==9:
+			n=cli_native_put(n:, s: b"` names ", edit dst:)
+			n=cli_native_put(n:, s: detail, edit dst:)
+			n=cli_native_put(n:, s: b", which is not a platform (ios, tvos, macos, web, linux, windows, android)", edit dst:)
+	if n<0: return -1
+	return -10-n
+
+// Each triple borrows the decoded bytes and carries the seven platform bits.
+// For filtered results retain every prior list word until validation ends.
+@export_abi
+pub fn cli_native_words(mode: u32, s, platform: Slice[u8], edit nodes: Slice[u32], edit buf: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode>4 or base_validate(platform)!=as_u64(platform.len): return -2
+	if s.len==0: return 0
+	let size=cli_manifest_decode(s:, edit nodes:, edit buf:, edit dst:)
+	if size<0: return size
+	let table=mode>=2 and nodes[0]==3
+	if not table and nodes[0]!=1: return cli_native_error(mode:, code: 1, word: b"", detail: b"", edit dst:)
+	let wanted=cli_native_platform(platform)
+	var i: u32=7
+	var n: u32=0
+	while i<nodes[6]:
+		var a=nodes[i+4]
+		var b=nodes[i+5]
+		if table:
+			a=nodes[i+2]
+			b=nodes[i+3]
+		let word=buf.tail(a).take(b-a)
+		var mask: u32=127
+		if table:
+			if not cl_dataset_is_word(word): return cli_native_error(mode:, code: 4, word:, detail: b"", edit dst:)
+			if nodes[i]!=1: return cli_native_error(mode:, code: 7, word:, detail: b"", edit dst:)
+			mask=0
+			var j=i+7
+			while j<nodes[i+6]:
+				let start=nodes[j+4]
+				let p=buf.tail(start).take(nodes[j+5]-start)
+				mask=cli_native_mask(mask:, name: p)
+				if mask==128: return cli_native_error(mode:, code: 8, word:, detail: p, edit dst:)
+				if mask==256:
+					let raw=cli_native_raw(s:, node: j)
+					return cli_native_error(mode:, code: 9, word:, detail: s.tail(as_u32(raw>>32)).take(as_u32(raw)), edit dst:)
+				j=nodes[j+6]
+		else:
+			var code: u32=0
+			if mode==0:
+				if nodes[i]!=6 or not cl_is_module_tag(word): code=2
+			else:
+				if nodes[i]!=6 or not cl_dataset_is_word(word): code=3
+				if code==0 and mode==1 and cl_dataset_reserved(word): return cli_native_error(mode:, code: 6, word:, detail: b"", edit dst:)
+			if code!=0:
+				let raw=cli_native_raw(s:, node: i)
+				return cli_native_error(mode:, code:, word:, detail: s.tail(as_u32(raw>>32)).take(as_u32(raw)), edit dst:)
+		i=nodes[i+6]
+		if mode==3 and table and (mask&wanted)==0: continue
+		if rows.len-n<3: return -1
+		var pos=n
+		while pos>0 and mode!=0 and not table:
+			let prev=rows[pos-3]
+			let cmp=base_compare(a: buf.tail(prev).take(rows[pos-2]), b: word)
+			if cmp==0: return cli_native_error(mode:, code: 5, word:, detail: b"", edit dst:)
+			if mode>=3:
+				if cmp<0: break
+				rows[pos]=prev
+				rows[pos+1]=rows[pos-2]
+				rows[pos+2]=rows[pos-1]
+			pos-=3
+		if mode<3: pos=n
+		rows[pos]=a
+		rows[pos+1]=word.len
+		rows[pos+2]=mask
+		n+=3
+	return as_i64(n/3)

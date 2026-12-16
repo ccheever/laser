@@ -102,9 +102,7 @@ every member of that list. A reader-only edit receives its own reason.
 K supplies both the group numbers and skipped details. The host carries
 out the ordered file calls and translates indices back to native fields.
 
-The JSON input boundary
-and the final conversion of a K result to serde_json::Value remain
-partial. Run ./fix/check.sh bench at the CLI root for file and order
+Run ./fix/check.sh bench at the CLI root for file and order
 measurements in addition to the projections.
 
 ## Reading records
@@ -138,9 +136,14 @@ A negative result asks for larger scratch. A positive count is the
 required output length. The adapter constructs native values from
 these fields. For ordinary records the scheduler borrows the selected
 input bytes, including escaped keys. The command does not have to
-serialize the forest again. A zero result still requires the Rust
-compatibility path. This preserves the field error, treats the last
-duplicate key as authoritative and handles serde's alternate forms.
+serialize the forest again. On zero, xcli_fix_normalize walks
+the selected JSON in K. It accepts positional structs and enum maps,
+keeps the last occurrence of each decoded key and checks fields in
+the same order as the Rust Value reader. The response starts with
+a little-endian ordinal. All ones precedes a normalized array for
+xcli_fix_decode. Otherwise the ordinal identifies the first failed
+record and the remaining bytes give its exact error. A short output
+returns −1. Keep all scratch private until the call succeeds.
 No file is scheduled before the entire records input succeeds.
 
 ## File storage
@@ -160,3 +163,62 @@ and a column of file offsets. The shared K owner supplies pending
 edits in order and copies the level and identity into the grouping
 packet as path lookups finish. A failed reservation never consumes
 an edit. All three loans stay alive through file decisions.
+
+## Item list
+
+item.lsrk indexes the final group packet once. The index and
+packet are borrowed together to produce the Rust-facing Item
+values. A skipped edit borrows its length-prefixed detail. Other
+edits carry one-based references to the file decisions. K also
+publishes the item rows and offset table used by the projections.
+The independent stock serializer still feeds the same rows.bin.
+
+## Outcome storage
+
+The file controller passes terminal decisions to xcli_outcome_save
+in file order. The outcome table and payload bytes stay live until
+xcli_outcome_get resolves every item. The same file decision can
+serve several edits. Reader-only reasons borrow the grouping packet.
+See [the shared API](../EXPORTS.md) for the tags and failure contract.
+
+## Reason and write receipts
+
+For a typed Rust item the adapter lends the original strings to
+xcli_reason_store or xcli_written_store. K returns the offsets used
+by xcli_item_append. Rehearsal preserves the proposed byte count
+and revision. A failed item carries the full diagnostic identity.
+
+## Row loans and foreign result construction
+
+xcli_fix_counts and xcli_fix_row read projection 1. K chooses the
+representative item and exposes member ordinals in input order.
+xcli_fix_value consumes the complete JSON from projection 2. K uses
+base_pull and base_unquote to publish constructor tags, strings
+and unsigned counts. The only numeric domain is u32. The adapter
+maps those constructors to Value. No JSON decoder runs in the model
+adapter. Return −1 to retry on short output or −2 to reject an
+unexpected token. Discard partial output on either failure.
+
+Run python3 -B fix/oracle/projection_sample.py from the crate root
+to isolate the three exports on Wasm. The model tests still compare
+the complete bytes from the independent Rust projections.
+
+## Controller loans
+
+xcli_fix_selection publishes the records and optional producer ranges.
+xcli_fix_decisions and xcli_fix_request choose each file and member
+list. The Rust shim resolves only the requested ordinals and executes
+the individual operations of the file controller. The response count
+prevents reissuing an earlier request.
+
+## Diagnostic compatibility checks
+
+The Rust oracle feeds 1,334 arrays into both serde and K. For success
+it reads the K reply through the actual foreign constructors. For
+refusals it compares both ordinal and message. The first 29 rows in
+oracle/normalize.jsonl and 57 named by index in normalize_edges.jsonl
+also run under laser test and Node. The Wasm harness tries every
+undersized output capacity from four bytes to one short. From the
+CLI root, python3 -B fix/oracle/normalize_sample.py isolates the Wasm
+calls for a mutation sweep. Its temporary build retains only reachable
+declarations from the joint source.

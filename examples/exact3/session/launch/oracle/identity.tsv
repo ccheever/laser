@@ -1,0 +1,34 @@
+file	line	class	was	became	result	seconds	source
+identity.lsrk	7	1	seed==0	false	refused	1	if seed==0: h=0xcbf29ce484222325
+identity.lsrk	7	1	seed==0	true	refused	1	if seed==0: h=0xcbf29ce484222325
+identity.lsrk	7	1	==	!=	refused	1	if seed==0: h=0xcbf29ce484222325
+identity.lsrk	7	3	0xcbf29ce484222325	0xcbf29ce484222324	refused	1	if seed==0: h=0xcbf29ce484222325
+identity.lsrk	7	3	0xcbf29ce484222325	0xcbf29ce484222326	refused	1	if seed==0: h=0xcbf29ce484222325
+identity.lsrk	7	3	0	1	refused	1	if seed==0: h=0xcbf29ce484222325
+identity.lsrk	13	3	0	1	refused	1	return ses_launch_finish_id(ses_launch_digest(seed:0,bytes:app))
+identity.lsrk	18	3	0	1	refused	1	let seed=ses_launch_digest(seed:0,bytes:dir)
+identity.lsrk	26	1	<	<=	refused	0	for i in 0..<bytes.len:
+identity.lsrk	27	3	0x100000001b3	0x100000001b2	refused	1	h=(h^as_u64(bytes[i]))*%0x100000001b3
+identity.lsrk	27	3	0x100000001b3	0x100000001b4	refused	1	h=(h^as_u64(bytes[i]))*%0x100000001b3
+identity.lsrk	32	2	>>	<<	refused	1	return (hash>>1)|as_u64(1)
+identity.lsrk	32	2	|	&	refused	1	return (hash>>1)|as_u64(1)
+identity.lsrk	32	3	1	0	refused	1	return (hash>>1)|as_u64(1)
+identity.lsrk	32	3	1	0	refused	1	return (hash>>1)|as_u64(1)
+identity.lsrk	32	3	1	2	refused	1	return (hash>>1)|as_u64(1)
+identity.lsrk	32	3	1	2	refused	1	return (hash>>1)|as_u64(1)
+identity.lsrk	39	3	96	97	SURVIVED	1	var dst:FixedArray[u8,96]=fixed_new()
+identity.lsrk	39	3	96	95	SURVIVED	1	var dst:FixedArray[u8,96]=fixed_new()
+identity.lsrk	40	3	0	1	refused	1	var p=ses_launch_write(edit dst:dst.as_mut_slice(),pos:0,text:b"(")
+identity.lsrk	45	1	negative	true	refused	1	if negative:
+identity.lsrk	45	1	negative	false	refused	1	if negative:
+identity.lsrk	47	1	fraction!=0	true	refused	1	if fraction!=0:
+identity.lsrk	47	1	fraction!=0	false	refused	1	if fraction!=0:
+identity.lsrk	47	1	!=	==	refused	1	if fraction!=0:
+identity.lsrk	47	3	0	1	refused	1	if fraction!=0:
+identity.lsrk	48	2	+	-	refused	1	whole=whole+1
+identity.lsrk	48	3	1	2	refused	1	whole=whole+1
+identity.lsrk	48	3	1	0	refused	1	whole=whole+1
+identity.lsrk	49	2	-	+	refused	1	fraction=1000000000-fraction
+identity.lsrk	49	3	1000000000	1000000001	refused	1	fraction=1000000000-fraction
+identity.lsrk	49	3	1000000000	999999999	refused	1	fraction=1000000000-fraction
+identity.lsrk	59	3	0	1	refused	1	var p=ses_launch_number(edit dst:,pos:0,n:as_u64(pid))

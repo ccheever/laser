@@ -1,0 +1,19 @@
+// Replace only the sibling ranks in private storage. Roots retain their
+// structural order. Equal signed paint ranks follow the original rank,
+// even when a delta has changed the physical slot order.
+@export_abi
+pub fn apple_snapshot_paint(rows: Slice[u32], ranks: Slice[i64], edit scratch: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let n=rows[5]
+	if n>ranks.len or n>dst.len or rows.len>scratch.len: return false
+	for i in 0..<rows.len: scratch[i]=rows[i]
+	for i in 0..<n:
+		let p=8+8*i
+		if rows[p+5]==0: continue
+		var rank: u32=0
+		for j in 0..<n:
+			let q=8+8*j
+			if rows[q+5]==0 or rows[q+3]!=rows[p+3]: continue
+			if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
+		scratch[p+4]=rank
+	return apple_snapshot_walk(rows: scratch, hidden: rows.take(0), edit dst:)==n

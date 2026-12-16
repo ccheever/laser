@@ -37,11 +37,7 @@ impl StyleTree {
                 7 => return (None, &self.nodes[origin].style, false),
                 8 => return (None, local, true),
                 9 => {
-                    candidate = if mode == 4 {
-                        self.text_style_start(idx, false).filter(|s| s.mask.has(id))
-                    } else {
-                        self.style_starts(idx).find(|s| s.mask.has(id))
-                    };
+                    candidate = self.start_row(idx, id, mode == 4);
                     start = u32::from(candidate.is_some());
                     continue;
                 }

@@ -1,0 +1,194 @@
+from "reader.lsrk" import base_toml_sorted
+from "render.lsrk" import base_toml_render
+from "text.lsrk" import base_whitespace
+
+fn lo_policy_trim(s: Slice[u8], both: bool) -> u64:
+	facets no_gc, fuel
+	var i: u32=0
+	var start: u32=0
+	var end: u32=0
+	while i<s.len:
+		let scalar=base_scalar(s:, at: i)
+		i=as_u32(scalar>>32)
+		if not base_whitespace(as_u32(scalar)): end=i
+		else if both and end==0: start=i
+	if end<start: end=start
+	return pt_span(lo: start, hi: end)
+
+fn lo_policy_header(line, array: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var stop: u32=0
+	while stop<line.len and line[stop]!=35:
+		stop+=1
+	let part=lo_policy_trim(s: line.take(stop), both: true)
+	let s=line.tail(as_u32(part)).take(pt_len(part))
+	if s.len==0 or s[0]!=91: return 0
+	if s.len>2 and s[1]==91 and pt_at(s:, i: 2, v: array):
+		let rest=s.tail(array.len+2)
+		if rest.len==2 and rest.eq_at(0,b"]]"): return 1
+		if rest.len>0 and rest[0]==46: return 0
+	return 2
+
+fn lo_policy_key(array, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if array.len==4 and array.eq_at(0,b"copy"):
+		let part=lo_policy_trim(s: name, both: true)
+		if pt_len(part)!=name.len: return false
+		var j: u32=0
+		while j<name.len:
+			let c=base_scalar(s: name, at: j)
+			if base_whitespace(as_u32(c)): return false
+			j=as_u32(c>>32)
+		return name.len!=0
+	if array.len!=5: return false
+	if array.eq_at(0,b"owner"):
+		return name.len==4 and name.eq_at(0,b"path") or name.len==5 and (name.eq_at(0,b"owner") or name.eq_at(0,b"prose"))
+	if not array.eq_at(0,b"piece"): return false
+	let keys=b"path check seeded interface interim ceiling grow exception reason"
+	var i: u32=0
+	while i<keys.len:
+		let start=i
+		while i<keys.len and keys[i]!=32:
+			i+=1
+		if name.len==i-start and keys.eq_at(start,name): return true
+		i+=1
+	return false
+
+fn lo_policy_render(edit p: PtState, edit b: Slice[u8], events: Slice[u32], text: Slice[u8], node: u32) -> u64:
+	facets no_gc, fuel
+	let start=p.used
+	let size=base_toml_render(events:, text:, node:, document: node==0, edit dst: b.tail_mut(start))
+	if size<0 or as_u64(size)>as_u64(b.len-start):
+		p.err=1
+		return 0
+	p.used+=as_u32(size)
+	return pt_span(lo: start, hi: p.used)
+
+// The node's key is the decoded path. Value is the canonical table,
+// 7 and 8 delimit the original chunk, 9 tracks matches and 10 dirtiness.
+fn lo_policy_chunks(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], root: u32, array, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var active: u32=0
+	var next=pt_first(t:, n: root)
+	var pos: u32=0
+	while pos<s.len:
+		let start=pos
+		while pos<s.len and s[pos]!=10:
+			pos+=1
+		if pos<s.len: pos+=1
+		let line=s.tail(start).take(pos-start)
+		let kind=lo_policy_header(line:, array:)
+		if kind==1:
+			if next==0: return false
+			active=next
+			next=pt_next(t:, n: active)
+			t[active+7]=as_u64(start)
+		else if kind==2: active=0
+		if active==0:
+			let saved=pt_copy(edit p:, edit b:, v: line)
+			if p.err!=0: return false
+		else:
+			t[active+8]=as_u64(pos)
+	return next==0
+
+fn lo_policy_rows(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], s, array, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=base_toml_sorted(s:, edit events:, edit text: raw)
+	if n==-4294967297: p.err=1
+	if n<0: return 0
+	let list=base_toml_get(events:, text: raw, parent: 0, key: array)
+	let root=pt_add(edit p:, edit t:, parent: 0, key: 0, kind: 4, val: 0)
+	if root==0: return 0
+	if list!=0:
+		if events[list]!=5 and events[list]!=6: return 0
+		var link: u32=10
+		while events[link]!=list:
+			link=events[link]+11
+		events[link]=events[list+11]
+		var row=events[list+10]
+		while row!=0:
+			if events[row]>4: return 0
+			var field=events[row+10]
+			while field!=0:
+				let name=raw.tail(events[field+2]).take(events[field+4])
+				if not lo_policy_key(array:, name:): return 0
+				field=events[field+11]
+			let path=base_toml_get(events:, text: raw, parent: row, key:)
+			if events[path]!=14: return 0
+			let v=raw.tail(events[path+5]).take(events[path+7])
+			if not lo_policy_path(v): return 0
+			let id=pt_copy(edit p:, edit b:, v:)
+			let val=lo_policy_render(edit p:, edit b:, events:, text: raw, node: row)
+			if p.err!=0: return 0
+			let item=pt_add(edit p:, edit t:, parent: root, key: id, kind: 4, val:)
+			if item==0: return 0
+			t[item+10]=1
+			row=events[row+11]
+	let start=p.used
+	let outside=lo_policy_render(edit p:, edit b:, events:, text: raw, node: 0)
+	if p.err!=0: return 0
+	if not lo_policy_chunks(edit p:, edit t:, edit b:, root:, array:, s:): return 0
+	t[root+2]=pt_span(lo: start, hi: p.used)
+	return root
+
+fn lo_policy_pair(edit t: Slice[u64], b, before, after: Slice[u8], old, new: u32) -> bool:
+	facets no_gc, fuel
+	if pt_cmp(b:, a: t[old+2], z: t[new+2])!=1: return false
+	var a=pt_first(t:, n: old)
+	var last: u32=0
+	while a!=0:
+		var z=pt_first(t:, n: new)
+		while z!=0:
+			if t[z+9]==0 and pt_cmp(b:, a: t[a+1], z: t[z+1])==1 and pt_cmp(b:, a: t[a+2], z: t[z+2])==1:
+				if z<last: return false
+				last=z
+				t[a+9]=as_u64(z)
+				t[z+9]=as_u64(a)
+				let x=before.tail(as_u32(t[a+7])).take(as_u32(t[a+8]-t[a+7]))
+				let y=after.tail(as_u32(t[z+7])).take(as_u32(t[z+8]-t[z+7]))
+				let l=pt_len(lo_policy_trim(s: x, both: false))
+				let r=pt_len(lo_policy_trim(s: y, both: false))
+				if l==r and x.eq_at(0,y.take(r)):
+					t[a+10]=0
+					t[z+10]=0
+					if x.len!=y.len or not x.eq_at(0,y): t[a+11]=1
+				break
+			z=pt_next(t:, n: z)
+		a=pt_next(t:, n: a)
+	return true
+
+fn lo_policy_dirty(edit t: Slice[u64], b: Slice[u8], root, first: u32) -> u32:
+	facets no_gc, fuel
+	var head=first
+	var n=pt_first(t:, n: root)
+	while n!=0:
+		var dirty=t[n+10]!=0
+		if t[n+11]!=0:
+			let pair=as_u32(t[n+9])
+			dirty=t[pt_next(t:, n: n)+10]==0 and t[pt_next(t:, n: pair)+10]==0
+		if dirty:
+			var prev: u32=0
+			var cur=head
+			var order: u32=0
+			while cur!=0:
+				order=pt_cmp(b:, a: t[n+1], z: t[cur+1])
+				if order!=2: break
+				prev=cur
+				cur=as_u32(t[cur+12])
+			if order!=1:
+				t[n+12]=as_u64(cur)
+				if prev==0: head=n
+				else: t[prev+12]=as_u64(n)
+		n=pt_next(t:, n: n)
+	return head
+
+// NONE means use whole-file permission. Zero is an empty change set.
+fn lo_policy_changes(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], before, after, array, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let old=lo_policy_rows(edit p:, edit t:, edit b:, edit events:, edit raw:, s: before, array:, key:)
+	if old==0: return LO_POLICY_NONE
+	let new=lo_policy_rows(edit p:, edit t:, edit b:, edit events:, edit raw:, s: after, array:, key:)
+	if new==0: return LO_POLICY_NONE
+	if not lo_policy_pair(edit t:, b:, before:, after:, old:, new:): return LO_POLICY_NONE
+	let head=lo_policy_dirty(edit t:, b:, root: old, first: 0)
+	return lo_policy_dirty(edit t:, b:, root: new, first: head)

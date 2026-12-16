@@ -326,3 +326,88 @@ A direct single-thread retry ran the linked delivery executable with
 JavaScript copy again failed before the Rust test reached its seed loop.
 Several Bun cases exceeded their deadlines and other assertions also
 failed. See [the retry output](oracle/delivery-retry-failure.txt).
+
+## Shared plan view and sheet publication
+
+The plan view is a table of words. The shared K functions count nodes
+and step to a parent. The sheet requests only non-pin style bindings
+on the selected node. It queries nodes and resources for retention and
+link disposition, and reads literal expressions with the unchanged
+plan bytecode walker. The isolated check selects that walker's closure.
+Joining all six vendor files without the lead's text join produced
+“plan_utf8 failed certify no_alloc, plan_reader_str failed certify no_alloc”.
+Neither function is reachable here. The integration order keeps the
+whole files so the lead can coalesce identical declarations.
+
+K owns both file arenas and metadata matching. The caller lends the
+output as temporary rendering room before K stores all files in order.
+An insufficient buffer discards the private map. The adapter still
+projects the plan afresh per call, which can cost quadratic work across
+many sites. It also lends the retained sheet buffers and obtains pointer,
+lowering, tuple and mode facts from Rust. No parity or complete row claim.
+
+The focused three-arm run passed five tests. Three deliberate changes
+and four kmutate faults were refused, including the exact output size
+boundary. The first integrated build failed at the new adapter's direct
+index of Rows<BindingsRow> (E0608). It now calls Plan::binding with
+BindingsId. The original module and scoped Rust results in reference.json
+are earlier controls with the same Rust pin. The fresh differential adds
+one million comparisons of file bytes and remapped metadata.
+
+## Motion assets and inputs
+
+A second root owns two independent WebFile indexes and their byte pools.
+The existing JS writer uses the output loan until the asset arena has
+copied the bytes. A short hash buffer or asset buffer publishes neither
+result. The root replaces an existing path and preserves unrelated rows.
+Two focused manual faults and two sampled mutations were rejected.
+
+oracle/gates.py links the adapter methods with small host fixtures and
+the same native library. It checks the nonliteral binding in site.txt,
+the first snapshot trace in traces.txt and the photo runtime vector in
+motion.txt, with the digest of the three test bytes. The ordinary run
+matched. Returning zero without calling each new entry made each of
+six comparisons fail. This evidence concerns the new crossings alone.
+It does not cover every earlier adapter entry. The fixture gives the
+motion publisher admitted bytes. It cannot show validation equivalence.
+
+The lead assembler accepted the 42 unheld top-level groups including
+these changes (690 source files, 93,167 lines). This is an assembly
+check. Verification counts refer to the standalone CSS group. The
+linked CSS-only build passed four original module tests with four
+direct observations. The three-arm CSS-only check passed 337 tests
+and 1,884 Wasm calls, with 512 approved and 439 residual sites on each
+target. The publication generator compared one million additional maps
+against the original finalize_files, including range and file bytes.
+
+## Combined evidence on 3214567e
+
+Both native64 and wasm32 passed Lean with 526 approved sites and 440
+residual sites. All 340 tests passed on native-o3, native-asan-ubsan and
+Pilot. The six vector sets have 2,033 lines. The release Wasm comparison
+passed 1,884 calls. Five generators each completed a million comparisons.
+The normalizer now reports the count after the last comparison. The
+mutation run exercised only plan, publication and motion_files. It refused
+five deliberate changes and six samples. Identical closures carry earlier
+results for 24 deliberate and 24 executable sampled rejections in total,
+plus one parser rejection. This was a sample, not an exhaustive sweep.
+
+The differential ran in a scratch checkout of the group. The outer shell
+failed when it tried to save the exit code to zsh's read-only status
+variable after the audit wrote evidence. The six bypass comparisons and
+the measured normalization count ran separately against the same release
+library. Before collecting evidence I compared the joined source and
+generated replay byte for byte, checked the compiler and rustc versions,
+and compared the linked library, generated bindings and adapter texts.
+check.sh differential includes these two additional checks on a fresh
+run. The four original module tests passed with four direct observations.
+The CSS-only revision also passed 19 shadow tests. The broader failures
+recorded earlier still block rung 3. The full suite did not finish in
+the earlier session. Its last log was in paint_edits.
+
+The adapters still retain the physical sheet buffers, call viewport,
+lowering and mode providers, and obtain gesture and validated module
+facts in Rust. Testing every adapter entry for bypass, generating
+malformed module comparisons and proving matching refusal behavior at
+all allocation limits remain open. Neither file is complete. The earlier
+number benchmark measures no part of the new map overhead.

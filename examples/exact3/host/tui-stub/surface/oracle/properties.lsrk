@@ -29,3 +29,23 @@ pub fn test_tui_properties_bad_group() -> bool:
 	var dst: FixedArray[u8, 24]=fixed_new()
 	if tui_surface_field(group: 0,cursor: 0,edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
 	return tui_surface_field(group: 6,cursor: 0,edit dst: dst.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_tui_properties_install() -> bool:
+	facets fuel
+	let effects=b"\x01\x02\x03\x04\x04\x05\x06\x06\x06\x06\x06\x06\x07\x08\x0a\x0b\x0b\x0b\x00"
+	let args=b"\x00\x04\x00\x04\x04\x06\x04\x05\x06\x07\x08\x09\x0a\x00\x04\x01\x02\x03\x00"
+	let names=b"exact-tui-stub/surfacecapsresizepresentedgeometrypresentPixelspresentCellsclearonResizeonFramePresented__tuiUnsubtuituicapabilitiesonCapabilitiesChangesurface"
+	var pos: u32=0
+	var dst: FixedArray[u8, 24]=fixed_new()
+	for i in 0..<effects.len:
+		let r=tui_surface_setup(step: i,exists: false,edit dst: dst.as_mut_slice())
+		if (r>>48)!=as_u64(effects[i]) or ((r>>32)&65535)!=as_u64(args[i]): return false
+		let n=as_u32(r)
+		if n>24 or not names.eq_at(pos,dst.as_slice().take(n)): return false
+		pos+=n
+		if n>0:
+			if tui_surface_setup(step: i,exists: false,edit dst: dst.as_mut_slice().take_mut(n-1))!=0xffffffffffffffff: return false
+		if i!=14 and tui_surface_setup(step: i,exists: true,edit dst: dst.as_mut_slice())!=r: return false
+	if pos!=names.len: return false
+	if tui_surface_setup(step: 14,exists: true,edit dst: dst.as_mut_slice())!=0x9000000000000: return false
+	return tui_surface_setup(step: 19,exists: false,edit dst: dst.as_mut_slice())==0xffffffffffffffff
