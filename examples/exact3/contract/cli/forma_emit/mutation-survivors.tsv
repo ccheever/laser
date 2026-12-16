@@ -10,3 +10,4 @@ sort.lsrk	9	> to >=	cmp is nonzero on this branch, so strict and inclusive compa
 sort.lsrk	10	false to true	The name and text both compare equal. Only identical rows can trade places in the heap. No source IDs leave this function.
 sort.lsrk	56	p<0 to false	cli_fe_row propagates a negative p0 before writing. All remaining iterations return the same refusal and cannot publish another byte.
 sort.lsrk	56	< to <=	Each successful cli_fe_row appends at least the eleven header bytes, so p cannot be zero here.
+parts.lsrk	44	> to >=	At equality the capped right cursor already equals n. Assigning n cannot change it or any other state.

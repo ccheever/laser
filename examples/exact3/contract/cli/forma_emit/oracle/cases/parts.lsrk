@@ -78,3 +78,17 @@ pub fn test_cli_fe_order_ranges() -> bool:
 	if cli_fe_order(n: 2, descending: false, a: b"a", b: b"a", end_a: true, end_b: true, edit q: q.as_mut_slice())!=1: return false
 	if cli_fe_order(n: 2, descending: false, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=2: return false
 	return q[2]==1 and q[3]==2
+
+pub fn test_cli_fe_second_pair() -> bool:
+	facets fuel
+	var q: FixedArray[u64,6]=fixed_new()
+	// The first pair has been drained. A second full pair follows.
+	q[0]=1
+	q[2]=1
+	q[3]=2
+	if cli_fe_order(n: 5, descending: false, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=3: return false
+	if q[1]!=2 or q[2]!=2 or q[3]!=3: return false
+	if cli_fe_order(n: 5, descending: false, a: b"z", b: b"a", end_a: true, end_b: true, edit q: q.as_mut_slice())!=2: return false
+	if cli_fe_order(n: 5, descending: false, a: b"z", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=1: return false
+	if cli_fe_order(n: 5, descending: false, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=3: return false
+	return q[1]==4 and q[2]==4 and q[3]==5

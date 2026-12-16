@@ -10,3 +10,15 @@ pub fn test_cli_fe_charge_overrun() -> bool:
 	if cli_fe_charge(left: 0x7fffffffffffffff, bytes: 0)!=0x7fffffffffffffff: return false
 	if cli_fe_charge(left: 0x8000000000000000, bytes: 1)!=-1: return false
 	return cli_fe_charge(left: 0xffffffffffffffff, bytes: 0xffffffffffffffff)==-1
+
+pub fn test_cli_fe_directory_header() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,1]=fixed_new()
+	var packet: FixedArray[u8,16]=fixed_new()
+	if cli_kept(s: packet.as_slice().take(11), edit ids: ids.as_mut_slice())!=-2: return false
+	if cli_kept(s: packet.as_slice().take(12), edit ids: ids.as_mut_slice())!=0: return false
+	if cli_kept(s: packet.as_slice().take(13), edit ids: ids.as_mut_slice())!=-2: return false
+	packet[0]=1
+	if cli_kept(s: packet.as_slice().take(12), edit ids: ids.as_mut_slice())!=-2: return false
+	if cli_kept(s: packet.as_slice().take(15), edit ids: ids.as_mut_slice())!=-2: return false
+	return cli_kept(s: packet.as_slice(), edit ids: ids.as_mut_slice())==-2
