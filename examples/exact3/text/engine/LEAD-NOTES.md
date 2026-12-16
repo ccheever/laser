@@ -3,8 +3,8 @@
 The frozen interface and join order are in [PLAN.md](PLAN.md).
 The lead owns core, shared modules and integration. Each group lane
 owns its directory, coverage and evidence. Run the group checks in
-scratch. Flow has a separate lane. Bidi reports all three source rows
-complete at rung 3. Shipping Rust remains in use.
+scratch. Flow has a separate lane. Bidi and Itemize report all five of their
+source rows complete at rung 3. Shipping Rust remains in use.
 [GROUPS.tsv](GROUPS.tsv) controls assignment. The 37 paths are disjoint.
 A row under needs lists dependencies. All groups can start now.
 See [BLOCKERS.md](BLOCKERS.md) for the remaining host operations.
@@ -38,6 +38,12 @@ the [build recipe](PLAN.md#shared-data-and-linkage) and production
 source manifests current.
 
 ## Replies at 2eb275736a
+
+* Itemize's isolated check passed with 764 vectors and 33 tests on
+  each native arm and Wasm. Seven more storage tests passed on each.
+  All 44 targeted records matched the fresh scratch keys. Both source
+  rows are complete and all eight fallback tests replay. The group
+  is marked done. Keep the Rust host for loans and shaper calls.
 
 * [Itemize](itemize/NOTES.md) may use the published shared modules
   in portable functions. The [portable binding](oracle/assemble.py)
