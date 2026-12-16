@@ -153,7 +153,7 @@ boundary. Rust str cannot represent those inputs.
 The first isolated run used the sibling sources at b6a8643bd. All nine
 vendored base files also match snapshot 007 byte for byte. The next
 integration merge changed pages and added multipart entry points to
-sanitize. The [six-group run](combined.json) at e8e8008207 picked up
+sanitize. The six-group run at e8e8008207 picked up
 those changes, exposing 68 region functions, 56 pages functions and
 53 routing functions. The embed smoke test made 189 calls on the
 490,787-byte Wasm module. Both targets recorded 4,021 approvals and
@@ -364,3 +364,19 @@ publication. Compare the same inputs with an equivalent Rust bridge and
 with shipping Rust, including peak allocation. A retained map and route
 image should be evaluated together with their lifetime checks. No
 production decision follows from the loader-only baseline.
+
+### Verification after the shared imports
+
+The [full comparison](evidence.json) found no additional failing test
+names. The earlier matrix discrepancy did not recur. Stock Rust and the
+adapter still have broad failures. [The report](REPORT.md) gives each
+suite separately. The publication-only loading case passed while the
+browser-dependent cases stopped before launch. A passing comparison is
+insufficient for rung 3 or adoption.
+
+The [combined dependency build](combined.json) at aa4e82d684 succeeded
+on both targets. An additional join of all 42 groups failed before
+compilation on ten name conflicts. Repeating assembly without regions
+reported all ten again. The group cannot repair the other owners'
+declarations. The conflicts and the still missing runtime interfaces
+are listed [for the lead](NOTES.md).

@@ -39,8 +39,7 @@ aa4e82d684 reported 10 conflicting declarations in other groups. The
 same 10 remained without regions. [Details for the lead](NOTES.md)
 identify the nine route names and one split-stack name.
 
-The isolated build
-had 4,589 approved and 1,779 residual sites and a 487,511-byte module.
+The isolated build had 4,589 approved and 1,779 residual sites and a 487,511-byte module.
 All seven boundary examples passed after moving two writes ahead of a
 slice loan in the eligibility example.
 
@@ -56,7 +55,36 @@ The isolated bypass probe detected all 75 skipped bindings. It changed
 including the new settled value writer each matched a million generated
 Rust inputs. All 761 replay cases passed on optimized native, ASan/UBSan
 and Pilot, then on wasm32. All 102 seeded fault placements failed
-as required. The full stock and adapter comparison is running.
+as required. A faulty loader also failed the seeded unchanged continuation
+test, and the control passed. The generated comparisons covered five
+loader and string operations, three route predicates or lookups and
+four typed entries, with one million cases per entry.
+
+### Full comparison
+
+The [full comparison](evidence.json) returned 0 with no regressions
+and `rung3_passed=false`. The first launch was interrupted during
+the stock build to include the final census writer. The second ran
+`python3 -B oracle/check.py check` in the same private workspace with
+the check.sh environment. It reused Cargo artifacts and repeated
+harvest, stock, builds, replay, mutation, integration and bypass checks.
+
+| Suite | Passed on each | Failed on each | Ignored on each |
+|---|---:|---:|---:|
+| exact-static-web | 1,041 | 43 | 250 |
+| exact-web-routes-check | 86 | 5 | 21 |
+| exact-session-web | 7 | 73 | 1 |
+| Explicit typed navigation | 0 | 1 | 0 |
+| Explicit loading publication | 1 | 0 | 0 |
+| Cold entries | 0 | 2 | 1 |
+
+Failure names and counts agreed. Equal names alone cannot show whether
+the underlying causes agreed. The explicit browser cases failed at
+launch because the pinned checkout lacks playwright-core. Other failed
+tests include byte budgets and publication assertions. The matrix test
+from the previous audit passed in both builds this time. The earlier
+failure remains unexplained. [The bypass record](bypass.json) gives
+the result of skipping each binding.
 
 Only access.lsrk and manifest.lsrk changed in the implementation.
 Their [two samples](oracle/mutation) refused 19 of 24 mutations on
@@ -67,14 +95,14 @@ on the fallback line. The [equivalence record](mutation-survivors.tsv)
 and [runtime witnesses](oracle/refusals.tsv) retain these results.
 
 The repository command timed out at 60 seconds. Its components passed
-separately with seven budgets, 22 caps tests, issue format and 2,305
+separately with seven budgets, 22 caps tests, issue format and 2,371
 references across 337 LLPs with zero errors or unchecked references.
 
 ## Earlier audit checks
 
 Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2 ran on macOS arm64
 with rustc 1.100.1 and Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-All nine base files match snapshot 007. The [combined build](combined.json)
+All nine base files match snapshot 007. The earlier combined build
 at e8e8008207 exposed 68 region functions. Native64 and wasm32 each
 recorded 4,021 approved and 1,852 residual checks. All 189 calls passed
 on the 490,787-byte module. Seven [boundary examples](BLOCKERS.md)
