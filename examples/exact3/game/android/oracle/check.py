@@ -28,7 +28,7 @@ dependencies['files']=dependencies['readings']+['readings']
 dependencies['contacts']=dependencies['input']+['input']
 def parts(name):
     return dependencies.get(name,[])+['types',name]
-modules = dependencies['hosted']+dependencies['input']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save','pump','carrier','dispatch','contacts','ring','files','host','outputs','input','hosted','readings','target','bake']
+modules = dependencies['hosted']+dependencies['input']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save','pump','carrier','dispatch','contacts','ring','files','host','outputs','input','hosted','readings','target','product','bake']
 vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8,'save':73,'pump':30,'host':12,'input':36,'hosted':94,'readings':386,'bake':212,'dispatch':4,'contacts':12,'ring':21,'files':256}
 
 def run(*args, cwd=work, refusal=False):
@@ -127,6 +127,7 @@ def replay(names):
         src+='const ga_'+name+'_data: Slice[u8]=b"'+''.join('\\x%02x'%i for i in data)+'"\n'
         src+=join(['oracle/'+name])
     if 'target' in names: src+=join(['oracle/target'])
+    if 'product' in names: src+=join(['oracle/product'])
     if 'outputs' in names: src+=join(['oracle/outputs'])
     if names==modules: evidence['vectors']=counts
     return src
@@ -214,7 +215,7 @@ if mode in ['integrate','all']:
     integrated(work,evidence)
     if mode=='integrate': sys.exit()
     rust(mixed=True)
-mutants={'target':('if resize: op=3','if resize: op=2'),'outputs':('order.start+1','order.start+2'),'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial'),'pump':('id<first.id','id<=first.id'),'host':('count==ga_outputs','count!=ga_outputs'),'input':('a.id>=32','a.id>32'),'hosted':('axis==3','axis==2'),'readings':('n>64','n>=64'),'bake':('i+1<total','i+1<=total'),'carrier':('if ended: return 1','if ended: return 2'),'dispatch':('if n<8','if n<0'),'contacts':('if first and ga_spare(s)<2','if first and ga_spare(s)<65'),'ring':('if hashes and','if hashes or'),'files':('if op==16:\n','if op==116:\n')}
+mutants={'product':('if opening: return 5','if opening: return 4'),'target':('if resize: op=3','if resize: op=2'),'outputs':('order.start+1','order.start+2'),'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial'),'pump':('id<first.id','id<=first.id'),'host':('count==ga_outputs','count!=ga_outputs'),'input':('a.id>=32','a.id>32'),'hosted':('axis==3','axis==2'),'readings':('n>64','n>=64'),'bake':('i+1<total','i+1<=total'),'carrier':('if ended: return 1','if ended: return 2'),'dispatch':('if n<8','if n<0'),'contacts':('if first and ga_spare(s)<2','if first and ga_spare(s)<65'),'ring':('if hashes and','if hashes or'),'files':('if op==16:\n','if op==116:\n')}
 for name,(a,b) in mutants.items():
     source=replay(parts(name))
     assert source.count(a)==1

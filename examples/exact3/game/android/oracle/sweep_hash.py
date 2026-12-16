@@ -8,7 +8,7 @@ def signature(stem,pin):
     group={'target':'vulkan','carrier':'pump','outputs':'host'}.get(stem,stem)
     files=[Path(stem+'.lsrk'),Path('oracle/sweeps/'+stem+'.tsv')]
     for suffix in ['.lsrk','.bin']:
-        files.append(Path('oracle/'+group+suffix))
+        if group!='product' or suffix!='.bin': files.append(Path('oracle/'+group+suffix))
     if stem!=group and Path('oracle/'+stem+'.lsrk').exists():
         files.append(Path('oracle/'+stem+'.lsrk'))
     if stem=='target': files.append(Path('vulkan.lsrk'))

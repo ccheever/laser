@@ -75,6 +75,7 @@ pub fn android_keycode_to_physical(keycode:i32)->Option<&'static str>{
     return stage/'game'
 
 def adapt():
+    product()
     surface()
     carrier()
     hosted()
@@ -375,3 +376,52 @@ def counters(code):
             }
             let Turn::Wait(next)=turn else{unreachable!()};
 '''+code[b:]
+
+def product():
+    path=src/'product.rs'
+    code=path.read_text()
+    for suffix,op in [('shaders',27),('assets',28)]:
+        code=swap(code,'format!("{game}.'+suffix+'")',f'crate::save::leaf(game,{op},Default::default())')
+    a=code.index('    let bundle = bundle(')
+    b=code.index('    let supported =',a)
+    code=code[:a]+'''    let launch_step=|done,kept,opening,ended|
+        crate::k::ga_launch(done,game.hosted_with_assets.is_some(),kept,opening,ended).unwrap();
+    let mut op=launch_step(0,false,false,false);
+    let mut shaders=None;
+    let mut assets=None;
+    let (saves,mounted)=loop {
+        match op {
+            27=>shaders=Some(bundle(&boot,game.name)?),
+            28=>assets=asset_bundle(&boot,game.name)?,
+            1=>break AtomicSaveWriter::open_mount(&boot.files_dir,game.name)?,
+            _=>unreachable!()
+        }
+        op=launch_step(op,false,false,false);
+    };
+    let bundle=shaders.unwrap();
+'''+code[b:]
+    code=swap(code,'''    if mounted.kept.is_some() {
+        pump = pump.restoring();
+    }''','''    op=launch_step(op,mounted.kept.is_some(),false,false);
+    if op==2 {
+        pump=pump.restoring();
+        op=launch_step(op,false,false,false);
+    }''')
+    a=code.index('        pump.clear_wake();')
+    b=code.index('    };',a)
+    code=code[:a]+'''        assert_eq!(op,3);
+        pump.clear_wake();
+        let mut batch=frame.drain();
+        let opening=pump.opening(&mut batch)?;
+        let pumped=pump.take(batch)?;
+        pumped.refuse_overflow()?;
+        op=launch_step(op,false,opening.is_some(),pumped.ended);
+        match op {
+            5=>break opening.unwrap(),
+            6=>return Ok(()),
+            4=>pump.park(),
+            _=>unreachable!()
+        }
+        op=launch_step(op,false,false,false);
+'''+code[b:]
+    path.write_text(code)
