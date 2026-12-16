@@ -1,0 +1,14 @@
+{
+  "dispatch.lsrk": "8502ca6aa347b515c0549cc8dfe762b8f0a6b278df835f656b0136e203fbe86e",
+  "main.lsrk": "b1690a84d1c6a6ec7da03aa9c85fab5e917d74693e58fb71a38c708c5eda15e8",
+  "oracle/km/audit7/compiler.txt": "79cb85675eaf311757150a4067d3133c6e8841eb885127c5d04d2cbd7378486c",
+  "oracle/km/audit7/win32.tsv": "112f68d6bae3587bd0b36177260a35d16082d00efac68dcd0243fe369f7ee31f",
+  "oracle/platform.lsrk": "6e0ad906b81fe283a4c5bbac874e69229bf01891b2439ec69977f074888dc0cf",
+  "oracle/platform.txt": "9b86b98cce02635141e2795d37102a649b5a0b0588a1d0be5cb869b7a9f7b011",
+  "oracle/recheck.py": "0a23ea826e6555a1a9803ce8459bd67cb2ac63b3b4610c21f4f33186b375dd76",
+  "oracle/replay.lsrk": "8e71e7ad23c679225646019da67ebe8089351ab0b6e8039f8ce2404cbdcd195c",
+  "oracle/startup.json": "8c596e33e33bcaa93d47519d21aeb65f6898597bf4f1129b612aedf0fdc5adab",
+  "oracle/startup.py": "2b8d6fee303656c019c877a1a57d269dca373df3cc79c7faf4125245917af13b",
+  "oracle/vectors.txt": "e9e15304915bada3a825b66a7520a29793b81d8d7b22fee08ae39068fb6d4735",
+  "win32.lsrk": "cdc9bb757d58b8af3383363d20c8e017250b710a79199dbdbd6c6c4a1b9ec69c"
+}

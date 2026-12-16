@@ -107,7 +107,11 @@ pub fn run(plan: Plan) -> Result<(), String> {
                                 std::panic::catch_unwind(move || engine(handle, p, size, rx));
                             PostMessageW(handle as HWND, stopped, 0, 0);
                             let code = ffi::win_unwind(true, outcome.is_err()).unwrap();
-                            outcome.unwrap_or_else(|_| Err(fault(code, 0, "")))
+                            if code == 0 {
+                                outcome.unwrap()
+                            } else {
+                                Err(fault(code, 0, ""))
+                            }
                         }) {
                         Ok(join) => worker = Some(join),
                         Err(e) => {
@@ -257,7 +261,10 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 };
                 let _ = tx.as_ref().unwrap().send(event);
             }
+            31 => PostQuitMessage(data[9] as i32),
             30 => {
+                // The build supplies the same overflow-checks setting as rustc.
+                reply = include!("overflow.rs") as i32;
                 let r = *(lp as *const RECT);
                 data[5..9].copy_from_slice(&[
                     r.left as u32,

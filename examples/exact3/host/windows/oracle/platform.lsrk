@@ -177,3 +177,32 @@ pub fn test_win32_faults() -> bool:
 	if not win32_text(code: 14,want: b"could not display the window frame"): return false
 	if not win32_text(code: 15,want: b"engine panicked"): return false
 	return win32_text(code: 16,want: b"presenter stopped")
+
+@export_abi
+pub fn test_win32_hresult() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=win_fault(code: 1,hr: 0x8007000e,detail: b"",edit dst: dst.as_mut_slice())
+	let want=b"OleInitialize failed (0x8007000e)"
+	return n==want.len and dst.as_slice().eq_at(0,want)
+
+fn win32_rect(left,top,right,bottom: u32,checked: i32,command,w,h: u32) -> bool:
+	var data: FixedArray[u32,10]=fixed_new()
+	data[5]=left
+	data[6]=top
+	data[7]=right
+	data[8]=bottom
+	let got=win_event(prev: 30,msg: 736,wp: 0,lp: 0,reply: checked,edit data: data.as_mut_slice())
+	if got!=command: return false
+	if got==31: return data[9]==1
+	return data[7]==w and data[8]==h and data[9]==20
+
+@export_abi
+pub fn test_win32_dpi_overflow() -> bool:
+	let lo: u32=0x80000000
+	let hi: u32=0x7fffffff
+	if not win32_rect(left: lo,top: hi,right: hi,bottom: lo,checked: 0,command: 7,w: 0xffffffff,h: 1): return false
+	if not win32_rect(left: lo,top: hi,right: hi,bottom: lo,checked: 1,command: 31,w: 0,h: 0): return false
+	if not win32_rect(left: 0,top: hi,right: hi,bottom: lo,checked: 1,command: 31,w: 0,h: 0): return false
+	if not win32_rect(left: 0,top: 0,right: hi,bottom: lo,checked: 1,command: 7,w: hi,h: lo): return false
+	return win32_rect(left: 0xffffffff,top: 0,right: hi,bottom: lo,checked: 1,command: 31,w: 0,h: 0)

@@ -23,7 +23,7 @@ and CARGO_TARGET_DIR set, run `./check.sh` or `./check.sh bench`. The driver
 copies the reference into scratch, runs the recording tests, builds the
 joined K, runs the three test arms and Wasm, seeds mutations, then replaces
 the three sources in the copy and runs the integration checks.
-The harness is 1,293 lines and the adapter 613 lines, excluding generated bindings, the public Rust enum and test data.
+The harness is 1,605 lines and the adapter 620 lines, excluding generated bindings, the public Rust enum and test data.
 
 Host operations 1 through 6 correspond to input tags. Replies 10 and 11
 finish or exit. Request 12 replays the last frame. Requests 13 through 16
@@ -59,13 +59,25 @@ imports record calls, arguments, resulting input events, results and
 errors. This works on Linux without a Windows desktop. Both versions use
 the same Rust dispatch for this isolated comparison. The four original
 integration tests separately run against K dispatch. The platform check
-compares 78 callback vectors, 14 presentation and lifecycle scenarios
-and a million seeded messages with a million clock input pairs. The
+compares 78 callback vectors, 15 presentation and lifecycle scenarios
+and a million seeded messages with a million clock input pairs. NaNs compare by class and all other floats by bits, including signed zeros. The
 clock oracle uses the two expressions from the pinned file so arbitrary
 bit patterns need no conversion to Duration. Every generated binding
 under test must return successfully. A control that uses the original
 Rust twice must agree on every fixed case and fail the return check.
 This does not exercise a live Win32 session.
+
+The platform example builds the rectangle probe twice, setting Rust
+overflow checks explicitly and debug assertions to the opposite value.
+The build supplies the same overflow setting to the native procedure in
+overflow.rs. K requests a quit on checked subtraction overflow. With
+checks off it supplies wrapping dimensions. Both paths use the same K.
+
+Each challenged binding first returns successfully. A test-only change
+to its answer must cause the predicted public effect. Returning stock
+after that call must fail. Full output for the two platform processes
+is saved in platform-stock.log and platform-adapter.log under the
+check directory. Only exit 1 is an expected rejection of stock.
 
 ## Rebuilding and outputs
 
@@ -95,9 +107,11 @@ for the replay. See oracle/km/update5 for the original raw samples.
 
 The new window procedure, pump and engine have their own replay.
 
-    kmutate win32.lsrk --root . --max 160 --run 'python3 oracle/recheck.py win32' --timeout 120 --out "$TMPDIR/win32.tsv"
+    kmutate win32.lsrk --root . --max 40 --jobs 1 --fast 'python3 oracle/recheck.py win32' --run 'python3 oracle/recheck.py' --out "$TMPDIR/win32.tsv"
 
-See oracle/km/update7 for this sample and its compiler pin.
+The current sample and SHA-256 manifest are in oracle/km/audit7.
+The older 160-edit sample in oracle/km/update7 predates the DPI change.
+The compiler pin, inputs and new sample are checked on each full run.
 
 The runner compares the passing test names from the original and
 adapted crates. In a separate negative run the scratch adapter returns

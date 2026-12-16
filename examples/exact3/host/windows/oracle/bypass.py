@@ -68,3 +68,62 @@ def trace_calls(window, tree, d, run, samples, baseline, stock=False):
         else:
             assert trace==["start"]*4, trace
     return dict(dispatch=cases,startup=traces)
+
+
+def answer_controls(window, tree, d, run, samples, original):
+    """Run each challenged entry and also discard a real call in favor of stock."""
+    import json
+    import os
+    from pathlib import Path
+    bindings = window/"src/bindings.rs"
+    saved = bindings.read_text()
+    test = window/"tests/answers.rs"
+    source = (window/"tests/window.rs").read_text()
+    probe = source[:source.index("#[test]")]+"mod stock {\n"+original[original.index("pub use"):]+"\n}\n"
+    probe += """
+#[test]
+fn dispatch_reply() {
+    let stock = stock::dispatch(&mut boot(),stock::Input::Close,Ok).unwrap();
+    let answer = dispatch(&mut boot(),Close,Ok).unwrap();
+    assert!(!stock);
+    let observed = if std::env::var_os("DISCARD").is_some() {stock} else {answer};
+    assert!(observed,"ignored changed Close reply");
+}
+"""
+    edits = {"dispatch":"if prev==0 && event==9 {out_ret=10;}",
+             "start":"if prev==0 && windows && argc==0 {out_ret=5;}",
+             "message":"dst[0]=b'!';", "problem":"dst[0]=b'!';"}
+    def edit(m):
+        code=edits.get(m[2])
+        if not code:
+            return m[1]
+        return m[1]+f'\n    if std::env::var("WINDOW_REPLY").as_deref()==Ok("{m[2]}") {{ {code} }}'
+    try:
+        bindings.write_text(re.sub(r"(let st = unsafe \{ laser_win_(\w+)\(.*?\n    LaserError::from_status\(st\)\?;)",edit,saved))
+        test.write_text(probe)
+        os.environ.pop("WINDOW_REPLY",None)
+        os.environ.pop("DISCARD",None)
+        assert startup(window,tree,d,run)==samples
+        os.environ["WINDOW_REPLY"]="dispatch"
+        cmd=("cargo","test","--offline","--locked","-p","exact-windows","--test","answers")
+        assert "test dispatch_reply ... ok" in run(*cmd,cwd=tree)
+        os.environ["DISCARD"]="1"
+        assert "ignored changed Close reply" in run(*cmd,cwd=tree,expected=101)
+        os.environ.pop("DISCARD")
+        exe=Path(os.environ["CARGO_TARGET_DIR"])/"debug/examples/port_startup"
+        refused=["dispatch"]
+        for name,i in [("start",1),("message",1),("problem",3)]:
+            os.environ["WINDOW_REPLY"]=name
+            stock=samples[i][3]
+            altered=samples[0][3] if name=="start" else "!"+stock[1:]
+            log=run(exe,*samples[i][1],cwd=d,expected=1)
+            assert log.startswith("Error: "),log
+            answer=json.loads(log[7:])
+            assert answer==altered and stock!=altered,(answer,altered)
+            refused.append(name)
+        return refused
+    finally:
+        os.environ.pop("WINDOW_REPLY",None)
+        os.environ.pop("DISCARD",None)
+        test.unlink(missing_ok=True)
+        bindings.write_text(saved)

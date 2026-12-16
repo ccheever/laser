@@ -1,7 +1,8 @@
 import os, json, platform, subprocess, re, shutil, sys
+from samples import verify_samples
 from pathlib import Path
 from startup import startup
-from bypass import bypass, trace_calls
+from bypass import bypass, trace_calls, answer_controls
 from recheck import joined, suite, platform_cases
 from carrier import compare
 d = Path(os.environ["TMPDIR"])
@@ -42,11 +43,15 @@ rust = Path(os.environ["RUST_TREE"])
 results = identify()
 
 
-def run(*args, cwd=None, reject=False):
+def run(*args, cwd=None, reject=False, expected=None, capture=None):
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     label=" ".join(map(str,args)).replace(laser,"laser").replace(str(d),"$TMPDIR").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
     results["commands"].append([label,p.returncode])
-    if bool(p.returncode)!=reject:
+    if capture is not None:
+        capture.write_text(p.stdout)
+    if (p.returncode!=expected if expected is not None else bool(p.returncode)!=reject):
+        if capture is not None:
+            print(f"{label} exited {p.returncode}, expected {expected}. Full output in {capture}",file=sys.stderr)
         print(p.stdout[-3000:])
         raise RuntimeError(label)
     print(label,p.returncode,flush=True)
@@ -105,6 +110,8 @@ for a,b in seeds:
     assert a in base
     check(base.replace(a,b),portable,True)
 platform_seeds=[
+    ("if reply!=0 and ((x|y)", "if reply==0 and ((x|y)"),
+    ("0123456789abcdef","0123456789ABCDEF"),
     ("ArrowLeft|","ArrowLEFT|"),("n>=32768","n>32768"),("if vk==37 and alt","if vk==37 and not alt"),
     ("if prev==6: return 26","if prev==6: return 25"),
     ("if reply==-1:", "if reply==-2:"),("if prev==4 or prev==6:", "if prev==4:"),
@@ -132,7 +139,9 @@ log=cargo()
 results["integration"]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",log)))
 assert passing(log)==baseline and results["integration"]==len(baseline)
 results["ffi_returns"]=trace_calls(window,tree,d,run,samples,baseline)
+results["answer_controls"]=answer_controls(window,tree,d,run,samples,original)
 results["bypass"]=bypass(window,tree,d,run,samples)
+results["focused_samples"]=verify_samples(results["compiler"])
 (d/"evidence.json").write_text(json.dumps(results,indent=2)+"\n")
 print("Evidence written to", d/"evidence.json", flush=True)
 if "bench" in sys.argv:

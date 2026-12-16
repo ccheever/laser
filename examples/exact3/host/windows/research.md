@@ -171,3 +171,16 @@ No live Windows or macOS run was available. Eight 200,000-call Tick
 batches took 3.23–3.41 ms in K including bindings and 0.91–1.10 ms
 in Rust. Peak child RSS was 43,008 KiB. These timings measure clean
 dispatch on shared Linux hardware and exclude the Win32 calls.
+
+## Reply controls and DPI boundaries
+
+At the compiler pin 3214567e the extended replay passed 159 cases
+per arm and in Wasm. Lean approved 90 of 105 sites with 15 residual.
+The 30 explicit mutations and 40 new sampled faults were refused.
+All 78 callback cases and 15 platform scenarios, four rectangles per
+overflow setting, a million generated callbacks and clock pairs,
+seven startup paths and four original tests passed. NaNs compare by
+class and other floating results by bits. See AUDIT-RESPONSE.md for
+the separate negative controls. Eight alternating clean Tick batches
+took 3.40–8.10 ms in K including bindings and 1.01–3.03 ms in Rust.
+Peak child RSS was 43,776 KiB on the shared Linux host.
