@@ -1,0 +1,22 @@
+// image_load.rs waits for xcrun simctl spawn once for each of four binaries.
+// Only the runner can supply the exit status and matching diagnostic.
+record AtLoadRun:
+	seed: u32
+	passed: u32
+
+fn at_load_reply(edit job: AtLoadRun, ok, diagnostic: bool) -> bool:
+	requires job.seed<4
+	if (job.seed==0)!=ok or not diagnostic: return false
+	job.passed+=1
+	job.seed+=1
+	return true
+
+@export_abi
+pub fn test_at_sources_load_runtime() -> bool:
+	var job=AtLoadRun(seed: 0, passed: 0)
+	if not at_load_reply(edit job:, ok: true, diagnostic: true): return false
+	if at_load_reply(edit job:, ok: true, diagnostic: true): return false
+	if at_load_reply(edit job:, ok: false, diagnostic: false): return false
+	for i in 0..<3:
+		if not at_load_reply(edit job:, ok: false, diagnostic: true): return false
+	return job.passed==4
