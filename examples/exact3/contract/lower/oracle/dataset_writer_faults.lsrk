@@ -1,0 +1,33 @@
+from "records.lsrk" import PlanAsm, PlanStrings, PlanSession, PlanText
+from "dataset_plan.lsrk" import plan_strings_new
+from "dataset_writer.lsrk" import ClDatasetWriter, cl_dataset_write_begin, cl_dataset_write_key
+
+@export_abi
+pub fn cl_dataset_writer_guard(op, value: u32) -> bool:
+  var order: FixedArray[u32,3]=fixed_new()
+  var meta: FixedArray[u32,4]=fixed_new()
+  var revision: u32=0
+  var builder: u32=0
+  var scope: u32=0
+  if op==0: revision=value
+  if op==1: builder=value
+  if op==2: scope=value
+  let w=cl_dataset_write_begin(generation: 8, revision:, builder:, scope:, order: order.as_slice(), meta: meta.as_slice())
+  return w.phase==3
+
+@export_abi
+pub fn cl_dataset_writer_capacity() -> bool:
+  facets fuel
+  var order: FixedArray[u32,3]=fixed_new()
+  var meta: FixedArray[u32,4]=fixed_new()
+  order[1]=1
+  meta[0]=1
+  var w=cl_dataset_write_begin(generation: 8, revision: 1, builder: 2, scope: 3, order: order.as_slice(), meta: meta.as_slice())
+  var session=PlanSession(last: 0)
+  var pool=plan_strings_new(edit session:)
+  var spans: Arena[PlanText]=arena_new(0)
+  var text: Arena[u8]=arena_new(0)
+  var index: Arena[u32]=arena_new(0)
+  var body: Arena[u8]=arena_new(0)
+  let r=cl_dataset_write_key(edit w:, generation: 8, builder: 2, scope: 3, keys: b"", order: order.as_slice(), edit pool:, edit spans:, edit text:, edit index:, edit body:)
+  return r==4294967295 and w.phase==1 and body.len==0 and spans.len==0

@@ -65,6 +65,23 @@ def service_source():
     return import_records(assemble()[0])
 
 
+def stage_dataset_writer(src,work,source):
+    roots=['cl_dataset_typed_resume','cl_dataset_binding_resume','cl_text','CL_NONE']
+    body=reachable(source,roots).replace('@export_abi\n','')
+    attach=declarations(source)[1]['cl_dataset_attach']
+    imports='from "bindings.lsrk" import ClBindingBatch, cl_bind_push\n'
+    text=imports+body.replace('\nfn cl_text(', '\npub fn cl_text(')+'\npub '+attach
+    (work/'dataset_ops.lsrk').write_text(text)
+    # Keep one Plan record owner. Select only the builder operations
+    # used by this writer and its caller in the direct tests.
+    keys=['plan_asm_new','plan_builder_str','plan_asm_str','plan_asm_native_props',
+          'plan_asm_finish','plan_builder_code','plan_strings_new','plan_asm_bool']
+    builder=(src/'vendor/plan/shared/builder.lsrk').read_text().expandtabs(2)
+    _,records=declarations((src/'vendor/plan/shared/records.lsrk').read_text().expandtabs(2))
+    imports,header,body=plan_imports('dataset_plan',reachable(''.join(records.values())+builder,keys),records)
+    (work/'dataset_plan.lsrk').write_text(imports+header+body)
+
+
 def stage_origin_job(work,source):
     roots=['cl_col_read_index','cl_origin_has_write','cl_origin_subject','cl_declare_origin',
            'cl_col_draft','cl_col_finalize','cl_origin_encode']
@@ -296,7 +313,7 @@ def verify_sweep_inputs(src, work):
         raise ValueError('duplicate mutation input')
     pending=['oracle/shared_wasm.js','oracle/service_faults.js','oracle/service_faults.py',
              'staged/fields.lsrk']
-    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows','origin_job'):
+    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows','origin_job','dataset_writer'):
         pending.extend((f'staged/{name}.lsrk',f'staged/{name}_test.lsrk',
                         f'oracle/{name}_faults.lsrk'))
     while pending:
@@ -339,6 +356,7 @@ def shared_checks(run, src, work, laser):
     stage_element_scope(work,source)
     stage_host_rows(work,source)
     stage_origin_job(work,source)
+    stage_dataset_writer(src,work,source)
     stage_style_check(src,work)
     stage_anatomy(src,work)
     stage_roles(src,work)

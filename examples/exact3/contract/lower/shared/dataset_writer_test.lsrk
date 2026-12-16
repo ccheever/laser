@@ -1,0 +1,107 @@
+from "records.lsrk" import PlanAsm, PlanText, PlanSession, PlanStrings, PlanCodePatch, PlanCode
+from "bindings.lsrk" import ClBindingBatch, cl_bind_begin, cl_bind_read
+from "dataset_plan.lsrk" import plan_strings_new, plan_asm_bool
+from "dataset_writer.lsrk" import ClDatasetWriter, cl_dataset_write_begin, cl_dataset_write_key, cl_dataset_write_reply, cl_dataset_write_finish
+
+// Two sorted keys, with the second key earlier in the authored bytes.
+// The writer accepts a Bool and an Option<Bool>, or a refusal in mode 2.
+fn cl_dataset_fixture(mode: u32) -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var order: FixedArray[u32,6]=fixed_new()
+  order[0]=1
+  order[1]=2
+  order[2]=8
+  order[4]=1
+  order[5]=4
+  var meta: FixedArray[u32,4]=fixed_new()
+  if mode!=1:
+    meta[0]=2
+    meta[1]=1
+    meta[2]=8
+  var w=cl_dataset_write_begin(generation: 40, revision: 3, builder: 6, scope: 7, order: order.as_slice(), meta: meta.as_slice())
+  var types: FixedArray[u32,15]=fixed_new()
+  types[0]=3
+  types[1]=3
+  types[3]=5
+  types[7]=7
+  types[11]=9
+  var session=PlanSession(last: 0)
+  var pool=plan_strings_new(edit session:)
+  var spans: Arena[PlanText]=arena_new(0)
+  var text: Arena[u8]=arena_new(0)
+  var index: Arena[u32]=arena_new(0)
+  var body: Arena[u8]=arena_new(0)
+  var labels: Arena[u64]=arena_new(0)
+  var patches: Arena[PlanCodePatch]=arena_new(0)
+  var code: Arena[u8]=arena_new(0)
+  var bodies: Arena[PlanText]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  var batch=cl_bind_begin(generation: 40)
+  var cells: Arena[u64]=arena_new(0)
+  let count=meta[0]
+  for i in 0..<2:
+    if i>=count: break
+    if w.phase!=1 or w.cursor!=i: return false
+    if cl_dataset_write_key(edit w:, generation: 39, builder: 6, scope: 7, keys: b"ba", order: order.as_slice(), edit pool:, edit spans:, edit text:, edit index:, edit body:)!=none: return false
+    let attr=cl_dataset_write_key(edit w:, generation: 40, builder: 6, scope: 7, keys: b"ba", order: order.as_slice(), edit pool:, edit spans:, edit text:, edit index:, edit body:)
+    if attr!=order[i*3+2] or w.pending!=attr or w.phase!=2: return false
+    if cl_dataset_write_key(edit w:, generation: 40, builder: 6, scope: 7, keys: b"ba", order: order.as_slice(), edit pool:, edit spans:, edit text:, edit index:, edit body:)!=none: return false
+    if cl_dataset_write_reply(edit w:, generation: 40, builder: 6, scope: 7, attr:, ty: i, ok: true, body:, order: order.as_slice(), types: types.as_slice())!=5: return false
+    if mode!=3 and not plan_asm_bool(state: w.assembly, edit dst: body, value: i==0): return false
+    if cl_dataset_write_reply(edit w:, generation: 40, builder: 5, scope: 7, attr:, ty: i, ok: true, body:, order: order.as_slice(), types: types.as_slice())!=5: return false
+    if cl_dataset_write_reply(edit w:, generation: 40, builder: 6, scope: 8, attr:, ty: i, ok: true, body:, order: order.as_slice(), types: types.as_slice())!=5: return false
+    if cl_dataset_write_reply(edit w:, generation: 40, builder: 6, scope: 7, attr: i, ty: i, ok: true, body:, order: order.as_slice(), types: types.as_slice())!=5: return false
+    if cl_dataset_write_reply(edit w:, generation: 40, builder: 6, scope: 7, attr:, ty: none, ok: true, body:, order: order.as_slice(), types: types.as_slice())!=5: return false
+    var ty=i
+    if mode==2: ty=2
+    let status=cl_dataset_write_reply(edit w:, generation: 40, builder: 6, scope: 7, attr:, ty:, ok: mode!=3, body:, order: order.as_slice(), types: types.as_slice())
+    if mode==2 or mode==3: return status==1 and w.phase==0 and w.pending==attr and batch.count==0
+    if i==0 and status!=3: return false
+    if i==1 and status!=0: return false
+  if w.phase!=3 or w.cursor!=count or pool.count!=count: return false
+  if count!=0 and (text.len!=2 or text.at(0)!=97 or text.at(1)!=98): return false
+  var limit: u32=16
+  if mode==4: limit=0
+  let value=cl_dataset_write_finish(edit w:, generation: 40, builder: 6, scope: 7, edit body:, labels:, patches:, edit code:, edit bodies:, edit links:, edit batch:, edit cells:, limit:)
+  if mode==4: return value.offset==none and w.phase==0 and batch.count==0
+  if value.offset!=0 or value.len!=count*7+6 or code.len!=value.len or batch.count!=1 or w.phase!=4: return false
+  if not w.assembly.finished or code.at(code.len-1)!=40 or code.at(code.len-6)!=46 or code.at(code.len-5)!=as_u8(count): return false
+  for i in 0..<2:
+    if i>=count: break
+    if code.at(i*7)!=2 or code.at(i*7+1)!=as_u8(i) or code.at(i*7+5)!=1 or code.at(i*7+6)!=as_u8(1-i): return false
+  var row: FixedArray[u32,5]=fixed_new()
+  if not cl_bind_read(batch:, cells:, generation: 40, index: 0, edit row: row.as_mut_slice()): return false
+  if row[0]!=0 or row[1]!=219 or row[2]!=0 or row[3]!=value.len or row[4]!=meta[1]: return false
+  let again=cl_dataset_write_finish(edit w:, generation: 40, builder: 6, scope: 7, edit body:, labels:, patches:, edit code:, edit bodies:, edit links:, edit batch:, edit cells:, limit:)
+  return again.offset==none and batch.count==1 and code.len==value.len
+
+pub fn test_cl_dataset_body() -> bool:
+  facets fuel
+  return cl_dataset_fixture(mode: 0) and cl_dataset_fixture(mode: 1)
+
+pub fn test_cl_dataset_failures() -> bool:
+  facets fuel
+  return cl_dataset_fixture(mode: 2) and cl_dataset_fixture(mode: 3) and cl_dataset_fixture(mode: 4)
+
+pub fn test_cl_dataset_begin() -> bool:
+  facets fuel
+  var order: FixedArray[u32,3]=fixed_new()
+  var meta: FixedArray[u32,4]=fixed_new()
+  for i in 0..<6:
+    var n: u32=4
+    meta[0]=1
+    meta[1]=0
+    meta[2]=0
+    meta[3]=0
+    if i==0: n=3
+    if i==1: meta[0]=2
+    if i==2: meta[1]=2
+    if i==3: meta[2]=1
+    if i==4: meta[3]=1
+    if i==5:
+      order[2]=4294967295
+      meta[2]=4294967295
+    let w=cl_dataset_write_begin(generation: 8, revision: 1, builder: 2, scope: 3, order: order.as_slice(), meta: meta.as_slice().take(n))
+    if w.phase!=0: return false
+  return true

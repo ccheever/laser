@@ -67,7 +67,7 @@ FinalizeAccount	callback	contract/lower/src/origin.rs	781	published
 OriginState reads writes and draft type cache	storage	contract/lower/src/origin.rs	781	published
 origin::write_bound named	callback	contract/lower/src/origin.rs	781	published
 CollectionPlan	payload	contract/lower/src/origin.rs	781	open
-Lowerer dataset plan writers	callback	contract/lower/src/dataset.rs	761	open
+Lowerer dataset plan writers	callback	contract/lower/src/dataset.rs	761	published
 Style property and motion parser	callback	contract/lower/src/dataset.rs	761	open
 params::Resolver	map	contract/cli/tests/it/forma_set_param.rs	717	published
 Lowerer vocabulary hints and tag naming	callback	contract/lower/src/style_hosts.rs,contract/lower/src/vocab.rs	693	open

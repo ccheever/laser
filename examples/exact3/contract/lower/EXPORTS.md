@@ -1575,3 +1575,31 @@ The production join uses collections directly.
    authority selection once. Lend eight output bytes and nine work
    counters. Use the result with Plan's checked CollectionPlan operation
    when published. No encoded account is available from the header alone.
+
+## Dataset binding writer
+
+Import shared/dataset_writer.lsrk and the same Plan records and
+ClBindingBatch as the binding pass. For standalone imports use
+`stage_dataset_writer(src, work, service_source())` from oracle/shared.py
+with the staged bindings, records, rows and tables siblings.
+
+* Give cl_dataset_bindings a fresh meta buffer and no prior replies.
+  Call cl_dataset_write_begin on status 3, or 0 for an empty row.
+  Retain its selected key bytes and immutable order throughout the call.
+  Keep a fresh body, label and patch arena with the writer. Revision
+  identifies the checked type table. Generation, builder and scope
+  identify the lowering job.
+* In phase 1 call cl_dataset_write_key with the Plan's string pool.
+  The result is the attribute to compile or 4294967295 on failure.
+  In phase 2 emit that expression on the writer's PlanAsm and body
+  with the same labels and patches. Leave off Return and retain the
+  updated assembler. Call cl_dataset_write_reply with the actual type
+  ID. Status 3 requests another key, 0 permits finishing, 1 preserves
+  a compile error or invalid scalar, 5 rejects a stale reply.
+* In phase 3 call cl_dataset_write_finish with the same private
+  builder's code pool and element batch. It writes NativeProps, fixes
+  label references, appends Return and interns the body. The result
+  names the admitted Code. Phase 4 has already attached property 219.
+  Phase 0 drops the private attempt. Publish the entire element batch
+  once with cl_admit_bindings and use plan_builder_node_attached to
+  consume its range.

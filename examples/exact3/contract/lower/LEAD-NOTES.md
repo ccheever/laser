@@ -2555,3 +2555,19 @@ same builder to the operation in job.pending. A reply is required
 even after cancellation. Complete before cl_origin_header. This
 does not supply the missing CollectionPlan operation, the authored
 expression producer or an implementation of the caller's callback.
+
+## Dataset binding publication at 31a620780c
+
+### vocabulary, expressions and elements
+
+Use ClDatasetWriter and cl_dataset_write_begin, cl_dataset_write_key,
+cl_dataset_write_reply and cl_dataset_write_finish in
+shared/dataset_writer.lsrk. See EXPORTS.md for staging and status
+codes. This replaces the Rust key interner call, Asm::str, member
+count and NativeProps emission, code interning and per-row publish
+in dataset_bindings. The provider still has to emit each actual
+expression at the active scope on the borrowed PlanAsm before
+returning its checked type ID. Keep the labels and patches relative
+to the whole dataset. Use the existing cl_admit_bindings and
+plan_builder_node_attached for the entire element, including the
+new row. Do not copy the projected row back into a second batch.

@@ -17,6 +17,7 @@ def check_faults(root, name):
                       'cli_sites': ('cli_sites', 2), 'cli_app': ('cli_app', 2), 'views': ('view', 3), 'locals': ('locals', 3),
                       'element_scope': ('element_scope', 1), 'host_rows': ('host_rows', 1),
                       'origin_job': ('origin_job', 3),
+                      'dataset_writer': ('dataset_writer', 3),
                       'collection_args': ('collection_args', 1), 'messages': ('messages', 1), 'font_store': ('font_store', 7), 'filters': ('filters', 2),
                       'checked_job': ('checked', 7), 'scans': ('scan', 3), 'style_check': ('style_check', 3),
                       'scope_walk': ('walk', 3), 'facts': ('facts', 10), 'syntax_index': ('syntax', 3),
@@ -40,6 +41,7 @@ def check_faults(root, name):
                      'component_names', 'component_name_ops', 'asset_windows', 'asset_catalog', 'asset_read', 'asset_ops',
                      'route_lower', 'route_ops', 'term_emit', 'term_emit_ops', 'param_ranges', 'cli_result', 'cli_result_test',
                      'collection_args', 'collection_ops', 'element_scope', 'element_ops', 'host_rows', 'host_ops', 'origin_job', 'origin_job_ops',
+                     'dataset_writer', 'dataset_ops', 'dataset_plan',
                      'element_attrs', 'element_attrs_test', 'pool', 'param_visit', 'param_visit_test', 'rewrite_ops',
                      'file_tokens', 'token_ops', 'param_folded', 'folding', 'checksum', 'fold_ops', 'fold_sources', 'expanded', 'syntax_equality', 'thunk_ops', 'thunk_index', 'thunk_index_test'):
             path=root/(part+'.lsrk')
@@ -93,7 +95,7 @@ def check_faults(root, name):
         elif service=='file_tokens':
             changes=[('if not data.push(dst[i]):','if (generation==41 and i==2) or not data.push(dst[i]):'),
                      ('if not cl_design_publish(', 'if generation==42 or not cl_design_publish(')]
-        elif service in ('equality','asset_windows','param_folded','host_rows','origin_job'):
+        elif service in ('equality','asset_windows','param_folded','host_rows','origin_job','dataset_writer'):
             changes=[]
         elif service=='row_check':
             changes=[('if not broken.push(', 'if state.error==42 or not broken.push(')]
