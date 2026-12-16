@@ -1963,3 +1963,15 @@ of an Image. The Rust probe uses the original ActionIntents initializer
 and enumerates sequences of up to four entries across all five lists.
 The package fault checks discard the whole reply or its final row
 and require different assertions from the original settings test.
+
+## Marked action output
+
+The provider can write through Scope and return another set of
+writes for the same slots. The K writer assigns hook payloads to
+the same lists after ordinary entries and tags each loan from its
+source arena position. The mounted fixture stages 222 through Scope
+and 444 through the hook, first for the same slot and then for the
+last public slot. A refusal line and an extra journal line expose
+ordering. A trap after both writes must leave the session unchanged.
+The stock probe also records the number of marker queries and the
+length passed to an installed provider returning an empty slice.

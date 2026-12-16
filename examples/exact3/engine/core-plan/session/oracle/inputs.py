@@ -719,7 +719,10 @@ def project(run, rust, work, appkit):
     if not appkit:
         run(2, "./harvest", "--boot-check")
         run(2, "./harvest", "--style-check")
-    return run(2, "./harvest")
+    normal = run(2, "./harvest")
+    if appkit:
+        return normal
+    return normal + run(2, "./harvest", "--mixed-check")
 
 
 def generated(run, rust, work):

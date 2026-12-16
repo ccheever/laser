@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 3,864 production K lines. The index handoff preserves 1,770
+with 3,882 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,574 production lines.
 Ten collaborator directories have landed through 03cc742837. The
@@ -1736,3 +1736,13 @@ shared cases per target. The five owners, regions and joined
 library linked. LEAN certified 10,025/17,316 sites.
 See joined-evidence.json. This includes the action output writer
 and precedes the separate marked output loans.
+
+## Marked action output
+
+The stock harness returned 13,862 vectors including 90 AppKit
+cases and 56 new observations. The new cases cover 40 calls over
+one to eight roots. Native three-arm and wasm32 passed 431/431
+tests. Wasm32 LEAN certified 7,863/10,754 sites. The adapter
+type-checked with rustc. Full mounted verification and six new
+mutation checks remain pending. The typed scope and general linked
+evaluator still use Rust. The action row remains partial.

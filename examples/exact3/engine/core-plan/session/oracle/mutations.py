@@ -910,3 +910,12 @@ EDITS.update({
     'writer_boundary': ('if typed: status=2', 'if not typed: status=2'),
     'writer_role': ('let role=call[0]==6', 'let role=call[0]!=6'),
 })
+
+EDITS.update({
+    'mixed_probe': ('if answer==0: return 1', 'if answer==0: return 6'),
+    'mixed_empty': ('present: answer==2', 'present: answer==1'),
+    'mixed_prefix': ('if graph<width: width=graph', 'if graph>width: width=graph'),
+    'mixed_origin': ('if as_u64(id)>ordinary: dst[p]', 'if as_u64(id)>=ordinary: dst[p]'),
+    'mixed_slot': ('key=as_u64(extra[i])', 'key=0'),
+    'mixed_notes': ('n=notes\n\t\tfor i', 'n=0\n\t\tfor i'),
+})

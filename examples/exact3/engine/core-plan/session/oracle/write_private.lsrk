@@ -21,10 +21,12 @@ fn cp_action_output_trace(args: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	let n=as_u32(msg[0])
 	let m=as_u32(msg[2])
-	if n>4 or n>args.len or m>args.len-n: return 8
+	let e=as_u32(msg[5])
+	let notes=as_u32(msg[6])
+	if n>4 or e>4-n or n+e>args.len or m>args.len-n-e: return 8
 	var slots: FixedArray[u32,4]=fixed_new()
-	for i in 0..<n: slots[i]=as_u32(args[i])
+	for i in 0..<n+e: slots[i]=as_u32(args[i])
 	let lines=as_u32(msg[1])
 	let commands=as_u32(msg[3])
 	let reset=msg[4]!=0
-	return cp_session_write_action(slots: slots.as_slice().take(n), lines:, demands: args.tail(n).take(m), sends: args.tail(n+m), commands:, reset:, edit dst: msg)
+	return cp_session_write_action(slots: slots.as_slice().take(n), lines:, demands: args.tail(n+e).take(m), sends: args.tail(n+e+m), commands:, reset:, extra: slots.as_slice().tail(n).take(e), notes:, edit dst: msg)

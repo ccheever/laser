@@ -1085,7 +1085,10 @@ request and response are tested separately in shared/writes_tests.
 ## Action hooks
 
 `cp_session_hook_mode` selects plain or marked dispatch from the
-provider loan and marker presence. A provider with an empty marker
+provider loan and marker presence. Start with answer 0. Request 1
+borrows markers and needs answer 1 for None or 2 for Some. Request
+6 selects plain execution. Request 7 carries the public slot count
+in the high word. A provider with an empty marker
 list still selects marked dispatch. `cp_session_hook_commit` consumes
 one settlement outcome. Its high word identifies the provider. The
 low word is 1 on acceptance and 2 on refusal. Zero skips the call.
@@ -1127,3 +1130,17 @@ DATA and the provider sees settled failures even without new work.
 Deferred effects remain behind a single optional pointer in Rust.
 The shared K preparation path keeps an empty effects arena for a
 turn without commands, timers or live values.
+
+## Marked action results
+
+Operation 152 compares the number of marker calls, dispatch and
+snapshot width with stock Rust. Operation 151 accepts separate
+scope and hook loans. Its first five input words count ordinary
+writes, journal entries, demand words and commands and carry the
+reset flag. Words 5 and 6 count extra writes and lines. The payload
+holds ordinary slot ids, extra slot ids, demand pairs and send ids.
+
+K appends hook loans to the same arena before sealing the batch.
+Returned tags 6 and 7 index the hook's values and strings. They
+follow all ordinary writes and ordinary journal entries respectively.
+A failed callback publishes neither list.

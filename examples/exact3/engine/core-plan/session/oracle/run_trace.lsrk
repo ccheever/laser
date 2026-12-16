@@ -2,7 +2,7 @@ fn cp_run_trace(edit msg: Slice[u64]) -> u32:
 	facets no_gc
 	if msg.len<3: return 8
 	var mode=as_u32(msg[1])
-	if mode==7: mode=cp_session_hook_mode(provider: 1, action: 0, present: true)
+	if mode==7: mode=as_u32(cp_session_hook_mode(provider: 1, action: 0, answer: 2, authored: 10, graph: 10))
 	let call=cp_session_run(provider: as_u32(msg[0]), mode:)
 	let request=as_u32(call)
 	msg[0]=call>>32
@@ -15,10 +15,14 @@ fn cp_run_trace(edit msg: Slice[u64]) -> u32:
 
 pub fn test_cp_run_wire() -> bool:
 	facets no_gc, fuel
-	if cp_session_hook_mode(provider: 0, action: 5, present: true)!=0: return false
-	if cp_session_hook_mode(provider: 0, action: 5, present: false)!=6: return false
-	if cp_session_hook_mode(provider: 7, action: 5, present: false)!=6: return false
-	if cp_session_hook_mode(provider: 7, action: 5, present: true)!=7: return false
+	if cp_session_hook_mode(provider: 0, action: 5, answer: 2, authored: 1, graph: 1)!=0: return false
+	if cp_session_hook_mode(provider: 0, action: 5, answer: 0, authored: 1, graph: 1)!=6: return false
+	if cp_session_hook_mode(provider: 7, action: 5, answer: 0, authored: 1, graph: 1)!=1: return false
+	if cp_session_hook_mode(provider: 7, action: 5, answer: 1, authored: 1, graph: 1)!=6: return false
+	if cp_session_hook_mode(provider: 7, action: 5, answer: 2, authored: 4, graph: 1)!=0x100000007: return false
+	if cp_session_hook_mode(provider: 7, action: 5, answer: 2, authored: 3, graph: 4)!=0x300000007: return false
+	if cp_session_hook_mode(provider: 7, action: 5, answer: 2, authored: 0x100000000, graph: 0x100000000)!=0: return false
+	if cp_session_hook_mode(provider: 7, action: 5, answer: 3, authored: 1, graph: 1)!=0: return false
 	if cp_session_hook_commit(provider: 0, refused: true)!=0: return false
 	if cp_session_run(provider: 5, mode: 8)!=0: return false
 	if cp_session_run(provider: 5, mode: 4)!=0x500000003: return false
@@ -140,4 +144,18 @@ fn cp_boundary_trace(key: Slice[u8], edit msg: Slice[u64]) -> u32:
 	msg[0]=tag&0xffffffff
 	msg[1]=tag>>32
 	msg[2]=as_u64(n)
+	return 0
+
+fn cp_marker_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	let provider=as_u32(msg[0])
+	let action=as_u32(msg[1])
+	let authored=msg[3]
+	var branch=cp_session_hook_mode(provider:, action:, answer: 0, authored:, graph: authored)
+	msg[0]=0
+	if branch==1:
+		msg[0]=1
+		branch=cp_session_hook_mode(provider:, action:, answer: as_u32(msg[2]), authored:, graph: authored)
+	msg[1]=branch&0xffffffff
+	msg[2]=branch>>32
 	return 0

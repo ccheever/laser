@@ -29,6 +29,7 @@ impl<const DATA: bool, const SELECT: u32> Session<DATA, SELECT> {
             scope.allowed = Some((plan, row.writes));
             scope.declared = row.writes.iter().map(|id| plan.write(id).slot.0.into()).collect();
             let mut refusal = None;
+            let mut extras = port::HookOutput::default();
             loop {
                 match phase {
                     3 => {
@@ -37,7 +38,7 @@ impl<const DATA: bool, const SELECT: u32> Session<DATA, SELECT> {
                     }
                     4 => {
                         #[cfg(not(exact_core_no_std))]
-                        let result = port::dispatch_action(plan, state, id, params, &mut scope);
+                        let result = port::dispatch_action(plan, state, id, params, &mut scope, &mut extras);
                         #[cfg(exact_core_no_std)]
                         let result = eval(state.run, &state.actions[id.0 as usize], plan, &mut scope)
                             .map(drop).map_err(ActionError::Trap);
@@ -48,7 +49,7 @@ impl<const DATA: bool, const SELECT: u32> Session<DATA, SELECT> {
                         state.session_port.as_ref().unwrap().end_action();
                     }
                     6 => refusal = port::validate_sends(DATA, &scope.sends).err(),
-                    7 => return port::action_output(scope),
+                    7 => return port::action_output(scope, extras),
                     12 | 13 => return Err(refusal.unwrap()),
                     _ => panic!("invoke writer request {phase}"),
                 }

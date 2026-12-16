@@ -76,3 +76,86 @@ fn marked_turns() {
     }
     assert_eq!(observed.borrow().decisions,[true,false,false]);
 }
+
+// A present empty marker list still selects the hook. Stage one
+// ordinary write and refusal line before its two extra outputs.
+fn mixed_turns() {
+    use exact_core_eval::{Scope, Step, Trap};
+    use std::{cell::{Cell, RefCell}, rc::Rc};
+
+    #[derive(Default)]
+    struct Capture {
+        query: Cell<u64>,
+        answer: bool,
+        slot: u32,
+        width: usize,
+        trap: bool,
+        decisions: Vec<bool>,
+    }
+    impl exact_core_plan::ActionHook for Capture {
+        fn markers(&self, id: ActionsId) -> Option<&[u32]> {
+            assert_eq!(id.0, 0);
+            self.query.set(self.query.get()+1);
+            self.answer.then_some(&[])
+        }
+        fn eval_marked(
+            &mut self, _: &Plan, _: ActionsId, _: &[Step], scope: &mut dyn Scope,
+            slots: &[Value], writes: &mut Vec<(SlotsId,Value)>, lines: &mut Vec<String>,
+        ) -> Result<(), Trap> {
+            self.width=slots.len();
+            scope.store(SlotsId(0),Value::Number(222.),18)?;
+            scope.refuse("first","scope");
+            writes.push((SlotsId(self.slot),Value::Number(444.)));
+            lines.push("second".into());
+            if self.trap { Err(Trap::Malformed {pc:21}) } else { Ok(()) }
+        }
+        fn commit_concluded(&mut self, refused: bool) { self.decisions.push(refused); }
+    }
+
+    for n in 1..=8u32 {
+        let mut source=String::from("component App\n");
+        for i in 0..n { source.push_str(&format!("  state n{i} = {i}\n")); }
+        source.push_str("  action mark\n    n0 = 5\n  view\n    text \"mark\"\n");
+        let p=contract::compile(&source).unwrap();
+        for case in 0..5 {
+            let links=exact_core_link::dynamic(StyleColumn::Web);
+            let mut session:Session=exact_core_plan::boot_selected(&p,1,Default::default(),"/",0.,links).unwrap();
+            let slot=if case==4 {n-1} else {0};
+            let hook=Rc::new(RefCell::new(Capture {
+                answer: case>=2, trap: case==2, slot, ..Default::default()
+            }));
+            if case!=0 { session.set_action_hook(Some(hook.clone())); }
+            let issued=session.action(ActionsId(0),&[]);
+            let state=hook.borrow();
+            let marked=state.width>0;
+            let provider=u64::from(case!=0);
+            assert_eq!(state.query.get(),provider,"marker query count");
+            record("mixed_hook",152,"",&[],&[provider,0,1+u64::from(state.answer),n.into()],0,
+                   &[state.query.get(),if marked {7} else {6},state.width as u64]);
+            if case!=0 { assert_eq!(state.decisions,[issued.is_err()]); }
+            if case==2 {
+                assert!(matches!(issued,Err(ActionError::Trap(Trap::Malformed{pc:21}))));
+                assert!(session.journal_lines().is_empty());
+                assert_eq!(session.slot(SlotsId(0)),Some(&Value::Number(0.)));
+                continue;
+            }
+            issued.unwrap();
+            if case<2 {
+                assert_eq!(session.slot(SlotsId(0)),Some(&Value::Number(5.)));
+                continue;
+            }
+            assert_eq!(state.width,n as usize);
+            let lines=session.journal_lines();
+            assert_eq!(lines,["router first refused: scope","second"],"wrong marked journal");
+            let found=(0..n).find(|&i| session.slot(SlotsId(i))==Some(&Value::Number(444.)))
+                .expect("missing marked write");
+            assert_eq!(found,slot);
+            if slot!=0 { assert_eq!(session.slot(SlotsId(0)),Some(&Value::Number(222.))); }
+            let mut out=vec![0,4,1,0,6<<32|1,u64::from(found)];
+            for line in lines {
+                out.extend([if line=="second" {7<<32|1} else {1<<32|1},0]);
+            }
+            record("mixed_hook",151,"",&[0,slot.into()],&[1,1,0,0,0,1,1],0,&out);
+        }
+    }
+}

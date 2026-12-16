@@ -82,6 +82,8 @@ def adapted_session(work, dest, env, records):
         if wrapper:
             commands[-1]["configuration"] = "exact_host_appkit"
         filename = "adapted-styles.log" if cmd[-1] == "--style-check" else "adapted-session.log"
+        if cmd[-1] == "--mixed-check":
+            filename = "adapted-mixed.log"
         with (work / filename).open("a") as log:
             log.write(label + "\n" + proc.stderr)
         if proc.returncode:
@@ -96,6 +98,8 @@ def adapted_session(work, dest, env, records):
     from faults import check_boot, check_runs, check_style_calls, check_write_calls
     check_style_calls((work / "adapted-styles.log").read_text(), item)
     check_runs((work / "adapted-session.log").read_text(), item)
+    from faults import check_mixed
+    check_mixed((work / "adapted-mixed.log").read_text(), expected, item)
     check_write_calls((work / "adapted-session.log").read_text(), item)
     check_boot((work / "adapted-session.log").read_text(), expected, item)
     calls = re.findall(r"^K action (\d+) stores (\d+)$", (work / "adapted-session.log").read_text(), re.M)
@@ -808,6 +812,8 @@ def integrated(work, rust, target, records):
         write_faults(work, dest, env, records)
         state_faults(work, dest, env, records)
         hook_faults(work, env, records)
+        from faults import mixed_faults
+        mixed_faults(work, env, records)
         from faults import before_faults
         before_faults(work, dest, env, records)
         from faults import install_faults, output_faults

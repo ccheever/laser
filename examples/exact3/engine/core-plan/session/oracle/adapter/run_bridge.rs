@@ -74,13 +74,24 @@ fn run_reply(call: u64, reply: u32) -> u64 {
 #[cfg(not(exact_core_no_std))]
 pub(super) fn dispatch_action<const DATA: bool>(
     plan: &super::Plan, state: &super::State, id: super::ActionsId,
-    params: &[super::Value], scope: &mut super::Image<'_, DATA>,
+    params: &[super::Value], scope: &mut super::Image<'_, DATA>, extras: &mut HookOutput,
 ) -> Result<(), super::ActionError> {
     use super::{ActionError, Trap};
     let hook = state.action_hook.as_ref();
-    let marked = hook.is_some_and(|h| h.borrow().markers(id).is_some());
-    let mode = native::ffi::cp_session_hook_mode(u32::from(hook.is_some()), id.0, marked).unwrap();
-    let mut call = state.run.issue(mode);
+    let mode = |answer| native::ffi::cp_session_hook_mode(
+        u32::from(hook.is_some()), id.0, answer,
+        plan.slots.len() as u64, state.graph.slots.len() as u64,
+    ).unwrap();
+    let mut branch = mode(0);
+    if branch == 1 && std::env::var("CP_MIXED_FAULT").as_deref() == Ok("skip") {
+        branch = 6;
+    }
+    if branch == 1 {
+        let present = hook.unwrap().borrow().markers(id).is_some();
+        branch = mode(1 + u32::from(present));
+    }
+    assert!(matches!(branch as u32, 6 | 7));
+    let mut call = state.run.issue(branch as u32);
     let mut extra_writes = Vec::new();
     let mut extra_journal = Vec::new();
     let mut trap = None;
@@ -99,7 +110,7 @@ pub(super) fn dispatch_action<const DATA: bool>(
                 u32::from(trap.is_some())
             }
             4 => {
-                let mut slots: Vec<_> = state.graph.slots.iter().take(plan.slots.len())
+                let mut slots: Vec<_> = state.graph.slots.iter().take((branch >> 32) as usize)
                     .map(|cell| cell.value.clone()).collect();
                 state.session_port.as_ref().unwrap().marked_snapshot(state, &mut slots);
                 trap = hook.unwrap().borrow_mut().eval_marked(
@@ -111,8 +122,7 @@ pub(super) fn dispatch_action<const DATA: bool>(
             5 => return Ok(()),
             6 => return Err(ActionError::Trap(trap.unwrap())),
             7 => {
-                scope.writes.extend(extra_writes);
-                scope.journal.extend(extra_journal);
+                *extras = HookOutput {writes: extra_writes, journal: extra_journal};
                 return Ok(());
             }
             8 => return Err(ActionError::Trap(Trap::Malformed {pc: 0})),
