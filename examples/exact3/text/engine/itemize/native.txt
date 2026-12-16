@@ -1,1 +1,3 @@
 storage.lsrk
+buffer.lsrk
+paragraph.lsrk

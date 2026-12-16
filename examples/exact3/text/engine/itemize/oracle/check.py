@@ -21,7 +21,10 @@ import section
 import runtime_calls
 import storage
 import owner
-import seed
+import prior
+import bridge
+import seam_sample
+import hashlib
 import sample
 import itemize_generated as generated
 
@@ -34,14 +37,18 @@ def provenance(pin):
     version=run(laser,"--version").strip()
     assert "git="+pin in version.split(),version
     snapshots=here.parents[1]/"base/snapshot"
-    newest=max(p for p in snapshots.iterdir() if p.name.isdigit())
+    newest=max(p for p in snapshots.iterdir() if p.name.isdigit()) if snapshots.exists() else None
+    archived=json.loads((folder/"base.json").read_text())
     vendor=here/"vendor/base/007"
     files={}
     for path in sorted(vendor.rglob("*")):
         if path.is_file():
             rel=path.relative_to(vendor)
-            assert path.read_bytes()==(newest/rel).read_bytes(),path
-            files[str(rel)]=newest.name
+            if newest is not None:
+                assert path.read_bytes()==(newest/rel).read_bytes(),path
+            assert hashlib.sha256(path.read_bytes()).hexdigest()==archived.pop(str(rel))
+            files[str(rel)]=newest.name if newest else "007 (digest)"
+    assert not archived
     assert "text.lsrk" in files
     print("base",files,flush=True)
     return dict(compiler=version,base=files,release_lto=os.environ["CARGO_PROFILE_RELEASE_LTO"])
@@ -77,6 +84,8 @@ def build():
     if only_k: owner.build()
     else: owner.test_owner()
     storage_check["owner"]=json.loads((scratch/"buffer.json").read_text())
+    storage_check["sessions"]={name:bridge.build(name) if only_k else seam_sample.observe(name)
+                               for name in bridge.sessions}
     checks=dict(lean=proof,wasm=wasm,storage=storage_check,commands=commands.copy())
     commands.clear()
     if only_k:
@@ -98,18 +107,8 @@ def build():
 def finish(result):
     assert result["compiler_pin"]==compiler_pin()
     differential=result["rungs"]["2"]
-    # Import the previous fixed results only under their original keys.
-    # seed.faults reconstructs each complete mutated program and its hash.
     fixed=json.loads((folder/"fixed.json").read_text())
-    cache=scratch/"mutants"
-    cache.mkdir(exist_ok=True)
-    if fixed["compiler"]==compiler_pin():
-        for data in fixed["results"]:
-            assert data["count"]>0
-            key=data["sha256"]
-            assert len(key)==64 and key.isalnum()
-            (cache/(key+".json")).write_text(json.dumps(data))
-    records=seed.faults()
+    records=prior.fixed(fixed)
     assert records.pop("control")["count"]==differential["passed_per_arm"]
     differential["mutations_refused"]={name:value["count"] for name,value in records.items()}
     differential["mutation_commands"]=[value["command"] for value in records.values()]
@@ -121,10 +120,17 @@ def finish(result):
     counts=Counter(line.split("\t")[0] for line in rows)
     assert set(counts)=={path.name for path in paths} and min(counts.values())>=6
     assert all(line.split("\t")[5]=="refused" for line in rows)
-    differential["kmutate"]=dict(refused=len(rows),per_file=counts,hashes=digest,command="./check.sh sweep")
+    sessions={name:seam_sample.verify(name) for name in bridge.sessions}
+    for name,receipt in sessions.items(): counts[name+".lsrk"]=receipt["refused"]
+    assert set(counts)=={p.name for p in folder.parent.glob("*.lsrk")}
+    differential["kmutate"]=dict(refused=sum(counts.values()),per_file=counts,hashes=digest,
+                                   sessions=sessions,command="./check.sh sweep")
     evidence.write_text(json.dumps(result,indent=2)+"\n")
+    # The lead runs group checks in a disposable tree and reads its local result.
+    if folder.parent.is_relative_to(scratch.parent/"group_checks"/"itemize"):
+        (folder.parent/"evidence.json").write_bytes(evidence.read_bytes())
     print("itemize",differential["vectors"],"per arm",differential["passed_per_arm"],
-          "mutations",len(records),"sample",len(rows),result["rungs"]["3"]["tests"])
+          "mutations",len(records),"sample",sum(counts.values()),result["rungs"]["3"]["tests"])
 
 if __name__=="__main__":
     result=build()

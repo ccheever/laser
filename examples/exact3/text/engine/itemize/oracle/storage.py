@@ -13,7 +13,7 @@ plan = runpy.run_path(str(group/"oracle/stage.py"))
 def assembly():
     layout=[here/"vendor/layout/shared.lsrk"]
     shared=[here/"shared"/(module+".lsrk") for module in ["runs","safety","shape_wait","columns","levels"]]
-    files=layout+[here/path for path in plan["support"]]+shared+[group/p for f in ("join.txt","native.txt") for p in (group/f).read_text().splitlines()]
+    files=layout+[here/path for path in plan["support"]]+shared+[group/p for f in ("join.txt","native.txt") for p in (group/f).read_text().splitlines() if f=="join.txt" or p=="storage.lsrk"]
     return "\n".join(fragment(p) for p in files)+"\n"
 
 def check():

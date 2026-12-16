@@ -6,9 +6,9 @@ The lead supplies the common modules and test driver.
 
 | Rust interface | K counterpart | State and publication |
 |---|---|---|
-| Run, Itemization, Itemization::context | TeRun, TeItemization, te_itemize_context | The paragraph owns the published run and context spans. A missing context is 0xffffffff. |
+| Run, Itemization, Itemization::context | TeItemizeParagraph, TeRun, TeItemization, te_itemize_context | The paragraph owns the published run and context spans. A missing context is 0xffffffff. |
 | InlineBox, InlineEdge, InlineEdge::advance, Edge | TeInlineBox, TeInlineEdge, te_inline_advance, TeEdge | The itemizer owns the open stack, decoration sums and paired splits. Layout owns the node and alignment identities. |
-| itemize, itemize_steps | te_grapheme_boundaries, te_itemize_steps | The preparation task owns work, input loans and staged tables. The fallback provider sees the whole paragraph and one target at a time. |
+| itemize, itemize_steps | TeSchedule, TeShapeWait, te_grapheme_boundaries, te_itemize_steps | The preparation task owns work, input loans and staged tables. The fallback provider sees the whole paragraph and one target at a time. |
 | block_ellipsis | te_block_ellipsis | The shaper receives the ellipsis paragraph and request by value or loan. |
 | Joining::{VirtualJoiner, WholeRun}, joining_run, hidden | TeJoining, te_joining, te_hidden | Joining defaults to 1. Predicates have no state. |
 | runs_glyph_equal | te_runs_glyph_equal | Borrow two glyph lists and compare raw words. |
@@ -29,7 +29,12 @@ of ABI rows into Rust values belong to the test adapter.
 
 The six files in join.txt use the lead's base 007 UTF-8 codec, layout
 units, Unicode tables, cell accessors, grapheme routines and work counter.
-The lead joins storage.lsrk via native.txt. Its seal operation appends the
+The lead joins storage.lsrk and the native owners via native.txt.
+TeItemizeParagraph owns the slots, mapped source pairs, item and atomic
+records, levels, box stack, context IDs and indexed runs. Each request
+retains a ticket through completion or cancellation. TeSchedule saves
+a pending checkpoint until a single resume. The storage module also
+supports publishing all spans through one arena descriptor. Its seal operation appends the
 private spans to K arenas, rolls back a failed append and publishes a
 single TeItemization. Cache and isolated jobs keep local cursors while
 the caller lends slices. On the native path TeItemizeBuffer in buffer.lsrk
@@ -59,23 +64,24 @@ the latter root is supplied. The checked-in evidence is a snapshot.
   the output directory.
 - `./check.sh k` builds and tests K without the Rust checkout. This
   runs the same K replay on the committed vectors and builds the owner.
-- `./check.sh sweep` reuses unchanged results. For an updated test or
-  vector give the affected filenames, for example
-  `./check.sh sweep storage.lsrk`. Changed K sources are detected by hash.
+- `./check.sh sweep` reuses unchanged results. To sample a changed owner,
+  name its file, for example `./check.sh sweep paragraph.lsrk`.
+  The check validates the joined K program and observer hashes.
   The command writes the replacement sample and manifest to scratch.
 - `./check.sh bench` writes six measured pairs to bench.json in scratch.
 
 The generated comparison calls the unmodified stock logic and then the
 linked implementation on the same million seeded inputs. It compares
-each answer and reports the first mismatch. A short control build for
-each binding deliberately skips the entry and checks for a missing
-native return, even when the stock executable supplies the answer.
+each answer and reports the first mismatch. Each binding has two controls.
+One skips the entry and checks for a missing native return even when
+the stock executable supplies the answer. The other replaces a successful
+K result with a binding error. Cancellation in Drop never unwinds.
 A NaN glyph input is invalid. The glyph equality predicate compares
 input bit patterns, including signed zeros and NaN payloads, just as
 Rust uses to_bits. No computed NaN result is compared by payload.
 
-The group has 1,070 K implementation lines. Scaffolding consists of
-377 lines of Rust adapter fragments, 685 lines of Rust probes, tests and
-benchmark code, 779 lines of Python including staging and inline adapter
+The group has 1,237 K implementation lines. Scaffolding consists of
+448 lines of Rust adapter fragments, 900 lines of Rust probes, tests and
+benchmark code, 984 lines of Python including staging and inline adapter
 edits, 559 K test lines and 17 shell lines. These counts exclude generated
 bindings and the shared engine harness. None count toward ported lines.

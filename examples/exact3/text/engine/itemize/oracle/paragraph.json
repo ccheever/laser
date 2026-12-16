@@ -1,0 +1,13 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "program": "f618fb7f0e81a5631d5e7a8d02ca519ff3a5397f0e06a1ecd6d6d101f9356b1a",
+  "inputs": {
+    "paragraph_owner.rs": "4a2004701d5115db10ccc614a62dbcc4307e81ebb3289635770f5380c487138e",
+    "bridge.py": "42351fda3dfcfb64f3b67b86e8ddd608fba24e696a8cf0a612011d4ca4dd9cda",
+    "seam_sample.py": "094e7ed498cff841d101d75b3938e28c8143550db03c15032cbe29adb8151e52",
+    "run.py": "d9a6d80514dcbf299f13dda9999ab6bb107d108f8ef8aa71c216456d73567bc4",
+    "groups.py": "1ec88a83a95dd918b75e448d8010331f22bb5600bbfb0971ded5c0fb15b1fc1d"
+  },
+  "sample": "04567a535bb871295580cc0a5659e1228d16d129859b3da506fa39d3cb353cd2",
+  "refused": 40
+}

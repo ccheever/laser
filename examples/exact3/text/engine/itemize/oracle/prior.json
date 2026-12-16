@@ -1,0 +1,10 @@
+{
+  "oracle/stage.py": "59b9dcb86d26f35c94988fb77fee143c6e7abb3282fc6d49db01f75b21199bf3",
+  "oracle/sweep.py": "90215841fd4a3eecd6d742526c6a35b9ab44f9a599ed8bbb8a9c0161bc47b5cb",
+  "../oracle/section.py": "3cf2a984720b36b8d352d0ab41a30900499fca4a7a09bfa529e912aea8d9bffe",
+  "../oracle/run.py": "afdcc8bb31a26f6d13562e8ff0ac9d1b5f29b36b2c9f36fc50b5a505f98372a3",
+  "../oracle/groups.py": "db180022a6612074f074a5222ad3927f8194baef35e0ddb88dc8b82b3352db45",
+  "oracle/storage.py": "71659fb3f647582ce4d8613fe26320a59fd15710a3906f41814e82aae0dd73d6",
+  "oracle/seed.py": "fbd4f8b80975a93c104b07c70a87623a5615ada88efad0fe1f5dbb1d07d31cf1",
+  "../oracle/test_report.py": "758463e3eab33304d8725cafbf1d5edd93cf7828691a0f8b8ba5d3b9004f64b2"
+}

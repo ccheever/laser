@@ -166,3 +166,33 @@ All 40 were refused by the fast stage on rerun. The other seven files
 retain 42 sampled refusals. The 44 fixed faults use their original
 program hashes and compiler pin. The check rebuilds the test strings
 and verifies the keys before accepting any saved result.
+
+## Shared paragraph storage
+
+The first runtime owner for this row is TeItemizeParagraph. The portable
+script and fallback state machines operate on its projections. For each
+cell the owner appends the item, column and slot in that order. A slot
+therefore has both referenced rows. Refusal discards the session. Source
+pairs can point into different fragments. The mapped append functions
+retain the endpoints even when the second value is smaller. Empty level
+tables use the base, and 255 still denotes a removed character.
+
+The owner checks the current box before closing it. It keeps parent IDs
+and fills the preceding cell interval using the old top. The final marker
+extends any open ranges to the paragraph end. The caller converts layout
+payload IDs back to typed values. The published run table accepts ordered
+nonoverlapping ranges and serves the actual output by byte lookup.
+
+The generated comparison now includes resolved bidi paragraphs, atomic
+cells in and out of flow, and decorated boxes. Each native return has a
+second negative control. After the call it substitutes a binding error
+for the successful answer. Ordinary callers fail and the return witness
+also catches ignored cancellation results in Drop.
+
+The new paragraph observer rejected 40 of 40 sampled faults. Earlier
+survivors led to explicit capacity, malformed close, missing opener and
+invalid scalar tests. Historical receipts use the original harness hashes
+in oracle/prior.json. The verifier reconstructs each original key from
+the current K, current tests, recorded vectors and current compiler pin.
+The old and current replay, storage and seeded baseline programs had
+identical SHA-256 digests before reuse.
