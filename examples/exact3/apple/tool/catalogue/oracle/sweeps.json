@@ -67,11 +67,25 @@
     "refused": 123,
     "equivalent": 6,
     "source_sha256": "7d5a72eb9d92247e47218180735fbce358f72c132536179c8edb776fae12c56c",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "store.lsrk": "59ebb61671523b02f25742c9a326b57bebb0c69b3efa5f9a97d2a379dcd4b434"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "dab87e4f5f3a46e322d853cc01bc6d45a35ee94d672f7b30fd694740b173c383",
-    "comparisons": 40,
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
-    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+    "comparisons": 40
   },
   "machine.lsrk": {
     "seeded": 302,

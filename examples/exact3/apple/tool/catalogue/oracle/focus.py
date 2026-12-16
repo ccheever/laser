@@ -28,6 +28,7 @@ def focused(unit):
                            selected(Path("audit_location.lsrk").read_text(),"at_audit_join_path"),Path("compile.lsrk").read_text()])
         if unit=="store.lsrk":
             pieces=[Path("../vendor/base/"+part+".lsrk").read_text() for part in ("digest","radix")]+pieces
+            pieces[0]=re.sub(r"^(?:  )+",lambda m: "\t"*(len(m[0])//2),pieces[0],flags=re.M)
         if unit=="prune.lsrk":
             pieces=[Path("../vendor/base/merge.lsrk").read_text(),
                     selected(Path("../vendor/base/radix.lsrk").read_text(),"base_nibble"),
