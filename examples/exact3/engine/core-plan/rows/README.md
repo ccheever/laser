@@ -10,15 +10,15 @@ The position map and both reverse subscription maps are native
 `CpRowsIndex` owners. A root token combines a generation and slot. The
 owner retains a shared tree for a fork, writes into a private candidate,
 restores the published root on failure and releases the tree on close.
-IDs are UTF-8 bytes, positions and cell IDs have the portable u32 range,
-and the u64 lookup result uses zero for absence. A successful lookup
-returns the position plus one. The adapter copies values and strings,
+IDs are UTF-8 bytes. The cell directory indexes the high and low words
+in order. Each terminal stores all 64 position bits and lookup returns a
+separate presence bit. The adapter copies values and strings,
 and resolves borrowed names from the original kept records when required.
 It owns the generated session lifetime. Ordered membership, rank, counts,
 prefix allocation, deletion and reuse are K operations.
 
 The run patch is a native `CpRowsPatch` owner. K retains ordered
-spans, inserted positions and UTF-8 identities from staging through
+64-bit spans, inserted positions and UTF-8 identities from staging through
 install. The adapter lends the existing candidate names on demand
 using K selectors and the K position map. For recurring keys, the
 K evaluator compares the supplied values by bits.
@@ -70,29 +70,37 @@ CARGO_TARGET_DIR. From this directory run the following commands.
   base snapshot, regenerates and compares the oracle vectors, runs the
   K tests on the three compiler paths and wasm32, checks fixed mutations
   and skipped calls, then runs the full stock and adapted suites.
-  [Evidence](evidence.json) preserves both Cargo exits. The upstream
-  census mismatch makes the command exit 1 even when both sets of
-  outcomes and both census files match. The adapter copies the tree
-  into scratch, retains unmodified tests and uses a separate Cargo target.
-- `./check.sh replay` runs the same local gates through the fixed
-  mutations and skips the two full Cargo suites. The Rust wrapper
-  comparison writes [its own results](oracle/adapter-evidence.json).
-  The run adapter comparison records its 11 skip checks in the main evidence.
-- `./check.sh sweep` retains the compiler pin and checks source digests in
-  [the sample](oracle/sweep.tsv) and resamples changed implementations.
-  Name a file explicitly after a test-only change, for example
-  `./check.sh sweep runs`. The check rejects unaccounted survivors.
-  [The survivor ledger](mutation-survivors.tsv) explains each exception.
+  It succeeds only if both packages ran, their named outcomes match,
+  the Cargo exits agree with the reported failures and both nonempty
+  census files are byte-identical. The pinned Rust census test fails on
+  both sides. [Evidence](evidence.json) retains each Cargo exit.
+- `./check.sh k` builds the five K archives and runs the portable suites
+  using committed inputs. This mode works with `RUST_TREE` unset.
+- `./check.sh replay` runs the local gates including 16 snapshot and 12
+  run method skips. The [snapshot results](oracle/adapter-evidence.json)
+  also record checks of the K calls inside each method. The harness
+  compares one million generated inputs per operation in the trace.
+- `./check.sh sweep` checks the [sample](oracle/sweep.tsv) against
+  [the manifest](oracle/sweep-inputs.json) and resamples changed K
+  sources. After a test-only change, name each affected unit, for
+  example `./check.sh sweep runs`. The fast stage runs just the focused
+  tests. Survivors get a second check and each equivalence needs an
+  entry in [the ledger](mutation-survivors.tsv).
 - `./check.sh bench` alternates optimized Rust and K maximum-weight run
-  selection over identical sequences. It records wall time for a batch
-  including scratch allocation, checksums and process peak RSS in
-  [baseline.json](baseline.json).
+  selection over identical sequences. [The baseline](baseline.json)
+  includes scratch allocation, checksums and process peak RSS.
+
+Fresh results go under `$CARGO_TARGET_DIR/cp_rows/`. The main check
+writes `evidence.json` and `adapter-evidence.json` there, the benchmark
+writes `baseline.json` and mutation outputs go into `sweep/`. Checked-in
+reports are reviewed snapshots of those files. Only the explicit
+`harvest` mode refreshes Rust vector fixtures in this directory.
 
 ## Size and accounting
 
-The 23 local implementation fragments total 1,421 lines of K. The
-scaffolding contains 2,289 lines of harness and test code under oracle
-outside adapter, 1,258 lines of adapter and native probes inside adapter,
-and five lines in check.sh. These counts exclude data, generated files
-and vendor copies. Only the seven source paths in [coverage.csv](coverage.csv)
+The 23 local K fragments total 1,479 lines. The scaffolding contains
+2,799 lines of harness and test code under oracle outside adapter,
+1,306 lines of adapter and native probes inside adapter and six lines
+in check.sh. These counts exclude data, generated files and vendor
+copies. Only the seven source paths in [coverage.csv](coverage.csv)
 contribute to the lane totals. No test files belong to this group.

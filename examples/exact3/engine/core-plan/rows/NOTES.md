@@ -86,8 +86,9 @@ value loans but have no access to the staged graph.
 
 Recurring::identity and stands resolve the original key, item, own
 flag and key charge from the published CpKept. The direct comparison
-uses the same batch bridge as the product overlay. identity_index
-keeps using the joined position owner. No extra kept operation is
+uses the same batch bridge as the product overlay. The K identical
+operation consumes raw value facts for stands. The K position owner
+and recurring operation 4 answer identity_index. No extra kept operation is
 needed for this row. Its existing rung 2 status is unchanged.
 
 ### append.rs
@@ -110,7 +111,7 @@ would lose the distinction between candidates and mounted occurrences.
 
 The 20-group build reaches admission/direct.lsrk and rejects the
 two-space body of cp_direct in the joined tab-indented file. The
-first diagnostic is at joined.lsrk line 24091. In addition,
+first diagnostic is at joined.lsrk line 24143. In addition,
 oracle/ledger.py --all resolves session/live_store.lsrk in
 clocks/coverage.csv as clocks/session/live_store.lsrk. The ledger
 accepts cross-group references only under shared/. Please coordinate
