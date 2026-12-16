@@ -97,3 +97,17 @@ pub fn test_gp_tile_no_saves() -> bool:
 	var r=copies[0]
 	if not gp_region(tiles: tiles.as_slice(),slab: words.as_slice(),tile: 0,op: 6,index: 0,edit region: r): return false
 	return cursor==7 and tiles[0].start==0 and r.texture==3 and r.dx==8
+
+pub fn test_gp_tile_no_copies() -> bool:
+	facets no_gc, fuel
+	var tiles: FixedArray[gp_TileInfo,2]=fixed_new()
+	if not gp_tile_room(cursor: 1,words: 1,copies: 0): return false
+	if gp_tile_room(cursor: 1,words: 1,copies: 1): return false
+	if gp_tile_room(cursor: 2,words: 1,copies: 0): return false
+	var words: FixedArray[u32,1]=fixed_new()
+	tiles[1]=gp_TileInfo(masked: 1,assemble: 0,saves: 0,start: 1,halo_w: 3,halo_h: 4,x: 5,y: 6,width: 7,height: 8)
+	var r=gp_Halo(texture: 3,x: 4,y: 5,width: 6,height: 7,dx: 8,dy: 9)
+	if gp_region(tiles: tiles.as_slice(),slab: words.as_slice(),tile: 1,op: 6,index: 0,edit region: r): return false
+	if gp_region(tiles: tiles.as_slice(),slab: words.as_slice(),tile: 1,op: 14,index: 0,edit region: r): return false
+	if not gp_region(tiles: tiles.as_slice(),slab: words.as_slice(),tile: 1,op: 9,index: 1,edit region: r): return false
+	return r.width==3 and r.height==4
