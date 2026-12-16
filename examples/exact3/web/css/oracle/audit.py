@@ -5,6 +5,7 @@ import providers
 
 ROOT=P(__file__).resolve().parents[1]
 GROUPS={
+    "motion_files": "assets_",
     "plan": "plan_", "publication": "publish_",
     "numeric": "num",
     "normalize": "normal invalid",
@@ -18,6 +19,8 @@ GROUPS={
     "state": "trace resolve retry binding",
 }
 FAULTS=[
+    ("motion_files",'path: b"motion.wasm"','path: b"Motion.wasm"'),
+    ("motion_files","if request!=0:","if request==0:"),
     ("plan","kind: 1, id:","kind: 0, id:"), ("plan","status==PLAN_OK","status!=PLAN_OK"),
     ("publication","kind>geometry","kind<geometry"),
     ("numeric","f32_to_f64(f)==x","f32_to_f64(f)!=x"),("numeric","dst[0]=48","dst[0]=49"),

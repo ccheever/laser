@@ -353,3 +353,29 @@ index of Rows<BindingsRow> (E0608). It now calls Plan::binding with
 BindingsId. The original module and scoped Rust results in reference.json
 are earlier controls with the same Rust pin. The fresh differential adds
 one million comparisons of file bytes and remapped metadata.
+
+## Motion assets and inputs
+
+A second root owns two independent WebFile indexes and their byte pools.
+The existing JS writer uses the output loan until the asset arena has
+copied the bytes. A short hash buffer or asset buffer publishes neither
+result. The root replaces an existing path and preserves unrelated rows.
+Two focused manual faults and two sampled mutations were rejected.
+
+oracle/gates.py links the adapter methods with small host fixtures and
+the same native library. It checks the nonliteral binding in site.txt,
+the first snapshot trace in traces.txt and the photo runtime vector in
+motion.txt, with the digest of the three test bytes. The ordinary run
+matched. Returning zero without calling each new entry made each of
+six comparisons fail. This evidence concerns the new crossings alone.
+It does not cover every earlier adapter entry. The fixture gives the
+motion publisher admitted bytes. It cannot show validation equivalence.
+
+The lead assembler accepted the 42 unheld top-level groups including
+these changes (690 source files, 93,167 lines). This is an assembly
+check. Verification counts refer to the standalone CSS group. The
+linked CSS-only build passed four original module tests with four
+direct observations. The three-arm CSS-only check passed 337 tests
+and 1,884 Wasm calls, with 512 approved and 439 residual sites on each
+target. The publication generator compared one million additional maps
+against the original finalize_files, including range and file bytes.

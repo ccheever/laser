@@ -30,7 +30,7 @@ their style snapshots and event state.
 |---|---|---|
 | Motion, Clone, Default, enabled field and method | WebMotion, web_css_motion_enabled | Plan and census hold copies of the three flags |
 | Motion.detect, is_motion_event | web_css_motion_detect, web_css_motion_event | K combines handler and property facts |
-| Motion.init | web_css_motion_init | K selects required runtime parts and asset deltas. Publication owns accepted files |
+| Motion.init | web_css_motion_request, web_css_motion_init, web_css_motion_publish | K chooses the module and updates both maps. Publication accepts the pair |
 | WASM_FIX, DYNAMIC_STYLE_HELPER_JS | web_motion_emit | K owns immutable advice and script bytes |
 | runtime | web_motion_emit | K selects script and photo rule. Plan retains the rule set |
 | dynamic_style | web_css_motion_style | K selects property and unit, census and bindings supply expression and scope |
@@ -77,7 +77,10 @@ Cargo recovery, validates Wasm with wasmparser and supplies decoded export
 facts. After validation, call web_css_motion_need once, web_css_motion_seen
 per export and web_css_motion_missing at the end. The last writer returns
 the first missing name in byte order. Only an empty name permits hashing.
-The parent owns the asset maps, diagnostic context and plan facts.
+The parent retains the committed maps, diagnostic context and plan facts.
+K loads the scratch maps, replaces the runtime and Wasm assets and stores
+the binary digest under the NUL-prefixed input key. Only success transfers
+both sorted maps to publication.
 
 ## Checking this group
 
@@ -108,8 +111,13 @@ accessors. The original Rust tree is read only. The scoped runner records
 which named test threads returned from K. A passing binary alone cannot
 establish that every case reached a CSS function.
 
-Scaffolding includes 594 lines of Rust adapter, 404 of Rust fixtures and
-drivers, 900 of Python, 91 of JavaScript and 278 of K test helpers.
+The differential also compiles the adapter methods with controlled host
+inputs. Each new K call is bypassed separately with an empty answer.
+Only a comparison failure against the Rust vectors counts as rejection.
+This test covers the six new calls. It leaves older adapter paths unaudited.
+
+Scaffolding includes 667 lines of Rust adapter, 617 of Rust fixtures and
+drivers, 997 of Python, 91 of JavaScript and 406 of K test helpers.
 Generated bindings, these counts, vectors and unchanged vendor providers
 are excluded from ported source coverage.
 

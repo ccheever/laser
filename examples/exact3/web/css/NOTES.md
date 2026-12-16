@@ -56,3 +56,12 @@ additional row is the exclusive path end, geometry word count, then
 the original per-file geometry. Concatenate UTF-8 paths in the same
 order. K resolves paths, gives regions priority and preserves unrelated
 metadata. Commit updated geometry and the stored map together.
+
+### Motion file publication
+
+Use web_css_motion_request before module discovery. Zero needs no module,
+one requests the usual exports, two requests the photo exports. Pass the
+validated bytes and the two original flat lists to web_css_motion_publish.
+The return lengths are asset bytes followed by input bytes. Publication
+adopts both on status zero. The shared map needs no changes. A separate
+validator must still supply typed Wasm validation and decoded exports.

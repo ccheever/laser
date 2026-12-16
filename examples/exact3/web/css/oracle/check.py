@@ -96,6 +96,7 @@ def replay():
     traces.tests(lines)
     site_cases.tests(lines)
     exports.tests(lines)
+    lines.append(P("oracle/motion_files.lsrk").read_text())
     motion.tests(lines)
     sheet.tests(lines)
     return "\n".join(lines)+"\n"
@@ -126,6 +127,10 @@ def test(src, reject=False):
 
 assert mode in ("check", "differential", "scoped", "k", "harvest", "audit", "bench")
 evidence["rustc"] = run("rustc", "--version").strip()
+version=run(laser,"--version")
+compiler=re.search(r"git=([0-9a-f]{40})",version)[1]
+assert compiler==env["K_PIN"]
+evidence["compiler_pin"]=compiler
 src = source()
 if mode not in ("k", "harvest", "audit"):
     verify(src)
@@ -140,6 +145,9 @@ if mode == "harvest":
     sys.exit()
 if mode != "audit":
     test(src)
+if mode in ("check","differential","scoped"):
+    from gates import gates
+    stage["adapter_bypasses_refused"]=gates(work,run)
 if mode == "k":
     sys.exit()
 evidence["source_sha256"]=hashlib.sha256(src.encode()).hexdigest()
