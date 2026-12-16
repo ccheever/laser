@@ -6,3 +6,16 @@ bytes.lsrk	16	0	1	The only change is at zero. base_display returns a positive le
 bytes.lsrk	22	false	true	The site is a zero extended u32, so base_digits never sees the sign bit of its u64 argument set.
 bytes.lsrk	23	<	<=	base_digits writes at least one digit on success, including for index zero.
 bytes.lsrk	23	0	1	The only change is at zero. base_digits returns a positive length or a negative failure.
+literal.lsrk	11	>=	>	At end==code.len the next disjunct rejects a remaining length of zero before reading code[end].
+reach.lsrk	106	<=	<	For point -324 the magnitude is below 1e-324, strictly below half a subnormal. The parser gives the same signed zero as the shortcut.
+reach_runtime.lsrk	243	solo	true	The enclosing branch at line 241 has already required the immutable solo flag.
+reach_runtime.lsrk	273	solo	true	The enclosing branch at line 271 has already required the immutable solo flag.
+height_drag.lsrk	50	table[2*target]!=0	false	A previously published target already passed every immutable choice and validation check. Repeating them stores the same index and leaves the minimum unchanged.
+height_drag.lsrk	170	code==11	false	The preceding motion_parse_error_fmt already formats 11 as steps with exactly the same text and status as 6 with fun steps.
+restore.lsrk	69	<	<=	Distinct nonempty hook names cannot start at the same byte or at s.len. The minimum has no tie.
+runtime.lsrk	675	uniform	true	The enclosing branch at line 666 has already required the immutable uniform flag.
+view.lsrk	174	<	<=	Zero words run zero iterations, leaving flags at zero, identical to returning size directly.
+sheet.lsrk	76	false	true	The second false (leading) has no effect when eligible is false. The selector returns before testing leading. Changing the first false is refused.
+specialize.lsrk	88	false	true	All seven ramp values divided by 16 are finite nonintegers in [0.5,2.4375] without a shortest-decimal tie. JSON and display both print 1.145625, 1.041875, 0.5, 1.415, 1.17625, 2.4375 and 0.5225.
+specialize.lsrk	90	<	<=	No zero-length success reaches this branch. The text path emits a nonempty metric and the numeric path appends rem.
+choices.lsrk	32	<	<=	At width==n there is one sorted left run and no right run. The extra pass copies order to ranks and back, then breaks. Every rank is overwritten in the distinct pass.

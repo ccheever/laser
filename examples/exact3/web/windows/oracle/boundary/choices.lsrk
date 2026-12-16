@@ -75,3 +75,17 @@ pub fn test_web_windows_boundary_dynamic() -> bool:
 	if web_height_find_choice(targets: targets.as_slice(),rows: rows.as_slice(),spans: spans.as_slice(),value: rows.as_slice().tail(2).take(1))!=3: return false
 	spans[2].start=5
 	return web_height_find_choice(targets: targets.as_slice(),rows: rows.as_slice(),spans: spans.as_slice(),value: rows.as_slice().tail(2).take(1))== -2
+
+pub fn test_web_windows_boundary_resolve() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,12]=fixed_new()
+	var table: FixedArray[u32,4]=fixed_new()
+	var ranks: FixedArray[u32,2]=fixed_new()
+	ranks[0]=1
+	ranks[1]=1
+	nodes[1]=1
+	nodes[3]=17
+	nodes[6]=1
+	nodes[8]=2
+	nodes[9]=5
+	return web_height_resolve(edit nodes: nodes.as_mut_slice(),ranks: ranks.as_slice(),edit table: table.as_mut_slice())==1 and nodes[8]==1 and table[0]==1 and table[3]==1

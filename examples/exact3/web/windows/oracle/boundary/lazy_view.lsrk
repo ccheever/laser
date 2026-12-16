@@ -66,6 +66,10 @@ pub fn test_web_windows_boundary_page_source() -> bool:
 		var expected: i64= -1
 		if i==0: expected= -2
 		if web_window_page_source(body: direct,pages: pages.as_slice().take(web_windows_test_bit(i!=1)),resources: resources.as_slice().take(5-web_windows_test_bit(i==2)),types: types.as_slice())!=expected: return false
+	types[1]=0
+	pages[0]=1
+	if web_window_page_source(body: direct,pages: pages.as_slice(),resources: resources.as_slice(),types: types.as_slice())!= -1: return false
+	pages[0]=0
 	if web_window_page_source(body: direct.take(4),pages: pages.as_slice(),resources: resources.as_slice(),types: types.as_slice())!= -1: return false
 	if web_window_page_source(body: direct.take(5),pages: pages.as_slice(),resources: resources.as_slice(),types: types.as_slice())!= -1: return false
 	if web_window_page_source(body: b"\x08\x01\x00\x00\x00\x28",pages: pages.as_slice(),resources: resources.as_slice(),types: types.as_slice())!= -1: return false

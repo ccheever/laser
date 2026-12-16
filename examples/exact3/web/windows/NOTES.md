@@ -6,7 +6,7 @@ Window and lazy selection now share web_active_walk for transitive
 item, index and capture queries. The standalone ABI joins the frame
 walk in resources/heading.lsrk and plan_code_project from
 sources/vendor/plan/code/page.lsrk. No change to types is required.
-The supplemental libtests use these same peer implementations.
+The test drivers use these same peer implementations.
 
 For list_window_lazy.rs the remaining host queries are route_arm
 (including an unmatched route guard), is_component_region and the baked
@@ -18,10 +18,13 @@ recyclable node types. For list_window.rs the old request for
 active-access sets is also resolved. CSS dimensions and route panes
 remain. The grouped and drag providers listed below are unchanged.
 
-The current GROUPS.tsv assembly reports nine rt declarations from
+At 85642efddd the GROUPS.tsv assembly reports nine rt declarations from
 bindings versus routing, and web_split_stack in split versus history.
-Neither side of these conflicts is in windows. See the latest report
-for the subset verified during the audit.
+Neither side of these conflicts is in windows. Excluding bindings, its
+viewport consumer and split left 39 groups with 696 sources. Both
+targets passed the Lean certification gate with 44,825 approvals
+out of 63,943 sites and zero entry diagnostics. This result covers
+only that subset.
 
 ### Previous agreements
 

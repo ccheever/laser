@@ -49,6 +49,14 @@ come from the verified rows. [compare.rs](oracle/compare.rs) counts
 completed comparisons and short drafts in their loops. The transition
 and text generators also report their own trial counts.
 
+The verified archive has 984 rows for 25 files on 3214567e. Of 964
+refusals, 30 fail compilation and 934 fail execution. All 20 survivors
+are listed in [mutation-survivors.tsv](mutation-survivors.tsv). The
+two small files bytes and cold had only 35 and 29 eligible changes.
+An earlier cyclic guard walk exhausted the interpreter during a
+mutation run. The implementation now uses a bounded walk. The archive
+excludes interrupted sweeps and the earlier fuel failures.
+
 ## F4. Dispatch and independent controls
 
 The overlay records margin default, parse, start_only, uniform, nonzero,
@@ -57,7 +65,8 @@ requires margin_parse and reach_admit in the stock web trace. A separate
 linked [libtest](oracle/reach_dispatch.rs) must reach all four audited
 methods and exercise both admit outcomes. Selection calls three of these
 methods internally in K, bypassing their Rust adapter entry points in
-the stock tests. The gate checks each required call with its name removed. The plan driver also requires default, chunk parsing and
+the stock tests. The gate checks each required call with its name
+removed. The plan driver also requires default, chunk parsing and
 enabled. [reach_faults.py](oracle/reach_faults.py) substitutes the pinned
 Rust body of each of eight adapter entries in turn. Each run must keep
 the plan results and lose precisely the substituted dispatch. The
@@ -98,3 +107,17 @@ requires a TextInput with Submit. Drawing and world admission require
 Canvas. Neither node type is recyclable. The adapter no longer queries
 those three Rust predicates for any node. See [coverage.csv](coverage.csv)
 for remaining provider work.
+
+The adapter also asks web_window_page_source whether to check a
+resource, a derive or a projection. The sources group's vendored
+plan_code_project handles the latter two. [page_peer.rs](oracle/page_peer.rs)
+constructs pinned PlanBuilder resources and derives. It compares
+one million subjects, including altered and truncated instructions,
+against the pinned page_view. The resources group's K shell traversal
+runs over the same shared view. [lazy_dispatch.rs](oracle/lazy_dispatch.rs)
+compares every node of four compiled fixture plans with the original
+navigation_shell, requiring positive and negative results. The
+supplemental suite requires both the reach calls and navigation_shell.
+The stock web subset separately requires page_source. The Rust host
+still supplies route, baked and component membership facts and
+orders the two cache requests. This row remains partial.

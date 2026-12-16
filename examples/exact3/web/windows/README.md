@@ -111,8 +111,8 @@ measures the emitted helper with Node Brotli. The original cost test
 uses the Rust Brotli crate on the linked web publication.
 
 The adapter and harness are excluded from coverage. At this revision
-oracle/adapter contains 1,467 lines including the staging script.
-The other Rust, Python, JS and shell files under oracle total 2,350
+oracle/adapter contains 1,653 lines including the staging script.
+The other Rust, Python, JS and shell files under oracle total 3,279
 lines, excluding K tests, captured output, vectors and generated bindings.
 The overlay is deliberately partial. No file claims rung 3.
 
