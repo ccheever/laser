@@ -1,6 +1,94 @@
 # Response to the independent game/host audit
 
-## Final audit of ff3c572c
+## Round 3 at aa4e82d684
+
+The independent reviewer reported zero mismatches in 6.4 million
+comparisons on arm64 macOS. This response covers both findings and
+the three observations. My checks ran on Linux x86-64 at compiler
+3214567e49a7c269f30b969994aa3e2fde1541a2.
+
+### R3-1. Empty profile arguments
+
+[run.sh](oracle/adapter/run.sh) uses the Bash plus-alternate expansion
+for the optional array under nounset. The debug invocation supplies zero
+extra arguments. Release supplies exactly one, --release. I checked both
+expansions with Bash 5.2 and ran both host and mount profiles. I have no
+local Bash 3.2. The reviewer ran the same expansion under macOS Bash 3.2.
+
+### R3-2. Audio constants and fault a1
+
+The audio.rs row is partial at rung 2. Its six constants come from
+audio.lsrk. The native comparison calls gh_audio_limits against the stock
+crate. The integrated build uses these values at compile time. Rust keeps
+AudioPull and MobileAudioStream.
+
+The generator now reads the public name set independently from the
+original Rust files. Both executables must print the same 18 values.
+In a disposable copy I retained the original audio.rs declarations as
+in a1. The integrated check failed in prepare.py with all six missing
+names. Each constant also has a separate K fault.
+
+### Rust-free checks for n8 and n9
+
+The tests in [tests/audit.lsrk](tests/audit.lsrk) have matching public
+Rust probes in [probes.rs](oracle/adapter/probes.rs).
+
+- n8 changes both mask literals to 0x7f000000. test_gh_finite_edge
+  checks the exponent transition, maximum finite value, infinity and
+  NaN, then checks the inset and the projection at w = z = f32::MAX.
+  The anchor is visible at (640, 400) with depth 1.
+- n9 accepts zero as a terminator. test_gh_nul_origin checks bytes
+  0, 1 and 2, a missing terminator, and a NUL following wake. The
+  marked NUL with a real terminator starts the body at byte 10.
+
+I seeded the two edits separately and ran bash check.sh k. Each run
+failed 1 of 44 direct tests on all three arms at the expected name.
+The clean crate export passed 48 replay groups, all 44 direct tests,
+all 92 Wasm exports and default-stack queue compaction without Rust.
+
+### Base snapshot
+
+The refresh tool compared vendor/base/text.lsrk with 007 and reported
+zero copies. The stale list predates that content. check.sh records the
+newest matching snapshot by byte comparison. A disposable 008 with the
+same contents passed. Changing its bytes failed. Standalone exports
+verify the digest of the vendored file.
+
+### Adapter dependence and a2
+
+The 37 ordinary runtime entries each have two controls. The first
+interrupts the entry. The second changes an answer after K runs, including
+mutated storage for unit results. For a selected input a Rust fallback
+then replaces the changed field with the fixed stock answer or its private
+protocol encoding. The dependency check requires the changed answer to
+fail and the fallback to erase that failure. Both positive client builds
+run the same probes. The controls share an instrumented binary.
+
+I also replaced gh_write_plan's answer with an equivalent Rust calculation
+after calling K in a disposable adapter. The skip check still observed
+the call. The result check stopped at “K answer ignored”, gh_write_plan.
+The stopped-run probe now asserts the first batch as well as the suffix.
+
+### Additional limits and mutation survey
+
+The binding takes u32 lengths. K now handles origin words across spans.
+The Rust adapter bounds each transfer of pixels, anchor rows, record
+names, posts and envelopes. The new public probes cover split UTF-8,
+atomic refusal of an incomplete pixel buffer, long record refusals,
+queue refusals and first-match anchor lookup across batches. See
+[research.md](research.md) for a separate Linux test beyond 4 GiB.
+
+The fast stage replays the committed Rust answers. Only survivors go on
+to direct tests. On this pin the view sweep refused 38/39, including
+32 by replay. The remaining low mask bit is equivalent as documented in
+[mutation-survivors.tsv](mutation-survivors.tsv). The original byte
+sweep refused 40/40. After adding segmented origin parsing I repeated
+only bytes.lsrk. It refused 40/40, 25 by replay. No sweep timed out.
+[mutation-survey.tsv](mutation-survey.tsv) identifies each input set.
+The old pin and earlier joins remain historical. The seed cache also
+keys the compiler, scripts, K sources, tests, vectors and vendor files.
+
+## Round 2 history at ff3c572c
 
 The reviewer found zero mismatches in 929,723 comparisons and confirmed
 the file statuses and rungs. The remaining issues were missing tests for

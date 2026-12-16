@@ -132,6 +132,15 @@ for row in rows:
     assert all((host / p).is_file() for p in row["k_paths"].split())
     assert int(row["rung"]) <= 3 and (row["status"] == "untouched") == (row["rung"] == "0")
 
+# Dependency controls run live. Identify the exact public client, generated
+# binding inputs, Rust originals, fault definitions and compiler pins used.
+dependencies = [host/"check.sh", host/"oracle/link.py", host/"oracle/workspace.py",
+                *sorted((host/"oracle/adapter").glob("*.*")),
+                *sorted((rust/"game/host/src").glob("*.rs")),
+                Path("api.lsrk"), Path("kapi/api.rs"), Path("integrated-rustc")]
+hashes = [hashlib.sha256(p.read_bytes()).hexdigest() for p in dependencies]
+integration_key = hashlib.sha256(json.dumps(
+    [pin("compiler"), pin("exact3"), hashes, Path("seed-key").read_text()]).encode()).hexdigest()
 data = {
     "crate": "exact-game-host",
     "compiler_pin": pin("compiler"),
@@ -182,6 +191,7 @@ data = {
             "additional_probes_passed_per_build": len(probes),
             "additional_probes": [name for _, name, _ in probes],
             "public_constants_compared": len(constants), "constants": constants,
+            "integration_inputs_sha256": integration_key,
             "runtime_entries": len(skips),
             "substitutions_refused": len(substitutions), "substitutions": substitutions,
             "skipped_calls_refused": len(skips), "skipped_calls": skips,

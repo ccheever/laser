@@ -25,3 +25,19 @@ pub fn test_gh_finite_edge() -> bool:
 	m[11]=1.0
 	let a=gh_project_world_anchor(id: 7, x: 0.0, y: 0.0, z: max_z, m: m.as_slice(), width: 1280.0, height: 800.0)
 	return a.visible and a.screen_x==640.0 and a.screen_y==400.0 and a.depth==1.0
+
+pub fn test_gh_origin_parts() -> bool:
+	facets no_gc
+	let a=gh_origin_part(text: b"\x01origin:wake\x01", first: true, last: false)
+	let b=gh_origin_part(text: b"\x01origin:toolx", first: true, last: false)
+	let c=gh_origin_part(text: b"\x01origin:toolx", first: true, last: true)
+	let d=gh_origin_part(text: b"abcdefghijklm", first: true, last: false)
+	let e=gh_origin_part(text: b"\x00\x02x", first: false, last: false)
+	let f=gh_origin_part(text: b"\x00\x01", first: false, last: false)
+	let g=gh_origin_part(text: b"\x01tail", first: false, last: true)
+	let h=gh_origin_part(text: b"open", first: false, last: true)
+	let i=gh_origin_part(text: b"\xff", first: false, last: true)
+	let j=gh_origin_part(text: b"\x01origin:wake", first: true, last: false)
+	if a.rank!=1 or a.body!=13 or b.rank!=5 or c.rank!=3 or d.rank!=3: return false
+	if e.rank!=5 or f.rank!=0 or f.body!=2 or g.rank!=0 or g.body!=1: return false
+	return h.rank==3 and h.body==0 and i.rank==4 and j.rank==3

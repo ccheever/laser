@@ -79,7 +79,9 @@ impl<E> InputQueue<E> {
     }
     pub fn restore(bytes: &[u8]) -> Result<Self, Refusal> {
         let mut q = Self::default();
-        check(k::gh_restore(&mut q.state, bytes).unwrap())?;
+        // Keep one byte beyond the largest envelope. K checks the bound.
+        let limit = 1 + 4 * MAX_INPUTS_WITH_LOSS + MAX_POST_BYTES;
+        check(k::gh_restore(&mut q.state, &bytes[..bytes.len().min(limit + 1)]).unwrap())?;
         Ok(q)
     }
     pub fn admit(&mut self, input: Input<'_, E>) -> Result<(), Refusal> {
@@ -87,13 +89,28 @@ impl<E> InputQueue<E> {
         if self.fault.allows_extra(&input) {
             if let Input::Post { at, text } = input {
                 return check(
-                    k::gh_take(&mut self.state, at.0, 1, 0, false, text.as_bytes(), 65).unwrap(),
+                    k::gh_take(
+                        &mut self.state,
+                        at.0,
+                        1,
+                        0,
+                        false,
+                        &text.as_bytes()[..text.len().min(MAX_POST_BYTES + 1)],
+                        65,
+                    )
+                    .unwrap(),
                 );
             }
         }
         let status = match input {
             Input::Device { at, event } => return self.device(at, event, false),
-            Input::Post { at, text } => k::gh_admit(&mut self.state, at.0, 1, 0, text.as_bytes()),
+            Input::Post { at, text } => k::gh_admit(
+                &mut self.state,
+                at.0,
+                1,
+                0,
+                &text.as_bytes()[..text.len().min(MAX_POST_BYTES + 1)],
+            ),
             Input::Focus { at, focused } => {
                 k::gh_admit(&mut self.state, at.0, 2 + u32::from(focused), 0, &[])
             }

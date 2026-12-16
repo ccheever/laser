@@ -47,3 +47,22 @@ pub fn gh_rgba_readback(format: u32, edit pixels: Slice[u8]) -> bool:
 			pixels[4*i]=pixels[4*i+2]
 			pixels[4*i+2]=r
 	return true
+
+// For a Rust str wider than a binding slice, split on character boundaries.
+// A nonfinal first part includes the entire prefix and every possible
+// recognized word plus its delimiter. Rank 5 requests another part.
+// Later parts can finish only an unknown word, which has device rank.
+@export_abi
+pub fn gh_origin_part(text: Slice[u8], first, last: bool) -> GhOrigin:
+	facets no_gc, fuel
+	let more=GhOrigin(rank: 5, body: 0)
+	if first:
+		let mark=gh_origin(text:)
+		if last or mark.rank!=3: return mark
+		if text.len>=13 and text.eq_at(0, b"\x01origin:"): return more
+		return mark
+	if not gh_utf8(s: text): return GhOrigin(rank: 4, body: 0)
+	for j in 0..<text.len:
+		if text[j]==1: return GhOrigin(rank: 0, body: j+1)
+	if last: return GhOrigin(rank: 3, body: 0)
+	return more

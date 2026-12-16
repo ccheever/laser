@@ -41,6 +41,7 @@ controls = {
     "gh_project_world_anchor": ("finite_edge", "out_ret.visible", "true", "false"),
     "gh_project_all": (public, "rows[6]", "20f32.to_bits()", "0"),
     "gh_get": (public, "out_ret", "1", "0"),
+    "gh_origin_part": ("spanning_origin", "out_ret.rank", "5", "3"),
     "gh_origin": ("empty_origin", "out_ret.rank", "0", "3"),
     "gh_rgba_readback": (public, "pixels[0]", "3", "1"),
     "gh_occupancy": (queue, "out_ret.entries", "1", "0"),

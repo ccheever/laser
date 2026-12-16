@@ -14,13 +14,15 @@ impl Default for BoundedText {
 }
 impl std::fmt::Write for BoundedText {
     fn write_str(&mut self, s: &str) -> std::fmt::Result {
+        // Preserve the first excess byte so K still latches the refusal.
+        let bytes = &s.as_bytes()[..s.len().min(MAX_RECORD_BYTES + 1)];
         let ok = if MAX_RECORD_BYTES == crate::MAX_RECORD_BYTES {
-            k::gh_write_str(&mut self.stage, &mut self.bytes, s.as_bytes())
+            k::gh_write_str(&mut self.stage, &mut self.bytes, bytes)
         } else {
             k::gh_write_bounded(
                 &mut self.stage,
                 &mut self.bytes,
-                s.as_bytes(),
+                bytes,
                 MAX_RECORD_BYTES as u64,
             )
         }
@@ -70,7 +72,8 @@ impl<S: PartialEq> Record<S> {
         let code = k::gh_write(
             &mut self.state,
             plan.key,
-            publication.as_bytes(),
+            // K checks UTF-8. The entire name is already a Rust str.
+            crate::first_span(publication).as_bytes(),
             w.stage,
             &w.bytes,
             ok,
