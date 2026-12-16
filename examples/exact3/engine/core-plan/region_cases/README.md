@@ -67,11 +67,15 @@ the K evaluator, session stores, catalogue, mounted region table,
 geometry index and native reader selector. The run records returns
 after successful calls in the generated bindings. The ordinal test
 uses the original constant ROLES, generated from the K catalogue.
-For each reached entry, the runner starts a separate test process with
-one binding forced to return early. It also removes that entry from
-a successful trace and requires the missing return to be detected.
-All 99 witnesses in oracle/entries.json remain mandatory if
-the adapter changes. Additional entries get a witness from this run.
+Each reached binding gets two independent challenges in fresh
+processes. First skip K. Then call K and replace the returned
+result after the status check. Both must fail the named Rust test
+with exit 101. The latter challenge keeps the K receipt. The
+negative control calls K and substitutes the original Rust one_nan
+answer in the evaluator facade. It must survive the second challenge
+so the gate would reject that facade. Only the control selects that
+Rust body. The runner requires every recorded witness in
+oracle/entries.json and discovers additional entries from this run.
 The Rust tests keep their literal inputs and reference comparisons.
 The observer also captures compiled plans, source, actual outcomes
 and step and trap data. Each test binary runs single-threaded.
@@ -83,33 +87,45 @@ that K owns the whole operation. Only the portable projections have
 three-arm evidence. The tests in this group contribute no production
 fragment to the parent join.
 
+## Large bytecode
+
+The single-page path accepts at most 4096 wire bytes. Longer wires
+use oracle/adapter/pages.rs. It lends up to 4096 instructions at a
+time with enough bytes for the longest operand. The provider's K
+decoder emits triples of wide pc, handler and operand. K resolves
+jumps after the entire wire has decoded, requesting one global pc
+per search probe. K formats public errors and renders the linked
+text in pages. Rust supplies the page storage, function pointers
+and output collection. The driver compares both paths with the
+original Rust crate, including cross-page jumps and late refusals.
+Wide pc tests use a base near 2^32 without allocating a 4 GiB wire.
+
 ## Scaffolding
 
-The four Rust harness files total 347 lines. The Python harness has
-869 lines and its adapter builders have 297 lines. The
-three K test fragments total 63 lines. The copied evaluator oracle has
-2,028 Rust lines, including the full harvest file from which the adapter
-uses selected helpers. Generated bindings and the lead's shared
-providers are outside those counts. No scaffolding earns source lines.
+Four Rust harness files total 391 lines and the Rust page adapter
+adds 60. The Python runner has 1001 lines and the adapter builders
+have 351. The four K test files total 143 lines. The local K jump
+resolver adds 37 lines. The copied evaluator oracle has 2,028 Rust
+lines, including the harvest file from which the adapter uses selected
+helpers. Generated bindings and the lead's shared providers are
+outside those counts. No scaffolding earns source lines.
 
-Reproduce a sweep from this directory with STEM set to division or
-steps. The copied oracle reads its own mutated fragment and vectors.
-The parent supplies the unchanged providers. See mutation-evidence.json
-and mutation-survivors.tsv for the results and limits of this evidence.
+Reproduce a changed sweep with STEM set to division, steps or pages.
+The copied oracle reads its own modified K and committed vectors.
+The parent supplies the unchanged providers. The cheap stage runs
+the joined wasm32 module in Node. Only survivors proceed to Laser.
 
 ```sh
 export CP_REGION_PLAN="$(cd .. && pwd)"
-kmutate "oracle/$STEM.lsrk" --root oracle --max 1000 --timeout 300 --seed 1 \
-  --out "$CARGO_TARGET_DIR/$STEM.tsv" --run "python3 -B mutation.py $STEM"
+fast="python3 -B mutation.py $STEM"
+kmutate "oracle/$STEM.lsrk" --root oracle --max 40 --jobs 2 --timeout 600 \
+  --seed 1 --out "$CARGO_TARGET_DIR/$STEM.tsv" --fast "$fast" \
+  --run "$fast && \"$LASER\" test case.lsrk --json --native-timeout-ms 3600000"
 ```
 
-The nan sample is unchanged. Its joined source matched the saved
-three-arm run byte for byte. The audit retained its four recorded
-mutations and their compiler pin. None of these checker sweeps claims
-production coverage for providers owned by the other groups.
-
-The sweep and integration inventories in mutation-evidence.json use
-a SHA-256 over sorted lines of the form `digest  path` with a final
-newline. Each path starts at the core-plan root and belongs to
-vendor or region_cases/vendor. The two inventories span an integration
-merge. All three joined test modules kept the same SHA-256.
+The unchanged NaN sample retains four rejections at its original
+compiler pin. oracle/sweeps.py verifies fragment, joined suite, vector,
+runner, report, survivor, compiler and vendor identities. The vendor
+digest uses SHA-256 over sorted lines of the form `digest  path`
+with a final newline, rooted at core-plan. The manifests cover
+vendor and region_cases/vendor. Results are in mutation-evidence.json.

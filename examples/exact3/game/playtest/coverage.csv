@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/playtest/src/actionability.rs,126,src,complete,3,actionability.lsrk types.lsrk,K resolves and groups owners including equal bounds. Host passes the target zero ordering and maps typed owners
+game/playtest/src/actionability.rs,126,src,complete,3,actionability.lsrk types.lsrk,K resolves and groups owners with target zero order. Both public paths must reflect changed K payloads and reject the checked Rust fallback
 game/playtest/src/gestures.rs,349,src,complete,3,gestures.lsrk input.lsrk,Timed transaction and lease commit. Host binds look and admission requests and restores capacity panic. Plans must fit a u32 slice
 game/playtest/src/json.rs,551,src,complete,3,json.lsrk request.lsrk reply.lsrk diagnostic.lsrk,K chooses typed readers commands nested batch continuations and all response formatting. Host binds session services
 game/playtest/src/json/encode.rs,295,src,complete,3,encode.lsrk render.lsrk vendor/base/codec.lsrk,All encoders including quote run in K. Rust supplies typed observations and result storage
 game/playtest/src/json/parse.rs,512,src,complete,3,parse.lsrk fields.lsrk diagnostic.lsrk request.lsrk,Grammar tape typed readers defaults and diagnostics. Host lends storage and binds Rust StopOn. Only the line driver limits bytes
 game/playtest/src/lib.rs,32,src,untouched,0,,Rust namespace only. Module visibility and public re-exports include PlaytestSession and exact_game_data::OrderedMap. K has no Rust re-export syntax
-game/playtest/src/session.rs,468,src,partial,3,session.lsrk observe.lsrk queue.lsrk directory.lsrk drive.lsrk,K owns clock admission event bytes and eviction provider state checkpoint directory and drive encoding. Rust binds Sim checkpoints generic adapter Rc log identity and G::Args Data
+game/playtest/src/session.rs,468,src,partial,3,session.lsrk observe.lsrk queue.lsrk directory.lsrk drive.lsrk,K owns clock admission event rows and handle slots eviction provider state checkpoints and drive encoding. Rust stores large String handles and binds Sim generic adapters Rc log identity and G::Args Data
 game/playtest/src/session/input.rs,675,src,partial,3,gestures.lsrk input.lsrk contacts.lsrk,K owns lease validation and diagnostics plus contact rows and post-admission commits. Rust binds Sim and encodes arbitrary G::Args with Data
 game/playtest/src/session/observe.rs,233,src,complete,3,observe.lsrk session.lsrk decisions.lsrk queue.lsrk,Channel selection and draining plus baseline changes and ordered projections. Host binds provider callbacks and typed values
 game/playtest/src/session_tests.rs,554,test,replayed,3,oracle/adapter,Unmodified cases run against the mixed session with runtime K calls

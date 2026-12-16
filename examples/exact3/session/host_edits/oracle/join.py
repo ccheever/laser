@@ -6,6 +6,8 @@ import subprocess
 import sys
 import tempfile
 
+from join_workspace import workspace
+
 here=Path.cwd()
 os.chdir("..")
 sys.path.insert(0,str(Path.cwd()/"oracle"))
@@ -18,7 +20,10 @@ if "host_edits" not in groups:
     groups.insert(groups.index("editing")+1,"host_edits")
 report=dict(groups=groups,compiler=os.environ["K_PIN"])
 with tempfile.TemporaryDirectory(dir=target) as tmp:
-    dest=Path(tmp)
+    root,report["scratch_providers"]=workspace(here,tmp)
+    os.chdir(root)
+    dest=Path(tmp)/"build"
+    dest.mkdir()
     assemble(groups,dest,report)
     del report["modules"]
     for arch in ("native64","wasm32"):
@@ -29,7 +34,7 @@ with tempfile.TemporaryDirectory(dir=target) as tmp:
         else:
             build.extend(["-o","session.wasm"])
             output="session.wasm"
-        p=subprocess.run(build,cwd=tmp,capture_output=True,text=True)
+        p=subprocess.run(build,cwd=dest,capture_output=True,text=True)
         report[arch]=dict(command=" ".join(["$LASER"]+build[1:]),exit=p.returncode)
         if p.returncode:
             report[arch]["error"]=(p.stdout+p.stderr).replace(tmp,"$BUILD")[-2000:]
@@ -37,4 +42,5 @@ with tempfile.TemporaryDirectory(dir=target) as tmp:
             report[arch]["bytes"]=(dest/output).stat().st_size
         print(arch,report[arch],flush=True)
         (here/"oracle/joined.json").write_text(json.dumps(report,indent=2)+"\n")
+    os.chdir(here)
 assert all(report[arch]["exit"]==0 for arch in ("native64","wasm32"))

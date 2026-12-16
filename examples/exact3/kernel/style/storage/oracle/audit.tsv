@@ -1,0 +1,6 @@
+ratio	audit_m2	if bits>=0x7f800000: return 0	if bits>0x7f800000: return 0
+ratio	audit_m4	while p<text.len and ks_space(text[p]):	while p+1<text.len and ks_space(text[p]):
+length	audit_m5	f32_from_bits(0x7f7fffff)	f32_from_bits(0x7f7ffffe)
+basis	audit_m6	if x<y: return w	if y<x: return w
+attempts	audit_m7	if seen==0: return -1	if false: return -1
+length	audit_m9	if end-first<len: return 0xffffffff	if false: return 0xffffffff

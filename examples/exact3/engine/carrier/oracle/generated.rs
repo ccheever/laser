@@ -67,7 +67,7 @@ fn envelope(seed: u32, i: u32, reply: bool) -> Vec<u8> {
     ];
     let texts = [
         "\"\"", "\"x\\n雪\"", "\"\\u0000\"", "\"\\ud800\"", "\"\\ud83d\\ude00\"", "\"\u{1}\"",
-        "\"\\\"\"", "1", "null", "\"\\/\"",
+        "\"\\\"\"", "1", "null", "\"\\/\"", "\"\\u+041\"",
     ];
     let a = &args[pick(3, args.len())];
     let m = texts[pick(7, texts.len())];

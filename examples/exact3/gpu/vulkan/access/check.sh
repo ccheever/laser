@@ -11,8 +11,8 @@ export TMPDIR="$S"
 # ld64.lld cannot read the arm64e.x1 stubs in SDK 27. Honor explicit SDKs.
 if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
     pkg=com.apple.pkg.CLTools_macOS_SDK
-    volume=$(pkgutil --pkg-info "$pkg" | awk '/^volume: / {print $2}')
-    sdkdir=$(pkgutil --files "$pkg" | awk '/CommandLineTools\/SDKs$/ {print}')
+    volume=$(pkgutil --pkg-info "$pkg" 2>/dev/null | awk '/^volume: / {print $2}') || volume=
+    sdkdir=$(pkgutil --files "$pkg" 2>/dev/null | awk '/CommandLineTools\/SDKs$/ {print}') || sdkdir=
     if [[ -n $volume && -n $sdkdir ]]; then
         for sdk in "$volume$sdkdir"/MacOSX26.*.sdk; do
             if [[ -d $sdk ]]; then export SDKROOT="$sdk"; fi

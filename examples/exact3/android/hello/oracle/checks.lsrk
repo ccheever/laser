@@ -25,3 +25,39 @@ fn ah_hash(data, expected: Slice[u8]) -> bool:
 	var dst: FixedArray[u8,64]=fixed_new()
 	if ah_digest(data:,edit dst:dst.as_mut_slice().take_mut(63)): return false
 	return ah_digest(data:,edit dst:dst.as_mut_slice()) and dst.as_slice().eq_at(0,expected)
+
+fn ah_expect(code:u32, arg, expected:Slice[u8]) -> bool:
+	facets fuel
+	var dst:FixedArray[u8,128]=fixed_new()
+	if expected.len>0:
+		let short=ah_line(code:,payload:arg,edit dst:dst.as_mut_slice().take_mut(expected.len-1))
+		if short!=as_u64(expected.len) or dst[0]!=0: return false
+	let n=ah_line(code:,payload:arg,edit dst:dst.as_mut_slice().take_mut(expected.len))
+	return n==as_u64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_ah_lines() -> bool:
+	facets fuel
+	if not ah_expect(code:1,arg:b"",expected:b"cargo::rerun-if-env-changed=EXACT_ANDROID_PLAN"): return false
+	if not ah_expect(code:2,arg:b"abc",expected:b"cargo::rerun-if-changed=abc"): return false
+	if not ah_expect(code:2,arg:b"abc\x0a",expected:b"cargo::rerun-if-changed=build.rs/unwatchable-plan"): return false
+	if not ah_expect(code:4,arg:b"",expected:b"cargo::rustc-env=EXACT_ANDROID_PLAN_SHA256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"): return false
+	if not ah_expect(code:7,arg:b"",expected:b"links.rs"): return false
+	if not ah_expect(code:9,arg:b"",expected:b"build Hello with exact-android-tool"): return false
+	if not ah_expect(code:11,arg:b"",expected:b"Cargo did not supply OUT_DIR"): return false
+	if not ah_expect(code:12,arg:b"",expected:b"build.rs/unwatchable-plan"): return false
+	if not ah_expect(code:13,arg:b"short",expected:b"decode the compiled Hello plan: short"): return false
+	if not ah_expect(code:14,arg:b"x",expected:b"Hello's product links do not admit its plan: x"): return false
+	if not ah_expect(code:20,arg:b"",expected:b""): return false
+	if not ah_expect(code:21,arg:b"",expected:b"Hello's product links do not admit its plan: missing links: requests; supply these capability links"): return false
+	if not ah_expect(code:22,arg:b"",expected:b"Hello's product links do not admit its plan: missing links: lists; supply these capability links"): return false
+	if not ah_expect(code:23,arg:b"",expected:b"Hello's product links do not admit its plan: missing links: requests, lists; supply these capability links"): return false
+	return ah_expect(code:0,arg:b"",expected:b"")
+
+pub fn test_ah_requests() -> bool:
+	facets fuel
+	if ah_request(stage:0,target:b"android",file:true,dir:false,missing:0)!=1: return false
+	if ah_request(stage:0,target:b"androidx",file:true,dir:false,missing:0)!=0: return false
+	if ah_request(stage:0,target:b"Android",file:true,dir:false,missing:0)!=0: return false
+	if ah_request(stage:1,target:b"android",file:false,dir:true,missing:0)!=9: return false
+	if ah_request(stage:6,target:b"android",file:false,dir:true,missing:0)!=7: return false
+	return ah_request(stage:6,target:b"android",file:true,dir:false,missing:0)==11

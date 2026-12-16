@@ -1,0 +1,214 @@
+from "units.lsrk" import lo_units_gate, lo_units_hourly_host, lo_units_file
+
+fn lo_trace_path_change(path:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if lo_trace_equal(a:path,b:LO_TRACE_FILE): return 2
+	if lo_trace_equal(a:path,b:b"loop/tables/units.toml") or lo_units_file(path)!=LO_TRACE_NONE: return 1
+	if path.len>=12 and path.eq_at(0,b"copied/") and path.eq_at(path.len-5,b".toml"):
+		for i in 7..<path.len:
+			if path[i]==47: return 0
+		return 1
+	return 0
+
+@export_abi
+pub fn lo_trace_mac(gate,platform:u32) -> bool:
+	return gate<=2 and (platform<=1 or platform==LO_TRACE_NONE) and not lo_units_gate(gate) and lo_units_hourly_host(platform)==1
+
+@export_abi
+pub fn lo_trace_identities(check,prepare:Slice[u8], has_prepare,has_build,has_tool:bool, edit dst:Slice[u8], edit result:Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if result.len==0: return LO_TRACE_NONE
+	result[0]=0
+	if has_build:
+		result[0]=1
+	else if has_tool:
+		result[0]=2
+	var p:u32=0
+	if has_prepare:
+		p=lo_trace_put(edit dst:,at:p,data:b"prepare: ")
+		p=lo_trace_put(edit dst:,at:p,data:prepare)
+		p=lo_trace_put(edit dst:,at:p,data:b"\ncheck: ")
+	return lo_trace_put(edit dst:,at:p,data:check)
+
+// Change projection uses one four-word row per identity. Flags encode
+// provisional in bit 0 and a matching recording in bit 1.
+fn lo_trace_cmp(w:Slice[u64], text:Slice[u8], a,b:u32, identity:bool) -> u32:
+	facets no_gc, fuel
+	if not identity: return lo_catalog_compare(text:,a:lo_catalog_span(w[a]),b:lo_catalog_span(w[b]))
+	let order=lo_catalog_compare(text:,a:lo_catalog_span(w[a+1]),b:lo_catalog_span(w[b+1]))
+	if order!=1: return order
+	return lo_catalog_compare(text:,a:lo_catalog_span(w[a+2]),b:lo_catalog_span(w[b+2]))
+
+fn lo_trace_find(w:Slice[u64], text:Slice[u8], index:Arena[u32], key:u32, identity:bool) -> u32:
+	facets no_gc, fuel
+	var a:u32=0
+	var b=index.len
+	while a<b:
+		let mid=a+(b-a)/2
+		let c=lo_trace_cmp(w:,text:,a:index.at(mid),b:key,identity:)
+		if c==1: return index.at(mid)
+		if c==0:
+			a=mid+1
+		else:
+			b=mid
+	return LO_TRACE_NONE
+
+fn lo_trace_insert(w:Slice[u64], text:Slice[u8], edit index:Arena[u32], key:u32, identity,replace:bool) -> bool:
+	facets no_gc, fuel
+	var a:u32=0
+	var b=index.len
+	while a<b:
+		let mid=a+(b-a)/2
+		let c=lo_trace_cmp(w:,text:,a:index.at(mid),b:key,identity:)
+		if c==1:
+			if replace: index[mid]=key
+			return true
+		if c==0:
+			a=mid+1
+		else:
+			b=mid
+	var i=index.len
+	if not index.push(key): return false
+	while i>a:
+		let prev=index.at(i-1)
+		index[i]=prev
+		i-=1
+	index[a]=key
+	return true
+
+// Findings reference their bytes until the caller copies them. Insert in
+// diagnostic order, deduplicating identical reports from both revisions.
+fn lo_trace_publish(edit results:Slice[u64], dst:Slice[u8], start,end:u32) -> bool:
+	facets no_gc, fuel
+	if end==LO_TRACE_NONE: return false
+	let msg=lo_trace_span(start:,count:end-start)
+	var i:u32=2
+	let stop=as_u32(results[0])+2
+	while i<stop:
+		let cmp=lo_catalog_compare(text:dst,a:lo_catalog_span(results[i]),b:lo_catalog_span(msg))
+		if cmp==1: return true
+		if cmp==2: break
+		i+=1
+	if stop>=results.len: return false
+	var j=stop
+	while j>i:
+		results[j]=results[j-1]
+		j-=1
+	results[i]=msg
+	results[0]+=1
+	return true
+
+fn lo_trace_finding(edit results:Slice[u64], edit dst:Slice[u8], edit at:u32, text:Slice[u8], id:LoSpan, kind:u32, target:LoSpan) -> bool:
+	facets no_gc, fuel
+	let start=at
+	let name=text.tail(id.start).take(id.count)
+	var n:u32=0
+	if kind==3:
+		at=lo_trace_put(edit dst:,at:,data:name)
+		at=lo_trace_put(edit dst:,at:,data:b": move the Apple trace to ")
+		let other=text.tail(target.start).take(target.count)
+		at=lo_trace_put(edit dst:,at:,data:other)
+		at=lo_trace_put(edit dst:,at:,data:b"; ")
+		if at>dst.len: return false
+		n=lo_trace_message(kind:2,id:other,edit dst:dst.tail_mut(at))
+	else:
+		n=lo_trace_message(kind:,id:name,edit dst:dst.tail_mut(at))
+	if n==LO_TRACE_NONE: return false
+	at+=n
+	return lo_trace_publish(edit results:,dst:,start:,end:at)
+
+@export_abi
+pub fn lo_trace_refusals(w:Slice[u64], text:Slice[u8], units,current:u32, previous_error:Slice[u8], scan:bool, edit results:Slice[u64], edit dst:Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if w.len%4!=0 or units>w.len/4 or current>w.len/4-units or results.len<2: return false
+	if base_validate(text)!=as_u64(text.len): return false
+	results[0]=0
+	results[1]=0
+	let now=units*4
+	let base=now+current*4
+	var commands:Arena[u32]=arena_new(0)
+	var present:Arena[u32]=arena_new(0)
+	var removed:Arena[u32]=arena_new(0)
+	var replacements:Arena[u32]=arena_new(0)
+	for i in 0..<w.len/4:
+		let j=i*4
+		for f in 0..<3:
+			if f==2 and w[j+2]==0xffffffffffffffff: continue
+			if not lo_trace_fits(s:lo_catalog_span(w[j+f]),size:text.len): return false
+		if w[j+3]>3: return false
+		if j<now:
+			if not lo_trace_insert(w:,text:,edit index:commands,key:j,identity:false,replace:true): return false
+		else if j<base:
+			if not lo_trace_insert(w:,text:,edit index:present,key:j,identity:false,replace:false): return false
+	var at:u32=0
+	if previous_error.len!=0:
+		at=lo_trace_prefix(edit dst:)
+		at=lo_trace_put(edit dst:,at:,data:b"cannot read base trace: ")
+		at=lo_trace_put(edit dst:,at:,data:previous_error)
+		if not lo_trace_publish(edit results:,dst:,start:0,end:at): return false
+	for i in units..<w.len/4:
+		let j=i*4
+		let cmd=lo_trace_find(w:,text:,index:commands,key:j,identity:false)
+		if cmd==LO_TRACE_NONE:
+			if not removed.push(j): return false
+			continue
+		if j<base:
+			if (w[j+3]&1)!=0: continue
+			if (w[j+3]&2)!=0 and lo_trace_cmp(w:,text:,a:cmd,b:j,identity:true)==1: continue
+		else if lo_trace_find(w:,text:,index:present,key:j,identity:false)!=LO_TRACE_NONE:
+			continue
+		let id=lo_catalog_span(w[j])
+		if not lo_trace_finding(edit results:,edit dst:,edit at:,text:,id:,kind:2,target:id): return false
+	if removed.len==0: return true
+	for i in 0..<commands.len:
+		let j=commands.at(i)
+		results[1]+=1
+		let live=lo_trace_find(w:,text:,index:present,key:j,identity:false)!=LO_TRACE_NONE
+		if not lo_trace_insert(w:,text:,edit index:replacements,key:j,identity:true,replace:live): return false
+	for i in 0..<removed.len:
+		let j=removed.at(i)
+		results[1]+=1
+		var other=LO_TRACE_NONE
+		if scan:
+			for k in 0..<replacements.len:
+				results[1]+=1
+				let candidate=replacements.at(k)
+				if lo_trace_cmp(w:,text:,a:j,b:candidate,identity:true)==1: other=candidate
+		else:
+			other=lo_trace_find(w:,text:,index:replacements,key:j,identity:true)
+		let here=lo_trace_find(w:,text:,index:present,key:j,identity:false)!=LO_TRACE_NONE
+		let id=lo_catalog_span(w[j])
+		if other==LO_TRACE_NONE:
+			if here and not lo_trace_finding(edit results:,edit dst:,edit at:,text:,id:,kind:1,target:id): return false
+		else if here or lo_trace_find(w:,text:,index:present,key:other,identity:false)==LO_TRACE_NONE:
+			if not lo_trace_finding(edit results:,edit dst:,edit at:,text:,id:,kind:3,target:lo_catalog_span(w[other])): return false
+	return true
+
+// Audit read plan. Fold the changed paths before touching input bytes.
+// Events 1 and 2 consume a current and base parse respectively. Report
+// files and decoded rows even if a later callback fails. A failed parse
+// returns no rows. Caller applies each increment exactly once.
+@export_abi
+pub fn lo_trace_audit_read(event:u32, paths:Slice[u64], text:Slice[u8], present,ok:bool, rows:u32, edit plan:Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if plan.len<3: return LO_TRACE_NONE
+	plan[1]=0
+	plan[2]=0
+	if event==0:
+		plan[0]=0
+		for i in 0..<paths.len:
+			let path=lo_catalog_span(paths[i])
+			if not lo_trace_fits(s:path,size:text.len): return LO_TRACE_NONE
+			let change=as_u64(lo_trace_path_change(text.tail(path.start).take(path.count)))
+			if change>plan[0]: plan[0]=change
+		if plan[0]==0: return 0
+		return 1
+	if event>2 or plan[0]==0 or plan[0]>2: return LO_TRACE_NONE
+	if present:
+		plan[1]=1
+		if ok: plan[2]=as_u64(rows)
+	if event==1:
+		if not ok: return 3
+		if plan[0]==2: return 2
+		if plan[2]==0: return 0
+	return 4

@@ -2,8 +2,8 @@
 
 ## Update 7 on 3214567e
 
-The lead owns core and the integration checks. The other eight
-groups have directories and published interfaces. See [the assignments](GROUPS.tsv).
+The lead owns core, shared modules and the integration checks. Flow
+has a separate lane. Bidi reports three completed source files. See [the assignments](GROUPS.tsv).
 A group lane can change its own coverage and evidence while working.
 The lead reruns each group in scratch and records the local summary in
 [the combined results](evidence.json).
@@ -24,8 +24,7 @@ The lead reruns each group in scratch and records the local summary in
 * tests/support/mod.rs contains fixture shapers without standalone cases.
   The fixtures run through the Rust suites. The local Unicode files are
   selected rows. EXACT_UCD_DIR is unset. The full data needed for the
-  four ignored conformance cases is absent, and full bidi resolution
-  remains with the bidi group. Do not use the sample files as full data.
+  four ignored conformance cases is absent. Do not use the sample files as full data.
 
 The four checks under [historical scope](#historical-scope-on-2f0700f0)
 now give the following results.
@@ -37,7 +36,192 @@ now give the following results.
 | columns.lsrk | Numeric row slice accepted |
 | writable.lsrk | LSR0105 expects MutSlice[u32] and finds Slice[u32] |
 
+### Combined flow and bidi trials
+
+The first scratch run of the merged adapter passed the normal suites but
+failed its call audit with the following output.
+
+```
+RuntimeError: missing native K return: te_break_allows, te_break_push, te_lb_unpack
+```
+
+The CSS owner no longer uses those private calls. A separate token
+test now compares incremental and batch results on both sides. All
+139 entries returned and all 325 supplemental values matched.
+
+The first decoration fault changed the public item projection. The
+paragraph reads the descriptor directly, so the intended witness
+reported the following unexpected success.
+
+```
+test an_undecorated_empty_box_does_not_split_a_shaping_run ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out
+```
+
+The revised fault check corrupts the descriptor for the shaping
+witness and the public item for the nested-box test. Both witnesses
+failed on the respective wrong value. The scratch rerun rejected
+all 139 skipped calls and seven wrong answers.
+
+### Mapped sources and the benchmark link
+
+The two standalone source-coordinate tests passed. Combining the
+files initially produced this diagnostic in the sibling suite.
+
+```text
+K line 14: invalid or duplicate imported name `TeItem`
+```
+
+Each test needs its own imports for an isolated run. The generator
+now collects each name once per module and keeps the first-use
+order. Distinct modules still have to use unambiguous names.
+All 27 cases then passed on each of the four backends.
+
+Two scratch builds of the stock Rust projection exposed missing
+dependency directories and mismatched link-time optimization.
+
+```text
+error[E0463]: can't find crate for `exact_text`
+error[E0463]: can't find crate for `exact_layout`
+error: linking with `cc` failed: exit status: 1
+ld: multiple errors: could not parse bitcode object file
+```
+
+Using Cargo's own dependency paths, thin LTO and one code generation
+unit produced `"a b" 100..3` and `100..3` for the two projections.
+The assertions now live in [the joint probe](oracle/call_probe.rs).
+
+Running `./check.sh bench` at 5b3c76990b failed when compiling the
+generated paragraph binding, before collecting any samples.
+
+```text
+error: could not find native static library `store`, perhaps an -L flag is missing?
+error: aborting due to 1 previous error
+```
+
+The group binding names a static archive. Adding its path alone
+would bundle the ordinary item allocator into the metered executable.
+The [benchmark](oracle/bench.py) now chooses the C archives at the
+final executable link. The production binding stays unchanged.
+
+The first metered run also stopped on the owner participation check.
+
+```text
+assertion `left == right` failed
+  left: 1
+ right: 3
+```
+
+The scanner used by the timed cases borrows windows. Only the
+paged Parts owner requested arena memory in those cases. The harness
+now checks Parts there and drives a separate 4,096-byte owned scan
+after the samples. It checks publication of 4,097 boundaries, peak
+storage for the words and release to the original live byte count.
+The original requirement for both owner bits remains in force.
+
 ### Repository gate on 3214567e
+
+After adding the Unicode dispatch checks, all 22 cap tests and
+the issue check passed. The reference step reached the deadline.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+2 check(s) failed in 60.01s.
+```
+
+Standalone reference validation passed in 62.67 seconds.
+The unchanged wrapper passed on retry in 55.93 seconds. It
+checked 2,475 references across 337 LLP documents with zero
+errors and zero unchecked references.
+
+With the new mapped source and benchmark files staged,
+`npm run check` passed in 47.73 seconds. All 22 cap tests passed.
+The reference check read 337 LLP documents and 2,475 references,
+with zero errors and zero unchecked links.
+
+The wrapper passed on 0517b3b4e0 in 34.30 seconds with its original
+60-second budget. All 22 cap tests passed, and the reference check
+validated 2,475 references in 337 LLP documents with zero unchecked.
+
+A later run with the query cache log changes passed budgets, 22 cap
+tests and issue formatting. The wrapper reached its deadline during
+reference validation. Running `python3 -B ref-check` alone passed
+in 38.25 seconds with 337 documents, 2,475 references, no errors and
+no unchecked references.
+
+```
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.01s.
+```
+
+The full retry passed in 56.18 seconds with the same 60-second
+limit and no changes to the checks.
+
+#### Earlier merge run
+
+During the merge the wrapper stopped in the cap tests. Each component
+passed separately with the original thresholds. The budget checker
+took 19.65 seconds, the 22 cap tests 22.69, issue formatting 0.27 and
+reference validation 147.47. The reference checker covered 337 LLP
+documents and 2,475 references in 74,408 files, with zero errors and
+zero unchecked references.
+
+```
+caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+issues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.14s.
+```
+
+#### Earlier checkouts
+
+The joined build change passed all seven budget categories. The
+60-second wrapper deadline expired during the cap tests. The remaining
+checks inherited the expired deadline.
+
+```text
+caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+issues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.15s.
+```
+
+Each component passed when run directly. Seven budget categories
+took 41.85 seconds, 22 cap tests took 86.63 seconds and issue
+formatting took 0.34 seconds. Reference validation took 159.69 seconds
+for 337 LLP documents and 2,371 references across 66,365 files.
+It reported zero errors and zero unchecked references.
+
+The borrowed edge run passed budgets, all 22 cap tests and issue
+formatting inside the wrapper. Reference validation exceeded the
+shared limit.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.01s.
+```
+
+In the inline integration run the wrapper completed the seven budget
+categories. The shared 60-second limit then expired.
+
+```text
+caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+issues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.10s.
+```
+
+The four component commands then ran individually on aa4e82d684
+plus this lane. All seven budget categories, 22 cap tests and issue
+format passed. The reference check scanned 66,355 files, 337 LLP
+documents and 2,371 references, with zero errors and none unchecked.
 
 The first wrapper attempt reached reference validation after passing
 budget, cap and issue checks. Its final diagnostic follows.
@@ -173,6 +357,31 @@ Test the high base with small pages before allocating large real inputs.
 The same issue applies to flow storage and edits.
 
 ## Friction
+
+### Record imports on 3214567e
+
+From [oracle/imports](oracle/imports) run `"$LASER" check FILE.lsrk`
+on the named consumer. For the owner probe use
+`"$LASER" build owned_result.lsrk --owner Example --lean --release --emit-abi "$TMPDIR/probe"`.
+The aggregate check stages each input beside its providers in scratch.
+
+| File | Diagnostic | Current form |
+|---|---|---|
+| [choice_consumer.lsrk](oracle/imports/choice_consumer.lsrk) | LSR0203 refuses the public TeChoice sum even though the producer alone checks | Keep the match beside the declaration or expose the numeric tag |
+| [payload_choice.lsrk](oracle/imports/payload_choice.lsrk) | LSR0105 a K sum with payloads must be private | Join the cases with their private caller or pass a tagged record |
+| [owned_result.lsrk](oracle/imports/owned_result.lsrk) | only scalars and private messages may cross a persistent owner boundary | Keep the record in the owner and lend a destination for the fields |
+| [flag_slice.lsrk](oracle/imports/flag_slice.lsrk) | LSR1003 Option.present needs a fixed-width numeric type or ordinary numeric record | Use numeric flag fields for row loans |
+| [row_window.lsrk](oracle/imports/row_window.lsrk) | LSR0107 unknown method tail_mut | Lend the whole array with the requested range |
+| [result_missing.lsrk](oracle/imports/result_missing.lsrk) | LSR0203 missing type Row | [Import the result explicitly](oracle/imports/result.lsrk) |
+| [layout_missing.lsrk](oracle/imports/layout_missing.lsrk) | LSR0203 missing type Inner | [Import both records](oracle/imports/layout.lsrk) |
+
+The desired interface would carry the transitive result types with
+the operation and allow a private owner to return one typed row.
+No layout change is needed for the current frozen numeric rows.
+All 78 rows and 380 fields passed in-place edits, returned values
+and editable two-row loans on both targets. Each target approved
+838 sites without a residual check.
+
 
 ### Writable subranges and constant-width fields on 3214567e
 
@@ -523,6 +732,15 @@ open and there is no rung 4 claim.
 
 ## Resolved build friction
 
+The fleet ran `./check.sh build` on aa4e82d684f and received
+`usage: ./check.sh [bench]`. The new entry point in [check.sh](check.sh)
+dispatches before the Rust environment checks. It calls the same
+[joined build](oracle/groups.py) as the full check. The previous
+join included the arena operations but left the four owner declarations
+to the individual binding builds. Both targets now compile the owner
+declarations with their operations. The separate native binding
+checks remain in the full run.
+
 The first Rust oracle link reported "Unknown attribute kind (105)".
 Using the pin's thin LTO and one code generation unit resolved that.
 The integrated harness initially reported E0463, "can't find crate for
@@ -544,11 +762,51 @@ to the vendor files.
 
 ## Flow limitations
 
+The first edge sweep reported `16 seeded, 13 refused, 0 timed out,
+3 SURVIVED`. A comparison at the end of storage was masked by the
+interval guard. An equality at the end of the interval was masked
+by the storage guard. Treating every completed search as a continuity
+query also requested a redundant successor. Added separate invalid
+cursors, a check for extra successor reads, and stock insertion
+positions even for a miss. The final input set refused all 16 faults
+in the fast stage. No other K file was swept in this pass.
+
+The first unchanged owner control reported `--target requires check,
+verify, build or native test on a source file`. Owner builds choose
+their native backend. Removing the explicit target on that path
+fixed all four control builds. The shared import control also passed.
+
+K now chooses edge ranges, opening flags, resumption and continuity.
+The public vector can be replaced between calls. K borrows a row
+through the adapter for every binary search step. Exposing a frozen,
+typed contiguous loan would avoid this cost. The [typed payload
+requests](NEEDS.md) remain open.
+
+The first integrated retry counter assumed every build replaced
+Items. The isolated itemize build uses only its own adapter. Its
+observer stopped in oracle/runtime_calls.py at
+`assert growth == 4, growth` with `AssertionError: 0`. I stopped that
+failed parent run with exit 143 and corrected the lead probe. It
+requires zero requests on the isolated path and four on the integrated
+path. The isolated rerun passed.
+
+The inline fixture first failed with `LSR0002 expected binding name`
+on `out`, then `LSR0117` on a signed right shift. Naming the result
+`answer` and converting the nonnegative status to u64 before shifting
+fixed both. The [replay](oracle/inline.lsrk) exercises the word
+boundary with a position above 4 GiB. The tested public stack uses a
+u32 depth. The existing item batch, UTF-16 table and paragraph owner
+still accept only u32 lengths and ranges. Full-width inputs need a
+segmented owner and validated cross-segment source and style IDs.
+
 The native item store has byte, row, open-box and UTF-16 tables plus
 the real layout drain. The current typed Rust API still returns borrowed
 str, slices, iterators and cloned payloads. The adapter retains those
-Rust projections and the typed open stack. Full replacement needs the
-typed consumers of the other groups. The layout publication experiment
+Rust projections. K now maintains the active inline stack and matches
+each closing edge by both node words. The adapter owns the initialized
+backing vector and lends it for one operation. Public contiguous borrows,
+typed layout payloads and retirement of the projected views still need
+the [layout services](NEEDS.md) and the consuming groups. The layout publication experiment
 transfers normalized bytes to the unmodified layout/api/text paragraph
 implementation. The integrated result still uses Rust ShapeParagraph
 and typed payloads. K selects the optional side tables and returns
@@ -579,6 +837,12 @@ now checks each independently. The focused run refused the two changes
 with 17 and 5 failing tests respectively. No assertion was relaxed.
 
 ## Bidi and CSS
+
+The [current ledger](bidi/coverage.csv) supersedes the earlier account
+below. All three rows reached rung 3. Full external conformance data
+and performance parity are still outstanding.
+
+### Before the direction and CSS owners
 
 The original paragraph stores parallel vectors of Option levels, class,
 isolate links, ranges and checkpoints. The K adapter uses word buffers

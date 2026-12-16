@@ -1,10 +1,18 @@
 interned drawer selection, 20000 calls, 32 surfaces, 16 drawers
 pair,rust_ns,k_ns
-0,8425941,31547143
-1,12603152,16814714
-2,1154654,23063546
-3,10339864,13916022
-4,1221063,29068321
-5,1391719,24245671
-6,1360903,27300848
-combined peak ru_maxrss 23040 input bytes 192
+0,1208955,4848819
+1,1403277,4820516
+2,1208694,4811684
+3,1397147,4790111
+4,1196176,4784563
+5,1395745,4766215
+6,1188164,4798684
+combined peak ru_maxrss 23808 input bytes 192
+
+Resources::new and issued + settled + one status call, including UTF-8 pool registration.
+Rust and K bindings timed without bypass instrumentation. Durations in ns.
+outstanding,extra_bytes,rust_build_ns,k_build_ns,rust_calls_ns,k_calls_ns
+2000,0,41373,37115,469956,283045
+20000,0,6560,10506,12268979,6291345
+80000,0,19709,22443,34130850,16226620
+2000,1000000,25939,6353207,365279,299109

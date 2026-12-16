@@ -67,8 +67,17 @@ pub fn win_event(prev,msg: u32,wp: u64,lp: u32,reply: i32,edit data: Slice[u32])
 	if prev==5: return 6
 	if prev==6: return 26
 	if prev==30:
-		data[7]=data[7]-%data[5]
-		data[8]=data[8]-%data[6]
+		// Rust catches a checked signed subtraction overflow at the
+		// procedure boundary. A wrapping build still submits the size.
+		let w=data[7]-%data[5]
+		let h=data[8]-%data[6]
+		let x=(data[7]^data[5])&(data[7]^w)
+		let y=(data[8]^data[6])&(data[8]^h)
+		if reply!=0 and ((x|y)&0x80000000)!=0:
+			data[9]=1
+			return 31
+		data[7]=w
+		data[8]=h
 		data[9]=20
 		return 7
 	if prev==8: return 23

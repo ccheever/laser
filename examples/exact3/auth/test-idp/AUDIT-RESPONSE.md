@@ -68,7 +68,9 @@ and the K-backed one and sends the same seven authorize requests over
 TCP, A3 and A4 included; the replies must be equal. The check then
 builds a copy of the adapter where `id_arg`, `id_read`, `id_respond`
 or `id_write` can each be skipped, and requires the same client to
-fail for each one.
+fail for each one. This stage now runs before the dependent OAuth suite.
+It used to run after it, so the OAuth timing failures on this host had
+kept it from running at all.
 
 ### Mutations
 
@@ -121,6 +123,74 @@ equivalent, need a failed allocation or need an input above
 
 The fixed seed `n<8:` matched a line of the refreshed base `pull.lsrk`
 and stopped the check. It is now anchored as `p<end and n<8:`.
+
+### Results on 3214567e
+
+The last full check ran on 2026-12-15 under compiler 3214567e with
+base snapshot 007 (evidence.json) and exited 0:
+
+- 173 K tests (118 Rust vectors covering 403 provider requests, and 55
+  private) in native-o3, native-asan-ubsan and pilot, and 173 in
+  wasm32. Lean approved 1,230 sites and kept 997 checks. All 17 fixed
+  mutations are refused.
+- Generated inputs: 1,100,000 provider requests (307,893 redirects),
+  1,100,000 HTTP heads (239,892 parsed) and 1,100,000 argument lists,
+  with no difference from the unmodified crate.
+- 6 CLI cases and 7 socket cases match the unmodified binary. Skipping
+  id_arg, id_read, id_respond or id_write makes the client fail each
+  time. exact-auth-test-idp passes 15 of 15.
+- exact-auth-oauth passes 109 of 109: lib 17, refresh.rs 12 and
+  session.rs 80.
+
+Two earlier full runs on the same K exited 1 in session.rs. One passed
+105 of 109 OAuth tests. In the other, under 3214567e, 47 of 49 session
+tests passed and `seeded_expiry_during_staging_preserves_the_committed_records`
+deadlocked. I stopped that test process after 15 minutes without CPU
+time. The rest of this section explains those failures. They
+are kept for the audit.
+
+Why session.rs fails here. These tests wait at most 8 s on channels
+and leases while the file store calls fsync on the credential
+directory and its ancestors. On this shared host fsync took seconds to
+minutes: backtraces show the test thread in `File::sync_all` from
+`exact_secrets::file::sync_ancestry` and in `jbd2_log_wait_commit`,
+with the K-backed IdP thread idle in `accept`. When the wait times
+out, the panic unwinds into `thread::scope`, which then joins a helper
+blocked on a zero-capacity `send` whose receiver is still alive. The
+hang is that join. The failing sections use a fixed JSON transport or
+the file lease only, not the IdP.
+
+The comparison (oracle/oauth-io-pairs.tsv) alternates the unmodified
+Rust session binary, built from the reference tree with the same
+toolchain, with the K-linked one, test by test:
+
+| Test | Unmodified Rust | K-linked |
+| --- | --- | --- |
+| seeded_early_lease_drop_allows_a_second_callback_to_commit | 0 of 3 pass (3 fail) | 0 of 3 pass (1 fail, 2 timeouts) |
+| seeded_expiry_during_staging_preserves_the_committed_records | 0 of 3 pass (1 fail, 2 timeouts) | 0 of 3 pass (3 timeouts) |
+| busy_callback_reuses_the_exchanged_payload_and_expiry | 0 of 2 pass | 1 of 2 pass |
+| exchange_expiry_runs_while_callback_waits_for_the_file_lease | 0 of 2 pass | 1 of 2 pass |
+| file_lease::another_thread_acquires_the_lease_only_after_the_first_handle_releases_it | 1 of 2 pass | 1 of 2 pass |
+
+Both sides panic at the same timed waits (regressions.rs 228 to 231,
+382, 543, 770, 832 and 1097, and session.rs 795). Every K-linked
+binary was built from the same K source and adapter. The last row
+used the 3214567e build, and the earlier rows used builds from earlier
+in the day. Side U is the unmodified Rust. The K-linked session binary
+from the 3214567e build then ran every test except the first two:
+77 of 78 passed, and the one failure is the file_lease test above
+(oracle/oauth-session-rest.log). An earlier full run on the same K
+passed 105 of 109 OAuth tests, and its 4 failures are the first four
+rows of the table. The previous audit host passed all 109, as did
+the final run here once the disk load eased (the OAuth lib tests took
+15 s against 992 s in the failing run). I did not change or skip any
+test. The check now runs the bypass stage before the dependent suite,
+and it records the dependent's counts and failing names if it fails.
+
+The paired bench on 3214567e (oracle/bench.csv): 20,000 PKCE challenges
+take a median of 2.04 ms in Rust (2.02 to 5.05) and 10.96 ms in K
+(8.64 to 13.77). K won 0 of 8 pairs and the median ratio is 4.92.
+Peak RSS of the paired child was 32,992 KiB including launch overhead.
 
 
 ## I1 — Parsed host and raw prefix

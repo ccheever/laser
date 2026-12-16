@@ -1,0 +1,5 @@
+// These inputs must come from the installed harness's stdout. Testing a
+// supplied string cannot establish that AuthenticationServices ran.
+pub fn sign_in_heard(s: Slice[u8]) -> bool:
+	let expected=b"0 com.exact.notebook:/oauth?code=c&state=s\n1 \n2 \nsheets 2"
+	return s.len==expected.len and s.eq_at(0,expected)

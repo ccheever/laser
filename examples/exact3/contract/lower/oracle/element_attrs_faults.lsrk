@@ -1,0 +1,81 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAttrView, cs_ast_empty
+from "element_attrs.lsrk" import ClElementPass, ClElementAttr, ClAttrFallback, cl_element_begin, cl_element_reply, cl_element_publish
+from "checked.lsrk" import ct_checked_create, ct_checked_seal
+from "element_attrs_test.lsrk" import cl_element_fixture
+
+@export_abi
+pub fn cl_element_attrs_guard(op, value: u32) -> bool:
+  facets fuel
+  var pass=ClElementPass(generation: 0, revision: 0, root: 0, authored: 0, types: 0, count: 0, next: 0, changed: 0, phase: op)
+  var rows: Arena[ClElementAttr]=arena_new(0)
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var fallbacks: Arena[ClAttrFallback]=arena_new(0)
+  var cells: FixedArray[u64,1]=fixed_new()
+  var pairs: FixedArray[u32,1]=fixed_new()
+  return not cl_element_reply(edit pass:, lease: cs_ast_empty(), edit entries:, cells: cells.as_slice(), edit rows:, edit fallbacks:, index: value, replacement: 0, refused: false, pairs: pairs.as_slice())
+
+@export_abi
+pub fn cl_element_attrs_capacity() -> bool:
+  facets fuel
+  if not cl_element_invalid(): return false
+  if not cl_element_fixture(generation: 41, mode: 0): return false
+  if not cl_element_fixture(generation: 42, mode: 0): return false
+  return cl_element_fixture(generation: 43, mode: 0)
+
+// A small private table for malformed loan and alias probes. Two selected
+// attributes have the same key and different expressions. A third has a
+// different name. The complete valid files are in the direct fixture.
+fn cl_element_invalid() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var rows: Arena[ClElementAttr]=arena_new(0)
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var dst: Arena[CsAstEntry]=arena_new(0)
+  var fallbacks: Arena[ClAttrFallback]=arena_new(0)
+  var cells: FixedArray[u64,12]=fixed_new()
+  var roots: FixedArray[u32,1]=fixed_new()
+  var checked: FixedArray[u32,7]=fixed_new()
+  if not ct_checked_create(edit file: checked.as_mut_slice(), generation: 7, authored: 8, expanded: 6, types: 2): return false
+  if not ct_checked_seal(edit file: checked.as_mut_slice(), generation: 7): return false
+  let empty=roots.as_slice().take(0)
+  for i in 0..<7:
+    var row=CsAstEntry(kind: 58, tag: 0, start: 0, end: 0, first: 0, count: 0, site: 0, body: i, staged: none)
+    if i>=2 and i<=4:
+      row.kind=55
+      row.start=4*(i-2)
+      row.end=row.start+4
+    if i==5:
+      row.kind=54
+      row.count=3
+    if i==6: row.kind=20
+    if not entries.push(row): return false
+  if not links.push(CsAstEdge(field: 2, index: 0, child: 2)): return false
+  if not links.push(CsAstEdge(field: 2, index: 1, child: 3)): return false
+  cells[5]=1
+  cells[8]=1
+  cells[9]=1
+  var lease=CsAstLease(generation: 7, revision: 1, root: 6, rows: 7, cells: 12, ranges: 0, edges: 2, bytes: 0, first_error: 0, errors: 0)
+  let short=cl_element_begin(lease:, edit entries:, edit links:, cells: cells.as_slice().take(11), checked: checked.as_slice(), roots: empty, edit rows:)
+  if short.phase!=0: return false
+  var list: FixedArray[u32,1]=fixed_new()
+  list[0]=5
+  let broken=cl_element_begin(lease:, edit entries:, edit links:, cells: cells.as_slice(), checked: checked.as_slice(), roots: list.as_slice(), edit rows:)
+  if broken.phase!=0 or rows.len!=0: return false
+  var parent=entries.at(5)
+  parent.count=2
+  entries[5]=parent
+  var pass=cl_element_begin(lease:, edit entries:, edit links:, cells: cells.as_slice(), checked: checked.as_slice(), roots: list.as_slice(), edit rows:)
+  if pass.phase!=1 or pass.count!=2: return false
+  if cl_element_reply(edit pass:, lease:, edit entries:, cells: cells.as_slice().take(11), edit rows:, edit fallbacks:, index: 0, replacement: none, refused: false, pairs: empty): return false
+  if cl_element_reply(edit pass:, lease:, edit entries:, cells: cells.as_slice(), edit rows:, edit fallbacks:, index: 0, replacement: 2, refused: false, pairs: empty): return false
+  if cl_element_reply(edit pass:, lease:, edit entries:, cells: cells.as_slice(), edit rows:, edit fallbacks:, index: 0, replacement: 4, refused: false, pairs: empty): return false
+  if not cl_element_reply(edit pass:, lease:, edit entries:, cells: cells.as_slice(), edit rows:, edit fallbacks:, index: 0, replacement: 3, refused: false, pairs: empty): return false
+  if not cl_element_reply(edit pass:, lease:, edit entries:, cells: cells.as_slice(), edit rows:, edit fallbacks:, index: 1, replacement: none, refused: false, pairs: empty): return false
+  if cl_element_publish(edit pass:, edit lease:, entries:, edit links:, checked: checked.as_slice().take(6), rows:, edit dst:): return false
+  if not dst.push(parent): return false
+  if cl_element_publish(edit pass:, edit lease:, entries:, edit links:, checked: checked.as_slice(), rows:, edit dst:): return false
+  if dst.len!=1: return false
+  dst.pop()
+  if cl_element_publish(edit pass:, edit lease:, entries:, edit links:, checked: checked.as_slice(), rows:, edit dst:): return false
+  return lease.revision==1 and dst.len==0 and pass.phase==1

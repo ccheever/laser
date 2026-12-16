@@ -157,7 +157,18 @@ fn main() {
                 } else {
                     v.to_bits()
                 };
-                let w = k::num_debug(&mut buf, bits, mode as u32, 7, pretty != 0).unwrap();
+                let w = k::num_debug(
+                    &mut buf,
+                    bits,
+                    mode as u32,
+                    7,
+                    4 * pretty as u32,
+                    0,
+                    u32::MAX,
+                    1,
+                    32,
+                )
+                .unwrap();
                 assert_eq!(&buf[..w.end as usize], s.as_bytes(), "{s}");
                 debug += 1;
             }

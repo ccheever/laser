@@ -1,0 +1,87 @@
+pub fn base_fnv64(prior: u64, s: Slice[u8]) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	var h=prior
+	for i in 0..<s.len:
+		h=(h^as_u64(s[i]))*%0x100000001b3
+	return h
+
+pub record KsByteOwner:
+	entry: KsInternEntry
+	size: u32
+
+pub fn ks_intern_hash(key: Slice[u8]) -> u64:
+	return base_fnv64(prior: 0xcbf29ce484222325,s: key)
+
+pub fn ks_intern_equal(a,b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+// All reads and changes to the parallel owner and index arrays take
+// place under the caller's table lock. Slot zero is the index header.
+fn ks_intern_acquire(slot: u32,id: u64,edit owners: Slice[KsByteOwner]) -> u32:
+	if slot==0 or slot>=owners.len or id==0: return 0
+	let row=owners[slot]
+	var item=row.entry
+	if item.id!=id or item.refs==0 or item.refs==0xffffffff: return 0
+	item.refs+=1
+	owners[slot]=KsByteOwner(entry: item,size: row.size)
+	return slot
+
+pub fn ks_intern_weak_upgrade(index: Slice[u64],id: u64,edit owners: Slice[KsByteOwner]) -> u32:
+	if id==0: return 0
+	let slot=ks_calc_lookup(a: index,key: 0,id:,cursor: 0)
+	return ks_intern_acquire(slot:,id:,edit owners:)
+
+// The key uses an immutable span of pool. A hit keeps the original
+// payload and span. A miss consumes the proposed value only on success.
+// Return a slot, zero on failure, or required row count in the high word.
+pub fn ks_intern_bytes(pool: Slice[u8],first,size,value: u32,wide: bool,edit index: Slice[u64],edit owners: Slice[KsByteOwner]) -> u64:
+	facets fuel
+	if first>pool.len or size>pool.len-first: return 0
+	if index.len==0: return as_u64(8)<<32
+	if index.len<12 or index.len%6!=0 or owners.len<index.len/6: return 0
+	let rows=index.len/6
+	if index[0]!=as_u64(rows-1):
+		if ks_calc_index(edit a: index,op: 0,key: 0,id: 0,cursor: 0)==0: return 0
+	let proposed=pool.tail(first).take(size)
+	let hash=ks_intern_hash(proposed)
+	var cursor: u32=0
+	for i in 0..<rows:
+		let slot=ks_calc_lookup(a: index,key: hash,id: 0,cursor:)
+		if slot==0: break
+		let row=owners[slot]
+		let old=row.entry
+		if old.id!=index[6*slot] or old.key>pool.len or row.size>pool.len-old.key: return 0
+		if old.refs!=0 and ks_intern_equal(a: proposed,b: pool.tail(old.key).take(row.size)):
+			return as_u64(ks_intern_acquire(slot:,id: old.id,edit owners:))
+		cursor=slot
+	let last=index[3]
+	let result=ks_calc_publish(edit a: index,hash:,last:,wide:)
+	if result==0 or (result>>32)!=0: return result
+	let slot=as_u32(result)
+	let entry=KsInternEntry(key: first,value:,id: index[3],refs: 1)
+	owners[slot]=KsByteOwner(entry:,size:)
+	return result
+
+// Release makes the old weak entry immediately unacquirable. An owner
+// awaiting final cleanup may coexist with a new entry for the same key.
+pub fn ks_intern_release(index: Slice[u64],id: u64,edit owners: Slice[KsByteOwner]) -> u32:
+	if id==0: return 0
+	let slot=ks_calc_lookup(a: index,key: 0,id:,cursor: 0)
+	if slot==0 or slot>=owners.len: return 0
+	let row=owners[slot]
+	var item=row.entry
+	if item.id!=id or item.refs==0: return 0
+	item.refs-=1
+	owners[slot]=KsByteOwner(entry: item,size: row.size)
+	if item.refs==0: return 2
+	return 1
+
+pub fn ks_intern_finalize(id: u64,slot: u32,edit index: Slice[u64],edit owners: Slice[KsByteOwner]) -> u32:
+	if id==0 or slot==0 or slot>=owners.len: return 0
+	let row=owners[slot]
+	if row.entry.id!=id or row.entry.refs!=0: return 0
+	let status=ks_calc_retire(edit a: index,id:,slot:)
+	if status!=0:
+		owners[slot]=KsByteOwner(entry: KsInternEntry(key: 0,value: 0,id: 0,refs: 0),size: 0)
+	return status

@@ -1,0 +1,121 @@
+// Bounded pages for wide factory drafts. A page contains complete tokens,
+// including indivisible NUL-framed references to the original host fields.
+// The index counts tokens, not output bytes or UTF-8 scalars.
+fn web_shapes_handle(edit p: i64, edit d: Slice[u8], i: u64) -> unit:
+	facets fuel
+	web_shapes_put(edit p:, edit d:, s: b"\x00")
+	web_shapes_serial(edit p:, edit d:, n: i)
+	web_shapes_put(edit p:, edit d:, s: b"\x00")
+
+fn web_shapes_param(edit p: i64, edit d: Slice[u8], i, first: u64) -> unit:
+	facets fuel
+	if i!=first: web_shapes_put(edit p:, edit d:, s: b",")
+	web_shapes_put(edit p:, edit d:, s: b"p")
+	web_shapes_serial(edit p:, edit d:, n: i)
+
+// A closure consists of the unbound formal parameters, one opening
+// binder per value, a forwarded or direct call and reversed applications.
+fn web_shapes_curry_token(a: Slice[u32], index: u64, edit p: i64, edit d: Slice[u8]) -> bool:
+	facets fuel
+	let n=as_u64(a[4])
+	var arity=as_u64(a[5])
+	if n>arity: arity=n
+	if index==0:
+		web_shapes_put(edit p:, edit d:, s: b"(")
+		return true
+	var i=index-1
+	if i<arity-n:
+		web_shapes_param(edit p:, edit d:, i: n+i, first: n)
+		return true
+	i-=arity-n
+	if i==0:
+		web_shapes_put(edit p:, edit d:, s: b")=>{")
+		return true
+	i-=1
+	if i<n:
+		web_shapes_put(edit p:, edit d:, s: b"((p")
+		web_shapes_serial(edit p:, edit d:, n: i)
+		web_shapes_put(edit p:, edit d:, s: b")=>{")
+		return true
+	i-=n
+	if i==0:
+		if a[6]==0:
+			web_shapes_handle(edit p:, edit d:, i: 0)
+		else:
+			web_shapes_put(edit p:, edit d:, s: b"$f[")
+			web_shapes_num(edit p:, edit d:, n: a[7])
+			web_shapes_put(edit p:, edit d:, s: b"](")
+		return true
+	i-=1
+	if a[6]!=0:
+		if i<arity:
+			web_shapes_param(edit p:, edit d:, i:, first: 0)
+			return true
+		i-=arity
+		if i==0:
+			web_shapes_put(edit p:, edit d:, s: b");")
+			return true
+		i-=1
+	if i<n:
+		web_shapes_put(edit p:, edit d:, s: b"})(")
+		web_shapes_handle(edit p:, edit d:, i: n-i)
+		web_shapes_put(edit p:, edit d:, s: b");")
+		return true
+	if i!=n: return false
+	web_shapes_put(edit p:, edit d:, s: b"}")
+	return true
+
+fn web_shapes_request_token(a: Slice[u32], index: u64) -> u8:
+	facets fuel
+	if index==0: return 78
+	var i=index-1
+	if a[4]==1:
+		if i<as_u64(a[5]): return 67
+		if i==as_u64(a[5]) and a[6]==0: return 84
+		return 0
+	if a[5]!=0:
+		if i<as_u64(a[6]): return 80
+		i-=as_u64(a[6])
+	if a[7]!=0:
+		if i<as_u64(a[8]): return 65
+		i-=as_u64(a[8])
+	if a[9]!=0 and a[10]!=0:
+		if i==0: return 83
+		if i==1 and a[11]!=0: return 69
+	return 0
+
+// Header: kind, offset low/high, token limit. Kind 0 takes a wide name
+// count, 21 the bound count and original curry words, 28 the request words.
+fn web_shapes_segment(a, e: Slice[u32], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len<4 or e.len!=1 or a[3]==0: return -3
+	if a[0]==0:
+		if a.len!=6: return -3
+	else:
+		if a[0]==21:
+			if a.len!=8: return -3
+		else:
+			if a[0]!=28 or a.len!=12 or a[4]>1: return -3
+	if d.len==0: return -1
+	var index=(as_u64(a[2])<<32)|as_u64(a[1])
+	var p: i64=1
+	d[0]=46
+	for j in 0..<a[3]:
+		if a[0]==0:
+			let count=(as_u64(a[5])<<32)|as_u64(a[4])
+			if index>=count: return p
+			if index!=0: web_shapes_put(edit p:, edit d:, s: b",")
+			web_shapes_handle(edit p:, edit d:, i: index)
+		else:
+			if a[0]==21:
+				if not web_shapes_curry_token(a:, index:, edit p:, edit d:): return p
+			else:
+				let tag=web_shapes_request_token(a:, index:)
+				if tag==0: return p
+				if as_u32(p)>=d.len: return -1
+				d[as_u32(p)]=tag
+				p+=1
+		if p<0: return p
+		index+=1
+	d[0]=43
+	return p

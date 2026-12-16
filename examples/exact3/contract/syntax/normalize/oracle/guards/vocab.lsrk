@@ -1,0 +1,49 @@
+// Fields on the vocabulary walk by schema index. The scalar, span and
+// outcome-subject positions serve as negative controls.
+fn cs_norm_check_fields(edit a: Slice[u64], kind, tag: u32, mask: Slice[u8]) -> bool:
+  let row=cs_norm_new(edit a:, kind:, tag:, n: mask.len)
+  for i in 0..<mask.len:
+    if cs_norm_vocab_edge(a:, x: row, i:)!=(mask[i]==49): return false
+  return true
+
+fn cs_norm_check_vocab(edit a: Slice[u64]) -> bool:
+  a[0]=2
+  if not cs_norm_check_fields(edit a:, kind: 20, tag: 0, mask: b"100001110000000000001100001"): return false
+  if not cs_norm_check_fields(edit a:, kind: 16, tag: 0, mask: b"0000001"): return false
+  if not cs_norm_check_fields(edit a:, kind: 84, tag: 0, mask: b"000100101000110"): return false
+  if not cs_norm_check_fields(edit a:, kind: 97, tag: 0, mask: b"00110"): return false
+  if not cs_norm_check_fields(edit a:, kind: 87, tag: 0, mask: b"01010"): return false
+  if not cs_norm_check_fields(edit a:, kind: 29, tag: 0, mask: b"0010"): return false
+  if not cs_norm_check_fields(edit a:, kind: 25, tag: 0, mask: b"0101"): return false
+  if not cs_norm_check_fields(edit a:, kind: 39, tag: 0, mask: b"011001011110000010"): return false
+  if not cs_norm_check_fields(edit a:, kind: 42, tag: 0, mask: b"000010010000"): return false
+  if not cs_norm_check_fields(edit a:, kind: 43, tag: 0, mask: b"0100010"): return false
+  if not cs_norm_check_fields(edit a:, kind: 46, tag: 0, mask: b"010"): return false
+  if not cs_norm_check_fields(edit a:, kind: 49, tag: 0, mask: b"01010"): return false
+  if not cs_norm_check_fields(edit a:, kind: 54, tag: 6, mask: b"11011"): return false
+  if not cs_norm_check_fields(edit a:, kind: 54, tag: 5, mask: b"11111"): return false
+  if not cs_norm_check_fields(edit a:, kind: 51, tag: 9, mask: b"1011"): return false
+  if not cs_norm_check_fields(edit a:, kind: 51, tag: 8, mask: b"1111"): return false
+  if not cs_norm_check_fields(edit a:, kind: 80, tag: 0, mask: b"000"): return false
+  // Only the inner matched branch requires normalization.
+  let file=cs_norm_new(edit a:, kind: 20, tag: 0, n: 27)
+  let c=cs_norm_new(edit a:, kind: 39, tag: 0, n: 17)
+  cs_norm_set(edit a:, x: file, i: 26, v: cs_norm_ls1(edit a:, f0: c))
+  if cs_norm_needed(edit a:, file:): return false
+  let stmts=cs_norm_ls1(edit a:, f0: cs_norm_new(edit a:, kind: 51, tag: 9, n: 4))
+  let some=cs_norm_row2(edit a:, k: 182, t: 0, f0: 0, f1: stmts)
+  let stmt=cs_norm_row4(edit a:, k: 51, t: 8, f0: 0, f1: some, f2: 0, f3: 0)
+  let act=cs_norm_row5(edit a:, k: 49, t: 0, f0: 0, f1: 0, f2: 0, f3: cs_norm_ls1(edit a:, f0: stmt), f4: 0)
+  cs_norm_set(edit a:, x: c, i: 10, v: cs_norm_ls1(edit a:, f0: act))
+  if not cs_norm_needed(edit a:, file:): return false
+  cs_norm_set(edit a:, x: c, i: 10, v: 0)
+  let body=cs_norm_ls1(edit a:, f0: cs_norm_row1(edit a:, k: 54, t: 7, f0: 0))
+  let branch=cs_norm_row2(edit a:, k: 185, t: 0, f0: 0, f1: body)
+  let view=cs_norm_row5(edit a:, k: 54, t: 5, f0: 0, f1: 0, f2: branch, f3: 0, f4: 0)
+  cs_norm_set(edit a:, x: c, i: 16, v: cs_norm_ls1(edit a:, f0: view))
+  return cs_norm_needed(edit a:, file:) and a[0]!=0
+
+@export_abi
+pub fn test_cs_norm_vocab() -> bool:
+  var work: FixedArray[u64, 1024]=fixed_new()
+  return cs_norm_check_vocab(edit a: work.as_mut_slice())

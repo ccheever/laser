@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+watch.lsrk	20	1	not alive	false	refused	3	if not alive: return 0xfffffffe
+watch.lsrk	20	1	not	(removed)	refused	3	if not alive: return 0xfffffffe
+watch.lsrk	21	1	<	<=	refused	0	for i in 0..<ids.len:
+watch.lsrk	22	1	ids[i]==component	true	refused	3	if ids[i]==component: return i
+watch.lsrk	22	1	ids[i]==component	false	refused	2	if ids[i]==component: return i
+watch.lsrk	28	1	not	(removed)	refused	3	if not codec: return result
+watch.lsrk	32	1	count>=rows.len/6	false	refused	3	if count>=rows.len/6: return result
+watch.lsrk	46	1	not	(removed)	refused	3	if not same and not foreign: return 0xfffffffe
+watch.lsrk	46	1	not same and not foreign	true	refused	2	if not same and not foreign: return 0xfffffffe
+watch.lsrk	46	1	and	or	refused	3	if not same and not foreign: return 0xfffffffe
+watch.lsrk	47	1	<	<=	refused	0	for i in 0..<rows.len/6:
+watch.lsrk	48	1	rows[i*6]==as_u64(serial)	true	refused	3	if rows[i*6]==as_u64(serial): return i
+watch.lsrk	54	1	>=	>	SURVIVED	3	if i>=rows.len/6: return i
+watch.lsrk	56	1	<	<=	refused	0	for p in i*6..<end:
+watch.lsrk	58	1	<	<=	refused	0	for j in end..<rows.len:
+watch.lsrk	66	1	i>=rows.len/6	false	refused	3	if i>=rows.len/6: return 0
+watch.lsrk	68	1	!=	==	refused	3	if rows[p+3]!=as_u64(index): return 0
+watch.lsrk	68	1	rows[p+3]!=as_u64(index)	false	refused	2	if rows[p+3]!=as_u64(index): return 0
+watch.lsrk	69	1	rows[p+2]==component	false	refused	3	if rows[p+2]==component: return 1
+watch.lsrk	70	1	==	!=	refused	3	if rows[p+4]!=4294967295 and rows[p+5]==component: return 2
+watch.lsrk	75	1	and	or	refused	3	return route==1 or (route==2 and not own)
+watch.lsrk	75	1	==	!=	refused	3	return route==1 or (route==2 and not own)
+watch.lsrk	79	1	forget	false	refused	3	if forget: return false
+watch.lsrk	86	1	poisoned	false	refused	3	if poisoned: return old
+watch.lsrk	97	1	true	false	refused	2	let n=gd_blob(edit r:, src: names, text: true)
+watch.lsrk	98	1	r.code!=0	true	refused	3	if r.code!=0: return false
+watch.lsrk	98	1	false	true	refused	3	if r.code!=0: return false
+watch.lsrk	117	1	how>4	false	refused	2	if how>4: return row
+watch.lsrk	119	1	==	!=	refused	3	if decoded.code==8: row.status=2
+watch.lsrk	119	1	decoded.code==8	false	refused	2	if decoded.code==8: row.status=2
+watch.lsrk	120	1	decoded.code!=0 or decoded.pos!=shape.len	false	refused	2	if decoded.code!=0 or decoded.pos!=shape.len: return row
+watch.lsrk	121	1	not gc_tools_labels(names:, nodes: as_u32(nodes[4])/8)	true	refused	3	if not gc_tools_labels(names:, nodes: as_u32(nodes[4])/8): return row
+watch.lsrk	121	1	not	(removed)	refused	3	if not gc_tools_labels(names:, nodes: as_u32(nodes[4])/8): return row
+watch.lsrk	123	1	or	and	refused	2	if used>dst.len or dst.len-used<20: return row
+watch.lsrk	123	1	>	>=	SURVIVED	3	if used>dst.len or dst.len-used<20: return row
+watch.lsrk	128	1	left.code!=0	false	refused	3	if left.code!=0:
+watch.lsrk	129	1	!=	==	refused	3	if left.code!=8: row.status=4
+watch.lsrk	135	1	right.code!=0	true	refused	3	if right.code!=0:
+watch.lsrk	135	1	right.code!=0	false	refused	3	if right.code!=0:
+watch.lsrk	136	1	right.code!=8	false	refused	2	if right.code!=8: row.status=5

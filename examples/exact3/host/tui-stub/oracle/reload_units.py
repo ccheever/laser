@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import unit_samples
 
 UNITS = {
     "facade": ["facade", "facade_vectors"],
@@ -25,6 +26,10 @@ def sources():
 
 def tests(key):
     return "".join(Path(f"oracle/{part}.lsrk").read_text() for part in UNITS[key])
+
+
+def dependencies(key):
+    return [Path("vendor/base/text.lsrk")] if key in ("retain", "failure") else []
 
 
 def stage(tmp):
@@ -64,18 +69,17 @@ def verify(tmp):
 
 def mutate(key):
     assert key in UNITS
+    import sweep
+    if unit_samples.current("reload", sys.modules[__name__], key):
+        return
     tmp = Path(os.environ["TMPDIR"]) / ("sample-" + key)
     tmp.mkdir(exist_ok=True)
     stage(tmp)
     file = f"{key}.lsrk"
     shutil.copyfile(Path("reload", file), tmp / file)
-    (tmp / "tests").write_text(tests(key) + (Path("vendor/base/text.lsrk").read_text() if key in ("retain", "failure") else ""))
+    (tmp / "tests").write_text(unit_samples.test_input(sys.modules[__name__], key))
     out = tmp / "mutations.tsv"
-    out.unlink(missing_ok=True)
-    cmd = 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-    cmd += f'cat {file} tests > main.lsrk && "$LASER" test main.lsrk'
-    job = subprocess.run(["kmutate", file, "--root", ".", "--run", cmd, "--out", out], cwd=tmp)
-    assert job.returncode in (0,1)
+    sweep.run(tmp, file, "main.lsrk", unit_samples.command(key), out)
     record(key, out)
 
 
@@ -98,6 +102,7 @@ def record(key, out):
                                 lineterminator="\n", extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
+    unit_samples.record('reload', sys.modules[__name__], key)
 
 
 if __name__ == "__main__":

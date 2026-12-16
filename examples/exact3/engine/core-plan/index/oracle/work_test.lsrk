@@ -1,0 +1,101 @@
+pub fn test_cp_index_owned_work() -> bool:
+	facets no_gc, fuel
+	var s=cp_index_empty()
+	var m: FixedArray[u64,10]=fixed_new()
+	m[0]=0xffffffffffffffff
+	m[1]=1
+	if cp_index_receive(edit s:, edit msg: m.as_mut_slice())!=0: return false
+	if s.entries!=CP_UNUSED or m[0]!=CP_UNUSED: return false
+	m[0]=1
+	if cp_index_receive(edit s:, edit msg: m.as_mut_slice())!=6: return false
+	if s.entries!=CP_UNUSED: return false
+	m[1]=0
+	if cp_index_receive(edit s:, edit msg: m.as_mut_slice())!=0: return false
+	if s.entries!=0 or m[0]!=0: return false
+	m[1]=2
+	if cp_index_receive(edit s:, edit msg: m.as_mut_slice())!=8: return false
+	m[1]=1
+	m[0]=3
+	if cp_index_receive(edit s:, edit msg: m.as_mut_slice())!=0: return false
+	m[0]=1
+	if cp_index_receive(edit s:, edit msg: m.as_mut_slice())!=0: return false
+	if s.entries!=4 or m[0]!=4: return false
+	// A direct count(2) is atomic. A two-read prefix can pay one.
+	s.entries=CP_UNUSED-1
+	m[0]=2
+	if cp_index_receive(edit s:, edit msg: m.as_mut_slice())!=6 or s.entries!=CP_UNUSED-1: return false
+	m[2]=13
+	if cp_index_receive(edit s:, edit msg: m.as_mut_slice())!=6 or s.entries!=CP_UNUSED: return false
+	m[1]=0
+	if cp_index_receive(edit s:, edit msg: m.as_mut_slice())!=0 or s.entries!=1: return false
+	m[1]=1
+	for i in 0..<54:
+		s.entries=CP_UNUSED-1
+		m[0]=2
+		m[2]=as_u64(i)
+		if cp_index_receive(edit s:, edit msg: m.as_mut_slice())!=6: return false
+		let bulk=(i<3 or i==5 or i==6 or i==9) or i==26 or (i>36 and i<42) or i==51 or i==52
+		if (s.entries!=CP_UNUSED)!=bulk: return false
+	// Two reads, a two-row copy, two reads, a second copy and five
+	// tree visits. Offsets 3 and 7 fall inside an atomic charge.
+	for i in 0..<15:
+		let left=as_u64(i)
+		let paid=cp_work_replacement(current: CP_UNUSED-left, reads: 4, central: 2, n: 2, base: 2, exhausted: false)
+		var expected=left
+		if i==3 or i==7: expected-=1
+		if i>=13: expected=CP_UNUSED
+		if paid!=expected: return false
+		let short=cp_work_replacement(current: CP_UNUSED-left, reads: 4, central: 2, n: 2, base: 2, exhausted: true)
+		if i>=6: expected=CP_UNUSED
+		if short!=expected: return false
+	// A splice pays 2+1+2, then 5, 29 individual tree visits, and 4.
+	for i in 0..<46:
+		let left=as_u64(i)
+		let paid=cp_work_splice(current: CP_UNUSED-left, moved: 1, start: 2, tail: 2, n: 5, base: 8)
+		var expected=left
+		if i==1 or i==4: expected-=1
+		if i>5 and i<10: expected=5
+		if i>39 and i<43: expected=39
+		if i>=43: expected=CP_UNUSED
+		if paid!=expected: return false
+	s.base=4
+	s.length=3
+	s.front=1
+	for i in 0..<23:
+		var paid: u64=0
+		if i>=3: paid=3
+		if i>=5: paid=5
+		if i>=13: paid=13
+		if i>=21: paid=CP_UNUSED
+		if cp_work_clone(s:, current: CP_UNUSED-as_u64(i))!=paid: return false
+	var nodes: Arena[CpIndexNode]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var undo: Arena[CpIndexUndo]=arena_new(0)
+	var index=cp_index_empty()
+	if cp_size_index_new(edit s: index, edit nodes:, estimate: 0x7fefffffffffffff)!=0: return false
+	if cp_index_push(edit s: index, edit nodes:, edit bytes:, edit undo:, key: b"x", front: false)!=0: return false
+	m[7]=CP_UNUSED
+	if cp_work_admit(edit s: index, edit nodes:, edit bytes:, op: 5, key: b"x", edit msg: m.as_mut_slice())!=0: return false
+	if cp_work_admit(edit s: index, edit nodes:, edit bytes:, op: 5, key: b"y", edit msg: m.as_mut_slice())!=9: return false
+	if index.entries!=0 or index.base!=1: return false
+	m[7]=CP_UNUSED-14
+	if cp_work_admit(edit s: index, edit nodes:, edit bytes:, op: 6, key: b"y", edit msg: m.as_mut_slice())!=9: return false
+	if index.entries!=14 or index.base!=4: return false
+	index.entries=0
+	m[7]=CP_UNUSED-2
+	if cp_work_admit(edit s: index, edit nodes:, edit bytes:, op: 6, key: b"y", edit msg: m.as_mut_slice())!=5: return false
+	if index.entries!=2: return false
+	m[7]=0
+	if cp_work_admit(edit s: index, edit nodes:, edit bytes:, op: 9, key: b"", edit msg: m.as_mut_slice())!=0: return false
+	m[7]=CP_UNUSED
+	index.armed=true
+	if cp_work_admit(edit s: index, edit nodes:, edit bytes:, op: 9, key: b"", edit msg: m.as_mut_slice())!=10: return false
+	if m[8]!=CP_UNUSED: return false
+	index.armed=false
+	m[0]=f64_to_bits(1.0)
+	m[1]=0
+	if cp_work_admit(edit s: index, edit nodes:, edit bytes:, op: 26, key: b"", edit msg: m.as_mut_slice())!=9: return false
+	m[1]=1
+	s.entries=4
+	s.base=1
+	return cp_index_receive(edit s:, edit msg: m.as_mut_slice())==8 and s.entries==4

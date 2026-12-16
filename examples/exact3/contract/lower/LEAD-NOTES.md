@@ -2271,3 +2271,495 @@ a one-sided assertion, two distinct body ranges or an empty pages list.
 Keep the Plan constructor's schema digest and compiler identity from the
 same deployment. The test only reads the expected bytes after the outer
 job has finished.
+
+## Folded parameter probes
+
+### params
+
+Use [shared/param_folded.lsrk](shared/param_folded.lsrk) after a checked
+Forma probe has finished. The [import recipe](EXPORTS.md#folded-parameter-probes)
+uses the original Forma loan, base checksum and table modules, and
+the frozen ClFolded. The two bucket ranges replace the token map and
+icon set of Folded::new. Lookup returns the first value for that tuple
+or the first matching icon. The override table replaces set_by and
+cl_folded_site selects the written, first override or default span
+and the range flag. Keep the table local to the folded_in call. Feed
+the original bits to range comparison. An empty successful fold has
+a nonzero header, unlike a pending or refused probe. The checker
+still needs to populate actual fold values for materialized designs.
+
+## Coordinator build on aa4e82d684f
+
+The root `./check.sh build` mode is in 2b15bddab0. This commit applies
+independently to aa4e82d684f. A clean clone with this change alone
+built all 589 production inputs on both targets with Lean in 263.06 s
+from an empty cache. It leaves all test drivers and Rust out of the
+build. See [the recorded run](research.md#build-mode-on-the-integration-snapshot-alone).
+
+## File token caches and row candidates
+
+### params
+
+Import [shared/file_tokens.lsrk](shared/file_tokens.lsrk) for FileTokens
+and the name payload of Tokens::from_parsed. The
+[recipe](EXPORTS.md#file-token-caches-and-row-candidates) stages the
+token_ops sibling. Use cl_file_tokens_names after the design decision,
+cl_file_tokens_read for the saved pairs, and cl_file_token_kinds on
+the actual tags expression before cl_var_tokens_refusal.
+cl_file_tokens_own consumes the triples your authored scan publishes.
+Use cl_file_literal_find for the membership test in carry_view.
+The [examples](shared/file_tokens_test.lsrk) call your rewrite and
+refusal operations directly. The checked attribute writer, general
+Forma check and caller expansion still need their producers.
+
+## Element attribute callback
+
+### params
+
+Import [shared/element_attrs.lsrk](shared/element_attrs.lsrk) for
+rewrite_element_attrs. The [recipe](EXPORTS.md#element-attribute-callback)
+gives the view traversal and checked publication sequence. Feed the
+original view to cl_element_begin or give it the checked loan and
+expanded view. The ordinal and attribute arrive together. For a
+successful rewrite, stage an Attr with the new expression and original
+name and site, then pass its node and fallback pairs to cl_element_reply.
+A refusal discards both. cl_element_publish clones only the entry table
+when a write succeeded. Directing separate attributes to distinct
+replacement bodies keeps expressions shared elsewhere untouched.
+The group still needs to build those replacement nodes and filter
+fallbacks against the authored span set and earlier rows.
+
+## Integration at 9103dc16d5
+
+### attributes
+
+The shared Plan selector now includes plan_builder_new, region, node
+and node_attached. Use plan_builder_node_attached for a PlanRange
+already admitted by cl_admit_bindings. Pass its original builder's
+tables, cells, capacity, events, expressions and surface. The builder
+checks that the range lies within the current binding table. Calling
+plan_builder_node on the original items would append them again.
+The route, route_param, redirect, route_guard_full, route_split,
+route_split_bounds, route_window, route_inspector, set_router and
+set_route_{presentation,policy,pages} operations are in the same
+join. Keep the existing resource index. General occurrence inference,
+scope-dependent inline budgets and the live element's typed events
+still require the checked producer. No change to types.lsrk.
+
+### design_rows
+
+The parent installer in oracle/adapter/group_projections.py already
+stages assets/oracle/document.rs as src/asset_document.rs and writes
+the module declaration. The repaired 612-input adapter passed 534
+stock tests and 25 probes. The full checked design still depends on
+the Forma request in NEEDS.md. Keep the producing syntax lease and
+ClSyntaxUse ID together. After a rewrite use the returned revision
+and rebuild the use index. A detached row ordinal cannot establish
+the provenance of a new span.
+
+### collections
+
+The first production join at 9103dc16d5 failed LSR0102 at K lines
+37198, 37200, 37203, 37684, 37707, 37747, 37748 and 37750 on the
+builder constructors, binding table and kernel lookup and validation.
+Use production_source(work, *assemble()) from oracle/groups.py once.
+It calls collections/oracle/linked.py, checks the Plan declarations
+and stages api.lsrk. Params now provides private ks_scale_column and
+ks_scale_evaluate. Importing both again caused LSR0202 and LSR0203.
+The lead checks all 85 declarations in the two original dependency
+sets before using the params implementation for these calls.
+No group change is needed.
+
+### assets
+
+The joined source includes the three files in builder.txt through
+assets/oracle/plan.py. The font family, stack, sound and profile
+writers now have their complete table accessors. Do not append the
+builder.txt paths a second time. The 64-bit syntax window, general
+inline expansion and job-long font invalidation remain producer work.
+
+### components
+
+The parent selector includes plan_builder_component_def,
+plan_builder_component_def_frame, plan_builder_component_use,
+plan_builder_component_use_frame and plan_builder_component_slot.
+Keep the same builder, strings, types, actions and sites throughout a
+frame. Lint folding requires the checked theme-first merge with filtered
+params. Do not reuse the motion result for a different input design.
+The missing scope and expansion operations remain in NEEDS.md.
+
+### design and params
+
+The same join includes plan_builder_axis, plan_builder_theme_token
+and plan_builder_theme_entry. It retains a single forma_parse from
+grammar and the design, folding and materialization modules supplied
+by the base manifests. The sibling form remains forma_inputs plus
+forma_parser. A first Wasm build rejected public forma_materialize.
+Both it and forma_probe_fold now stay inside the flat module, as in
+the params recipe. Shared input handles cannot synthesize checked
+values, profile flags or a prior expansion. See the later scale batch
+publication for declared names and by_column.
+
+### anatomy, controls, expressions, groups, term, vocabulary and warnings_content
+
+Keep the published record layouts. The anatomy view request is
+satisfied by shared/views.lsrk. The active design, instance ancestry,
+return masks and checked tuple and scale replies still need their
+producers. Expression visits remain appended exactly once. Scoped
+dataset compilation needs the active checked expression and builder,
+including the load scope and name and entity IDs. Continue using
+the checked style callback for part colors. Controls and term share
+the identical base 007 files. The warning schema helper is already
+a styles dependency. Keep the schema order even when a group lists
+the same helper in base.txt. The generated token consumer again
+matches the recorded mutation inputs byte for byte.
+
+## Graphics, design, params and design_rows after 9103dc16d5
+
+### graphics, design and params
+
+For svg.rs 459 import ClPool, cl_pool_begin, cl_pool_add, cl_pool_find
+and cl_pool_text from shared/pool.lsrk. Supply the unchanged vendor/base
+text.lsrk and checksum.lsrk as siblings. Keep the pool and its private
+Arena[u8] and Arena[u32] with the same generation's ClThemeStore.
+Intern names, roles, defaults and tuple values before cl_theme_add.
+Drop all of them together. The consumer example is test_cl_pool_theme
+in shared/pool_test.lsrk. It resolves the alias to the constant,
+copies its default and distinguishes a theme with a tuple.
+
+Replace the projected theme byte scan for each nonempty component
+with cl_pool_find and cl_theme_find. On a hit check cl_theme_count,
+reject a positive count and ask cl_theme_value for mode 4294967295
+to copy the constant via cl_pool_text. Reject the missing ID before
+calling cl_pool_text. The splitter and message stay in graphics.
+The same pool can hold parameter spellings. IDs refer only to their
+job and must come from the same pool as the queried store.
+
+### design_rows
+
+The direct shared controls test still passed seven words for one
+element. After the positional range change, test_cl_cli_rows_controls
+returned false on all three arms. The fixture and EXPORTS now use
+eight words and check refusal of an out-of-range exclusive end.
+No group change is needed.
+
+### attributes
+
+The route sibling check stopped with LSR0102 in route_ops.lsrk,
+line 228, unknown PlanCode. cl_routes_guard_row now builds that
+span. The lead stages its import from the Plan records sibling.
+All four route cases and the guard and rollback probes passed in
+isolation. No change to attributes or the frozen declarations.
+
+## Parameter visits and scoped names at 9103dc16d5
+
+### params
+
+For params/rewrite.rs import ClParamPart, ClParamAt, ClParamIssue,
+cl_param_source_parts, cl_param_at, cl_param_visit and cl_param_message
+from shared/param_visit.lsrk. Stage rewrite_ops.lsrk via
+oracle/shared.py stage_param_visit. EXPORTS.md gives the call order.
+
+Replace source_projection's recursive callback dispatch with the
+ordered ranges from cl_param_source_parts using the existing
+cl_params_parts actions. Keep the sealed revision until the last
+range is consumed. cl_param_at combines the range with the K
+occurrence flags, span and template context. cl_param_visit replaces
+the named closure and written callback for one text, including
+defaults, options and row computations. cl_param_message renders
+unknown and row scope diagnostics. Preserve the two-pass error
+order and distinguish absent from explicitly empty identity.
+
+These operations do not synthesize missing binders, expanded argument
+sites or checked roots. Keep the syntax edit private until all visits
+complete and publish with the original occurrence and revision.
+
+## Collection diagnostic arguments at 9103dc16d5
+
+### collections and vocabulary
+
+Import ClCollectionArgs, cl_collection_args and cl_collection_report
+from shared/collection_args.lsrk. Use stage_collection_args for
+collection_ops.lsrk and stage messages, types and base text as in
+EXPORTS.md. Keep the packed result and key kinds from the same
+cl_check_collection call. Lend site and name rows in authored order.
+
+This replaces the check.inc ID array, attribute ordinal unpacking,
+key or container span selection, edge special case and message
+dispatch. Template, nested and inset refusals share the same writer.
+The vocabulary group still owns its event wording. A successful
+write consumes the request and a failed append leaves it available.
+The job still needs the actual spans and inferred key display.
+
+## Active element, targets and control roles at 31a620780c
+
+### attributes, controls and tags
+
+Use shared/element_scope.lsrk with pool, types, base text and checksum.
+stage_element_scope(work) in oracle/shared.py writes element_ops.lsrk.
+See the active element section of EXPORTS.md. cl_target_enter saves
+the element, surface instance, fonts, typing, interned tag and control
+and the already admitted range on a builder-specific stack. The parent
+frame survives a nested callback and is restored by cl_target_leave.
+
+cl_target_select replaces the standalone target ordinal lookup and
+pre-lookup special dispatch. Use cl_target_current before lending
+the frame to typed_value or check_style. cl_target_handler reads the
+selected descriptor's event from the catalogue and uses the active
+control before action lookup. cl_target_placeholder calls the field
+provider with the same control and presence bit. Keep the existing
+attribute checks for inherited rows, global title and unsupported
+targets. Nested frames do not create or admit a second Plan batch.
+
+## Class expansion and layout traversal at 31a620780c
+
+### vocabulary, assets and design_rows
+
+Use shared/host_rows.lsrk and views.lsrk as in EXPORTS.md.
+cl_host_targets writes the name and description ranges for the
+sorted output of cl_icons_targets. This replaces building the
+descriptions in the Rust adapter. cl_host_walk replaces projected
+parent widths and Rust Rows::of. Lend the same source IDs and class
+list as design_rows. The design expression range counts triples.
+The tags expression range counts words. The new walk joins them by
+attribute ordinal, includes duplicate declarations and preserves
+the original span, line and written flag for cl_style_hosts_undrawn.
+
+### anatomy
+
+The SVG bytes from cl_host_walk include the svg root and its
+descendants through every branch list. Use these by preorder node
+for inherited SVG context. Still apply the node type check on a
+standalone SVG primitive. Keep the existing placement path and
+cl_filter_class for the slot pass. Its last-definition and surviving
+rules differ from the host lint, which visits all declarations.
+The checked current and previous tuple results still need Folding.
+
+## Origin callbacks and private storage at 31a620780c
+
+### collections and entry
+
+Import ClOriginJob and the cl_origin_open, cl_origin_prepare,
+cl_origin_named, cl_origin_read, cl_origin_draft, cl_origin_finalize
+and cl_origin_header operations in shared/origin_job.lsrk. See
+EXPORTS.md for the two sibling imports, buffers and reply rules.
+The six-word write order and read, statement, span, slot and draft
+formats are unchanged. Supply interned result names alongside writes.
+
+The service binds the frozen ClCollectionOrigin and ClOriginState
+to a sealed CtFileLease, one builder and the active table handles.
+Use it in place of initializing the Rust origin vectors, collecting
+write_bound names separately and constructing a fresh finalize
+array with constant generation and serial. On status 3 lend the
+same builder to the operation in job.pending. A reply is required
+even after cancellation. Complete before cl_origin_header. This
+does not supply the missing CollectionPlan operation, the authored
+expression producer or an implementation of the caller's callback.
+
+## Dataset binding publication at 31a620780c
+
+### vocabulary, expressions and elements
+
+Use ClDatasetWriter and cl_dataset_write_begin, cl_dataset_write_key,
+cl_dataset_write_reply and cl_dataset_write_finish in
+shared/dataset_writer.lsrk. See EXPORTS.md for staging and status
+codes. This replaces the Rust key interner call, Asm::str, member
+count and NativeProps emission, code interning and per-row publish
+in dataset_bindings. The provider still has to emit each actual
+expression at the active scope on the borrowed PlanAsm before
+returning its checked type ID. Keep the labels and patches relative
+to the whole dataset. Use the existing cl_admit_bindings and
+plan_builder_node_attached for the entire element, including the
+new row. Do not copy the projected row back into a second batch.
+
+## Vocabulary and class diagnostics at 31a620780c
+
+### vocabulary, diagnostics, transforms and tags
+
+Use cl_hint_tag and cl_hint_open in shared/hints.lsrk for the builtin
+descriptor or native module path and the open-set explanation. Call
+cl_hint_refusal instead of requesting the synthetic Boolean in Rust
+and calling both lint functions there. See EXPORTS.md for the scratch
+layout. It retains both diagnostic IDs through the shared message
+store. The caller still owns the original span and any Rust decoding
+of the returned descriptor. Use the existing host traversal for the
+style_hosts pass.
+
+### styles and controls
+
+Use cl_hint_class in shared/hints.lsrk for declaration validation.
+It answers the three requests of cl_styles_class_check using the
+fields and diagnostics group operations. This is the K equivalent of
+the loop in styles/oracle/adapter/class_check.rs. The isolated styles
+adapter still needs the provider loop when those groups are absent.
+
+## Scale batch at 31a620780c
+
+### params and theme
+
+Import ClScaleBatch, ClScaleInput, ClScaleValue, cl_scale_new,
+cl_scale_input, cl_scale_declare, cl_scale_lookup, cl_scale_by_column,
+cl_scale_distinct, cl_scale_location and cl_scale_message from
+shared/scale_batch.lsrk. See EXPORTS.md for the buffer sizes.
+Use these in place of LowerCx.scale_declared, column_pairs and the
+per-column loop in params/oracle/adapter/columns.rs. The table keeps
+the original span, authored bytes, column bounds, first failure and
+invalid shadow text for the current design. Use one batch per token
+over all tuples. It uses the group's kernel and shadow providers.
+The owner still supplies the checked tuple inputs and any registered
+color profiles. No frozen declaration changed.
+
+## Motion names at 31a620780c
+
+### params, graphics, styles and theme
+
+Use ClMotionNames and cl_frame_names from shared/frame_names.lsrk
+for each private Plan. cl_motion_load walks the sealed Forma result
+for duration and easing values in tuple zero. Lend its pair table
+to cl_motion_text and cl_svg_frames. cl_motion_reserve checks a
+duplicate before the attribute work. Pass the declaration result
+and CSS from cl_svg_declare_keyframes to cl_motion_admit. A successful
+completion writes the real Plan table and the graphics name triples.
+This replaces the map reconstruction and string copies in
+graphics/oracle/adapter/frames.rs. See EXPORTS.md for cancellation
+and retries. The checked fold producer and per-parent expression
+projection are still outstanding.
+
+## Motion substitution and sites at 31a620780c
+
+### params, graphics, styles and sites
+
+Use shared/timing_sites.lsrk with the existing ClSyntaxUse index,
+the frozen ClMotionSite, the timing names from shared/frame_names.lsrk
+and the params motion scanner. cl_timing_visit replaces the Rust
+motion_visit recursion, pending order and named site storage. Pass
+each style attribute, keyframe attribute, element attribute and
+component argument occurrence in traversal order. Use the original
+component name handle only for an argument, after its read-only
+variable pass. A component argument yields sites without edits.
+The site carries the authored span and attr name, component or none,
+and a count followed by the first-use token offsets. The quoted hole
+case publishes inner sites first. See EXPORTS.md for staging.
+This uses a checked syntax lease. The caller still supplies the
+per-parent lists and publishes the selected syntax replacements.
+The motion payload is separate from the CLI link kinds.
+
+## Vocabulary motion provider at 31a620780c
+
+### vocabulary and graphics
+
+The parent now includes vocabulary/oracle/motion.py's selection after
+the main production inputs. It compares definitions with the existing
+graphics dependencies. The range-returning svg_trim and the standalone
+num_utf8 retain private names in this selection. Use motion_dsl_capacity,
+cl_dataset_gesture, cl_dataset_shadow and cl_dataset_transition from
+the combined ABI. The native integration probe uses the pinned
+dataset gesture cases and the group's transition and shadow cases.
+The shared shadow reader still needs the individual color answers.
+The standalone vocabulary adapter and generated constants stay in
+the group's own harness.
+
+## Atom paint and measure storage at 31a620780c
+
+### styles and values
+
+Use ClAtomWork and ClAtomMeasure from shared/atom_rows.lsrk with
+the frozen ClAtomStyle. Replace the three vectors and manual span
+lookup in styles/oracle/adapter/atom_finish.rs with cl_atom_begin,
+cl_atom_prepare, cl_atom_color and cl_atom_pack. A color request
+retains the attribute, span and output length while the caller asks
+the active style checker. Refusal keeps only the effects defined by
+cl_styles_atom_store. The width diagnostic carries the authored
+span directly. See EXPORTS.md for the state and byte loans.
+
+## Vocabulary build and editor checks at 31a620780c
+
+### vocabulary and entry
+
+Use cl_render_vocabulary from shared/vocabulary_job.lsrk for the
+formatting and table iteration in vocabulary/oracle/adapter/generate.rs.
+The K renderer uses the group scanner, the pinned kernel schema and
+the host expansion. The build host reads tags.rs, arranges Cargo
+rerun tracking and writes only the successful prefix to vocab.rs.
+The parent shared check compares the entire result with build.rs.
+
+Use cl_editor_begin and cl_editor_reply with ClEditorJob from the
+same module for the stage loop and error-vector ownership in
+check_source. The stage is selected by cl_editor_grammar_check_source.
+Entry supplies the live file, checked program, analysis and lowering
+replies. See EXPORTS.md for the request order and handle lifetimes.
+Neither publication claims that the group adapter already uses it.
+
+## Owner replies verified against 31a620780c
+
+### attributes, components, design and warnings_content
+
+The component request is answered in vendor/contract/types/shared.
+Import ct_component_begin, ct_component_scope, ct_component_child,
+ct_component_find and ct_infer_occurrence from component_lookup.lsrk
+alongside checked, lexical and inferred. Replace the per-component
+Rust name map and checked type lookup. A miss for a computed operand
+requires its exact scoped check before sealing. See EXPORTS.md.
+
+### anatomy, components, design, design_rows and params
+
+Use forma_check_probe from vendor/forma/shared/probe.lsrk after
+forma_materialize for each override. It fills the admitted fold
+and refusal tables using forma_probe_kernel.lsrk. This replaces
+the handoff from Rust design results to K fold rows. Keep the
+original designs, rows, vocabulary and bindings through the call.
+The shared operation has passed the 32 Forma handoff and probe
+cases. No Rust callback supplies a precomputed fold.
+
+### design and design_rows
+
+The resolve implementation in collections/vendor/kernel/style/api.lsrk
+matches the current kernel provider. Use the existing sibling and
+the ks_theme_bind, ks_theme_color, ks_theme_color_reason and
+ks_theme_restore operations in EXPORTS.md for scoped theme values.
+Replace the Rust color and role callback. Keep the active profile
+and source ranges. A globally empty table cannot resolve local names.
+
+### collections
+
+Use plan_collection_save, plan_collection_save_paged and
+plan_collection_save_account from vendor/plan/shared/plan.lsrk
+for CollectionPlan. Retain the same generation's ordered sites,
+parts, source bytes and account classification. The parent shares
+the builder records and checks overlapping codec definitions.
+The 57 Plan cases include the origin projection and short storage.
+
+### attributes, anatomy, components, design and params
+
+Syntax has cs_in_apply operation 6 on its private normalizer graph.
+Do not pass document handles into that graph. NEEDS.md requests the
+same guard-resource lookup on the original shared IDs. Checked
+expansion still has an unsupported result for general lifting,
+slot children, injection and use under local binders. Discard such
+a draft and keep the original file and generation live.
+
+## Syntax imports and guard resources at 31a620780c
+
+### attributes
+
+The request for guard_root_resources in attributes/NOTES.md now has
+a K path from the original condition ID. Import cl_guard_names from
+shared/guard_names.lsrk beside syntax document and guard_ops. Pass
+the authored file lease, its generation and revision, the guard
+expression ID and the original document prefixes. Pass the successful
+byte prefix as requested to cl_routes_guard_row with the interned
+predicate offset and length. Use the resource IDs, pending field
+and hold slot it returns. This replaces the resource name vector
+in the Rust route adapter. See EXPORTS.md for storage refusal.
+
+### anatomy, components, design and params
+
+Use the syntax owner's shared/expand_views.lsrk and calls.lsrk from
+vendor/contract/syntax alongside expanded and document. Start a
+fresh cs_expanded_begin and run cs_expand_checked_regions with the
+original document and empty errors and regions arenas. Resolve the
+instance of a region from its one-based tag. Preserve ordered error
+IDs and use cs_expand_actions only for a supported view. Discard
+unsupported drafts. This covers the supported source paths with
+the existing document layout. It leaves the general expansion
+request open in NEEDS.md.

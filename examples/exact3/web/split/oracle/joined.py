@@ -11,7 +11,7 @@ def verify(work):
         os.chdir('..')
         sys.path.insert(0,str(Path('oracle').resolve()))
         import join
-        groups=['embed','chunks','sanitize','facts','data','routing','pages','surfaces','regions','split']
+        groups=['embed','chunks','sanitize','facts','data','routing','pages','events','controls','hooks','surfaces','regions','split']
         join.build(groups,folder,record)
         (work/'joined.json').write_text(json.dumps(record,indent=2)+'\n')
         return record

@@ -8,9 +8,9 @@ def subset(code,tests,name):
         keys="decode key",handlers="fixture",unix="osc poll",reload="overlay",input="paste",ibex="ibex",
         inline="view",vt="queries",host="scroll")
     focused=dict(
-        handlers="route_edges body",unix="unix_edges guard startup",keys="paste_capacity window_bounds decoder_room decoder_partial",raster="bad_fit scalars blit",measure="bad_wrap bad_metrics measure_edges",grid="bad_planes bad_url bad_screen grid_store grid_edges link_store", paint="paint_edges snap_short bad_field insets viewport",pointer="bad_planes",image="image_limits image_paths protocol_capacity image_edges",
+        handlers="route_edges body",unix="unix_edges guard startup",keys="paste_capacity window_bounds decoder_room decoder_partial",raster="bad_fit scalars blit",measure="bad_wrap bad_metrics measure_edges stream loan_edges",grid="bad_planes bad_url bad_screen grid_store grid_edges link_store", paint="paint_edges snap_short bad_field insets viewport",pointer="bad_planes",image="image_limits image_paths protocol_capacity image_edges",
         surface="refusals mounts",color="color_capacity digits dynamic_bytes dynamic_offsets",host="armed host_edges scroll_edges publication scroll_boundary settle",ibex="faults ibex_retire",
-        inline="inline_edges history retirement query_credit",vt="vt_edges scrolled retirement vt_progress",reload="reload_keys reload_edges retirement overlay_spans",input="input_edges input_state edit motion")
+        inline="inline_edges history retirement query_credit pending mixed_history",vt="vt_edges scrolled retirement vt_progress",reload="reload_keys reload_edges retirement overlay_spans",input="input_edges input_state edit motion")
     from replay import replay
     vectors='\n'.join(line for line in tests.splitlines() if line.split()[0] in entry[name].split())
     tests=replay(vectors)

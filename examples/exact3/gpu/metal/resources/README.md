@@ -12,7 +12,7 @@ Shared provider names refer to the [Metal graph](../PLAN.md).
 | Object, TextureData (raw, desc, levels), ViewData (raw, texture, base_mip, mip_count, transient) | GmObject, gm_texture_open, gm_texture_end, gm_resources_project_view, GmView | Texture descriptors and native objects travel together. The staging owner holds them through refusal or publication. |
 | Bound, GroupEntries | GmBound, GmGroupEntries, gm_resources_group, gm_resources_bind, gm_resources_bound | K orders entries by binding. The group retains the selected buffer range, texture view or sampler. |
 | Pipeline (state, depth, desc, stages, minimums), ComputeState (state, slots, workgroup_size, minimums) | GmPipeline, gm_resources_reply, gm_resources_choose, gm_resources_library, gm_resources_compute, gm_resources_minima, GmComputeState | Each pipeline owns its retained state and validated binding information. The device owns the library registry. |
-| StagedResources.objects and .archive, MetalDevice.stage | GmStaged, gm_resources_key_part, gm_resources_probe, gm_resources_stage, gm_resources_charge, gm_resources_flush, gm_resources_commit, gm_resources_abort | K chooses flushes, allocation failure and staging. Queue acceptance transfers objects to live slots and descriptors to the archive. Queue retirement owns destroyed objects until completion. |
+| StagedResources.objects and .archive, MetalDevice.stage | GmStaged, gm_resources_key_part, gm_resources_probe, gm_resources_admit, gm_resources_width, gm_resources_stage, gm_resources_charge, gm_resources_flush, gm_resources_commit, gm_resources_abort | K chooses flushes, allocation failure and staging. Queue acceptance transfers objects to live slots and descriptors to the archive. Queue retirement owns destroyed objects until completion. |
 | PreparedPipeline, PipelineBatch, insert_pipeline, finish_pipelines | GmPrepared, GmPipelineWork, gm_resources_enqueue, gm_resources_begin, gm_resources_work, gm_resources_batch, gm_signal_open, gm_signal_finish | K selects serial or parallel creation, drains issued work and keeps the earliest error. Each receiver owns one outstanding result. |
 | sampler, prepare_pipeline, samples, pixel_format, compare, factor, blend_op, primitive | gm_resources_digest, gm_resources_probe, gm_resources_reason, gm_resources_prepare, gm_resources_slots, gm_resources_sampler, gm_resources_mask, gm_resources_depth, gm_resources_enum | K selects SDK values. Each descriptor lives through the corresponding native call. |
 | INDIRECT_ARGS_BYTES, PassIndirect.buffer, base_offset, count | gm_resources_reserve, GmIndirect | Each record occupies 20 bytes. Transfers retain scratch until flight completion. The render pass borrows the selected range. |
@@ -20,7 +20,29 @@ Shared provider names refer to the [Metal graph](../PLAN.md).
 | IndirectClamp.acquire, recycle, clear, idle_bytes | gm_flight_acquire, gm_flight_recycle, gm_resources_pool, gm_flight_clear, gm_account_reply | K chooses each loan, eviction and release. The host retains buffers and reports allocated sizes. Clearing idle buffers preserves the pipeline. |
 | prepare_pass, count_indexed_indirect, index_bytes, ClampParams | gm_flight_scan, gm_flight_open, gm_flight_reply, gm_flight_commands, gm_flight_failure, gm_indirect_step, gm_resources_limit | K scans a pass, computes the cursor and each clamp dispatch. Native owns the encoder scope and executes the bundled shader. |
 
-Run `./check.sh` with the environment in [PORTING.md](../../../PORTING.md).
+Run `./check.sh` from this directory or invoke the script by path. The
+full comparison needs the toolchain environment in
+[PORTING.md](../../../PORTING.md), both pins, and `RUST_TREE` pointing to
+the Exact3 checkout. Set `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` to
+writable scratch directories. The check uses a temporary output directory
+if none is supplied. It prints the report path on success. On macOS an
+explicit `SDKROOT` takes priority over SDK discovery with xcrun.
+
+```sh
+./check.sh
+env -u RUST_TREE ./check.sh build
+env -u RUST_TREE ./check.sh replay
+```
+
+The fresh report is `$CARGO_TARGET_DIR/metal_resources/evidence.json`.
+All source generation, observations, Cargo overlays and the common
+driver's interim report run in scratch. The tracked report is a snapshot
+of a reviewed run. No default or record action updates it automatically.
+The driver checks its Laser version against the environment, obtains
+the Rust version from rustc and validates file counts and unique ownership.
+A non-Apple run lists the skipped SDK and native steps and reports at most
+rung 2 for that execution.
+
 The benchmark is `./check.sh bench`. The primary workload is hashing
 128-byte resource keys, alternating optimized Rust and K on the same buffer
 and seed. Compare final words, allocation counts and paired elapsed times.
@@ -34,7 +56,12 @@ K consumes validation minima through the shared directory and looks up
 shader keys in windows of 64 registered pairs. It hashes vertex layouts
 through a 104-byte continuation and searches the slot list followed by
 reflection. Names and ordered archive keys cross the ABI in chunks.
-All resource diagnostics are produced in K except foreign SDK errors.
+K refuses a command index or an individual count above u32::MAX before
+writing it into a narrow field. For command admission, draining pending
+work comes first and an injected allocation failure precedes the width
+error. The private frame ordinal in Rust can truncate outside this range.
+This is an explicit adapter limit on the partial row. K emits the
+diagnostics except foreign SDK errors.
 The queue still supplies Rust registration payloads, descriptors and
 stage values. [NOTES.md](NOTES.md) describes the remaining interface.
 
@@ -85,10 +112,20 @@ fast command runs the fixed wasm32 vectors. The native suite runs only for
 survivors. Preserve the raw TSV from the printed target directory and review
 each survivor before refreshing its input hashes. The [equivalence
 table](mutation-survivors.tsv) covers the unchanged sweeps.
-Use `./check.sh record` only to refresh the reference vectors.
+Use `./check.sh record` for candidate reference observations under
+`$CARGO_TARGET_DIR/metal_resources/recorded`. Review any changed
+vectors and sweep their providers before updating the recorded hashes.
 
-There are 1,020 Rust lines of observations, mocks and benchmarks, 640
-lines of adapter fragments and 204 Python lines in the overlay including
-bypass controls. The lead owns shared adapter fragments and the group
-driver. Generated bindings are build output. These lines do not contribute
+The runtime inventory distinguishes direct binding controls from K
+helpers reachable through those calls. It does not infer branch coverage
+from static reachability. The original packed gm_resources_collect has
+rung 2 evidence. gm_resources_probe performs live archive insertion.
+The group exposes no K floating-point parameters or arithmetic. A vertex
+format is an integer tag.
+
+There are 1,026 Rust lines of observations, mocks and benchmarks, 657
+lines of adapter fragments and 1,150 Python lines including the 205-line
+overlay. The wasm32 runner has 69 lines. The sweep driver has 30 lines
+and check.sh has 51. The lead owns shared adapter fragments and the
+group driver. Generated bindings are build output. These lines do not contribute
 to K coverage.

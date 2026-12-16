@@ -12,8 +12,8 @@ modules={'occurrences':'shared/occurrences','expansion':'shared/expansion',
 
 modules.update({n:'shared/'+n for n in ('views','classes','filters','font_store','scans')})
 modules.update(document='vendor/contract/syntax/shared/document',syntax_index='shared/syntax_index')
-modules.update(source_map='shared/source_map',role_store='shared/role_store')
-staged=['inherit_ops','scan_ops','role_ops','origin_ops']
+modules.update(asset_catalog='shared/asset_catalog',source_map='shared/source_map',role_store='shared/role_store')
+staged=['font_ops','inherit_ops','scan_ops','role_ops','origin_ops']
 
 def siblings():
     return [n+'.lsrk' for n in [*modules,*staged,'params','types']]
@@ -26,6 +26,10 @@ def build(work):
         shutil.copyfile(root.parent/(path+'.lsrk'),work/(name+'.lsrk'))
     shared.stage_inherit(root.parent,work)
     shared.stage_scan(root.parent,work)
+    rows=root.parent/'design_rows'
+    font_ops=join.library()+'\n'+join.joined(rows/'retention.lsrk')+'\n'+join.joined(rows/'rows.lsrk')
+    (work/'font_ops.lsrk').write_text(shared.reachable(join.import_records(font_ops),
+        ['cl_rows_fonts_of','cl_rows_font_row']))
     shared.stage_source_map(root.parent,work)
     for child in ('source_map','origin_ops'):
         path=work/(child+'.lsrk')

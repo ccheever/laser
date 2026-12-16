@@ -1,0 +1,76 @@
+from "data_codec.lsrk" import GDReader, gd_boundary, gd_put
+from "payload.lsrk" import GcPayload, GcPayloadCell, GcPayloadPool, gc_payload_empty, gc_payload_put, gc_payload_read, gc_payload_release
+
+// The registration selects the concrete body and resource ID. Table
+// (1) holds raw f32 bits, Blob (2) owns bytes, Seen (3) is a byte.
+// Only encoding canonicalizes NaNs. A root owns exactly one pool claim.
+pub record GcResourceValue:
+	body: u32
+	root: GcPayload
+
+pub record GcResourceDecode:
+	code: u32
+	at: u32
+	why: u32
+	pos: u32
+
+pub fn gc_resource_empty(id: u64, body: u32) -> GcResourceValue:
+	return GcResourceValue(body:, root: gc_payload_empty(kind: id))
+
+// Reader::count first checks that each item has at least one byte.
+// A partially read Table stops before its incomplete float. Finish
+// belongs to the enclosing section, so leave a trailing suffix alone.
+pub fn gc_resource_decode(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit dst: GcResourceValue, src: Slice[u8], pos: u32) -> GcResourceDecode:
+	facets no_gc, fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	if dst.body<1 or dst.body>3 or dst.root.generation!=0: return GcResourceDecode(code: 9, at: pos, why: 0, pos:)
+	var op: u32=0
+	if dst.body!=3: op=2
+	var r=gd_boundary(src:, pos:, op:, size: 1)
+	if r.code!=0: return GcResourceDecode(code: r.code, at: r.at, why: r.why, pos: r.pos)
+	if dst.body==1:
+		let whole=(src.len-r.pos)/4
+		if r.written>whole: return GcResourceDecode(code: 1, at: src.len, why: 0, pos: r.pos+4*whole)
+		r.pos+=4*r.written
+	else if dst.body==2:
+		r.pos+=r.written
+	var root=dst.root
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value: src.tail(pos).take(r.pos-pos)): return GcResourceDecode(code: 8, at: pos, why: 0, pos:)
+	dst.root=root
+	return GcResourceDecode(code: 0, at: 0, why: 0, pos: r.pos)
+
+// clone_rc allocates a different root even if source is uniquely owned.
+// Supply a temporary loan of exactly the value width.
+pub fn gc_resource_clone_rc(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], item: GcResourceValue, edit dst: GcResourceValue, edit scratch: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	if dst.body!=item.body or dst.root.kind!=item.root.kind: return false
+	if not gc_payload_read(edit cells:, edit bytes:, root: item.root, edit dst: scratch): return false
+	var root=dst.root
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value: scratch): return false
+	dst.root=root
+	return true
+
+pub fn gc_resource_encode(edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], item: GcResourceValue, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if item.body<1 or item.body>3: return false
+	if not gc_payload_read(edit cells:, edit bytes:, root: item.root, edit dst:): return false
+	if item.body==1:
+		if dst.len==0 or dst.len%4!=0: return false
+		let count=dst.len/4-1
+		if dst.read_u32_le(0)!=count: return false
+		for i in 0..<count:
+			let at=4+4*i
+			let bits=dst.read_u32_le(at)
+			let _=gd_put(edit dst:, at:, kind: 9, bits: as_u64(bits))
+	return true
+
+pub fn gc_resource_dispose(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit item: GcResourceValue) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=bytes.len
+	var root=item.root
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root:): return false
+	item.root=root
+	return true

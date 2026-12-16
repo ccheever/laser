@@ -2,109 +2,148 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "files": {
     "admission.lsrk": {
-      "log": "oracle/kmutate.tsv",
+      "inputs_sha256": "559350a9a20220ca07583e8ab593810323f05fbf9d497c7ed0391936c9e6c715",
+      "log": "oracle/kmutate-response.tsv",
+      "refused": 34,
+      "results_sha256": "19e0eda2244db0927c3f773dbc2a5e2a17c5eb047cd39df008dada758bd95037",
+      "sampled": 40,
       "sha256": "e7412fabe773b4da35e171a6301d01daac6eda0f50a703f5e2077e9fd305eb3c",
-      "results_sha256": "796c187bf7f2bc9392ff08897b07cc56c5ab6700c04642c3be42d32ef5a936ca",
-      "refused": 2,
-      "sampled": 3
-    },
-    "cores.lsrk": {
-      "log": "oracle/kmutate.tsv",
-      "sha256": "42a1d8bcfc5d6c2f05ab94b575a5e8a23538ca490ba6c0328e86ad2131234001",
-      "results_sha256": "c10751881f3eee379b597907648abcfc0a0d836a4e199b9314eaf37e2a5c554a",
-      "refused": 2,
-      "sampled": 3
-    },
-    "evidence.lsrk": {
-      "log": "oracle/kmutate-update7.tsv",
-      "sha256": "064d27fc4dad4a394209ceb2282b1b8b90243189409221914718603babfc4aa1",
-      "results_sha256": "fd411403c96ae1986f3d9f4287a58f51247cb72527682a5c4a621410a701be18",
-      "refused": 3,
-      "sampled": 3
-    },
-    "frame_bar.lsrk": {
-      "log": "oracle/kmutate.tsv",
-      "sha256": "d18ed900ff967903b3a4753a3648926f147fdcc803cb0546c2983f7ec82e34cd",
-      "results_sha256": "5f73140d9cb014531d3903e78264cf1a87db6c5730a82cd74276bc17b7fff47e",
-      "refused": 2,
-      "sampled": 3
-    },
-    "manifests.lsrk": {
-      "log": "oracle/kmutate-audit.tsv",
-      "sha256": "0920ce2184cbdb132f9bb6812435183fdaf53f57af9bc12ec88f96a69f1d3b8c",
-      "results_sha256": "386956a2091c2b1e17c7d0af314bc20cf289fbf5528ed881f52589fbaac675cb",
-      "refused": 2,
-      "sampled": 3
-    },
-    "pipelines.lsrk": {
-      "log": "oracle/kmutate-audit.tsv",
-      "sha256": "108aa00235cac0d586008db938b93ef454d0582fddc89eb5379b82a59aab7a00",
-      "results_sha256": "5c835d541dc385748d4e29bcf2c077ceb94798d4a22633e525585390d09c0ada",
-      "refused": 3,
-      "sampled": 3
-    },
-    "reasons.lsrk": {
-      "log": "oracle/kmutate.tsv",
-      "sha256": "2bfe20286d36831ca19e5adbb498e2cf2e22c6bc737bc8311f78bb27e29ab620",
-      "results_sha256": "be329189a3ac9cf5a2d75606cdf63de0065684b293a260c4db439db5064380f1",
-      "refused": 3,
-      "sampled": 3
-    },
-    "recordings.lsrk": {
-      "log": "oracle/kmutate-audit.tsv",
-      "sha256": "248e0539242bc73a650174228ca3cf0afa2685e7b89d48cf9d5d4c2ec3e958b0",
-      "results_sha256": "e9185f325b8fc96c75f1b41867cc9393cbe0ff53260f815ab3a5fac699e71e25",
-      "refused": 3,
-      "sampled": 3
-    },
-    "sessions.lsrk": {
-      "log": "oracle/kmutate-audit.tsv",
-      "sha256": "4f0578fb4c94a1c7f812a830e296701c8f8bc6031e4ca116ba38e510f8598ecf",
-      "results_sha256": "77aab48ec5712c722757640dfac399726a3cdcb9265cb4cbc2d975f713c03416",
-      "refused": 3,
-      "sampled": 3
-    },
-    "text.lsrk": {
-      "log": "oracle/kmutate-text.tsv",
-      "sha256": "3f37d1a0b80d01cbd9aca9ca6d940824d2b40237e314219834224f746cde11b2",
-      "results_sha256": "0689004d303f547115c56f60146e3c3248b32aa5e4f74f095c71fe1d6e8887e1",
-      "refused": 2,
-      "sampled": 3
-    },
-    "wide.lsrk": {
-      "log": "oracle/kmutate-audit.tsv",
-      "sha256": "253a572df358846ec858213d508435f1325a512d724e8916927aa9cff1009c5f",
-      "results_sha256": "8d8d39fb55120e51e179f0b1d3d061ddcd09d59b1fd680bdb26cb006d84cdd5e",
-      "refused": 3,
-      "sampled": 3
+      "timeouts": 0
     },
     "admit.lsrk": {
-      "log": "oracle/kmutate-update7.tsv",
-      "sha256": "8ce68e74334de4690c37e98038c0a764f80fb4b9b02a1552453c5d816fa34d19",
-      "results_sha256": "ac68cb3a64865de05fecd6bcacd50ea29ab78f50edbaf228a86eaa158ffe41f0",
-      "refused": 3,
-      "sampled": 3
+      "inputs_sha256": "54dc32e34eb5334d81743c9948c30992f450632574cc784e29a52db781aebef8",
+      "log": "oracle/kmutate-response.tsv",
+      "refused": 39,
+      "results_sha256": "bc7b93716592574fb3a4eed0917976d76609a6f400ae6e035be59a34e228f8ef",
+      "sampled": 40,
+      "sha256": "db1c65be110ee7170f09c89381157144ce5e4d58423e5888383d860db6e45f1b",
+      "timeouts": 0
     },
     "chunks.lsrk": {
+      "inputs_sha256": "79ae025654139dd19a09567a92a801764dca6a6e48fa93abacdaeb7138076570",
       "log": "oracle/kmutate-update7.tsv",
-      "sha256": "ab3c423485ad2872edb325a21402cd3a2dc33a26c3a562802cc9e2bbe9eddb98",
-      "results_sha256": "a8b2e67c461d045ce517f9b0820dd157ff6dea4cb8998fa442a7e3c7e64df4be",
       "refused": 2,
-      "sampled": 3
+      "results_sha256": "a8b2e67c461d045ce517f9b0820dd157ff6dea4cb8998fa442a7e3c7e64df4be",
+      "sampled": 3,
+      "sha256": "ab3c423485ad2872edb325a21402cd3a2dc33a26c3a562802cc9e2bbe9eddb98",
+      "timeouts": 0
+    },
+    "cores.lsrk": {
+      "inputs_sha256": "e70e1f99418317ddbeba62af3f8018803384cced643aab5907ce2d8b483ec3c6",
+      "log": "oracle/kmutate.tsv",
+      "refused": 2,
+      "results_sha256": "c10751881f3eee379b597907648abcfc0a0d836a4e199b9314eaf37e2a5c554a",
+      "sampled": 3,
+      "sha256": "42a1d8bcfc5d6c2f05ab94b575a5e8a23538ca490ba6c0328e86ad2131234001",
+      "timeouts": 0
+    },
+    "evidence.lsrk": {
+      "inputs_sha256": "36a4f892ba12f7905e6acc87a28e71025131399aec874bf4ed96adffda61f20b",
+      "log": "oracle/kmutate-update7.tsv",
+      "refused": 3,
+      "results_sha256": "fd411403c96ae1986f3d9f4287a58f51247cb72527682a5c4a621410a701be18",
+      "sampled": 3,
+      "sha256": "064d27fc4dad4a394209ceb2282b1b8b90243189409221914718603babfc4aa1",
+      "timeouts": 0
+    },
+    "frame_bar.lsrk": {
+      "inputs_sha256": "1b0397289a7da3271b16b3724b3da448ace005e9f456cd340cf1cf83a27294c7",
+      "log": "oracle/kmutate.tsv",
+      "refused": 2,
+      "results_sha256": "5f73140d9cb014531d3903e78264cf1a87db6c5730a82cd74276bc17b7fff47e",
+      "sampled": 3,
+      "sha256": "d18ed900ff967903b3a4753a3648926f147fdcc803cb0546c2983f7ec82e34cd",
+      "timeouts": 0
+    },
+    "manifests.lsrk": {
+      "inputs_sha256": "3f0e3dcbc62fa31ed4c69ae522f5c78b1074136f245f2dc8aeca032a11738e95",
+      "log": "oracle/kmutate-audit.tsv",
+      "refused": 2,
+      "results_sha256": "386956a2091c2b1e17c7d0af314bc20cf289fbf5528ed881f52589fbaac675cb",
+      "sampled": 3,
+      "sha256": "0920ce2184cbdb132f9bb6812435183fdaf53f57af9bc12ec88f96a69f1d3b8c",
+      "timeouts": 0
     },
     "pages.lsrk": {
+      "inputs_sha256": "eeebe82e67256356813070cec652e691f540866bd358e54855176521b0d86822",
       "log": "oracle/kmutate-update7.tsv",
-      "sha256": "569105a0dc6b289c78dd911f0a9ce0b484b15959fc6d99db1a8fbc7194afb72b",
-      "results_sha256": "35f1fe1953f47fd2b8ffe2290bccf7f33be3b913b13514a03aa81c313f542ec8",
       "refused": 3,
-      "sampled": 3
+      "results_sha256": "35f1fe1953f47fd2b8ffe2290bccf7f33be3b913b13514a03aa81c313f542ec8",
+      "sampled": 3,
+      "sha256": "569105a0dc6b289c78dd911f0a9ce0b484b15959fc6d99db1a8fbc7194afb72b",
+      "timeouts": 0
+    },
+    "pipelines.lsrk": {
+      "inputs_sha256": "f193e861ce174e8881b01c7289ff084cb1954ee4730ad48c37c4f19217737ea4",
+      "log": "oracle/kmutate-audit.tsv",
+      "refused": 3,
+      "results_sha256": "5c835d541dc385748d4e29bcf2c077ceb94798d4a22633e525585390d09c0ada",
+      "sampled": 3,
+      "sha256": "108aa00235cac0d586008db938b93ef454d0582fddc89eb5379b82a59aab7a00",
+      "timeouts": 0
+    },
+    "reasons.lsrk": {
+      "inputs_sha256": "ea675fa6d272231026d815d752ac42457de47eecb7cc397ff89ec954db8fb247",
+      "log": "oracle/kmutate.tsv",
+      "refused": 3,
+      "results_sha256": "be329189a3ac9cf5a2d75606cdf63de0065684b293a260c4db439db5064380f1",
+      "sampled": 3,
+      "sha256": "2bfe20286d36831ca19e5adbb498e2cf2e22c6bc737bc8311f78bb27e29ab620",
+      "timeouts": 0
+    },
+    "recordings.lsrk": {
+      "inputs_sha256": "9e0e45970dea78e44da2ed150698654c04d40da908ef51a5324cfb8504ff90e6",
+      "log": "oracle/kmutate-audit.tsv",
+      "refused": 3,
+      "results_sha256": "e9185f325b8fc96c75f1b41867cc9393cbe0ff53260f815ab3a5fac699e71e25",
+      "sampled": 3,
+      "sha256": "248e0539242bc73a650174228ca3cf0afa2685e7b89d48cf9d5d4c2ec3e958b0",
+      "timeouts": 0
+    },
+    "sessions.lsrk": {
+      "inputs_sha256": "f83f1497e1af1be5b65816a470180b6b3ca29c1d63c9fad38699be9940f8ecef",
+      "log": "oracle/kmutate-audit.tsv",
+      "refused": 3,
+      "results_sha256": "77aab48ec5712c722757640dfac399726a3cdcb9265cb4cbc2d975f713c03416",
+      "sampled": 3,
+      "sha256": "4f0578fb4c94a1c7f812a830e296701c8f8bc6031e4ca116ba38e510f8598ecf",
+      "timeouts": 0
+    },
+    "stream.lsrk": {
+      "inputs_sha256": "7503fcc91c4f8d08bb38509b3071f03e11dbd93301ec95d3b336c65e3a7d2607",
+      "log": "oracle/kmutate-response.tsv",
+      "refused": 40,
+      "results_sha256": "e9fc90898427535e505378da1e5890f07962f81f1ac17aaac1a1314a39ec089e",
+      "sampled": 40,
+      "sha256": "8b23ef1accccd6960a4f2a4971a89f6909bed09aba49e2718b4b1e2c2a359844",
+      "timeouts": 0
+    },
+    "text.lsrk": {
+      "inputs_sha256": "a71647a6f229904e7cec205393118988ebfd5fd80ab4a1a7c9564fbdc2e5c749",
+      "log": "oracle/kmutate-response.tsv",
+      "refused": 29,
+      "results_sha256": "a437c276999974d6ce30f57cdfd26fb1872c9b7daeaf4342c48bccf08ade9229",
+      "sampled": 40,
+      "sha256": "3f37d1a0b80d01cbd9aca9ca6d940824d2b40237e314219834224f746cde11b2",
+      "timeouts": 2
+    },
+    "wide.lsrk": {
+      "inputs_sha256": "f4f60cdcd28507de2c09eb6cab51c2eee1b1913f304d18aa42fb2b4b4f4bbc86",
+      "log": "oracle/kmutate-audit.tsv",
+      "refused": 3,
+      "results_sha256": "8d8d39fb55120e51e179f0b1d3d061ddcd09d59b1fd680bdb26cb006d84cdd5e",
+      "sampled": 3,
+      "sha256": "253a572df358846ec858213d508435f1325a512d724e8916927aa9cff1009c5f",
+      "timeouts": 0
     },
     "wire_pages.lsrk": {
+      "inputs_sha256": "bc7f4a09b2a45408daf0b905a80559517f861b24b0c85cc651eb456ae04bbc0b",
       "log": "oracle/kmutate-audit.tsv",
-      "sha256": "8dcd306e5c6319495ae87a9826a78479caaae48faae02c94a656e5b5140396ce",
-      "results_sha256": "6fda6d0b6449ac8d40e3171ad7699b557277a450e7b0109a8be8490fdad13c5e",
       "refused": 3,
-      "sampled": 3
+      "results_sha256": "6fda6d0b6449ac8d40e3171ad7699b557277a450e7b0109a8be8490fdad13c5e",
+      "sampled": 3,
+      "sha256": "8dcd306e5c6319495ae87a9826a78479caaae48faae02c94a656e5b5140396ce",
+      "timeouts": 0
     }
   }
 }

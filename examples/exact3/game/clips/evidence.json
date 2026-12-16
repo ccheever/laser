@@ -7,21 +7,22 @@
     "macOS-27.2.1-arm64-arm-64bit",
     "rustc 1.100.1 (20ddd0171 2026-11-25)"
   ],
-  "source_sha256": "09f226259df2bc457d409ca672874f9b6149f577bea758b238b983447dd56523",
+  "source_sha256": "d8b38e28897c68bc04936ee94d80b70e4d8fce6ff348127c8ef3648011f7d448",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 1139,
-        "residual": 466
+        "approved": 1147,
+        "residual": 455
       },
       "wasm32": {
-        "approved": 1139,
-        "residual": 466
+        "approved": 1147,
+        "residual": 455
       }
     },
     "2": {
       "vectors": {
-        "rotations": 134,
+        "rotations": 135,
+        "packed_large": 8,
         "series": 5,
         "turned": 108,
         "receipts": 45,
@@ -49,9 +50,9 @@
         "keys": 210,
         "bounds": 48
       },
-      "sha256": "eccf18cf04b2cc5a076aa71d2d6186988f6c39be138a33a0c443d96eada991d6",
-      "three_arm": 27,
-      "wasm": 27,
+      "sha256": "0b4a13f0453ae33e362b823adc61807646ab068c489fd67cb2489b7e0fe81785",
+      "three_arm": 28,
+      "wasm": 28,
       "mutations_rejected": [
         "lookup",
         "draft",
@@ -120,7 +121,9 @@
         "named_seek",
         "walk_seam",
         "walk_root",
-        "admission"
+        "admission",
+        "theta_sign",
+        "request_cap"
       ]
     },
     "3": {
@@ -199,6 +202,10 @@
       "code": 0
     },
     {
+      "command": "node ./oracle/packed.mjs $OUT/library.wasm",
+      "code": 0
+    },
+    {
       "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/01d1db54d863e7af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/569d82e7e929bacc/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/cbeaccca0f8612c8/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/1cd494e18e871a5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/c887f48275524516/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/2b60b84eead63e0e/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_clips=$CARGO_TARGET_DIR/release/libexact_game_clips.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/libexact_game_asset.rlib --extern exact_game_clips_indexed=$CARGO_TARGET_DIR/release/libexact_game_clips_indexed.rlib ./oracle/vectors.rs -o $OUT/record --cfg exact_clips_delivery_refusals",
       "code": 0
     },
@@ -227,280 +234,292 @@
       "code": 0
     },
     {
-      "command": "node ./oracle/wasm.mjs laser_test_gcx_rotations laser_test_gcx_series laser_test_gcx_turned laser_test_gcx_receipts laser_test_gcx_mixed laser_test_gcx_components laser_test_gcx_digest laser_test_gcx_indexed laser_test_gcx_hex laser_test_gcx_segments laser_test_gcx_requests laser_test_gcx_anchors laser_test_gcx_limits laser_test_gcx_names laser_test_gcx_cursor laser_test_gcx_sample laser_test_gcx_frames laser_test_gcx_markers laser_test_gcx_fades laser_test_gcx_spring laser_test_gcx_curves laser_test_gcx_invalid laser_test_gcx_spaces laser_test_gcx_packed laser_test_gcx_flip laser_test_gcx_keys laser_test_gcx_bounds",
+      "command": "node ./oracle/wasm.mjs laser_test_gcx_rotations laser_test_gcx_packed_large laser_test_gcx_series laser_test_gcx_turned laser_test_gcx_receipts laser_test_gcx_mixed laser_test_gcx_components laser_test_gcx_digest laser_test_gcx_indexed laser_test_gcx_hex laser_test_gcx_segments laser_test_gcx_requests laser_test_gcx_anchors laser_test_gcx_limits laser_test_gcx_names laser_test_gcx_cursor laser_test_gcx_sample laser_test_gcx_frames laser_test_gcx_markers laser_test_gcx_fades laser_test_gcx_spring laser_test_gcx_curves laser_test_gcx_invalid laser_test_gcx_spaces laser_test_gcx_packed laser_test_gcx_flip laser_test_gcx_keys laser_test_gcx_bounds",
       "code": 0
     },
     {
-      "command": "laser test $OUT/lookup.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/unchanged.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/draft.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/lookup.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/length.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/draft.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/seam.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/length.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/high.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/seam.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/prestart.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/high.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/clamp.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/prestart.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/reverse.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/clamp.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/phase.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/reverse.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/moving.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/phase.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/fade.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/moving.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/angle.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/fade.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/critical.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/angle.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/swing.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/critical.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/start.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/swing.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/decay.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/start.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/linear.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/decay.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/cubic.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/linear.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/hold.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/cubic.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/weight.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/hold.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/dominant.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/weight.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/average.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/dominant.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/zero.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/average.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/triangles.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/zero.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/segment.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/triangles.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/parameter.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/segment.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/pack.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/parameter.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/overflow.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/pack.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/book.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/overflow.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/tick.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/book.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/padding.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/tick.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/unit.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/padding.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/whole.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/unit.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/limit.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/whole.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/quaternion.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/limit.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/receipt.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/quaternion.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/receipt_text.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/receipt.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/nested.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/receipt_text.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/carry.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/nested.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/scale.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/carry.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/place.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/scale.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/reflect.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/place.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/mode.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/reflect.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/register.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/mode.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/hexline.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/register.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/prefix.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/hexline.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/sampled.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/prefix.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/position.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/sampled.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/rotations.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/position.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/snapshot.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/rotations.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/ease.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/snapshot.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/requests.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/ease.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/anchor.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/requests.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/spring_decode.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/anchor.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/absent_step.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/spring_decode.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/half_series.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/absent_step.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/sweeps_2.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/half_series.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/sweeps_3.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/sweeps_2.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/tie_widened.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/sweeps_3.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/skip_cross.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/tie_widened.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/series_terms.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/skip_cross.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/split_unit.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/series_terms.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/turn_product.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/split_unit.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/skip_equal.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/turn_product.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/named_seek.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/skip_equal.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/walk_seam.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/named_seek.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/walk_root.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/walk_seam.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/admission.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/walk_root.lsrk --entry first_failure",
+      "code": 0
+    },
+    {
+      "command": "laser run $OUT/admission.lsrk --entry first_failure",
+      "code": 0
+    },
+    {
+      "command": "laser run $OUT/theta_sign.lsrk --entry first_failure",
+      "code": 0
+    },
+    {
+      "command": "laser run $OUT/request_cap.lsrk --entry first_failure",
+      "code": 0
     },
     {
       "command": "laser verify $OUT/indexed_port.lsrk --lean --target=native64 --json",
@@ -559,7 +578,19 @@
       "code": 1
     },
     {
-      "command": "cargo test --locked --offline -p exact-game-clips",
+      "command": "cargo test --no-fail-fast --locked --offline -p exact-game-clips",
+      "code": 0
+    },
+    {
+      "command": "cargo test --no-fail-fast --locked --offline -p exact-game-asset-bake",
+      "code": 101
+    },
+    {
+      "command": "cargo test --no-fail-fast --locked --offline -p exact-game-belfry",
+      "code": 101
+    },
+    {
+      "command": "cargo test --no-fail-fast --locked --offline -p exact-game-guide",
       "code": 0
     },
     {
@@ -583,263 +614,327 @@
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 --nocapture --test-threads=1",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/170e0c7435044b8e/out/measure-170e0c7435044b8e --list",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 a_changed_curve_is_refused_by_the_named_comparison --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/3beb0cd82818fcec/out/refusal_text-3beb0cd82818fcec --list",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 a_changed_curve_is_refused_by_the_named_comparison --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 a_changed_curve_is_refused_by_the_named_comparison --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 a_changed_curve_is_refused_by_the_named_comparison --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 a_changed_curve_is_refused_by_the_named_comparison --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 a_changed_curve_is_refused_by_the_named_comparison --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 a_changed_curve_is_refused_by_the_named_comparison --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 a_changed_curve_is_refused_by_the_named_comparison --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 a_changed_curve_is_refused_by_the_named_comparison --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/c6e73a27bf958ec4/out/frame-c6e73a27bf958ec4 --list",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b --nocapture --test-threads=1",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/9de7b3ed1abe3f5c/out/indexed-9de7b3ed1abe3f5c --list",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b a_crossfade_advances_both_runs_and_ends_on_the_second --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/b9c124213265316a/out/release-b9c124213265316a --list",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b a_crossfade_advances_both_runs_and_ends_on_the_second --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/e5c71e395a2d79bd/out/world-e5c71e395a2d79bd --list",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/92088a8fb38772b4/out/bounds-92088a8fb38772b4 --list",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/fbf38d5dbfbfda04/out/cost-fbf38d5dbfbfda04 --list",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/bf879d8a03cc88d8/out/clips-bf879d8a03cc88d8 --list",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/a8cdd8a26b47d58a/out/edges-a8cdd8a26b47d58a --list",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/cba2d799673fdd5f/out/blends-cba2d799673fdd5f --list",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc --list",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::cursor_interpolates_named_channel --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::cursor_interpolates_named_channel --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b a_crossfade_advances_both_runs_and_ends_on_the_second --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/170e0c7435044b8e/out/measure-170e0c7435044b8e --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::cursor_interpolates_named_channel --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::duplicate_directory_entry --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::reject_excess_turns --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::rotation_words_match_stock --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::cursor_interpolates_named_channel --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b a_crossfade_advances_both_runs_and_ends_on_the_second --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::cursor_interpolates_named_channel --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b seeded_spring_that_steps_from_its_start_is_refused --exact --nocapture",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b seeded_spring_that_steps_from_its_start_is_refused --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::cursor_interpolates_named_channel --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b seeded_spring_that_steps_from_its_start_is_refused --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::cursor_interpolates_named_channel --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b the_spring_is_closed_form_in_all_three_regimes --exact --nocapture",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b the_spring_is_closed_form_in_all_three_regimes --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::cursor_interpolates_named_channel --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b the_spring_is_closed_form_in_all_three_regimes --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::cursor_interpolates_named_channel --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/33b3071c1df1a739/out/measure-33b3071c1df1a739 --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/56ff2971413d6047/out/bounds-56ff2971413d6047 --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/56ff2971413d6047/out/bounds-56ff2971413d6047 a_spring_at_its_anchor_holds_its_value_whatever_its_target --exact --nocapture",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/56ff2971413d6047/out/bounds-56ff2971413d6047 a_spring_at_its_anchor_holds_its_value_whatever_its_target --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::cursor_interpolates_named_channel --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/5c2a6993c1d6aa7c/out/edges-5c2a6993c1d6aa7c --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/5c2a6993c1d6aa7c/out/edges-5c2a6993c1d6aa7c a_name_that_is_absent_is_absent --exact --nocapture",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/5c2a6993c1d6aa7c/out/edges-5c2a6993c1d6aa7c a_name_that_is_absent_is_absent --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::cursor_interpolates_named_channel --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/5c2a6993c1d6aa7c/out/edges-5c2a6993c1d6aa7c a_name_that_is_absent_is_absent --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::duplicate_directory_entry --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/5c2a6993c1d6aa7c/out/edges-5c2a6993c1d6aa7c a_spring_keeps_its_phase_or_is_refused --exact --nocapture",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/5c2a6993c1d6aa7c/out/edges-5c2a6993c1d6aa7c a_spring_keeps_its_phase_or_is_refused --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::duplicate_directory_entry --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/5f6512683b923d81/out/release-5f6512683b923d81 --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/6bb6e5fca558164e/out/world-6bb6e5fca558164e --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/7b5b81dd9156e2cc/out/cost-7b5b81dd9156e2cc --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/8ccc1523a99216f3/out/alloc-8ccc1523a99216f3 --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/95d3338a385ad6e4/out/clips-95d3338a385ad6e4 --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/9858138b37a85567/out/refusal_text-9858138b37a85567 --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/d1f0723789c2531f/out/exact_game_clips-d1f0723789c2531f --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/d1f0723789c2531f/out/exact_game_clips-d1f0723789c2531f audit_probe::duplicate_directory_entry --exact --nocapture",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/d1f0723789c2531f/out/exact_game_clips-d1f0723789c2531f audit_probe::reject_excess_turns --exact --nocapture",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/d1f0723789c2531f/out/exact_game_clips-d1f0723789c2531f audit_probe::rotation_words_match_stock --exact --nocapture",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/f4fd2bb435de149d/out/frame-f4fd2bb435de149d --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/f4fd2bb435de149d/out/frame-f4fd2bb435de149d completed_and_paused_runs_stop_requesting_phases --exact --nocapture",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/f4fd2bb435de149d/out/frame-f4fd2bb435de149d completed_and_paused_runs_stop_requesting_phases --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::reject_excess_turns --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/f4fd2bb435de149d/out/frame-f4fd2bb435de149d frame_clocks_use_the_named_sampler_at_every_phase --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::reject_excess_turns --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc audit_probe::reject_excess_turns --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc curves::key_forms::every_kind_reads_the_same_keys_through_both_forms --exact --nocapture",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/f4fd2bb435de149d/out/frame-f4fd2bb435de149d frame_clocks_use_the_named_sampler_at_every_phase --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/398604c427efabbc/out/exact_game_clips-398604c427efabbc curves::key_forms::every_kind_reads_the_same_keys_through_both_forms --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/3beb0cd82818fcec/out/refusal_text-3beb0cd82818fcec --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/3beb0cd82818fcec/out/refusal_text-3beb0cd82818fcec construction_refusals_keep_their_sentences --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/3beb0cd82818fcec/out/refusal_text-3beb0cd82818fcec construction_refusals_keep_their_sentences --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/3beb0cd82818fcec/out/refusal_text-3beb0cd82818fcec construction_refusals_keep_their_sentences --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/3beb0cd82818fcec/out/refusal_text-3beb0cd82818fcec construction_refusals_keep_their_sentences --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/3beb0cd82818fcec/out/refusal_text-3beb0cd82818fcec construction_refusals_keep_their_sentences --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/897eb167fd92f0b0/out/alloc-897eb167fd92f0b0 --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/897eb167fd92f0b0/out/alloc-897eb167fd92f0b0 a_steady_tick_of_advance_allocates_nothing --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/897eb167fd92f0b0/out/alloc-897eb167fd92f0b0 a_steady_tick_of_advance_allocates_nothing --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/897eb167fd92f0b0/out/alloc-897eb167fd92f0b0 a_steady_tick_of_advance_allocates_nothing --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/897eb167fd92f0b0/out/alloc-897eb167fd92f0b0 a_steady_tick_of_advance_allocates_nothing --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/897eb167fd92f0b0/out/alloc-897eb167fd92f0b0 a_steady_tick_of_advance_allocates_nothing --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/92088a8fb38772b4/out/bounds-92088a8fb38772b4 --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/92088a8fb38772b4/out/bounds-92088a8fb38772b4 a_spring_at_its_anchor_holds_its_value_whatever_its_target --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/92088a8fb38772b4/out/bounds-92088a8fb38772b4 a_spring_at_its_anchor_holds_its_value_whatever_its_target --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/92088a8fb38772b4/out/bounds-92088a8fb38772b4 a_step_fade_holds_its_first_run_until_its_last_tick --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/92088a8fb38772b4/out/bounds-92088a8fb38772b4 a_step_fade_holds_its_first_run_until_its_last_tick --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/92088a8fb38772b4/out/bounds-92088a8fb38772b4 a_step_fade_sampled_just_before_its_end_holds_its_first_run --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/92088a8fb38772b4/out/bounds-92088a8fb38772b4 a_step_fade_sampled_just_before_its_end_holds_its_first_run --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/92088a8fb38772b4/out/bounds-92088a8fb38772b4 sample_holds_its_ends --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/92088a8fb38772b4/out/bounds-92088a8fb38772b4 sample_holds_its_ends --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/9de7b3ed1abe3f5c/out/indexed-9de7b3ed1abe3f5c --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/9de7b3ed1abe3f5c/out/indexed-9de7b3ed1abe3f5c generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/9de7b3ed1abe3f5c/out/indexed-9de7b3ed1abe3f5c generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/9de7b3ed1abe3f5c/out/indexed-9de7b3ed1abe3f5c generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/9de7b3ed1abe3f5c/out/indexed-9de7b3ed1abe3f5c generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/9de7b3ed1abe3f5c/out/indexed-9de7b3ed1abe3f5c generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/9de7b3ed1abe3f5c/out/indexed-9de7b3ed1abe3f5c generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/9de7b3ed1abe3f5c/out/indexed-9de7b3ed1abe3f5c generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/a8cdd8a26b47d58a/out/edges-a8cdd8a26b47d58a --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/a8cdd8a26b47d58a/out/edges-a8cdd8a26b47d58a a_name_that_is_absent_is_absent --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/a8cdd8a26b47d58a/out/edges-a8cdd8a26b47d58a a_name_that_is_absent_is_absent --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/a8cdd8a26b47d58a/out/edges-a8cdd8a26b47d58a a_spring_keeps_its_phase_or_is_refused --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/a8cdd8a26b47d58a/out/edges-a8cdd8a26b47d58a a_spring_keeps_its_phase_or_is_refused --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/b9c124213265316a/out/release-b9c124213265316a --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/bf879d8a03cc88d8/out/clips-bf879d8a03cc88d8 --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/bf879d8a03cc88d8/out/clips-bf879d8a03cc88d8 the_table_of_samples_has_its_pinned_digest --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/bf879d8a03cc88d8/out/clips-bf879d8a03cc88d8 the_table_of_samples_has_its_pinned_digest --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/c6e73a27bf958ec4/out/frame-c6e73a27bf958ec4 --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/c6e73a27bf958ec4/out/frame-c6e73a27bf958ec4 completed_and_paused_runs_stop_requesting_phases --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/c6e73a27bf958ec4/out/frame-c6e73a27bf958ec4 completed_and_paused_runs_stop_requesting_phases --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/c6e73a27bf958ec4/out/frame-c6e73a27bf958ec4 frame_clocks_use_the_named_sampler_at_every_phase --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/c6e73a27bf958ec4/out/frame-c6e73a27bf958ec4 frame_clocks_use_the_named_sampler_at_every_phase --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/cba2d799673fdd5f/out/blends-cba2d799673fdd5f --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/cba2d799673fdd5f/out/blends-cba2d799673fdd5f a_crossfade_advances_both_runs_and_ends_on_the_second --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/cba2d799673fdd5f/out/blends-cba2d799673fdd5f a_crossfade_advances_both_runs_and_ends_on_the_second --exact --nocapture",
       "code": 101
     },
     {
@@ -863,9 +958,21 @@
       "code": 101
     }
   ],
+  "samples": {
+    "current": [
+      "curves.lsrk"
+    ],
+    "retained": 23,
+    "inputs_sha256": "2b1aa8767608ee2f89eab43c8c1e484ab5dc7c12eedffdc2908ff05daf6c0ad2"
+  },
   "cursor_test": {
     "modes": 3,
     "comparisons": 30000000
+  },
+  "packed_abi": {
+    "keys": 300000,
+    "native": 8,
+    "wasm": 8
   },
   "resident": {
     "seed": "faced123",
@@ -889,6 +996,288 @@
     "native": true,
     "wasm": true,
     "sha256": "c4e6165a2ffc24f10fa3f6c6a375001a485bce05b9785cdd376c2c10aafe5b7a"
+  },
+  "mutation_witnesses": {
+    "lookup": {
+      "group": "test_gcx_names",
+      "stage": "run"
+    },
+    "draft": {
+      "group": "test_gcx_keys",
+      "stage": "run"
+    },
+    "length": {
+      "group": "test_gcx_names",
+      "stage": "run"
+    },
+    "seam": {
+      "group": "test_gcx_cursor",
+      "stage": "run"
+    },
+    "high": {
+      "group": "test_gcx_cursor",
+      "stage": "run"
+    },
+    "prestart": {
+      "group": "test_gcx_cursor",
+      "stage": "run"
+    },
+    "clamp": {
+      "group": "test_gcx_sample",
+      "stage": "run"
+    },
+    "reverse": {
+      "group": "test_gcx_markers",
+      "stage": "run"
+    },
+    "phase": {
+      "group": "test_gcx_sample",
+      "stage": "run"
+    },
+    "moving": {
+      "group": "test_gcx_frames",
+      "stage": "run"
+    },
+    "fade": {
+      "group": "test_gcx_fades",
+      "stage": "run"
+    },
+    "angle": {
+      "group": "test_gcx_turned",
+      "stage": "run"
+    },
+    "critical": {
+      "group": "test_gcx_anchors",
+      "stage": "run"
+    },
+    "swing": {
+      "group": "test_gcx_anchors",
+      "stage": "run"
+    },
+    "start": {
+      "group": "test_gcx_spring",
+      "stage": "run"
+    },
+    "decay": {
+      "group": "test_gcx_anchors",
+      "stage": "run"
+    },
+    "linear": {
+      "group": "test_gcx_packed_large",
+      "stage": "run"
+    },
+    "cubic": {
+      "group": "test_gcx_segments",
+      "stage": "run"
+    },
+    "hold": {
+      "group": "test_gcx_packed_large",
+      "stage": "run"
+    },
+    "weight": {
+      "group": "test_gcx_invalid",
+      "stage": "run"
+    },
+    "dominant": {
+      "group": "test_gcx_rotations",
+      "stage": "run"
+    },
+    "average": {
+      "group": "test_gcx_curves",
+      "stage": "run"
+    },
+    "zero": {
+      "group": "test_gcx_spaces",
+      "stage": "run"
+    },
+    "triangles": {
+      "group": "test_gcx_spaces",
+      "stage": "run"
+    },
+    "segment": {
+      "group": "test_gcx_spaces",
+      "stage": "run"
+    },
+    "parameter": {
+      "group": "test_gcx_spaces",
+      "stage": "run"
+    },
+    "pack": {
+      "group": "test_gcx_packed",
+      "stage": "run"
+    },
+    "overflow": {
+      "group": "test_gcx_flip",
+      "stage": "run"
+    },
+    "book": {
+      "group": "test_gcx_flip",
+      "stage": "run"
+    },
+    "tick": {
+      "group": "test_gcx_keys",
+      "stage": "run"
+    },
+    "padding": {
+      "group": "test_gcx_keys",
+      "stage": "run"
+    },
+    "unit": {
+      "group": "test_gcx_keys",
+      "stage": "run"
+    },
+    "whole": {
+      "group": "test_gcx_keys",
+      "stage": "run"
+    },
+    "limit": {
+      "group": "test_gcx_keys",
+      "stage": "run"
+    },
+    "quaternion": {
+      "group": "test_gcx_bounds",
+      "stage": "run"
+    },
+    "receipt": {
+      "group": "test_gcx_receipts",
+      "stage": "run"
+    },
+    "receipt_text": {
+      "group": "test_gcx_receipts",
+      "stage": "run"
+    },
+    "nested": {
+      "group": "test_gcx_receipts",
+      "stage": "run"
+    },
+    "carry": {
+      "group": "test_gcx_mixed",
+      "stage": "run"
+    },
+    "scale": {
+      "group": "test_gcx_mixed",
+      "stage": "run"
+    },
+    "place": {
+      "group": "test_gcx_mixed",
+      "stage": "run"
+    },
+    "reflect": {
+      "group": "test_gcx_mixed",
+      "stage": "run"
+    },
+    "mode": {
+      "group": "test_gcx_mixed",
+      "stage": "run"
+    },
+    "register": {
+      "group": "test_gcx_components",
+      "stage": "run"
+    },
+    "hexline": {
+      "group": "test_gcx_hex",
+      "stage": "run"
+    },
+    "prefix": {
+      "group": "test_gcx_digest",
+      "stage": "run"
+    },
+    "sampled": {
+      "group": "test_gcx_digest",
+      "stage": "run"
+    },
+    "position": {
+      "group": "test_gcx_indexed",
+      "stage": "run"
+    },
+    "rotations": {
+      "group": "test_gcx_indexed",
+      "stage": "run"
+    },
+    "snapshot": {
+      "group": "test_gcx_mixed",
+      "stage": "run"
+    },
+    "ease": {
+      "group": "test_gcx_segments",
+      "stage": "run"
+    },
+    "requests": {
+      "group": "test_gcx_requests",
+      "stage": "run"
+    },
+    "anchor": {
+      "group": "test_gcx_anchors",
+      "stage": "run"
+    },
+    "spring_decode": {
+      "group": "test_gcx_anchors",
+      "stage": "run"
+    },
+    "absent_step": {
+      "group": "test_gcx_invalid",
+      "stage": "run"
+    },
+    "half_series": {
+      "group": "test_gcx_anchors",
+      "stage": "run"
+    },
+    "sweeps_2": {
+      "group": "test_gcx_rotations",
+      "stage": "run"
+    },
+    "sweeps_3": {
+      "group": "test_gcx_rotations",
+      "stage": "run"
+    },
+    "tie_widened": {
+      "group": "test_gcx_rotations",
+      "stage": "run"
+    },
+    "skip_cross": {
+      "group": "test_gcx_rotations",
+      "stage": "run"
+    },
+    "series_terms": {
+      "group": "test_gcx_series",
+      "stage": "run"
+    },
+    "split_unit": {
+      "group": "test_gcx_spring",
+      "stage": "run"
+    },
+    "turn_product": {
+      "group": "test_gcx_turned",
+      "stage": "run"
+    },
+    "skip_equal": {
+      "group": "test_gcx_rotations",
+      "stage": "run"
+    },
+    "named_seek": {
+      "group": "test_gcx_cursor",
+      "stage": "run"
+    },
+    "walk_seam": {
+      "group": "test_gcx_markers",
+      "stage": "run"
+    },
+    "walk_root": {
+      "group": "test_gcx_markers",
+      "stage": "run"
+    },
+    "admission": {
+      "group": "test_gcx_spaces",
+      "stage": "run"
+    },
+    "theta_sign": {
+      "group": "test_gcx_rotations",
+      "stage": "run"
+    },
+    "request_cap": {
+      "group": "test_gcx_packed_large",
+      "stage": "run"
+    }
   },
   "model_reader": {
     "seed": "d133f00d",
@@ -962,77 +1351,160 @@
       ]
     ]
   },
+  "reader_control": {
+    "refused": true,
+    "reason": "Rust interpolation module still present",
+    "witness": "audit_probe::cursor_interpolates_named_channel"
+  },
   "stock": {
     "passed": 99,
     "failed": 0,
-    "ignored": 4
+    "ignored": 4,
+    "code": 0,
+    "failures": [],
+    "tests_sha256": "9c9e57402715bd55c8c2501326fa7a9b2dcd490155e85493fab9584d3995d0e2"
   },
-  "adapter": {
-    "exact-game-clips": {
-      "passed": 99,
-      "failed": 0,
-      "ignored": 4
-    },
+  "stock_dependencies": {
     "exact-game-asset-bake": {
       "passed": 112,
       "failed": 1,
       "ignored": 3,
-      "output": "test facts::tests::real_plant_life_barrel_facts_fit_contract_and_normalization ... FAILED\nfailures:\nthread 'facts::tests::real_plant_life_barrel_facts_fit_contract_and_normalization' (thread) panicked at asset-bake/src/facts.rs:429:9:\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\nfailures:\ntest result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s\nerror: test failed, to rerun pass `-p exact-game-asset-bake --lib`\nerror: 1 target failed:"
+      "code": 101,
+      "failures": [
+        "facts::tests::real_plant_life_barrel_facts_fit_contract_and_normalization"
+      ],
+      "tests_sha256": "98e17c3576d9c73ca69a29ed98ac80c82e5d6e78a14c93e8159d352fc68aad51",
+      "output": "test facts::tests::real_plant_life_barrel_facts_fit_contract_and_normalization ... FAILED\nfailures:\nthread 'facts::tests::real_plant_life_barrel_facts_fit_contract_and_normalization' (thread) panicked at asset-bake/src/facts.rs:429:9:\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\nfailures:\ntest result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s\nerror: test failed, to rerun pass `-p exact-game-asset-bake --lib`\nerror: 1 target failed:",
+      "diagnostic": [
+        "error: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again"
+      ]
     },
     "exact-game-belfry": {
       "passed": 5,
       "failed": 1,
       "ignored": 0,
-      "output": "test kept_second_bell_reaches_the_pinned_summit ... FAILED\nfailures:\nthread 'kept_second_bell_reaches_the_pinned_summit' (thread) panicked at fixtures/belfry/tests/save_migration.rs:96:5:\nfailures:\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nerror: test failed, to rerun pass `-p exact-game-belfry --test save_migration`\nerror: 1 target failed:"
+      "code": 101,
+      "failures": [
+        "kept_second_bell_reaches_the_pinned_summit"
+      ],
+      "tests_sha256": "bc4e68c06a6387a0caea91e209c83b1aaacc7520bc35c9cc1d838748ca6d6f2f",
+      "output": "test kept_second_bell_reaches_the_pinned_summit ... FAILED\nfailures:\nthread 'kept_second_bell_reaches_the_pinned_summit' (thread) panicked at fixtures/belfry/tests/save_migration.rs:96:5:\n  left: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n right: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\nfailures:\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nerror: test failed, to rerun pass `-p exact-game-belfry --test save_migration`\nerror: 1 target failed:",
+      "diagnostic": [
+        "  left: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }",
+        " right: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }"
+      ]
     },
     "exact-game-guide": {
       "passed": 22,
       "failed": 0,
-      "ignored": 0
+      "ignored": 0,
+      "code": 0,
+      "failures": [],
+      "tests_sha256": "62007f89ea50097ae4d115968b3ef31069a85d5be72f165fd47677305cdc0ad9"
+    }
+  },
+  "adapter": {
+    "exact-game-clips": {
+      "passed": 99,
+      "failed": 0,
+      "ignored": 4,
+      "code": 0,
+      "failures": [],
+      "tests_sha256": "9c9e57402715bd55c8c2501326fa7a9b2dcd490155e85493fab9584d3995d0e2"
+    },
+    "exact-game-asset-bake": {
+      "passed": 112,
+      "failed": 1,
+      "ignored": 3,
+      "code": 101,
+      "failures": [
+        "facts::tests::real_plant_life_barrel_facts_fit_contract_and_normalization"
+      ],
+      "tests_sha256": "98e17c3576d9c73ca69a29ed98ac80c82e5d6e78a14c93e8159d352fc68aad51",
+      "output": "test facts::tests::real_plant_life_barrel_facts_fit_contract_and_normalization ... FAILED\nfailures:\nthread 'facts::tests::real_plant_life_barrel_facts_fit_contract_and_normalization' (thread) panicked at asset-bake/src/facts.rs:429:9:\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\nfailures:\ntest result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\nerror: test failed, to rerun pass `-p exact-game-asset-bake --lib`\nerror: 1 target failed:",
+      "diagnostic": [
+        "error: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again"
+      ]
+    },
+    "exact-game-belfry": {
+      "passed": 5,
+      "failed": 1,
+      "ignored": 0,
+      "code": 101,
+      "failures": [
+        "kept_second_bell_reaches_the_pinned_summit"
+      ],
+      "tests_sha256": "bc4e68c06a6387a0caea91e209c83b1aaacc7520bc35c9cc1d838748ca6d6f2f",
+      "output": "test kept_second_bell_reaches_the_pinned_summit ... FAILED\nfailures:\nthread 'kept_second_bell_reaches_the_pinned_summit' (thread) panicked at fixtures/belfry/tests/save_migration.rs:96:5:\n  left: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n right: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\nfailures:\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nerror: test failed, to rerun pass `-p exact-game-belfry --test save_migration`\nerror: 1 target failed:",
+      "diagnostic": [
+        "  left: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }",
+        " right: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }"
+      ]
+    },
+    "exact-game-guide": {
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0,
+      "code": 0,
+      "failures": [],
+      "tests_sha256": "62007f89ea50097ae4d115968b3ef31069a85d5be72f165fd47677305cdc0ad9"
     }
   },
   "adapter_code": 101,
+  "comparison": {
+    "passed": true,
+    "changed": [],
+    "reproduced": {
+      "exact-game-asset-bake": [
+        "facts::tests::real_plant_life_barrel_facts_fit_contract_and_normalization"
+      ],
+      "exact-game-belfry": [
+        "kept_second_bell_reaches_the_pinned_summit"
+      ]
+    },
+    "controls_refused": 12
+  },
   "bypass": {
     "refused": {
-      "gcx_markers": "a_changed_curve_is_refused_by_the_named_comparison",
-      "gcx_draft": "a_changed_curve_is_refused_by_the_named_comparison",
-      "gcx_id": "a_changed_curve_is_refused_by_the_named_comparison",
-      "gcx_sample": "a_changed_curve_is_refused_by_the_named_comparison",
-      "gcx_first": "a_changed_curve_is_refused_by_the_named_comparison",
-      "gcx_next": "a_changed_curve_is_refused_by_the_named_comparison",
-      "gcx_interpolate": "a_changed_curve_is_refused_by_the_named_comparison",
-      "gcx_curve_blend": "a_changed_curve_is_refused_by_the_named_comparison",
-      "gcx_directory": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
-      "gcx_admit": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
-      "gcx_search": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
-      "gcx_distance": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
-      "gcx_cursor": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
-      "gcx_hold": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
-      "gcx_frame_at": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
-      "gcx_fade_weight": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
-      "gcx_weights": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_interpolate": "audit_probe::cursor_interpolates_named_channel",
+      "gcx_markers": "audit_probe::cursor_interpolates_named_channel",
+      "gcx_draft": "audit_probe::cursor_interpolates_named_channel",
+      "gcx_id": "audit_probe::cursor_interpolates_named_channel",
+      "gcx_distance": "audit_probe::cursor_interpolates_named_channel",
+      "gcx_cursor": "audit_probe::cursor_interpolates_named_channel",
+      "gcx_first": "audit_probe::cursor_interpolates_named_channel",
+      "gcx_next": "audit_probe::cursor_interpolates_named_channel",
+      "gcx_curve_blend": "audit_probe::cursor_interpolates_named_channel",
+      "gcx_directory": "audit_probe::duplicate_directory_entry",
+      "gcx_duplicate": "audit_probe::duplicate_directory_entry",
+      "gcx_spring_new": "audit_probe::reject_excess_turns",
+      "gcx_check": "audit_probe::reject_excess_turns",
+      "gcx_turns": "audit_probe::reject_excess_turns",
+      "gcx_hold": "curves::key_forms::every_kind_reads_the_same_keys_through_both_forms",
+      "gcx_frame": "construction_refusals_keep_their_sentences",
+      "gcx_admit": "construction_refusals_keep_their_sentences",
+      "gcx_search": "construction_refusals_keep_their_sentences",
+      "gcx_weights": "construction_refusals_keep_their_sentences",
+      "gcx_walk": "a_steady_tick_of_advance_allocates_nothing",
+      "gcx_stretch": "a_steady_tick_of_advance_allocates_nothing",
+      "gcx_emit_begin": "a_steady_tick_of_advance_allocates_nothing",
+      "gcx_emit_next": "a_steady_tick_of_advance_allocates_nothing",
+      "gcx_at": "a_spring_at_its_anchor_holds_its_value_whatever_its_target",
+      "gcx_fade_weight": "a_step_fade_holds_its_first_run_until_its_last_tick",
+      "gcx_frame_at": "a_step_fade_sampled_just_before_its_end_holds_its_first_run",
+      "gcx_sample": "sample_holds_its_ends",
       "gcx_mix": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
       "gcx_fraction": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
       "gcx_span": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
       "gcx_place": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
       "gcx_after": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
-      "gcx_walk": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
-      "gcx_stretch": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
-      "gcx_emit_begin": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
       "gcx_winner": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
-      "gcx_frame": "a_crossfade_advances_both_runs_and_ends_on_the_second",
-      "gcx_emit_next": "a_crossfade_advances_both_runs_and_ends_on_the_second",
-      "gcx_root_delta": "a_crossfade_advances_both_runs_and_ends_on_the_second",
-      "gcx_spring_new": "seeded_spring_that_steps_from_its_start_is_refused",
-      "gcx_at_seeded": "seeded_spring_that_steps_from_its_start_is_refused",
-      "gcx_at": "the_spring_is_closed_form_in_all_three_regimes",
-      "gcx_retarget": "the_spring_is_closed_form_in_all_three_regimes",
-      "gcx_check": "a_spring_at_its_anchor_holds_its_value_whatever_its_target",
       "gcx_named": "a_name_that_is_absent_is_absent",
-      "gcx_duplicate": "a_name_that_is_absent_is_absent",
-      "gcx_turns": "a_spring_keeps_its_phase_or_is_refused",
+      "gcx_at_seeded": "a_spring_keeps_its_phase_or_is_refused",
+      "gcx_retarget": "the_table_of_samples_has_its_pinned_digest",
       "gcx_done": "completed_and_paused_runs_stop_requesting_phases",
-      "gcx_snapshot": "frame_clocks_use_the_named_sampler_at_every_phase"
+      "gcx_snapshot": "frame_clocks_use_the_named_sampler_at_every_phase",
+      "gcx_root_delta": "a_crossfade_advances_both_runs_and_ends_on_the_second"
     },
     "unobserved": []
   },

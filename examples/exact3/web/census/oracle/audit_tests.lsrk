@@ -159,3 +159,83 @@ pub fn test_web_census_refusal_coordinates() -> bool:
 	bytes[26]=2
 	if web_census_refuse(store: bytes.as_slice(),edit order: dst.as_mut_slice())!=2: return false
 	return dst[0]==0 and dst[1]==1
+
+pub fn test_web_census_quote_limits() -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	var rows: FixedArray[u32,4]=fixed_new()
+	if web_census_quoted(store: b"",spans: rows.as_slice().take(0),edit dst: dst.as_mut_slice())!=0: return false
+	if web_census_quoted(store: b"",spans: rows.as_slice().take(1),edit dst: dst.as_mut_slice())!= -3: return false
+	if web_census_quoted(store: b"",spans: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(6))!=6: return false
+	if not dst.as_slice().eq_at(0,b"\x22\x22, \x22\x22"): return false
+	rows[0]=2
+	if web_census_quoted(store: b"x",spans: rows.as_slice(),edit dst: dst.as_mut_slice())!= -3: return false
+	rows[0]=1
+	if web_census_quoted(store: b"x",spans: rows.as_slice(),edit dst: dst.as_mut_slice())!=6: return false
+	rows[1]=1
+	if web_census_quoted(store: b"x",spans: rows.as_slice(),edit dst: dst.as_mut_slice())!= -3: return false
+	if web_census_quoted(store: b"x\xff",spans: rows.as_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	rows[2]=0
+	rows[3]=1
+	if web_census_quoted(store: b"ab",spans: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(7))!= -1: return false
+	if web_census_quoted(store: b"ab",spans: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(8))!=8: return false
+	return dst.as_slice().eq_at(0,b"\x22b\x22, \x22a\x22")
+
+pub fn test_web_census_quote_scalar() -> bool:
+	var dst: FixedArray[u8,48]=fixed_new()
+	var row: FixedArray[u32,2]=fixed_new()
+	let input=b"\x00\x09\x0a\x0d\x22\x5c'\x7fx\xcc\x81\xce\xb2\xf0\x9f\x8c\x8e"
+	let want=b"\x22\\0\\t\\n\\r\\\x22\\\\'\\u{7f}x\\u{301}\xce\xb2\xf0\x9f\x8c\x8e\x22"
+	row[1]=input.len
+	let size=web_census_quoted(store: input,spans: row.as_slice(),edit dst: dst.as_mut_slice())
+	return size==as_i64(want.len) and dst.as_slice().eq_at(0,want)
+
+pub fn test_web_census_cache_spans() -> bool:
+	var table: FixedArray[u32,8]=fixed_new()
+	var flags: FixedArray[u8,4]=fixed_new()
+	if web_census_heads(store: b"",spans: table.as_slice().take(0),edit heads: flags.as_mut_slice())!=0: return false
+	if web_census_heads(store: b"",spans: table.as_slice().take(1),edit heads: flags.as_mut_slice())!= -3: return false
+	if web_census_heads(store: b"",spans: table.as_slice(),edit heads: flags.as_mut_slice().take_mut(3))!= -1: return false
+	table[0]=3
+	if web_census_heads(store: b"ab",spans: table.as_slice(),edit heads: flags.as_mut_slice())!= -3: return false
+	table[0]=2
+	table[1]=1
+	if web_census_heads(store: b"ab",spans: table.as_slice(),edit heads: flags.as_mut_slice())!= -3: return false
+	if web_census_heads(store: b"ab\xff",spans: table.as_slice(),edit heads: flags.as_mut_slice())!= -2: return false
+	if web_census_heads(store: b"aba",spans: table.as_slice(),edit heads: flags.as_mut_slice())!= -3: return false
+	table[1]=0
+	table[3]=1
+	table[5]=1
+	table[6]=1
+	table[7]=1
+	flags[2]=255
+	if web_census_heads(store: b"ab",spans: table.as_slice(),edit heads: flags.as_mut_slice())!=3: return false
+	if not flags.as_slice().eq_at(0,b"\x01\x01\x00\x01"): return false
+	table[6]=0
+	if web_census_heads(store: b"ab",spans: table.as_slice(),edit heads: flags.as_mut_slice())!=2: return false
+	return flags.as_slice().eq_at(0,b"\x01\x01\x00\x00")
+
+// Bound event storage and the merge workspace separately. Two records
+// with the same key must retain input order even for descending classes.
+pub fn test_web_census_merge_budget() -> bool:
+	let ordered=b"\x01\x01\x00\x00\x00\x01\x00\x00\x00az\x01\x01\x00\x00\x00\x01\x00\x00\x00aa"
+	let reverse=b"\x01\x01\x00\x00\x00\x01\x00\x00\x00bz\x01\x01\x00\x00\x00\x01\x00\x00\x00aa"
+	var rows1: Arena[WebCensusItem]=arena_new(0)
+	var events1: Arena[WebCensusEntry]=arena_new(1)
+	var scratch1: Arena[WebCensusEntry]=arena_new(0)
+	if web_census_collect(data: ordered,edit rows: rows1,edit events: events1,edit scratch: scratch1)!= -1: return false
+	if rows1.len!=0 or events1.len!=0: return false
+	var rows2: Arena[WebCensusItem]=arena_new(0)
+	var events2: Arena[WebCensusEntry]=arena_new(0)
+	var scratch2: Arena[WebCensusEntry]=arena_new(1)
+	if web_census_collect(data: reverse,edit rows: rows2,edit events: events2,edit scratch: scratch2)!= -1: return false
+	if events2.len!=2 or rows2.len!=0: return false
+	var rows3: Arena[WebCensusItem]=arena_new(0)
+	var events3: Arena[WebCensusEntry]=arena_new(0)
+	var scratch3: Arena[WebCensusEntry]=arena_new(1)
+	if web_census_collect(data: ordered,edit rows: rows3,edit events: events3,edit scratch: scratch3)!=0: return false
+	if rows3.len!=1 or scratch3.len!=0 or rows3.at(0).first!=10: return false
+	var rows4: Arena[WebCensusItem]=arena_new(0)
+	var events4: Arena[WebCensusEntry]=arena_new(32)
+	var scratch4: Arena[WebCensusEntry]=arena_new(16)
+	if web_census_collect(data: reverse,edit rows: rows4,edit events: events4,edit scratch: scratch4)!=0: return false
+	return rows4.len==2 and rows4.at(0).start==20 and rows4.at(1).start==9

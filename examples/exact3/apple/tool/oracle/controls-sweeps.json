@@ -1,0 +1,829 @@
+{
+  "append": {
+    "identity": {
+      "pin": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+        "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+      },
+      "files": {
+        "controls/append.lsrk": "61c53f9c8bc649bdab8b47dfd5427571531796057ebceea9560d90832205aa4f",
+        "controls/gesture_hooks.lsrk": "9871a1301589a66358a0001e7dc54741225814e63b23c57d164cc497bb87c6c9",
+        "controls/control_hooks.lsrk": "277fccccb06ed7675f177433118e6fb96ba12f1a1c24aed1a9ae37521fffea2c",
+        "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "oracle/replay.py": "3424b93249820322d8afff5581a69ecdcae623a37f5558544870a1368916f09f",
+        "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "oracle/vectors.jsonl": "59c822d6279ba25be3ae8ac18de4b7a57bd272ba48fe5b093c5200fc1c3ba770",
+        "oracle/mutants.sh": "cfb7c21f2a7fbf7c1997a36f5afcd9e3f7ea2c16242df637f843667c936c5ddb"
+      }
+    },
+    "rows": [
+      {
+        "file": "controls/append.lsrk",
+        "line": "8",
+        "class": "2",
+        "was": "+",
+        "became": "-",
+        "result": "refused",
+        "seconds": "2",
+        "source": "let span=AtEmission(start:, length: a.len+b.len+c.len+d.len)"
+      },
+      {
+        "file": "controls/append.lsrk",
+        "line": "8",
+        "class": "2",
+        "was": "+",
+        "became": "-",
+        "result": "refused",
+        "seconds": "2",
+        "source": "let span=AtEmission(start:, length: a.len+b.len+c.len+d.len)"
+      },
+      {
+        "file": "controls/append.lsrk",
+        "line": "8",
+        "class": "2",
+        "was": "+",
+        "became": "-",
+        "result": "refused",
+        "seconds": "2",
+        "source": "let span=AtEmission(start:, length: a.len+b.len+c.len+d.len)"
+      },
+      {
+        "file": "controls/append.lsrk",
+        "line": "9",
+        "class": "2",
+        "was": "+",
+        "became": "-",
+        "result": "refused",
+        "seconds": "2",
+        "source": "let end=as_i64(span.start)+as_i64(span.length)"
+      },
+      {
+        "file": "controls/append.lsrk",
+        "line": "10",
+        "class": "1",
+        "was": "end>as_i64(dst.len)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if end>as_i64(dst.len): return -end"
+      },
+      {
+        "file": "controls/append.lsrk",
+        "line": "10",
+        "class": "1",
+        "was": "end>as_i64(dst.len)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if end>as_i64(dst.len): return -end"
+      },
+      {
+        "file": "controls/append.lsrk",
+        "line": "10",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if end>as_i64(dst.len): return -end"
+      },
+      {
+        "file": "controls/append.lsrk",
+        "line": "10",
+        "class": "2",
+        "was": "-",
+        "became": "+",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if end>as_i64(dst.len): return -end"
+      },
+      {
+        "file": "controls/append.lsrk",
+        "line": "11",
+        "class": "3",
+        "was": "2",
+        "became": "3",
+        "result": "SURVIVED",
+        "seconds": "2",
+        "source": "var cursor: FixedArray[u32, 2]=fixed_new()"
+      },
+      {
+        "file": "controls/append.lsrk",
+        "line": "11",
+        "class": "3",
+        "was": "2",
+        "became": "1",
+        "result": "refused",
+        "seconds": "2",
+        "source": "var cursor: FixedArray[u32, 2]=fixed_new()"
+      },
+      {
+        "file": "controls/append.lsrk",
+        "line": "12",
+        "class": "3",
+        "was": "0",
+        "became": "1",
+        "result": "refused",
+        "seconds": "2",
+        "source": "cursor[0]=span.start"
+      },
+      {
+        "file": "controls/append.lsrk",
+        "line": "17",
+        "class": "3",
+        "was": "0",
+        "became": "1",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return as_i64(cursor[0])"
+      }
+    ]
+  },
+  "gesture_hooks": {
+    "identity": {
+      "pin": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+        "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+      },
+      "files": {
+        "controls/append.lsrk": "61c53f9c8bc649bdab8b47dfd5427571531796057ebceea9560d90832205aa4f",
+        "controls/gesture_hooks.lsrk": "9871a1301589a66358a0001e7dc54741225814e63b23c57d164cc497bb87c6c9",
+        "controls/control_hooks.lsrk": "277fccccb06ed7675f177433118e6fb96ba12f1a1c24aed1a9ae37521fffea2c",
+        "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "oracle/replay.py": "3424b93249820322d8afff5581a69ecdcae623a37f5558544870a1368916f09f",
+        "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "oracle/vectors.jsonl": "59c822d6279ba25be3ae8ac18de4b7a57bd272ba48fe5b093c5200fc1c3ba770",
+        "oracle/mutants.sh": "cfb7c21f2a7fbf7c1997a36f5afcd9e3f7ea2c16242df637f843667c936c5ddb"
+      }
+    },
+    "rows": [
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==10 or event==11 or event==82: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "event==10 or event==11 or event==82",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==10 or event==11 or event==82: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==10 or event==11 or event==82: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==10 or event==11 or event==82: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==10 or event==11 or event==82: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "event==10 or event==11 or event==82",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==10 or event==11 or event==82: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==10 or event==11 or event==82: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==10 or event==11 or event==82: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "6",
+        "class": "3",
+        "was": "11",
+        "became": "10",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==10 or event==11 or event==82: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==14 or event==15 or event==16 or event==17: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==14 or event==15 or event==16 or event==17: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==14 or event==15 or event==16 or event==17: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "event==14 or event==15 or event==16 or event==17",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==14 or event==15 or event==16 or event==17: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "event==14 or event==15 or event==16 or event==17",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==14 or event==15 or event==16 or event==17: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==14 or event==15 or event==16 or event==17: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==14 or event==15 or event==16 or event==17: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==14 or event==15 or event==16 or event==17: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==14 or event==15 or event==16 or event==17: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==14 or event==15 or event==16 or event==17: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "7",
+        "class": "3",
+        "was": "15",
+        "became": "14",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==14 or event==15 or event==16 or event==17: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "event==34 or event==39 or event==91",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==34 or event==39 or event==91: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==34 or event==39 or event==91: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==34 or event==39 or event==91: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==34 or event==39 or event==91: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==34 or event==39 or event==91: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "event==34 or event==39 or event==91",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==34 or event==39 or event==91: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==34 or event==39 or event==91: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==34 or event==39 or event==91: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "8",
+        "class": "3",
+        "was": "91",
+        "became": "90",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if event==34 or event==39 or event==91: return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "9",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return event==85 or event==86"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "9",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return event==85 or event==86"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "9",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return event==85 or event==86"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "9",
+        "class": "3",
+        "was": "85",
+        "became": "84",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return event==85 or event==86"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<events.len:"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "at_is_gesture_commit(events[i])",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if at_is_gesture_commit(events[i]): return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "at_is_gesture_commit(events[i])",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if at_is_gesture_commit(events[i]): return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if at_is_gesture_commit(events[i]): return true"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return false"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "layout_pan",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if layout_pan:"
+      },
+      {
+        "file": "controls/gesture_hooks.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "layout_pan",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if layout_pan:"
+      }
+    ]
+  },
+  "control_hooks": {
+    "identity": {
+      "pin": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+        "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+      },
+      "files": {
+        "controls/append.lsrk": "61c53f9c8bc649bdab8b47dfd5427571531796057ebceea9560d90832205aa4f",
+        "controls/gesture_hooks.lsrk": "9871a1301589a66358a0001e7dc54741225814e63b23c57d164cc497bb87c6c9",
+        "controls/control_hooks.lsrk": "277fccccb06ed7675f177433118e6fb96ba12f1a1c24aed1a9ae37521fffea2c",
+        "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "oracle/replay.py": "3424b93249820322d8afff5581a69ecdcae623a37f5558544870a1368916f09f",
+        "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "oracle/vectors.jsonl": "59c822d6279ba25be3ae8ac18de4b7a57bd272ba48fe5b093c5200fc1c3ba770",
+        "oracle/mutants.sh": "cfb7c21f2a7fbf7c1997a36f5afcd9e3f7ea2c16242df637f843667c936c5ddb"
+      }
+    },
+    "rows": [
+      {
+        "file": "controls/control_hooks.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "growing_textarea",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if growing_textarea:"
+      },
+      {
+        "file": "controls/control_hooks.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "growing_textarea",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if growing_textarea:"
+      },
+      {
+        "file": "controls/control_hooks.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "shown",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if shown:"
+      },
+      {
+        "file": "controls/control_hooks.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "shown",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if shown:"
+      },
+      {
+        "file": "controls/control_hooks.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "select_control",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if select_control:"
+      },
+      {
+        "file": "controls/control_hooks.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "select_control",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if select_control:"
+      },
+      {
+        "file": "controls/control_hooks.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "let shown=captured_shown or canvas_field_events"
+      },
+      {
+        "file": "controls/control_hooks.lsrk",
+        "line": "27",
+        "class": "1",
+        "was": "date_picker",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if date_picker:"
+      },
+      {
+        "file": "controls/control_hooks.lsrk",
+        "line": "27",
+        "class": "1",
+        "was": "date_picker",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if date_picker:"
+      },
+      {
+        "file": "controls/control_hooks.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "date_picker",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if date_picker:"
+      },
+      {
+        "file": "controls/control_hooks.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "date_picker",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if date_picker:"
+      }
+    ]
+  },
+  "plan": {
+    "identity": {
+      "pin": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+        "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+      },
+      "files": {
+        "controls/append.lsrk": "61c53f9c8bc649bdab8b47dfd5427571531796057ebceea9560d90832205aa4f",
+        "controls/gesture_hooks.lsrk": "9871a1301589a66358a0001e7dc54741225814e63b23c57d164cc497bb87c6c9",
+        "controls/control_hooks.lsrk": "277fccccb06ed7675f177433118e6fb96ba12f1a1c24aed1a9ae37521fffea2c",
+        "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "oracle/replay.py": "3424b93249820322d8afff5581a69ecdcae623a37f5558544870a1368916f09f",
+        "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "oracle/vectors.jsonl": "59c822d6279ba25be3ae8ac18de4b7a57bd272ba48fe5b093c5200fc1c3ba770",
+        "oracle/mutants.sh": "cfb7c21f2a7fbf7c1997a36f5afcd9e3f7ea2c16242df637f843667c936c5ddb",
+        "controls/plan.lsrk": "e82a262bb0d93fcd76bd97998f6572bff396635d2a914892bcfa504357c71ce7",
+        "oracle/plan.py": "7ca65f5b09205c4232e03137395f0f63ba5ce7e74851aa1c7a5c32de3fb49aca",
+        "vendor/plan/account/classify.lsrk": "a04fb907d1817787ab8b0cffcadcafb1fdadb8cf26bf5e0aa157ed57db8281aa",
+        "vendor/plan/account/units.lsrk": "cd2a13c0e6dc16e0ca3a9eb08c12e1ef953161bc87b0f4df45d8dac83e1d52d5",
+        "vendor/plan/code/asm.lsrk": "b7f08ce4879a6e9b967f20ed0fb9014843b5f1b3c1de40daa3fb676677f0e44e",
+        "vendor/plan/code/check_code.lsrk": "99490e96495f7da987c1fd48c36e2962ab891eec2026ffbc0ffd1fe0e251f22e",
+        "vendor/plan/code/decode.lsrk": "05c27e63ed500c6bce6acb8442228ac65b8822e3c7a32e7d4878ea4bc59da720",
+        "vendor/plan/code/layout.lsrk": "445bc1043205d61e4c7c79a999c515d5d2c79730c9a308a5007077082f920231",
+        "vendor/plan/code/page.lsrk": "ff9cff32813bb8060430cc124f125846e0ca253844b69c1b37779ad8420b3d08",
+        "vendor/plan/code/unsettled.lsrk": "e2b90b1c46415498ec4f9e7ed882bd6bf4e958d1206a508ea3a51294bb55f919",
+        "vendor/plan/codec/header.lsrk": "528ab02f8cd40d2eda8eea0802101b6247f6fce9abfd918a89f1ae3e9063fb07",
+        "vendor/plan/codec/layout.lsrk": "8cc5df502a7463c9c1eddd4f892db2602063790397cd1d1c5178178b66cc5709",
+        "vendor/plan/codec/owned.lsrk": "9d423d22af7b3390ac88a3e36c689e1a8b942704657057bb7a589a48b606fa24",
+        "vendor/plan/codec/read.lsrk": "9058cd2966b2f1242df4deced5d9dd9500be25386379fa3ae393250b6265a5f1",
+        "vendor/plan/codec/tables.lsrk": "d43a1de645a48624657de0e6ea5c1834e25d751c2f6748ef3645d926f03e8a8b",
+        "vendor/plan/codec/validate.lsrk": "5294b5a7e24bc48cc97b3fdf57feb5480f4a361187117965dd35ab572c7330eb",
+        "vendor/plan/collection/admission.lsrk": "ce24760954847f05ac60223a00845f2a49f8dcb7ca8989c4b02499be9de3c6ce",
+        "vendor/plan/collection/arguments.lsrk": "d67eb8be2bcb58ada440fad13c032070ec4745b98c93c7ec576ae76c643881fc",
+        "vendor/plan/collection/body.lsrk": "168c48ee9faf9bdf5e84d29ebccc91b9d9af237ae13873801dfb520d59ed596d",
+        "vendor/plan/collection/declaration.lsrk": "02e30fb47157ba58fa52c358b9290f6a00fcaabe9844a62116902a2b9e7aaa5f",
+        "vendor/plan/collection/decoded.lsrk": "f366bfe0e57528d4009fb545ee454607b958a8ec383cd7c2c56abc78e45f3297",
+        "vendor/plan/collection/diagnostics.lsrk": "690fe2c4bf5b8459e7fb6bc7078d902de14fdc6ecb53555f608cd6a36055a04e",
+        "vendor/plan/collection/frame.lsrk": "2c8010244319343e8cbb780d37b3607d4896e6a61be387c5e451eec1d8080af5",
+        "vendor/plan/collection/pointers.lsrk": "be2d59839ae9f073830cefad53ee8bbc988e0a436a99f348ad4aeb8e62196a51",
+        "vendor/plan/collection/readers.lsrk": "6572a9c9ccf33869690cf9a726d178a35bcbf2e4e05c949019b4a833228d895c",
+        "vendor/plan/collection/write_sites.lsrk": "fb58be05e5324ac68489486de057213447941d7ce0faa994be5348f8c7aaa582",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416",
+        "vendor/plan/entry.lsrk": "058b2efa1fb9ba4c547c6638742f87f4826af58e44a2c0af5f380b076b1cf130",
+        "vendor/plan/envelopes/fields.lsrk": "5012bd64b0fa8a57976c28de509dc194524412cd10c6b4630122cb21c6e60ba8",
+        "vendor/plan/generated/constants.lsrk": "8adb3dcc770dc0168e1409ac52b1e37e9443e3210ed3e3ee4fe2c7399a1c88fb",
+        "vendor/plan/generated/typed.lsrk": "f12f384b44545dc0f623beecd69584da8d08018bcfb3bd26f0e92c340762fc7d",
+        "vendor/plan/pool.lsrk": "f69d549e33af8872c25b8bd84f184f5143b828dcc15445995882cd6b83af4249",
+        "vendor/plan/reader.lsrk": "fb39e68786739c5ca0e5880d01678f3689e905a0ff0caef598a7095a1bac68a5",
+        "vendor/plan/schema/codec.lsrk": "23ca92dc8bc98bc9cb35f42df68cc4d5961b733daf7ea3dbcb2e6b51a2734c39",
+        "vendor/plan/schema/rows.lsrk": "489b3714618daf6c57355b8620fedecf1a906bbbb67ddcb274f5f29c86088d7c",
+        "vendor/plan/schema/wire.lsrk": "d340a6d9d0631a1a8fb8e8d9988ac050ed9e32138c58bd2b720acf5143965e78",
+        "vendor/plan/semantics/base.lsrk": "c98a8e87360384b68dfd015dfb4c28e2f985607723a340d967d10ad536fd2b11",
+        "vendor/plan/semantics/components.lsrk": "8afa24b88731ee20c6eb9ab6b16343b416b47ebf4ead56a529229b77b8f10128",
+        "vendor/plan/semantics/diagnostics.lsrk": "3756792b0720b24820751b8a4196c7670aa91d6a2ac5f821ab9f23b381289bd4",
+        "vendor/plan/semantics/paths.lsrk": "3807984a0ece36f7cbea3f4ae02561d3f40bf853112a81216cf54cfa940f52e4",
+        "vendor/plan/semantics/sources.lsrk": "d78c2b3545188264549e38206e4846e161657d67c85364a15ef19ba96916d684",
+        "vendor/plan/semantics/topology.lsrk": "30773e6a4862e6c00674335999d425b44508522c65f85f61a75329d349bbe9bc",
+        "vendor/plan/semantics/validate.lsrk": "c518d290711bc90ddc35742d18356da23792af48e43ab8ebf860bad744ef5ec1",
+        "vendor/plan/texts/common.lsrk": "baaa00e48440764defbf29accb32840546a3c9e32b46d6f4b728f001b278d263",
+        "vendor/plan/texts/hour.lsrk": "9da57b0892d4177fec63056c39fe2d0e1bb89507e2c2e1edeaf859e298494026",
+        "vendor/plan/texts/locales.lsrk": "c8a62682f7162672f024f578f7d7298ff25062355fd89e6b019faf9c27caac4c",
+        "vendor/plan/texts/strings.lsrk": "46f84195c79483f1a752f056472df85950b70114f7d147ad8a50cd2e49e060ff",
+        "vendor/plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6",
+        "vendor/plan/values/scalar.lsrk": "91b0ae95c3cbb6038bd9a858aba05dfdbc5b5deeabc8be154cf21ef5764b9c53",
+        "vendor/plan/values/shared.lsrk": "886559034234dcac5e9f35f79fc5788ac2e646a6b0d24d70edcb57fc860e4037",
+        "vendor/plan/values/slots.lsrk": "37fa689b7d7bf9af70d619b3308dfc0c508f617d45393d1525202add3170108a",
+        "vendor/plan/values/text.lsrk": "e8d6ee911a8bfeac66e138cbb3600a135845e864d1278d8c92a6dbe4e58232c6",
+        "vendor/plan/values/value.lsrk": "7ac0698a6703eed1b690bdd10104d747bce82d1cc60ac15918024ed0c92ecba3",
+        "vendor/plan/vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
+        "vendor/plan/writer.lsrk": "82766493763c35cc48f3c2ef9e33961ee559009cf9caf60ad9950d52c49f06ed"
+      }
+    },
+    "rows": [
+      {
+        "file": "controls/plan.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<t.rows:"
+      },
+      {
+        "file": "controls/plan.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "at_is_gesture_commit(handler.event.wire)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if at_is_gesture_commit(handler.event.wire): return true"
+      },
+      {
+        "file": "controls/plan.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "at_is_gesture_commit(handler.event.wire)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if at_is_gesture_commit(handler.event.wire): return true"
+      },
+      {
+        "file": "controls/plan.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if at_is_gesture_commit(handler.event.wire): return true"
+      },
+      {
+        "file": "controls/plan.lsrk",
+        "line": "9",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "return false"
+      }
+    ]
+  }
+}

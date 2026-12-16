@@ -12,14 +12,14 @@ is still in use.
 | Disposition, disposition, control_row | tag, namespace and payload, web_nodes_emit, web_nodes_control | K node table |
 | heading_tag, default_css, is_void, keep_style, inline_run | web_nodes_heading, web_nodes_css, web_nodes_void, web_nodes_keep_style, web_nodes_inline | K selection on borrowed facts |
 | element, plan_element, plan_element_in | web_nodes_element and web_nodes_plan_element over resolved binding rows | K selects the tag and first refusal, projection owns the output |
-| needs_control, supplies_value, bound_value, managed_text, written_text, textarea, reads_control, unread_control | web_nodes_control_flags | K folds site facts |
+| needs_control, supplies_value, bound_value, managed_text, written_text, textarea, reads_control, unread_control | web_nodes_events and web_nodes_control_flags | K folds route-aware handler ranges and site facts |
 | turns, discrete_control, controlled, scoped_ids | web_nodes_page_flags | plan owns cached decision after K reduction |
 | input_attributes, extra_attributes | web_nodes_input, web_nodes_extra | projection receives ordered attributes |
-| runtime | web_nodes_runtime | K edits private activation draft, caller commits bytes and prefix count |
+| runtime | web_nodes_type_at, web_nodes_subtype and web_nodes_runtime | K edits private activation draft, caller commits bytes and prefix count |
 | props MountedIds, names | site and path spans, web_nodes_mounted | projection retains mounted views for the build |
 | Printer, Target, Disposition, SiteValue, disposition, accepts | numeric tags, web_nodes_prop, web_nodes_accepts | K property table and target checks |
 | is_presence, omitted, editor_scope | web_nodes_presence, web_nodes_omitted, web_nodes_editor | K decisions |
-| hatch, hatch_word, inert_binding, dataset, binding, literal, has_prop | web_nodes_binding_kind, web_nodes_binding, web_nodes_literal and web_nodes_hatch_word | plan loans code and bindings |
+| hatch, hatch_word, inert_binding, dataset, binding, literal, has_prop | web_nodes_binding_kind, web_nodes_binding, web_nodes_string, web_nodes_literal and web_nodes_hatch_word | plan loans code and bindings |
 | ACTIVE_SITE_WORD, data_name | WEB_NODES_ACTIVE, web_nodes_data_name | K validates and reserves data words |
 | SCROLL_OFFSETS, offsets, live | WEB_NODES_SCROLL, web_nodes_live | K emits selected script from plan facts |
 | attribute, attribute_at, expression_scoped | web_props_print, web_nodes_scalar, web_nodes_attribute_at, web_nodes_expression, web_nodes_scoped | K owns value checks, bytes and scoped deltas |
@@ -31,7 +31,7 @@ is still in use.
 | symbol, RASTER_TINT | web_nodes_art, web_nodes_symbol, WEB_NODES_TINT | K selects borrowed schema or icon art |
 | stepped_range, range_min | web_nodes_range | K validates and selects minimum expression |
 | destructive, part_rule, surface_paint | sibling destructive and paint modules | sibling owners retain ink and paint logic |
-| idref arms, site_scope, repeated_site, repeated_id, instance_id | web_nodes_arms, web_nodes_scope and web_nodes_sites_build, web_nodes_instance | K traverses plan edges and emits scoped names |
+| idref arms, site_scope, repeated_site, repeated_id, instance_id | web_nodes_arms, web_nodes_scope and web_nodes_sites_build, web_nodes_instance | K uses web_view_up and traverses shared plan edges and emits scoped names |
 | IdText, concat, Declarations | constant or prefix/suffix spans, web_nodes_concat, web_nodes_declarations and web_idref_read | plan owns frozen declaration index |
 | ComponentCopy, share_dialog_copies | copy chain spans, web_nodes_copies | plan shares immutable mapped origins |
 | DialogTarget, site, scoped, command_target | site and scope flag, web_nodes_command | K checks command visibility |
@@ -90,8 +90,8 @@ detail and output only when the operation succeeds, except for a stated
 error field. Slices are call-local. The dialog map owner keeps only the
 copy identifiers returned by web_nodes_copies, indexed by plan site.
 
-The oracle code outside the adapter has 1,428 lines including the K
-replay checks. Adapter sources have 925 lines including 201 lines of
+The oracle code outside the adapter has 1,706 lines including the K
+replay checks. Adapter sources have 949 lines including 211 lines of
 Python for scratch assembly and test execution. The two primary vector files
 hold 1,175 rows. early.tsv holds another seven pre-projection inputs. None of these counts toward production coverage.
 
@@ -128,3 +128,27 @@ including the identity and completion status of the requested file,
 every test result and all three arms. The primary projection and the
 upstream visitor are separate test files and run in separate commands.
 A rejected or invalidated entry fails the check.
+
+## Plan view
+
+The standalone build stages ../shared/plan_view.lsrk unchanged. The
+scratch adapter uses ../shared/adapter/plan_view.rs. Node, binding,
+handler and region indices are absolute. The absent value is u32::MAX.
+web_nodes_parent returns that sentinel at the root. web_nodes_arms
+writes arm indices outermost first. web_nodes_scope returns the arm
+plus one, zero for the default scope, or a negative error.
+
+Run ./check.sh quick for both Lean builds, Wasm and three-arm replay
+and the plan differential. It writes web_nodes/quick.json under
+CARGO_TARGET_DIR. The differential compiles the pinned binding, hatch,
+route literal, parent, arm, handler and control reader bodies against
+the plan crate. Six negative variants bypass the K result in the
+corresponding reader. The generated bytecode corpus exercises hatch_word, direct property strings and input types.
+It does not establish generator coverage for the other parsers.
+
+Run WEB_NODES_CHANGED="events.lsrk idref.lsrk plan.lsrk props.lsrk"
+./check.sh mutate on one line for the changed-file sample. The shared
+view has no K record declaration. Its public queries take slices. The
+host converter rebuilds the view on demand, which is an allocation and
+timing risk on large plans. The declaration map, dynamic lowering and
+projection transaction still belong to the host in this experiment.

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+words.lsrk	4	1	and	or	refused	0	return c==45 or c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+words.lsrk	4	1	or	and	refused	0	return c==45 or c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+words.lsrk	4	1	>=	>	refused	0	return c==45 or c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+words.lsrk	4	1	or	and	refused	0	return c==45 or c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+words.lsrk	7	1	==	!=	refused	0	return cli_fp_head(c) or c==46 or (c>=48 and c<=57)
+words.lsrk	7	1	>=	>	refused	0	return cli_fp_head(c) or c==46 or (c>=48 and c<=57)
+words.lsrk	7	1	and	or	refused	0	return cli_fp_head(c) or c==46 or (c>=48 and c<=57)
+words.lsrk	12	1	or	and	refused	0	if text.len==0 or not cli_fp_head(text[0]): return false
+words.lsrk	12	1	==	!=	refused	0	if text.len==0 or not cli_fp_head(text[0]): return false
+words.lsrk	12	1	text.len==0 or not cli_fp_head(text[0])	true	refused	0	if text.len==0 or not cli_fp_head(text[0]): return false
+words.lsrk	12	1	text.len==0 or not cli_fp_head(text[0])	false	refused	0	if text.len==0 or not cli_fp_head(text[0]): return false
+words.lsrk	13	1	<	<=	refused	0	for i in 1..<text.len:
+words.lsrk	14	1	false	true	refused	0	if not cli_fp_part(text[i]): return false
+words.lsrk	14	1	not	(removed)	refused	0	if not cli_fp_part(text[i]): return false
+words.lsrk	14	1	not cli_fp_part(text[i])	false	refused	0	if not cli_fp_part(text[i]): return false
+words.lsrk	15	1	true	false	refused	0	return true
+words.lsrk	22	1	!=	==	refused	0	if base_validate(text)!=as_u64(text.len) or base_validate(name)!=as_u64(name.len): return false
+words.lsrk	22	1	base_validate(text)!=as_u64(text.len) or base_validate(name)!=as_u64(name.len)	false	refused	0	if base_validate(text)!=as_u64(text.len) or base_validate(name)!=as_u64(name.len): return false
+words.lsrk	22	1	base_validate(text)!=as_u64(text.len) or base_validate(name)!=as_u64(name.len)	true	refused	0	if base_validate(text)!=as_u64(text.len) or base_validate(name)!=as_u64(name.len): return false
+words.lsrk	22	1	or	and	refused	0	if base_validate(text)!=as_u64(text.len) or base_validate(name)!=as_u64(name.len): return false
+words.lsrk	25	1	==	!=	refused	0	if i<after or (text[i]&192)==128: continue
+words.lsrk	25	1	or	and	refused	0	if i<after or (text[i]&192)==128: continue
+words.lsrk	25	1	<	<=	refused	0	if i<after or (text[i]&192)==128: continue
+words.lsrk	26	1	>	>=	refused	0	if name.len>text.len-i: return false
+words.lsrk	26	1	name.len>text.len-i	true	refused	0	if name.len>text.len-i: return false
+words.lsrk	27	1	not text.eq_at(i,name)	true	refused	0	if not text.eq_at(i,name): continue
+words.lsrk	27	1	not text.eq_at(i,name)	false	refused	0	if not text.eq_at(i,name): continue
+words.lsrk	27	1	not	(removed)	refused	0	if not text.eq_at(i,name): continue
+words.lsrk	29	1	!=	==	refused	0	if i!=0 and (text[i-1]==35 or cli_fp_part(text[i-1])): continue
+words.lsrk	29	1	and	or	refused	0	if i!=0 and (text[i-1]==35 or cli_fp_part(text[i-1])): continue
+words.lsrk	29	1	or	and	refused	0	if i!=0 and (text[i-1]==35 or cli_fp_part(text[i-1])): continue
+words.lsrk	29	1	==	!=	refused	0	if i!=0 and (text[i-1]==35 or cli_fp_part(text[i-1])): continue
+words.lsrk	31	1	name.len!=0	false	refused	0	if name.len!=0: return false
+words.lsrk	31	1	!=	==	refused	0	if name.len!=0: return false
+words.lsrk	31	1	name.len!=0	true	refused	0	if name.len!=0: return false
+words.lsrk	32	1	text.len==0	true	refused	0	if text.len==0: return true
+words.lsrk	32	1	==	!=	refused	0	if text.len==0: return true
+words.lsrk	32	1	true	false	refused	0	if text.len==0: return true
+words.lsrk	34	1	not	(removed)	refused	0	return last!=35 and not cli_fp_part(last)
+words.lsrk	34	1	!=	==	refused	0	return last!=35 and not cli_fp_part(last)

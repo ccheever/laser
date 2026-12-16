@@ -168,30 +168,32 @@ if mode=='bench':
     sys.exit()
 
 cargo=['cargo','build','--offline','--locked','-p','exact-android-tool','--lib','--message-format=json']
-artifacts=[json.loads(x) for x in run(*cargo,cwd=tree).splitlines()]
-candidates={}
-for obj in artifacts:
-    if obj['reason']!='compiler-artifact': continue
-    for f in obj['filenames']:
-        if f.endswith(('.rlib','.dylib','.so')):
-            cmd+=['-L','dependency='+str(Path(f).parent)]
-            if obj['target']['name'] in ('exact_android_tool','sha2','serde_json','serde','toml','ring','tempfile','exact_delivery') and f.endswith('.rlib'):
-                candidates.setdefault(obj['target']['name'],[])
-                if f not in candidates[obj['target']['name']]: candidates[obj['target']['name']].append(f)
-# Cargo builds serde twice (host build scripts and the target library) and
-# reports both in completion order. Keep the one set of libraries in which a
-# derive from `serde` is accepted by `toml`, `serde_json` and `exact_delivery`.
+def libraries(artifacts):
+    """The -L and --extern arguments for one consistent set of Cargo libraries."""
+    args=[]
+    candidates={}
+    for obj in artifacts:
+        if obj['reason']!='compiler-artifact': continue
+        for f in obj['filenames']:
+            if f.endswith(('.rlib','.dylib','.so')):
+                args+=['-L','dependency='+str(Path(f).parent)]
+                if obj['target']['name'] in ('exact_android_tool','sha2','serde_json','serde','toml','ring','tempfile','exact_delivery') and f.endswith('.rlib'):
+                    candidates.setdefault(obj['target']['name'],[])
+                    if f not in candidates[obj['target']['name']]: candidates[obj['target']['name']].append(f)
+    # Cargo builds serde twice (host build scripts and the target library) and
+    # reports both in completion order. Keep the one set of libraries in which a
+    # derive from `serde` is accepted by `toml`, `serde_json` and `exact_delivery`.
+    probe=work/'externs.rs'
+    probe.write_text('#[derive(serde::Deserialize,serde::Serialize)] struct P{_a:u8}\n'
+        'fn _f(x:&exact_delivery::BinaryEnvelope)->bool{let _:Result<P,_>=toml::from_str("_a=1");let _:Result<P,_>=serde_json::from_str("{}");serde_json::to_vec(x).is_ok()}\nfn main(){}\n')
+    names=sorted(candidates)
+    for choice in itertools.product(*(candidates[n] for n in names)):
+        trial=[a for n,f in zip(names,choice) for a in ('--extern',n+'='+f)]
+        if subprocess.run([*cmd[:5],*args,*trial,'--emit=metadata','-o',work/'externs.rmeta',probe],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
+            return args+trial
+    raise RuntimeError('no consistent set of Cargo libraries for the oracle')
 import itertools
-probe=work/'externs.rs'
-probe.write_text('#[derive(serde::Deserialize,serde::Serialize)] struct P{_a:u8}\n'
-    'fn _f(x:&exact_delivery::BinaryEnvelope)->bool{let _:Result<P,_>=toml::from_str("_a=1");let _:Result<P,_>=serde_json::from_str("{}");serde_json::to_vec(x).is_ok()}\nfn main(){}\n')
-names=sorted(candidates)
-for choice in itertools.product(*(candidates[n] for n in names)):
-    trial=[a for n,f in zip(names,choice) for a in ('--extern',n+'='+f)]
-    if subprocess.run([*cmd[:5],*cmd[9:],*trial,'--emit=metadata','-o',work/'externs.rmeta',probe],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
-        cmd+=trial
-        break
-else: raise RuntimeError('no consistent set of Cargo libraries for the oracle')
+cmd+=libraries([json.loads(x) for x in run(*cargo,cwd=tree).splitlines()])
 run(*cmd,'oracle/world.rs')
 measured={}
 def compare(exe):
@@ -218,6 +220,33 @@ run(*cmd[:7],'-o',work/'parts' ,*cmd[9:],work/'parts.rs')
 cases=compare(work/'parts')
 if mode in ('harvest','vectors'): Path('oracle/parts.vec').write_text(cases)
 assert cases==Path('oracle/parts.vec').read_text(), 'private oracle drift'
+if mode=='overflow':
+    # Release Rust wraps on integer overflow and the Cargo test profile
+    # panics. The oracle above is built at -O (wrapping) for the verbatim
+    # bodies and links the crate built by Cargo's dev profile (checked).
+    # Rebuild with overflow checks on everywhere in the verbatim bodies, and
+    # with them off in the crate, and require the same answers, so no
+    # answer compared with K depends on the setting.
+    checked=work/'parts-checked'
+    run(*cmd[:7],'-C','overflow-checks=on','-o',checked,*cmd[9:],work/'parts.rs')
+    on=subprocess.run([checked],text=True,capture_output=True)
+    assert on.returncode==0 and on.stdout==cases,(on.returncode,on.stderr[-2000:])
+    counts=lambda text:sorted(l for l in text.splitlines() if l.startswith('COUNT'))
+    unchecked_env=dict(os.environ,CARGO_PROFILE_DEV_OVERFLOW_CHECKS='false',CARGO_TARGET_DIR=str(work/'wrapping'))
+    wrapping=[json.loads(x) for x in subprocess.run(cargo,cwd=tree,env=unchecked_env,check=True,capture_output=True,text=True).stdout.splitlines()]
+    externs=libraries(wrapping)
+    off_bin=work/'parts-wrapping'
+    run(*cmd[:7],'-C','overflow-checks=off','-o',off_bin,*externs,work/'parts.rs')
+    off=subprocess.run([off_bin],text=True,capture_output=True)
+    assert off.returncode==0 and off.stdout==cases,(off.returncode,off.stderr[-2000:])
+    result=dict(compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),cases=len(cases.splitlines()),
+        checked=dict(flags='-O -C overflow-checks=on, crate dev profile (checked)',same_answers=True,counts=counts(on.stderr)),
+        wrapping=dict(flags='-O -C overflow-checks=off, crate dev profile with CARGO_PROFILE_DEV_OVERFLOW_CHECKS=false',same_answers=True,counts=counts(off.stderr)))
+    assert result['checked']['counts']==result['wrapping']['counts'] and result['checked']['counts']
+    assert all(measured[l.split()[1]]==int(l.split()[2]) for l in result['checked']['counts'])
+    Path('oracle/overflow.json').write_text(json.dumps(result,indent=1)+'\n')
+    print(result)
+    sys.exit()
 if mode=='vectors': sys.exit()
 if mode=='wiring':
     trace=work/'trace.txt'
@@ -248,7 +277,7 @@ assert wasm_count==replayed['passed']
 seeds=[('world_table.lsrk','first+11','first+10'),
     ('world_table.lsrk','if multiple: status=3','if multiple: status=4'),
     ('verify.lsrk','if directory<32 or directory>data.len','if directory<32 and directory>data.len'),
-    ('verify.lsrk','size>local.len-start','start+size>local.len'),
+    ('verify.lsrk','as_u64(size)>available-as_u64(start)','as_u64(start+size)>available'),
     ('manifest.lsrk','if counts[j]!=1','if counts[j]==1'),
     ('symbols.lsrk','mask==511','mask==510'),
     ('verify.lsrk','align<16384','align<=16384'),

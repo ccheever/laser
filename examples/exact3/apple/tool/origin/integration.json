@@ -1,0 +1,77 @@
+{
+  "suites": [
+    {
+      "command": "cargo test --offline --locked --config profile.test.package.exact-apple-tool.codegen-units=253 -p exact-apple-tool --lib -- --test-threads=1 origin",
+      "exit": 0,
+      "calls": {
+        "at_origin_select_in": 49,
+        "at_origin_account_message": 24,
+        "at_origin_record": 18,
+        "at_selected": 5,
+        "at_origin_unsupported": 16,
+        "at_origin_startup": 32,
+        "at_origin_compile": 85,
+        "at_admit_ios_collection": 24,
+        "at_origin_range": 25,
+        "at_origin_message": 42,
+        "at_origin_assets": 84,
+        "at_origin_select": 44,
+        "at_origin_publish": 21,
+        "at_origin_view_prefix": 4,
+        "at_origin_transport": 3,
+        "at_origin_auth_link": 4,
+        "at_origin_entitle": 11,
+        "at_origin_entitlement": 30,
+        "at_origin_lacking": 100,
+        "at_origin_directory": 14,
+        "at_origin_product_archive": 1,
+        "at_origin_command": 3
+      },
+      "passed": 48,
+      "ignored": 6,
+      "failed": 0
+    },
+    {
+      "command": "cargo test --offline --locked --config profile.test.package.exact-apple-tool.codegen-units=253 -p exact-apple-tool --test account_origin --test account_simulator -- --test-threads=1",
+      "exit": 0,
+      "calls": {
+        "at_selected": 20,
+        "at_origin_select_in": 5,
+        "at_origin_unsupported": 2,
+        "at_origin_record": 3,
+        "at_origin_account_message": 2
+      },
+      "passed": 4,
+      "ignored": 2,
+      "failed": 0
+    },
+    {
+      "command": "cargo test --offline --locked --config profile.test.package.exact-apple-tool.codegen-units=253 -p exact-cli --test table -- --test-threads=1 apple_collection_preflight_selects_the_standalone_product",
+      "exit": 0,
+      "calls": {
+        "at_origin_select_in": 5,
+        "at_admit_ios_collection": 3,
+        "at_origin_range": 4,
+        "at_origin_select": 4,
+        "at_origin_publish": 3,
+        "at_origin_message": 4,
+        "at_origin_assets": 8,
+        "at_origin_unsupported": 2,
+        "at_origin_account_message": 2,
+        "at_origin_record": 3
+      },
+      "passed": 1,
+      "ignored": 0,
+      "failed": 0
+    }
+  ],
+  "unobserved": [
+    "at_build_target_origin_archive",
+    "at_origin_appkit",
+    "at_origin_build",
+    "at_origin_link",
+    "at_origin_product_error",
+    "at_origin_start_arg",
+    "at_origin_suffix"
+  ]
+}

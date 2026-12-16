@@ -261,6 +261,17 @@ if __name__=='__main__':
         ('if kind==2: return 1\n  if base_find(s: value', 'if kind==1: return 1\n  if base_find(s: value'),
     ])
     for before,after in [
+        ('marks[key]=1\n        owner=CL_NONE', 'marks[key]=0\n        owner=CL_NONE'),
+        ('return cl_params_resolver_resolve(data:, slots:, name:, edit meta:, edit dst:)', 'return 1'),
+        (' and cl_params_resolver_names_a_param(data:, slots:, name:)', ' and false'),
+        ('let from_design=cl_params_folds(identity:', 'let from_design=not cl_params_folds(identity:'),
+        ('if at==0 and bounded:', 'if at!=0 and bounded:'),
+        ('rows[6]=decl.package','rows[6]=decl.root'),
+        ('rows[r]=3\n    rows[r+1]=n','rows[r]=2\n    rows[r+1]=n'),
+        ('defaults[id]=as_u8(spec.from_design)', 'defaults[id]=as_u8(not spec.from_design)'),
+        ('owners[4*i+1]=row.spec.declaration.param', 'owners[4*i+1]=0'),
+        ('folded: reply==1','folded: reply==2'),
+        ('order[i]=errors.at(i).message','order[i]=i'),
         ('return 0x100000000|as_u64(answer.bits)','return as_u64(answer.bits)'),
         ('var list=ks_shadow_link(kind: tag-1', 'var list=ks_shadow_link(kind: 1'),
         ('as_u32(ks_scale_column(column:,', 'as_u32(ks_scale_column(column: 0,'),

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lowered.lsrk	11	1	mode==1	true	refused	3	if mode==1: policy[0]=1
+lowered.lsrk	12	1	mode==2	true	refused	2	if mode==2:
+lowered.lsrk	15	1	and	or	refused	2	if warned and not syntax: policy[3]=1
+lowered.lsrk	29	1	not	(removed)	refused	2	if not manifest: return 21
+lowered.lsrk	30	1	not	(removed)	refused	2	if streams and not allowed: return 1
+lowered.lsrk	36	1	not	(removed)	refused	2	return not collection or checking
+lowered.lsrk	36	1	or	and	refused	1	return not collection or checking
+lowered.lsrk	44	1	holes	true	refused	1	if holes: return 2
+lowered.lsrk	53	1	stage==0	false	refused	2	if stage==0:
+lowered.lsrk	54	1	failed	false	refused	2	if failed: return 31
+lowered.lsrk	56	1	>	>=	refused	2	if stage<21 or stage>31: return 3
+lowered.lsrk	56	1	<	<=	refused	2	if stage<21 or stage>31: return 3
+lowered.lsrk	56	1	stage<21 or stage>31	true	refused	2	if stage<21 or stage>31: return 3
+lowered.lsrk	58	1	==	!=	refused	1	if stage==31: return 30
+lowered.lsrk	58	1	stage==31	false	refused	1	if stage==31: return 30
+lowered.lsrk	58	1	stage==31	true	refused	2	if stage==31: return 30
+lowered.lsrk	59	1	stage>=24	false	refused	2	if stage>=24:
+lowered.lsrk	59	1	>=	>	refused	2	if stage>=24:
+lowered.lsrk	60	1	failed or stage==29	true	refused	1	if failed or stage==29: return 30
+lowered.lsrk	60	1	==	!=	refused	2	if failed or stage==29: return 30
+lowered.lsrk	60	1	or	and	refused	2	if failed or stage==29: return 30
+lowered.lsrk	61	1	==	!=	refused	2	if stage==28: return 29
+lowered.lsrk	61	1	stage==28	true	refused	2	if stage==28: return 29
+lowered.lsrk	64	1	!=	==	refused	2	if stage!=23: return stage+1
+lowered.lsrk	65	1	root and manifest	true	refused	2	if root and manifest: return 24
+lowered.lsrk	66	1	not port	false	refused	3	if not port: return 27
+lowered.lsrk	66	1	not	(removed)	refused	2	if not port: return 27
+lowered.lsrk	67	1	finalize	false	refused	2	if finalize: return 25
+lowered.lsrk	67	1	finalize	true	refused	1	if finalize: return 25
+lowered.lsrk	73	1	not routes	true	refused	3	if not routes: return 0
+lowered.lsrk	86	1	>	>=	refused	1	if declared[i]>1: return -2
+lowered.lsrk	86	1	declared[i]>1	false	refused	3	if declared[i]>1: return -2
+lowered.lsrk	86	1	declared[i]>1	true	refused	2	if declared[i]>1: return -2
+lowered.lsrk	93	1	sources[i]==2	true	refused	2	if sources[i]==2:
+lowered.lsrk	94	1	n>=order.len	true	refused	2	if n>=order.len: return -1
+lowered.lsrk	103	1	account or not changed	true	refused	1	if account or not changed: return 0
+lowered.lsrk	103	1	or	and	refused	2	if account or not changed: return 0
+lowered.lsrk	104	1	original.len>=12 and original.read_u64_le(4)==digest	false	refused	2	if original.len>=12 and original.read_u64_le(4)==digest: return 2
+lowered.lsrk	104	1	>=	>	refused	2	if original.len>=12 and original.read_u64_le(4)==digest: return 2
+lowered.lsrk	104	1	==	!=	refused	1	if original.len>=12 and original.read_u64_le(4)==digest: return 2

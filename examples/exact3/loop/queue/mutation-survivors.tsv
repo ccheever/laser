@@ -1,0 +1,5 @@
+file	line	was	became	reason
+union.lsrk	93	<	<=	The count search skips every zero delta and returns before rendering when no unequal key exists. Only a nonzero magnitude reaches the sign check.
+manifest.lsrk	31	<	<=	The shared TOML reader creates the root with bt_add before parsing. Success returns p.used of at least 16 words even for empty text. Failures are negative.
+qualification.lsrk	26	>	>=	At start equal to values.len every positive count exceeds the remaining zero bytes and zero itself is refused by the last guard. The success vectors include a nonempty last field ending exactly at values.len.
+payload.lsrk	142	<	<=	base_display returns -1 for insufficient space. A finite value always emits at least one digit including zero. Nonfinite values take the null branch before the call. Zero length cannot reach the guard.

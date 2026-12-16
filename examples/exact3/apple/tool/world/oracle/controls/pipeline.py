@@ -9,6 +9,7 @@ import os
 import re
 import hashlib
 from pathlib import Path
+import recorder
 import shutil
 import subprocess
 
@@ -98,6 +99,7 @@ ref = ref.replace("assert!(!w.is_empty())", "assert!(!w.lend().is_empty())")
 (work / "reference.rs").write_text(ref)
 cmd = ["rustc", "-L", "native=.", "-l", "static=world", "--edition=2021",
        "-O", "--test", "reference.rs"]
+cmd.extend(recorder.flags())
 for directory in sorted({p.parent for p in libs.values()}):
     cmd.extend(["-L", "dependency=" + str(directory)])
 for name in ["toml", "serde_json", "tempfile"]:

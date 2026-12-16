@@ -1,0 +1,4 @@
+kmutate: windows.lsrk: 138 possible faults, trying 40; unchanged copy passed in 7 s
+kmutate: windows.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED
+kmutate: windows.lsrk: the fast command refused 37; the whole command ran on the other 3
+  SURVIVED windows.lsrk:92  `m.tag==0` -> `false`   if m.tag==0: return ps_write(edit dst:, i: 0, b:)

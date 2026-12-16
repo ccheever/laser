@@ -18,7 +18,7 @@ for build in stock integrated; do
             if [[ $profile == release ]]; then flags+=(--release); fi
             for member in host mount; do
                 log="$GH_WORK/$build-$profile-$member.log"
-                cargo test --offline --locked -p "exact-game-$member" "${flags[@]}" > "$log" 2>&1 || { tail -80 "$log"; exit 1; }
+                cargo test --offline --locked -p "exact-game-$member" ${flags[@]+"${flags[@]}"} > "$log" 2>&1 || { tail -80 "$log"; exit 1; }
                 grep 'test result' "$log"
             done
         done

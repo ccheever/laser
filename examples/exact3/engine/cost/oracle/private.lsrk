@@ -540,3 +540,71 @@ pub fn test_ec_nested_phase_limits() -> bool:
 	if ec_next(ops: b"PpZ.", edit cursor: cursor.as_mut_slice())!=2: return false
 	if ec_next(ops: b"PpA.", edit cursor: cursor.as_mut_slice())!=2: return false
 	return ec_next(ops: b"Pp@[.", edit cursor: cursor.as_mut_slice())==1
+
+pub fn test_ec_waiting_limit() -> bool:
+	var pools: FixedArray[u64, 47]=fixed_new()
+	var state: FixedArray[u64, 2]=fixed_new()
+	pools[43]=65536
+	state[1]=0xffffffffffffffff
+	if not ec_waiting(pools: pools.as_slice(), size: 140737488355328, link: 0, first: true, edit state: state.as_mut_slice()): return false
+	if state[0]!=65536 or state[1]!=0: return false
+	state[1]=0xffffffffffffffff
+	if ec_waiting(pools: pools.as_slice(), size: 140737488355329, link: 0, first: true, edit state: state.as_mut_slice()): return false
+	return state[0]==65536 and state[1]==0xffffffffffffffff
+
+pub fn test_ec_text_parts() -> bool:
+	facets fuel
+	var totals: FixedArray[u64, 3]=fixed_new()
+	var dst: FixedArray[u32, 3]=fixed_new()
+	if not ec_text_part(text: b"", size: 2.0, first: true, edit totals: totals.as_mut_slice()): return false
+	if not ec_text_part(text: b"a\xc3\xa9", size: 3.0, first: false, edit totals: totals.as_mut_slice()): return false
+	if ec_text_part(text: b"b\xff", size: 4.0, first: true, edit totals: totals.as_mut_slice()): return false
+	if totals[0]!=2 or totals[1]!=3 or totals[2]!=0x40000000: return false
+	if ec_text_done(totals: totals.as_slice(), width: 0.0, offer: 3, prefer_width: false, edit dst: dst.as_mut_slice()): return false
+	if ec_text_done(totals: totals.as_slice(), width: 0.0, offer: 2, prefer_width: false, edit dst: dst.as_mut_slice().take_mut(2)): return false
+	if not ec_text_done(totals: totals.as_slice(), width: 0.0, offer: 2, prefer_width: false, edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=0x40000000: return false
+	totals[0]=0xffffffff
+	totals[1]=0xffffffff
+	if not ec_text_part(text: b"a", size: 1.0, first: false, edit totals: totals.as_mut_slice()): return false
+	if totals[0]!=0x100000000 or totals[1]!=0x100000000: return false
+	if ec_length(0x1fffffffffffff)!=ec_length(0x20000000000000): return false
+	if f32_to_bits(ec_length(0x20000020000000))!=0x5a000000: return false
+	return f32_to_bits(ec_length(0x20000020000001))==0x5a000001
+
+pub fn test_ec_select_parts() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 260]=fixed_new()
+	var xs: FixedArray[u64, 4]=fixed_new()
+	xs[0]=0xffffffffffffffff
+	xs[1]=0x8123456789abcdef
+	xs[2]=0
+	xs[3]=0x8123456789abcdee
+	if ec_select_part(xs: xs.as_slice(), total: 0, first: true, edit state: state.as_mut_slice())!=2: return false
+	if ec_select_part(xs: xs.as_slice(), total: 3, first: true, edit state: state.as_mut_slice())!=2: return false
+	for i in 0..<8:
+		if ec_select_part(xs: xs.as_slice().take(2), total: 4, first: i==0, edit state: state.as_mut_slice())!=1: return false
+		let code=ec_select_part(xs: xs.as_slice().tail(2), total: 4, first: false, edit state: state.as_mut_slice())
+		if i==7 and code!=0: return false
+		if i<7 and code!=1: return false
+	if state[0]!=xs[1]: return false
+	state[2]=57
+	if ec_select_part(xs: xs.as_slice(), total: 4, first: false, edit state: state.as_mut_slice())!=2: return false
+	state[2]=0
+	state[3]=5
+	return ec_select_part(xs: xs.as_slice(), total: 4, first: false, edit state: state.as_mut_slice())==2
+
+pub fn test_ec_summary_scratch() -> bool:
+	facets fuel
+	// Two valid samples with zero phases. Only the scratch length varies.
+	var rows: FixedArray[u64, 2]=fixed_new()
+	var tmp: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u64, 3]=fixed_new()
+	dst[0]=97
+	if ec_summary(rows: rows.as_slice(), edit scratch: tmp.as_mut_slice().take_mut(1), edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=97: return false
+	if not ec_summary(rows: rows.as_slice(), edit scratch: tmp.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=0 or dst[1]!=0 or dst[2]!=0: return false
+	tmp[1]=1
+	if not ec_sift(edit xs: tmp.as_mut_slice(), start: 0, end: 2): return false
+	return tmp[0]==1 and tmp[1]==0

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+difference.lsrk	6	1	and	or	refused	28	if show_list and part.list!=0: return web_draw_put(edit buf:,s: b"list")
+difference.lsrk	7	1	part.ty==7	false	refused	29	if part.ty==7: return web_draw_put(edit buf:,s: b"record")
+difference.lsrk	12	1	and	or	refused	29	if x.ty==y.ty and not lists:
+difference.lsrk	16	1	not web_draw_enum(edit buf: left,s: a,words: x.words,debug: true)	false	refused	27	if not web_draw_enum(edit buf: left,s: a,words: x.words,debug: true): return false
+difference.lsrk	21	1	not	(removed)	refused	29	if not web_draw_put(edit buf:, s: b"."): return false
+difference.lsrk	26	1	false	true	refused	31	if not web_draw_subject(edit buf:,first:): return false
+difference.lsrk	26	1	not web_draw_subject(edit buf:,first:)	true	refused	29	if not web_draw_subject(edit buf:,first:): return false
+difference.lsrk	27	1	false	true	refused	29	if not web_draw_put(edit buf:, s: b" enum "): return false
+difference.lsrk	38	1	not	(removed)	refused	26	if not web_draw_put(edit buf:, s: b" type "): return false
+difference.lsrk	39	1	false	true	refused	32	if not web_draw_type_name(edit buf:,part: y,show_list: y.list>list): return false
+difference.lsrk	39	1	not web_draw_type_name(edit buf:,part: y,show_list: y.list>list)	false	refused	27	if not web_draw_type_name(edit buf:,part: y,show_list: y.list>list): return false
+difference.lsrk	52	1	<	<=	refused	28	while p<left.len and p<right.len:
+difference.lsrk	56	1	x.list!=0 and y.list!=0	false	refused	28	if x.list!=0 and y.list!=0: list=1
+difference.lsrk	57	1	not web_draw_compare(edit buf:,a:,b:,x:,y:,arg:,list:,first:)	false	refused	28	if not web_draw_compare(edit buf:,a:,b:,x:,y:,arg:,list:,first:): return false
+difference.lsrk	62	1	==	!=	refused	27	if i==y.fields:
+difference.lsrk	63	1	false	true	refused	27	if not web_draw_at(edit buf:,arg:,list:): return false
+difference.lsrk	63	1	not web_draw_at(edit buf:,arg:,list:)	true	refused	28	if not web_draw_at(edit buf:,arg:,list:): return false
+difference.lsrk	65	1	false	true	refused	32	if not web_draw_put_span(edit buf:,s: a,span: f.name): return false
+difference.lsrk	66	1	not	(removed)	refused	30	if not web_draw_put(edit buf:, s: b": call field `"): return false
+difference.lsrk	67	1	not web_draw_put_span(edit buf:,s: a,span: f.name)	false	refused	30	if not web_draw_put_span(edit buf:,s: a,span: f.name): return false
+difference.lsrk	77	1	false	true	refused	29	if not web_draw_put_span(edit buf:,s: b,span: g.name): return false
+difference.lsrk	87	1	buf.len!=0	false	refused	30	if buf.len!=0: return true
+difference.lsrk	92	1	false	true	refused	29	if not web_draw_put(edit buf:, s: b"."): return false
+difference.lsrk	94	1	not web_draw_put(edit buf:, s: b": call has no field, ")	true	refused	30	if not web_draw_put(edit buf:, s: b": call has no field, "): return false
+difference.lsrk	96	1	not	(removed)	refused	31	if not web_draw_put(edit buf:, s: b" field `"): return false
+difference.lsrk	98	1	not web_draw_put(edit buf:, s: b"`")	false	refused	31	if not web_draw_put(edit buf:, s: b"`"): return false
+difference.lsrk	102	1	false	true	refused	26	if not web_draw_at(edit buf:,arg:,list: 0): return false
+difference.lsrk	102	1	not web_draw_at(edit buf:,arg:,list: 0)	true	refused	28	if not web_draw_at(edit buf:,arg:,list: 0): return false
+difference.lsrk	115	1	!=	==	refused	27	if web_draw_scan_types(s: other,checked: first,edit parts: right,edit buf:)!=0: return false
+difference.lsrk	115	1	false	true	SURVIVED	32	if web_draw_scan_types(s: other,checked: first,edit parts: right,edit buf:)!=0: return false
+difference.lsrk	126	1	not web_draw_num(edit buf:, x: as_u64(version))	false	refused	27	if not web_draw_num(edit buf:, x: as_u64(version)): return false
+difference.lsrk	126	1	not web_draw_num(edit buf:, x: as_u64(version))	true	refused	29	if not web_draw_num(edit buf:, x: as_u64(version)): return false
+difference.lsrk	135	1	false	true	SURVIVED	28	if web_draw_scan(s:,edit parts:,edit buf:)!=0: return false
+difference.lsrk	139	1	expected>4294967295	true	refused	25	if expected>4294967295: return false
+difference.lsrk	141	1	not	(removed)	refused	25	if not web_draw_put(edit buf:, s: b"layout identifier: call "): return false
+difference.lsrk	141	1	false	true	refused	25	if not web_draw_put(edit buf:, s: b"layout identifier: call "): return false
+difference.lsrk	159	1	mode==1	true	refused	29	else if mode==1:
+difference.lsrk	165	1	mode==4	false	refused	28	else if mode==4:
+difference.lsrk	172	1	not	(removed)	refused	30	if not web_draw_text(s) or not web_draw_text(other): return -2
+difference.lsrk	174	1	not	(removed)	refused	26	if not web_draw_put(edit buf:, s: s): return -1

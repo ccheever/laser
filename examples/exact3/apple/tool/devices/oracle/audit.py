@@ -1,4 +1,4 @@
-"""Only reuse a sweep of this exact program, compiler, harness and tests."""
+"""Keep the original sweep identity with each unchanged implementation."""
 import hashlib
 import json
 import os
@@ -21,12 +21,33 @@ def audit(reuse=False):
                   runner={p:digest("oracle/"+p) for p in ["survey.py","wasm.js","audit.py"]},
                   sources={name:digest(name) for name in paths},
                   joined=hashlib.sha256(check.join().encode()).hexdigest())
+    modules={name:digest(source) for p in paths for name,source in check.publications(Path(p).read_text()).items()}
+    identity["publications"]=modules
     out=Path("survey.json")
     old=json.loads(out.read_text()) if out.exists() else {}
-    rows=old.get("results",{}) if old.get("identity")==identity else {}
+    previous=old.get("identity",{})
+    stamps=old.get("sweeps",{})
+    origins=old.get("origins",{})
+    def stamp(info):
+        key=hashlib.sha256(json.dumps(info,sort_keys=True).encode()).hexdigest()
+        stamps[key]=info
+        return key
+    prior=stamp(previous)
+    rows={}
+    for path, result in old.get("results",{}).items():
+        if path not in paths: continue
+        key=origins.get(path,prior)
+        info=stamps[key]
+        if any(info.get(k)!=identity[k] for k in ("compiler","shared","vendor")): continue
+        if info["sources"].get(path)!=identity["sources"][path]: continue
+        if any(info.get("publications",{}).get(m)!=modules[m] for m in check.publications(Path(path).read_text())): continue
+        rows[path]=result
+        origins[path]=key
     requested=check.mode[1:]
     selected=[p for p in paths if p not in rows or (not reuse and (not requested or p in requested))]
-    if selected: rows.update(survey.survey(check.work,selected))
+    if selected:
+        rows.update(survey.survey(check.work,selected))
+        for path in selected: origins[path]=stamp(identity)
     print("kmutate refreshed",selected,"retained",len(rows)-len(selected),flush=True)
     assert set(rows)==set(paths)
     survivors=[]
@@ -38,7 +59,7 @@ def audit(reuse=False):
                 print(row)
                 survivors.append(row)
     if survivors: raise SystemExit(1)
-    out.write_text(json.dumps(dict(identity=identity,results=rows),indent=2)+"\n")
+    out.write_text(json.dumps(dict(identity=identity,origins=origins,sweeps={k:stamps[k] for k in sorted(set(origins.values()))},results=rows),indent=2)+"\n")
     return dict(command="./check.sh survey",tool=f"kmutate --max {survey.SAMPLE} --jobs 1 --seed 1",
                 files=len(rows),refused=sum(len(cases) for cases in rows.values()),results=out.name)
 

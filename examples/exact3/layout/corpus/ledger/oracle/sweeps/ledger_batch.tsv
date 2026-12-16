@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-ledger_batch.lsrk	8	1	>=	>	refused	4	requires parts.len==3 and row.len>=8
-ledger_batch.lsrk	30	1	false	true	SURVIVED	8	let size=lc_shape_key(nodes:, p:, x:, mode: 1-i, node: 0, edge: b"", both: false, expected: 0, actual: 0, edit dst: dst.tail_mut(at))
-ledger_batch.lsrk	31	1	size<0	false	refused	3	if size<0: return size
-ledger_batch.lsrk	48	1	or	and	refused	2	if op==0 or op>7 or set_id>1 or state[1]>state[0] or state[3]>state[2]: return -2
+ledger_batch.lsrk	22	1	>	>=	refused	3	if tag>5 or base_validate(digest)!=as_u64(digest.len) or base_validate(reason)!=as_u64(reason.len): return -2
+ledger_batch.lsrk	22	1	tag>5 or base_validate(digest)!=as_u64(digest.len) or base_validate(reason)!=as_u64(reason.len)	true	refused	3	if tag>5 or base_validate(digest)!=as_u64(digest.len) or base_validate(reason)!=as_u64(reason.len): return -2
 ledger_batch.lsrk	48	1	>	>=	refused	2	if op==0 or op>7 or set_id>1 or state[1]>state[0] or state[3]>state[2]: return -2
-ledger_batch.lsrk	52	1	op==1	true	refused	2	if op==1:
-ledger_batch.lsrk	64	1	count!=0	false	refused	2	if count!=0:
-ledger_batch.lsrk	68	1	op==5	false	refused	1	if op==5:
-ledger_batch.lsrk	74	1	>	>=	refused	1	if as_u64(used)+as_u64(pos[0])+as_u64(message.len)>as_u64(dst.len): return -1
-ledger_batch.lsrk	106	1	x==0	false	refused	2	if x==0: return lcl_add(s: b"\x5c0", edit dst:, edit pos:)
-ledger_batch.lsrk	110	1	==	!=	refused	2	if x==34 or x==92:
-ledger_batch.lsrk	122	1	false	true	refused	2	if not lcl_add(s: b"\x5cu{", edit dst:, edit pos:): return false
-ledger_batch.lsrk	122	1	not lcl_add(s: b"\x5cu{", edit dst:, edit pos:)	true	refused	2	if not lcl_add(s: b"\x5cu{", edit dst:, edit pos:): return false
-ledger_batch.lsrk	123	1	not	(removed)	refused	2	if not lcl_add(s: bytes.as_slice().tail(first), edit dst:, edit pos:): return false
-ledger_batch.lsrk	123	1	not lcl_add(s: bytes.as_slice().tail(first), edit dst:, edit pos:)	false	refused	2	if not lcl_add(s: bytes.as_slice().tail(first), edit dst:, edit pos:): return false
-ledger_batch.lsrk	123	1	false	true	refused	2	if not lcl_add(s: bytes.as_slice().tail(first), edit dst:, edit pos:): return false
-ledger_batch.lsrk	133	1	==	!=	refused	3	if as_u32(scalar)==0xffffffff or end<=at: return false
-ledger_batch.lsrk	133	1	as_u32(scalar)==0xffffffff or end<=at	false	SURVIVED	7	if as_u32(scalar)==0xffffffff or end<=at: return false
-ledger_batch.lsrk	133	1	false	true	SURVIVED	5	if as_u32(scalar)==0xffffffff or end<=at: return false
-ledger_batch.lsrk	134	1	not lc_ledger_escape(x: as_u32(scalar), raw: s.tail(at).take(end-at), edit dst:, edit pos:)	true	refused	3	if not lc_ledger_escape(x: as_u32(scalar), raw: s.tail(at).take(end-at), edit dst:, edit pos:): return false
-ledger_batch.lsrk	141	1	!=	==	refused	2	if status<1 or status>4 or set_id>1 or base_validate(field)!=as_u64(field.len): return -2
-ledger_batch.lsrk	146	1	==	!=	refused	2	if status==3:
-ledger_batch.lsrk	146	1	status==3	false	refused	3	if status==3:
+ledger_batch.lsrk	48	1	or	and	refused	2	if op==0 or op>7 or set_id>1 or state[1]>state[0] or state[3]>state[2]: return -2
+ledger_batch.lsrk	52	1	op==1	false	refused	2	if op==1:
+ledger_batch.lsrk	58	1	or	and	refused	2	if op==2 or op==5:
+ledger_batch.lsrk	95	1	<	<=	refused	1	for step in 0..<21:
+ledger_batch.lsrk	102	1	!=	==	refused	2	return low%2!=0
+ledger_batch.lsrk	107	1	x==9	true	refused	2	if x==9: return lcl_add(s: b"\x5ct", edit dst:, edit pos:)
+ledger_batch.lsrk	108	1	==	!=	refused	2	if x==10: return lcl_add(s: b"\x5cn", edit dst:, edit pos:)
+ledger_batch.lsrk	108	1	x==10	false	refused	2	if x==10: return lcl_add(s: b"\x5cn", edit dst:, edit pos:)
+ledger_batch.lsrk	111	1	not lcl_add(s: b"\x5c", edit dst:, edit pos:)	false	refused	2	if not lcl_add(s: b"\x5c", edit dst:, edit pos:): return false
+ledger_batch.lsrk	118	1	==	!=	refused	2	if n==0: break
+ledger_batch.lsrk	133	1	or	and	SURVIVED	5	if as_u32(scalar)==0xffffffff or end<=at: return false
+ledger_batch.lsrk	133	1	==	!=	refused	2	if as_u32(scalar)==0xffffffff or end<=at: return false
+ledger_batch.lsrk	143	1	name<0	true	refused	2	if name<0: return name
+ledger_batch.lsrk	146	1	status==3	false	refused	2	if status==3:
 ledger_batch.lsrk	146	1	status==3	true	refused	2	if status==3:
+ledger_batch.lsrk	147	1	not lcl_add(s: b" ", edit dst:, edit pos: pos.as_mut_slice())	true	refused	2	if not lcl_add(s: b" ", edit dst:, edit pos: pos.as_mut_slice()): return -1
 ledger_batch.lsrk	151	1	==	!=	refused	2	if status==1:
-ledger_batch.lsrk	153	1	not	(removed)	refused	1	if not lcl_add(s: b": missing development rows", edit dst:, edit pos: pos.as_mut_slice()): return -1
+ledger_batch.lsrk	152	1	set_id==0	true	refused	2	if set_id==0:
+ledger_batch.lsrk	152	1	set_id==0	false	refused	2	if set_id==0:
+ledger_batch.lsrk	153	1	not lcl_add(s: b": missing development rows", edit dst:, edit pos: pos.as_mut_slice())	false	refused	2	if not lcl_add(s: b": missing development rows", edit dst:, edit pos: pos.as_mut_slice()): return -1
 ledger_batch.lsrk	155	1	not lcl_add(s: b": missing held-out seed floor", edit dst:, edit pos: pos.as_mut_slice())	true	refused	2	if not lcl_add(s: b": missing held-out seed floor", edit dst:, edit pos: pos.as_mut_slice()): return -1
-ledger_batch.lsrk	155	1	not lcl_add(s: b": missing held-out seed floor", edit dst:, edit pos: pos.as_mut_slice())	false	refused	2	if not lcl_add(s: b": missing held-out seed floor", edit dst:, edit pos: pos.as_mut_slice()): return -1
-ledger_batch.lsrk	158	1	and	or	refused	3	if status==3 and not lcl_add(s: b": invalid floor seed ", edit dst:, edit pos: pos.as_mut_slice()): return -1
-ledger_batch.lsrk	160	1	not lc_ledger_quote(s: field, edit dst:, edit pos: pos.as_mut_slice())	false	refused	2	if not lc_ledger_quote(s: field, edit dst:, edit pos: pos.as_mut_slice()): return -1
-ledger_batch.lsrk	160	1	not	(removed)	refused	2	if not lc_ledger_quote(s: field, edit dst:, edit pos: pos.as_mut_slice()): return -1
-ledger_batch.lsrk	174	1	not lcl_add(s: b"lock ", edit dst:, edit pos: pos.as_mut_slice())	true	refused	1	if not lcl_add(s: b"lock ", edit dst:, edit pos: pos.as_mut_slice()): return -1
+ledger_batch.lsrk	157	1	status==2 and not lcl_add(s: b": invalid held-out seed run ", edit dst:, edit pos: pos.as_mut_slice())	false	refused	2	if status==2 and not lcl_add(s: b": invalid held-out seed run ", edit dst:, edit pos: pos.as_mut_slice()): return -1
+ledger_batch.lsrk	172	1	not	(removed)	refused	1	if not lcl_add(s: b"open ", edit dst:, edit pos: pos.as_mut_slice()): return -1
+ledger_batch.lsrk	172	1	not lcl_add(s: b"open ", edit dst:, edit pos: pos.as_mut_slice())	true	refused	2	if not lcl_add(s: b"open ", edit dst:, edit pos: pos.as_mut_slice()): return -1
+ledger_batch.lsrk	174	1	not lcl_add(s: b"lock ", edit dst:, edit pos: pos.as_mut_slice())	false	refused	1	if not lcl_add(s: b"lock ", edit dst:, edit pos: pos.as_mut_slice()): return -1
 ledger_batch.lsrk	174	1	not	(removed)	refused	2	if not lcl_add(s: b"lock ", edit dst:, edit pos: pos.as_mut_slice()): return -1
-ledger_batch.lsrk	176	1	not lcl_add(s: b"read ", edit dst:, edit pos: pos.as_mut_slice())	true	refused	2	if not lcl_add(s: b"read ", edit dst:, edit pos: pos.as_mut_slice()): return -1
-ledger_batch.lsrk	177	1	op>=10 and op<=12	true	refused	2	else if op>=10 and op<=12:
-ledger_batch.lsrk	178	1	not	(removed)	refused	1	if not lcl_add(s: b"write ", edit dst:, edit pos: pos.as_mut_slice()): return -1
-ledger_batch.lsrk	183	1	not lcl_add(s: error, edit dst:, edit pos: pos.as_mut_slice())	false	refused	2	if not lcl_add(s: error, edit dst:, edit pos: pos.as_mut_slice()): return -1
-ledger_batch.lsrk	184	1	op==2 and not lcl_add(s: b"; a refresh needs the floor it replaces", edit dst:, edit pos: pos.as_mut_slice())	false	refused	2	if op==2 and not lcl_add(s: b"; a refresh needs the floor it replaces", edit dst:, edit pos: pos.as_mut_slice()): return -1
-ledger_batch.lsrk	194	1	tag==4	false	refused	2	else if tag==4:
-ledger_batch.lsrk	195	1	not	(removed)	refused	3	if not lcl_add(s: b"the engine now reads Trapped(", edit dst:, edit pos: pos.as_mut_slice()): return -1
+ledger_batch.lsrk	177	1	and	or	refused	2	else if op>=10 and op<=12:
+ledger_batch.lsrk	177	1	op>=10 and op<=12	false	refused	2	else if op>=10 and op<=12:
+ledger_batch.lsrk	178	1	not lcl_add(s: b"write ", edit dst:, edit pos: pos.as_mut_slice())	false	refused	2	if not lcl_add(s: b"write ", edit dst:, edit pos: pos.as_mut_slice()): return -1
+ledger_batch.lsrk	182	1	not lcl_add(s: b": ", edit dst:, edit pos: pos.as_mut_slice())	false	refused	2	if not lcl_add(s: b": ", edit dst:, edit pos: pos.as_mut_slice()): return -1
+ledger_batch.lsrk	183	1	not lcl_add(s: error, edit dst:, edit pos: pos.as_mut_slice())	false	refused	1	if not lcl_add(s: error, edit dst:, edit pos: pos.as_mut_slice()): return -1
+ledger_batch.lsrk	184	1	op==2 and not lcl_add(s: b"; a refresh needs the floor it replaces", edit dst:, edit pos: pos.as_mut_slice())	true	refused	1	if op==2 and not lcl_add(s: b"; a refresh needs the floor it replaces", edit dst:, edit pos: pos.as_mut_slice()): return -1
+ledger_batch.lsrk	184	1	and	or	refused	2	if op==2 and not lcl_add(s: b"; a refresh needs the floor it replaces", edit dst:, edit pos: pos.as_mut_slice()): return -1
+ledger_batch.lsrk	192	1	tag==3	true	refused	2	if tag==3:
+ledger_batch.lsrk	192	1	==	!=	refused	2	if tag==3:
+ledger_batch.lsrk	194	1	tag==4	false	refused	1	else if tag==4:
+ledger_batch.lsrk	208	1	>	>=	refused	1	if count==0 or set_id>1 or count>as_u64(flags.len): return -2

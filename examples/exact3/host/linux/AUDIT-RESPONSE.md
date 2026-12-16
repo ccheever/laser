@@ -1,16 +1,20 @@
-# Response to the audit of host/linux
+# Response to the audits of host/linux
 
-The audit (reviewer fable, 2026-12-15, `laser` at 3b547634, compiler
-2f0700f0) refuted the claim for `build.rs` and `frame.rs` and found gaps
-in coverage and evidence. This file takes each finding in turn: what
-changed, and which stage of `./check.sh` now covers it. Every stage named
-here runs in the ordinary `./check.sh` from a clean `git archive` of the
-crate. The final run used compiler 335a4d45 after merging
-`origin/port/exact3` at b6a8643bd7; the fixes were developed on
-9d7587d8.
+Two independent audits ran on 2026-12-15. Round 1 (reviewer fable,
+`laser` at 3b547634, compiler 2f0700f0) refuted `build.rs` and
+`frame.rs`. Round 2 (reviewer opus, `laser` at 549c1a092f, compiler
+335a4d45) found the port VERIFIED WITH GAPS and named two behaviour
+differences at the i64 and 2^32 limits (B2, H2), four surviving mutants
+and a question about partial bypass. This file takes each finding in
+turn: what changed, and which stage of `./check.sh` now covers it. Every
+stage named here runs in the ordinary `./check.sh` from a clean `git
+archive` of the crate. The final run used compiler 3214567e after
+merging `origin/port/exact3` at 03cc742837.
 
 Final counts are in [evidence.json](evidence.json) and the section
 "Check run" at the end.
+
+# Round 1
 
 ## Finding A: K trapped where Rust answers (frame.rs)
 
@@ -105,6 +109,9 @@ the table below. Every survivor has a vector or test that now refuses it
 | remote.lsrk | 40 | 40 | 0 | 0 | | | |
 | typing.lsrk | 40 | 40 | 0 | 0 | | | |
 | Total | 419 | 391 | 1 | 27 | 17 | 7 | 3 |
+
+These are the round-1 sweeps. Round 2 swept frame.lsrk and bdf.lsrk
+again after changing them (see "kmutate after the changes").
 
 The timeout (frame.lsrk, the cut's binary search `<` to `<=`) loops for
 ever and is killed, so it is detected. The 17 survivors with new vectors
@@ -205,6 +212,169 @@ Covered by:
   and the emitted table for 6 accepted fonts (it used to test a
   substring).
 
+# Round 2
+
+## Finding B2: K answered where debug Rust panics in the corner cut (frame.rs)
+
+Cause, as the audit found: Rust's `cut` evaluates `4*rx*rx*ry*ry` from
+the left, so with `ry = 0` (a row above a round clip's own shape)
+`4*rx*rx` overflows i64 for `rx` past 1,518,500,249 before the factor 0.
+K's guard was `rx*ry > 1,518,500,249`, which is 0 there.
+
+Change (frame.lsrk `lx_cut`): `if x>1518500249 or x*y>1518500249:
+return -1`. With `ry >= 1` the intermediate products only grow, so the
+product guard is exact; with `ry = 0` the first guard is.
+
+Covered by: `review 30` (rx 1,518,500,250, ry 0: both refuse) and
+`review 31` (1,518,500,249: both answer, 176 pixels), replayed on the
+three arms and Wasm. Before the change `review 30` failed in the replay
+(test 1825, K answered). Both are seeded in the negative suite, one per
+side of the new guard.
+
+## Finding H2: a font whose table passes 4 GiB (build.rs)
+
+Cause: K's output is a u32 slice, and at the end of `lx_compile_font` an
+output past u32 returned tag 10 with length 0, so the build driver
+panicked with an empty message. The scan also refused a table index
+past u32 at the BITMAP line, before checks Rust makes later.
+
+Change (bdf.lsrk): the limit is now explicit and refused with the text
+`the glyph table is larger than 4 GiB (4294967295 bytes), the most this
+port writes`. The scan keeps a lower bound on the output (11+3*rows
+bytes per pushed glyph). Once it passes the limit, rows are no longer
+kept and no larger loan is requested, but every check the stock script
+makes still runs in its order. The refusal comes only after the last
+line, the glyph count, the range assertion and the line-height addition.
+Where stock Rust panics first, K gives the same text. The coverage row
+for build.rs states the limit.
+
+Covered by:
+- `test_lx_font_over_4gib`: the audit's font and a smaller one of
+  2^31-1 rows are refused with the text. Fonts whose refusal Rust makes
+  first (a later bad line, no glyph) keep Rust's text. The test grows
+  its loans exactly as K asks, as the build driver does, so a fault that
+  keeps rows would ask for an 8 GiB table and fail.
+- The two fonts that Rust refuses first are curated in `oracle/fonts.rs`.
+  The stock body confirms their texts; its 4 GiB row vector is reserved
+  lazily, so this costs nothing.
+- The limit is a parameter inside K, fixed at u32::MAX for the build
+  (`lx_compile_font`). The oracle calls the same code at smaller limits
+  (`lx_compile_font_within`). On each of the million generated fonts it
+  compares K with stock Rust's output length: at the length the output
+  must be identical, one byte under it and at a random smaller limit K
+  must refuse with the 4 GiB text, and at limit 0 every refusal Rust
+  makes must still come first. That is 2,387,548 comparisons, plus 234
+  `fontcap` rows in fonts.txt that the K replay checks.
+- Stock Rust writing a 6.4 GB table is not compared; that is the stated
+  limit.
+
+## Mutants M1, M4, M5, M6
+
+| Audit id | Fault | Now refused by |
+|---|---|---|
+| M1 | cut guard `>1518500249` to `>1518501767` | `review 32`: rx*ry = 1,518,500,250 with the left side of the ellipse test fitting, so only the right side overflows |
+| M4 | vertical inset `first-b` to `first+b` | `review 34` (h=10, b=-2,147,483,647: both refuse) and `review 35` (b=-2,147,483,637: both answer) |
+| M5 | radius sum `+%` to `+` | `review 42` to `review 51`: each of the four sums fitted() takes, past i32 and at i32::MAX, by fill and by inner |
+| M6 | `var right=x` to `x-1` | `review 33`: a row above the shape with radii (3, 0) cuts all three columns (117 pixels; the mutant gives 118) |
+
+Each guard of the corner cut and the inset now has a vector on each side:
+- the height `dy` at 3,037,000,499 (`review 52`, `53`);
+- the sum `dx*dx+dy*dy` within 3e9 of i64 (`review 54`, `55`);
+- each inset subtraction, with the companion width set to bring the
+  second subtraction back (`review 34` to `41`).
+
+All are seeded in `oracle/mutations.py` with the audit's fault text.
+M8 is equivalent, as the audit inferred, and was already in
+mutation-survivors.tsv (pointer.lsrk line 30).
+
+## kmutate after the changes
+
+frame.lsrk, bdf.lsrk and host.lsrk changed, so each was swept again on compiler
+3214567e (40 faults each, the replay as the command). frame was swept a
+second time after one redundant term was removed. The other eight files
+did not change, and their sweeps are kept with the compiler they ran
+under, as the compiler notes require.
+
+- frame (final text): 3 survivors, all equivalent: lines 130 and 388
+  (recorded in round 1) and 422 (`k*k` never equals 4,294,967,295).
+- First frame sweep: survivors at lines 160, 213, 396 and 412 got
+  vectors (`review 56` to `68`: an inner radius that overflows while the
+  inset fits, a span edge past i32, text at scale u32::MAX), and the
+  guard rows now compare the exact refusal value.
+- bdf: 3 survivors. Line 351 (`lx_build_step` after the first step) now
+  fails `test_lx_compile`. Lines 85 and 123 are equivalent.
+
+- host (after the call table moved into K): 6 survivors.
+  - Line 162 is equivalent: lx_call_take drops trailing free rows, so the last row in use always holds an id.
+  - Line 10 (a busy pass that was not posted) now fails `test_lx_pass_limit`.
+  - Lines 215 and 217 (which focus sources clear the ring and make the frame stale) needed a vector from Rust. A new harvest row, `focusing`, comes last so earlier row numbers are kept. It records that a page's focus() keeps the ring and that dropping a focus whose node is gone leaves the frame current. Both mutants fail its replay.
+  - Lines 333 and 336 (refusing a source name that is not UTF-8, building the heap) now fail `test_lx_source_order`. The existing picture test happened to come out right without the heap.
+
+Totals in mutation-results.tsv: 419 faults, 401 refused, 18 survived;
+each survivor has a seed or a line in mutation-survivors.tsv. The
+negative suite has 191 seeds and the check requires all to be refused.
+
+## Question 1: an adapter that uses K for some inputs and Rust for others
+
+The audit's inference was right: the result-use stage changed every
+answer of a binding and accepted one changed row. It now also runs the
+harvest with `LX_TRACE=name`. The binding then prints a marker on each
+call, which places every harvest row that called it. For the twelve
+direct bindings, every row of their kind that calls the binding must
+change when its answer changes. The `lx_nearest` change now turns a
+refusal into "no stop", so refused rows change too. For the other 96
+bindings the same counts are recorded in `evidence.json`
+(`result_rows`). Their rows often legitimately keep the old answer: a
+session row does not show a changed pixel count. So the rule there stays
+"the harvest or a stock test changes".
+
+Fault demonstration: `oracle/faults/partial-answer.diff` is the audit's
+fq1. `remote::nearest` keeps K's answer for one candidate and returns
+the stock Rust body for more. `./check.sh integrate` on a copy of
+commit 2fabcf7db8 with the diff applied: the 72 Linux tests (in both
+runs) and the 4 exact-windows tests pass. The one-candidate rows (684,
+685) still change, which is all the earlier one-changed-row rule asked
+for. The check then fails with
+
+```
+Direct rows {... 'lx_nearest': (388, [686, 687, 688, 697, 698, 699, ...]), ...}
+AssertionError: ('direct rows that kept the old answer', ['lx_nearest'])
+```
+
+Those rows are the searches with two or more candidates (raw log: lane
+`scratch/fq1.log`).
+
+## Question 5 and the base snapshot
+
+The vendored base files were byte-identical to snapshot 007, as the
+audit found; `vendor/base/SNAPSHOT` now says 007, and base_check
+compares with 007.
+
+## Not established in round 2
+
+The audit could not finish the full check, the partial-bypass fault or
+its million fonts. The full check on the final commit is in "Check run"
+below. The partial-bypass fault is above. The million generated fonts
+of `oracle/fonts.rs` use the lane's grammar, not the auditor's. The
+auditor's grammar found H2 at case 96,273, and its first 96,272 cases
+agreed.
+
+## The partial rows: the table of outstanding calls
+
+With the findings closed, the coordinator's next step was the files the
+table still marks partial. host.rs kept the outstanding calls in a Rust
+`HashMap<u64, Capability>`. K now owns that table (`lx_call_put`,
+`lx_call_take`, `lx_call_count` in host.lsrk): it decides where each
+call goes, whether an identity is already outstanding, when a mail
+answer frees it and how many calls are unanswered. Rust keeps only the
+opaque capability in the slot K names, because a capability is a native
+value with no K form. `test_lx_calls` covers the table, and seeds in the
+negative suite refuse faults in each function. host.rs now keeps 783 of
+971 lines natively (786 before). The typed and scroll maps stay in Rust:
+they are fields of the public `paint::View` type, which the
+application reads, so moving them means changing that type (lane
+BLOCKERS.md).
+
 ## Coverage after the fixes
 
 coverage.csv has one row per file of the crate (27 files, 6,306
@@ -212,12 +382,13 @@ reference lines). Rows the audit questioned:
 
 | File | Before | Now | Why |
 |---|---|---|---|
-| build.rs | complete/3, refusals by substring | complete/3 | K reproduces every stock panic text; build_check, fonts.rs and fonts.txt compare bytes |
-| frame.rs | complete/3, refuted | complete/3 | Findings A and B fixed; geometry.rs, review 0–29 |
+| build.rs | complete/3, refusals by substring | complete/3, limit stated | K reproduces every stock panic text; build_check, fonts.rs and fonts.txt compare bytes; a table past 4 GiB is refused with a message (H2) |
+| frame.rs | complete/3, refuted | complete/3 | Findings A, B and B2 fixed; geometry.rs, review 0–68 |
 | remote.rs | complete/3 | complete/3 | nearest refuses where Rust panics; geometry.rs nearest stage |
 | pointer.rs | complete/3 | complete/3 | hit and scroller refuse edge overflow in Rust's order |
 | font.rs, keys.rs | complete/3 | complete/3 | notes now name what Rust still does |
-| host.rs, paint.rs | partial/3 | partial/3 | unchanged; Rust still owns the engine, the applied scene and their maps |
+| host.rs | partial/3 | partial/3 | K now owns the table of outstanding calls; Rust still owns the engine, the capabilities and the view maps |
+| paint.rs | partial/3 | partial/3 | unchanged; Rust walks the applied scene across the face callback |
 
 Totals by highest rung: rung 3, 22 files (9 complete implementation
 files, 1,459 lines; 2 partial, 1,420 lines; 11 replayed test and
@@ -226,31 +397,33 @@ platform files, 1,040 lines). No file is at rungs 1, 2 or 4.
 
 ## Check run
 
-Plain `./check.sh` from `git archive` of commit 34df83410e (crate
-and base snapshot only), compiler 335a4d45 (laser binary sha256
-883ad100…), rustc 1.100.1, Exact3 fa6a2bcc, Linux x86-64, exit 0,
-14 minutes. Raw log: lane `scratch/full7.log`; evidence:
-[evidence.json](evidence.json).
+Plain `./check.sh` from `git archive` of commit 155d385b2c (crate and
+base snapshot only), compiler 3214567e (laser binary sha256
+d4fa391d…), rustc 1.100.1, Exact3 fa6a2bcc, Linux x86-64, exit 0,
+10 minutes. Raw log: lane `scratch/full10.log`;
+evidence: [evidence.json](evidence.json).
 
 | Stage | Result |
 |---|---|
-| Vendored base | 17 files match snapshot 006 |
-| Lean build of the joined library | 1,100 approved sites, 734 residual run-time checks |
+| Vendored base | 17 files match snapshot 007 |
+| Lean build of the joined library | 1,113 approved sites, 757 residual run-time checks |
 | Stock tests (unmodified crate) | 72 passed |
-| Harvest equals committed vectors | 2,021 rows |
-| Font vectors regenerated from the stock body | 154 rows |
-| K replay, native-o3, ASan/UBSan, Pilot | 2,224 passed, 0 failed (2,021 vectors, 154 fonts, 48 private tests, 1 literal test) |
-| Wasm replay | 2,224 passed |
-| Negative suite | 147 of 147 seeded faults refused |
+| Harvest equals committed vectors | 2,061 rows |
+| Font vectors regenerated from the stock body | 390 rows (156 fonts, 234 limit rows) |
+| K replay, native-o3, ASan/UBSan, Pilot | 2,503 passed, 0 failed, 0 entry errors (2,061 vectors, 390 font rows, 51 private tests, 1 literal test) |
+| Wasm replay | 2,503 passed |
+| Negative suite | 191 of 191 seeded faults refused |
 | Generated text inputs | 1,000,000 per entry, 1,112,064 scalars, 499,968 malformed UTF-8, 3 metric refusals |
 | Generated BDF fragments | 1,000,000 (416,286 malformed), atlas 95 glyphs and 1,710 rows |
-| Generated fonts (stock build.rs body) | 1,000,000: 202,815 outputs and 797,185 refusals identical, 2 gigabyte rows |
+| Generated fonts (stock build.rs body) | 1,000,000: 193,774 outputs and 806,226 refusals identical; 2,387,548 limit comparisons; 2 gigabyte rows; 2 fonts past 4 GiB refused with no larger loan |
 | Generated geometry | 1,000,000 draws (163,510 refused), 3,000,000 inner, rectangle and snap cases (467,118 refused), 1,000,000 nearest (175,565 refused) |
 | libm | 4,096 inputs per function |
 | Build script | 6 outputs and 23 refusals byte-identical |
 | Integration (K-backed tree) | 72 Linux and 4 exact-windows tests passed |
-| Bypass | 109 bindings, each refused by a test when cut, 0 unexercised |
-| Result use | 108 bindings: 76 by a changed harvest row (12 of them the same input row), 31 by a failing stock test, 1 constant (`lx_abandoned`) |
+| Bypass | 112 bindings, each refused by a test when cut, 0 unexercised; `lx_compile_font_within` is oracle-only |
+| Result use | 111 bindings: 76 by a changed harvest row, 34 by a failing stock test, 1 constant (`lx_abandoned`); for the 12 direct bindings every row of their kind changed (1,541 binding and row pairs) |
 
-`./check.sh standalone` and `./check.sh replay` also passed from a
-crate-only archive with `RUST_TREE` and `EXACT3_BASE` unset.
+`./check.sh standalone` (Lean 1,113 / 757) and `./check.sh replay`
+also passed from a crate-only archive of commit 8b5bf8d176 (same K
+library as the final commit) with `RUST_TREE` and `EXACT3_BASE` unset (lane
+`scratch/sa9/standalone.log`, `replay.log`).

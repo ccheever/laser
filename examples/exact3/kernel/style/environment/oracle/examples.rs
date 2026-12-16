@@ -94,6 +94,11 @@ fn row(i: StyleId, s: &str, text: bool) {
 }
 fn main() {
     local_probe();
+    assert!(matches!(
+        exact_kernel_style::style::probe_term("env(safe-area-inset-left)"),
+        Ok(Dimension::Env(env::Edge::Left, 0.))
+    ));
+    assert_eq!(Env::default().root_font_size.to_bits(), 16f32.to_bits());
     copied_fonts();
     readers();
     browser_cases();
@@ -185,6 +190,11 @@ fn main() {
         }
     }
     names();
+    let pair = Env::default().with_segments(2, 1, vec![Rect::new(1., 2., 3., 4.); 2]);
+    assert_eq!(
+        exact_kernel_style::style::probe_wide(SegmentVar::Right, 1, 0, &pair),
+        Some(4.0)
+    );
     let mut css = String::new();
     env::css(SegmentVar::Right, 255, 255, 0., &mut css);
     emit(2, &[1, 5, 255, 255, 0], "", &css);
@@ -250,18 +260,27 @@ fn main() {
                 ((lib * f64::from(c)) as f32).copysign(px)
             };
             assert!(n.to_bits() == value.to_bits() || n.is_nan() && value.is_nan());
+            // Encode one representative per NaN class using the input
+            // sign used in the committed cells vectors. Preserve -0.
+            let answer = |v: f32| {
+                if v.is_nan() {
+                    f32::NAN.copysign(px).to_bits()
+                } else {
+                    v.to_bits()
+                }
+            };
             let mut words = vec![
                 px.to_bits(),
                 c.to_bits(),
-                value.to_bits(),
+                answer(value),
                 b[0].to_bits(),
                 b[1].to_bits(),
             ];
             for enabled in [false, true] {
                 let env = Env::default().with_cell_spaces(enabled);
-                words.push(cells::gap(&env, px, c).to_bits());
+                words.push(answer(cells::gap(&env, px, c)));
                 if let Dimension::Points(v) = Dimension::Points(px).spaced(&env, c) {
-                    words.push(v.to_bits())
+                    words.push(answer(v))
                 }
             }
             emit(3, &words, "", "")

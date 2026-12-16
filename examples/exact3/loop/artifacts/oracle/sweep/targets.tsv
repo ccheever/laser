@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+targets.lsrk	5	1	a==LO_ARTIFACTS_ABSENT	true	refused	4	if a==LO_ARTIFACTS_ABSENT: return -1
+targets.lsrk	6	1	==	!=	refused	4	if b==LO_ARTIFACTS_ABSENT: return 1
+targets.lsrk	17	1	==	!=	refused	3	if cmp==0: return used
+targets.lsrk	39	1	jobs.len-i<4	false	refused	4	if jobs.len-i<4: return LO_ARTIFACTS_NONE-1
+targets.lsrk	50	1	<	<=	refused	4	if k<pool and lo_artifacts_is(data: text,span: t,word: b"early-target"): pooled=true
+targets.lsrk	51	1	>	>=	refused	3	if target!=LO_ARTIFACTS_ABSENT and (target>>32)+as_u64(as_u32(target))>as_u64(text.len): return LO_ARTIFACTS_NONE-1
+targets.lsrk	57	1	name==LO_ARTIFACTS_ABSENT	false	refused	4	if name==LO_ARTIFACTS_ABSENT: continue
+targets.lsrk	59	1	used==LO_ARTIFACTS_NONE	true	refused	6	if used==LO_ARTIFACTS_NONE: return used
