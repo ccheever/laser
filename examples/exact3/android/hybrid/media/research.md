@@ -26,21 +26,99 @@ the target, the timestamp, the actual sequence of provider calls,
 each result and the returned destination.
 
 The word count and grow decisions for frame and symbol loans now run
-in K. The host still allocates the requested backing stores. The ABI
-takes u32 lengths. Oversize jobs that require more than one such window
-are outside this test. Growth saturates at the slice limit. The reserved
+in K. The host still allocates the requested backing stores. Growth saturates at the slice limit. The reserved
 SC_SHORT and SC_NONE lengths cannot be used as successful byte counts.
-The checked video input now rejects invalid UTF-8 before publication.
+The checked video input rejects invalid UTF-8 before publication.
+
+## Wide reads and result substitution
+
+At the start of this pass all four source modules already had K
+implementations. The pre-edit run on compiler 3214567e49a7 passed the
+same 397 vectors, 20 tests and 62 checks in each media configuration.
+It approved 1,465 of 2,296 sites on each release target. The five
+implementation texts, focused replay, Rust vectors and provider inputs
+to the existing samples did not change. Their 160 mechanical results
+and 18 directed refusals retain that pin.
+
+The old reader wrappers needed one slice and reserved in proportion
+to its full length. Even a small EXVC with a long following section
+paid this cost. The new K reader tracks the 64-bit offset and five
+other words of continuation state. A partial video scalar is re-lent
+whole. EXVD checks the total after its last row. EXTF and EXVC stop
+there even with bytes left over. Input windows are at most 16 KiB
+and output pages hold 4,096 words. Only the draft and the owned result
+scale with decoded content. Icon projection stops at the last required
+delimiter. The effective artwork and writer bounds are described in
+[BLOCKERS.md](BLOCKERS.md).
+
+Each of the three million generated frames was checked again using
+31-byte and 11-word windows. A million inline variants additionally
+pass through 13-byte and eight-word windows before the final artwork
+conversion. The wrapper supplies valid UTF-8 just like the Rust str
+API. The ordinary decoder still tests raw invalid UTF-8. The fixed replay splits 179 decoder
+observations twice. Four native tests use a sparse file to exceed the
+u32 limit with real borrowed data. The video tail refuses trailing
+bytes, vector and transform accept them, and a valid icon ignores its
+trailing asset. Nine more cases exercise a UTF-8 split, a malformed
+continuation and a long SF name near the adapter switch and beyond it.
+The tests above 4 GiB touch the prefix only. The high video offset
+is tested separately in K with continuation state near the boundary.
+
+The first sample of the new file left two loops stuck on invalid or
+incomplete input under mutation. A ten-second Node deadline turns a
+stalled replay into a failed stage. The first sweep also missed
+transform flag 2 in two places and a continuation byte at offset zero.
+The new guard test pins all three. The second sample refused 40 of 40
+in the fast Wasm stage, including two watchdog failures.
+
+The skip control alone would accept a bridge that called K and then
+returned Rust's result. The second control damages the reply after a
+successful K call. The test must now fail. Substituting stock Rust
+after the same call must remove that failure. All 14 entries showed
+both behaviors. Five helper operations use a test-only BTreeSet or
+allocation model. The real adapter loads the provider's rows, owns
+the FFI storage and calls the engine on K's request.
+
+Of 91 exceptional column cases, the two infinity remainders differed
+in NaN sign on this host. R4 compares those arithmetic results by
+class. The copied fields, signed zeros and all finite arithmetic
+results compare by bits. The million-case finite libm checks remain
+separate. No source body depends on a signed-zero min or max tie.
+No new app arithmetic depends on Rust debug assertions.
+
+## Shared node membership
+
+The media section of LEAD-NOTES.md requires a union and publication
+even for zero-byte frames. All three writers already used the shared
+K operations and the same record declaration. The Rust publication
+adapter nevertheless walked the projected 18-word rows again to
+construct a second list of IDs. Passing the ID slice that K had
+already produced removes that traversal and allocation. It preserves
+the index across storage retries. The only Rust BTreeSet used to
+compute media membership in the harness belongs to the reference
+or a negative control.
+
+The original helper bypasses used video for both index and publication.
+They could miss a writer-specific bypass in vectors or transforms.
+The new controls invoke each original Rust encoder and the installed
+writer with identical data. They seed IDs 0, 7 and u32::MAX, then
+offer repeated and out-of-order events against an empty snapshot.
+Neither call appends bytes. A patch must preserve all three IDs and
+a whole frame must retire them. Skipping the index loses the previous
+set on the patch. Skipping publication retains stale IDs on the whole
+frame. The control checks the actual set after each call and observes
+one call per helper per frame. The receipt lists these six pairs
+separately from the fourteen unique adapter entries.
 
 ## Owned EXVC measurement
 
 [Raw samples](oracle/bench.txt) cover a 132-byte frame with nine pairs
 of 100,000 optimized decodes and drops. The Rust result is checked for
 equality with the materialized adapter result before timing. The Rust
-median was 10.413 ms per batch. The second Rust control was 10.647 ms.
-K plus conversion took 22.616 ms. Paired K/Rust ratios ran from 1.87
-to 2.76 with a median of 2.17. Control/Rust ratios ranged from 0.69
-to 1.19. These are sample ranges on a busy machine. All nine pairs
+median was 11.530 ms per batch. The second Rust control was 11.414 ms.
+K plus conversion took 24.376 ms. Paired K/Rust ratios ran from 1.69
+to 2.52 with a median of 2.12. Control/Rust ratios ranged from 0.66
+to 1.33. These are sample ranges on a busy machine. All nine pairs
 lost. This is a baseline for one section and its adapter. It gives no
 end-to-end application timing.
 
@@ -80,8 +158,8 @@ the four Rust modules. No test-only predicate enters join.txt.
 
 ## Differential results and misses
 
-The release builds for native and Wasm each approved 1,465 Lean sites
-and retained 831 checks. Capture observed 475 calls and kept 397
+The release builds for native and Wasm each approved 1,524 Lean sites
+and retained 938 checks. Capture observed 475 calls and kept 397
 distinct input and result pairs. Nine of those are href traces.
 The three-arm suite includes refusal and storage tests. Native
 generated comparisons use one million inputs each for video, vectors,
@@ -110,7 +188,7 @@ end, engine and surrounding adapters.
 
 ## Joined release
 
-A separate integration run used the lead's harness with all 14 groups.
+Before the wide reader landed, a separate integration run used the lead's harness with all 14 groups.
 Its [receipt](oracle/joined.json) records the inputs, group order, build
 counts and cargo commands. The lead's standard check runs this stage.
 To reproduce just the integration experiment from the hybrid directory

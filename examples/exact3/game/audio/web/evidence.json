@@ -361,13 +361,19 @@
     "width_checked_no": 7,
     "adapter_entries": 18,
     "correct_answer_bypasses_refused": 18,
+    "sampled": 8,
+    "sampled_refused": 6,
+    "rust_adapter": 0,
+    "rust_stock": 0,
+    "rust_portable": 0,
     "rust_passed": 0,
     "rust_ignored": 0
   },
   "tests": {
     "exact-game-audio-web": {
       "passed": 0,
-      "ignored": 0
+      "ignored": 0,
+      "group": "stock"
     }
   },
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
@@ -399,5 +405,20 @@
     "oracle1/gaw_count_6",
     "oracle1/gaw_ledger_7",
     "oracle1/gaw_abi_len_8"
-  ]
+  ],
+  "sweep": {
+    "manifest": "oracle/mutation-inputs.json",
+    "fingerprint": "fb3c459985664a62cb6c65997281b551915caf016b2234ffbd3906b86aee57e5",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "seed": 1,
+    "tables": {
+      "web": {
+        "table": "oracle/mutations.tsv",
+        "sha256": "f684e59ebedbe083d065f2995c0c2e39bb9e88cb9c31b4b39de745b5bbc499a0",
+        "source_sha256": "4c8cead221c0b7573b57177281fc3a7863e09518759a8179dae1a2f325aef2c8",
+        "refused": 6,
+        "tried": 8
+      }
+    }
+  }
 }

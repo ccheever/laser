@@ -1,0 +1,160 @@
+// Inputs are borrowed KsStyleValue projections. A borrowed text or
+// static "auto" is a different result from a numeric spelling.
+@export_abi
+fn ks_rows_text(v: KsStyleValue,css: bool,edit dst: Slice[u8]) -> u64:
+	if v.tag==1: return 0
+	if not css: return 0xffffffffffffffff
+	if v.tag==3: return 0xfffffffffffffffe
+	if v.tag!=0 and v.tag!=2: return 0xffffffffffffffff
+	let size=num_float(edit dst:,pos: 0,bits: v.bits,mode: 0,frac: 0)
+	if v.tag==2: return num_byte(edit dst:,pos: size,c: 37)
+	return size
+
+// Called after the space-specific grammar declines the property.
+// ShapeMargin checks the narrowed value. Other nonnegative rows
+// check the binary64 source, including tiny negative values.
+@export_abi
+fn ks_rows_float(id: u32,v: KsStyleValue,text: Slice[u8]) -> u64:
+	facets fuel
+	let n=f64_from_bits(v.bits)
+	var bits=f32_to_bits(f64_to_f32(n))
+	if id==94:
+		if v.tag==1:
+			let span=ks_shape_trim(text)
+			let s=text.tail(span.first).take(span.count)
+			if s.len<2 or not s.eq_at(s.len-2,b"px"): return 4294967296
+			let parsed=num_css_f32(s.take(s.len-2))
+			if parsed.status!=0: return 4294967296
+			bits=as_u32(parsed.bits)
+		else if v.tag!=0: return 4294967296
+		if not ks_rows_single(bits) or f32_from_bits(bits)<0.0: return 4294967296
+		return as_u64(bits)
+	let valid=v.tag==0 and ks_rows_single(bits)
+	if ks_style_calc_parse_nonnegative_row(id):
+		if not valid or n<0.0: return 8589934592
+	else if not valid: return 12884901888
+	return as_u64(bits)
+
+// Zero means WrongKind. One commits the pair. Two requests velocity,
+// three and four request the respective half of a parsed translation.
+@export_abi
+fn ks_rows_vec(id: u32,v: KsStyleValue,edit result: KsVec2) -> u32:
+	if v.tag==4 and ks_rows_single(v.xBits) and ks_rows_single(v.yBits):
+		result.xBits=v.xBits
+		result.yBits=v.yBits
+		return 1
+	if v.tag==1 and id==235: return 2
+	if id!=60 and id!=179: return 0
+	if v.tag==1:
+		if id==60: return 3
+		return 4
+	if v.tag!=2 or (v.bits&0x7fffffffffffffff)>=0x7ff0000000000000: return 0
+	result.xBits=0
+	result.yBits=0
+	if id==179: result.xBits=f32_to_bits(f64_to_f32(f64_from_bits(v.bits)))
+	return 1
+
+// Dimension declaration tags 0..9 are values. Tags 10..13 are
+// WrongKind, AutoNotAdmitted, parse requests and wrong text. For an
+// unresolved authored expression 14 retains the trimmed span and 15
+// refuses its wire length. No comparison ID is minted here.
+@export_abi
+fn ks_rows_length(id: u32,v: KsStyleValue,text: Slice[u8],auto: bool,step: u32) -> KsDimension:
+	facets fuel
+	var d=ks_dimension_new()
+	if v.tag==3:
+		if not auto: d.tag=11
+		return d
+	if v.tag==0 or v.tag==2:
+		d.tag=2
+		if v.tag==2: d.tag=3
+		d.aBits=f32_to_bits(f64_to_f32(f64_from_bits(v.bits)))
+		if not ks_rows_single(d.aBits): d.tag=10
+		return d
+	if v.tag!=1:
+		d.tag=10
+		return d
+	let part=ks_len_trim(text)
+	let s=text.take(part.b).tail(part.a)
+	if (id==4 or id==5) and sc_ci(a: s,b: b"none"): return d
+	if step==0:
+		d.tag=12
+		return d
+	if step==1:
+		d.tag=14
+		d.x=part.a
+		d.y=part.b
+		if s.len>16777216: d.tag=15
+		return d
+	if ks_rows_intrinsic(id):
+		d.tag=1
+		if sc_ci(a: s,b: b"min-content"): return d
+		d.kind=1
+		if sc_ci(a: s,b: b"max-content"): return d
+		d.kind=2
+		if sc_ci(a: s,b: b"fit-content"): return d
+		d.kind=0
+	let viewport=ks_viewport_parse(text)
+	if viewport.unit!=0xffffffff:
+		d.tag=8
+		d.kind=viewport.unit
+		d.aBits=viewport.valueBits
+		return d
+	let px=ks_style_parse_pixel_length(s)
+	if px!=0xffffffff:
+		d.tag=2
+		d.aBits=px
+		return d
+	let absolute=ks_rows_absolute(s)
+	d.tag=13
+	if absolute!=0xffffffffffffffff:
+		d.tag=as_u32(absolute>>32)+1
+		d.aBits=as_u32(absolute)
+	return d
+
+// Forbid percentages before asking the calc owner to apply sign rules.
+@export_abi
+fn ks_rows_range(refuses,percent,math,env: bool) -> u32:
+	if refuses and percent: return 0
+	if math and not env: return 2
+	return 1
+
+// The resolved scalar or a request for the next operation. A matching
+// substituted comparison is evaluated once before trying localization.
+@export_abi
+fn ks_rows_resolve(tag,bits,basis,phase: u32) -> u64:
+	if (tag>=3 and tag<=6) or tag==25: return 4294967296
+	if tag>=8 and tag<=13: return 8589934592
+	if tag>=14 and tag<=23:
+		if phase==0: return 12884901888
+		let points=f32_to_f64(f32_from_bits(basis))*f32_to_f64(f32_from_bits(bits))/100.0
+		return as_u64(ks_style_calc_narrow(f64_to_bits(points)))
+	if tag==24:
+		if phase==0: return 17179869184
+		if phase==1: return 21474836480
+		if phase==2: return 25769803776
+		if phase==3: return 30064771072
+	return 34359738368
+
+@export_abi
+fn ks_rows_undefined(tag: u32) -> u32:
+	if tag>=8 and tag<=13: return 1
+	if tag==24: return 2
+	return 0
+
+@export_abi
+fn ks_rows_padding(tag,bits: u32) -> bool:
+	if tag==0: return true
+	if tag==1: return f32_from_bits(bits)<=0.0
+	if tag==2: return f32_from_bits(bits)/100.0<=0.0
+	if tag==29: return bits==0
+	return false
+
+@export_abi
+fn ks_rows_initial(tag,bits: u32) -> KsStyleValue:
+	var v=ks_style_value_new()
+	if tag==0: return v
+	v.tag=0
+	if tag==2: v.tag=2
+	if tag==1 or tag==2: v.bits=f64_to_bits(f32_to_f64(f32_from_bits(bits)))
+	return v

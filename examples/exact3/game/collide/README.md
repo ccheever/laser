@@ -14,13 +14,15 @@ K stores grid and audit records, requests keys for overlap lookup and formats ne
 
 Use the pinned Laser and Lean tools in `LASER` and `LASER_LEAN_CHECK`. Set `K_PIN` to the compiler revision, `RUSTUP_TOOLCHAIN=1.100.1` and `RUST_TREE` to the pinned checkout. An unpacked Rust tree needs `EXACT3_PIN` or the `exact3-pin` file under `KPORT`. Use absolute scratch directories for `CARGO_TARGET_DIR`, `LASER_CACHE_DIR` and optionally `PORT_WORK`. If omitted, the check uses the environment's `EXACT3_BASE` for the reference and creates a temporary output directory when needed. Python 3, Node, Clang, llvm-ar and the locked offline Cargo dependencies must be available. Select any required SDK in the environment.
 
-Run `./check.sh` here. It verifies the base snapshot, queries Cargo for the actual reference libraries, compares regenerated vectors, verifies both targets with Lean and runs optimized native, sanitizer, Pilot and Wasm replays. Without `wasm-ld` it records the skipped Laser link and omits Wasm replay counts. It runs the fixed mutations, compares local counts with the original suite on this host and runs the dependent through the K overlay. A separate negative control bypasses an adapter entry. A compilation error cannot satisfy that control. A Rust test must fail.
+Run `./check.sh` here. It verifies each vendor file against its manifest and the available base and game providers, queries Cargo for the actual reference libraries, compares regenerated vectors, verifies both targets with Lean and runs optimized native, sanitizer, Pilot and Wasm replays. Without `wasm-ld` it records the skipped Laser link and omits Wasm replay counts. It runs the fixed mutations, compares local counts with the original suite on this host and runs the dependent through the K overlay. A separate negative control bypasses an adapter entry. A compilation error cannot satisfy that control. A Rust test must fail.
+
+The marker probe compares a public sweep through the axis of a vertical capsule. The vector replay also checks a sweep that reaches exactly half a unit and a one-ulp initial gap.
 
 The small standalone `oracle/ties.rs` probe uses rustc without an Exact3 checkout. It measures which zero sign Rust selects for min and max in both operand orders. The four bits parameterize `CO_TIES` in the scratch join and the four affected result signs in the committed replay. The check independently harvests and compares the full Rust output, including those signs. A separate release test compares stable contact ordering against the Rust constructor over reversed pairs with repeated keys.
 
 NaN results compare by class. Every other floating result compares by bits, including signed zero. Packed input words, hashes and diagnostic payloads retain their exact bytes. `env -u RUST_TREE ./check.sh build` needs no Exact3 sources. `./check.sh bench` records 11 paired samples with joint peak RSS. `./check.sh harvest` writes candidate Rust vectors. The scripts print the output directory, normally `${PORT_WORK:-$CARGO_TARGET_DIR/exact3}/collide/`. Copy reviewed evidence, vectors or timings explicitly. The scripts never refresh tracked files in place.
 
-The oracle and check driver contain 1718 physical lines and the adapter contains 773. These counts exclude generated vectors, bindings, measurements, mutation data and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json), [audit response](AUDIT-RESPONSE.md) and [research](research.md).
+The oracle and check driver contain 1880 physical lines and the adapter contains 773. These counts exclude generated vectors, bindings, measurements, mutation data and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json), [audit response](AUDIT-RESPONSE.md) and [research](research.md).
 
 ## Adapter verification
 
@@ -30,11 +32,15 @@ The [substitution check](oracle/adapter/substitutions.py) builds candidates from
 
 ## Mutation replay
 
-With the tool environment exported and `TMPDIR` in scratch, run `kmutate FILE.lsrk --root "$PWD" --run './check.sh wasm-replay'` here with `wasm-ld` installed. Each copy joins its own K and runs the committed vectors and private tests. A detached copy checks the base file manifest, while a full checkout also compares against the latest published snapshot. The [sample log](oracle/kmutate.tsv) gives the initial results and follow-up test or [equivalence argument](mutation-survivors.tsv). Line numbers refer to the sampled source. The equivalence file also retains earlier findings.
+With the tool environment exported, a scratch TMPDIR and Wasm tools installed, run the following from this package.
+
+    kmutate FILE.lsrk --root "$PWD" --max 40 --jobs 2 --fast './check.sh wasm-replay' --run './check.sh replay'
+
+The fast path joins the copied files and compares the committed Rust vectors and private tests under Wasm. Only surviving edits need the full replay. The ordinary check verifies [current sample inputs](oracle/sweeps.json), the [results](oracle/kmutate.tsv) and the [equivalence explanations](mutation-survivors.tsv). Older samples retain their original pins as history. The separate fixed list runs on every full check. With Wasm available, the first failure is identified by its one-based case number or K trap status. A successful Wasm run falls through to the native, sanitizer and Pilot tests. Builder failures never qualify as fixed-mutation detections.
 
 The receipt and panic payload helpers have direct replay evidence at rung 2.
 
-The [per-file pins](oracle/kmutate-pins.tsv) distinguish retained samples from the new state.lsrk sweep. The public record declarations in rows.lsrk have no mutation sites. The check stages that import next to both programs and records its digest. The Laser v2 report must contain exactly the requested suite with a complete status and no entry errors.
+The [per-file pins](oracle/kmutate-pins.tsv) identify the compiler and source for each sampled file. The public record declarations in rows.lsrk have no mutation sites. The check stages that import next to both programs and records its digest. The Laser v2 report must contain exactly the requested suite with a complete status and no entry errors.
 
 ## Interface
 

@@ -203,9 +203,7 @@ pub fn build_signing_unavailable(host: &str) -> exact_diag::Diagnostic {
         install_verify(release,src/'ops/verify.rs')
     finally:
         sys.path.pop(0)
-    fmt=src/'ops/fmt.rs'
-    original=fmt.read_text()
-    fmt.write_text((oracle.parent/'admission/oracle/adapter/fmt.rs').read_text()+'\n'+original[original.index('#[cfg(test)]'):])
+    runpy.run_path(str(admission/'reference.py'))['install'](admission,src/'ops/fmt.rs')
     binary=builder(oracle,work)
     # Compare the exact declarations before compiling a consumer.
     # A missing option used to read the document child count.

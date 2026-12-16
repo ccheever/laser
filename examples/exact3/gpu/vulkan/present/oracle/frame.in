@@ -1,0 +1,236 @@
+fn wire(e: R) -> u64 {e.as_raw() as u32 as u64}
+
+fn request(id:u32, g:u32) -> Command {
+    Command::Present {target:PresentTarget::Surface {
+        surface:SurfaceId(id),texture:Handle::new(0,g)
+    }}
+}
+
+fn on(d:&mut VulkanDevice, id:u32) {
+    d.attach_headless_surface(SurfaceId(id),SIZE,Format::Bgra8Unorm).unwrap();
+}
+
+#[test]
+fn frame_transitions() {
+    use ash::vk::Handle as _;
+    use ffi::Point;
+    let statuses = [R::SUCCESS,R::SUBOPTIMAL_KHR,R::ERROR_OUT_OF_DATE_KHR,R::ERROR_SURFACE_LOST_KHR,
+        R::ERROR_OUT_OF_HOST_MEMORY,R::ERROR_OUT_OF_DEVICE_MEMORY,R::ERROR_DEVICE_LOST,
+        R::ERROR_UNKNOWN,R::ERROR_FULL_SCREEN_EXCLUSIVE_MODE_LOST_EXT,TIMING_QUEUE_FULL];
+    for (j,r) in statuses.into_iter().enumerate() {
+        for prior in [0,1,2] {
+            let mut d=VulkanDevice::new();
+            on(&mut d,7);
+            d.cx.ledger.borrow_mut().next_image=Some(j as u32%3);
+            let frame=Frame{commands:vec![request(7,1)],bytes:vec![]};
+            let mut batch=d.acquire_surfaces(&frame).unwrap();
+            let picture=batch.pictures.get_mut(&7).unwrap();
+            picture.command=23;
+            let index=picture.index as usize;
+            if prior!=0 {batch.faults.push((5,"earlier".into()));batch.skipped.push(12);}
+            if prior==2 {batch.loss=Some(R::ERROR_DEVICE_LOST);}
+            let capture=|d:&VulkanDevice,b:&Presentation| {
+                let s=&d.surfaces[&7];
+                let c=s.chain.as_ref().unwrap();
+                [b.loss.is_some() as u64,b.loss.map_or(0,wire),23,c.slots[0].semaphore.raw.as_raw(),
+                 c.images[index].finished.raw.as_raw(),c.slots[0].last,c.last,c.pending.is_some() as u64,
+                 c.images[index].fence_pending as u64,s.status as u64,b.skipped.len() as u64,
+                 b.faults.len() as u64,b.faults.last().map_or(0,|f|f.0 as u64)]
+            };
+            let mut q=[0u64;30];
+            let chain=d.surfaces[&7].chain.as_ref().unwrap();
+            q[20]=d.cx.native_loss.get() as u64;
+            q[22]=chain.chain.handle().as_raw();
+            q[23]=chain.pending.unwrap().0 as u64;
+            q[24]=chain.pending.unwrap().1 as u64;
+            q[25]=chain.images.len() as u64;
+            q[29]=d.generation() as u64;
+            d.serial=(1u64<<33)+j as u64;
+            q[0]=d.serial;
+            q[6..19].copy_from_slice(&capture(&d,&batch));
+            let mut expected=q;
+            d.uncertain_surfaces(&batch,d.serial);
+            expected[6..19].copy_from_slice(&capture(&d,&batch));
+            q[1]=1;
+            expected[1]=1;
+            compare!(gv_present_step,q,expected,0);
+            q=expected;
+            q[1]=0;
+            q[5]=1;
+            let before=q;
+            if prior!=2 {
+                q[11]=d.serial;
+                q[13]=0;
+                q[21]=1;
+                compare!(gv_present_step,before,q,1);
+            }
+            if r!=R::SUCCESS {
+                d.cx.ledger.borrow_mut().armed=Some((Point::Present,r));
+                if prior!=2 {
+                    if r==R::SUBOPTIMAL_KHR {q[4]=1;} else {q[2]=1;q[3]=wire(r);}
+                }
+            }
+            d.present(&mut batch);
+            expected=q;
+            expected[20]=d.cx.native_loss.get() as u64;
+            expected[21]=2;
+            if let Some((23,reason))=batch.faults.last() {
+                expected[28]=if reason.contains("says nothing") {3} else if batch.loss.is_some(){2} else {1};
+            }
+            if let Some((slot,image))=d.surfaces[&7].chain.as_ref().unwrap().pending {
+                expected[23]=slot as u64;
+                expected[24]=image as u64;
+            }
+            expected[6..19].copy_from_slice(&capture(&d,&batch));
+            compare!(gv_present_step,q,expected,0);
+            d.answer_presents(SubmissionId(9),batch);
+        }
+    }
+}
+
+#[test]
+fn acquisition_order() {
+    use ffi::Point;
+    let mut seed=1701u32;
+    for case in 0..24 {
+        let mut d=PacedVulkanDevice::new();
+        for id in [1,2,3] {
+            d.attach_headless_surface(SurfaceId(id),SIZE,Format::Bgra8Unorm).unwrap();
+        }
+        d.offscreen.insert(4,SIZE);
+        let r=[R::SUCCESS,R::SUBOPTIMAL_KHR,R::NOT_READY,R::ERROR_OUT_OF_DATE_KHR,
+            R::ERROR_SURFACE_LOST_KHR,R::ERROR_OUT_OF_HOST_MEMORY,R::ERROR_DEVICE_LOST,R::TIMEOUT][case%8];
+        d.mode.visible=case<20;
+        let mut ids=vec![4,3,1,3,2,4];
+        for id in &mut ids[4..] {
+            seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            *id=1+(seed>>30);
+        }
+        let mut q=vec![0u64;6+11*ids.len()];
+        q[0]=d.mode.visible as u64;
+        q[1]=ids.len() as u64;
+        for (i,id) in ids.iter().enumerate() {
+            let p=6+11*i;
+            q[p]=*id as u64;
+            q[p+1]=d.offscreen.contains_key(id) as u64;
+            q[p+2]=4;
+            if i==1 {
+                match case {
+                    8 => { d.surfaces[id].native.extent.set(Some(RESIZED));q[p+2]=0; }
+                    9 => { d.surfaces[id].native.turned.set(Some(vk::SurfaceTransformFlagsKHR::ROTATE_90));q[p+2]=1; }
+                    10 => { d.surfaces.get_mut(id).unwrap().read=Some(90);q[p+6]=1;q[p+2]=3; }
+                    _ if r!=R::SUCCESS => {
+                        d.cx.ledger.borrow_mut().armed=Some((Point::Acquire,r));
+                        if r==R::SUBOPTIMAL_KHR {q[p+5]=1;} else {q[p+2]=2;q[p+3]=wire(r);}
+                    }
+                    _ => ()
+                }
+                if case==8 || case==9 {
+                    d.surfaces.get_mut(id).unwrap().status=SurfaceStatus::Rebuild;
+                    q[p+4]=1;
+                }
+            }
+        }
+        let f=Frame{commands:ids.iter().map(|&id|request(id,1)).collect(),bytes:vec![]};
+        let mut expected=q.clone();
+        let result=d.acquire_surfaces(&f);
+        let status=match result {
+            Err(ref refusal)=>{expected[5]=refusal.command_index as u64;2}
+            Ok(ref b)=>{
+                expected[2]=b.order.len() as u64;
+                expected[3]=b.skipped.len() as u64;
+                expected[4]=b.faults.len() as u64;
+                for (i,id) in b.order.iter().enumerate() {
+                    expected[13+11*i]=*id as u64;
+                    expected[16+11*i]=b.pictures[id].command as u64;
+                }
+                for (i,id) in b.skipped.iter().enumerate() {expected[14+11*i]=*id as u64;}
+                for (i,f) in b.faults.iter().enumerate() {expected[15+11*i]=f.0 as u64;}
+                0
+            }
+        };
+        expected[21]=d.surfaces[&3].status as u64;
+        expected[23]=d.surfaces[&3].read.is_some() as u64;
+        compare!(gv_acquire,q,expected,status);
+    }
+}
+
+#[test]
+fn receipts() {
+    for mask in 0..32u64 {
+        let mut d=PacedVulkanDevice::new();
+        d.attach_headless_surface(SurfaceId(1),SIZE,Format::Bgra8Unorm).unwrap();
+        let frame=Frame{commands:vec![request(1,1)],bytes:vec![]};
+        let mut b=d.acquire_surfaces(&frame).unwrap();
+        if mask&1==0 {b.pictures.clear();}
+        if mask&2!=0 {b.skipped.push(1);}
+        if mask&4!=0 {d.mode.queues.entry(1).or_default().tag();}
+        d.cx.timing.set(mask&8!=0);
+        let target=if mask&16!=0 {PresentTarget::Surface{surface:SurfaceId(1),texture:Handle::new(0,1)}}
+            else {PresentTarget::SharedTexture(Handle::new(0,1))};
+        let q=[(mask>>4)&1,(mask>>1)&1,1,(mask>>3)&1,mask&1,(mask>>2)&1,0,0];
+        d.picture_receipt(SubmissionId(12),&target,&b);
+        let mut expected=q;
+        expected[6]=d.cx.trace.borrow().receipt_picture_lookups as u64;
+        expected[7]=d.cx.trace.borrow().receipt_queue_lookups as u64;
+        let status=match d.replies.first().map(|r| &r.body) {
+            Some(ReplyBody::Presentation(exact_gpu_device::Presentation::PresentSkipped))=>1,
+            Some(ReplyBody::Presentation(exact_gpu_device::Presentation::NotReported))=>0,
+            None if d.pending_timings()==1=>2,
+            _=>panic!("unexpected receipt"),
+        };
+        compare!(gv_present_receipt,q,expected,status);
+    }
+}
+
+// Observe the original lookup counters as well as the terminal reply.
+#[test]
+fn notice_lookups() {
+    for mask in 0..32u64 {
+        let mut d=PacedVulkanDevice::new();
+        d.attach_headless_surface(SurfaceId(1),SIZE,Format::Bgra8Unorm).unwrap();
+        let f=Frame{commands:vec![request(1,1)],bytes:vec![]};
+        let mut b=d.acquire_surfaces(&f).unwrap();
+        if mask&1==0 {b.pictures.clear();}
+        b.skipped.extend([0,u32::MAX]);
+        if mask&2!=0 {b.skipped.push(1);}
+        if mask&4!=0 {d.mode.queues.entry(1).or_default().tag();}
+        d.cx.timing.set(mask&8!=0);
+        let target=if mask&16!=0 {PresentTarget::Surface{surface:SurfaceId(1),texture:Handle::new(0,1)}}
+            else {PresentTarget::SharedTexture(Handle::new(0,1))};
+        let mut q=vec![0;13];
+        for (i,&view) in b.skipped.iter().enumerate() {
+            q[0]=2;q[8]=view as u64;
+            let mut expected=q.clone();
+            expected[9]=(i+1) as u64;
+            expected[10+i]=view as u64;
+            q=compare!(gv_present_notice,q,expected,0).1;
+        }
+        q[..9].copy_from_slice(&[(mask>>4)&1,0,1,(mask>>3)&1,2,2,0,0,1]);
+        d.picture_receipt(SubmissionId(12),&target,&b);
+        let trace=d.cx.trace.borrow();
+        let mut expected=q.clone();
+        if let PresentTarget::Surface{surface,..}=target {
+            expected[1]=b.skipped.contains(&surface.0) as u64;
+        }
+        if trace.receipt_picture_lookups!=0 {
+            q=compare!(gv_present_notice,q,expected.clone(),5).1;
+            q[4]=b.pictures.contains_key(&1) as u64;
+            expected=q.clone();
+        }
+        if trace.receipt_queue_lookups!=0 {
+            q=compare!(gv_present_notice,q,expected.clone(),6).1;
+            q[5]=d.mode.queues.contains_key(&1) as u64;
+            expected=q.clone();
+        }
+        expected[6]=trace.receipt_picture_lookups as u64;
+        expected[7]=trace.receipt_queue_lookups as u64;
+        let status=match d.replies.first().map(|r| &r.body) {
+            Some(ReplyBody::Presentation(exact_gpu_device::Presentation::PresentSkipped))=>1,
+            Some(ReplyBody::Presentation(exact_gpu_device::Presentation::NotReported))=>0,
+            None if d.pending_timings()==1=>2,
+            _=>panic!("unexpected receipt"),
+        };
+        compare!(gv_present_notice,q,expected,status);
+    }
+}

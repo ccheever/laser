@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+commands/refusal.lsrk	5	1	kind==0	true	refused	8	if kind==0: return ses_cli_put(at:,s: b"session.not-running",edit dst:)
+commands/refusal.lsrk	7	1	kind==3	true	refused	8	if kind==3: return ses_cli_put(at:,s: b"session.unknown-checkpoint",edit dst:)
+commands/refusal.lsrk	7	1	kind==3	false	refused	8	if kind==3: return ses_cli_put(at:,s: b"session.unknown-checkpoint",edit dst:)
+commands/refusal.lsrk	8	1	kind==4	true	refused	8	if kind==4: return ses_cli_put(at:,s: b"session.not-reproduced",edit dst:)
+commands/refusal.lsrk	9	1	kind==5	false	refused	8	if kind==5: return ses_cli_put(at:,s: b"session.wait-missed",edit dst:)
+commands/refusal.lsrk	9	1	==	!=	refused	8	if kind==5: return ses_cli_put(at:,s: b"session.wait-missed",edit dst:)
+commands/refusal.lsrk	9	1	kind==5	true	refused	8	if kind==5: return ses_cli_put(at:,s: b"session.wait-missed",edit dst:)
+commands/refusal.lsrk	10	1	kind==6	true	refused	8	if kind==6: return ses_cli_put(at:,s: b"cli.host-unsupported",edit dst:)
+commands/refusal.lsrk	12	1	==	!=	refused	8	if kind==12: return ses_cli_put(at:,s: b"session.no-target",edit dst:)
+commands/refusal.lsrk	13	1	==	!=	refused	8	if kind==13: return ses_cli_put(at:,s: b"session.no-app",edit dst:)
+commands/refusal.lsrk	17	1	or	and	refused	9	if kind==1 or kind==2: return 4
+commands/refusal.lsrk	18	1	or	and	refused	8	if kind==0 or kind==3 or kind==6 or kind==11 or kind==13: return 2
+commands/refusal.lsrk	18	1	==	!=	refused	15	if kind==0 or kind==3 or kind==6 or kind==11 or kind==13: return 2
+commands/refusal.lsrk	26	1	==	!=	refused	9	if k==index: return ses_cli_put(at:,s: names.tail(start).take(i-start),edit dst:)
+commands/refusal.lsrk	26	1	k==index	false	refused	8	if k==index: return ses_cli_put(at:,s: names.tail(start).take(i-start),edit dst:)
+commands/refusal.lsrk	34	1	==	!=	refused	9	if kind==0: return ses_cli_put(at:,s: b"no session runs for this app",edit dst:)
+commands/refusal.lsrk	35	1	==	!=	refused	8	if kind==1 or kind==2: n=ses_cli_put(at:,s: b"the session failed: ",edit dst:)
+commands/refusal.lsrk	35	1	kind==1 or kind==2	true	refused	9	if kind==1 or kind==2: n=ses_cli_put(at:,s: b"the session failed: ",edit dst:)
+commands/refusal.lsrk	35	1	or	and	refused	12	if kind==1 or kind==2: n=ses_cli_put(at:,s: b"the session failed: ",edit dst:)
+commands/refusal.lsrk	36	1	==	!=	refused	9	if kind==9:
+commands/refusal.lsrk	40	1	kind==10	false	refused	8	if kind==10:
+commands/refusal.lsrk	48	1	kind==13	false	refused	8	if kind==13: return ses_cli_put(at:,s: b"no app.contract in the current directory",edit dst:)
+commands/refusal.lsrk	53	1	==	!=	refused	9	if kind==1 or kind==2: return ses_cli_put(at:,s: b"Report this defect",edit dst:)
+commands/refusal.lsrk	53	1	kind==1 or kind==2	true	refused	9	if kind==1 or kind==2: return ses_cli_put(at:,s: b"Report this defect",edit dst:)
+commands/refusal.lsrk	53	1	kind==1 or kind==2	false	refused	15	if kind==1 or kind==2: return ses_cli_put(at:,s: b"Report this defect",edit dst:)
+commands/refusal.lsrk	59	1	at+4<=as_u64(dst.len)	false	refused	9	if at+4<=as_u64(dst.len):
+commands/refusal.lsrk	66	1	or	and	refused	8	if kind==1 or kind==2: return ses_cli_put(at: n,s: b"\x07\x00\x00\x00version\x06\x00\x00\x00--json",edit dst:)
+commands/refusal.lsrk	66	1	kind==1 or kind==2	false	refused	12	if kind==1 or kind==2: return ses_cli_put(at: n,s: b"\x07\x00\x00\x00version\x06\x00\x00\x00--json",edit dst:)
+commands/refusal.lsrk	67	1	kind==10	false	refused	8	if kind==10:
+commands/refusal.lsrk	69	1	not	(removed)	refused	9	if not named: return n
+commands/refusal.lsrk	83	1	and	or	refused	8	if not named and host.len!=0: return -2
+commands/refusal.lsrk	84	1	!=	==	refused	13	if base_validate(detail)!=as_u64(detail.len) or base_validate(host)!=as_u64(host.len): return -2
+commands/refusal.lsrk	84	1	base_validate(detail)!=as_u64(detail.len) or base_validate(host)!=as_u64(host.len)	false	refused	15	if base_validate(detail)!=as_u64(detail.len) or base_validate(host)!=as_u64(host.len): return -2
+commands/refusal.lsrk	94	1	kind==9	true	refused	9	if kind==9:
+commands/refusal.lsrk	94	1	kind==9	false	refused	9	if kind==9:
+commands/refusal.lsrk	97	1	kind==13	true	refused	9	if kind==13:
+commands/refusal.lsrk	97	1	==	!=	refused	8	if kind==13:
+commands/refusal.lsrk	97	1	kind==13	false	refused	15	if kind==13:
+commands/refusal.lsrk	108	1	end>as_u64(dst.len)	false	refused	8	if end>as_u64(dst.len): return -1
+commands/refusal.lsrk	115	1	kind==10	true	refused	8	if kind==10: row.applicability=1

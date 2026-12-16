@@ -1,0 +1,63 @@
+from "values.lsrk" import ct_value_string, ct_value_walk, ct_value_fit, ct_value_error
+
+pub fn test_ct_value_types() -> bool:
+	let widths=b"\x00\x00\x00\x00\x00\x00\x00\x01\x01\x01\x00\x00\x00"
+	for tag in 0..<13:
+		let width=as_u32(widths[tag])
+		if (ct_value_string(tag:)==1)!=(tag==0 or tag==4): return false
+		let result=ct_value_walk(mode: 0,state: 3,tag:,width:)
+		if tag==12:
+			if result!=2: return false
+		else if width==1:
+			if result!=3: return false
+		else if result!=1: return false
+		if tag!=11 and ct_value_walk(mode: 0,state: 3,tag:,width: 1-width)!=0: return false
+		if tag!=11 and ct_value_walk(mode: 0,state: 3,tag:,width: 2)!=0: return false
+	if ct_value_walk(mode: 0,state: 3,tag: 13,width: 0)!=0: return false
+	if ct_value_walk(mode: 0,state: 3,tag: 11,width: 2)!=4: return false
+	if ct_value_walk(mode: 0,state: 4,tag: 8,width: 1)!=4: return false
+	if ct_value_walk(mode: 0,state: 4,tag: 12,width: 0)!=2: return false
+	if ct_value_walk(mode: 0,state: 4,tag: 0,width: 0)!=3: return false
+	if ct_value_walk(mode: 0,state: 3,tag: 11,width: 4294967293)!=4294967295: return false
+	return ct_value_walk(mode: 0,state: 3,tag: 11,width: 4294967294)==0
+
+pub fn test_ct_value_literals() -> bool:
+	for mode in 0..<3:
+		for state in 0..<3:
+			if ct_value_walk(mode:,state:,tag: 0,width: 0)!=0: return false
+	if ct_value_walk(mode: 2,state: 3,tag: 0,width: 0)!=0: return false
+	if ct_value_walk(mode: 1,state: 3,tag: 4,width: 0)!=0: return false
+	if ct_value_walk(mode: 1,state: 3,tag: 3,width: 3)!=5: return false
+	if ct_value_walk(mode: 1,state: 5,tag: 2,width: 1)!=5: return false
+	if ct_value_walk(mode: 1,state: 5,tag: 1,width: 0)!=4: return false
+	if ct_value_walk(mode: 1,state: 4,tag: 3,width: 0)!=3: return false
+	if ct_value_walk(mode: 1,state: 3,tag: 1,width: 0)!=2: return false
+	if ct_value_walk(mode: 1,state: 3,tag: 3,width: 0)!=2: return false
+	if ct_value_walk(mode: 1,state: 5,tag: 0,width: 0)!=1: return false
+	if ct_value_walk(mode: 1,state: 3,tag: 0,width: 0)!=1: return false
+	if ct_value_walk(mode: 1,state: 3,tag: 0,width: 1)!=0: return false
+	if ct_value_walk(mode: 1,state: 3,tag: 1,width: 1)!=0: return false
+	if ct_value_walk(mode: 1,state: 3,tag: 2,width: 2)!=0: return false
+	return ct_value_walk(mode: 1,state: 3,tag: 2,width: 0)==0
+
+pub fn test_ct_value_fit() -> bool:
+	let choices=b"\x01\x01\x01\x01\x03\x02\x02\x02"
+	for i in 0..<8:
+		if ct_value_fit(accepted: i/4,vocabulary: (i/2)%2,maximum: i%2)!=as_u32(choices[i]): return false
+	if ct_value_fit(accepted: 2,vocabulary: 0,maximum: 0)!=0: return false
+	if ct_value_fit(accepted: 0,vocabulary: 2,maximum: 0)!=0: return false
+	return ct_value_fit(accepted: 1,vocabulary: 1,maximum: 2)==0
+
+fn ct_value_compare(kind: u32, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	for n in 0..<expected.len:
+		if ct_value_error(kind:,inferred: b"?",other: b"x",edit dst: dst.as_mut_slice().take_mut(n))!=4294967295: return false
+		if dst[0]!=0: return false
+	if ct_value_error(kind:,inferred: b"?",other: b"x",edit dst: dst.as_mut_slice().take_mut(expected.len))!=expected.len: return false
+	return dst.as_slice().eq_at(0,expected) and dst[expected.len]==0
+
+pub fn test_ct_value_messages() -> bool:
+	if not ct_value_compare(kind: 1,expected: b"cannot infer what `?` passes to `x`: nothing here says its type; pass a typed value (a state, `some(x)`, a list from a source or `map`/`filter`)"): return false
+	if not ct_value_compare(kind: 2,expected: b"this argument is `?`, where the prop is declared `x`"): return false
+	var dst: FixedArray[u8,1]=fixed_new()
+	return ct_value_error(kind: 3,inferred: b"",other: b"",edit dst: dst.as_mut_slice())==0

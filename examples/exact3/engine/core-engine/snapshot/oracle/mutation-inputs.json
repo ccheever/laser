@@ -1,0 +1,118 @@
+{
+  "builder": {
+    "historical": "cf6ccc0055",
+    "inputs": {
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "joined": "22fa2becad843c41fec3e0a9e6e02a7b2dc2a2575c1bcf0068b0e2eaf9f504f4",
+      "k": "a65a610a8c016e53f9b800d2de804b11c9956e7cfe931f9234bb6d9a9d73ac72",
+      "refused": 40,
+      "runner": "dbb101d9d435c2b74c8b5736c7a9eb4d67a52879f89bb1edc6bc4b8ea9cb161d",
+      "tests": "5e870923b4a0527bec01cfc44a804a24acc945fb47c3518f3a910bfa249b721f",
+      "transcript": "e34c6a4cc37cad655e5a3e68491b247bc092544787158189606cfe1cc32886fc",
+      "tried": 40,
+      "vendor": "4a0472ba6a321532e431fe192e045c9b8dae9f2238b8448d217357888bb28c5d"
+    },
+    "provenance": "Update 5 inferred from timing and research.md. The old TSV did not capture a pin."
+  },
+  "code": {
+    "inputs": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "joined": "858502be1cc71a944bd617fd4e0187f62f292d8811363b55f370a5444af94152",
+      "k": "0403f85cd85b23487bf15d83604bb771cca0668f16cb7a42d41620f4ca3a6dd2",
+      "refused": 40,
+      "runner": "f4bc401e505fd86e8057fb606321a1929dadcbb34485c661eea7fcd4dd66223d",
+      "tests": "d9f48aa5d3845fbdcf611ee78a8b25c94fc75dd252f5acf813a9f3d6729ef4af",
+      "transcript": "10f1218896cf5d2896ca57d9b5dfa39e3870e9efd11987784ef9ceac0549e464",
+      "tried": 40,
+      "vendor": "4a0472ba6a321532e431fe192e045c9b8dae9f2238b8448d217357888bb28c5d"
+    }
+  },
+  "harness": {
+    "historical": "cf6ccc0055",
+    "inputs": {
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "joined": "8a469a238afe31b8c488ae08d8eaca2ad299bb35022922f7e9852e704a9c2914",
+      "k": "bd6a178cc580a08d77cee0d516d5134d558657fedc4f0991c9d6e78a90f7fa0c",
+      "refused": 40,
+      "runner": "dbb101d9d435c2b74c8b5736c7a9eb4d67a52879f89bb1edc6bc4b8ea9cb161d",
+      "tests": "04d8c24f428369a1f156a1a21cfa240821216e7eb88ca31b541e2e340dc83315",
+      "transcript": "59590a196e9462bdf8491b39f133b33f3c991502ae3aba76cf044f694cb65e29",
+      "tried": 40,
+      "vendor": "4a0472ba6a321532e431fe192e045c9b8dae9f2238b8448d217357888bb28c5d"
+    },
+    "provenance": "Update 5 inferred from timing and research.md. The old TSV did not capture a pin."
+  },
+  "helpers": {
+    "historical": "cf6ccc0055",
+    "inputs": {
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "joined": "c40270e0b55975af7afb372aa358c55ce2f1bf1e881c38c4aaf85834b10deb29",
+      "k": "f368b78bf7221487ba246fed2919785d1c38e1ed94bd37b17c6b75fa12115359",
+      "refused": 39,
+      "runner": "dbb101d9d435c2b74c8b5736c7a9eb4d67a52879f89bb1edc6bc4b8ea9cb161d",
+      "tests": "11af2a5bfcda321213bcfb40714b25892fff50b4fb69a907ff9d657b8e43b227",
+      "transcript": "260b157b15a1aee0d7cabaf67804f8cc708e37309bc8e7f93e242abeeeabbabb",
+      "tried": 40,
+      "vendor": "4a0472ba6a321532e431fe192e045c9b8dae9f2238b8448d217357888bb28c5d"
+    },
+    "provenance": "Update 5 inferred from timing and research.md. The old TSV did not capture a pin."
+  },
+  "index": {
+    "inputs": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "joined": "1e54c30b6195fadc83389e00309473832f3f4583042e612de7dcf84b75ddb7e0",
+      "k": "18f4d6f3e15ab8212c89c35bf85e0b7adc49776eaf552f0d33d580bc6ee5a22c",
+      "refused": 37,
+      "runner": "f4bc401e505fd86e8057fb606321a1929dadcbb34485c661eea7fcd4dd66223d",
+      "tests": "f734ecdd14d5bbf74b11f9be3679a9f9257719d4a60a1f17a6e3268ebac651fb",
+      "transcript": "7547590b5caf154e8162f7e1b77fb890bd817fe8b0b2f8a7f7b8d4257fe41542",
+      "tried": 40,
+      "vendor": "4a0472ba6a321532e431fe192e045c9b8dae9f2238b8448d217357888bb28c5d"
+    }
+  },
+  "mount": {
+    "historical": "380bf07a23",
+    "inputs": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "joined": "9dd4cd933214caefb85373144d5fcf5a23746a88072f061aa77d690e9c342911",
+      "k": "e524ba08c2f9ff22dc3246068667597f48fad71c8cb6099c486076e510e86e73",
+      "refused": 39,
+      "runner": "ab195e252ee38dcc63bf20ced47a6d2027c73ea0a5c2ba1a7b9c9f0eda3d8d65",
+      "tests": "34cbe6c9ae277bbf106564c59b41d82f59b713e9da960e687f619c695cc8ee33",
+      "transcript": "a35ad7d8a0035e1651d1a2f64ab2465901eb39931c7e28c4cd2f9bb16de9f354",
+      "tried": 40,
+      "vendor": "4a0472ba6a321532e431fe192e045c9b8dae9f2238b8448d217357888bb28c5d"
+    },
+    "provenance": "Update 7 run, c274ef922e"
+  },
+  "snapshot": {
+    "historical": "cf6ccc0055",
+    "inputs": {
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "joined": "37ce4fca4dd15fbaaa565af1763bc121c3a084ce94365577c6707f162ce565f9",
+      "k": "e0b9735005118ad5c16b21172ef3f4cf3ce8a049bad6613365991fafdaed1b53",
+      "refused": 40,
+      "runner": "dbb101d9d435c2b74c8b5736c7a9eb4d67a52879f89bb1edc6bc4b8ea9cb161d",
+      "tests": "1e6579b3bdc90514eba2a6526652f2d47c66b46d264c471a888a231261b56511",
+      "transcript": "efa7a2570a704014e5292a351d63b6f34c0c2e50c0fb57b39b55870da19bdada",
+      "tried": 40,
+      "vendor": "4a0472ba6a321532e431fe192e045c9b8dae9f2238b8448d217357888bb28c5d"
+    },
+    "provenance": "Update 5 inferred from timing and research.md. The old TSV did not capture a pin."
+  },
+  "viewport": {
+    "historical": "cf6ccc0055",
+    "inputs": {
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "joined": "f0e49e1997a54195561fee1956ce2fd988ac7edcd94ca677e0f7946230a07193",
+      "k": "be64862669ed93a78dcd7c5bf5850b61cfed072b168d3485d3d0abef18a17fba",
+      "refused": 40,
+      "runner": "dbb101d9d435c2b74c8b5736c7a9eb4d67a52879f89bb1edc6bc4b8ea9cb161d",
+      "tests": "8b5da7461b9a19a73e52c168165da0b5ff10bda37445d2b1706ca684e121985d",
+      "transcript": "4566ecd6caa6a53890f4074b57f86cddc3a50ab3080efc92d43ee8fcbcb5a91d",
+      "tried": 40,
+      "vendor": "4a0472ba6a321532e431fe192e045c9b8dae9f2238b8448d217357888bb28c5d"
+    },
+    "provenance": "Update 5 inferred from timing and research.md. The old TSV did not capture a pin."
+  }
+}

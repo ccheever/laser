@@ -1,7 +1,41 @@
 file	line	class	was	became	result	seconds	source
-position.lsrk	24	1	>	>=	refused	3	while p>0:
-position.lsrk	27	1	last==s.len	true	refused	3	if last==s.len:
-position.lsrk	32	1	==	!=	refused	3	if last==s.len: return none
-position.lsrk	38	1	first==0 and not provenance	true	refused	3	if first==0 and not provenance: return none
-position.lsrk	38	1	first==0 and not provenance	false	refused	4	if first==0 and not provenance: return none
-position.lsrk	38	1	==	!=	refused	3	if first==0 and not provenance: return none
+position.lsrk	14	1	base_integer(s:, is_signed: false, edit dst: value.as_mut_slice())!=0	true	refused	2	if base_integer(s:, is_signed: false, edit dst: value.as_mut_slice())!=0: return 4294967296
+position.lsrk	14	1	base_integer(s:, is_signed: false, edit dst: value.as_mut_slice())!=0	false	refused	2	if base_integer(s:, is_signed: false, edit dst: value.as_mut_slice())!=0: return 4294967296
+position.lsrk	14	1	false	true	refused	1	if base_integer(s:, is_signed: false, edit dst: value.as_mut_slice())!=0: return 4294967296
+position.lsrk	14	1	!=	==	refused	1	if base_integer(s:, is_signed: false, edit dst: value.as_mut_slice())!=0: return 4294967296
+position.lsrk	20	1	!=	==	refused	2	if base_validate(s)!=as_u64(s.len): return none
+position.lsrk	20	1	base_validate(s)!=as_u64(s.len)	true	refused	2	if base_validate(s)!=as_u64(s.len): return none
+position.lsrk	20	1	base_validate(s)!=as_u64(s.len)	false	refused	1	if base_validate(s)!=as_u64(s.len): return none
+position.lsrk	24	1	>	>=	refused	2	while p>0:
+position.lsrk	24	1	p>0	false	refused	2	while p>0:
+position.lsrk	26	1	s[p]!=58	true	refused	2	if s[p]!=58: continue
+position.lsrk	26	1	s[p]!=58	false	refused	2	if s[p]!=58: continue
+position.lsrk	26	1	!=	==	refused	2	if s[p]!=58: continue
+position.lsrk	27	1	last==s.len	true	refused	2	if last==s.len:
+position.lsrk	27	1	==	!=	refused	2	if last==s.len:
+position.lsrk	27	1	last==s.len	false	refused	2	if last==s.len:
+position.lsrk	32	1	==	!=	refused	2	if last==s.len: return none
+position.lsrk	32	1	last==s.len	true	refused	2	if last==s.len: return none
+position.lsrk	32	1	last==s.len	false	refused	3	if last==s.len: return none
+position.lsrk	33	2	+	-	refused	1	let final_number=ses_inspect_suffix(s.tail(last+1))
+position.lsrk	34	1	>	>=	refused	2	if final_number>4294967295: return none
+position.lsrk	34	1	final_number>4294967295	false	refused	2	if final_number>4294967295: return none
+position.lsrk	34	1	final_number>4294967295	true	refused	1	if final_number>4294967295: return none
+position.lsrk	35	1	first!=s.len	true	refused	2	if first!=s.len:
+position.lsrk	35	1	first!=s.len	false	refused	1	if first!=s.len:
+position.lsrk	35	1	!=	==	refused	1	if first!=s.len:
+position.lsrk	36	2	+	-	refused	1	let line=ses_inspect_suffix(s.take(last).tail(first+1))
+position.lsrk	37	1	line<=4294967295	false	refused	2	if line<=4294967295:
+position.lsrk	37	1	line<=4294967295	true	refused	2	if line<=4294967295:
+position.lsrk	37	1	<=	<	refused	1	if line<=4294967295:
+position.lsrk	38	1	first==0 and not provenance	true	refused	2	if first==0 and not provenance: return none
+position.lsrk	38	1	first==0 and not provenance	false	refused	2	if first==0 and not provenance: return none
+position.lsrk	38	1	==	!=	refused	2	if first==0 and not provenance: return none
+position.lsrk	38	1	and	or	refused	2	if first==0 and not provenance: return none
+position.lsrk	38	1	not	(removed)	refused	2	if first==0 and not provenance: return none
+position.lsrk	40	1	provenance or last==0	false	refused	2	if provenance or last==0: return none
+position.lsrk	40	1	==	!=	refused	2	if provenance or last==0: return none
+position.lsrk	40	1	or	and	refused	1	if provenance or last==0: return none
+position.lsrk	40	1	provenance or last==0	true	refused	1	if provenance or last==0: return none
+position.lsrk	46	1	false	true	refused	1	return ses_inspect_parse(s:, provenance: false)
+position.lsrk	51	1	true	false	refused	3	return ses_inspect_parse(s:, provenance: true)

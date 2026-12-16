@@ -1,3 +1,0 @@
-// Direction and font size may come from an ancestor's style row.
-pub fn cli_repro_computed(node, property: u32) -> u32:
-	return ks_style_node_ref_computed_row(node, property)

@@ -1,0 +1,48 @@
+// Each node owns one list starting at zero. Sorted keys point to
+// stable, insertion-ordered values. Text uses the same slot in its pool.
+fn ks_tree_lower(keys: Slice[KsPropEntry],n,id: u32) -> u32:
+	for i in 0..<n:
+		if keys[i].id>=id: return i
+	return n
+
+// Return the one-based payload slot. Failure leaves both buffers intact.
+@export_abi
+fn ks_tree_store(edit list: KsPropList,edit keys: Slice[KsPropEntry],edit values: Slice[KsPropValue],id: u32,value: KsPropValue) -> u32:
+	let n=list.count
+	if list.first!=0 or n>keys.len or n>values.len or value.tag>3: return 0
+	if value.tag==1 and value.bits>1: return 0
+	var pos=n
+	for j in 0..<n:
+		if keys[j].id>=id:
+			pos=j
+			break
+	var slot=n
+	if pos<n and keys[pos].id==id:
+		slot=keys[pos].value
+		if slot>=n: return 0
+	else:
+		if n==keys.len or n==values.len: return 0
+		for i in pos..<n:
+			let at=n-(i-pos)
+			keys[at]=keys[at-1]
+		keys[pos]=KsPropEntry(id:,value: n)
+		list.count=n+1
+	values[slot]=KsPropValue(tag: value.tag,bits: value.bits,text: slot)
+	return slot+1
+
+@export_abi
+fn ks_tree_prop(list: KsPropList,keys: Slice[KsPropEntry],values: Slice[KsPropValue],id: u32) -> KsPropValue:
+	let absent=KsPropValue(tag: 4,bits: 0,text: 0)
+	let n=list.count
+	if list.first!=0 or n>keys.len or n>values.len: return absent
+	let i=ks_tree_lower(keys:,n:,id:)
+	if i==n or keys[i].id!=id or keys[i].value>=n: return absent
+	return values[keys[i].value]
+
+// The two inputs are the normalized label at zero and the supplied
+// string at one. A missing choice has no label slot.
+@export_abi
+fn ks_tree_choice(view,control: u32,option,explicit,disabled: bool) -> KsChoice:
+	let flags=ks_tree_option(control:,option:,hasValue: explicit,disabled:)
+	if flags==0: return KsChoice(view: 0,value: 0,label: 0xffffffff,disabled: 0)
+	return KsChoice(view:,value: (flags>>1)&1,label: 0,disabled: flags>>2)

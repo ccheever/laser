@@ -1,0 +1,12 @@
+// Benchmark only. Keep the production cursor and consume its end
+// requests in one call. The Vec of ends is charged to the adapter.
+@export_abi
+pub fn rc_trial_plan(edit s: Slice[u32], a,b,offset: u32, ends: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var last: u32=0
+	for j in 0..<16:
+		let action=rc_spatial_plan(edit s:,a:,b:,offset:,bands: ends.len,end: last)
+		if action!=1 and action!=2: return action
+		if s[1]>=ends.len: return 4
+		last=ends[s[1]]
+	return 4

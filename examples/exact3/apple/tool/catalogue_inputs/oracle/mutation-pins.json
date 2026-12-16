@@ -1,123 +1,185 @@
 {
   "jobs": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "f558ff2249eb43d84d421e145c1e6b7098282b5d9e9ee916751bdddc6f150daf",
-    "rows": "97125d9095ddc9ab772549eb40a9f1d04289dd05bb411cf9d774261b0900e4bc"
+    "rows": "ec46a1014e740dd0c9d2a06ef7145886901c99c455a91fda08bd022f162c671a",
+    "key": "4b0987bb9e718c85d7c298bc4068f05058a53a1371f52d6c8cde3471ca04fa65",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
   },
   "schedule": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sha256": "4052a625d464ce0f47b0c34414a721be35a04ada93c4cb260d10b0e6e8ca1375",
-    "rows": "677fa4ba4c54e9052324dd775071b69f7c6c2089e01c27a7628475899d1937e1"
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "78796bb51bae931cbc4b9e07f3a8726725bbcd24167c43633eb074d5aa52dff1",
+    "rows": "20eb5f8376738c9e052ae5b4e082aad2040de3b0ca6151e02ed899f16a51c863",
+    "key": "7f24ac943bf747510b68123ad451ba8f6458fe1f8d9e4f35acda7d6f656be746",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
   },
   "recipe": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "7e0f5ea278e141a84d7ea4f2ba661d0b2e2f4355a0527ab7b35d17c574986343",
     "rows": "12514802ce468fc72cd72f883fd2f8d9e33b9909b523a42e3b38863face3628c",
-    "key": "f196029637a9b3f743e101bca61da2cc0fb95e842db0e973c2bdfcf3f0b34da8"
+    "key": "f196029637a9b3f743e101bca61da2cc0fb95e842db0e973c2bdfcf3f0b34da8",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e",
+    "carried": "5a9dd86e0f",
+    "driver_baseline": "recorded after verifying prior compiler, body, TSV and unchanged vendor bytes"
   },
   "archive": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "sha256": "08dc766062c1e0e89779eeaccad3ac066ab037a0eb98c3a111d12c9d1345afe2",
-    "rows": "3a57e1585b7e6943bc99818c26dc781ab7b75497c728f415530e1571d456551a",
-    "key": "f816056ae312b7c6435e152ece5dc7eac72a4dd8adff0451bd292ff93a797d2a"
+    "sha256": "3d1ec71e4af128d8675c25c931cd6c306b3bfad6c9f53dc6711a68801b2fb271",
+    "rows": "d56f279c12897cae15acdb29163980a37277e03a2e32300d337427a79a4e0f59",
+    "key": "20b4a522df0c3bbc795515eda401c4059b71f18ee1c32e04c83a72bd49392954",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
   },
   "output": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sha256": "2816808c598159ca1b613c8c4823c55dad582a4311c53dbcb34452c609551244",
-    "rows": "aa87ef31425a06f736489a23825f0556bc600054afe841d24f387a1d6c748aa1"
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "c43aeecfb30b2f0b8b09a592a673cf72acc0219b575626ab1a81474fbfb42ef4",
+    "rows": "749bb18b80b3db9b7a0249322963f893dfbe493cae07af2457391efa64263fcf",
+    "key": "15e9dda2447004514c95805af780f49fa50930b073dd7f5b7706ec4b3e35216f",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
   },
   "inputs": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sha256": "c687cc5582411efa783449bf5634ead37d17449e86adbacd3af063b8ba9caf10",
-    "rows": "0ea1caad83a22b693d867ca8d8598173f51242be359876d3f827abe40a0eeb71"
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "8780a93b47a360e07c095e3f368857dfe4d58f66fbfc92beaa5ed4dc01a46e1f",
+    "rows": "068492401e72d068323a6d53086c9adbd5300f78ef4907282dcef2cb05f17a92",
+    "key": "0b864caddcb3fee704680654bd42e531f62294023ff1ee30122f3e52ca66cccd",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
   },
   "keys": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sha256": "0a932dbf2ef9ecbd7ce574c164860890840b169c5b8560d65590b48ef49467da",
-    "rows": "7fa4c4443e740e3dcbbfa8ede3b940792acb186d1446dc510026af2d1383ac82"
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "bd2d930fbd792c7e2b2243323b631ca797f31f4f4239bbc1d2ef9b0150e8dcd0",
+    "rows": "7dbbfcf03b0f9ec9790e9f7cd2f73092476563beaf1ac9cbced1a7f47a35b0d2",
+    "key": "2a3b09e11c10680f743cdaaa06f9428edbba789605e767b958558ad08cb5d4b0",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
   },
   "loader": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sha256": "9f9b8e08957f42b72bda153cc3892f97ae798f92b43d38abd69ff17f9d2f3f89",
-    "rows": "c5e5567af661e29cbe4ad69c149d2d064715e61e2e73f3ec7bb10fbc2ef1ee58"
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "d5d45e43758858dfe70c63d9b82d5deb1d1066f9dd18aedb79fc6a20c878ff56",
+    "rows": "eacae695c4e4830951668137153a0cd42117ecf67b96ed7dfeba484507e585db",
+    "key": "0a71b479cd11ee3d6bedd41af92b89b9e29d6f557d5ac05f5d4083e55f00526d",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
   },
   "scope": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sha256": "8af128e93aeb39e04a3d39945abcfa32a57daa374cc613934431bf6ba847f4f4",
-    "rows": "3d22fd522a4c1629939f3cb835cc3d2fd317761b411091e3a2dc03af028ccb6f"
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "eefe4b40b2a4e9e70f5af64832c6544542d5f0d093a3e5485589cf3de3967edf",
+    "rows": "9e32d2c236a63e6412aba19dd048a2ff559c9e2add2b9f1ac6e107c80a883a9e",
+    "key": "eec3ffa457230ce9a6343a900f2d3dc19aaf3bbc6b1ac47018c160a6271df85c",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
   },
   "cargo_config": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "c437c6089c464070a26e3ed684248386fd3260877e1a1130dd178c608110c053",
-    "rows": "baec4dfc744a2e3f6522a9a39c1ab38f9accaeca38ee20934926dcfaccb81d23"
+    "rows": "baec4dfc744a2e3f6522a9a39c1ab38f9accaeca38ee20934926dcfaccb81d23",
+    "key": "4d884e418263c8f1916b167cdee19ab2f530a857902ebe5e0cc42177e13749d0",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e",
+    "carried": "5a9dd86e0f",
+    "driver_baseline": "recorded after verifying prior compiler, body, TSV and unchanged vendor bytes"
   },
   "stream": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sha256": "4527ed3e8d925f5945f1cfd733235bd40a244766b576019486cf3b515c9a0e39",
-    "rows": "d5a14084aa32aa4285a1c5ca4c032c9a7017b3c554c233bdcbe8ef4aa79a3e81"
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "fac458f123a71c1a20ac275e4077c60cb33f8fc5716d9d1ee99e11a042bead74",
+    "rows": "aa172312942554bdf9f48622a0dc04e2c48d0007c666faf4a7331c28768d14de",
+    "key": "ce39adc1e280e5c605868886a63100bb210ed06fdfd1a0de508348ac96881923",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
   },
   "watch": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "07e990e7b37d3a2a69c8da5265a64ba9c7447afe694755fd46ccf3bd3523e4bb",
     "rows": "d3d20902f1912d8a4b6e489e1b8afda510f601e494af66a417ae57683bfcaf0b",
-    "key": "96dafe4fd803635cfd653dbd5379bea23d49853739c64cbe8301338da680c1ed"
+    "key": "96dafe4fd803635cfd653dbd5379bea23d49853739c64cbe8301338da680c1ed",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e",
+    "carried": "5a9dd86e0f",
+    "driver_baseline": "recorded after verifying prior compiler, body, TSV and unchanged vendor bytes"
   },
   "graph": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sha256": "7abf3509cada696834fe06a089cf1450a1dd9ca9b89b978548d172f45f031fdb",
-    "rows": "4ad7e8d7a8a96b92e82557fe9efb37d8edac36037791f7dc48794b46d02ed7b3"
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "bcfdd85127ce6f2b9bbac63ad3063029864a3f52fda20aa52c77bd4143baccc1",
+    "rows": "65de84d698dc77fdde1552c75951516f18c0dfd2e50f87b93b0846a73409054a",
+    "key": "d74e92ee942ff4186ccb30298baa05d246a9550f59196a4aa9fe3a07822de7ea",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
   },
   "publish": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sha256": "918d257f13283c08b2d7a042dd3364491fedbd958448afa7f4e3bb5a9046d54d",
-    "rows": "c6bee8ab4718365e08ef5fb2dcfc84a45da5b92533be3117f8b5a9f89eeb022b"
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "c310cf2415c2eea1d7d1ef7b460372a4d917ab92b7c34ab3ccc70953f2a2240e",
+    "rows": "5cc88b11b13b9011edfcb6337d6193ef944dfb40e9ed922835dd513a1305c810",
+    "key": "69ad96acab9a68ca13ea3e55530dca228086a52c7db0a40e542526df0ebb78e6",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
   },
   "command": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "dccac3a4b2b7364e0c143c204248b292d83c6d0819ca995c254d0c634407c6eb",
-    "rows": "3f30a96c64c454a064155da3b5f84eb0c5202a19a353bbd2189151b846be8787"
+    "rows": "c57374d05e7dafa2f3c863110c7c388fc59e2bcf5f0ef418f20e9dfb41b9599b",
+    "key": "bd25bfa4c20c929781243041b2d4998fb3b8d5d954254b78dc951d592ce73575",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
   },
   "batch": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "f755be0ed78a07a865ef181e72299b41c2f36880b411545ca304ace6424eb492",
-    "rows": "b1c52585ed078289702cc56a3eba6cb6a57fc966cc790e448b8b5574ae6f482d"
+    "rows": "b1c52585ed078289702cc56a3eba6cb6a57fc966cc790e448b8b5574ae6f482d",
+    "key": "a710504e3dba0aaf9150463fddd2e52338e8287b5b46fb2d0a51f0083706d22b",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e",
+    "carried": "5a9dd86e0f",
+    "driver_baseline": "recorded after verifying prior compiler, body, TSV and unchanged vendor bytes"
   },
   "handoff": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "e9994c31a4e79a40cd2b6e55c24aa6c1ec03f6294aef283153de1628ba54772b",
-    "rows": "c990cf1da92c90fc5627095492a32c86ec6f49c0f658e3436afaf7c21ce85bb0"
+    "rows": "c990cf1da92c90fc5627095492a32c86ec6f49c0f658e3436afaf7c21ce85bb0",
+    "key": "37288e122777b630d76e626ea5bd1ca34e081553cb4fa53039ee900759fab151",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e",
+    "carried": "5a9dd86e0f",
+    "driver_baseline": "recorded after verifying prior compiler, body, TSV and unchanged vendor bytes"
   },
   "payload": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "c84f0208638525297249ff845ec51ffd043f3e49c335c5e33eaf01fb38ba6855",
-    "rows": "9b76bcaacc63f1fc7651458b63b2cd779eb86b44da086e00c14a93e5d8a90ea4"
+    "rows": "9b76bcaacc63f1fc7651458b63b2cd779eb86b44da086e00c14a93e5d8a90ea4",
+    "key": "74b4432ea7cd977413d8bbaa8bf121c1e316348bbd34808b525ecd302ce11080",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e",
+    "carried": "5a9dd86e0f",
+    "driver_baseline": "recorded after verifying prior compiler, body, TSV and unchanged vendor bytes"
   },
   "execution": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "ad72cf042e5f68aa62acc5551dc76ac55cf4b8f08f1e18645a17bf46b6f3b3be",
-    "rows": "bee203e291415266ca921915226bc31da883409f37b39f815665a2af00128aff"
+    "rows": "bee203e291415266ca921915226bc31da883409f37b39f815665a2af00128aff",
+    "key": "0421b9d7b3679bcf74dbeb65189e312c2a0699cf2bba8c66e83452dfb6c8a983",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e",
+    "carried": "5a9dd86e0f",
+    "driver_baseline": "recorded after verifying prior compiler, body, TSV and unchanged vendor bytes"
   },
   "host": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "e6fa7d91035909fa88551ca3cebd97e0fcbb8c1191125081f7295fe6d60064c8",
-    "rows": "0889f00ab8d48436e347333a5a58777aa85761b5d4b04d6a06db116755c95843"
+    "rows": "0889f00ab8d48436e347333a5a58777aa85761b5d4b04d6a06db116755c95843",
+    "key": "0ee14be6762ada5f8e59043d878eda17b1fe56eb09296dc2b8e72f80b75c8755",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e",
+    "carried": "5a9dd86e0f",
+    "driver_baseline": "recorded after verifying prior compiler, body, TSV and unchanged vendor bytes"
   },
   "storage": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "3271656908b3be9c921129588dd1cf1823fe59de3938ded8c55a1c45c256f935",
     "rows": "7b434f31a15feb45a019050bc96db24950794cdfca4c903f6e5b24d5101deb29",
-    "key": "89e7fd7a5998374fae88251bdca586de4dc62c55c74cdd4866eda1b2c67d9f15"
+    "key": "89e7fd7a5998374fae88251bdca586de4dc62c55c74cdd4866eda1b2c67d9f15",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e",
+    "carried": "5a9dd86e0f",
+    "driver_baseline": "recorded after verifying prior compiler, body, TSV and unchanged vendor bytes"
   },
   "projection": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "5041d8d447cf56529972cfd5fa436c3a177c6b50245fb84691b8fb29d564cfba",
     "rows": "ee226382ff52d2ef8929d1bafa160f894bde7c6793818d71b689086347f58ae0",
-    "key": "7c6ba4c0331c94847b112d89a6016139553461065aefd0320799e7d7e40de6d6"
+    "key": "7c6ba4c0331c94847b112d89a6016139553461065aefd0320799e7d7e40de6d6",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e",
+    "carried": "5a9dd86e0f",
+    "driver_baseline": "recorded after verifying prior compiler, body, TSV and unchanged vendor bytes"
   },
   "queue": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "b889d2429b941c80cce4e0372d35ac8c031673e6ef759f319c9d226692dcfdbb",
     "rows": "ec500dfc597f77d85b9432b63d4df7e15821f83819fee3bf4d744245ea598864",
-    "key": "bf01d3b81069b4ab59fde6537b478f3dc2c4d325469cc04a9b7b16558b7ef0b9"
+    "key": "bf01d3b81069b4ab59fde6537b478f3dc2c4d325469cc04a9b7b16558b7ef0b9",
+    "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e",
+    "carried": "5a9dd86e0f",
+    "driver_baseline": "recorded after verifying prior compiler, body, TSV and unchanged vendor bytes"
   }
 }

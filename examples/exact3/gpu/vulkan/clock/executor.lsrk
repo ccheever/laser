@@ -1,0 +1,46 @@
+// Return values are fault, wake, deadline, transition, update, rest, park,
+// indefinite park or retry. The host resumes only for a new run (word 36).
+fn gv_clock_add(time, ns: u64) -> u64:
+	if ns>18446744073709551615-time: return 18446744073709551615
+	return time+ns
+
+@export_abi
+pub fn gv_executor_step(edit q: Slice[u64]) -> u32:
+	if q.len<40: return 10
+	q[36]=0
+	if q[13]!=0:
+		q[37]=q[13]
+		q[13]=0
+		return 1
+	if q[28]!=0: return 2
+	let now=q[29]
+	let due=q[30]!=0
+	if due and now>=q[31]: return 3
+	if q[32]!=0 and (q[33]!=3 or q[14]!=0): return 4
+	if q[1]==0:
+		if not due: return 8
+		q[37]=q[31]-now
+		return 7
+	if q[9]!=0:
+		let target=q[11]
+		let period=q[12]
+		let _=gv_clock_clear(edit q:)
+		if gv_clock_restart(edit q:, now:): q[36]=1
+		if target<=now: return 9
+		q[7]=gv_clock_phase(has: q[4], last: q[5], rate: q[6], phase: q[7], target:)
+		q[4]=1
+		q[5]=target
+		q[38]=target
+		q[39]=period
+		return 5
+	if q[8]==4:
+		if gv_clock_restart(edit q:, now:): q[36]=1
+		return 9
+	var last=q[34]
+	if q[3]>last: last=q[3]
+	if q[2]>last: last=q[2]
+	var until=gv_clock_add(time: last, ns: q[35])
+	if now>=until: return 6
+	if due and q[31]<until: until=q[31]
+	q[37]=until-now
+	return 7

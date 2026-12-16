@@ -1,0 +1,7 @@
+file	line	was	became	reason
+font_abi.lsrk	25	>	>=	On equality the lossless u32 cast already returned the maximum value.
+font_abi.lsrk	25	0xffffffff	0xfffffffe	The only new input is 0xffffffff, which already gives n equal to 0xffffffff.
+font_abi.lsrk	38	c.range_in_context	true	The deterministic producer always reports range support.
+font_abi.lsrk	39	c.unsafe_to_break	true	The deterministic producer always reports break flags.
+font_abi.lsrk	39	2	3	Range support has already set bit zero before this bitwise OR.
+font_abi.lsrk	40	c.unsafe_to_concat	true	The deterministic producer always reports concatenation flags.

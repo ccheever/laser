@@ -1,0 +1,38 @@
+from "api.lsrk" import KsGrammar, KsShadowList, KsPackedColor, KsPaintRow, KsThemeTable, ks_shadow_parsers, ks_color_parse_light_dark, ks_color_reference_css, ks_color_wire_text
+
+// On the common path retain the exact published rows. An unresolved
+// registry span or a bound theme needs the stateful color continuation.
+@export_abi
+fn ks_fx_shadow(flags: u32,web,glyph,bound: bool,s: Slice[u8],edit rows: Slice[u32]) -> KsRowValue:
+	facets fuel
+	let state=KsGrammar(flags: as_u64(flags))
+	let parsed=ks_shadow_parsers(state:,web:,glyph:,css: s,edit rows:)
+	if parsed.status==22: return ks_fx_pending(22)
+	if bound or parsed.status==7: return ks_fx_pending(23)
+	if parsed.status!=0: return ks_fx_pending(parsed.status)
+	for i in 0..<parsed.count:
+		let tag=rows[i*10+7]
+		if tag==4: return ks_fx_pending(23)
+	return ks_fx_publish(kind: parsed.kind,n: parsed.count)
+
+// Operation 1 reads a scheme-aware token. Operation 2 is the plain
+// sRGB fallback. The host interns registered resources by the input
+// span only after K has selected their registry.
+@export_abi
+fn ks_fx_pigment(op: u32,s: Slice[u8],edit tmp: Slice[u8]) -> KsPackedColor:
+	facets fuel
+	let absent=KsPackedColor(tag: 7,bits: 0)
+	if op==2:
+		let legacy=ks_color_parse(s)
+		if (legacy>>32)==0: return absent
+		return KsPackedColor(tag: 0,bits: as_u64(as_u32(legacy)))
+	var words: FixedArray[u32,1]=fixed_new()
+	let color=ks_color_parse_light_dark(table: KsThemeTable(handle: 0,count: 0),rows: words.as_slice(),pool: b"",query: s,profiles: b"",inside: true,edit scratch: tmp)
+	if color.status!=0: return absent
+	return KsPackedColor(tag: color.tag,bits: color.bits)
+
+@export_abi
+fn ks_fx_spelling(v: KsPackedColor,rows: Slice[KsPaintRow],pool: Slice[u8],neutral,live,wire: bool,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if wire: return ks_color_wire_text(v:,rows:,pool:,neutral:,edit dst:)
+	return ks_color_reference_css(v:,rows:,pool:,neutral:,live:,edit dst:)

@@ -31,7 +31,9 @@ impl Settings {
             json!({"namespace":"π","version":1,"slots":{"z":[[]]}})];
         for item in [json!(null),json!("\0\x01\x08\t\n\u{301}λ\u{200d}"),json!(1.0),json!(1e-12),json!(1e30),json!(true),json!(-1),json!(0),json!(1),json!(4294967296u64),json!(0.25),json!("hi\"\n"),
             json!({}),json!([]),json!(["x",[],1]),json!({"extra":1}),json!({"path":[]}),json!({"key":0}),
-            json!({"key":"x","path":true}),json!({"key":"x","path":[false]})]{
+            json!({"key":"x","path":true}),json!({"key":"x","path":[false]}),
+            // A digit string, a zero digit, ten digits past u32 and two Slot fields.
+            json!("7"),json!(10),json!(42949672950u64),json!(u64::MAX),json!([[],[]]),json!("\r\\")]{
             cases.extend([item.clone(),json!({"namespace":item,"version":1,"slots":{}}),json!({"version":item,"slots":{}}),
                 json!({"version":1,"slots":item}),json!({"version":1,"slots":{"x":item}}),
                 json!({"version":1,"slots":{"x":{"from":item}}}),json!({"version":1,"slots":{"z":{"from":[item]}}})]);

@@ -1,23 +1,23 @@
 // Diagnostics in the edited file point into the candidate. Every
 // other location belongs to the immutable source capture. Choose
 // before clamping offsets or counting diagnostic characters.
-fn ses_edit_span_range(text: Slice[u8], line, col, end_col: u32, edit position: Slice[u64]) -> bool:
+fn ses_edit_span_range(text: Slice[u8], line, col, last, end_col: u32, edit position: Slice[u64]) -> bool:
 	facets fuel
 	let first=ses_edit_offset(text:,line:,col:)
-	let end=ses_edit_offset(text:,line:,col: end_col)
+	let end=ses_edit_offset(text:,line: last,col: end_col)
 	if first<0 or end<0: return false
-	let range=dg_range(s: text,start: as_u64(first),end: as_u64(end))
-	position[0]=as_u64(range.start)
-	position[1]=as_u64(range.end)
-	position[2]=range.line
-	position[3]=range.column
+	let location=dg_range(s: text,start: as_u64(first),end: as_u64(end))
+	position[0]=as_u64(location.start)
+	position[1]=as_u64(location.end)
+	position[2]=location.line
+	position[3]=location.column
 	return true
 
 @export_abi
 pub fn ses_edit_compile_range(path, file, after, source: Slice[u8], known, present: bool, line, col, end_col: u32, edit position: Slice[u64]) -> bool:
 	facets fuel
-	if not known or position.len<4 or line==0 or col==0 or end_col==0: return false
+	if not known or position.len<4: return false
 	if ses_index_same(left: file,right: path):
-		return ses_edit_span_range(text: after,line:,col:,end_col:,edit position:)
+		return ses_edit_span_range(text: after,line:,col:,last: line,end_col:,edit position:)
 	if not present: return false
-	return ses_edit_span_range(text: source,line:,col:,end_col:,edit position:)
+	return ses_edit_span_range(text: source,line:,col:,last: line,end_col:,edit position:)

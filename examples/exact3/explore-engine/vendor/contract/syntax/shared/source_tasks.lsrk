@@ -1,0 +1,82 @@
+// The declaration owner parses each gate and timer. The File owns
+// their expression handles, option rows, action names and spans.
+fn cs_source_publish_task(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit a: Slice[u32], root: u32) -> u32:
+  var mark=a[11]
+  while mark!=CS_NONE:
+    mark=a[mark+2]
+    if not cs_ex_log(edit x:, edit side:, kind: 2+a[mark+1], a: a[mark+3], b: a[mark+4], c: 0): return CS_NONE
+    if mark==a[11]: break
+  let timer=a[root+7]
+  var ms=a[timer+3]
+  if ms==CS_NONE:
+    let at=cs_ex_token_span(tokens:, i: a[timer+6])
+    ms=cs_ex_number(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, bits: 0, at:)
+  let action=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[timer+4])
+  let start=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[timer+5]))
+  let entry=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 183, tag: 0, n: 3, a: ms, b: action, c: start, d: 0, e: 0, g: 0)
+  if entry==CS_NONE: return CS_NONE
+  let base=x.top
+  var option=a[root+8]
+  while option!=CS_NONE:
+    option=a[option+2]
+    let key=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[option+3])
+    let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[option+5]))
+    let item=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 184, tag: 0, n: 3, a: key, b: a[option+4], c: at, d: 0, e: 0, g: 0)
+    if not cs_ex_push(edit x:, edit stk: stack, id: item): return CS_NONE
+    if option==a[root+8]: break
+  let options=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
+  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[root+3])
+  let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[root+9]))
+  if x.status!=0: return CS_NONE
+  var fields: FixedArray[u64,7]=fixed_new()
+  fields[0]=as_u64(name)
+  fields[1]=as_u64(a[root+4])
+  fields[2]=as_u64(a[root+5])
+  fields[3]=as_u64(a[root+6])
+  fields[4]=as_u64(entry)
+  fields[5]=as_u64(options)
+  fields[6]=as_u64(at)
+  var tree=x.tree
+  let id=cs_tree_put(edit t: tree, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 52, tag: 0, payload: fields.as_slice())
+  if id==CS_NONE: return cs_ex_full(edit x:)
+  x.tree=tree
+  return id
+
+fn cs_source_task(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit a, edit q: Slice[u32]) -> u32:
+  if a.len<12: return cs_ex_full(edit x:)
+  var state: FixedArray[u32,32]=fixed_new()
+  let head=p.pos
+  var count: u32=0
+  while true:
+    p.pos=head
+    var r=CsResult(status: 0, value: 0)
+    if state[0]==0:
+      a[0]=12
+      for i in 1..<7: a[i]=0
+      for i in 7..<12: a[i]=CS_NONE
+      r=cs_p_task(edit p:, tokens:, text:, edit a:, replies: q.take(count), edit state: state.as_mut_slice())
+    else:
+      let restored=cs_decl_restore(edit p:, edit a:, state: state.as_slice())
+      let root=state[0]
+      let mark=state[1]
+      r=cs_decl_more_task(edit p:, tokens:, text:, edit a:, replies: q.take(count), edit state: state.as_mut_slice(), root:, mark:)
+    if r.status==0: return cs_source_publish_task(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit a:, root: r.value)
+    if r.status!=CS_DECL_REQUEST: return cs_source_decl_failure(tokens:, text:, edit x:, a:, r:, edit msg:)
+    if q.len-count<4: return cs_ex_full(edit x:)
+    let op=a[4]
+    q[count]=op
+    q[count+1]=p.pos
+    var value=CS_NONE
+    if a[10]!=CS_NONE: return CS_NONE
+    if op==4:
+      let first=x.logs
+      let duration=cs_p_parse_duration_expr(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk: stack, edit side:, edit events:, edit msg:)
+      if duration.status!=0 or not cs_source_expression_logs(edit side:, start: first, end: x.logs): return CS_NONE
+      value=duration.value
+    else if op==1:
+      value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+    if value==CS_NONE: return CS_NONE
+    q[count+2]=p.pos
+    q[count+3]=value
+    count+=4
+  return CS_NONE

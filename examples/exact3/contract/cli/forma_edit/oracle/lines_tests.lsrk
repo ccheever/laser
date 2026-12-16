@@ -1,0 +1,5 @@
+
+pub fn test_cli_fe_whole_suffix() -> bool:
+	var m: FixedArray[u32,6]=fixed_new()
+	if cli_inverse(a: b"a",b: b"b\na",edit meta: m.as_mut_slice())!=6: return false
+	return m[0]==1 and m[1]==1 and m[2]==0 and m[3]==0 and m[4]==0

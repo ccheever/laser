@@ -40,9 +40,11 @@ def normal(css,work,run,vectors,compare):
     count=None
     if compare:
         output, marker, value=output.rpartition("compared ")
-        assert marker and value.strip().isdigit()
-        count=int(value)
+        assert marker
+        count,size,rust,k=map(int,value.split())
         assert count==1_000_000
+        count=(count,dict(declarations=120000,bytes=size,rust_us=rust,k_us=k))
+        print("Reverse order",count[1],flush=True)
     vectors("normalize",output)
     return count
 

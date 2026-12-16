@@ -6,11 +6,8 @@ fn te_flow_seal(rows: Arena[TeFlowRaw], j: TeFlowTask, edit cells: Arena[TeFlowS
 		let row=rows.at(i)
 		let limit=te_flow_byte(rows:, j:, index: i+1)
 		if not te_slots_append(edit rows: cells, byte: row.byte, packed: row.cp|(row.tag<<24)): return false
-		if row.hi<row.lo:
-			// A collapsed run can end in an earlier source fragment.
-			let entry=TeCellColumn(byte: row.byte, limit:, source_start: row.lo, source_end: row.hi, style: row.style)
-			if not columns.push(entry): return false
-		else if not te_column_push(edit rows: columns, byte: row.byte, limit:, source_start: row.lo, source_end: row.hi, style: row.style): return false
+		let entry=TeCellColumn(byte: row.byte, limit:, source_start: row.lo, source_end: row.hi, style: row.style)
+		if not te_mapped_column_push(edit rows: columns, row: entry): return false
 	return true
 
 fn te_flow_page(rows: Arena[TeFlowRaw], j: TeFlowTask, cells: Arena[TeFlowSlot], columns: Arena[TeCellColumn], start: u32, edit dst: Slice[u32]) -> bool:
@@ -52,9 +49,49 @@ owner TeFlowOwner:
 	j: TeFlowTask=TeFlowTask(phase: 0, flags: 0, item: 0, pos: 0, last: 0, root: 0, decorated: 0, open_at: 0, before: 0, i: 0, edge: 0, first: 0, segment: 0, adjacent: 0, previous: 0, written: 0, bytes: 0)
 	w: TeSchedule=TeSchedule(steps: 0, scheduled: 0, pending: 0)
 
+	// A dedicated column session outlives paragraph scratch. Mode 0
+	// copies a projected page, 1 expands an implicit cell prefix, and
+	// 2 restores the checked columns of a cloned Flow.
+	fn map_append(mode: u32, src: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if j.phase!=0 or pass!=0 or mode>2: return false
+		var stride: u32=7
+		if mode==1: stride=2
+		if mode==2: stride=5
+		if src.len%stride!=0: return false
+		// A rejected partial batch cannot become a readable mapping.
+		j.phase=11
+		for i in 0..<src.len/stride:
+			let p=i*stride
+			let byte=src[p]
+			var limit=src[p+1]
+			if mode!=2:
+				let width=te_flow_width(limit&0x1fffff)
+				if byte>0xffffffff-width: return false
+				limit=byte+width
+			let at=columns.len
+			let base=TeCellColumn(byte:, limit:, source_start: byte, source_end: limit, style: 0)
+			if not te_mapped_column_push(edit rows: columns, row: base): return false
+			if mode!=1:
+				if not te_mapped_column_change(edit rows: columns, index: at, start: src[p+2], end: src[p+3], style: src[p+4]): return false
+		j.phase=0
+		return true
+
+	fn map_read(at: u32, edit dst: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if j.phase!=0 or dst.len%5!=0 or at>columns.len or dst.len/5>columns.len-at: return false
+		for i in 0..<dst.len/5:
+			let row=columns.at(at+i)
+			dst[5*i]=row.byte
+			dst[5*i+1]=row.limit
+			dst[5*i+2]=row.source_start
+			dst[5*i+3]=row.source_end
+			dst[5*i+4]=row.style
+		return true
+
 	fn begin(flags: u32, steps, scheduled: u8) -> bool:
 		facets no_gc
-		if j.phase!=0 or flags>3 or scheduled>1: return false
+		if j.phase!=0 or columns.len!=0 or flags>3 or scheduled>1: return false
 		j=te_flow_new(flags)
 		w=te_schedule(scheduled!=0)
 		w.steps=steps
@@ -148,7 +185,7 @@ owner TeFlowOwner:
 	// controls. A run may cross arbitrarily many caller loans.
 	fn window(text: Slice[u8], total: u64, edit dst: Slice[u8], edit reply: Slice[u64]) -> i32:
 		facets no_gc, fuel
-		if j.phase!=0 or pass>=4 or reply.len!=2: return -1
+		if j.phase!=0 or columns.len!=0 or pass>=4 or reply.len!=2: return -1
 		if cursor>total or as_u64(text.len)>total-cursor: return -1
 		if text.len==0 and cursor<total: return -1
 		if pass!=0 and dst.len<=text.len: return -1

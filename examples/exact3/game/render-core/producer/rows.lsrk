@@ -1,3 +1,4 @@
+from "types.lsrk" import RcSpan
 // Route a known key after the changed row with the same key.
 // Bits 1..2 select no value, the supplied value, or a seeded lookup.
 @export_abi
@@ -21,3 +22,40 @@ pub fn rc_pose_source(entity,alive,stale,cached,used,gone: bool) -> u32:
 		return 2
 	if gone: return 0
 	return 3
+
+// Route one batch of borrowed look handles. 2^32 is a placement. The
+// scratch arena owns bucket cursors and goes away on every return. No
+// output is written until all routes and both output capacities fit.
+@export_abi
+pub fn rc_rows_push(routes: Slice[u64], edit spans: Slice[RcSpan], edit order: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if order.len<routes.len: return 0x100000000
+	var cursors: Arena[u32]=arena_new(0)
+	for i in 0..<spans.len:
+		if not cursors.push(0): return 0x100000000
+	var mapped: u32=0
+	for i in 0..<routes.len:
+		let route=routes[i]
+		if route==0x100000000: continue
+		if route>=as_u64(spans.len): return 0x100000000
+		let p=as_u32(route)
+		cursors[p]=cursors.at(p)+1
+		mapped+=1
+	var first: u32=0
+	for p in 0..<spans.len:
+		let count=cursors.at(p)
+		spans[p]=RcSpan(first:,count:)
+		cursors[p]=first
+		first+=count
+	var placed=mapped
+	for i in 0..<routes.len:
+		let route=routes[i]
+		if route==0x100000000:
+			order[placed]=i
+			placed+=1
+		else:
+			let p=as_u32(route)
+			let at=cursors.at(p)
+			order[at]=i
+			cursors[p]=at+1
+	return as_u64(mapped)

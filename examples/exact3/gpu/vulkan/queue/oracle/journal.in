@@ -1,0 +1,70 @@
+mod oracle { use super::Seed;
+use exact_gpu_device::{Reply,ReplyBody,SubmissionId};
+use std::collections::VecDeque;
+struct Flight{id:SubmissionId}
+struct Log{
+    generation:u32, loss:Option<String>, faults:VecDeque<(u64,SubmissionId,ReplyBody)>,
+    flight:VecDeque<Flight>, replies:Vec<Reply>
+}
+impl Log{
+    fn generation(&self)->u32{self.generation}
+    fn flush_all_timings(&mut self){}
+    // METHODS
+}
+
+fn journal(generation:u32,oldest:Option<u64>,reason:&str,rows:&[(u64,Option<u32>,String)],save:bool){
+    let mut log=Log{generation,loss:None,faults:VecDeque::new(),flight:VecDeque::new(),replies:vec![]};
+    if let Some(id)=oldest {log.flight.push_back(Flight{id:SubmissionId(id)});}
+    let mut q=vec![generation.into(),oldest.is_some() as u64,oldest.unwrap_or_default(),reason.len() as u64];
+    let mut text=reason.as_bytes().to_vec();
+    for (id,cmd,s) in rows{
+        log.faults.push_back((u64::MAX,SubmissionId(*id),ReplyBody::Fault{command_index:*cmd,reason:s.clone()}));
+        q.extend([*id,cmd.map_or(1<<32,u64::from),s.len() as u64]);
+        text.extend(s.as_bytes());
+    }
+    log.record_loss(reason.into());
+    assert!(log.faults.is_empty());
+    assert_eq!(log.loss.as_deref(),Some(reason));
+    let mut expected=vec![];
+    for r in log.replies{
+        expected.extend(r.generation.to_le_bytes());
+        expected.extend(r.submission.0.to_le_bytes());
+        let (kind,cmd,s)=match r.body{
+            ReplyBody::Fault{command_index,reason}=>(1,command_index.map_or(1<<32,u64::from),reason),
+            ReplyBody::DeviceLost{generation}=>(5,u64::from(generation),String::new()),
+            _=>unreachable!()
+        };
+        expected.push(kind);
+        expected.extend(cmd.to_le_bytes());
+        expected.extend((s.len() as u32).to_le_bytes());
+        expected.extend(s.as_bytes());
+    }
+    check_bytes!(gv_queue_journal,q,text,expected,save);
+}
+#[test]
+fn loss(){
+    let parts=["","fix: ","fix: retry","cause","fix: recover and rebuild","A; fix: x; B","; ; ","fault; ","錯誤","a\0b","a; fix: recover and rebuild","A; fix: ; ","fix: x; fix: y","fix:","\n; "];
+    for oldest in [None,Some(7),Some(u64::MAX)] {
+        journal(1,oldest,"", &[],true);
+        for &s in &parts{
+            journal(u32::MAX,oldest,"lost; fix: recover and rebuild",
+                &[(7,Some(u32::MAX),s.into()),(0,None,"again".into())],true);
+        }
+    }
+    if std::env::var_os("GV_CAPTURE").is_none(){return;}
+    let mut seed=Seed(1187);
+    let mut count=0;
+    for _ in 0..GENERATED{
+        let mut rows=vec![];
+        for _ in 0..seed.next()%4{
+            let mut parts_out=vec![];
+            for _ in 0..seed.next()%6{parts_out.push(parts[seed.next() as usize%parts.len()]);}
+            rows.push((seed.next()%3,(seed.next()%2==0).then_some(seed.next() as u32),parts_out.join("; ")));
+        }
+        journal((seed.next() as u32).max(1),(seed.next()%2==0).then_some(seed.next()%3),
+            parts[seed.next() as usize%parts.len()],&rows,false);
+        count+=1;
+    }
+    println!("generated {count}");
+}
+}

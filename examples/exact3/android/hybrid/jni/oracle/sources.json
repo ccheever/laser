@@ -1,0 +1,13 @@
+{
+  "android/hybrid/src/jni.rs": "4693770aad0ab7fc6781668ae2d10bb37a0cfec53a4591394cbd421f507212e9",
+  "android/hybrid/src/jni/clipboard.rs": "a04acb2812d00de662f812607d0a4f846479fd18c2192a79012a7801e9178e5f",
+  "android/hybrid/src/jni/dynamic_colours.rs": "eeec9dab6ac303c4d0a5986d4f975caa5ad0afa4878d4d4dbc58942b293023d1",
+  "android/hybrid/src/jni/gestures.rs": "c6727db2e6e8b0eb95efd346be9580600f8df5545efc77e638e89f966e637f29",
+  "android/hybrid/src/jni/layout.rs": "09ac7ab380655dbf56835836d9c634c4761c07d055bd1cc719548b41f2fafa43",
+  "android/hybrid/src/jni/raw.rs": "5409a848ce1244b781b5a8b7a0028fa1508a5b216a4877c153460ccfd8df45db",
+  "android/hybrid/src/jni/tier2.rs": "1cdc2cf73d36619988232eb52c5181edc88e68a65b52e8eea083f7ca14c90364",
+  "android/hybrid/src/jni/window.rs": "a3ab7ef76a7309cb9f562baf5a77df4f9192a79a73638743894ec4a67e6c6289",
+  "android/hybrid/tests/jvm_regressions.rs": "a76eab8a221954e21400b5d977aef1a28fe218bea365115b62b21f5be5bcb826",
+  "android/hybrid/tests/defect_ime_composition.rs": "00e1662337f19d70d27887ff11c6a52c47f6300771e558d8ef5be15ed616232f",
+  "android/hybrid/tests/defect_rtl_bidi_composition.rs": "323256dfd9be5a86aea084d17cf723c6af1224e3c1c76c7f56d92a79d39608ba"
+}

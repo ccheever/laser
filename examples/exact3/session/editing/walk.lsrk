@@ -1,0 +1,31 @@
+// The syntax provider loans node handles breadth first. The first
+// members handles are the optional members block. Each pair is the
+// start and length of a contiguous list of child handles. The node
+// ranges must partition all nonroots without repeats or cycles.
+@export_abi
+pub fn ses_edit_walk(members, roots: u32, edges: Slice[u32], edit stack, edit order: Slice[u32]) -> i64:
+	facets fuel
+	let count=edges.len/2
+	if edges.len%2!=0 or members>roots or roots>count: return -1
+	if stack.len<count or order.len<count: return -2
+	var end=roots
+	for node in 0..<count:
+		let size=edges[node*2+1]
+		if node>=end or edges[node*2]!=end or size>count-end: return -1
+		end+=size
+	if end!=count: return -1
+	// Components come first in the published walk, members last.
+	for i in 0..<members: stack[i]=members-1-i
+	for i in members..<roots: stack[i]=roots-1-(i-members)
+	var top=roots
+	var n: u32=0
+	while top!=0:
+		top-=1
+		let at=stack[top]
+		order[n]=at
+		n+=1
+		let first=edges[at*2]
+		let size=edges[at*2+1]
+		for i in 0..<size: stack[top+i]=first+(size-1-i)
+		top+=size
+	return as_i64(n)

@@ -1,0 +1,15 @@
+fn minimums(entries: &[&exact_gpu_device::ShaderEntryReflection]) -> Vec<((u32, u32), u64)> {
+    let mut q = vec![0u64];
+    for entry in entries {
+        for b in &entry.bindings {
+            q.extend([b.group.into(), b.binding.into(), b.min_binding_size]);
+        }
+    }
+    q[0] = (q.len() / 3) as u64;
+    assert_eq!(gv_objects_bridge::gv_objects_minimums(&mut q).unwrap(), 0);
+    q[1..]
+        .chunks_exact(3)
+        .take(q[0] as usize)
+        .map(|r| ((r[0] as u32, r[1] as u32), r[2]))
+        .collect()
+}

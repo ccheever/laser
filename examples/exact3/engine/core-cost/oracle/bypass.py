@@ -33,6 +33,7 @@ def check(label,verb,args,feature="bypass",code=9165,defaults=False,only=None):
     env.pop("CC_DEFAULTS",None)
     env.pop("CC_ONLY",None)
     if only: env["CC_ONLY"]="laser_"+only
+    if only=="cc_digits": env["EXACT_NOTES_ROWS"]="0"*256+"3"
     if defaults: env["CC_DEFAULTS"]="1"
     cmd=['cargo',verb,'--offline','--locked','-p','exact-core-cost','--features',feature,*args]
     p=subprocess.run(cmd,cwd=crate,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
@@ -60,7 +61,9 @@ check("build","build",["--lib"],"bypass-build",9166)
 check("source","build",["--lib"],"bypass-source",9167)
 
 for suite,entries in [
-    ('notes',['cc_enqueue','cc_oldest','cc_release','cc_note','cc_structure','cc_side']),
+    ('judge',sorted(set(re.findall(r'\b(cc_\w+)\(',Path('oracle/adapter/judge.rs.inc').read_text()))
+                    | {'cc_judge','cc_verdict','cc_reading_of','cc_phase','cc_row','cc_target','cc_row_name'})),
+    ('notes',['cc_settle','cc_enqueue','cc_oldest','cc_release','cc_note','cc_structure','cc_side']),
     ('classes' if sys.platform=='darwin' else 'cc_portable',['cc_probes','cc_first_hit']),
     ('cc_capture',['cc_plan','cc_advance','cc_capture_event','cc_root']),
     ('admission',['cc_missing']),
@@ -71,3 +74,14 @@ for suite,entries in [
         if suite=='counted': args.extend(['--ignored','--exact','rows_counted_work'])
         check(entry,"test",args,only=entry)
 check("cc_launch_core","run",["--example","launch_core","--","baseline"],only="cc_launch_core")
+
+# Each entry runs in isolation. The metric callback may be reached only
+# after constructing the engine, so disable it independently of dispatch.
+for example,entries in [
+    ('cc_facts',['cc_grid']),
+    ('cc_edges',['cc_list_part','cc_steps','cc_source','cc_source_part']),
+    ('hello_core',['cc_metric','cc_example','cc_complete','cc_screen','cc_session']),
+    ('notes_core',['cc_row_count','cc_env_key','cc_digits']),
+]:
+    for entry in entries:
+        check(entry,"run",["--example",example],only=entry)

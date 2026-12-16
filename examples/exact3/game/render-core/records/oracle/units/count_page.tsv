@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+count_page.lsrk	28	3	0	1	refused	0	var page=RcCountPage(next: start,used: 0,steps: 0,status: 0)
+count_page.lsrk	29	1	<	<=	refused	8	while page.next<end:
+count_page.lsrk	29	1	page.next<end	false	refused	0	while page.next<end:
+count_page.lsrk	30	1	requests.len-page.used<2	true	refused	0	if requests.len-page.used<2:
+count_page.lsrk	30	1	requests.len-page.used<2	false	refused	0	if requests.len-page.used<2:
+count_page.lsrk	30	1	<	<=	refused	0	if requests.len-page.used<2:
+count_page.lsrk	30	2	-	+	refused	0	if requests.len-page.used<2:
+count_page.lsrk	30	3	2	1	refused	0	if requests.len-page.used<2:
+count_page.lsrk	31	3	2	1	refused	0	page.status=2
+count_page.lsrk	33	3	1	0	refused	0	page.steps+=1
+count_page.lsrk	34	1	!=	==	refused	0	let query=rc_count_next(tree:,nodes:,start: page.next,end:,scan: spec.scan!=0)
+count_page.lsrk	36	2	>>	<<	refused	0	let position=as_u32(query.old>>32)
+count_page.lsrk	36	3	32	33	refused	0	let position=as_u32(query.old>>32)
+count_page.lsrk	38	1	!=	==	refused	0	let step=rc_count_step(start: page.next,end:,found: query.found,position:,product:,accepted: spec.accepted!=0)
+count_page.lsrk	38	3	0	1	refused	0	let step=rc_count_step(start: page.next,end:,found: query.found,position:,product:,accepted: spec.accepted!=0)
+count_page.lsrk	39	1	(step.actions&8)!=0	false	SURVIVED	1	if (step.actions&8)!=0:
+count_page.lsrk	39	1	(step.actions&8)!=0	true	refused	0	if (step.actions&8)!=0:
+count_page.lsrk	39	1	!=	==	refused	0	if (step.actions&8)!=0:
+count_page.lsrk	39	2	&	|	refused	0	if (step.actions&8)!=0:
+count_page.lsrk	42	1	(step.actions&1)!=0	true	refused	0	if (step.actions&1)!=0:
+count_page.lsrk	42	1	!=	==	refused	0	if (step.actions&1)!=0:
+count_page.lsrk	42	1	(step.actions&1)!=0	false	refused	0	if (step.actions&1)!=0:
+count_page.lsrk	42	2	&	|	refused	0	if (step.actions&1)!=0:
+count_page.lsrk	42	3	0	1	refused	0	if (step.actions&1)!=0:
+count_page.lsrk	42	3	1	2	refused	0	if (step.actions&1)!=0:
+count_page.lsrk	43	1	false	true	SURVIVED	1	let batch=rc_count_push(normal:,counted: false,pipeline: 0,vertices: 0,deferred: false)
+count_page.lsrk	43	1	false	true	refused	0	let batch=rc_count_push(normal:,counted: false,pipeline: 0,vertices: 0,deferred: false)
+count_page.lsrk	43	3	0	1	SURVIVED	1	let batch=rc_count_push(normal:,counted: false,pipeline: 0,vertices: 0,deferred: false)
+count_page.lsrk	45	3	1	2	refused	0	page.used+=1
+count_page.lsrk	47	1	(step.actions&2)!=0	false	refused	0	if (step.actions&2)!=0:
+count_page.lsrk	47	1	(step.actions&2)!=0	true	refused	0	if (step.actions&2)!=0:
+count_page.lsrk	47	1	!=	==	refused	0	if (step.actions&2)!=0:
+count_page.lsrk	47	2	&	|	refused	0	if (step.actions&2)!=0:
+count_page.lsrk	47	3	0	1	refused	0	if (step.actions&2)!=0:
+count_page.lsrk	50	1	!=	==	refused	0	if (step.actions&4)!=0:
+count_page.lsrk	50	1	(step.actions&4)!=0	false	refused	0	if (step.actions&4)!=0:
+count_page.lsrk	50	1	(step.actions&4)!=0	true	refused	0	if (step.actions&4)!=0:
+count_page.lsrk	50	2	&	|	refused	0	if (step.actions&4)!=0:
+count_page.lsrk	51	1	true	false	refused	0	let batch=rc_count_push(normal:,counted: true,pipeline: spec.pipeline,vertices: as_u32(product),deferred: spec.deferred!=0)
+count_page.lsrk	51	1	!=	==	refused	0	let batch=rc_count_push(normal:,counted: true,pipeline: spec.pipeline,vertices: as_u32(product),deferred: spec.deferred!=0)

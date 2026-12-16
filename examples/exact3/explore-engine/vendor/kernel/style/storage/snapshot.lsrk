@@ -1,0 +1,116 @@
+from "fields.lsrk" import ks_style_props_get
+from "inherit.lsrk" import ks_storage_inherited_id, ks_storage_has
+from "types.lsrk" import KsStyleProps, KsRows, KsRowValue, KsInheritedStyle
+from "props.lsrk" import KsPropertySnapshot, KsStoredProperty, ks_props_new, ks_props_set, ks_props_find
+
+// A slot is a schema bit's position within its block. The four blocks
+// are ordinary, cold, rare and animation. They may be lent separately.
+// Numeric rows use binary64, enum rows carry the declaration ordinal. Composite payloads are immutable source handles.
+const KS_STORAGE_SLOT: Slice[u8]=b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\xc5\x1e\x1f\x20\x21\x80\x22\xc6\xc7\xc8\xc9\x23\x24\x25\x26\x27\x28\x29\x2a\x2b\x2c\x2d\x2e\x81\x82\x83\x84\x85\x2f\x86\x87\x88\x89\x8a\x30\x31\x32\x33\x34\x35\x36\x37\x38\x39\x8b\x3a\x8c\x3b\x8d\x8e\x3c\x8f\x90\x91\xca\x92\x93\x3d\x3e\x3f\x40\x41\x42\xcb\x43\x44\x94\x45\x46\x47\x48\x49\x4a\x4b\x4c\x4d\x4e\x4f\x95\x96\x97\xff\x98\x99\x9a\x9b\x9c\x9d\x9e\x9f\x50\xcc\xcd\x51\x52\x53\x54\x55\x56\x57\x58\xce\xa0\xa1\xcf\xd0\xd1\x59\xa2\xa3\x5a\xa4\xd2\xd3\xa5\x5b\x5c\xd4\xd5\xa6\xd6\x5d\xd7\xd8\x5e\x5f\xa7\xa8\xa9\xaa\xd9\xab\x60\x61\xac\xad\xae\xaf\xb0\xb1\xb2\xb3\x62\xb4\xb5\x63\xb6\x64\x65\xb7\x66\xda\x67\xb8\xb9\xba\x68\x69\x6a\x6b\x6c\x6d\x6e\xdb\xdc\xdd\xde\xdf\x6f\xbb\xe0\x70\x71\x72\x73\xe1\xbc\xe2\xe3\xe4\xe5\x74\xbd\xbe\xbf\xc0\x75\x76\x77\xe6\xe7\xe8\x78\xe9\x79\xea\xeb\xec\xed\xee\xef\xf0\xf1\x7a\xf2\xc1\xf3\xf4\xf5\xf6\xf7\xc2\xf8\x7b\x7c\x7d\x7e\x7f\xf9\xfa\xfb\xfc\xfd\xfe\xc3\xc4"
+
+fn ks_storage_width(group: u32) -> u32:
+	if group==0: return 128
+	if group==1: return 69
+	if group==2: return 58
+	return 1
+
+fn ks_storage_index(style: KsStyleProps,group: u32) -> u32:
+	if group==0: return style.ordinary
+	if group==1: return style.cold
+	if group==2: return style.rare
+	return style.animation
+
+// The caller lends fresh, disjoint rows. Publish the four handles only
+// after filling every block. The two masks occupy slots 0 and 4 in
+// the owner's provenance words. No relative or color lease is acquired.
+@export_abi
+pub fn ks_storage_capture(raw: Slice[u64],edit blocks: Slice[KsRows],edit pool: Slice[KsRowValue]) -> KsStyleProps:
+	let none: u32=0xffffffff
+	if raw.len!=256 or blocks.len<4 or pool.len<256:
+		return KsStyleProps(mask: none,written: none,ordinary: none,rare: none,cold: none,animation: none,relative: none,kept: none)
+	var first: u32=0
+	for group in 0..<4:
+		let count=ks_storage_width(group:)
+		blocks[group]=KsRows(first:,count:,refs: 1)
+		first+=count
+	for id in 0..<256:
+		let slot=as_u32(KS_STORAGE_SLOT[id])
+		let word=as_u32(raw[id])
+		let present=(raw[id]>>32)!=0
+		let row=ks_style_props_get(id:,raw: word,present:)
+		if row.tag==31:
+			pool[slot]=KsRowValue(tag: 31,payload: id,bits: raw[id])
+		else if row.tag==32 and present:
+			pool[slot]=KsRowValue(tag: 32,payload: id,bits: as_u64(word))
+		else: pool[slot]=row
+	return KsStyleProps(mask: 0,written: 4,ordinary: 0,rare: 2,cold: 1,animation: 3,relative: none,kept: none)
+
+// Validate all four loans before touching the destination. A detached
+// block may begin anywhere, including beyond the first 256 slots.
+@export_abi
+pub fn ks_storage_project(style: KsStyleProps,blocks: Slice[KsRows],pool: Slice[KsRowValue],flags: Slice[u64],edit data: Slice[u64]) -> KsPropertySnapshot:
+	facets fuel
+	let bad=KsPropertySnapshot(width: 0,count: 0)
+	if data.len<520 or flags.len<8: return bad
+	if style.mask>flags.len-4 or style.written>flags.len-4: return bad
+	var offsets: FixedArray[u32,256]=fixed_new()
+	var pos: u32=0
+	for group in 0..<4:
+		let handle=ks_storage_index(style:,group:)
+		if handle>=blocks.len: return bad
+		let block=blocks[handle]
+		if block.refs==0 or block.count!=ks_storage_width(group:): return bad
+		if block.first>pool.len or block.count>pool.len-block.first: return bad
+		for i in 0..<block.count:
+			offsets[pos]=block.first+i
+			pos+=1
+	for id in 0..<256:
+		let row=pool[offsets[as_u32(KS_STORAGE_SLOT[id])]]
+		if row.tag>36 or row.payload!=id: return bad
+	var table=ks_props_new(width: 256,edit data:)
+	for id in 0..<256:
+		let row=pool[offsets[as_u32(KS_STORAGE_SLOT[id])]]
+		let word=id>>6
+		let set=as_u32(flags[style.mask+word]>>(id&63))&1
+		let authored=as_u32(flags[style.written+word]>>(id&63))&1
+		let item=KsStoredProperty(tag: row.tag,handle: row.payload,bits: row.bits,flags: set|(authored<<1))
+		if not ks_props_set(edit table:,edit data:,id:,value: item): return bad
+	return table
+
+// Every full snapshot is immutable while its inherited projection is
+// copied. The selection mask is independent of the two authored masks.
+@export_abi
+pub fn ks_storage_inherit(table: KsPropertySnapshot,data,selection: Slice[u64],edit saved: Slice[KsRowValue]) -> KsInheritedStyle:
+	facets fuel
+	let bad=KsInheritedStyle(first: 0,count: 0)
+	if table.width!=256 or table.count!=256 or data.len<520: return bad
+	if selection.len!=4 or saved.len<63: return bad
+	var staged: FixedArray[KsRowValue,63]=fixed_new()
+	for i in 0..<63:
+		let id=ks_storage_inherited_id(i:)
+		let item=ks_props_find(table:,data:,id:)
+		if item.tag>36 or item.handle!=id: return bad
+		staged[i]=KsRowValue(tag: item.tag,payload: item.handle,bits: item.bits)
+	for i in 0..<63:
+		let id=ks_storage_inherited_id(i:)
+		if ks_storage_has(words: selection,id:): saved[i]=staged[i]
+	return KsInheritedStyle(first: 0,count: 63)
+
+// A child compares its own composite. Inline numbers and vocabulary
+// ordinals never round trip through a Rust field comparison.
+@export_abi
+pub fn ks_storage_delta(view: KsInheritedStyle,a,b: Slice[KsRowValue],children: u64) -> u64:
+	if view.count!=63 or view.first>a.len or view.first>b.len: return 0xffffffffffffffff
+	if a.len-view.first<63 or b.len-view.first<63 or (children>>63)!=0: return 0xffffffffffffffff
+	var difference: u64=0
+	for i in 0..<63:
+		let id=ks_storage_inherited_id(i:)
+		let left=a[view.first+i]
+		let right=b[view.first+i]
+		if left.payload!=id or right.payload!=id: return 0xffffffffffffffff
+		var unequal=((children>>i)&1)!=0
+		if left.tag!=right.tag: unequal=true
+		else if left.tag==29: unequal=f64_from_bits(left.bits)!=f64_from_bits(right.bits)
+		else if left.tag==32: unequal=left.bits!=right.bits
+		if unequal: difference=difference|(as_u64(1)<<i)
+	return difference

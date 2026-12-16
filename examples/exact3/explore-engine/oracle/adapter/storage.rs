@@ -15,7 +15,7 @@ impl Posts {
     }
     pub fn push_back(&mut self, (o, a, r): (u64, u16, bool)) {
         if self.len() == (self.0.len() - 3) / 3 {
-            let mut next = vec![0; 3 + 6 * self.len()];
+            let mut next = vec![0; crate::capacity::records(self.0.len(), 3)];
             assert!(ee_grow_queue(&self.0, &mut next).unwrap());
             self.0 = next;
         }
@@ -99,7 +99,8 @@ impl<T> Pending<T> {
         for item in items {
             let mut slot = ee_pending(&mut self.links, 1).unwrap();
             if slot == 0 {
-                self.links.resize(self.links.len() * 2, 0);
+                self.links
+                    .resize(crate::capacity::grow(self.links.len()), 0);
                 slot = ee_pending(&mut self.links, 1).unwrap();
             }
             let index = slot.checked_sub(1).unwrap() as usize;
@@ -186,7 +187,7 @@ impl Default for History {
 impl History {
     pub fn push(&mut self, record: exact_model::Record) {
         if self.0[0] as usize == (self.0.len() - 1) / 2 {
-            self.0.resize(self.0.len() * 2 - 1, 0)
+            self.0.resize(crate::capacity::records(self.0.len(), 1), 0)
         }
         assert!(ee_commit(&mut self.0, record.index, record.verdict as _).unwrap())
     }

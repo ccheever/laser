@@ -1,0 +1,59 @@
+// One phase launch per walk. The last read uses the unsuffixed name.
+// The capture and advance names still include the zero-based index.
+@export_abi
+pub fn at_navigation_phase(cold,seed: Slice[u8], capture: u64, count,mode,delay: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if cold.len==0 or not at_devices_arg(cold) or not at_devices_arg(seed): return at_devices_bad
+	if mode>3 or (mode==2 and delay>count): return at_devices_bad
+	var p=at_devices_put(edit d:, p: 0, s: b"--tree\x00phase-")
+	p=at_devices_decimal(edit d:, p:, x: capture)
+	p=at_devices_put(edit d:, p:, s: b".json\x00--navigation-walk\x00walk.json\x00--url\x00")
+	p=at_devices_put(edit d:, p:, s: cold)
+	p=at_devices_put(edit d:, p:, s: b"\x00--applier-seed\x00")
+	p=at_devices_put(edit d:, p:, s: seed)
+	if mode==1: p=at_devices_put(edit d:, p:, s: b"\x00--paint-references")
+	if mode==2:
+		p=at_devices_put(edit d:, p:, s: b"\x00--delay-paint-at\x00")
+		p=at_devices_decimal(edit d:, p:, x: as_u64(delay))
+	if mode==3: p=at_devices_put(edit d:, p:, s: b"\x00--viewport-cover-work\x00yes")
+	return at_devices_put(edit d:, p:, s: b"\x00")
+
+fn at_navigation_filename(capture: u64, edit d: Slice[u8], p: u32) -> u32:
+	facets fuel
+	let q=at_devices_put(edit d:, p:, s: b"phase-")
+	return at_devices_decimal(edit d:, p: q, x: capture)
+
+fn at_navigation_checkpoint(capture: u64, index: u32, edit d: Slice[u8], p: u32) -> u32:
+	facets fuel
+	let q=at_navigation_filename(capture:, edit d:, p:)
+	let r=at_devices_put(edit d:, p: q, s: b".json.")
+	return at_devices_decimal(edit d:, p: r, x: as_u64(index))
+
+@export_abi
+pub fn at_navigation_frame(capture: u64, index,count: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if index>count: return at_devices_bad
+	var p: u32=0
+	if index==count:
+		p=at_navigation_filename(capture:, edit d:, p:)
+		p=at_devices_put(edit d:, p:, s: b".json")
+	else:
+		p=at_navigation_checkpoint(capture:, index:, edit d:, p:)
+	p=at_devices_put(edit d:, p:, s: b"\x00")
+	p=at_navigation_filename(capture:, edit d:, p:)
+	p=at_devices_put(edit d:, p:, s: b"-")
+	p=at_devices_decimal(edit d:, p:, x: as_u64(index))
+	p=at_devices_put(edit d:, p:, s: b".png\x00")
+	if index==count: return p
+	p=at_navigation_checkpoint(capture:, index:, edit d:, p:)
+	return at_devices_put(edit d:, p:, s: b".advance\x00")
+
+@export_abi
+pub fn at_navigation_appearance(id: Slice[u8], dark: bool, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if id.len==0 or not at_devices_arg(id): return at_devices_bad
+	let a=at_devices_put(edit d:, p: 0, s: b"xcrun\x00simctl\x00ui\x00")
+	let b=at_devices_put(edit d:, p: a, s: id)
+	let p=at_devices_put(edit d:, p: b, s: b"\x00appearance\x00")
+	if dark: return at_devices_put(edit d:, p:, s: b"dark\x00")
+	return at_devices_put(edit d:, p:, s: b"light\x00")

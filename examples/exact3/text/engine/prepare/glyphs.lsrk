@@ -1,0 +1,54 @@
+from "shared.lsrk" import TeSpan
+
+// A projection belongs to one validated Flow. cell counts scalar starts
+// strictly before byte. The same rule works inside a scalar and for RTL
+// glyphs delivered in reverse order. No extra per-cell table is needed.
+pub record TePrepareProjection:
+	byte: u32
+	cell: u32
+
+fn te_prepare_seek(edit cursor: TePrepareProjection, text: Slice[u8], cells, target: u32) -> bool:
+	facets no_gc, fuel
+	if target>text.len or cursor.byte>text.len or cursor.cell>cells: return false
+	if text.len==cells:
+		cursor=TePrepareProjection(byte: target, cell: target)
+		return true
+	var i=cursor.byte
+	var index=cursor.cell
+	while i<target:
+		if (text[i]&192)!=128:
+			if index>=cells: return false
+			index+=1
+		i+=1
+	while i>target:
+		i-=1
+		if (text[i]&192)!=128:
+			if index==0: return false
+			index-=1
+	cursor=TePrepareProjection(byte: target, cell: index)
+	return true
+
+@export_abi
+pub fn te_prepare_span(edit cursor: TePrepareProjection, text: Slice[u8], cells, start, end: u32) -> TeSpan:
+	facets no_gc, fuel
+	let invalid=TeSpan(start: 0xffffffff, count: 0)
+	if start>end: return invalid
+	var next=cursor
+	if not te_prepare_seek(edit cursor: next, text:, cells:, target: start): return invalid
+	let first=next.cell
+	if not te_prepare_seek(edit cursor: next, text:, cells:, target: end): return invalid
+	let last=next.cell
+	if last<first: return invalid
+	cursor=next
+	return TeSpan(start: first, count: last-first)
+
+@export_abi
+pub fn te_prepare_glyph(edit cursor: TePrepareProjection, text: Slice[u8], edit advances: Slice[f64], cluster: u32, advance: f64) -> bool:
+	facets no_gc, fuel
+	var next=cursor
+	if not te_prepare_seek(edit cursor: next, text:, cells: advances.len, target: cluster): return false
+	let index=next.cell
+	if index>=advances.len: return false
+	advances[index]=advances[index]+advance
+	cursor=next
+	return true

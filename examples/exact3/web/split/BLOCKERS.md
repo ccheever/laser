@@ -45,7 +45,10 @@ conversions can panic outside that limit. Output growth now reaches
 u32::MAX and the chain adapter returns a negative status as an error.
 Neither change removes the input limit. The pre-parse module count
 and activation header check have moved to K. Oxc still supplies the
-first syntax error and resolves the names.
+first syntax error and resolves the names. K checks reserved names before
+reading the next module and builds the ordered name and reference indexes
+from Oxc facts. The 135 lines include the still-required read and recheck
+calls. The scope decisions after each call no longer need a Rust set.
 
 See split/NOTES.md for the requested provider interfaces. The three gaps
 are integration dependencies. No compiler fix is assumed for them.
@@ -57,6 +60,12 @@ unsafe extern declarations. exact-static-web forbids unsafe code.
 Link the generated module as a separate rlib and use its safe functions.
 
 ### Word arena loan
+
+The binding index now owns an Arena[WebSplitUse] and a separate Arena[u32]
+for ranks. Helpers take the arena directly. An initial `arena_new(n)`
+for n word entries refused the first valid example because the capacity
+was in bytes. Using a growable arena and checking each push fixed it.
+The older limitation below still applies to helpers that take word slices.
 
 data_library.rs share uses maps of statement and binding indexes. Wanted
 to own this temporary storage locally and pass the initialized words

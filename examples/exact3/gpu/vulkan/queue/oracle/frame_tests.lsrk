@@ -1,0 +1,258 @@
+
+fn gv_queue_trial_state() -> GvGenerationState:
+	return GvGenerationState(session: 2, generation: 7, context: 0, surfaces: 0, pending: 0, reason_start: 0, reason_count: 0, lost: 0)
+
+fn gv_queue_trial_lease() -> GvContextLease:
+	return GvContextLease(generation: 7, instance: 8, physical: 9, device: 10, queue: 11, family: 12, profile: 13, properties: 14, compiler: 15, memory: 16, idle: 0, lost: 0)
+
+fn gv_queue_trial_object() -> GvObjectEntry:
+	return GvObjectEntry(namespace: 2, id: 9, generation: 7, native: 0, payload: 0, retained: 0, staged: 1)
+
+fn gv_queue_trial_shader() -> GvShaderEntry:
+	return GvShaderEntry(key: 11, generation: 7, capabilities: 1, stages: 3, words: 0, word_count: 1, reflection: 0, published: 0)
+
+fn gv_queue_trial_loan() -> GvFlightLoan:
+	return GvFlightLoan(serial: 66, encoder: 0, pool: 9, dedicated: 1, readbacks: 0, readback_count: 0, accepted: 0, retired: 0)
+
+@export_abi
+pub fn test_gv_queue_directory() -> bool:
+	facets fuel
+	var ds: FixedArray[GvDescriptorView, 1]=fixed_new()
+	var bs: FixedArray[GvBindingView, 4]=fixed_new()
+	var ms: FixedArray[GvAttachmentMip, 1]=fixed_new()
+	var mins: FixedArray[u64, 1]=fixed_new()
+	var d=GvDescriptorView(generation: 7, bindings: 1, binding_count: 3, mips: 0, mip_count: 1, minimums: 0, minimum_count: 1, error: 0)
+	ds[0]=d
+	var b=GvBindingView(binding: 7, kind: 3, handle: 5, generation: 7, offset: 1, bytes: 9, error: 0)
+	for i in 1..<4: bs[i]=b
+	var s=gv_queue_trial_state()
+	var o=gv_queue_trial_object()
+	for i in 0..<4:
+		var step: u32=2
+		if i==0: s.lost=1
+		if i==1: o.generation=6
+		if i==2: step=0
+		if i==3: o.payload=1
+		if gv_queue_descriptor(state: s, item: o, descriptors: ds.as_slice(), bindings: bs.as_slice(), mips: ms.as_slice(), minimums: mins.as_slice(), chunk: step)!=4: return false
+		s=gv_queue_trial_state()
+		o=gv_queue_trial_object()
+	for i in 0..<10:
+		var expected: u32=4
+		if i==0: expected=0
+		if i==1:
+			b.error=77
+			bs[3]=b
+			expected=77
+		if i==2:
+			b.error=0
+			b.generation=6
+			bs[3]=b
+		if i==3:
+			b.generation=7
+			bs[3]=b
+			ms[0]=GvAttachmentMip(width: 1, height: 1, depth: 1, error: 55)
+			expected=55
+		if i==4: d.mip_count=2
+		if i==5:
+			d.mip_count=0
+			d.minimum_count=2
+		if i==6:
+			d.minimum_count=1
+			d.binding_count=4
+		if i==7:
+			d.binding_count=3
+			d.error=33
+			expected=33
+		if i==8: d.generation=6
+		ds[0]=d
+		if gv_queue_descriptor(state: s, item: o, descriptors: ds.as_slice(), bindings: bs.as_slice(), mips: ms.as_slice(), minimums: mins.as_slice(), chunk: 2)!=expected: return false
+	var c=gv_view_open(generation: 7, start: 1, count: 3, capacity: 4, invalid: 4)
+	if gv_queue_bindings(edit cursor: c, rows: bs.as_slice(), limit: 1)!=0 or c.next!=2: return false
+	b.error=62
+	bs[2]=b
+	if gv_queue_bindings(edit cursor: c, rows: bs.as_slice(), limit: 2)!=62 or c.next!=2: return false
+	return gv_queue_bindings(edit cursor: c, rows: bs.as_slice(), limit: 0)==62
+
+@export_abi
+pub fn test_gv_queue_reflected() -> bool:
+	facets fuel
+	var ds: FixedArray[GvReflectionView, 1]=fixed_new()
+	var es: FixedArray[GvEntryView, 1]=fixed_new()
+	var bs: FixedArray[GvReflectedBinding, 1]=fixed_new()
+	var names: FixedArray[u8, 4]=fixed_new()
+	var words: FixedArray[u32, 1]=fixed_new()
+	var d=GvReflectionView(generation: 7, entries: 0, entry_count: 1, error: 0)
+	var e=GvEntryView(generation: 7, name: 1, name_bytes: 3, stage: 0, interface: 0, interface_count: 0, local_x: 1, local_y: 1, local_z: 1, bindings: 0, binding_count: 1, vertices: 0, vertex_count: 0, layouts: 0, layout_count: 0, error: 0)
+	var m=gv_queue_trial_shader()
+	for i in 0..<10:
+		var expected: u32=4
+		if i==0: expected=0
+		if i==1:
+			bs[0]=GvReflectedBinding(group: 1, binding: 2, visibility: 1, kind: 0, min_bytes: 9, error: 37)
+			expected=37
+		if i==2: e.binding_count=2
+		if i==3:
+			e.binding_count=1
+			e.name_bytes=4
+		if i==4:
+			e.error=57
+			expected=57
+		if i==5: d.entry_count=2
+		if i==6:
+			d.error=76
+			expected=76
+		if i==7: d.generation=6
+		if i==8:
+			d.generation=7
+			m.word_count=2
+		if i==9:
+			m.word_count=1
+			m.reflection=1
+		ds[0]=d
+		es[0]=e
+		if gv_queue_reflection(module: m, directories: ds.as_slice(), entries: es.as_slice(), bindings: bs.as_slice(), names: names.as_slice(), words: words.as_slice())!=expected: return false
+	return true
+
+@export_abi
+pub fn test_gv_queue_dispatch() -> bool:
+	facets fuel
+	var objects: Arena[GvObjectEntry]=arena_new(0)
+	var jobs: Arena[GvPreparedJob]=arena_new(0)
+	var shaders: Arena[GvShaderEntry]=arena_new(0)
+	var job=GvPreparedJob(ticket: 55, command: 1, pipeline: 9, layout: 2, stages: 3, fresh: 1, minimums: 0, pass: 33, made: 0, result: 0, finished: 0)
+	var object=gv_queue_trial_object()
+	if not jobs.push(job): return false
+	if gv_queue_finish_job(edit jobs:, ticket: 54, made: 88, result: -4): return false
+	if not gv_queue_finish_job(edit jobs:, ticket: 55, made: 4294967297, result: 0): return false
+	if gv_queue_finish_job(edit jobs:, ticket: 55, made: 0, result: -4): return false
+	job=jobs.at(0)
+	if gv_queue_publish_job(edit objects:, shaders:, job:, object:, key: 11, generation: 7): return false
+	let module=gv_queue_trial_shader()
+	if gv_queue_restore_module(edit shaders:, module:, generation: 6): return false
+	if not gv_queue_restore_module(edit shaders:, module:, generation: 7): return false
+	if gv_queue_restore_module(edit shaders:, module:, generation: 7): return false
+	object.staged=0
+	if gv_queue_publish_job(edit objects:, shaders:, job:, object:, key: 11, generation: 7): return false
+	object.staged=1
+	if not gv_queue_publish_job(edit objects:, shaders:, job:, object:, key: 11, generation: 7): return false
+	if gv_queue_publish_job(edit objects:, shaders:, job:, object:, key: 11, generation: 7): return false
+	let live=objects.at(0)
+	return live.native==4294967297 and live.staged==0
+
+@export_abi
+pub fn test_gv_queue_pictures() -> bool:
+	facets fuel
+	var surfaces: Arena[GvSurfaceEntry]=arena_new(0)
+	var targets: Arena[GvOffscreenTarget]=arena_new(0)
+	var pictures: Arena[GvPictureEntry]=arena_new(0)
+	var p=GvPictureEntry(view: 9, ordinal: 0, image: 1, image_view: 2, index: 3, wait: 4, signal: 5, command: 6, format: 7, width: 10, height: 11, rotation: 0, readback: 0, consumed: 0)
+	if gv_queue_record_picture(edit pictures:, surfaces:, targets:, item: p): return false
+	var target=GvOffscreenTarget(view: 9, width: 10, height: 11, attached: 0)
+	if not targets.push(target): return false
+	if gv_queue_record_picture(edit pictures:, surfaces:, targets:, item: p): return false
+	target.attached=1
+	targets[0]=target
+	if not gv_queue_record_picture(edit pictures:, surfaces:, targets:, item: p): return false
+	p.ordinal=1
+	if gv_queue_record_picture(edit pictures:, surfaces:, targets:, item: p): return false
+	p.view=15
+	if not surfaces.push(GvSurfaceEntry(view: 15, native: 10, width: 10, height: 11, format: 7, chain: 1, retired: 4294967295, readback: 0, status: 0)): return false
+	if not gv_queue_record_picture(edit pictures:, surfaces:, targets:, item: p): return false
+	if gv_queue_draw(edit pictures:, view: 15, command: 7): return false
+	if not gv_queue_draw(edit pictures:, view: 15, command: 6): return false
+	if gv_queue_draw(edit pictures:, view: 15, command: 6): return false
+	return gv_queue_draw(edit pictures:, view: 9, command: 6)
+
+@export_abi
+pub fn test_gv_queue_pool() -> bool:
+	facets fuel
+	var pools: Arena[GvQueryPoolLease]=arena_new(0)
+	if not pools.push(GvQueryPoolLease(pool: 41, capacity: 4096, passes: 0, overflow: 88, busy: 0)): return false
+	if gv_queue_timing(edit pools:, passes: 0)!=1: return false
+	if gv_queue_timing(edit pools:, passes: 2051)!=0: return false
+	let pool=pools.at(0)
+	if pool.passes!=2051 or pool.overflow!=3 or pool.busy!=1: return false
+	if gv_queue_timing(edit pools:, passes: 1)!=1: return false
+	var chunk=GvStagingChunk(buffer: 5, capacity: 90, used: 67, prepared: 1, recycled: 0, idle: 0)
+	var lease=gv_queue_trial_lease()
+	var loan=gv_queue_trial_loan()
+	if gv_queue_recycle(edit chunk:, lease:, loan:, uncertain: false): return false
+	chunk.recycled=1
+	if gv_queue_recycle(edit chunk:, lease:, loan:, uncertain: true): return false
+	lease.idle=1
+	if gv_queue_recycle(edit chunk:, lease:, loan:, uncertain: false): return false
+	lease.idle=0
+	loan.accepted=1
+	if gv_queue_recycle(edit chunk:, lease:, loan:, uncertain: false): return false
+	loan.retired=1
+	chunk.recycled=0
+	if not gv_queue_recycle(edit chunk:, lease:, loan:, uncertain: false): return false
+	return chunk.used==0 and chunk.idle==1
+
+@export_abi
+pub fn test_gv_queue_accept_tables() -> bool:
+	facets fuel
+	var live: Arena[GvHazardEntry]=arena_new(0)
+	var changes: Arena[GvHazardEntry]=arena_new(0)
+	var rows: Arena[GvPassCacheRow]=arena_new(0)
+	var loan=gv_queue_trial_loan()
+	var item=GvPassCacheRow(kind: 1, identity: 1, handle: 88, serial: 0, views: 1, pending: 1)
+	let base=GvHazardEntry(space: 2, resource: 3, mip: 4, layer: 5, layout: 6, write_stages: 7, write_access: 8, available: 9, reads: 10, visible: 11, undefined: 0)
+	var delta=base
+	delta.layout=21
+	if not changes.push(delta): return false
+	if gv_queue_overlay(edit live:, changes:, base:, loan:): return false
+	if gv_queue_accept_pass(edit rows:, item:, loan:, completed: 0, limit: 1)!=4: return false
+	loan.accepted=1
+	delta.undefined=2
+	changes[0]=delta
+	if gv_queue_overlay(edit live:, changes:, base:, loan:): return false
+	delta.undefined=0
+	changes[0]=delta
+	if not gv_queue_overlay(edit live:, changes:, base:, loan:): return false
+	let current=live.at(0)
+	if current.layout!=21: return false
+	if gv_queue_accept_pass(edit rows:, item:, loan:, completed: 0, limit: 1)!=0: return false
+	loan.serial=67
+	item.identity=2
+	if gv_queue_accept_pass(edit rows:, item:, loan:, completed: 65, limit: 1)!=3: return false
+	if gv_queue_accept_pass(edit rows:, item:, loan:, completed: 66, limit: 1)!=0: return false
+	let after=rows.at(0)
+	return after.identity==2 and after.serial==67 and after.pending==0 and rows.len==1
+
+@export_abi
+pub fn test_gv_queue_native_failure() -> bool:
+	facets fuel
+	var calls: Arena[GvNativeOutcome]=arena_new(0)
+	var lease=gv_queue_trial_lease()
+	var state=gv_queue_trial_state()
+	let text=gv_native_error(kind: 3, native: 0, a: 99, b: 0)
+	if gv_queue_failure(edit calls:, edit lease:, edit state:, point: 39, error: text, count: 77)!=0: return false
+	let row=calls.at(0)
+	if row.error.text!=99 or row.text_len!=77 or row.point!=39 or state.lost!=0: return false
+	if gv_queue_failure(edit calls:, edit lease:, edit state:, point: 40, error: text, count: 77)!=4: return false
+	if gv_queue_failed_submit(edit calls:, edit lease:, edit state:, point: 8, phase: 2, native: -4)!=4: return false
+	if gv_queue_failed_submit(edit calls:, edit lease:, edit state:, point: 8, phase: 1, native: -1)!=2 or state.lost!=0: return false
+	if gv_queue_failed_submit(edit calls:, edit lease:, edit state:, point: 8, phase: 0, native: 2)!=2: return false
+	if state.lost!=1 or lease.lost!=0: return false
+	state.lost=0
+	if gv_queue_failed_submit(edit calls:, edit lease:, edit state:, point: 8, phase: 0, native: -4)!=2: return false
+	if state.lost!=1 or lease.lost!=1: return false
+	if gv_queue_failed_submit(edit calls:, edit lease:, edit state:, point: 8, phase: 1, native: -4)!=1: return false
+	let last=calls.at(1)
+	return calls.len==2 and last.error.native==-4 and last.point==8
+
+@export_abi
+pub fn test_gv_queue_post() -> bool:
+	facets fuel
+	var reason: FixedArray[u8, 4]=fixed_new()
+	var faults: Arena[GvQueuedFault]=arena_new(0)
+	var source=GvUpdateCallback(source: 1, run: 44, request: 0, thread: 4, untaken: 0, terminal: 0, posted: 0)
+	var item=GvQueuedFault(ordinal: 8, serial: 19, submission: 33, command: 7, reason_start: 1, reason_count: 4, published: 0)
+	if gv_queue_notify(edit faults:, edit source:, item:, reason: reason.as_slice())!=4: return false
+	item.reason_count=3
+	if gv_queue_notify(edit faults:, edit source:, item:, reason: reason.as_slice())!=1: return false
+	if gv_queue_notify(edit faults:, edit source:, item:, reason: reason.as_slice())!=4: return false
+	item.ordinal=9
+	if gv_queue_notify(edit faults:, edit source:, item:, reason: reason.as_slice())!=0: return false
+	return source.request==44 and source.posted==1 and faults.len==2

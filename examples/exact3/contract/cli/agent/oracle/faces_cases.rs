@@ -106,6 +106,8 @@ fn main() {
         json!([[],{},{"digest":"stay"}]),
         json!({}),
         json!({"digest":null}),
+        json!({"digest":{},"meta":{"digest":[]}}),
+        json!({"digest":[],"meta":{"digest":{}}}),
     ] {
         let mut removed = v.clone();
         if let Some(map) = removed.as_object_mut() {

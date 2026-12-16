@@ -1,0 +1,6 @@
+@export_abi
+fn test_te_word_termination() -> bool:
+	facets no_gc, fuel
+	var words: Arena[u64]=arena_new(0)
+	if not words.push(2): return false
+	return te_css_has(words:, byte: 2) and not te_css_has(words:, byte: 1)

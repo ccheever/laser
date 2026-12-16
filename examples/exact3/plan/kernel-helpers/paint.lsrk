@@ -8,27 +8,65 @@ fn kh_hex_color(c: u32, edit dst: Slice[u8], pos: u32) -> u32:
 		dst[pos+1+i]=gr_HEX[(c>>(28-i*4))&15]
 	return pos+9
 
+// Rust's theme::resolved reads a token only for a nonblank text that is
+// no hex literal and that, unless it is a synthetic token (one with a
+// parenthesis), has no space or '#'. Bit 0 reads the name, bit 1 also a
+// role's spelling, which a synthetic token never matches.
+@export_abi
+pub fn kh_token_named(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(s): return 0
+	let t=sc_trim(s)
+	let text=s.tail(t.a).take(t.b-t.a)
+	if text.len==0 or text[0]==35: return 0
+	var synthetic=false
+	var plain=true
+	for i in 0..<text.len:
+		if text[i]==40: synthetic=true
+		if text[i]==32 or text[i]==35: plain=false
+	if synthetic: return 1
+	if plain: return 3
+	return 0
+
+// Color::parse of the trimmed text, the legacy parser: 1 with the
+// colour, else 0.
+fn kh_legacy(s: Slice[u8], edit color: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let t=sc_trim(s)
+	let fixed=svg_parse_srgb(s.tail(t.a).take(t.b-t.a))
+	if fixed==0: return 0
+	color[0]=as_u32(fixed)
+	return 1
+
+// decorations::face_color with the plan's theme bound. A token's value
+// is parsed as written and, when it is no colour, the face's own text is
+// read by the legacy parser. A handle request (tag 4..6) carries the
+// exact text Rust's interner receives: the token's value, or the
+// trimmed face text.
 fn kh_paint_color(p,key,saved,s: Slice[u8], tuple: u32, edit color: Slice[u32], edit buf: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if not kh_allowed_paint(p:,s:): return 0
 	let span=sc_trim(s)
 	let text=s.tail(span.a).take(span.b-span.a)
-	let n=kh_count(p:,t:15)
+	let named=kh_token_named(s)
+	var n: u32=0
+	if named!=0: n=kh_count(p:,t:15)
 	for i in 0..<n:
 		let row=kh_at(p:,t:15,i:6*i)
 		if p.read_u32_le(row+12)!=0: continue
 		let role=kh_str(p:,id:p.read_u32_le(row+4))
 		if not kh_is(p:,a:kh_str(p:,id:p.read_u32_le(row)),text:):
-			if text.len==0 or not gr_ci(a:p.tail(role+4).take(p.read_u32_le(role)),b:text): continue
+			if (named&2)==0 or not gr_ci(a:p.tail(role+4).take(p.read_u32_le(role)),b:text): continue
 		let result=kh_theme_entry(p:,key:,saved:,i:,tuple:,edit dst:buf)
 		if as_u32(result)==KH_NO: return KH_NO
 		if result!=0:
 			let tag=kh_face_color(raw:buf.take(as_u32(result)),edit dst:color)
 			if tag>=4: color[0]=as_u32(result)
-			return tag
+			if tag!=0: return tag
+			return kh_legacy(s:text,edit color:)
 	let tag=kh_face_color(raw:s,edit dst:color)
 	if tag>=4:
-		color[0]=gr_put(edit dst:buf,p:0,s:)
+		color[0]=gr_put(edit dst:buf,p:0,s:text)
 		if color[0]==KH_NO: return KH_NO
 	return tag
 
@@ -110,9 +148,11 @@ fn kh_render_json(j: Slice[u32], d: Slice[u8], root: u32, edit dst: Slice[u8]) -
 @export_abi
 pub fn kh_atom_face_paint(p,key,saved,s,reply: Slice[u8], tuple, column, mode: u32, edit j: Slice[u32], edit d: Slice[u8], edit buf: Slice[u8], edit bad: Slice[u8], edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
-	if column>1 or not gr_utf8(s) or d.len<s.len or j.len/12<s.len+2: return 0xffffffffffffffff
+	if column>1 or d.len<s.len or j.len/12<s.len+2: return 0xffffffffffffffff
+	// A resumed call reads the text its first call checked.
 	var resumed=(mode&2)!=0
 	if not resumed:
+		if not gr_utf8(s): return 0xffffffffffffffff
 		if not base_accept(s): return as_u64(gr_put(edit dst:,p:0,s:))
 		var doc=gr_doc()
 		let root=kh_json(s:,edit j:,edit d:,edit doc:)
@@ -138,7 +178,11 @@ pub fn kh_atom_face_paint(p,key,saved,s,reply: Slice[u8], tuple, column, mode: u
 				if resumed:
 					resumed=false
 					end=gr_put(edit dst:d,p:next,s:reply)
-					refused=reply.len==0
+					// A refused handle leaves the face's text to the legacy
+					// parser, as Rust's face_color does after a token's value.
+					if reply.len==0:
+						refused=kh_legacy(s:d.tail(start).take(len),edit color:color.as_mut_slice())==0
+						if not refused: end=kh_paint_wire(tag:1,column:,color:color.as_slice(),edit d:,pos:next)
 				else:
 					var tag: u32=0
 					if (mode&1)!=0 and kh_count(p:,t:15)==0 and kh_allowed_paint(p:,s:d.tail(start).take(len)):
@@ -173,3 +217,20 @@ pub fn kh_syntax(s: Slice[u8], edit j: Slice[u32], edit d: Slice[u8], edit dst: 
 	let n=gr_syntax_error(doc:,edit dst:tmp.as_mut_slice())
 	let prefix=b"invalid grants.json: "
 	return gr_put(edit dst:,p:0,s:tmp.as_slice().take(n).tail(prefix.len))
+
+@export_abi
+pub fn kh_legacy_color(s: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(s) or dst.len<1: return 0
+	return kh_legacy(s:,edit color:dst)
+
+// The span [dst[0], dst[1]) of s without its leading and trailing white
+// space, as Rust's str::trim.
+@export_abi
+pub fn kh_trim(s: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if dst.len<2: return KH_NO
+	let t=sc_trim(s)
+	dst[0]=t.a
+	dst[1]=t.b
+	return t.b-t.a

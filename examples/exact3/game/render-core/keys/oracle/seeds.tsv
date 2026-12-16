@@ -39,3 +39,5 @@ decode_root	table.root=12	table.root=11
 slot_snapshot	snapshot=candidate	snapshot=rc_slots_new(renderer:)
 slot_time	field: 0) and not timed	field: 0) and timed
 word_start	src[selection.words+i]	src[i]
+undeclared_text	 registers shader text with no recorded selection	 registers shader text with a recorded selection
+unrecorded_text	 was registered without its selection recorded	 was registered with its selection recorded

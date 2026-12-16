@@ -403,3 +403,64 @@ u32::MAX and each byte input must fit in a single slice. A larger
 native source or diagnostic needs segmented transfer. The generated
 comparisons do not exercise this range. These limitations and the
 failed package comparison leave carried.rs partial at rung 1.
+
+## Independent audit follow-up
+
+The depth limit is observable without random collisions. With every
+one-hot key present, zero takes the left branch at every bit. The
+final discriminator separates zero from one. Stopping one step early
+makes lookup return a branch, so admission loses a valid answer. The
+63-bit control passed and the 64-bit case failed on the shortened walk.
+
+The older capacity and saved-row cases did check specific shortages,
+including a 27-byte source, but never retried a growing trace. A
+27-byte source needs two data cells under either rounding rule. The
+first excess byte at sizes 1, 25, 49 and 73 distinguishes the formulas.
+The new test also checks one word short of the exact allocation. That
+catches the undersized chain before a write can corrupt another cell.
+Both review mutations now have runtime witnesses in the directed batch.
+
+The refreshed Rust traces have 2,040 operations across 20 streams.
+The replay now lends a 16-word prefix, retries requests for growth
+and checks 300 pending and queued tickets and a 300-row loss drain.
+The underlying 4,096-word fixture is sufficient for these vectors.
+The three builds and Wasm passed all 36 cases. The private message
+and saved-source comparisons now compose UTF-8 boundary scalars,
+invalid sequences and multi-cell inputs. Each reported 488,472 valid
+and 511,528 invalid inputs. These are comparisons of the carrier byte
+entries. The host still delivers an engine Reply object.
+
+The uncached directed run on 3214567e rejected all 31 edits. A separate
+three-file laser test run took the original combined program and one
+copy per review mutation. It returned 106 passes and two failures
+across the three entries. The failures were trace 17 on M13 and the
+saved boundaries test on M6. No entry was invalidated. The result
+receipt compares the full input set, including sources outside the
+assembled file. Stale samples carry no current counts. The published
+startup result is retained as history. The updated channel sample has
+one equivalent return-value mutation and 39 fast refusals.
+
+Comparing the same correct text cannot distinguish two formatters.
+The binding probe now changes just the first returned byte of a
+dedicated diagnostic after a successful K call. Replacing failed()
+with the reviewer's Rust formatting gave the original text and failed
+the control. The other binding checks still cover omitted calls and
+default substitutions. No general claim about arbitrary equivalent
+Rust rewrites follows from these probes.
+
+The engine API's EaReply in engine/api/types.lsrk describes ranges
+and a payload handle. It supplies no owned inbox store shared with
+this group. The lead's SesNotice still transfers a handle. The Rust
+adapter releases the payload vector and shrinks the word loan at
+retirement, after K invalidates the old generation. A live channel
+retains its peak capacity. The host owns elapsed time, condition waits,
+file probes, captured callbacks and engine calls. The single-slice
+limits still prevent a complete source claim.
+
+The resident group's ses_called decides the route from live, retired
+and dispatched flags. The surrounding actor still stores typed replies
+and replay entries in Rust. In particular, captured_calls_tests builds
+a CoreEngine and calls State::called directly. calls_tests also injects
+replies this way. A channel-only replay misses these inputs. The CLI
+cases use support::Scratch and a real resident or worker process.
+These three rows still have no complete path through K.

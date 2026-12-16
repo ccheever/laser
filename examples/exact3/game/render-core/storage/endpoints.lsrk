@@ -26,17 +26,44 @@ fn rc_pose_store(edit dst: Slice[u32], p: GMPose) -> bool:
 	dst[9]=f32_to_bits(p.s.z)
 	return true
 
-@export_abi
-pub fn rc_pose_admit(src: Slice[u32], edit dst: Slice[u32]) -> bool:
-	facets no_gc
-	if src.len!=10: return false
-	return rc_pose_store(edit dst:,p: gm_admitted(p: rc_pose_value(src:)))
+fn rc_storage_nan(raw: u32) -> bool:
+	return (raw&0x7fffffff)>0x7f800000
+
+fn rc_storage_invalid(negative: bool) -> u32:
+	if negative: return 0xffc00000
+	return 0x7fc00000
 
 @export_abi
-pub fn rc_pose_mix(before, now: Slice[u32], phase: u32, edit dst: Slice[u32]) -> bool:
-	facets no_gc
+pub fn rc_pose_admit(src: Slice[u32], negative: bool, edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if src.len!=10: return false
+	if not rc_pose_store(edit dst:,p: gm_admitted(p: rc_pose_value(src:))): return false
+	var bad=rc_storage_invalid(negative:)
+	for j in 0..<3:
+		if rc_storage_nan(raw: src[j]):
+			bad=src[j]|0x400000
+			break
+	for i in 0..<3:
+		if rc_storage_nan(raw: dst[i]): dst[i]=bad
+	for i in 7..<10:
+		if rc_storage_nan(raw: dst[i]): dst[i]=src[i]
+	return true
+
+@export_abi
+pub fn rc_pose_mix(before, now: Slice[u32], phase: u32, negative: bool, edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
 	if before.len!=10 or now.len!=10: return false
-	return rc_pose_store(edit dst:,p: gm_pose_lerp(a: rc_pose_value(src: before),b: rc_pose_value(src: now),phase: f32_from_bits(phase)))
+	if not rc_pose_store(edit dst:,p: gm_pose_lerp(a: rc_pose_value(src: before),b: rc_pose_value(src: now),phase: f32_from_bits(phase))): return false
+	for i in 0..<10:
+		if not rc_storage_nan(raw: dst[i]): continue
+		var raw=rc_storage_invalid(negative:)
+		if rc_storage_nan(raw: phase): raw=phase|0x400000
+		if rc_storage_nan(raw: now[i]): raw=now[i]|0x400000
+		if rc_storage_nan(raw: before[i]): raw=before[i]|0x400000
+		if phase==0x3f800000: raw=now[i]
+		if (phase&0x7fffffff)==0: raw=before[i]
+		dst[i]=raw
+	return true
 
 @export_abi
 pub fn rc_pose_encode(src: Slice[u32], edit dst: Slice[u8]) -> u32:

@@ -112,3 +112,13 @@ adapter projects the handles back into three owned paths. K also
 selects the archive launcher and both TOML assignments. Rust splices
 the arguments, installs the environment and executes the command.
 The overlay touches only the disposable workspace.
+
+## Workspace input
+
+The disposable catalogue.rs uses manifest.rs to pass the original
+Cargo.toml byte slice, mutable event words, parser text and output to
+at_catalogue_manifest. A result of -4294967297 requires new scratch.
+Otherwise the magnitude gives the byte count and a negative result
+denotes an error. K writes the full message. Repeated calls for a short
+destination use the same input. The installed adapter has no fallback
+to a Rust parser or renderer.

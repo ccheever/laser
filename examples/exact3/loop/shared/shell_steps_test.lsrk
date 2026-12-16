@@ -1,0 +1,74 @@
+from "shell_steps.lsrk" import lo_shlex_split, lo_steps
+
+// Host entries for the Wasm replay.
+@export_abi
+pub fn lo_shlex_split_abi(line: Slice[u8], edit text: Slice[u8], edit words: Slice[u64]) -> u64:
+	return lo_shlex_split(line:, edit text:, edit words:)
+
+@export_abi
+pub fn lo_steps_abi(line: Slice[u8], edit text: Slice[u8], edit list: Slice[u64], edit work: Slice[u64]) -> u64:
+	return lo_steps(line:, edit text:, edit list:, edit work:)
+
+fn lo_steps_t_word(text: Slice[u8], span: u64, word: Slice[u8]) -> bool:
+	return as_u32(span&0xffffffff)==word.len and text.eq_at(as_u32(span>>32), word)
+
+fn lo_steps_t_head(joined, assignments, words: u64) -> u64:
+	return joined|(assignments<<8)|(words<<32)
+
+// Quotes, escapes, a quoted empty word, a # inside a word and a comment.
+pub fn test_lo_steps_split_words() -> bool:
+	var text: FixedArray[u8,128]=fixed_new()
+	var words: FixedArray[u64,16]=fixed_new()
+	let line=b"a 'b c' \"d\\\"e\\x\" f\\ g '' h#i #j k\nl"
+	let n=lo_shlex_split(line:, edit text: text.as_mut_slice(), edit words: words.as_mut_slice())
+	if n!=7: return false
+	let t=text.as_slice()
+	let w=words.as_slice()
+	return lo_steps_t_word(text: t, span: w[0], word: b"a") and lo_steps_t_word(text: t, span: w[1], word: b"b c") and lo_steps_t_word(text: t, span: w[2], word: b"d\"e\\x") and lo_steps_t_word(text: t, span: w[3], word: b"f g") and lo_steps_t_word(text: t, span: w[4], word: b"") and lo_steps_t_word(text: t, span: w[5], word: b"h#i") and lo_steps_t_word(text: t, span: w[6], word: b"l")
+
+// An open quote and a final backslash refuse after the words before them;
+// a short text or word buffer asks for more.
+pub fn test_lo_steps_split_refusals() -> bool:
+	var text: FixedArray[u8,64]=fixed_new()
+	var words: FixedArray[u64,8]=fixed_new()
+	let open=lo_shlex_split(line: b"a b 'c", edit text: text.as_mut_slice(), edit words: words.as_mut_slice())
+	if open!=0x8000000000000002: return false
+	if not lo_steps_t_word(text: text.as_slice(), span: words[1], word: b"b"): return false
+	if lo_shlex_split(line: b"a\\", edit text: text.as_mut_slice(), edit words: words.as_mut_slice())!=0x8000000000000000: return false
+	if lo_shlex_split(line: b"x \"a\\", edit text: text.as_mut_slice(), edit words: words.as_mut_slice())!=0x8000000000000001: return false
+	if lo_shlex_split(line: b"a b c d e f g h i", edit text: text.as_mut_slice(), edit words: words.as_mut_slice())!=0xc000000000000000: return false
+	var small: FixedArray[u8,12]=fixed_new()
+	if lo_shlex_split(line: b"abcdefgh", edit text: small.as_mut_slice(), edit words: words.as_mut_slice())!=0xc000000000000000: return false
+	return lo_shlex_split(line: b"", edit text: small.as_mut_slice(), edit words: words.as_mut_slice())==0
+
+// env, assignments and a nested sh -c: the script's steps inherit the
+// outer assignments and the first takes the outer separator.
+pub fn test_lo_steps_nested() -> bool:
+	var text: FixedArray[u8,256]=fixed_new()
+	var list: FixedArray[u64,32]=fixed_new()
+	var work: FixedArray[u64,64]=fixed_new()
+	let line=b"true ; env A=1 sh -c 'B=2 cargo test&&bun test x' | tail"
+	let n=lo_steps(line:, edit text: text.as_mut_slice(), edit list: list.as_mut_slice(), edit work: work.as_mut_slice())
+	if n!=4: return false
+	let t=text.as_slice()
+	let l=list.as_slice()
+	if l[0]!=lo_steps_t_head(joined: 0, assignments: 0, words: 1) or not lo_steps_t_word(text: t, span: l[1], word: b"true"): return false
+	if l[2]!=lo_steps_t_head(joined: 3, assignments: 2, words: 2): return false
+	if not lo_steps_t_word(text: t, span: l[3], word: b"A=1") or not lo_steps_t_word(text: t, span: l[4], word: b"B=2"): return false
+	if not lo_steps_t_word(text: t, span: l[5], word: b"cargo") or not lo_steps_t_word(text: t, span: l[6], word: b"test"): return false
+	if l[7]!=lo_steps_t_head(joined: 1, assignments: 1, words: 3): return false
+	if not lo_steps_t_word(text: t, span: l[8], word: b"A=1") or not lo_steps_t_word(text: t, span: l[11], word: b"x"): return false
+	return l[12]==lo_steps_t_head(joined: 4, assignments: 0, words: 1) and lo_steps_t_word(text: t, span: l[13], word: b"tail")
+
+// An empty line is one empty step; separators in a row leave empty steps;
+// a refused script refuses the line.
+pub fn test_lo_steps_edges() -> bool:
+	var text: FixedArray[u8,128]=fixed_new()
+	var list: FixedArray[u64,32]=fixed_new()
+	var work: FixedArray[u64,64]=fixed_new()
+	if lo_steps(line: b"", edit text: text.as_mut_slice(), edit list: list.as_mut_slice(), edit work: work.as_mut_slice())!=1 or list[0]!=0: return false
+	if lo_steps(line: b"a || ;", edit text: text.as_mut_slice(), edit list: list.as_mut_slice(), edit work: work.as_mut_slice())!=3: return false
+	if list[2]!=lo_steps_t_head(joined: 2, assignments: 0, words: 0) or list[3]!=lo_steps_t_head(joined: 3, assignments: 0, words: 0): return false
+	if lo_steps(line: b"a && sh -c '\"x'", edit text: text.as_mut_slice(), edit list: list.as_mut_slice(), edit work: work.as_mut_slice())!=0x8000000000000000: return false
+	var short: FixedArray[u64,2]=fixed_new()
+	return lo_steps(line: b"a b", edit text: text.as_mut_slice(), edit list: short.as_mut_slice(), edit work: work.as_mut_slice())==0xc000000000000000

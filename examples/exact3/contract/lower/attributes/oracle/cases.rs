@@ -47,6 +47,15 @@ fn attrs(s: &str) -> Vec<Attr> {
                 "?" => Expr::Ident("dynamic".into(), span),
                 "true" => Expr::Bool(true, span),
                 "false" => Expr::Bool(false, span),
+                _ if v.starts_with("~~") => Expr::Unary(
+                    contract_syntax::UnOp::Neg,
+                    Box::new(Expr::Unary(
+                        contract_syntax::UnOp::Neg,
+                        Box::new(Expr::Number(v[2..].parse().unwrap(), span)),
+                        span,
+                    )),
+                    span,
+                ),
                 _ if v.starts_with('~') => Expr::Unary(
                     contract_syntax::UnOp::Neg,
                     Box::new(Expr::Number(v[1..].parse().unwrap(), span)),
@@ -139,6 +148,39 @@ fn scroll() {
         random.push(format!("{}|{}", pick(), pick()));
     }
     samples.extend(random.iter().map(String::as_str));
+    samples.extend([
+        "position=absolute|top=?",
+        "position=absolute|bottom=?",
+        "position=absolute|top=?|bottom=?",
+        "position=absolute|inset-block-start=?",
+        "position=absolute|top=?|inset-block-end=?",
+        "flex-grow=~~0.5|inset-block-start=?",
+        "flex-grow=~~0|inset-block-start=?",
+        "flex-grow=~~-0.5|inset-block-start=?",
+        "flex-shrink=~~0",
+        "min-height=~~0",
+        "flex=~~0",
+        "flex=~~1",
+        "display=flex|flex-direction=row-reverse|height=2",
+        "display=flex|flex-direction=column-reverse|height=2",
+        "display=flexible|flex-direction=column|height=2",
+        "display=block|flex-direction=column|height=2",
+        "display=flex|flex-direction=row|height=2",
+        "display=flex|flex-direction=column|height=2",
+        "flex-grow=true",
+        "flex-grow=false",
+        "flex-grow=#0",
+        "flex=true",
+        "flex-shrink=true|min-height=#0",
+        "flex=0.000000000000000000000000000000000000000000000000000000000000000000000000000001 0 0%",
+        "flex-basis=0.0000000000000000000000000000000000000000000000000000000000000000000000000000000%",
+        "display=                                                                       grid",
+        "width=                                                                      AUTO|aspect-ratio=1",
+        "flex-direction=column------------------------------------------------------------------|display=flex|height=3",
+        "display=grid|display=flex|height=auto|x=?|x=?|y=?|z=?|y=?|height=20|flex-direction=column",
+        "overflow-y=hidden|x=?|y=?|z=?|a=?|b=?|c=?|d=?|overflow-y=visible",
+        "flex=none|flex-shrink=#1|x=?|x=?|x=?|x=?|x=?|x=?|flex=none",
+    ]);
     for (i, s) in samples.into_iter().enumerate() {
         let a = attrs(s);
         let tag = ["column", "button", "scroll", "view", "row"][i % 5];
@@ -171,6 +213,7 @@ fn scroll() {
             ],
         ),
         ("box", vec![(Display, "grid")]),
+        ("box", vec![(Display,"grid"),(Display,"flex"),(FlexDirection,"column"),(Display,"flex"),(Display,"flex"),(Display,"flex"),(Display,"flex"),(Display,"flex"),(Display,"flex")]),
         (
             "box",
             vec![(Display, "flex"), (FlexDirection, "column-reverse")],
@@ -271,6 +314,11 @@ fn content() {
     for t in ["dd", "dt", "text"] {
         one(t, "view", true, "", "");
     }
+    one("view", "", false, "", "dd");
+    one("view", "dl", false, "", "dd");
+    one("text", "", false, "", "dt");
+    one("dl", "", false, "", "...................................................................................長 row");
+    one("view", "", false, "x=?|x=?|x=?|x=?|x=?|x=?|x=?|x=?|scope=bad", "dt");
     for kids in [
         "dd",
         "dt",
@@ -281,6 +329,9 @@ fn content() {
         "dd ?",
         "row column",
         "? dd dt ?",
+        "? ? ? ? ? ? ? ? dt view",
+        "dd ? ? ? ? ? ? ? ? dt",
+        "row ? ? ? ? ? ? ? ? dd",
     ] {
         one("dl", "", false, "", kids);
         one("column", "dl", false, "", kids);
@@ -348,6 +399,11 @@ fn bodies() {
             vec![row()],
         )],
         vec![Node::Empty(span), row(), Node::Empty(span)],
+        vec![branch(vec![row()], vec![row(), el("view", 3)])],
+        vec![branch(vec![el("view", 3), row()], vec![]), row()],
+        vec![branch(vec![row(), row()], vec![row(), row()])],
+        vec![branch(vec![row(),row(),row(),row()],vec![row(),row(),other(),row()]),row()],
+        vec![row(),row(),row(),row(),row(),row(),row(),row(),row()],
     ] {
         for tag in ["table", "view"] {
             let answer_nodes = tables::implied_bodies(tag, &children, span, 71);
@@ -578,6 +634,7 @@ pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     match_frames(l,scope);
     bytecode(l, scope);
     subjects(l, scope);
+    scoped_subjects(l);
     transfer(l, scope);
     drag(l);
     handler_lookup(l,scope);
@@ -1320,5 +1377,14 @@ fn handler_bound(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
         assert_eq!(err.id,"lower-named-argument");
         assert_eq!(err.span,span);
         assert_eq!(published.len(),before);
+    }
+}
+
+#[test]
+fn handler_events() {
+    let events = exact_plan::EventKind::ALL.into_iter().map(|kind|kind.name());
+    for name in events.chain(["", "Press", "keydown", "pancance", "pan\0", "雪", "press ", "onpress"]) {
+        let wire=handlers::event_wire(name).map_or(u32::MAX,u32::from);
+        answer("event_wire",format!("cl_handlers_kind(name:{})=={wire}",lit(name)));
     }
 }

@@ -1,0 +1,49 @@
+from "types.lsrk" import AtSpan
+from "provider_session.lsrk" import AtProviderSession, AtProviderSelection, at_provider_session, at_provider_select, at_provider_find, at_provider_commit, at_provider_release
+
+fn provider_choice(id: u32) -> AtProviderSelection:
+	return AtProviderSelection(extension_id: id, views: AtSpan(start: 1, length: 1), modules: AtSpan(start: 0, length: 2), target: 6, schema: 5, grants: AtSpan(start: 2, length: 0))
+
+@export_abi
+pub fn test_at_provider_session_rows() -> bool:
+	facets fuel
+	var j=at_provider_session(generation: 14)
+	var rows: Arena[AtProviderSelection]=arena_new(0)
+	if j.phase!=0 or j.count!=0 or j.receipt!=0xffffffff: return false
+	for i in 0..<12:
+		var r=provider_choice(id: i)
+		var g: u64=14
+		if i==0: g=15
+		if i==1: r.extension_id=0xffffffff
+		if i==2: r.schema=0xffffffff
+		if i==3: r.target=0xffffffff
+		if i==4: r.views=AtSpan(start: 1, length: 2)
+		if i==5: r.modules=AtSpan(start: 3, length: 0)
+		if i==6: r.grants=AtSpan(start: 2, length: 1)
+		if i==7: j.count=1
+		if i==8: j.count=0
+		let ok=at_provider_select(edit job: j, generation: g, edit rows:, row: r, views: 2, modules: 2, grants: 2)
+		if ok!=(i>=8): return false
+	if j.count!=4 or rows.len!=4: return false
+	if at_provider_find(rows:, extension_id: 10)!=2 or at_provider_find(rows:, extension_id: 12)!=0xffffffff: return false
+	if at_provider_release(edit job: j, generation: 15): return false
+	if not at_provider_release(edit job: j, generation: 14): return false
+	if at_provider_select(edit job: j, generation: 14, edit rows:, row: provider_choice(id: 4), views: 2, modules: 2, grants: 2): return false
+	return j.phase==2 and not at_provider_release(edit job: j, generation: 14)
+
+@export_abi
+pub fn test_at_provider_receipt() -> bool:
+	facets fuel
+	var j=at_provider_session(generation: 1)
+	var table: FixedArray[AtSpan,2]=fixed_new()
+	table[0]=AtSpan(start: 0, length: 3)
+	table[1]=AtSpan(start: 1, length: 1)
+	if at_provider_commit(edit job: j, generation: 1, receipt: 2, receipts: table.as_slice(), data: b"ab"): return false
+	if at_provider_commit(edit job: j, generation: 1, receipt: 0, receipts: table.as_slice(), data: b"ab"): return false
+	if at_provider_commit(edit job: j, generation: 2, receipt: 1, receipts: table.as_slice(), data: b"ab"): return false
+	if not at_provider_commit(edit job: j, generation: 1, receipt: 1, receipts: table.as_slice(), data: b"ab"): return false
+	if j.phase!=1 or j.receipt!=1: return false
+	if at_provider_commit(edit job: j, generation: 1, receipt: 0xffffffff, receipts: table.as_slice(), data: b""): return false
+	var empty=at_provider_session(generation: 2)
+	if not at_provider_commit(edit job: empty, generation: 2, receipt: 0xffffffff, receipts: table.as_slice(), data: b""): return false
+	return at_provider_release(edit job: empty, generation: 2)

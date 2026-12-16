@@ -1,0 +1,4 @@
+file	line	was	became	reason
+registry.lsrk	28	>=	>	At cursor 1280 the row loop starts at 1024 and no valid table has more rows.
+registry.lsrk	31	macos	false	All 44 pinned schema roles have both native names. This branch only tests presence. The actual spelling still uses the requested column.
+registry.lsrk	35	>=	>	At cursor 256 both branches start the platform walk at zero.

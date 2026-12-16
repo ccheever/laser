@@ -3,3 +3,6 @@ journey.lsrk	5	>	>=	At exact length base_quote on the empty tail always returns 
 journey.lsrk	28	>=	>	Case 7 requires five identifiers and at_forms_profile rejects case 7 on the first slot. Both paths refuse publication.
 replace.lsrk	14	>=	>	The only differing byte 0xc0 cannot occur in UTF-8 accepted by at_devices_arg.
 replace.lsrk	20	matches==0	true	A later match overwrites first only on the error path, where the result contains just the anchor and count.
+walk.lsrk	7	base_validate(pairs)!=as_u64(pairs.len)	false	Every completed field is validated by base_quote. A bad tail or missing row delimiter also refuses. Bytes from a failed call are unpublished.
+walk.lsrk	43	>	>=	No walk output can fit at equality. Even zero checkpoints need the launch header and the final report name.
+walk.lsrk	43	count>d.len	false	The checked appends still exhaust the buffer and the in-loop guard or final append refuses. The precheck only saves work.

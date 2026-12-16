@@ -303,6 +303,11 @@
           "case": "seeded_workspace_requires_one_unique_binding_per_divider",
           "caught_by": "libtest"
         },
+        "mac_workspace_error": {
+          "case": "answers",
+          "caught_by": "supplemental Rust assertion",
+          "stock_case": "seeded_workspace_requires_one_unique_binding_per_divider"
+        },
         "mac_workspace_json": {
           "case": "only_workspace_apps_declare_the_document_class",
           "caught_by": "libtest"
@@ -321,6 +326,10 @@
         }
       },
       "missing": [],
+      "order_sites": {
+        "sources": "seeded_launch_requires_declared_local_sources_and_preserves_order",
+        "cache": "llp_1258_002_dev_host_hardening_and_release_dsym_contracts_hold"
+      },
       "supplemental_assertions": [
         "cp_bytecode",
         "mac_archive_names",
@@ -345,7 +354,8 @@
         "mac_web_find",
         "mac_window",
         "mac_work",
-        "mac_worker"
+        "mac_worker",
+        "mac_workspace_error"
       ],
       "discarded_returns": [
         "at_selection_literal_string",
@@ -412,6 +422,7 @@
         "mac_work",
         "mac_worker",
         "mac_workspace",
+        "mac_workspace_error",
         "mac_workspace_json",
         "mac_workspace_plan",
         "mac_workspace_prop",

@@ -168,6 +168,7 @@ pub fn vl_resume(t: Slice[u8],edit h: Slice[u32],edit d: Slice[u8]) -> u32:
 		h[base+i-80]=t.read_u32_le(i*4)
 	for i in 63..<69:
 		h[i]=t.read_u32_le(i*4)
+	h[78]=t.read_u32_le(312)
 	h[0]=0
 	h[1]=end
 	var at=n*4

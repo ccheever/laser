@@ -10,9 +10,9 @@ all diagnostic strings, native structure fields, pointer lifetimes,
 real fence ordering or pixels.
 
 The inherited two exports provide a stable small test for the combined
-driver. The extended unit includes them once. The 34 vector-producing
+driver. The extended unit includes them once. The 41 vector-producing
 cases and two adapter controls passed against both standalone and joined
-archives. Bypassing each of the 24 exports failed a differential check.
+archives. Bypassing each of the 30 exports failed a differential check.
 The two adapter controls also fail if rotation is bypassed. The shader
 control catches bypass of the shader export.
 
@@ -196,7 +196,48 @@ has a full run recorded in [checkpoints.csv](oracle/checkpoints.csv).
   state and attachment fields. The Rust harness records the call into a
   synthetic queue. It provides the check_attach response.
 
+## Shared state in the second pass
+
+The six new entry points add 421 comparisons. The binding passes
+borrowed words and returns the changed loan and status. The Rust
+reference uses separate objects. For sequential acquisitions and
+callbacks the next input carries the previous K answer. The tests
+exercise the following transitions.
+
+* Twenty-four receipts cover all four error variants, loss on the first
+  native device error, timeout, idle retention and both submit phases.
+  Fifteen drawer batches use the original Presentation and drawer
+  with recorded native commands. The first matching command consumes
+  the picture. A recording failure keeps the slot for retry.
+* Fifty owner comparisons use the pin's Swapchain::acquire,
+  Surface::replace and pending.take sequence. In particular an old
+  chain is retired even on failed creation only when already touched.
+  Destruction of an untouched chain is an external operation.
+* Forty-eight usage queries compare the pin's Formats maps with the
+  two K indexes. A failed query clears image limits. A missing usage
+  can still report format features, but it cannot start a new chain.
+  This path complements the feature-only conversion check.
+* Fifty-two chain receipts separate pre-submit abort from present
+  failure after submission. The 232 display callbacks and takes run
+  the pinned pacing state, including rearm and the target phase test.
+  For nonzero rate, a whole second already satisfies a slot. Reducing
+  elapsed modulo one billion before multiplying preserves the remainder
+  and fits a u32 rate in u64. Tests include the maximum timestamp, the
+  rounding cap, expired takes, stale runs and an inactive source.
+
+The arena indexes are rebuilt per borrowed call. The checks exercise
+the transition rules with recorded endpoints. Persistent native
+ownership, dispatch through the real device and the worker wake remain
+integration work. NOTES.md lists the cross-owner data still required.
+
 ## Audit and qualification limits
+
+For every export the harness identifies an actual calling case. In
+a child process the test binding flips one return bit after K and the
+comparison must observe the altered result. A second child substitutes
+the independent Rust status and words at that boundary and must fail
+the same observation. A separate bypass child skips the call. These
+checks cover the calling path in the harness only.
 
 The four adapter operations are discovered from the Rust fragment.
 A test binding perturbs the K result after the real call. The challenge
@@ -216,8 +257,8 @@ arithmetic depends on a Rust overflow profile switch. Host refusal
 strings and Rust platform panics remain outside the tested result codes.
 No source row has been promoted to complete.
 
-The final 1,621 captures replay in 200 tests on each target. Of 680
-current-pin seeded edits, 666 failed checks and 14 are equivalent on the
+The final 2,042 captures replay in 252 tests on each target. Of 840
+current-pin seeded edits, 825 failed checks and 15 are equivalent on the
 private helpers' admitted inputs. See mutation-survivors.tsv for each
 reason. Input hashes cover the exact source, fixed test vectors, module
 dependencies, runner and compiler used by the campaign. The original

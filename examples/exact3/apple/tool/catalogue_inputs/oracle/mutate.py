@@ -5,6 +5,10 @@ from pathlib import Path
 import replay
 
 def body(name):
+    extra=Path('oracle/bounds')/(name+'.lsrk')
+    return unit(name)+(extra.read_text() if extra.exists() else '')
+
+def unit(name):
     if name=='queue':
         return join.imports('\n'.join(Path(f+'.lsrk').read_text() for f in
             ('jobs','schedule','publish','queue','oracle/queue')))
@@ -58,7 +62,14 @@ if __name__=='__main__':
         s=body(sys.argv[1])
         (p/'probe.lsrk').write_text(s)
         if os.environ.get('AT_SDKROOT'): os.environ['SDKROOT']=os.environ['AT_SDKROOT']
-        result=subprocess.run([os.environ['LASER'],'test','probe.lsrk'],cwd=p)
+        if '--fast' in sys.argv:
+            portable=s.replace("pub fn test_", "@export_abi\npub fn test_")
+            (p/'portable.lsrk').write_text(portable)
+            subprocess.run([os.environ['LASER'],'build','portable.lsrk','--lean','--release',
+                            '--target=wasm32','-o','portable.wasm'],cwd=p,check=True)
+            sys.exit(subprocess.run(['node',Path('oracle/wasm.js').resolve(),
+                                     str(s.count('pub fn test_'))],cwd=p).returncode)
+        result=subprocess.run([os.environ['LASER'],'test','probe.lsrk','--native-timeout-ms','3600000'],cwd=p)
         if sys.argv[1] in ('watch','publish','batch','handoff') and result.returncode==0:
             # Check real editable ABI loans as well as the native replay.
             subprocess.run([os.environ['LASER'],'build','probe.lsrk','--release','--lean','--static-lib','libprobe.a','--emit-abi','abi'],cwd=p,check=True)

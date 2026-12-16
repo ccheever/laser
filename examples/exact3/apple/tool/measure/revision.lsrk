@@ -1,0 +1,109 @@
+// Growth stops at the largest representable slice. Keep input-sized text
+// separate from the event tape, which grows only on a parser request.
+fn at_measure_space(edit storage: Arena[u8], target: u32) -> bool:
+	facets fuel
+	var ok=true
+	while storage.len<target and ok:
+		ok=storage.push(0)
+	return ok
+
+// Event tape windows are lent by the host. A retry is safe before IO.
+@export_abi
+pub fn at_measure_next_capacity(now: u32) -> u32:
+	if now<256: return 256
+	if now>2147483647: return 4294967295
+	return now*2
+
+// Rust defers parsing an inserted row until final validation.
+fn at_measure_candidate(s, after, app, row: Slice[u8], edit old: Slice[u32], edit fresh: Slice[u32], edit revised: Arena[u8], edit notice: Arena[u8]) -> u32:
+	facets fuel
+	var names: Arena[u8]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var candidate: Arena[u8]=arena_new(0)
+	if not at_measure_space(edit storage: names,target: s.len): return 5
+	if not at_measure_space(edit storage: keys,target: row.len): return 5
+	var span: FixedArray[u32,2]=fixed_new()
+	let tag=at_measure_record_device_product(s:,after:,app:,row:,edit old:,edit old_keys: names.as_mut_slice(),edit fresh:,edit new_keys: keys.as_mut_slice(),edit span: span.as_mut_slice())
+	if tag==3:
+		if not at_symbols_put(edit buf: revised,s: b"the ledger has no ") or not at_symbols_put(edit buf: revised,s: after): return 5
+		if not at_symbols_put(edit buf: revised,s: b" row"): return 5
+		return 3
+	if tag>2: return tag
+	if tag==1:
+		if not at_symbols_put(edit buf: notice,s: b"Device ledger [") or not at_symbols_put(edit buf: notice,s: app): return 5
+		if not at_symbols_put(edit buf: notice,s: b"] ceilings changed.\nOld:\n"): return 5
+		if not at_symbols_put(edit buf: notice,s: s.tail(span[0]).take(span[1]-span[0])): return 5
+		if not at_symbols_put(edit buf: notice,s: b"\nNew:\n") or not at_symbols_put(edit buf: notice,s: row): return 5
+	let n=at_measure_splice(s:,row:,mode: tag,start: span[0],end: span[1],edit dst: candidate.as_mut_slice())
+	if n<0:
+		if not at_measure_retry_width(n): return 5
+		if not at_measure_space(edit storage: candidate,target: as_u32(0-n)): return 5
+		if at_measure_splice(s:,row:,mode: tag,start: span[0],end: span[1],edit dst: candidate.as_mut_slice())!=0-n: return 5
+	if not at_symbols_put(edit buf: revised,s: candidate.as_slice()): return 5
+	return tag
+
+// Response: one status byte, framed optional stderr notice, then the
+// raw file, a diagnostic, or the framed list of qualification failures.
+fn at_measure_response(tag: u32, notice, payload: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	if not buf.push(as_u8(tag)) or not at_symbols_string(edit buf:,s: notice): return -4294967296
+	if not at_symbols_put(edit buf:,s: payload): return -4294967296
+	return at_symbols_publish(buf:,edit dst:)
+
+@export_abi
+pub fn at_measure_add(s, after, app, row: Slice[u8], edit old: Slice[u32], edit fresh: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var revised: Arena[u8]=arena_new(0)
+	var notice: Arena[u8]=arena_new(0)
+	let mode=at_measure_candidate(s:,after:,app:,row:,edit old:,edit fresh:,edit revised:,edit notice:)
+	if mode==5: return -4294967297
+	return at_measure_response(tag: mode,notice: notice.as_slice(),payload: revised.as_slice(),edit dst:)
+
+@export_abi
+pub fn at_measure_revise(s, after, app, measured: Slice[u8], executable, bundle: u64, edit old: Slice[u32], edit fresh: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var row: Arena[u8]=arena_new(0)
+	let width=at_measure_row(app:,ledger: measured,executable:,bundle:,edit dst: row.as_mut_slice())
+	if not at_measure_retry_width(width): return -4294967296
+	if not at_measure_space(edit storage: row,target: as_u32(0-width)): return -4294967296
+	if at_measure_row(app:,ledger: measured,executable:,bundle:,edit dst: row.as_mut_slice())!=0-width: return -4294967296
+	var revised: Arena[u8]=arena_new(0)
+	var notice: Arena[u8]=arena_new(0)
+	let mode=at_measure_candidate(s:,after:,app:,row: row.as_slice(),edit old:,edit fresh:,edit revised:,edit notice:)
+	if mode==5: return -4294967297
+	if mode>2: return at_measure_response(tag: mode,notice: notice.as_slice(),payload: revised.as_slice(),edit dst:)
+	var text: Arena[u8]=arena_new(0)
+	if not at_measure_space(edit storage: text,target: revised.len): return -4294967296
+	var limits: Arena[u8]=arena_new(0)
+	let size=at_measure_limits(s: revised.as_slice(),edit events: old,edit text: text.as_mut_slice(),edit dst: limits.as_mut_slice())
+	if size== -4294967297: return -4294967297
+	if size< -4294967295: return at_measure_response(tag: 4,notice: notice.as_slice(),payload: b"",edit dst:)
+	if size>=0 or not at_measure_space(edit storage: limits,target: as_u32(0-size)): return -4294967296
+	if at_measure_limits(s: revised.as_slice(),edit events: old,edit text: text.as_mut_slice(),edit dst: limits.as_mut_slice())!=0-size: return -4294967296
+	if limits.at(0)==1: return at_measure_response(tag: 3,notice: notice.as_slice(),payload: limits.as_slice().tail(1),edit dst:)
+	var product: Arena[u8]=arena_new(0)
+	if not at_symbols_string(edit buf: product,s: app) or not product.push(7): return -4294967296
+	if not at_symbols_word(edit buf: product,value: executable,width: 8): return -4294967296
+	if not at_symbols_word(edit buf: product,value: bundle,width: 8) or not at_symbols_string(edit buf: product,s: measured): return -4294967296
+	var checked: Arena[u8]=arena_new(0)
+	let need=at_measure_assess(limits: limits.as_slice(),products: product.as_slice(),edit dst: checked.as_mut_slice())
+	if not at_measure_retry_width(need): return -4294967296
+	if not at_measure_space(edit storage: checked,target: as_u32(0-need)): return -4294967296
+	if at_measure_assess(limits: limits.as_slice(),products: product.as_slice(),edit dst: checked.as_mut_slice())!=0-need: return -4294967296
+	let errors=checked.as_slice().read_u32_le(0)
+	if errors!=0: return at_measure_response(tag: 6,notice: notice.as_slice(),payload: checked.as_slice().tail(4).take(errors),edit dst:)
+	if not at_measure_write(valid: true,old: s,revised: revised.as_slice()): return at_measure_response(tag: 0,notice: notice.as_slice(),payload: b"",edit dst:)
+	return at_measure_response(tag: 1,notice: notice.as_slice(),payload: revised.as_slice(),edit dst:)
+
+@export_abi
+pub fn at_measure_round_checked(bytes, step: u64, checked: bool, edit dst: Slice[u64]) -> u32:
+	if step==0: return 1
+	if dst.len==0: return 3
+	let value=at_measure_round(bytes:,step:)
+	if checked and value<bytes: return 2
+	dst[0]=value
+	return 0
+
+fn at_measure_retry_width(n: i64) -> bool:
+	return n<0 and n>= -4294967295

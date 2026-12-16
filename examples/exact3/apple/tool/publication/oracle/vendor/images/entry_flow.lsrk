@@ -1,0 +1,109 @@
+// Four signatures per carrier: regular, inputs, styled, styled inputs.
+// Requests 1 and 2 borrow the corresponding measurement callback once.
+// Requests 3 and 4 consume the constructed engine and select a carrier.
+// 5 publishes the engine, 6 forwards a failed construction.
+@export_abi
+pub fn aim_constructor(tag, last: u32, ok: bool) -> u32:
+	if tag>=12: return 0
+	var factory: u32=1
+	if (tag&2)!=0: factory=2
+	if last==0: return factory
+	let carrier=tag/4
+	if last==factory:
+		if not ok: return 6
+		if carrier==0: return 5
+		return carrier+2
+	if carrier==0 or last!=carrier+2: return 0
+	if ok: return 5
+	return 6
+
+// 1 plain, 2 accessible, 3 paired, 4 accessible and paired.
+@export_abi
+pub fn aim_publication(tag: u32) -> u32:
+	if tag>=4: return 0
+	return tag+1
+
+// Only inputs that carry the displayed credential may reach the engine.
+// 1 read text, 2 compare stamp, 3 resolve, 4 probe raw Submit,
+// 5 check submit capability, 6 inspect field hints, 7 reserve Submit,
+// 8 reserve text, 9 reserve secure text, 10 discard, 11 forward failure,
+// 12 report unexpected probe verdict. Zero is a protocol violation.
+fn aim_field_after_identity(reply: AimFieldReply) -> u32:
+	match reply.kind:
+		AimFieldKind.Invalid: return 0
+		AimFieldKind.Submit:
+			if reply.last==3: return 4
+			if reply.last==4:
+				if not reply.ok: return 11
+				if aim_submit(verdict: reply.verdict,accepts: true)==2: return 5
+				return 12
+			if reply.last==5:
+				if reply.flag: return 7
+				return 10
+			return 0
+		AimFieldKind.Captured:
+			if reply.last==3: return 6
+			if reply.last!=6: return 0
+			if reply.flag: return 9
+			return 8
+
+@export_abi
+pub fn aim_field_step(tag, last: u32, ok, flag: bool, verdict: u32) -> u32:
+	var kind=AimFieldKind.Invalid
+	if tag==1: kind=AimFieldKind.Submit
+	if tag==2: kind=AimFieldKind.Captured
+	if tag==0 or tag>2: return 0
+	if last==0:
+		if tag==2: return 1
+		return 2
+	if last==1:
+		if tag!=2: return 0
+		if not ok: return 11
+		return 2
+	if last==2:
+		if not flag: return 10
+		return 3
+	if last==3 and not flag: return 10
+	return aim_field_after_identity(AimFieldReply(kind:,last:,ok:,flag:,verdict:))
+
+// Wake and alert order. An obsolete alert is dropped before any drain.
+// 1 drain, 2 wake, 3 dispatch activation, 4 dropped, 5 propagate error.
+@export_abi
+pub fn aim_flush(alert, same, drained, ok: bool) -> u32:
+	if alert and not same: return 4
+	if not drained: return 1
+	if not ok: return 5
+	if alert: return 3
+	return 2
+
+// Acknowledgements have a distinct recording channel. For dialogs the
+// engine has already acknowledged before the callback can fail.
+@export_abi
+pub fn aim_finish_entry(tag, verdict: u32, loaded: bool) -> u32:
+	if tag==0 or tag>3: return 0
+	if tag==3 and not loaded: return 8
+	var result=verdict
+	if not loaded: result=EA_ENDED
+	if not aim_ack(result): return tag+4
+	return tag
+
+// The callback list is all-or-nothing. The host must not publish a
+// partial prefix when the shared dialog validator rejects an action.
+@export_abi
+pub fn aim_dialog_list(actions: Slice[u32], edit flags: Slice[u8], edit error: Slice[u8]) -> u32:
+	facets fuel
+	if ai_dialog(actions:,edit modal: flags): return 0
+	return as_u32(aim_emit(edit dst: error,pos: 0,bytes: b"dialog acknowledgement returned a popover action; publish ShowModal or Close"))
+
+@export_abi
+pub fn aim_presented(live: bool, count: u64) -> u32:
+	if not live: return 0
+	if count==0: return 1
+	return 2
+
+// The companion's parked prefix takes precedence over the engine.
+@export_abi
+pub fn aim_field_search(found: bool, index, count: u32) -> u32:
+	if found: return 1
+	if index<count: return 2
+	return 3

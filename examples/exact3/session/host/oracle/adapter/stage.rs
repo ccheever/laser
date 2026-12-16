@@ -1,3 +1,7 @@
+mod parts {
+    use crate::k;
+    include!(concat!(env!("EXACT_ORACLE"), "/adapter/parts.rs"));
+}
 use crate::k;
 
 fn path(dir: &Path, temp: bool) -> PathBuf {
@@ -27,10 +31,12 @@ fn drive(op: u32, dir: &Path, name: &str) -> Result<Option<Stage>, String> {
                 None => Err("stage needs a parent directory".to_owned()),
             },
             3 => {
-                let mut dst = vec![0; (name.len() * 6 + 96).min(u32::MAX as usize)];
+                let mut fields = parts::Fields::default();
+                let name = fields.lend(name);
+                let mut dst = [0; 96];
                 let n = k::host_stage_json(name.as_bytes(), clock, &mut dst).unwrap();
                 assert!(n >= 0);
-                fs::write(&own, &dst[..n as usize]).map_err(|e| e.to_string())
+                fs::write(&own, fields.expand(&dst[..n as usize])).map_err(|e| e.to_string())
             }
             4 => fs::rename(&own, &file).map_err(|e| e.to_string()),
             5 => fs::read(&file).map_err(|e| e.to_string()).and_then(|src| {

@@ -78,3 +78,40 @@ pub fn ses_launch_scan(edit row: SesLaunchSlot, blocked, moved: bool, now: u64) 
 	let action=ses_launch_probe(blocked:,asked:row.asked!=0,moved:,expired:row.due<=now)
 	if action==1: row.asked=1
 	return action
+
+// Drive one synchronous retain pass. No new admissions until action 0.
+// The host lends each condition, performs probes and sends replies. It
+// cannot advance the cursor independently of removal or retained state.
+// Events: 0 begin, 1 unblocked, 2 busy, 3 pending, 4 delivered.
+// Actions: 0 done, 1 check host, 2 probe, 3 busy reply, 4 timeout, 5 invalid.
+pub record SesLaunchPoll:
+	slot: u32
+	action: u32
+	seq: u64
+
+fn ses_launch_visit(edit rows: Slice[SesLaunchSlot], slot: u32) -> SesLaunchPoll:
+	if slot==0: return SesLaunchPoll(slot:0,action:0,seq:0)
+	return SesLaunchPoll(slot:,action:1,seq:rows[slot-1].seq)
+
+@export_abi
+pub fn ses_launch_poll(edit queue: SesLaunchQueue, edit rows: Slice[SesLaunchSlot], slot, event: u32, moved: bool, now: u64) -> SesLaunchPoll:
+	let bad=SesLaunchPoll(slot:0,action:5,seq:0)
+	if queue.used>rows.len or slot>queue.used: return bad
+	if slot==0:
+		if event!=0: return bad
+		return ses_launch_visit(edit rows:,slot:queue.head)
+	var row=rows[slot-1]
+	if row.live==0: return bad
+	let seq=row.seq
+	if event==1 or event==2:
+		let decision=ses_launch_scan(edit row:,blocked:event==2,moved:,now:)
+		rows[slot-1]=row
+		if decision==1: return SesLaunchPoll(slot:,action:2,seq:)
+		if decision==2: return SesLaunchPoll(slot:,action:3,seq:)
+	else if event==3:
+		if row.due<=now: return SesLaunchPoll(slot:,action:4,seq:)
+	else if event==4:
+		if not ses_launch_take(edit queue:,edit rows:,slot:): return bad
+	else:
+		return bad
+	return ses_launch_visit(edit rows:,slot:row.next)

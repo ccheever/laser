@@ -48,6 +48,15 @@ def count(log,pattern):
 
 targets = {t: lean(t) for t in ['native64','wasm32']}
 library = {t: lean('core-'+t) for t in targets}
+assembly=three_arm('assembly.json','assembly.lsrk')
+assembly_wasm=json.loads(read('assembly-wasm.json'))
+assert assembly['passed']==assembly_wasm['tests']==5 and assembly_wasm['short']==1
+sweeps=json.loads(read('sweeps.json'))
+assert all(v['inputs']['pin']==os.environ['GM_PIN'] for v in sweeps.values())
+edges=count('edges.log',r'(\d+) float triples')
+packets=count('edges.log',r'(\d+) packet comparisons')
+shader_bytes=count('edges.log',r'(\d+) shader bytes')
+assert (edges,packets,shader_bytes)==(1000,2000,3971)
 guards = three_arm('guards.log','guards.lsrk')
 legacy = three_arm('legacy.log','legacy.lsrk')
 ties = three_arm('ties.log','ties_false.lsrk','ties_true.lsrk')
@@ -68,6 +77,7 @@ mutants = json.loads(read('mutations.json'))
 logs = dict((name,json.loads(body)) for name,body in (line.split(' ',1) for line in read('mutations.log').splitlines()))
 control=logs.pop('control')
 assert control==dict(passed=23,overflow=4,streams=5)
+assert sweeps['named']['refused']==mutants and sweeps['named']['control']==control
 assert logs==mutants and all('failed' in v for v in mutants.values())
 assert {'M2','M4b','M9','F2','N1','N1-max','N3','N6','gm_shader_fns'} <= mutants.keys() and len(mutants)>=101
 assert '4 out-of-domain overflow refusals matched' in read('differential.log')
@@ -125,7 +135,9 @@ receipt = {
                 'python3 oracle/replay.py ($LASER test each shard --target=native64 --json)',
                 '$LASER test legacy.lsrk --target=native64 --json',
                 '$LASER test guards.lsrk --target=native64 --json',
-                'python3 oracle/mutate.py (build each edit --target=wasm32 --lean --release, node oracle/replay-wasm.mjs, three-arm fixtures for invalidated certificates)',
+                './edges and compare the Rust shader bytes with oracle/assembly-bytes.lsrk',
+                'bash oracle/assembly.sh fast and native (Wasm and three-arm fixed vectors)',
+                'python3 oracle/sweeps.py (verify hashes or run kmutate and oracle/mutate.py)',
                 './diff', './generated', 'bash oracle/ties.sh', 'node oracle/wasm.mjs', 'bash oracle/exhaustive.sh',
                 'bash oracle/shared.sh (laser test consumer.lsrk, build --target=wasm32 --lean --release, node oracle/consumer.mjs, compare oracle/share.py)',
             ],
@@ -137,6 +149,10 @@ receipt = {
             'additional_boundary_checks': guards['passed'],
             'zero_tie_configurations': ties['passed'],
             'native_generated': generated,
+            'float_edges': dict(triples=edges, native_packets=packets),
+            'shader_assembly': dict(bytes=shader_bytes,three_arm=assembly['passed'],wasm=assembly_wasm),
+            'assembly_mutations': {k:v for k,v in sweeps['assembly'].items() if k!='inputs'},
+            'sweep_record_sha256': hashlib.sha256(Path('sweeps.json').read_bytes()).hexdigest(),
             'shared_lerp': dict(sha256=hashlib.sha256(Path('shared/lerp.lsrk').read_bytes()).hexdigest(),
                                 three_arm_checks=shared_native['passed'], wasm_checks=shared_wasm['tests'],
                                 wasm_packets=shared_wasm['packets']),

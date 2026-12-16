@@ -1,5 +1,10 @@
 # Driver comparison
 
+The audit pass below supersedes the historical measurements and provider
+inventory in the earlier experiment log.
+
+## Initial experiment
+
 The layout slice extracts the two private match expressions verbatim from
 the pinned Rust driver. Its miniature input types let incomplete measurements
 reach the same error paths. This alone does not exercise the resident.
@@ -240,3 +245,71 @@ cannot certify full source ownership.
 The repository check passed in 27.63 seconds. It checked seven budget
 categories, 22 cap tests, issue format and 2,371 references in 337
 LLP documents with no errors or unchecked references.
+
+## Independent audit pass
+
+At integration revision 31a620780c the driver can use launch, checks
+and the driver group in one archive. A scratch-only refresh of the
+checks copy of Contract test_steps.lsrk restored the provider assertion.
+The first new portable host ran direct control probes for 35 entries
+and also detected both of the reviewer's precise bypasses. After adding
+paged paths, removing the unbounded text writer and updating result
+counts, it exercised 41 entries. The HTTP and layout bypasses were
+repeated on this combined archive and each exited 101 at the corresponding
+ignored-answer assertion. The first launch-enabled harvest returned
+the same 32 records as the pinned oracle.
+
+The small guard experiment, high counters and real page crossings are
+described in AUDIT-RESPONSE.md. A generated comparison takes the same
+paged Rust projection and forces five-byte loans. It uses the original
+Rust did_you_mean on sorted unique words for comparison. A second
+comparison sends each clock in fragments through the K decimal state.
+It checks acceptance and exact binary64 bits against the harvested
+Rust expression. Both passed one million cases. The quoted Unicode
+test covers 1,112,064 values by appending one scalar to a fixed prefix.
+The standalone K-only check ran with RUST_TREE removed.
+
+| Measurement | Result |
+|---|---:|
+| Lean approved per target | 212 |
+| Residual per target | 91 |
+| Native and Wasm test functions | 284 |
+| Targeted faults refused | 152 |
+| Rust median for 350,000 layout calls | 393,292 ns |
+| K median including the binding | 424,333 ns |
+| Rust control median | 393,250 ns |
+| Checksum in each of 11 samples | 160,000 |
+
+K took 1.079 times the Rust median. The input data occupies 1,680
+bytes. The predicate uses no extra heap on either side. This measures
+only the predicate. No end-to-end speed or memory conclusion follows.
+
+The seven implementation files contain 926 physical lines. Scaffolding
+includes 1,062 lines in the installed Rust adapter, 829 other Rust
+lines under oracle/adapter, 564 Rust oracle and timing lines, 864
+Python lines, 15 JavaScript lines, five shell lines and 572 lines of
+handwritten K tests. Vendored code and generated test functions are
+excluded from port credit.
+
+The lead's joined graph is separate from the three-group archive.
+The direct 17-group run in oracle/joined.json passes 49 shared record
+round trips before the stale Forma packet. Substituting the current
+packet, declarations and roles in scratch reveals the duplicate
+SesHostOffer. Qualifying the hosting record then reveals the duplicate
+CliRange. Removing the duplicate schema import exposes missing Forma
+wide helpers, a host argument signature mismatch and incompatible
+origin and transport calls. NOTES.md identifies the upstream files.
+No sibling group was edited.
+
+The final sweep rejected 275 of 280 faults with no timeouts, up from
+260 on the first pass. mutation-survivors.tsv explains the other five.
+All seven records validate with their full script and input digests.
+
+The clean local clone at bfaf2f1ea5 used the existing Cargo cache and
+completed the whole comparison in 908 seconds. The driver test hash,
+all 19 case names and all 32 harvest records agreed. Both package
+counts and failure names reproduced the original table with the new
+driver, checks and launch archive. The unfiltered test commands all
+returned 101. No rung was raised. The first repository check exceeded
+60 seconds at the reference stage. Its retry passed in 42.65 seconds
+with 2,475 references, no errors and no unchecked references.

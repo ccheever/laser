@@ -4,7 +4,10 @@ from "at_rows.lsrk" import cli_at_row_add, cli_at_row_find, cli_at_row_order
 from "param_lines.lsrk" import CliParamAttribute, CliParamAttributes, cli_attributes_new, cli_attribute_insert, cli_param_word, cli_param_line_add, cli_param_line_find
 from "shared.lsrk" import CliAppParams, CliShownIndex
 from "app_params.lsrk" import CliAppParamEntry, cli_app_params_find, cli_app_params_set, cli_app_shown, cli_app_library_member
-from "fe_lower.lsrk" import cl_params_shown_new, cl_params_shown_text, cl_params_folds, cl_params_resolver_new, cl_params_resolver_resolve
+from "fe_lower.lsrk" import cl_params_shown_new, cl_params_shown_text
+from "types.lsrk" import ClParamToken, ClPlace, ClRow
+from "cli_params.lsrk" import ClCliResolver, ClCliFold, cl_cli_params_new, cl_cli_params_resolve, cl_cli_params_fold
+from "cli_rows.lsrk" import ClCliRowKey, ClCliPlace, ClCliRow, cl_cli_row_add, cl_cli_row_find, cl_cli_row_styles
 from "shared.lsrk" import CliSourceGraph, CliSource, CliPackage, CliRange, CliCompileError, CliSpan, CliRelatedLocation
 from "source_graph.lsrk" import CliGraphStart, cli_graph_begin, cli_graph_find, cli_graph_seal, cli_graph_owner
 from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_table, cli_source_append, cli_source_find, cli_source_unit, cli_source_resolve

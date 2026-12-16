@@ -688,3 +688,40 @@ AssertionError: vendor/game/render-core/keys/keys.lsrk
 The upstream key bundle writer now takes RcSelection. The decoder used
 by admission is unchanged. I copied the keys and shared types files
 verbatim and included the shared record declarations in the join.
+
+## Initial archive on dc0fbf2407
+
+The first portable check exited 1. All 283 files under game/native
+preserved their content and modification timestamps. The native and
+guide suites passed. Native-sound passed 33, failed four and ignored
+one. The four failures were unique to the adapter run in that pair.
+
+```text
+test seeded_three_a_return_queue_dropped_early_is_refused ... FAILED
+test seeded_three_a_vec_made_in_the_callback_is_refused ... FAILED
+test seeded_three_storage_that_grows_in_a_burst_is_refused ... FAILED
+test three_callbacks_neither_allocate_nor_free_through_a_burst_and_a_reopen ... FAILED
+Error: "the world's thread hangs"
+Error: "the world's thread hangs"
+Error: "the world's thread hangs"
+Error: "the world's thread hangs"
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 240.85s
+error: 1 target failed:
+    `-p exact-game-native-sound --test quiet`
+```
+
+The automatic stock comparison passed 37 with one ignored. All four
+quiet tests passed in 155.30 s. To check the result with comparable
+load, I ran the exact two quiet binaries again concurrently with
+RUST_TEST_THREADS=1. From the original binaries in their build output
+directories, without changing either timeout, I got the following.
+
+```text
+sound
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 157.46s
+stock
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 157.32s
+```
+
+The failure did not reproduce in this pair. The comparison does not
+identify the cause. The failed full run still counts as a failure.

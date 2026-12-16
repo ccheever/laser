@@ -1,0 +1,118 @@
+const KS_ROWS_TRANSPARENT: u32=0
+const KS_ROWS_BLACK: u32=255
+const KS_ROWS_WHITE: u32=4294967295
+
+@export_abi
+fn ks_rows_rgba(r,g,b,a: u8) -> u32:
+	return (as_u32(r)<<24)|(as_u32(g)<<16)|(as_u32(b)<<8)|as_u32(a)
+
+@export_abi
+fn ks_rows_channel(rgba,index: u32) -> u8:
+	if index>=4: return 0
+	return as_u8(rgba>>((3-index)*8))
+
+fn ks_rows_quantize(x,low,high,scale: f64) -> u32:
+	if x!=x: return 0
+	var v=x
+	if v<low: v=low
+	if v>high: v=high
+	let bits=base_round(f64_to_bits(v*scale))
+	return as_u32(f64_to_i32_sat(f64_from_bits(bits)))&65535
+
+fn ks_rows_lane(v: f64) -> u32:
+	return ks_rows_quantize(x: v,low: -16.0,high: 15.999,scale: 2048.0)
+
+@export_abi
+fn ks_rows_moving(r,g,b,a: f64) -> u64:
+	let alpha=ks_rows_quantize(x: a,low: 0.0,high: 1.0,scale: 255.0)
+	return ks_color_pack(tag: 5,a: ks_rows_lane(r),b: ks_rows_lane(g),c: ks_rows_lane(b),d: alpha).bits
+
+fn ks_rows_signed(lane: u32) -> f64:
+	var n=as_i64(lane)
+	if lane>=32768: n-=65536
+	return i64_to_f64(n)/2048.0
+
+@export_abi
+fn ks_rows_linear(v: KsColorValue,edit dst: Slice[f64]) -> bool:
+	if v.tag!=5 or dst.len<4: return false
+	let p=ks_color_pack(tag: v.tag,a: v.a,b: v.b,c: v.c,d: v.d)
+	if p.tag!=5: return false
+	dst[0]=ks_rows_signed(v.a)
+	dst[1]=ks_rows_signed(v.b)
+	dst[2]=ks_rows_signed(v.c)
+	dst[3]=i64_to_f64(as_i64(v.d))/255.0
+	return true
+
+@export_abi
+fn ks_rows_aware(tag: u32) -> u32:
+	if tag==4: return 2
+	if tag>=1 and tag<=3: return 1
+	return 0
+
+// Each unsuccessful request supplies its ordinal as the new phase.
+// A fallback projection is final, even if it is itself a reference.
+@export_abi
+fn ks_rows_resolve_color(v: KsColorValue,dark: bool,phase: u32) -> u64:
+	let p=ks_color_pack(tag: v.tag,a: v.a,b: v.b,c: v.c,d: v.d)
+	if p.tag==0: return p.bits
+	if p.tag==1:
+		if dark: return p.bits>>32
+		return p.bits&0xffffffff
+	if phase>=4: return 0
+	if p.tag==2 and phase<2: return as_u64(phase+1)<<32
+	if (p.tag==2 or p.tag==3) and phase<3: return as_u64(3)<<32
+	return as_u64(4)<<32
+
+@export_abi
+fn ks_rows_comma(s: Slice[u8]) -> u32:
+	return svg_top_level_comma(s)
+
+@export_abi
+fn ks_rows_pair(s: Slice[u8]) -> KsPackedColor:
+	facets fuel
+	let bad=KsPackedColor(tag: 7,bits: 0)
+	let part=ks_shape_trim(s)
+	let text=s.tail(part.first).take(part.count)
+	if text.len<12 or not text.eq_at(0,b"light-dark(") or text[text.len-1]!=41: return bad
+	let inner=text.take(text.len-1).tail(11)
+	let split=ks_rows_comma(inner)
+	if split>=inner.len: return bad
+	let first=ks_color_parse(inner.take(split))
+	if first==0: return bad
+	let second=ks_color_parse(inner.tail(split+1))
+	if second==0: return bad
+	return ks_color_pack(tag: 1,a: as_u32(first),b: as_u32(second),c: 0,d: 0)
+
+// Only theme, role and legacy pair misses fall through. A recognized
+// platform or profile owns its failure and cannot become a wide color.
+@export_abi
+fn ks_rows_paint(s: Slice[u8],phase: u32) -> u32:
+	facets fuel
+	let text=s.tail(ks_trim_start(text: s,at: 0))
+	if text.len!=0 and text[0]==35: return 0
+	if phase==0: return 1
+	if phase==1: return 2
+	if phase==2:
+		if text.len>=22 and text.eq_at(0,b"-exact-platform-color("): return 3
+		if text.len>=8 and ks_shape_word(s: text.take(8),pattern: b"color(--"): return 4
+		return 5
+	if phase==5: return 6
+	return 0
+
+// Bit 32 distinguishes a valid transparent color from bad text.
+// Other high words identify the public WrongKind and BadColor cases.
+@export_abi
+fn ks_rows_color(kind: u32,n: f64,text: Slice[u8]) -> u64:
+	facets fuel
+	if kind==1: return ks_color_parse(text)
+	if kind==0 and n>=0.0 and n<=4294967295.0 and base_trunc(f64_to_bits(n))==f64_to_bits(n):
+		return (as_u64(1)<<32)|as_u64(f64_to_i64_sat(n))
+	return as_u64(2)<<32
+
+@export_abi
+fn ks_rows_keyword(id,kind: u32,text,keyword: Slice[u8]) -> u32:
+	if kind==3 and keyword.len==4 and keyword.eq_at(0,b"auto"): return 0
+	if kind==1:
+		if sc_ci(a: text,b: keyword): return 0
+		if id==155: return 2
+	return 1

@@ -1,0 +1,8 @@
+// Rebuild the current loan function with one byte for the line arena.
+pub fn test_cli_fe_line_budget() -> bool:
+	var spans: FixedArray[u32,3]=fixed_new()
+	spans[1]=1
+	spans[2]=1
+	var dst: FixedArray[u8,128]=fixed_new()
+	let data=b"\x01\x00\x00\x00C\x01\x00\x00\x00n\x01\x00\x00\x00k\x01\x00\x00\x001"
+	return cli_fe_limited_add(text: b"component C\n  view\n    x\n",names: b"C",spans: spans.as_slice(),data:,edit dst: dst.as_mut_slice())==-3

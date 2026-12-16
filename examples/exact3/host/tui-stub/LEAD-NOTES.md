@@ -6,7 +6,7 @@ run its check.sh independently before the root integration. Only the lead
 edits the root table, shared declarations and joined build. Record
 requests under “For the lead” in your group's NOTES.md.
 
-## Surface group at 9103dc16d5
+## Surface group at 2eb275736a
 
 The merge takes the complete surface tree from integration, including
 the group's six-file order, coverage, evidence, benchmark and notes.
@@ -42,37 +42,62 @@ frozen. Five additional imports now have live consumers in the group.
   until the caller consumes both. A callback reentering the VM needs
   a nested scope. Keep the synchronous bridge until Ibex supplies
   these completions.
-* Retain the checked i32 length limit on each generated loan. A larger
-  projection needs a u64 position, total length and exact completion
-  count for each append or read. Publish only after all chunks arrive.
-  Defer segmented storage until the generated owner supports it.
+* Keep the page directory private to the surface group for now.
+  Listener fragments require UTF-8 boundaries and callback ordering.
+  Frame pages own bytes only until transfer. Neither directory crosses
+  into the worker. Use a u64 absolute offset and total length, request
+  a bounded page when the offset falls outside the current loan and
+  commit the cursor only after the actual length matches. Delivery's
+  queue follows this pattern. The existing per-page owner and token
+  suffice for the handoff. Keep the final reader requirement on
+  SurfaceBytes. The Rust directory and wide offsets remain partial.
 * Keep SourceSignature table loans local to a transaction. A reusable
   Plan handle needs a provider generation and invalidation on swap.
   Retire old generations only after their last active lookup.
-* The surface storage mutation runner still calls kmutate directly.
-  Before changing a storage module, use oracle/sweep.py with the
-  fixed K replay as the fast stage and at most 40 faults and two jobs.
-  The merge reuses the group's samples and does not launch that runner.
+
+### Surface check failure on December 16
+
+At 2eb275736a the independent `surface/oracle/mutations.py::verify`
+stops the full surface check with `AssertionError: ('stale sweep inputs', ...)`
+for signature, session, conversion and properties. All nine K input
+digests match. The four older samples set fast to false and read
+the *current* parent mutate function for a historical launcher.
+That function changed in c58d6941c6 to use the required fast stage.
+The old launcher at 594a51c4b7 hashes to
+`5c7f497e4a61bc2f40417b6b88d62d0fc12545b455fc2030ade7babcaf4b3da5`.
+Today's function hashes to
+`ebe1456e5df438f31b1df7a3ac82bfe1e456b7ba9853e779342957b58d51faa0`.
+
+Surface should keep the exact historical launcher text as a fixture
+for these four records and verify it against the saved digest. Keep
+the live fast runner for changed files, the K input checks and the
+existing results. Do not execute the old launcher or repeat unchanged
+sweeps. The new storage runner already supplies the fast command with
+two jobs and a 40-fault cap. The joint replay does not run this
+independent historical check.
+
+The proposed change is available in the lead lane root as
+`host-tui-stub-surface-history.patch`. In scratch it verified all
+nine launcher and input pairs, then refused three separate one-byte
+changes to the historical fixture, signature K and frame tests.
+The patch is for the surface owner. No change was made to surface/.
+
+The parent exercises a multi-page UTF-8 string through both wire
+adapters. Plan's num_text is now the sole source of that formatter
+in the joined build. Keep the Plan provider's debug ABI.
 
 ## Joined build
 
-The December 16 fetch at 08:00 UTC found 31a620780c. Its TUI
-subtree matches 9103dc16d5. Both revisions print usage and exit 2
-on `./check.sh build` until the coordinator merges the fix.
-
-The full lead includes the standalone commit c566ee6d12. Its parent
-is 31a620780c and its only changes are check.sh and oracle/build.py.
-The coordinator can merge the full lane directly, or fast-forward
-first to that commit and later to the full lane. The lane root has
-host-tui-stub-build.bundle for the isolated commit and
-host-tui-stub-lead.bundle for the full lane. The two-file patch
-host-tui-stub-build.patch also applies to the reported 9103dc16d5.
+The coordinator merged the production command in b69541768e.
+A clean clone at 2eb275736a built both release targets with Lean
+in 14.565 seconds. The command log contained only the two builds.
+The earlier standalone commit c566ee6d12 remains in the history.
+The root check and `record` run `./check.sh build` before Rust.
 
 Keep production files in the group order, controller manifest or
 shared catalog. The build reports omitted files before invoking
-Laser. The lead's default check and `record` also run the fleet
-command before Rust starts. Put fixtures in oracle/ or tests/ and
-compiler examples in repro/. The surface group has no new requests.
+Laser. Put fixtures in oracle/ or tests/ and compiler examples in
+repro/. The surface directory remains identical to integration.
 
 ## Serve integration
 
@@ -86,6 +111,12 @@ ActiveSocket and PendingRequest. Apply the whole plan before running
 user code or delivering the next event. A missing server can still
 have pending requests. Never discard an empty binary payload merely
 because its byte charge is zero. See EXPORTS.md and serve/README.md.
+
+The net send and close handlers now import TuiWsOutboundRow from
+ws_outbound.lsrk through serve/outbound.lsrk. Finish any JS coercion
+before borrowing the socket map. Use tui_serve_outbound for the
+producer decision. The runtime still owns the queue receiver and
+its byte release. No change to a shared layout is required.
 
 ## Surface and wire integration
 

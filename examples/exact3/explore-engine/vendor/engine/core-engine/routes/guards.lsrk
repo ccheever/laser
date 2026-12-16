@@ -2,7 +2,12 @@
 // followed by its nearest nonempty navigationBack ancestor.
 fn ce_routes_guard_pair(rows: Slice[u32], entry, outlet: u32) -> u64:
 	let n=rows.len/8
-	if entry>0 and outlet>0 and entry<=n and outlet<=n:
+	// Zero means the number did not resolve. A resolved slot missing
+	// from this reader has position UINT32_MAX (rows have eight words).
+	if entry!=0 and outlet!=0:
+		if outlet>n: return 0
+		if entry==4294967295: return as_u64(outlet)
+		if entry>n: return 0
 		return (as_u64(entry)<<32)|as_u64(outlet)
 	for i in 0..<n:
 		if rows[i*8+4]==0: continue
@@ -46,14 +51,15 @@ pub fn ce_routes_guard(rows, children: Slice[u32], entry, outlet, detail: u32, e
 	let back=as_u32(pair)
 	let id=rows[(back-1)*8+5]
 	if id==0: return 0
-	let f=(front-1)*8
-	let parent=rows[f+2]
-	let modal=(rows[f+6]&32)!=0
-	if modal or parent==0 or parent>rows.len/8 or (rows[(parent-1)*8+6]&16)==0:
-		var skip: u32=0
-		if front==back: skip=front
-		let hit=ce_routes_guard_walk(rows:, children:, root: front, skip:, id:, edit stack:)
-		if hit!=0: return hit
+	if front!=0:
+		let f=(front-1)*8
+		let parent=rows[f+2]
+		let modal=(rows[f+6]&32)!=0
+		if modal or parent==0 or parent>rows.len/8 or (rows[(parent-1)*8+6]&16)==0:
+			var skip: u32=0
+			if front==back: skip=front
+			let hit=ce_routes_guard_walk(rows:, children:, root: front, skip:, id:, edit stack:)
+			if hit!=0: return hit
 	if detail>0 and detail<=rows.len/8 and (rows[(detail-1)*8+6]&16)==0:
 		var skip: u32=0
 		if detail==back: skip=front

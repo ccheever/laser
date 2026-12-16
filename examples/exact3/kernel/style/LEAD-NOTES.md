@@ -480,9 +480,12 @@ The group's coverage ledger records which Rust calls still need an adapter.
 ### lengths
 
 - From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`.
+- From `resolve` import `ks_theme_color` for `theme::resolved`.
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
 - From `calculation` import `ks_calc_parse_dimension` for `calc::parse_dimension`, `ks_calc_expression_lookup` for `calc::expression_lookup`.
+- From `relative` import `ks_style_props_set_resolved` for `StyleProps::set_resolved`.
 - From `insets` import `ks_relative_unit_px` for `relative::unit_px`, `ks_metrics_override` for `metrics::override`.
+- From `scale` import `ks_scale_evaluate` for `scale::evaluate`.
 - From `variables` import `ks_scale_substitute` for `scale::substitute`, `ks_theme_measurement` for `theme::measurement`, `ks_theme_recorded` for `theme::recorded`.
 - From `box_controls` import `ks_control_metric_lookup` for `control::metric_lookup`.
 - From `family` import `ks_typeface_stack_lookup` for `typeface::stack_lookup`.
@@ -502,6 +505,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 ### rows
 
 - From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_resolve` for `ColorValue::resolve`, `ks_color_fallback` for `ColorValue::fallback`.
+- From `resolve` import `ks_theme_color` for `theme::resolved`.
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
 - From `grid_wire` import `ks_grid_check_decode` for `grid::check_decode`, `ks_grid_check_encode` for `grid::check_encode`, `ks_grid_parsers` for `grid::Parsers`.
 - From `insets` import `ks_env_hooks` for `Env::Hooks`, `ks_env_region_substitution` for `Env::region_substitution`.
@@ -516,6 +520,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 ### storage
 
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `relative` import `ks_style_props_set_resolved` for `StyleProps::set_resolved`.
 - From `build_files` import `ks_build_file_requests` for `build::file_requests`.
 - From `dispatch` import `ks_diagnostic_arguments` for `fmt::Arguments`, `ks_diagnostic_stderr` for `stderr::lock_and_write`.
 - From `equivalence` import `ks_style_props_typed_equality` for `StyleProps::typed_equality`.
@@ -536,7 +541,10 @@ The group's coverage ledger records which Rust calls still need an adapter.
 ### tree
 
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `relative` import `ks_style_props_set_resolved` for `StyleProps::set_resolved`.
 - From `insets` import `ks_relative_unit_px` for `relative::unit_px`.
+- From `computed` import `ks_style_node_ref_computed_row` for `StyleNodeRef::computed_row`.
+- From `tree` import `ks_style_control_start` for `StyleTree::control_start`.
 
 ### wire
 
@@ -628,6 +636,49 @@ Keep strong holds on the actual payload owners and any FontMath
 comparisons throughout the loan. The group adapter still owns those
 references. Keep the schema facade for the owner requests in NEEDS.md.
 
+## Style field access
+
+### colors, environment, grid, lengths, properties_text, rows, storage and tree
+
+Select `field_ids` for the vendored schema's StyleId and StyleMask
+queries. `ks_style_field_id` replaces host bit validation and codec
+lookup. `ks_style_field_mask`, `ks_style_field_has`,
+`ks_style_field_edit` and `ks_style_field_next` cover masks and traversal.
+Use `ks_style_field_select` for changes by physical storage block.
+See [field IDs and masks](EXPORTS.md#style-field-ids-and-masks).
+These operations borrow the existing provider. The schema crate
+still owns the public types and the Rust reexports.
+
+## Retaining relative comparisons
+
+### storage, lengths and rows
+
+Select `font_math`, `block_pool`, `hold_rows` and `byte_keys` for
+the sorted relative allocation. `ks_relative_payload_create`
+consumes the storage merge and pins every selected FontMath ID
+before publishing. `ks_relative_payload_row` returns the unit and
+raw factor and `ks_relative_payload_identity` returns the comparison
+identity from the retained table. Use storage's unit codes here.
+The relative equality selector expects Rust declaration order.
+See the [mapping](EXPORTS.md#retained-relative-rows) before moving
+a unit between the two. The integrated Rust adapter still lends
+its host Comparison objects. Do not pass an identity from a
+different interner into the K owner.
+
+## Inherited rows in the combined overlay
+
+### storage
+
+In the disposable joined build the storage template now calls
+`typed_child::different` for every child instead of comparing the
+source fields in Rust. The [field projection](oracle/adapter/typed_child.rs)
+writes the active scalar words and borrows comparison IDs through
+the call to `ks_style_props_typed_equality`. Keep the existing
+`ks_storage_delta` for inline values. The 80 paired projections in
+`shared/oracle/equivalence.rs` must still match both changed masks.
+When the group adapter consumes the same loan protocol, remove the
+temporary template replacement from the root join.
+
 ## Rust overlay at 38c6a9cebf
 
 ### environment
@@ -653,3 +704,85 @@ it for the cell reader. The [root adapter](oracle/adapter/cell_tree.rs)
 borrows fields selected by ks_calc_dependencies and passes them to
 ks_calc_resolve. Preserve the missing-operand marker on status 2.
 Let the environment writer know when both functions are available.
+
+## Handoff at 2eb275736a
+
+### contract/cli
+
+Vendor `computed` through shared/vendor.py for the published
+[StyleNodeRef operation](EXPORTS.md#stylenoderefcomputed_row-for-contractcli).
+The two parameters of `ks_style_node_ref_computed_row` and the four
+projection words per slot remain unchanged. The CLI request accounts
+for 632 lines and the local tree accounts for 1,052. All 96 CLI cases
+matched, including loans from different ancestors. Each of the two
+altered providers failed all 96.
+
+### shapes
+
+Accepted the completed clip, shape and corner rows. Their six private
+dependencies now have no waiting users and are marked adopted. Keep
+the current shared SVG segment provider and the published layouts.
+The other waiting lists exclude the completed paths. The cells row
+was removed in the preceding integration.
+
+### storage
+
+The twelve rows live at the root and the storage header remains
+empty. The combined ledger is aggregate.csv. The root now installs
+`bind_resolved` after the relative adapter. It keeps the sampled
+cell-tree operation for the older environment call because unsampled
+insets would lose their values. The generator and runtime validation
+claims are separate. The parent inventory references the storage
+writer's 20 refused basis faults, with no second sweep.
+
+Use `hold_rows` and `block_pool` for acquiring, detaching, rolling back
+and releasing child blocks. Use `font_math` for the sorted allocation
+and comparison identities, `projection` for row loans, `equivalence`
+for typed comparisons and `field_ids` for schema queries. Keep the
+host Arc alive across the whole exclusive callback. Commit the
+detached result after the last mutable borrow ends and discard it on
+refusal. A live DerefMut cannot be mirrored by a previous K snapshot.
+The typed Rust reexports and schema input beyond one slice remain open.
+
+### environment
+
+Keep the strict publisher and detached inconsistent grids. The two
+new projection records are private to the projection. KsEnv remains
+unchanged. The single remaining path is env.rs at 936 lines.
+
+### calc
+
+Keep the preorder words and stable borrows. Use the original byte
+range for unresolved text. The codec request from validation still
+requires the receiving row converter for a generated setter, including
+relative entries and the held comparison. Keep the dynamic conversion
+in the adapter until that reply is available. A user-defined hash,
+equality, weak upgrade and last-drop observation must be completed
+by the host with the registration pinned. The lookup and retirement
+decisions stay in K. The shared parser still requires one source
+slice. Preserve the over-limit refusal before narrowing.
+
+## Clean group checks at 6ab7165a73
+
+### environment
+
+The joined check still stops in environment/oracle/sweep_state.py:40
+under Python 3.9.6. At line 58, `observed=manifest()` raises
+`AssertionError` on the Counter comparison. Compare explicit refused
+and survivor counts, including their zero values, and reject unknown
+keys. Then verify the receipts against the updated num provider.
+Please keep the checks on saved trials and the joined replay.
+
+### calc
+
+The host digest adjustment is present. The joined command still stops
+at calc/oracle/receipts.py:92 calling verify_inputs at line 47 on
+controls.json with `AssertionError: mutation inputs changed`.
+The differing inputs are oracle/writers.py, shared/records.lsrk,
+32 linked source files, 32 shared oracle files, four motion files
+and three num files. Compare the complete focused K unit including
+each fault, its client and the scripts used to reject it. Preserve the
+original digests for historical trials. Refresh the affected checks
+on changed programs before publishing a new receipt. The compiler
+pin alone cannot validate the changed inputs. See the full names
+in the calc output of the combined evidence.

@@ -1,3 +1,19 @@
+fn check_router(link:crate::RouteLinks,plan:&Plan,routes:&exact_core_eval::routes::Routes,value:&Value)->bool{
+    let location=link.location.map_or(u32::MAX,|_|0);
+    let mut last=0;
+    let mut reply=false;
+    loop {
+        last=port::native::ffi::cp_links_route(last,location,reply).unwrap();
+        reply=match last {
+            0=>return false,
+            1=>return true,
+            2=>(link.router)(plan,routes,value),
+            3=>(link.location.unwrap())(plan,routes,value),
+            _=>panic!("invalid router callback {last}"),
+        };
+    }
+}
+
 fn route_trial(state: &State, plan: &Plan, proposed: Option<&Value>, reset: bool) -> Result<bool, ActionError> {
     let routes = state.routes.as_ref();
     let mut previous = None;
@@ -9,7 +25,7 @@ fn route_trial(state: &State, plan: &Plan, proposed: Option<&Value>, reset: bool
             proposed.is_some(), routes.is_some(), state.router.is_some(), reset, request, yes,
         ).unwrap();
         yes = match request {
-            1 => state.router.unwrap().admits(plan, routes.unwrap(), proposed.unwrap()),
+            1 => check_router(state.router.unwrap(),plan, routes.unwrap(), proposed.unwrap()),
             2 => {
                 let current = &state.graph.slots[plan.router.unwrap().0 as usize].value;
                 previous = routes.unwrap().router(current).map(|r| r.next);

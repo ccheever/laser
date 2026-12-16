@@ -56,12 +56,30 @@ def integrate(work,overlay,lower,run,entries,expected,*,probe_only=False):
             log=run('limits','cargo','test','--offline','--locked','-p',package,'--test','operand_limits','--','--ignored','--test-threads=1',cwd=overlay,rung=3)
             results['limits']=dict(**counts(log),reached=hits())
             assert results['limits']['passed']==results[package]['ignored']
+    # Stock tests finish before the reference modules are available.
+    for name,file in [('scroll','scroll_bounds'),('tables','tables')]:
+        shutil.copyfile(Path(os.environ['RUST_TREE'])/'contract/lower/src'/(file+'.rs'),
+                        lower/('original_'+name+'.rs'))
+    shutil.copyfile(here.parent/'generated.rs',lower/'attribute_generated.rs')
+    with (lower/'lib.rs').open('a') as f:
+        for name in ['original_scroll','original_tables','attribute_generated']:
+            f.write(f'\n#[cfg(test)] mod {name};\n')
     probes(lower)
     with (lower/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod attribute_cases;\n')
     log=run('probe_build','cargo','test','--offline','--locked','-p','contract-lower','--lib',
         '--message-format=json','--no-run',cwd=overlay,rung=3)
     binary,=[j['executable'] for line in log.splitlines() if line.startswith('{')
         and (j:=json.loads(line)).get('executable') and j['target']['name']=='contract_lower']
+    reset()
+    generated=run('generated',binary,'attribute_generated::','--nocapture','--test-threads=1',cwd=lower.parent,rung=3)
+    families={}
+    for name,count,errors in re.findall(r'^ATTR_GENERATED (\w+) (\d+) (\d+)$',generated,re.M):
+        assert name not in families and int(count)>=1_000_000 and 0<int(errors)<int(count)
+        families[name]=dict(cases=int(count),refusals=int(errors))
+    assert set(families)=={'scroll','tables'} and counts(generated)['passed']==2
+    assert {e for e in entries if e.startswith(('cl_scroll_bounds','cl_tables'))}<=set(hits())
+    results['generated']=dict(families=families,reached=hits())
+    print('generated',families,flush=True)
     def trial(skip):
         reset()
         os.environ['CL_ATTR_SKIP']=skip

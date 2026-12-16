@@ -1,0 +1,42 @@
+// The artifact retains the link bit. Native parsing is unconditional.
+@export_abi
+fn ks_gradient_link() -> bool:
+	return true
+
+@export_abi
+fn ks_background_image_parse(web,linked: bool) -> bool:
+	return not web or linked
+
+@export_abi
+fn ks_background_image_layers(count: u32) -> u32:
+	if count>4: return 0
+	return count
+
+@export_abi
+fn ks_background_image_gradient(count: u32) -> u64:
+	if ks_background_image_layers(count)==0: return 0xffffffff
+	return 0x100000000
+
+// A stop first requests the written color, then a theme/role/pair,
+// then plain sRGB. Never request another parser after success.
+@export_abi
+fn ks_grad_color_request(length,stage: u32,accepted: bool) -> u32:
+	if length==0 or accepted or stage>=3: return 0
+	return stage+1
+
+// Staged authored positions can exceed the parser limit. Preserve a
+// later syntax error before refusing the final count. Reserve two
+// entries per argument and keep them private through ks_grad_finish.
+@export_abi
+fn ks_grad_append(request: Slice[u64],color: Slice[KsColorValue],at: u32,edit points: Slice[u64],edit tags: Slice[u32],edit payloads: Slice[u64]) -> u32:
+	if request.len!=4 or color.len!=1: return 0xffffffff
+	if tags.len!=payloads.len or points.len!=tags.len: return 0xffffffff
+	if at>tags.len or request[1]<1 or request[1]>2 or request[1]>as_u64(tags.len-at): return 0xffffffff
+	let entry=color[0]
+	let value=ks_color_pack(tag: entry.tag,a: entry.a,b: entry.b,c: entry.c,d: entry.d)
+	if not ks_color_valid(value): return 0xffffffff
+	var table=KsColorTable(count: at)
+	for i in 0..<as_u32(request[1]):
+		if not ks_color_set(edit table:,edit tags:,edit payloads:,at: at+i,value:): return 0xffffffff
+		points[at+i]=request[i+2]
+	return table.count

@@ -9,12 +9,28 @@ mod original;
 include!("cases.inc");
 
 use std::sync::atomic::{AtomicUsize,Ordering};
+static DROP_BINDING:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);
 static DROP_REPLY:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);
 static SKIP:AtomicUsize=AtomicUsize::new(0);
 static PLANS:AtomicUsize=AtomicUsize::new(0);
+static WALKS:AtomicUsize=AtomicUsize::new(0);
 static VISITS:AtomicUsize=AtomicUsize::new(0);
 fn main(){
     if std::env::args().any(|s|s=="--bounds"){ count_bounds::check();return }
+    // Compare one real component declaration before the generated scopes.
+    DROP_BINDING.store(std::env::args().any(|s|s=="--replace-binding"),Ordering::Relaxed);
+    {
+        use contract_syntax::{Node,Expr,TemplatePart as P};
+        let file=contract_syntax::parse("component App:\n  state quantity = 2\n  view:\n    text quantity\n").unwrap();
+        let mut checked=contract_types::check(&file,contract_lower::tags::style).unwrap();
+        let Node::Element{positional,span,..}=&mut checked.expanded.root.view[0] else{panic!()};
+        *positional=vec![Expr::Template(vec![P::Expr(Expr::Ident("quantity".into(),*span)),P::Text(" cats".into())],*span)];
+        let expected=original::count_plural(&checked);
+        assert_eq!(expected.len(),1);
+        let actual=wc::evaluate(wc::Tree::counts(&checked),21);
+        assert_eq!(actual,expected,"changed component binding");
+        assert_eq!(WALKS.load(Ordering::Relaxed),1,"component name requested native inference");
+    }
     DROP_REPLY.store(std::env::args().any(|s|s=="--replace-reply"),Ordering::Relaxed);
     for (i,flag) in ["--skip-walk","--skip-type","--skip-sites"].iter().enumerate(){
         if std::env::args().any(|s|s==*flag){SKIP.store(i+1,Ordering::Relaxed);}

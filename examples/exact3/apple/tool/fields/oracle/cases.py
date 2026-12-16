@@ -30,6 +30,26 @@ def simulator_cases(rows):
         cases.append(f"return at_fields_schema_prepare(field: {lit(field)}, action: {lit(action)})=={before}")
     for tag,*r in rows:
         if tag=="sample":
+            if r[0]=="pairs":
+                _,n,visits,digest,counts=r
+                lines=[f"var counts: FixedArray[u64,{n+2}]=fixed_new()"]
+                lines.extend(f"counts[{i}]={value}" for i,value in enumerate([visits,digest,*counts]))
+                call=f"at_fields_sequences(n: {n}, expected: counts.as_slice())"
+                cases.append("\n".join(lines+[f"if not {call}: return false","counts[1]+=1",f"return not {call}"]))
+                if n==0:
+                    cases.append("""var short: FixedArray[u64,2]=fixed_new()
+if at_fields_sequences(n: 0, expected: short.as_slice().take(1)): return false
+if at_fields_sequences(n: 4294967295, expected: short.as_slice()): return false
+var empty: Arena[u64]=arena_new(0)
+if at_fields_for_pairs(n: 1, edit counts: empty, visit: at_fields_visit): return false
+for i in 0..<3:
+	if not empty.push(0): return false
+if at_fields_for_pairs(n: 1, edit counts: empty, visit: at_fields_cancel_visit): return false
+if empty.at(0)!=0 or empty.at(2)!=0: return false
+var tiny: FixedArray[u64,1]=fixed_new()
+if at_fields_visit(first: 0, second: 0, edit log: tiny.as_mut_slice()): return false
+return short[0]==0 and short[1]==0""")
+                continue
             cases.append('return not at_fields_map(s: b"\\x0a")')
             for cap in [0,6,7,8,9,16,17,18,19,20,27,28,29,30,31,32,46,47]:
                 cases.append(f"var buf: Arena[u8]=arena_new(0)\nreturn not at_fields_schema_sample(n: 1, paint: 0, clip: 0, capacity: {cap}, edit buf:)")

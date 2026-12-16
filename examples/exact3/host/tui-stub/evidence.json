@@ -163,9 +163,9 @@
       "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
-        "path": "surface/session.lsrk",
-        "before": "if state[1]==0: return 4",
-        "after": "if state[1]!=0: return 4"
+        "path": "surface/args.lsrk",
+        "before": "if arity!=count:",
+        "after": "if arity==count:"
       },
       "expected": "test failure"
     },
@@ -173,9 +173,9 @@
       "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
-        "path": "surface/session.lsrk",
-        "before": "if x!=y: return 1",
-        "after": "if x==y: return 1"
+        "path": "surface/args.lsrk",
+        "before": "let list=plan_values_wire_tag(root)==6",
+        "after": "let list=plan_values_wire_tag(root)==7"
       },
       "expected": "test failure"
     },
@@ -183,9 +183,9 @@
       "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
-        "path": "surface/session.lsrk",
-        "before": "keys[keys.len-1]=event.generation",
-        "after": "keys[keys.len-1]=0"
+        "path": "surface/args.lsrk",
+        "before": "if tag==2:",
+        "after": "if tag==3:"
       },
       "expected": "test failure"
     },
@@ -193,9 +193,9 @@
       "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
-        "path": "surface/session.lsrk",
-        "before": "if keys[i]==target:",
-        "after": "if keys[i]!=target:"
+        "path": "surface/args.lsrk",
+        "before": "else if tag>=5:",
+        "after": "else if tag>5:"
       },
       "expected": "test failure"
     },
@@ -203,109 +203,9 @@
       "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
-        "path": "surface/session.lsrk",
-        "before": "b\"surface listener requires a function\"",
-        "after": "b\"invalid surface listener\""
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "surface/conversion.lsrk",
-        "before": "if depth>64:",
-        "after": "if depth>=64:"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "surface/conversion.lsrk",
-        "before": "if kind==4 and tag==4:",
-        "after": "if kind==4 and tag==3:"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "surface/conversion.lsrk",
-        "before": "if kind==6 and tag==7:",
-        "after": "if kind==5 and tag==7:"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "surface/conversion.lsrk",
-        "before": "==0x7ff0000000000000:",
-        "after": "!=0x7ff0000000000000:"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "surface/conversion.lsrk",
-        "before": "if not plan_writer_f64(edit dst: buf,v: payload)",
-        "after": "if not plan_writer_f64(edit dst: buf,v: 0)"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "surface/conversion.lsrk",
-        "before": "v: as_u32(payload)",
-        "after": "v: as_u32(payload)+1"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "surface/properties.lsrk",
-        "before": "b\"onCapabilitiesChange\"",
-        "after": "b\"onCapabilities\""
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "surface/properties.lsrk",
-        "before": "b\"presentPixels\",slot: 5",
-        "after": "b\"presentPixels\",slot: 6"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "surface/properties.lsrk",
-        "before": "b\"mountGen\"",
-        "after": "b\"generation\""
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "surface/properties.lsrk",
-        "before": "b\"dropped\"",
-        "after": "b\"drop\""
+        "path": "surface/args.lsrk",
+        "before": "progress[1]=err.x",
+        "after": "progress[1]=err.y"
       },
       "expected": "test failure"
     },
@@ -364,6 +264,10 @@
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/retirement",
       "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/retirement vectors",
+      "exit": 0
     }
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -384,7 +288,6 @@
       "num/digits.lsrk": "../../num/digits.lsrk",
       "num/lib.lsrk": "../../num/lib.lsrk",
       "num/records.lsrk": "../../num/records.lsrk",
-      "num/text.lsrk": "../../num/text.lsrk",
       "num/writer.lsrk": "../../num/writer.lsrk",
       "plan/kernel-helpers/debug.lsrk": "../../plan/kernel-helpers/debug.lsrk",
       "plan/kernel-helpers/types.lsrk": "../../plan/kernel-helpers/types.lsrk",
@@ -434,8 +337,8 @@
     "wasm": 20
   },
   "rung1": {
-    "approved": 1379,
-    "residual": 589
+    "approved": 1416,
+    "residual": 596
   },
   "groups": {
     "serve_samples": {
@@ -450,10 +353,14 @@
       "lifecycle": {
         "sampled": 40,
         "refused": 40
+      },
+      "outbound": {
+        "sampled": 40,
+        "refused": 40
       }
     },
-    "joint_wasm": 154,
-    "joint_native": 154,
+    "joint_wasm": 157,
+    "joint_native": 157,
     "siblings": 61,
     "order": [
       "reload",
@@ -503,7 +410,8 @@
       "reload/snapshot.lsrk",
       "serve/credit.lsrk",
       "serve/inert.lsrk",
-      "serve/lifecycle.lsrk"
+      "serve/lifecycle.lsrk",
+      "serve/outbound.lsrk"
     ],
     "inventory": 19,
     "coverage": {
@@ -524,8 +432,8 @@
         }
       }
     },
-    "approved": 2469,
-    "residual": 989
+    "approved": 2518,
+    "residual": 997
   },
   "shared": {
     "text": {
@@ -1182,9 +1090,9 @@
         "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
         "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
         "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-        "source": "9cc0bf9c5d49a177bfd2a706180d4acac8a0bf6117aee1bb9ccb3c2cc5285445",
+        "source": "16a86b02d756264231b812a224e0637d90a9587e61612a4ef27dde1652c81b9c",
         "joined": "45df49d0f8de8a1ca989caaf5d215e1d83b6bcf6816bef14415d96a9a4e47534",
-        "tests": "c89376ea227bd90f6b057ce546a5d0d6dd5cb4d6a40479bb3dbf06975637ba07",
+        "tests": "d2f46480b0ed071e78791e274f8321898f6632f689927c5f43812f2b94b99763",
         "edits": [
           [
             "stride=f+2",
@@ -1502,9 +1410,9 @@
         "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
         "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
         "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-        "source": "12abf8c8f411b4eaa4f3c0cf7ec400b3eeabfb303abdb41a928fa0894c13c261",
+        "source": "16e8a8ee6d7c74171ae59f783f197cda14533e3b57fe670532f0761d89289f9a",
         "joined": "02b0d019147be2f791103cdd5298437248a860f53fe490d05d2db76e9a2bcaeb",
-        "tests": "c36e1f10c8d8b21713e29842228067f0fb3432126561efcfad82f77322ac42fd",
+        "tests": "569e33ab9ae2398f476bd1f2541f75b69427620e443b12ff15e2fbd88474c70d",
         "edits": [
           [
             "if arity!=count:",
@@ -1581,7 +1489,7 @@
     }
   },
   "rung2": {
-    "tests_per_arm": 82,
+    "tests_per_arm": 85,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -1589,7 +1497,7 @@
     ],
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
-    "wasm": 82,
+    "wasm": 85,
     "vectors": 941,
     "wake_traces": 26,
     "mutations_refused": 55,
@@ -1622,6 +1530,7 @@
       "calls": [
         "tui_admit",
         "tui_args",
+        "tui_args_piece",
         "tui_boot",
         "tui_capacity",
         "tui_diagnostic",
@@ -1671,6 +1580,7 @@
         "tui_surface_store",
         "tui_surface_take",
         "tui_surface_text",
+        "tui_surface_unsubscribe",
         "tui_vm_text",
         "tui_wire_action",
         "tui_wire_batch",
@@ -1678,6 +1588,7 @@
         "tui_wire_emit",
         "tui_wire_message",
         "tui_wire_note",
+        "tui_wire_string_header",
         "tui_wire_walk"
       ],
       "controls": [
@@ -1687,6 +1598,10 @@
         },
         {
           "command": "TUI_BYPASS=tui_args $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_args_piece $CARGO_TARGET_DIR/debug/examples/harvest",
           "exit": 101
         },
         {
@@ -1886,6 +1801,10 @@
           "exit": 101
         },
         {
+          "command": "TUI_BYPASS=tui_surface_unsubscribe $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
           "command": "TUI_BYPASS=tui_vm_text $CARGO_TARGET_DIR/debug/examples/harvest",
           "exit": 101
         },
@@ -1914,6 +1833,10 @@
           "exit": 101
         },
         {
+          "command": "TUI_BYPASS=tui_wire_string_header $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
           "command": "TUI_BYPASS=tui_wire_walk $CARGO_TARGET_DIR/debug/examples/harvest",
           "exit": 101
         },
@@ -1923,6 +1846,10 @@
         },
         {
           "command": "TUI_SUBSTITUTE=tui_args $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_args_piece $CARGO_TARGET_DIR/debug/examples/harvest",
           "exit": 101
         },
         {
@@ -2122,6 +2049,10 @@
           "exit": 101
         },
         {
+          "command": "TUI_SUBSTITUTE=tui_surface_unsubscribe $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
           "command": "TUI_SUBSTITUTE=tui_vm_text $CARGO_TARGET_DIR/debug/examples/harvest",
           "exit": 101
         },
@@ -2147,6 +2078,10 @@
         },
         {
           "command": "TUI_SUBSTITUTE=tui_wire_note $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_wire_string_header $CARGO_TARGET_DIR/debug/examples/harvest",
           "exit": 101
         },
         {
@@ -2285,8 +2220,11 @@
       "retirement": {
         "observations": 540,
         "admissions": 32,
+        "outbound": 30,
+        "outbound_vectors": 29,
         "calls": [
           "tui_serve_admit",
+          "tui_serve_outbound",
           "tui_serve_retire"
         ],
         "controls": [
@@ -2295,11 +2233,19 @@
             "exit": 101
           },
           {
+            "command": "TUI_BYPASS=tui_serve_outbound $CARGO_TARGET_DIR/debug/examples/retirement",
+            "exit": 101
+          },
+          {
             "command": "TUI_BYPASS=tui_serve_retire $CARGO_TARGET_DIR/debug/examples/retirement",
             "exit": 101
           },
           {
             "command": "TUI_SUBSTITUTE=tui_serve_admit $CARGO_TARGET_DIR/debug/examples/retirement",
+            "exit": 101
+          },
+          {
+            "command": "TUI_SUBSTITUTE=tui_serve_outbound $CARGO_TARGET_DIR/debug/examples/retirement",
             "exit": 101
           },
           {
@@ -2364,6 +2310,7 @@
       "probe_calls": [
         "tui_admit",
         "tui_args",
+        "tui_args_piece",
         "tui_capacity",
         "tui_diagnostic",
         "tui_frame",
@@ -2394,10 +2341,12 @@
         "tui_surface_step",
         "tui_surface_store",
         "tui_surface_take",
+        "tui_surface_unsubscribe",
         "tui_wake",
         "tui_wake_fd",
         "tui_wire_action",
-        "tui_wire_emit"
+        "tui_wire_emit",
+        "tui_wire_string_header"
       ],
       "stock_substitution_refused": true,
       "joined_tests": [
@@ -2468,6 +2417,7 @@
       "joined_exports": [
         "tui_admit",
         "tui_args",
+        "tui_args_piece",
         "tui_boot",
         "tui_build_embed",
         "tui_build_frame",
@@ -2515,6 +2465,7 @@
         "tui_serve_admit",
         "tui_serve_credit",
         "tui_serve_name",
+        "tui_serve_outbound",
         "tui_serve_retire",
         "tui_serve_step",
         "tui_serve_stub",
@@ -2542,6 +2493,7 @@
         "tui_surface_store",
         "tui_surface_take",
         "tui_surface_text",
+        "tui_surface_unsubscribe",
         "tui_vm_text",
         "tui_wake",
         "tui_wake_fd",
@@ -2551,6 +2503,7 @@
         "tui_wire_emit",
         "tui_wire_message",
         "tui_wire_note",
+        "tui_wire_string_header",
         "tui_wire_walk",
         "tui_worker_query",
         "tui_worker_settle",
@@ -2560,10 +2513,11 @@
     "adapter_vectors": 689,
     "bypass": {
       "command": "TUI_BYPASS=<entry> $CARGO_TARGET_DIR/debug/examples/harvest",
-      "refused": 36,
+      "refused": 39,
       "results": {
         "tui_admit": "process failure",
         "tui_args": "process failure",
+        "tui_args_piece": "process failure",
         "tui_capacity": "process failure",
         "tui_diagnostic": "answer mismatch",
         "tui_frame": "process failure",
@@ -2594,10 +2548,12 @@
         "tui_surface_step": "process failure",
         "tui_surface_store": "process failure",
         "tui_surface_take": "process failure",
+        "tui_surface_unsubscribe": "process failure",
         "tui_wake": "process failure",
         "tui_wake_fd": "missing K call",
         "tui_wire_action": "process failure",
-        "tui_wire_emit": "process failure"
+        "tui_wire_emit": "process failure",
+        "tui_wire_string_header": "process failure"
       }
     }
   }

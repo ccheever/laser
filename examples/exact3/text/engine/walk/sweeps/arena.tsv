@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+arena.lsrk	11	1	visit.mode==1	false	refused	0	if visit.mode==1:
+arena.lsrk	12	1	false	true	refused	0	if not lines.push(line): return false
+arena.lsrk	12	1	not lines.push(line)	true	refused	0	if not lines.push(line): return false
+arena.lsrk	12	1	not	(removed)	refused	1	if not lines.push(line): return false
+arena.lsrk	13	1	not te_visit_line(edit walk: visit, edit rows:, id:, start: line.cell_start, next: line.next, used: line.used, exact:)	false	refused	0	if not te_visit_line(edit walk: visit, edit rows:, id:, start: line.cell_start, next: line.next, used: line.used, exact:):
+arena.lsrk	13	1	not te_visit_line(edit walk: visit, edit rows:, id:, start: line.cell_start, next: line.next, used: line.used, exact:)	true	refused	0	if not te_visit_line(edit walk: visit, edit rows:, id:, start: line.cell_start, next: line.next, used: line.used, exact:):
+arena.lsrk	14	1	visit.mode==1	true	refused	1	if visit.mode==1: lines.pop()
+arena.lsrk	15	1	false	true	refused	0	return false
+arena.lsrk	22	1	==	!=	refused	0	if j.phase==TE_WALK_OFFSET or j.phase==TE_WALK_NEWLINE:
+arena.lsrk	22	1	==	!=	refused	0	if j.phase==TE_WALK_OFFSET or j.phase==TE_WALK_NEWLINE:
+arena.lsrk	22	1	or	and	refused	1	if j.phase==TE_WALK_OFFSET or j.phase==TE_WALK_NEWLINE:
+arena.lsrk	24	1	<	<=	refused	0	if j.cell<h.cells: r.a=te_slots_at(rows: slots, index: j.cell).byte
+arena.lsrk	24	1	j.cell<h.cells	true	refused	1	if j.cell<h.cells: r.a=te_slots_at(rows: slots, index: j.cell).byte
+arena.lsrk	24	1	j.cell<h.cells	false	refused	1	if j.cell<h.cells: r.a=te_slots_at(rows: slots, index: j.cell).byte
+arena.lsrk	25	1	true	false	refused	0	return true
+arena.lsrk	26	1	or	and	refused	0	if j.phase==TE_WALK_HINT or j.phase==TE_WALK_SEARCH:
+arena.lsrk	26	1	==	!=	refused	0	if j.phase==TE_WALK_HINT or j.phase==TE_WALK_SEARCH:
+arena.lsrk	26	1	==	!=	refused	0	if j.phase==TE_WALK_HINT or j.phase==TE_WALK_SEARCH:
+arena.lsrk	26	1	j.phase==TE_WALK_HINT or j.phase==TE_WALK_SEARCH	false	refused	1	if j.phase==TE_WALK_HINT or j.phase==TE_WALK_SEARCH:
+arena.lsrk	27	1	j.index>=breaks.len	false	refused	1	if j.index>=breaks.len: return false
+arena.lsrk	27	1	false	true	refused	1	if j.index>=breaks.len: return false
+arena.lsrk	29	1	j.index>0	false	refused	1	if j.index>0: r.b=breaks.at(j.index-1).byte
+arena.lsrk	31	1	j.phase==TE_WALK_SOURCE	true	refused	1	if j.phase==TE_WALK_SOURCE:
+arena.lsrk	32	1	>	>=	refused	0	if j.cell<=j.start or j.cell>columns.len: return false
+arena.lsrk	32	1	or	and	refused	0	if j.cell<=j.start or j.cell>columns.len: return false
+arena.lsrk	32	1	j.cell<=j.start or j.cell>columns.len	true	refused	0	if j.cell<=j.start or j.cell>columns.len: return false
+arena.lsrk	32	1	false	true	refused	0	if j.cell<=j.start or j.cell>columns.len: return false
+arena.lsrk	32	1	j.cell<=j.start or j.cell>columns.len	false	refused	0	if j.cell<=j.start or j.cell>columns.len: return false
+arena.lsrk	38	1	==	!=	refused	0	if j.phase==TE_WALK_INDEX:
+arena.lsrk	45	1	!=	==	refused	0	if slots.len!=h.cells or columns.len!=h.cells or breaks.len!=h.breaks: return false
+arena.lsrk	45	1	slots.len!=h.cells or columns.len!=h.cells or breaks.len!=h.breaks	false	refused	0	if slots.len!=h.cells or columns.len!=h.cells or breaks.len!=h.breaks: return false
+arena.lsrk	45	1	or	and	refused	0	if slots.len!=h.cells or columns.len!=h.cells or breaks.len!=h.breaks: return false
+arena.lsrk	45	1	!=	==	refused	1	if slots.len!=h.cells or columns.len!=h.cells or breaks.len!=h.breaks: return false
+arena.lsrk	45	1	slots.len!=h.cells or columns.len!=h.cells or breaks.len!=h.breaks	true	refused	0	if slots.len!=h.cells or columns.len!=h.cells or breaks.len!=h.breaks: return false
+arena.lsrk	47	1	loan==0xffffffff	true	refused	0	if loan==0xffffffff: return false
+arena.lsrk	47	1	false	true	refused	1	if loan==0xffffffff: return false
+arena.lsrk	48	1	and	or	refused	0	let ready=loan==core and te_walk_read_tables(j:, h:, line:, slots:, columns:, breaks:, edit r:)
+arena.lsrk	48	1	==	!=	refused	0	let ready=loan==core and te_walk_read_tables(j:, h:, line:, slots:, columns:, breaks:, edit r:)
+arena.lsrk	49	1	false	true	refused	1	let released=te_core_drop(edit rows: cores, slot:, owner: false)
+arena.lsrk	50	1	==	!=	refused	0	return ready and released==1

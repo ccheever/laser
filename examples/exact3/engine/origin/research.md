@@ -410,3 +410,51 @@ checks also cover the replay scripts and each module's result rows.
 The ordinary command verifies the manifest without seeding faults.
 The mutation command writes candidate results and a new manifest under
 the build directory when an input changes.
+
+## Follow-up to the audit at 31a620780c
+
+The [audit response](AUDIT-RESPONSE.md) records the key-index mutations
+and the independent catalog controls. The same two-key contract now runs
+in both the Rust observer and the installed build. The check compares
+all exposed values, including order direction and source membership.
+It also changes every output word in isolation. Supplying a changed
+schema only to K caught a copy of the original Rust shape_id that
+called K and discarded the result. The unaltered endpoint passed on
+that copy, as it had for the reviewer.
+
+The site cursor in styled startup is now u64. Its four completion codes
+begin at 2^63, above the largest possible site array. The old ABI
+refused the new test literals with LSR0105. The field overflow adapter
+handles the zero returned by K with the overflow behavior of the Rust
+profile. Four independent debug and overflow flag combinations exercise
+that decision for field_number and port_write.
+
+Opening now calls eo_slots once with the admitted field range and
+absolute indices. K computes primary, secondary and projected offsets.
+Rust lends that EoSlots record to Served for key diagnostics and carries
+the chosen offsets into the dependency calls. It also takes the
+collection ID from the catalog K built. This replaces the duplicate
+Rust collection digest during opening, two computations of the primary
+offset and the Rust projection and second-key subtraction. Neither the
+live rollback callback nor the fetch request binding has moved. The
+other blockers still reproduce on 3214567e. The five untouched files
+exercise Cargo or Core alone. Three Core programs passed separately.
+
+The current replay has 553 origin tests and four Plan cases. Native
+and wasm32 libraries approved 411 of 675 sites. The wasm32 tests
+approved 3,972 of 5,200 for origin and 1,572 of 2,271 for Plan.
+The 30 entries in the seeded comparison now include the styled
+cursor, EoSlots and key diagnostics. Each runs one million iterations.
+The analyzer counts distinct calls in the loop. Calls on both fresh
+and observed schemas count as one entry. The 11 paired field-number
+measurements had medians of 140,500 ns in Rust and 272,666 ns in K,
+with checksum 33,779,200. Several pairs took much longer under load.
+
+The selective sweep used two jobs and up to 40 changes per file. Its
+first stage runs the module's fixed K tests in order, stopping on
+the first failure. The three-arm run checks survivors. The changed
+catalog, styled and served samples refused 119 of 120 changes. The
+remaining capacity guard is duplicated in eo_catalog. Including
+unchanged samples under the current compiler gives 359 of 360 refused.
+The 184 refusals and four equivalent changes recorded on 91ed8193
+are retained as history only.

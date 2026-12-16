@@ -1,87 +1,88 @@
-# Hostless driver
+# Hostless driver audit rerun
 
-Both assigned rows remain at rung 2. They total 1,595 Rust lines.
-The 623-line source is partial. The 972-line test file is replayed.
-No rows are at rungs 0, 1, 3 or 4. No status was raised.
+Both assigned rows are at rung 2. The implementation has 623 Rust lines
+and remains partial. The test file has 972 lines and is replayed. The
+other rungs have zero files and lines. The two rows occur once in the
+session group inventories. The full audit response is in AUDIT-RESPONSE.md.
 
-## Ownership changes
+## What changed
 
-K now owns the command cursor, pending post-drain operation, event
-state and selected node, ID cache metadata and writes, fault-hit
-page traversal and observed position, fail-call search, diagnostic
-field order and chunked HTTP decoding. The application borrows a
-single K cursor instead of allocating a command list. K consumes
-shared/hits.lsrk and an arena of SesHit under the fault lock.
-
-The Rust projection retains opaque Contract, Core and Client values,
-walks parsed attributes, lends the backing buffers and constructs
-Rust-owned results. It invokes the caller's generic reader and operates
-the filesystem, random hash and threads. Its 859 lines include the
-new chunk and loan projections. The source remains partial. See
-README.md for the interface and full scaffolding counts.
+K now owns empty-list message selection, paged edit distance and ranking,
+the streamed clock, 64-bit publication counts and command positions
+across loans. These extend the cursor, event state, diagnostic slots,
+HTTP stream and hit selection. The installed driver calls the landed
+checks and launch providers in a single native archive. The portable
+control compiles the adapter itself. Both audit bypasses now fail at
+their individual ignored-answer checks.
 
 ## Verification
 
-- Lean approved 176 sites with 68 residual checks per target.
-  Native64 and wasm32 release builds passed. All 264 replay cases
-  passed on optimized native, ASan/UBSan, Pilot and Wasm.
-- All 14 native comparisons passed one million generated inputs
-  each. Both session harvests matched all 32 frozen records.
-- All 138 targeted changes and 28 sampled operator mutations were
-  refused. Only the three changed K files were resampled. The four
-  retained samples have their original pin and input fingerprints.
-- All 35 binding probes rejected a skipped call and a correct Rust
-  answer substituted after the native call. This verifies the result
-  path at the binding boundary. It does not cover every host branch.
-- Across 11 paired layout samples of 350,000 calls per arm the median
-  times were 666,958 ns for Rust and 827,208 ns for K. The median
-  paired change was +23.9%. Both used a 1,680-byte input and no
-  additional heap per call. This measures layout only.
+The run used compiler 3214567e49a7c269f30b969994aa3e2fde1541a2 and
+rustc 1.100.1 on Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+The environment and executable agree. COMPILER.md still lists a
+different hash in the heading. Every new result uses the executable.
+Vendor comparisons passed against the newest base snapshot, 007.
 
-## Blockers
+| Check | Result |
+|---|---|
+| Lean native64 and wasm32 | 212 approved and 91 residual per target |
+| Frozen primitive observations | 40 layout and 51 private |
+| K replay | 284 passed per optimized, sanitized, interpreter and Node Wasm run |
+| Differential generation | 16 comparisons with 1,000,000 inputs each |
+| Rust Debug quoting | 1,112,064 scalar cases and a 1 MiB boundary |
+| Targeted changes | 152 rejected by completed tests |
+| Operator sweep | 275 of 280 rejected, five equivalent, zero timeouts |
+| Binding and caller controls | 41 skips, 41 substitutions and 41 changed adapter observations |
+| Repository gate | All seven budget categories, 22 cap tests, issue format and 2,475 references passed |
 
-The exported reader in repro/reader.lsrk fails with LSR0105.
-A private operation with a fixed target handles the reply predicate.
-The public FnOnce returning T needs an open caller-supplied operation.
-The launch group has described start_chosen and join but has no K
-implementation here. Large single name or step tables and unchunked
-text comparisons still require u32 lengths. An individual ID at least
-1,073,741,823 bytes exceeds the distance arena's budget.
+The first sweep accepted 20 changes. New witnesses rejected 15 of those.
+The five equivalence arguments are in mutation-survivors.tsv. The
+manifest covers every file's vectors, implementation, providers,
+scripts and observed results. The final K-only run passed without
+RUST_TREE. The first repository check hit the reference-check deadline
+at 60.01 seconds. The retry passed in 42.65 seconds.
 
-The 16-group build passed 49 shared record round trips, then failed
-at origin/policy.lsrk line 44. Its call to ses_under_root lacks the
-editable scan and flags now required by transport. The same failure
-occurs with driver removed. NOTES.md records the handoff to the lead.
+The median over 11 layout samples of 350,000 calls was 424,333 ns for
+K and 393,292 ns for Rust. Both used 1,680 bytes of input and zero
+extra heap per call. The control median was 393,250 ns. These timings
+apply only to the layout predicate.
 
-## Package results
+## Clean-checkout comparison
 
-The unchanged check exited 1 before the edits. The revised full
-check exited 0 with equal named failure lists and matching counts.
-All four unfiltered Cargo runs exited 101. The evidence records
-check_passed as true and rung3_passed as false.
+The complete check ran at bfaf2f1ea5 in a clean local clone with the
+lane's Cargo cache. It exited 0 after 15 minutes 8 seconds. The 32
+harvest records were identical to the committed vectors on both runs.
+The two unfiltered packages had matching pass, failure, ignore and
+child counts and identical lists of failing tests. All four Cargo
+test commands exited 101. The evidence records check_passed true
+and rung3_passed false.
 
-| Suite | Passed in each tree | Failed | Ignored |
+| Suite in each run | Passed | Failed | Ignored |
 |---|---:|---:|---:|
 | Driver subset | 18 | 1 | 0 |
 | exact-session including driver | 427 | 16 | 76 |
 | exact-session-verify | 114 | 6 | 16 |
 
-The Notes CLI returns four successful tests where the assertion at
-line 734 expects three. Five web cases could not start Bun. Other
-session failures involve selection, a fixture, Notes walks, a launcher
-and record output. The dependent fails on CLI replay, static inventory,
-property parsing and Notes expectations. Both trees produced the
-same diagnostics after normalization of times and process identifiers.
-The test sources stayed unchanged.
 
-The lane environment and compiler executable both reported 3214567e,
-the update 7 compiler. The heading in COMPILER.md changed to dc92ac9b
-during the run. No result is attributed to that later pin. The
-repository check passed seven budget categories, 22 cap tests, issue
-format and 2,371 references with zero errors.
+## Blockers
 
-See examples/exact3/session/driver/evidence.json for the recorded
-failure output, research.md for the measurements and NOTES.md for the
-handoff. The next steps are to reconcile the two group interfaces,
-provide launch and payload operations and rerun when the upstream
-test and reader blockers clear.
+* The public reader requires a caller-supplied FnOnce returning an
+  arbitrary T. On the pinned compiler, checking repro/reader.lsrk
+  reports LSR0105 because a function parameter requires a private
+  function. K uses a private operation for the closed reply filter.
+  Rust retains the generic result, Step and Answer payloads, backing
+  allocations, traversal of authored attributes, fault lock, service
+  calls, filesystem operations, hashing and thread join.
+* The original Notes assertion at test_driver_tests.rs line 734 expects
+  three successes. The pinned fixture runs four. Five web cases cannot
+  launch Bun. Other failures include CLI replay, selection, records,
+  app fixtures, properties and inventory checks. The tests and fixtures
+  are unchanged. See evidence.json for names, statuses and diagnostics.
+* The checks group's stale Contract member is refreshed in scratch only.
+  The lead's separate 17-group join stops on editing's stale Forma packet
+  after 49 shared record checks. Further sibling conflicts are in NOTES.md.
+  This wider join is independent of the driver, checks and launch archive.
+
+The size regression uses high counters, forced small loans and real
+page boundaries. It does not allocate a multi-gigabyte input. Available
+memory and general quadratic edit-distance cost remain practical limits.

@@ -117,14 +117,15 @@ joins six owners in one program. The [joined graph](shared/evidence.json)
 has 1,507 symbols on both targets. Lean approved 2,027 sites and
 kept 1,125 runtime checks per target. There were zero counterexamples.
 A [clean clone](research.md#clean-integration-checkout-at-31a620780c)
-at 31a620780c still emitted `usage: ./check.sh [bench]`. After a
-local fast-forward to 5b3c76990b the guarded build took 29.98 seconds.
-It called Laser verify and build once per target with Lean. The guard
-blocked Cargo, rustc and Laser tests. The full check, including
-Rust, generated cases and injected faults, took 1,698.42 seconds.
-The joined source, native object and Wasm binary matched the
-combined check byte for byte. Repeating the guarded build at
-8e2466f5f7 took 20.00 seconds and reproduced the same files. All 78
+at 31a620780c still emitted `usage: ./check.sh [bench]`. The integration
+branch needs the lead commits. After a local fast-forward to 62589d6ef9
+the guarded build took **19.48 seconds**. It called Laser verify and
+build once per target with Lean. The guard blocked Cargo, rustc and
+Laser tests. In that checkout the full `./check.sh` passed in
+1,175.16 seconds including Rust tests, generated cases and injected
+faults. It reproduced the committed evidence with a clean working
+tree. The joined source, native object and Wasm binary matched the
+guarded build byte for byte. All 78
 frozen records crossed sibling calls as arguments, editable arguments,
 results and pairs of editable rows. Both transport builds approved
 838 sites with zero residuals.

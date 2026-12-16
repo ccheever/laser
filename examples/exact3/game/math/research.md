@@ -370,3 +370,56 @@ forbidden separator, 343,926 failed the suffix check and 180,970 hit
 the checked predecessor read. The separate shader templates included
 875,000 valid cases. See [the receipt](evidence.json) for the seed,
 reader counts, exact commands and adapter controls.
+
+## Moving shader assembly and cursors to K on 3214567e
+
+[observed] After merging 31a620780c the pre-edit check regenerated the
+previous receipt byte for byte. There was one partial row. The adapter
+still built a Vec of WGSL, constructed offsets, iterated a closure for
+joined lengths and copies, chose UTF-8 boundaries and summed output sizes.
+The new gm_shader_set uses one local byte array and four ranges in one
+caller buffer. The track range borrows the first two texts. gm_part
+returns the consumed prefix length and cumulative output cursor. gm_stream
+pairs the token state with the checked u64 written length. Rust lends
+the next str fragment and selects its destination from K's result.
+All five ranges matched the original macros. A short output for the
+fixed set was refused before a write on native and Wasm.
+
+[observed] The Pose adapter had also used OnceLock to build a static
+table. The Rust original has a static array of Told callbacks. The
+adapter now emits its foreign pointer slots from K's default tags at
+build time. Each about callback asks K to select the child at runtime.
+All three child calls have individual substitutions in the adapter
+test. The ordinary cargo builds retain no probe or runtime cache.
+
+[observed] The first assembly sample rejected 36/40. A window ending
+inside a three-byte sequence missed skipping two bytes instead of one.
+A two-byte sequence forces the cut to move by one. The all-continuation
+case and the case with a single initial ASCII byte distinguish both
+edits to the lower bound of the scan. The second sample rejected 37/40
+and the final one 38/40, with no timeouts. All 38 were caught by the
+Wasm stage. Both remaining edits were also run on all three test arms.
+The largest source has 2,664 bytes and typing shortens it, so local
+capacities 4,095, 4,096 and 4,097 produce the same bytes. The two
+equivalences are recorded in mutation-survivors.tsv. The separate
+named suite rejected 101/101. Unchanged sweep inputs produced identical
+reports on replay. Changing the compiler pin invalidated both checks.
+Appending a comment to a private copy of the joined fixture invalidated
+the named suite alone.
+
+[observed] The final whole check passed with rustc 1.100.1 on arm64.
+The one-million-input comparison now covers the cumulative stream and
+both gm_part modes. Extra float checks cover 1,000 triples and 2,000
+packets, forcing the special values into derived fields as well.
+Native and Wasm each verified 513/610 library sites and 614/767 with
+the probe. The seven new residuals are four slice cuts, the boundary
+scan and two cursor additions. The same two checked overflow examples
+remain. The adapter rejected 137/137 substitutions over 109 bindings
+and separately caught all three X1 edits.
+
+[observed] No coverage status changed. The compiler still refuses the
+constant expression in [the reproducer](repro/const-shader.lsrk) with
+LSR0114. The partial shader row covers the full 239 assigned lines.
+Rust still binds the known definitions and publishes the constant text.
+A new caller cannot supply an arbitrary macro body or array of constant
+expressions to a K evaluator at compile time.

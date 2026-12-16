@@ -1,0 +1,47 @@
+// Typing already contains a stack of elaborated frames. Import each
+// frame without regrouping its declarations or losing shadow order.
+// The optional root packet contains six counts and the component rows.
+// A previously elaborated root instead arrives as the first frame.
+fn cl_design_scope(component: u32, root, frames, rows, types: Slice[u32], edit scopes, edit bindings: Slice[u32]) -> u32:
+  facets fuel
+  if scopes.len<7 or types.len<3 or component==CL_NONE: return CL_NONE
+  var directory: FixedArray[u32,4]=fixed_new()
+  let generation=types[0]
+  if ct_component_begin(edit directory: directory.as_mut_slice(),edit scopes:,generation:)==0: return CL_NONE
+  var parent: u32=0
+  if root.len>0:
+    if root.len<10: return CL_NONE
+    let id=ct_component_scope(edit directory: directory.as_mut_slice(),edit scopes:,edit bindings:,types:,generation:,component:,counts: root.take(6),rows: root.tail(6))
+    if id>=4294967293: return CL_NONE
+    parent=ct_component_find(directory: directory.as_slice(),generation:,component:)
+    if parent!=id: return CL_NONE
+  if frames.len%2!=0: return CL_NONE
+  var start: u32=0
+  for i in 0..<frames.len/2:
+    let end=frames[2*i+1]
+    if end<start or end>rows.len: return CL_NONE
+    parent=ct_component_child(edit scopes:,edit bindings:,types:,generation:,parent:,kind: frames[2*i],rows: rows.tail(start).take(end-start))
+    if parent>=4294967293: return CL_NONE
+    start=end
+  if start!=rows.len: return CL_NONE
+  return parent
+
+// One immutable type loan per request. A direct identifier needs no
+// computed-expression reply. The result is one plus its type ordinal,
+// zero for a deferred row and all ones for an invalid loan.
+@export_abi
+pub fn cl_theme_scan_ident(component, name: u32, root, frames, rows, types: Slice[u32], edit scopes, edit bindings: Slice[u32]) -> u32:
+  facets fuel
+  if scopes.len<7 or types.len<3 or name==CL_NONE: return CL_NONE
+  let scope=cl_design_scope(component:,root:,frames:,rows:,types:,edit scopes:,edit bindings:)
+  if scope==CL_NONE: return CL_NONE
+  let generation=types[0]
+  let found=ct_scope_resolve(scopes:,bindings:,generation:,scope:,name:)
+  if found.status==3: return CL_NONE
+  if found.status!=2 or (found.kind>=4 and found.kind<=6): return 0
+  var file: FixedArray[u32,7]=fixed_new()
+  if not ct_checked_create(edit file: file.as_mut_slice(),generation:,authored: component,expanded: component,types: generation): return CL_NONE
+  if not ct_checked_seal(edit file: file.as_mut_slice(),generation:): return CL_NONE
+  let ty=ct_infer_occurrence(file: file.as_slice(),entries: rows.take(0),scopes:,bindings:,types:,generation:,occurrence: 0,scope:,name:)
+  if ty>=4294967293: return CL_NONE
+  return ty+1

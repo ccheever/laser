@@ -1,0 +1,39 @@
+file	line	class	was	became	result	seconds	source
+native/native_stamp.lsrk	5	1	>=	>	refused	1	requires packet.len>=10
+native/native_stamp.lsrk	5	3	10	9	refused	1	requires packet.len>=10
+native/native_stamp.lsrk	5	3	10	11	refused	1	requires packet.len>=10
+native/native_stamp.lsrk	6	3	0	1	refused	2	packet[0]=1
+native/native_stamp.lsrk	6	3	1	2	refused	1	packet[0]=1
+native/native_stamp.lsrk	6	3	1	0	refused	1	packet[0]=1
+native/native_stamp.lsrk	7	3	1	2	refused	2	packet[1]=0
+native/native_stamp.lsrk	7	3	1	0	refused	1	packet[1]=0
+native/native_stamp.lsrk	7	3	0	1	refused	1	packet[1]=0
+native/native_stamp.lsrk	8	3	2	1	refused	1	packet[2]=2
+native/native_stamp.lsrk	8	3	2	3	refused	1	packet[2]=2
+native/native_stamp.lsrk	8	3	2	1	refused	1	packet[2]=2
+native/native_stamp.lsrk	8	3	2	3	refused	1	packet[2]=2
+native/native_stamp.lsrk	9	3	0	1	refused	1	packet[3]=0
+native/native_stamp.lsrk	9	3	3	2	refused	1	packet[3]=0
+native/native_stamp.lsrk	9	3	3	4	refused	1	packet[3]=0
+native/native_stamp.lsrk	10	3	3	4	refused	1	packet[4]=3
+native/native_stamp.lsrk	10	3	3	2	refused	1	packet[4]=3
+native/native_stamp.lsrk	10	3	4	5	refused	1	packet[4]=3
+native/native_stamp.lsrk	10	3	4	3	refused	1	packet[4]=3
+native/native_stamp.lsrk	11	3	1	2	refused	1	packet[5]=1
+native/native_stamp.lsrk	11	3	1	0	refused	1	packet[5]=1
+native/native_stamp.lsrk	11	3	5	6	refused	1	packet[5]=1
+native/native_stamp.lsrk	11	3	5	4	refused	2	packet[5]=1
+native/native_stamp.lsrk	12	3	6	5	refused	1	packet[6]=4
+native/native_stamp.lsrk	12	3	4	3	refused	1	packet[6]=4
+native/native_stamp.lsrk	12	3	6	7	refused	1	packet[6]=4
+native/native_stamp.lsrk	12	3	4	5	refused	1	packet[6]=4
+native/native_stamp.lsrk	13	3	7	8	refused	2	packet[7]=start
+native/native_stamp.lsrk	13	3	7	6	refused	1	packet[7]=start
+native/native_stamp.lsrk	14	3	8	9	refused	4	packet[8]=5
+native/native_stamp.lsrk	14	3	5	4	refused	2	packet[8]=5
+native/native_stamp.lsrk	14	3	8	7	refused	1	packet[8]=5
+native/native_stamp.lsrk	14	3	5	6	refused	1	packet[8]=5
+native/native_stamp.lsrk	15	3	9	8	refused	1	packet[9]=end
+native/native_stamp.lsrk	15	3	9	10	refused	1	packet[9]=end
+native/native_stamp.lsrk	16	3	10	11	refused	2	return 10
+native/native_stamp.lsrk	16	3	10	9	refused	1	return 10

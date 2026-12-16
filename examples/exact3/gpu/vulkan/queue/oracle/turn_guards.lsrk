@@ -1,0 +1,87 @@
+pub fn test_gv_queue_return_loan() -> bool:
+	facets fuel
+	var q: FixedArray[u64, 33]=fixed_new()
+	if gv_queue_advance(edit q: q.as_mut_slice().take_mut(6))!=3: return false
+	if gv_queue_advance(edit q: q.as_mut_slice())!=4: return false
+	q[0]=4294967296
+	if gv_queue_advance(edit q: q.as_mut_slice())!=4: return false
+	q[0]=4294967295
+	q[2]=4
+	if gv_queue_advance(edit q: q.as_mut_slice())!=4: return false
+	q[2]=1
+	q[7]=1
+	q[13]=1
+	q[14]=1
+	q[15]=1
+	if gv_queue_advance(edit q: q.as_mut_slice().take_mut(19))!=3: return false
+	if gv_queue_advance(edit q: q.as_mut_slice().take_mut(20))!=3: return false
+	if gv_queue_advance(edit q: q.as_mut_slice())!=0 or q[3]!=0 or q[19]!=0: return false
+	for i in 11..<13:
+		q[i]=2
+		if gv_queue_advance(edit q: q.as_mut_slice())!=4: return false
+		q[i]=0
+	q[7]=0
+	if gv_queue_advance(edit q: q.as_mut_slice())!=4: return false
+	q[7]=1
+	q[12]=1
+	if gv_queue_advance(edit q: q.as_mut_slice().take_mut(22))!=3 or q[1]!=0: return false
+	for i in 15..<20:
+		q[i]+=1
+		if gv_queue_advance(edit q: q.as_mut_slice())!=4 or q[1]!=0: return false
+		q[i]-=1
+	q[16]=4294967296
+	if gv_queue_advance(edit q: q.as_mut_slice())!=4: return false
+	q[16]=0
+	q[18]=2
+	if gv_queue_advance(edit q: q.as_mut_slice())!=4: return false
+	q[18]=0
+	q[2]=2
+	q[20]=2
+	q[13]=0
+	if gv_queue_advance(edit q: q.as_mut_slice())!=4: return false
+	q[22]=1
+	if gv_queue_advance(edit q: q.as_mut_slice())!=0 or q[1]!=1 or q[5]!=1: return false
+	return q[19]==1 and q[32]==0
+
+pub fn test_gv_queue_stale_tables() -> bool:
+	facets fuel
+	var flights: Arena[GvFlightEntry]=arena_new(0)
+	var loans: Arena[GvFlightLoan]=arena_new(0)
+	var slots: Arena[GvReadbackSlot]=arena_new(0)
+	var encoders: Arena[GvEncoderLease]=arena_new(0)
+	var f=GvFlightEntry(serial: 5, submission: 1, encoder: 0, passes: 0, leases: 0, transfers: 0, timestamps: 0, completed: 0)
+	var held=GvEncoderLease(buffer: 7, device: 8, pool: 9, serial: 5, dedicated: 1, held: 1)
+	let loan=GvFlightLoan(serial: 5, encoder: 0, pool: 9, dedicated: 1, readbacks: 0, readback_count: 1, accepted: 1, retired: 0)
+	if not flights.push(f) or not encoders.push(held) or not loans.push(loan): return false
+	if not slots.push(GvReadbackSlot(serial: 4, id: 33)): return false
+	for i in 0..<8:
+		if i==1:
+			slots[0]=GvReadbackSlot(serial: 5, id: 33)
+			f.serial=4
+		if i==2:
+			f.serial=5
+			f.encoder=1
+		if i==3:
+			f.encoder=0
+			held.serial=4
+		if i==4:
+			held.serial=5
+			held.pool=8
+		if i==5:
+			held.pool=9
+			held.dedicated=0
+		if i==6:
+			held.dedicated=1
+			held.held=0
+		if i==7: held.held=1
+		flights[0]=f
+		encoders[0]=held
+		let done=gv_queue_front(edit flights:, edit loans:, edit encoders:, slots:, serial: 5, encoder: 0, pool: 9, dedicated: 1)
+		if done!=(i==7): return false
+		let after=loans.at(0)
+		let flight=flights.at(0)
+		let lease=encoders.at(0)
+		if after.retired!=flight.completed: return false
+		if done: return after.retired==1 and lease.held==0
+		if after.retired!=0 or held.held!=lease.held: return false
+	return false

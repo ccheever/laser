@@ -58,236 +58,524 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
-      "exit": 1
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --dev --lean --target=wasm32 -o $S/fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/fault.mjs",
+      "exit": 0
     },
     {
       "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $PWD/oracle/consumer.rs -o $S/consumer -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-foresight/0d2eeadabc866721/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_foresight=$CARGO_TARGET_DIR/release/libexact_game_foresight.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_data=$CARGO_TARGET_DIR/release/libexact_game_data.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/libexact_game_spatial.rlib",
@@ -308,27 +596,28 @@
     "vendor/base/007/order.lsrk": "e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155",
     "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
   },
+  "vendor_game_sha256": "931ab11fabad3fadeedb9d4173bafc4f8892805b78058296eb393b4a4198b642",
   "rows_sha256": "f91efaa61485075a3ecdaaedb903e02595cf0cd73521cfbe244d35ed16a3cd91",
-  "checked_names": 145,
-  "source_sha256": "536902af7684799bf16184ca336867fedb4e1eecb8cc0a608aeb0d6d60c5e162",
+  "checked_names": 146,
+  "source_sha256": "b16683096308e054ac785a94e76720f7918aea7353797631ca9766735a334555",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 568,
-    "lean_total_sites": 923,
+    "lean_approved_sites": 569,
+    "lean_total_sites": 924,
     "residual": 355
   },
   "wasm32": {
-    "lean_approved_sites": 568,
-    "lean_total_sites": 923,
+    "lean_approved_sites": 569,
+    "lean_total_sites": 924,
     "residual": 355
   },
-  "vectors": 115,
-  "three_arm_passed": 135,
-  "wasm_passed": 115,
-  "wasm_total_passed": 135,
+  "vectors": 123,
+  "three_arm_passed": 146,
+  "wasm_passed": 123,
+  "wasm_total_passed": 146,
   "generated": {
     "seed": "0xe3a51c00773b42d1",
     "operations": [
@@ -358,27 +647,27 @@
     [
       "state[0]=frames",
       "state[0]=0",
-      32
+      1
     ],
     [
       "state[0]>0",
       "state[0]>1",
-      5
+      1
     ],
     [
       "dx= -dx",
       "dx=dx",
-      13
+      1
     ],
     [
       "one-duck",
       "one+duck",
-      16
+      1
     ],
     [
       "0xedb88320",
       "0xedb88321",
-      18
+      1
     ],
     [
       "b+a",
@@ -388,32 +677,32 @@
     [
       "not inserted:",
       "inserted:",
-      2
+      1
     ],
     [
       "a!=logic",
       "a==logic",
-      4
+      1
     ],
     [
       "if requested==0: return 1",
       "if requested==0: return 2",
-      5
+      1
     ],
     [
       "ticks[n]<=target",
       "ticks[n]<target",
-      9
+      1
     ],
     [
       "tag==expected",
       "tag!=expected",
-      3
+      1
     ],
     [
-      "if limit<candidates",
-      "if limit>candidates",
-      6
+      "if candidates>as_u64(limit)",
+      "if candidates<as_u64(limit)",
+      1
     ],
     [
       "if parallel: return copied<max_pages",
@@ -423,32 +712,32 @@
     [
       "prior+delta",
       "prior+delta+1",
-      8
+      1
     ],
     [
       "keys[j]<key",
       "keys[j]>key",
-      3
+      1
     ],
     [
       "found=i",
       "found=0",
-      3
+      1
     ],
     [
       "if v!=1: return fs_result",
       "if v==1: return fs_result",
-      9
+      1
     ],
     [
       "if offsets[order[i]]>step",
       "if offsets[order[i]]>=step",
-      4
+      1
     ],
     [
       "return base_sort32(keys: offsets,edit p: order)",
       "return true",
-      4
+      1
     ],
     [
       "dst[i]=src[start+i]",
@@ -458,7 +747,7 @@
     [
       "r.size>as_u64(dst.len)",
       "r.size>=as_u64(dst.len)",
-      2
+      1
     ],
     [
       "if request==3: return 4",
@@ -483,7 +772,7 @@
     [
       "if ok: state[3]+=1",
       "if not ok: state[3]+=1",
-      6
+      1
     ],
     [
       "count>FS_MAX-header",
@@ -498,17 +787,17 @@
     [
       "if code==9: head",
       "if code==7: head",
-      2
+      1
     ],
     [
       "if buf[i]==48 and i==start",
       "if buf[i]!=48 and i==start",
-      4
+      1
     ],
     [
       "f32_from_bits(shake)>zero",
       "f32_from_bits(shake)>=zero",
-      4
+      1
     ],
     [
       "count>keys.len or count>ticks.len",
@@ -533,17 +822,17 @@
     [
       "if data.len<34:",
       "if data.len<35:",
-      2
+      1
     ],
     [
       "if n>65535: n=65535",
       "if n>65535: n=65534",
-      4
+      1
     ],
     [
       "if n>65535: n=65535",
       "if n>65534: n=65534",
-      5
+      1
     ],
     [
       "n!=as_u64(data.len-34)",
@@ -593,7 +882,7 @@
     [
       "if used[i]==0:",
       "if used[i]!=0:",
-      3
+      1
     ],
     [
       "if keys.len<=1: return as_u64(fs_match",
@@ -618,7 +907,7 @@
     [
       "other.len!=used.len or count>keys.len or count>ticks.len",
       "other.len!=used.len and count>keys.len or count>ticks.len",
-      2
+      1
     ],
     [
       "other.len!=used.len or count>keys.len or count>ticks.len",
@@ -644,7 +933,231 @@
       "if first==count: first=0",
       "if first!=count: first=0",
       1
+    ],
+    [
+      "if now<=before: return prior",
+      "if false: return prior",
+      1
+    ],
+    [
+      "if ok: state[3]+=1",
+      "if true: state[3]+=1",
+      1
+    ],
+    [
+      "parallel: par,after: true",
+      "parallel: par,after: false",
+      1
+    ],
+    [
+      "src.len-p<12",
+      "src.len-p<11",
+      1
+    ],
+    [
+      "if candidates>as_u64(limit)",
+      "if candidates>=as_u64(limit)",
+      1
+    ],
+    [
+      "as_u64(index)+as_u64(workers)",
+      "as_u64(index)+1",
+      1
     ]
+  ],
+  "mutation_witnesses": [
+    {
+      "case": 1
+    },
+    {
+      "case": 100
+    },
+    {
+      "case": 2
+    },
+    {
+      "case": 2
+    },
+    {
+      "case": 20
+    },
+    {
+      "case": 20
+    },
+    {
+      "case": 20
+    },
+    {
+      "case": 22
+    },
+    {
+      "case": 75
+    },
+    {
+      "case": 78
+    },
+    {
+      "case": 95
+    },
+    {
+      "case": 65
+    },
+    {
+      "case": 68
+    },
+    {
+      "case": 65
+    },
+    {
+      "case": 64
+    },
+    {
+      "case": 62
+    },
+    {
+      "case": 22
+    },
+    {
+      "case": 57
+    },
+    {
+      "case": 57
+    },
+    {
+      "case": 33
+    },
+    {
+      "case": 25
+    },
+    {
+      "case": 124
+    },
+    {
+      "case": 124
+    },
+    {
+      "case": 124
+    },
+    {
+      "case": 125
+    },
+    {
+      "case": 65
+    },
+    {
+      "case": 127
+    },
+    {
+      "case": 127
+    },
+    {
+      "case": 15
+    },
+    {
+      "case": 11
+    },
+    {
+      "case": 1
+    },
+    {
+      "case": 133
+    },
+    {
+      "case": 134
+    },
+    {
+      "case": 134
+    },
+    {
+      "trap": 1
+    },
+    {
+      "case": 22
+    },
+    {
+      "case": 29
+    },
+    {
+      "case": 28
+    },
+    {
+      "case": 24
+    },
+    {
+      "case": 26
+    },
+    {
+      "case": 138
+    },
+    {
+      "case": 135
+    },
+    {
+      "case": 137
+    },
+    {
+      "case": 137
+    },
+    {
+      "case": 136
+    },
+    {
+      "case": 20
+    },
+    {
+      "case": 139
+    },
+    {
+      "case": 139
+    },
+    {
+      "case": 141
+    },
+    {
+      "case": 141
+    },
+    {
+      "case": 141
+    },
+    {
+      "case": 141
+    },
+    {
+      "trap": 1
+    },
+    {
+      "case": 141
+    },
+    {
+      "case": 141
+    },
+    {
+      "case": 141
+    },
+    {
+      "case": 142
+    },
+    {
+      "case": 143
+    },
+    {
+      "trap": 2
+    },
+    {
+      "case": 146
+    },
+    {
+      "case": 146
+    },
+    {
+      "trap": 2
+    },
+    {
+      "case": 144
+    },
+    {
+      "case": 145
+    }
   ],
   "integration": {
     "reference": {
@@ -674,7 +1187,7 @@
       "matched_lines": 6
     },
     "bindings": {
-      "checked_calls": 50,
+      "checked_calls": 51,
       "entered": [
         "fs_active",
         "fs_block",
@@ -692,6 +1205,7 @@
         "fs_end",
         "fs_hitstop_new",
         "fs_index",
+        "fs_next_job",
         "fs_payload",
         "fs_plan",
         "fs_png_plan",

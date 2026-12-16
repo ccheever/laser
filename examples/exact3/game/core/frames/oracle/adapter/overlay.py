@@ -96,7 +96,9 @@ change(s,'let now = crate::read::tick_key',"""let due = |t: (u32,u32)| k::gc_fra
 change(s,'let prior = crate::read::tick_key(scopes.tick);','')
 path=src/'present/scopes.rs'
 assert path.read_text().count('prior < *tick && *tick <= now')==2
-path.write_text(path.read_text().replace('prior < *tick && *tick <= now','due(*tick)'))
+path.write_text(path.read_text().replace('prior < *tick && *tick <= now',
+    'k::gc_frames_outside_due(scopes.tick.0,read.world.tick().0,(u64::from(tick.0)<<32)|u64::from(tick.1)).unwrap()',1)
+    .replace('prior < *tick && *tick <= now','due(*tick)'))
 for file in [s,'present/publish']:
     change(file,'run.key_peak > 4 * run.key_used.max(1)',
            'k::gc_frames_release_writer(run.key_peak as u64,run.key_used as u64).unwrap()')
@@ -106,7 +108,21 @@ change('present/publish','''prior.scope != run.scope
        '''prior.scope != run.scope && {
                         let matches = match (&previous_key.0, &key.0) {
                             (Owner::Instance { scope: a, key: x }, Owner::Instance { scope: b, key: y }) => {
-                                match k::gc_frames_pair(u32::MAX, a.0, a.1, x, b.0, b.1, y).unwrap() {
+                                let cmp = if x.len() <= 4 && y.len() <= 4 {
+                                    k::gc_frames_pair(u32::MAX, a.0, a.1, x, b.0, b.1, y).unwrap()
+                                } else {
+                                    let packed = |s: &(u32,u32)| (u64::from(s.0)<<32)|u64::from(s.1);
+                                    let mut next = [0];
+                                    loop {
+                                        let i = next[0] as usize;
+                                        let code = k::gc_frames_piece(packed(a),packed(b),x.len() as u64,
+                                            y.len() as u64,next[0],&x[i..x.len().min(i+4096)],
+                                            &y[i..y.len().min(i+4096)],&mut next).unwrap();
+                                        if code != 4 { break code; }
+                                        assert!(next[0] > i as u64);
+                                    }
+                                };
+                                match cmp {
                                     1 | 3 => false,
                                     2 => true,
                                     _ => panic!("invalid instance owner comparison"),
@@ -234,3 +250,9 @@ change('present/driver','''map(|dep| match dep {
             let epoch = if let Dep::Epoch(i) = dep { Some(*i) } else { None };
             k::gc_frames_epoch(epoch.is_some(), epoch.unwrap_or_default(), &read.epochs.at).unwrap()
         })''')
+
+section('present/scopes','#[derive(Default)]\npub(super) struct Declarations',
+        '#[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]\nmacro_rules! refusals',
+        Path(__file__).with_name('run_owner.rs').read_text())
+section('present','        (run.same, run.declared, run.published) =',
+        '        // A run that aborted', '        run.prepare_directory();\n')

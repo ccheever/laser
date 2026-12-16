@@ -33,9 +33,9 @@ presence, node and outlet together with the generation-matched
 NodeNumbers loan. A native_tables handle alone cannot supply those
 three values. Keep the externally presented dialog list separate.
 
-The combined join at 03cc742837 reports CeProjection declared in
-types.lsrk and snapshot/mount.lsrk. Please coordinate a rename for
-the snapshot owner. The merged inventory now accepts local_drag.rs.
+At 31a620780c the snapshot owner is CeSnapshotMount. The 258-input
+combined join checks without diagnostics. The merged inventory accepts
+local_drag.rs. The lead now uses route_consumers after all installs.
 
 ## Binding the group
 
@@ -45,7 +45,9 @@ ce_route_provider_ and ce_route_location_ for the latter two. The route
 archive includes route_hinge, which also occurs in the joint graph.
 Export the engines' ce_ operations using the combined ABI, with route.rs
 and location.rs in distinct modules. The two providers are built by
-oracle/providers.py. The engine entry points do not require a separate
+oracle/providers.py. Build the canonical archive using the updated
+core-route order through declarations, including its text, input,
+index and hooks dependencies. The engine entry points do not require a separate
 copy of a shared record.
 
 The group installer resets the scratch modules it adapts and the scratch manifest

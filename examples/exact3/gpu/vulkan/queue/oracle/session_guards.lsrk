@@ -1,0 +1,14 @@
+pub fn test_gv_queue_session_lengths() -> bool:
+	var q: FixedArray[u64, 31]=fixed_new()
+	if gv_queue_open(edit q: q.as_mut_slice().take_mut(25))!=3: return false
+	if gv_queue_open(edit q: q.as_mut_slice().take_mut(26))!=0: return false
+	if gv_queue_info(edit q: q.as_mut_slice().take_mut(27))!=3: return false
+	q[26]=16
+	if gv_queue_info(edit q: q.as_mut_slice())!=4: return false
+	if gv_queue_cache(edit q: q.as_mut_slice().take_mut(7))!=3: return false
+	if gv_queue_counters(edit q: q.as_mut_slice().take_mut(30))!=3: return false
+	q[0]=2
+	q[1]=27
+	if gv_queue_counters(edit q: q.as_mut_slice())!=4: return false
+	q[0]=3
+	return gv_queue_counters(edit q: q.as_mut_slice())==4

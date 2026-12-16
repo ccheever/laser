@@ -21,6 +21,23 @@ def record(report, label, output, code):
         counts['isolated']=dict(command=shlex.join([match[1],*cmd[1:]]),exit=result.returncode)
         trace=result.stdout.replace(str(stage.target.parent),'$SCRATCH')
         Path('oracle/'+label+'-icon.txt').write_text(trace.strip()+'\n')
+    # Record sampler variability separately. A diagnostic run never
+    # overwrites a failure in the original Cargo test inventory.
+    cost=re.search(r'Running tests/compile_cost\.rs \((.*?)\)',output)
+    if cost:
+        args=[cost[1],'compile_cost','--exact','--nocapture']
+        samples=[]
+        for _ in range(3):
+            trial=subprocess.run([str(stage.tree/args[0]),*args[1:]],cwd=stage.tree/stage.cli,
+                stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+            data=re.search(r'seed=false apps/notes/app.contract: instructions=\[([0-9, ]+)\].*ceiling=(\d+)',trial.stdout)
+            if not data:
+                assert 'ignored' in trial.stdout and trial.returncode==0,trial.stdout[-600:]
+                samples.append(dict(exit=trial.returncode,ignored=True))
+                break
+            readings=list(map(int,data[1].split(',')))
+            samples.append(dict(exit=trial.returncode,readings=readings,minimum=min(readings),ceiling=int(data[2])))
+        counts['cost_probe']=dict(command=shlex.join(args),samples=samples)
     dependent=clean.partition('Running unittests src/lib.rs (target/debug/build/exact-agent-mcp/')[2]
     counts['dependent']=results.suite(dependent)['tests']
     counts.update(suite=label,command=shlex.join(command),exit=code)

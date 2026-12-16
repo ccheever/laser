@@ -1,0 +1,38 @@
+// Last-frame flags in order are mounted, node present, same view,
+// follows, chrome target matches, URL matches, loading and no refusal.
+// A frame carries a low nibble of visible B..E and a high nibble of
+// end-2..5 markers. Offset and maximum are interleaved in positions.
+@export_abi
+pub fn at_lists_qualify(paths, frames: Slice[u32], positions: Slice[f64], flags: u32, offset, resize: bool, rails: Slice[f64], integer_offsets: bool) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if frames.len==0: return 1
+	if paths.len!=4: return 2
+	for i in 0..<4:
+		if paths[i]!=i+1: return 2
+	if flags!=255: return 3
+	if frames.len!=positions.len/2 or positions.len%2!=0: return 16
+	var seen: u32=0
+	var ends: u32=0
+	var final_end=false
+	for i in 0..<frames.len:
+		let row=frames[i]
+		// Iterator::any consumes the matching frame. Only one advance
+		// is possible even if several records are visible together.
+		if seen<4 and (row&(1<<seen))!=0: seen+=1
+		let maximum=positions[i*2+1]
+		let delta=positions[i*2]-maximum
+		if maximum>0.0 and delta>= -0.5 and delta<=0.5:
+			if (row&8)!=0: final_end=true
+			ends=ends|(row>>4)
+	if seen!=4: return 4+seen
+	if not final_end: return 8
+	if offset:
+		for j in 0..<4:
+			if (ends&(1<<j))==0: return 9+j
+	if resize:
+		if rails.len<2: return 13
+		if rails.len<4: return 14
+		let diff=rails[3]-rails[1]-60.0
+		if not integer_offsets or rails[0]!=250.0 or rails[2]!=250.0 or diff< -0.5 or diff>0.5: return 15
+	return 0

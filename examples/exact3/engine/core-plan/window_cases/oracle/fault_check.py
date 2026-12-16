@@ -1,4 +1,4 @@
-"""Extra kmutate check for the test fixture. Run from a copy of core-plan."""
+"""Comparator self-tests and fixed-vector mutation checks. Run from a copy of core-plan."""
 import os
 from pathlib import Path
 import shutil
@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 from corpus import inputs
-from frames import batches, encode, suite
+from frames import batches, encode, keyed, suite
 
 PORT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PORT / 'oracle'))
@@ -35,15 +35,31 @@ def checks(queries):
     # A wide rebuild must reject it even with no geometry requests.
     header = struct.pack('<IIIQQQII', 2, 0, 2, 0, 0, 0, 1, 0)
     yield header + struct.pack('<IIQB', 0, 2, 0x7fefffffffffffff, 1), 3
+    # The same overflow via two narrow edits must refuse during update.
+    header = struct.pack('<IIIQQQII', 64, 0, 2, 0, 0, 0, 2, 0)
+    yield header + b''.join(struct.pack('<IIQB', i, i+1, 0x7fefffffffffffff, 1)
+                            for i in range(2)), 2
     # Refuse widths that cannot fit a complete binary tree before allocating.
     for width in [2**30 + 1, 2**32 - 1]:
         yield struct.pack('<I', width), 1
 
+    # Invalid key count, estimate, duplicate key and gap.
+    inf = 0x7ff0000000000000
+    yield struct.pack('<IQQI', 0, 0, 0, 9), 4
+    yield struct.pack('<IQQI', 0, inf, 0, 0), 5
+    yield struct.pack('<IQQIII', 0, 0, 0, 2, 0, 0), 6
+    yield struct.pack('<IQQI', 0, 0, inf, 0), 7
 
-def program():
+
+def program(fast=False):
     _, _, queries = inputs()
     short = [row for row in queries if row[1][0] <= 1024]
-    code = imported_owner(join()) + suite(batches(short))
+    blocks = batches(short)
+    pins = [block for block, _, _ in keyed()]
+    if fast:
+        blocks = blocks[:5]
+        pins = pins[3:4]
+    code = imported_owner(join()) + suite(blocks + pins)
     for i, (block, expected) in enumerate(checks(short)):
         data = ''.join(f'\\x{x:02x}' for x in block)
         code += f'\n@export_abi\npub fn test_cp_window_cases_bad_{i}() -> u32:\n\tfacets no_gc, fuel\n'
@@ -55,10 +71,13 @@ def main():
     assert Path.cwd().resolve() == PORT
     if 'KMUTATE_ROOT' in os.environ:
         assert Path(os.environ['KMUTATE_ROOT']).resolve() == PORT
+    if sys.argv[1:] not in ([], ['--fast']):
+        raise SystemExit('usage: fault_check.py [--fast]')
+    Path(os.environ['CARGO_TARGET_DIR']).mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
         path = 'verify_fixture.lsrk'
         shutil.copyfile('types.lsrk', Path(tmp) / 'types.lsrk')
-        (Path(tmp) / path).write_text(program())
+        (Path(tmp) / path).write_text(program('--fast' in sys.argv))
         proc = subprocess.run([os.environ['LASER'], 'test', path, '--json', '--pilot-fuel',
                                '200000000', '--native-timeout-ms', '3600000'],
                               cwd=tmp, text=True, stdout=subprocess.PIPE)

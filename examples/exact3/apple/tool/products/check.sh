@@ -18,5 +18,5 @@ if [[ $(uname) == Darwin && -z ${AT_SDKROOT:-} ]]; then
         export AT_SDKROOT="${location%/}/$rel"
     fi
 fi
-if [[ ${1:-} == sweep ]]; then shift; exec python3 -B oracle/sweep.py "$@"; fi
+if [[ ${1:-} == sweep ]]; then shift; exec python3 -B oracle/fast.py "$@"; fi
 exec python3 -B oracle/check.py "$@"

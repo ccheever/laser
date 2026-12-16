@@ -1,2 +1,2 @@
-paths=['vendor/svg-parse/'+n for n in ('transform','view_box')]
-roots='svg_parse_length svg_parse_view_box svg_polyline svg_parse_points svg_word svg_number svg_valid svg_ws svg_trim svg_find svg_space base_sqrtf'
+paths=['vendor/svg-parse/'+n for n in ('transform','view_box','geometry','format')]
+roots='svg_parse_length svg_parse_view_box svg_polyline svg_parse_points svg_word svg_number svg_valid svg_ws svg_trim svg_find svg_space base_sqrtf svg_view_box_transform svg_apply svg_invert svg_mul svg_is_identity svg_rotate svg_scale svg_translate svg_parse_transforms svg_css svg_matrix svg_is_finite svg_function_matrix'

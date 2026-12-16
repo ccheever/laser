@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-selections.lsrk	16	1	table.len<68	false	refused	2	if table.len<68: return 1
-selections.lsrk	16	1	<	<=	refused	3	if table.len<68: return 1
-selections.lsrk	16	1	table.len<68	true	refused	3	if table.len<68: return 1
-selections.lsrk	17	1	and	or	refused	3	if not table.eq_at(0,b"XST\x01") and not table.eq_at(0,b"XST\x02"): return 1
+selections.lsrk	16	1	table.len<68	false	refused	1	if table.len<68: return 1
+selections.lsrk	16	1	<	<=	refused	1	if table.len<68: return 1
+selections.lsrk	16	1	table.len<68	true	refused	2	if table.len<68: return 1
+selections.lsrk	17	1	and	or	refused	2	if not table.eq_at(0,b"XST\x01") and not table.eq_at(0,b"XST\x02"): return 1
 selections.lsrk	17	1	not	(removed)	refused	2	if not table.eq_at(0,b"XST\x01") and not table.eq_at(0,b"XST\x02"): return 1
-selections.lsrk	17	1	not table.eq_at(0,b"XST\x01") and not table.eq_at(0,b"XST\x02")	false	refused	3	if not table.eq_at(0,b"XST\x01") and not table.eq_at(0,b"XST\x02"): return 1
+selections.lsrk	17	1	not table.eq_at(0,b"XST\x01") and not table.eq_at(0,b"XST\x02")	false	refused	2	if not table.eq_at(0,b"XST\x01") and not table.eq_at(0,b"XST\x02"): return 1
 selections.lsrk	17	1	not table.eq_at(0,b"XST\x01") and not table.eq_at(0,b"XST\x02")	true	refused	2	if not table.eq_at(0,b"XST\x01") and not table.eq_at(0,b"XST\x02"): return 1
-selections.lsrk	17	1	not	(removed)	refused	2	if not table.eq_at(0,b"XST\x01") and not table.eq_at(0,b"XST\x02"): return 1
-selections.lsrk	21	1	not	(removed)	refused	7	if not dev_matches(data: table,at: 4,expected: prior.as_slice()): return 1
+selections.lsrk	17	1	not	(removed)	refused	1	if not table.eq_at(0,b"XST\x01") and not table.eq_at(0,b"XST\x02"): return 1
+selections.lsrk	21	1	not	(removed)	refused	1	if not dev_matches(data: table,at: 4,expected: prior.as_slice()): return 1
 selections.lsrk	21	1	not dev_matches(data: table,at: 4,expected: prior.as_slice())	false	refused	2	if not dev_matches(data: table,at: 4,expected: prior.as_slice()): return 1
-selections.lsrk	21	1	not dev_matches(data: table,at: 4,expected: prior.as_slice())	true	refused	2	if not dev_matches(data: table,at: 4,expected: prior.as_slice()): return 1
-selections.lsrk	23	1	not dev_matches(data: table,at: end,expected: check.as_slice())	false	refused	4	if not dev_matches(data: table,at: end,expected: check.as_slice()): return 1
-selections.lsrk	23	1	not	(removed)	refused	3	if not dev_matches(data: table,at: end,expected: check.as_slice()): return 1
+selections.lsrk	21	1	not dev_matches(data: table,at: 4,expected: prior.as_slice())	true	refused	1	if not dev_matches(data: table,at: 4,expected: prior.as_slice()): return 1
+selections.lsrk	23	1	not dev_matches(data: table,at: end,expected: check.as_slice())	false	refused	1	if not dev_matches(data: table,at: end,expected: check.as_slice()): return 1
+selections.lsrk	23	1	not	(removed)	refused	2	if not dev_matches(data: table,at: end,expected: check.as_slice()): return 1
 selections.lsrk	23	1	not dev_matches(data: table,at: end,expected: check.as_slice())	true	refused	2	if not dev_matches(data: table,at: end,expected: check.as_slice()): return 1
-selections.lsrk	24	1	or	and	refused	3	if dst.len<table.len or costs.len<2: return 2
+selections.lsrk	24	1	or	and	refused	2	if dst.len<table.len or costs.len<2: return 2
 selections.lsrk	24	1	<	<=	refused	2	if dst.len<table.len or costs.len<2: return 2
 selections.lsrk	24	1	dst.len<table.len or costs.len<2	true	refused	2	if dst.len<table.len or costs.len<2: return 2
 selections.lsrk	24	1	dst.len<table.len or costs.len<2	false	refused	2	if dst.len<table.len or costs.len<2: return 2
-selections.lsrk	24	1	<	<=	refused	2	if dst.len<table.len or costs.len<2: return 2
-selections.lsrk	25	1	<	<=	refused	2	for i in 0..<table.len:
+selections.lsrk	24	1	<	<=	refused	1	if dst.len<table.len or costs.len<2: return 2
+selections.lsrk	25	1	<	<=	refused	1	for i in 0..<table.len:
 selections.lsrk	29	1	<	<=	refused	1	for i in 0..<32:
-selections.lsrk	32	1	excess	true	refused	3	if excess:
-selections.lsrk	32	1	excess	false	refused	2	if excess:
+selections.lsrk	32	1	excess	true	refused	1	if excess:
+selections.lsrk	32	1	excess	false	refused	1	if excess:
 selections.lsrk	35	1	<	<=	refused	1	for i in 0..<32:
-selections.lsrk	47	1	>=	>	refused	4	if dst.len>=text.len:
-selections.lsrk	47	1	dst.len>=text.len	true	refused	3	if dst.len>=text.len:
-selections.lsrk	47	1	dst.len>=text.len	false	refused	3	if dst.len>=text.len:
-selections.lsrk	48	1	<	<=	refused	1	for i in 0..<text.len:
-selections.lsrk	54	1	>	>=	refused	3	if at>data.len or expected.len>data.len-at: return false
-selections.lsrk	54	1	at>data.len or expected.len>data.len-at	false	refused	3	if at>data.len or expected.len>data.len-at: return false
-selections.lsrk	54	1	false	true	refused	4	if at>data.len or expected.len>data.len-at: return false
-selections.lsrk	54	1	>	>=	refused	4	if at>data.len or expected.len>data.len-at: return false
-selections.lsrk	54	1	or	and	refused	3	if at>data.len or expected.len>data.len-at: return false
-selections.lsrk	54	1	at>data.len or expected.len>data.len-at	true	refused	3	if at>data.len or expected.len>data.len-at: return false
-selections.lsrk	55	1	<	<=	refused	1	for i in 0..<expected.len:
-selections.lsrk	56	1	data[at+i]!=expected[i]	true	refused	3	if data[at+i]!=expected[i]: return false
-selections.lsrk	56	1	false	true	refused	3	if data[at+i]!=expected[i]: return false
-selections.lsrk	56	1	data[at+i]!=expected[i]	false	refused	5	if data[at+i]!=expected[i]: return false
-selections.lsrk	56	1	!=	==	refused	4	if data[at+i]!=expected[i]: return false
-selections.lsrk	57	1	true	false	refused	2	return true
+selections.lsrk	47	1	>=	>	refused	1	if dst.len>=text.len:
+selections.lsrk	47	1	dst.len>=text.len	true	refused	1	if dst.len>=text.len:
+selections.lsrk	47	1	dst.len>=text.len	false	refused	2	if dst.len>=text.len:
+selections.lsrk	48	1	<	<=	refused	0	for i in 0..<text.len:
+selections.lsrk	54	1	>	>=	refused	1	if at>data.len or expected.len>data.len-at: return false
+selections.lsrk	54	1	at>data.len or expected.len>data.len-at	false	refused	1	if at>data.len or expected.len>data.len-at: return false
+selections.lsrk	54	1	false	true	refused	1	if at>data.len or expected.len>data.len-at: return false
+selections.lsrk	54	1	>	>=	refused	1	if at>data.len or expected.len>data.len-at: return false
+selections.lsrk	54	1	or	and	refused	2	if at>data.len or expected.len>data.len-at: return false
+selections.lsrk	54	1	at>data.len or expected.len>data.len-at	true	refused	1	if at>data.len or expected.len>data.len-at: return false
+selections.lsrk	55	1	<	<=	refused	0	for i in 0..<expected.len:
+selections.lsrk	56	1	data[at+i]!=expected[i]	true	refused	2	if data[at+i]!=expected[i]: return false
+selections.lsrk	56	1	false	true	refused	2	if data[at+i]!=expected[i]: return false
+selections.lsrk	56	1	data[at+i]!=expected[i]	false	refused	2	if data[at+i]!=expected[i]: return false
+selections.lsrk	56	1	!=	==	refused	2	if data[at+i]!=expected[i]: return false
+selections.lsrk	57	1	true	false	refused	1	return true

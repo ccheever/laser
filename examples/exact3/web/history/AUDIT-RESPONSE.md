@@ -5,11 +5,13 @@
 Every finding now has a check that fails without its fix. Each
 mutation the audit showed surviving now has a test or vector that
 refuses it. So does every condition survivor found in the exhaustive
-sweeps of eight edited files. A ninth, settings_shape, has 286 of its
-326 edits still to try. The full `./check.sh` passed every stage on
-compiler 3214567e. Its counts are in evidence.json of commit
-3566f410cf. The kmutate seed-7 sample was taken again for all 24 files
-on that compiler.
+sweeps of nine files, which are complete. On compiler 3214567e the
+full `./check.sh` passed every stage at commit 3566f410cf. The last
+full run, with the final vectors, passed every stage but the
+comparison: the linked web suite failed the intermittent matrix test
+once and stock did not (see the 12-15 lessons). Its counts are in the
+committed evidence.json. The kmutate seed-7 sample was taken again for
+all 24 files on that compiler.
 
 ### F1 · Stale vendored sanitizer
 
@@ -104,7 +106,7 @@ make the policy map repeat a key forever, so they time out.
 ### F5 · Native arms
 
 `laser test` links on this machine, so `./check.sh` ran the optimized,
-ASan/UBSan and pilot arms: 7,501 tests passed in each. `./check.sh
+ASan/UBSan and pilot arms: 7,547 tests passed in each. `./check.sh
 wasm-audit` remains for hosts without a native linker.
 
 ### Steer items
@@ -119,10 +121,11 @@ equivalent. In addition, every
   condition fault kmutate generates was tried in the eight files whose
   K or tests changed in this round (sweep-1.tsv). After the new tests:
   1,110 refused, 40 equivalent with a reason in mutation-survivors.tsv,
-  5 timeouts (mutants that loop) and no survivor. The first pass over
-  settings_shape.lsrk (40 of 326 faults) refused all 40. The other 286
-  are pending under the 40-fault cap. The 58 survivors of the first
-  sweep led to the tests and vectors below, or to a line in
+  5 timeouts (mutants that loop) and no survivor. The ninth file,
+  settings_shape.lsrk, then ran its 326 faults in passes of 40: 320
+  refused, 4 equivalent and 2 timeouts. Across the nine files: 1,434
+  refused, 44 equivalent, 6 timeouts and no survivor. The survivors
+  found on the way led to the tests and vectors below, or to a line in
   mutation-survivors.tsv:
   * bytes.lsrk: test_web_history_bytes_9500 and _9501 cover quoting at
     position 0, short destinations, `</script>` outside inline scripts,
@@ -137,6 +140,16 @@ equivalent. In addition, every
     conditional, so the walk reaches the root; an always-list inside a
     list; a keyed button; a list inside the last arm), plus
     test_web_tab_select_9500 and test_web_tab_guards_9500.
+  * settings_shape.lsrk: Rust versions given as a digit string, as 10,
+    as 42949672950 and as u64::MAX, a two-field Slot array and a Debug
+    string with CR and backslash (oracle/shape.rs, 42 vectors), plus
+    test_web_settings_shape_9500 to _9503 for words the adapter never
+    sends: too few words, a tag past 7, a scalar with children, a
+    missing or dangling member, a stray row, a non-string key, a
+    container end past the words, a span outside the data, a version
+    span that is not decimal or overflows u64, and container spans
+    that must be ignored. Three edits are equivalent (line 56, and
+    the depth bound at line 116 that six container kinds cannot reach).
 * **check.sh from any checkout.** No path in check.sh or the scripts
   it calls names a lane. Tools and trees come from LASER,
   LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE.
@@ -171,14 +184,21 @@ equivalent. In addition, every
 * The check can pass where the stock suites fail. The linked suites
   must fail exactly the tests stock fails, by name, with equal counts.
   Different failure text in a test failing on both is reported and not
-  gated. On 3214567e both packages fail the same tests as stock: 46 and
-  5. In the run before, the linked web suite also failed the matrix
-  test. Rerun alone, it failed 3 of 11 linked runs and 0 of 11 stock
-  runs, so that gate reported a difference. BLOCKERS.md records it.
+  gated. In three full runs on 3214567e the routes package failed the
+  same 5 tests as stock each time. The web package failed the same 46
+  in one run. In the other two it also failed the matrix test
+  `every_mechanism_and_pair_publishes`. Rerun alone it failed 3 of 19
+  linked runs and 0 of 19 stock runs. Stock has failed the same
+  assertion elsewhere (2 of 6 in round 1, once more on 2026-12-15), but
+  not in these reruns, so the gate reported a difference both times
+  and the last check fails. BLOCKERS.md records it.
 * Sweeps run at most 40 new faults per file and pass, on two jobs,
   refusing with the cheapest stage (the file's reaching tests on
   wasm32). sweep-1.json records the hash and pin per file, and the
-  check compares them instead of sweeping again.
+  check compares them instead of sweeping again. Only settings_shape's
+  hash is current. The other eight records predate the final vectors
+  and tests, and route_split and script_parts changed after their
+  first rows. Their refusals were carried forward, not rerun.
 
 ## Round 1
 

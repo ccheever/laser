@@ -21,7 +21,8 @@ development and doctest gates follow lib.rs.
 | SavedField::INLINE | GC_TICK_INLINE, GC_PLAYER_INLINE | constant |
 | Default, Clone, Copy | zero and by-value record copy | caller |
 | Eq, PartialEq, StructuralPartialEq, Ord, PartialOrd | gc_integration_cmp_tick and gc_integration_cmp_player, unsigned value comparison | caller |
-| Hash, Debug | unsigned word to typed hasher, tuple name and decimal value to formatter | caller supplies hasher and formatter |
+| Hash | typed word write by Rust's derive | host supplies the arbitrary Hasher |
+| Debug | gc_integration_debug | K renders the formatted tuple, host lends a byte buffer and writes to Formatter |
 | TRACK_WGSL | GC_TRACK_WGSL, gc_integration_shader | immutable UTF-8 shader bytes |
 | authoring | gc_authoring_* | content |
 | development | gc_development_* | events |
@@ -278,13 +279,26 @@ to the root of the pinned Exact3 tree for the Cargo stages. Use
   on a machine without it. The separate full release suite also
   compares all test names and outcomes, checking both sides of
   the stock page-counter assertion. Either failure keeps rung 3 open.
-* Rust owns the arbitrary Hasher and formatter, Copy and structural
+* [debug.lsrk](debug.lsrk) handles unsigned decimal and hexadecimal
+  formatting, signs, indentation, width and Unicode alignment. The
+  host forwards flags from the pinned Rust Formatter. Negative controls
+  enumerate number and Debug calls plus the lead's linked chance and
+  compression functions. They check both stock substitutions and
+  perturbed K results.
+* The [Drift replay](oracle/flight/step.lsrk) edits a local array of
+  typed rows across K files. It checks every body, including phase and
+  distance, plus crossing counts against unmodified Rust. The portable
+  comparison treats NaNs by class and compares every other word by bits.
+  A separate replay requires all bits to match on this host, including
+  NaN payloads. The [callbacks](oracle/callbacks/step.lsrk) own their
+  hulls, Transform arena, speed changes and Bell button edges.
+* Rust owns the arbitrary Hasher, Formatter sink, Copy and structural
   equality derives, capability and game trait implementations, host
   allocation and testing infrastructure. Most of Sim, World, Store,
   the save graph and rendering callbacks remain Rust in this adapter.
 
-The production files here contain 54 K lines including the generated
-constant. Scaffolding in oracle/ comprises 360 Rust lines, 607 Python
-lines, 32 JavaScript lines and 291 K lines outside adapter/. The
-adapter and its controls comprise 116 Rust and 179 Python lines.
-These counts exclude generated bindings, vectors and vendor files.
+The production files contain 118 K lines including the generated
+constant. Outside adapter/ the oracle has 787 Rust, 929 Python,
+32 JavaScript and 545 K lines. The adapter and its controls comprise
+197 Rust and 179 Python lines. These counts exclude generated bindings,
+vectors and vendor files.

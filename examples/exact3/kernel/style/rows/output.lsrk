@@ -1,0 +1,40 @@
+// The first pass of ks_rows_css and ks_rows_relative either writes a
+// complete short value or identifies the owner of the remaining input.
+// A comparison supplies its authored or printed bytes. Only dimension
+// output translates local inset identifiers to browser spelling.
+@export_abi
+fn ks_rows_output(op,tag,a,b,c: u32,linked: bool,text: Slice[u8],edit stack: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if op==256:
+		if tag<8 or tag>13: return 0xffffffffffffffff
+		let n=ks_style_env_css(v: tag-8,x: b,y: c,plus: a,linked:,edit dst:)
+		if n< -1: return as_u64(-2-n)
+		return as_u64(n)
+	if op==257 and tag==24:
+		return ks_style_env_browser_css(s: text,edit stack:,edit dst:)
+	if op==258 and tag==5: return ks_len_capped(basis: f32_from_bits(b),n: f32_from_bits(a),edit dst:)
+	if op==259 and (tag==6 or tag==7) and num_utf8(text): return num_bytes(edit dst:,pos: 0,s: text)
+	return 0xffffffffffffffff
+
+// Project a static str by index. The same literals supply the Rust
+// static references, which cannot borrow a temporary byte buffer.
+const KS_ROWS_EDGES: Slice[u8]=b"auto|text|cap text|ex text|text alphabetic|cap alphabetic|ex alphabetic"
+@export_abi
+fn ks_rows_edge_text(s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let selected=ks_rows_edge(s)
+	var current: u32=0
+	var first: u32=0
+	for j in 0..<KS_ROWS_EDGES.len:
+		if KS_ROWS_EDGES[j]!=124: continue
+		if current==selected: return num_bytes(edit dst:,pos: 0,s: KS_ROWS_EDGES.take(j).tail(first))
+		current+=1
+		first=j+1
+	return num_bytes(edit dst:,pos: 0,s: KS_ROWS_EDGES.tail(first))
+
+// RowValue owns these two scalar variants. Other nested checks borrow
+// their typed owners under the request code returned by ks_rows_action.
+@export_abi
+fn ks_rows_scalar(action,tag,a,b: u32) -> bool:
+	if action==4: return tag<=2 and ((ks_rows_height(tag:,bits: a,font: 0.0)>>32)&1)!=0
+	if action==6: return (ks_rows_dim(tag:,a:,b:,treePercent: false)&1)!=0
+	return false

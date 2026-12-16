@@ -26,7 +26,7 @@ and synchronous loans. An absent row is 0xffffffff.
 | TreeBuilder, new, build_roots | CliTreeBuilder, cli_tree_builder_new, cli_bake_projection, cli_bake_batch | Builder owns ops, roots, sites, journal and indexes until publication |
 | layout::Frame | CliLayoutFrame | Layout writes raw x, y, width and height bits |
 | layout::compute_layout, compute_layout_with_text, fit_content_height | cli_compute_layout, cli_compute_layout_with_text, cli_fit_content_height | Layout owns the job, measurement and fragment walk, releasing scratch after copying frames |
-| bake_lint::lint_at, hidden, has_zero_dimension, in_placeholder | cli_lint_at, cli_bake_hidden, cli_bake_has_zero_dimension, cli_bake_in_placeholder | Lint borrows the session and owns traversal and first diagnostic |
+| bake_lint::lint_at, hidden, has_zero_dimension, in_placeholder | cli_lint_at, cli_lint_summarize, cli_bake_has_zero_dimension | Lint borrows the session and owns traversal and first diagnostic |
 
 Use `./check.sh` with the environment in PORTING.md. The caller owns
 initialized backing and releases it after copying the published result.
@@ -40,7 +40,7 @@ allocation counts. Keep individual samples. No production parity claim.
 
 The shared store and the two public session entry points remain targets.
 There is no callable K `cli_boot` or `cli_compute_layout` yet. The shipped
-library exports 32 synchronous writers. Each takes input and output byte
+library exports 33 synchronous writers. Each takes input and output byte
 slices and returns i64. The text writer additionally borrows editable
 u8 marks and f32 advances, one of each per text byte. All loans cover
 one call. The standalone memo writer keeps the destination contents between
@@ -67,6 +67,7 @@ layout-facing StyleTree and runs the VM, layout jobs and host callbacks.
 | cli_tree_members_entry | K index with a five-word request header to ordered child pairs, owned slot IDs or the first Each region. |
 | cli_bake_preorder_ids, cli_lint_request | [Indexed views or completed root count](oracle/adapter/walk_loan.rs) to ordered view IDs or one layout request, refusal site or end |
 | cli_lint_at | [Frame, style and property rows](oracle/adapter/lint_loan.rs) or a layout error to empty success or site, diagnostic ID, NUL and message |
+| cli_layout_computed | [Document and nearest-first ancestors](oracle/adapter/computed_loan.rs) to layout direction and the inherited font size bits |
 | cli_layout_measure | [Known sizes and measurements](oracle/adapter/measure_loan.rs) to raw size, min/max contributions, baseline and optional ratio |
 | cli_layout_text | [Own style, inherited font size, offer and UTF-8 bytes](oracle/adapter/text_loan.rs) to leaf metrics. K resolves the line height, handles textarea whitespace, measures three offers and combines the results. |
 | cli_layout_fragments | Raw offsets, sizes, child counts and node generations to absolute frames in binding order. K selects the last depth-first visit for repeated nodes. |
@@ -129,6 +130,24 @@ Storage depends on the number of views and edges, including when
 view IDs are sparse. Rust packs the rows. K looks up edges and emits
 the preorder including original IDs.
 
+For lint the loan carries preorder rows. A K arena holds the parent row,
+inherited flags, replacement flag and direct child maximum per node.
+The maximum starts at positive zero. NaN edges never displace a finite
+edge. A tie between signed zeros is unobservable since lint uses only
+a strictly positive extent. The first warning is returned in preorder.
+
+For inherited direction and font size the adapter lends the document
+mask and pair, then ten words per node in parent order from the leaf.
+Four masks cover local, written, platform start and bare text fields.
+Three pairs carry direction and font bits. Supply two u64 and four u32
+scratch elements per node. The style kernel runs both passes on the
+same parent links. A word index identifies each font, retaining the
+original bits in the loan. The adapted scratch copy adds read-only
+[accessors](oracle/adapter/style_access.rs) for private kernel sources.
+The fixed and generated references use the original StyleTree.
+Regenerate the K-only provider with
+`python3 -B ../../../kernel/style/shared/vendor.py vendor/style_api.lsrk tree computed`.
+
 Stage the output of `python3 join.py`, run `python3 oracle/stage.py DEST`
 and copy `vendor/base/text.lsrk`
 and `view_index.lsrk` beside the result. The lead’s stage_bake.py assembles memo, catalog and members into
@@ -149,23 +168,32 @@ compiler wrapper. No Rust checkout is needed for the K-only join.
 
 * `./check.sh` builds and verifies the library, harvests fresh answers,
   checks the committed bytes and calls each adapter with and without
-  its K calculation. A separate control flips the first returned byte.
-  Each bypass and replacement must produce a mismatch. A seeded
+  its K calculation. Controls also flip the first returned byte and
+  substitute Rust's recorded bytes for a distinguishable K result.
+  The harness checks the raw return, writer number and published bytes. A seeded
   native comparison exercises every writer at least a million times.
   The check then runs three-arm and Wasm replay, tests named faults
   and runs both complete suites in a disposable tree.
-  It writes [evidence.json](evidence.json) and returns nonzero on any
-  failing suite, including a failure of the original Rust pin.
+  It writes [evidence.json](evidence.json) with each suite's raw exit.
+  The comparison requires matching failure names and counts, executed
+  dependent tests and all scoped cases. A red control blocks rung 3
+  even if the comparison passes. The lint timing records medians of
+  five calls at four sizes. Rust includes layout, K starts from the
+  frame loan and both must return success.
 * `./check.sh group` stops after the seeded faults. `./check.sh capture`
   regenerates vectors from the pin and tests native parity. Both modes
   replace the evidence file, so finish with a full check.
-* `./check.sh audit` runs the separate kmutate campaigns on all local
-  implementation files with seed 2 and a Lean-checked Wasm build
-  at development optimization. The default check also builds the
-  optimized module. Logs go to `$CARGO_TARGET_DIR/cli-bake/audit`.
-  Run `python3 oracle/recheck.py LOG.tsv ...` to retest survivors.
-  [Per-file results](oracle/mutation-files.tsv) record the source hash,
-  compiler pin, campaign, recheck and counts for each implementation.
+* `./check.sh audit` verifies [the retained records](oracle/mutation-files.tsv)
+  and [the input hashes](oracle/mutation-inputs.json). The regular
+  check also verifies them. For changed files only, run for example
+  `./check.sh audit lint facts`. Each campaign uses seed 2, up to 40
+  faults and two jobs. A focused Lean-checked Wasm replay runs first,
+  then the complete Wasm audit for surviving changes. Outputs go to
+  `$CARGO_TARGET_DIR/cli-bake/audit`. Use `python3 oracle/recheck.py LOG.tsv`
+  for survivors. After updating records, `python3 oracle/records.py record`
+  records the new input snapshot. Historical campaigns retain their
+  original compiler and source hash. The current manifest verifies
+  the checkout and retained logs without relabeling historical runs.
 * `python3 oracle/catalog_refusal.py` changes the catalog handle in
   scratch after publication and checks that stale handles are refused.
 * `python3 oracle/site_refusal.py` forces the local view ID counter
@@ -189,7 +217,7 @@ file contributes its full size to its evidence rung, even if only
 some operations have moved.
 
 Scaffolding counts exclude vectors and logs. The harness and audits
-under oracle/ have 4,543 lines including the K guard tests,
-with another 2,038 lines under oracle/adapter/ for marshalling and
+under oracle/ have 4,848 lines including the K guard tests,
+with another 2,142 lines under oracle/adapter/ for marshalling and
 installation. check.sh and join.py add 68 lines of build glue.
 None of these lines counts as K implementation.

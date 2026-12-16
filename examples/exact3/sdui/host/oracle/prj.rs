@@ -36,4 +36,22 @@ fn scenes() {
         println!("\tif as_u32(sh_prj_decode(b: {},edit t: rows.as_mut_slice()))!={code}: return false",literal(&buf));
     }
     println!("\treturn sh_cuts({})",literal(&orig));
+    println!("pub fn test_sh_sandbox_header() -> bool:\n\tvar rows: FixedArray[u64,14882]=fixed_new()");
+    for n in [512u16,513] {
+        let mut header=orig[..25].to_vec();
+        header[6]=2;
+        header[23..].copy_from_slice(&n.to_le_bytes());
+        let code=ProjectedScene::from_prj1_bytes(&header).unwrap_err() as u32 + 1;
+        println!("\tif sh_prj_decode(b: {},edit t: rows.as_mut_slice())!={code}: return false",literal(&header));
+    }
+    println!("\treturn true\npub fn test_sh_text_limit() -> bool:");
+    for n in 65534..=65536 {
+        scene.nodes[0].text="x".repeat(n);
+        let bytes=scene.to_prj1_bytes(None,0).unwrap();
+        let kept=bytes.windows(8).position(|s|s==b"xxxxxxxx").unwrap();
+        let count=u16::from_le_bytes(bytes[kept-2..kept].try_into().unwrap()) as usize;
+        assert!(bytes[kept..kept+count].iter().all(|&v| v==b'x'));
+        println!("\tif not sh_text_limit(n: {n},expected: {count}): return false");
+    }
+    println!("\treturn true");
 }

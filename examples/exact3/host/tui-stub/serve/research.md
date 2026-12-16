@@ -147,3 +147,54 @@ promise dispatch remain outside this claim.
 A separate repeat ran the built retirement example in 32 fresh
 processes to vary HashMap initialization. Each run reported `540 32`.
 These repetitions do not increase the count of distinct cases.
+
+### Outbound decisions
+
+The producer selects text, binary, close or drop. The in-memory
+reference uses the two handlers extracted from serve_js.rs with
+visibility widened for the probe. Both arms use the same original
+Ibex conversions. In the adapted library the existing K helper
+adapter also runs. Coercion precedes borrowing the socket map because
+it can reenter JS. An atomic load observes the byte charge. The
+original check uses saturating addition, then a separate wrapping
+atomic add. There is no compare and exchange here. With an unlimited
+socket, a charge of usize::MAX minus one plus three becomes one.
+Disconnecting a receiver leaves the accepted charge live.
+
+I recorded the stock channel responses before writing the K decision.
+Sixteen sends include missing handles, empty payloads, typed bytes,
+multibyte text, undefined, exact limits and overflow. Fourteen close
+calls include missing and nonfinite codes, fractional boundaries,
+absent senders and reasons containing a NUL. The check compares
+bytes, frame type or code, the JS return and the counter for all 30.
+The closed receiver cannot reveal a delivered action. The 29 other
+calls provide the committed K vectors. The stock probe regenerates
+those vectors independently of K on each full run.
+
+The first sample reported `36 seeded, 32 refused, 0 timed out, 4 SURVIVED`.
+Changing any zero-valued loan index to one was invisible on the
+channel. A private record test checks owner, token, bytes and reason.
+The second pass sampled 40 of 43 possible faults. All 40 failed
+the fast replay and none timed out. No other K file changed.
+
+### In-memory delivery baseline
+
+The workload and interval were fixed before measurement. Each of
+nine triples rotates the order of the original Rust, repeat Rust and
+K calls. All use one optimized probe, stock VM coercions and the
+same pre-created JS inputs. Each timed section repeats the 30 cases
+1,000 times. It includes constructing each endpoint and socket,
+rooting, calls into Ibex, the map borrow, atomic effects,
+channel observation and checksum. It excludes VM initialization,
+fixture construction, network I/O and contention. The probe uses
+rustc opt-level 3, dev dependencies and uninstrumented release K.
+This measures the producer path inside the probe, not a shipping
+server or a full optimized Tokio runtime.
+
+Median elapsed times were 15.454, 15.741 and 16.107 ms. The K median
+was 4.2% higher than the stock median. Ordered paired ratios two
+through eight of nine gave 0.902 to 1.279 for K over stock and 0.833
+to 1.596 for repeat over stock. Both intervals include one. The run
+does not establish parity or a regression. All children returned
+16077725173520823729 and reported 23,592,960 bytes peak process RSS.
+Run `../check.sh outbound-bench` to regenerate outbound-bench.csv.

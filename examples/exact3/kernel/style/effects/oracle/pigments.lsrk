@@ -1,0 +1,39 @@
+@export_abi
+fn test_ks_fx_shadow_entry() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,80]=fixed_new()
+	let s=b"0 1px red"
+	if ks_fx_shadow(flags: 0,web: true,glyph: false,bound: false,s:,edit rows: rows.as_mut_slice()).payload!=22: return false
+	if ks_fx_shadow(flags: 4,web: true,glyph: true,bound: true,s:,edit rows: rows.as_mut_slice()).payload!=23: return false
+	if ks_fx_shadow(flags: 4,web: true,glyph: true,bound: false,s: b"0",edit rows: rows.as_mut_slice()).payload!=13: return false
+	if ks_fx_shadow(flags: 0,web: false,glyph: false,bound: false,s: b"0 0 bad",edit rows: rows.as_mut_slice()).payload!=23: return false
+	if ks_fx_shadow(flags: 4,web: true,glyph: true,bound: false,s: b"0 0 color(display-p3 1 0 0)",edit rows: rows.as_mut_slice()).payload!=23: return false
+	if ks_fx_shadow(flags: 4,web: true,glyph: false,bound: false,s:,edit rows: rows.as_mut_slice().take_mut(9)).payload!=21: return false
+	if ks_fx_shadow(flags: 0,web: true,glyph: false,bound: true,s:,edit rows: rows.as_mut_slice()).payload!=22: return false
+	if ks_fx_shadow(flags: 4,web: true,glyph: false,bound: false,s: b"0 0 red, 1px 2px color(display-p3 1 0 0)",edit rows: rows.as_mut_slice()).payload!=23: return false
+	let boxes=ks_fx_shadow(flags: 4,web: true,glyph: false,bound: false,s: b"0 0 red, 1px 2px blue",edit rows: rows.as_mut_slice())
+	if boxes.tag!=19 or boxes.bits!=2 or rows[8]!=0xff0000ff or rows[18]!=0x0000ffff: return false
+	let glyph=ks_fx_shadow(flags: 0,web: false,glyph: true,bound: false,s: b"0 0",edit rows: rows.as_mut_slice())
+	return glyph.tag==21 and glyph.bits==1 and rows[7]==8
+
+@export_abi
+fn test_ks_fx_pigments() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,100]=fixed_new()
+	if ks_fx_pigment(op: 1,s: b"red",edit tmp: buf.as_mut_slice()).tag!=7: return false
+	if ks_fx_pigment(op: 2,s: b"bad",edit tmp: buf.as_mut_slice()).tag!=7: return false
+	if ks_fx_pigment(op: 2,s: b"transparent",edit tmp: buf.as_mut_slice()).tag!=0: return false
+	if ks_fx_pigment(op: 1,s: b"color(--dci-p3 1 2 3)",edit tmp: buf.as_mut_slice().take_mut(0)).bits!=0: return false
+	let red=ks_fx_pigment(op: 2,s: b"red",edit tmp: buf.as_mut_slice())
+	if red.tag!=0 or red.bits!=0xff0000ff: return false
+	let role=ks_fx_pigment(op: 1,s: b"CanvasText",edit tmp: buf.as_mut_slice())
+	if role.tag!=2 or role.bits!=1: return false
+	var rows: FixedArray[KsPaintRow,1]=fixed_new()
+	let pair=ks_fx_pigment(op: 1,s: b"light-dark(red, blue)",edit tmp: buf.as_mut_slice())
+	if pair.tag!=1 or pair.bits!=0x0000ffffff0000ff: return false
+	let accent=ks_fx_pigment(op: 1,s: b"AccentColor",edit tmp: buf.as_mut_slice())
+	if ks_fx_spelling(v: accent,rows: rows.as_slice(),pool: b"",neutral: false,live: false,wire: true,edit dst: buf.as_mut_slice())!=11: return false
+	if not buf.as_slice().eq_at(0,b"AccentColor"): return false
+	let css=b"var(--exact-accent, AccentColor)"
+	if ks_fx_spelling(v: accent,rows: rows.as_slice(),pool: b"",neutral: false,live: false,wire: false,edit dst: buf.as_mut_slice())!=as_u64(css.len): return false
+	return buf.as_slice().eq_at(0,css)

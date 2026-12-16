@@ -1,50 +1,57 @@
 {
+  "window_cases": 97,
   "order": {
     "checked_returns": 13,
-    "rust_sort_exit": 101
+    "rust_sort_exit": 101,
+    "source_returns": [
+      11,
+      11
+    ],
+    "source_sort_exit": 101,
+    "source_discard_exit": 101
   },
   "scale": [
     {
       "method": "validate",
       "count": 1000,
-      "rust_ns": 180041,
-      "k_ns": 129208
+      "rust_ns": 98625,
+      "k_ns": 112375
     },
     {
       "method": "order",
       "count": 1000,
-      "rust_ns": 1050375,
-      "k_ns": 249125
+      "rust_ns": 490833,
+      "k_ns": 239875
     },
     {
       "method": "validate",
       "count": 10000,
-      "rust_ns": 1170208,
-      "k_ns": 1546083
+      "rust_ns": 1674334,
+      "k_ns": 1819958
     },
     {
       "method": "order",
       "count": 10000,
-      "rust_ns": 35681375,
-      "k_ns": 14702084
+      "rust_ns": 4300834,
+      "k_ns": 3514375
     },
     {
       "method": "validate",
       "count": 50000,
-      "rust_ns": 27924709,
-      "k_ns": 20823500
+      "rust_ns": 13276375,
+      "k_ns": 11351583
     },
     {
       "method": "order",
       "count": 50000,
-      "rust_ns": 89514625,
-      "k_ns": 100040417
+      "rust_ns": 33787166,
+      "k_ns": 28210000
     }
   ],
   "command": "./check.sh host",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "ir_hash": "ab68b8e357d95fb9c8805ee50d92f1e132b4f0c5f978851c3722b7a174e276a4",
+  "ir_hash": "1f4d905f9f03f246d98bf8601db9c1e56cdbbcfba22c16b00c382984b896774c",
   "launch": 18,
   "invalid_path_protocol": 1,
   "stream": 118,

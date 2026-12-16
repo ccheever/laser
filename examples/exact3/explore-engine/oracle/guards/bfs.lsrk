@@ -1,0 +1,47 @@
+// Test the private command columns even when two different rejected
+// commands would leave the same public alphabet.
+pub fn test_ee_seed_bfs_columns() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 1024]=fixed_new()
+	var cmd: FixedArray[u64, 6]=fixed_new()
+	for i in 1..<6:
+		cmd[i]=as_u64(i)+10
+	for op in 0..<4:
+		m[0]=64
+		let root=model_new(edit m: m.as_mut_slice(), session: 100, press: 0)
+		let c=as_u32(m[0])
+		cmd[0]=as_u64(op)
+		let r=ee_model_step(edit m: m.as_mut_slice(), cmd: cmd.as_slice())
+		if r==0 or m[r+1]!=as_u64(c) or m[c+1]!=cmd[0]: return false
+		if op==3:
+			if m[c+2]!=12 or m[c+4]!=11 or m[c+5]!=13 or m[c+6]!=14 or m[c+7]!=15: return false
+		else:
+			if m[c+2]!=11 or m[c+3]!=12 or m[c+4]!=13: return false
+			if op==2:
+				if m[c+5]!=12 or m[c+6]!=13 or m[c+7]!=14: return false
+			else if m[c+5]!=0: return false
+		for i in 0..<64:
+			m[i]=0
+	m[0]=64
+	cmd[0]=1
+	if ee_model_step(edit m: m.as_mut_slice().take_mut(72), cmd: cmd.as_slice())!=0: return false
+	return m[0]==64 and m[1]==1 and m[2]==0
+
+pub fn test_ee_seed_bfs_limits() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 2048]=fixed_new()
+	var obs: FixedArray[u64, 256]=fixed_new()
+	var abc: FixedArray[u64, 512]=fixed_new()
+	var commands: FixedArray[u64, 12]=fixed_new()
+	commands[0]=1
+	commands[6]=1
+	m[0]=64
+	let root=model_new(edit m: m.as_mut_slice(), session: 100, press: 0)
+	let start=as_u32(m[0])
+	let r=ee_model_step(edit m: m.as_mut_slice(), cmd: commands.as_slice())
+	if r==0 or m[0]!=as_u64(start)+22: return false
+	if ee_options(edit m: m.as_mut_slice().take_mut(start+18), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice(), app: 0, history: commands.as_slice())!=0: return false
+	if m[0]!=as_u64(start)+9 or m[1]!=1: return false
+	if ee_options(edit m: m.as_mut_slice().take_mut(start+21), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice(), app: 0, history: commands.as_slice().take(6))!=0: return false
+	if ee_options(edit m: m.as_mut_slice().take_mut(start+22), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice(), app: 0, history: commands.as_slice().take(6))==0: return false
+	return ee_options(edit m: m.as_mut_slice().take_mut(64), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice(), app: 0, history: commands.as_slice().take(0))==0

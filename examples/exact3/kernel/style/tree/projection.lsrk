@@ -1,0 +1,68 @@
+// Slot i in the graph owns row i. A column change is observable without
+// a tree edit, so retain both forms. Links are always read from the graph.
+pub record KsTreeRow:
+	set0: u64
+	set1: u64
+	set2: u64
+	set3: u64
+	said0: u64
+	said1: u64
+	said2: u64
+	said3: u64
+	web: u32
+	neutral: u32
+	navigation: u32
+	tab: u32
+	radio: u32
+	shorthand: u32
+	bare: u32
+
+// The caller lends one typed node after its patch or property update.
+// Invalid input cannot change either the row or its color.
+@export_abi
+fn ks_tree_project(at,kind,appearance,control: u32,semantic,role: Slice[u8],navigation,controls,shorthand: bool,text,styles: u32,mask,written: Slice[u64],color: KsPackedColor,edit rows: Slice[KsTreeRow],edit table: KsColorTable,edit tags: Slice[u32],edit payloads: Slice[u64]) -> bool:
+	if mask.len!=4 or written.len!=4 or at>=rows.len: return false
+	if tags.len!=rows.len or payloads.len!=rows.len or table.count>rows.len: return false
+	if not num_utf8(semantic) or not num_utf8(role): return false
+	let web=ks_tree_start(column: 0,kind:,appearance:,control:,semantic:,role:,navigation: false)
+	let neutral=ks_tree_start(column: 3,kind:,appearance:,control:,semantic:,role:,navigation: true)
+	let tab=ks_tree_scan(state: 2,control:,role:,controls:)
+	let radio=ks_tree_scan(state: 4,control:,role:,controls:)
+	let own=(mask[1]&1)!=0 and text<styles
+	let named=ks_tree_named(own:,id: text,declared: shorthand,requested: true)
+	let bare=ks_tree_named(own:,id: text,declared: shorthand,requested: false)
+	var nav: u32=0
+	if navigation: nav=1
+	if not ks_color_set(edit table:,edit tags:,edit payloads:,at:,value: color): return false
+	rows[at]=KsTreeRow(set0: mask[0],set1: mask[1],set2: mask[2],set3: mask[3],said0: written[0],said1: written[1],said2: written[2],said3: written[3],web:,neutral:,navigation: nav,tab:,radio:,shorthand: named,bare:)
+	return true
+
+fn ks_tree_mask_word(row: KsTreeRow,word: u32,written: bool) -> u64:
+	if written:
+		if word==0: return row.said0
+		if word==1: return row.said1
+		if word==2: return row.said2
+		return row.said3
+	if word==0: return row.set0
+	if word==1: return row.set1
+	if word==2: return row.set2
+	return row.set3
+
+// Use the child's live slot even if it was created after SetChildren.
+// Tab lists need any qualifying member. A missing radio breaks unanimity.
+fn ks_tree_platform(at,parent,column: u32,rows: Slice[KsTreeRow],nodes,index: Slice[u64],edges: Slice[u32]) -> u32:
+	if column!=3: return rows[at].web
+	var state=rows[at].neutral
+	if parent==0 or rows[parent-1].navigation==0: state=state&0xfffffffe
+	if (state&6)==0: return state
+	let range=ks_tree_range(at:,nodes:,edges:)
+	let first=as_u32(range)
+	let count=as_u32(range>>32)
+	for i in 0..<count:
+		let slot=ks_tree_find(index:,id: edges[first+i])
+		if (state&2)!=0:
+			if slot!=0 and slot<=rows.len and rows[slot-1].tab==8: return (state&0xfffffffd)|8
+		else:
+			if slot==0 or slot>rows.len or rows[slot-1].radio==0: return state&0xffffffeb
+			state=state|16
+	return state

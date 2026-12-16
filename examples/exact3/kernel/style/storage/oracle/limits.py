@@ -12,6 +12,7 @@ def checked_result(text):
 
 def raw_adapter(dest):
     text=Path('oracle/adapter/raw.rs').read_text()
+    text=text[text.index('fn raw_generate('):]
     start=text.index('    let size = u32::try_from(source.len())')
     end=text.index('    let mut image',start)
     checked="""    let capacities = storage_space(source.len())?;

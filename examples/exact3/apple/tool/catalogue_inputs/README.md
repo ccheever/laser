@@ -35,6 +35,7 @@ Archive stream positions and worker budgets are u64. One job owns each mutable s
 | load_recipes arguments, packages, targets | batch, AtRecipeRange, AtRecipeMember, AtSpan | K indexes each argument, resolves the first flag pair and lends the sorted sets. The producer converts spans to arguments and paths. |
 | Inputs.load_from read | read_begin, read_complete, AtRecipeRead | K orders watch and read, validates completion identity and decides when NotFound is allowed. Rust executes the providers and retains the bytes. |
 | Inputs.bypass, snapshot, loader, wrapper, load, fixture | open, refuse, seal, bypassed, AtInputs, sources, scope, walk, AtCiGraphRow | K publishes the early or resolved job, chooses source roots and visits non-dev dependencies. Rust runs the resolver and retains the fixture storage. |
+| root_manifest_input, metadata tests | shared/root_manifest.lsrk, at_catalogue_manifest | K validates and parses original bytes, projects the workspace and renders text or a diagnostic. Rust supplies scratch, retries on demand and owns the returned string. |
 | Metadata, Package, Target, Resolve, Node, Dependency, Kind | normalize, metadata, AtCargoMetadata | K builds typed ranges, selects roots, resolves package identity slots and orders features and traversal edges. Rust retains the serde output, strings and filesystem observations. |
 | key, frame, archive_key | key, feed, finish, archive_key | K composes SHA-256 keys and streams framed and raw data. Rust callers outside this group still have their sha2 frame API. |
 | covers, verify_archive | covers, edges, archive_slot, target_slot | K selects package and target rows and applies coverage to a path bucket. Rust interns paths and retains the listing and backing tables. |
@@ -76,8 +77,6 @@ provider files beside the entry module. No shared declaration is
 maintained here. The lead join and this group use the same snapshot
 007 TOML reader. stream.lsrk uses the joined digest compressor directly.
 
-Scaffolding comprises 3,129 lines of oracle code and 1,057 lines of adapter
-Rust. Counts exclude data, generated bindings, docs and check.sh.
 
 
 ## What was measured
@@ -103,12 +102,13 @@ eight extra UTF-8 window cases. A seeded generator runs 5.4 million
 comparisons. It covers both archive builders, catalogue flags and
 rustflags on selected tokens and independent lists.
 
-For this revision the full check seeds projection.lsrk and queue.lsrk
-and runs the targeted regressions for these two edited modules.
-A change to other implementations or their vectors invalidates
-their earlier measurements. Evidence separates live results from historical
-records, which retain their original compiler pins. New fingerprints
-cover the compiler, replay body and vendor bytes. The bypass probe
+The full check verifies the recorded mutation inputs before reuse.
+A changed signature, driver, compiler or row digest triggers a sweep
+of the affected module. The first stage runs only that module's
+vectors in Wasm with the shared layout bulk-memory wrapper. The
+second uses native and Pilot replay with the existing loan controls.
+Earlier records retain their compiler pins under historical.
+The bypass probe
 checks the entire forwarding list. The same instrumented build
 also calls each edited export and replaces the answer in turn. The return-value control also
 builds one Rust substitution for each of the five archive APIs.
@@ -133,3 +133,36 @@ After the full check, python3 -B oracle/queue_bench.py times the
 linked queue and original Rust runner using the same 50 entries.
 The nine alternating pairs include callback and result ownership.
 See oracle/queue-pairs.json for wall time and peak process RSS.
+
+
+## Workspace manifest
+
+The group join includes the published reader from
+../shared/root_manifest.lsrk. The adapter supplies the original bytes
+and keeps all scratch buffers alive across each call. The stock
+root_manifest_input is extracted only for the oracle. The comparator
+replays the original workspace edit test, eight fixed cases and one
+million seeded cases. It checks text and diagnostics before hashing.
+The full check on macOS compares the names of tests that actually passed
+with all original metadata test declarations, including ignored cases
+run explicitly. The SDK set cannot be credited from a Linux run alone.
+
+For the separate timing and RSS comparison run
+python3 -B oracle/manifest_bench.py with W and RUST_TREE from the check.
+It compares the root projection and a framed SHA-256 digest on the
+pinned workspace manifest. Cargo reports the optimized TOML and SHA
+library paths in its JSON artifact stream.
+
+Run python3 -B oracle/manifest_fault.py with the same W and LASER.
+The command joins a private copy of the shared reader and checks
+that retaining default-members or inverting the invalid UTF-8 width
+test fails the corresponding K replay. The standard replay includes
+the unmodified tests in all four modes.
+
+## Scaffolding
+
+Counting physical source lines, oracle/adapter has 1,340 lines of Rust.
+The other oracle Rust, Python, JavaScript and shell files including
+check.sh have 3,244 lines. The K fixtures under oracle add
+1,248 lines. These counts exclude data, generated bindings and
+documentation. None counts toward ported Rust.

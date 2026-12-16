@@ -553,6 +553,10 @@
           "exit": 0
         },
         {
+          "command": "$CARGO_TARGET_DIR/release/xtc-storage-oracle audit",
+          "exit": 0
+        },
+        {
           "command": "$CARGO_TARGET_DIR/release/xtc-storage-oracle walk",
           "exit": 0
         },
@@ -589,7 +593,7 @@
           "exit": 0
         },
         {
-          "command": "$LASER test cases.lsrk",
+          "command": "$LASER test cases.lsrk --json",
           "exit": 0
         },
         {
@@ -1197,6 +1201,34 @@
           "seed": 99
         }
       ],
+      "audit_replay": {
+        "cache": {
+          "tests": 8,
+          "vectors": 7,
+          "source": "cef83e9d19df53eae723ffb2fe830ef8605df5c17087878891a1583086561e92",
+          "mutation": "M8",
+          "refused_at": 1
+        },
+        "confined": {
+          "tests": 3,
+          "vectors": 2,
+          "source": "78cdf16389f416b23f6c343a45d9bab38f1819f1c147ccb02dbde32e2a6ef7bb",
+          "mutation": "M4",
+          "refused_at": 2
+        },
+        "local": {
+          "tests": 19,
+          "vectors": 18,
+          "source": "4e500487e1c310a863bf8f657fe2520a922a96d63166cad39074cf326d4bcdaa",
+          "mutation": "M10",
+          "refused_at": 1
+        }
+      },
+      "native_audit": {
+        "read_app_at": 2,
+        "require_origin": 18,
+        "sweep": 5
+      },
       "walk_pairs": 25,
       "admit_pairs": 40,
       "tree_pairs": 12,
@@ -1260,7 +1292,7 @@
       "wasm32": 462,
       "refused": 100,
       "seeds_sha256": "b577215398df9d2255e6348970e91614f2adf29eab322bb7026170943b714d86",
-      "mutation_inputs_sha256": "e5d50166d948f06eea05ef5abbfb538c163d88a69d806c8f60fe794d2f01c468",
+      "mutation_inputs_sha256": "92e4a3afcc893ad7e90aefa82e8f82239936a0d27cebd0cfc4d08f62cf568836",
       "mutation_commands_sha256": "736d22e338a1fc025d6627b85adf72cbe550864d803cf71ca0b5776f623dd0c6"
     },
     "3": {
@@ -1292,7 +1324,7 @@
           "build_errors": [],
           "output": [
             "test every_cli_id_is_produced_by_its_fixture ... FAILED",
-            "thread 'every_cli_id_is_produced_by_its_fixture' (41952518) panicked at cli/tests/fixtures.rs:237:5:",
+            "thread 'every_cli_id_is_produced_by_its_fixture' (46028245) panicked at cli/tests/fixtures.rs:237:5:",
             "  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
             "  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
             "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
@@ -1368,7 +1400,7 @@
           "build_errors": [],
           "output": [
             "test every_cli_id_is_produced_by_its_fixture ... FAILED",
-            "thread 'every_cli_id_is_produced_by_its_fixture' (42014466) panicked at cli/tests/fixtures.rs:237:5:",
+            "thread 'every_cli_id_is_produced_by_its_fixture' (46078174) panicked at cli/tests/fixtures.rs:237:5:",
             "  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
             "  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
             "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
@@ -1419,12 +1451,48 @@
         }
       ],
       "status": "blocked by stock test failures",
+      "supplementary_settle": [
+        {
+          "leg": "stock",
+          "command": "cargo test --offline --locked -p exact-toolchain --lib storage_audit_settle_without_archive -- --exact",
+          "cases": 8,
+          "answers_sha256": "919a9a983e9944291957e6ab5980d05b85f77fa74fd87157c886f6873667368c",
+          "fixture_sha256": "1845eb1937fb63e7c8273aefcb689144ced82de1c9897b0607ca4f45635dcbd2"
+        },
+        {
+          "leg": "overlay",
+          "command": "cargo test --offline --locked -p exact-toolchain --lib storage_audit_settle_without_archive -- --exact",
+          "cases": 8,
+          "answers_sha256": "919a9a983e9944291957e6ab5980d05b85f77fa74fd87157c886f6873667368c",
+          "fixture_sha256": "1845eb1937fb63e7c8273aefcb689144ced82de1c9897b0607ca4f45635dcbd2",
+          "symbols": {
+            "xtc_admit_step": 48,
+            "xtc_cache_difference": 5,
+            "xtc_cache_digest": 8,
+            "xtc_cache_install": 128,
+            "xtc_cache_listed": 3,
+            "xtc_cache_pack": 8,
+            "xtc_cache_payload": 3,
+            "xtc_cache_tree": 56,
+            "xtc_cache_walk": 226,
+            "xtc_local_reason": 2,
+            "xtc_marker_bound": 8,
+            "xtc_marker_decode": 7,
+            "xtc_marker_encode": 8,
+            "xtc_marker_read": 28,
+            "xtc_marker_slots": 7,
+            "xtc_storage_step": 34
+          }
+        }
+      ],
+      "overlay_fallback_rejected": true,
       "binding_controls": {
         "build": "rustc --edition=2021 control.rs -L .. -l static=xtc -o control",
         "stale_artifacts": 1,
         "positive": 36,
         "single_omissions": 36,
-        "all_skipped": 1
+        "all_skipped": 1,
+        "overlay_sha256": "c318ef861ee1223c9b449921627420cff7aadad8d9f8e9ba63e79b675f92cb75"
       },
       "unreached": [
         "xtc_admit_step"
@@ -1434,19 +1502,23 @@
   },
   "base_snapshot": "007",
   "places_sha256": "721290648b93cb9ed7a6ca7a3578ae04dfae68ce3d4c851adfe3baafd8e7e066",
+  "reference_inputs_sha256": "a801d42ec9c023d2a387103eaefcc47fa4c6d1d37200d9c033e7ffa5ed4e64db",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "replay_sha256": "01a83dce2fda079d097bf80a582fc2865c7fffc1393d68f525ea00012e5959aa",
   "passed": true,
   "mutation_samples": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "inputs_sha256": "9187798352389ff479be1b8975ecf0158d6cc3d3c6c935c858786dfce5cf146c",
-    "refused": 231,
-    "equivalent": 3,
+    "inputs_sha256": "549a965840b83c7ffaf452b31d5f9a3d891c04844503151e275b45dd1e8f716d",
+    "previous_sha256": "9187798352389ff479be1b8975ecf0158d6cc3d3c6c935c858786dfce5cf146c",
+    "refreshed": [
+      "cache",
+      "confined",
+      "local"
+    ],
+    "refused": 330,
+    "equivalent": 6,
     "samples": {
-      "local": 6,
       "leases": 6,
-      "confined": 6,
-      "cache": 6,
       "record": 6,
       "keep": 6,
       "install": 6,
@@ -1463,6 +1535,9 @@
       "locations": 6,
       "winpath": 6,
       "ancestry": 40,
+      "cache": 40,
+      "confined": 40,
+      "local": 40,
       "ntcache": 40,
       "projection": 40
     }
@@ -1692,7 +1767,7 @@
       "2": {
         "commands": [
           {
-            "command": "$LASER test edges.lsrk",
+            "command": "$LASER test edges.lsrk --json",
             "exit": 0
           },
           {

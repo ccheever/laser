@@ -11,6 +11,15 @@ macro_rules! publish {
         WRITTEN.with(|w| w.borrow_mut().0.push(($err, text)));
     }}
 }
+macro_rules! eprint {
+    ($($arg:tt)*) => {{
+        let s=format!($($arg)*);
+        if !s.is_empty() {
+            let line=s.strip_suffix('\n').unwrap();
+            WRITTEN.with(|w| w.borrow_mut().0.push((true,line.to_owned())));
+        }
+    }}
+}
 macro_rules! println {
     ($($arg:tt)*) => { publish!(false, $($arg)*) }
 }
@@ -22,10 +31,50 @@ fn capture_exit(code: i32) {
 }
 fn emitted(f: impl FnOnce()) -> Output {
     f();
-    WRITTEN.with(|w| w.take())
+    let (lines, code) = WRITTEN.with(|w| w.take());
+    let mut streams: Vec<(bool, String)> = Vec::new();
+    for (err, s) in lines {
+        if streams.last().map(|l| l.0) != Some(err) {
+            streams.push((err, String::new()));
+        }
+        let stream = &mut streams.last_mut().unwrap().1;
+        stream.push_str(&s);
+        stream.push('\n');
+    }
+    (streams, code)
 }
 
 pub fn compare() -> Value {
+    let mut timings = 0;
+    let special = [
+        -0.0,
+        0.0,
+        f64::NEG_INFINITY,
+        f64::INFINITY,
+        f64::NAN,
+        f64::from_bits(1),
+        f64::from_bits(0x8000000000000001),
+        0.0005,
+        0.125,
+        1e17,
+    ];
+    for a in special {
+        for b in special {
+            let ms = (a + b) * 1000.0;
+            for round in [false, true] {
+                let expected = if round { ms.round() } else { ms } as u64;
+                let result = k::lo_cli_millis(a.to_bits(), b.to_bits(), round).unwrap();
+                assert_eq!(result, expected, "{:x} {:x}", a.to_bits(), b.to_bits());
+                timings += 1;
+            }
+        }
+        let mut v = QueueVerdict::default();
+        v.wall_ms = u64::MAX;
+        v.landed = Some(String::new());
+        v.phase_seconds.insert("ref_update".into(), a);
+        assert_eq!(emitted(|| stock_queue(&v)), emitted(|| serving::queue(&v)));
+        timings += 1;
+    }
     let mut empty = 0;
     for pruning in [Pruning::BeforeRun, Pruning::Skip, Pruning::Only] {
         for tier in Tier::EVERY {
@@ -108,5 +157,5 @@ pub fn compare() -> Value {
         );
         queues += 1;
     }
-    json!({"hourly":empty, "finish":finishes, "queue":queues})
+    json!({"timings":timings,"hourly":empty, "finish":finishes, "queue":queues})
 }

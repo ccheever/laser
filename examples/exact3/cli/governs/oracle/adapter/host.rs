@@ -6,8 +6,22 @@ use std::process::Command;
 unsafe extern "C" {}
 include!(concat!(env!("WORK_DIR"), "/abi/all.rs"));
 
-fn io(root: &Path, op: u32, name: &str) -> (u32, Vec<u8>) {
-    let path = root.join(name);
+/// A path K names, as bytes: Unix paths need not be UTF-8.
+fn os_path(bytes: &[u8]) -> &Path {
+    use std::os::unix::ffi::OsStrExt;
+    Path::new(std::ffi::OsStr::from_bytes(bytes))
+}
+/// A name as K reads it: a string, or its bytes when it is not UTF-8.
+pub fn os_value(name: &std::ffi::OsStr) -> Value {
+    use std::os::unix::ffi::OsStrExt;
+    match name.to_str() {
+        Some(s) => Value::String(s.to_owned()),
+        None => Value::Array(name.as_bytes().iter().map(|&b| Value::from(b)).collect()),
+    }
+}
+/// One request: the operation only. Its result is K's to read.
+fn io(root: &Path, op: u32, name: &[u8]) -> (u32, Vec<u8>, Option<std::io::Error>) {
+    let path = root.join(os_path(name));
     let response: std::io::Result<Vec<u8>> = match op {
         1 => std::fs::read(path),
         2 => std::fs::read_dir(path).map(|d| {
@@ -20,7 +34,7 @@ fn io(root: &Path, op: u32, name: &str) -> (u32, Vec<u8>) {
                             Ok(t) if t.is_dir() => 2,
                             _ => 3,
                         };
-                        json!([kind, e.file_name().to_string_lossy()])
+                        json!([kind, os_value(&e.file_name())])
                     }
                     Err(e) => json!([4, e.to_string()]),
                 })
@@ -36,6 +50,7 @@ fn io(root: &Path, op: u32, name: &str) -> (u32, Vec<u8>) {
                     Err(_) => 0,
                 },
                 vec![],
+                None,
             )
         }
         4..=6 => {
@@ -44,34 +59,23 @@ fn io(root: &Path, op: u32, name: &str) -> (u32, Vec<u8>) {
             match op {
                 4 => git.args(["rev-parse", "--show-prefix"]),
                 5 => git.args(["check-ignore", "-q", "."]),
-                _ => git.args([
-                    "--literal-pathspecs",
-                    "ls-files",
-                    "-z",
-                    "--cached",
-                    "--others",
-                    "--exclude-standard",
-                    "--",
-                    if name.is_empty() { "." } else { name },
-                ]),
+                _ => git
+                    .args(["--literal-pathspecs", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--"])
+                    .arg(os_path(name)),
             };
             return match git.output() {
-                Ok(o) => (o.status.code().unwrap_or(-1) as u32, o.stdout),
-                Err(_) => (255, vec![]),
+                Ok(o) => (o.status.code().unwrap_or(-1) as u32, o.stdout, None),
+                Err(_) => (255, vec![], None),
             };
         }
         _ => panic!("invalid K request {op}"),
     };
     match response {
-        Ok(v) => (0, v),
-        Err(e) => (
-            if e.kind() == std::io::ErrorKind::NotFound {
-                1
-            } else {
-                2
-            },
-            e.to_string().into_bytes(),
-        ),
+        Ok(v) => (0, v, None),
+        Err(e) => {
+            let text = e.to_string().into_bytes();
+            (if e.kind() == std::io::ErrorKind::NotFound { 1 } else { 2 }, text, Some(e))
+        }
     }
 }
 
@@ -81,8 +85,24 @@ pub struct Session {
     bytes: Vec<u8>,
     events: Vec<u32>,
     output: Vec<u8>,
+    /// The error of the last request that failed, as the OS gave it.
+    failed: Option<std::io::Error>,
+}
+/// K's reply where Rust panics (an index past the end of the caller's
+/// documents): K writes the panic's text, and this raises it.
+pub fn panics(v: Value) -> Value {
+    if let Some(msg) = v.get("panic").and_then(Value::as_str) {
+        panic!("{msg}");
+    }
+    v
 }
 impl Session {
+    /// The I/O error K stopped on: the failed request's own error.
+    pub fn error(&mut self, reply: Value) -> std::io::Error {
+        self.failed
+            .take()
+            .unwrap_or_else(|| panic!("K reported a failed read the host did not see: {reply}"))
+    }
     pub fn call(&mut self, root: &Path, command: u32, input: Value) -> Value {
         // K reports short storage as ~0 before it publishes anything; the
         // loans then double and the command starts again. Requests are
@@ -133,13 +153,16 @@ impl Session {
             if request == 0 {
                 return kjson(data);
             }
-            let name = std::str::from_utf8(data).unwrap();
             if request == 7 {
-                base = name.into();
+                base = os_path(data).to_owned();
                 rc = 0;
                 bytes.clear();
             } else {
-                (rc, bytes) = io(&base, request, name);
+                let failed;
+                (rc, bytes, failed) = io(&base, request, data);
+                if failed.is_some() {
+                    self.failed = failed;
+                }
             }
             op = 0;
         }

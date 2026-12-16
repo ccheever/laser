@@ -1,0 +1,36 @@
+from "types.lsrk" import CePublicationState, CeReceiver
+from "../shared/services.lsrk" import CeEngineServices, ce_services_new, ce_request_data
+from "../shared/facts_update.lsrk" import CeFactsUpdate, ce_facts_start, ce_facts_request, ce_facts_updated, ce_facts_complete
+from "facts.lsrk" import ce_update_host_facts
+
+// Only the two immutable selection fields are needed for DataPath.
+// 1 calls the selected owner, 5 and 6 project None and empty collections.
+// A completed verdict has bit 8 set, including Accepted (zero).
+@export_abi
+pub fn ce_data_dispatch(data: bool, selection, op: u32, same: bool) -> u32:
+	if op>=12: return 0xffffffff
+	var enabled: u32=0
+	if data: enabled=1
+	let item=ce_services_new(scene:0,generation:0,sites:0,epoch:0,refused:0,composing:0,data:enabled,select:selection)
+	let request=ce_request_data(item:,op:,same:)
+	if request==2: return 256+11
+	if request==3: return 256+EA_WRONG_SESSION
+	if request==4: return 256+EA_ACCEPTED
+	return request
+
+// One call owns a callback slot, an unpublished clone and an optional
+// session. Nothing in the closure environment is retained after request.
+@export_abi
+pub fn ce_data_host_request(edit job: CeFactsUpdate) -> u32:
+	return ce_facts_request(edit job:)
+
+@export_abi
+pub fn ce_data_host_updated(edit job: CeFactsUpdate, candidate: u32) -> u32:
+	if job.phase!=1 or job.candidate!=candidate: return 0xffffffff
+	return ce_facts_updated(edit job:,candidate:)
+
+@export_abi
+pub fn ce_data_host_commit(edit job: CeFactsUpdate, candidate, completion: u32) -> u32:
+	let op=ce_update_host_facts(page:false,observed:true,completion:)
+	if ce_facts_complete(edit job:,candidate:,operation:op)!=0: return op
+	return EA_COMMIT_REFUSED

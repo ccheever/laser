@@ -88,19 +88,8 @@ fn locate_in_with<'a>(
         call,
     } = selection;
     let value = value.into();
-    let app = app
-        .canonicalize()
-        .map_err(|e| Refusal::Compile(format!("{}: {e}", app.display())))?;
-    let entry = app.join("app.contract");
-    let overlays = overlays
-        .iter()
-        .map(|(p, s)| (p.canonicalize().unwrap_or_else(|_| p.clone()), s.clone()))
-        .collect::<Vec<_>>();
+    let (app, entry, overlays, graph) = edit_open(app, overlays, host)?;
     let compile_error = |error| compile_refusal(error, &app, host);
-    let graph = Sources::read_contracts(&app, &overlays, |err| {
-        compile_error(err).message().to_owned()
-    })
-    .map_err(Refusal::Compile)?;
     let mut row = [0; 9];
     row[0] = u32::from(place.is_some());
     row[1] = u32::from(component.is_some());
@@ -131,7 +120,7 @@ fn locate_in_with<'a>(
         )));
     }
     assert_eq!(read, 1);
-    let mut files = SourceFiles::new();
+    let mut parsed_files = Vec::new();
     let mut targets = Targets::default();
     let mut selected = None;
     for (name, path, text) in graph.contracts() {
@@ -166,18 +155,43 @@ fn locate_in_with<'a>(
             3 => (),
             _ => unreachable!(),
         }
-        files.insert(path.to_owned(), (before, file));
+        parsed_files.push((path.to_owned(), (before, file)));
     }
+    let files = SourceFiles::capture(parsed_files);
     let public_name = |path: &Path| graph.name_at(path).unwrap();
     let compile_before = || {
         let mut session = contract::CompileSession::new();
-        for (path, (text, _)) in &files {
-            session.set_contract_overlay(path.clone(), *text);
+        let sources = files.iter().collect::<Vec<_>>();
+        let count = u32::try_from(sources.len()).unwrap();
+        let mut previous = 0;
+        let mut sent = 0;
+        let mut result: Option<Result<_, contract::CompileError>> = None;
+        loop {
+            let code = k::ses_edit_before(
+                count,
+                sent,
+                previous,
+                design.is_some(),
+                result.as_ref().is_some_and(Result::is_err),
+            )
+            .unwrap();
+            previous = code as u32;
+            match previous {
+                1 => {
+                    let (path, (text, _)) = sources[(code >> 32) as usize];
+                    session.set_contract_overlay(path.clone(), *text);
+                    sent += 1;
+                }
+                2 => {
+                    let (path, text) = design.unwrap();
+                    session.set_design_overlay(Some((path.to_owned(), text.into())));
+                }
+                3 => result = Some(session.compile_path_mapped(&entry)),
+                4 => return Ok(result.unwrap().unwrap()),
+                5 => return Err(compile_error(result.unwrap().err().unwrap())),
+                _ => unreachable!(),
+            }
         }
-        if let Some((path, text)) = design {
-            session.set_design_overlay(Some((path.to_owned(), text.into())));
-        }
-        session.compile_path_mapped(&entry).map_err(compile_error)
     };
     let mut build = None;
     let cache = std::cell::OnceCell::new();
@@ -204,9 +218,7 @@ fn locate_in_with<'a>(
                 let (plan, map) = build.as_ref().unwrap();
                 let compiled = Compiled { plan, map };
                 let slots = IdSlots::new(&compiled, &files);
-                targets
-                    .computed
-                    .retain(|t| !compiled.excludes_id(&t.path, t.head, test_id, &slots));
+                edit_retain(&mut targets, &compiled, test_id, &slots);
                 compiled.component_targets(calls(), &files, test_id, &slots, &mut targets);
                 components = targets
                     .computed
@@ -270,8 +282,20 @@ fn locate_in_with<'a>(
             12 => {
                 let (path, after, diff, at, cut) = edited.unwrap();
                 let before = files[&path].0.to_owned();
+                let mut loan = [0; 2];
+                assert!(k::ses_edit_publish(
+                    before.as_bytes(),
+                    after.as_bytes(),
+                    cut.start.try_into().unwrap(),
+                    cut.end.try_into().unwrap(),
+                    true,
+                    &[],
+                    &[],
+                    &mut loan
+                )
+                .unwrap());
                 let argument_replacement =
-                    Some(after[cut.start..after.len() - (before.len() - cut.end)].to_owned());
+                    Some(after[loan[0] as usize..loan[1] as usize].to_owned());
                 return Ok(Edit {
                     path,
                     before,
@@ -343,9 +367,8 @@ fn locate_in_with<'a>(
         _ => unreachable!(),
     }
     let compiled = build.as_ref().map(|(plan, map)| Compiled { plan, map });
-    let (before, file) = files.remove(&path).unwrap();
-    let end = file.names.extents.get(&head).copied().unwrap_or(head);
-    let extent = byte_range(before, head, end);
+    let (before, file) = files.into_file(&path).unwrap();
+    let extent = file.names.extents.get(&head).copied().map(edit_span_words);
     let (after, diff, at, cut) = apply_to(
         before,
         file,
@@ -356,10 +379,22 @@ fn locate_in_with<'a>(
         compiled.as_ref().map(|c| (c, path.as_path())),
         expect.map(|s| (name, s)),
     )?;
+    let mut loan = [0; 2];
+    assert!(k::ses_edit_publish(
+        before.as_bytes(),
+        after.as_bytes(),
+        cut.start.try_into().unwrap(),
+        cut.end.try_into().unwrap(),
+        false,
+        &edit_span_words(head),
+        extent.as_ref().map_or(&[], |span| span.as_slice()),
+        &mut loan
+    )
+    .unwrap());
     let declaration = Some(Place {
         file: name.into(),
-        start: extent.start as u32,
-        end: extent.end as u32,
+        start: loan[0],
+        end: loan[1],
     });
     Ok(Edit {
         path,
@@ -374,4 +409,21 @@ fn locate_in_with<'a>(
         overlays,
         sources: graph,
     })
+}
+
+fn edit_retain(targets: &mut Targets, compiled: &Compiled<'_>, id: &str, slots: &IdSlots) {
+    let rows = &mut targets.computed;
+    let flags: Vec<_> = rows
+        .iter()
+        .map(|t| u8::from(compiled.excludes_id(&t.path, t.head, id, slots)))
+        .collect();
+    let mut kept = vec![0; rows.len()];
+    let n: usize = k::ses_edit_retain(&flags, &mut kept)
+        .unwrap()
+        .try_into()
+        .unwrap();
+    for (dst, src) in kept[..n].iter().enumerate() {
+        rows.swap(dst, *src as usize);
+    }
+    rows.truncate(n);
 }

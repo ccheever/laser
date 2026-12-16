@@ -1,0 +1,44 @@
+from "resident_tree.lsrk" import AtResidentTree, at_resident_tree, at_tree_reply
+
+fn tree_probe(src,dst: Slice[u8], skip: u8, expected: u32) -> bool:
+	facets fuel
+	var j=at_resident_tree(generation: 5, source: 4, destination: 2, skip_exact: skip)
+	if j.op!=1 or j.source!=4 or j.destination!=2 or j.failure!=0xffffffff: return false
+	if not at_tree_reply(edit job: j, generation: 5, op: 1, failure: 0xffffffff, canonical: b"", resolved: b""): return false
+	let ok=at_tree_reply(edit job: j, generation: 5, op: 2, failure: 0xffffffff, canonical: src, resolved: dst)
+	return j.op==expected and ok==(expected!=2)
+
+@export_abi
+pub fn test_at_tree_components() -> bool:
+	facets fuel
+	if not tree_probe(src: b"/a", dst: b"/a", skip: 1, expected: 6): return false
+	if not tree_probe(src: b"/a", dst: b"/ab", skip: 0, expected: 3): return false
+	if not tree_probe(src: b"/abc", dst: b"/a", skip: 0, expected: 3): return false
+	if not tree_probe(src: b"/a", dst: b"/a/.exact", skip: 0, expected: 6): return false
+	if not tree_probe(src: b"/a", dst: b"/a/.exact", skip: 1, expected: 3): return false
+	if not tree_probe(src: b"/a", dst: b"/a/.exact/a", skip: 1, expected: 3): return false
+	if not tree_probe(src: b"/a", dst: b"/a/.exactly", skip: 1, expected: 6): return false
+	if not tree_probe(src: b"/a", dst: b"/a/b", skip: 1, expected: 6): return false
+	if not tree_probe(src: b"/", dst: b"/.exact/z", skip: 1, expected: 3): return false
+	if not tree_probe(src: b"/", dst: b"/a", skip: 0, expected: 6): return false
+	if not tree_probe(src: b"", dst: b"/a", skip: 0, expected: 2): return false
+	if not tree_probe(src: b"/", dst: b"", skip: 0, expected: 2): return false
+	if not tree_probe(src: b"/a", dst: b"x", skip: 0, expected: 2): return false
+	return tree_probe(src: b"a", dst: b"/a", skip: 0, expected: 2)
+
+@export_abi
+pub fn test_at_tree_error_order() -> bool:
+	facets fuel
+	for i in 1..<5:
+		var j=at_resident_tree(generation: 1, source: 0, destination: 1, skip_exact: 0)
+		for k in 1..<i:
+			if at_tree_reply(edit job: j, generation: 2, op: k, failure: 1, canonical: b"", resolved: b""): return false
+			if at_tree_reply(edit job: j, generation: 1, op: k+1, failure: 1, canonical: b"", resolved: b""): return false
+			if not at_tree_reply(edit job: j, generation: 1, op: k, failure: 0xffffffff, canonical: b"/src", resolved: b"/dst"): return false
+		if i<4:
+			if not at_tree_reply(edit job: j, generation: 1, op: i, failure: 0, canonical: b"", resolved: b""): return false
+			if j.failure!=0 or j.op!=5: return false
+		else if j.op!=4: return false
+		let last=j.op
+		if at_tree_reply(edit job: j, generation: 1, op: last, failure: 0, canonical: b"", resolved: b""): return false
+	return true

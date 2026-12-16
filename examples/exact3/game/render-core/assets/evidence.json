@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "abc9ac38c85f6d8c19822b7a9f494b501f1f647c966c672fae1b0e75a8444910",
+  "source_sha256": "15d3e452d49a4c91b83ec8696be8fa79ef28781390aae45489da65612834d3fb",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -246,6 +246,222 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -253,20 +469,24 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 10,
-        "lean_total_sites": 137,
-        "lean_approved_sites": 56,
-        "residual_sites": 81
+        "verified_fns": 24,
+        "lean_total_sites": 400,
+        "lean_approved_sites": 158,
+        "residual_sites": 242
       },
       "wasm32": {
-        "verified_fns": 10,
-        "lean_total_sites": 137,
-        "lean_approved_sites": 56,
-        "residual_sites": 81
+        "verified_fns": 24,
+        "lean_total_sites": 400,
+        "lean_approved_sites": 158,
+        "residual_sites": 242
       }
     },
     "2": {
       "cases": {
+        "queue": 10,
+        "users": 32,
+        "drawn": 2,
+        "cache": 2,
         "pixels": 24,
         "sampler": 288,
         "layout": 60,
@@ -274,8 +494,8 @@
         "layer": 864
       },
       "native_arms": 3,
-      "tests": 18,
-      "wasm": 18,
+      "tests": 32,
+      "wasm": 32,
       "refused": [
         "attribute",
         "stride",
@@ -302,9 +522,41 @@
         "progress",
         "done",
         "copy",
-        "upload"
+        "upload",
+        "lookup",
+        "cache_move",
+        "invalidate",
+        "arrival",
+        "promotion",
+        "release",
+        "ordered",
+        "recording",
+        "visit",
+        "wake",
+        "tracking",
+        "install",
+        "pending",
+        "minimum",
+        "name",
+        "enqueue",
+        "rebuild",
+        "reserve",
+        "stale",
+        "retire",
+        "epoch",
+        "world_slot",
+        "world_count",
+        "world_edit",
+        "window_base",
+        "upload_mode",
+        "upload_publish"
       ],
       "generated": {
+        "overflow_checked": true,
+        "transfers": 1000000,
+        "names_equal": 510347,
+        "names_different": 489653,
+        "worlds": 1000000,
         "indices": 1000000,
         "pack": 1000000,
         "plans": 1000000,
@@ -312,8 +564,118 @@
       }
     },
     "3": {
-      "archive_sha256": "3efd71025bdc22265013dd7485c3c2048f9d4cfc5621f426ebb7f4d3be639165",
-      "programs": 38,
+      "stock_observations": {
+        "rc_assets_arrival": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_assets_begin": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_cache": "seeded_sorted_vector_geometry_reaches_is_refused",
+        "rc_assets_close": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_draw": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_assets_hooks": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_invalidate": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_assets_minimum": "pool.rs",
+        "rc_assets_name": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_pending": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_assets_publish": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_rebuild": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_saved": "schedule2::a_multisampled_frame_examines_its_own_acquisitions_whatever_the_views",
+        "rc_assets_scope": "refusals::a_rewritten_range_of_vertices_is_what_the_next_frame_writes_of_its_geometry",
+        "rc_assets_store": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_tracking": "schedule2::a_multisampled_frame_examines_its_own_acquisitions_whatever_the_views",
+        "rc_assets_window": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_world": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_attribute": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_geometry_reach": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_geometry_write": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_index_dirty": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_index_plan": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_index_size": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_layer_accept": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_layer_bound": "pool.rs",
+        "rc_layer_widest": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_layers_write": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_sampler": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_vertex_count": "arena::a_steady_frame_does_not_reallocate_its_arena"
+      },
+      "refused_replacements": {
+        "rc_assets_arrival": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_assets_begin": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_cache": "seeded_sorted_vector_geometry_reaches_is_refused",
+        "rc_assets_close": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_draw": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_assets_hooks": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_invalidate": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_assets_minimum": "pool.rs",
+        "rc_assets_name": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_pending": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_assets_publish": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_rebuild": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_saved": "schedule2::a_multisampled_frame_examines_its_own_acquisitions_whatever_the_views",
+        "rc_assets_scope": "refusals::a_rewritten_range_of_vertices_is_what_the_next_frame_writes_of_its_geometry",
+        "rc_assets_store": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_tracking": "schedule2::a_multisampled_frame_examines_its_own_acquisitions_whatever_the_views",
+        "rc_assets_window": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_world": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_attribute": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_geometry_reach": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_geometry_write": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_index_dirty": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_index_plan": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_index_size": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_layer_accept": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_layer_bound": "pool.rs",
+        "rc_layer_widest": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_layers_write": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_sampler": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_vertex_count": "arena::a_steady_frame_does_not_reallocate_its_arena"
+      },
+      "commands": [
+        {
+          "command": "cargo build --offline --locked --message-format=json --release -p exact-game-render-core",
+          "exit": 0
+        },
+        {
+          "command": "rustc --edition=2021 -O -C overflow-checks=yes $work/pool.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/7e062309556ed6fb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/d96cba1631838b39/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_render_core=$CARGO_TARGET_DIR/release/libexact_game_render_core.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/7e062309556ed6fb/out/libexact_gpu_device-7e062309556ed6fb.rlib -o $work/pool-stock",
+          "exit": 0
+        },
+        {
+          "command": "cargo test --offline --locked --no-run -p exact-game-render-core --lib --test suite",
+          "exit": 0
+        },
+        {
+          "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_0add8f9bc7911b9a $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_0add8f9bc7911b9a.rlib",
+          "exit": 0
+        },
+        {
+          "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_0add8f9bc7911b9a.rlib $work/constant.rs -o $work/constant",
+          "exit": 0
+        },
+        {
+          "command": "./constant",
+          "exit": 0
+        },
+        {
+          "command": "cargo build --offline --locked --message-format=json --release -p exact-game-render-core",
+          "exit": 0
+        },
+        {
+          "command": "rustc --edition=2021 -O -C overflow-checks=yes $work/pool.rs -Ldependency=$CARGO_TARGET_DIR/assets-integration/release -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-game-core/827f74a8f7d4a8bb/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-game-data/5be8f2612a51be68/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-game-derive/bd85bf24208f72de/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-game-durable/309a9729ab990e8e/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-game-math/e6fb5937f9966bc5/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-game-store/d477ab33aa27dea7/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-gpu-device/cd4f6775e694319f/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-gpu-manifest/0f3f7ebc8516e1f4/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/libm/cb849d78560057ad/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/proc-macro2/4be9949e842bf779/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/quote/a4ec47f2d0fa3185/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/syn/e5a03034d509b28a/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/unicode-ident/74e094a489c9daf0/out --extern exact_game_render_core=$CARGO_TARGET_DIR/assets-integration/release/libexact_game_render_core.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/assets-integration/release/build/exact-gpu-device/cd4f6775e694319f/out/libexact_gpu_device-cd4f6775e694319f.rlib -L$CARGO_TARGET_DIR/rc-ffi -o $work/pool-joined",
+          "exit": 0
+        },
+        {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
+          "exit": 0
+        },
+        {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core --test suite -- --test-threads=1 --show-output",
+          "exit": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/assets-integration/debug/build/exact-game-render-core/566fcf78db4563c2/out/exact_game_render_core-566fcf78db4563c2 seeded_sorted_vector_geometry_reaches_is_refused",
+          "exit": 0
+        }
+      ],
+      "archive_sha256": "f8af9006c741c957c429e36c518636d7ec66978f2e0e2031323edf19a6e2d7b6",
+      "source_sha256": "68c3cebea67d719969e169bfbf3153220d3885d43877b404ea51c1d63c6dcb36",
       "packages": {
         "exact_game_render_core": {
           "passed": 500,
@@ -324,7 +686,6 @@
           "ignored": 2
         }
       },
-      "exact_game_post_selected": 1,
       "cases": {
         "asset_geometry": [
           "a_long_list_with_an_odd_start_and_base_vertex_stays_compact",
@@ -341,6 +702,12 @@
           "seeded_write_to_the_padding_is_refused",
           "the_last_vertex_survives_both_index_formats_on_the_device"
         ],
+        "mesh_transfers": [
+          "seeded_tint_claim_before_release_is_refused",
+          "refused_tint_targets_keep_the_previous_frame",
+          "seeded_tint_release_before_refusal_is_refused",
+          "swapping_and_transferring_tint_targets_uses_the_complete_present"
+        ],
         "mips": [
           "a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
           "drift_atlas_still_uses_one_plain_texture_write",
@@ -349,15 +716,151 @@
           "sampler_anisotropic_emits_and_replays_anisotropy_and_panics_on_invalid",
           "seeded_bad_scenery_mips_fail_at_registration",
           "yard_ground_samples_authored_levels_at_distance_and_after_rebuild"
-        ],
-        "mesh_transfers": [
-          "seeded_tint_claim_before_release_is_refused",
-          "refused_tint_targets_keep_the_previous_frame",
-          "swapping_and_transferring_tint_targets_uses_the_complete_present",
-          "seeded_tint_release_before_refusal_is_refused"
         ]
       },
-      "command": "./check.sh at render-core root"
+      "device_opens": 140,
+      "refused_bypasses": {
+        "rc_layer_bound": "pool.rs",
+        "rc_assets_minimum": "pool.rs",
+        "rc_assets_cache": "seeded_sorted_vector_geometry_reaches_is_refused",
+        "rc_assets_arrival": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_assets_begin": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_close": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_draw": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_assets_hooks": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_invalidate": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_assets_name": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_pending": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_assets_publish": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_rebuild": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_saved": "schedule2::a_multisampled_frame_examines_its_own_acquisitions_whatever_the_views",
+        "rc_assets_scope": "refusals::a_rewritten_range_of_vertices_is_what_the_next_frame_writes_of_its_geometry",
+        "rc_assets_store": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_tracking": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_assets_window": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_world": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_attribute": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_geometry_reach": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_geometry_write": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_index_dirty": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_index_plan": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_index_size": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_layer_accept": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_layer_widest": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_layers_write": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_sampler": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_vertex_count": "arena::a_steady_frame_does_not_reallocate_its_arena"
+      },
+      "unwitnessed": [],
+      "lean": {
+        "native64": {
+          "verified_fns": 401,
+          "lean_approved_sites": 2404,
+          "lean_total_sites": 3338,
+          "residual_sites": 934
+        },
+        "wasm32": {
+          "verified_fns": 401,
+          "lean_approved_sites": 2404,
+          "lean_total_sites": 3338,
+          "residual_sites": 934
+        }
+      }
     }
+  },
+  "return_substitutions": {
+    "entries": [
+      "rc_attribute",
+      "rc_vertex_count",
+      "rc_index_plan",
+      "rc_index_size",
+      "rc_geometry_write",
+      "rc_geometry_reach",
+      "rc_assets_cache",
+      "rc_index_dirty",
+      "rc_assets_invalidate",
+      "rc_assets_arrival",
+      "rc_assets_draw",
+      "rc_assets_tracking",
+      "rc_assets_world",
+      "rc_assets_saved",
+      "rc_assets_scope",
+      "rc_sampler",
+      "rc_assets_name",
+      "rc_assets_minimum",
+      "rc_layer_bound",
+      "rc_layer_widest",
+      "rc_layer_accept",
+      "rc_layers_write",
+      "rc_assets_window",
+      "rc_assets_hooks",
+      "rc_assets_rebuild",
+      "rc_assets_store",
+      "rc_assets_pending",
+      "rc_assets_begin",
+      "rc_assets_publish",
+      "rc_assets_close"
+    ],
+    "refused": [
+      "rc_attribute",
+      "rc_vertex_count",
+      "rc_index_plan",
+      "rc_index_size",
+      "rc_geometry_write",
+      "rc_geometry_reach",
+      "rc_assets_cache",
+      "rc_index_dirty",
+      "rc_assets_invalidate",
+      "rc_assets_arrival",
+      "rc_assets_draw",
+      "rc_assets_tracking",
+      "rc_assets_world",
+      "rc_assets_saved",
+      "rc_assets_scope",
+      "rc_sampler",
+      "rc_assets_name",
+      "rc_assets_minimum",
+      "rc_layer_bound",
+      "rc_layer_widest",
+      "rc_layer_accept",
+      "rc_layers_write",
+      "rc_assets_window",
+      "rc_assets_hooks",
+      "rc_assets_rebuild",
+      "rc_assets_store",
+      "rc_assets_pending",
+      "rc_assets_begin",
+      "rc_assets_publish",
+      "rc_assets_close"
+    ],
+    "command": "RC_CHECK_CALL=replace_$entry ./returns $entry {challenge,stock}",
+    "probe_sha256": "0f40541622cabd6a40c8409c6c5af0ae94ff07c45110745367b164747e653389"
+  },
+  "world_counters": {
+    "inputs": 1000000,
+    "commands": [
+      "$LASER build unit.lsrk --release --lean --emit-abi abi --static-lib libunit.a",
+      "cargo build --message-format=json --offline --locked --release -p exact-game-render-core",
+      "rustc --edition=2021 -O -C debug-assertions=yes -C overflow-checks=no -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/7e062309556ed6fb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/d96cba1631838b39/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/7e062309556ed6fb/out/libexact_gpu_device-7e062309556ed6fb.rlib $work/debug.rs -Lnative=$work -lstatic=unit -o $work/debug",
+      "./debug",
+      "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/7e062309556ed6fb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/d96cba1631838b39/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/7e062309556ed6fb/out/libexact_gpu_device-7e062309556ed6fb.rlib $work/returns.rs -Lnative=$work -lstatic=unit -o $work/returns",
+      "./returns"
+    ],
+    "overflow_checked": false
+  },
+  "contracts": {
+    "command": "python3 oracle/contracts.py",
+    "tests": 3,
+    "arms": 3,
+    "wasm": 3,
+    "sha256": "f2fd1e278c3eaf6f2efda54a8a9b4f780ac04836a1ce3acbae2413b36db988d5"
+  },
+  "mutations": {
+    "command": "python3 oracle/sweep.py cache views world geometry sampler layers queue",
+    "receipts": "oracle/sweeps",
+    "sampled": 280,
+    "refused": 272,
+    "equivalent": 8,
+    "reasons": "mutation-survivors.tsv"
   }
 }

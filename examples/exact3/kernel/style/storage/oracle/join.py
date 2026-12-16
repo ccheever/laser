@@ -93,9 +93,8 @@ def checks(env):
     c.prepare_generator(c.workspace('integrated'))
     c.overlay(integrated,not c.bench)
     writers.install(integrated,True)
-    from overlay import bind_flattened,bind_resolved
+    from overlay import bind_resolved
     bind_resolved(integrated)
-    c.report["setup"]["flattened_callers"]=bind_flattened(integrated)
     if c.bench:
         from timing import bench
         bench(env)
@@ -112,7 +111,7 @@ def checks(env):
     compare('integrated',env)
     assert c.stage['stock_storage']==c.stage['integrated_storage']
     trace,rows={},{}
-    c.stage['stock']=c.suites(c.cargo,'stock',None,{})
+    c.stage['stock']=c.stock_suites()
     c.stage['overlay']=c.suites(c.cargo,'integrated',env,trace,rows)
     assert c.stage['stock']==c.stage['overlay']
     assert all(trace['exact-kernel-style'].values()) and any(trace['exact-svg-file'].values())
@@ -125,9 +124,10 @@ def checks(env):
         (c.oracle/'vectors.txt').read_text().splitlines())
     c.stage['adapter_replay']=c.adapter_replay(env)
     print('adapter',c.stage['adapter_replay'],flush=True)
-    sources=[p for p in Path('oracle/adapter').glob('*.rs') if p.name!='viewport.rs']
-    sources+=[integrated/'kernel/style/src/style/viewport.rs',here/'oracle/adapter.rs']
-    sources+=list((here/'oracle').glob('*.inc'))
+    # Collect calls from the installed adapters after all overlays.
+    sources=[p for p in (integrated/'kernel').rglob('*') if p.suffix in ('.rs','.inc')]
+    sources.extend((c.target/'integrated/release/build').glob('exact-kernel-style*/**/out/*.rs'))
+    assert any(p.name=='forwarded.rs' for p in sources)
     required=set(re.findall(r'(?:k|laser_style)::(ks_\w+)\(', '\n'.join(p.read_text() for p in sources)))
     probes=['storage','harvest','errors','mask_cases','copy_cases','diff_cases','relative_cases','generator']
     probes.extend(d.parent.name for d in writers.entries() if d.parent!=here)

@@ -7,7 +7,11 @@ def wasm(run,work):
     names=re.findall(r'^pub fn (test_web_split_\w+)',path.read_text(),re.M)
     exports=[x for name in names for x in ('--wasm-export','laser_'+name)]
     run(os.environ['LASER'],'build',path,'--lean','--release','--target=wasm32',*exports,'-o',work/'tests.wasm')
-    count=int(run('node','oracle/wasm_tests.mjs',work/'tests.wasm'))
+    # As in laser test, boolean tests pass on true and word tests on 0.
+    words=re.findall(r'^pub fn (test_web_split_\w+)\(\) -> u32:',path.read_text(),re.M)
+    bools=re.findall(r'^pub fn (test_web_split_\w+)\(\) -> bool:',path.read_text(),re.M)
+    assert sorted(names)==sorted(words+bools)
+    count=int(run('node','oracle/wasm_tests.mjs',work/'tests.wasm',*words))
     assert count==len(names)>0
     return count
 

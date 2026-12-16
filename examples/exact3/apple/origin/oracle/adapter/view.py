@@ -80,7 +80,8 @@ def install(src,work):
             dst.truncate(n as usize);
             return Ok(std::borrow::Cow::Owned(String::from_utf8(dst).unwrap()));
         }
-        size*=2;
+        assert!(size < u32::MAX as usize, "location exceeds provider arena");
+        size=size.saturating_mul(2).min(u32::MAX as usize);
     }'''),
         ('let Some(kind) = exact_scene::NativeEvent::of(kind) else {','if !ao_native(kind).unwrap() {'),
         ('let value = match read(bytes, len) {','let kind=exact_scene::NativeEvent::of(kind).unwrap();\n    let value = match read(bytes, len) {'),
@@ -90,8 +91,10 @@ def install(src,work):
             .get(r.source_offset as usize..)
             .and_then(|b| b.get(..r.source_count as usize))
             .and_then(|b| std::str::from_utf8(b).ok())
-        else {''','''if !ao_image(bytes,r.source_offset,r.source_count).unwrap() {'''),
-        ('decoded.push(exact_image_api::ImageSize {','''let source=std::str::from_utf8(&bytes[r.source_offset as usize..][..r.source_count as usize]).unwrap();
+        else {''','''let loan=bytes.get(r.source_offset as usize..)
+            .and_then(|b|b.get(..r.source_count as usize)).unwrap_or_default();
+        if !ao_image(loan,bytes.len() as u64,r.source_offset,r.source_count).unwrap() {'''),
+        ('decoded.push(exact_image_api::ImageSize {','''let source=std::str::from_utf8(loan).unwrap();
         decoded.push(exact_image_api::ImageSize {''')]:
         s=replace(s,a,b)
     s=replace(s,'self.clock.base','self.clock.waiting.base()')

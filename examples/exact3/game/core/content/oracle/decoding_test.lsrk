@@ -1,0 +1,10 @@
+pub fn test_gc_content_decode_style() -> bool:
+	facets fuel
+	let row=gd_fnv1a(b"Style")
+	let key=gd_fnv1a(b"a")
+	if gc_content_decode_style(row:, key:, named: false, src: b"\x00\x00\x00\x00")!=1: return false
+	if gc_content_decode_style(row:, key:, named: true, src: b"\xff\xff\xff\xff")!=4294967296: return false
+	if gc_content_decode_style(row:, key:, named: false, src: b"\x01\x02\x03\x04")!=67305986: return false
+	if gc_content_decode_style(row:, key:, named: false, src: b"abc")!=0: return false
+	if gc_content_decode_style(row:, key:, named: false, src: b"abcde")!=0: return false
+	return gc_content_decode_style(row: 0, key:, named: false, src: b"abcd")==0
