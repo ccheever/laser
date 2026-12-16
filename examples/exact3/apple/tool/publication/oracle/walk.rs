@@ -32,6 +32,9 @@ fn files(root: &Path) -> Vec<(PathBuf, Vec<u8>)> {
     result
 }
 fn main() {
+    if let Some(mode) = std::env::args().nth(1) {
+        return measure(&mode);
+    }
     let root = Path::new("walk-fs");
     let _ = fs::remove_dir_all(root);
     let app = root.join("app");
@@ -133,4 +136,37 @@ fn main() {
         );
     }
     fs::remove_dir_all(root).unwrap();
+}
+
+fn measure(mode: &str) {
+    use std::{hint::black_box, time::Instant};
+    let root = Path::new("bundle-timing");
+    if mode == "prepare" {
+        if root.exists() {
+            fs::remove_dir_all(root).unwrap();
+        }
+        for level in 0..8 {
+            let folder = root.join(format!("assets/{level}"));
+            fs::create_dir_all(&folder).unwrap();
+            for j in 0..12 {
+                fs::write(folder.join(format!("{j}.dat")), vec![0u8; 64 + j]).unwrap();
+            }
+        }
+        return;
+    }
+    let reference = original::directory_bytes(root).unwrap();
+    assert_eq!(reference, 6672);
+    assert_eq!(walk::drive(root, None, false).unwrap(), reference);
+    let scan: fn(&Path) -> Result<u64, String> = match mode {
+        "0" | "2" => original::directory_bytes,
+        "1" => |p| walk::drive(p, None, false),
+        _ => unreachable!(),
+    };
+    let scan = black_box(scan);
+    let start = Instant::now();
+    for _ in 0..100 {
+        let n = scan(black_box(root)).unwrap();
+        assert_eq!(black_box(n), reference);
+    }
+    println!("{}", start.elapsed().as_nanos() as f64 / 100.);
 }

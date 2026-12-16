@@ -40,3 +40,11 @@ scheme derivation on mixed identifiers with alternating optimized paired
 samples. Record nanoseconds per call, paired median change, uncertainty,
 noise control and memory. Require a win with the entire interval below
 zero and integrated evidence before considering any replacement.
+
+A second paired workload includes the native host loop. Scan a warm bundle
+with eight subdirectories under assets, twelve files per subdirectory,
+6,672 bytes total. Both implementations see the same paths, inodes and
+metadata. Each sample averages 100 scans after checking both answers. Use
+the same paired statistic, RSS measure, offsets and Rust control as for
+schemes. Measure setup outside the timed section. This covers metadata reads
+and the request boundary. It does not measure an iOS install or cold I/O.
