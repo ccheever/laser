@@ -2311,3 +2311,14 @@ passed 769/769 on native and wasm32. LEAN approved 9,807/13,592
 wasm32 sites. Metadata compiled with 15 warnings.
 The nine focused suites passed 80/80 on both targets and
 rejected 80/80 changes over 7,583 observations.
+
+## Joining evaluator math with native tables
+
+The first join through 3bebd782ca stopped with "ValueError:
+base_m_abs defined in both vendor/engine/core-eval and
+native/vendor/native0.lsrk". All 16 overlapping declarations
+matched after removing the public visibility marker. The join
+now keeps the native version for those exact matches. A changed
+base_sin was rejected with "different evaluator dependency
+base_sin". The projection through 47b3fd05c1 assembled 416 spans
+and eight owners with a single sine declaration.

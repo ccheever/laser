@@ -2342,3 +2342,12 @@ settlement.rs. Two recording providers expose the selected call,
 the id, the moved value and the first refusal. Reversing the original
 insertion order tests the distinction between submission and staging.
 The clock probes include both signs of zero and an unordered pair.
+
+## Shared math kernels
+
+The native table provider imports the same angle reduction,
+scaling and trigonometric routines used by the evaluator. The
+standalone units need both projections. In the combined unit the
+native public declarations satisfy both consumers. The comparison
+is by declaration body with only the pub prefix normalized. It
+rejects differing constants, records or function bodies.
