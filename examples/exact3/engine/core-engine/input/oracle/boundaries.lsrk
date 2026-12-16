@@ -982,3 +982,55 @@ pub fn test_ce_input_scroll_zero_ties() -> bool:
 	if ce_input_settle(attempt:0,target:3,edge:false,measured:false,offset:1.0,corrected:0.0,maximum:0.0,prior:0.0,limit:0.0,ieee_zero:true,edit next:a.as_mut_slice())!=35 or a[0]!=0: return false
 	if ce_input_settle(attempt:0,target:3,edge:false,measured:false,offset:0.0,corrected:0.0,maximum:1.0,prior:0.0,limit:0.0,ieee_zero:true,edit next:a.as_mut_slice())!=35 or a[0]!=0: return false
 	return true
+
+@export_abi
+pub fn test_ce_input_observed_eligibility() -> bool:
+	if ce_input_observed_shown(scroll:true,revision:1,held:1,ack:0,present:true,reported:2,actual:2,recovering:true): return false
+	if ce_input_observed_shown(scroll:true,revision:1,held:1,ack:0,present:false,reported:2,actual:2,recovering:false): return false
+	if ce_input_observed_shown(scroll:true,revision:1,held:1,ack:0,present:true,reported:1,actual:2,recovering:false): return false
+	if not ce_input_observed_shown(scroll:true,revision:1,held:1,ack:0,present:true,reported:2,actual:2,recovering:false): return false
+	if ce_input_observed(kind:2,phase:2,capture:false,editable:true,router:true)!=0: return false
+	if ce_input_observed(kind:2,phase:3,capture:false,editable:true,router:false)!=0: return false
+	return ce_input_observed(kind:2,phase:3,capture:false,editable:true,router:true)==34
+
+@export_abi
+pub fn test_ce_input_vertical_motion() -> bool:
+	if ce_input_motion(tag:0,amount:2.0,old:3.0,limit:8.0)!=0.0: return false
+	if ce_input_motion(tag:1,amount:2.0,old:3.0,limit:8.0)!=8.0: return false
+	if ce_input_motion(tag:2,amount:2.0,old:3.0,limit:8.0)!=5.0: return false
+	if ce_input_motion(tag:3,amount:2.0,old:3.0,limit:8.0)!=2.0: return false
+	var c:FixedArray[u64,6]=fixed_new()
+	if not ce_input_scroll_action(horizontal:false,offset:2.0,maximum:6.0,w:1.0,h:2.0,edit dst:c.as_mut_slice()): return false
+	if c[0]!=0 or c[1]!=f64_to_bits(2.0) or c[2]!=f64_to_bits(1.0) or c[3]!=f64_to_bits(8.0): return false
+	return c[4]==f64_to_bits(1.0) and c[5]==f64_to_bits(2.0)
+
+@export_abi
+pub fn test_ce_input_settle_limits() -> bool:
+	var a:FixedArray[u64,1]=fixed_new()
+	a[0]=42
+	if ce_input_settle(attempt:0,target:4,edge:false,measured:false,offset:2.0,corrected:1.0,maximum:3.0,prior:0.0,limit:0.0,ieee_zero:false,edit next:a.as_mut_slice())!=16: return false
+	if ce_input_settle(attempt:10000,target:3,edge:false,measured:false,offset:2.0,corrected:1.0,maximum:3.0,prior:0.0,limit:0.0,ieee_zero:false,edit next:a.as_mut_slice())!=16: return false
+	if a[0]!=42: return false
+	if ce_input_settle(attempt:9998,target:3,edge:false,measured:false,offset:2.0,corrected:1.0,maximum:3.0,prior:0.0,limit:0.0,ieee_zero:false,edit next:a.as_mut_slice())!=35: return false
+	return a[0]==f64_to_bits(2.0)
+
+@export_abi
+pub fn test_ce_input_interval_and_revisions() -> bool:
+	if ce_scroll_quiet_interval(scroll:true,handler:false,windows:true,position:false)!=2: return false
+	if ce_scroll_quiet_interval(scroll:true,handler:false,windows:false,position:true)!=2: return false
+	if ce_scroll_quiet_interval(scroll:true,handler:false,windows:true,position:true)!=1: return false
+	var r:FixedArray[u64,2]=fixed_new()
+	r[0]=5
+	r[1]=7
+	if not ce_input_refused_in(revisions:r.as_slice(),revision:6,capacity:1): return false
+	if ce_input_refused_in(revisions:r.as_slice(),revision:6,capacity:2): return false
+	return ce_input_refused_in(revisions:r.as_slice(),revision:7,capacity:2)
+
+@export_abi
+pub fn test_ce_input_live_and_dialog() -> bool:
+	if ce_input_native(kind:4,live:false,handler:true,field:false,image:false,native:false,key:true,hover:true)!=4: return false
+	if ce_input_native(kind:4,live:true,handler:true,field:false,image:false,native:false,key:true,hover:true)!=35: return false
+	var keep:FixedArray[u32,2]=fixed_new()
+	if ce_input_dialog(kind:2,added:true,haptic:b"\x01",edit keep:keep.as_mut_slice())!=0: return false
+	if ce_input_dialog(kind:2,added:false,haptic:b"\x01\x01",edit keep:keep.as_mut_slice())!=1: return false
+	return keep[0]==0 and keep[1]==1
