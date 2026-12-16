@@ -18,7 +18,7 @@ new Cargo fixture also produced the one-hole diagnostic.
 | G1 | `cl_wc_pattern` remembers the previous piece kind. Empty text terminates a run of holes without writing a byte. Rust and K display `assets/${…}${…}.wav`. The public test covers six expressions and three declaration sets. Fault 45 restores the lost boundary. |
 | G2 | `boolean_hidden_and_swipe_order` compares Boolean false and true on empty buttons. Only false produces `lower-control-unnamed`. Fault 46 drops the tag check. |
 | G3 | `part_cases` crosses transparent and white backgrounds at both section depths in an inset-grouped list. The outer section decides. Fault 47 keeps the inner one. |
-| G4 | The swipe fixture crosses a template name and a literal with and without a later matching button. A match inside the row wins over the later sibling. Fault 48 overwrites the first match. |
+| G4 | The swipe fixture tests a template name and a literal in both sibling orders. With a template, placing the row first avoids a warning. Placing the sibling first produces one. Fault 48 overwrites the first match. |
 | G5 | The group now ships the exact upstream num/records.lsrk with NumAction. The standalone check pins its digest and compares upstream bytes where present. The parent join selects its own shared declarations via base.txt. See NOTES.md for its older unused record set. |
 
 [The boundary fixtures](oracle/boundaries.inc) and

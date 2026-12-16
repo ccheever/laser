@@ -113,7 +113,8 @@ remain open.
   `AssertionError: input changed during check`. I moved the number
   record selection into the standalone join while the old Python
   module was still loaded. Standalone K bytes were identical. I
-  restarted the full command with a fixed checkout.
+  restarted the full command with the final recipe. It passed and
+  published fresh evidence. The source digest matches the clean archive.
 - `npm run check` reported ETIMEDOUT for budgets, cap tests, issues and
   references after exhausting its 60-second budget. Run separately,
   all seven budget categories, 22 cap tests and issue checks passed.

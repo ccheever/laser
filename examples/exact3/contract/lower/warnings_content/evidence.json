@@ -1,4 +1,33 @@
 {
+  "mutation_sample": {
+    "manifest_sha256": "30800d902e7ea6155e5fb5691871c750b269c3e66a27fdad7b8511ed03c68d26",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "seed": 813,
+    "retained": [
+      "contrast.lsrk",
+      "text_styles.lsrk"
+    ],
+    "files": {
+      "contrast.lsrk": 10,
+      "count_syntax.lsrk": 1,
+      "count_walk.lsrk": 1,
+      "counts.lsrk": 1,
+      "dispatch.lsrk": 1,
+      "miswiring.lsrk": 8,
+      "names.lsrk": 8,
+      "parts.lsrk": 8,
+      "roles.lsrk": 1,
+      "sound_walk.lsrk": 24,
+      "sounds.lsrk": 1,
+      "states.lsrk": 5,
+      "svg.lsrk": 10,
+      "text_styles.lsrk": 10,
+      "tree.lsrk": 1,
+      "wire_names.lsrk": 1
+    },
+    "refused": 89,
+    "equivalent": 2
+  },
   "occurrences_sha256": "6c1586c4306fbfbee81af9b59f18e5e106c1e59940c9e6b1edc9dcf4efa371fc",
   "shared_sha256": {
     "shared/occurrences.lsrk": "6c1586c4306fbfbee81af9b59f18e5e106c1e59940c9e6b1edc9dcf4efa371fc",
@@ -11,24 +40,25 @@
     "vendor/contract/types/shared/inferred.lsrk": "2f0f571a7116bdd9c57651b766791ec62c4e3848bcf25b55840ba8229ad114fb",
     "vendor/contract/types/shared/ternaries.lsrk": "9176ff0c479501861fad90010ab7e9fccf712fa065c6d26ba11b8d24e68cca6d",
     "shared/syntax_index.lsrk": "edb1db5565f93f868c101ae3ffa350f8516853a020b865cc7342e1350a9e37b9",
-    "vendor/contract/syntax/shared/document.lsrk": "3dfd2068349ed246f4e6ea40470d49bc003c609b1a24093c6e78d94bbac684be"
+    "vendor/contract/syntax/shared/document.lsrk": "ebeac0330d6ee5e17324938f750e65544f4a77a72691b3cc6301f705c92d86a1"
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "laser_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "3ed40e9e23deedada62cc3004f58cd3ffc58ae47dbb01a4335c07da1e8f19fbc",
+  "source_sha256": "59edf43c5856dcfc769ab81c484983f77f786e6b3937b0495d8e987e961078a9",
   "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
   "base_snapshot": "007",
   "base_files": 17,
+  "num_records_sha256": "72c896d56d31b4acf50c93c06acbe8516a075534c78ca0b020ec7190bac735d3",
   "schema_sha256": "3393da470d36ebe872a14c305374b7acc26028eaa5f92e9250c6ca15ac843024",
   "vectors_sha256": "51aae58a00af389a79cbcb6d5d97dd9a164fc969736cb65a4c2d5d9086d27dbe",
-  "visitors_sha256": "d7935df9f6548ca66a2428199cee48fd39fe53b43f17827133baf5de6c658d0b",
+  "visitors_sha256": "5fced5001cf81ac8b5704a865c873bf57014ee30cadb36582ff38a2bc08cbcf6",
   "harvest": {
     "lower": {
-      "passed": 218,
+      "passed": 222,
       "ignored": 3
     },
     "origin": {
@@ -36,7 +66,7 @@
       "ignored": 2
     }
   },
-  "added_fixtures": 13,
+  "added_fixtures": 17,
   "coverage": {
     "3": {
       "files": 9,
@@ -47,18 +77,18 @@
       "lines": 481
     }
   },
-  "ledger_sha256": "d8f010391e5e02f2a5cc8519d05d87f9f79980bceb5d88929241878bd2e022cb",
-  "captured_calls": 7156,
+  "ledger_sha256": "7a5d6312387a3746cf14f7f407cd817a1981a5a1aaa0cc3d9199f43b7733bf76",
+  "captured_calls": 7416,
   "rung1": {
-    "approved": 2808,
+    "approved": 2804,
     "residual": 1918
   },
   "rung2": {
     "path_vectors": 172,
-    "visitor_vectors": 3944,
-    "passed": 390,
-    "wasm": 387,
-    "native": 3944,
+    "visitor_vectors": 3999,
+    "passed": 396,
+    "wasm": 393,
+    "native": 3999,
     "path_fault_refused": true,
     "visitor_faults_refused": [
       1,
@@ -104,7 +134,11 @@
       41,
       42,
       43,
-      44
+      44,
+      45,
+      46,
+      47,
+      48
     ],
     "bypasses_refused": [
       "op1",
@@ -215,24 +249,93 @@
       "op8": 539,
       "op9": 539
     },
+    "fixture_tests": 18,
+    "matched_responses": {
+      "0": 204,
+      "1": 259,
+      "10": 574,
+      "11": 215,
+      "16": 609,
+      "17": 24,
+      "18": 582,
+      "19": 35,
+      "2": 220,
+      "21": 403,
+      "3": 205,
+      "4": 205,
+      "5": 211,
+      "6": 1197,
+      "7": 613,
+      "8": 573,
+      "9": 581
+    },
     "additional_calls": {
       "cl_warnings_applied": 1,
-      "cl_warnings_dark_accent_fill": 22,
-      "cl_warnings_names_may_match": 1,
-      "cl_warnings_same_light_dark": 1,
-      "cl_warnings_span_keys": 10,
+      "cl_warnings_count_plan": 217,
+      "cl_warnings_count_sites": 217,
+      "cl_warnings_count_type": 751,
+      "cl_warnings_count_walk": 504,
+      "cl_warnings_dark_accent_fill": 51,
+      "cl_warnings_names_may_match": 81,
+      "cl_warnings_same_light_dark": 23,
+      "cl_warnings_sound_fits": 1,
+      "cl_warnings_span_keys": 237,
       "cl_warnings_split_light_dark": 5,
-      "op1": 12,
-      "op17": 1,
-      "op18": 1,
-      "op19": 1,
-      "op2": 8,
-      "op3": 1,
-      "op4": 4,
-      "op5": 2,
-      "op6": 2
+      "cl_warnings_style_insert": 1,
+      "cl_warnings_style_lookup": 19,
+      "cl_warnings_style_store": 1,
+      "cl_warnings_style_value": 1,
+      "op1": 74,
+      "op10": 35,
+      "op11": 40,
+      "op16": 78,
+      "op17": 25,
+      "op18": 43,
+      "op19": 36,
+      "op2": 34,
+      "op21": 224,
+      "op3": 19,
+      "op4": 22,
+      "op5": 26,
+      "op6": 76,
+      "op7": 74,
+      "op8": 34,
+      "op9": 42
     },
-    "entries_exercised": 31
+    "entries_exercised": 31,
+    "discarded_replies_refused": [
+      "cl_warnings_applied",
+      "cl_warnings_count_plan",
+      "cl_warnings_count_sites",
+      "cl_warnings_count_type",
+      "cl_warnings_count_walk",
+      "cl_warnings_dark_accent_fill",
+      "cl_warnings_names_may_match",
+      "cl_warnings_same_light_dark",
+      "cl_warnings_sound_fits",
+      "cl_warnings_span_keys",
+      "cl_warnings_split_light_dark",
+      "cl_warnings_style_insert",
+      "cl_warnings_style_lookup",
+      "cl_warnings_style_store",
+      "cl_warnings_style_value",
+      "op1",
+      "op10",
+      "op11",
+      "op16",
+      "op17",
+      "op18",
+      "op19",
+      "op2",
+      "op21",
+      "op3",
+      "op4",
+      "op5",
+      "op6",
+      "op7",
+      "op8",
+      "op9"
+    ]
   },
   "commands": [
     "laser --version",
@@ -241,12 +344,12 @@
     "cargo build --offline --locked -p contract-lower --release --message-format=json",
     "rustc --edition=2021 -O -Cpanic=abort paths.rs <cargo artifact paths>",
     "./paths",
-    "laser test suite.lsrk --pilot-fuel 200000000",
+    "laser test suite.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
     "laser build content.lsrk --release --lean --static-lib libcontent.a --emit-abi abi",
     "laser build suite.lsrk --release --lean --target=wasm32 <all exported test_cl_wc_* functions>",
-    "node ./oracle/wasm.js 387",
-    "laser test mutant.lsrk --pilot-fuel 200000000",
-    "laser test faults.lsrk --pilot-fuel 200000000",
+    "node ./oracle/wasm.js 393",
+    "laser test mutant.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+    "laser test faults.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
     "rustc --edition=2021 -Awarnings -O native.rs -L. -lstatic=content",
     "./native",
     "rustc --edition=2021 -Awarnings -O native.rs -L.. -lstatic=content",
@@ -319,7 +422,8 @@
     "./probe",
     "rustc --edition=2021 -Cpanic=abort -O -Awarnings stress.rs <cargo artifact paths>",
     "./stress",
-    "cargo test --offline --locked -p contract-lower -p exact-engine-origin --no-fail-fast -- --skip wc_reach::",
-    "cargo test --offline --locked -p contract-lower --lib wc_reach::"
+    "cargo test --offline --locked -p contract-lower -p exact-engine-origin --no-fail-fast -- --skip wc_reach:: --skip wc_fixtures::",
+    "cargo test --offline --locked -p contract-lower --lib warnings::wc_",
+    "cargo test --offline --locked -p contract-lower --lib --no-run --message-format=json"
   ]
 }
