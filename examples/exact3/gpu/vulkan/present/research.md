@@ -256,3 +256,13 @@ loan with K on each of 64 consecutive replacements and the final detach.
 The independent driver ledger agrees on both chain IDs throughout. The
 final out-of-date present forces a different chain on the next draw.
 Window aliasing, pixels and physical releases still need the device suite.
+
+## Lifetime table observations
+
+The projected schedules now keep one K surface table for the whole
+order. After every operation compare the result and all table words
+with the Rust map, including rejected detach and missing lookups.
+The 40,440 schedules exercise 323,640 transitions, including the four
+prefix operations on the shorter schedules. Duplicate loans are stored
+once for portable replay. The runtime driver still checks each occurrence.
+This does not exercise descriptor lifetimes or count a gated-out case.

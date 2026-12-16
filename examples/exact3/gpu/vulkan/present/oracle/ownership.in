@@ -98,9 +98,14 @@ mod orders {
     fn lifetime_surface_projection() {
         let mut count=0;
         let mut unique=std::collections::BTreeSet::new();
+        let mut seen_rows=std::collections::BTreeSet::new();
+        let mut steps=0u64;
         let mut run=|order:&[Step],prefill:bool|{
             count+=1;
             let mut d=VulkanDevice::new();
+            let mut table=[0u64;24];
+            table[1]=d.generation() as u64;
+            table[2]=table[1];
             let mut texture=false;
             let mut view=false;
             let mut owner=std::rc::Weak::new();
@@ -123,6 +128,32 @@ mod orders {
                     DrawPresent if texture && view && owner.strong_count()>0=>d.show(0).unwrap(),
                     _=>()
                 }
+                // Compare a retained K table against the native view at every
+                // step. Texture and descriptor ownership belongs to objects.
+                let current=d.surfaces.get(&0);
+                table[0]=match step {
+                    Attach=>0,
+                    Detach=>1,
+                    DrawPresent if current.is_some()=>3,
+                    _=>2,
+                };
+                table[5..15].fill(0);
+                if matches!(table[0],0|3) {
+                    table[5..14].copy_from_slice(&view_row(0,current.unwrap()));
+                }
+                let mut expected=table;
+                expected[3]=current.is_some() as u64;
+                expected[15..].fill(0);
+                if let Some(s)=current {expected[15..].copy_from_slice(&view_row(0,s));}
+                if table[0]==2 {expected[14]=d.surface_lost(SurfaceId(0)) as u64;}
+                let refused=table[0]==1 && table[3]==0;
+                let status=if refused {2} else {0};
+                let mut actual=table;
+                let result=bridge::gv_present_registry(&mut actual).unwrap();
+                assert_eq!((result,actual),(status,expected),"{order:?} at {step:?}");
+                if seen_rows.insert(table){compare!(gv_present_registry,table,expected,status);}
+                table=actual;
+                steps+=1;
                 assert_eq!(owner.strong_count()!=0,d.surfaces.contains_key(&0));
                 if let Some(s)=d.surfaces.get(&0) {
                     let mut q=surface_words(&d,7,SIZE);
@@ -133,6 +164,8 @@ mod orders {
         permutations(&mut [Texture,View,Attach,DrawPresent,DestroyTexture,DestroyView,Detach,Complete],0,&mut |s|run(s,false));
         permutations(&mut [DrawPresent,DestroyTexture,DestroyView,Detach,Complete],0,&mut |s|run(s,true));
         assert_eq!(count,40_320+120);
+        assert_eq!(steps,40_320*8+120*9);
+        std::fs::write(std::env::var_os("GV_LIFETIME_STEPS").unwrap(),steps.to_string()).unwrap();
         std::fs::write(std::env::var_os("GV_ORDERS").unwrap(),count.to_string()).unwrap();
     }
 }

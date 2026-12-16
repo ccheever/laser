@@ -144,7 +144,7 @@
       "exit": 0
     },
     {
-      "command": "GV_REASON_TOTAL=$S/policy/reason-total GV_LOADER_COUNT=1000000 GV_LOADER_TOTAL=$S/policy/loader-total GV_ORDERS=$S/policy/orders GV_CAPTURE=$S/policy/capture GV_CALLED=$S/policy/calls $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f978c9bceb18fce1/out/gv_policy-f978c9bceb18fce1 --test-threads=1",
+      "command": "GV_LIFETIME_STEPS=$S/policy/lifetime-steps GV_REASON_TOTAL=$S/policy/reason-total GV_LOADER_COUNT=1000000 GV_LOADER_TOTAL=$S/policy/loader-total GV_ORDERS=$S/policy/orders GV_CAPTURE=$S/policy/capture GV_CALLED=$S/policy/calls $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f978c9bceb18fce1/out/gv_policy-f978c9bceb18fce1 --test-threads=1",
       "exit": 0
     },
     {
@@ -535,8 +535,9 @@
       ],
       "generated_lists": 1000000,
       "generated_diagnostics": 1000000,
+      "table_steps": 323640,
       "projected_orders": 40440,
-      "comparisons": 1430,
+      "comparisons": 1436,
       "bypasses_refused": {
         "gv_present_account": "present::accounting_snapshots",
         "gv_acquire": "present::acquisition_order",
@@ -1168,22 +1169,22 @@
       }
     },
     "registry.lsrk": {
-      "vectors": 18,
-      "tests": 4,
+      "vectors": 24,
+      "tests": 5,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 4,
-      "vectors_sha256": "e0d4ac9ed2eb00c19c62707a23853a18050278e98130a93de00b8bbedaf65e85",
+      "wasm": 5,
+      "vectors_sha256": "883744e16a7e7d7f5479cba9378394f9fdf7df3601e2607e832c521bdb6c0d30",
       "mutations": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "files": {
           "prefix": "70cc72e049b782e033350876ba476cf991922e60051a13bbb7d2e1ebc81d219f",
           "registry.lsrk": "982dc2e2020eadac4d706c327601d3c9e26e289ecbafe95fe0e94ccde4fdb4cd",
           "surface.lsrk": "b3d1a6e2d56bfdbb60474c5d0fe0ccb3d89f0e8aa4a913313e620dfff8f547e6",
-          "tests": "25b79c1150335035e9871f0490930dd0e4331a2db1bebbc04c5085c95c90ca6a",
+          "tests": "3bb20bf26d09f4e37330c78ae0d47e427c01d56e82fc817b0a37744bdd37770b",
           "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
         },
         "command": [
@@ -1206,7 +1207,7 @@
           "--out",
           "../mutants.tsv"
         ],
-        "inputs_sha256": "44af293711040204827a9e97b843c684b9d5425e39669a41102e533c7b24fdab",
+        "inputs_sha256": "2a5800e5851c90e04e7140aaef14475486a0a291668604ed7c1141053b5468ff",
         "seeded": 40,
         "refused": 40,
         "fast_refused": 40,
@@ -1263,9 +1264,9 @@
     }
   },
   "totals": {
-    "vectors": 1030,
-    "tests": 127,
-    "wasm": 127,
+    "vectors": 1036,
+    "tests": 128,
+    "wasm": 128,
     "seeded": 480,
     "refused": 478
   }

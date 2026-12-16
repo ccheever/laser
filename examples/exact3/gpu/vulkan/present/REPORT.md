@@ -22,11 +22,11 @@ and the replay commands in README.md. The host was Darwin arm64 with
 rustc 1.100.1. Exact3 was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The lane compiler reported 3214567e49a7c269f30b969994aa3e2fde1541a2.
 
-- `./check.sh` passed 1,030 vectors in 127 K tests on each of optimized
+- `./check.sh` passed 1,036 vectors in 128 K tests on each of optimized
   native, ASan/UBSan, Pilot and Wasm32. The joined group build including
   providers had 822 of 1,343 sites approved by Lean and 521 residual.
-- The extended fixture passed 39 cases with 1,430 comparisons. The 40,440
-  lifetime schedules exercised surface operations only. The full
+- The extended fixture passed 39 cases with 1,436 comparisons. The 40,440
+  lifetime schedules checked 323,640 surface table transitions. The full
   resource lifetime assertions still need a device.
 - 12 mutation campaigns rejected 478 of 480 changes. The ledger
   in oracle/mutation-survivors.tsv explains both equivalent changes.

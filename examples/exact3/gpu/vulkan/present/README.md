@@ -85,8 +85,8 @@ bytes, closure deadlines and generation-wide teardown. The remaining
 methods have differential or partial coverage only. Native WSI and the
 Linux-only Vulkan path in gpu-census require a supported machine.
 
-The differential Rust fragments have 1,313 lines. The benchmark adds
+The differential Rust fragments have 1,346 lines. The benchmark adds
 52 Rust lines. The adapter has 457 Rust lines and 37 Python lines.
-The other 503 Python lines cover staging, observation, benchmarks,
+The other 505 Python lines cover staging, observation, benchmarks,
 manifests and integration. Generated bindings, vectors and pinned
 sources are excluded from these counts.
