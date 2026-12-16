@@ -41,7 +41,20 @@ def verify(src, target):
     a=v["lean_approved_sites"]
     return dict(approved=a,residual=v["lean_total_sites"]-a)
 
+def held_build():
+    # The owner compiler requires executable helpers in its entry file.
+    # Include only the shared transition, excluding its public ABI wrapper.
+    body=dict(batch.functions(Path("oauth.lsrk").read_text()))["sec_pending"]
+    src=work/"held.lsrk"
+    src.write_text(body.replace("pub fn ","fn ")+"\n"+Path("lease_state.lsrk").read_text())
+    report["rung1"]["held_sha256"]=hashlib.sha256(src.read_bytes()).hexdigest()
+    report["rung1"]["held"]=verify(src,"native64")
+    run(laser,"build",src,"--owner","SecHeld","--lean","--release","--emit-abi",work/"native",
+        "--static-lib",work/"libheld.a")
+
+
 def trail_build():
+    held_build()
     # Keep both Rust comparison types verbatim, including derived equality.
     src=(rust/"secrets/src/file.rs").read_text()
     declarations=[]
@@ -118,6 +131,7 @@ def test():
         replay("errors",base+["error"])
         replay("slot",slots)
         replay("files",files)
+        replay("lease_state",["vendor/grants/text","vendor/grants/sha256","vendor/grants/codec","oauth","lease_state"])
         replay("trail",["trail_types","trail"])
         replay("inspection",["vendor/grants/text","vendor/grants/sha256","vendor/grants/codec","directory","inspection"])
         replay("android",base+["android"])
@@ -138,12 +152,12 @@ def generated():
     original=(rust/"secrets/src/desktop.rs").read_text()
     private=work/"rust_slot.rs"
     private.write_text(original[original.index("#[derive(Serialize, Deserialize)]\nstruct ChecksummedSlot"):original.index("/// Journaled")])
-    env=dict(os.environ,BINDING=str(work/"native/sec.rs"),RUST_SLOT=str(private),TRAIL_RS=str(work/"native/trail.rs"))
+    env=dict(os.environ,BINDING=str(work/"native/sec.rs"),RUST_SLOT=str(private),HELD_RS=str(work/"native/held.rs"),TRAIL_RS=str(work/"native/trail.rs"))
     run("cargo","rustc","--manifest-path",manifest,"--offline","--locked","--release",
-        "--bin","generated","--","-Lnative="+str(work),"-lstatic=sec","-lstatic=trail",cwd=rust,env=env)
+        "--bin","generated","--","-Lnative="+str(work),"-lstatic=sec","-lstatic=trail","-lstatic=held",cwd=rust,env=env)
     result=json.loads(run(target/"release/generated"))
     assert result["iterations"]>=1_000_000
-    result["entries"]=["name","app_name","named","target","prune","backup","next","slot","stamp","marker","populated","aside","line","slot_text","traversal"]
+    result["entries"]=["name","app_name","named","target","prune","backup","next","slot","stamp","marker","populated","aside","line","slot_text","traversal","held_marker"]
     report["generated"]=result
     print("generated",result,flush=True)
 

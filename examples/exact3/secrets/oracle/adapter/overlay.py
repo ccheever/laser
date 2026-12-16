@@ -59,7 +59,7 @@ def prepare(rust,work):
             assert src.read_bytes()==(root/src.relative_to(rust)).read_bytes()
     (dest/"build.rs").write_text('''fn main(){
         println!("cargo:rustc-link-search=native={}",std::env::var("TMPDIR").unwrap());
-        for name in ["sec","records","trail"]{
+        for name in ["sec","records","trail","held"]{
             println!("cargo:rustc-link-lib=static={name}");
             println!("cargo:rerun-if-changed={}/lib{name}.a",std::env::var("TMPDIR").unwrap());
         }
@@ -130,6 +130,9 @@ fn symlink_traversal(path:&Path,canonical:&Path,trace:&mut SymlinkTraversal,repl
     return region(s,'    if let Some(value) = value {','\n}\n\nfn open_staging_file',(here/'stage.rs').read_text())
 
 def oauth(s):
+    s=replace(s,'use std::cell::Cell;', (here/'held.rs').read_text())
+    s=replace(s,'discard_pending: Cell<bool>,','held: Held,')
+    s=replace(s,'    #[cfg(unix)]\n    binding: Vec<u8>,','')
     s=region(s,'    fn check_attachment(&self)', '    fn write_with_discard(', (here/'recheck.rs').read_text()+'\n')
 
     s=region(s,'        check_name(name)?;\n        let root = &self.backend.dir;', '\n    }\n}',(here/'flight.rs').read_text())
@@ -144,23 +147,26 @@ def oauth(s):
 
 ''')
     s=region(s,'    #[cfg(windows)]\n    pub fn oauth_store','\n}\n\nimpl OAuthFileStore','')
-    s=replace(s,'if self.discard_pending.get() {','if crate::k::sec_pending(0,self.discard_pending.get(),false).unwrap()==1 {')
-    s=replace(s,'self.discard_pending.set(false);','self.discard_pending.set(crate::k::sec_pending(1,true,true).unwrap()==3);')
+    s=replace(s,'if self.discard_pending.get() {','if self.held.pending(0,false)?==1 {')
+    s=replace(s,'self.discard_pending.set(false);','self.held.pending(1,true)?;')
     s=replace(s,'|stage| discard(stage).inspect_err(|_| self.discard_pending.set(true)),','''|stage|{
                 let result=discard(stage);
-                self.discard_pending.set(crate::k::sec_pending(2,self.discard_pending.get(),result.is_ok()).unwrap()==3);
+                self.held.pending(2,result.is_ok())?;
                 result
             },''')
     s=region(s,"        let mut pin = lock_store", "\n    }\n}",(here/"lease.rs").read_text())
     s=region(s,'    directory.remove(LEASE_STAGE)?;', '\n}\n\nimpl TypedBackend',(here/'attachment.rs').read_text())
-    s=region(s,'    let Some((binding_prefix', '        // Only delete', '''    let [prefix,suffix]=FLIGHT_FILE;
-    let Ok(entries)=parent.list_prefixed_entries(prefix,suffix) else{return};
-    for entry in entries {
-        if !crate::k::sec_prune(current_name.as_bytes(),entry.as_bytes()).unwrap_or(false) {continue}
+    s=region(s,'    let Some((binding_prefix', '        // Only delete', '''    let Ok(mut entries)=parent.candidates(current_name) else {return};
+    let mut index=0;
+    let mut bytes=Vec::new();
+    while let Ok(true)=entries.path(index,&mut bytes) {
+        index+=1;
+        let Ok(entry)=std::str::from_utf8(&bytes) else {continue};
 ''')
     return region(s,'                self.confirm_attachment(&mut sync_ancestry)?;', '\n            },\n        )?;', (here/'permit.rs').read_text())
 
 def directory(s):
+    s=region(s,'        pub(in crate::file) fn list_prefixed_entries(', '        /// Remove `name` only', (here/'candidates.rs').read_text()+'\n')
     s=region(s,'            self.created\n                .map(|birth|','\n        }', """            self.created.map(|birth| {
                 let mut dst=[0;32];
                 let n=crate::k::sec_stamp(birth.as_secs(),birth.subsec_nanos(),&mut dst).unwrap();

@@ -448,6 +448,7 @@ fn main() {
     let mut g = Gen(SEED);
     let mut metadata = Gen(SEED ^ 711);
     let mut paths = Gen(SEED ^ 1882);
+    let mut leases = Gen(SEED ^ 1883);
     for i in 0..COUNT {
         names(&mut g, i);
         target(&mut g, i);
@@ -456,6 +457,7 @@ fn main() {
         slot(&mut g, i);
         inspection(&mut metadata, i);
         traversal(&mut paths, i);
+        marker(&mut leases, i);
     }
     println!("{{\"seed\":{SEED},\"iterations\":{COUNT}}}");
 }
@@ -525,4 +527,25 @@ fn traversal(g:&mut Gen,i:usize) {
     assert_eq!(t.note_hop(0,&path,first.as_bytes(),original,index,true,false).unwrap(),0);
     assert_eq!(t.note_hop(0,&second,last.as_bytes(),device,index,true,true).unwrap(),0);
     assert_eq!(t.trace_same(0).unwrap()==1,expected,"{i} {path:?} {second:?} {first:?} {last:?}");
+}
+
+#[allow(dead_code,unused_imports)]
+mod held {
+    include!(env!("HELD_RS"));
+}
+
+fn marker(g:&mut Gen,i:usize) {
+    let (a,b,c,d)=(g.next(),g.next(),g.next(),g.next());
+    let header=format!("2 {a} {b} {c} {d}\n");
+    let mut path=vec![b'/'];
+    path.extend_from_slice(&g.next().to_le_bytes());
+    let mut binding=header.as_bytes().to_owned();
+    binding.extend_from_slice(&path);
+    let mut t=held::host::Session::new(1).unwrap();
+    t.create(0).unwrap();
+    assert_eq!(t.retain(0,header.as_bytes(),&path).unwrap(),0);
+    let mut dst=vec![0;binding.len()];
+    assert_eq!(t.held_marker(0,&mut []).unwrap() as usize,binding.len());
+    assert_eq!(t.held_marker(0,&mut dst).unwrap() as usize,binding.len());
+    assert_eq!(dst,binding,"{i}");
 }

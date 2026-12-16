@@ -61,6 +61,7 @@ def all_entries(root,work,env,required,execute):
 mod k { include!(env!("SECRETS_RS")); }
 mod records { include!(env!("RECORDS_RS")); }
 mod trail { include!(env!("TRAIL_RS")); }
+mod held { include!(env!("HELD_RS")); }
 '''
     for name,args,reference in fixtures:
         setup="let mut dst=[0u8;512];"
@@ -68,7 +69,10 @@ mod trail { include!(env!("TRAIL_RS")); }
         if name.startswith("r#"):
             scope="session."
             owner="records" if name in ("r#read","r#write","r#count") else "trail"
+            if name in ("r#retain","r#pending_action","r#held_marker"): owner="held"
             setup+="let mut session="+owner+"::host::Session::new(1).unwrap();session.create(0).unwrap();"
+            if name=="r#held_marker":
+                setup+='session.retain(0,b"a",b"/b").unwrap();'
             if name=="r#read":
                 setup+='session.write(0,b"k",b"v",true,false).unwrap();'
         call=f"{scope}{name}({args}).unwrap()"
@@ -78,7 +82,7 @@ mod trail { include!(env!("TRAIL_RS")); }
     src=work/"projection_controls.rs"
     src.write_text(code)
     binary=work/"projection_controls"
-    execute("rustc","--test","--edition=2021",src,"-Lnative="+str(work),"-lstatic=sec","-lstatic=records","-lstatic=trail","-o",binary,env=env)
+    execute("rustc","--test","--edition=2021",src,"-Lnative="+str(work),"-lstatic=sec","-lstatic=records","-lstatic=trail","-lstatic=held","-o",binary,env=env)
     trace=execute(binary,"--test-threads=1","--show-output",env=env)
     responses={}
     import re

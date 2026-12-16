@@ -6,6 +6,7 @@ mod errors;
 mod memory;
 mod inspection;
 mod trail;
+mod lease_state;
 mod publication;
 mod slot;
 use exact_secrets::*;
@@ -81,6 +82,7 @@ fn code(r: Result<(), SecretError>) -> u32 {
 
 fn main() {
     if std::env::args().nth(2).as_deref() == Some("trail") {return trail::emit();}
+    if std::env::args().nth(2).as_deref() == Some("lease_state") {return lease_state::emit();}
     if std::env::args().nth(2).as_deref() == Some("inspection") {return inspection::emit();}
     if std::env::args().nth(2).as_deref() == Some("errors") {
         return errors::emit();

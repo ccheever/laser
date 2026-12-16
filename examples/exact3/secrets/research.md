@@ -381,3 +381,28 @@ unmodified Android configuration test passed. An unmatched end tag
 and an empty modern rule after a valid legacy exclusion escaped the
 first sample. The depth and precedence test caught both. The next
 40-fault sweep had no survivors.
+
+### OAuth
+
+SecHeld owns the lease binding and pending-discard flag. No host borrow
+survives into a permit callback. A fresh session is dropped on failed
+retention. A separate SecTrail keeps the selected flight entries until
+the OS work finishes. The candidate names come from directory reads
+and K selects them. The files remain pinned and locked by the host.
+
+The first focused overlay build failed with
+`error[E0433]: cannot find type Cell in this scope` in oauth/tests.rs
+at 465. The test uses the parent import. Restoring a test-only import
+kept the upstream code intact. Eighteen selected Linux tests and the
+seeded Android test passed. Each of the nine new bindings after the
+directory checkpoint showed a failing skip and altered answer on
+that subset. The unlink retry test also passed separately.
+
+The first lease sweep missed eight changes involving allocation,
+the exact error status, the u32 boundary and repeated state reads.
+Follow-up samples each missed one change, first skipping the size
+guard and then reducing the owner's maximum by one. Tests now
+exercise a smaller supplied capacity and the same maximum used by
+the owner. The final sample refused 40 of 40. The 2,500-iteration
+comparison and all seven fixed cases passed. The fault batch rejected
+five changes.

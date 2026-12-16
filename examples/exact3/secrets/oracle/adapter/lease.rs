@@ -6,6 +6,7 @@
         let mut directory: Option<Directory> = None;
         let mut canonical: Option<std::path::PathBuf> = None;
         let mut marker = None;
+        let mut held = None;
         let (mut id, mut attachment) = (None, None);
         let mut binding = vec![0; 86];
         let (mut exists, mut same) = (false, false);
@@ -63,8 +64,9 @@
                 16 => confirm_ancestry(root, base.unwrap(), &mut sync)?,
                 17 => same = root.canonicalize()? == *canonical.as_ref().unwrap(),
                 19 => {
-                    binding
-                        .extend_from_slice(canonical.as_ref().unwrap().as_os_str().as_encoded_bytes());
+                    let state=Held::new(&binding,canonical.as_ref().unwrap())?;
+                    binding=state.marker()?;
+                    held=Some(state);
                     marker = Some(record_attachment(
                         dir.unwrap(),
                         marker.take(),
@@ -91,9 +93,8 @@
                         canonical_root: canonical.unwrap(),
                         identity: id.unwrap(),
                         attachment: attachment.unwrap(),
-                        discard_pending: Cell::new(false),
+                        held: held.unwrap(),
                         marker: marker.unwrap(),
-                        binding,
                         _pin: pin,
                     })
                 }
