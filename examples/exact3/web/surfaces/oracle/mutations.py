@@ -157,3 +157,56 @@ def verify_record(path):
             key=f"{name}\t{row['line']}\t{row['was']} to {row['became']}\t"
             assert row['result']=='SURVIVED' and key in P('mutation-survivors.tsv').read_text(),row
     print(path,record.get('file_inputs',record['input_sha256']),record['files'])
+
+def candidates(text,row):
+    """Every way the recorded fault can be applied on its line."""
+    lines=text.split('\n')
+    index=int(row['line'])-1
+    line=lines[index]
+    assert line.strip()==row['source'].strip(),row
+    was,became=row['was'],('' if row['became']=='(removed)' else row['became'])
+    out=[]
+    start=line.find(was)
+    while start>=0:
+        changed=line[:start]+became+line[start+len(was):]
+        if became=='' and was=='not':
+            changed=line[:start]+line[start+len(was):].lstrip(' ')
+        out.append('\n'.join(lines[:index]+[changed]+lines[index+1:]))
+        start=line.find(was,start+1)
+    assert out,row
+    return out
+
+def rerun(d,record_path):
+    """Run the survivors of a record again after new tests: the fast stage,
+    then the whole mutant check, each on a copy with one candidate fault.
+    A survivor is refused only when every candidate fails."""
+    import shutil,tempfile
+    record=json.loads(P(record_path).read_text())
+    assert verify_inputs(record)
+    env=dict(os.environ,SURFACES_WEB=str(P('..').resolve()))
+    still=[]
+    for row in record['survivors']:
+        text=P(row['file']).read_text()
+        refused=True
+        for content in candidates(text,row):
+            with tempfile.TemporaryDirectory(dir=d) as temp:
+                copy=P(temp)/'surfaces'
+                shutil.copytree('.',copy,ignore=shutil.ignore_patterns('__pycache__'))
+                (copy/row['file']).write_text(content)
+                fast=sp.run(['./check.sh','probe'],cwd=copy,env=env,stdout=sp.DEVNULL,stderr=sp.DEVNULL).returncode
+                full=fast or sp.run(['./check.sh','mutant'],cwd=copy,env=env,stdout=sp.DEVNULL,stderr=sp.DEVNULL).returncode
+                if not full: refused=False
+            if not refused: break
+        print(row['file'],row['line'],row['was'],'->',row['became'],'refused' if refused else 'SURVIVED',flush=True)
+        if refused:
+            record['files'][row['file']]['refused']+=1
+            record.setdefault('rerun_refused',[]).append(dict(row,result='refused on rerun'))
+        else:
+            still.append(row)
+    record['survivors']=still
+    record['rerun_tests_sha256']=hashlib.sha256(b''.join(p.read_bytes() for p in sorted(P('oracle').glob('*')) if p.is_file())).hexdigest()
+    P(record_path).write_text(json.dumps(record,indent=2)+'\n')
+    print(record['files'],len(still),'survivors')
+
+def verify_inputs(record):
+    return all(digest==file_fingerprint(name) for name,digest in record['file_inputs'].items())

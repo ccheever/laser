@@ -84,6 +84,9 @@ def main():
     if mode in ('mutate','audit'):
         mutations.campaign(d,mode,sys.argv[2:])
         return
+    if mode=='rerun':
+        mutations.rerun(d,sys.argv[2])
+        return
     if mode=='verify-audit':
         for path in sys.argv[2:] or ['audit-payload.json']:
             mutations.verify_record(P(path))
