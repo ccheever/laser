@@ -2,17 +2,15 @@
 
 The five modules are declared in src/main.rs, outside the library. A library
 dependent cannot execute their private functions through a Rust import.
-Exercise the CLI server binary in addition to dependent tests. No schema
-change requested. The brief and wc -l count 5,077 lines, ten fewer than
+Exercise the CLI server binary in addition to dependent tests. The provider requests
+for each shared boundary follow below. The brief and wc -l count 5,077 lines, ten fewer than
 GROUPS.tsv which includes the final empty segment of each file.
 
-The README assigns cli_compare to forma_history::compare. Agent already
-exports cli_compare(a, b: Slice[u8]) -> i32 in agent/values.lsrk.
-Please assign cli_history_compare to Forma in the crate interface. This
-group uses that spelling to avoid a duplicate definition.
-
-Stage the module in sources.txt order with text.lsrk and digest.lsrk from
-base 007. oracle/vendor.py builds fe_syntax.lsrk from the unmodified
+The group uses the confirmed cli_history_compare entry point to
+avoid the comparator in agent/values.lsrk. Stage sources.txt in order
+with the shared modules named in oracle/shared.txt and text, digest,
+cursor and fields from base 007. oracle/vendor.py selects fe_lower.lsrk
+from unchanged lowerer files and fe_syntax.lsrk from the unmodified
 syntax copies. During a joined build the lead can use the already-linked
 cs_state_of instead. The retained-snapshot pass uses nine u64 cells per request or completion
 in shared field order. Local op 21 asks whether the path relative to
@@ -39,8 +37,9 @@ payloads. Please publish the retained lowering callback and a compiler
 that accepts the session cache and the overlay table. The Rust resolver
 still takes a borrowed BTreeMap. cli_session_leave currently accepts only
 the returned context and cannot invoke a path compiler or carry its
-result across the ABI. The source-only fixture also calls
-compile_path_source_all without going through a session.
+result across the ABI. The supplied-source path now uses the
+same session entry as the other fixtures. Its argument still goes
+to the Rust compiler.
 
 ### forma_contract.rs
 
