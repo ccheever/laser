@@ -19,6 +19,16 @@ mod work;
 mod work_abi;
 const NONE: u32 = u32::MAX;
 
+fn write_instruction(body: &mut Asm, command: u32) -> bool {
+    let mut dst = [0; 3];
+    let effect =
+        k::cl_col_assemble(command, exact_plan::Stdlib::ToString as u32, &mut dst).unwrap();
+    let n = effect as u32 as usize;
+    assert!((1..=dst.len()).contains(&n));
+    body.collection_append(&dst[..n]);
+    effect >> 32 != 0
+}
+
 pub(super) fn trace(what: &str) {
     if let Some(path) = std::env::var_os("CL_COLLECTION_TRACE") {
         use std::io::Write;
@@ -166,12 +176,14 @@ impl OriginState {
         let [Node::Each { list, .. }] = children else {
             return;
         };
-        let estimate = crate::collection::collection_attribute(attrs, "estimated-item-height", true)
-            .map(|attr| {
-                let value = crate::collection::numeric_literal(&attr.value);
-                let bits = value.unwrap_or_default().to_bits();
-                [u32::from(value.is_some()), bits as u32, (bits >> 32) as u32]
-            });
+        let estimate =
+            crate::collection::collection_attribute(attrs, "estimated-item-height", true).map(
+                |attr| {
+                    let value = crate::collection::numeric_literal(&attr.value);
+                    let bits = value.unwrap_or_default().to_bits();
+                    [u32::from(value.is_some()), bits as u32, (bits >> 32) as u32]
+                },
+            );
         let selected = self.subject(list, &mut [0; 5]);
         let rows = estimate.as_ref().map_or(&[][..], |v| v.as_slice());
         assert!(k::cl_origin_list_pitch(&mut self.window, selected, rows).unwrap())
@@ -839,7 +851,7 @@ impl Lowerer<'_> {
                     {
                         1 => {}
                         2 => {
-                            body.call(exact_plan::Stdlib::ToString);
+                            assert!(!write_instruction(&mut body, 33));
                         }
                         _ => panic!("invalid checked write result"),
                     }
@@ -854,20 +866,8 @@ impl Lowerer<'_> {
                 )
                 .unwrap();
                 for &cmd in &commands[..len as usize] {
-                    match cmd as u8 {
-                        37 => {
-                            body.bind_local();
-                            crate::next_local(&mut locals, span)?;
-                        }
-                        38 => {
-                            body.load_local(
-                                u16::try_from(cmd >> 8).expect("local index exceeds u16"),
-                            );
-                        }
-                        39 => {
-                            body.drop_local();
-                        }
-                        _ => unreachable!(),
+                    if write_instruction(&mut body, cmd) {
+                        crate::next_local(&mut locals, span)?;
                     }
                 }
             }
@@ -914,8 +914,25 @@ impl Lowerer<'_> {
                 }
                 id
             };
-            body.record(ty);
-            self.b.code(body)
+            let (prefix, labels, fixups) = body.collection_parts();
+            let mut bytes = vec![0; prefix.len() + 6];
+            let encoded = k::cl_col_record(
+                ty.0,
+                &prefix,
+                &labels,
+                &fixups,
+                self.b.collection_pool(),
+                &self.b.collection_ranges(),
+                &mut bytes,
+            )
+            .unwrap();
+            let code = Code {
+                offset: encoded as u32,
+                len: (encoded >> 32) as u32,
+            };
+            assert_eq!(code.len as usize, bytes.len());
+            self.b.collection_install(code, bytes);
+            code
         };
         let mut site = [0; 9];
         let o = self.origin.as_mut().unwrap();

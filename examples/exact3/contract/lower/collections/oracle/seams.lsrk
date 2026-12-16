@@ -362,3 +362,57 @@ pub fn test_cl_col_token_rows() -> bool:
   if not cl_col_group(text: b") 2px"): return false
   if not cl_col_group(text: b"(2px)\xc2\xa0+1px"): return false
   return cl_col_group(text: b"1px + 2px")
+
+pub fn test_cl_col_assembly_rows() -> bool:
+  facets fuel
+  var d: FixedArray[u8,3]=fixed_new()
+  if cl_col_assemble(command: 37, conversion: 0, edit dst: d.as_mut_slice())!=4294967297 or d[0]!=37: return false
+  if cl_col_assemble(command: 39, conversion: 0, edit dst: d.as_mut_slice())!=1 or d[0]!=39: return false
+  if cl_col_assemble(command: 33, conversion: 255, edit dst: d.as_mut_slice())!=2 or d[0]!=33 or d[1]!=255: return false
+  if cl_col_assemble(command: 33, conversion: 256, edit dst: d.as_mut_slice())!=0: return false
+  if cl_col_assemble(command: 0xffff26, conversion: 0, edit dst: d.as_mut_slice())!=3 or not d.as_slice().eq_at(0,b"&\xff\xff"): return false
+  if cl_col_assemble(command: 0x1000026, conversion: 0, edit dst: d.as_mut_slice())!=0: return false
+  if cl_col_assemble(command: 38, conversion: 0, edit dst: d.as_mut_slice().take_mut(2))!=0: return false
+  return cl_col_assemble(command: 40, conversion: 0, edit dst: d.as_mut_slice())==0
+
+pub fn test_cl_col_record_rows() -> bool:
+  facets fuel
+  var d: FixedArray[u8,12]=fixed_new()
+  var spans: FixedArray[u32,2]=fixed_new()
+  var pos: FixedArray[u64,1]=fixed_new()
+  var fix: FixedArray[u32,2]=fixed_new()
+  fix[0]=1
+  pos[0]=6
+  let input=b"\x1d\x00\x00\x00\x00"
+  let want=b"\x1d\x05\x00\x00\x00\x0d\x04\x03\x02\x01\x28"
+  let value=cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice().take(0), edit dst: d.as_mut_slice())
+  if value!=(as_u64(11)<<32)+11 or not d.as_slice().eq_at(0,want): return false
+  spans[1]=11
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=(as_u64(11)<<32): return false
+  if cl_col_record(ty: CL_NONE, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice().take(1), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice().take(1), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(10))!=0: return false
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: b"", parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice().take(0), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  spans[1]=0
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  spans[1]=12
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  spans[1]=11
+  spans[0]=12
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  spans[0]=0
+  fix[0]=2
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  fix[0]=6
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  fix[0]=1
+  fix[1]=1
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  fix[1]=0
+  pos[0]=7
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  pos[0]=0
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  return d.as_slice().eq_at(0,want)

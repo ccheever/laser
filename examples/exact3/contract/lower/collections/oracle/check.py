@@ -98,12 +98,15 @@ def compiler():
             hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 if not mode: started=compiler()
 def subset(module,raw):
-    tags=dict(metrics=[],selection=[],field_facts=[],document_view=[],loans=[],arguments=[],margin=[],session=[],bodies=[],symbols=['names'],refusals=['notice'],port=['port'],work=['bound','fixture','filter','overflow'],actions=['actions','held','status','slot','subject'],
+    tags=dict(assembly=[],metrics=[],selection=[],field_facts=[],document_view=[],loans=[],arguments=[],margin=[],session=[],bodies=[],symbols=['names'],refusals=['notice'],port=['port'],work=['bound','fixture','filter','overflow'],actions=['actions','held','status','slot','subject'],
         writes=['write','set'],origin=['order'],served=['graphql','paths'],flow=['axis','reach','dimension'])
     return suite([r for r in raw.splitlines() if json.loads(r)[0] in tags[module]])
 
-from focus import focus
+from focus import focus, plan_focus
 if mode==['probe']:
+    if env['CL_MODULE'] in ('assembly','session','bodies'):
+        (work/'collections.lsrk').write_text(source)
+        plan_focus(work)
     parity(focus(source,subset(env['CL_MODULE'],vectors.read_text()),env['CL_MODULE']),'','parity')
     sys.exit(0)
 if mode==['replay']:
@@ -231,6 +234,9 @@ total=parity(source,replay,'parity')
 mutations=[('port','if decls[0]!=0 or decls[6]!=0','if decls[0]!=0 and decls[6]!=0'),
            ('port','at=7','at=1'),('port','if row.len<9: return 2','if row.len<9: return 5')]
 mutations.extend([
+    ('assembly','bind=true','bind=false'),
+    ('assembly','label: fixups[2*i+1]','label: 0'),
+    ('assembly','value: ty','value: 0'),
     ('metrics','if column==4: return 2','if column==4: return 1'),
     ('metrics','if result.status!=0 or result.tag!=1','if result.status!=0 or result.tag==1'),
     ('bodies','receipt[5]=admitted.offset','receipt[5]=pool.len'),

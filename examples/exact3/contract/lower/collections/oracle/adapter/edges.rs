@@ -3,6 +3,15 @@
 use super::k;
 #[test]
 fn theme_and_flow() {
+    let mut instruction = [0; 3];
+    assert_eq!(k::cl_col_assemble(0x10226, 0, &mut instruction).unwrap(), 3);
+    assert_eq!(instruction, [38, 2, 1]);
+    let mut record = [0; 6];
+    assert_eq!(
+        k::cl_col_record(7, &[], &[], &[], b"(", &[], &mut record).unwrap(),
+        (6u64 << 32) + 1
+    );
+    assert_eq!(record, [13, 7, 0, 0, 0, 40]);
     let mut name = [0; 8];
     assert_eq!(k::cl_col_column(4, true, &mut name).unwrap(), 8);
     assert_eq!(&name, b"terminal");

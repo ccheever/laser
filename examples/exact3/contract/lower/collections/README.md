@@ -66,7 +66,9 @@ priority order, resolves margin references and looks up function/body
 pairs. It selects tuple defaults and varying bits. K emits checked
 leaf and literal list bodies and publishes validated keep-mounted
 bindings. Each origin write gets ordered field visits. The assembler
-appends K leaf instructions in that order. Only complete bodies are
+appends K leaf instructions in that order. K emits the conversion and
+local instructions, patches any jumps from nested expressions and
+finishes the record before interning it. Only complete bodies are
 interned. See [the handoff](NOTES.md) for lifetimes and open interfaces.
 
 The syntax reader indexes expressions and attributes using the shared

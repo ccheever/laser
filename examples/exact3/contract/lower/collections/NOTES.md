@@ -115,10 +115,20 @@ It does not use a private copy of ClStore or change the shared schema.
   and expanded handles, global type and spelling tables, and read and
   write occurrences for each origin site. The collection needs this
   for static data, general checked body emission and nested locals.
-  The Plan owner must provide an assembler for labels and branches,
-  builder admission, the read index and draft state, account callbacks
-  and final Plan tables, sites and paging. The synchronous overlay
-  still owns those objects. The Plan writers already exist.
+  For write arguments cl_col_assemble now appends calls and local
+  instructions without a Return. Pass the unfinished byte prefix,
+  labels (position plus one or zero if unplaced), patch pairs, and
+  selected record type to cl_col_record. It emits Record, resolves
+  patches and appends Return with plan_asm_finish, then interns the
+  body with plan_builder_code. The low word is the Code offset and
+  the high word is the length. Zero means no publication.
+  The Plan sibling still lacks the final CollectionPlan operation.
+  Supply the live types, fields, sources and read/write tables,
+  the account callback and its sealed partition, Paging and ServedPart,
+  and the three equivalents of CollectionPlan::from_plan,
+  from_plan_paged and from_plan_account. The host still owns
+  admission errors, serialization and candidate publication. The
+  parent must keep its builder and job alive across all expressions.
 
 * Lend cl_col_symbols one UTF-8 pool and the cumulative end of each
   name. CL_NONE skips an unnamed argument without consuming bytes.

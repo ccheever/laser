@@ -5,6 +5,7 @@ cl_check_reveal
 cl_col_admission_bound
 cl_col_alias
 cl_col_arguments
+cl_col_assemble
 cl_col_attr
 cl_col_attribute
 cl_col_binding
@@ -49,6 +50,7 @@ cl_col_points
 cl_col_publish
 cl_col_reach
 cl_col_read_index
+cl_col_record
 cl_col_refusal
 cl_col_rescan
 cl_col_row_field

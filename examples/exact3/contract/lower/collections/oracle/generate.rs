@@ -461,6 +461,60 @@ fn collection_bodies(random: &mut Stream) -> u32 {
         );
         assert_eq!(receipt[5], if parts.is_empty() { len } else { 0 });
         assert_eq!(receipt[6], u32::MAX);
+
+        // A live writer can contain fixups from arbitrary expressions.
+        let mut writer = Asm::new();
+        let label = writer.label();
+        writer.jump(label);
+        let mut prefix = vec![0; 5];
+        let command = match i % 4 {
+            0 => {
+                writer.bind_local();
+                37
+            }
+            1 => {
+                writer.load_local(v as u16);
+                38 | (v << 8)
+            }
+            2 => {
+                writer.drop_local();
+                39
+            }
+            _ => {
+                writer.call(exact_plan::Stdlib::ToString);
+                33
+            }
+        };
+        let mut instruction = [0; 3];
+        let effect = k::cl_col_assemble(
+            command,
+            exact_plan::Stdlib::ToString as u32,
+            &mut instruction,
+        )
+        .unwrap();
+        assert_eq!(effect >> 32, u64::from(command == 37));
+        prefix.extend_from_slice(&instruction[..effect as u32 as usize]);
+        writer.place(label);
+        writer.record(exact_plan::TypesId(i));
+        let expected = writer.finish();
+        prefix[0] = expected[0];
+        let mut dst = [0; 16];
+        let n = expected.len() as u32;
+        let indexed = [0, n];
+        let parts = if i & 1 == 0 { &indexed[..] } else { &[] };
+        let encoded = k::cl_col_record(
+            i,
+            &prefix,
+            &[prefix.len() as u64 + 1],
+            &[1, 0],
+            &expected,
+            parts,
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(encoded >> 32, n as u64);
+        assert_eq!(encoded as u32, if parts.is_empty() { n } else { 0 });
+        assert_eq!(&dst[..n as usize], expected);
     }
     CASES
 }

@@ -27,6 +27,15 @@ impl Scope {
 impl Asm {
     /// Append the branch-free instruction emitted for a checked write argument.
     pub fn collection_append(&mut self,bytes:&[u8]) { self.w.bytes(bytes); }
+
+    /// Consume the unfinished writer without emitting Return or resolving jumps.
+    pub fn collection_parts(self) -> (Vec<u8>,Vec<u64>,Vec<u32>) {
+        let positions=self.labels.into_iter().map(|p| p.map_or(0,|v|u64::from(v)+1)).collect();
+        let patches=self.patches.into_iter().flat_map(|(at,label)|[
+            u32::try_from(at).unwrap(),u32::try_from(label.0).unwrap()
+        ]).collect();
+        (self.w.into_vec(),positions,patches)
+    }
 }
 """)
     builder=lower.parents[2]/'plan/src/builder.rs'
