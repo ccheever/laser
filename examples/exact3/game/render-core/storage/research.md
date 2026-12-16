@@ -336,3 +336,60 @@ full. Two 513-row Wasm loans check both sides of that boundary. The
 more than moving a suffix in place. Measure that bridge separately.
 The spontaneous alternatives of moving Rust Rc bytes through the ABI
 or ordering by payload address would violate the ownership contract.
+
+## Timing with K rows and retained claims
+
+[observed] These runs supersede the routing samples for this revision.
+The same five workloads ran with three warmups, 21 rotating rounds and
+equal checksums across five arms. Each percentage is a median of paired
+elapsed changes with a 95% bootstrap interval from 10,000 resamples,
+seed 401. Run `python3 oracle/summary.py` to reproduce the summaries.
+The section arm uses the original Rust mirror on the list and pose paths.
+Comparable Rust uses the contiguous mirror specialization, batched list
+writes or the compact run and key directories. The duplicate control is
+another call to shipping Rust in the same round.
+
+| Raw samples | Shipping ns | Comparable ns | Section ns | Integrated ns | Control ns |
+|---|---:|---:|---:|---:|---:|
+| [Mirror](oracle/mirror-claims.csv) | 895694 | 302033 | 4061006 | 4308807 | 900352 |
+| [Order](oracle/order-claims.csv) | 6122921 | 2151419 | 8149222 | 8294249 | 6116260 |
+| [Fragmented](oracle/fragmented-claims.csv) | 1330317 | 255704 | 418168 | 418178 | 1331739 |
+| [Settlement](oracle/settlement-claims.csv) | 433290 | 409975 | 583355 | 1070096 | 702034 |
+| [Owners](oracle/owners-claims.csv) | 4088306 | 4488186 | 5952845 | 5775058 | 4114466 |
+
+| Workload | Section vs comparable | Integrated vs shipping | Integrated vs comparable | Control vs shipping |
+|---|---:|---:|---:|---:|
+| Mirror | +1251.21 [1245.14,1255.57] | +379.87 [378.52,381.52] | +1327.19 [1319.59,1331.75] | +0.25 [0.06,0.44] |
+| Order | +264.33 [248.98,289.35] | +37.59 [33.15,63.19] | +277.59 [256.36,295.09] | −0.37 [−5.13,1.65] |
+| Fragmented | +66.32 [62.87,76.49] | −68.20 [−69.52,−67.67] | +65.61 [62.07,70.60] | +2.01 [−0.88,3.70] |
+| Settlement | +54.60 [43.65,58.94] | +136.10 [117.48,170.12] | +159.59 [139.64,178.89] | +60.95 [53.36,73.08] |
+| Owners | +32.05 [31.78,34.08] | +41.30 [39.99,43.35] | +28.88 [27.60,30.16] | +0.75 [−0.04,1.24] |
+
+[observed] The first Linux wait4 sample returned the same 15,728,640
+bytes in all 20 processes, consistent with inheriting the Python
+launcher peak. The [replacement profile](oracle/profile-claims.csv)
+reads VmHWM inside each instrumented process after the workload. Peaks
+include the allocator, runtime and bindings. The Rust arms made zero
+binding calls. All 20 digests agree with the timing runs for their trace.
+
+| Workload | Shipping B | Comparable B | Section B | Integrated B | Integrated calls |
+|---|---:|---:|---:|---:|---:|
+| Mirror | 2277376 | 2273280 | 2285568 | 2273280 | 130003 |
+| Order | 2576384 | 2580480 | 2535424 | 2539520 | 294968 |
+| Fragmented | 2506752 | 2445312 | 2461696 | 2441216 | 9216 |
+| Settlement | 2465792 | 2473984 | 2482176 | 2461696 | 11742 |
+| Owners | 2580480 | 2592768 | 2629632 | 2605056 | 178188 |
+
+[observed] List plus Chunks grows from 128 to 168 bytes. Per physical
+chunk the adapter retains up to 512 Rust entries of 48 bytes and adds
+512 K rows of 24 bytes, plus a separate payload vector, free ids and
+directory. Shipping and integrated Poses headers are 1592 and 1616
+bytes. Runs falls from 120 to 40. The mirror descriptor is 40 bytes
+within the 112-byte bridge, versus 120 for shipping.
+
+[inferred] Keep shipping Rust. Even the faster fragmented path loses
+to the compact Rust version. The order projection and retained claims
+add work, and the many small mirror calls remain costly. The settlement
+control differs by about 61% on this shared machine. These samples
+cannot separate allocator reuse, scheduling and implementation effects.
+A single peak per arm also cannot establish a memory improvement.
