@@ -10,7 +10,7 @@ exchange format. The native object graph still lives on the Rust side.
 |---|---|---|
 | HostLayer, HostLayer::new, Clone | GmLayer, gm_layer_open, gm_surfaces_step | Main holds the view. The host lends device and layer retains. K orders configuration and cleanup. |
 | HostLayer::set_pixel_size, release | gm_surfaces_size, gm_surfaces_release_view | Main writes nonzero changed sizes. A refused release returns the live retain. |
-| DeviceThread::claim, Drop, MetalDevice::for_host | gm_surfaces_reservation, GmSurfacesReservations, GmDeviceThread | K updates count and exclusivity together. Host supplies TLS, Rc and main-thread marker. Queue creates the device. |
+| DeviceThread::claim, Drop, MetalDevice::for_host | gm_surfaces_reservation, gm_surfaces_claim_error, GmSurfacesReservations, GmDeviceThread | K updates count and exclusivity together. Host supplies TLS, Rc and main-thread marker. Queue creates the device. |
 | MetalDevice::attach_host_layer, attach_view | gm_surfaces_host, gm_surfaces_wrong_device, gm_surface_attach | K checks session and all three identity words before claim. |
 | WINDOW_FORMAT, UNSEEN_CAUSES | gm_surfaces_format, gm_surfaces_unseen | Constant BGRA8 and static Rust diagnostic at the public ABI. |
 | WindowLayer::from_window, same, Drop | GmSurfacesWindow, gm_surfaces_install, gm_surfaces_remove_view, gm_surfaces_window_error, gm_surfaces_same | AppKit owns the view. Only the installer removes a sublayer on main. |
@@ -74,8 +74,8 @@ On a trap abandon unpublished work and treat its charge as unknown.
 
 ## Scaffolding
 
-The group has 797 Rust oracle lines including the benchmark and snapshot
-probe, 469 Rust adapter lines plus the Python overlay edits and the
+The group has 908 Rust oracle lines including the benchmark and snapshot
+probe, 468 Rust adapter lines plus the Python overlay edits and the
 lead's shared retain and drawable projections. These lines earn no port
 credit. The public probe uses the unchanged Metal crate. The private
 oracle compiles verbatim method excerpts with small host doubles.
@@ -91,11 +91,12 @@ shared declarations. Run `./check.sh slots-replay` for its private loan
 and misuse tests. The default check builds the graph with Lean as well.
 The native test driver verifies the expected calls before compiling
 the overlay. It also compiles three changes that replace a K result after
-calling it, in addition to the separate early-return controls.
+calling it, plus the held-update control and the early returns.
 
 The resource provider lends a live texture token. The validation map
-lends an optional staged descriptor. The synchronous arena can hold a
-projected object or pending update but cannot keep an SDK retain alive.
+lends an optional staged descriptor. The selector inspects the borrowed
+GmObject and GmPending directly.
+Neither operation allocates a temporary arena.
 The recording callback lends its signal while holding the lock. No
 user callback runs with that lock held. The log count is relative to
 the current front of the pacing provider's deque. For the remaining
@@ -105,7 +106,7 @@ consumer changes see [the handoff](NOTES.md).
 
 The production join now includes `gm_surface_actions.lsrk`. The module
 imports the existing shared records and defines three group-local rows.
-Run `./check.sh actions-replay` for eight fixed tests or
+Run `./check.sh actions-replay` for nine fixed tests or
 `./check.sh actions-quick` for those tests and 4,096 generated inputs.
 The full check uses 1,000,000. Generated comparisons cover size equality,
 presentation payload bits and two numeric diagnostics. The pinned
@@ -117,8 +118,36 @@ adapter. A scratch Cargo build script checks the digests before type
 checking, including on substitutions that keep the K calls. The reference
 bodies still mention fields removed by the overlay. A separate set of
 compiled substitutions checks runtime behavior. The live window harness
-runs the stock control on a joined failure and records both failure sets.
+runs stock and joined in succession and records both failure sets.
+Both Metal builds use two libtest workers. The pacing threads, 50 ms
+stop deadline, event loops and teardown limits are unchanged.
 A stock match does not count as a clean run of the affected row.
 
 The three files in `repro/` are deliberately rejected capability probes.
 They are excluded from the production graph.
+
+## Reproducing the independent audit
+
+Set `RUST_TREE` to the pinned Exact3 root and supply the compiler,
+immutable pins and writable build directories from the port environment.
+`./check.sh build` needs no Rust tree. On Apple the full check adds the
+temporary test in `oracle/held.rs` to each copy of the crate and removes
+it before the unmodified suites. That test uses an actual CAMetalLayer
+drawable. It checks the held, empty and released executor slot. Run
+`./check.sh slots-replay` for the portable one-axis and pending tests.
+The M6 and M7 controls in `oracle/audit.py` compile two scratch variants
+of the shared K provider and check which test rejected each variant.
+
+The fixed replay has 2,058 Rust fragment cases, four selector traces
+and 68 public observations. The generated comparison uses Rust equality
+on the four size inputs. A NaN size always compares unequal. The
+presentation timestamp is an opaque u64 payload, so it must preserve
+the input bits including a NaN payload and the sign of zero. This code
+has no floating result computed by arithmetic. For computed NaNs the
+oracle convention is comparison by class.
+
+`./check.sh fast-replay`, `fast-slots` and `fast-actions` compile the
+respective fixed K cases to Wasm and run them with Node. They stop on
+the first refusal. The normal check includes the three-arm replay, the
+full Rust comparison and verification of mutation input hashes. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for findings and evidence.
