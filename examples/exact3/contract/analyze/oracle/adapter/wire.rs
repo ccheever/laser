@@ -16,7 +16,7 @@ impl Doc {
     }
     pub fn open(&mut self, t: u8, s: &str, at: Span) {
         let end=self.data.len().checked_add(25).and_then(|v|v.checked_add(s.len()));
-        assert!(matches!(end, Some(0..=0x7fff_ffff)), "analysis document exceeds ABI limit");
+        assert!(matches!(end, Some(0..=0xffff_ffff)), "analysis document exceeds ABI limit");
         let offset = u32::try_from(self.data.len()).unwrap();
         // The vector retains first occurrence order, including the sentinel.
         let id = *self.span_ids.entry(at).or_insert_with(|| {
@@ -550,9 +550,12 @@ impl Doc {
             if let Some(n) = &m.handler {
                 d.leaf(T_TARGET, n, m.span)
             }
-            if m.kind == ModuleKind::Send {
-                d.leaf(T_SEND, "", m.span)
-            }
+            let kind = match m.kind {
+                ModuleKind::Source => T_SOURCE,
+                ModuleKind::Send => T_SEND,
+                ModuleKind::Event => T_EVENT,
+            };
+            d.leaf(kind, "", m.span);
             d.close()
         }
         for c in f.collections() {
@@ -609,6 +612,15 @@ impl Doc {
 mod tags;
 use tags::*;
 impl Doc {
+    pub fn properties(c: &Component, fns: &[FnDecl], ps: &[PropertyDecl]) -> Self {
+        let mut d = Self::new();
+        d.open(255, "", Span::point(1, 1));
+        d.functions(fns);
+        d.component(T_ROOT, c);
+        d.close();
+        d.add_properties(ps);
+        d
+    }
     pub fn add_properties(&mut self, ps: &[PropertyDecl]) {
         self.parent = 1;
         for p in ps {
