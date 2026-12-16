@@ -2680,3 +2680,11 @@ direct writer's live decoder and stores all argument lists in K.
 The existing persistence caller and its exceptional loan tests remain.
 The integration check requires zero external loans and a 70,010-byte
 argument list read, in addition to the oversized evaluator callback.
+
+### Action result acceptance
+
+Keeping live values in K exposed a separate persistence check for
+computed action stores. The plan reader still decides whether to
+admit a computed result. Reusing the live view only after that check
+preserves the fallback. The adapter now has no Value::from_bytes or
+Value::to_bytes calls. The pinned Rust oracle still uses both.

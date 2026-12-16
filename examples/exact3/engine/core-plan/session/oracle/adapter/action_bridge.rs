@@ -237,6 +237,12 @@ enum Loan<'a> {
     Literal(&'a str),
 }
 
+pub(super) fn live_bytes(value:&super::Value)->Vec<u8> {
+    let mut bytes=Vec::new();
+    assert!(pack_nodes(Loan::Node(value), &mut bytes, u32::MAX as usize, true));
+    bytes
+}
+
 fn pack_loan(loan:Loan<'_>, dst:&mut Vec<u8>, limit:usize) -> bool {
     pack_nodes(loan, dst, limit, false)
 }
@@ -411,8 +417,9 @@ pub(super) fn value_action(
                 // Keep the original Rc children and their row identities.
                 source.clone()
             } else {
-                let Ok(value)=Value::from_bytes(&output[begin..end]) else {return false};
-                value
+                let wire=&output[begin..end];
+                if !native::ffi::cp_session_restore(wire).unwrap() {return false;}
+                runtime_view(wire)
             };
             if entry[0]>>63!=0 {
                 let name=(entry[0]>>16) as u32;

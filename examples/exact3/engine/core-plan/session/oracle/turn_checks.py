@@ -49,6 +49,7 @@ CASES = {
     228: ("runtime_step", ("runtime_step_invalid", "runtime_step_depth")),
     229: ("batch_step", ("batch_step_invalid",)),
     230: ("cmdpool_step", ("cmdpool_step_invalid",)),
+    231: ("codec_step", ("codec_step_invalid",)),
 }
 
 

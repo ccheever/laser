@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 6,095 production K lines. The index handoff preserves 1,770
+with 6,107 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2847,3 +2847,11 @@ The rerun refused 248/249 with no timeouts. Its one survivor sets
 next to 4 unconditionally for a found name. Mode 0 already does so.
 Modes 1 and 2 replace it with 5 or 2 before any read. The new
 mutation-survivors.tsv row records that equivalence.
+
+### Value transfer across the session adapter
+
+Op 231 added 771 cases for 87,426 default and 90 AppKit rows.
+Focused replay passed 7/7 and rejected 6/6 seeds. Native three-arm
+passed 1,361/1,361 in 93,651 ms. Wasm32 replay passed 1,361/1,361
+after a 64,982 ms build with LEAN 11,682/16,143. The adapter
+compiled with 15 warnings. Integration pending. No rung change.

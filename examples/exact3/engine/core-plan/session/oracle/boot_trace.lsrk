@@ -1192,3 +1192,34 @@ pub fn test_cp_cmdpool_step_invalid() -> bool:
 	sizes[3]=6
 	if cp_session_submit_queue(edit s:, edit rows:, edit slots:, edit cells:, data: wire, sizes: sizes.as_slice(), edit msg: msg.as_mut_slice(), live: true)!=8: return false
 	return rows.len==0 and not s.pooled and slots.at(1).refs==0
+
+fn cp_codec_step_trace(key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let split=as_u32(msg[0])
+	let wire=key.tail(split)
+	if args.len!=0:
+		var walk: FixedArray[u64,70]=fixed_new()
+		var dst: FixedArray[u8,255]=fixed_new()
+		var at: u32=0
+		for i in 0..<args.len/2:
+			let node=args[2*i]
+			if walk[1]!=((node>>8)&255) or walk[2]!=(node>>16): return 8
+			let tag=as_u32(node&255)
+			let bits=args[2*i+1]
+			var n: u32=0
+			if tag==2: n=as_u32(bits)
+			let status=cp_session_pack_live(tag:, bits:, text: key.tail(at).take(n), edit dst: dst.as_mut_slice(), edit msg: walk.as_mut_slice())
+			if status!=as_u32(i+1<args.len/2): return 8
+			at+=n
+		if at!=split or walk[0]!=as_u64(wire.len) or not dst.as_slice().eq_at(0,wire): return 8
+	msg[0]=as_u64(cp_session_restore(data: wire))
+	return 0
+
+pub fn test_cp_codec_step_invalid() -> bool:
+	facets no_gc, fuel
+	var walk: FixedArray[u64,68]=fixed_new()
+	var dst: FixedArray[u8,2]=fixed_new()
+	if cp_session_pack_live(tag: 3, bits: 0, text: b"", edit dst: dst.as_mut_slice(), edit msg: walk.as_mut_slice())!=8: return false
+	if cp_session_restore(data: b"\x02\x01\x00\x00\x00\xff"): return false
+	if cp_session_restore(data: b"\x07\x01\x00\x00\x00"): return false
+	return not cp_session_restore(data: b"\xff")

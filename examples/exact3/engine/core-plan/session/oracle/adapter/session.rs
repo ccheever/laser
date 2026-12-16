@@ -357,7 +357,7 @@ impl Port {
                     decide(2, a.len() as u64, 0, text.as_bytes()) == 1
                 } else {
                     let answer = native::ffi::cp_session_other(
-                        &mut value.to_bytes(), &mut other.to_bytes(),
+                        &mut live_bytes(value), &mut live_bytes(other),
                     ).unwrap();
                     assert!(answer <= 1);
                     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
@@ -552,7 +552,7 @@ impl Port {
         if let Some(state) = state {
             for i in 0..plan.slots.len() {
                 if plan.router != Some(exact_plan::SlotsId(i as u32)) {
-                    bytes.extend_from_slice(&state.graph.slots[i].value.to_bytes());
+                    bytes.extend_from_slice(&live_bytes(&state.graph.slots[i].value));
                 }
                 ends.push(bytes.len() as u64);
             }
@@ -810,7 +810,7 @@ pub(super) fn invoke(
                 let frames = if extra.is_empty() { &mut stack[..] } else { &mut extra[..] };
                 let n = native::ffi::cp_session_param(
                     name.as_bytes(), param.ty.0, &table.rows, &table.fields, &table.names,
-                    &mut arg.to_bytes(), frames,
+                    &mut live_bytes(arg), frames,
                 ).unwrap();
                 if n != u32::MAX - 7 { break n; }
                 let size = frames.len() * 2;

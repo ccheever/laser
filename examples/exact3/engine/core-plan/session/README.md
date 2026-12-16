@@ -1845,3 +1845,15 @@ row fails. No exceptional loan is issued. Op 121 returns those bytes
 for the typed cache. Op 122 still releases the delivered references.
 The native host now holds just its borrowed command view. A command
 batch still needs to fit the ABI byte slice.
+
+## Value transfers for the evaluator and graph
+
+cp_session_restore checks one computed action result using the
+vendored K plan reader and releases the temporary reference. A
+refusal requests the general evaluator. For successful results,
+cp_session_runtime_view drives the typed constructors. A direct loan
+from an action parameter or graph slot keeps its original identity.
+Arguments, staged candidates, aggregate comparisons, send validation
+and canonical encoding now use cp_session_pack_live for value bytes.
+Op 231 checks the encoding and the strict result on complete, short,
+trailing and deep trees.

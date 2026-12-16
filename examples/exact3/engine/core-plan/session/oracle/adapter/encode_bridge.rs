@@ -40,7 +40,7 @@
                         8 => data.unwrap().cell(index, ResourcePart::Current),
                         _ => cursor[2] as usize,
                     };
-                    bytes.extend_from_slice(&state.unwrap().graph.slots[address].value.to_bytes());
+                    bytes.extend_from_slice(&port::live_bytes(&state.unwrap().graph.slots[address].value));
                     if code == 5 { *facts.last_mut().unwrap() = bytes.len() as u64; }
                     else { facts.push(bytes.len() as u64); }
                 }

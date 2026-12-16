@@ -48,9 +48,23 @@ pub fn cases() {
                 bytes.extend_from_slice(&encoded);
                 assert!(args.len()<=48 && bytes.len()<=255);
                 super::record_bytes(&label,188,&bytes,&args,&[end as u64],0,&[encoded.len() as u64]);
+                let accepted=Value::from_bytes(&encoded).is_ok();
+                let name=format!("codec_step_{}",i/4);
+                super::record_bytes(&name,231,&bytes,&args,&[end as u64],0,&[accepted as u64]);
+                let mut trailing=encoded.clone();
+                trailing.push(3);
+                for bad in [&encoded[..encoded.len()-1],trailing.as_slice()] {
+                    super::record_bytes(&name,231,bad,&[],&[],0,&[Value::from_bytes(bad).is_ok() as u64]);
+                }
                 root=Value::some(root);
             }
         }
+    }
+    for depth in [62,63,64,65,66,100] {
+        let mut v=Value::Number(-0.);
+        for _ in 0..depth {v=Value::some(v);}
+        let encoded=v.to_bytes();
+        super::record_bytes("codec_step_depth",231,&encoded,&[],&[],0,&[Value::from_bytes(&encoded).is_ok() as u64]);
     }
 }
 

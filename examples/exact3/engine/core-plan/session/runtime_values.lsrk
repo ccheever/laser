@@ -98,3 +98,15 @@ pub fn cp_session_runtime_view(data: Slice[u8], edit dst: Slice[u64]) -> u64:
 			dst[as_u32(pos)+1]=bits
 		pos+=2
 	return 0
+
+// A computed action result still obeys the persisted plan contract.
+// Only construct a typed result after the plan reader accepts the
+// entire tree. A refused attempt goes back to the linked evaluator.
+pub fn cp_session_restore(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var r=plan_reader_new()
+	let root=plan_value_from_bytes(edit slots:, edit cells:, edit r:, data:)
+	if plan_value_tag(root)==255: return false
+	return plan_value_release(edit slots:, cells:, v: root)

@@ -170,7 +170,7 @@ pub(super) fn validate_sends(data: bool, sends: &[exact_core_data::Send])
                 let send = &sends[at as usize];
                 let (arg, value) = match request {
                     1 => (0, Vec::new()),
-                    _ => (cursor[5], send.args[cursor[5] as usize].to_bytes()),
+                    _ => (cursor[5], live_bytes(&send.args[cursor[5] as usize])),
                 };
                 request = native::ffi::cp_session_send_reply(
                     request, at, send.pc as u64, send.args.len() as u64, arg, &value, &mut cursor,
