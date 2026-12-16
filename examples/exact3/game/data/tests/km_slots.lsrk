@@ -32,7 +32,8 @@ fn gd_km_decode_pair(a, b: Slice[u8]) -> u32:
 	if x.code!=0 or y.code!=0: return GD_NONE
 	var dst: FixedArray[u8, 16]=fixed_new()
 	var offsets: FixedArray[u32, 4]=fixed_new()
-	let r=gd_decode(old: old.as_slice(), now: now.as_slice(), src: b"\x01\x02\x03\x04", defaults: b"", edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault: 0, read_limit: GD_NONE)
+	var gd_km_none: FixedArray[u64, 2]=fixed_new()
+	let r=gd_decode(old: old.as_slice(), now: now.as_slice(), retired: gd_km_none.as_slice().take(0), src: b"\x01\x02\x03\x04", defaults: b"", edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault: 0, read_limit: GD_NONE)
 	return r.code
 
 @export_abi
@@ -56,7 +57,8 @@ pub fn test_gd_km_decode_stops_at_count() -> bool:
 	if gd_shape_decode(src: shape, edit nodes: now.as_mut_slice()).code!=0: return false
 	var dst: FixedArray[u8, 16]=fixed_new()
 	var offsets: FixedArray[u32, 4]=fixed_new()
-	let r=gd_decode(old: old.as_slice(), now: now.as_slice(), src: b"\x09\x00\x00\x00\x05", defaults: b"", edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault: 0, read_limit: GD_NONE)
+	var gd_km_none: FixedArray[u64, 2]=fixed_new()
+	let r=gd_decode(old: old.as_slice(), now: now.as_slice(), retired: gd_km_none.as_slice().take(0), src: b"\x09\x00\x00\x00\x05", defaults: b"", edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault: 0, read_limit: GD_NONE)
 	if r.code!=2 or r.why!=3 or r.at!=0 or r.pos!=4: return false
-	let ok=gd_decode(old: old.as_slice(), now: now.as_slice(), src: b"\x01\x00\x00\x00\x07\x05", defaults: b"", edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault: 0, read_limit: GD_NONE)
+	let ok=gd_decode(old: old.as_slice(), now: now.as_slice(), retired: gd_km_none.as_slice().take(0), src: b"\x01\x00\x00\x00\x07\x05", defaults: b"", edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault: 0, read_limit: GD_NONE)
 	return ok.code==0 and ok.pos==6 and ok.written==6 and dst.at(5)==5
