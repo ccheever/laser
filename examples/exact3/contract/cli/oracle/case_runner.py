@@ -14,6 +14,7 @@ def devcompile(w, name, extra):
         for file in m['filenames']:
             if file.endswith(('.rlib','.so')):dirs.add(str(Path(file).parent))
             dep=m['target']['name']
+            if dep=='serde' and 'alloc' not in m['features']:continue
             if dep in deps and file.endswith('.rlib'):found[dep]=file
     for dep in deps:
         cmd.extend(['--extern',dep+'='+found[dep]])

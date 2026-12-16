@@ -89,5 +89,5 @@ def compare(g,n):
     (stage/'readers.lsrk').write_text(source.replace(old,new))
     g.run(1,'change_reader',build+['--target=wasm32','--wasm-export','laser_cli_icon_guard','-o','readers.wasm'],cwd=stage)
     result=g.run(2,'reject_reader',['node','readers.js'],cwd=stage,exits=(1,))
-    assert 'AssertionError' in result and 'deepStrictEqual' in result
+    assert 'reader mismatch' in result and 'got 0 0 0 expected 0 0 1' in result
     g.evidence['rungs']['2'][-1].update(negative=True,mutations=[[old,new]])

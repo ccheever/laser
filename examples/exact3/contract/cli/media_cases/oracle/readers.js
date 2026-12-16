@@ -15,7 +15,10 @@ while(offset<bytes.length) {
     new Uint8Array(k.memory.buffer,base,n+m).set(bytes.subarray(offset,offset+n+m))
     assert.equal(k.laser_cli_icon_guard(heap,heap+8,op,heap+16,heap+24),0)
     assert.equal(h[6],0)
-    assert.deepEqual(Array.from(h.subarray(8,11)),[d,c,bad],String(total))
+    if (h[8]!==d || h[9]!==c || h[10]!==bad) {
+        console.error("reader mismatch",total,"got",h[8],h[9],h[10],"expected",d,c,bad)
+        process.exit(1)
+    }
     total++
     offset+=n+m
 }
