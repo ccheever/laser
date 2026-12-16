@@ -1,0 +1,145 @@
+file	line	class	was	became	result	seconds	source
+verify.lsrk	12	1	mismatch!=0	false	refused	45	if mismatch!=0: return mismatch
+verify.lsrk	15	1	next[7]!=version	false	refused	42	if next[7]!=version: return trust_fail(edit r:,code: 49,role: 0,a: version,b: next[7],c: 0)
+verify.lsrk	15	3	49	50	refused	23	if next[7]!=version: return trust_fail(edit r:,code: 49,role: 0,a: version,b: next[7],c: 0)
+verify.lsrk	15	3	49	48	refused	23	if next[7]!=version: return trust_fail(edit r:,code: 49,role: 0,a: version,b: next[7],c: 0)
+verify.lsrk	15	3	0	1	refused	24	if next[7]!=version: return trust_fail(edit r:,code: 49,role: 0,a: version,b: next[7],c: 0)
+verify.lsrk	15	3	0	1	refused	24	if next[7]!=version: return trust_fail(edit r:,code: 49,role: 0,a: version,b: next[7],c: 0)
+verify.lsrk	16	3	104	105	refused	22	let now=trust_word(data:,offset: 104)
+verify.lsrk	16	3	104	103	refused	22	let now=trust_word(data:,offset: 104)
+verify.lsrk	17	1	trust_future(issued: next[8],now:)	false	refused	40	if trust_future(issued: next[8],now:): return trust_fail(edit r:,code: 47,role: 1,a: next[8],b: now,c: 0)
+verify.lsrk	17	3	8	7	refused	24	if trust_future(issued: next[8],now:): return trust_fail(edit r:,code: 47,role: 1,a: next[8],b: now,c: 0)
+verify.lsrk	17	3	47	48	refused	24	if trust_future(issued: next[8],now:): return trust_fail(edit r:,code: 47,role: 1,a: next[8],b: now,c: 0)
+verify.lsrk	17	3	47	46	refused	23	if trust_future(issued: next[8],now:): return trust_fail(edit r:,code: 47,role: 1,a: next[8],b: now,c: 0)
+verify.lsrk	17	3	1	2	refused	22	if trust_future(issued: next[8],now:): return trust_fail(edit r:,code: 47,role: 1,a: next[8],b: now,c: 0)
+verify.lsrk	17	3	1	0	refused	22	if trust_future(issued: next[8],now:): return trust_fail(edit r:,code: 47,role: 1,a: next[8],b: now,c: 0)
+verify.lsrk	17	3	8	7	refused	22	if trust_future(issued: next[8],now:): return trust_fail(edit r:,code: 47,role: 1,a: next[8],b: now,c: 0)
+verify.lsrk	17	3	0	1	refused	23	if trust_future(issued: next[8],now:): return trust_fail(edit r:,code: 47,role: 1,a: next[8],b: now,c: 0)
+verify.lsrk	19	3	2	3	SURVIVED	23	let n=as_u32(next[2])
+verify.lsrk	22	3	5	6	refused	22	let fresh=trust_threshold(role: 5,group: 0,m: next.as_slice(),keys: bank.as_slice(),data:,env: bank.as_slice(),msg:,count: n,answers:,edit r:,edit dst:)
+verify.lsrk	22	3	5	4	refused	23	let fresh=trust_threshold(role: 5,group: 0,m: next.as_slice(),keys: bank.as_slice(),data:,env: bank.as_slice(),msg:,count: n,answers:,edit r:,edit dst:)
+verify.lsrk	26	3	12	13	SURVIVED	22	let bound=r[12]*32
+verify.lsrk	26	3	32	33	SURVIVED	22	let bound=r[12]*32
+verify.lsrk	27	1	r[13]>bound	false	SURVIVED	44	if r[13]>bound: return trust_fail(edit r:,code: 61,role: 0,a: r[13],b: bound,c: 0)
+verify.lsrk	27	3	13	14	SURVIVED	23	if r[13]>bound: return trust_fail(edit r:,code: 61,role: 0,a: r[13],b: bound,c: 0)
+verify.lsrk	27	3	13	12	SURVIVED	26	if r[13]>bound: return trust_fail(edit r:,code: 61,role: 0,a: r[13],b: bound,c: 0)
+verify.lsrk	27	3	61	62	SURVIVED	24	if r[13]>bound: return trust_fail(edit r:,code: 61,role: 0,a: r[13],b: bound,c: 0)
+verify.lsrk	27	3	61	60	SURVIVED	23	if r[13]>bound: return trust_fail(edit r:,code: 61,role: 0,a: r[13],b: bound,c: 0)
+verify.lsrk	27	3	0	1	SURVIVED	28	if r[13]>bound: return trust_fail(edit r:,code: 61,role: 0,a: r[13],b: bound,c: 0)
+verify.lsrk	27	3	13	14	SURVIVED	29	if r[13]>bound: return trust_fail(edit r:,code: 61,role: 0,a: r[13],b: bound,c: 0)
+verify.lsrk	27	3	13	12	SURVIVED	27	if r[13]>bound: return trust_fail(edit r:,code: 61,role: 0,a: r[13],b: bound,c: 0)
+verify.lsrk	27	3	0	1	SURVIVED	25	if r[13]>bound: return trust_fail(edit r:,code: 61,role: 0,a: r[13],b: bound,c: 0)
+verify.lsrk	31	1	>	>=	refused	123	if r[7]>0 and trust_overlap(data:,r:,root: next.as_slice()):
+verify.lsrk	31	3	7	6	refused	26	if r[7]>0 and trust_overlap(data:,r:,root: next.as_slice()):
+verify.lsrk	31	3	0	1	refused	25	if r[7]>0 and trust_overlap(data:,r:,root: next.as_slice()):
+verify.lsrk	39	3	32	31	SURVIVED	28	for i in 0..<32:
+verify.lsrk	41	3	3168	3167	SURVIVED	29	for i in 0..<3168:
+verify.lsrk	51	2	-	+	refused	61	if len>as_u64(data.len-p): return 99
+verify.lsrk	51	1	len>as_u64(data.len-p)	false	refused	41	if len>as_u64(data.len-p): return 99
+verify.lsrk	51	3	99	100	SURVIVED	30	if len>as_u64(data.len-p): return 99
+verify.lsrk	51	3	99	98	SURVIVED	29	if len>as_u64(data.len-p): return 99
+verify.lsrk	56	1	p!=data.len	false	refused	41	if p!=data.len: return 99
+verify.lsrk	56	3	99	100	refused	28	if p!=data.len: return 99
+verify.lsrk	56	3	99	98	refused	28	if p!=data.len: return 99
+verify.lsrk	65	1	<	<=	refused	131	if data.len<352: return 99
+verify.lsrk	65	1	data.len<352	false	refused	41	if data.len<352: return 99
+verify.lsrk	65	3	352	353	refused	30	if data.len<352: return 99
+verify.lsrk	65	3	352	351	refused	29	if data.len<352: return 99
+verify.lsrk	65	3	99	100	refused	29	if data.len<352: return 99
+verify.lsrk	65	3	99	98	refused	28	if data.len<352: return 99
+verify.lsrk	67	1	mode>3	false	refused	47	if mode>3: return 99
+verify.lsrk	67	3	3	4	refused	26	if mode>3: return 99
+verify.lsrk	67	3	99	100	refused	26	if mode>3: return 99
+verify.lsrk	67	3	99	98	refused	26	if mode>3: return 99
+verify.lsrk	69	3	96	97	refused	24	if trust_word(data:,offset: 96)==0: return 45
+verify.lsrk	69	3	96	95	SURVIVED	27	if trust_word(data:,offset: 96)==0: return 45
+verify.lsrk	72	3	0	1	refused	24	if mode!=0 and trust_future(issued: r[9],now:): return trust_fail(edit r:,code: 46,role: 0,a: now,b: r[9],c: 0)
+verify.lsrk	75	1	r[10]>1	false	refused	30	if r[10]>1: return 99
+verify.lsrk	75	3	1	2	refused	25	if r[10]>1: return 99
+verify.lsrk	75	3	99	100	refused	24	if r[10]>1: return 99
+verify.lsrk	75	3	99	98	refused	25	if r[10]>1: return 99
+verify.lsrk	77	1	>	>=	SURVIVED	111	if r[18]>16: r[18]=16
+verify.lsrk	77	1	r[18]>16	false	SURVIVED	25	if r[18]>16: r[18]=16
+verify.lsrk	77	3	18	19	SURVIVED	26	if r[18]>16: r[18]=16
+verify.lsrk	77	3	18	17	SURVIVED	26	if r[18]>16: r[18]=16
+verify.lsrk	77	3	16	17	SURVIVED	24	if r[18]>16: r[18]=16
+verify.lsrk	77	3	16	15	SURVIVED	25	if r[18]>16: r[18]=16
+verify.lsrk	77	3	18	19	SURVIVED	23	if r[18]>16: r[18]=16
+verify.lsrk	77	3	18	17	SURVIVED	22	if r[18]>16: r[18]=16
+verify.lsrk	77	3	16	17	SURVIVED	23	if r[18]>16: r[18]=16
+verify.lsrk	77	3	16	15	SURVIVED	22	if r[18]>16: r[18]=16
+verify.lsrk	84	2	-	+	refused	62	if len>as_u64(data.len-p): return 99
+verify.lsrk	84	1	len>as_u64(data.len-p)	false	refused	25	if len>as_u64(data.len-p): return 99
+verify.lsrk	84	3	99	100	refused	25	if len>as_u64(data.len-p): return 99
+verify.lsrk	84	3	99	98	refused	26	if len>as_u64(data.len-p): return 99
+verify.lsrk	86	1	i<2 and not validate_utf8_range(bytes: data,start: offsets[i],end: p)	false	refused	27	if i<2 and not validate_utf8_range(bytes: data,start: offsets[i],end: p): return 99
+verify.lsrk	86	3	2	1	refused	25	if i<2 and not validate_utf8_range(bytes: data,start: offsets[i],end: p): return 99
+verify.lsrk	86	3	99	100	refused	26	if i<2 and not validate_utf8_range(bytes: data,start: offsets[i],end: p): return 99
+verify.lsrk	86	3	99	98	refused	26	if i<2 and not validate_utf8_range(bytes: data,start: offsets[i],end: p): return 99
+verify.lsrk	89	1	begin==0	false	refused	25	if begin==0: return 99
+verify.lsrk	89	3	0	1	refused	28	if begin==0: return 99
+verify.lsrk	89	3	99	100	refused	22	if begin==0: return 99
+verify.lsrk	89	3	99	98	refused	21	if begin==0: return 99
+verify.lsrk	98	3	99	100	SURVIVED	26	if not trust_supplied(data:,at: offsets[2],end: offsets[3],edit current:): return 99
+verify.lsrk	98	3	99	98	SURVIVED	25	if not trust_supplied(data:,at: offsets[2],end: offsets[3],edit current:): return 99
+verify.lsrk	106	1	trust_future(issued: current[8],now:)	false	refused	27	if trust_future(issued: current[8],now:): return trust_fail(edit r:,code: 47,role: 1,a: current[8],b: now,c: 0)
+verify.lsrk	106	3	8	7	refused	26	if trust_future(issued: current[8],now:): return trust_fail(edit r:,code: 47,role: 1,a: current[8],b: now,c: 0)
+verify.lsrk	106	3	47	48	refused	23	if trust_future(issued: current[8],now:): return trust_fail(edit r:,code: 47,role: 1,a: current[8],b: now,c: 0)
+verify.lsrk	106	3	47	46	refused	25	if trust_future(issued: current[8],now:): return trust_fail(edit r:,code: 47,role: 1,a: current[8],b: now,c: 0)
+verify.lsrk	106	3	1	2	refused	25	if trust_future(issued: current[8],now:): return trust_fail(edit r:,code: 47,role: 1,a: current[8],b: now,c: 0)
+verify.lsrk	106	3	1	0	refused	22	if trust_future(issued: current[8],now:): return trust_fail(edit r:,code: 47,role: 1,a: current[8],b: now,c: 0)
+verify.lsrk	106	3	8	7	refused	24	if trust_future(issued: current[8],now:): return trust_fail(edit r:,code: 47,role: 1,a: current[8],b: now,c: 0)
+verify.lsrk	106	3	0	1	refused	24	if trust_future(issued: current[8],now:): return trust_fail(edit r:,code: 47,role: 1,a: current[8],b: now,c: 0)
+verify.lsrk	107	3	6	7	refused	25	let checked=trust_threshold(role: 6,group: 0,m: current.as_slice(),keys: keys.as_slice(),data:,env: keys.as_slice(),msg: root.take(as_u32(current[1])),count: as_u32(current[2]),answers:,edit r:,edit dst:)
+verify.lsrk	107	3	6	5	refused	23	let checked=trust_threshold(role: 6,group: 0,m: current.as_slice(),keys: keys.as_slice(),data:,env: keys.as_slice(),msg: root.take(as_u32(current[1])),count: as_u32(current[2]),answers:,edit r:,edit dst:)
+verify.lsrk	107	3	2	3	SURVIVED	22	let checked=trust_threshold(role: 6,group: 0,m: current.as_slice(),keys: keys.as_slice(),data:,env: keys.as_slice(),msg: root.take(as_u32(current[1])),count: as_u32(current[2]),answers:,edit r:,edit dst:)
+verify.lsrk	107	3	2	1	refused	26	let checked=trust_threshold(role: 6,group: 0,m: current.as_slice(),keys: keys.as_slice(),data:,env: keys.as_slice(),msg: root.take(as_u32(current[1])),count: as_u32(current[2]),answers:,edit r:,edit dst:)
+verify.lsrk	112	1	mismatch!=0	false	SURVIVED	25	if mismatch!=0: return mismatch
+verify.lsrk	121	1	status==99	false	SURVIVED	25	if status==99: return 99
+verify.lsrk	121	3	99	100	SURVIVED	23	if status==99: return 99
+verify.lsrk	122	3	0	1	SURVIVED	22	if answers.len>0 and r[19]>0 and as_u64(answers.len)!=r[19]: return 99
+verify.lsrk	122	3	19	20	SURVIVED	22	if answers.len>0 and r[19]>0 and as_u64(answers.len)!=r[19]: return 99
+verify.lsrk	122	3	19	18	SURVIVED	22	if answers.len>0 and r[19]>0 and as_u64(answers.len)!=r[19]: return 99
+verify.lsrk	122	3	0	1	SURVIVED	22	if answers.len>0 and r[19]>0 and as_u64(answers.len)!=r[19]: return 99
+verify.lsrk	125	3	16	15	SURVIVED	22	for j in 12..<16:
+verify.lsrk	127	3	280	279	SURVIVED	24	if status==98 or trust_word(data:,offset: 280)==0 or (status!=0 and r[5]==0):
+verify.lsrk	128	3	17	18	SURVIVED	23	for j in 5..<17:
+verify.lsrk	133	3	99	100	refused	24	if not trust_write_epoch(data:,r:,edit dst:): return 99
+verify.lsrk	133	3	99	98	refused	23	if not trust_write_epoch(data:,r:,edit dst:): return 99
+verify.lsrk	142	1	or	and	refused	87	if reply.len<17 or dst.len<16480: return 99
+verify.lsrk	142	1	reply.len<17 or dst.len<16480	false	refused	25	if reply.len<17 or dst.len<16480: return 99
+verify.lsrk	142	3	17	16	refused	23	if reply.len<17 or dst.len<16480: return 99
+verify.lsrk	142	3	16480	16479	refused	20	if reply.len<17 or dst.len<16480: return 99
+verify.lsrk	142	3	99	100	refused	21	if reply.len<17 or dst.len<16480: return 99
+verify.lsrk	142	3	99	98	refused	22	if reply.len<17 or dst.len<16480: return 99
+verify.lsrk	152	1	<	<=	SURVIVED	126	if end-at<50: return false
+verify.lsrk	152	1	false	true	SURVIVED	85	if end-at<50: return false
+verify.lsrk	152	2	-	+	SURVIVED	61	if end-at<50: return false
+verify.lsrk	152	1	end-at<50	false	SURVIVED	24	if end-at<50: return false
+verify.lsrk	152	3	50	51	SURVIVED	26	if end-at<50: return false
+verify.lsrk	152	3	50	49	SURVIVED	24	if end-at<50: return false
+verify.lsrk	154	3	4	5	SURVIVED	27	for i in 0..<4:
+verify.lsrk	156	1	false	true	SURVIVED	91	if current[10]!=1 and current[10]!=2: return false
+verify.lsrk	156	1	current[10]!=1 and current[10]!=2	false	SURVIVED	24	if current[10]!=1 and current[10]!=2: return false
+verify.lsrk	157	3	1	2	SURVIVED	28	current[30]=1
+verify.lsrk	160	1	false	true	SURVIVED	82	if end-p<5: return false
+verify.lsrk	160	2	-	+	refused	59	if end-p<5: return false
+verify.lsrk	160	1	end-p<5	false	refused	25	if end-p<5: return false
+verify.lsrk	160	3	5	4	refused	25	if end-p<5: return false
+verify.lsrk	161	2	+	-	refused	63	current[15+2*i]=as_u64(data[p])
+verify.lsrk	161	3	2	3	refused	25	current[15+2*i]=as_u64(data[p])
+verify.lsrk	167	1	<	<=	SURVIVED	121	if end-p<36: return false
+verify.lsrk	167	1	false	true	SURVIVED	69	if end-p<36: return false
+verify.lsrk	167	2	-	+	refused	58	if end-p<36: return false
+verify.lsrk	167	1	end-p<36	false	refused	25	if end-p<36: return false
+verify.lsrk	167	3	36	37	SURVIVED	25	if end-p<36: return false
+verify.lsrk	167	3	36	35	refused	27	if end-p<36: return false
+verify.lsrk	169	1	or	and	SURVIVED	81	if n>end-p-36 or not validate_utf8_range(bytes: data,start: p+4,end: p+4+n): return false
+verify.lsrk	169	1	false	true	SURVIVED	70	if n>end-p-36 or not validate_utf8_range(bytes: data,start: p+4,end: p+4+n): return false
+verify.lsrk	169	2	-	+	SURVIVED	52	if n>end-p-36 or not validate_utf8_range(bytes: data,start: p+4,end: p+4+n): return false
+verify.lsrk	169	2	-	+	SURVIVED	53	if n>end-p-36 or not validate_utf8_range(bytes: data,start: p+4,end: p+4+n): return false
+verify.lsrk	169	1	n>end-p-36 or not validate_utf8_range(bytes: data,start: p+4,end: p+4+n)	false	refused	23	if n>end-p-36 or not validate_utf8_range(bytes: data,start: p+4,end: p+4+n): return false
+verify.lsrk	169	3	36	35	SURVIVED	37	if n>end-p-36 or not validate_utf8_range(bytes: data,start: p+4,end: p+4+n): return false
+verify.lsrk	169	3	4	5	SURVIVED	30	if n>end-p-36 or not validate_utf8_range(bytes: data,start: p+4,end: p+4+n): return false
+verify.lsrk	169	3	4	3	SURVIVED	31	if n>end-p-36 or not validate_utf8_range(bytes: data,start: p+4,end: p+4+n): return false
+verify.lsrk	169	3	4	3	SURVIVED	37	if n>end-p-36 or not validate_utf8_range(bytes: data,start: p+4,end: p+4+n): return false
