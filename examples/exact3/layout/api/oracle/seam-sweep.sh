@@ -15,6 +15,12 @@ elif [[ $1 = metal_manifest ]]; then
     cat "$testfile" > "$file"
     PYTHONPATH=oracle python3 -B -c 'from seams import metal_manifest; print(metal_manifest())' >> "$file"
     testfile=$file
+elif [[ $1 = ancestors ]]; then
+    file=$(mktemp "$TMPDIR/ancestors_XXXXXXXX.lsrk")
+    trap 'rm -f "$file"' EXIT
+    cat "$testfile" shared.lsrk vendor/layout/unit/lib.lsrk > "$file"
+    PYTHONPATH=oracle python3 -B -c 'from seams import ancestor_storage; print(ancestor_storage(True))' >> "$file"
+    testfile=$file
 elif [[ $1 = grid_tree ]]; then
     file=$(mktemp "$TMPDIR/tree_XXXXXXXX.lsrk")
     trap 'rm -f "$file"' EXIT
@@ -38,7 +44,13 @@ elif [[ $1 = grid_questions ]]; then
     trap 'rm -f "$file"' EXIT
     cat "$testfile" shared.lsrk vendor/layout/unit/lib.lsrk core/types.lsrk lists/{store,space}.lsrk shared/grid_questions.lsrk > "$file"
     testfile=$file
-elif [[ $1 = grid_children || $1 = grid_checkpoint ]]; then
+elif [[ $1 = grid_children ]]; then
+    file=$(mktemp "$TMPDIR/children_XXXXXXXX.lsrk")
+    trap 'rm -f "$file"' EXIT
+    cat "$testfile" shared.lsrk > "$file"
+    PYTHONPATH=oracle python3 -B -c 'from seams import child_operations; print(child_operations())' >> "$file"
+    testfile=$file
+elif [[ $1 = grid_checkpoint ]]; then
     file=$(mktemp "$TMPDIR/grid_XXXXXXXX.lsrk")
     trap 'rm -f "$file"' EXIT
     cat "$testfile" > "$file"

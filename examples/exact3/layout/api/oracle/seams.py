@@ -96,6 +96,30 @@ def selection(path,*names):
     return "\n".join(parts)
 
 
+def ancestor_storage(isolated=False):
+    parts=[selection("tree/admission.lsrk","LaTreeRefusalWalk","la_tree_advance_refusal","la_tree_project_visible",
+                     "la_tree_refusal_visit","la_tree_refusal_walk","la_tree_uses","la_tree_visible"),
+           selection("tree/bitmap.lsrk","LaTreeBitmapEdit","la_tree_advance_bitmap","la_tree_bits","la_tree_extend",
+                     "la_tree_has","la_tree_no_bits","la_tree_write_flag"),
+           selection("tree/order.lsrk","LaTreeOrdinal","la_simple_tree_child_index","la_tree_group",
+                     "la_tree_ordinal","la_tree_project_index"),
+           selection("tree/proofs.lsrk","LaAncestorUndo","LaTreeProof","la_ancestor_undo_advance",
+                     "la_ancestor_undo_pending","la_tree_child_walk","la_tree_crosses","la_tree_empty_proof",
+                     "la_tree_equal_proof","la_tree_proof","la_tree_store_proof","la_tree_walk"),
+           selection("tree/undo.lsrk","la_tree_idle"),
+           Path("txn/rollback.lsrk").read_text().split("// ABI cursor",1)[0],
+           selection("txn/rollback.lsrk","la_txn_suspend","la_txn_end_reply"),
+           Path("shared/ancestors.lsrk").read_text()]
+    if isolated:
+        parts.extend([Path("tree/job_tree.lsrk").read_text().split("@export_abi",1)[0],
+                      selection("tree/storage.lsrk","la_tree_bit","la_tree_init_counts","la_tree_read_counts",
+                                "la_tree_write_counts","la_tree_init_subtree_deps","la_tree_init_subtree_hints",
+                                "la_tree_read_subtree_deps","la_tree_read_subtree_hints",
+                                "la_tree_write_subtree_deps","la_tree_write_subtree_hints"),
+                      Path("core/budget.lsrk").read_text(),Path("core/types.lsrk").read_text()])
+    return "\n".join(parts)
+
+
 def grid_tree(isolated=False):
     parts=[Path("tree/children.lsrk").read_text(),Path("tree/scan.lsrk").read_text(),
            selection("tree/tree.lsrk","la_layout_tree_children","la_layout_tree_text_style",
@@ -130,6 +154,17 @@ def grid_fragments():
     parts.append(Path("graph/drain.lsrk").read_text().split("@export_abi",1)[0])
     parts.append(Path("shared/grid_fragments.lsrk").read_text())
     return "\n".join(parts)
+
+
+def child_operations():
+    # Keep the entire transitive set used by the child loan in focused
+    # sweeps. The aggregate still links every lists production file.
+    child=Path("lists/child_list.lsrk").read_text()
+    return "\n".join([Path("lists/store.lsrk").read_text(),
+                      selection("lists/space.lsrk","LA_LISTS_NONE"),
+                      child[:child.index("fn la_child_list_shift_y_from")],
+                      selection("lists/child_list.lsrk","la_child_append","la_child_list_push","la_released_links"),
+                      Path("shared/grid_children.lsrk").read_text()])
 
 
 def grid_children():
@@ -217,6 +252,7 @@ def check():
     tests+="\n"+grid_fragments()
     tests+="\n"+grid_flow()
     tests+="\n"+grid_tree()
+    tests+="\n"+ancestor_storage()
     tests+="\n"+Path("shared/grid_questions.lsrk").read_text()
     tests+="\n"+chunk_storage()
     tests+="\n"+Path("oracle/storage/chunks_tests.lsrk").read_text()
@@ -319,7 +355,7 @@ def check():
              "value[0]=0xffffffff","test_la_stock_slots"),
             ("replace_equality", r"op: action, edit pair:, context: ctx.as_slice\(\), query:, equal: la_trace_key_eq",
              "op: action, edit pair:, context: ctx.as_slice(), query:, equal: la_trace_wrong_eq", "test_la_entry_mask_0"),
-            ("omit_grid_retire",r"if not la_grid_retire\(arena:, queue:,[^\n]+rows: rows.as_slice\(\).take\(id\*26\+26\),[^\n]*","if false: return false","test_la_grid_fragment_prefixes"),
+            ("omit_grid_retire",r"if not la_grid_retire\(arena:, queue:,[^\n]+edit fifo: more.as_mut_slice\(\), value:,[^\n]*","if false: return false","test_la_grid_fragment_retry"),
             ("replace_grid_checkpoint",r"row\[38\]=0x8000000000000003","row[38]=3","test_la_grid_checkpoint_replaced"),
             ("replace_grid_flow",r"value.has_static_rect=\(i&1\)!=0","value.has_static_rect=false","test_la_grid_flow_options"),
             ("replace_grid_text",r"if i==0: m\[33\]=9","if i==0: m[33]=0x100000009","test_la_grid_tree_borrow"),

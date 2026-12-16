@@ -1,8 +1,6 @@
 pub fn test_la_grid_fragment_prefixes() -> bool:
 	facets fuel
-	for stop in 0..<6:
-		if not la_grid_test_prefix(stop): return false
-	return true
+	return la_grid_test_prefix(0) and la_grid_test_prefix(1) and la_grid_test_prefix(2) and la_grid_test_prefix(3) and la_grid_test_prefix(4) and la_grid_test_prefix(5)
 
 fn la_grid_test_prefix(stop: u32) -> bool:
 	facets fuel
@@ -28,19 +26,23 @@ fn la_grid_test_prefix(stop: u32) -> bool:
 		if stack.count!=stop-i-1 or held.at(stack.count).id!=LA_GRAPH_NONE or fifo[i+1]!=0x100000000+as_u64(stack.count): return false
 	if la_grid_cancel_fragments(arena:, queue:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit stack:, edit held:, limit: 1)!=0: return false
 	if la_fragment_arena_fragment_count(slots.as_slice())!=stop: return false
+	return la_grid_test_retire(arena:, queue:, edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), stop:)
+
+fn la_grid_test_retire(arena: LaFragmentArena, queue: LaReleaseQueue, edit slots: Slice[u32], rows: Slice[u64], edit fifo: Slice[u64], stop: u32) -> bool:
+	facets fuel
 	var ids: FixedArray[u32, 1]=fixed_new()
 	for i in 0..<stop:
 		let id=stop-i-1
 		let value=la_grid_fragment(arena:, id:)
-		if la_grid_retire(arena:, queue:, edit slots: slots.as_mut_slice(), rows: rows.as_slice().take(id*26+25), edit fifo: fifo.as_mut_slice(), value:, inline_ids: ids.as_slice().take(0)): return false
-		if not la_grid_retire(arena:, queue:, edit slots: slots.as_mut_slice(), rows: rows.as_slice().take(id*26+26), edit fifo: fifo.as_mut_slice(), value:, inline_ids: ids.as_slice().take(0)): return false
-		if la_fragment_arena_contains(slots: slots.as_slice(), id:): return false
+		if la_grid_retire(arena:, queue:, edit slots: slots, rows: rows.take(id*26+25), edit fifo: fifo, value:, inline_ids: ids.as_slice().take(0)): return false
+		if not la_grid_retire(arena:, queue:, edit slots: slots, rows: rows.take(id*26+26), edit fifo: fifo, value:, inline_ids: ids.as_slice().take(0)): return false
+		if la_fragment_arena_contains(slots: slots, id:): return false
 	let none=LaOptionalId(present: false, id: 0)
 	for i in 0..<stop:
-		let work=la_graph_front(fifo.as_slice())
+		let work=la_graph_front(fifo)
 		if work!=0x200000000+as_u64(stop-i-1)+15: return false
-		if not la_graph_complete(edit fifo: fifo.as_mut_slice(), request: work, first: none, second: none, directory: false): return false
-	if not la_release_queue_is_empty(fifo.as_slice()) or la_fragment_arena_fragment_count(slots.as_slice())!=0: return false
+		if not la_graph_complete(edit fifo: fifo, request: work, first: none, second: none, directory: false): return false
+	if not la_release_queue_is_empty(fifo) or la_fragment_arena_fragment_count(slots)!=0: return false
 	return true
 
 pub fn test_la_grid_fragment_retry() -> bool:

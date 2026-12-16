@@ -1720,3 +1720,13 @@ is still 335a4d45. Update it and rerun the gate on 3214567e.
 The journal is now available in shared/chunks.lsrk. See EXPORTS.md
 and oracle/storage/chunks_tests.lsrk for the real patch and release
 selectors, including fragment zero and the resumable 145-entry chain.
+
+### Tree, observe and txn join
+
+The combined entry now substitutes tree/session.lsrk for portable.lsrk,
+adds tree/provider.lsrk, observe/saved.lsrk, the typed ordered-view
+consumer and txn/owners/SOURCES. It stages the eleven unchanged K
+siblings and records their hashes. The local list helper is qualified
+in the generated entry. See shared/ancestors.lsrk for the job-owned
+walk spanning a rollback charge. The tree and transaction operations
+remain the only producers of ancestor edits and scheduler credit.

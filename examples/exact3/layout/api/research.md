@@ -2151,3 +2151,22 @@ The third manifest fixture comes from the seventh successful op 18
 record. Its second binding is sampler zero. A mistaken texture-zero
 expectation failed the unchanged-copy control before seeding, and was
 corrected against the owner bytes.
+
+### Ancestor undo and production modules
+
+The same LaAncestorUndo now moves between a local rollback and its
+transaction arena. A 66-level dependency change crosses a 64-level
+charge boundary. The original tree walk and txn scheduler apply the
+last two ancestors on resume. A pending wide reorder then requires
+fresh credit. The three K arms passed, including wrong tree, turn,
+job and short metadata refusals. The production loader consolidates
+imports while preserving independently compiled siblings. Its generated
+entry checks import names against public declarations and records each
+sibling digest. Group sources remain unchanged.
+
+The first revised aggregate completed the K tests but reported two
+Lean cutpoint failures in the fragment prefix test and its caller.
+The focused verification now passes on both targets after separating
+retirement and enumerating the same six cancellation prefixes.
+The revised fragment sweep caught 40/40 including short reservations,
+non-fragment queue heads and malformed capacities.

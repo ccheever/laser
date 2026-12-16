@@ -29,7 +29,7 @@ ColdContext and ColdObsSink	object	layout/api/src/job.rs,layout/api/src/job/cold
 InlineCacheSlot	object	layout/api/src/job.rs,layout/api/src/lines.rs	2068	published
 TxnUndo and Chunked<T>	storage	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs	1848	published
 layout/grid LayoutTree, TextScan	object	layout/grid/src/placement.rs,layout/grid/src/lanes.rs	1808	published
-AncestorUndo	object	layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	1622	open
+AncestorUndo	object	layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	1622	published
 Pages<V> make and fresh constructors	callback	layout/api/src/pages.rs	1237	published
 Bookmark.overlays ordered view	map	layout/api/src/job/cold.rs	931	published
 LayoutJob	object	contract/cli/src/bake/layout.rs	632	published

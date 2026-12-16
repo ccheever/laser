@@ -627,3 +627,17 @@ version or whitespace rule restarts the scan. Use the same retained
 storage for a versionless source across polls. This binding uses the
 packed SimpleTree loan. The underlying tree/scan.lsrk also accepts
 u64 totals for paged text providers.
+
+## Suspended AncestorUndo
+
+Include shared/ancestors.lsrk alongside tree/SOURCES and
+txn/rollback.lsrk. Start each transaction with la_ancestors_new,
+la_tree_idle and an empty Arena[LaAncestorUndo]. Keep owner, arena
+and LaTxnEnd with the job. Give the local cursor to the original tree
+restore operations. When la_txn_next selects LA_TXN_ADVANCE, call
+la_ancestors_advance with the same tree and heap. Return 0 refuses
+without consuming work, 1 needs a new charge and 2 preserves the
+remaining credit for the scheduler. la_ancestors_save moves a pending
+walk on yield. A failed save keeps the local walk live. Resume once
+with la_ancestors_resume. Use la_ancestors_finish only after the
+scheduler has closed the transaction, then dispose of the empty box.
