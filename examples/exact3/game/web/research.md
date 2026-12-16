@@ -2,7 +2,7 @@
 
 ## Ownership and open boundaries
 
-The 22 local K files declare 125 web functions and ten shared records. Seven source and
+The 22 local K files declare 132 web functions and ten shared records. Seven source and
 example rows have complete implementations. K controls Canvas2D's game
 decisions and replay, the panic receipt, reload and the schema generator.
 The hook requests atomics, locking, downcasts and payload formatting.
@@ -17,8 +17,8 @@ Four source rows remain partial. The production library imports
 the ten Web records in rows.lsrk. The adapter lends storage typed by the generated
 bindings. K builds the queue entries, orders stamps, drives delivery and
 moves the remaining rows after refusal. It charges an advance only on
-acknowledgement. The host transfers corresponding byte loans and opaque
-callback handles by the returned indices. The stamp uses one u64 with an
+acknowledgement. The host transfers corresponding byte loans, caller data and function
+pointers by the returned indices. The stamp uses one u64 with an
 absent marker distinct from every admitted bit pattern.
 
 K decodes InputEvent and Physical, checks LookPart transport and selects
@@ -32,7 +32,8 @@ K writes when the session is created.
 
 The bridge stores pending WebHost offsets into a byte pool. One gw_drain
 updates the packet, refusal rows, retry positions, credit and held map.
-K also encodes the holding sample. Rust lends publication readers and the
+K also encodes the holding sample. A direct K request selects message
+delivery without storing a host function pointer. Rust lends publication readers and the
 deferred Vec<String> inspected and modified by the original private tests.
 Debug builds expose VecDeque conversion for those probes. HostRecord and
 Physical still expose the public Rust Data declarations. Their derived
@@ -109,12 +110,12 @@ The Rust game tests exercise the original callbacks. The K-only replay
 extracts 350 distinct assertions, including the canonical 18-row wire
 fixture. It uses recorded field values for some writer checks. That
 is weaker than replaying a complete game in K. The integrated comparison
-covers the surrounding calls. 82 additional tests cover private state,
-bad loans, equalities and release decisions. All 432 pass optimized,
-ASan/UBSan, Pilot and freestanding Wasm. Lean approved 678 sites and
-retained 348 checks across 185 functions on each target.
+covers the surrounding calls. 88 additional tests cover private state,
+bad loans, equalities and release decisions. All 438 pass optimized,
+ASan/UBSan, Pilot and freestanding Wasm. Lean approved 740 sites and
+retained 374 checks across 192 functions on each target.
 
-A second probe checks 27 observations in both workspaces. It exercises
+A second probe checks 43 observations in both workspaces. It exercises
 the 65,506-byte publication limit and its precedence against BOM and
 control rejections, print panic text, the warmup and clock paths, held
 action bytes, binding changes, pad bounds, device flags, public lengths, publication
@@ -122,7 +123,7 @@ readers and omission decoding including UTF-8 before trailing data.
 The two stock and linked traces agree on every observation.
 
 The deterministic generator compares one million cases per entry for
-17 paths. It uses verbatim private functions or snippets from the Rust
+23 paths. It uses verbatim private functions or snippets from the Rust
 tree alongside public devices::rows and data::decode. Cases compose
 lines, Unicode whitespace, parser errors in competing rows, arbitrary
 tag bytes, short headers, overflow lengths, signed zeros, nonfinite
@@ -136,16 +137,20 @@ bits before any canonical re-encoding. Six invalid ABI loans must fail.
 A generator mismatch reports the first input and seed. These bulk checks use the native ABI.
 
 The native binding log begins after the constant generator exits.
-It expects 100 of the 121 exported web bindings to be called directly.
-K invokes 19 internally. Release Wasm calls gw_message_slot and
+It expects 106 of the 128 exported web bindings to be called directly.
+K invokes 20 internally. Release Wasm calls gw_message_slot and
 gw_message_code during session setup and gw_message_slot on diagnostic
 reads. The poisoned branch has direct K tests. The browser run does
 not provoke an actual release panic. The native guard test exercises a
 different diagnostic path.
 
-For each of the 100 directly observed bindings, the runner re-executed
-a successful caller with an early error at that entry. All 100 skips
-were detected. No runtime behavior is credited for generating constants.
+Each of the 106 observed bindings is exercised with both a skipped
+call and a change to the result after K succeeds. All 212 controls
+were detected. The gw_actions probe compares the effect of changing
+the player in an output triple to a separate stock run. It rejects a
+Rust parser substituted after the call. Other controls can detect an
+effect through a failed test or a changed example. These controls do
+not establish full branch coverage.
 
 Both Cargo workspaces passed the same 52 tests. They comprise 40 web
 tests including the Canvas2D example, two bridge tests and ten fixture
@@ -161,23 +166,56 @@ It compares arena length and stage metadata on every call.
 No browser DOM, GPU hardware or JavaScript test suite was exercised.
 
 The fast negative suite clones individual functions and redirects a
-specific regression to each mutant. All 179 named web faults failed their
+specific regression to each mutant. All 202 named web faults failed their
 tests. One Debug exponent mutation failed separately. The independent
 audit applies kmutate to copies of each implementation file. It selects
 tests by transitive calls and uses 16 representative cases for the
 fixture-only formatter. Each changed file is built in isolation.
-The compiler update preserved earlier results for 15 unchanged files
-including the fixture formatter (580 seeded, 569 refused and 11
-equivalent on 2f0700f0). Seven implementations were swept on 3214567e
-using the checked native driver (280 seeded, 276 refused and four
-equivalent). rows.lsrk contains only declarations. See
-[the per-file pins](mutation-audit.tsv) and [the reasons for the
-15 equivalents](mutation-survivors.tsv). The reviewer's separate
-loop-counter change is outside the 860 trials. The earlier review replay
-rejected all eleven behavior-changing samples. Neither sample is
+All 22 executable files were swept on 3214567e. The [ledger](mutation-audit.tsv)
+binds the runs to their compiler and source inputs, including the
+selected tests and dependencies. Checked native assertions ran first.
+The remaining trials used laser test. There were 845 refusals and
+[15 equivalent changes](mutation-survivors.tsv) in 860 trials.
+The previous reviewer's loop change is separate. Neither sample is
 exhaustive.
 
+## Wide fields
+
+The audit identified five early refusals in the old adapter's size
+checks. A scalar probe reproduced each. gw_header takes a u64 length
+and small header and seed loans. The session still owns the remainder.
+For long action lists gw_lines carries the absolute byte offset, player,
+parse state, previous CR and action start. It leaves up to four bytes
+for the next loan to avoid cutting a scalar. The host retains candidate
+rows until every chunk passes. Short lists use the original triples.
+
+Schema and reload output use bounded templates and text chunks. A
+marker is interpreted only in the template. User bytes never become
+part of the control stream. K selects the punctuation, quotes, escapes
+and ranges. The registry stores a sorted permutation of handles.
+gw_seek updates the binary search bounds and moves the handles.
+The host supplies the requested keys in chunks. Large name tables
+use that same search and gw_segment carries the validity state for
+each name. The small contiguous table path remains covered.
+
+Six generated comparisons cover wide headers, action chunks, segmented
+validation, Debug labels, JSON quoting and holding lines. The linked
+examples exercise a split emoji, marker characters and a multi-loan
+player number. The K tests cover maximum u32 argument size and a CRLF
+split with offsets above 2^32. Actual multi-gigabyte allocations, over
+2^32 schema nodes and allocator exhaustion were not tested.
+
 ## Misses and corrections
+
+* A05 dropped the incoming shape check. A06 treated idle input as
+  movement. Both were accepted by the earlier suite. The new nested
+  registration and idle Walk observations reject both. The new
+  [audit response](AUDIT-RESPONSE.md) describes the two regressions
+  and the successful-answer controls.
+* During the new run the clock perturbation went unnoticed because
+  advance also flushed queued input. The probe now reads held actions
+  immediately after clock. New short-loan tests detect a missing second
+  escape-byte check, an action scanner EOF read and a two-slot triple.
 
 * The updated archive initially failed to compile because gw_public
   expects WebFrame by value. Passing the generated Copy value corrected
@@ -194,7 +232,7 @@ exhaustive.
 * The independent review found a sign loss at negative zero during
   truncation, an untested move from x=1 to x=0, an untested invalid
   UTF-8 refusal and a receipt contract open to unknown modes.
-  [The response](AUDIT-RESPONSE.md) records the inputs and results.
+  The response at aa4e82d684 records the earlier inputs and results.
   The original suite with those four tests added passed 407 of 409.
   Truncation now converts positive finite values only and a receipt
   checks its operation before reading the prefix.
@@ -262,8 +300,8 @@ exhaustive.
   Compaction requires storage for both queues and associated handles. A
   packet currently obtains a full 65,536-byte loan even for a short
   transfer. Large inputs near u32 index limits and allocator failure
-  in adapter temporaries have no end-to-end evidence. The action
-  scanner's web loan includes src.len + 3 u32 slots.
+  in adapter temporaries have no end-to-end evidence. Short action
+  loans use src.len + 3 u32 slots. Long lists use a bounded u64 loan.
 
 ## Baseline
 
