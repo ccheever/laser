@@ -26,7 +26,7 @@ def check(file):
         cases = Path('oracle', Path(file).stem + '_test.lsrk').read_text()
         if file == 'look_error.lsrk':
             cases += ''.join(looks.errors(lines, literal))
-    elif file == 'seeds.lsrk':'
+    elif file == 'seeds.lsrk':
         cases = Path('oracle/seeds.lsrk').read_text() + lifecycle.seed_reuse(lines)
     elif file in ('command_value.lsrk', 'display.lsrk'):
         helper, tests = commands.edges(lines, literal)
