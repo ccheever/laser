@@ -163,7 +163,7 @@ def recheck(names):
     write(rows)
 
 def verify():
-    record=json.loads(RECORD.read_text())
+    record=json.loads(RECORD.read_text()) if RECORD.exists() else {}
     rows=table(RESULTS)
     explained={(r['file'],r['line'],r['was'],r['became']) for r in table(SURVIVORS) if r['reason'].strip()}
     have=set(suite())
