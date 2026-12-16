@@ -2255,3 +2255,14 @@ against a recording link and decoder. Each callback appends a digit
 so the result checks order as well as the final verdict. The cases
 include a stale visit in a second tab and an advancing counter at
 the u64 boundary. Public route tests also exercise the mounted path.
+
+## Mutation effects and write order
+
+The mutation callback sees the original submitted write count.
+Its optional write joins the tail. Validation runs over the entire
+sequence, including values later overwritten by a duplicate slot.
+For demands the reference uses map replacement. Refresh dominates
+all other tags in the vendored evaluator, so appending refresh rows
+and calling the shared stable merge gives the same result. The
+scratch destination must have space for every input pair even
+when duplicate collapse leaves only three output pairs.

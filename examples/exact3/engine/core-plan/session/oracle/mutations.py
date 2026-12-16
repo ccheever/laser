@@ -1110,3 +1110,17 @@ EDITS.update({
     "route_gate_stale": ("if not reset: return 0\n\tif request==2", "if not reset: return 5\n\tif request==2"),
     "route_gate_early": ("if yes: return 0\n\t\tif not proposed:", "if yes: return 1\n\t\tif not proposed:"),
 })
+
+EDITS.update({
+    "mutation_step_book": ("if data and book:\n\t\t\tmsg[0]=1", "if data or book:\n\t\t\tmsg[0]=1"),
+    "mutation_step_error": ("if reply==3:\n\t\t\tmsg[0]=6", "if reply==3:\n\t\t\tmsg[0]=5"),
+    "mutation_step_full": ("if submitted==0xffffffff: return 6", "if submitted==0xfffffffe: return 6"),
+    "mutation_step_value": ("if reply==2:\n\t\t\tif submitted==", "if reply==1:\n\t\t\tif submitted=="),
+    "mutation_step_refresh": ("if reply==1:\n\t\t\tmsg[0]=3", "if reply==1:\n\t\t\tmsg[0]=5"),
+    "mutation_step_extra": ("if msg[1]!=submitted+1: return 8", "if msg[1]!=submitted: return 8"),
+    "mutation_step_index": ("msg[2]+=1\n\telse: return 8\n\tmsg[0]=4", "msg[2]+=2\n\telse: return 8\n\tmsg[0]=4"),
+    "mutation_step_first": ("msg[3]=as_u64(reply)\n\t\t\treturn 0", "msg[3]=1\n\t\t\treturn 0"),
+    "mutation_step_finish": ("if msg[2]==msg[1]: msg[0]=5", "if msg[2]!=msg[1]: msg[0]=5"),
+    "mutation_step_map": ("for i in prior..<keys.len: tags[i]=4", "for i in prior..<keys.len: tags[i]=3"),
+    "mutation_step_order": ("i>0 and keys[i-1]>=keys[i]", "i>0 and keys[i-1]>keys[i]"),
+})

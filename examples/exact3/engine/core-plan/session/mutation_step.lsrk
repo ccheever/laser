@@ -1,0 +1,55 @@
+// Merge optional mutation effects before folding writes by slot. Request
+// 1 asks Book for effects, 2 appends the value, 3 applies refreshes and
+// 4 checks the next typed value. Stop at 5 (fold), 6 (core refusal) or
+// 7 (type error). The checked position survives a refusal.
+pub fn cp_session_mutation_step(data, book: bool, submitted: u64, reply: u32, edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	if msg.len!=4 or submitted>0xffffffff or reply>3: return 8
+	let phase=msg[0]
+	if phase==0:
+		if reply!=0 or msg[1]!=0 or msg[2]!=0 or msg[3]!=0: return 8
+		msg[1]=submitted
+		if data and book:
+			msg[0]=1
+			return 0
+	else if phase==1:
+		if not data or not book or msg[1]!=submitted or msg[2]!=0: return 8
+		if reply==3:
+			msg[0]=6
+			return 0
+		if reply==2:
+			if submitted==0xffffffff: return 6
+			msg[0]=2
+			msg[1]+=1
+			return 0
+		if reply==1:
+			msg[0]=3
+			return 0
+	else if phase==2 or phase==3:
+		if not data or not book or msg[2]!=0 or reply!=0: return 8
+		if msg[1]>0xffffffff or msg[1]>submitted+1 or msg[1]<submitted: return 8
+		if phase==2:
+			if msg[1]!=submitted+1: return 8
+			msg[0]=3
+			return 0
+	else if phase==4:
+		if msg[1]<submitted or msg[1]>submitted+1 or msg[2]>=msg[1]: return 8
+		if reply!=0:
+			msg[0]=7
+			msg[3]=as_u64(reply)
+			return 0
+		msg[2]+=1
+	else: return 8
+	msg[0]=4
+	if msg[2]==msg[1]: msg[0]=5
+	return 0
+
+// Initial demands come from an ordered map. Refresh replaces any
+// earlier demand for a resource, including repeated mutation effects.
+pub fn cp_session_mutation_demands(prior: u32, keys: Slice[u64], edit tags: Slice[u8], edit order: Slice[u32], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if keys.len!=tags.len or prior>keys.len: return ~0
+	for i in 0..<prior:
+		if i>0 and keys[i-1]>=keys[i]: return ~0
+	for i in prior..<keys.len: tags[i]=4
+	return cp_demand_map(resources: keys, tags:, edit order:, edit dst:)

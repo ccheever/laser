@@ -752,15 +752,8 @@ def install_fold(state, settle):
 """)
     replace(state, "fn admits(state: &State, plan: &Plan, writes:", "\npub(crate) mod delivered;",
             Path(__file__).with_name("route_bridge.rs").read_text())
-    replace(settle, "            let mut final_writes = BTreeMap::new();", "            if const { SELECT & crate::ROOT_FONT", """            let mut locals = LocalWrites::new();
-            for (id, value) in &writes {
-                let row = self.plan.slot(*id);
-                let name = self.plan.str(row.name);
-                let status = checker.check(&self.plan, 1, row.ty, value);
-                if status != 0 {
-                    return Err(refuse(port::boundary(status, None, name, None), CoreFault::TypeMismatch));
-                }
-            }
+    replace(settle, "            let mutation_changes = if DATA", "            if const { SELECT & crate::ROOT_FONT",
+            Path(__file__).with_name("mutation_bridge.rs").read_text() + """
             let (final_writes, pos) = port::fold(writes, self.plan.router);
             let router_value = pos.map(|i| &final_writes[i].1);
             let mut did_reset = route_trial(state, &self.plan, router_value, action_did_reset)

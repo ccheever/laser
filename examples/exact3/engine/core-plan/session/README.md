@@ -1433,3 +1433,15 @@ each independent entry point with its dependencies and the same binary
 traces, decoder and comparison used in the full replay. The full
 `./check.sh replay` also harvests Rust inputs and tests owner state.
 The default command continues to test every seed in the full join.
+
+## Mutation effects before the write fold
+
+Op 187 compares the prefix from the book request through type
+checking. K requests effects only with DATA and a mounted book.
+It appends the optional value after ordinary writes, then assigns
+Refresh to every supplied resource. The shared demand merge uses
+full-width resource IDs and collapses duplicates before handing
+the map back. A type fault retains the exact position and cause.
+Only the successful terminal state permits the subsequent fold.
+The book still owns the prepared mutations. The bridge lends the
+typed values and projects the merged demands back to Rust.

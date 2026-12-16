@@ -17,6 +17,7 @@ CASES = {
     184: ("bound_map", ("bound_bad_rows",)),
     185: ("time_turn", ("time_turn_reply",)),
     186: ("route_gate", ("route_gate_reply",)),
+    187: ("mutation_step", ("mutation_step_invalid",)),
 }
 
 

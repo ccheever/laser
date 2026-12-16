@@ -323,6 +323,20 @@ impl Session {
 }
 """)
     shutil.copy(Path(__file__).with_name("route_gate.rs"),work/"route_gate.rs")
+    first=settlement.index("            let mutation_changes = if DATA")
+    last=settlement.index("            // Check router admission",first)
+    (work/"original_mutation.rs").write_text("""
+impl Session {
+    #[allow(unused_mut,unused_variables)]
+    fn check<const DATA:bool>(&self,state:&State,mut writes:Vec<(u32,Value)>,
+        demands:&mut BTreeMap<usize,Demand>)->Result<(),u64> {
+        let (sends,head,mutation_reply)=((),(),());
+""" + settlement[first:last] + """
+        Ok(())
+    }
+}
+""")
+    shutil.copy(Path(__file__).with_name("mutation_step.rs"),work/"mutation_step.rs")
     begin = settlement.index("        let reply_outcome =")
     end = settlement.index("        #[cfg", begin)
     consume = settlement.index("            if matches!(result, Ok(_) | Err(CoreVerdict::Refused(_)))")

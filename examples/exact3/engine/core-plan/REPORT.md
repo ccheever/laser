@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,758 production K lines. The index handoff preserves 1,770
+with 4,813 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -2153,3 +2153,31 @@ and 35/35 wasm32 checks across 4,512 observations and detected
 The separate 20-group build through 14c7864ee2 passed 126/126
 commands with 86 shared tests, 11,217/19,367 LEAN approvals and
 a whole-archive link across eight owners. See joined-evidence.json.
+
+## Native integration through saved modal maps
+
+All 30,755 observations matched. The comparison includes extracted
+method probes as well as public calls. All 29 live observations
+matched and 40 injected faults were detected. Both core-plan runs
+passed 457 tests and failed only app_and_declared_fixture_plans
+at census.rs:344. The diagnostic was "census differs at line 1"
+and the two census files had the same SHA-256 as the resize run.
+Both cost runs passed 25 and ignored six. The overlay held 154,556
+bytes for one row and 81,682,732 for ten thousand, 8,153 per added
+row. The final error was "2 integration runs failed or diverged."
+
+## Mutation effects and validation
+
+The 960 added observations cover both DATA settings, missing books,
+refusal, replacement demands, missing and present values and failure
+before a duplicate write. The initial focused run passed 15/17
+and returned 204 on traces 7 and 15. The scratch output needed
+room for all inputs before duplicate collapse. The first correction
+used reserved name out (LSR0002). With the corrected scratch buffer
+17/17 passed and all eleven seeded changes failed. The complete
+session passed 667/667 native and wasm32 with 33,561 default and
+90 AppKit observations. LEAN certified 9,391/13,054 sites on wasm32.
+The overlay metadata check passed with 15 warnings.
+The six focused suites passed 52/52 on both targets and caught
+57/57 seeded changes across 5,472 observations. The new results
+are in session/turns-evidence.json.
