@@ -82,3 +82,16 @@ and distinguished all 251 skipped binding calls.
 The stock and integrated builds each passed 153 style tests
 and 30 SVG tests. Native had 5,666 approved and 2,538 residual
 sites. Wasm had 5,666 approved and 2,538 residual sites.
+
+## Cursor trial
+
+[observed] The shared waiting-list assertion failed before the first
+benchmark. A wire runner adapted from calc/oracle/lane.py uses the lead
+workspace builder, join order and test report validator. The slice replay
+on 3214567e passed 317 tests including a short-capacity retry, overrun
+refusal, borrowed spans and a backpatch. It compared 7,492 unmodified
+reference records. Nine paired position-try runs measured process peak RSS
+and elapsed time after warmup. This lead workload does not time the wire
+codec. The separate wire workload will time seven encode, decode and
+JSON operations per iteration, 1,000 warmup iterations, 20,000 measured,
+nine rotated triples and a stock control. Neither establishes parity.

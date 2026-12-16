@@ -36,8 +36,18 @@ def apply(dest):
         s=replace(s,name,f'Ok(self.k_fields({i})?[3] as {name})')
         s=replace(s,name,f'self.k_append({i},0,[v as u64,0,0,0])','impl Writer')
     for name,body in [
-        ('pad8','let n=k::ks_wire_pad(self.buf.len() as u64).unwrap(); self.buf.resize(self.buf.len()+n as usize,0)'),
-        ('put_u32_at','assert_eq!(k::ks_wire_encode(2,0,&[v as u64,0,0,0],&mut self.buf[pos..pos+4]).unwrap(),4)'),
+        ('bytes','''for part in b.chunks(u32::MAX as usize){
+            let start=self.buf.len();
+            self.buf.resize(start+part.len(),0);
+            assert_eq!(k::ks_wire_buffer(0,0,0,0,part,&mut self.buf[start..]).unwrap() as usize,part.len())
+        }'''),
+        ('pad8','''let base=self.buf.len() & !7;
+        let pos=self.buf.len()-base;
+        if pos!=0 {
+            self.buf.resize(base+8,0);
+            assert_eq!(k::ks_wire_buffer(1,pos as u32,0,0,&[],&mut self.buf[base..]).unwrap(),8)
+        }'''),
+        ('put_u32_at','assert_eq!(k::ks_wire_buffer(2,4,0,v,&[],&mut self.buf[pos..pos+4]).unwrap(),4)'),
         ('string','self.k_append(9,0,[s.len() as u64,0,0,0]);self.bytes(s.as_bytes())'),
         ('line_height','''use crate::style::LineHeight::*;
         let (tag,n)=match value{Normal=>(0,0.),Number(v)=>(1,v),Length(v)=>(2,v)};

@@ -13,6 +13,15 @@ fn ks_wire_case(op,id,flags,code: u32,w,s,outbuf: Slice[u8]) -> bool:
 		let n=ks_wire_json(id:,tag: flags,a: w.read_u64_le(0),b: w.read_u64_le(8),c: w.read_u64_le(16),text: s,edit dst: buf.as_mut_slice())
 		return n==as_u64(outbuf.len) and buf.as_slice().eq_at(0,outbuf)
 	if op==14:
+		var r=ks_reader_new(buf.as_slice().take(flags))
+		if not ks_reader_bytes(edit r:,n: id): return false
+		let ok=ks_reader_align8(edit r:)
+		if ok!=(code==0) or as_u64(r.pos)!=w.read_u64_le(8): return false
+		if ks_wire_codec_align8(as_u64(id))!=as_u64(outbuf.len): return false
+		if ks_wire_buffer(op: 0,pos: 0,at: 0,v: 0,src: outbuf.take(id),edit dst: buf.as_mut_slice())!=id: return false
+		for j in id..<outbuf.len: buf[j]=99
+		if ks_wire_buffer(op: 1,pos: id,at: 0,v: 0,src: b"",edit dst: buf.as_mut_slice())!=outbuf.len: return false
+		if not buf.as_slice().eq_at(0,outbuf): return false
 		let pad=ks_wire_pad(as_u64(id))
 		if as_u64(id+pad)!=w.read_u64_le(0): return false
 		let next=ks_wire_take(pos: as_u64(id),limit: as_u64(flags),n: as_u64(pad))
@@ -86,3 +95,28 @@ fn test_ks_wire_text_request() -> bool:
 	if d[0]!=9 or d[2]!=3 or d[3]!=6 or d[4]!=3: return false
 	if ks_wire_sequence(mode: 3,s: text,edit d: d.as_mut_slice())!=12: return false
 	return ks_wire_sequence(mode: 2,s: text,edit d: d.as_mut_slice().take_mut(6))==12
+
+@export_abi
+fn test_ks_wire_cursor_retry() -> bool:
+	var b: FixedArray[u8,9]=fixed_new()
+	var w=ks_writer_new(7)
+	if not ks_writer_is_empty(w) or not ks_writer_bytes(edit w:,edit dst: b.as_mut_slice(),src: b"abcde"): return false
+	if ks_writer_pad8(edit w:,edit dst: b.as_mut_slice()) or w.pos!=5 or w.needed!=8: return false
+	if ks_writer_bytes(edit w:,edit dst: b.as_mut_slice(),src: b"xyz") or w.pos!=5 or b[5]!=0: return false
+	w.limit=8
+	if not ks_writer_pad8(edit w:,edit dst: b.as_mut_slice()) or ks_writer_len(w)!=8: return false
+	if ks_writer_put_u32_at(w:,edit dst: b.as_mut_slice(),at: 5,v: 42): return false
+	if ks_writer_put_u32_at(w:,edit dst: b.as_mut_slice(),at: 9,v: 42): return false
+	if ks_wire_buffer(op: 2,pos: 8,at: 4,v: 0x01020304,src: b"",edit dst: b.as_mut_slice())!=8: return false
+	if not b.as_slice().eq_at(0,b"abcd\x04\x03\x02\x01"): return false
+	if ks_wire_buffer(op: 3,pos: 8,at: 4,v: 0,src: b"",edit dst: b.as_mut_slice())!=0: return false
+	let got=ks_writer_into_vec(edit w:)
+	if got.first!=0 or got.count!=8 or w.limit!=0: return false
+	w=ks_writer_new(9)
+	if not ks_writer_bytes(edit w:,edit dst: b.as_mut_slice(),src: b"123456789"): return false
+	ks_writer_clear(edit w:)
+	if w.limit!=9 or w.needed!=0 or w.pos!=0: return false
+	var r=ks_reader_new(b.as_slice())
+	if not ks_reader_bytes(edit r:,n: 9) or not ks_reader_is_empty(r): return false
+	if ks_reader_position(r)!=9 or ks_reader_remaining(r)!=0: return false
+	return ks_wire_codec_max_string_bytes()==16777216 and not ks_reader_bytes(edit r:,n: 1)

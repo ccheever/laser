@@ -72,3 +72,8 @@ colors	b"light-dark("	b"light-dark"
 vec	pos: p,c: 93	pos: p,c: 91
 grid	b"(grid)"	b"grid"
 transition	b"(transition)"	b"transition"
+padding	dst[w.pos+i]=0	dst[w.pos+i]=1
+patch	w.pos-at<4	w.pos-at<=4
+budget	w.needed<=as_u64(w.limit)	w.needed<as_u64(w.limit)
+reset	w.needed=0	w.needed=1
+cursor	n>r.limit-r.pos	n>=r.limit-r.pos
