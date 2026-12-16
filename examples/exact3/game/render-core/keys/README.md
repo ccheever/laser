@@ -15,6 +15,11 @@ The lead's aggregate check sets RC_JOIN_CHECK=1 and performs the integration
 once itself. The local check stages the same shared providers, types and
 ordered sources through ../oracle/join.py. It calls ../oracle/adapter/overlay.py
 on a scratch copy. The original Rust tests and provider files stay unchanged.
+The standalone group stages the same three shared modules in
+oracle/keys_group.py. The registration snapshot test runs both in the
+join and via actual sibling imports. The integration check suppresses
+each binding in a positive witness. For keyed.rs and the selection
+encoder it also changes each answer after the call succeeds.
 
 ## Ownership and limits
 
@@ -27,8 +32,12 @@ on a scratch copy. The original Rust tests and provider files stay unchanged.
   uses the same checked row layout as merge. The public Rust tuple field
   is still a mutable BTreeMap. Conversion to and from this ABI costs
   extra traversal and allocation. The builder does not keep a Rust map.
-* A renderer lends registrations in order. K uses each registration's
-  own time selector. The host supplies one response per slot. K joins
+* A renderer lends its committed slot count and an ordered slice of
+  RcRegistrationState headers. K checks the renderer, dense slot sequence
+  and agreement with RcUniformState before preparing and again before
+  committing. Only the individual registration's selector 0 appends
+  displayed time words. An RcSelection limits each word loan to its
+  checked offset and count. The host supplies one response per slot. K joins
   errors or publishes a checked table and key image with an RcPreparedKeys
   header. Commit rechecks renderer identity, slot count, offsets and
   length before releasing keys. Only the host can update live GPU slots.
@@ -58,7 +67,7 @@ the target representation even where the host still owns a field.
 | TableBuilder::default, insert, merge, table | RcTableBuilder, rc_table_builder_insert, rc_table_builder_merge, rc_table_builder_table | Builder owns ordered rows and first registration bytes until table consumes it. Conflicts preserve the winner. |
 | ShaderKeys(pub BTreeMap), encode, decode, key | RcShaderKeys, rc_shader_keys_encode (rc_bundle_begin/append), rc_shader_keys_decode (rc_bundle_end/row), rc_shader_keys_key and rc_key_check | K works on the canonical table image. The Rust facade must expose the mutable tuple field. Manifest tail borrows input. |
 | Shader { name, text }, assemble, assemble_with_time, line | RcShader, rc_shader_assemble, rc_shader_assemble_with_time (rc_assemble), rc_shader_line | Static name and delivered String belong to the caller. K owns prefix, splice and line mapping. |
-| PreparedKeys, Renderer::prepare_shader_keys, commit_shader_keys | RcPreparedKeys, rc_renderer_prepare_shader_keys, rc_renderer_commit_shader_keys (rc_prepare_keys, rc_key_commit) | Prepared snapshot binds renderer and slot count. Renderer installs only after all rows succeed and the snapshot matches. |
+| PreparedKeys, Renderer::prepare_shader_keys, commit_shader_keys | RcPreparedKeys, rc_keys_snapshot, rc_renderer_prepare_shader_keys, rc_renderer_commit_shader_keys (rc_prepare_keys, rc_key_commit) | Prepared snapshot binds renderer and slot count. Renderer installs only after all rows succeed and the snapshot matches. |
 | Renderer::record_selections, shader_origin | rc_record_selections, rc_shader_origin | Renderer owns recording flag and ordered source loans. First match wins. |
 | Renderer::materialize_pipelines, requires_pixel_clear | Pending device and renderer ownership | Device owns the eager bit. Renderer owns pixel attachment. |
 | FieldBlend::{Blend,Step}, SnippetField { name, blend }, SnippetValue | RcFieldBlend, RcSnippetField, RcParameterReport | Static field order, tags 0 and 1. Report owns output values. |
@@ -70,9 +79,9 @@ the target representation even where the host still owns a field.
 
 ## Scaffolding
 
-The Rust oracle has 286 lines of vector harvesting, 150 lines of
+The Rust oracle has 286 lines of vector harvesting, 213 lines of
 generated comparisons and 48 benchmark lines. The adapter fragments
-have 294 Rust lines. The group also has 423 K test lines, 317 Python
+have 305 Rust lines. The group also has 479 K test lines, 403 Python
 lines including the scratch overlay and 11 shell lines for the sweep.
 No scaffolding is included in coverage. See research.md for the mutation
 protocol, failed trials and remaining integration work.

@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-cmd = [sys.executable,'../oracle/group.py','bench']
+cmd = [sys.executable,'oracle/keys_group.py','bench']
 output = subprocess.check_output(cmd, text=True)
 print(output,end='')
 work = Path(output.splitlines()[0].split('Logs in ')[1])

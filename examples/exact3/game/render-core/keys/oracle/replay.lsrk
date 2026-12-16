@@ -79,10 +79,10 @@ fn rc_case_encode(v: Slice[u8]) -> bool:
 	if rc_bundle_begin(count: 1,edit dst: head.as_mut_slice().take_mut(11))!=0: return false
 	if rc_bundle_begin(count: 1,edit dst: head.as_mut_slice())!=12: return false
 	if not expected.eq_at(0,head.as_slice()): return false
-	if rc_bundle_append(name:,words: data,key:,digest:,edit dst: dst.as_mut_slice().take_mut(k-13))!=0: return false
-	if rc_bundle_append(name:,words: data,key: key.take(31),digest:,edit dst: dst.as_mut_slice())!=0: return false
-	if rc_bundle_append(name: b"\xff",words: data,key:,digest:,edit dst: dst.as_mut_slice())!=0: return false
-	if rc_bundle_append(name:,words: data,key:,digest:,edit dst: dst.as_mut_slice().take_mut(k-12))!=k-12: return false
+	if rc_bundle_append(selection: RcSelection(name: 1,words: 0,count: count),name:,words: data,key:,digest:,edit dst: dst.as_mut_slice().take_mut(k-13))!=0: return false
+	if rc_bundle_append(selection: RcSelection(name: 1,words: 0,count: count),name:,words: data,key: key.take(31),digest:,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_bundle_append(selection: RcSelection(name: 1,words: 0,count: count),name: b"\xff",words: data,key:,digest:,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_bundle_append(selection: RcSelection(name: 1,words: 0,count: count),name:,words: data,key:,digest:,edit dst: dst.as_mut_slice().take_mut(k-12))!=k-12: return false
 	return expected.eq_at(12,dst.as_slice().take(k-12))
 
 fn rc_case_packed(v: Slice[u8]) -> bool:
@@ -136,9 +136,9 @@ pub fn test_rc_key_install() -> bool:
 	var b: FixedArray[u32,3]=fixed_new()
 	a[0]=4
 	b[2]=55
-	if rc_selected_words(src: a.as_slice(),timed: true,edit dst: b.as_mut_slice().take_mut(2))!=3 or b[0]!=0: return false
-	if rc_selected_words(src: a.as_slice(),timed: false,edit dst: b.as_mut_slice())!=1 or b[0]!=4 or b[1]!=0: return false
-	if rc_selected_words(src: a.as_slice(),timed: true,edit dst: b.as_mut_slice())!=3: return false
+	if rc_selected_words(selection: RcSelection(name: 1,words: 0,count: 1),src: a.as_slice(),timed: true,edit dst: b.as_mut_slice().take_mut(2))!=3 or b[0]!=0: return false
+	if rc_selected_words(selection: RcSelection(name: 1,words: 0,count: 1),src: a.as_slice(),timed: false,edit dst: b.as_mut_slice())!=1 or b[0]!=4 or b[1]!=0: return false
+	if rc_selected_words(selection: RcSelection(name: 1,words: 0,count: 1),src: a.as_slice(),timed: true,edit dst: b.as_mut_slice())!=3: return false
 	return b[0]==4 and b[1]==0xffffffff and b[2]==0
 
 pub fn test_rc_snippet_bounds() -> bool:
@@ -403,3 +403,59 @@ pub fn test_rc_keys_api() -> bool:
 	let a=b"\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00"
 	let b=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
 	return rc_keys_compare(a:,b:)==1
+
+pub fn test_rc_keys_registration_snapshot() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[RcRegistrationState,2]=fixed_new()
+	var first=rc_registration_new(renderer: 42,owner: 0)
+	let plain=rc_registration_new(renderer: 42,owner: 1)
+	let _=rc_registration_set(edit row: first,field: 0,enabled: true)
+	let _=rc_registration_set(edit row: first,field: 1,enabled: true)
+	rows[0]=first
+	rows[1]=plain
+	var writer=rc_uniform_new()
+	var dst=rc_slots_new(renderer: 7)
+	if rc_keys_snapshot(renderer: 42,committed: 2,uniform: writer,headers: rows.as_slice(),edit snapshot: dst): return false
+	let _=rc_uniform_publish(edit state: writer,row: first,base: 8)
+	let _=rc_uniform_publish(edit state: writer,row: plain,base: 8)
+	if rc_keys_snapshot(renderer: 42,committed: 1,uniform: writer,headers: rows.as_slice(),edit snapshot: dst): return false
+	if rc_keys_snapshot(renderer: 43,committed: 2,uniform: writer,headers: rows.as_slice(),edit snapshot: dst): return false
+	if rc_keys_snapshot(renderer: 42,committed: 2,uniform: RcUniformState(mode: 2),headers: rows.as_slice(),edit snapshot: dst): return false
+	rows[1]=first
+	if rc_keys_snapshot(renderer: 42,committed: 2,uniform: writer,headers: rows.as_slice(),edit snapshot: dst): return false
+	rows[1]=RcRegistrationState(renderer: 42,owner: 1,flags: 32)
+	if rc_keys_snapshot(renderer: 42,committed: 2,uniform: writer,headers: rows.as_slice(),edit snapshot: dst): return false
+	if dst.renderer!=7 or dst.slots!=0 or dst.external!=0: return false
+	rows[1]=RcRegistrationState(renderer: 42,owner: 1,flags: 31)
+	if not rc_keys_snapshot(renderer: 42,committed: 2,uniform: writer,headers: rows.as_slice(),edit snapshot: dst): return false
+	rows[1]=plain
+	if not rc_keys_snapshot(renderer: 42,committed: 2,uniform: writer,headers: rows.as_slice(),edit snapshot: dst): return false
+	if dst.renderer!=42 or dst.slots!=2 or dst.external!=1 or dst.used!=0: return false
+	rows[0]=rc_registration_new(renderer: 42,owner: 0)
+	return rc_keys_snapshot(renderer: 42,committed: 2,uniform: rc_uniform_new(),headers: rows.as_slice(),edit snapshot: dst)
+
+pub fn test_rc_keys_ranges() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,3]=fixed_new()
+	words[1]=256
+	words[2]=1
+	var dst: FixedArray[u32,4]=fixed_new()
+	var bytes: FixedArray[u8,56]=fixed_new()
+	var key: FixedArray[u8,32]=fixed_new()
+	var selection=RcSelection(name: 1,words: 1,count: 2)
+	if rc_selected_words(selection:,src: words.as_slice(),timed: true,edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=256 or dst[1]!=1 or dst[2]!=0xffffffff or dst[3]!=0: return false
+	if rc_bundle_append(selection:,name: b"",words: words.as_slice(),key: key.as_slice(),digest: 0,edit dst: bytes.as_mut_slice())!=56: return false
+	if bytes[4]!=2 or bytes[9]!=1 or bytes[12]!=1: return false
+	selection.words=3
+	selection.count=0
+	if rc_selected_words(selection:,src: words.as_slice(),timed: false,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_bundle_append(selection:,name: b"",words: words.as_slice(),key: key.as_slice(),digest: 0,edit dst: bytes.as_mut_slice())!=48: return false
+	selection.words=1
+	selection.count=3
+	if rc_selected_words(selection:,src: words.as_slice(),timed: false,edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if rc_bundle_append(selection:,name: b"",words: words.as_slice(),key: key.as_slice(),digest: 0,edit dst: bytes.as_mut_slice())!=0: return false
+	selection.words=0xffffffff
+	if rc_selected_words(selection:,src: words.as_slice(),timed: false,edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if rc_bundle_append(selection:,name: b"",words: words.as_slice(),key: key.as_slice(),digest: 0,edit dst: bytes.as_mut_slice())!=0: return false
+	return dst[0]==256 and bytes[4]==0

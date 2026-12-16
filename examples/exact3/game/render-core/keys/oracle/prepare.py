@@ -32,11 +32,13 @@ def install(src):
     image: Vec<u8>,
 """+s[s.index('}',s.index('    keys: ShaderKeys,')):]
     s=s[:s.index('    pub fn prepare_shader_keys')]+(here/'prepared.rs').read_text()+'\n'+s[s.index('    /// Whether a producer attached'):]
-    s=s.replace('if !self.slots.is_empty() {','if !k::rc_record_selections(self.slots.len() as u64).unwrap() {')
+    s=s.replace('if !self.slots.is_empty() {','if !k::rc_record_selections(self.producer_of.next() as u64).unwrap() {')
     s=s[:s.index('    let mut words = registered.selection')]+'''    let input=registered.selection.as_ref()?;
     let timed=registered.time.is_some();
     let mut words=vec![0;input.len()+2];
-    let n=k::rc_selected_words(input,timed,&mut words).unwrap();
+    let range=k::RcSelection{name: 1,words: 0,count: input.len().try_into().unwrap()};
+    let n=k::rc_selected_words(range,input,timed,&mut words).unwrap();
+    assert!(n<=words.len() as u64);
     words.truncate(n as usize);
 '''+s[s.index('    let name = registered.name.to_string();'):]
     s=s.replace('    if !registered.record {','''    let action=k::rc_key_registration(registered.record,registered.pixel.is_some(),registered.selection.is_some()).unwrap();

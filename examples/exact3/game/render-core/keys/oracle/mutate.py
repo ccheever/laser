@@ -8,7 +8,7 @@ import tempfile
 
 root = Path.cwd()
 sys.path.insert(0,str(root/'oracle'))
-from group import source
+from keys_group import source
 
 work = Path(sys.argv[1])
 unit = (work/'unit.lsrk').read_text()

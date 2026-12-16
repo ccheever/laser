@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/render-core/src/baked.rs,33,src,partial,3,keys/prelude.lsrk keys/shader.lsrk,Delivery join omits assembly and prelude. Rust still provides definition-site macro expansion
-game/render-core/src/keyed.rs,189,src,partial,3,keys/keyed.lsrk keys/prepared.lsrk keys/shader.lsrk shared/registered.lsrk,K prepares and validates the immutable install image. Host lends registered slots and publishes GPU fields
+game/render-core/src/keyed.rs,189,src,partial,3,keys/keyed.lsrk keys/prepared.lsrk keys/shader.lsrk keys/keys.lsrk shared/registered.lsrk shared/binding.lsrk shared/slots.lsrk types.lsrk,K checks dense registrations and session timing before prepare and commit. Rust retains slot payloads and named messages and publishes renderer and GPU keys
 game/render-core/src/keys.rs,216,src,partial,3,keys/keys.lsrk keys/table.lsrk keys/builder.lsrk keys/diagnostic.lsrk keys/api.lsrk,K checks and merges rows with provenance and ordered conflicts. Public BTreeMap and undeclared refusal remain Rust
 game/render-core/src/shader.rs,177,src,complete,3,keys/shader.lsrk keys/prelude.lsrk,K assembles plain and timed modules and maps diagnostics. Static prelude compared to linked Rust
 game/render-core/src/snippet.rs,309,src,partial,3,keys/snippet.lsrk keys/layout.lsrk keys/tokens.lsrk keys/scope.lsrk keys/api.lsrk,K owns tokens fields validation digest packing and blending. Rust reflects Data and lends static metadata

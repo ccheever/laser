@@ -16,7 +16,9 @@ def edges(group):
 if __name__=='__main__':
     group=Path.cwd()
     sys.path.insert(0,str(group.parent/'oracle'))
-    from group import source
+    from keys_group import source
+    from sibling import sibling
+    imports=sibling(group)
     target=Path(os.environ['CARGO_TARGET_DIR'])
     laser=os.environ['LASER']
     work=Path(tempfile.mkdtemp(prefix='keys_edges.',dir=target))
@@ -34,5 +36,5 @@ if __name__=='__main__':
         file=group/'evidence.json'
         data=json.loads(file.read_text())
         data['rungs']['2']['edge_cases']=dict(command='python3 oracle/edges.py',
-                                             three_arm=count,wasm=count)
+                                             three_arm=count,wasm=count,sibling_recheck=imports)
         file.write_text(json.dumps(data,indent=2)+'\n')

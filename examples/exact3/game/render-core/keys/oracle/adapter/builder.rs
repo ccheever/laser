@@ -12,7 +12,7 @@ impl Default for TableBuilder {
 fn single(selection: &Selection, row: Row) -> Vec<u8> {
     let mut wire = vec![0; 60 + selection.name.len() + 4 * selection.words.len()];
     assert_eq!(k::rc_bundle_begin(1, &mut wire).unwrap(), 12);
-    let n = k::rc_bundle_append(
+    let n = k::rc_bundle_append(k::RcSelection { name: 1, words: 0, count: selection.words.len().try_into().unwrap() },
         selection.name.as_bytes(), &selection.words, &row.key.0, row.text, &mut wire[12..],
     ).unwrap();
     assert_eq!(n as usize + 12, wire.len());

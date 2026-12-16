@@ -35,7 +35,66 @@ fn next(seed:&mut u64)->usize {
     *seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
     (*seed>>32) as usize
 }
+// One timed registration must never change a plain registration's words.
+// Use real Registrar and Renderer calls for the expected selection lists.
+struct SelectionProbe(u32, bool);
+impl Producer for SelectionProbe {
+    fn register(&mut self, r: &mut Registrar<'_>) {
+        r.name("probe");
+        r.shader("@vertex fn v() -> @builtin(position) vec4f { return vec4f(0.0); } @fragment fn f() -> @location(0) vec4f { return vec4f(1.0); }");
+        r.shader_part(7, &[self.0]);
+        if self.1 { r.displayed_tick(); }
+        r.pipeline(Pipeline::new(Role::Color, "v", &[]).procedural().fragment("f"));
+    }
+    fn sync(&mut self, _: &Changes<'_>, _: &mut Records<'_>) {}
+    fn draw(&self, _: Role, _: &mut Pass<'_>) {}
+    fn report(&self, _: &ViewMath, _: &mut Reported<'_>) {}
+}
+
+fn registration_cases() -> usize {
+    let mut seed=8129453u64;
+    let mut corpus=Vec::new();
+    for mask in 0..256 {
+        let mut renderer=Renderer::new(Default::default(),1,mask+1);
+        renderer.record_selections().unwrap();
+        let mut inputs=Vec::new();
+        for j in 0..8 {
+            let word=next(&mut seed) as u32;
+            renderer.add(SelectionProbe(word, mask & (1<<j)!=0));
+            inputs.push(word);
+        }
+        corpus.push((inputs,renderer.selections()));
+    }
+    let mut passes=0;
+    for i in 0..N {
+        let mask=next(&mut seed)%corpus.len();
+        let (inputs,expected)=&corpus[mask];
+        let id=seed;
+        let mut uniform=k::rc_uniform_new().unwrap();
+        let mut rows=[k::RcRegistrationState::default();8];
+        for (j,row) in rows.iter_mut().enumerate() {
+            *row=k::rc_registration_new(id,j as u32).unwrap();
+            assert!(k::rc_registration_set(row,0,mask&(1<<j)!=0).unwrap());
+            k::rc_uniform_publish(&mut uniform,*row,32).unwrap();
+        }
+        let mut snapshot=k::RcSlotTable::default();
+        assert!(k::rc_keys_snapshot(id,expected.len() as u32,uniform,&rows,&mut snapshot).unwrap(),
+                "seed {seed} mask {mask} case {i}");
+        assert_eq!((snapshot.renderer,snapshot.slots),(id,expected.len() as u64));
+        let j=next(&mut seed)%rows.len();
+        let arena=[seed as u32,7,1,inputs[j],i as u32];
+        let range=k::RcSelection{name:1, words:1, count:3};
+        let mut actual=[0;5];
+        let timed=k::rc_registration_has(rows[j],0).unwrap();
+        let n=k::rc_selected_words(range,&arena,timed,&mut actual).unwrap() as usize;
+        assert_eq!(&actual[..n],expected[j].as_ref().unwrap().words,"seed {seed} mask {mask} index {j}");
+        passes+=1;
+    }
+    passes
+}
+
 fn main(){
+    let registrations=registration_cases();
     let tracks = replay_tracks();
     let mut seed=849153312u64;
     let mut ok=0;
@@ -102,7 +161,11 @@ fn main(){
         let mut data=baseline.encode();
         let mut p=k::rc_bundle_begin(baseline.0.len() as u32,&mut scratch).unwrap() as usize;
         for (s,r) in &baseline.0{
-            p+=k::rc_bundle_append(s.name.as_bytes(),&s.words,&r.key.0,r.text,&mut scratch[p..]).unwrap() as usize;
+            let range=k::RcSelection{name:1,words:1,count:s.words.len().try_into().unwrap()};
+            let mut pool=vec![i as u32];
+            pool.extend_from_slice(&s.words);
+            pool.push(seed as u32);
+            p+=k::rc_bundle_append(range,s.name.as_bytes(),&pool,&r.key.0,r.text,&mut scratch[p..]).unwrap() as usize;
         }
         assert_eq!(&scratch[..p],data.as_slice(),"seed {seed} encode {baseline:?}");
         let len=data.len();
@@ -146,5 +209,5 @@ fn main(){
         }
         cases+=1;
     }
-    println!("{{\"track_inputs\":{tracks},\"tables\":{cases},\"accepted\":{ok},\"refused\":{bad},\"tokens\":{token_count},\"namespaces\":{scopes},\"assembly\":{prefix},\"hashes\":{hashes}}}");
+    println!("{{\"registrations\":{registrations},\"track_inputs\":{tracks},\"tables\":{cases},\"accepted\":{ok},\"refused\":{bad},\"tokens\":{token_count},\"namespaces\":{scopes},\"assembly\":{prefix},\"hashes\":{hashes}}}");
 }

@@ -3,7 +3,39 @@
 The ten entries in inventory.csv count an additional terminal empty row
 per file. They total 2,413 lines versus 2,403 in the lane brief.
 The ledger retains the inventory counts to satisfy oracle/join.py.
-No shared schema edits requested.
+
+### Shared imports for keyed.rs at aa4e82d684
+
+The keys group imports RcRegistrationState, RcUniformState and
+rc_registration_has from registered.lsrk, rc_uniform_timed from
+binding.lsrk, RcSlotTable, rc_slots_new and rc_slot_commit from
+slots.lsrk, and RcSelection and RcPreparedKeys from types.lsrk.
+rc_keys_snapshot checks the committed cursor returned by
+SlotRoutes::next against a dense slice of registration headers.
+The slot binding and uniform code still belong to the lead. No
+duplicate definitions or new ABI records are needed for these calls.
+
+The first argument of both rc_bundle_append and rc_selected_words is
+now RcSelection. The adapter lends one name and a range into u32
+words. It uses selector 0 on the individual registration even when
+the shared uniform has already acquired the time tail.
+
+### Missing publication interface for keyed.rs (189 inventory lines)
+
+* Registered currently exposes renderer, owner and flags. Please supply
+  a read loan by committed slot for the producer name, source, recorded
+  bit, optional RcSelection and backing word range, named-part spans,
+  pixel attachment and current shader text. A missing selection and an
+  empty selection have different results.
+* RcSlotTable owns the route cursor. It has no shader key storage. Please
+  supply a checked renderer operation that consumes RcPreparedKeys, its
+  immutable image and the current route table. Recheck renderer and slot
+  count, then atomically publish the canonical table, the per-slot 32-byte
+  keys and optional pixel key to the resident slots and device. Retain
+  the old installation on refusal. Expose the device's made-any and
+  eager state plus the renderer's pixel membership for this transaction.
+* Selector 0 and RcUniformState cover all current timing needs.
+  Keep the sticky session writer separate from per-registration timing.
 
 The keys check reuses the production join and stages only under the
 configured target. The renderer can continue to call the existing

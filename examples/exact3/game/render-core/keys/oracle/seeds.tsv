@@ -12,7 +12,7 @@ suffix	if suffix.len>source.len	if suffix.len>=source.len
 commit	renderer==prepared	renderer!=prepared
 record	slots==0	slots!=0
 prepare	return not made	return made
-timed	dst[src.len+1]=0	dst[src.len+1]=1
+timed	dst[selection.count+1]=0	dst[selection.count+1]=1
 registration	if not record: return 1	if record: return 1
 pack_mask	if steps[i]!=0: mask	if steps[i]==0: mask
 step	if t<one: dst[i]=a	if t<=one: dst[i]=a
@@ -36,3 +36,6 @@ join_refusals	not errors.push(10)	not errors.push(32)
 diagnostic	 is keyed for another text	 is keyed for other text
 typed_masks	if steps[i]>1: return 5	if steps[i]>2: return 5
 decode_root	table.root=12	table.root=11
+slot_snapshot	snapshot=candidate	snapshot=rc_slots_new(renderer:)
+slot_time	field: 0) and not timed	field: 0) and timed
+word_start	src[selection.words+i]	src[i]

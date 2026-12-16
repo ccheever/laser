@@ -12,7 +12,7 @@ if [[ "$mode" == check && "${RC_JOIN_CHECK:-}" != 1 ]]; then
     cmp ../vendor/base/text.lsrk "$latest/text.lsrk"
     echo "Matched base text in $latest"
 fi
-python3 ../oracle/group.py "$mode"
+python3 oracle/keys_group.py "$mode"
 if [[ "$mode" == check ]]; then
     python3 oracle/edges.py
     if [[ "${RC_JOIN_CHECK:-}" != 1 ]]; then exec python3 oracle/integrate.py; fi

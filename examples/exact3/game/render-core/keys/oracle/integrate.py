@@ -13,7 +13,9 @@ sys.path[:0] = [str(root/'oracle'), str(root/'oracle/adapter')]
 import join
 import overlay
 import baked
-from key_routes import witnesses
+import bypass
+from key_routes import witnesses, changes
+bypass.replacements.update(changes)
 
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
 rust = Path(os.environ['RUST_TREE']).resolve()
@@ -32,7 +34,8 @@ def run(*cmd, cwd=work, label=None, env=None, fault=None):
         short = short.replace(str(path),'$'+key)
     commands.append(dict(command=short,exit=p.returncode,fault=fault))
     if fault is not None:
-        assert p.returncode and 'BYPASSED '+fault in p.stdout, (fault,p.stdout[-1000:])
+        marker = 'REPLACED '+fault[8:] if fault.startswith('replace_') else 'BYPASSED '+fault
+        assert p.returncode and marker in p.stdout, (fault,p.stdout[-1000:])
     elif p.returncode:
         raise SystemExit(short+'\n'+p.stdout[-3000:])
     return p.stdout
@@ -51,12 +54,12 @@ for name,n in [('keys',8),('key_refusals',7),('track_text',7)]:
     cases[name]=re.findall(r'test '+name+r'::([\w:]+)(?: - should panic)? \.\.\. ok',log)
     assert len(cases[name])==n, (name,cases)
 print('Cargo results',results,flush=True)
-bypasses=witnesses(run,work,tree,log)
+bypasses,replacements=witnesses(run,work,tree,log)
 cases['baked_probe'] = baked.check(run,work,tree,laser,log)
 report = dict(commands=commands,archive_sha256=digest,source_sha256=joined['sha256'],
               packages=['exact-game-render-core','exact-game-2d'],programs=len(results),
               passed=sum(int(a) for a,b in results),ignored=sum(int(b) for a,b in results),
-              cases=cases,refused_bypasses=bypasses,lean={k:joined[k] for k in ['native64','wasm32']})
+              cases=cases,refused_bypasses=bypasses,refused_replacements=replacements,lean={k:joined[k] for k in ['native64','wasm32']})
 (work/'integration.json').write_text(json.dumps(report,indent=2)+'\n')
 if len(sys.argv)==1:
     path=group/'evidence.json'

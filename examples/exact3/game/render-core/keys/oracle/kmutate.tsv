@@ -1,44 +1,44 @@
 file	line	was	became	result	reason
-keys/keys.lsrk	10	dst.len<32	false	refused	-
-keys/keys.lsrk	10	<	<=	refused	-
-keys/keys.lsrk	10	false	true	refused	-
-keys/keys.lsrk	12	true	false	refused	-
-keys/keys.lsrk	18	not present	true	refused	-
-keys/keys.lsrk	18	not	(removed)	refused	-
-keys/keys.lsrk	19	baked	true	refused	-
-keys/keys.lsrk	19	baked	false	refused	-
-keys/keys.lsrk	20	!=	==	refused	-
-keys/keys.lsrk	20	and	or	refused	-
-keys/keys.lsrk	20	dev and digest!=rc_text_digest(text)	false	refused	-
-keys/keys.lsrk	23	not	(removed)	refused	-
-keys/keys.lsrk	24	base_compare(a: key,b: wanted.as_slice())!=0	true	refused	-
-keys/keys.lsrk	29	<	<=	refused	-
-keys/keys.lsrk	29	dst.len<12	true	refused	-
-keys/keys.lsrk	29	dst.len<12	false	refused	-
-keys/keys.lsrk	37	or	and	refused	-
-keys/keys.lsrk	37	>	>=	refused	-
-keys/keys.lsrk	37	!=	==	refused	-
-keys/keys.lsrk	37	need>as_u64(dst.len) or key.len!=32 or not gd_utf8(name)	true	refused	-
-keys/keys.lsrk	37	not	(removed)	refused	-
-keys/keys.lsrk	41	<	<=	refused	-
-keys/keys.lsrk	48	pos>s.len or s.len-pos<48	true	refused	-
-keys/keys.lsrk	50	>	>=	refused	-
-keys/keys.lsrk	50	n>s.len-pos-48	true	refused	-
-keys/keys.lsrk	54	>	>=	refused	-
-keys/keys.lsrk	64	!=	==	refused	-
-keys/keys.lsrk	64	cmp!=0	false	refused	-
-keys/keys.lsrk	70	i>=n	false	refused	-
-keys/keys.lsrk	70	i>=n	true	refused	-
-keys/keys.lsrk	73	x!=y	true	refused	-
-keys/keys.lsrk	74	<	<=	refused	-
-keys/keys.lsrk	79	s.len<12 or not s.eq_at(0,b"EXGSKEY1")	false	refused	-
-keys/keys.lsrk	79	not	(removed)	refused	-
-keys/keys.lsrk	83	<	<=	refused	-
-keys/keys.lsrk	85	key==0	false	refused	-
-keys/keys.lsrk	86	i!=0 and not rc_key_less(s:,left: prior,right: pos)	false	refused	-
-keys/keys.lsrk	86	!=	==	refused	-
-keys/keys.lsrk	86	i!=0 and not rc_key_less(s:,left: prior,right: pos)	true	refused	-
-keys/keys.lsrk	95	key==0	true	refused	-
+keys/keys.lsrk	12	false	true	refused	-
+keys/keys.lsrk	12	<	<=	refused	-
+keys/keys.lsrk	12	dst.len<32	false	refused	-
+keys/keys.lsrk	14	true	false	refused	-
+keys/keys.lsrk	20	not present	false	refused	-
+keys/keys.lsrk	21	baked	true	refused	-
+keys/keys.lsrk	22	!=	==	refused	-
+keys/keys.lsrk	22	and	or	refused	-
+keys/keys.lsrk	23	native	false	refused	-
+keys/keys.lsrk	25	not rc_text_key(text:,edit dst: wanted.as_mut_slice())	true	refused	-
+keys/keys.lsrk	25	not rc_text_key(text:,edit dst: wanted.as_mut_slice())	false	refused	-
+keys/keys.lsrk	26	base_compare(a: key,b: wanted.as_slice())!=0	false	refused	-
+keys/keys.lsrk	31	dst.len<12	false	refused	-
+keys/keys.lsrk	31	<	<=	refused	-
+keys/keys.lsrk	38	>	>=	refused	-
+keys/keys.lsrk	40	!=	==	refused	-
+keys/keys.lsrk	40	>	>=	refused	-
+keys/keys.lsrk	44	<	<=	refused	-
+keys/keys.lsrk	51	pos>s.len or s.len-pos<48	true	refused	-
+keys/keys.lsrk	51	or	and	refused	-
+keys/keys.lsrk	53	>	>=	refused	-
+keys/keys.lsrk	53	n>s.len-pos-48	false	refused	-
+keys/keys.lsrk	57	count>(s.len-a-44)/4	false	refused	-
+keys/keys.lsrk	67	!=	==	refused	-
+keys/keys.lsrk	67	cmp!=0	false	refused	-
+keys/keys.lsrk	67	cmp!=0	true	refused	-
+keys/keys.lsrk	73	false	true	refused	-
+keys/keys.lsrk	76	x!=y	false	refused	-
+keys/keys.lsrk	76	!=	==	refused	-
+keys/keys.lsrk	76	x!=y	true	refused	-
+keys/keys.lsrk	77	<	<=	refused	-
+keys/keys.lsrk	82	not	(removed)	refused	-
+keys/keys.lsrk	86	<	<=	refused	-
+keys/keys.lsrk	88	key==0	false	refused	-
+keys/keys.lsrk	89	not	(removed)	refused	-
+keys/keys.lsrk	89	i!=0 and not rc_key_less(s:,left: prior,right: pos)	false	refused	-
+keys/keys.lsrk	89	i!=0 and not rc_key_less(s:,left: prior,right: pos)	true	refused	-
+keys/keys.lsrk	89	!=	==	refused	-
+keys/keys.lsrk	98	key==0	false	refused	-
+keys/keys.lsrk	98	key==0	true	refused	-
 keys/shader.lsrk	7	<	<=	refused	-
 keys/shader.lsrk	8	text[i]==10	false	refused	-
 keys/shader.lsrk	8	==	!=	refused	-
@@ -79,43 +79,46 @@ keys/shader.lsrk	52	not gd_utf8(text)	true	refused	-
 keys/shader.lsrk	52	not gd_utf8(text)	false	refused	-
 keys/shader.lsrk	52	not	(removed)	refused	-
 keys/shader.lsrk	53	true	false	refused	-
-keys/keyed.lsrk	4	and	or	refused	-
-keys/keyed.lsrk	4	==	!=	refused	-
-keys/keyed.lsrk	4	==	!=	refused	-
-keys/keyed.lsrk	8	not record	true	refused	-
-keys/keyed.lsrk	8	not	(removed)	refused	-
-keys/keyed.lsrk	8	not record	false	refused	-
-keys/keyed.lsrk	8	1	2	refused	-
-keys/keyed.lsrk	8	1	0	refused	-
-keys/keyed.lsrk	9	pixel	true	refused	-
-keys/keyed.lsrk	9	pixel	false	refused	-
-keys/keyed.lsrk	9	2	3	refused	-
-keys/keyed.lsrk	9	2	1	refused	-
-keys/keyed.lsrk	10	not declared	false	refused	-
-keys/keyed.lsrk	10	not declared	true	refused	-
-keys/keyed.lsrk	10	not	(removed)	refused	-
-keys/keyed.lsrk	10	3	2	refused	-
-keys/keyed.lsrk	10	3	4	refused	-
-keys/keyed.lsrk	11	0	1	refused	-
-keys/keyed.lsrk	15	==	!=	refused	-
-keys/keyed.lsrk	15	0	1	refused	-
-keys/keyed.lsrk	19	not	(removed)	refused	-
-keys/keyed.lsrk	25	timed	false	refused	-
-keys/keyed.lsrk	25	timed	true	refused	-
-keys/keyed.lsrk	25	2	3	refused	-
-keys/keyed.lsrk	25	2	1	refused	-
-keys/keyed.lsrk	26	n>as_u64(dst.len)	true	refused	-
-keys/keyed.lsrk	26	n>as_u64(dst.len)	false	refused	-
-keys/keyed.lsrk	26	>	>=	refused	-
-keys/keyed.lsrk	27	<	<=	refused	-
-keys/keyed.lsrk	29	timed	false	refused	-
-keys/keyed.lsrk	29	timed	true	refused	-
-keys/keyed.lsrk	30	0xffffffff	0x100000000	refused	-
-keys/keyed.lsrk	30	0xffffffff	0xfffffffe	refused	-
-keys/keyed.lsrk	31	+	-	refused	-
-keys/keyed.lsrk	31	1	0	refused	-
-keys/keyed.lsrk	31	0	1	refused	-
-keys/keyed.lsrk	31	1	2	refused	-
+keys/keyed.lsrk	12	committed!=headers.len or uniform.mode>1	false	refused	-
+keys/keyed.lsrk	12	false	true	refused	-
+keys/keyed.lsrk	12	!=	==	refused	-
+keys/keyed.lsrk	12	committed!=headers.len or uniform.mode>1	true	refused	-
+keys/keyed.lsrk	12	>	>=	refused	-
+keys/keyed.lsrk	12	or	and	refused	-
+keys/keyed.lsrk	17	false	true	refused	-
+keys/keyed.lsrk	17	row.flags>31	true	refused	-
+keys/keyed.lsrk	18	rc_registration_has(row:,field: 0) and not timed	true	refused	-
+keys/keyed.lsrk	18	and	or	refused	-
+keys/keyed.lsrk	18	not	(removed)	refused	-
+keys/keyed.lsrk	18	false	true	refused	-
+keys/keyed.lsrk	18	rc_registration_has(row:,field: 0) and not timed	false	refused	-
+keys/keyed.lsrk	19	not rc_slot_commit(edit table: candidate,header: row)	false	refused	-
+keys/keyed.lsrk	19	false	true	refused	-
+keys/keyed.lsrk	21	true	false	refused	-
+keys/keyed.lsrk	26	and	or	refused	-
+keys/keyed.lsrk	26	==	!=	refused	-
+keys/keyed.lsrk	26	==	!=	refused	-
+keys/keyed.lsrk	30	not record	false	refused	-
+keys/keyed.lsrk	30	not record	true	refused	-
+keys/keyed.lsrk	30	not	(removed)	refused	-
+keys/keyed.lsrk	31	pixel	true	refused	-
+keys/keyed.lsrk	32	not declared	true	refused	-
+keys/keyed.lsrk	32	not	(removed)	refused	-
+keys/keyed.lsrk	32	not declared	false	refused	-
+keys/keyed.lsrk	37	==	!=	refused	-
+keys/keyed.lsrk	41	not	(removed)	refused	-
+keys/keyed.lsrk	46	selection.words>src.len or selection.count>src.len-selection.words	true	refused	-
+keys/keyed.lsrk	46	>	>=	refused	-
+keys/keyed.lsrk	46	selection.words>src.len or selection.count>src.len-selection.words	false	refused	-
+keys/keyed.lsrk	46	or	and	refused	-
+keys/keyed.lsrk	48	timed	false	refused	-
+keys/keyed.lsrk	48	timed	true	refused	-
+keys/keyed.lsrk	49	n>as_u64(dst.len)	true	refused	-
+keys/keyed.lsrk	49	n>as_u64(dst.len)	false	refused	-
+keys/keyed.lsrk	49	>	>=	refused	-
+keys/keyed.lsrk	50	<	<=	refused	-
+keys/keyed.lsrk	52	timed	true	refused	-
+keys/keyed.lsrk	52	timed	false	refused	-
 keys/snippet.lsrk	7	!=	==	refused	-
 keys/snippet.lsrk	7	as_u64(before.len)!=as_u64(fields)*4 or now.len!=before.len	true	refused	-
 keys/snippet.lsrk	7	as_u64(before.len)!=as_u64(fields)*4 or now.len!=before.len	false	refused	-

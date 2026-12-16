@@ -5,7 +5,7 @@ impl ShaderKeys {
         for (selection,row) in &self.0{
             let start=bytes.len();
             bytes.resize(start+48+selection.name.len()+4*selection.words.len(),0);
-            let n=k::rc_bundle_append(selection.name.as_bytes(),&selection.words,&row.key.0,row.text,&mut bytes[start..]).unwrap();
+            let n=k::rc_bundle_append(k::RcSelection { name: 1, words: 0, count: selection.words.len().try_into().unwrap() },selection.name.as_bytes(),&selection.words,&row.key.0,row.text,&mut bytes[start..]).unwrap();
             assert_eq!(n as usize,bytes.len()-start);
         }
         bytes

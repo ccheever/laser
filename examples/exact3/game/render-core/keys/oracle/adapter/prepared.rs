@@ -1,7 +1,17 @@
+    fn key_slots(&self) -> k::RcSlotTable {
+        let headers: Vec<_> = self.slots.iter().map(|s| s.registered.header).collect();
+        let mut snapshot = k::RcSlotTable::default();
+        assert!(k::rc_keys_snapshot(
+            self.identity, self.producer_of.next(), self.globals, &headers, &mut snapshot,
+        ).unwrap(), "inconsistent renderer registration headers");
+        snapshot
+    }
+
     pub fn prepare_shader_keys(&self, keys: ShaderKeys) -> Result<PreparedKeys, String> {
         if !k::rc_prepare_keys(self.gpu.made_any()).unwrap() {
             return Err("shader keys are installed after a frame made a module; fix: install them before the first frame".into());
         }
+        let slots = self.key_slots();
         let table = keys.encode();
         let mut answers = Vec::new();
         for slot in &self.slots {
@@ -19,7 +29,7 @@
         let mut state = k::RcPreparedKeys::default();
         let mut image = vec![0; table.len() + answers.len()];
         let result = k::rc_renderer_prepare_shader_keys(
-            self.identity, self.slots.len().try_into().unwrap(), &table, &answers, &mut state, &mut image,
+            slots.renderer, slots.slots.try_into().unwrap(), &table, &answers, &mut state, &mut image,
         ).unwrap();
         assert_ne!(result, u64::MAX, "invalid staged shader rows");
         image.truncate(result as u32 as usize);
@@ -31,11 +41,12 @@
 
     pub fn commit_shader_keys(&mut self, prepared: PreparedKeys) {
         let PreparedKeys { state, image } = prepared;
-        let mut output = vec![0; 32 * self.slots.len()];
+        let slots = self.key_slots();
+        let mut output = vec![0; 32 * slots.slots as usize];
         assert!(
-            k::rc_key_commit(self.identity, self.slots.len() as u64, state.renderer, state.slots as u64).unwrap()
+            k::rc_key_commit(slots.renderer, slots.slots, state.renderer, state.slots as u64).unwrap()
                 && k::rc_renderer_commit_shader_keys(
-                    self.identity, self.slots.len().try_into().unwrap(), &state, &image, &mut output,
+                    slots.renderer, slots.slots.try_into().unwrap(), &state, &image, &mut output,
                 ).unwrap(),
             "shader keys prepared for another renderer's registrations; fix: prepare them on this renderer, after its last producer"
         );

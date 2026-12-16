@@ -168,7 +168,7 @@ edge replay checks an empty field name, a missing second length, malformed
 diagnostic queries and an eight-byte diagnostic arena. That final test
 rebuilds the same writer with a bounded arena in the test module only.
 
-## Timing and memory
+## Timing and memory at 29d9d50908
 
 Use 3,000 plain and timed assemblies alternately, one fixed producer
 string, rotating arm order and three warmups. The statistic is the
@@ -191,7 +191,7 @@ queries the size, allocates the exact result and checks UTF-8. For the
 builder, two passes plus a fresh table for each insertion can become
 quadratic. Measure repeated inserts and lookups before adoption.
 
-## Verification at 3214567e
+## Verification at 29d9d50908 using compiler 3214567e
 
 The reference is Exact3 fa6a2bcc with rustc 1.100.1. The group verifies
 340 of 566 sites on each target and keeps 226 runtime checks. The
@@ -295,3 +295,96 @@ line per file. The brief counts 2,403 lines. All ten paths reached rung
 source ownership. Further work depends on the public map representation,
 the renderer and device owners, Rust static reflection and the Rust
 macro expansion step. The group remains experimental.
+
+## Published registration and slot contracts at aa4e82d684
+
+The earlier numbers above are the checkpoint at 29d9d50908. The
+following checks use the merged lead sources and compiler 3214567e.
+The merge touched only generated evidence in this group. The first
+rerun was interrupted before completion when the lane assignment
+changed to the three published contracts for keyed.rs.
+
+The renderer exposes the committed count through SlotRoutes::next.
+rc_keys_snapshot takes this cursor, the actual renderer identity,
+a loan of the registration headers and the session writer. K calls
+rc_slots_new and rc_slot_commit on a private cursor in registration
+order. Only a complete matching prefix replaces the output. A foreign
+header, duplicate owner, wrong count, unknown selector bit or timed
+registration with a plain writer leaves the original output untouched.
+A timed session still allows a plain registration. That registration
+uses its own selector 0 when rc_selected_words copies its words.
+The caller repeats the check at commit, then rc_key_commit compares
+the prepared identity and count before publishing. The look routes
+are never copied. Each boundary costs one temporary Rust vector of
+headers and a linear validation pass. K scratch for this check is
+constant in the number of slots.
+
+rc_bundle_append and rc_selected_words now consume RcSelection.
+The name is supplied separately as a single string, so only the word
+range is used. K first validates the start and then the count against
+the remaining words. An empty range at the end is valid. Tests also
+exercise an interior range, an overlong range and u32::MAX as the
+start, and check that failed calls cannot change output bytes.
+The standalone runner stages the shared sources unchanged and strips
+imports for the same joined layout used by the lead. The separate
+imports.lsrk check replays the registration test with actual sibling
+imports, including the imported row array. It earns no extra case.
+
+The release differential constructs 256 renderers using the unmodified
+Rust Renderer, Registrar and Producer APIs. Each has eight registrations
+and one of the 256 possible timing masks. It draws a million seeded
+input cases from their selections, varying renderer identities, the
+chosen slot and surrounding words. It checks the cursor and compares
+the exact returned words with Rust. The million generated shader tables
+lend each selection as a nonzero subrange with decoy words on both
+sides. There were 380,634 accepted and 619,366 refused decodes.
+The other million-case comparisons for token spans, namespaces, modules
+and hash pairs agreed as before.
+
+The group approved 358/599 sites on both targets with 241 residuals.
+The production join approved 1,943/2,546 with 603 residuals each.
+All 399 vectors matched. The 25 main tests and two additional edge
+tests passed the three native arms and Wasm. The sibling recheck passed
+on all native arms. All 41 directed mutations were refused.
+
+The initial snapshot declaration failed with LSR0002, expected
+parameter name, found `out`. Renamed the loan snapshot. The reduced
+oracle first stopped at refusal.rs:72 with “registered a pipeline of
+role Color without a fragment stage”. The producer now supplies both
+stages. The corrected 1,024-case trial passed. A first full run stopped
+at `AssertionError: ('timed', 'dst[src.len+1]=0')`. That fault now
+changes the same second timing word relative to selection.count.
+New faults alter publication, timing admission and the selection start.
+
+The only edited K sources were keyed.lsrk and keys.lsrk. Both passed
+their unchanged controls then refused 40/40 generated mutations each.
+oracle/slot-sweep.json records the compiler pin and SHA-256 inputs.
+The other eleven files retain their receipts from 29d9d50908 on the
+same pin. The combined record is 453 refused out of 460, including
+the earlier token timeout and seven documented equivalent survivors.
+The repository gate passed in 40.11 seconds, including 22 caps tests
+and 2,371 checked references in 337 documents.
+
+The unmodified render-core and exact-game-2d programs passed 736 cases
+in 38 programs, with ten ignored in the ordinary run. The integration
+test detected 27 individual early returns. It then replaced the result
+of each successful keyed.rs binding plus rc_bundle_append. All eleven
+controls failed their positive witnesses as required. This covers the
+new snapshot, both range consumers and the registration selector.
+rc_shader_origin still uses direct.rs, the other controls use original
+Rust tests. The controls live only in the test binding.
+
+The updated bench runner uses the same shared units as replay. The
+21 paired checksums were again 236869. K assembly time was 46.53%
+below shipping Rust (95% interval 45.02 to 68.03% below) and 167.76%
+above Rust with the prebuilt prelude (125.77 to 701.19% above).
+Peak resident sizes were 2,228,224 bytes for shipping, 2,097,152 for
+K and 2,113,536 for flat Rust. The wide intervals and shared load
+limit the conclusions. The benchmark does not time the new slot scan.
+
+The separate hourly baked test passed with the delivery archive. Its
+eleven-crate warning check, link map, object scan, executable scan and
+golden selections all passed. The full ./check.sh exited successfully.
+No coverage row rose. The current shared contracts lack the live
+registration payloads and an operation for publishing all resident
+keys with the renderer and GPU. See NOTES.md for the requested loan.
