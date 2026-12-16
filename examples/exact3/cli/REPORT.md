@@ -2,6 +2,15 @@
 
 The CLI port remains experimental. Shipping Rust remains in place.
 
+## December 15, 22:53 Pacific
+
+The lifecycle run matched every named outcome in both suites.
+Both CLI runs passed 166 cases and failed one. Both verifier runs
+passed 24, failed two and ignored seven. The preview and publisher
+tests all passed with K selecting the response and generation.
+The native archive records 11,145 approvals and 5,853 residual checks.
+The root refused all 25 mutations. The original failures remain.
+
 ## December 15, 22:50 Pacific
 
 The listener and publication comparison matched all 252 schedules.

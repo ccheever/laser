@@ -179,7 +179,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 22604.472,
+    "elapsed_ms": 6255.949,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -643,8 +643,8 @@
     "seed": "4938004218644201785"
   },
   "integrated_lean": {
-    "approved": 11063,
-    "residual": 5839,
+    "approved": 11145,
+    "residual": 5853,
     "sources": [
       "manual/grammar.lsrk",
       "manual/words.lsrk",
@@ -779,6 +779,8 @@
       "dev/http.lsrk",
       "dev/assets.lsrk",
       "dev/serve.lsrk",
+      "dev/listener.lsrk",
+      "dev/publish.lsrk",
       "feedback/redact.lsrk",
       "feedback/surface.lsrk",
       "feedback/identity.lsrk",
@@ -852,6 +854,7 @@
       "process/vendor/op/request.lsrk",
       "process/finish.lsrk",
       "process/invoke.lsrk",
+      "process/diagnostic.lsrk",
       "shared/admission_context.lsrk",
       "shared/admission_guidance.lsrk",
       "shared/admission_ranges.lsrk",
