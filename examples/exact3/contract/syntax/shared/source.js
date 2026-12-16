@@ -9,6 +9,7 @@ const sections = ['@header:\n      text "Title"', '@header', '@header:', '@heade
   '@error when fail:\n      text error', '@sticky:\n      div\n    @sticky:\n      div',
   '@header {\n      div\n    }'].map(body=>'component Foo:\n  view:\n    '+body+'\n')
 const cases = [
+  'component App:\n  mutation save\n  mutation save\n',
   ...['"red"', '*"red"', '"red" | "green"', '*"red" | "green"', '"red" | *"green"',
       '"red" | "" | *"blå"', '"a" | "x|y" | "z"', '"one" | "two" | "three" | *"four"'
   ].flatMap(values=>['','component App:\n  view:\n    div\n', 'type Card = {shade: Colour}\n',
@@ -889,6 +890,36 @@ for(const mode of [23,27]) assert.match(run('component A:\n  /- props:\n    prop
 assert.match(run("",29),/^2 /)
 assert.match(run("",30),/^0 /)
 console.log(cases.length,"Wasm source projections matched pinned Rust, 17 refusal and component checks passed")
+
+const recovery=[]
+const declFailures=['enum Broken', 'strange', 'shape Old', 'component One {}', 'component Two:\n  actions:',
+   'enum Shade = "red" | "red"', 'component Three:\n  view {}', 'enum Missing = *"x" | *"y"']
+for(const a of declFailures) {
+  for(const b of declFailures)
+    recovery.push(a+'\n'+b+'\n')
+  recovery.push(a+'\ntimeline main\n'+a+'\ntimeline main\n')
+  recovery.push(a+'\ncomponent Valid:\n  view:\n    div\n'+a+'\n')
+}
+for(const n of [1,2,3,7,18,19,20,21,32]) recovery.push('unknown\n'.repeat(n))
+const memberFailures=['state', 'state x', 'derive = 1', 'derive missing', 'state x = 1 extra',
+   'derive x = 1 persist','state ready =','action bad(', 'tool save reads', 'task job',
+   'resource result', 'mutation save', 'sequence run', 'mutation save extra', 'derive total =']
+for (const a of memberFailures) {
+  for (const b of memberFailures) if(a!=='mutation save'||b!=='mutation save') recovery.push('component App:\n  '+a+'\n  '+b+'\n')
+  for(const tail of ['  view {}\n', '  actions:\n', '  state y = 1\n  derive x\n', 'enum Old\n'])
+    recovery.push('component App:\n  '+a+'\n'+tail)
+}
+for (const n of [18,19,20,21,24]) recovery.push('component App:\n'+'  state x\n'.repeat(n)+'enum Old\n')
+for(const error of ['enum Bad', 'unknown', 'component One:\n  state a', 'shape Legacy']) {
+  for(const body of ['text min(2, 3)', 'text map(rows, x => x)', 'text length(rows)', 'text filter(rows, x => x)']) {
+    const file='component Good:\n  view:\n    '+body+'\n'
+    recovery.push(file+error+'\n', error+'\n'+file)
+  }
+}
+const ordered=execFileSync("./oracle",["diagnostics"],{input:recovery.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(ordered.length,recovery.length)
+for(const [i,input] of recovery.entries()) assert.equal(run(input,80,true),ordered[i],input)
+console.log(recovery.length,"ordered source diagnostic lists matched Rust")
 
 const program='component App:\n  view:\n    Child()\ncomponent Child:\n  view:\n    column:\n      text "hey"\n'
 for(const mode of [4,5,6,7,8]) assert.match(run(program,mode),/^42 /)

@@ -4,7 +4,9 @@ fn cs_source_binding(component: u32, discard: bool, edit bindings: Arena[CsSourc
   let head=p.pos
   let keyword=cs_p_next(edit p:, tokens:)
   let ident=cs_p_ident(edit p:, tokens:, text:)
-  if ident.status!=0: return CS_NONE
+  if ident.status!=0:
+    let n=cs_p_name_message(tokens:, text:, id: p.pos, edit dst: msg)
+    return cs_ex_fail(edit x:, code: 10, at: cs_ex_token_span(tokens:, i: p.pos), n:)
   if not cs_ex_log(edit x:, edit side:, kind: 2, a: head, b: ident.value, c: 0): return CS_NONE
   let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: ident.value)
   let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: keyword.span)
@@ -13,7 +15,11 @@ fn cs_source_binding(component: u32, discard: bool, edit bindings: Arena[CsSourc
     ty=cs_source_type(edit msg:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
     if ty==CS_NONE: return CS_NONE
     if not cs_source_refine(action: CS_NONE, tag: 2, owner: component, name:, discard:, edit items: bindings, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit msg:): return CS_NONE
-  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"="): return CS_NONE
+  if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"="): return CS_NONE
+  let what=text.tail(keyword.text.start).take(keyword.text.end-keyword.text.start)
+  let missing=cs_p_on_its_line(p:, tokens:, what:, edit dst: msg)
+  if missing==CS_NONE: return cs_ex_full(edit x:)
+  if missing!=0: return cs_source_view_message(edit x:, edit msg:, site: cs_ex_token_span(tokens:, i: p.pos), prefix: b"syntax-expected-expression|", n: missing)
   var expr=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
   if expr==CS_NONE: return CS_NONE
   if cs_p_at_ident(p:, tokens:, text:, word: b"persist"):
@@ -28,7 +34,9 @@ fn cs_source_binding(component: u32, discard: bool, edit bindings: Arena[CsSourc
     persist=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 40, tag: 0, n: 2, a: name, b: site, c: 0, d: 0, e: 0, g: 0)
     if persist==CS_NONE: return CS_NONE
   let line=cs_p_item_end(edit p:, tokens:, text:)
-  if line.status!=0: return CS_NONE
+  if line.status!=0:
+    let n=cs_p_newline_message(tokens:, text:, id: p.pos, edit dst: msg)
+    return cs_ex_fail(edit x:, code: 11, at: cs_ex_token_span(tokens:, i: p.pos), n:)
   if ty!=CS_NONE:
     expr=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 23, a: expr, b: ty, c: 0, d: 0, at: keyword.span)
   return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 41, tag: 0, n: 3, a: name, b: expr, c: span, d: 0, e: 0, g: 0)
@@ -206,7 +214,7 @@ fn cs_source_mutation(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edi
   let head=p.pos
   let parsed=cs_p_mutation(edit p:, tokens:, text:, edit a: decl, replies: stack.take(0))
   if parsed.status==CS_STACK_FULL: return cs_ex_full(edit x:)
-  if parsed.status!=0: return CS_NONE
+  if parsed.status!=0: return cs_source_decl_failure(tokens:, text:, edit x:, a: decl, r: parsed, edit msg:)
   let id=parsed.value
   let token=decl[id+3]
   if not cs_ex_log(edit x:, edit side:, kind: 2, a: head, b: token, c: 0): return CS_NONE

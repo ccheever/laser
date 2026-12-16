@@ -459,7 +459,7 @@ fn cs_source_view_rest(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
     p.view_depth=depth+extra
   return CS_NONE
 
-fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: bool, edit chrome, edit slots: u32, edit decl, edit q: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8]) -> u32:
+fn cs_source_component(block: bool, edit refused: Arena[u32], edit items: Arena[CsSourceItem], disabled: bool, edit chrome, edit slots: u32, edit decl, edit q: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8]) -> u32:
   let at=p.pos
   let head=cs_p_next(edit p:, tokens:)
   let ident=cs_p_ident(edit p:, tokens:, text:)
@@ -593,6 +593,22 @@ fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: b
         id=cs_source_action(component: name, discard:, edit bindings:, edit q:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, empty:)
       else:
         id=cs_source_binding(component: name, discard:, edit bindings:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, typed: field==5, edit persist:)
+      if id==CS_NONE and not query and field<=13 and not discard and not disabled:
+        let status=cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit diagnostic: id)
+        if status==2: return cs_ex_full(edit x:)
+        if status!=1: return CS_NONE
+        if not refused.push(id): return cs_ex_full(edit x:)
+        // Discard the member's name and pending expression records.
+        // Its diagnostic is already part of the current document.
+        let tree=x.tree
+        x=before
+        x.tree=tree
+        if cs_p_peek2(p: saved, tokens:)==CS_T_IDENT:
+          if not cs_ex_log(edit x:, edit side:, kind: CS_SOURCE_HIDDEN, a: saved.pos, b: saved.pos+1, c: 0): return CS_NONE
+        let skipped=cs_p_skip_member(edit p:, tokens:, start: saved.pos)
+        p=saved
+        p.pos=skipped
+        continue
       if id==CS_NONE: return CS_NONE
       if discard:
         let end=p.pos

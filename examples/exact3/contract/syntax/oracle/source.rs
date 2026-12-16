@@ -674,6 +674,24 @@ fn main() {
     io::stdin().read_to_string(&mut inputs).unwrap();
     let mode = std::env::args().nth(1);
     for src in inputs.split_terminator('\0') {
+        if mode.as_deref() == Some("diagnostics") {
+            let errors = contract_syntax::parse_source_all(src, 47).unwrap_err();
+            let mut hash = 0u32;
+            let mut size = 0;
+            let mut add = |n: u32| hash = hash.wrapping_mul(257).wrapping_add(n);
+            for e in &errors {
+                for n in [e.span.line, e.span.col, e.span.end_col, e.span.source_id] {
+                    add(n);
+                }
+                for s in [e.id, e.message.as_str()] {
+                    size += s.len();
+                    add(s.len() as u32);
+                    word(&mut add, s);
+                }
+            }
+            println!("{} {size} {hash}", errors.len());
+            continue;
+        }
         match contract_syntax::parse_source(src, 47) {
             Ok(f) if mode.is_some() => {
                 use contract_syntax::{Expr, Node, inline};

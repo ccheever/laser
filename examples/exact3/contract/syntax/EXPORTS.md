@@ -518,8 +518,16 @@ adapter, fixture or host parsing callback enters the module.
   calls, free calls first and methods second, in encounter order
   within each group. Each type 135 row retains the name, if_action,
   in_block and the original diagnostic for the loader. No file is
-  opened by this reader. Some types, other declarations and
-  multi-error recovery remain open.
+  opened by this reader.
+* On a supported syntax refusal, cs_source_read resumes at the next
+  top-level declaration or recoverable component member. Use
+  lease.errors and cs_file_diagnostic in increasing index order.
+  Completed scans merge deferred call and property errors by source
+  position and preserve ties. The normal limit is 20 errors. A
+  component can finish its current group of member diagnostics
+  before the limit applies. Retired spellings can bypass truncation.
+  The public error lease contains no partial File. Some productions,
+  recovery effects and malformed child inputs remain open.
   A status 4 reply is never a successful partial parse.
 
 ## expanded.lsrk and calls.lsrk

@@ -68,6 +68,7 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
   if a.generation!=1: return 9
   if reply.status==1:
     if a.root!=4294967295 or a.errors==0: return 10
+    if mode==80: return cs_probe_all_errors(a:, edit left:, edit la:, cells:, ranges:, buf:, edit summary:)
     return cs_probe_diagnostic(a:, edit left:, edit la:, cells:, ranges: ranges, kinds: kinds, buf: buf, edit summary:, edit output:)
   var right: Arena[CsAstEntry]=arena_new(0)
   var lb: Arena[CsAstEdge]=arena_new(0)
@@ -2163,3 +2164,36 @@ fn test_cs_reject_component_sections() -> bool:
   if legacy!=1 or s[0]!=2 or s[1]!=8 or s[2]!=9 or not sink.as_slice().eq_at(0,b"syntax-legacy-brace-block"): return false
   let typo=cs_probe_small(src: b"component A:\n  actions:\n", mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return typo==1 and s[0]==2 and s[1]==3 and s[2]==10 and sink.as_slice().eq_at(0,b"syntax-unknown-sectionunknown section \x60actions\x60: did you mean \x60action\x60?")
+
+fn cs_probe_all_errors(a: CsAstLease, edit left: Arena[CsAstEntry], edit la: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], buf: Slice[u8], edit summary: Slice[u32]) -> u32:
+  var h: u32=0
+  var bytes: u32=0
+  for i in 0..<a.errors:
+    let d=cs_file_diagnostic(lease: a, edit entries: left, edit links: la, cells:, index: i)
+    if d.node==4294967295: return 11
+    let at=cs_ast_span(lease: a, edit entries: left, cells:, node: d.span)
+    h=((h*%257+%at.line)*%257+%at.col)*%257+%at.end_col
+    h=h*%257+%at.source_id
+    let size=ranges[2*d.code+1]-ranges[2*d.code]
+    let n=ranges[2*d.message+1]-ranges[2*d.message]
+    bytes+=size+n
+    h=cs_probe_word(hash: h*%257+%size, id: d.code, spans: ranges, bytes: buf)
+    h=cs_probe_word(hash: h*%257+%n, id: d.message, spans: ranges, bytes: buf)
+  summary[0]=a.errors
+  summary[1]=bytes
+  summary[2]=h
+  return 52
+
+fn test_cs_recover_members() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let status=cs_probe_small(src: b"component App:\n  state x\n  derive y =\n", mode: 80, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==52 and s[0]==2 and s[1]==220 and s[2]==1122373741
+
+fn test_cs_recover_declarations() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let status=cs_probe_small(src: b"enum Old\ncomponent One {}\nunknown\n", mode: 80, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==52 and s[0]==3 and s[1]==522 and s[2]==1691703562

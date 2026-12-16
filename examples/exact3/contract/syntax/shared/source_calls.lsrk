@@ -16,13 +16,14 @@ fn cs_source_expression_logs(edit side: Slice[u32], start, end: u32) -> bool:
 // Actions in a members block are resolved by the loader.
 // Collect names only after all slashdash rollbacks have finished.
 // Both functions and actions can shadow a built-in across components.
-fn cs_source_keys(block: CsRange, tokens: Slice[u32], text: Slice[u8], side: Slice[u32], logs: u32, edit keys: Slice[u32]) -> u32:
+fn cs_source_keys(block: CsRange, tokens: Slice[u32], text: Slice[u8], side: Slice[u32], logs: u32, hidden: bool, edit keys: Slice[u32]) -> u32:
   var count: u32=0
   for i in 0..<logs:
-    if side[4*i]!=2: continue
+    let masked=hidden and side[4*i]==CS_SOURCE_HIDDEN
+    if side[4*i]!=2 and not masked: continue
     let at=side[4*i+1]
     if at>=block.start and at<block.end: continue
-    if not cs_ex_is(tokens:, text:, i: at, word: b"fn") and not cs_ex_is(tokens:, text:, i: at, word: b"action") and not cs_ex_is(tokens:, text:, i: at, word: b"type"): continue
+    if not masked and not cs_ex_is(tokens:, text:, i: at, word: b"fn") and not cs_ex_is(tokens:, text:, i: at, word: b"action") and not cs_ex_is(tokens:, text:, i: at, word: b"type"): continue
     let name=cs_token_at(tokens:, idx: side[4*i+2])
     if count>=keys.len/2: return CS_NONE
     keys[2*count]=name.text.start
@@ -80,4 +81,48 @@ fn cs_source_calls(block: CsRange, host: bool, edit items: Arena[CsSourceItem], 
       continue
     prior[count]=id
     count+=1
+  return count
+
+// A refused declaration can hide a free call. A method, in contrast,
+// is shadowed only by a declaration that was actually installed.
+const CS_SOURCE_HIDDEN: u32=13
+
+fn cs_source_recover(edit p: CsParser, start: u32, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit side, edit decl: Slice[u32]) -> bool:
+  p.hidden=0
+  if not cs_p_refused(edit p:, start:, no_components: false, tokens:, text:, edit hidden: decl): return false
+  for i in 0..<p.hidden:
+    if not cs_ex_log(edit x:, edit side:, kind: CS_SOURCE_HIDDEN, a: start, b: decl[2*i+1], c: 0): return false
+  p.hidden=0
+  if p.pos==start:
+    let step=cs_p_next(edit p:, tokens:)
+  let next=cs_p_skip_to_declaration(edit p:, tokens:)
+  return next>start
+
+// The cursor's timeline keys share the public diagnostic buffer.
+// Copy the parse errors only after the last timeline has been read.
+fn cs_source_diagnostics(edit refused: Arena[u32], edit prior: Slice[u32]) -> bool:
+  if refused.len>prior.len: return false
+  for i in 0..<refused.len: prior[i]=refused.at(i)
+  return true
+
+// Preserve insertion order on a tie, including ties between a
+// deferred call diagnostic and a diagnostic from a later pass.
+fn cs_source_order(edit prior: Slice[u32], count: u32, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], buf: Slice[u8]) -> u32:
+  var retired=false
+  for i in 0..<count:
+    let id=prior[i]
+    let key=cs_tree_range(id: cs_ex_cell(rows:, cells:, id:, field: 0), ranges:)
+    if cs_p_retired_id(id: buf.tail(key.start).take(key.end-key.start)): retired=true
+    let at=cs_ex_cell(rows:, cells:, id:, field: 2)
+    let line=cs_ex_cell(rows:, cells:, id: at, field: 0)
+    let col=cs_ex_cell(rows:, cells:, id: at, field: 1)
+    var j=i
+    while j>0:
+      let prev=cs_ex_cell(rows:, cells:, id: prior[j-1], field: 2)
+      let row=cs_ex_cell(rows:, cells:, id: prev, field: 0)
+      if row<line or (row==line and cs_ex_cell(rows:, cells:, id: prev, field: 1)<=col): break
+      prior[j]=prior[j-1]
+      j-=1
+    prior[j]=id
+  if not retired and count>CS_MAX_REFUSALS: return CS_MAX_REFUSALS
   return count

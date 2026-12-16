@@ -3025,3 +3025,11 @@ including spelling and timer hints. Unknown disabled members skip
 one member and an absent name after slashdash is an error. The
 section success check now finds each section by its source string.
 The previous numeric indices drifted as cases were prepended.
+
+Recovery accumulates syntax error IDs separately from the timeline
+token loan. Before resolving calls it publishes those diagnostics
+to the ordered buffer. Refused names can suppress a free-call error
+without shadowing a method. Member recovery retains its diagnostic
+rows through a later refusal in the same component. The Rust probe
+uses parse_source_all to check the count, UTF-8 length and an
+ordered digest over each code, message and four span fields.

@@ -180,7 +180,7 @@ fn cs_source_lengths(x: CsEx, edit lengths: Slice[u32], root, errors: u32) -> u3
   if root==CS_NONE: return 2
   return 0
 
-fn cs_source_resolve(block: CsRange, src: Slice[u8], edit lines: Slice[u32], tokens, side: Slice[u32], text: Slice[u8], edit decl: Slice[u32], edit items: Arena[CsSourceItem], source_id: u32, edit x: CsEx, edit stack, edit prior: Slice[u32], edit msg: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit lengths: Slice[u32]) -> u32:
+fn cs_source_resolve(recovered: u32, block: CsRange, src: Slice[u8], edit lines: Slice[u32], tokens, side: Slice[u32], text: Slice[u8], edit decl: Slice[u32], edit items: Arena[CsSourceItem], source_id: u32, edit x: CsEx, edit stack, edit prior: Slice[u32], edit msg: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit lengths: Slice[u32]) -> u32:
   if msg.len<6: return 2
   let logs=x.logs
   var host=false
@@ -192,9 +192,9 @@ fn cs_source_resolve(block: CsRange, src: Slice[u8], edit lines: Slice[u32], tok
     if list.start!=list.end:
       host=true
       break
-  let size=cs_source_keys(block:, tokens:, text:, side:, logs:, edit keys: decl)
+  let size=cs_source_keys(block:, tokens:, text:, side:, logs:, hidden: true, edit keys: decl)
   if size==CS_NONE: return 2
-  var count=cs_source_calls(block:, host:, edit items:, tokens:, text:, side:, keys: decl.take(size), methods: false, begin: 0, edit x:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:)
+  var count=cs_source_calls(block:, host:, edit items:, tokens:, text:, side:, keys: decl.take(size), methods: false, begin: recovered, edit x:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:)
   if count==CS_NONE: return 2
   for i in 0..<logs:
     if side[4*i]!=7: continue
@@ -210,7 +210,11 @@ fn cs_source_resolve(block: CsRange, src: Slice[u8], edit lines: Slice[u32], tok
     if id==CS_NONE: return 2
     prior[count]=id
     count+=1
-  var errors=cs_source_calls(block:, host:, edit items:, tokens:, text:, side:, keys: decl.take(size), methods: true, begin: count, edit x:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:)
+  var visible=size
+  if recovered!=0:
+    visible=cs_source_keys(block:, tokens:, text:, side:, logs:, hidden: false, edit keys: decl)
+    if visible==CS_NONE: return 2
+  var errors=cs_source_calls(block:, host:, edit items:, tokens:, text:, side:, keys: decl.take(visible), methods: true, begin: count, edit x:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:)
   if errors==CS_NONE: return 2
   var components: u32=0
   var properties: u32=0
@@ -230,7 +234,9 @@ fn cs_source_resolve(block: CsRange, src: Slice[u8], edit lines: Slice[u32], tok
       if id==CS_NONE: return 2
       prior[errors]=id
       errors+=1
-  if errors!=0: return cs_source_lengths(x:, edit lengths:, root: CS_NONE, errors:)
+  if errors!=0:
+    let total=cs_source_order(edit prior:, count: errors, rows:, cells:, ranges:, buf:)
+    return cs_source_lengths(x:, edit lengths:, root: CS_NONE, errors: total)
   let margins=cs_source_margins(src:, tokens:, side:, edit lines:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit msg:)
   if x.status!=0: return 2
   let root=cs_source_seal(buf:, margins:, tokens:, side:, edit items:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit stack:, source_id:)
@@ -238,13 +244,13 @@ fn cs_source_resolve(block: CsRange, src: Slice[u8], edit lines: Slice[u32], tok
 
 const CS_SOURCE_EX: Slice[u8]=b"syntax-duplicate-declaration\x00syntax-expression-depth\x00syntax-id-carrier\x00syntax-enum-match\x00syntax-slashdash-placement\x00syntax-refused-idiom\x00syntax-expected-expression\x00syntax-legacy-boolean-op\x00syntax-keyword-as-value\x00syntax-method-call\x00syntax-callback-view\x00syntax-named-argument\x00syntax-record-field-colon\x00syntax-record-empty-update\x00syntax-empty-block\x00contract-match-arms\x00syntax-unterminated-template-expr\x00syntax-template-expr\x00syntax-unit-mismatch\x00syntax-enum-variant\x00syntax-enum-empty\x00syntax-media-unsupported\x00syntax-legacy-brace-block\x00syntax-nested-optional\x00syntax-refinement-range\x00syntax-enum\x00syntax-no-two-way-binding\x00syntax-no-out-member\x00syntax-duplicate-attr\x00"
 
-fn cs_source_failure(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], msg: Slice[u8], edit prior: Slice[u32], edit lengths: Slice[u32]) -> u32:
+fn cs_source_failure(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], msg: Slice[u8], edit diagnostic: u32) -> u32:
   let code=x.status
   if code==CS_EX_FULL: return 2
   if not ((code>=400 and code<=414) or code==8 or code==10 or code==11 or (code>=101 and code<=129)): return 4
   let at=x.error
   let n=x.size
-  if n>msg.len or prior.len==0: return 2
+  if n>msg.len: return 2
   x.status=0
   var id=CS_NONE
   if code==400:
@@ -264,14 +270,15 @@ fn cs_source_failure(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64]
   else:
     id=cs_source_error(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, table: CS_SOURCE_ERRORS, code: code-8, message: msg.take(n), at:)
   if id==CS_NONE: return 2
-  prior[0]=id
-  return cs_source_lengths(x:, edit lengths:, root: CS_NONE, errors: 1)
+  diagnostic=id
+  return 1
 
 fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, source_id: u32, edit decl, edit stack, edit side, edit lines, edit prior: Slice[u32], edit msg: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit lengths: Slice[u32]) -> u32:
   var items: Arena[CsSourceItem]=arena_new(0)
   var x=cs_ex_new()
   var p=cs_p_init(count)
   p.source=src.len
+  var refused: Arena[u32]=arena_new(0)
   var timelines: u32=0
   var theme=CS_NONE
   var block=CsRange(start: 0, end: 0)
@@ -290,9 +297,11 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
     var result=CS_NONE
     var n: u32=0
     let before=x
+    let previous=refused.len
     if child.status==0:
       if op==CS_D_END:
-        return cs_source_resolve(block:, src:, edit lines:, tokens:, side:, text:, edit decl:, edit items:, source_id:, edit x:, edit stack:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit lengths:)
+        if not cs_source_diagnostics(edit refused:, edit prior:): return 2
+        return cs_source_resolve(recovered: refused.len, block:, src:, edit lines:, tokens:, side:, text:, edit decl:, edit items:, source_id:, edit x:, edit stack:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit lengths:)
       if op==CS_D_SEPARATOR:
         p.pos=p.pos+1
         continue
@@ -314,72 +323,46 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
       else if op==CS_D_SOURCE:
         slot=21
         result=cs_source_endpoint(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:, edit a: decl)
-        if result==CS_NONE:
-          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_ROUTES:
         slot=1
         result=cs_source_routes(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:, edit a: decl, edit q: lines)
-        if result==CS_NONE:
-          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
-        if not discard: routes=true
+        if result!=CS_NONE and not discard: routes=true
       else if op==CS_D_COLLECTION:
         result=cs_source_collection(edit p:, tokens:, text:, discard:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit a: decl, edit msg:)
-        if result==CS_NONE:
-          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_ASSERT:
         slot=CS_SOURCE_ASSERT
         result=cs_source_assert(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
-        if result==CS_NONE:
-          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_API:
         result=cs_source_api(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit lines:, edit msg:, edit items:, discard:)
-        if result==CS_NONE:
-          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_APP:
         slot=CS_SOURCE_APP
         result=cs_source_app(first: app, discard:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
-        if result==CS_NONE:
-          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
-        if not discard: app=head
+        if result!=CS_NONE and not discard: app=head
       else if op==CS_D_PREVIEW:
         slot=CS_SOURCE_PREVIEW
         result=cs_source_preview(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
-        if result==CS_NONE:
-          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_DATA:
         slot=CS_SOURCE_DATA
         result=cs_source_data(discard:, edit items:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
-        if result==CS_NONE:
-          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_STYLE:
         slot=7
         result=cs_source_style(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:, edit q: lines)
-        if result==CS_NONE:
-          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_DECORATION or op==CS_D_ATOM:
         slot=8
         if op==CS_D_ATOM: slot=10
         result=cs_source_decoration(atom: op==CS_D_ATOM, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
-        if result==CS_NONE:
-          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_COLOR_PROFILE:
         slot=14
         result=cs_source_profile(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
-        if result==CS_NONE:
-          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_THEME:
         slot=15
         var first=theme
         if discard: first=CS_NONE
         result=cs_source_theme(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:, prior: first)
-        if result==CS_NONE:
-          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
-        if not discard: theme=head
+        if result!=CS_NONE and not discard: theme=head
       else if op==CS_D_KEYFRAMES:
         slot=12
         result=cs_source_keyframes(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit values: lines, edit msg:)
-        if result==CS_NONE:
-          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_TIMELINE:
         var seen=timelines
         if discard: seen=0
@@ -401,30 +384,22 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
         else:
           if op==CS_D_ENUM: slot=6
           result=cs_source_slate(discard:, edit items:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:, edit decl:, edit q: lines, variants: op==CS_D_ENUM)
-        if result==CS_NONE:
-          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_FN:
         slot=20
         result=cs_source_function(discard:, edit items:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:, edit decl:)
-        if result==CS_NONE:
-          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_PROPERTY:
         slot=24
         result=cs_source_property(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:, edit a: decl, edit q: lines)
-        if result==CS_NONE:
-          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_COMPONENT or op==CS_D_MEMBERS:
         slot=26
         if op==CS_D_MEMBERS: slot=27
         var chrome=CS_NONE
         var slots=CS_NONE
-        result=cs_source_component(block: op==CS_D_MEMBERS, edit items:, disabled: discard, edit chrome:, edit slots:, edit decl:, edit q: lines, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:)
-        if result==CS_NONE:
-          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
-        if not discard and op==CS_D_MEMBERS: block=CsRange(start: head, end: p.pos)
-        if not discard and slots!=CS_NONE:
+        result=cs_source_component(block: op==CS_D_MEMBERS, edit refused:, edit items:, disabled: discard, edit chrome:, edit slots:, edit decl:, edit q: lines, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:)
+        if result!=CS_NONE and not discard and op==CS_D_MEMBERS: block=CsRange(start: head, end: p.pos)
+        if result!=CS_NONE and not discard and slots!=CS_NONE:
           if not items.push(CsSourceItem(field: CS_SOURCE_NAMED_SLOTS, row: slots, head:)): return 2
-        if not discard and chrome!=CS_NONE:
+        if result!=CS_NONE and not discard and chrome!=CS_NONE:
           if not items.push(CsSourceItem(field: CS_SOURCE_CHROME, row: chrome, head:)): return 2
       else if op==CS_D_FONT or op==CS_D_SOUND or op==CS_D_TEST or op==CS_D_LAUNCH:
         var step: u32=1
@@ -446,10 +421,26 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
           child=CsResult(status: CS_P_DECLARATION, value: p.pos)
       else:
         return 4
-      if child.status==0 and not discard and (slot==CS_SOURCE_DATA or slot==12 or slot==14 or slot==21 or slot==25 or slot==26 or slot==27):
+      if child.status==0 and result!=CS_NONE and not discard and (slot==CS_SOURCE_DATA or slot==12 or slot==14 or slot==21 or slot==25 or slot==26 or slot==27):
         n=cs_source_repeated(edit items:, tokens:, rows:, cells:, ranges:, buf:, field: slot, result:, edit msg:)
         if n!=0: child=CsResult(status: CS_P_DUPLICATE, value: head)
-    if child.status!=0:
+    var failed=false
+    if child.status==0 and result==CS_NONE:
+      // Rewind the speculative rows and side effects before allocating
+      // the diagnostic. Keep the error site and message from the child.
+      let attempt=x
+      x=before
+      if refused.len>previous: x.tree=attempt.tree
+      x.status=attempt.status
+      x.error=attempt.error
+      x.size=attempt.size
+      let status=cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit diagnostic: result)
+      if status!=1: return status
+      failed=true
+    else if child.status!=0:
+      let tree=x.tree
+      x=before
+      if refused.len>previous: x.tree=tree
       let code=child.status
       if code<8: return 2
       var idx=child.value
@@ -462,8 +453,17 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
       else:
         result=cs_source_error(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, table: CS_SOURCE_ERRORS, code: code-8, message: msg.take(n), at:)
       if result==CS_NONE: return 2
-      prior[0]=result
-      return cs_source_lengths(x:, edit lengths:, root: CS_NONE, errors: 1)
+      failed=true
+    if failed and not refused.push(result): return 2
+    if refused.len>=CS_MAX_REFUSALS:
+      if not cs_source_diagnostics(edit refused:, edit prior:): return 2
+      return cs_source_lengths(x:, edit lengths:, root: CS_NONE, errors: refused.len)
+    if failed:
+      let resume=p.pos
+      p=saved
+      p.pos=resume
+      if not cs_source_recover(edit p:, start: saved.pos, tokens:, text:, edit x:, edit side:, edit decl:): return 2
+      continue
     if result==CS_NONE or p.pos<=head: return 2
     if discard:
       let end=p.pos
