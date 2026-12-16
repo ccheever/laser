@@ -64,43 +64,51 @@ fn main() {
             5 if faces != 0 => raw[10] = 0xff,
             _ => (),
         }
-        let r = reference::decode_packed_run(&raw);
-        let k = adapter::decode_packed_run(&raw);
-        match (r, k) {
-            (None, None) => invalid += 1,
-            (Some(a), Some(b)) => {
-                valid += 1;
-                assert_eq!(
-                    (a.total_advance.to_bits(), a.glyphs.len()),
-                    (b.total_advance.to_bits(), b.glyphs.len()),
-                    "{raw:?}"
-                );
-                for (x, y) in a.glyphs.iter().zip(&b.glyphs) {
-                    assert_eq!(
-                        (
-                            x.id,
-                            &x.face_key,
-                            x.advance.to_bits(),
-                            x.x_offset.to_bits(),
-                            x.y_offset.to_bits(),
-                            x.utf16_index
-                        ),
-                        (
-                            y.id,
-                            &y.face_key,
-                            y.advance.to_bits(),
-                            y.x_offset.to_bits(),
-                            y.y_offset.to_bits(),
-                            y.utf16_index
-                        ),
-                        "{raw:?}"
-                    );
-                }
-            }
-            _ => panic!("case {i}: {raw:?}"),
+        if compare_wire(&raw, i) {
+            valid += 1;
+        } else {
+            invalid += 1;
         }
     }
     println!("{maps} {valid} {invalid} {}", longest_face());
+}
+
+fn compare_wire(raw: &[u8], i: usize) -> bool {
+    let r = reference::decode_packed_run(raw);
+    let k = adapter::decode_packed_run(raw);
+    match (r, k) {
+        (None, None) => false,
+        (Some(a), Some(b)) => {
+            assert_eq!(
+                (a.total_advance.to_bits(), a.glyphs.len()),
+                (b.total_advance.to_bits(), b.glyphs.len()),
+                "{raw:?}"
+            );
+            for (x, y) in a.glyphs.iter().zip(&b.glyphs) {
+                assert_eq!(
+                    (
+                        x.id,
+                        &x.face_key,
+                        x.advance.to_bits(),
+                        x.x_offset.to_bits(),
+                        x.y_offset.to_bits(),
+                        x.utf16_index
+                    ),
+                    (
+                        y.id,
+                        &y.face_key,
+                        y.advance.to_bits(),
+                        y.x_offset.to_bits(),
+                        y.y_offset.to_bits(),
+                        y.utf16_index
+                    ),
+                    "{raw:?}"
+                );
+            }
+            true
+        }
+        _ => panic!("case {i}: {raw:?}"),
+    }
 }
 
 // A single packed face can occupy the entire u16 span. Test all lead
@@ -117,10 +125,9 @@ fn longest_face() -> usize {
     for b in 0..=255u8 {
         raw[last] = b;
         for n in [raw.len() - 1, raw.len()] {
-            let rust = reference::decode_packed_run(&raw[..n]);
-            let port = adapter::decode_packed_run(&raw[..n]);
             assert_eq!(
-                rust, port,
+                compare_wire(&raw[..n], cases),
+                n == raw.len() && b < 128,
                 "maximum name, final byte {b}, buffer length {n}"
             );
             cases += 1;
