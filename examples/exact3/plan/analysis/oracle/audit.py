@@ -16,12 +16,18 @@ for name in ['laser_syntax','laser_ir','laser_pilot']:
     command.extend(['--extern',name+'='+str(lib)])
 subprocess.run([*command,'oracle/pilot.rs','-o',pilot],check=True)
 os.environ.update(PA_PILOT=str(pilot),PYTHONDONTWRITEBYTECODE='1')
-files=[Path(n) for n in sys.argv[1:]] or sorted(src.glob('*.lsrk'))
+if not sys.argv[1:]: raise SystemExit('specify changed K files')
+files=[Path(n) for n in sys.argv[1:]]
 for k in files:
     assert k.name.isascii() and k.stem.isidentifier() and k.suffix=='.lsrk'
     table=out/(k.stem+'.tsv')
     if table.exists(): raise FileExistsError(table)
-    result=subprocess.run(['kmutate',k.name,'--root','.','--run','python3 oracle/mutate.py '+k.name,
-                           '--jobs','1','--out',table])
+    fast='python3 oracle/mutate.py '+k.name
+    result=subprocess.run(['kmutate',k.name,'--root','.','--fast',fast,'--run',fast+' --wasm',
+                           '--max','40','--jobs','2','--out',table])
     if result.returncode not in (0,1) or not table.exists() or '\ttimeout\t' in table.read_text():
         raise RuntimeError(k)
+
+    from sweeps import inputs
+    pin=os.environ.get('K_PIN') or os.environ['LASER_PIN']
+    table.with_suffix('.sha256').write_text(pin+' '+inputs(src,pin)+'\n')
