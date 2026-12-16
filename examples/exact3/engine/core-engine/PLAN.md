@@ -137,3 +137,15 @@ from engine, and the engine group schedules that drain. The publish group
 implements revision decisions. The Engine trait implementation forwards
 its entry points there. Later groups' test fixtures do not constrain the
 order of earlier groups' independent production builds.
+
+## Joined session build at aa4e82d684
+
+The immutable types file and parent directory imports remain the
+source of each shared layout. Select `--target=native64` for Lean
+verification and `--owner CeSnapshotMount` for the native combined
+archive. Owner selection implies native and disallows a simultaneous
+target flag. Keep the ordinary wasm32 build. The independent owners
+for projection, commands, receiver, publisher and drawing use distinct
+symbol prefixes. Apply the routes consumer conversion after staging
+all group modules. The ledger, queue and bound command payloads each
+have one writer across these transforms.

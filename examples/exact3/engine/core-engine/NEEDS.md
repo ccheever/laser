@@ -93,3 +93,27 @@ height bits and clear flag with one commit or refusal.
 Web's engine request is published in shared/web.lsrk. The live
 exact-core-eval operation remains the evaluator owner's responsibility.
 The four web callers account for 2,295 lines outside this crate.
+
+## Cross-crate requests at aa4e82d684
+
+* Core-plan should accept an ordered loan of canvas Plan IDs for
+  evaluate_canvas_surfaces and expose surface_by_node until mutation.
+  Data needs the typed HostFacts candidate, plan values, kept keys,
+  due transaction and answer delivery. Input needs shown_target,
+  pending-drop and measurement operations on that same session.
+* Core and scene should project an active entry by visit, node, outlet
+  and generation, with the matching NodeNumbers. Give the publication
+  owner an install or release operation for StagedNumbers with the
+  PublishedRows, child and native tables and moved Sides. Input needs
+  access to the Revision apply and fold operations for this token.
+* Engine API should lend authenticated Turn, ReplyEpoch, DrawIdentity,
+  DrawRequest, DrawList and dialog payloads, and run registered
+  collectors on the typed revision with its numbering grant.
+* Core-eval should consume CeDevScope with its live route metadata,
+  returning either a plan Value handle or the original trap and pc.
+  Kernel-style should provide ks_style_tree_node and ordered theme
+  token reads including missing names. Plan helpers still own property
+  conversion, keyframes, theme lookup and icon and face resolution.
+* Contract should transfer compiled source locations and directory
+  payloads together with the Plan. The live reader, token set and
+  active regions must refer to the same epoch for inspection.
