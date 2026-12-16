@@ -455,3 +455,24 @@ bindings and 871 tests passed on native O3, ASan/UBSan, Pilot and wasm32.
 The spelling tests cover every short output length and a logical
 quote end above u32::MAX. Three of the five earlier spelling survivors
 now fail. The other two give equivalent results on every capacity.
+
+## Selecting a source
+
+The graph adapter lends a captured set of contracts, syntax and
+compiler objects. K checks a held revision before file selection,
+chooses declaration lookup or ID discovery, asks for a pre-edit
+compile to filter possible collisions and checks mounted sites.
+The caller check precedes the declaration check. A successful
+argument proof publishes its own edit. Otherwise K requests the
+mapped element and checks that its path is inside the app. A written
+property needs compiler admission even when it looks constant.
+
+Forty additional location captures include four different component
+bodies, stale names, revisions and ranges, an overlay and an authored
+computed argument. The full adapter compared all 846 answers. It
+compares the path, preimage, candidate, diff, source and replacement
+coordinates and replacement, or the diagnostic and range. The K
+replay checks the decisions on captured places and names. Provider
+failures before contract enumeration are compared by the adapter.
+Rust still supplies the authored graph, compile session, parser and
+the operations on their owned objects.

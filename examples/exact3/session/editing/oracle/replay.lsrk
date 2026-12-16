@@ -1280,3 +1280,93 @@ pub fn test_ses_edit_spelling_capacity() -> bool:
 		if ses_edit_expectation(file: b"app",text: b"x",first: 0,end: 1,edit position: place.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(i))!= -1: return false
 		if place[1]!=100: return false
 	return ses_edit_expectation(file: b"app",text: b"x",first: 0,end: 1,edit position: place.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(as_u32(n)))==n
+
+fn ses_edit_location_note(code: i64, file, detail, expected: Slice[u8], first, end: u32) -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	if expected.len==0 or expected.len>256: return false
+	if ses_edit_location_text(code:,file:,id: b"",detail:,argument: false,first:,end:,edit dst: dst.as_mut_slice().take_mut(expected.len-1))!= -1: return false
+	let n=ses_edit_location_text(code:,file:,id: b"",detail:,argument: false,first:,end:,edit dst: dst.as_mut_slice().take_mut(expected.len))
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+fn ses_edit_location_case(input: Slice[u8], held, caller, revision, current, version, note: Slice[u8], expected: i64) -> bool:
+	var data: FixedArray[u32,17]=fixed_new()
+	var index: FixedArray[u32,1]=fixed_new()
+	if input.len!=68 or not ses_edit_unpack(src: input,edit dst: data.as_mut_slice()): return false
+	let empty=b""
+	let read=ses_edit_locate(op: 0,row: data.as_slice().take(9),revision:,current:,present: current.len!=0,reply: false,components: empty,edit index: index.as_mut_slice())
+	if read<0: return read==expected and ses_edit_location_note(code: read,file: held,detail: empty,expected: note,first: 0,end: 0)
+	if read!=1: return false
+	let action=ses_edit_read_file(held: data[0]!=0,selected: held,name: b"app.contract",utf8: true,parsed: true)
+	if data[0]==0 and action!=1: return false
+	if data[0]!=0 and action!=2 and action!=3: return false
+	if action==3: data[8]=0
+	var op: u32=1
+	var reply=false
+	for i in 0..<12:
+		let code=ses_edit_locate(op:,row: data.as_slice().take(9),revision: empty,current: empty,present: false,reply:,components: empty,edit index: index.as_mut_slice())
+		if code<0: return code==expected and ses_edit_location_note(code:,file: held,detail: empty,expected: note,first: data[9],end: data[10])
+		if code==9 or code==12 or code==13: return code==expected
+		if code==2:
+			data[6]=1
+			data[5]=0
+		else if code==3:
+			data[7]=data[6]
+		else if code==4:
+			data[6]=1
+		else if code==5:
+			reply=ses_edit_mapped_site(file: caller,mapped: b"app.contract",revision: version,current:,bounds: data.as_slice().tail(13),caller: true)
+		else if code==6:
+			reply=ses_edit_mapped_site(file: held,mapped: b"app.contract",revision:,current:,bounds: data.as_slice().tail(9).take(4),caller: false)
+		else if code==7:
+			reply=true
+		else:
+			return false
+		op=as_u32(code)
+	return false
+
+fn ses_edit_test_admit(nodes, attrs, names, head, property: Slice[u8], action: i64) -> bool:
+	var tree: FixedArray[u32,128]=fixed_new()
+	var pos: FixedArray[u32,4]=fixed_new()
+	var fields: FixedArray[u32,256]=fixed_new()
+	if not ses_edit_unpack(src: nodes,edit dst: tree.as_mut_slice()): return false
+	if not ses_edit_unpack(src: head,edit dst: pos.as_mut_slice()): return false
+	if not ses_edit_unpack(src: attrs,edit dst: fields.as_mut_slice()): return false
+	let data=tree.as_slice().take(nodes.len/4)
+	let rows=fields.as_slice().take(attrs.len/4)
+	if ses_edit_admit(root: b"/app",path: b"/app2/app.contract",names:,property:,nodes: data,head: pos.as_slice(),attrs: rows,compiled: true)!= -9: return false
+	if ses_edit_admit(root: b"/app",path: b"/app/app.contract",names:,property:,nodes: data,head: pos.as_slice(),attrs: rows,compiled: true)!=11: return false
+	return ses_edit_admit(root: b"/app/.",path: b"/app/app.contract",names:,property:,nodes: data,head: pos.as_slice(),attrs: rows,compiled: false)==action
+
+pub fn test_ses_edit_graph_errors() -> bool:
+	let file=b"app.contract"
+	if ses_edit_read_file(held: true,selected: file,name: file,utf8: false,parsed: false)!= -2: return false
+	if ses_edit_read_file(held: true,selected: file,name: file,utf8: true,parsed: false)!= -3: return false
+	if ses_edit_read_file(held: true,selected: file,name: file,utf8: true,parsed: true)!=2: return false
+	if ses_edit_read_file(held: true,selected: file,name: b"other.contract",utf8: true,parsed: true)!=3: return false
+	if ses_edit_read_file(held: false,selected: file,name: file,utf8: true,parsed: true)!=1: return false
+	if not ses_edit_location_note(code: -2,file:,detail: b"",expected: b"app.contract is not UTF-8",first: 0,end: 0): return false
+	if not ses_edit_location_note(code: -3,file:,detail: b"syntax",expected: b"app.contract: syntax",first: 0,end: 0): return false
+	return ses_edit_location_note(code: -7,file:,detail: b"",expected: b"The shared node has no authored declaration. Reopen the app before editing.",first: 0,end: 0)
+
+pub fn test_ses_edit_graph_components() -> bool:
+	var row: FixedArray[u32,9]=fixed_new()
+	var index: FixedArray[u32,1]=fixed_new()
+	let components=b"\x00\x01\x01"
+	row[4]=1
+	row[5]=3
+	if ses_edit_locate(op: 1,row: row.as_slice(),revision: b"",current: b"",present: false,reply: false,components:,edit index: index.as_mut_slice())!=2: return false
+	if ses_edit_locate(op: 2,row: row.as_slice(),revision: b"",current: b"",present: false,reply: false,components:,edit index: index.as_mut_slice())!= -4 or index[0]!=1: return false
+	row[4]=2
+	if ses_edit_locate(op: 1,row: row.as_slice(),revision: b"",current: b"",present: false,reply: false,components:,edit index: index.as_mut_slice())!=3: return false
+	row[1]=1
+	if ses_edit_locate(op: 7,row: row.as_slice(),revision: b"",current: b"",present: false,reply: false,components:,edit index: index.as_mut_slice())!=8: return false
+	if ses_edit_locate(op: 8,row: row.as_slice(),revision: b"",current: b"",present: false,reply: false,components:,edit index: index.as_mut_slice())!= -7: return false
+	row[8]=1
+	return ses_edit_locate(op: 8,row: row.as_slice(),revision: b"",current: b"",present: false,reply: false,components:,edit index: index.as_mut_slice())==9
+
+fn ses_edit_graph_argument(id, name, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	if expected.len==0 or expected.len>256: return false
+	if ses_edit_location_text(code: -4,file: b"",id:,detail: name,argument: true,first: 0,end: 0,edit dst: dst.as_mut_slice().take_mut(expected.len-1))!= -1: return false
+	let n=ses_edit_location_text(code: -4,file: b"",id:,detail: name,argument: true,first: 0,end: 0,edit dst: dst.as_mut_slice().take_mut(expected.len))
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)

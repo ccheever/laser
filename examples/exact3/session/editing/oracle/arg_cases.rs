@@ -1,5 +1,6 @@
 use contract_syntax::VisitSpans;
-use exact_session::{authored::Sources, edit::Refusal};
+use crate::site_sources::Sources;
+use exact_session::edit::Refusal;
 use exact_session_host::StyleChange;
 use std::ops::Range;
 include!("arg_input.rs");

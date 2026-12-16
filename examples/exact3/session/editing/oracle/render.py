@@ -17,6 +17,55 @@ def replay():
     s=Path("oracle/replay.lsrk").read_text()
     for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")):
         row=json.loads(raw)
+        if row[0]=="locate":
+            _,info,out=row
+            tag,text,id,prop,value,place,call,expect,revision,current,version,mapped,physical,resolution,projection=info
+            pack=lambda seq: lit(b"".join(int(x).to_bytes(4,"little") for x in seq))
+            if projection:
+                nodes,attrs,names,head=projection
+                assert out[0]==1
+                s+=f"""
+pub fn test_ses_edit_graph_admit_{i}() -> bool:
+	return ses_edit_test_admit(nodes: {pack(nodes)},attrs: {pack(attrs)},names: {lit(names)},head: {pack(head)},property: {lit(prop)},action: {10 if tag=="written" else 11})
+"""
+            # Parser and compiler failures occur in the graph provider before
+            # any authored file is loaned. Their full errors are compared by
+            # the live adapter. Duplicate admission is covered by choice.
+            if tag in ("parse","invalid","duplicate"):
+                assert out[0]==2
+                continue
+            if tag=="computed":
+                assert out[0]==2 and text[slice(*out[3])]=="Badge(label=currentId)"
+                s+=f"""
+pub fn test_ses_edit_graph_computed_{i}() -> bool:
+	return ses_edit_graph_argument(id: {lit(id)},name: b"label",expected: {lit(out[1])})
+"""
+                continue
+            note=""
+            if out[0]==1:
+                code=12 if out[8] is not None else (9 if place else 13)
+            elif out[2]=="session.expectation":
+                code=9
+            else:
+                note=out[1]
+                if "changed since the selection" in note:
+                    code=-1
+                elif "selected range" in note:
+                    code=-8
+                elif "selected caller" in note:
+                    code=-5
+                else:
+                    assert "selected declaration" in note
+                    code=-6
+            def spans(a):
+                return a[1:] if a else [0,0]
+            fields=[bool(place),bool(mapped),bool(call),revision is not None,0,tag=="implicit",0,0,bool(resolution)]
+            fields+=spans(place)+spans(mapped)+spans(call)+spans(physical)
+            s+=f"""
+pub fn test_ses_edit_graph_location_{i}() -> bool:
+	return ses_edit_location_case(input: {pack(fields)},held: {lit(place[0] if place else "")},caller: {lit(call[0] if call else "")},revision: {lit(revision)},current: {lit(current)},version: {lit(version)},note: {lit(note)},expected: {code})
+"""
+            continue
         if row[0]=="remove":
             _,nodes,head,attrs,names,prop,answer,_=row
             pack=lambda seq: lit(b"".join(x.to_bytes(4,"little") for x in seq))

@@ -141,3 +141,14 @@ the source does not parse:	the source cannot parse:
 if row[5]<=i or row[5]>nodes.len/8	if row[5]<=i or row[5]>=2
 if attrs[a]==0: continue	if attrs[a]!=0: continue
 names.eq_at(start,property): return (as_u64(i+1)<<32)	names.eq_at(start,property): return (as_u64(i+2)<<32)
+if not utf8: return -2	if not utf8: return -3
+if base_compare(a: selected,b: name)==0: return 2	if base_compare(a: selected,b: name)!=0: return 2
+bounds[1]!=bounds[3]	bounds[1]==bounds[3]
+return not caller or base_compare(a: revision,b: current)==0	return not caller or base_compare(a: revision,b: current)!=0
+if compiled: return 11	if compiled: return 10
+names.eq_at(start,property): return 10	names.eq_at(start,property): return 11
+if op==5 and not reply: return -5	if op==5 and reply: return -5
+if op==6 and not reply: return -6	if op==6 and reply: return -6
+if reply: return 12	if not reply: return 12
+if op<=2 and not held: return 3	if op<=2 and held: return 3
+The selected range	The held range

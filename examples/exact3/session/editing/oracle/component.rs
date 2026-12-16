@@ -21,6 +21,7 @@ include!("arg_cases.rs");
 include!("value_cases.rs");
 include!("apply_cases.rs");
 include!("recorded_cases.rs");
+include!("locate_cases.rs");
 #[cfg(not(adapted))]
 include!("derives.rs");
 include!("literal_input.rs");
@@ -120,6 +121,7 @@ pub fn cases() {
     argument_cases();
     value_cases();
     apply_cases();
+    location_cases();
     instructions();
     numbers();
     for count in [1, 3, 50, 400] {
