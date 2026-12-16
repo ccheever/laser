@@ -13,6 +13,17 @@ mod meta_bridge {
 use exact_js_test262::meta;
 
 fn check_text(s: &str) {
+    let width = 1 + s.len() % 29;
+    assert_eq!(
+        meta_bridge::paged(s, width, false).map(|x| x.0),
+        meta::parse(s),
+        "{s:?}"
+    );
+    assert_eq!(
+        meta_bridge::paged(s, width, true).unwrap().1,
+        meta::opens_strict(s),
+        "{s:?}"
+    );
     assert_eq!(meta_bridge::parse(s), meta::parse(s), "{s:?}");
     assert_eq!(meta_bridge::opens_strict(s), meta::opens_strict(s), "{s:?}");
     assert_eq!(
@@ -24,6 +35,52 @@ fn check_text(s: &str) {
 
 fn differential(root: &Path, paths: &[String], limit: usize) {
     door_cases(limit);
+    let long = "x".repeat((1 << 20) - 2);
+    for input in [
+        format!("/*{long}*/'use strict'"),
+        format!("/*---flags: [a,{long}💡,b]---*/"),
+        format!("/*---negative:\n  phase: {long}💡\u{7}---*/"),
+        format!("{long}/*---includes:\n - z\n---*/"),
+    ] {
+        assert_eq!(meta_bridge::parse(&input), meta::parse(&input));
+        assert_eq!(
+            meta_bridge::opens_strict(&input),
+            meta::opens_strict(&input)
+        );
+    }
+    let mut m = meta::Meta::default();
+    m.flags = vec![long.clone(), format!("{long}💡")];
+    for name in [
+        "",
+        long.as_str(),
+        &format!("{long}💡"),
+        &format!("{long}💡x"),
+    ] {
+        assert_eq!(meta_bridge::flag_in(&m.flags, name), m.flag(name));
+    }
+    for text in [
+        "/*---flags:\n - x\n  - \nincludes: [' a ', ' ' , # y \n b ,c]---*/",
+        "/*---negative:\n  phase: parse\n  type: E\nnegative:\n  type: X---*/",
+        "/*---negative:\n  phase: parse\n  type: E\nnegative:\n  phase: runtime---*/",
+        "/*---negative:\n  phase: resolution\n  type: E---*/",
+        "/*---negative:\n  phase: runtime\n  type: E---*/",
+        "/*---negative:\n  phase: runtime-x\n  type: E---*/",
+        "/*---flags: [one, 'two',\r\n   three]\nfeatures: y---*/",
+        "//x\n/* y */ 'use strict'",
+    ] {
+        for width in 1..=17 {
+            assert_eq!(
+                meta_bridge::paged(text, width, false).map(|x| x.0),
+                meta::parse(text),
+                "{text}"
+            );
+            assert_eq!(
+                meta_bridge::paged(text, width, true).unwrap().1,
+                meta::opens_strict(text),
+                "{text}"
+            );
+        }
+    }
     for p in paths {
         if let Ok(s) = std::fs::read_to_string(root.join(p)) {
             check_text(&s);
@@ -74,8 +131,10 @@ fn differential(root: &Path, paths: &[String], limit: usize) {
         "noStrict",
     ];
     let mut count = 0;
-    let stock = exact_js_test262::totals::Totals::default();
-    let replay = report::Totals::default();
+    let mut stock = exact_js_test262::totals::Totals::default();
+    let mut replay = report::Totals::default();
+    stock.add("test/dir/f.js", &State::Passed);
+    replay.add("test/dir/f.js", &State::Passed);
     for i in 0..limit {
         let mut s = String::new();
         if i % 3 == 0 {
@@ -109,6 +168,26 @@ fn differential(root: &Path, paths: &[String], limit: usize) {
             replay.compare(&ledger),
             stock.compare(&ledger),
             "{ledger:?}"
+        );
+        let state = match i % 4 {
+            0 => State::Failed(s.clone()),
+            1 => State::Refused(s.clone(), s.clone()),
+            2 => State::Trapped(s.clone()),
+            _ => State::Unsupported(s.clone()),
+        };
+        assert_eq!(
+            report::reason(&state),
+            reference::reason(&state),
+            "{state:?}"
+        );
+        assert_eq!(report::directory(&s), reference::directory(&s), "{s:?}");
+        let mut meta = meta::Meta::default();
+        meta.flags = vec![s.clone(), "other".into(), String::new()];
+        let flag = if i % 2 == 0 { s.as_str() } else { "raw" };
+        assert_eq!(
+            meta_bridge::flag_in(&meta.flags, flag),
+            meta.flag(flag),
+            "{s:?}"
         );
         check_text(&s);
         diff_suite(&s, i);

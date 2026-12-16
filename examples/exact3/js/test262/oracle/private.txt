@@ -498,3 +498,41 @@ pub fn test_wire_stderr() -> bool:
 	if (usage>>32)!=1 or as_u32(usage)!=want.len or not d.as_slice().eq_at(0,want): return false
 	let error=t262_exit(command:2,error:b"missing",edit dst:d.as_mut_slice())
 	return as_u32(error)==17 and d.as_slice().eq_at(0,b"test262: missing\x0a")
+
+pub fn test_meta_stream() -> bool:
+	var zero: FixedArray[T262Reader,1]=fixed_new()
+	var r=zero[0]
+	let s=b"/*---flags: [x, y]\x0anegative:\x0a  phase: parse\x0a  type: E\x0a---*/"
+	r.stop=as_u64(s.len)
+	var count: u32=0
+	for i in 0..<100:
+		let page=s.take(as_u32(r.stop)).tail(as_u32(r.pos))
+		var cut: u32=1
+		if page.len==0: cut=0
+		let action=t262_page(edit r:,s:page,cut:)
+		if action==1: continue
+		if action==2:
+			if r.part!=2 or r.lo+1!=r.hi: return false
+			if as_u32(s[as_u32(r.lo)])!=120+count: return false
+			count+=1
+			continue
+		return action==0 and count==2 and r.phase==1 and s[as_u32(r.name_lo)]==69
+	return false
+
+pub fn test_meta_stream_flags() -> bool:
+	if t262_flag_page(a:b"x",b:b"x",a_end:true,b_end:false)!=0: return false
+	if t262_flag_page(a:b"x",b:b"x",a_end:false,b_end:false)!=2: return false
+	if t262_flag_page(a:b"x",b:b"x",a_end:true,b_end:true)!=1: return false
+	if t262_flag_page(a:b"x",b:b"y",a_end:true,b_end:true)!=0: return false
+	var d: FixedArray[u8,32]=fixed_new()
+	let n=t262_phase_page(s:b"a",first:true,last:false,edit dst:d.as_mut_slice())
+	if n!=22 or not d.as_slice().eq_at(0,b"negative phase Some(\x22a"): return false
+	return t262_phase_page(s:b"b",first:false,last:true,edit dst:d.as_mut_slice())==3 and d.as_slice().eq_at(0,b"b\x22)")
+
+pub fn test_meta_stream_strict() -> bool:
+	var zero: FixedArray[T262Reader,1]=fixed_new()
+	var r=zero[0]
+	let s=b" //x\x0a/*y*/ 'use strict'"
+	r.stop=as_u64(s.len)
+	r.mode=20
+	return t262_page(edit r:,s:,cut:s.len)==3

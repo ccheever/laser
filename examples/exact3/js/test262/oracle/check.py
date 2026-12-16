@@ -29,7 +29,7 @@ def replay(code):
     focus=env.get('T262_FOCUS','') if mode==['replay'] else focus_module
     cases=Path('oracle/engine.txt').read_text()+Path('oracle/vectors.txt').read_text()+Path('oracle/private.txt').read_text()
     if focus:
-        expr={'lib':'realm','run':'judge|mask|verdict','meta':'meta|refuse','suite':'line|resolve|hash|sample','totals':'report','main':'wire','cli':'wire','order':'wire_order|wire_features','index':'engine','shared':'engine','ibex3':'engine','vm_api':'limits'}.get(focus,'.*')
+        expr={'lib':'realm','run':'judge|mask|verdict','stream':'meta|refuse','meta':'meta|refuse','suite':'line|resolve|hash|sample','totals':'report','main':'wire','cli':'wire','order':'wire_order|wire_features','index':'engine','shared':'engine','ibex3':'engine','vm_api':'limits'}.get(focus,'.*')
         cases=''.join(t for t in re.split('(?=pub fn test_)',cases) if re.match('pub fn test_('+expr+')',t))
     code+=cases
     lines = Path('oracle/paths.tsv').read_text().splitlines()
@@ -125,6 +125,7 @@ def main():
     vectors=run(exe)
     if mode==['generate']:
         Path('oracle/paths.tsv').write_text(vectors)
+    assert vectors==Path('oracle/paths.tsv').read_text()
     evidence=dict(rust_pin=env['EXACT3_PIN'],laser_pin=env['K_PIN'],host=platform.platform(),
         rustc=run('rustc','--version').strip(),
         rung1=dict(command='laser build t262.lsrk --release --lean --emit-abi . --static-lib libt262.a',
@@ -149,6 +150,11 @@ def main():
     evidence['rung2']['committed_cases']={name:Path('oracle/'+name+'.txt').read_text().count('pub fn test_') for name in ['engine','vectors','private']}
     evidence['rung2']['arithmetic_profiles']=profiles
     evidence['rung2']['generated_per_entry']=int(run(exe,'diff'))
+    assert evidence['rung2']['generated_per_entry']>=1_000_000
+    evidence['rung2']['generated_operations']=[
+        'parse','paged parse','opens_strict','paged opens_strict','flag','selected',
+        'directory','reason','ledger compare','table','reply','read_reply','resolve','flagged',
+        'thrown','profile global lookup','realm export']
     evidence['rung2']['faults_rejected']=faults.check(laser,work,code)
     profile=base.parent/'release'
     reference=exercise(run,overlay('reference'),profile,None)

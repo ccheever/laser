@@ -319,3 +319,21 @@ compares both engines' usage failures on six invalid invocations.
 well. Its focused run passed the same wire tests, reduced generated
 comparison and rules suite. All five sampled main mutations failed.
 The two Rust start functions remain forwarding adapters.
+
+## Metadata across binding-sized pages
+
+[Observed] stream.lsrk owns a u64 cursor, list and negative state,
+comment and quote handling and multi-page diagnostics. The adapter
+loans at most 1 MiB plus 16 lookahead bytes. It follows the cursor
+when the reader rewinds to the start of a terminated block. A Rust
+String is only constructed from the span of a complete item. Long
+flag comparisons use the same page bound. Forced widths 1 through
+17, the generated text and public calls with fields exceeding 1 MiB
+exercise that path. No 4 GiB allocation was attempted.
+
+[Observed] A raw eq_at on a short suffix triggered BoundsTrap. The
+length guard in t262_at fixed it. The factored flag helper initially
+iterated &&[String] (E0277). Iterating the supplied slice fixed that.
+A dedicated strict-directive vector killed the remaining stream fault.
+Focused tests passed 23 K cases, 4,096 comparisons per operation,
+the wide fixtures and all 14 rules cases.
