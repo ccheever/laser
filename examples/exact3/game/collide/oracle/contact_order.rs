@@ -20,11 +20,19 @@ fn main() {
         }
     }
     let mut rows:Vec<u64>=events.iter().flat_map(words).collect();
+    let mut typed:Vec<_>=events.iter().map(|c|k::CoTransition{
+        low:key(c.low),high:key(c.high),phase:c.phase as u64
+    }).collect();
     let expected=Contacts::new(events);
+    assert_eq!(k::co_transitions(&mut typed,true,false).unwrap(),0);
+    assert_eq!(k::co_transitions(&mut typed,false,false).unwrap(),0);
+    assert_eq!(typed.len(),expected.iter().count());
     assert_eq!(k::co_contacts(&mut rows,true,false).unwrap(),0);
     assert_eq!(rows.chunks_exact(3).len(),expected.iter().count());
     for (i,(row,reference)) in rows.chunks_exact(3).zip(expected.iter()).enumerate() {
         assert_eq!(row,words(reference),"contact {i}");
+        let t=typed[i];
+        assert_eq!([t.low,t.high,t.phase],words(reference),"typed contact {i}");
     }
     assert_eq!(k::co_contacts(&mut rows,false,false).unwrap(),0);
     println!("{}",rows.len()/3);

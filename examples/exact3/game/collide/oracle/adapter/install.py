@@ -41,10 +41,10 @@ t=body(p.read_text(),'pub fn new(a: Entity','''let (low,high)=match port_ffi::co
 };
 Contact{low,high,phase}''')
 t=body(t,'fn sorted(','''let mut rows=contact_rows(&list);
-let rc=port_ffi::co_contacts(&mut rows,true,cfg!(debug_assertions)&&_by_phase).unwrap();
+let rc=port_ffi::co_transitions(&mut rows,true,cfg!(debug_assertions)&&_by_phase).unwrap();
 let entity=|v:u64|Entity{index:(v>>32) as u32,generation:v as u32};
-for (c,r) in list.iter_mut().zip(rows.chunks_exact(3)){
-    *c=Contact{low:entity(r[0]),high:entity(r[1]),phase:if r[2]==0{Phase::Began}else{Phase::Ended}};
+for (c,r) in list.iter_mut().zip(rows){
+    *c=Contact{low:entity(r.low),high:entity(r.high),phase:if r.phase==0{Phase::Began}else{Phase::Ended}};
 }
 if rc!=0 {
     let a=list[rc as usize-1];
@@ -54,7 +54,7 @@ if rc!=0 {
 Contacts(list)''')
 a=t.index('        let mut previous')
 b=t.index('        Ok(Self(events))',a)
-t=t[:a]+'''        if port_ffi::co_contacts(&mut contact_rows(&events),false,false).unwrap()!=0{
+t=t[:a]+'''        if port_ffi::co_transitions(&mut contact_rows(&events),false,false).unwrap()!=0{
             return Err(DecodeError::Invalid{at,what:"expected ordered contact transitions"});
         }
 '''+t[b:]

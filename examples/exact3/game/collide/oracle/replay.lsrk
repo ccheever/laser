@@ -821,3 +821,18 @@ pub fn test_co_delivery_names() -> bool:
 	let bad=co_resolve(name: b"batch_mismatch!",arity: 2)
 	let empty=co_resolve(name: b"",arity: 0)
 	return bad.code==0 and empty.code==0
+
+pub fn test_transition_rows() -> bool:
+	var rows: FixedArray[CoTransition,3]=fixed_new()
+	rows[0]=CoTransition(low: 3,high: 5,phase: 1)
+	rows[1]=CoTransition(low: 1,high: 5,phase: 1)
+	rows[2]=CoTransition(low: 1,high: 5,phase: 0)
+	if co_transitions(edit events: rows.as_mut_slice(),sort: false,by_phase: false)!=2: return false
+	if co_transitions(edit events: rows.as_mut_slice(),sort: true,by_phase: false)!=0: return false
+	if rows[0].phase!=1 or rows[1].phase!=0 or rows[2].low!=3: return false
+	if co_transitions(edit events: rows.as_mut_slice(),sort: false,by_phase: false)!=0: return false
+	if co_transitions(edit events: rows.as_mut_slice(),sort: true,by_phase: true)!=0 or rows[0].phase!=0: return false
+	rows[1]=rows[0]
+	if co_transitions(edit events: rows.as_mut_slice(),sort: true,by_phase: false)!=2: return false
+	rows[0]=CoTransition(low: 1,high: 1,phase: 0)
+	return co_transitions(edit events: rows.as_mut_slice(),sort: false,by_phase: false)==1

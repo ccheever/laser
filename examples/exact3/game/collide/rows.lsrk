@@ -41,3 +41,8 @@ pub record CoSearch:
 pub record CoDiagnostic:
 	code: u32
 	debug: u32
+
+pub record CoTransition:
+	low: u64
+	high: u64
+	phase: u64

@@ -2,12 +2,12 @@
   "src/contact.rs": {
     "calls": [
       "co_pair_order",
-      "co_contacts",
+      "co_transitions",
       "co_contact_header",
       "co_contact_bytes",
-      "co_contacts"
+      "co_transitions"
     ],
-    "sha256": "d9e83f2f3c80ad3b4cb4bd69fff1075832934bc9e65fdde7d2b465a589da2384"
+    "sha256": "5a408913f528c44a365c8591271fc156ea30a38fb7067998ea85cad702baca77"
   },
   "src/lib.rs": {
     "calls": [

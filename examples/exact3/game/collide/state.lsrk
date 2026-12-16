@@ -1,4 +1,4 @@
-from "rows.lsrk" import CoOwner, CoHitRow, CoAuditRow, CoGridRow, CoSearch, CoDiagnostic
+from "rows.lsrk" import CoOwner, CoHitRow, CoAuditRow, CoGridRow, CoSearch, CoDiagnostic, CoTransition
 
 // An empty slot must differ from every generation, including UINT32_MAX.
 @export_abi
@@ -51,8 +51,8 @@ pub fn co_sort_hits(edit rows: Slice[CoHitRow]) -> bool:
 		rows[i]=item
 	for i in 0..<n/2:
 		let built=co_sink(edit rows:,start: n/2-1-i,n:)
-	for i in 1..<n:
-		let last=n-i
+	for rank in 1..<n:
+		let last=n-rank
 		let tmp=rows[last]
 		rows[last]=rows[0]
 		rows[0]=tmp
@@ -144,3 +144,55 @@ pub fn co_resolve(name: Slice[u8],arity: u32) -> CoDiagnostic:
 	let slot=co_slot_by_name(name)
 	let code=co_diagnostic(slot:,arity:)
 	return CoDiagnostic(code:,debug: co_debug_mask(code))
+
+// Keep one element per event across the ABI. The temporary high bits in
+// phase preserve the original order even when the pair occurs many times.
+fn co_after_row(a,b: CoTransition,phase: bool) -> bool:
+	return co_later(a: a.low,b: a.high,phase: a.phase,c: b.low,d: b.high,next: b.phase,by_phase: phase)
+
+fn co_sift_rows(edit events: Slice[CoTransition],start,size: u32) -> bool:
+	requires start<size
+	requires size<=events.len
+	facets no_gc, fuel
+	let saved=events[start]
+	var root=start
+	while root<size/2:
+		var child=root*2+1
+		if child+1<size and co_after_row(a: events[child+1],b: events[child],phase: true): child+=1
+		if not co_after_row(a: events[child],b: saved,phase: true): break
+		events[root]=events[child]
+		root=child
+	events[root]=saved
+	return true
+
+@export_abi
+pub fn co_transitions(edit events: Slice[CoTransition],sort,by_phase: bool) -> u32:
+	facets no_gc, fuel
+	let size=events.len
+	if sort:
+		if not by_phase:
+			for rank in 0..<size:
+				var item=events[rank]
+				item.phase=(as_u64(rank)<<1)|item.phase
+				events[rank]=item
+		for rank in 0..<size/2:
+			let ok=co_sift_rows(edit events:,start: size/2-1-rank,size:)
+		for rank in 1..<size:
+			let last=size-rank
+			let head=events[0]
+			events[0]=events[last]
+			events[last]=head
+			let ok=co_sift_rows(edit events:,start: 0,size: last)
+		if not by_phase:
+			for rank in 0..<size:
+				var item=events[rank]
+				item.phase=item.phase&1
+				events[rank]=item
+	for rank in 0..<size:
+		let row=events[rank]
+		if not sort and row.low>=row.high: return rank+1
+		if rank==0: continue
+		let prev=events[rank-1]
+		if prev.low==row.low and prev.high==row.high and prev.phase==row.phase: return rank+1
+		if not sort and co_after_row(a: prev,b: row,phase: false): return rank+1
+	return 0
