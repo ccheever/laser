@@ -120,7 +120,7 @@ def bypass(run,work,site,tree,commands):
          'scroll_tests::companion_edit_refuses_a_full_engine_queue_at_post'),
         ('read','src/admission.rs','let mut diagnostic =','Err("skipped".into())',
          'scroll_tests::companion_edit_refuses_a_full_engine_queue_at_post'),
-        ('shown','src/lib.rs','if !k::aim_post(admission::same(self.shown,shown),SKIP_TARGET','false',
+        ('shown','src/lib.rs','if !k::aim_post(admission::same(self.pending.shown(),shown),SKIP_TARGET','false',
          'scroll_tests::companion_press_precedes_later_engine_inputs_even_at_capacity'),
         ('scroll','src/lib.rs','let action=k::aim_scroll_step(','false',
          'scroll_tests::image_scrollend_batch_keeps_surviving_targets_only'),
@@ -222,7 +222,7 @@ def entry_probe(run,tree,work,site,output,commands,*,harvest=False):
     if not harvest:
         assert answers[0]==Path('oracle/entries.txt').read_text().splitlines()
     calls=sorted({line.split('\t')[1] for line in log.read_text().splitlines()})
-    required={'aim_field_step','aim_presented','aim_field_search','aim_dialog_list','aim_native_step','aim_source_slot'}
+    required={'store.header','store.load','store.enqueue','store.release','store.identity','store.remember','aim_field_step','aim_presented','aim_field_search','aim_dialog_list','aim_native_step','aim_source_slot'}
     assert required.issubset(calls),required-set(calls)
     refused=[]
     for key,*_ in skips:

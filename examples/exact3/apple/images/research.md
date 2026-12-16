@@ -571,3 +571,80 @@ The mixed default suite passed 14 tests. The reports configuration passed
 16 image tests, one gesture test and 14 dependent tests. Each configuration
 still ignores two scroll tests. All 40 edited-owner mutations were refused.
 The archive retains the original pin for each unchanged implementation.
+
+## Update 7, the image session
+
+The private queue previously kept the complete Pending value in Rust
+after K assigned the slot. The new owner stores a vendored engine
+EaEvent together with an imported AimEnvelope. AppleTarget and AppleSpan
+come unchanged from the lead's module. The engine types are private in
+their source, so the build includes that file unchanged in the native
+entry. It imports the public records by name from sibling files.
+A separate owner method stores the displayed session and generation.
+The Rust adapter retains the exact ReplyStamp, a private NonZeroU64
+newtype with no public numeric constructor. It lends raw components to K
+and rebuilds the value only for a consumer. No design panel was convened
+under the lane's reviewer restriction.
+
+K stages variable data before publishing a queue slot. Each event carries
+its own observed byte span or UTF-8 bytes and an iterative list of any
+surrounding Shown revisions and generations. The physical offsets advance
+modulo 2^32. Each live range must fit its arena. Retiring the front
+occasionally moves the remaining contiguous data and advances the base
+by the same amount. Retired slots fail subsequent reads. The ordinary
+owner test compares 4,096 packets with a VecDeque, including exact retained
+lengths. A second build limits each payload arena to 4,096 bytes and
+tests failure before and after an earlier insertion.
+
+K's checked records help inside the owner. At the native boundary the
+adapter still decomposes variants into scalar fields and lent slices.
+The generated owner checks each slice against i32::MAX. The two arenas
+use u32 positions. No multi-gigabyte queue was exercised and capacity
+exhaustion is not a claimed equivalent public outcome. A retained typed
+loan to the shared captured loader remains the source-level blocker.
+Original fixtures directly access the displayed identity and inject
+faults through swap and back_mut. The first scratch build without that
+field produced E0609. The final fixture view reads its identity back
+from the owner and can stage a test-only edit. The initial use of a cfg
+attribute on a bare boolean expression produced E0658. A scoped argument
+block fixed it. No upstream test source changed.
+
+### Paired measurements
+
+[Raw measurements](oracle/update7-paired.json) include eleven rotated
+Rust, mixed and repeat-Rust trials per workload. The table gives the
+median of each time series, median of the within-trial ratios and the
+95% percentile interval of the paired median from 50,000 resamples with
+seed 3214567. The control divides repeat Rust by the original Rust run.
+RSS is peak bytes from a separate process for each export arm and the
+median of process peaks for the integrated test.
+
+| Workload | Rust ms | Mixed ms | Mixed / Rust | Control | Rust RSS | Mixed RSS |
+|---|---:|---:|---:|---:|---:|---:|
+| Snapshot exports ×100 | 7.84 | 19.10 | 2.71 (2.20–3.77) | 1.04 (0.73–1.25) | 3,112,960 | 2,867,200 |
+| Companion press at capacity | 233.01 | 237.64 | 1.02 (0.81–1.27) | 0.88 (0.81–1.11) | 42,614,784 | 42,057,728 |
+
+The export regression remains. The integrated interval includes both
+slowdown and speedup. Its timings include test process startup, plan
+compilation and the shared engine. The Rust side uses rustc -O for the
+measured crate and the same Cargo-built dependencies as the mixed arm.
+These are experimental comparisons. No shipping adoption follows.
+
+### Final gate
+
+The session commit kept all ten coverage rows at their previous rungs.
+The full run matched 37 export vectors, 293 runtime rows, 222 native scene
+rows, 129 tests on each of the three arms and Wasm, three million
+generated cases and the scene float counts above. All 123 entry records
+matched the reference, including the 78 queue cases. The generated call
+trace matched all 45 test rows. The stock exercises rejected 11 bypasses,
+14 altered replies and the separate changed pair-row result. Entry probes
+rejected five bypasses and distinguished nine altered replies including
+the queued bytes and header. The latest owner sweep rejected 40 of 40
+sampled edits. The full archive has 593 refusals and two documented
+equivalents across 595 edits. See evidence.json for the per-file pins.
+
+Repository checks on the staged files passed the seven budget categories.
+The npm wrapper hit its shared 60-second limit. Standalone checks passed
+22 budget tests, issue formatting and 2,305 references in 337 LLP
+documents across 60,869 files. No errors or unchecked references remained.

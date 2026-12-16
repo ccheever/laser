@@ -24,6 +24,8 @@ fn aim_trace_call(name: &'static str) {
 # Apply one change to the *completed* reply per rerun. All calls still
 # execute. Only a consumer of the result can distinguish these reruns.
 replies={
+    'store.load':'if arg_bytes.starts_with(b"needle") {arg_bytes[0]=88;}',
+    'store.header':'if arg_w[7]==4 {arg_w[12]=0;}',
     'aim_read':'if data==[255] || data=="a😀".as_bytes() {dst[..7].copy_from_slice(b"changed"); out_ret=7;}',
     'aim_live':'if actual==5 && expected==3 {out_ret=!out_ret;}',
     'aim_dialog_list':'if let Some(flag)=flags.first_mut(){*flag^=1;}',

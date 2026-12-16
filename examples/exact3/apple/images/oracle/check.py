@@ -120,13 +120,29 @@ store=work/'store.lsrk'
 constants='\n'.join(line for line in Path('vendor/engine/api/model.lsrk').read_text().splitlines() if line.startswith('const EA_'))
 flight=Path('scene_bridge.lsrk').read_text().split('pub fn aim_dispatch(')[0]
 flight=flight.replace('@export_abi\n','').replace('pub fn ','fn ')
-store.write_text('\n'.join([Path('types.lsrk').read_text(),Path('storage.lsrk').read_text(),
+(work/'apple.lsrk').write_bytes(Path('vendor/apple/types.lsrk').read_bytes())
+(work/'packet.lsrk').write_bytes(Path('native/packet.lsrk').read_bytes())
+imports='from "apple.lsrk" import AppleTarget, AppleSpan\nfrom "packet.lsrk" import AimEnvelope\n'
+store.write_text('\n'.join([imports,Path('vendor/engine/api/types.lsrk').read_text(),
+                            Path('types.lsrk').read_text(),Path('storage.lsrk').read_text(),
                             constants,flight,Path('owner.lsrk').read_text()]))
 env['AIM_ORACLE']=str(Path('oracle').resolve())
 run(laser,'build',store,'--owner','AimStore','--release','--lean','--emit-abi',work/'storeabi','--static-lib',work/'libstore.a')
 env['AIM_STORE']=str(work/'storeabi/store.rs')
 run('rustc','--edition=2021','-O','oracle/owner.rs','-L',work,'-lstatic=store','-o',work/'owner_test')
 assert run(work/'owner_test')=='owner checks passed'
+if mode in ('owner','check','audit','k'):
+    budget=work/'budget.lsrk'
+    src=store.read_text()
+    for field in ['text: Arena[u8]','layers: Arena[u64]']:
+        old=field+'=arena_new(0)'
+        assert src.count(old)==1
+        src=src.replace(old,field+'=arena_new(4096)')
+    budget.write_text(src)
+    run(laser,'build',budget,'--owner','AimStore','--release','--lean','--emit-abi',work/'budgetabi','--static-lib',work/'libbudget.a')
+    env['AIM_BUDGET']=str(work/'budgetabi/budget.rs')
+    run('rustc','--edition=2021','-O','oracle/budget.rs','-L',work,'-lstatic=budget','-o',work/'budget_test')
+    assert run(work/'budget_test')=='budget checks passed'
 if mode=='owner': sys.exit()
 base=Path('../../base/snapshot')
 latest=sorted(base.iterdir())[-1]
@@ -141,6 +157,7 @@ program.write_text(source)
 proof=json.loads(run(laser,'verify',program,'--lean','--json'))
 assert proof['ok'] and proof['lean_certify_ok']
 lean={k:proof[k] for k in ['verified_fns','total_fns','lean_approved_sites','lean_total_sites']}
+lean['budget_smoke']=sum(c=='$BUILD/budget_test' for c in commands[stage])
 lean['owner_smoke']=sum(c=='$BUILD/owner_test' for c in commands[stage])
 lean['residual']=lean['lean_total_sites']-lean['lean_approved_sites']
 run(laser,'build',program,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'libimages.a')

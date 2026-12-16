@@ -32,6 +32,7 @@ fn main() {
         return;
     }
     let mut s = host::Session::new(2).unwrap();
+    pending(&mut s);
     assert!(s.pending(0).is_err());
     s.create(0).unwrap();
     flight(&mut s);
@@ -213,4 +214,110 @@ fn pairs(s: &mut host::Session) {
         s.pair_rows(0, &mut one, &[], 1, &[], &[], 8, &mut []),
         Ok(max)
     );
+}
+fn pending(s: &mut host::Session) {
+    use std::collections::VecDeque;
+    s.create(1).unwrap();
+    let mut dst = [0; 2];
+    assert_eq!(s.identity(1, &mut dst), Ok(false));
+    assert_eq!(s.remember(1, 91, 65), Ok(true));
+    assert_eq!(s.identity(1, &mut [0]), Ok(false));
+    assert_eq!(s.identity(1, &mut dst), Ok(true));
+    assert_eq!(dst, [91, 65]);
+    let max = u32::MAX;
+    assert_eq!(s.release(1), Ok(max));
+    assert_eq!(s.header(1, 0, &mut [0; 25]), Ok(false));
+    assert_eq!(s.load(1, 0, &mut [], &mut []), Ok(false));
+    assert_eq!(s.enqueue(1, &[0; 22], &[], &[]), Ok(max));
+    let mut used = [0usize; 2];
+    let mut retired = [0usize; 2];
+    let mut reference = VecDeque::new();
+    let values = [
+        0.0f64.to_bits(),
+        (-0.0f64).to_bits(),
+        1,
+        (-f64::INFINITY).to_bits(),
+        f64::INFINITY.to_bits(),
+        f64::NAN.to_bits(),
+        0x7ff0000000000001,
+        f64::MAX.to_bits(),
+    ];
+    let mut x = 0x123456789abcdefu64;
+    for i in 0..4096usize {
+        let mut row = [0u64; 23];
+        for (j, w) in row.iter_mut().enumerate() {
+            x = x.wrapping_mul(6364136223846793005).wrapping_add(1);
+            *w = match j {
+                0 | 6 | 13 | 22 => x >> 63,
+                1 | 2 | 3 | 8 | 12 | 16 => x,
+                14 | 15 => values[(i + j) % values.len()],
+                _ => x >> 32,
+            };
+        }
+        let bytes = (0..i % 31).map(|n| (n ^ i) as u8).collect::<Vec<_>>();
+        let chain = (0..2 * (i % 5)).map(|n| x ^ (n as u64)).collect::<Vec<_>>();
+        let id = s.enqueue(1, &row, &bytes, &chain).unwrap();
+        assert_ne!(id, max);
+        used[0] += bytes.len();
+        used[1] += chain.len();
+        assert_eq!(s.header(1, id, &mut [0; 24]), Ok(false));
+        assert_eq!(
+            s.load(
+                1,
+                id,
+                &mut vec![0; bytes.len() + 1],
+                &mut vec![0; chain.len()]
+            ),
+            Ok(false)
+        );
+        assert_eq!(
+            s.load(
+                1,
+                id,
+                &mut vec![0; bytes.len()],
+                &mut vec![0; chain.len() + 1]
+            ),
+            Ok(false)
+        );
+        reference.push_back((id, row, bytes, chain));
+        if i % 17 != 16 && i < 4095 {
+            continue;
+        }
+        let n = if i == 4095 { reference.len() } else { 15 };
+        for _ in 0..n {
+            let (slot, row, bytes, chain) = reference.pop_front().unwrap();
+            assert_eq!(s.index(1, 0), Ok(slot));
+            let mut header = [0; 25];
+            assert_eq!(s.header(1, slot, &mut header), Ok(true));
+            for j in 0..23 {
+                if (j == 14 || j == 15) && f64::from_bits(row[j]).is_nan() {
+                    assert!(f64::from_bits(header[j]).is_nan());
+                } else {
+                    assert_eq!(header[j], row[j], "{i} {j}");
+                }
+            }
+            assert_eq!(header[23], bytes.len() as u64);
+            assert_eq!(header[24], chain.len() as u64);
+            let mut a = vec![0; bytes.len()];
+            let mut b = vec![0; chain.len()];
+            assert_eq!(s.load(1, slot, &mut a, &mut b), Ok(true));
+            assert_eq!(a, bytes);
+            assert_eq!(b, chain);
+            assert_eq!(s.release(1), Ok(slot));
+            assert_eq!(s.header(1, slot, &mut header), Ok(false));
+            assert_eq!(s.load(1, slot, &mut a, &mut b), Ok(false));
+            retired[0] += a.len();
+            retired[1] += b.len();
+            for k in 0..2 {
+                if retired[k] * 2 >= used[k] {
+                    used[k] -= retired[k];
+                    retired[k] = 0;
+                }
+            }
+            assert_eq!(s.retained(1), Ok(used[0] as u64 | ((used[1] as u64) << 32)));
+        }
+    }
+    assert!(reference.is_empty());
+    assert_eq!(s.release(1), Ok(max));
+    s.destroy(1).unwrap();
 }

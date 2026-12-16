@@ -108,14 +108,19 @@ The native AimStore owns queue slots and an open-addressed index of dimensions.
 The same owner retains the flight state across calls and supplies the
 inner acknowledgement and engine operation. It indexes authored roles
 and selects the node keys for the shared K pair collector.
-The Rust session owns the loader, credential, parked events and each
-opaque event value until transfer. The Rust producer accepts typed
+The queue retains the engine's EaEvent records in a K arena. The native
+build imports [AimEnvelope](native/packet.lsrk) and AppleTarget from the
+Apple lead's frozen types. K keeps the outer credential fields, targets,
+text, observed bytes and recursively shown input layers. A failed enqueue
+rolls back both payload arenas. Each arena compacts once at least half
+its used length has retired. Rust holds the unexported ReplyStamp values,
+the captured session, its loader and events parked inside the engine. The Rust producer accepts typed
 tables and creates revisions. Rust still constructs the side tables,
 calls the registry, invokes callbacks and maps raw pointers into borrows.
 The adapter assembles the mixed implementation in temporary storage.
 The [order file](order) lists the portable inputs. The separate native
 owner reuses the portable transition functions privately with the engine
-verdict constants, storage helpers and native owner methods. See [research](research.md) for
+types, verdict constants, storage helpers and native owner methods. See [research](research.md) for
 configuration limits and tests that fail at the pin.
 
 The K constructor tags encode each of the twelve signatures. The selected
@@ -132,3 +137,13 @@ all four field bit patterns or the complete rejection text. It also
 tests numerical equality and finiteness on all the scroll parameters.
 Use `./check.sh floats` for a reduced projection run, `./check.sh owner`
 for the native methods and `./check.sh paired` for the reports fixture.
+
+
+The queue check compares private entries against the unmodified Rust
+VecDeque. It includes all native event kinds, nested inputs, observed
+bytes and clock and scroll boundaries. The native owner test checks
+growth, compaction, slot reuse and stale reads. A second owner build
+limits each payload arena to 4,096 bytes to test allocation failures.
+Two original fault fixtures use test-only mutable queue access. A third
+test interface exposes the displayed identity read from K to unchanged
+scroll fixtures. Production keeps no Rust copy of the queued events.
