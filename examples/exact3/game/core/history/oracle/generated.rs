@@ -55,6 +55,7 @@ fn main() {
         bytes[16..].copy_from_slice(&random.next().to_le_bytes());
         let n = if i % 2 == 0 { 16 } else { random.next() as usize % 25 };
         verify_leaves(i as usize, &bytes, b);
+        verify_mail(i as usize, a, b);
         let section = &bytes[..if i%2==0 {8} else {n}];
         let mut detached = Double { count: b };
         let mut r = data::Reader::new(section);
@@ -170,4 +171,48 @@ fn verify_leaves(i: usize, bytes: &[u8], pick: u64) {
             assert_eq!(&out[..count as usize], encoded, "write {i} {tag} {value}");
         }
     }
+}
+
+// Compare K's packed (kind,row) order with the two Rust take_while
+// prefixes, policy filters and stable tick sort used by Sim::deliver.
+fn verify_mail(i: usize, a: u64, b: u64) {
+    use exact_game_core::{Cue, CueKey, Message};
+    let (mut m, mut c, mut mr, mut cr) = (Vec::new(),Vec::new(),Vec::new(),Vec::new());
+    let mut rows = vec![];
+    let through = a % 9;
+    let confirmed = b % 10;
+    let mode = (i % 3) as u32;
+    let mut counts = [0u32; 2];
+    for (stream, bits) in [a,b].into_iter().enumerate() {
+        let mut taking = mode != 1;
+        for j in 0..((bits >> 32) & 3) {
+            let at = (bits >> (j*4)) & 7;
+            let tick = Tick(at);
+            if stream == 0 {
+                mr.push(m.len() as u32);
+                m.extend(data::encode(&Message { tick, topic: "aé".into(), payload: vec![i as u8] }));
+            } else {
+                cr.push(c.len() as u32);
+                let key = CueKey { tick, kind: a, source: None, n: j as u32 };
+                c.extend(data::encode(&Cue { key, payload: vec![] }));
+            }
+            taking &= at < confirmed;
+            if taking {
+                counts[stream] += 1;
+                if at >= through && (stream != 0 || mode == 0) {
+                    let tag: u64 = if stream == 0 { 0 } else if mode == 0 { 1 } else { 2 };
+                    rows.push((at, (tag << 32) | j));
+                }
+            }
+        }
+    }
+    rows.sort_by_key(|r| r.0);
+    let mut order = [0; 6];
+    let plan = k::gc_history_mail_plan(1, a, confirmed, through, mode, false,
+                                        &mut m, &mut c, &mut mr, &mut cr, &mut order).unwrap();
+    assert_eq!(plan.full, 0, "plan {i}");
+    assert_eq!([plan.messages, plan.cues], counts, "prefix {i}");
+    assert_eq!(plan.through, if mode == 1 { through } else { through.max(confirmed) });
+    assert_eq!(plan.written as usize, rows.len());
+    for (word, row) in order.iter().zip(rows) { assert_eq!(*word, row.1, "delivery {i}"); }
 }

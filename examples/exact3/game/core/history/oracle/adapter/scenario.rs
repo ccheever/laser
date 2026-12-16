@@ -22,6 +22,10 @@ pub fn adapter_scenario() {
     switched.set_args(Switch { paused: false });
     switched.step(1);
     assert_eq!(switched.tick().0, 1);
+    let mut cursor = Delivery::new(switched.lifetime());
+    let sent = switched.deliver(&mut cursor, Policy::Live).unwrap();
+    assert!(matches!(&sent[..], [Outbound::Message(m)] if m.topic == "switch"));
+    assert!(switched.deliver(&mut cursor, Policy::Live).unwrap().is_empty());
     let (mut sim, _) = started(2);
     let initial = sim.lifetime().clone();
     let _recording = sim.record_inputs();
@@ -70,7 +74,7 @@ impl Game for SwitchGame {
     type Args = Switch;
     fn registration() -> Registration { Registration::new().pause("paused") }
     fn setup(_: &mut World, _: &Switch) {}
-    fn tick(_: &mut World, _: &Input, _: &Switch) {}
+    fn tick(w: &mut World, _: &Input, _: &Switch) { w.emit("switch", 1u32); }
 }
 
 struct Scalar;

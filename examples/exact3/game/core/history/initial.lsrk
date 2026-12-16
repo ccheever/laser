@@ -1,0 +1,28 @@
+// The registration owns the initializer and its argument token.
+// Construct a detached value before setup or before admitting a
+// queued edit. A rejected request leaves both queue and live slot alone.
+fn gc_history_make(plan: GcBlobMaker, input: GcMakerInput, args: GcArgumentState, wire: Slice[u8], edit temporary: Slice[u8], edit work: GcContentWork, edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit dst: GcSealedSlot, request: bool) -> u32:
+	facets fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	if request:
+		let code=gc_maker_check(plan:, input:, slot: dst, request: true)
+		if code!=0: return code
+	return gc_make_blob(plan:, input:, args:, wire:, edit temporary:, edit work:, edit pool:, edit cells:, edit bytes:, edit dst:)
+
+fn gc_history_admit_blob(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit live: GcSealedSlot, edit queued: GcSealedSlot, revision: u64) -> bool:
+	facets fuel
+	requires pool.used<=bytes.len
+	var held=gc_seal_empty(schema: live.schema, slot: live.slot, id: live.value.kind)
+	if not gc_seal_set(edit cells:, resolved: queued, revision:, edit live:, edit held:): return false
+	if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: held): return false
+	return gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: queued)
+
+// Registration and the path loan survive preparation. Stage 2 retains
+// the original input. Only stage 3 may forward a prepared save.
+fn gc_history_prepare_load(hook: GcLoadHook, paths: Slice[u64], src: Slice[u8], mode, code, at: u32) -> GcLoadStep:
+	facets fuel
+	var step=gc_load_select(hook:, paths:, src:, mode:)
+	if step.stage==1:
+		let advanced=gc_load_prepared(hook:, edit step:, code:, at:)
+	return step

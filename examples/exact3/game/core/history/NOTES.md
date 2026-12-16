@@ -5,6 +5,16 @@ All history-specific records are private to the ordered join.
 
 ## For the lead
 
+Simulation — Live deliver now borrows canonical Message and Cue streams
+and uses the shared cut and order in K. The ABI needs wide offsets and
+stream lengths to handle native vectors over u32. Rust still owns the
+typed vectors, cue count cache and allocation-free discard. K selects
+LoadHook routes and carries the preparation result. Saves must still
+supply typed migrations, defaults and load_ready for each game. K runs
+the registered computed and supplied Blob makers and admits the sealed
+edit. Other initialisers need a compiled body, typed arguments, source
+and resolver, and a queue binding to the producer's resolved token.
+
 Edges — The parsed directory now locates Blob in the resource namespace,
 validates its shape and decodes the present value. A detached copy uses
 clone_rc and its own canonical encoder. Ledger needs a Vec<u32> body

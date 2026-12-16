@@ -83,6 +83,8 @@ section('if delivery.lifetime != self.lifetime', '        let seeded = work.faul
             _ => unreachable!(),
         }
 ''')
+section('        let (messages, cues) = self.world.outbox.get_mut().take(confirmed);',
+        '\n    }', Path(__file__).with_name('mail.rs').read_text())
 replace('match (store, self.poison) {', '''match k::gc_history_whole(store.is_some(), self.poison.is_some()).unwrap() {''')
 replace('(Some((what, component)), _) => panic!(', '''2 => {
                 let (what, component) = store.unwrap();
@@ -136,7 +138,7 @@ for test in (root / 'game').rglob('*.rs'):
         assert test.read_bytes() == (reference / test.relative_to(root)).read_bytes()
 p = src / 'sim/types.rs'
 s = p.read_text()
-replace('pub struct Lifetime(Rc<()>);', 'pub struct Lifetime(u64, std::marker::PhantomData<Rc<()>>);')
+replace('pub struct Lifetime(Rc<()>);', 'pub struct Lifetime(pub(super) u64, std::marker::PhantomData<Rc<()>>);')
 replace('Lifetime(Rc::new(()))', '''thread_local! {
             static SERIAL: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
         }

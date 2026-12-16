@@ -48,7 +48,7 @@ fn gc_history_bell(tap, down, up: u32, ring: bool, kind: u64, gusts: u32, digest
 	if gc_queue_request(at: late, now:, tag: 0, active: false, capsule: false, delivery: false, topic: b"")!=1: return false
 	if box.digest!=digest or box.message_end!=messages.len or box.cue_end!=cues.len: return false
 	if not m.as_slice().eq_at(0, messages) or not c.as_slice().eq_at(0, cues): return false
-	let plan=gc_history_mail_plan(history: 1, digest:, confirmed: now, through: 0, mode: 0, edit m: m.as_mut_slice().take_mut(box.message_end), edit c: c.as_mut_slice().take_mut(box.cue_end), edit mr: mr.as_mut_slice().take_mut(box.messages), edit cr: cr.as_mut_slice().take_mut(box.cues), edit order: order.as_mut_slice())
+	let plan=gc_history_mail_plan(history: 1, digest:, confirmed: now, through: 0, mode: 0, seeded: false, edit m: m.as_mut_slice().take_mut(box.message_end), edit c: c.as_mut_slice().take_mut(box.cue_end), edit mr: mr.as_mut_slice().take_mut(box.messages), edit cr: cr.as_mut_slice().take_mut(box.cues), edit order: order.as_mut_slice())
 	if plan.full!=0 or plan.written!=box.messages+box.cues or plan.through!=now: return false
 	if ring and (order[0]!=0 or order[1]!=1 or order[2]!=4294967296): return false
 	gc_actions_begin(edit state:, edit rows:, tick: now, fold: true)
