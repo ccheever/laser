@@ -21,6 +21,7 @@ def extra(pkg,oracle):
     lookup=runpy.run_path(str(oracle/"handles.py"))["tests"](pkg/"src","original_units" in (pkg/"src/jni.rs").read_text())
     lookup+=(oracle/"lookup.rs").read_text()
     fixture=cut((pkg/"tests/deadlines.rs").read_text(),"const STATIC_APP","const PARTIAL_FAIL")
+    lookup+=(oracle/"projection.rs").read_text()
     lookup+=(oracle/"lease.rs").read_text()
     with (pkg/"src/jni/window.rs").open("a") as w:
         w.write("""
@@ -102,6 +103,18 @@ def patch(pkg,oracle,capture):
         helper+="fn original_intents(intents:Vec<WindowIntent>)->Vec<String>{"+flat+"flat}\n"
     else:
         helper=(oracle/"adapter/convert.rs").read_text()
+    # Expose the two stock hit projections and the untouched expressions to the fixture.
+    hits=cut(g,"    let mut hit_u64 =", "    session.step_pointer(")
+    commit=cut(g,"        flat.push(c.node", "    }\n    new_string_array")
+    action=cut(g,"        flat.push(lid", "    }\n    new_string_array")
+    if capture:
+        g+="\npub(super) unsafe fn jni_hits(env:JNIEnv,hit_nodes:JLongArray)->Vec<u64>{"+hits+"hit_u64}\n"
+        helper+="pub(crate) fn commit(flat:&mut Vec<String>,c:exact_motion::gesture::GestureCommit){"+commit+"}\n"
+        helper+="pub(crate) fn append_fields(flat:&mut Vec<String>,_:bool,lid:u64,_:u64,id:String){"+action+"}\n"
+    else:
+        g=replace(g,hits,"    let hit_u64=jni_hits(env,hit_nodes);\n")
+        g=replace(g,cut(g,"    let mut hit: Vec<u64>", "    let session ="), "    let hit=jni_hits(env,hit_nodes);\n")
+        g+="\n"+(oracle/"adapter/hit.rs").read_text()
     j=replace(j,units,"let units=vm::units(s);")
     j=replace(j,frame,"let frame=vm::frame(aborted);\n")
     r=replace(r,safe,"let safe=super::vm::safe(message);")
@@ -111,6 +124,9 @@ def patch(pkg,oracle,capture):
     for x in ("c.node","c.wire_id()","bits","lid"):
         g=replace(g,x+".to_string()","super::vm::decimal("+x+" as u64)")
     g=replace(g,cut(g,"u32::from(avail.can_move_up)",";"),"super::vm::select(3,avail.can_move_up as u64,avail.can_move_down as u64)")
+    if not capture:
+        g=replace(g,cut(g,"        flat.push(super::vm::decimal(c.node", "    }\n    new_string_array"),"        super::vm::commit(&mut flat,c);\n")
+        g=replace(g,cut(g,"        flat.push(super::vm::decimal(lid", "    }\n    new_string_array"),"        super::vm::append_fields(&mut flat,true,lid as u64,0,id);\n")
     j=replace(j,"loader_now_ms.max(0) as u64","vm::select(1,loader_now_ms as u64,0)")
     j=replace(j,"now_ms.max(0) as u64","vm::select(1,now_ms as u64,0)")
     w=replace(w,"now_ms.max(0) as u64","super::vm::select(1,now_ms as u64,0)")
@@ -166,6 +182,10 @@ def install(pkg,oracle):
     lifetime={name:("false" if name in ("ah_vm_release","ah_jm_admit") else "0","exact_android","ah_vm_lease")
               for name in ("ah_vm_query","ah_vm_complete","ah_vm_release","ah_jm_begin","ah_jm_complete","ah_jm_admit","ah_waker_begin","ah_waker_next","ah_waker_use")}
     return {**lifetime,
+        "ah_jni_columns":("0","exact_android","ah_vm_projection"),
+        "ah_jni_hits":("0","exact_android","ah_vm_projection"),
+        "motion_gesture_commit_format_payload":("NumWrite{end:0,left:0,needed:0,status:0}","exact_android","ah_vm_projection"),
+        "motion_gesture_commit_wire_id":("0","exact_android","ah_vm_projection"),
         "ah_jni_prefix":("0","exact_android","ah_vm_text"),
         "ah_fields_decode_utf16_strict":("-2","exact_android","ah_vm_text"),
         "ah_jni_bytes_begin":("2","exact_android","ah_vm_bytes"),

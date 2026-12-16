@@ -111,3 +111,78 @@ pub(crate) fn decode(units: &[u16]) -> Option<String> {
     }
     String::from_utf8(out).ok()
 }
+use exact_motion::gesture::{GestureCommit, GestureCommitKind};
+
+pub(crate) fn append_fields(
+    flat: &mut Vec<String>,
+    action: bool,
+    node: u64,
+    wire: u64,
+    text: String,
+) {
+    let mut fields = [0; 6];
+    let n = k::ah_jni_columns(action, node, wire, &mut fields).unwrap();
+    let mut text = Some(text);
+    for entry in fields[..n as usize * 2].chunks_exact(2) {
+        flat.push(match entry[0] {
+            0 => decimal(entry[1]),
+            1 => text.take().unwrap(),
+            _ => unreachable!(),
+        });
+    }
+}
+pub(crate) fn commit(flat: &mut Vec<String>, c: GestureCommit) {
+    use GestureCommitKind::*;
+    let mut data = [""; 4];
+    let mut present = false;
+    let (tag, values) = match &c.kind {
+        SwipeRight => (0, [0.; 6]),
+        SwipeLeft => (1, [0.; 6]),
+        DetentRelease { target, velocity } => (2, [*target, *velocity, 0., 0., 0., 0.]),
+        HeightRelease { height, velocity } => (3, [*height, *velocity, 0., 0., 0., 0.]),
+        TransformRelease {
+            x,
+            y,
+            scale,
+            vx,
+            vy,
+            vscale,
+        } => (4, [*x, *y, *scale, *vx, *vy, *vscale]),
+        DoubleTap => (5, [0.; 6]),
+        LongPress => (6, [0.; 6]),
+        PanRelease { vx, vy } => (7, [*vx, *vy, 0., 0., 0., 0.]),
+        ReorderDrop(drop) => {
+            data = [
+                &drop.item_key,
+                drop.before_key.as_deref().unwrap_or_default(),
+                &drop.from_list_id,
+                &drop.to_list_id,
+            ];
+            present = drop.before_key.is_some();
+            (8, [0.; 6])
+        }
+    };
+    let wire = k::motion_gesture_commit_wire_id(tag).unwrap();
+    let [item, before, from, to] = data.map(str::as_bytes);
+    let mut buf = vec![0; 96];
+    loop {
+        let reply = k::motion_gesture_commit_format_payload(
+            tag, &values, item, before, from, to, present, &mut buf,
+        )
+        .unwrap();
+        if reply.status == 1 {
+            buf.resize(usize::try_from(reply.needed).unwrap(), 0);
+            continue;
+        }
+        assert_eq!(reply.status, 0);
+        buf.truncate(reply.end as usize);
+        append_fields(
+            flat,
+            false,
+            c.node,
+            wire as u64,
+            String::from_utf8(buf).unwrap(),
+        );
+        return;
+    }
+}

@@ -47,6 +47,8 @@ for phase,name in [("capture","reference"),("integrated","adapter")]:
 assert original_cases["reference"]==original_cases["adapter"]
 selected=set(name.partition("@")[0] for name in data["adapter"]["bypass_refused"])
 exports=set(re.findall(r"@export_abi\npub fn (ah_\w+)\(",(work/"hybrid.lsrk").read_text()))
+vendor_calls=set(re.findall(r"k::(motion_\w+)\(",(root/"oracle/adapter/convert.rs").read_text()))
+exports.update(vendor_calls)
 assert exports==selected, (exports-selected,selected-exports)
 data["adapter"]["exports"]=len(exports)
 # Run the matching original Rust fixture under each fault selection too.

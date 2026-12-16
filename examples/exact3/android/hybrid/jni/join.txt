@@ -16,3 +16,13 @@ bytes.lsrk
 ../lead/utf16.lsrk
 policy.lsrk
 boundary.lsrk
+vendor/support.lsrk
+vendor/num/records.lsrk
+vendor/num/utf8.lsrk
+vendor/num/decimal.lsrk
+vendor/num/writer.lsrk
+vendor/num/lib.lsrk
+vendor/num/digits.lsrk
+vendor/num/num_text.lsrk
+vendor/gesture_commit.lsrk
+columns.lsrk

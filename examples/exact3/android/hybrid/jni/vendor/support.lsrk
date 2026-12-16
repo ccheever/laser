@@ -1,0 +1,7 @@
+from "text.lsrk" import base_validate, base_compare
+const MOTION_NONE: u32=4294967295
+record MotionPoint:
+	x: f64
+	y: f64
+fn motion_finite(x: f64) -> bool:
+	return (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000

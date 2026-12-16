@@ -1,6 +1,6 @@
 {
   "adapter": {
-    "passed": 191,
+    "passed": 192,
     "failed": 0,
     "ignored": 12,
     "bypass_refused": [
@@ -13,6 +13,10 @@
       "ah_waker_begin",
       "ah_waker_next",
       "ah_waker_use",
+      "ah_jni_columns",
+      "ah_jni_hits",
+      "motion_gesture_commit_format_payload",
+      "motion_gesture_commit_wire_id",
       "ah_jni_prefix",
       "ah_fields_decode_utf16_strict",
       "ah_jni_bytes_begin",
@@ -53,6 +57,7 @@
       "jni::calls::ah_vm_palette",
       "jni::calls::ah_vm_paragraph",
       "jni::calls::ah_vm_policy",
+      "jni::calls::ah_vm_projection",
       "jni::calls::ah_vm_routes",
       "jni::calls::ah_vm_strings",
       "jni::calls::ah_vm_text",
@@ -73,7 +78,7 @@
       "native_view_tests::jvm_native_view_host_suite_runs",
       "jvm::android_predictive_back_jvm_compile_and_regressions"
     ],
-    "exports": 28,
+    "exports": 32,
     "stock_controls": {
       "ah_vm_query": [
         "jni::calls::ah_vm_lease"
@@ -101,6 +106,18 @@
       ],
       "ah_waker_use": [
         "jni::calls::ah_vm_lease"
+      ],
+      "ah_jni_columns": [
+        "jni::calls::ah_vm_projection"
+      ],
+      "ah_jni_hits": [
+        "jni::calls::ah_vm_projection"
+      ],
+      "motion_gesture_commit_format_payload": [
+        "jni::calls::ah_vm_projection"
+      ],
+      "motion_gesture_commit_wire_id": [
+        "jni::calls::ah_vm_projection"
       ],
       "ah_jni_prefix": [
         "jni::calls::ah_vm_text"
@@ -199,6 +216,11 @@
         "tried": 40,
         "refused": 40,
         "equivalent": 0
+      },
+      "jni/columns.lsrk": {
+        "tried": 40,
+        "refused": 38,
+        "equivalent": 2
       },
       "jni/dispatch.lsrk": {
         "tried": 40,
@@ -397,7 +419,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
   "reference": {
-    "passed": 192,
+    "passed": 193,
     "failed": 0,
     "ignored": 12,
     "detail": {
@@ -417,6 +439,7 @@
       "jni::calls::ah_vm_palette",
       "jni::calls::ah_vm_paragraph",
       "jni::calls::ah_vm_policy",
+      "jni::calls::ah_vm_projection",
       "jni::calls::ah_vm_routes",
       "jni::calls::ah_vm_strings",
       "jni::calls::ah_vm_text",
@@ -449,6 +472,9 @@
       656774,
       343226
     ],
+    "gestures": [
+      1000000
+    ],
     "decode": [
       1000000
     ],
@@ -478,16 +504,26 @@
     "jni/bytes.lsrk",
     "lead/utf16.lsrk",
     "jni/policy.lsrk",
-    "jni/boundary.lsrk"
+    "jni/boundary.lsrk",
+    "jni/vendor/support.lsrk",
+    "jni/vendor/num/records.lsrk",
+    "jni/vendor/num/utf8.lsrk",
+    "jni/vendor/num/decimal.lsrk",
+    "jni/vendor/num/writer.lsrk",
+    "jni/vendor/num/lib.lsrk",
+    "jni/vendor/num/digits.lsrk",
+    "jni/vendor/num/num_text.lsrk",
+    "jni/vendor/gesture_commit.lsrk",
+    "jni/columns.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 214,
-      "residual": 80
+      "approved": 524,
+      "residual": 242
     },
     "wasm32": {
-      "approved": 214,
-      "residual": 80
+      "approved": 524,
+      "residual": 242
     }
   },
   "replay": {
@@ -543,6 +579,10 @@
     "AH_SKIP=ah_waker_begin exact_android ah_vm_lease",
     "AH_SKIP=ah_waker_next exact_android ah_vm_lease",
     "AH_SKIP=ah_waker_use exact_android ah_vm_lease",
+    "AH_SKIP=ah_jni_columns exact_android ah_vm_projection",
+    "AH_SKIP=ah_jni_hits exact_android ah_vm_projection",
+    "AH_SKIP=motion_gesture_commit_format_payload exact_android ah_vm_projection",
+    "AH_SKIP=motion_gesture_commit_wire_id exact_android ah_vm_projection",
     "AH_SKIP=ah_jni_prefix exact_android ah_vm_text",
     "AH_SKIP=ah_fields_decode_utf16_strict exact_android ah_vm_text",
     "AH_SKIP=ah_jni_bytes_begin exact_android ah_vm_bytes",

@@ -24,6 +24,7 @@ case "${1:-check}" in
   check) python3 jni/oracle/sweep.py ;;
   *) exec python3 oracle/group.py "$group" "$@" ;;
 esac
+python3 jni/oracle/vendor.py
 python3 jni/oracle/focus.py test
 python3 oracle/group.py "$group"
 python3 jni/oracle/receipt.py "${1:-check}"

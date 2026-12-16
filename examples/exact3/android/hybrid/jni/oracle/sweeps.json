@@ -9,5 +9,16 @@
     },
     "pin": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666\n",
     "report": "2398c6e0ebb0286adc5d955c8272c37779826572f0bdcade52af4e6cccba1911"
+  },
+  "columns": {
+    "inputs": {
+      "jni/columns.lsrk": "c38c3e64c085a5eb1fff7e7653e64f8287bbe2a0d182532dcf006d4048bb04b2",
+      "jni/oracle/focus.py": "9d4602ed6017067f9e7431b18869d0713c7b65cbe41ec06a685131dbce9b74bd",
+      "jni/oracle/focused/columns.lsrk": "d44565601c6211b510f8102dfa5d054b1a9c6a5a72c527f2e07abf765e6973fa",
+      "jni/oracle/sweep.py": "b117579bf61d8796cfc8ec35337c0ee8114eea1f79995765c6a8c8a5bd2ae334",
+      "oracle/group.js": "d26b576267238c1c699182082f3d909bb81f56b62d53d9ffeea42a67a779d875"
+    },
+    "pin": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666\n",
+    "report": "3001f541c88d915277c65b17cde1b4cfc67b61f22ffa29ddf43351a7da13a048"
   }
 }

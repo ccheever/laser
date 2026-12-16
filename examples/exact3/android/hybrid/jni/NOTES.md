@@ -66,3 +66,9 @@ faults and 280 sampled faults. Both targets approved 214 sites with
 80 residual. K controls the scalar extent in both directions and
 the mode 3 measurer sequence. The transfer borrows initialized Java
 code units directly. GetStringRegion and NewString require VM storage.
+
+Full check after gestures.rs on 3214567e passed 193 reference and 192 adapter
+tests with 12 ignored. Both targets recorded 524 approved and 242 residual.
+The harness checked 6 million-case comparisons, 368 vectors, 10 joined
+and 2 focused tests, 41 bypass and stock controls and 39 directed edits.
+The mutation reports have 318 refusals and 2 documented equivalents.

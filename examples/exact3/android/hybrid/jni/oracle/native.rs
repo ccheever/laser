@@ -144,6 +144,65 @@ fn ah_generated() {
         let n = k::ah_jni_aborted(&ids, ids.len() as u64, true, &mut dst).unwrap();
         assert_eq!(&dst[..n as usize], want, "{i} {ids:?}");
         let v = random();
+        {
+            use exact_motion::gesture::{GestureCommit, GestureCommitKind::*, ReorderDropCommit};
+            let special = [
+                0.,
+                -0.,
+                f64::INFINITY,
+                f64::NEG_INFINITY,
+                f64::NAN,
+                f64::from_bits(1),
+            ];
+            let mut numbers = [0.; 6];
+            for (j, num) in numbers.iter_mut().enumerate() {
+                *num = if i < 54 {
+                    special[(i / 9 + j) % 6]
+                } else {
+                    f64::from_bits(v.rotate_left((j * 9) as u32))
+                };
+            }
+            let [x, y, scale, vx, vy, vscale] = numbers;
+            let kind = match i % 9 {
+                0 => SwipeRight,
+                1 => SwipeLeft,
+                2 => DetentRelease {
+                    target: x,
+                    velocity: y,
+                },
+                3 => HeightRelease {
+                    height: x,
+                    velocity: y,
+                },
+                4 => TransformRelease {
+                    x,
+                    y,
+                    scale,
+                    vx,
+                    vy,
+                    vscale,
+                },
+                5 => DoubleTap,
+                6 => LongPress,
+                7 => PanRelease { vx, vy },
+                _ => ReorderDrop(Box::new(ReorderDropCommit {
+                    item_key: s.clone(),
+                    before_key: (i % 2 == 0).then(|| s.clone()),
+                    from_list_id: "a".into(),
+                    to_list_id: "\0a\\\"".into(),
+                })),
+            };
+            let c = GestureCommit { node: v, kind };
+            let want = [
+                c.node.to_string(),
+                c.wire_id().to_string(),
+                c.format_payload(),
+            ];
+            let mut flat = Vec::new();
+            convert::commit(&mut flat, c);
+            assert_eq!(flat, want, "{i}");
+        }
+
         let n = k::ah_jni_decimal(v, &mut dst).unwrap();
         assert_eq!(&dst[..n as usize], v.to_string().as_bytes(), "{i} {v}");
     }
@@ -152,7 +211,7 @@ fn ah_generated() {
     std::fs::write(
         path,
         format!(
-            "utf16 {total} {} {}\nrefusal {total} {} {}\ndecode {total}\naborts {total}\ndecimal {total}\n",
+            "utf16 {total} {} {}\nrefusal {total} {} {}\ngestures {total}\ndecode {total}\naborts {total}\ndecimal {total}\n",
             counts[1], counts[0], counts[1], counts[0]
         ),
     )
