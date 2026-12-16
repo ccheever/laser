@@ -13,3 +13,10 @@ staging.lsrk	42	false	true	gc_args_at fails only for index >= state.count. The l
 active.lsrk	29	false	true	All three edits change transform, posed or matrix. Body 3 uses gc_rebuild_placed, whose only input affecting membership is parented. The unused fields cannot affect the committed cells.
 directories.lsrk	30	false	true	The copied prefix has one row per index below dest.count. gc_pending_at fails only at or above that unchanged bound.
 directories.lsrk	36	false	true	The event decoder admitted at least thirteen bytes per row in an equal-sized destination. The preceding rows preserve length, so eight tick bytes leave the player and kind still in bounds.
+columns.lsrk	26	not	(removed)	Before rollback every row up to the rejected value has a presence bit. Erase succeeds. Early exit still discards the entire private page and journal and returns false before writing any destination bytes.
+columns.lsrk	26	not gs_slot_erase(edit bytes:, slot:, row: first+j)	true	Before rollback every row up to the rejected value has a presence bit. Erase succeeds. Early exit still discards the entire private page and journal and returns false before writing any destination bytes.
+columns.lsrk	26	false	true	Before rollback every row up to the rejected value has a presence bit. Erase succeeds. Early exit still discards the entire private page and journal and returns false before writing any destination bytes.
+columns.lsrk	27	not	(removed)	Rollback always succeeds for the open journal with its original owner. The next statement rejects the private page even if the guard is inverted.
+columns.lsrk	42	installed.refs!=1	false	Pin takes the second reference. Restore swaps the empty directory and the pin. Releasing the source leaves exactly one live reference.
+columns.lsrk	44	false	true	Only the contiguous sequence first through first plus count minus one is staged in a fresh page. Successful install therefore makes precisely this run.
+columns.lsrk	44	run.first!=first or run.count!=count	false	Only the contiguous sequence first through first plus count minus one is staged in a fresh page. Successful install therefore makes precisely this run.

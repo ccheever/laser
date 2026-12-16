@@ -6,6 +6,29 @@ History supplies the Data wire helpers and owns sealed captures. The saves manif
 
 ## For the lead
 
+In src/save.rs the six closed bodies use shared capability, capwire and
+boundary. Please publish a stable factory key and a typed word or empty
+state loan on each registered capability. A name cannot authorize an
+Any downcast. The adapter still calls the game's save and load for
+private state and invokes the real hook to deliver the observed tick
+and preserve its private log, write guard and unwind effects. Open games
+also need a typed failure result and cleanup on an interrupted callback.
+
+The Store journal now owns initialized scalar row bytes, staged values
+and private page versions. Please expose the allocator's live entity and
+generation checks, one typed install into the pending World and a
+retire operation for compound values with destructors. The adapter
+still receives canonical bytes from Column and hands the committed
+bytes to decode_column. An invalid or custom codec needs that typed
+reader's original diagnostic. No native page enters K.
+
+For Data the graph supplies flat record plans and typed scalar resource
+events. Please expose a typed construction and release binding per
+registered field including custom decoders, lazy defaults, and a way to
+transfer ownership of compound resources and attach their failure site.
+The existing callbacks materialize Rust objects on the far side of the
+wire. The shared graph alone cannot build those objects.
+
 For save/migration.rs the active shape now comes from the matching
 closed registration. Keep the saved shape, step sequence and registered
 game defaults separate. A complete migration still needs K storage of
