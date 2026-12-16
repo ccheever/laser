@@ -37,7 +37,7 @@ pub type Interim = CoreDrawing;''')
 ''')
     replace('        session.canvas = Some(SessionDrawing {','''        let mut state=canvas_worker::host::Session::new(1).map_err(|_|"canvas owner allocation")?;
         state.create(0).map_err(|_|"canvas owner creation")?;
-        if !state.open(0,1).unwrap() { return Err("canvas owner refused".into()); }
+        if !state.open(0,1,id).unwrap() { return Err("canvas owner refused".into()); }
         session.canvas = Some(SessionDrawing {''')
     replace('            retirements: VecDeque::new(),','            state: std::cell::RefCell::new(state),')
     replace('            #[cfg(exact_canvas_measure)]\n            work: [0; 5],','')

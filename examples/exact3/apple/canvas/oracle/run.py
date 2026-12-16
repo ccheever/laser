@@ -92,8 +92,10 @@ if __name__=='__main__':
         report['frame_rows']=report['generated']['sealed_lists']
         shutil.copy('oracle/worker.rs',work)
         run(['rustc','--edition=2021','-O','worker.rs','-Lnative=.','-lstatic=apple_canvas_worker','-o','worker'])
-        run(['./worker'])
-        report['worker_traces']=1024
+        report['worker_traces']=int(run(['./worker']).strip())
+        from owners import challenges
+        report['owner_controls']=challenges(run,work)
+        import stressn        report['generated'].update(stress.compare(run,tree,work,['drawers']))
         import sweep
         report['commands']+=events
         report['rungs']={'1':'lean and full_lean','2':'scalar, extended, native, worker and mutation checks',

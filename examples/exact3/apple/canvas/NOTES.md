@@ -33,3 +33,36 @@ settle a scoped acknowledgement. The u64 handle in the worker owner is
 local to its one outstanding acknowledgement slot. It cannot stand in
 for the capability held by the engine. The session, snapshot and text
 groups retain their original responsibilities.
+
+### Shared owner adoption after aa4e82d684
+
+The live constructor now opens the shared AppleSession registry in the
+worker. Publication checks the attached identity, teardown detaches it
+and each C frame gets an independent K loan owner. Scene, row and
+diagnostic access resolve the K-held revision and ranges. Frame drop
+consumes the exact loan before releasing the physical scene. No Rust
+row table survives return from take. The native owner joins the lead's
+definitions at build time because this compiler rejects executable
+owner imports. The portable publisher imports the same records and
+operations directly. The shared types file remains unchanged.
+
+The precise missing pieces are as follows.
+
+* AppleSession.engine is a numeric handle. To remove the Rust SessionState
+  dependency the session owner needs a lookup by identity and generation
+  returning a live engine loan, a settlement operation for the loader
+  with its actual turn retention, and an error/output store. Session
+  input tests construct Session::prepared directly and bypass the
+  SessionDrawing constructor.
+* AppleRevision.handle identifies a physical loan. To release the
+  remaining Rust scene the scene provider must export a typed revision
+  table view with a stable C address until drop. The AppleFrameRow
+  fields already suffice for all metadata and ranges.
+* AppleDrawing.pending_ack is a u64. The engine must issue a token that
+  resolves to the exact CanvasAcknowledgement, including its private
+  incarnation stamp. A header triple alone cannot settle it. The real
+  carrier also needs a typed send and receive operation for DrawWork
+  and DrawingCapability with full and disconnected replies.
+* The shared hooks and labels suffice for minimum-content planning.
+  The platform still supplies the concrete MeasureRun style and
+  paragraph and executes the function pointer for each loan.

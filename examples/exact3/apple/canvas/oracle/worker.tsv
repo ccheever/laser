@@ -1,17 +1,17 @@
 file	line	class	was	became	result	seconds	source
-worker.lsrk	11	1	!=	==	refused	4	if worker==0 or draw.worker!=0: return false
-worker.lsrk	11	1	or	and	refused	3	if worker==0 or draw.worker!=0: return false
-worker.lsrk	11	1	worker==0 or draw.worker!=0	false	refused	3	if worker==0 or draw.worker!=0: return false
-worker.lsrk	12	1	<	<=	refused	0	for i in counters.len..<5:
-worker.lsrk	13	1	not counters.push(0)	false	refused	3	if not counters.push(0): return false
-worker.lsrk	19	1	false	true	refused	4	if draw.worker==0: return false
-worker.lsrk	26	1	==	!=	refused	2	if queue.len==0: return 0
-worker.lsrk	37	1	true	false	refused	4	return true
-worker.lsrk	41	1	or	and	refused	3	if session!=issued.session or revision!=issued.revision or generation!=issued.generation: return 2
-worker.lsrk	45	1	not accepted	false	refused	4	if not accepted: return false
-worker.lsrk	45	1	not	(removed)	refused	4	if not accepted: return false
-worker.lsrk	49	1	index>=counters.len	true	refused	3	if index>=counters.len: return false
-worker.lsrk	49	1	false	true	refused	3	if index>=counters.len: return false
-worker.lsrk	56	1	!=	==	refused	4	if values.len<5 or counters.len!=5: return false
-worker.lsrk	56	1	values.len<5 or counters.len!=5	true	refused	3	if values.len<5 or counters.len!=5: return false
-worker.lsrk	56	1	values.len<5 or counters.len!=5	false	refused	5	if values.len<5 or counters.len!=5: return false
+worker.lsrk	17	1	<	<=	refused	0	for i in counters.len..<5:
+worker.lsrk	43	1	token==0	false	refused	1	if token==0: return false
+worker.lsrk	46	1	true	false	refused	2	return true
+worker.lsrk	50	1	!=	==	refused	1	if session!=issued.session or revision!=issued.revision or generation!=issued.generation: return 2
+worker.lsrk	50	1	session!=issued.session or revision!=issued.revision or generation!=issued.generation	false	refused	2	if session!=issued.session or revision!=issued.revision or generation!=issued.generation: return 2
+worker.lsrk	54	1	not accepted	true	refused	1	if not accepted: return false
+worker.lsrk	74	1	not apple_shared_session_take(edit rows: sessions, identity:, generation: draw.worker, edit detached: item)	true	refused	1	if not apple_shared_session_take(edit rows: sessions, identity:, generation: draw.worker, edit detached: item): return false
+worker.lsrk	82	1	frame.scene!=0	false	refused	1	if frame.scene!=0: return false
+worker.lsrk	99	1	or	and	refused	1	if first>commands or count>commands-first: return false
+worker.lsrk	99	1	first>commands or count>commands-first	false	refused	1	if first>commands or count>commands-first: return false
+worker.lsrk	100	1	false	true	refused	1	if start>errors or len>errors-start: return false
+worker.lsrk	106	1	not rows.push(AppleFrameRow(meta:, first:, count:, error:))	false	refused	1	if not rows.push(AppleFrameRow(meta:, first:, count:, error:)):
+worker.lsrk	120	1	index>=frame.count or words.len<12	false	refused	3	if index>=frame.count or words.len<12: return false
+worker.lsrk	120	1	or	and	refused	1	if index>=frame.count or words.len<12: return false
+worker.lsrk	120	1	>=	>	refused	1	if index>=frame.count or words.len<12: return false
+worker.lsrk	141	1	false	true	refused	2	if not apple_shared_revision_drop(edit rows: loans, item:): return false

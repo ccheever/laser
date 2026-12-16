@@ -38,7 +38,21 @@
             .map_err(|_|"Canvas frame loan exceeds capacity")?;
         if n<0 {return Err("Canvas frame loan refused".into());}
         commands.truncate(n as usize);
-        for view in &views {
+        let mut loan=canvas_worker::host::Session::new(1).map_err(|_|"frame owner allocation")?;
+        loan.create(0).map_err(|_|"frame owner creation")?;
+        let scene=Box::new(frame.scene);
+        let h=scene.header;
+        let handle=std::ptr::from_ref(scene.as_ref()) as u64;
+        if !loan.lend(0,h.session,h.revision,h.generation as u64,handle,h.whole!=0,drawing_only).unwrap() {
+            return Err("invalid Canvas revision".into());
+        }
+        for (meta,view) in rows.iter().zip(&views) {
+            let words=[meta.node as u64,meta.generation as u64,meta.x as u64,meta.y as u64,
+                meta.width as u64,meta.height as u64,meta.scale,meta.reset as u64,view.first as u64,
+                view.count as u64,view.start as u64,view.len as u64];
+            if !loan.store(0,&words,n as u32,messages.len() as u32).unwrap() {
+                return Err("invalid Canvas row".into());
+            }
             if view.len!=0 {
                 let text=&messages[view.start as usize..][..view.len as usize];
                 eprintln!("{}",std::str::from_utf8(text).unwrap());

@@ -1,16 +1,23 @@
 // Keep the recorder loan while the worker can return Full. A session
 // owner survives across pumps. No global queue or wake registration.
 owner AppleCanvasWorker:
+	sessions: Arena[AppleSession]=arena_new(0)
+	loans: Arena[AppleRevision]=arena_new(0)
+	frame: AppleFrame=AppleFrame(scene: 0, first: 0, count: 0, drawing_only: 0)
+	rows: Arena[AppleFrameRow]=arena_new(0)
+	spans: Arena[AppleSpan]=arena_new(0)
 	queue: Arena[AppleRetirement]=arena_new(0)
 	draw: AppleDrawing=AppleDrawing(worker: 0, replies: 0, retirements: 0, pending_ack: 0, work: 0)
 	issued: AppleRevision=AppleRevision(session: 0, generation: 0, revision: 0, handle: 0)
 	counters: Arena[u64]=arena_new(0)
 
-	fn open(worker: u64) -> bool:
+	fn open(worker, identity: u64) -> bool:
 		facets fuel
 		if worker==0 or draw.worker!=0: return false
 		for i in counters.len..<5:
 			if not counters.push(0): return false
+		let session=AppleSession(identity:, generation: worker, engine: worker, retention: 0, settler: 0, error: 0, output: 0, clock: 0, window: 0, drawing: worker, modules: 0)
+		if not apple_shared_session_open(edit rows: sessions, item: session): return false
 		draw.worker=worker
 		return true
 
@@ -31,6 +38,8 @@ owner AppleCanvasWorker:
 		return apple_shared_retire_post(edit drawing: draw, edit rows: queue, recorder:, status:)
 
 	fn publish(session, revision, generation, token: u64) -> bool:
+		facets fuel
+		if apple_shared_session_find(rows: sessions, identity: session, generation: draw.worker)==sessions.len: return false
 		if token==0: return false
 		issued=AppleRevision(session:, generation:, revision:, handle: token)
 		draw.pending_ack=token
@@ -55,4 +64,84 @@ owner AppleCanvasWorker:
 		facets fuel
 		if values.len<5 or counters.len!=5: return false
 		for i in 0..<5: values[i]=counters.at(i)
+		return true
+
+	fn close() -> bool:
+		facets fuel
+		if sessions.len==0: return false
+		var item=sessions.at(0)
+		let identity=item.identity
+		if not apple_shared_session_take(edit rows: sessions, identity:, generation: draw.worker, edit detached: item): return false
+		draw.worker=0
+		return true
+
+	// A detached frame has a separate owner. It outlives the session,
+	// including after another revision replaces the pending acknowledgement.
+	fn lend(session, revision, generation, handle: u64, whole, only: bool) -> bool:
+		facets fuel
+		if frame.scene!=0: return false
+		let item=AppleRevision(session:, generation:, revision:, handle:)
+		if not apple_shared_revision_lend(edit rows: loans, item:): return false
+		frame=apple_shared_frame_begin(rows:, scene: handle, whole:, only:)
+		return true
+
+	// The portable publisher already committed the command and diagnostic
+	// slabs. Store their ranges alongside the exact metadata bits.
+	fn store(words: Slice[u64], commands, errors: u32) -> bool:
+		facets fuel
+		if frame.scene==0 or words.len!=12: return false
+		for i in 0..<12:
+			if i!=6 and words[i]>4294967295: return false
+		let first=as_u32(words[8])
+		let count=as_u32(words[9])
+		let start=as_u32(words[10])
+		let len=as_u32(words[11])
+		if first>commands or count>commands-first: return false
+		if start>errors or len>errors-start: return false
+		if len!=0 and count!=0: return false
+		let meta=AppleRowInfo(node: as_u32(words[0]), generation: as_u32(words[1]), x: as_u32(words[2]), y: as_u32(words[3]), width: as_u32(words[4]), height: as_u32(words[5]), scale: words[6], reset: as_u32(words[7]))
+		var error=0
+		if len!=0: error=spans.len+1
+		if not spans.push(AppleSpan(start:, len:)): return false
+		if not rows.push(AppleFrameRow(meta:, first:, count:, error:)):
+			spans.pop()
+			return false
+		frame.count+=1
+		return true
+
+	fn scene(session, revision, generation, handle: u64) -> i64:
+		facets fuel
+		let item=AppleRevision(session:, generation:, revision:, handle:)
+		if not apple_shared_revision_live(rows: loans, item:): return -1
+		return as_i64(frame.count)*2+as_i64(frame.drawing_only)
+
+	fn read(index: u32, edit words: Slice[u64]) -> bool:
+		facets fuel
+		if index>=frame.count or words.len<12: return false
+		let i=frame.first+index
+		let row=rows.at(i)
+		let span=spans.at(i)
+		words[0]=as_u64(row.meta.node)
+		words[1]=as_u64(row.meta.generation)
+		words[2]=as_u64(row.meta.x)
+		words[3]=as_u64(row.meta.y)
+		words[4]=as_u64(row.meta.width)
+		words[5]=as_u64(row.meta.height)
+		words[6]=row.meta.scale
+		words[7]=as_u64(row.meta.reset)
+		words[8]=as_u64(row.first)
+		words[9]=as_u64(row.count)
+		words[10]=as_u64(span.start)
+		words[11]=as_u64(span.len)
+		return true
+
+	fn release(session, revision, generation, handle: u64) -> bool:
+		facets fuel
+		let item=AppleRevision(session:, generation:, revision:, handle:)
+		if not apple_shared_revision_drop(edit rows: loans, item:): return false
+		for i in 0..<rows.len:
+			rows.pop()
+			spans.pop()
+		frame.scene=0
+		frame.count=0
 		return true
