@@ -117,16 +117,25 @@ fn clips(n: usize) -> usize {
         let [x, y, width, height, scale] = bits;
         let rect = [x, y, width, height].map(f32::from_bits);
         let mut table = [0; 385];
-        let id = k::rc_clip_alloc(
+        let store = k::RcRecords {
+            producer: 7,
+            scope: 0,
+            epoch: 4,
+        };
+        let issued = k::rc_clip_issue(
             &mut table,
+            store,
             k::RcTile {
                 x,
                 y,
                 width,
                 height,
             },
+            0,
         )
         .unwrap();
+        let id = issued.id.slot;
+        assert_eq!(issued.extent, id);
         seen += 1;
         assert_eq!(id != 0, valid_rect(rect), "clip #{i} {bits:x?}");
         if id == 0 {
@@ -135,7 +144,17 @@ fn clips(n: usize) -> usize {
         }
         assert_eq!(&table[2..6], &bits[..4], "stored bits #{i}");
         let mut rust = ClipTable::default();
-        let slot = rust.alloc(rect, "clips", 7, 4).slot();
+        let live = rust.alloc(rect, "clips", 7, 4);
+        let slot = live.slot();
+        assert_eq!(
+            (
+                issued.id.slot,
+                issued.id.owner,
+                issued.id.renderer,
+                issued.id.generation
+            ),
+            (u32::from(slot), live.owner, live.renderer, live.generation)
+        );
         let bounds = if i % 2 == 0 {
             [0, 0, u32::MAX, u32::MAX]
         } else {
@@ -169,6 +188,9 @@ fn clips(n: usize) -> usize {
                 [r.x, r.y, r.width, r.height]
             });
         assert_eq!(actual, expect, "scissor #{i} {bits:x?} {bounds:?}");
+        rust.free(live, "clips", 7, 4);
+        assert!(k::rc_clip_edit(&mut table, store, &issued.id, true, false, tile).unwrap());
+        assert_eq!(table[1], rust.slots[0].generation);
         valid += 1;
     }
     valid

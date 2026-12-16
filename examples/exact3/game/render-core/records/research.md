@@ -1,6 +1,6 @@
 # Counted records, membership and clip ownership
 
-The 693 vector rows compare record encoding, scissor rounding, clip
+The initial 693 vector rows compare record encoding, scissor rounding, clip
 reuse, replacement of duplicate counts, membership, probe counts and
 the independent changes in pose subscription and counted membership.
 Short loans and stale clip tokens must leave prior state intact.
@@ -101,7 +101,7 @@ observation on set. The new state cleared 25 local tests on 779
 vectors and 54 seeded refusals. On both targets Lean approved 229
 of 374 sites. The remaining 145 retain runtime checks.
 
-## Final differential at 3214567e
+## Pre-steer differential at 3214567e
 
 The Exact3 pin is fa6a2bcc with rustc 1.100.1 on macOS arm64.
 The earlier counts above are checkpoints. The final comparison contains
@@ -140,9 +140,9 @@ had 28 survivors. New probes cover the unsigned split, empty sampled
 names, duplicate and stale row links, short loans and cursor boundaries.
 The sample does not establish exhaustive fault detection. The check
 binds the saved sample to its test source, K source, vendored inputs,
-compiler and replay script. Run ./check.sh sweep to regenerate it.
+compiler and replay script. The six unchanged files retain their frozen sweep.
 
-## Integration limits
+## Pre-steer integration limits
 
 The production join and adapter run inside a scratch copy. The lead's
 overlay verifies equality of the test trees. The group driver compares
@@ -187,7 +187,7 @@ keeps integration_attempt apart from the successful rungs and returns
 failure. The six debug reaches cases passed. Their file remains
 partial because of the release assertions.
 
-## Current timing and storage
+## Counted index timing and storage
 
 Run ./check.sh bench to repeat paired-current.csv. The rotating
 three-arm run kept 21 samples after three warmups. Every digest was
@@ -200,7 +200,7 @@ only. They omit allocator overhead, Rust map capacity, queued objects,
 GPU memory and whole-process peak memory. No performance or shipping
 gate is claimed.
 
-## Per-entry controls and recorded frames
+## Pre-steer per-entry controls and recorded frames
 
 The stock and adapter debug logs had the same 746 outcomes including
 ignored cases. The assigned tests supplied 48 ordinary debug passes
@@ -359,3 +359,25 @@ attempt found a duplicated string in the overlay patch. After fixing
 the generator the repeated combined stage refused all 45 bypasses
 and 45 replacements. The release facade measured 944 bytes versus
 1,032 and 1,152. Stock still failed both layout assertions.
+
+## Clip publication against the shared store
+
+The producer and renderer arrive in RcRecords. One K operation now
+reserves, binds and publishes the generational clip id and returns the
+required user backing length. A free no longer needs a separate host
+validation pass. The Rust fixture checks the newly issued handle,
+rectangle bits, scissor, and the post-free generation. The unit test
+reuses the first row across scopes, refuses a foreign producer and a
+referenced free, fills the table and checks the 65th allocation.
+The only survivor assigns the current extent to itself.
+
+The first combined run reproduced the stock debug failure and hit
+E0460 in doctests when a second staged overlay rebuilt the same Cargo
+path dependency. Cargo's build lock did not cover rustdoc. The driver
+now keeps an exclusive lock on the cache through probes and release.
+A repeated combined stage uses its own cache. No Rust assertion or
+source fixture was edited. The isolated result is 277/460 Lean sites,
+39 tests per arm and six million cases plus a million wrapping cases.
+The repeated integration matched stock debug results, all four frame
+files and both release failure names. All 44 bypasses and 44 changed
+replies were detected. The production join approved 2,386/3,220.

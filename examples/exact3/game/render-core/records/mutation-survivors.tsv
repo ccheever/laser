@@ -8,3 +8,4 @@ count_page.lsrk	39	(step.actions&8)!=0	false	The only position supplied comes fr
 count_page.lsrk	43	false	true	The mutated deferred argument belongs to the counted branch of rc_count_push. An ordinary request always copies deferred from its normal batch.
 count_page.lsrk	43	0	1	The pipeline and vertex arguments are ignored for ordinary requests. The normal batch supplies both fields.
 leases.lsrk	10	>	>=	At index equal to capacity, zero count or count greater than the remaining zero slots always rejects the request. Both guards return an empty id without editing rows.
+clip_store.lsrk	15	>	>=	When slot equals held the additional assignment sets extent to its initial value.

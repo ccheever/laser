@@ -24,8 +24,9 @@ publishes ordered action bits and the adapter transports the typed owner.
 The stock release Store assertions at tests/unit/reaches.rs lines 225
 and 233 fail on this pin. Both compare 1,168 with 1,152. The registration
 test also needs the workspace's Bun 1.4.5, absent on this machine.
-The combined adapter passes the field-sum check, but the 64-bit check
-at line 233 reports 1,008 bytes against 1,152. Please decide the release
+The previous adapter passed the field-sum check, but the 64-bit check
+at line 233 reported 1,008 bytes against 1,152. The new adapter fails
+both after replacing the map and lease storage. Please decide the release
 layout contract with the storage and upstream test owners. This group
 keeps the original assertions and withholds rung 3.
 
@@ -47,3 +48,11 @@ published operations need Arena loans. The production join has no
 issuer for a retained GcInstanceKey and the ABI cannot carry the arenas
 across calls. The local ordered directory consumes the actual canonical
 owner bytes in chunks while this boundary remains open.
+
+### Clip consumer
+
+clip_store.lsrk uses RcRecords for producer-wide clip loans and
+RcClipId for publication. The scope field does not select the table.
+Please expose an Emit command sink that accepts the fixed or dynamic
+draw, a scissor reset, and the ordered wake scopes. RcRecords contains
+no emitter or wake queue. The renderer still holds both typed loans.

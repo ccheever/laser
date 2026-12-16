@@ -40,8 +40,18 @@ impl ClipTable {
         owner: u32,
         renderer: u64,
     ) -> ClipId {
-        let value = k::rc_clip_alloc(&mut self.state, raw(rect)).unwrap();
-        let id = k::rc_records_alloc_clip(value, owner, renderer).unwrap();
+        let issued = k::rc_clip_issue(
+            &mut self.state,
+            k::RcRecords {
+                producer: owner,
+                scope: 0,
+                epoch: renderer,
+            },
+            raw(rect),
+            self.users.len() as u32,
+        )
+        .unwrap();
+        let id = issued.id;
         let slot = id.slot;
         if slot == 0 {
             crate::refusal::clip_invalid(producer)
@@ -49,9 +59,7 @@ impl ClipTable {
         if slot == 65 {
             crate::refusal::clip_limit(producer, MAX_CLIPS)
         }
-        if slot as usize > self.users.len() {
-            self.users.push(Users::new())
-        }
+        self.users.resize_with(issued.extent as usize, Users::new);
         ClipId {
             slot: slot as u16,
             generation: id.generation,
@@ -73,11 +81,14 @@ impl ClipTable {
         renderer: u64,
         shared: &mut KeySet<ScopeKey>,
     ) {
-        if !k::rc_clip_change(
+        if !k::rc_clip_edit(
             &mut self.state,
+            k::RcRecords {
+                producer: owner,
+                scope: 0,
+                epoch: renderer,
+            },
             &id.raw(),
-            owner,
-            renderer,
             false,
             false,
             raw(rect),
@@ -89,22 +100,25 @@ impl ClipTable {
         shared.extend(self.users[id.slot as usize - 1].keys());
     }
     pub(crate) fn free(&mut self, id: ClipId, producer: &'static str, owner: u32, renderer: u64) {
-        self.validate(id, producer, owner, renderer);
-        let users = &mut self.users[id.slot as usize - 1];
-        if !k::rc_clip_change(
+        let at = usize::from(id.slot).wrapping_sub(1);
+        let referenced = self.users.get(at).is_some_and(Users::referenced);
+        if !k::rc_clip_edit(
             &mut self.state,
+            k::RcRecords {
+                producer: owner,
+                scope: 0,
+                epoch: renderer,
+            },
             &id.raw(),
-            owner,
-            renderer,
             true,
-            users.referenced(),
+            referenced,
             raw([0.; 4]),
         )
         .unwrap()
         {
             crate::refusal::clip_invalid(producer)
         }
-        *users = Users::new();
+        self.users[at] = Users::new();
     }
     fn ref_change(&mut self, scope: Scope, old: u32, new: u32) {
         let sk = ScopeKey(scope);

@@ -126,7 +126,7 @@ entries = {'gd_tree','rc_payload_extent'}
 for path in join.sources(group):
     entries.update(re.findall(r'@export_abi\npub fn (rc_\w+)',path.read_text()))
 # These operations moved inside K. No adapter call may bypass the page.
-internal={'rc_payload_named','rc_next_generation','rc_clip_split','rc_count_next','rc_count_vertices','rc_count_step','rc_count_push'}
+internal={'rc_clip_alloc','rc_records_alloc_clip','rc_clip_change','rc_payload_named','rc_next_generation','rc_clip_split','rc_count_next','rc_count_vertices','rc_count_step','rc_count_push'}
 body='\n'.join(p.read_text() for p in join.sources(group))
 for name in internal:
     assert len(re.findall(r'\b'+name+r'\(',body))>=2,name
@@ -139,7 +139,14 @@ tree,digest=overlay.prepare(run,work,rust,target,laser,trace=True)
 assert controls.actual(tree)==entries,controls.actual(tree)^entries
 # Keep the adapter cache separate from stock. Each run links a fresh
 # archive-specific rlib, and every entry must be observed at runtime.
-os.environ['CARGO_TARGET_DIR']=str(target/'records-adapter')
+# Cargo releases its build lock before rustdoc and the per-entry
+# probes finish. Keep an exclusive loan through the last release test.
+import fcntl
+cache = target/os.environ.get('RC_RECORDS_CACHE','records-adapter')
+cache.mkdir(exist_ok=True)
+cache_lock=(cache/'.records.lock').open('a')
+fcntl.flock(cache_lock,fcntl.LOCK_EX)
+os.environ['CARGO_TARGET_DIR']=str(cache)
 result,log=suite(tree,'adapter')
 assert control==result,(control,result)
 def outcomes(text):
