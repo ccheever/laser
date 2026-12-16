@@ -38,8 +38,8 @@ empty names, multibyte paths, malformed records, duplicate diffs,
 deletions and first-parent log fragments. These are correlated seeded
 cases. The histories are short. Empty and invalid replies have separate
 state tests. The control map imports shared/unit_controls.lsrk and
-borrows catalog counts. The adapter still builds the TOML projections,
-provides old and new readings and materializes maps for Rust consumers.
+borrows catalog counts. The first adapter built the TOML projections, supplied old and new
+readings and materialized maps for Rust consumers.
 
 The fixed suite passed 190 tests on each arm. It includes 40 components,
 54 qualification, key and tool contracts, 91 grammar cases and five
@@ -141,3 +141,42 @@ only the prefix, a fourth ls-tree field followed by whitespace and a
 three-element target lookup. The last case forces the rightward step
 in binary search. The component fault runs independently. A complete
 resweep uses the same vectors, pin and source hashes as evidence.json.
+
+## Named timing controls
+
+The old adapter projected every partial input twice per unit even
+when the two object and mode pairs matched. It also unpacked the K hit
+words into a BTreeMap. The new planner loads the shared catalog and
+skips both callbacks on equal entries. The selector loads the original
+projection once and answers both named queries in changed-path order.
+The Rust overlay keeps the byte loans and performs the reading callbacks.
+The K arenas are temporary. The host still allocates a byte matrix
+of changed paths times one plus the catalog width for decisions.
+Large matrices, aggregate text and the shared 65535 limits still need
+paging. No timing or memory improvement is inferred from the earlier
+component benchmark.
+
+The stock capture uses six widths (0, 1, 2, 63, 64 and 65) and six
+paths per width. It records the actual gate indices, hourly reasons and
+widening decisions. The extra eight K tests include the six settings
+rows, invalid widths, catalog and span refusals, malformed UTF-8,
+unchanged pairs and a short output loan. The seeded native comparison
+uses the pinned changed_readers body and two select expressions with
+generated reading callbacks. One million generated inputs matched
+across the three calls. These inputs do not exercise TOML parsing.
+
+Five contracts rejected 27 skipped calls and 27 discarded answers.
+Changing requests to skips, flipping a stored bit or inverting the
+widening answer after the respective K call also changed the captured
+selection. This tests the consumer independently of status and length
+checks. The existing legacy table test supplies its own literal to an
+independent Rust walk. The fixture adapter preserves the original
+literal for that reference only. The gate path has no map conversion.
+The new file's eight sampled mutations were all refused on Wasm.
+The original nine-file sweep is checked against its own ordered sources,
+tests and compiler hash. The earlier results are preserved separately.
+
+The named map by itself cannot establish full receipt parity. The
+published catalog has text and list spans but lacks the retained table
+readers and complete object store required by Inputs::reading. The
+other integration needs and host limits are in NOTES.md.

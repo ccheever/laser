@@ -1,0 +1,58 @@
+from "types.lsrk" import LoSpan
+from "unit_catalog.lsrk" import LoCatalogUnit, LoCatalogPackage, LoCatalogCopy, lo_catalog_load
+from "unit_controls.lsrk" import LoControlRow, lo_controls_load, lo_controls_selected, lo_controls_widens
+
+// One five-span tuple per input in path order. Return the number of
+// control paths and the catalog width, or BAD. Request reading pairs
+// only for differing entries, in catalog order. Zero skips the path,
+// one publishes a row of misses and two requests both readings.
+@export_abi
+pub fn lo_receipts_plan(catalog: Slice[u64], labels: Slice[u8], entries: Slice[u64], text: Slice[u8], edit actions: Slice[u8]) -> u64:
+	facets fuel
+	if entries.len%5!=0 or entries.len/5!=actions.len: return LO_RECEIPTS_BAD
+	if base_validate(labels)!=as_u64(labels.len) or base_validate(text)!=as_u64(text.len): return LO_RECEIPTS_BAD
+	var units: Arena[LoCatalogUnit]=arena_new(0)
+	var packages: Arena[LoCatalogPackage]=arena_new(0)
+	var copies: Arena[LoCatalogCopy]=arena_new(0)
+	var spans: Arena[LoSpan]=arena_new(0)
+	var numbers: Arena[u64]=arena_new(0)
+	if lo_catalog_load(w: catalog, text: labels, edit units:, edit packages:, edit copies:, edit labels: spans, edit numbers:)!=0: return LO_RECEIPTS_BAD
+	if not lo_receipts_check(words: entries, text:): return LO_RECEIPTS_BAD
+	var count: u32=0
+	for i in 0..<actions.len:
+		let at=i*5
+		let path=entries[at]
+		actions[i]=0
+		if not lo_receipts_partial(text.tail(lo_receipts_start(path)).take(lo_receipts_size(path))): continue
+		if count==65535: return LO_RECEIPTS_BAD
+		count+=1
+		actions[i]=1
+		if lo_receipts_cmp(text:, a: entries[at+1], b: entries[at+3])!=0 or lo_receipts_cmp(text:, a: entries[at+2], b: entries[at+4])!=0:
+			actions[i]=2
+	return (as_u64(count)<<32)|as_u64(units.len)
+
+// Lend the projection straight to the two Units::select queries.
+// Each result row starts with widens followed by selected for each
+// unit. A missing path asks the caller for its ordinary reads callback.
+@export_abi
+pub fn lo_receipts_choose(w: Slice[u64], text: Slice[u8], paths: Slice[u64], names: Slice[u8], units: u32, edit decisions: Slice[u8]) -> u64:
+	facets fuel
+	if w.len<2 or w[1]!=as_u64(units): return LO_RECEIPTS_BAD
+	if base_validate(text)!=as_u64(text.len) or base_validate(names)!=as_u64(names.len): return LO_RECEIPTS_BAD
+	if not lo_receipts_check(words: paths, text: names): return LO_RECEIPTS_BAD
+	var rows: Arena[LoControlRow]=arena_new(0)
+	var hits: Arena[u8]=arena_new(0)
+	if lo_controls_load(w:, text:, edit rows:, edit hits:)!=0: return LO_RECEIPTS_BAD
+	let need=as_u64(paths.len)*(as_u64(units)+1)
+	if need>as_u64(decisions.len): return need
+	for i in 0..<paths.len:
+		let at=i*(units+1)
+		let p=paths[i]
+		let path=names.tail(lo_receipts_start(p)).take(lo_receipts_size(p))
+		decisions[at]=0
+		if lo_controls_widens(rows:, hits:, text:, path:): decisions[at]=1
+		for u in 0..<units:
+			let answer=lo_controls_selected(rows:, hits:, text:, path:, unit: u)
+			if answer>2: return LO_RECEIPTS_BAD
+			decisions[at+1+u]=as_u8(answer)
+	return need

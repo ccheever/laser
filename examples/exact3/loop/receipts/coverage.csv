@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/receipt.rs,606,src,partial,2,key.lsrk lookup.lsrk cargo.lsrk controls.lsrk parts.lsrk listing.lsrk selection.lsrk,K owns keys and projected controls and link checks. Rust retains Work and object maps and TOML rendering and lock graph and serde Key and Qualification.
+loop/src/receipt.rs,606,src,partial,2,key.lsrk lookup.lsrk cargo.lsrk controls.lsrk named.lsrk parts.lsrk listing.lsrk selection.lsrk,K plans readings and owns named controls through both selection queries plus keys and links. Rust retains Work and objects and TOML and lock readings and serde. Shared limits remain.
 loop/src/receipt/history.rs,118,src,partial,2,history.lsrk step.lsrk,K drives history requests and attributes changes. Rust retains captures and deadlines and resolved changes and object callbacks and Cause serde.
 loop/src/tests/controls.rs,309,test,untouched,0,,All 14 passed in the overlay. Budget and measure cases do not establish execution of K receipt logic.
 loop/src/tests/key_compatibility.rs,425,test,untouched,0,,All 3 passed in the overlay. The source guard reads original Rust with include_str! and does not test K.

@@ -26,7 +26,7 @@ def stage():
         assert path.read_bytes() == (version/path.name).read_bytes()
         print(path, version.name)
         shutil.copy(path, work)
-    for name in ["../types.lsrk", "../shared/tree_digest.lsrk","../shared/unit_controls.lsrk"]:
+    for name in ["../types.lsrk", "../shared/tree_digest.lsrk","../shared/unit_controls.lsrk","../shared/unit_catalog.lsrk"]:
         shutil.copy(name, work)
     (work/"inventory.lsrk").write_text(Path("../inventory/paths.lsrk").read_text().replace(", base_scalar, base_compare, base_whitespace",""))
     shutil.copy("../units/catalog.lsrk",work/"units.lsrk")
@@ -46,15 +46,21 @@ def capture():
     dst = overlay("oracle")
     with (dst/"loop/src/lib.rs").open("a") as f:
         f.write("\n"+Path("oracle/capture.rs").read_text())
+    from adapter.named import fixture
+    named = work/"named.json"
+    named.unlink(missing_ok=True)
     with (dst/"loop/src/receipt.rs").open("a") as f:
-        f.write("\n"+Path("oracle/contract.rs").read_text())
+        f.write("\n"+Path("oracle/contract.rs").read_text()+"\n"+fixture(dst/"loop/src"))
     (dst/"loop/src/contract.json").write_text("[]")
+    (dst/"loop/src/named.json").write_text("[]")
     contract = work/"contract.json"
     contract.unlink(missing_ok=True)
     data = work/"rows.json"
     data.unlink(missing_ok=True)
-    log = run(cargo+["--exact", "receipt_vectors","receipt::receipt_contract"], dst, env=environment(work,"oracle",LO_RECEIPT_ROWS=str(data),LO_CONTRACT=str(contract)))
-    assert "2 passed" in log
+    log = run(cargo+["--exact", "receipt_vectors","receipt::receipt_contract","receipt::named_contract"], dst, env=environment(work,"oracle",LO_RECEIPT_ROWS=str(data),LO_CONTRACT=str(contract),LO_NAMED=str(named)))
+    assert "3 passed" in log
+    if "record" in sys.argv: shutil.copy(named,"oracle/named.json")
+    assert named.read_bytes()==Path("oracle/named.json").read_bytes()
     if "record" in sys.argv: shutil.copy(data, vectors)
     assert data.read_bytes()==vectors.read_bytes()
     expected=Path("oracle/contract.json")
@@ -78,6 +84,9 @@ pub fn test_lo_receipts_component_{i}() -> bool:
 '''
     from replay import all_tests
     source+=all_tests()
+    if not write_only:
+        from named_replay import vectors as named_vectors
+        source+="".join(named_vectors())
     (work/"replay.lsrk").write_text(source)
     if write_only: return
     result = json.loads(run([laser, "test", "replay.lsrk", "--native-timeout-ms", "3600000", "--json"]))
@@ -135,11 +144,14 @@ if __name__=="__main__":
         (work/"differential.json").write_text(json.dumps(report,indent=2)+"\n")
         print(report["replay"])
         sys.exit()
-    from mutate import sweep
+    from named_sweep import sweep
     from integrate import launch
     from adapter_cases import controls,originals
     report["sweeps"]=sweep()
+    assert report["sweeps"]["counts"]["named.lsrk"]["survived"]==0,report["sweeps"]
     from edges import verify
+    (work/"counterexamples").mkdir(exist_ok=True)
+    shutil.copy(work/"unit_catalog.lsrk",work/"counterexamples")
     report["edges"]=verify()
     binary,dst=launch()
     report["adapter"]=controls(binary,dst)
