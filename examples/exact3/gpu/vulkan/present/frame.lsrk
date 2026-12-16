@@ -1,0 +1,110 @@
+// Frame header: shown, commands, order count, skipped count, faults,
+// stopped command. Each command has view (u64::MAX for another command),
+// offscreen, error kind (4 for success), raw VkResult, old status,
+// suboptimal, read pending. The remaining four columns are independent
+// packed output spans for order, skips, fault indices and picture commands.
+@export_abi
+pub fn gv_acquire(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<6 or q[1]>as_u64((q.len-6)/11): return 3
+	let n=as_u32(q[1])
+	q[2]=0
+	q[3]=0
+	q[4]=0
+	for i in 0..<n:
+		let p=6+11*i
+		let id=q[p]
+		if id==18446744073709551615: continue
+		if q[0]!=0 and q[p+1]!=0: continue
+		var seen=false
+		for j in 0..<i:
+			if q[6+11*j]==id:
+				seen=true
+				break
+		if seen: continue
+		if q[0]!=0:
+			let kind=q[p+2]
+			let raw=as_i32(as_u32(q[p+3]))
+			q[p+6]=0
+			if kind==4:
+				if q[p+5]!=0: q[p+4]=1
+				let at=13+11*as_u32(q[2])
+				q[at]=id
+				q[at+3]=as_u64(i)
+				q[2]+=1
+				continue
+			if kind==0 or kind==1 or (kind==2 and raw==-1000001004): q[p+4]=1
+			if kind==2 and raw==-1000000000: q[p+4]=2
+			if kind==2 and (raw==-4 or raw==2):
+				q[5]=as_u64(i)
+				// A stopped frame publishes no batch.
+				q[2]=0
+				q[3]=0
+				q[4]=0
+				return 2
+			if kind!=0 and (kind!=2 or (raw!=-1000001004 and raw!=1)):
+				q[15+11*as_u32(q[4])]=as_u64(i)
+				q[4]+=1
+		q[14+11*as_u32(q[3])]=id
+		q[3]+=1
+	return 0
+
+// One selected picture in acquisition order. State survives on the same
+// loan. Input serial, uncertain, error flag, raw code, suboptimal, fence,
+// existing loss flag and code, command, slot and image semaphore, last slot
+// and chain serials, pending, fence pending, status, skips, fault count,
+// last fault command, tag exhausted. Unknown results supersede old faults.
+@export_abi
+pub fn gv_present_step(edit q: Slice[u64]) -> u32:
+	if q.len<20: return 3
+	if q[13]==0: return 4
+	q[12]=q[0]
+	if q[1]!=0: return 0
+	q[11]=q[0]
+	q[13]=0
+	if q[6]!=0:
+		q[16]+=1
+		return 0
+	if q[19]!=0: q[15]=1
+	var disposition: FixedArray[u64,5]=fixed_new()
+	disposition[0]=q[2]
+	disposition[1]=q[3]
+	disposition[2]=q[5]
+	let queued=gv_present_queued(edit q: disposition.as_mut_slice())
+	q[14]=disposition[3]
+	if disposition[4]!=0:
+		let wait=q[9]
+		q[9]=q[10]
+		q[10]=wait
+		q[13]=1
+	if q[2]==0:
+		if q[4]!=0: q[15]=1
+		return 0
+	q[16]+=1
+	let raw=as_i32(as_u32(q[3]))
+	if raw==-1000001004:
+		q[15]=1
+		return 0
+	if raw==-1000000000: q[15]=2
+	if queued==2:
+		q[6]=1
+		q[7]=q[3]
+		q[17]=0
+	q[17]+=1
+	q[18]=q[8]
+	return 0
+
+// Selection of a receipt is independent of timestamp availability.
+// 0 unreported, 1 skipped, 2 queue against latest tag. Count the two
+// map reads separately to keep the offscreen and skipped fast paths.
+@export_abi
+pub fn gv_present_receipt(edit q: Slice[u64]) -> u32:
+	if q.len<8: return 3
+	if q[0]==0: return 0
+	if q[1]!=0: return 1
+	if q[2]==0 or q[3]==0: return 0
+	q[6]+=1
+	if q[4]==0: return 0
+	q[7]+=1
+	if q[5]==0: return 0
+	return 2

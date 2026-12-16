@@ -34,3 +34,19 @@ uses the original acquire method with a fixed successful native answer
 and the K request plus completion path. Checksums cover selected slot,
 image, suboptimal and retained flags. Timing includes ABI cost and is
 inconclusive for a real frame.
+
+## Frame transitions
+
+The portable driver can also run with surface-tests enabled. For the
+second binary the oracle adds a switch for display timing and a fixed
+time to that driver. It calls unmodified present.rs methods on acquisition,
+uncertain submission, accepted presentation and receipt. The request
+matrix includes the four enqueued failures in surface_fences, both memory
+errors in surface_recreation, a prior fault and prior loss, a turned
+window, a raced extent and hidden offscreen targets. Seed 1701 varies
+the repeated target suffix. Every result includes the changed words.
+The fixture supplies native answers. K owns deduplication, refusal and
+selection, semaphore exchange, slot and chain serials, pending credits,
+skip and fault counts, and timing lookup decisions. The frame loan uses
+11 words per command. Duplicate detection is quadratic, a potential
+regression against the Rust tree. No integrated throughput claim.

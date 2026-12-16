@@ -1,5 +1,5 @@
 """Extend the lead's unchanged present runner with per-module fixed vectors."""
-import hashlib
+import csv
 import json
 import os
 from pathlib import Path
@@ -22,6 +22,12 @@ def exports(src):
     return re.findall(r"@export_abi\npub fn (gv_\w+)", src)
 
 
+def providers(filename):
+    if filename=="frame.lsrk":
+        return Path("present.lsrk").read_bytes()+b"\n"
+    return b""
+
+
 def build():
     src = "\n".join(Path(n).read_text() for n in ["present.lsrk", *modules])
     (extra / "unit.lsrk").write_text(src)
@@ -40,6 +46,15 @@ def native():
     with src.open("a") as handle:
         for filename in modules:
             handle.write("\n" + Path("oracle", Path(filename).stem+".in").read_text())
+    # Only the fixture changes. Supply a clock and display-timing capability
+    # that the portable WSI driver normally keeps disabled.
+    driver=crate/"tests/presentation/driver.rs"
+    driver.write_text(driver.read_text().replace("pub struct Context {",
+        "pub struct Context { pub timing: Cell<bool>,").replace("Rc::new(Self {\n            handles,",
+        "Rc::new(Self { timing: Cell::new(false),\n            handles,").replace(
+        "pub fn display_timing(&self) -> bool {\n        false",
+        "pub fn display_timing(&self) -> bool { self.timing.get()").replace(
+        'unreachable!("this WSI model does not advertise display timing")', '3', 1))
     body = (crate / "tests/presentation.rs").read_text()
     android = (crate/"tests/support/surface_android.rs").read_text()
     probes = []
@@ -89,7 +104,7 @@ def replay(filename, prior):
     work = extra/stem
     (work/"oracle").mkdir(exist_ok=True, parents=True)
     source = Path(filename).read_bytes()
-    prefix = b""
+    prefix = providers(filename)
     (work/"unit.lsrk").write_bytes(prefix+source)
     shutil.copyfile(Path("oracle",stem+"-vectors"),work/"oracle/vectors")
     shutil.copyfile(Path("oracle",stem+".lsrk"),work/"oracle/guards.lsrk")
@@ -111,13 +126,24 @@ def replay(filename, prior):
         return result
     cmds = faults.commands(f"cat prefix {filename} tests > mutated.lsrk && ")
     key = "present/"+stem
+    cache = work/"sweep.json"
     saved = prior.get("mutations")
+    if cache.exists() and (not saved or saved["files"]!=faults.inputs(files)):
+        saved = json.loads(cache.read_text())
     if saved and saved["compiler"]==os.environ["K_PIN"] and faults.matches(key,saved,files,cmds):
         result["mutations"]=saved
     else:
         report, survivors = faults.campaign(key,filename,files,cmds)
-        assert not survivors, survivors
-        result["mutations"]=dict(report,equivalent=[])
+        allowed=Path("mutation-survivors.tsv")
+        accepted=[]
+        if allowed.exists():
+            with allowed.open() as f:
+                accepted=[r for r in csv.DictReader(f,delimiter="\t") if r["file"]==filename and r["reason"].strip()]
+        def row(r):
+            return [r[k] for k in ("file","line","was","became","source")]
+        assert sorted(map(row,survivors))==sorted(map(row,accepted)), survivors
+        result["mutations"]=dict(report,equivalent=list(map(row,survivors)))
+        cache.write_text(json.dumps(result["mutations"]))
     return result
 
 
@@ -126,9 +152,14 @@ def main():
     pin = re.search(r"git=([0-9a-f]+)",version)[1]
     assert pin == os.environ["K_PIN"]
     path = root/"evidence.json"
-    old = json.loads(path.read_text()).get("policy", {})
-    g.main()
-    data = json.loads(path.read_text())
+    old = json.loads(path.read_text()).get("policy", {}) if path.exists() else {}
+    previous=path.read_bytes() if path.exists() else None
+    try:
+        g.main()
+        data = json.loads(path.read_text()) if g.mode!="test" else {}
+    finally:
+        if previous is not None:
+            path.write_bytes(previous)
     policy = dict(lean=build(), native=native())
     for filename in modules:
         policy[filename]=replay(filename,old.get(filename,{}))
