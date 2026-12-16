@@ -52761,6 +52761,68 @@
         "4 wasm tests passed",
         "asset_catalog 2 contract refusals and capacity test passed"
       ]
+    },
+    "asset_read": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "28b3f439cfc7a179e6badf23534477b6e780b41f599ef5dfb85b4353474e4996",
+      "tests_sha256": "c9ae404fe56e4efaed93b2fdcc77cab408520a3650f58ee0d2856a8f2d1b06ea",
+      "seeded": 40,
+      "refused": 34,
+      "extra_refused": 5,
+      "equivalent": 1,
+      "equivalent_sites": [
+        [
+          10,
+          "54",
+          "or",
+          "and"
+        ]
+      ],
+      "timed_out": 0,
+      "guard_cases": 1,
+      "capacity_cases": 1,
+      "timeout_seconds": 15,
+      "command": "kmutate asset_read.lsrk with all direct Wasm tests in asset_read_test.lsrk, then oracle/service_faults.py asset_read on surviving variants",
+      "guard_refusals": [
+        [
+          3,
+          "38",
+          "<",
+          "<="
+        ],
+        [
+          22,
+          "63",
+          "phase==4",
+          "true"
+        ],
+        [
+          23,
+          "63",
+          "==",
+          "!="
+        ],
+        [
+          26,
+          "64",
+          "reply.data==none",
+          "false"
+        ],
+        [
+          28,
+          "69",
+          ">",
+          ">="
+        ]
+      ],
+      "guard_sha256": "193035265e0a00e2e08066d6d0a1b6345b221321d7c42a51e846a718e93c44d5",
+      "results": [
+        "3-arm parity test asset_read_test.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 4330.54 ms",
+        "built suite (wasm32 freestanding, -O3, 14901 bytes, 1523.55 ms, elided=75, emitted=22, LEAN 97/119)",
+        "  wasm: suite.wasm",
+        "4 wasm tests passed",
+        "asset_read 1 contract refusals and capacity test passed"
+      ]
     }
   },
   "foundation_3214567e": {

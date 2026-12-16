@@ -39,3 +39,4 @@ shared/publication.lsrk	56	<	<=	The sole additional read is jobs[n] at completio
 shared/admission.lsrk	57	>	>=	The first comparison checks at against code.len. At equality the remaining length is zero, so either size is zero or size exceeds the remainder. Both guards reject before reading. The second comparison is strict and covered at exact capacity.
 shared/asset_windows.lsrk	38	>	>=	At equality left is exactly the u32 capacity n. Assigning as_u32(left) leaves n unchanged.
 shared/asset_windows.lsrk	71	>	>=	The enclosing condition requires valid!=as_u64(used). Equality never reaches this comparison.
+shared/asset_read.lsrk	54	or	and	Only the third or, between the two error bounds, survives individual replay. Before any page or path write error must be zero. cl_icons_read_confined independently rejects every error above 3 after unsigned conversion, including negative inputs, before editing the job.

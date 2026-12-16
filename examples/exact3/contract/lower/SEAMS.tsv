@@ -45,7 +45,7 @@ rows::Row	payload	contract/cli/src/forma_rows.rs,contract/cli/tests/it/forma_row
 Sites	storage	contract/cli/src/map.rs,contract/cli/src/omitted_sites.rs,contract/cli/src/selection_sites.rs,contract/cli/src/style_sites.rs,contract/cli/src/surface.rs	2116	published
 Design package and override materialization	callback	contract/lower/src/params.rs,contract/lower/src/theme/bind.rs,contract/lower/src/theme/packages.rs	1994	adopted
 Lowerer icon names, used sources and refused targets	map	contract/lower/src/bundled.rs,contract/lower/src/icon_svg.rs,contract/lower/src/icons.rs	1641	published
-Lowerer asset reads and output publication	callback	contract/lower/src/bundled.rs,contract/lower/src/fonts.rs,contract/lower/src/icons.rs,contract/lower/src/sounds.rs	1557	open
+Lowerer asset reads and output publication	callback	contract/lower/src/bundled.rs,contract/lower/src/fonts.rs,contract/lower/src/icons.rs,contract/lower/src/sounds.rs	1557	published
 FnBudget.ternary_types	map	contract/lower/src/expr.rs	1352	published
 infer_recording_ternaries	callback	contract/lower/src/expr.rs	1352	adopted
 Lowerer route path and guard compilation	callback	contract/lower/src/routes.rs	1327	open

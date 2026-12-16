@@ -99,6 +99,12 @@ def stage_inherit(src, work):
     (work/'inherit_ops.lsrk').write_text(reachable(import_records(text),['cl_theme_inherit_partition']))
 
 
+def stage_asset_read(src, work):
+    text='\n'.join(joined(src/'assets'/(key+'.lsrk')) for key in ('bundled','confined'))
+    ops=reachable(text,['cl_assets_file_begin','cl_assets_request','cl_icons_read_confined'])
+    (work/'asset_ops.lsrk').write_text(ops.replace('@export_abi\n',''))
+
+
 def stage_component_names(src, work):
     files=['anatomy/snapshot','anatomy/component','components/names']
     text=library()+'\n'+'\n'.join(joined(src/(key+'.lsrk')) for key in files)
@@ -189,6 +195,7 @@ def shared_checks(run, src, work, laser):
     stage_row_check(src,work)
     stage_equality(src,work)
     stage_component_names(src,work)
+    stage_asset_read(src,work)
     stage_forma(src,work)
     stage_style_check(src,work)
     stage_anatomy(src,work)

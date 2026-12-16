@@ -1019,3 +1019,33 @@ and an even-length u64 index together. Allow two words per unique
   list for a computed source. Call `cl_catalog_kept` for each resolved
   row in order. The [tests](shared/asset_catalog_test.lsrk) include
   duplicate exports, a cleared generation and separate cache lookups.
+
+## Asset reads and publication
+
+Import [asset_read](shared/asset_read.lsrk) with types.lsrk. Use
+`stage_asset_read` in oracle/shared.py for the existing assets group
+operations. Allocate ten u64 job words and an empty ClAssetPage arena
+per read. Keep these private with the ClAssetRead value until release.
+
+1. `cl_asset_read_begin` takes a unique nonzero read generation, path
+   ID and package root ID. Use 4294967295 as the root only for an
+   admitted ordinary path. Package reads run the assets confinement
+   checks. At status 3 dispatch exactly the current ClRequest.
+2. Echo the generation, serial, handle, count and data ID in ClCompletion
+   to `cl_asset_read_reply`. Open supplies a nonzero handle on success.
+   Metadata supplies the first and second identity words. Supply the
+   canonical path ID on resolving a package file, then the actual path
+   and root spellings on resolving the root. A nonempty read supplies
+   the retained page ID. Error codes are 0 success, 1 missing,
+   2 interrupted and 3 other. The provider retains the actual error.
+3. On 3 execute the next request, including cleanup. Continue through
+   the matching reply even on cancellation. A stale completion returns
+   5 and leaves the pending operation intact. The first failure wins.
+   Status 1 reports a failure (reason 1 missing, 2 leaves, 3 failed),
+   4 reports cancellation. Release every private page on either path.
+4. Only status 0 permits `cl_asset_publish`, once. On success transfer
+   the page ledger with its backing loans to the output owner. The
+   length is in bytes. Use page offsets in order, then release all
+   loans. A storage failure also requires release of the incoming
+   page that could not be retained. [Tests](shared/asset_read_test.lsrk)
+   exercise interrupted reads, cancellation, stale replies and errors.

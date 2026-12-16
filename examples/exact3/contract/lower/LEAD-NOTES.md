@@ -2128,3 +2128,16 @@ Update the table after stack insertion with cl_catalog_fonts, and
 rebuild privately on clear, replacement or generation change. Use
 cl_catalog_mark and cl_catalog_kept for subsequent source uses and
 retention. EXPORTS.md gives the key domains, capacity and release rules.
+
+## Ordered asset reads
+
+### assets
+
+Import shared/asset_read.lsrk with types.lsrk and stage_asset_read in
+oracle/shared.py. Use cl_asset_read_begin, cl_asset_read_reply and
+cl_asset_publish for the read loop and provisional output now held by
+the Rust asset adapters. Retain the assets group's path and format
+checks. Package reads use cl_icons_read_confined. Ordinary reads begin
+after path admission. Echo each ClRequest exactly once and keep page
+storage private until successful close and publication. See EXPORTS.md
+for failed and cancelled reads and byte ownership.
