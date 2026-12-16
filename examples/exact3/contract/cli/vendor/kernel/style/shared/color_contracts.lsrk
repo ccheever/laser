@@ -1,0 +1,24 @@
+from "color.lsrk" import KsColorTable, KsPackedColor, ks_color_table, ks_color_set, ks_color_find, ks_color_get
+
+@export_abi
+pub fn test_ks_invalid_color_write() -> bool:
+	var table=ks_color_table()
+	var tags: FixedArray[u32,1]=fixed_new()
+	var words: FixedArray[u64,2]=fixed_new()
+	let value=KsPackedColor(tag: 0,bits: 126)
+	return ks_color_set(edit table:,edit tags: tags.as_mut_slice(),edit payloads: words.as_mut_slice(),at: 0,value:)
+
+@export_abi
+pub fn test_ks_invalid_color_find() -> bool:
+	let table=ks_color_table()
+	var tags: FixedArray[u32,1]=fixed_new()
+	var words: FixedArray[u64,2]=fixed_new()
+	let value=KsPackedColor(tag: 0,bits: 126)
+	return ks_color_find(table:,tags: tags.as_slice(),payloads: words.as_slice(),value:)==0
+
+@export_abi
+pub fn test_ks_invalid_color_read() -> bool:
+	let table=KsColorTable(count: 2)
+	var tags: FixedArray[u32,1]=fixed_new()
+	var words: FixedArray[u64,1]=fixed_new()
+	return ks_color_get(table:,tags: tags.as_slice(),payloads: words.as_slice(),at: 0).tag==0

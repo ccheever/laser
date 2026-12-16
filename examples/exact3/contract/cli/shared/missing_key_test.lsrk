@@ -1,0 +1,36 @@
+from "missing_key.lsrk" import cli_missing
+
+fn cli_missing_steps(path, expected, parent, key: Slice[u8], stop: u32) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	for i in 0..<4:
+		var len: u32=0
+		if i>=2: len=parent.len
+		let need=path.len+len+1
+		let yes=stop!=i
+		if cli_missing(path:,parent: parent.take(len),yes:,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(need-1))!=-1: return false
+		if state[0]!=i: return false
+		let reply=cli_missing(path:,parent: parent.take(len),yes:,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(need))
+		if i==stop: return reply==0 and state[0]==4 and state[1]==0
+		if reply!=as_i64(i+1) or state[0]!=i+1: return false
+		if i==0 and (state[1]!=path.len or not dst.as_slice().eq_at(0,path)): return false
+		if i==1 and (state[1]!=expected.len or not dst.as_slice().eq_at(0,expected)): return false
+		if i==2 and (state[1]!=parent.len or not dst.as_slice().eq_at(0,parent)): return false
+	return state[1]==key.len and dst.as_slice().eq_at(0,key)
+
+pub fn test_cli_absent_leaf() -> bool:
+	facets no_gc, fuel
+	for i in 1..<5:
+		if not cli_missing_steps(path: b"a/../b",expected: b"a/..",parent: b"/app",key: b"/app/b",stop: i): return false
+	return cli_missing_steps(path: b"x",expected: b".",parent: b"/",key: b"/x",stop: 4)
+
+pub fn test_cli_absent_refusals() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	if cli_missing(path: b".",parent: b"",yes: false,edit state: state.as_mut_slice().take_mut(1),edit dst: dst.as_mut_slice())!=-2: return false
+	state[0]=4
+	if cli_missing(path: b".",parent: b"",yes: false,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	state[0]=1
+	return cli_missing(path: b"..",parent: b"",yes: true,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())==0 and state[0]==4
