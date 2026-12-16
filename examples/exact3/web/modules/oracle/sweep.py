@@ -144,13 +144,27 @@ def variants(name):
         out.append(((name,str(line),src[s:e].strip(),rep.strip() or '(removed)'),src[:s]+rep+src[e:]))
     return out
 
-def trial(name,text):
+def trial(name,text,root='.'):
+    root=P(root).resolve()
     with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
         copy=P(d)/'modules'
-        shutil.copytree('.',copy,ignore=shutil.ignore_patterns('target','.git'))
+        shutil.copytree(root,copy,ignore=shutil.ignore_patterns('target','.git'))
         (copy/name).write_text(text)
-        env=dict(os.environ,MODULES_ROOT=str(P.cwd()),KMUTATE_ROOT=str(copy))
+        env=dict(os.environ,MODULES_ROOT=str(root),KMUTATE_ROOT=str(copy))
         return subprocess.run(command(),shell=True,cwd=copy,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode
+
+def snapshot():
+    """Freeze the group and the shared files staging reads, so every trial
+    of one recheck runs the suite its rows name."""
+    current=save_suite()
+    base=P(os.environ['TMPDIR'])/('recheck-'+current)/'web'
+    if base.exists(): shutil.rmtree(base)
+    group=P.cwd()
+    shutil.copytree(group,base/'modules',ignore=shutil.ignore_patterns('target','.git'))
+    for item in ('sanitize','shared'):
+        shutil.copytree(group.parent/item,base/item)
+    shutil.copy(group.parent/'types.lsrk',base/'types.lsrk')
+    return current,base/'modules'
 
 def recheck(names):
     """Rerun every survivor of names under the current suite.
@@ -158,14 +172,14 @@ def recheck(names):
     Faults that share a line, text and replacement are one identity. All of
     its variants run again, and its rows record how many still survive.
     """
-    rows=table(RESULTS)
-    current=save_suite()
+    rows=[r for r in table(RESULTS) if r['file'] in names]
+    current,root=snapshot()
     for name in names:
         pending={ident(r) for r in rows if r['file']==name and r['result']=='SURVIVED'}
         survived={}
         for identity,text in variants(name):
             if identity not in pending: continue
-            code=trial(name,text)
+            code=trial(name,text,root)
             print(identity,'refused' if code else 'SURVIVED',flush=True)
             survived[identity]=survived.get(identity,0)+(code==0)
         for identity,count in survived.items():
@@ -173,7 +187,9 @@ def recheck(names):
             for i,r in enumerate(group):
                 r['result']='SURVIVED' if i<count else 'refused'
                 r['suite']=current
-    write(rows)
+    # Other files may have been adopted meanwhile; replace only these.
+    write([r for r in table(RESULTS) if r['file'] not in names]+rows)
+    shutil.rmtree(root.parent.parent)
 
 def verify():
     record=json.loads(RECORD.read_text()) if RECORD.exists() else {}

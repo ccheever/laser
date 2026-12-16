@@ -15,6 +15,10 @@ def harvest(run, tmp, save):
     preview=(src/"preview.rs").read_text()
     policy=preview[preview.index("fn declared_origins("):preview.index("fn frame_origin(")]
     head=preview[preview.index("    pub fn document_head("):]
+    modules=(src/"modules.rs").read_text()
+    walk=modules[modules.index("fn bundle_app_web_dir("):modules.index("\n}",modules.index("fn bundle_app_web_dir("))+2]
+    # Record insertion order instead of the map; the walk itself is unchanged.
+    (tmp/"walk_dir.rs").write_text(walk.replace("BTreeMap<String, Vec<u8>>","Ordered"))
     (tmp/"original_frame.rs").write_text(preview[preview.index("fn frame_origin("):preview.index("impl Previews {")])
     (tmp/"frames.rs").write_text("use std::collections::BTreeSet;\n"+policy+"struct Previews { origins:BTreeSet<String>, live:bool }\nimpl Previews {\n"+head)
     shutil.copy(src/"world_message.rs",tmp/"message.rs")
@@ -132,6 +136,39 @@ def admit(r):
     else:
         yield f'\treturn n=={len(answer.encode())} and buf.as_slice().eq_at(0,{literal(answer)})\n'
 
+def walk(r):
+    nodes=r['nodes']
+    def ends(key):
+        total=0
+        out=[]
+        for n in nodes:
+            total+=len(n[key].encode())
+            out.append(total)
+        return out
+    starts=[]
+    kids=[]
+    for n in nodes:
+        starts.append(len(kids))
+        kids.extend(n['kids'])
+    yield from array('name_ends',ends('name'))
+    yield from array('canon_ends',ends('canon'))
+    yield from array('kinds',[n['kind'] for n in nodes])
+    yield from array('sizes',[n['size'] for n in nodes])
+    yield from array('kid_start',starts)
+    yield from array('kid_count',[len(n['kids']) for n in nodes])
+    yield from array('kids',kids)
+    answer=r['answer']
+    text=''.join(a+'\n' for a in answer) if isinstance(answer,list) else ''
+    # A refused walk may publish earlier files first.
+    yield f'\tvar listing: FixedArray[u8, {len(text.encode()) if text else 1024}]=fixed_new()'
+    yield (f'\tlet n=web_modules_walk_drive(names: {literal("".join(n["name"] for n in nodes))}, name_ends: name_ends.as_slice(), '
+           f'canons: {literal("".join(n["canon"] for n in nodes))}, canon_ends: canon_ends.as_slice(), kinds: kinds.as_slice(), sizes: sizes.as_slice(), '
+           f'kid_start: kid_start.as_slice(), kid_count: kid_count.as_slice(), kids: kids.as_slice().take({len(kids)}), edit listing: listing.as_mut_slice())')
+    if isinstance(answer,list):
+        yield f'\treturn n=={len(text.encode())} and listing.as_slice().eq_at(0,{literal(text)})\n'
+    else:
+        yield f'\treturn n== {answer}\n'
+
 def cases():
     for i,line in enumerate(Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")):
         r=json.loads(line)
@@ -194,6 +231,9 @@ def cases():
             continue
         if op=='admit':
             yield from admit(r)
+            continue
+        if op=='walk':
+            yield from walk(r)
             continue
         if op=='runtime':
             parts=[s for pair in sorted(r['loaders'].items()) for s in pair]

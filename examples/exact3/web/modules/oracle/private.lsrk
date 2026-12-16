@@ -718,3 +718,119 @@ pub fn test_web_modules_runtime_refusals() -> bool:
 	if web_world_runtime(enabled: 1, metrics: 0, scale: 0, shortcuts: 0, development: 0, sending: 0, cursor: 0, bundles: b"abc", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!= -3: return false
 	if web_world_runtime(enabled: 1, metrics: 0, scale: 0, shortcuts: 0, development: 0, sending: 0, cursor: 0, bundles: b"a\xff", ends: two, edit dst: dst.as_mut_slice())!= -2: return false
 	return web_world_runtime(enabled: 1, metrics: 0, scale: 0, shortcuts: 0, development: 0, sending: 0, cursor: 0, bundles: b"ab", ends: two, edit dst: dst.as_mut_slice())== -1
+
+// Answers the walk's requests from a described tree, as the adapter does
+// from the file system, and appends each published name and a newline.
+// Node 0 is the root; kind 1 directory, 2 file, 0 other, 3 unresolvable.
+fn web_modules_walk_drive(names: Slice[u8], name_ends: Slice[u32], canons: Slice[u8], canon_ends, kinds, sizes, kid_start, kid_count, kids: Slice[u32], edit listing: Slice[u8]) -> i64:
+	facets fuel
+	var paths: FixedArray[u32, 256]=fixed_new()
+	var stack: FixedArray[u32, 256]=fixed_new()
+	var count: u32=1
+	let root=canons.take(canon_ends[0])
+	var request=WebRequest(serial: 1, epoch: 1, operation: 1, handle: 1, payload: 0, capacity: 0xffffffff)
+	var pos: u32=0
+	var steps: u32=0
+	var data: FixedArray[u8, 1024]=fixed_new()
+	var ends: FixedArray[u32, 256]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	while request.operation!=0:
+		steps+=1
+		if steps>100000: return -100
+		let node=paths[request.handle-1]
+		let base=count+1
+		var size: u32=0
+		var listed: u32=0
+		var kind: u32=0
+		var status: u32=0
+		var bytes: u64=0
+		if request.operation==1:
+			for k in 0..<kid_count[node]:
+				let child=kids[kid_start[node]+k]
+				let span=web_modules_span(ends: name_ends, index: child)
+				for b in 0..<span.count:
+					data[size]=names[span.start+b]
+					size+=1
+				ends[listed]=size
+				listed+=1
+				paths[count]=child
+				count+=1
+			bytes=as_u64(size)
+		else if request.operation==2:
+			if kinds[node]==3:
+				status=1
+			else:
+				kind=kinds[node]
+				let span=web_modules_span(ends: canon_ends, index: node)
+				for b in 0..<span.count:
+					data[size]=canons[span.start+b]
+					size+=1
+			bytes=as_u64(size)
+		else:
+			bytes=as_u64(sizes[node])
+		let reply=WebCompletion(serial: request.serial, epoch: request.epoch, status:, handle: request.handle, count: listed, bytes:, payload: request.payload)
+		let n=web_modules_walk_assets(edit request:, reply:, cancel: false, root:, data: data.as_slice().take(size), ends: ends.as_slice().take(listed), base:, kind:, edit stack: stack.as_mut_slice().take_mut(count), edit dst: dst.as_mut_slice())
+		if n<0: return n
+		if n>0:
+			if not web_modules_put(edit dst: listing, edit pos:, s: dst.as_slice().take(as_u32(n))): return -100
+			if not web_modules_put(edit dst: listing, edit pos:, s: b"\n"): return -100
+	return as_i64(pos)
+
+// One walk step from a fresh request and its matching reply, with one field
+// changed. Each refusal sits next to the nearest accepted input.
+fn web_modules_walk_step(serial, epoch: u64, operation, handle, payload: u32, reply_serial, reply_epoch: u64, reply_handle, reply_payload, status, count: u32, bytes: u64, data: Slice[u8], ends: Slice[u32], base, kind: u32, edit stack: Slice[u32]) -> i64:
+	facets fuel
+	var request=WebRequest(serial:, epoch:, operation:, handle:, payload:, capacity: 0xffffffff)
+	let reply=WebCompletion(serial: reply_serial, epoch: reply_epoch, status:, handle: reply_handle, count:, bytes:, payload: reply_payload)
+	var dst: FixedArray[u8, 64]=fixed_new()
+	return web_modules_walk_assets(edit request:, reply:, cancel: false, root: b"/r", data:, ends:, base:, kind:, edit stack:, edit dst: dst.as_mut_slice())
+
+pub fn test_web_modules_walk_refusals() -> bool:
+	facets fuel
+	var stack: FixedArray[u32, 4]=fixed_new()
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	var empty: FixedArray[u32, 1]=fixed_new()
+	// A read (operation 3) with an empty stack completes with 0.
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!=0: return false
+	if web_modules_walk_step(serial: 5, epoch: 0, operation: 3, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 0, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 0, epoch: 2, operation: 3, handle: 1, payload: 0, reply_serial: 0, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 0, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 0, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	// The retained height may equal the stack length, not exceed it.
+	stack[3]=1
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 1, payload: 4, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 4, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!=0: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 1, payload: 5, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 5, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	// A popped handle of 0 was never lent by the host.
+	stack[0]=0
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 1, payload: 1, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 1, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	// Each reply field must match its request.
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 1, payload: 0, reply_serial: 6, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 3, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 2, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 1, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 1, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -7: return false
+	// The last serial cannot advance.
+	if web_modules_walk_step(serial: 0xffffffffffffffff, epoch: 2, operation: 3, handle: 1, payload: 0, reply_serial: 0xffffffffffffffff, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 0xfffffffffffffffe, epoch: 2, operation: 3, handle: 1, payload: 0, reply_serial: 0xfffffffffffffffe, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!=0: return false
+	// Operations other than 1, 2 and 3.
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 0, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 4, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	// A listing must report its own count and bytes.
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 2, bytes: 2, data: b"ab", ends: ends.as_slice(), base: 2, kind: 0, edit stack: stack.as_mut_slice())!=0: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 1, bytes: 2, data: b"ab", ends: ends.as_slice(), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 2, bytes: 3, data: b"ab", ends: ends.as_slice(), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	// Listing tables: base 0, handles past u32, a stack too short, an empty name.
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 2, bytes: 2, data: b"ab", ends: ends.as_slice(), base: 0, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 2, bytes: 2, data: b"ab", ends: ends.as_slice(), base: 0xfffffffe, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 2, bytes: 2, data: b"ab", ends: ends.as_slice(), base: 0xfffffffd, kind: 0, edit stack: stack.as_mut_slice())!=0: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 3, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 3, status: 0, count: 2, bytes: 2, data: b"ab", ends: ends.as_slice(), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -1: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 2, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 2, status: 0, count: 2, bytes: 2, data: b"ab", ends: ends.as_slice(), base: 2, kind: 0, edit stack: stack.as_mut_slice())!=0: return false
+	ends[0]=0
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 2, bytes: 2, data: b"ab", ends: ends.as_slice(), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 2, bytes: 2, data: b"a\xff", ends: ends.as_slice(), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	// A resolved child reports its own bytes, and a kind of at most 2.
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 2, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 4, data: b"/r/a", ends: empty.as_slice().take(0), base: 2, kind: 2, edit stack: stack.as_mut_slice())!=19: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 2, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 5, data: b"/r/a", ends: empty.as_slice().take(0), base: 2, kind: 2, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 2, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 4, data: b"/r/a", ends: empty.as_slice().take(0), base: 2, kind: 3, edit stack: stack.as_mut_slice())!= -2: return false
+	return web_modules_walk_step(serial: 5, epoch: 2, operation: 2, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 4, data: b"/q/a", ends: empty.as_slice().take(0), base: 2, kind: 2, edit stack: stack.as_mut_slice())== -5

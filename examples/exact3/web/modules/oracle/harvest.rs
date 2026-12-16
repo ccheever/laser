@@ -49,6 +49,78 @@ mod list_maximum {
     include!("limit.rs");
 }
 include!("select.rs");
+// The unchanged bundle_app_web_dir body, recording the order of insertions.
+mod walk_dir {
+    use std::path::Path;
+    pub struct Ordered(pub Vec<String>);
+    impl Ordered {
+        fn insert(&mut self, key: String, _: Vec<u8>) {
+            self.0.push(key);
+        }
+    }
+    include!("walk_dir.rs");
+    pub fn run(app: &Path) -> Result<Vec<String>, String> {
+        let mut assets = Ordered(Vec::new());
+        bundle_app_web_dir(app, &mut assets).map(|_| assets.0)
+    }
+}
+
+// A tree as the host sees it: listing order, kind after resolving, the
+// canonical path under a fixed /app prefix and the file size.
+fn walk_tree(n: usize, entries: &[(&str, &str)], descending: bool) {
+    use std::os::unix::fs::symlink;
+    let top = std::env::temp_dir().join(format!("web-modules-walk-{}-{n}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&top);
+    let web = top.join("app/modules/web");
+    std::fs::create_dir_all(&web).unwrap();
+    std::fs::write(top.join("app/outside.js"), "o").unwrap();
+    for (path, what) in entries {
+        let p = web.join(path);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        match what.split_once(':') {
+            Some(("link", target)) => symlink(target, &p).unwrap(),
+            _ if *what == "dir" => std::fs::create_dir_all(&p).unwrap(),
+            _ => std::fs::write(&p, what).unwrap(),
+        }
+    }
+    let real = top.canonicalize().unwrap().to_string_lossy().into_owned();
+    let rewrite = |s: &str| s.replacen(&real, "", 1);
+    let answer = match walk_dir::run(&top.join("app")) {
+        Ok(names) => json!(names),
+        Err(e) if e.contains("escapes modules/web") => json!(-5),
+        Err(e) if e.starts_with("Cannot resolve") => json!(-7),
+        Err(e) => panic!("{e}"),
+    };
+    // Nodes in breadth-first order; node 0 is the root.
+    let mut nodes = vec![json!({"name":"","kind":1,"canon":rewrite(&web.canonicalize().unwrap().to_string_lossy()),"size":0,"kids":[]})];
+    let mut dirs = vec![(0usize, web.clone())];
+    while let Some((index, dir)) = dirs.pop() {
+        let mut names: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name()).collect();
+        names.sort();
+        if descending {
+            names.reverse();
+        }
+        let mut kids = Vec::new();
+        for name in names {
+            let path = dir.join(&name);
+            let (kind, canon, size) = match path.canonicalize() {
+                Err(_) => (3, String::new(), 0),
+                Ok(c) if c.is_dir() => (1, rewrite(&c.to_string_lossy()), 0),
+                Ok(c) if c.is_file() => (2, rewrite(&c.to_string_lossy()), std::fs::metadata(&c).unwrap().len()),
+                Ok(c) => (0, rewrite(&c.to_string_lossy()), 0),
+            };
+            kids.push(nodes.len());
+            if kind == 1 {
+                dirs.push((nodes.len(), path.canonicalize().unwrap()));
+            }
+            nodes.push(json!({"name":name.to_string_lossy(),"kind":kind,"canon":canon,"size":size,"kids":[]}));
+        }
+        nodes[index]["kids"] = json!(kids);
+    }
+    std::fs::remove_dir_all(&top).unwrap();
+    println!("{}", json!({"op":"walk","nodes":nodes,"answer":answer}));
+}
+
 // The unchanged frame_origin body over a node that carries only the
 // literal, binding and handler facts it reads.
 mod admit {
@@ -828,6 +900,22 @@ fn main() {
             json!({"op":"origin","source":source,"answer":url_origin(source)})
         );
     }
+    // modules/web walks: sorting, dot names, nesting, links and refusals.
+    walk_tree(0, &[], false);
+    walk_tree(1, &[("b.js", "b"), ("a.js", "a"), (".hidden", "h"), ("sub/c.js", "c"), ("sub/.x/y.js", "y"),
+                   ("a-b.js", "ab"), ("a/z.js", "z"), ("a/y/x.js", "x")], true);
+    let many: Vec<(String, &str)> = ["f07", "f00", "f11", "F", "_", "0", "~", "f03", "f10", "f01", "f05", "\u{e9}.js",
+        "f02", "f09", "f04", "f06", "f08", "a.b", "a", "ab", "aa", "b"]
+        .iter().map(|n| (n.to_string(), "x")).collect();
+    let many: Vec<(&str, &str)> = many.iter().map(|(n, w)| (n.as_str(), *w)).collect();
+    walk_tree(2, &many, true);
+    walk_tree(3, &many, false);
+    walk_tree(4, &[("a/b/c/d/e.js", "e"), ("a/b/c/d/.f", "f"), ("a/b/z", "z"), ("a/a", "a")], false);
+    walk_tree(5, &[("a.js", "a"), ("sub/link.js", "link:../a.js"), ("sub/z.js", "z")], true);
+    walk_tree(6, &[("a.js", "a"), ("z/link.js", "link:../../../outside.js")], false);
+    walk_tree(7, &[("a.js", "a"), ("broken.js", "link:missing.js"), ("c.js", "c")], false);
+    walk_tree(8, &[("d", "dir"), ("e/f", "dir"), ("g.js", "")], true);
+    walk_tree(9, &[("lib", "link:sub"), ("sub/x.js", "x")], false);
     // frame_origin over every sandbox token class, handler list, source tag
     // and declaration, with the three refusals that precede them.
     let sandboxes = [
