@@ -118,7 +118,14 @@ if __name__=='__main__':
     for x,y in zip(baseline,adapted):
         assert x==y,(x,y)
     print(samples,'generated live reports matched',flush=True)
+    def presentation(binary):
+        lines=invoke([binary,'--test-threads=1','--nocapture','--exact','presentation_site'],os.environ).splitlines()
+        site,=[s[s.index('SITE '):] for s in lines if 'SITE ' in s]
+        return site
+    site=presentation('./stock_probe')
+    assert site==presentation('./adapter_probe'),(site,presentation('./adapter_probe'))
+    print(site,flush=True)
     refused=bypass()
     hits=exercised(stock)
-    Path('controls.json').write_text(json.dumps(dict(live=len(baseline),inputs=stock,omissions=refused,hits=hits)))
+    Path('controls.json').write_text(json.dumps(dict(site=site,live=len(baseline),inputs=stock,omissions=refused,hits=hits)))
     print('Omission and stock replacement controls refused',len(refused))

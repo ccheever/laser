@@ -30,9 +30,22 @@ The order cursor names both copies and holds the event and tick positions.
 Its adapter requests the actual simulations from History, including their
 own copy mode and order-dependent faults. The differential uses FirstMessage
 and Drift, the latter with the first mismatch at tick 78. Detailed game
-execution still uses the original Game callbacks. Why reads the engine's
-activity and running iterators. K handles fault selection, grouping and
-the waiting cut. Static names and typed owners remain in the Rust report.
+execution still uses the original Game callbacks. A 16-command output buffer
+keeps the cursor in a K row. K stops at the next save comparison or
+completion. The host can unwind while dispatching a request. It drops
+the remaining requests and both copies together. One-slot batches,
+splits within both input sequences, a skipped emission and a final
+tick mismatch have private tests.
+
+Why consumes raw Store marks and running deadlines. K selects the
+revision, counts all changed rows, keeps up to eight live entities in
+order and groups inputs across interleaved argument changes. For a
+running track it resolves the first matching registration id and
+returns a scope and a key ordinal. The Rust bridge packs scalar fields
+and materializes the static name and original Rc. It still makes one
+temporary row per mark, including rows beyond the eight returned.
+Cargo reports “method `activity` is never used” in the disused engine
+helper. That file belongs to another group.
 
 The first seven paired batches in bench.csv favor Rust. Peak RSS includes
 the process launcher and runtime and does not resolve small allocation
@@ -50,6 +63,16 @@ static source locations. Watch storage is separate from save state.
 The harness checks the intermediate values before drop and despawn
 by stepping another simulation with only the preceding events.
 
+GcToolsSubscription now owns the header endpoints, committed length
+and change count. Selection scans the numeric directory, reading
+fallback presence only on request. GcToolsWrite lends resource flags
+together. K advances the streaks only as far as the next required
+encode so later rows remain unchanged if a resource codec unwinds.
+GcToolsRead supplies the dependency discriminant and payloads.
+K writes source locations and debug text, tests consecutive ticks,
+checks overflow and decides whether to publish a site. The overlay
+preserves the engine's own source coordinates for PresentOutside.
+
 The Data view needs the current u64 decimal signature. History still
 supplies a u32 version in the flat join. oracle/project.py isolates
 Data view and base shortest-decimal helpers under Tools names and
@@ -64,7 +87,11 @@ comparison. Shape traversal uses the Data projection with an explicit
 subtree root for map keys. The resource walk keeps separate hollow
 budgets and restores text and field cursors on a sibling. The row cursor
 skips whole equal empty spans. Differential coverage includes the three
-content registrations and the live argument priority case. Typed input
+content registrations and the live argument priority case. The new
+GcToolsAnswer combines result ranges, decode offsets, section and field
+path. gc_parsed_section supplies compressed section data from the lead
+projection. The adapter no longer reparses both saves with Parsed.
+K also resolves registration ids and renders the section name. Typed input
 extensions, page callbacks and mapping raw parse failures to public
 Rust errors still use the host.
 
@@ -89,7 +116,9 @@ changes, eight warning, tie and streak observations and 39 pairs of
 saves. Another 21 private checks exercise capacities, malformed values,
 directory and cursor state. The independent selector follow-up uses
 three more Rust comparisons. All 141 cases run in laser test and
-in release Wasm. Fixed vectors are a projection. The original 41
+in release Wasm. Each added file also has a smaller test program run
+in all three arms and development Wasm. The detail program reuses
+selected stock saves. Their executions overlap the main corpus. Fixed vectors are a projection. The original 41
 tests in the adapter supply the full sequence of stimuli.
 
 The seeded generator runs one million iterations. It compares first
@@ -101,11 +130,26 @@ There were 437,505 save refusals and 551,985 refused watch renders.
 Each iteration also checks text and entity data for an allocator and
 a component row against a Rust save comparison, an argument value
 under zero to nine options, and a rendered or refused watch loan
-against Rust Shape::render. The generator does not exhaust all
+against Rust Shape::render. The deep answer check also compares
+rendered sides, field paths, capability bytes and applicable error
+offsets and identifiers. Both floating-point widths run with raw
+positive and negative zero, positive and negative infinity, quiet
+and signaling NaNs, a subnormal and seeded finite values. The outputs
+are bytes or refusals. No floating-point result crosses the ABI.
+The pinned Game Data generator also rebuilds the escape table for
+every Unicode scalar. The generator does not exhaust all
 registered shapes, compressed bodies, retained page layouts, diagnostic
 strings or 32-bit allocation limits. It uses the native library.
 
 ## Faults and controls
+
+The baseline rerun on 3214567e reported 918 Lean-approved sites and
+659 residuals on each target. Core passed 887 with 19 ignored, Scenario
+passed 68 and the 41 assigned cases reached K. Before consolidation the
+adapter used 32 distinct bindings. The current manifest fixes the 24
+remaining required entries independently of call discovery. The
+control rejects a missing entry even if the corresponding stock Rust
+test passes. It records only successful native completions.
 
 The fixed corpus refused 237 of 250 sampled faults. Four more changed
 the first section for a same-size different shape, a shorter right
@@ -117,6 +161,14 @@ The cache seals compiler, selected declarations, production sources,
 vendored helpers, test source, vector inputs, replay scripts and
 result bytes. Both the selector follow-up and the 17 targeted edits
 run independently of the sweep cache.
+
+The unchanged ten files retain their original sealed compilation unit
+on this same pin. The five added files use per-file receipts and
+two-job sweeps with fast Wasm refusal followed by native tests for
+survivors. Of 74 additional faults 73 were refused. The remaining
+subscription lookup cannot equal its own table length. See
+mutation-survivors.tsv for its argument. The totals cover a sample
+of possible faults. No file claims exhaustive branch coverage.
 
 Earlier development checks exposed the following failures.
 
@@ -142,6 +194,30 @@ Earlier development checks exposed the following failures.
   sweeps whose unchanged control failed during harness edits were
   discarded and repeated with the same passing control.
 
+* A comment ahead of the next declaration leaked into the previous
+  selected block. “AssertionError: detail needs a new sweep” identified
+  the changed hash. The comment now belongs to its own declaration.
+  The original fingerprint matches byte for byte.
+* The first warning adapter failed to build with “consider borrowing
+  here” and “could not compile `exact-game-core` (lib) due to 1
+  previous error”. The generated binding takes &GcToolsRead.
+* The first activity mutation control failed with “unknown method
+  `as_mut_slice` for this receiver”. Separate short arrays now test
+  record capacity. See BLOCKERS.md for the reduced expression.
+* The first detail sweep reported four survivors. The added inputs
+  exercise compressed and short buffers and input extension layout.
+  The first trial run reported “16 seeded, 14 refused” on the
+  nonempty buffer precondition. A one-command test and native invalid
+  loan checks now exercise both sides of the nonzero length contract.
+  Both revised sweeps refused every sampled mutation. The initial
+  subscription run reported “16 seeded, 14 refused”. A short-owner
+  capacity test now rejects the missing guard at line 27. The remaining
+  lookup comparison is equivalent for all admitted directories.
+* During review the adapter's own Location::caller was on line 214
+  instead of line 134. Its source prefix now preserves line and column.
+  A separate live comparison includes those coordinates and all the
+  other fields of the actual warning.
+
 ## Cost and limits
 
 Seven alternating pairs of 10,000 long-prefix calls produced medians
@@ -152,11 +228,16 @@ the launching process's memory floor. They say little about the
 memory of an individual watch or warning. The full tools workload
 has no speed or memory parity claim.
 
+The repeat in bench-steer.csv used the same clip loop with the new
+library. Median times were 11.388 ms for Rust and 177.025 ms for K.
+The median paired ratio was 15.92 and both arms reported 21,504 KiB
+peak RSS. The original loop is unchanged. The two samples come from
+a shared machine under changing load.
+
 The K library verifies and builds independently of Rust. The
 simulation adapter still needs the live external owners and typed
 representations listed in NOTES.md. In particular it obtains the
-registered page comparator and reopens parsed views after section
-selection. K chooses the first unequal extension from host-supplied
+registered page comparator and reads typed pointer extensions. K chooses the first unequal extension from host-supplied
 typed equality bits. Static location references, game execution,
 typed watch mirrors and the simulation's allocation and panic policy
 remain host work. Replacing the complete Core owner requires the
@@ -164,11 +245,11 @@ shared bindings described in the handoff. All source rows stay partial.
 
 ## Joined check
 
-The lead manifest at 31a620780c now resolves 320 sources including
-the ten Tools files. I ran python3 -B ../oracle/join.py in scratch,
+The lead manifest at 31a620780c now resolves 325 sources including
+the 15 Tools files. I ran python3 -B ../oracle/join.py in scratch,
 then laser verify joined.lsrk --lean --json --target=native64.
-The report returned ok, lean_certify_ok and 9,998 approved sites out
-of 18,041. This separate aggregate verification checks link names,
+The report returned ok, lean_certify_ok and 10,135 approved sites out
+of 18,278. This separate aggregate verification checks link names,
 types and proofs. The integrated Rust suite uses the isolated Tools
 library. It does not claim that every other Core group was substituted.
 

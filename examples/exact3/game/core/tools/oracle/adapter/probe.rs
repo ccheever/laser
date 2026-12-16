@@ -133,3 +133,45 @@ fn live_reports() {
         );
     }
 }
+
+// This warning has an engine site in warn.rs, not a game site.
+struct ReadProbe;
+impl Game for ReadProbe {
+    type Args = ();
+    fn registration() -> Registration {
+        tools::Probe::registration()
+    }
+    fn setup(w: &mut World, _: &()) {
+        tools::Probe::setup(w, &tools::Probing::default());
+    }
+    fn tick(w: &mut World, _: &Input, _: &()) {
+        w.resource_mut::<tools::Ledger>().cells[0] += 1;
+    }
+    fn present(w: &Read, p: &mut Present, _: &Settings) {
+        let v = w.resource::<tools::Ledger>().cells[0];
+        p.each::<tools::Gauge>(w, |_, _, out| {
+            out.look(tools::Glint(Track {
+                value: f32::from(v),
+                target: 1.0,
+                start: Tick(1),
+                phase: Default::default(),
+                ticks: 6,
+                curve: Curve::Linear,
+            }));
+        });
+    }
+}
+#[test]
+fn presentation_site() {
+    let mut sim = Sim::new::<ReadProbe>((), 1, Identity::default()).unwrap();
+    sim.present(&Settings::default());
+    for _ in 0..2 {
+        sim.advance(1, &Settings::default());
+    }
+    let warnings = sim.warnings();
+    let w = warnings
+        .iter()
+        .find(|w| w.kind == WarningKind::PresentOutside)
+        .unwrap();
+    println!("SITE {w:?}");
+}

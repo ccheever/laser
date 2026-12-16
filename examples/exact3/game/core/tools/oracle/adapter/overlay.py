@@ -43,7 +43,16 @@ diff=replace(source('diff.rs'),'        const SIDE:', '    }\n\n    /// The diff
 for crate in ("core","scenario"):
     for path in (tree/"game"/crate/"tests").rglob("*"):
         if path.is_file(): assert (root/path.relative_to(tree)).read_bytes()==path.read_bytes()
-(src/'warn.rs').write_text(source('warn.rs').split('fn note(')[0]+body('warn'))
+# Location::caller in after_present observes this file, unlike user
+# sites passed in by Store. Keep the original file, line and column.
+warning=source('warn.rs')
+site='std::panic::Location::caller()'
+assert warning.count(site)==body('warn').count(site)==1
+before=warning.split(site)[0]
+prefix=warning.split('fn note(')[0]+'fn presentation_site() -> At {\n'
+prefix+='\n'*(before.count('\n')-prefix.count('\n'))+before.rsplit('\n',1)[1]
+assert prefix.count('\n')==before.count('\n')
+(src/'warn.rs').write_text(prefix+site+'\n}\n'+body('warn').replace(site,'presentation_site()'))
 watch=source('watch.rs').replace('Vec<crate::warn::Warning>','crate::warn::Sites').replace('streaks: Vec<bool>', 'streaks: Vec<u8>')
 (src/'watch.rs').write_text(watch)
 lib=src/'lib.rs'
