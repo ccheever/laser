@@ -34,6 +34,14 @@ def stage(dest,mode,report):
     src=host.read_text()
     (dest/"host_revision.lsrk").write_text(src[:src.index("// The replacement is staged")])
     source="\n".join(Path(f).read_text() for f in Path("sources.order").read_text().splitlines())
+    # The lead replay links a large Wasm stack. Resolve this one arena
+    # import in the root, directly from the shared provider, so its loan
+    # stays within one module. Standalone builds use the named import.
+    if mode=="joined":
+        provider=dest/"shift_capture.lsrk"
+        body=provider.read_text().replace("pub fn ses_", "fn ses_")
+        source=body+"\n"+re.sub(r'^from "shift_capture.lsrk" import .*$',"",source,flags=re.M)
+        provider.unlink()
     imports=defaultdict(list)
     body=[]
     for line in source.splitlines():

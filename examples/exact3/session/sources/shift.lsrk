@@ -16,14 +16,26 @@ fn ses_src_line(text: Slice[u8], line: u32) -> u32:
 			if left==0: return i+1
 	return text.len
 
+// A third output reports the first overflowing operation for the
+// caller's arithmetic policy. A two-word loan requires checked offsets.
+fn ses_src_overflow(at, col: u32) -> u32:
+	if col>4294967295-at: return 2
+	if at==0 and col==0: return 1
+	return 0
+
 @export_abi
 pub fn ses_shift_range(text: Slice[u8], line, col, end_col: u32, edit dst: Slice[u32]) -> bool:
-	if dst.len<2 or line==0 or col==0 or end_col==0: return false
-	if base_validate(text)!=as_u64(text.len): return false
-	let at=ses_src_line(text:, line:)
-	if at>4294967295-(col-1) or at>4294967295-(end_col-1): return false
-	dst[0]=at+(col-1)
-	dst[1]=at+(end_col-1)
+	if dst.len<2 or base_validate(text)!=as_u64(text.len): return false
+	var at=text.len
+	var fault: u32=1
+	if line!=0:
+		at=ses_src_line(text:,line:)
+		fault=ses_src_overflow(at:,col:)
+		if fault==0: fault=ses_src_overflow(at:,col: end_col)
+	if dst.len==2 and fault!=0: return false
+	if dst.len>2: dst[2]=fault
+	dst[0]=(at+%col)-%1
+	dst[1]=(at+%end_col)-%1
 	return true
 
 // The caller publishes the two revision strings and the signed delta together.

@@ -55,3 +55,5 @@ if start>end or base_validate	if start>=end or base_validate
 inserted<=design	inserted<design
 return snapshot.design	return 0
 path.start+1,design: 0	path.start,design: 0
+col>4294967295-at	col>=4294967295-at
+if fault==0: fault=	if fault!=0: fault=

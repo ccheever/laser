@@ -94,7 +94,7 @@ def replay():
                   f'has_edit: {str(edited is not None).lower()}, expected: {lit(error or "")})')
         elif kind=="range":
             _,text,line,col,end,(x,y)=row
-            code=('var pair: FixedArray[u32, 2]=fixed_new()\n'
+            code=('var pair: FixedArray[u32, 3]=fixed_new()\n'
                   f'\tif not ses_shift_range(text: {lit(text)}, line: {line}, col: {col}, end_col: {end}, edit dst: pair.as_mut_slice()): return false\n'
                   f'\treturn pair[0]=={x} and pair[1]=={y}')
         elif kind=="shift":

@@ -8,7 +8,7 @@ pub struct Shift {
 
 impl Shift {
     pub fn range(before: &str, span: Span) -> [u32; 2] {
-        let mut offsets = [0; 2];
+        let mut offsets = [0; 3];
         assert!(k::ses_shift_range(
             before.as_bytes(),
             span.line,
@@ -17,7 +17,19 @@ impl Shift {
             &mut offsets
         )
         .unwrap());
-        offsets
+        // K returns wrapped offsets and the first arithmetic fault.
+        // Leave the panic policy to this crate's -C overflow-checks.
+        match offsets[2] {
+            0 => (),
+            1 => {
+                let _ = 0u32 - offsets[2];
+            }
+            2 => {
+                let _ = u32::MAX + offsets[2];
+            }
+            _ => unreachable!(),
+        }
+        [offsets[0], offsets[1]]
     }
     pub fn new(file: &str, before: &str, after: &str, [start, end]: [u32; 2]) -> Self {
         let mut bytes = vec![0; file.len() + 32];
@@ -69,13 +81,8 @@ impl Shift {
     }
     pub(crate) fn advance_graph<'a>(&'a self, revision: &'a str) -> &'a str {
         let (a, b) = self.labels.split_at(self.prior.size as usize);
-        match k::ses_sources_advance(
-            &self.capture,
-            &self.labels,
-            self.prior,
-            revision.as_bytes(),
-        )
-        .unwrap()
+        match k::ses_sources_advance(&self.capture, &self.labels, self.prior, revision.as_bytes())
+            .unwrap()
         {
             0 => revision,
             1 => std::str::from_utf8(a).unwrap(),

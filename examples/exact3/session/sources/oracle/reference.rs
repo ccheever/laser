@@ -7,6 +7,21 @@ use exact_session_host::{
 use serde_json::json;
 
 fn movements() {
+    for (line, col, end) in [
+        (0, 0, 1),
+        (1, 0, u32::MAX),
+        (2, 0, 1),
+        (2, u32::MAX, 1),
+        (2, 1, u32::MAX - 1),
+        (u32::MAX, u32::MAX, 0),
+    ] {
+        let mut span = Span::default();
+        span.line = line;
+        span.col = col;
+        span.end_col = end;
+        let s = "a\nb";
+        println!("{}", json!(["range", s, line, col, end, Shift::range(s, span)]));
+    }
     for s in ["", "a\nbé\n", "☃\r\nα\nxyz", "x", "line\n\nend"] {
         for line in [1, 2, 3, 7] {
             let mut span = Span::default();

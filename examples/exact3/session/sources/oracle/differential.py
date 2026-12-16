@@ -56,3 +56,24 @@ def compare(run,tree,target,dest):
     results["adapter_replacements_rejected"]=output[1:]
     print(results,flush=True)
     return results
+
+
+def overflow(run,tree,dest):
+    stock=(tree/"session/src/authored.rs").read_text()
+    shim=Path("oracle/adapter/shift.rs").read_text()
+    source=dest/"overflow.rs"
+    body='#[path="sources.rs"] mod k;\n'+Path("oracle/overflow.rs").read_text()
+    body+=stock[stock.index("fn offset("):stock.index("/// A checked single literal")]
+    for name,text in (("Stock",stock),("Adapter",shim)):
+        body+=f"struct {name};\nimpl {name} {{\n"
+        body+=text[text.index("    pub fn range("):text.index("    pub fn new(",text.index("    pub fn range("))]+"}\n"
+    source.write_text(body)
+    stats=[]
+    for checks,debug in (("yes","no"),("no","yes")):
+        run("rustc","--edition=2021","-Awarnings","-O","-Coverflow-checks="+checks,
+            "-Cdebug-assertions="+debug,source,f"-Lnative={dest}","-lstatic=sources","-o",dest/"overflow")
+        cases,panics=map(int,run(dest/"overflow").split())
+        assert cases>0 and (panics>0)==(checks=="yes")
+        stats.append(dict(overflow_checks=checks,debug_assertions=debug,cases=cases,panics=panics))
+    print("Shift::range",stats,flush=True)
+    return stats

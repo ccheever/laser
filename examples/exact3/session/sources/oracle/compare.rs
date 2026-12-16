@@ -91,6 +91,13 @@ fn main() {
         s.line = 1 + next(&mut seed) % 12;
         s.col = 1 + next(&mut seed) % 24;
         s.end_col = 1 + next(&mut seed) % 24;
+        match i % 31 {
+            0 => s.line = 0,
+            1 => s.col = 0,
+            2 => s.end_col = u32::MAX,
+            3 => s.col = u32::MAX,
+            _ => (),
+        }
         let mut doc = match i % 7 {
             0 => format!(r#"{{"name":{}}}"#, serde_json::to_string(&a).unwrap()).into_bytes(),
             1 => format!(

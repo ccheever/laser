@@ -370,3 +370,12 @@ pub fn test_ses_sources_sealed_digests() -> bool:
 	if not ses_sources_seal(edit snapshot: owner,edit meta: meta.as_mut_slice(),t: t.as_slice(),pool: pool.as_slice(),selected: 1,inserted: 0): return false
 	if not meta.as_slice().eq_at(owner.contract_revision-1,expected.as_slice()): return false
 	return not meta.as_slice().eq_at(owner.revision-1,expected.as_slice())
+
+pub fn test_ses_shift_first_fault() -> bool:
+	var pair: FixedArray[u32,3]=fixed_new()
+	if not ses_shift_range(text: b"a\nb",line: 1,col: 4294967295,end_col: 1,edit dst: pair.as_mut_slice()) or pair[2]!=0: return false
+	if not ses_shift_range(text: b"a\nb",line: 2,col: 0,end_col: 1,edit dst: pair.as_mut_slice()) or pair[2]!=0: return false
+	if not ses_shift_range(text: b"a\nb",line: 2,col: 0,end_col: 4294967294,edit dst: pair.as_mut_slice()) or pair[2]!=2: return false
+	if not ses_shift_range(text: b"a\nb",line: 1,col: 1,end_col: 0,edit dst: pair.as_mut_slice()) or pair[2]!=1: return false
+	if not ses_shift_range(text: b"a\nb",line: 0,col: 4294967295,end_col: 0,edit dst: pair.as_mut_slice()) or pair[2]!=1: return false
+	return not ses_shift_range(text: b"a\nb",line: 2,col: 4294967295,end_col: 1,edit dst: pair.as_mut_slice().take_mut(2))
