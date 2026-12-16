@@ -38,7 +38,14 @@ def snapshot(name,data):
 from suite import assemble,tests
 src=work/'windows.lsrk'
 def build():
-    src.write_text(assemble())
+    # The adapter also calls two existing peer exports. As in the
+    # joined web build, their private helpers share the plan reader.
+    import hashlib
+    resource=Path('../resources/heading.lsrk').read_text()
+    pages=Path('../sources/vendor/plan/code/page.lsrk').read_text()
+    peers=resource[resource.index('fn web_resources_frame'):]+ '\n'+pages[:pages.index('fn plan_code_page_call')]
+    stage['adapter_peers_sha256']=hashlib.sha256(peers.encode()).hexdigest()
+    src.write_text(assemble()+'\n'+peers)
     for target in ['native64','wasm32']:
         opts=['--target='+target,'-o',work/'windows.wasm'] if target=='wasm32' else [
             '--emit-abi',work,'--static-lib',work/'libwindows.a']
@@ -111,6 +118,8 @@ def runtime():
     plans,calls=harvest(run,work,Path(env['RUST_TREE']).resolve())
     snapshot('admission.tsv',plans)
     stage['plan_calls']=calls
+    from page_peer import compare as compare_subjects
+    compare_subjects(run,work,Path(env['RUST_TREE']).resolve(),stage)
     from reach_faults import check as stock_entries
     stage['stock_substitutions_refused']=stock_entries(run,work,Path(env['RUST_TREE']).resolve(),plans)
     if mode!='record':

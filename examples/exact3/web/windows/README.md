@@ -37,7 +37,9 @@ process peak RSS, with no speed threshold.
 
 ## Running the checks
 
-Keep the sibling active, facts and shared directories and the web types file beside windows.
+Keep the sibling active, facts, resources, shared and sources directories
+and the web types file beside windows. Archive verification also reads the
+Laser source crates used by the Pilot probe.
 Use the environment in the web README. Set RUST_TREE to the Exact3
 checkout, CARGO_TARGET_DIR to a disposable build directory, LASER and
 LASER_LEAN_CHECK to the pinned tools and LASER_CACHE_DIR to scratch.
@@ -79,9 +81,11 @@ slow on a shared host. The focused tests overlap with the full run.
 * view.lsrk constructs the window links and child index, decodes
   literal and derived bindings, classifies style tags, remaps route
   events and looks up action parameters. lazy_view.lsrk reads the same
-  columns for arm ancestry, event and property checks. Rust supplies
-  CSS point conversions, slot owner rows, typed page views, navigation
-  shell membership and route selection. The active group’s K walk
+  columns for arm ancestry, event and property checks. It requests
+  projections from the plan group through the sources peer. Navigation
+  uses the resources group’s K shell walk. Rust supplies CSS point
+  conversions, slot owner rows, route selection, component and baked
+  facts. The active group’s K walk
   follows derives and resource inputs for the depth and capture checks.
 * cards.lsrk resolves grouped ownership, literal sources, card guards
   and list styles, orders children, selects arms and emits a program

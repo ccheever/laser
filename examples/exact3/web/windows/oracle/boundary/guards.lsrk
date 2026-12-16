@@ -7,7 +7,7 @@ pub fn test_web_windows_boundary_guards() -> bool:
 	var rows: FixedArray[u32,1]=fixed_new()
 	pre[0]=1
 	arms[0]=WebWindowsGuard(region: 1,outer: 0,subject: 1)
-	for i in 0..<10:
+	for i in 0..<11:
 		var status: i32=0
 		if i<2: status= -2
 		if i==3: post[0]=1
@@ -29,6 +29,9 @@ pub fn test_web_windows_boundary_guards() -> bool:
 		if i==9:
 			post[0]=2
 			status= -1
+		if i==10:
+			pre[0]=0
+			post[0]=1
 		var n: u32=2
 		if i==0: n=1
 		if i==4: n=0

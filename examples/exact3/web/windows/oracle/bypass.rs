@@ -4,6 +4,9 @@ include!(env!("CHECKED_BINDINGS"));
 use ffi::*;
 fn main() {
     let x=u32::MAX;
+    assert_eq!(web_window_page_source(&[8,0,0,0,0,40],&[0],&[0;5],&[5,1,0,0]).unwrap(),-2);
+    let shell=[4,x,x,0,0,0,0,0, 1,0,x,0,0,1,0,0];
+    assert_eq!(web_resource_navigation_shell(0,&shell,&[],&[],&[0,51,0,0,0],&[],&[],&[],&[],&[]).unwrap(),1);
     let shape=[1,x,x,0,0,1,0,0,1,0,x,0,1,1,0,1];
     let columns=[0,4,0,6,1,0,7,6,6,1];
     let mut live=[0;2];

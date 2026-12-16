@@ -31,3 +31,25 @@ pub fn web_window_view_lazy(nodes, regions, arms, bindings, handlers, inputs, co
 	var access: FixedArray[u32,4]=fixed_new()
 	access[0]=scope&1
 	return web_window_lazy_policy(root: root+1,site:,arm: nodes[site*8+2],regions: compact,parents:,owners:,nodes: states,pages:,key:,access: access.as_slice(),mask:)
+
+// Requests to the plan group's plan_code_project. A nonnegative result
+// is the derive index, -3 asks for a flat projection of this body.
+// -2 admits a resource directly and -1 denotes no page view.
+@export_abi
+pub fn web_window_page_source(body: Slice[u8], pages, resources, types: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if pages.len==0: return -1
+	var words: FixedArray[u64,6]=fixed_new()
+	if plan_code_decode(data: body,pos: 0,edit dst: words.as_mut_slice())!=0: return -1
+	let end=as_u32(words[0])
+	if end>=body.len: return -1
+	let index=as_u32(words[2])
+	if words[1]==8:
+		if not plan_code_paged(pages:,index:): return -1
+		if body[end]==48: return -3
+		if body.len-end!=1 or body[end]!=40 or index>=resources.len/5: return -1
+		let ty=resources[index*5]
+		if ty>=types.len/4 or types[ty*4+1]==0xffffffff: return -1
+		return -2
+	if words[1]==7 and body.len-end==1 and body[end]==40: return as_i64(index)
+	return -1

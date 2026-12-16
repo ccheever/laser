@@ -33,6 +33,9 @@ pub fn test_web_windows_boundary_grouped_runs() -> bool:
 	p[16]=37
 	p[17]=5
 	if web_grouped_runs(p.as_slice().take(18))!=37: return false
+	p[14]=5
+	if web_grouped_runs(p.as_slice().take(15))!= -1: return false
+	p[14]=2
 	p[2]=1
 	if web_grouped_runs(p.as_slice().take(18))!= -1: return false
 	p[2]=2

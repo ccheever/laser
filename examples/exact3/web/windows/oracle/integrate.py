@@ -57,13 +57,19 @@ def integrate(work,stage,prepare=True,full=False,only_crate=False):
     # Exercise methods that the K selection code now calls internally.
     # No existing source test or test filter is changed.
     lib=tree/'web/src/lib.rs'
+    lazy=tree/'web/src/list_window_lazy.rs'
+    navigation=Path('oracle/lazy_dispatch.rs').resolve()
+    source=lazy.read_text()
     original=lib.read_text()
     probe=Path('oracle/reach_dispatch.rs').resolve()
     try:
         lib.write_text(original+f'\n#[cfg(test)] #[path = "{probe}"] mod windows_checks;\n')
-        test('admission',['--lib','--','--exact','windows_checks::reach_dispatch'])
+        lazy.write_text(source+f'\n#[cfg(test)] #[path = "{navigation}"] mod windows_checks;\n')
+        test('admission',['--lib','--','--exact','windows_checks::reach_dispatch',
+                          'list_window::lazy::windows_checks::compare_navigation'])
     finally:
         lib.write_text(original)
+        lazy.write_text(source)
     from drag_publish import publish
     products,calls=publish(work,tree,env,runner,True)
     expected=json.loads(Path('oracle/drag_products.json').read_text())

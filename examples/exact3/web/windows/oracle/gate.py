@@ -4,7 +4,7 @@ from pathlib import Path
 from batches import panic_cases
 
 REACH={'margin_parse','margin_start_only','margin_uniform','margin_nonzero','reach_admit'}
-WEB={'reach_admit','margin_parse'}|set('pitch scope classify window height height_scan sheet runs cards program reach walk links view_events publish_window parse validate neutral bodies compact media'.split())
+WEB={'reach_admit','margin_parse'}|set('pitch scope page_source classify window height height_scan sheet runs cards program reach walk links view_events publish_window parse validate neutral bodies compact media'.split())
 DRAG={'target','choice','height_style','height_script'}
 
 def misses(calls,required):
@@ -12,7 +12,7 @@ def misses(calls,required):
 
 def check_dispatch(stage):
     stage['missing_dispatch']=(misses(stage['web']['observed'],WEB)
-        +misses(stage['admission']['observed'],REACH|{'reach_enabled','margin_default'})
+        +misses(stage['admission']['observed'],REACH|{'reach_enabled','margin_default','navigation_shell'})
         +misses(stage['drag']['observed'],DRAG))
 
 def compare(suite,names):
