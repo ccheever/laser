@@ -1,6 +1,6 @@
 # Storage group
 
-The lead owns mirror.rs, order.rs, poses.rs and six test files. Status
+The storage group owns mirror.rs, order.rs, poses.rs and six test files. Status
 is in coverage.csv. Each group owns its implementation inside its
 directory. The root schedule harness is separate.
 
@@ -34,6 +34,33 @@ set and commit paths return −1 for an invalid range and −2 when the
 dirty log needs space. The frame owner grows storage and K publishes
 the visible prefix. Use rc_mirror_drain before upload, then either
 retry the same prefix or clear the cursor with rc_mirror_uploaded.
+
+## Order and pose interface
+
+The continuation starts from the lead's committed slice. The table
+includes the planned row and retention operations. The ledger records
+which parts have passed through the overlay.
+
+| Rust | K counterpart | State and publication |
+|---|---|---|
+| CHUNK, Chunk, Entry, Ord, PartialOrd, Eq, PartialEq | RcOrderEntry, rc_order_cmp, rc_order_rows | K owns the 512-row cut and tuple order. Owner ids name live canonical values on the loan. |
+| Chunks::take, give, high | rc_chunks_take, rc_chunks_give | K owns the live map and high water. |
+| Observer::install, touch, changed, moved, spatial, spatial_mut | rc_list_insert, rc_list_remove, rc_list_rekey events | K issues the touch requests. The consumer supplies the observer and optional spatial loans. Other trait defaults are inert. |
+| List::len, planning_work, bucket, position | rc_order_seek, rc_order_probe, rc_order_position, edit header | K selects the bucket and slot, publishes length and probe charges. |
+| List::insert, remove, rekey | rc_list_insert, rc_list_remove, rc_list_rekey, rc_order_sides, rc_order_rows, rc_order_directory | K edits directory and row loans before observer delivery. |
+| List::iter, prefixes, spans | rc_order_walk, rc_list_query, rc_list_answer | K owns the cursor. The caller collects borrowed results. |
+| Scope, ScopeKey, ViewKey, PackKey | rc_scope_pack, rc_scope_unpack | K encodes optional and plain view ids. |
+| INSTANCE, POSE_BYTES, encode, encode_run, decode, mix | rc_instance_slot, rc_pose_encode, rc_pose_decode, rc_pose_mix | K owns the high bit and 40-byte little-endian layout. |
+| Slots::high, single, run, give, Many, Runs::above, take, give | rc_slots_route, rc_slots_release, rc_runs_activate, rc_runs_take, rc_runs_give | K owns the free prefix and high water. |
+| Generations::now, moving, turn, cover, holds | rc_poses_turn, rc_pose_extent, rc_pose_cover, rc_pose_holds | K selects active mirror, rotation, coverage and presence. |
+| Generations::write_entity_run, write, finish | rc_poses_set, rc_poses_finish, rc_pose_copy, rc_sparse_apply, rc_sparse_first | K issues write and settlement loans. Host invokes the encoder. |
+| Generations::latest, pair | rc_pose_read | K resolves physical endpoints. |
+| Instances::acquire, release, slot, taken | rc_owner_bucket, rc_owner_probe, rc_pose_use, rc_owner_bind, rc_owner_retire, rc_owner_drain | K retains an independent claim for each pending notification. |
+| Instances::take_run, named, give_run, write | rc_pose_next, rc_pose_issue, rc_pose_named, rc_index_edit, rc_poses_set | K issues and matches the complete range. The records consumer lends Users. |
+| Poses::now, moving, turn, write_entity_run, write, finish, holds, cover, lens | generation operations above, rc_pose_route | One entity and one instance set, each with its own directories. |
+| Poses::forget_entities, slot, taken, mirrors | rc_sparse_forget, instance operations above, rc_pose_read | K drops entity membership. Caller hands out the selected mirror loans. |
+| Poses::latest, pair, drawn_pair, admit | rc_pose_route, rc_pose_read, rc_pose_admit | K checks fresh slots and calls the math provider. |
+| Poses::seed_reads, set_faults, seed_sets, counters, admissions | debug adapter switches and K work outputs | Only the development harness selects injected faults and aggregates work. |
 
 ## Draw order queries
 
