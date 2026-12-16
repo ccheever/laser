@@ -33,248 +33,500 @@
       "exit": 0
     },
     {
-      "command": "$LASER test fault_0.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_1.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_2.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_3.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_4.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_5.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_6.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_7.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_8.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_9.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_10.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_11.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_12.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_13.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_14.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_15.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_16.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_17.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_18.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_19.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_20.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_21.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_22.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_23.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_24.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_25.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_26.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_27.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_28.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_29.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_30.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_31.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_32.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_33.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_34.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_35.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_36.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_37.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_38.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_39.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_40.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_41.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_42.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_43.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_44.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_45.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_46.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_47.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_48.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_49.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_50.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_51.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_52.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_53.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_54.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_55.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_56.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_57.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test fault_58.lsrk --json",
-      "exit": 1
-    },
-    {
       "command": "$LASER build replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
       "exit": 0
     },
     {
       "command": "node ./oracle/wasm.cjs replay.wasm",
       "exit": 0
+    },
+    {
+      "command": "$LASER build fault_0.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_1.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_2.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_3.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_4.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_5.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_6.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_7.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_8.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_9.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_10.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_11.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_12.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_13.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_14.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_15.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_16.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_17.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_18.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_19.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_20.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_21.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_22.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_23.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_24.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_25.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_26.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_27.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_28.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_29.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_30.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_31.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_32.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_33.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_34.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_35.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_36.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_37.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_38.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_39.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_40.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_41.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_42.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_43.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_44.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_45.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_46.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_47.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_48.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_49.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_50.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_51.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_52.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_53.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_54.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_55.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_56.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_57.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_58.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_59.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build fault_60.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs fault.wasm",
+      "exit": 1
     },
     {
       "command": "rustc --edition=2021 ./oracle/counters.rs -C debug-assertions=yes -C overflow-checks=yes -C opt-level=0 -L $WORK/abi -lstatic=door -o $WORK/counter_profiles",
@@ -337,6 +589,14 @@
       "exit": 0
     },
     {
+      "command": "cargo test --locked --offline -p exact-auth-door --example door_answers --no-run --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-auth-door/33e748eb9b1b203d/out/door_answers-33e748eb9b1b203d",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-auth-door",
       "exit": 0
     },
@@ -349,29 +609,345 @@
       "exit": 0
     },
     {
+      "command": "cargo test --locked --offline -p exact-auth-door --example door_answers --no-run --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-auth-door/558ec186ee06ffe6/out/door_answers-558ec186ee06ffe6",
+      "exit": 0
+    },
+    {
       "command": "cargo test --locked --offline -p exact-auth-door --no-run --message-format=json",
       "exit": 0
     }
   ],
   "types_sha256": "2965ff82c6b60f35956ec88c2f965c86c9f2f674eb016fc4b3abe78092796ed2",
-  "source_sha256": "e0faea6012b46961fe21632037a885b1fecd4fd89bf8e6ac6a4e67d50f3c4c99",
+  "source_sha256": "77b4d4d9b47973a1b3c586bddf47e7cc6b7406724ba65aecfd3622c8586037a2",
   "rung1": {
-    "approved": 533,
-    "residual": 177
+    "approved": 523,
+    "residual": 173
   },
   "rung2": {
     "report_version": 2,
     "entry": "complete",
-    "tests": 322,
+    "tests": 326,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "vectors": 257,
-    "refused": 59
+    "refused": 61
   },
-  "wasm": 322,
+  "wasm": 326,
+  "fixed_faults": [
+    {
+      "fault": "f2d8220f4d554e6c5df97b49028fee5e9a704a9d2d9d242783d74ef1abb20145",
+      "stage": "wasm32",
+      "test": "test_ad_project_order"
+    },
+    {
+      "fault": "08b6b43c92a4b68410b892bb43afb41be886afeb6dc2e0a2cab9105c403a5c28",
+      "stage": "wasm32",
+      "test": "test_ad_project_order"
+    },
+    {
+      "fault": "c2ed96bc7264250902b3707b3a7f64edb2912654d41fec876f72d7596d8c624f",
+      "stage": "wasm32",
+      "test": "test_ad_validation_after_wide_prefix"
+    },
+    {
+      "fault": "9bc9dc53444b1a40cf60ec2e5dba7f8d0dc9d6413d8fc98a21ce658072fd3414",
+      "stage": "wasm32",
+      "test": "test_ad_list"
+    },
+    {
+      "fault": "737cd04ea9f9f56f940b2b5c19e477f4f355096bdd3ae7e02e010de1287256c8",
+      "stage": "wasm32",
+      "test": "test_ad_slots"
+    },
+    {
+      "fault": "f933faa36f5195861f08090470eda51a1b82615becf83dc240625f2c5912c75a",
+      "stage": "wasm32",
+      "test": "test_ad_hold_owner"
+    },
+    {
+      "fault": "93d934c678e06e66a714745e1f3efec0b7ace62640847aa588b8922ba32f692b",
+      "stage": "wasm32",
+      "test": "test_ad_work_state"
+    },
+    {
+      "fault": "1e63b2c8ea2650f2576b0129ba9de455d35c0f824a5016e28081c5bb93c65ee8",
+      "stage": "wasm32",
+      "test": "test_ad_ticket"
+    },
+    {
+      "fault": "8a418b5255e1741a5004130e3887c6741bcc0b4f8edb247047d44f018759d8fe",
+      "stage": "wasm32",
+      "test": "test_ad_park_cycle"
+    },
+    {
+      "fault": "1d0690b2b94c51217e863c2d067700bbf637c190444739d3c15dd141995664a8",
+      "stage": "wasm32",
+      "test": "test_ad_stage"
+    },
+    {
+      "fault": "a4f3b1d23a0b7311b1f5c456dc39f16dbd0a42d37de9b12a2e287fa8f42406fa",
+      "stage": "wasm32",
+      "test": "test_ad_pump_order"
+    },
+    {
+      "fault": "8312175b6ff27866c28fd82b75750f1f5453b1a42cbd36d6e6327aaf182f0177",
+      "stage": "wasm32",
+      "test": "test_ad_product"
+    },
+    {
+      "fault": "5130b23033063c171b460ad8faa0b200ced4ec6eeb441bc907cacb07d2bb3a65",
+      "stage": "wasm32",
+      "test": "test_ad_kept_cleanup"
+    },
+    {
+      "fault": "7f24d31c770fb81f5c55a87eb6b3d174090dbae16a4240b09fabe139177488d9",
+      "stage": "wasm32",
+      "test": "test_ad_attempt_owner"
+    },
+    {
+      "fault": "abfc11802267a83766f6801412bc26d16d5fb31742165f41047fd5ecd017a285",
+      "stage": "wasm32",
+      "test": "test_ad_ticket_claim"
+    },
+    {
+      "fault": "342c6cd40c722b5d32bf49bcef7e7345f4858d2ab60a5e1338cd73f5f09550f2",
+      "stage": "wasm32",
+      "test": "test_ad_startup"
+    },
+    {
+      "fault": "f9a406222193e6593a792dc3c6cef6a10510d854b0fd75bc3fb158925eabdffa",
+      "stage": "wasm32",
+      "test": "test_ad_open_slot"
+    },
+    {
+      "fault": "a3834bbdf8c86a58ac05ed6d4f6fe3c1cb002fd51c2b2f4f72b5dbf35b4e45a6",
+      "stage": "wasm32",
+      "test": "test_ad_pending_owner"
+    },
+    {
+      "fault": "51a454f1dc86f797fae09c4cdaa29c88267383fd2c420c90f36e1b00ba8056ea",
+      "stage": "wasm32",
+      "test": "test_ad_queue_limits"
+    },
+    {
+      "fault": "f558a270c830250ac3c2117c152951256b38b7c620bed77c0983c45f272d9ca9",
+      "stage": "wasm32",
+      "test": "test_ad_checkpoints"
+    },
+    {
+      "fault": "ed28c0d932e22ad6e06a47653b08e81e7d26c38d5677a51ff7c4cdacc0a5d163",
+      "stage": "wasm32",
+      "test": "test_ad_grants"
+    },
+    {
+      "fault": "1cc79212e13c4adb866c63fcffd46cade9f431f9fdf9d3c9903abd06f6b2ae04",
+      "stage": "wasm32",
+      "test": "test_ad_landing_resume"
+    },
+    {
+      "fault": "50cef48effa291cbbbd01a191e08913dcdd108a4efea0192869b2097271ddc98",
+      "stage": "wasm32",
+      "test": "test_ad_slot_ownership"
+    },
+    {
+      "fault": "d5873e1133545ae47cb32c64c48bccd51ed8144e7e04b37776b5804ae9ab0dbd",
+      "stage": "wasm32",
+      "test": "test_ad_install_order"
+    },
+    {
+      "fault": "60b84bb52071032784050de89581f490a83d0b6b57417fc9ecac2a9e5e3d9e1f",
+      "stage": "wasm32",
+      "test": "test_ad_stamp_recovery"
+    },
+    {
+      "fault": "1c0d197676658a6260ed2e92e49b1f1da38c468c724629f6fe9baa25633d0d36",
+      "stage": "wasm32",
+      "test": "test_ad_worker_lifetime"
+    },
+    {
+      "fault": "c7e8d36fe775e3c4da9938adf9e0909bdedc5517b485e5750d0a2c5c90217eee",
+      "stage": "wasm32",
+      "test": "test_ad_queue_limits"
+    },
+    {
+      "fault": "da13ceb139bb614d7b083939a48ce52e3c0ea32a8b52c9a7c724bb189fa49b89",
+      "stage": "wasm32",
+      "test": "test_ad_wide_loans"
+    },
+    {
+      "fault": "a988abf2b3d7382692e4109ce246da44c058d549b2f1de9ce68492f8498f8360",
+      "stage": "wasm32",
+      "test": "test_ad_last_attempt"
+    },
+    {
+      "fault": "f432cba0eadcee756ee0034030778f9788e35e8217f6a1064d230de24d382b20",
+      "stage": "wasm32",
+      "test": "test_ad_last_refresh"
+    },
+    {
+      "fault": "c54b9e6c66ced4d3121358ed0b3c2e86b379fc077efbc7d96858e89060a4add1",
+      "stage": "wasm32",
+      "test": "test_ad_resume_after_growth"
+    },
+    {
+      "fault": "3a9b0041aa7d0fb330b72377196cc41242f8de857079b5003a93dee24366a34e",
+      "stage": "wasm32",
+      "test": "test_ad_length_high_byte"
+    },
+    {
+      "fault": "5717d4acfa4ceb499f0c77edad3ffa8b6f51191992bf7fcbe9a9b388643662c9",
+      "stage": "wasm32",
+      "test": "test_ad_length_high_byte"
+    },
+    {
+      "fault": "142539a75221dd8bfa43fe999ee761cec9819de60b4afd38944e929146c9b501",
+      "stage": "wasm32",
+      "test": "test_ad_length_high_byte"
+    },
+    {
+      "fault": "80e719fcadbeef4abeeb5c8ffb47aa07eac3fea460c359395a24fd5b27a2eb6c",
+      "stage": "wasm32",
+      "test": "test_ad_error_room"
+    },
+    {
+      "fault": "521ee0de151d0dd15f03d17d57523cb0162230937778319a01412ddfe079fecb",
+      "stage": "wasm32",
+      "test": "test_ad_awaiting_phases"
+    },
+    {
+      "fault": "b01d2ef6713cfa16347cdd7c48fe97400baebc617bb956270ee1fd8e2c42092e",
+      "stage": "wasm32",
+      "test": "test_ad_attempt_owner"
+    },
+    {
+      "fault": "86854e30085e1980603fbc35fa538fef7bedaae96eb3e3edfce9f7125c06037c",
+      "stage": "wasm32",
+      "test": "test_ad_ticket_claim"
+    },
+    {
+      "fault": "e45586faccfeeee119d35e052e7ee9944d5d08533901b62cdba6c8c47e50ed16",
+      "stage": "wasm32",
+      "test": "test_ad_visit_profiles"
+    },
+    {
+      "fault": "e02b1fc2258fa8cbccddbf1afb4fa9d8dc398b7367c317407650eeaab43d9daa",
+      "stage": "wasm32",
+      "test": "test_ad_kept_path_spare"
+    },
+    {
+      "fault": "07c9f1af2190f0e3132dc79cfb57790270b6717be6f391c0f625a8bddede641e",
+      "stage": "wasm32",
+      "test": "test_ad_project_refusal"
+    },
+    {
+      "fault": "05f5b7c52faf2a441f26f82c798a251d1ba52941a99c428cbcde06d1c8bc3235",
+      "stage": "wasm32",
+      "test": "test_ad_project_refusal"
+    },
+    {
+      "fault": "3d29bc3ff9fca8bfcd08020536697cff8e6b93c1a0d8b8c505f7accf4ccaa56a",
+      "stage": "wasm32",
+      "test": "test_ad_project_order"
+    },
+    {
+      "fault": "1d88c718c0bc91a13e37efb1350fa63ce936108bc10954de1342ccf0a0c9f635",
+      "stage": "wasm32",
+      "test": "test_ad_variable_needles"
+    },
+    {
+      "fault": "382c43bae692d9e4fd686430e40503a919c8df114286cc35d04c3caa9eae6aba",
+      "stage": "wasm32",
+      "test": "test_ad_wide_progress"
+    },
+    {
+      "fault": "91985c524988d773d039f81b57073fd19614c0eb4a3de50f7f97970dbdbf8788",
+      "stage": "wasm32",
+      "test": "test_ad_wide_progress"
+    },
+    {
+      "fault": "bec66f92f8262e7804cebfcd98aa5970a785e28e36ab1ce4bd626946ed91f5f3",
+      "stage": "wasm32",
+      "test": "test_ad_resume_after_growth"
+    },
+    {
+      "fault": "9cc79a1556a0ca90d4c9811334e5c8a63c84d713f73e0af164a61f1b98d36ebc",
+      "stage": "wasm32",
+      "test": "test_ad_append_boundaries"
+    },
+    {
+      "fault": "70f71eaf2fc2c2b98d71e5725e9b316ae97f56aa80e00a0e2198cca729e2b762",
+      "stage": "wasm32",
+      "test": "test_ad_resume_after_growth"
+    },
+    {
+      "fault": "0203fafb90b864c9d7b44277f9617da78546a417547829b5f4aba5431f4070bc",
+      "stage": "wasm32",
+      "test": "test_ad_resume_after_growth"
+    },
+    {
+      "fault": "50e5a58813aa93321ce062ac57a9a3796d9c39f7c391f153df782de6b6b4f7ba",
+      "stage": "wasm32",
+      "test": "test_ad_open_slot"
+    },
+    {
+      "fault": "e8337350c32537303cfe7417ff211ce90e4f4f001ae5cfc1ce0ce99fc6add1c5",
+      "stage": "wasm32",
+      "test": "test_ad_launch_routes"
+    },
+    {
+      "fault": "9578a50b9184a909e355ebde7655a8abdd41bffeab07a27606683d87732708dc",
+      "stage": "wasm32",
+      "test": "test_ad_filter_windows"
+    },
+    {
+      "fault": "0e39778dfb738332019fcb2e2a8e2cbdf4d2a8f436d040e24c6d687969466e44",
+      "stage": "wasm32",
+      "test": "test_ad_detached_ticket"
+    },
+    {
+      "fault": "e5df8ef7714bb115c35b86b7cd6aaf972a1958850dee54e5c07f7f5a332f6036",
+      "stage": "wasm32",
+      "test": "test_ad_returned_ticket"
+    },
+    {
+      "fault": "0f26653d69e9c50d478943476b13160546728f6e14fdaa90a801a220315245d3",
+      "stage": "wasm32",
+      "test": "test_ad_queue_limits"
+    },
+    {
+      "fault": "0483562e68c887e79a33005423035cd105e9bf8bec7bac7bb65bf1d4fc28f0ca",
+      "stage": "wasm32",
+      "test": "test_ad_hold_owner"
+    },
+    {
+      "fault": "38102767b619a8658e3fc17380d3a88cbce4e20528c654d7f37cad555dc36320",
+      "stage": "wasm32",
+      "test": "test_ad_source_windows"
+    },
+    {
+      "fault": "a971259a8cebf8a536f393b4123cd0d334ebcb2cab00edaa05ef7f0f264589d0",
+      "stage": "wasm32",
+      "test": "test_ad_grant_windows"
+    },
+    {
+      "fault": "ad17b80a10b2560909758e52bd82671f224f10bad0219edfc210f2277950780b",
+      "stage": "wasm32",
+      "test": "test_ad_source_windows"
+    },
+    {
+      "fault": "0ca0a479b793621fd6b1e77d75b8e0a7cce845b96ae49c84c75d0b18bee07fb3",
+      "stage": "wasm32",
+      "test": "test_ad_source_windows"
+    }
+  ],
+  "suite_sha256": "f507f9ced7fb06a548e9cf938d2da671b91543a0010bb0392c8e81e295a7f364",
   "counter_comparisons": {
     "debug=yes,overflow=yes": 9,
     "debug=no,overflow=no": 9,
@@ -414,7 +990,6 @@
         "ad_begin",
         "ad_begin_hold",
         "ad_book",
-        "ad_calls",
         "ad_can_park",
         "ad_cancel",
         "ad_cancelled",
@@ -433,6 +1008,7 @@
         "ad_fail_parked",
         "ad_filled",
         "ad_filter",
+        "ad_find_source",
         "ad_finish",
         "ad_finish_hold",
         "ad_follow",
@@ -454,7 +1030,6 @@
         "ad_leave",
         "ad_literal",
         "ad_live",
-        "ad_lookup",
         "ad_moving",
         "ad_next_header",
         "ad_observe",
@@ -483,6 +1058,7 @@
         "ad_sign_reply",
         "ad_sign_ticket",
         "ad_slot",
+        "ad_snapshot",
         "ad_source",
         "ad_spend",
         "ad_stage_action",
@@ -512,7 +1088,6 @@
         "ad_begin",
         "ad_begin_hold",
         "ad_book",
-        "ad_calls",
         "ad_can_park",
         "ad_cancelled",
         "ad_classify",
@@ -529,6 +1104,7 @@
         "ad_expand",
         "ad_filled",
         "ad_filter",
+        "ad_find_source",
         "ad_finish",
         "ad_finish_hold",
         "ad_follow",
@@ -551,7 +1127,6 @@
         "ad_leave",
         "ad_literal",
         "ad_live",
-        "ad_lookup",
         "ad_moving",
         "ad_next_header",
         "ad_observe",
@@ -579,6 +1154,7 @@
         "ad_sign_reply",
         "ad_sign_ticket",
         "ad_slot",
+        "ad_snapshot",
         "ad_source",
         "ad_spend",
         "ad_stage_action",
@@ -604,7 +1180,6 @@
     "ad_begin",
     "ad_begin_hold",
     "ad_book",
-    "ad_calls",
     "ad_can_park",
     "ad_cancel",
     "ad_cancelled",
@@ -620,6 +1195,7 @@
     "ad_expand",
     "ad_filled",
     "ad_filter",
+    "ad_find_source",
     "ad_finish_hold",
     "ad_follow",
     "ad_gate",
@@ -639,7 +1215,6 @@
     "ad_leave",
     "ad_literal",
     "ad_live",
-    "ad_lookup",
     "ad_moving",
     "ad_next_header",
     "ad_observe",
@@ -663,6 +1238,7 @@
     "ad_sign_reply",
     "ad_sign_ticket",
     "ad_slot",
+    "ad_snapshot",
     "ad_source",
     "ad_stage_action",
     "ad_stamp",
@@ -686,7 +1262,6 @@
     "ad_begin": "door_vectors",
     "ad_begin_hold": "door_vectors",
     "ad_book": "door_vectors",
-    "ad_calls": "door_vectors",
     "ad_can_park": "door_vectors",
     "ad_cancel": "door_vectors",
     "ad_cancelled": "door_vectors",
@@ -705,6 +1280,7 @@
     "ad_fail_parked": "refresh --exact seeded_a_failure_drains_requests_parked_under_a_later_turn",
     "ad_filled": "door_vectors",
     "ad_filter": "door_vectors",
+    "ad_find_source": "door_vectors",
     "ad_finish": "refresh --exact seeded_concurrent_refusals_each_refresh_the_token",
     "ad_finish_hold": "door_vectors",
     "ad_follow": "door_vectors",
@@ -727,7 +1303,6 @@
     "ad_leave": "door_vectors",
     "ad_literal": "door_vectors",
     "ad_live": "door_vectors",
-    "ad_lookup": "door_vectors",
     "ad_moving": "door_vectors",
     "ad_next_header": "door_vectors",
     "ad_observe": "door_vectors",
@@ -744,11 +1319,11 @@
     "ad_read_error": "refresh --exact a_credential_expired_before_it_leaves_waits_on_a_refresh",
     "ad_receive": "refresh --exact a_swapped_refresh_completion_is_refused",
     "ad_refresh_ticket": "door_vectors",
-    "ad_refused": "refresh --exact a_refused_refresh_token_signs_out_and_keeps_the_partition",
+    "ad_refused": "seeds --exact seeded_work_printed_with_its_credential_filled_exposes_it",
     "ad_reply": "door_vectors",
     "ad_reserved": "door_vectors",
     "ad_retirement": "door_vectors",
-    "ad_retry_ms": "refresh --exact seeded_concurrent_refusals_each_refresh_the_token",
+    "ad_retry_ms": "door_vectors",
     "ad_retry_step": "door_vectors",
     "ad_retryable": "refresh --exact seeded_a_failure_drains_requests_parked_under_a_later_turn",
     "ad_scrubbed": "refresh --exact seeded_a_failure_drains_requests_parked_under_a_later_turn",
@@ -757,6 +1332,7 @@
     "ad_sign_reply": "door_vectors",
     "ad_sign_ticket": "door_vectors",
     "ad_slot": "door_vectors",
+    "ad_snapshot": "door_vectors",
     "ad_source": "door_vectors",
     "ad_spend": "refresh --exact a_swapped_refresh_completion_is_refused",
     "ad_stage_action": "door_vectors",
@@ -770,6 +1346,101 @@
     "ad_unpark": "door_vectors",
     "ad_visit_hold": "door_vectors",
     "ad_waiting": "door_vectors"
+  },
+  "answers_refused": {
+    "ad_begin_hold": "door_answers --exact contract::eligible_hold_publishes_the_callback_value",
+    "ad_finish_hold": "door_answers --exact contract::eligible_hold_publishes_the_callback_value",
+    "ad_join_ms": "door_answers --exact measurements::private_results_match_the_reference",
+    "ad_kept_path": "door_answers --exact measurements::private_results_match_the_reference",
+    "ad_literal": "door_answers --exact literal_header_stays_unchanged",
+    "ad_passed": "door_answers --exact contract::eligible_hold_publishes_the_callback_value",
+    "ad_retry_ms": "door_answers --exact measurements::private_results_match_the_reference",
+    "ad_retryable": "door_answers --exact measurements::private_results_match_the_reference",
+    "ad_settled": "door_answers --exact cold_door_has_no_outstanding_work",
+    "ad_spend": "door_answers --exact measurements::private_results_match_the_reference",
+    "ad_stamp": "door_answers --exact contract::eligible_hold_publishes_the_callback_value",
+    "ad_visit_hold": "door_answers --exact contract::eligible_hold_publishes_the_callback_value",
+    "ad_waiting": "door_answers --exact cold_door_has_no_outstanding_work",
+    "ad_advance": "door_vectors",
+    "ad_advance_refresh": "refresh --exact a_swapped_refresh_completion_is_refused",
+    "ad_answer": "door_vectors",
+    "ad_attempt": "door_vectors",
+    "ad_authorize": "door_vectors",
+    "ad_awaiting": "door_vectors",
+    "ad_begin": "door_vectors",
+    "ad_book": "door_vectors",
+    "ad_can_park": "door_vectors",
+    "ad_cancel": "refresh --exact seeded_a_request_cancelled_after_it_was_handed_out_again_is_sent",
+    "ad_cancelled": "door_vectors",
+    "ad_classify": "door_vectors",
+    "ad_collection": "door_vectors",
+    "ad_commit": "refresh --exact a_swapped_refresh_completion_is_refused",
+    "ad_deadline": "door_vectors",
+    "ad_deliver": "refresh --exact a_swapped_refresh_completion_is_refused",
+    "ad_detach": "door_vectors",
+    "ad_dispatch": "door_vectors",
+    "ad_drain": "door_vectors",
+    "ad_end_login": "door_vectors",
+    "ad_enter": "account --exact account_door_persists_and_isolates_kept_secret_answers_1172_009",
+    "ad_exchange": "door_vectors",
+    "ad_expand": "door_vectors",
+    "ad_fail_parked": "refresh --exact seeded_a_failure_drains_requests_parked_under_a_later_turn",
+    "ad_filled": "refresh --exact a_credential_expired_before_it_leaves_waits_on_a_refresh",
+    "ad_filter": "door_vectors",
+    "ad_find_source": "door_vectors",
+    "ad_finish": "refresh --exact seeded_concurrent_refusals_each_refresh_the_token",
+    "ad_follow": "door_vectors",
+    "ad_gate": "door_vectors",
+    "ad_grant": "door_vectors",
+    "ad_growth": "door_vectors",
+    "ad_handoff": "door_vectors",
+    "ad_hold": "door_vectors",
+    "ad_install": "door_vectors",
+    "ad_intercept": "door_vectors",
+    "ad_issue": "door_vectors",
+    "ad_kept_io": "door_vectors",
+    "ad_land": "refresh --exact seeded_concurrent_refusals_each_refresh_the_token",
+    "ad_landed": "door_vectors",
+    "ad_landing": "door_vectors",
+    "ad_launch": "door_vectors",
+    "ad_lease": "door_vectors",
+    "ad_leave": "door_vectors",
+    "ad_live": "door_vectors",
+    "ad_moving": "steps --exact seeded_a_refused_sign_out_leaves_an_open_sign_in_to_finish",
+    "ad_next_header": "door_vectors",
+    "ad_observe": "door_vectors",
+    "ad_open": "door_vectors",
+    "ad_opener": "door_vectors",
+    "ad_parked": "refresh --exact a_token_another_session_refreshed_first_is_used_without_a_second_refresh",
+    "ad_partition": "door_vectors",
+    "ad_partition_start": "door_vectors",
+    "ad_pending": "refresh --exact a_swapped_refresh_completion_is_refused",
+    "ad_phase": "door_vectors",
+    "ad_project": "door_vectors",
+    "ad_pump": "door_vectors",
+    "ad_read_error": "refresh --exact a_credential_expired_before_it_leaves_waits_on_a_refresh",
+    "ad_receive": "refresh --exact a_swapped_refresh_completion_is_refused",
+    "ad_refresh_ticket": "refresh --exact seeded_a_failure_drains_requests_parked_under_a_later_turn",
+    "ad_refused": "sessions --exact seeded_a_silent_partition_start_wakes_the_host_at_its_bound",
+    "ad_reply": "refresh --exact seeded_a_request_its_engine_superseded_waits_on_a_refresh",
+    "ad_reserved": "door_vectors",
+    "ad_retirement": "door_vectors",
+    "ad_retry_step": "door_vectors",
+    "ad_scrubbed": "refresh --exact seeded_a_failure_drains_requests_parked_under_a_later_turn",
+    "ad_settle_attempt": "steps --exact seeded_a_deferred_token_counts_its_lifetime_from_its_answer",
+    "ad_sign_reply": "door_vectors",
+    "ad_sign_ticket": "door_vectors",
+    "ad_slot": "door_vectors",
+    "ad_snapshot": "door_vectors",
+    "ad_source": "door_vectors",
+    "ad_stage_action": "door_vectors",
+    "ad_startup": "door_vectors",
+    "ad_state_name": "door_vectors",
+    "ad_sweep": "door_vectors",
+    "ad_temporary": "account --exact account_door_persists_and_isolates_kept_secret_answers_1172_009",
+    "ad_try_exchange": "door_vectors",
+    "ad_unbook": "door_vectors",
+    "ad_unpark": "refresh --exact a_request_cancelled_or_retired_while_it_waits_is_never_sent"
   },
   "mutations": {
     "account.lsrk": {
@@ -825,53 +1496,83 @@
   },
   "mutation_sources": {
     "account.lsrk": {
-      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "ran": false,
-      "inputs_sha256": "c753b4c15f75e417d00ea21830144d23bdb579ed683540a81d37577a7ea84cb2"
+      "source_sha256": "dbdac84dc9335178dec1d0b39bfd894e65f7734d83b7775d9b57af02b265d60b",
+      "basis": "sampled",
+      "guard_sha256": "dd5634e47a10975f991e8f33d9df57b1a8efa370ed4ddc23bda3877ee9b15fbe",
+      "inputs_sha256": "33dc7f637a53c0dc8978a1f0a4253398d4127f84fae63d63ee350caf61f40bba"
     },
     "door.lsrk": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "ran": false,
-      "inputs_sha256": "1db81cb6a616c917641b3ab88fb58fc5f4e3611b7c1b896abd2ef3aba138bf51"
+      "source_sha256": "974594a65ba8fccc4ccb8ebfa4cf991e9a7684e1c42df0c07f34aee5394d2d2e",
+      "basis": "sampled",
+      "guard_sha256": "dd5634e47a10975f991e8f33d9df57b1a8efa370ed4ddc23bda3877ee9b15fbe",
+      "inputs_sha256": "36a4ea65b2088545990bcc9d629e6a54792888be4d189f12055e1ec6c8364c7a"
     },
     "fence.lsrk": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "ran": false,
+      "source_sha256": "fac439731194f898579811d2a33c36c5ca60baf23101b671270bb52a94fce4f2",
+      "basis": "historical",
+      "guard_sha256": "dd5634e47a10975f991e8f33d9df57b1a8efa370ed4ddc23bda3877ee9b15fbe",
       "inputs_sha256": "12d4d8f8dfb9be0649b73e0e7f28a3e253c1c515d2266114f9153aa269596166"
     },
     "headers.lsrk": {
-      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "ran": false,
-      "inputs_sha256": "c753b4c15f75e417d00ea21830144d23bdb579ed683540a81d37577a7ea84cb2"
+      "source_sha256": "db06ac41f1555442c2007abcfd74fd0a77dba2cb9f862a3ab4bfd20240105430",
+      "basis": "sampled",
+      "guard_sha256": "dd5634e47a10975f991e8f33d9df57b1a8efa370ed4ddc23bda3877ee9b15fbe",
+      "inputs_sha256": "cc621ced1d94cb4df2338a63baf0b989ce1d243a4f6b887d68f8a692a83214a3"
     },
     "kept.lsrk": {
       "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
       "ran": false,
+      "source_sha256": "37489865ab695c1bf792b6f3e8bdb434f2859ed6309a7700f83538b9a48d17c0",
+      "basis": "historical",
+      "guard_sha256": "dd5634e47a10975f991e8f33d9df57b1a8efa370ed4ddc23bda3877ee9b15fbe",
       "inputs_sha256": "c753b4c15f75e417d00ea21830144d23bdb579ed683540a81d37577a7ea84cb2"
     },
     "product.lsrk": {
       "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
       "ran": false,
+      "source_sha256": "102acc7cdc3514c26ff63605e00ee7d23e42f45da2544810a061548674551380",
+      "basis": "historical",
+      "guard_sha256": "dd5634e47a10975f991e8f33d9df57b1a8efa370ed4ddc23bda3877ee9b15fbe",
       "inputs_sha256": "c753b4c15f75e417d00ea21830144d23bdb579ed683540a81d37577a7ea84cb2"
     },
     "refresh.lsrk": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "ran": false,
+      "source_sha256": "cf04065092dede4edd5f255392e33218d41faa3167db72847fc08295a5c68f54",
+      "basis": "historical",
+      "guard_sha256": "dd5634e47a10975f991e8f33d9df57b1a8efa370ed4ddc23bda3877ee9b15fbe",
       "inputs_sha256": "55264bf34f3bca4aedfb8581ef4687667d1a663d6258c580b287c0e3e04f327e"
     },
     "shared.lsrk": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "ran": false,
+      "source_sha256": "12c2496725218f99ecb3cb8913ca3515d0c74b05b9e664e537675b892fec1531",
+      "basis": "historical",
+      "guard_sha256": "dd5634e47a10975f991e8f33d9df57b1a8efa370ed4ddc23bda3877ee9b15fbe",
       "inputs_sha256": "a05342cc587c85220d1293d245d245577aef3c02e3e33686daa2ba62019f3644"
     },
     "sign_in.lsrk": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "ran": false,
+      "source_sha256": "a6855abe233ae44f74e1239bfb5424466ce4052a9102e23e670d32d3a0cbd18d",
+      "basis": "historical",
+      "guard_sha256": "dd5634e47a10975f991e8f33d9df57b1a8efa370ed4ddc23bda3877ee9b15fbe",
       "inputs_sha256": "45d65afacf9f1527e6dd833373567efbcd6d6e9b98f8fbf599bc7259937fff85"
     },
     "work.lsrk": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "ran": false,
+      "source_sha256": "a38dffa2ab5c96eea0dcdc46c63197284900e1852612951d3a330dacc8b445bf",
+      "basis": "historical",
+      "guard_sha256": "dd5634e47a10975f991e8f33d9df57b1a8efa370ed4ddc23bda3877ee9b15fbe",
       "inputs_sha256": "d28628690df8077908b53952cb4a90463e1314ca7238e395fde26a0928646ff9"
     }
   }

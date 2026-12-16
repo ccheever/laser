@@ -1,6 +1,98 @@
 # Account door audit response
 
-## Update 7 follow-up
+## Round 3
+
+The reviewer checked `aa4e82d684` on Linux x86-64 with compiler
+`3214567e`. The verdict was **verified with gaps**. The review
+confirmed account, fence, headers and product, including refusals.
+It found no wrong Rust comparison and no surviving K fault. Its
+47 edge cases, million header lists, twelve new faults and the N8
+retest are independent results. The local clean run below used
+`56e80d131b`. [Coverage](coverage.csv) stays at four complete files,
+five partial, one adapter, seven replayed and one untouched.
+
+### F1 — Does the adapter publish the K result?
+
+The old error injection proved that the binding was reached. A1
+kept the calls and unwraps, then recomputed eligibility and publication
+in Rust. I reproduced this in a disposable overlay. The ordinary
+eligible lease passed. Both early errors produced exit 101, so the old
+controls gave A1 credit.
+
+[The binding installer](oracle/adapter/perturb.py) now changes one
+answer **after** K has succeeded. The [runner](oracle/skip.py) requires
+the change marker and a failed observation in the same execution.
+The original error marker is forbidden in this pass. The additional
+`contract::eligible_hold_publishes_the_callback_value` test first runs
+against Rust and against the linked adapter. The lease must receive
+revision 17, run the closure once and publish `Some(42)`.
+
+| Changed answer | Required failure in that named test | A1 replay |
+|---|---|---|
+| `ad_visit_hold` suppresses the eligible visit | `callback count` | The test exited 0 despite the change. The runner rejected A1. |
+| `ad_finish_hold` denies publication | `published callback value` | The test exited 0 despite the change. The runner rejected A1. |
+
+The same test checks the stamp, initial eligibility and lease revision.
+The [evidence](evidence.json) names a witness for every export. The
+clean run refused 93 skips and 93 changed answers. For the latter,
+34 used named tests and 59 used the linked vector program, which must
+panic or differ from its verified output. Five private observations
+use copied helper bodies because later operations can mask timing,
+path or state changes. The original suites and their support are
+unchanged. One observed change per export establishes sensitivity on
+that path. Other branches still depend on vectors, mutation tests
+and review.
+
+### G1 — Run time
+
+The reviewer stopped the default run under load and completed the
+other correctness stages separately. Here `./check.sh` ran end to end
+from an archive and left all 99 input files unchanged. All 326 tests
+passed on each of native O3, native ASan/UBSan, Pilot and wasm32.
+[Fixed faults](oracle/fixed.py) now stop on the first named wasm32
+failure in relevant replay tests. All 61 had such a witness. A build
+error or timeout earns no credit. A successful fast run falls through
+to the full three-arm check. The separate ledger and benchmark modes
+also passed.
+
+### G2 — Platform counts
+
+The macOS dependent run passed 43 and ignored three. Linux passed
+40 with none ignored on the audited revision. The upstream host
+tests are macOS-only. Both runs traced 32 named dependent tests into
+K. The check uses names available on the running platform. The
+revised code has only been rerun locally on macOS arm64 and wasm32.
+
+### G3 — Compiler and sample provenance
+
+I added boundary tests for label capacity and invalid states, wide
+validation offsets and forbidden bytes, and sampled account and
+headers again on `3214567e`. Door changed too. The fast replay refused
+39/40, 38/40 and 40/40 respectively. The remaining three also passed
+the full replay. [Reasons](mutation-survivors.tsv) cover the redundant
+length test, the assignment at equal capacity and the redundant
+seal-exhaustion check. No sample timed out.
+
+[The ledger](mutation-results.tsv) retains seven unchanged samples
+with their actual pins. The new digest covers the current compiler,
+all joined K, vendor files, replay scripts, tests and vectors. Its
+first value for a historical row was computed on migration. It cannot
+reconstruct the historical environment. Only the three new samples
+have a contemporaneous digest. The final clean run verified all ten
+rows without repeating a sweep. A separate Rust-free build reproduced
+the K and interface files. All three base files match snapshot 007.
+
+### Continuing the partial door
+
+Production source lookup now uses the K name cursor over paired
+windows. The old packet parser remains in the oracle. Snapshot
+positions are wide. The [direct tests](oracle/tests/door.lsrk) check
+row order, continuation, invalid loans, diagnostic capacity and
+crossing 2³². Generated comparisons check the live search on the same
+million inputs as the old format. Returning the borrowed engine from
+its owning stage still requires Rust, so `door.rs` remains partial.
+
+## Earlier update 7 follow-up (before round 3)
 
 The independent verdict below covers an earlier revision. The new
 local claim for `fence.rs` rests on the imported `AdFence` and

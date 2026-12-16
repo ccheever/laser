@@ -7,7 +7,7 @@ controller, engine, backend and writer capabilities. They are dependencies
 of the door. This work does not replace their implementations or change
 the shipping workspace.
 
-The [audit response](AUDIT-RESPONSE.md) records both reviews. Account
+The [audit response](AUDIT-RESPONSE.md) records all three reviews. Account
 projection, header expansion, product launch and write fences use K
 request and completion protocols. Five implementation files still share state
 with Rust. The reexport layer and the original tests stay in Rust.
@@ -34,7 +34,7 @@ its refusal. Unpublished output is discarded on a trap.
 | AccountDoor::snapshot, id, generation | — | Rust lends the controller snapshot and identity and reads the atomic generation. |
 | AccountDoor::phase, partition, engine, refusal, failure, ended | phase, partition, stage_action | K decides partition visibility. Rust lends stage payloads, status, failure and last close result. |
 | AccountDoor::settled, read_landed, deadline, retry_unlock | settled, landed, deadline, retry_ms, moving, stage_action | Host keeps Instant values, calls the controller on unlock and clears a refused start. |
-| AccountDoor::pump, take_calls, deliver, Drop | pump, drain, filter, reply, deliver, live, calls, source, lookup, follow, moving, retirement, leave, advance, refused, collection, release | K orders the pump, start and close transitions. The vendored origin-start K drives writer startup and close. Rust retains queues, calls engines and publishes the generation. Drop releases the reservation. |
+| AccountDoor::pump, take_calls, deliver, Drop | pump, drain, filter, reply, deliver, live, snapshot, source, find_source, follow, moving, retirement, leave, advance, refused, collection, release | K orders the pump, start and close transitions. The vendored origin-start K drives writer startup and close. Rust retains queues, calls engines and publishes the generation. Drop releases the reservation. |
 | AccountDoor kept file storage | kept_path, temporary, kept_io | K requests file operations and orders collision retries, synchronization and cleanup. Rust lends file handles and OS results. Non-Unix paths use the Rust directory API. |
 | Fence::new, passed, holding | stamp, passed, begin_hold, visit_hold, finish_hold | K stores the opening generation and revision, tracks eligibility and decides publication. Rust loads the caller’s atomic and invokes the leased action on request. |
 | Engine(AccountEngine), Collection | — | Rust forwards opening, take_collection_work, deliver_collection, close_served, unsaved, unconfirmed, rollbacks_owed, unstored_replies and unshown_refusals. |
@@ -72,11 +72,10 @@ The bindings log completed calls in the test overlay only.
 The host maps Rust enums, returns borrowed getters, implements Debug for partial rows and
 invokes external APIs. It retains secrets and closures in typed slots.
 The door never serializes these into fixtures. There is no serde decoder
-in the adapter. Text from Rust strings is UTF-8. Packed source names have a
-little-endian u32 byte count before each string. A Unix path can contain
-non-UTF-8 bytes. This revision was tested on macOS arm64 and wasm32.
-The audit ran the prior revision on Linux x86-64. The revised Linux
-integration is awaiting a rerun.
+in the adapter. Text from Rust strings is UTF-8. Unix paths may contain
+non-UTF-8 bytes. The round 3 reviewer tested the merged input revision
+on Linux x86-64. The results here cover the revised code on macOS
+arm64 and wasm32.
 
 ### Refusals and limits
 
@@ -90,11 +89,13 @@ The account cursor requests a name at a time. Ten bytes distinguish
 all known fields, whose longest name has nine bytes. Unknown fields
 borrow the entire name for the diagnostic. A selected subject, code,
 message or error is a typed slot, with no packed length. The portable
-replay alone retains the packed account format. Grant names use 1 MiB
-windows. The old packet decoder lives only in the replay and differential
-builds. Source lookup still uses a u32 packet in door. In work, header
-classification accepts a wide list count but each name, value and sealed
-handle still has to fit one ABI slice.
+replay alone retains the packed account format. Grant and source names use paired
+windows of at most 1 MiB. K selects the first matching row and supplies
+the missing-source diagnostic with an insertion point for the original
+string. Thirteen bytes distinguish every source tag, the longest of
+which is twelve bytes. Both legacy packet decoders are test-only.
+The snapshot cursor and list counts are u64. In work, each classified
+header name, value and sealed handle still has to fit one ABI slice.
 
 Queue growth and header capacity accept wide counts and check them
 before narrowing. K refuses an exhausted ticket before changing state.
@@ -118,7 +119,7 @@ a target, it prints the temporary output path it created.
 The default run writes `evidence.json` and `cases/<package>.tsv` under
 that output directory. It leaves all tracked files alone. The checked-in
 [evidence](evidence.json) and [case traces](oracle/exact-auth-door.tsv)
-are copies from the reviewed run. The runner checks the vendored base
+are copies from the local clean run. The runner checks the vendored base
 files against the numbered snapshots in this repository before building.
 It prints every matching version and requires the latest one. The three
 files in this checkout match base 007.
@@ -131,30 +132,38 @@ files in this checkout match base 007.
   thirteen million generated comparisons and runs both unmodified test suites
   plus the vectors through the linked overlay. It includes the 4 GiB
   literal and account subject, 2 and 4 GiB handle expansions, full 16 MiB
-  packets and four counter profiles. Each fixed
-  fault must produce failing tests. The trace tables record
-  completed K calls by test thread. A dash means none was recorded.
-  A second pass returns an injected error before each door entry once.
-  It requires a previously successful case to fail with that specific error.
-  The default run checks the per-file mutation ledger and resamples
-  changed inputs. It verifies each surviving change against the reviewed
-  list. No device, Swift host or external
-  identity service is needed.
+  packets and four counter profiles. Fixed faults first run the relevant
+  replay tests on wasm32. A named failure ends the trial. A pass requires
+  the full three-arm replay of the fault. The unmodified suite always
+  runs on all four targets.
+- `./check.sh integrate` runs the original suites and linked vectors.
+  The trace tables record completed calls by test thread. A dash means
+  none was recorded. Each export must fail a control when skipped with
+  `Fail(987654)`. A separate run changes one successful return or edit
+  after the real call. The check requires a named test failure or a
+  difference from the passing linked vector run. For the fence it
+  requires specific assertions in the [public test](oracle/answers.rs).
+  See the [audit response](AUDIT-RESPONSE.md) for the limits of this
+  evidence. No device, Swift host or external identity service is needed.
 - `./check.sh mutate` checks the [sample ledger](mutation-results.tsv).
-  Each row records a source digest, the vector and test digest, and the
-  compiler used for the sample. `AD_RESAMPLE='fence.lsrk work.lsrk' ./check.sh mutate`
+  The default run also checks it. Each row records source and replay
+  digests and the compiler used for the sample. The context digest
+  guards the compiler, joined code, vendors, tests, vectors and scripts.
+  Seven historical rows retain their original sample pins. Their new
+  context guard dates from migration. Changed inputs trigger a new sweep.
+  `AD_RESAMPLE='fence.lsrk work.lsrk' ./check.sh mutate`
   repeats only the named samples plus any that are stale. A changed
   result requires review before the ledger can match. The declaration-only
   module is hashed with each importer.
 - `./check.sh bench` prints alternating optimized state_name samples and
   combined process peak memory. See [research](research.md) for limitations.
 
-The 1,317 local K lines include 56 lines of shared record definitions.
-They exclude vendors and scaffolding. The adapter has 2,431 lines,
-including 571 Python lines with inline Rust and 1,860 Rust lines with
+The 1,308 local K lines include 56 lines of shared record definitions.
+They exclude vendors and scaffolding. The adapter has 2,530 lines,
+including 633 Python lines with inline Rust and 1,897 Rust lines with
 fragments. The unchanged origin-start adapter adds 1,152 Rust lines.
-The oracle and drivers have 3,449 lines, including 731 Python, 1,256
-Rust, 1,450 private K and 12 JavaScript, plus a four-line shell launcher.
+The oracle and drivers have 3,825 lines, including 938 Python, 1,349
+Rust, 1,526 private K and 12 JavaScript, plus a four-line shell launcher.
 Counts exclude tables, generated bindings, negative probes and original
 Rust source. The installer modifies only a disposable copy. Original
 tests and test support remain intact.

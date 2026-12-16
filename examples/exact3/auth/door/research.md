@@ -1,6 +1,107 @@
 # Account door observations
 
-## Update 7 implementation
+## Round 3 on compiler update 7
+
+The [audit response](AUDIT-RESPONSE.md) distinguishes the review of
+`aa4e82d684` from the local changes tested at `56e80d131b`. Earlier
+sections below are historical. All thirteen vendored K files and the
+origin-start host adapter matched the merged tree. The three base
+files match snapshot 007. There is no new dependency substitute.
+
+### Where the result comes from
+
+An early failure only tests that the binding was reached. With the
+reviewer's A1 adapter, the ordinary fence test passed and both skipped
+calls panicked with `Fail(987654)`. Both changed results were ignored.
+The named test then succeeded, causing each control to reject the
+mutant. The actual adapter failed the callback-count assertion for
+a changed visit and the published-value assertion for a changed finish.
+The clean run produced 93 independent early failures and 93 failures
+after successful calls. Thirty-four of the latter have named tests.
+The other 59 use a divergence or panic in the linked vector program.
+This tests one decision per export. It says nothing about unexercised
+uses of the same export.
+
+The first attempt to instrument the generated bindings failed at
+`assert entries==set(...)`. The skip hook had already rewritten the
+function bodies. Inserting the result change next to the successful
+status check first fixed the mismatch. The next trial was stopped
+at the path check after six unobserved changes, including a poll
+with no effect. Two nine-second exploratory probes yielded
+`TimeoutExpired`. Those runs supplied no evidence. Direct comparisons
+of the private interval, path, retry and atomic helpers now check
+their results before the caller can obscure them. The next integration
+stopped with `Changed K answers refused 92 of 93` and
+`AssertionError: ['ad_advance_refresh']`. The control now targets the
+issuance result 2, changing it to 1 in a traced refresh test. The
+[run record](evidence.json) names each successful witness.
+
+### Remaining ownership
+
+The largest partial file, door.rs, previously required a packed
+u32 table before looking up a source. K now shares the grant cursor,
+requests two bounded windows, selects the first exact row and emits
+the missing-source text and insertion point. The Rust host lends
+the original string, so even a refusal needs no giant ABI buffer.
+The call snapshot uses a u64 cursor. The new tests cross 2³² and
+check mismatches, short output, continuations and invalid states.
+The comparison retains both formats on the same source corpus.
+The mutable engine getter still borrows from the stage. The other
+outstanding host lifetimes and individual work field limits are in
+the [coverage table](coverage.csv). None of the five partial files
+was promoted.
+
+### Clean run and sampling
+
+- A clean archive preserved 99 files by content, size and modification
+  time. A separate build without Rust source variables reproduced the
+  joined root, types, label table and both generated interfaces.
+- Lean approved 523 of 696 sites and retained 173 checks, down from
+  533 of 710 before replacing the source parser. Appending the old
+  `ad_lookup` from the oracle to the current root in scratch gave
+  535 of 713. The decoder alone accounts for 12 approved and five
+  remaining sites. Its old length-prefix reads and diagnostic writes
+  now occur only in comparisons.
+- All 326 tests passed separately on optimized native, ASan/UBSan,
+  Pilot and wasm32. The 61 fixed faults each failed a named wasm32
+  assertion. The full replay and linked program matched 257 Rust rows.
+  Door passed 65 cases and apple account origin passed 43 with three
+  ignored. Their 60 and 32 named traces reached 90 and 86 exports.
+  The linked vectors reached 79. Their union was all 93.
+- Thirteen groups of one million inputs matched Rust. The new lookup
+  and packet check share inputs and count once. Nine large packet and
+  window cases and 36 comparisons in four arithmetic profiles passed.
+  The 4 GiB literal and subject matched. Both 2 and 4 GiB expansions
+  grew by one byte.
+- With seed 1, two jobs and 40 faults per changed file, focused wasm
+  replay refused 117 of 120. The full replay accepted three equivalent
+  changes, one in account and two in headers. Door refused all 40.
+  The seven retained rows cover 277 other refusals and three
+  equivalences. Two of these rows, kept and product, use `91ed8193`.
+  The others use `3214567e`. See [the six reasons](mutation-survivors.tsv).
+  The final ledger check verified the digests without new sampling.
+
+### Label-copy baseline
+
+Each optimized sample alternates which implementation runs first.
+Both copied 9,000,000 bytes in one million calls. Raw elapsed times
+are in nanoseconds. Combined process peak RSS was 5,963,776 bytes.
+This measures one operation including the ABI and gives no separate
+memory figure for either implementation.
+
+| Pair | Rust ns | K ns |
+|---:|---:|---:|
+| 0 | 2276791 | 1463875 |
+| 1 | 2483583 | 1373500 |
+| 2 | 2285334 | 1248833 |
+| 3 | 2198625 | 1213167 |
+| 4 | 2197917 | 1213541 |
+| 5 | 2196708 | 1239250 |
+| 6 | 2196625 | 1214417 |
+| 7 | 2276542 | 1248000 |
+| 8 | 2277958 | 1258000 |
+
+## Update 7 implementation before round 3
 
 The earlier sections below describe successive versions of this port.
 The [coverage table](coverage.csv) and [interface](README.md) describe
