@@ -12,6 +12,7 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
     awk '/SDKs\/MacOSX26[.]5[.]sdk$/ { print; exit }' || true)
   if [[ -n $sdk && -d /$sdk ]]; then export SDKROOT="/$sdk"; fi
 fi
+if [[ ${1:-} == release ]]; then exec python3 -B oracle/release.py; fi
 if [[ ${1:-} == compare ]]; then exec python3 -B oracle/compare.py; fi
 if [[ ${1:-} == audit ]]; then exec python3 -B oracle/audit.py; fi
 if [[ ${1:-} == recheck ]]; then exec python3 -B oracle/recheck.py; fi

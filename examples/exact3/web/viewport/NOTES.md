@@ -173,3 +173,32 @@ has byte 1, a windowed Each has byte 3. With platforms true, only the
 first enables the list. WebPlan itself contains six handles. The owner
 should compute the bit once on that generation and supply it to bindings.
 No second plan scan is needed in scope_runtime.
+
+## Wide fields and release order
+
+An input of at least 1 MiB or 65,536 comparison rows selects the
+segmented topology writer. Small calls still use web_viewport_emit.
+For op 14 lend six-word records to web_viewport_groups in blocks.
+Preserve the two aggregate words across blocks, then ask
+web_viewport_guard_draft for the script. Byte 2 in the draft precedes
+two ASCII digits, the field and input index. For each requested group
+stream the original records in order to web_viewport_term. A mismatched
+field produces no bytes. Op 13 uses field u32::MAX for a single term.
+
+A zero byte in a draft refers to the input. Byte 1 refers to the
+interior of a quoted string. Only drafts contain these instructions.
+Keep full host offsets alongside string spans, cut at UTF-8 boundaries
+and pass consecutive pieces to web_viewport_part. Reset sanitizer state
+at each new string and retain it between pieces. Never interpret data
+returned for a piece as another draft. The writer uses a 64 KiB input
+chunk and two 393,218-byte scratch buffers at that chunk size. Rust
+owns the final String and the six-word descriptor storage.
+
+The pointer transformation lends plan.code plus packed Code spans for
+every each_code occurrence and every derive body. The availability
+array and two output slices have one entry per derive. K counts calls,
+traverses derives from the last row to the first and discounts the
+outgoing calls of each selected row. Apply successful replacements in
+that same order. Rust still constructs literals and updates the live
+Plan. The additional host arrays cost eight bytes per code occurrence
+and eighteen bytes per derive before Vec capacity and allocator costs.

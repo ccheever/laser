@@ -65,6 +65,14 @@ def main(evidence=None):
         expected=panics(reference)
         report[suite]=dict(stock=len(expected),linked=len(actual),different=[
             k for k in sorted(set(actual)|set(expected)) if actual.get(k)!=expected.get(k)])
+    from recheck import tests
+    from fingerprint import digest
+    from pressure import limited
+    work=Path(os.environ['TMPDIR'])
+    current=tests()+'\n'+limited(Path('pointer.lsrk').read_text())
+    assert hashlib.sha256(current.encode()).hexdigest()==audit['tests_sha256']
+    assert digest(work,tests(initial=True))==audit['inputs']
+    report['mutation_inputs']=digest(work,current)
     from samples import samples
     report['default']=samples(audit)
     sample=evidence['rung2']['mutations']

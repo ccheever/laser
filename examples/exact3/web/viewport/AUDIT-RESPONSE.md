@@ -1,4 +1,73 @@
-# Viewport audit response
+# Viewport audit response, round 2
+
+## F1 · Pointer comparisons
+
+The Rust publisher builds eight more paint guards. Equality and
+inequality against fine, coarse, none and other cover truth masks 0–7.
+The Fine sample occupies bit 0, Coarse bit 1 and None bit 2. Whole-script
+comparisons include the two cases with no script. See oracle/guards.py,
+oracle/guards.jsonl and the pointer_guards entry in evidence.json.
+
+Both `./check.sh` and `./check.sh k` build each of the auditor's wrong
+programs separately. oracle/pointer_guards.py requires a clean control
+and an exact set of output mismatches from the Wasm runner.
+
+| Mutation | Masks that reject it |
+|---|---|
+| A3, omit None from the direct mask | 4, 6 |
+| B1, use the direct mask in the complement branch | 1, 3, 5, 7 |
+| B2, omit None from the complement | 1, 3 |
+
+## F2 · Clean check and stock controls
+
+The differential now runs the entire stock web suite alongside the
+linked experiment in separate Cargo targets. The same viewport selection
+runs in stock and capture. Routes runs on both. oracle/compare.py checks
+the actual test names, failure counts, panic sites and first diagnostic
+lines. The check keeps Cargo exits and logs for matching failures.
+A build error, missing tests, different failures, or a failed comparison
+still stops the gate. The ignored control and repeated fixture must pass.
+
+The bypass driver derives the operation set from the K dispatch. At each
+of 22 writers and the name lookup an early return must fail. A separate
+build marks the K result and confirms it reaches the caller. Replacing
+only that answer by the recorded Rust value must fail for the same
+entry. All 23 skips and 23 substitutions were detected. These controls
+cover the public writer boundary. The nine shared plan and walk probes
+have skip tests. They do not certify all private callbacks in the three
+partial sources.
+
+## E1 · macOS SDK
+
+check.sh respects an existing SDKROOT. Otherwise it queries pkgutil
+for the installed Command Line Tools 26.5 SDK on Darwin. If no suitable
+receipt exists it uses the local default. The diagnostic for an
+unrecognised arm64e.x1 target explains how to select a compatible SDK.
+
+## F3 · Private dependencies
+
+The sanitizer, plan analysis viewport reader, evaluator, shapes and
+windows code now match the integration sources. The expanded shape
+dependency set includes its bridge. oracle/snapshot.py verifies the 64
+manifest entries, including the two local order files by digest. Both
+check modes also compare the seven base and twelve libm files byte for
+byte with the newest snapshot (007 here). The lead's shared types,
+plan view, walk and version ordering still come from the checkout.
+
+## Field size and memory
+
+A segmented ABI carries user text over multiple calls. See NOTES.md
+for the draft and sanitizer state. The Rust adapter no longer passes
+oversize topology fields as a single slice. Its contiguous growth
+saturates at u32::MAX. A new driver forces seven-byte pieces on all
+244 retained topology calls and compares six large cases to the flat
+writer, including placeholder bytes, multibyte characters, script
+endings and quotes. The growth tests exercise the transition past
+2 GiB and the last representable capacity without allocating 4 GiB.
+No physical 4 GiB allocation, allocator failure or browser playback was
+tested. The host still needs room for the input and finished String.
+
+# Earlier audit on 335a4d45
 
 The independent audit found gaps in the tests. Its 1,120,198 direct
 comparisons found no wrong answer in the original K. The three fixes
