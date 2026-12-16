@@ -64,6 +64,16 @@ the exact K source selected for each file. A retained result carries the
 compiler commit and binary digest from its own run. The normal sweep still
 rebuilds all results without a previous checkout.
 
+## Follow-up on partial files
+
+K now stores private runner data in [nested records](types.lsrk). The
+[storage tests](oracle/rows.lsrk) cover publication, counter deltas,
+budget columns and screen snapshots. The [capacity tests](oracle/capacity.lsrk)
+exercise malformed line stores and both sides of the 32-bit text limit.
+A 24-byte prefix can now accept the last complete pair of hex digits
+before the refusal sentinel. The [study](research.md) records the failed
+first pass, the widened check and the remaining host responsibilities.
+
 ## Verified totals
 
 Both targets approved 1,401 sites and retained 644 checks.

@@ -3,8 +3,9 @@
 The third audit confirmed the coverage rows and found two gaps. The
 merged base snapshot now builds. Two new batches reject the surviving
 shrink mutation at the cutoff. K computes both resimulation ticks.
-The next change moves private runner storage into shared K records.
-The Rust API and live game resources remain open.
+K now stores private runner state in shared records. The counts below
+describe the preceding audit repair (a403029cf2). Its replacement
+check is running on the new storage and capacity guards.
 
 | Highest rung | Files | Rust lines | Coverage |
 |---|---:|---:|---|
@@ -71,7 +72,7 @@ and diagnostics. These estimates charge each mixed range in full.
 | drive.rs | 27/301 | Public Data, including nested and evolving records, for Drive, DriveInput, DrivePin and DriveHash |
 | lib.rs | 43/43 | Public reexports and target gates |
 | report.rs | 118/447 | Independently mutable typed line, pin and journal collections |
-| run.rs | 184/760 | Registered Game, Sim and Renderer resources and live effects |
+| run.rs | 165/760 | Registered Game, Sim and Renderer resources and live effects |
 | run/types.rs | 255/463 | Standalone cloneable constructors and arbitrary predicates |
 | start.rs | 98/231 | Mutable start graph with caller-defined schemas |
 

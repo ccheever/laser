@@ -760,3 +760,79 @@ All ten paired history-600k checksums agreed. K took 51.022–332.626 ms
 and Rust took 0.609–138.818 ms. Combined peak RSS was 2,129,920 bytes.
 The K path includes ABI and UTF-8 checks. The machine was heavily
 shared during the run. These samples do not establish a speedup.
+
+### Private data in the five partial files
+
+I tried Update 7 against the remaining ownership limits. Nested numeric
+rows work through both targets and the generated bindings. Four record
+pairs now describe authored lines, runner samples, pending verdicts and
+screens. The earlier line payload was an eleven-word Rust array. K now
+validates and publishes the tag, both byte boundaries and eight operands
+into ScAuthored. The runner no longer has a Rust Sample type or a Rust
+match for the budget column. K computes the upload delta and rejects a
+decreasing counter without modifying the old row. A view snapshot
+preserves the raw size, scale and inset bits used for initialization,
+preflight, pointer conversion, observation and restore. Anchor objects
+remain with the live View. Both opened and refused runs keep verdict
+rows until publication, when the adapter moves the two original strings
+per line into the caller's report. K still owns the published counts.
+
+The row tests cover first and last fields, length mismatches on both
+sides, a refused replacement, every column, counter equality and reversal,
+the high bit of zero and a NaN payload. The payload tests also cover an
+unknown tag, invalid key and incorrect size. Five additional manual
+mutations change the debit, a column, a text index, an inset and a stored
+operand. I reviewed the generated nested record sizes as part of the
+fixed-array audit.
+
+A preview built with debug assertions against release dependencies gave
+E0560 on Settings.prove_scratch and E0599 on prove_scratch. Compiling
+that preview with the dependencies' release settings succeeded. The
+default check builds its own test workspace with normal assertions.
+
+An operation argument can specialize a call to a K function in the same
+module. A Rust game can install an arbitrary function over Read returning
+an owned ConditionValue. K cannot retain that pointer and its result as
+a field. Rust also keeps independently mutable public Vec and String
+fields, the generic Data protocol for embedding a drive among other
+fields, live game resources and module reexports. An envelope decoder
+would consume the enclosing reader incorrectly. The five mixed rows and
+the facade therefore keep their previous rungs.
+
+### Capacity guards found by mutation
+
+The first run on the nested rows refused 40/40 changes in rows.lsrk.
+The first run on run/types.lsrk refused 37/40. No seed timed out.
+One survivor allowed a three-word line state or a wrongly sized result.
+The new shape test reads the same valid line with too few, exact and
+too many state and result words. It also checks a truncated row.
+
+The other two survivors removed the sentinel check for literal text
+or changed the hex key length comparison. For a 24-byte prefix the
+previous integer division rejected 2,147,483,635 key bytes, even though
+the required length is 4,294,967,294. That length is representable one
+byte below SC_NONE. This is an arithmetic boundary, not an observed
+multi-gigabyte rendering. A scratch copy of the old length expressions
+failed the boundary test (0/1). With widened arithmetic both new tests
+passed. Each of three manual substitutions failed its named test.
+The capacity predicate receives the position, count and width as u32.
+The maximum product plus position fits u64. A literal requires one
+byte and each key byte requires two. Guard tests straddle the sentinel
+for odd and even prefix lengths without allocating the output.
+
+I stopped the initial follow-up check and sweep after the new finding.
+The preliminary storage build approved 1,414 sites and retained 648.
+The widened helper changed the reviewed counts to 1,412 and 651.
+I restarted from the corrected sources and rechecked both targets.
+
+After the helper changed the deterministic fault sample, a second
+run/types pass exposed three more holes (37/40 refused, zero timeouts).
+The K seed now checks a partially fitting hex pair, a new row in an
+incomplete slot, inconsistent counts and an invalid tag with otherwise
+valid storage. Previously the invalid tag test had an empty expectation
+store, which could independently reject the bad tag. Both new private
+tests passed in the selected native join. I stopped the superseded
+drive sweep, which reported "AssertionError: drive.lsrk" because no
+completed receipt was available, and restarted with those tests. Only
+the sweep reads oracle/seeds. The default run uses the same production
+K and regular test files.
