@@ -170,3 +170,56 @@ pub fn test_cl_params_component_bounds() -> bool:
     if i==4: cap=10
     if cl_params_component(identity: b"f#C", label: b"C", names: b"x", ends: ends.as_slice(), text: b"param.z", flags: 0, edge:, edit hits: hits.as_mut_slice(), edit place: place.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(cap), edit rows: rows.as_mut_slice().take_mut(count))!=CL_NONE: return false
   return true
+
+pub fn test_cl_params_scale_bounds() -> bool:
+  facets fuel
+  let names=b"\x08\x00\x00\x00\x00\x00\x00\x00space.md"
+  var data: FixedArray[u8,1024]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  if cl_scale_declared(names:, key: b"space.md", edit data: data.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  if cl_scale_declared(names: b"", key: b"space.md", edit data: data.as_mut_slice(), edit dst: dst.as_mut_slice())!=9: return false
+  var request: FixedArray[u8,64]=fixed_new()
+  var expr: FixedArray[u8,96]=fixed_new()
+  var css: FixedArray[u8,128]=fixed_new()
+  var scratch: FixedArray[u8,256]=fixed_new()
+  var plan: FixedArray[u32,8]=fixed_new()
+  var replies: FixedArray[u32,2]=fixed_new()
+  var ends: FixedArray[u32,3]=fixed_new()
+  var rows: FixedArray[u32,16]=fixed_new()
+  if cl_scale_declared(names: b"\x00\x00\x00\x00\x01\x00\x00\x00x", key: b"space.md", edit data: data.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  let text=b"abbccc"
+  for i in 0..<8:
+    var count: u32=3
+    var kind: u32=0
+    var mode: u32=0
+    ends[0]=1
+    ends[1]=3
+    ends[2]=6
+    if i==1: ends[1]=1
+    if i==2: kind=3
+    if i==3: mode=3
+    if i==4: ends[1]=0
+    if i==5: ends[2]=7
+    if i==6: count=2
+    if i==7: mode=2
+    let n=cl_scale_tuples(kind:, mode:, key: b"4px", text:, ends: ends.as_slice().take(count), edit data: data.as_mut_slice(), edit request: request.as_mut_slice(), edit plan: plan.as_mut_slice(), edit replies: replies.as_mut_slice(), edit expr: expr.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit css: css.as_mut_slice(), edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if i<3:
+      if n!=3: return false
+      if i==0 and (rows[3]-rows[2]!=2 or not data.as_slice().eq_at(rows[2],b"bb")): return false
+    else if n!=CL_NONE: return false
+  return true
+
+pub fn test_cl_params_empty_headers() -> bool:
+  facets fuel
+  var data: FixedArray[u8,128]=fixed_new()
+  var rows: FixedArray[u8,128]=fixed_new()
+  var answers: FixedArray[u8,24]=fixed_new()
+  var empty: FixedArray[u32,1]=fixed_new()
+  var slots: FixedArray[u32,2]=fixed_new()
+  let wire=b"\x17\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00app"
+  var meta: FixedArray[u32,1]=fixed_new()
+  let header=cl_params_checked(wire:, fields: b"", meta: meta.as_slice().take(0), tuples: 1, edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit answers: answers.as_mut_slice(), edit offsets: empty.as_mut_slice().take_mut(0), edit slots: slots.as_mut_slice())
+  if header!=4: return false
+  if cl_motion_names(data: answers.as_slice(), head: header, edit dst: data.as_mut_slice())!=0: return false
+  answers[4]=23
+  return cl_motion_names(data: answers.as_slice(), head: header, edit dst: data.as_mut_slice())==CL_NONE

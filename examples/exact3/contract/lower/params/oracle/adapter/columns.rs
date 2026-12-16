@@ -1,13 +1,3 @@
-fn column_pairs(kind: forma::Kind, values: &[String]) -> Vec<(&'static str, String)> {
-    let mut pairs = Vec::new();
-    for v in values {
-        let columns = by_column(kind, v);
-        pairs.push((if columns.is_some() { "+" } else { "" }, v.clone()));
-        pairs.extend(columns.into_iter().flatten());
-    }
-    pairs
-}
-
 fn request(value: &str, mode: u32) -> Option<String> {
     let mut dst = vec![0; value.len() + 6];
     let n = cl_ffi::cl_scale_request(value.as_bytes(), mode, &mut dst).unwrap();
@@ -91,4 +81,60 @@ fn first_failed(status: &[u8]) -> Option<usize> {
         .unwrap()
         .checked_sub(1)
         .map(|i| i as usize)
+}
+
+fn tuple_query<'a>(
+    kind: forma::Kind,
+    mode: u32,
+    key: &str,
+    values: impl Iterator<Item = &'a str>,
+) -> (Vec<u8>, Vec<u32>, usize) {
+    let tag = match kind {
+        forma::Kind::Length => 1,
+        forma::Kind::BoxShadow => 2,
+        forma::Kind::TextShadow => 3,
+        _ => 0,
+    };
+    let mut text = Vec::new();
+    let mut max = 0;
+    let mut capacity = 0;
+    let mut ends = vec![];
+    for v in values {
+        let n = v.len();
+        max = max.max(n);
+        capacity += 9 + n + 5 * (24 + n + 64 * (1 + n / 8));
+        text.extend_from_slice(v.as_bytes());
+        ends.push(u32::try_from(text.len()).unwrap());
+    }
+    let folds = 1 + max / 8;
+    let css = max + 64 * folds;
+    let mut data = vec![0; capacity];
+    let mut dst = vec![
+        0;
+        if mode == 0 {
+            0
+        } else {
+            512 + capacity + key.len()
+        }
+    ];
+    let mut rows = vec![0; 12 * ends.len()];
+    let n = cl_ffi::cl_scale_tuples(
+        tag,
+        mode,
+        key.as_bytes(),
+        &text,
+        &ends,
+        &mut data,
+        &mut vec![0; max + 6],
+        &mut vec![0; 4 * folds],
+        &mut vec![0; folds],
+        &mut vec![0; max + 6 * folds],
+        &mut vec![0; css + 32],
+        &mut vec![0; css],
+        &mut rows,
+        &mut dst,
+    )
+    .unwrap();
+    assert_ne!(n, u32::MAX, "scale mode {mode} tag {tag} {text:?}");
+    (if mode == 0 { data } else { dst }, rows, n as usize)
 }

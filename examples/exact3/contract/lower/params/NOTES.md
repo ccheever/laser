@@ -9,6 +9,19 @@ Use the original numeric sources only once per aggregate.
 
 ## For the lead
 
+### Scale on 2eb275736a
+
+The shared batch owns declaration lookup, by-column tuple storage,
+distinct values, location and refusal queries. Please pass the live
+ClScaleBatch and its byte and value loans from LowerCx construction
+through each call. The current cx.rs stores the scale_declared Vec
+alone. This group cannot retain the K declaration prefix across calls
+or invalidate it on design changes. A batch also needs an accessor
+for the individual column results with an unfolded column index and
+optional shadow replacement per column. The standalone columns, ranged,
+unfolded and shadow_columns paths still loop over K operations in Rust.
+Raw pair queries in raw_scale.rs are generated comparison controls only.
+
 ### Motion on 2eb275736a
 
 The first tuple names and CSS come from cl_frame_names and

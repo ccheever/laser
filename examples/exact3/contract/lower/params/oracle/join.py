@@ -4,7 +4,7 @@ import os, runpy, sys
 root = Path(__file__).resolve().parents[1]
 parts = (root/'sources.txt').read_text().splitlines()
 vendored = (root/'vendor.txt').read_text().splitlines()
-services = ['design','occurrences','expansion','classes','syntax_index','facts','source_map','cli_params','param_folded','file_tokens','element_attrs','param_visit','timing_sites','param_ranges']
+services = ['design','occurrences','expansion','classes','syntax_index','facts','source_map','cli_params','param_folded','file_tokens','element_attrs','param_visit','timing_sites','scale_batch','param_ranges']
 contracts=['syntax/shared/document']+['types/shared/'+x for x in ['lexical','inferred','checked','checked_shapes','ternaries']]
 def body(standalone=False):
     files = vendored+parts if standalone else parts
@@ -122,12 +122,15 @@ def stage_services(work):
     (work/'frame_names.lsrk').write_text(module+frame[frame.index('// One Lowerer'):frame.index('pub fn cl_motion_find')])
     tokens=work/'file_tokens.lsrk'
     tokens.write_text(tokens.read_text().replace('fn cl_token_pair(','pub fn cl_token_pair('))
-    for path in [work/'token_ops.lsrk',work/'rewrite_ops.lsrk',work/'timing_ops.lsrk']:
+    subprocess.run([sys.executable,'-B','-c',
+        'from shared import stage_scale_batch; from pathlib import Path; import sys; stage_scale_batch(Path(sys.argv[1]),sys.stdin.read())',
+        str(work.resolve())],input=library(),text=True,cwd=parent/'oracle',check=True)
+    for path in [work/'token_ops.lsrk',work/'rewrite_ops.lsrk',work/'timing_ops.lsrk',work/'scale_ops.lsrk']:
         prefix=path.stem+'_'
         module=path.read_text()
         for key in re.findall(r'(?m)^(?:pub )?record (\w+)',module):
             module=re.sub(r'\b'+key+r'\b','Cl'+path.stem.replace('_','')+key,module)
-        sibling=work/({'token_ops':'file_tokens','rewrite_ops':'param_visit','timing_ops':'timing_sites'}[path.stem]+'.lsrk')
+        sibling=work/({'token_ops':'file_tokens','rewrite_ops':'param_visit','timing_ops':'timing_sites','scale_ops':'scale_batch'}[path.stem]+'.lsrk')
         api=sibling.read_text()
         for key in re.findall(r'(?m)^pub fn (\w+)',module):
             module=re.sub(r'\b'+key+r'\b',prefix+key,module)

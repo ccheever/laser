@@ -252,10 +252,12 @@ mod scaling {
         include!(concat!(env!("CL_ADAPTER"), "/columns.rs"));
         use crate::cl_ffi;
         include!(concat!(env!("CL_ADAPTER"), "/scale.rs"));
+        include!(concat!(env!("CL_ADAPTER"), "/raw_scale.rs"));
         pub fn witnesses() {
             assert_eq!(column_names().collect::<Vec<_>>(),scale::COLUMNS.map(|c| c.0));
             for kind in [forma::Kind::BoxShadow,forma::Kind::TextShadow] {
                 for s in ["0 1px 2px -exact-platform-color(ios named:space.md, #000000)","0 space.md -1px red","space.md 0 1px 2px red","space.md 0","0 space.md red,0 0 blue"] {
+                    assert_eq!(raw_refusal(kind,"id",s),super::refusal(kind,"id",s),"{s:?}");
                     assert_eq!(refusal(kind,"id",s),super::refusal(kind,"id",s),"{s:?}");
                 }
             }
@@ -267,6 +269,8 @@ mod scaling {
             }
             let vs = vec!["calc(space.md - 12px)".into()];
             let k = forma::Kind::Length;
+            assert_eq!(raw_expanded(k,&vs),super::expanded(k,&vs));
+            assert_eq!(raw_place(k,&vs,"4px"),super::place(k,&vs,"4px"));
             assert_eq!(expanded(k, &vs), super::expanded(k, &vs));
             assert_eq!(place(k, &vs, "4px"), super::place(k, &vs, "4px"));
             assert_eq!(

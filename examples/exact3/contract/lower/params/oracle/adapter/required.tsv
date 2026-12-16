@@ -6,7 +6,7 @@ columns.rs	cl_scale_finish
 declarations.rs	cl_var_tokens_tokens_from_parsed	contract-lower
 fold.rs	cl_motion_tokens
 groups.rs	cl_params_owners	contract-lower	exact-core-eval
-motion.rs	cl_motion_is_row	contract-lower
+motion.rs	cl_motion_is_row
 motion.rs	cl_motion_text	contract-lower
 motion.rs	cl_motion_layout_property_refusal
 motion.rs	cl_motion_folded	contract-lower
@@ -34,12 +34,11 @@ run.py	cl_params_unused
 motion_job.rs	cl_motion_design
 motion_job.rs	cl_motion_order
 scale.rs	cl_scale_values	contract-lower
-scale.rs	cl_scale_values	contract-lower
 scale.rs	cl_scale_sizes	contract-lower
 scale.rs	cl_scale_px
-scale.rs	cl_scale_expanded	contract-lower
-scale.rs	cl_scale_place
-scale.rs	cl_scale_refusal
+raw_scale.rs	cl_scale_expanded
+raw_scale.rs	cl_scale_place
+raw_scale.rs	cl_scale_refusal
 shown.rs	cl_params_shown_new
 shown.rs	cl_params_shown_text
 template.rs	cl_motion_template
@@ -77,12 +76,14 @@ columns.rs	cl_scale_shadow_reason
 written.rs	cl_params_written	contract-lower
 written.rs	cl_params_findings	contract-lower
 metadata.rs	cl_params_metadata
-checked.rs	cl_params_sites
-live.rs	cl_var_tokens_elements
-live.rs	cl_var_tokens_own
-candidates.rs	cl_var_tokens_candidates
-declarations.rs	cl_var_tokens_names
-component.rs	cl_params_component
+checked.rs	cl_params_sites	contract-lower
+live.rs	cl_var_tokens_elements	contract-lower
+live.rs	cl_var_tokens_own	contract-lower	exact-core-eval
+candidates.rs	cl_var_tokens_candidates	contract-lower
+declarations.rs	cl_var_tokens_names	contract-lower
+component.rs	cl_params_component	contract-lower
 live.rs	cl_params_callbacks
 live.rs	cl_motion_sites
 fold.rs	cl_motion_names
+columns.rs	cl_scale_tuples	contract-lower
+scale.rs	cl_scale_declared	contract-lower
