@@ -124,6 +124,12 @@ describe the starting inventory and overlap across modules.
 
 ### workers
 
+The fleet error at 9103dc16d5 came from the lead's manifest reader.
+Keep join.txt at six portable units. The lead appends compiler.lsrk,
+handoff.lsrk, warm_queue.lsrk and compiler_owner.lsrk in session order.
+The full checker now verifies all ten source bodies against the same
+root passed to both targets. No worker change is needed for that error.
+
 The joint build reads all six entries from join.txt. The four session
 sources are private declarations in the two target checks. The native
 session uses the production assemble call from oracle/owner.py. We link

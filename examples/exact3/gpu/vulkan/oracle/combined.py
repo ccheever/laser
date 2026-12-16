@@ -74,6 +74,7 @@ def stage_interfaces():
     return {p.stem: seams.sha(p) for p in files}
 
 
+IMPORT = re.compile(r'from "(\w+\.lsrk)" import (.+)')
 WORKER_OWNER = ("compiler", "handoff", "warm_queue", "compiler_owner")
 
 
@@ -160,7 +161,7 @@ def build(rows):
     for path in files:
         body = []
         for line in path.read_text().splitlines(keepends=True):
-            match = re.fullmatch(r'from "(\w+\.lsrk)" import (.+)', line.strip())
+            match = IMPORT.fullmatch(line.strip())
             if not match:
                 body.append(line)
                 continue
@@ -193,6 +194,27 @@ def build(rows):
                 schema_sha256=seams.sha(S/"shared.lsrk"))
 
 
+def verify_join(rows, joined):
+    # Check the input used by both compiler invocations independently of
+    # the manifests. Private worker units can be absent without changing
+    # the portable ABI, so a successful link alone cannot detect the loss.
+    root_file = S/"vulkan.lsrk"
+    if seams.sha(root_file) != joined["sha256"]:
+        raise SystemExit("fleet build source digest mismatch")
+    source = root_file.read_text()
+    reported = joined["sources"]
+    for row in rows:
+        folder = Path(row["group"])
+        for directory in (folder, folder/"owner"):
+            for path in sorted(directory.glob("*.lsrk")):
+                marker = "// "+str(path)+"\n"
+                body = "".join(line for line in path.read_text().splitlines(keepends=True)
+                               if not IMPORT.fullmatch(line.strip()))
+                if (reported.count(str(path)) != 1 or source.count(marker) != 1
+                        or marker+body not in source):
+                    raise SystemExit(f"fleet build needs exactly one complete copy of {path}")
+
+
 def fleet_build(rows):
     # Exercise the fleet's public entry point once and replay its artifacts.
     # A previous check could pass even when check.sh didn't accept "build".
@@ -207,6 +229,7 @@ def fleet_build(rows):
     combined = result["joined"]
     if combined["order"] != [r["group"] for r in rows]:
         raise SystemExit("fleet build skipped or reordered Vulkan groups")
+    verify_join(rows, combined)
     builds = result["commands"]
     if len(builds) != 2:
         raise SystemExit("expected exactly two production targets")

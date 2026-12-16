@@ -229,6 +229,10 @@ An empty manifest explicitly marks a group with no production K. A
 missing manifest or omitted source fails the build. The full check
 invokes the same build command with the Rust tree and lane paths unset.
 Require a fresh build.json recording exactly two K target builds.
+Before replay, compare its digest to the compiled root. Enumerate the K
+files in every group and its owner directory independently of join.txt.
+Check for a single entry in the report and one complete body in the root
+after import hoisting. Private units have no portable ABI to inspect.
 Replay the resulting artifacts directly under $CARGO_TARGET_DIR/vulkan_join.
 
 Run ./check.sh joined to check the shared rows and assemble the production
