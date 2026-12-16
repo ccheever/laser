@@ -1,0 +1,48 @@
+// Join after the manifest implementation in order. Only gm_decode sees
+// untrusted bytes. The consumer can keep just the table and baked_vulkan.lsrk.
+//
+// The body is the verified op 27 result. Its count fits in u32, so reuse
+// the high word for the start of the shader directory. All offsets remain
+// relative to the table even if the owner later moves the entire slice.
+pub fn gm_vk_retain(file: Slice[u8], edit scratch: Slice[u8], edit table: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let status=gm_decode(s: file, kind: GM_VK, edit dst: scratch)
+	if status>=GM_BAD: return status
+	let body=as_u32(status)
+	let n=scratch.read_u32_le(0)
+	if body>table.len or n>(table.len-body)/16: return GM_SPACE
+	var next=body+16*n
+	var r=GMReader(p: 8, err: 0)
+	// Size the complete index before touching the previously published table.
+	for i in 0..<n:
+		let v=gm_record(s: scratch, edit r:, kind: GM_VK)
+		let count=scratch.read_u32_le(v.reflection+32)
+		if count>(table.len-next)/12: return GM_SPACE
+		next+=12*count
+	let _=gm_copy(edit dst: table, at: 0, s: scratch, p: 0, n: body)
+	let _=gm_put(edit dst: table, at: 4, v: status, n: 4)
+	r.p=8
+	var pos=body+16*n
+	for i in 0..<n:
+		let v=gm_record(s: scratch, edit r:, kind: GM_VK)
+		let row=body+16*i
+		let _=gm_put(edit dst: table, at: row, v: as_u64(v.base), n: 4)
+		let _=gm_put(edit dst: table, at: row+4, v: as_u64(v.layouts), n: 4)
+		let _=gm_put(edit dst: table, at: row+8, v: as_u64(pos), n: 4)
+		var f16: u64=0
+		if gm_requires_f16(s: scratch, v:): f16=1
+		let _=gm_put(edit dst: table, at: row+12, v: f16, n: 4)
+		var e=GMReader(p: v.reflection+40, err: 0)
+		var s=GMReader(p: v.stages+8, err: 0)
+		var m=v.payload+8
+		let count=scratch.read_u32_le(v.reflection+32)
+		for j in 0..<count:
+			let _=gm_put(edit dst: table, at: pos, v: as_u64(e.p), n: 4)
+			let _=gm_put(edit dst: table, at: pos+4, v: as_u64(s.p), n: 4)
+			let _=gm_put(edit dst: table, at: pos+8, v: as_u64(m), n: 4)
+			let _=gm_entry(s: scratch, edit r: e)
+			let _=gm_varyings(s: scratch, edit r: s)
+			let _=gm_varyings(s: scratch, edit r: s)
+			m+=8+4*scratch.read_u32_le(m)
+			pos+=12
+	return as_u64(pos)

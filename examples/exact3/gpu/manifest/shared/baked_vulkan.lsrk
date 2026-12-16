@@ -1,0 +1,140 @@
+// Immutable views into one successful gm_vk_retain result. Every offset
+// is a byte offset from the start of that table. Counts are elements.
+// Replacing the table invalidates all views, including entry ordinals.
+pub record GmBakedVulkanShader:
+	seal: u32
+	key: u32
+	layouts: u32
+	layout_count: u32
+	entries: u32
+	entry_count: u32
+	requires_f16: u32
+
+pub record GmVulkanEntry:
+	name: u32
+	name_bytes: u32
+	stage: u32
+	bindings: u32
+	binding_count: u32
+	vertices: u32
+	vertex_count: u32
+	inputs: u32
+	input_count: u32
+	outputs: u32
+	output_count: u32
+	words: u32
+	word_count: u32
+
+pub record GmVulkanBinding:
+	group: u32
+	binding: u32
+	visibility: u32
+	kind: u32
+	min_binding_size: u64
+
+pub record GmVulkanVarying:
+	location: u32
+	kind: u32
+	components: u32
+
+pub fn gm_vk_count(table: Slice[u8]) -> u32:
+	requires table.len>=8
+	return table.read_u32_le(0)
+
+pub fn gm_vk_shader(table: Slice[u8], index: u32) -> GmBakedVulkanShader:
+	facets no_gc
+	let row=table.read_u32_le(4)+16*index
+	let seal=table.read_u32_le(row)
+	let layouts=table.read_u32_le(row+4)
+	return GmBakedVulkanShader(seal:, key: seal+32, layouts: layouts+8, layout_count: table.read_u32_le(layouts), entries: table.read_u32_le(row+8), entry_count: table.read_u32_le(seal+64), requires_f16: table.read_u32_le(row+12))
+
+// Rust orders the byte array lexicographically, including embedded zeroes.
+fn gm_vk_compare(table: Slice[u8], at: u32, bytes: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	for i in 0..<bytes.len:
+		let a=table.at(at+i)
+		let b=bytes.at(i)
+		if a<b: return -1
+		if a>b: return 1
+	return 0
+
+// Searches return the zero-based ordinal plus one, or zero for a miss.
+pub fn gm_vk_find(table, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if key.len!=32 or table.len<8: return 0
+	var lo: u32=0
+	var hi=gm_vk_count(table)
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let shader=gm_vk_shader(table:, index: mid)
+		let cmp=gm_vk_compare(table:, at: shader.key, bytes: key)
+		if cmp==0: return mid+1
+		if cmp<0: lo=mid+1
+		else: hi=mid
+	return 0
+
+pub fn gm_vk_has_layout(table: Slice[u8], shader: GmBakedVulkanShader, digest: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if digest.len!=32: return false
+	var lo: u32=0
+	var hi=shader.layout_count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let cmp=gm_vk_compare(table:, at: shader.layouts+32*mid, bytes: digest)
+		if cmp==0: return true
+		if cmp<0: lo=mid+1
+		else: hi=mid
+	return false
+
+// The verifier established equal counts for entries, interfaces and
+// modules. One ordinal addresses all three, even for same-name stages.
+pub fn gm_vk_entry(table: Slice[u8], shader: GmBakedVulkanShader, index: u32) -> GmVulkanEntry:
+	facets no_gc
+	requires index<shader.entry_count
+	let row=shader.entries+12*index
+	let e=table.read_u32_le(row)
+	let inputs=table.read_u32_le(row+4)
+	let words=table.read_u32_le(row+8)
+	let name_bytes=table.read_u32_le(e)
+	let stage=e+8+name_bytes
+	let bindings=stage+1
+	let binding_count=table.read_u32_le(bindings)
+	let vertices=bindings+8+18*binding_count
+	let input_count=table.read_u32_le(inputs)
+	let outputs=inputs+8+9*input_count
+	return GmVulkanEntry(name: e+8, name_bytes:, stage: as_u32(table.at(stage)), bindings: bindings+8, binding_count:, vertices: vertices+8, vertex_count: table.read_u32_le(vertices), inputs: inputs+8, input_count:, outputs: outputs+8, output_count: table.read_u32_le(outputs), words: words+8, word_count: table.read_u32_le(words))
+
+pub fn gm_vk_find_entry(table: Slice[u8], shader: GmBakedVulkanShader, stage: u32, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<shader.entry_count:
+		let e=gm_vk_entry(table:, shader:, index: i)
+		if e.stage==stage and e.name_bytes==name.len and gm_vk_compare(table:, at: e.name, bytes: name)==0: return i+1
+	return 0
+
+pub fn gm_vk_binding(table: Slice[u8], entry: GmVulkanEntry, index: u32) -> GmVulkanBinding:
+	facets no_gc
+	requires index<entry.binding_count
+	let p=entry.bindings+18*index
+	return GmVulkanBinding(group: table.read_u32_le(p), binding: table.read_u32_le(p+4), visibility: as_u32(table.at(p+8)), kind: as_u32(table.at(p+9)), min_binding_size: table.read_u64_le(p+10))
+
+pub fn gm_vk_vertex(table: Slice[u8], entry: GmVulkanEntry, index: u32) -> u32:
+	facets no_gc
+	requires index<entry.vertex_count
+	return table.read_u32_le(entry.vertices+4*index)
+
+pub fn gm_vk_varying(table: Slice[u8], entry: GmVulkanEntry, output: bool, index: u32) -> GmVulkanVarying:
+	facets no_gc
+	requires (output and index<entry.output_count) or (not output and index<entry.input_count)
+	var start=entry.inputs
+	if output: start=entry.outputs
+	let p=start+9*index
+	return GmVulkanVarying(location: table.read_u32_le(p), kind: as_u32(table.at(p+4)), components: table.read_u32_le(p+5))
+
+// Manifest payloads can start on unaligned bytes. Publish whole words
+// in the caller's aligned loan only when every word fits.
+pub fn gm_vk_words(table: Slice[u8], entry: GmVulkanEntry, edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if entry.word_count>dst.len: return false
+	for i in 0..<entry.word_count:
+		dst[i]=table.read_u32_le(entry.words+4*i)
+	return true

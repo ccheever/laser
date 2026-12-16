@@ -1,0 +1,115 @@
+// Fixture sizes and byte strings come from the stock Rust codec.
+fn gm_vkt_words(table: Slice[u8], e: GmVulkanEntry, bytes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if 4*e.word_count!=bytes.len: return false
+	var words: FixedArray[u32, 17]=fixed_new()
+	if not gm_vk_words(table:, entry: e, edit dst: words.as_mut_slice()): return false
+	for i in 0..<e.word_count:
+		if words.at(i)!=bytes.read_u32_le(4*i): return false
+	return true
+
+fn gm_vkt_shader(table: Slice[u8], key, seal: Slice[u8], index: u32) -> bool:
+	facets no_gc, fuel
+	if gm_vk_find(table:, key:)!=index+1: return false
+	let v=gm_vk_shader(table:, index:)
+	return table.eq_at(v.key,key) and table.eq_at(v.seal,seal)
+
+pub fn test_gm_vk_lookup() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, TABLE_BYTES]=fixed_new()
+	var scratch: FixedArray[u8, BODY_BYTES]=fixed_new()
+	if gm_vk_retain(file: GM_VKT_FILE, edit scratch: scratch.as_mut_slice(), edit table: dst.as_mut_slice())!=TABLE_BYTES: return false
+	for i in 0..<BODY_BYTES:
+		scratch[i]=0
+	let table=dst.as_slice()
+	if gm_vk_count(table)!=3: return false
+	if not gm_vkt_shader(table:, key: GM_VKT_KEY0, seal: GM_VKT_SEAL0, index: 0): return false
+	if not gm_vkt_shader(table:, key: GM_VKT_KEY1, seal: GM_VKT_SEAL1, index: 1): return false
+	if not gm_vkt_shader(table:, key: GM_VKT_KEY2, seal: GM_VKT_SEAL2, index: 2): return false
+	if gm_vk_find(table:, key: GM_VKT_KEY1.take(31))!=0 or gm_vk_find(table:, key: GM_VKT_FILE)!=0: return false
+	if gm_vk_find(table: b"", key: GM_VKT_KEY1)!=0: return false
+	let v=gm_vk_shader(table:, index: 1)
+	if v.layout_count!=3 or v.entry_count!=2 or v.requires_f16!=1: return false
+	if not gm_vk_has_layout(table:, shader: v, digest: GM_VKT_KEY0): return false
+	if not gm_vk_has_layout(table:, shader: v, digest: GM_VKT_KEY1): return false
+	if not gm_vk_has_layout(table:, shader: v, digest: GM_VKT_KEY2): return false
+	if gm_vk_has_layout(table:, shader: v, digest: GM_VKT_KEY0.take(31)): return false
+	var other: FixedArray[u8, 32]=fixed_new()
+	for i in 0..<3:
+		if i==1:
+			other[0]=1
+			other[31]=2
+		if i==2: other[0]=255
+		if gm_vk_find(table:, key: other.as_slice())!=0: return false
+		if gm_vk_has_layout(table:, shader: v, digest: other.as_slice()): return false
+	return true
+
+pub fn test_gm_vk_entries() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, TABLE_BYTES]=fixed_new()
+	var scratch: FixedArray[u8, BODY_BYTES]=fixed_new()
+	if gm_vk_retain(file: GM_VKT_FILE, edit scratch: scratch.as_mut_slice(), edit table: dst.as_mut_slice())!=TABLE_BYTES: return false
+	let table=dst.as_slice()
+	let v=gm_vk_shader(table:, index: 1)
+	let name=b"\xce\xbb"
+	if gm_vk_find_entry(table:, shader: v, stage: 0, name:)!=1: return false
+	if gm_vk_find_entry(table:, shader: v, stage: 1, name:)!=2: return false
+	if gm_vk_find_entry(table:, shader: v, stage: 3, name:)!=0: return false
+	if gm_vk_find_entry(table:, shader: v, stage: 0, name: b"\xce\xba")!=0: return false
+	if gm_vk_find_entry(table:, shader: v, stage: 0, name: b"\xce")!=0: return false
+	let a=gm_vk_entry(table:, shader: v, index: 0)
+	let b=gm_vk_entry(table:, shader: v, index: 1)
+	if a.stage!=0 or b.stage!=1 or a.name_bytes!=2 or not table.eq_at(a.name,name): return false
+	if a.vertex_count!=2 or b.vertex_count!=0 or a.binding_count!=2 or b.binding_count!=2: return false
+	if gm_vk_vertex(table:, entry: a, index: 0)!=0 or gm_vk_vertex(table:, entry: a, index: 1)!=31: return false
+	let slot=gm_vk_binding(table:, entry: b, index: 1)
+	if slot.group!=3 or slot.binding!=5 or slot.kind!=1 or slot.visibility!=1 or slot.min_binding_size!=281474976710661: return false
+	if a.input_count!=0 or a.output_count!=2 or b.input_count!=1 or b.output_count!=2: return false
+	let x=gm_vk_varying(table:, entry: a, output: true, index: 1)
+	let y=gm_vk_varying(table:, entry: b, output: false, index: 0)
+	let z=gm_vk_varying(table:, entry: b, output: true, index: 0)
+	if x.location!=6 or x.kind!=2 or x.components!=3: return false
+	if y.location!=6 or y.kind!=2 or y.components!=3: return false
+	if z.location!=0 or z.kind!=0 or z.components!=4: return false
+	if not gm_vkt_words(table:, e: a, bytes: GM_VKT_WORDS10): return false
+	if not gm_vkt_words(table:, e: b, bytes: GM_VKT_WORDS11): return false
+	let first=gm_vk_shader(table:, index: 0)
+	let last=gm_vk_shader(table:, index: 2)
+	if first.requires_f16!=0 or first.entry_count!=1 or first.layout_count!=0: return false
+	if gm_vk_has_layout(table:, shader: first, digest: GM_VKT_KEY0): return false
+	let c=gm_vk_entry(table:, shader: first, index: 0)
+	if c.stage!=3 or c.binding_count!=0 or c.vertex_count!=0: return false
+	var small: FixedArray[u32, 16]=fixed_new()
+	if gm_vk_words(table:, entry: c, edit dst: small.as_mut_slice()) or small.at(0)!=0: return false
+	if not gm_vkt_words(table:, e: c, bytes: GM_VKT_WORDS00): return false
+	return gm_vkt_words(table:, e: gm_vk_entry(table:, shader: last, index: 0), bytes: GM_VKT_WORDS20)
+
+pub fn test_gm_vk_replace() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, TABLE_BYTES]=fixed_new()
+	var short: FixedArray[u8, SHORT_BYTES]=fixed_new()
+	var small: FixedArray[u8, SHORT_BODY]=fixed_new()
+	var scratch: FixedArray[u8, BODY_BYTES]=fixed_new()
+	let space: u64=8589934592
+	if gm_vk_retain(file: GM_VKT_FILE, edit scratch: scratch.as_mut_slice(), edit table: short.as_mut_slice())!=space: return false
+	for i in 0..<SHORT_BYTES:
+		if short.at(i)!=0: return false
+	if gm_vk_retain(file: GM_VKT_FILE, edit scratch: scratch.as_mut_slice(), edit table: small.as_mut_slice())!=space: return false
+	var tiny: FixedArray[u8, 7]=fixed_new()
+	if gm_vk_retain(file: GM_VKT_EMPTY, edit scratch: scratch.as_mut_slice(), edit table: tiny.as_mut_slice())!=space: return false
+	if gm_vk_retain(file: GM_VKT_FILE, edit scratch: scratch.as_mut_slice(), edit table: dst.as_mut_slice())!=TABLE_BYTES: return false
+	if gm_vk_retain(file: GM_VKT_EMPTY, edit scratch: tiny.as_mut_slice(), edit table: dst.as_mut_slice())!=space: return false
+	if gm_vk_retain(file: GM_VKT_FILE, edit scratch: small.as_mut_slice(), edit table: dst.as_mut_slice())!=space: return false
+	if gm_vk_retain(file: GM_VKT_BAD, edit scratch: scratch.as_mut_slice(), edit table: dst.as_mut_slice())!=4294967296+as_u64(GM_VKT_ERROR.len): return false
+	if not scratch.as_slice().eq_at(0,GM_VKT_ERROR): return false
+	if not gm_vkt_shader(table: dst.as_slice(), key: GM_VKT_KEY2, seal: GM_VKT_SEAL2, index: 2): return false
+	var exact: FixedArray[u8, 8]=fixed_new()
+	if gm_vk_retain(file: GM_VKT_EMPTY, edit scratch: scratch.as_mut_slice(), edit table: exact.as_mut_slice())!=8: return false
+	if gm_vk_count(exact.as_slice())!=0 or gm_vk_find(table: exact.as_slice(), key: GM_VKT_KEY0)!=0: return false
+	if gm_vk_retain(file: GM_VKT_EMPTY, edit scratch: scratch.as_mut_slice(), edit table: dst.as_mut_slice())!=8: return false
+	return gm_vk_find(table: dst.as_slice(), key: GM_VKT_KEY2)==0
+
+@export_abi
+pub fn gm_vk_suite() -> bool:
+	facets no_gc, fuel
+	return test_gm_vk_lookup() and test_gm_vk_entries() and test_gm_vk_replace()
