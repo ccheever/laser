@@ -43,7 +43,16 @@ def answers(folder,env=None):
 
 def suites(name,env=None):
     for pkg in ['exact-kernel-style','exact-svg-file']:
-        log=c.cargo(name,'test','-p',pkg,env=env)
+        options=env
+        if env:
+            trace=work/('trace_'+pkg)
+            trace.write_text('')
+            options=dict(env,KS_TRACE_PATH=str(trace))
+        log=c.cargo(name,'test','-p',pkg,env=options)
+        if env:
+            called=sorted(set(trace.read_text().splitlines()))
+            c.stage.setdefault('suite_bindings',{})[pkg]=called
+            if pkg=='exact-kernel-style': assert 'ks_gradient_samples' in called
         rows=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; .*? (\d+) filtered out',log)
         assert rows and all(a==b==d=='0' for _,a,b,d in rows),log
         n=sum(int(x) for x,*_ in rows)
@@ -90,6 +99,9 @@ def check():
     stock=workspace('stock')
     integrated=workspace('integrated')
     apply(integrated)
+    tests=Path('kernel/style/src/gradient/tests.rs')
+    assert (integrated/tests).read_bytes()==(c.rust/tests).read_bytes()
+    c.stage['tests_sha256']=hashlib.sha256((c.rust/tests).read_bytes()).hexdigest()
     example(integrated)
     if c.bench:
         from timing import measure
@@ -120,7 +132,8 @@ def check():
     answers('integrated',env)
     controls(env)
     c.stage=report['rung2']
-    c.stage['faults']=writers.mutation_pass(here,body,fixture,run,laser,c.arms,work)
+    import sweep
+    c.stage['faults']=sweep.manual(c)
 
 try:
     check()

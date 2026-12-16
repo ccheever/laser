@@ -1,0 +1,163 @@
+fn ks_gt_color(tag: u32,s,t,trace: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let packed=ks_color_pack(tag:,a: s.read_u32_le(0),b: s.read_u32_le(4),c: s.read_u32_le(8),d: s.read_u32_le(12))
+	let n=ks_gradient_color_text(tag:,bits: packed.bits,reference: trace,edit dst: dst.as_mut_slice())
+	return n==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+
+fn ks_gt_print(h: u32,s,t,trace: Slice[u8]) -> bool:
+	var v: FixedArray[u32,44]=fixed_new()
+	var points: FixedArray[u64,64]=fixed_new()
+	var lengths: FixedArray[u32,64]=fixed_new()
+	var dst: FixedArray[u8,1536]=fixed_new()
+	for i in 0..<h:
+		v[i]=s.read_u32_le(i*4)
+	let count=(s.len-h*4)/12
+	for i in 0..<count:
+		points[i]=s.read_u64_le(h*4+i*12)
+		lengths[i]=s.read_u32_le(h*4+i*12+8)
+	let n=ks_gradient_text(headers: v.as_slice().take(h),points: points.as_slice().take(count),lengths: lengths.as_slice().take(count),colors: trace,edit dst: dst.as_mut_slice().take_mut(t.len))
+	return n==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+
+fn ks_gt_samples(meta: u32,s,t: Slice[u8]) -> bool:
+	var rows: FixedArray[u64,48]=fixed_new()
+	var dst: FixedArray[u64,350]=fixed_new()
+	let dark=meta>=65536
+	for i in 0..<(s.len/8):
+		rows[i]=s.read_u64_le(i*8)
+	var aware=false
+	for i in 0..<(s.len/96):
+		let tag=as_u32(rows[i*12]>>32)
+		if ks_gradient_is_scheme_aware(tag:,paired: (rows[i*12+1]&1)!=0): aware=true
+	if aware!=(t.read_u32_le(4)==1): return false
+	let input=rows.as_slice().take(s.len/8)
+	let code=ks_gradient_interpolation(explicit: meta&65535,dark:,rows: input)
+	if code!=t.read_u32_le(0): return false
+	let n=ks_gradient_samples(code:,dark:,rows: input,edit dst: dst.as_mut_slice())
+	if n!=as_u64(t.len/8-1): return false
+	for i in 0..<as_u32(n):
+		if dst[i]!=t.read_u64_le(8+i*8): return false
+	return true
+
+@export_abi
+fn test_ks_grad_link() -> bool:
+	if not ks_gradient_link() or ks_background_image_parse(web: true,linked: false): return false
+	if not ks_background_image_parse(web: true,linked: true) or not ks_background_image_parse(web: false,linked: false): return false
+	if ks_background_image_layers(4)!=4 or ks_background_image_layers(5)!=0: return false
+	return ks_background_image_gradient(0)==0xffffffff and ks_background_image_gradient(4)==0x100000000
+
+@export_abi
+fn test_ks_grad_append() -> bool:
+	var request: FixedArray[u64,4]=fixed_new()
+	var tags: FixedArray[u32,3]=fixed_new()
+	var points: FixedArray[u64,3]=fixed_new()
+	var payloads: FixedArray[u64,3]=fixed_new()
+	var values: FixedArray[KsColorValue,1]=fixed_new()
+	values[0]=KsColorValue(tag: 1,a: 1,b: 2,c: 0,d: 0)
+	request[1]=2
+	request[2]=30
+	request[3]=43
+	for i in 0..<3:
+		if ks_grad_color_request(length: 1,stage: i,accepted: false)!=i+1: return false
+		if ks_grad_color_request(length: 1,stage: i,accepted: true)!=0: return false
+	if ks_grad_color_request(length: 0,stage: 0,accepted: false)!=0 or ks_grad_color_request(length: 1,stage: 3,accepted: false)!=0: return false
+	if ks_grad_append(request: request.as_slice(),color: values.as_slice(),at: 2,edit points: points.as_mut_slice(),edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice())!=0xffffffff: return false
+	if ks_grad_append(request: request.as_slice(),color: values.as_slice(),at: 1,edit points: points.as_mut_slice(),edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice())!=3: return false
+	request[1]=3
+	if ks_grad_append(request: request.as_slice(),color: values.as_slice(),at: 0,edit points: points.as_mut_slice(),edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice())!=0xffffffff: return false
+	return tags[0]==0 and tags[1]==1 and tags[2]==1 and points[1]==30 and points[2]==43 and payloads[1]==8589934593 and payloads[2]==8589934593
+
+@export_abi
+fn test_ks_grad_image_limits() -> bool:
+	var req: FixedArray[u64,4]=fixed_new()
+	var tag: FixedArray[u32,1]=fixed_new()
+	var x: FixedArray[u64,1]=fixed_new()
+	var data: FixedArray[u64,1]=fixed_new()
+	var src: FixedArray[KsColorValue,1]=fixed_new()
+	var pair: FixedArray[KsColorValue,2]=fixed_new()
+	var malformed: FixedArray[KsColorValue,1]=fixed_new()
+	src[0]=KsColorValue(tag: 0,a: 1,b: 0,c: 0,d: 0)
+	let bad: u32=0xffffffff
+	for i in 0..<4:
+		req[1]=as_u64(i)
+		let rc=ks_grad_append(request: req.as_slice(),color: src.as_slice(),at: 0,edit points: x.as_mut_slice(),edit tags: tag.as_mut_slice(),edit payloads: data.as_mut_slice())
+		if i==1:
+			if rc!=1 or data[0]!=1: return false
+		else if rc!=bad: return false
+	req[1]=1
+	if ks_grad_append(request: req.as_slice().take(3),color: src.as_slice(),at: 0,edit points: x.as_mut_slice(),edit tags: tag.as_mut_slice(),edit payloads: data.as_mut_slice())!=bad: return false
+	if ks_grad_append(request: req.as_slice(),color: pair.as_slice(),at: 0,edit points: x.as_mut_slice(),edit tags: tag.as_mut_slice(),edit payloads: data.as_mut_slice())!=bad: return false
+	if ks_grad_append(request: req.as_slice(),color: src.as_slice(),at: 0,edit points: x.as_mut_slice().take_mut(0),edit tags: tag.as_mut_slice(),edit payloads: data.as_mut_slice())!=bad: return false
+	if ks_grad_append(request: req.as_slice(),color: src.as_slice(),at: 0,edit points: x.as_mut_slice(),edit tags: tag.as_mut_slice(),edit payloads: data.as_mut_slice().take_mut(0))!=bad: return false
+	if ks_grad_append(request: req.as_slice(),color: src.as_slice(),at: 2,edit points: x.as_mut_slice(),edit tags: tag.as_mut_slice(),edit payloads: data.as_mut_slice())!=bad: return false
+	malformed[0]=KsColorValue(tag: 7,a: 0,b: 0,c: 0,d: 0)
+	return ks_grad_append(request: req.as_slice(),color: malformed.as_slice(),at: 0,edit points: x.as_mut_slice(),edit tags: tag.as_mut_slice(),edit payloads: data.as_mut_slice())==bad and data[0]==1
+
+@export_abi
+fn test_ks_grad_text_invalid() -> bool:
+	var v: FixedArray[u32,11]=fixed_new()
+	var x: FixedArray[u64,1]=fixed_new()
+	var n: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	let bad: u64=0xffffffffffffffff
+	if ks_gradient_color_text(tag: 7,bits: 0,reference: b"",edit dst: dst.as_mut_slice())!=bad: return false
+	if ks_gradient_color_text(tag: 4,bits: 0,reference: b"\xff",edit dst: dst.as_mut_slice())!=bad: return false
+	if ks_gradient_color_text(tag: 0,bits: 0,reference: b"",edit dst: dst.as_mut_slice())!=9: return false
+	if ks_gradient_text(headers: v.as_slice().take(10),points: x.as_slice(),lengths: n.as_slice(),colors: b"",edit dst: dst.as_mut_slice())!=bad: return false
+	if ks_gradient_text(headers: v.as_slice(),points: x.as_slice(),lengths: n.as_slice().take(0),colors: b"",edit dst: dst.as_mut_slice())!=bad: return false
+	v[10]=1
+	n[0]=1
+	if ks_gradient_text(headers: v.as_slice(),points: x.as_slice(),lengths: n.as_slice(),colors: b"x",edit dst: dst.as_mut_slice())!=27: return false
+	if ks_gradient_text(headers: v.as_slice(),points: x.as_slice(),lengths: n.as_slice(),colors: b"\xff",edit dst: dst.as_mut_slice())!=bad: return false
+	if ks_gradient_text(headers: v.as_slice(),points: x.as_slice(),lengths: n.as_slice(),colors: b"\xc3\xa0",edit dst: dst.as_mut_slice())!=bad: return false
+	if ks_gradient_text(headers: v.as_slice(),points: x.as_slice(),lengths: n.as_slice(),colors: b"",edit dst: dst.as_mut_slice())!=bad: return false
+	if ks_gradient_text(headers: v.as_slice(),points: x.as_slice(),lengths: n.as_slice(),colors: b"xx",edit dst: dst.as_mut_slice())!=bad: return false
+	x[0]=0x300000000
+	if ks_gradient_text(headers: v.as_slice(),points: x.as_slice(),lengths: n.as_slice(),colors: b"x",edit dst: dst.as_mut_slice())!=bad: return false
+	x[0]=0
+	for i in 0..<6:
+		v[0]=0
+		v[5]=0
+		v[8]=0
+		v[9]=0
+		v[10]=1
+		if i==0: v[0]=4
+		if i==1: v[9]=2
+		if i==2:
+			v[0]=3
+			v[5]=5
+		if i==3: v[8]=16
+		if i==4: v[10]=2
+		if i==5: v[10]=0
+		if ks_gradient_text(headers: v.as_slice(),points: x.as_slice(),lengths: n.as_slice(),colors: b"x",edit dst: dst.as_mut_slice())!=bad: return false
+	return true
+
+@export_abi
+fn test_ks_grad_samples_limits() -> bool:
+	var r: FixedArray[u64,12]=fixed_new()
+	var dst: FixedArray[u64,95]=fixed_new()
+	let bad: u64=0xffffffffffffffff
+	if ks_gradient_samples(code: 0,dark: false,rows: r.as_slice().take(11),edit dst: dst.as_mut_slice())!=bad: return false
+	if ks_gradient_interpolation(explicit: 0,dark: false,rows: r.as_slice().take(11))!=0xffffffff: return false
+	if ks_gradient_samples(code: 16,dark: false,rows: r.as_slice(),edit dst: dst.as_mut_slice())!=bad: return false
+	if ks_gradient_samples(code: 1025,dark: false,rows: r.as_slice(),edit dst: dst.as_mut_slice())!=bad: return false
+	if ks_gradient_samples(code: 0,dark: false,rows: r.as_slice(),edit dst: dst.as_mut_slice().take_mut(14))!=15: return false
+	if ks_gradient_samples(code: 1,dark: false,rows: r.as_slice(),edit dst: dst.as_mut_slice().take_mut(94))!=95: return false
+	if ks_gradient_samples(code: 1,dark: false,rows: r.as_slice(),edit dst: dst.as_mut_slice())!=10: return false
+	r[0]=0x700000000
+	if ks_gradient_samples(code: 1,dark: false,rows: r.as_slice(),edit dst: dst.as_mut_slice())!=bad: return false
+	r[0]=0x400000000
+	for i in 0..<5:
+		r[1]=8
+		r[6]=0
+		r[11]=0
+		if i==0: r[1]=0x100000000
+		if i==1: r[1]=7
+		if i==2: r[1]=16
+		if i==3: r[6]=18
+		if i==4: r[11]=4096
+		if ks_gradient_samples(code: 1,dark: false,rows: r.as_slice(),edit dst: dst.as_mut_slice())!=bad: return false
+	r[11]=17
+	r[6]=256
+	r[1]=15
+	if ks_gradient_samples(code: 1,dark: false,rows: r.as_slice(),edit dst: dst.as_mut_slice())!=10: return false
+	return ks_gradient_is_scheme_aware(tag: 1,paired: false) and ks_gradient_is_scheme_aware(tag: 3,paired: false) and not ks_gradient_is_scheme_aware(tag: 5,paired: false)

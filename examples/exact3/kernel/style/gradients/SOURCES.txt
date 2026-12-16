@@ -4,3 +4,6 @@ placed.lsrk
 grammar.lsrk
 prelude.lsrk
 publish.lsrk
+text.lsrk
+samples.lsrk
+image.lsrk

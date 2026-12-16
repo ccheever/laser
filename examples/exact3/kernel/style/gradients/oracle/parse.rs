@@ -95,23 +95,35 @@ fn ks_one(s: &str) -> Result<Gradient, &'static str> {
     if err != 0 {
         return Err(reason(err));
     }
-    let mut colors = Vec::new();
+    let mut count = 0;
     let mut points = Vec::new();
+    let mut tags = Vec::new();
+    let mut payloads = Vec::new();
     let mut text = vec![0; s.len()];
     if v[12] != 0 {
-        for arg in split_top(&s[v[10] as usize..v[11] as usize], ',') {
+        let args = split_top(&s[v[10] as usize..v[11] as usize], ',');
+        let cap = args.len() * 2;
+        points.resize(cap, 0);
+        tags.resize(cap, 0);
+        payloads.resize(cap, 0);
+        for arg in args {
             let mut req = [0; 4];
             let status =
                 k::ks_grad_stop(arg.as_bytes(), v[0] == 2, &mut words, &mut text, &mut req)
                     .unwrap();
-            let color = if req[0] == 0 {
-                None
-            } else {
-                let token = std::str::from_utf8(&text[..req[0] as usize]).unwrap();
-                crate::style::wide::parse_written(token)
-                    .or_else(|| ColorValue::parse_light_dark(token))
-                    .or_else(|| Color::parse(token).map(ColorValue::Fixed))
-            };
+            let token = std::str::from_utf8(&text[..req[0] as usize]).unwrap();
+            let mut color = None;
+            let mut stage = 0;
+            loop {
+                stage = k::ks_grad_color_request(req[0] as u32, stage, color.is_some()).unwrap();
+                color = match stage {
+                    0 => break,
+                    1 => crate::style::wide::parse_written(token),
+                    2 => ColorValue::parse_light_dark(token),
+                    3 => Color::parse(token).map(ColorValue::Fixed),
+                    _ => unreachable!(),
+                }
+            }
             let tag = match color {
                 None => 0,
                 Some(ColorValue::Profiled(_)) => 2,
@@ -121,21 +133,29 @@ fn ks_one(s: &str) -> Result<Gradient, &'static str> {
             if err != 0 {
                 return Err(reason(err));
             }
-            for &w in &req[2..2 + req[1] as usize] {
-                colors.push(color.unwrap());
-                points.push(w)
-            }
+            let [tag, a, b, c, d] = authored(color.unwrap());
+            count = k::ks_grad_append(
+                &req,
+                &[k::KsColorValue { tag, a, b, c, d }],
+                count,
+                &mut points,
+                &mut tags,
+                &mut payloads,
+            )
+            .unwrap();
+            assert_ne!(count, u32::MAX);
         }
     }
+    points.truncate(count as usize);
     let err = k::ks_grad_finish(v[0] == 3, &mut points).unwrap();
     if err != 0 {
         return Err(reason(err));
     }
     let stops = points
         .into_iter()
-        .zip(colors)
-        .map(|(w, color)| Stop {
-            color,
+        .enumerate()
+        .map(|(i, w)| Stop {
+            color: from_packed(tags[i], payloads[i]),
             at: f32::from_bits(w as u32),
             unit: [StopUnit::Percent, StopUnit::Px, StopUnit::Auto][(w >> 32) as usize],
         })
@@ -161,4 +181,20 @@ fn ks_check(s: &str, mask: bool) -> Result<Vec<Gradient>, &'static str> {
         return Err(reason(8));
     }
     Ok(layers)
+}
+fn from_packed(tag: u32, x: u64) -> ColorValue {
+    use ColorValue::*;
+    match tag {
+        0 => Fixed(Color(x as u32)),
+        1 => LightDark(Color(x as u32), Color((x >> 32) as u32)),
+        2 => Role(x as u8),
+        3 => Platform(x as u16),
+        4 => Wide(x as u16),
+        5 => Moving(
+            [x as i16, (x >> 16) as i16, (x >> 32) as i16],
+            (x >> 48) as u8,
+        ),
+        6 => Profiled(x as u16),
+        _ => unreachable!(),
+    }
 }

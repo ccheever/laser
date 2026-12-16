@@ -1,0 +1,152 @@
+// Each stop response has position bits with its authored tag, then a
+// resolved RGBA or wide flags (present=8) and the two five-word halves.
+// Keep the two lookup passes separate. A captured registry may change
+// its answer between method selection and sampling.
+fn ks_grad_half(dark: bool,flags: u64) -> u32:
+	if ks_wide_half(dark:,hasDark: (flags&1)!=0): return 7
+	return 2
+
+@export_abi
+fn ks_gradient_is_scheme_aware(tag: u32,paired: bool) -> bool:
+	return (tag>=1 and tag<=3) or (tag==4 and paired)
+
+@export_abi
+fn ks_gradient_interpolation(explicit: u32,dark: bool,rows: Slice[u64]) -> u32:
+	if explicit!=0: return explicit
+	if rows.len%12!=0: return 0xffffffff
+	var result: u32=0
+	for i in 0..<(rows.len/12):
+		let row=rows.tail(i*12)
+		let flags=row[1]
+		if (row[0]>>32)!=4 or flags==0: continue
+		let at=ks_grad_half(dark:,flags:)
+		if (at==2 and (flags&2)!=0) or (at==7 and (flags&4)!=0): return 9
+		if row[at+4]>=256: result=1
+	return result
+
+fn ks_grad_component(rgba,shift: u32) -> f64:
+	return u32_to_f64((rgba>>shift)&255)/255.0
+
+fn ks_grad_wide(row: Slice[u64],dark: bool) -> ColorWide:
+	if (row[0]>>32)!=4:
+		let rgba=as_u32(row[1])
+		return ColorWide(x: ks_grad_component(rgba:,shift: 24),y: ks_grad_component(rgba:,shift: 16),z: ks_grad_component(rgba:,shift: 8),alpha: ks_grad_component(rgba:,shift: 0),space: 0,missing: 0)
+	let half=row.tail(ks_grad_half(dark:,flags: row[1]))
+	return ColorWide(x: f64_from_bits(half[0]),y: f64_from_bits(half[1]),z: f64_from_bits(half[2]),alpha: f64_from_bits(half[3]),space: as_u32(half[4]&255),missing: as_u32(half[4]>>8))
+
+fn ks_grad_equal(a,b: ColorWide) -> bool:
+	return a.space==b.space and a.missing==b.missing and a.x==b.x and a.y==b.y and a.z==b.z and a.alpha==b.alpha
+
+fn ks_grad_emit(at: f32,value: ColorMixedColor,index: u32,edit dst: Slice[u64]) -> u32:
+	let pos=index*5
+	let r=f64_to_bits(value.x)
+	let g=f64_to_bits(value.y)
+	let b=f64_to_bits(value.z)
+	let a=f64_to_bits(value.alpha)
+	let pixel=ks_color_from_linear_srgb(r:,g:,b:,a:)
+	dst[pos]=ks_grad_point(at:,rgba: pixel)
+	dst[pos+1]=r
+	dst[pos+2]=g
+	dst[pos+3]=b
+	dst[pos+4]=a
+	return index+1
+
+fn ks_grad_interior(at,end: f32,a,b: ColorWide,how: ColorInterpolation,index: u32,edit dst: Slice[u64]) -> u32:
+	if end<=at or (how.hue!=1 and ks_grad_equal(a:,b:)): return index
+	var n=index
+	for k in 1..<16:
+		let t=u32_to_f64(k)/16.0
+		let v=color_mix(a:,b:,t:,how:)
+		n=ks_grad_emit(at: at+(end-at)*f64_to_f32(t),value: v,index: n,edit dst:)
+	return n
+
+fn ks_grad_segment(rows: Slice[u64],prev,i,next: u32,dark: bool,how: ColorInterpolation,index: u32,edit dst: Slice[u64]) -> u32:
+	let at=ks_grad_at(rows[i])/100.0
+	let c=ks_grad_wide(row: rows.tail(i),dark:)
+	var n=index
+	if c.missing!=0 and prev<i:
+		let left=ks_grad_wide(row: rows.tail(prev),dark:)
+		n=ks_grad_emit(at:,value: color_mix(a: left,b: c,t: 1.0,how:),index: n,edit dst:)
+	if c.missing==0 or (prev==i and next==rows.len):
+		let linear=color_linear_srgb(c)
+		let v=ColorMixedColor(x: linear.x,y: linear.y,z: linear.z,alpha: c.alpha)
+		n=ks_grad_emit(at:,value: v,index: n,edit dst:)
+	if next==rows.len: return n
+	let right=ks_grad_wide(row: rows.tail(next),dark:)
+	if c.missing!=0:
+		n=ks_grad_emit(at:,value: color_mix(a: c,b: right,t: 0.0,how:),index: n,edit dst:)
+	return ks_grad_interior(at:,end: ks_grad_at(rows[next])/100.0,a: c,b: right,how:,index: n,edit dst:)
+
+fn ks_grad_next(rows: Slice[u64],start: u32) -> u32:
+	facets fuel
+	var i=start
+	while i<rows.len:
+		if (rows[i]>>32)!=4 or rows[i+1]!=0: return i
+		i+=12
+	return rows.len
+
+fn ks_grad_copy_end(at: f32,fromIndex,toIndex: u32,edit dst: Slice[u64]) -> bool:
+	let color=as_u32(dst[fromIndex*5]>>32)
+	dst[toIndex*5]=ks_grad_point(at:,rgba: color)
+	for k in 1..<5:
+		dst[toIndex*5+k]=dst[fromIndex*5+k]
+	return true
+
+fn ks_grad_legacy(row: Slice[u64],dark: bool) -> u64:
+	var color=as_u32(row[1])
+	if (row[0]>>32)==4 and color!=0:
+		color=ks_wide_clip(row.tail(ks_grad_half(dark:,flags: row[1])))
+	return ks_grad_point(at: ks_grad_at(row[0])/100.0,rgba: color)
+
+fn ks_grad_valid_rows(rows: Slice[u64]) -> bool:
+	if rows.len%12!=0: return false
+	for i in 0..<(rows.len/12):
+		let row=rows.tail(i*12)
+		let tag=row[0]>>32
+		if tag>6 or row[1]>0xffffffff: return false
+		if tag!=4 or row[1]==0: continue
+		if row[1]<8 or row[1]>15: return false
+		for j in 0..<2:
+			let flags=row[6+j*5]
+			if flags>=4096 or (flags&255)>17: return false
+	return true
+
+// The first word of each sample packs position and RGBA. Four following
+// words carry the unclipped linear channels. Require room for the worst
+// case (two endpoints per missing stop and fifteen interior samples).
+@export_abi
+fn ks_gradient_samples(code: u32,dark: bool,rows: Slice[u64],edit dst: Slice[u64]) -> u64:
+	facets fuel
+	let bad: u64=0xffffffffffffffff
+	if not ks_grad_valid_rows(rows): return bad
+	let how=ks_grad_method(code)
+	if code!=0 and (how.space>17 or how.hue>3): return bad
+	var width: u64=17
+	if code==0: width=1
+	let needed=(width*as_u64(rows.len/12)+2)*5
+	if needed>as_u64(dst.len): return needed
+	var i: u32=0
+	if code!=0: i=ks_grad_next(rows:,start: 0)
+	if i==rows.len: return 0
+	var prev=i
+	var count: u32=0
+	if ks_grad_at(rows[i])/100.0>0.0: count=1
+	let extend=count==1
+	while i<rows.len:
+		if code==0:
+			dst[count*5]=ks_grad_legacy(row: rows.tail(i),dark:)
+			for j in 1..<5:
+				dst[count*5+j]=0
+			count+=1
+			i+=12
+		else:
+			let next=ks_grad_next(rows:,start: i+12)
+			count=ks_grad_segment(rows:,prev:,i:,next:,dark:,how:,index: count,edit dst:)
+			prev=i
+			i=next
+	if extend:
+		if not ks_grad_copy_end(at: 0.0,fromIndex: 1,toIndex: 0,edit dst:): return bad
+	if ks_grad_at(dst[(count-1)*5])<1.0:
+		if not ks_grad_copy_end(at: 1.0,fromIndex: count-1,toIndex: count,edit dst:): return bad
+		count+=1
+	return as_u64(count)*5

@@ -76,3 +76,24 @@ one equivalent change. The shared color sweep also refused 37 of
 contract checks. Native and Wasm report status 4 on all three
 invalid calls. Pilot reports precondition violations. The first
 combined run was interrupted while running calc.
+
+## Timing plan for the gradient group
+
+Measure ordered gradient parsing and canonical CSS through the Rust
+interface. A batch contains a corner, repeating lengths, two layers,
+none, and a refusal. Compare the five outputs and the byte total.
+Use release Cargo and release K with 100 warmup batches and 3,000
+timed batches. Rotate and reverse order across nine trials with a
+second Rust invocation as a noise control. Report the paired median
+time ratio and process high-water RSS. This includes ABI copying,
+allocation and dispatch. No replacement decision follows.
+
+[observed] The isolated group check on compiler 3214567e now runs
+the original style and SVG suites without depending on the shared
+ledger. Both builds passed 153 and 30 tests respectively. The
+first slice matched 1,718 records, 82 tests and 50 seeded changes.
+The rendering pass compared 3,264 records including 203 complete
+sample sequences and 337 image spellings. No arithmetic tolerance
+was needed. An early benchmark using wait4 after a Python fork
+reported identical RSS for every invocation because it included
+the Python parent. The replacement uses the system time tool.
