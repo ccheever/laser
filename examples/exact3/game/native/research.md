@@ -519,3 +519,26 @@ unrelated reply. A trailing seven-byte label exercises the exact
 remaining-length boundary in the Vulkan refusal formatter. All four
 changes were followed by focused samples. The empty shift in keys
 is an equivalent mutation documented in mutation-survivors.tsv.
+
+## Mutation provenance on Update 7
+
+The [sample ledger](oracle/mutation-pins.tsv) separates the current
+file samples from archived first attempts. It attributes individual
+files to their recorded campaigns, or to the historical rollout
+window when only the time of the sample is available. Capture, bundle
+and launch overlap a rollout. No single pin can be established from
+their logs. All inherited reports remain unchanged for modules with
+no implementation or test changes. The latest admission sample
+repeated all 14 mutations under a single compiler 3214567e because
+the first pass overlapped its deployment. Both results are present.
+
+Of the 401 trials in the 44 per-module reports, 397 were refused,
+three survived and one timed out. The historical metrics and PNG
+cases have regression tests and explicit mutations in the main
+check. The historical pacing timeout and its repeat are discussed
+above. The key mutation is equivalent. In the latest reports for
+the 21 modules changed in this pass, 130 of 131 were refused, one
+was equivalent and none timed out. Full-suite mutations are a
+separate experiment. The archived pointer sample precedes the
+stronger fallback test. The archived group sample precedes the
+empty field and descending order checks.
