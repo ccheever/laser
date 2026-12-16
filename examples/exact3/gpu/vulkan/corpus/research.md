@@ -22,7 +22,7 @@ device evidence before considering adoption. Keep shipping Rust throughout.
 ## Initial slice
 
 [observed] Four batches passed on all three arms for 447 frames, with
-the classifier bypass rejected. The 12 samples in bench.json time 128
+the classifier bypass rejected. The 12 samples in the initial bench.json (2fa8fd0ea6) time 128
 passes over these frames. Columns in nanoseconds are optimized Rust,
 prepacked K, K including projection, then Rust control. The typed command
 slices occupy 1,719,296 bytes and prepacked loans add 336,672 bytes.
@@ -37,7 +37,7 @@ No syntax change is indicated. Check the full fixtures before optimizing.
 
 [observed] All 4,096 campaign seeds plus the handle boundary passed device
 validation with shader keys. All 37 cases passed as source and keyed frames.
-The new 73 batches compare 6,124 distinct classifier inputs and 781 queue
+The intermediate 73 batches at 8a36a55ece compare 6,124 distinct classifier inputs and 781 queue
 inputs across three arms and wasm32. Native validation uses device's own
 word storage and checks refusal text, index, rollback and commit. A retry
 on storage exhaustion lends a larger buffer. The peak loan was 64 MiB.
@@ -89,3 +89,19 @@ staging required only its status constants and the write helper, with the
 existing fixed-width slice ABI. No sub-RFC is proposed. This is the
 author's assessment. The brief barred reviewers and remote calls. Astra
 6.3, Fable and Neon seats remained open.
+
+## Reproducibility
+
+[observed] With RUST_TREE pointing at a nonexistent path, ./check.sh replay
+rebuilt the same K module under Lean. It read the two compressed files and
+passed 126 tests per arm and 126 wasm32 tests. The full runner regenerates
+both input streams before replaying the saved records. The fixed-vector
+mutation key includes the two archives, owner text, generated tests,
+checker source and compiler pin. Reused mutation answers do not imply a
+rerun of other groups' production sweeps.
+
+[inferred] Synchronous edit loans work for these decisions. A separate
+frame reader with access to immutable command rows could eliminate the
+second representation needed by the classifier. That is a provider
+request already identified in the Vulkan plan. It requires no change to
+the language here.

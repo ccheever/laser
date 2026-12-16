@@ -38,25 +38,56 @@ def batch(kind, rows, start):
 
 def vectors(g, here, capture):
     saved = here/"oracle/frames.xz"
+    if capture is not None:
+        fresh = bytearray()
+        with capture.open("rb") as f:
+            for line in f:
+                name, _, row = encode(line)
+                fresh.extend(struct.pack("<BI", int(name != "gv_commands_classify"), len(row)))
+                fresh.extend(row)
+        if g.mode == "record":
+            saved.write_bytes(lzma.compress(fresh))
+    raw = lzma.decompress(saved.read_bytes())
+    if capture is not None:
+        assert raw == fresh, "work or queue vector mismatch"
     blocks = {"replay":{}, "queue":{}}
     counts = Counter()
-    raw = bytearray()
-    with capture.open("rb") as f:
-        for line in f:
-            name, size, row = encode(line)
-            counts[name] += 1
-            kind = "replay" if name == "gv_commands_classify" else "queue"
-            raw.extend(struct.pack("<BI", int(kind=="queue"), len(row)))
-            raw.extend(row)
-            blocks[kind][size, row] = None
-    if g.mode == "record":
-        saved.write_bytes(lzma.compress(raw))
-    assert raw and raw == lzma.decompress(saved.read_bytes())
+    pos = 0
+    while pos < len(raw):
+        op, length = struct.unpack_from("<BI", raw, pos)
+        pos += 5
+        row = raw[pos:pos+length]
+        pos += length
+        if op == 0:
+            kind = "replay"
+            name = "gv_commands_classify"
+            size = 4+3*struct.unpack_from("<I", row)[0]
+        else:
+            assert op == 1
+            kind = "queue"
+            name = ["gv_queue_reap", "gv_queue_faults"][row[0]]
+            size = struct.unpack_from("<I", row, 2)[0]
+            assert length == 6+8*size
+        counts[name] += 1
+        blocks[kind][size, row] = None
+    assert pos == len(raw) and all(blocks.values())
     return blocks, dict(calls=counts, sha256=hashlib.sha256(raw).hexdigest())
 
 
-def additional_vectors(g, here, info):
-    raw = (g.S/"shaders").read_bytes()
+def additional_vectors(g, here, info, fixed):
+    saved = here/"oracle/inputs.xz"
+    if not fixed:
+        raw = (g.S/"shaders").read_bytes()
+        fresh = struct.pack("<I", len(raw))+raw+(g.S/"device").read_bytes()
+        if g.mode == "record":
+            saved.write_bytes(lzma.compress(fresh))
+    payload = lzma.decompress(saved.read_bytes())
+    if not fixed:
+        assert fresh == payload, "shader or device vector mismatch"
+    end = 4+struct.unpack_from("<I", payload)[0]
+    raw = payload[4:end]
+    device = payload[end:]
+    assert len(device.splitlines()) == info["calls"]["gv_commands_classify"]
     keys = {}
     count = 0
     pos = 0
@@ -69,13 +100,6 @@ def additional_vectors(g, here, info):
         assert len(key) == 32 and keys.setdefault(text, key) == key
         count += 1
     assert keys and pos == len(raw)
-    device = (g.S/"device").read_bytes()
-    assert len(device.splitlines()) == info["calls"]["gv_commands_classify"]
-    saved = here/"oracle/inputs.xz"
-    payload = struct.pack("<I", len(raw))+raw+device
-    if g.mode == "record":
-        saved.write_bytes(lzma.compress(payload))
-    assert lzma.decompress(saved.read_bytes()) == payload
     info.update(shader_calls=count, shader_sources=len(keys),
                 device_sha256=hashlib.sha256(device).hexdigest(),
                 shader_sha256=hashlib.sha256(raw).hexdigest())
@@ -89,7 +113,7 @@ def replay(g, here, capture):
     blocks, info = vectors(g, here, capture)
     source = (g.S/"owners.lsrk").read_text()
     helper = (here/"oracle/replay.lsrk").read_text()
-    tests = additional_vectors(g, here, info)
+    tests = additional_vectors(g, here, info, capture is None)
     for kind, items in blocks.items():
         # Isolate exceptionally large arrays to keep stack loans small on other cases.
         rows = sorted(items, key=lambda row: row[0])
@@ -123,6 +147,9 @@ def mutations(g, here, blocks, source, helper, key_test):
         "queue_reap": ("if code!=1:", "if code==1:"),
         "queue_faults": ("if q[i]>q[0]:", "if q[i]>=q[0]:"),
     }
+    for filename in ("frames.xz", "inputs.xz", "replay.py", "build.py"):
+        files[filename] = (here/"oracle"/filename).read_bytes()
+    files["fault_run.py"] = (here.parent/"oracle/fault_run.py").read_bytes()
     key = faults.record(os.environ["K_PIN"], files, edits)
     saved = here/"oracle/mutations.json"
     if saved.exists():

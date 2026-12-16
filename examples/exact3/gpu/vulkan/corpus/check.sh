@@ -9,7 +9,7 @@ if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_RO
 export PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export S="$(cd "$CARGO_TARGET_DIR" && pwd)/vulkan_corpus"
-if [[ ${1:-} == bench ]]; then S="${S}_bench"; fi
+case ${1:-} in bench|replay) S="${S}_$1" ;; esac
 mkdir -p "$S"
 export TMPDIR="$S"
 # ld64.lld cannot read the arm64e.x1 stubs in SDK 27. Honor explicit SDKs.

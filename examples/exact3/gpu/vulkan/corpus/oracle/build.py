@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 
 
-def build(g, here, bench):
+def build(g, here, bench, replay_only=False):
     root = here.parent
     files = []
     for owner in (["commands"] if bench else ["commands", "queue"]):
@@ -45,6 +45,8 @@ def build(g, here, bench):
     output = g.run([g.laser, "build", unit, "--release", "--lean", "--emit-abi",
                     g.S/"abi", "--static-lib", g.S/"libunit.a"], "lean")
     yes, total = map(int, re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean", output).groups())
+    if replay_only:
+        return
     binding = (g.S/"abi/unit.rs").read_text()
     if not bench:
         for name in entries:

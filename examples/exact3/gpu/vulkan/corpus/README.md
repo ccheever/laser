@@ -12,6 +12,7 @@ With the lane environment sourced, run from this directory or invoke by path.
 
 ```sh
 ./check.sh
+./check.sh replay
 ./check.sh bench
 ```
 
@@ -20,7 +21,9 @@ LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, LASER_CACHE_DIR, CARGO_TARGET_DIR and
 the pinned Rust toolchain. The harness uses Python 3, Node, offline locked
 Cargo and the lead's checker modules. It builds in the Cargo target tree.
 The default compares the regenerated vectors to the committed files and
-writes [evidence.json](evidence.json). The separate benchmark prints pairs
+writes [evidence.json](evidence.json). The replay argument checks the committed K inputs without opening the
+Exact3 tree. It does not rerun Rust device validation. The separate
+benchmark prints pairs
 and writes [bench.json](bench.json). The record argument is for deliberate
 vector regeneration after a reviewed change of inputs.
 
@@ -71,7 +74,7 @@ counts and remaining work.
   This directory contains only test scaffolding.
 
 Before expansion the harness had 42 Rust and 40 Python lines. There are
-now 500 Rust oracle and measurement lines, 156 Rust adapter lines, 374
+now 500 Rust oracle and measurement lines, 156 Rust adapter lines, 411
 Python lines and 58 K test lines. Counts exclude the shared checker,
 pinned Rust excerpts, generated bindings and vectors. No scaffolding
 counts as ported source.

@@ -14,7 +14,10 @@ from replay import replay
 here = Path.cwd()
 sys.path.insert(0, str(here.parent/"oracle"))
 bench = sys.argv[1:] == ["bench"]
-if bench:
+fixed = sys.argv[1:] == ["replay"]
+if fixed:
+    os.environ.setdefault("RUST_TREE", str(Path(os.environ["S"])/"unused"))
+if bench or fixed:
     sys.argv.pop()
 import group as g
 
@@ -158,10 +161,15 @@ def bake():
 
 
 version = g.run([g.laser, "--version"], "compiler")
-data = dict(compiler=re.search(r"git=([0-9a-f]+)", version)[1], exact3=os.environ["EXACT3_PIN"],
+compiler = re.search(r"git=([0-9a-f]+)", version)[1]
+assert compiler == os.environ["K_PIN"]
+if fixed:
+    build(g, here, bench=False, replay_only=True)
+    print(json.dumps(replay(g, here, None), indent=2))
+    raise SystemExit
+data = dict(compiler=compiler, exact3=os.environ["EXACT3_PIN"],
             host=platform.system()+" "+platform.machine(),
             rustc=g.run(["rustc", "--version"], "rustc").strip())
-assert data["compiler"] == os.environ["K_PIN"]
 data["lean"], entries = build(g, here, bench)
 args = stage()
 if bench:
