@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/owners.rs,252,src,untouched,0,,Pending
+loop/src/owners.rs,252,src,partial,2,lookup.lsrk,Longest prefix over borrowed validated paths
 loop/src/pieces.rs,93,src,untouched,0,,Pending
 loop/src/pieces/tests.rs,147,test,untouched,0,,Pending
 loop/tests/pieces.rs,7,test,untouched,0,,Pending
