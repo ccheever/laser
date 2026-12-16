@@ -86,8 +86,8 @@ unpublished until success. The effect protocol is in NOTES.md.
 The fourteen implementation files total 1,526 lines before vendoring.
 The Rust adapter fragments use 424 lines including the 35-line contract,
 with 147 lines of Python installation code. The separate Rust oracle and
-benchmark total 150 lines. Additional harness code includes 67 lines of
-K protocol tests and 352 lines of JavaScript. These counts exclude
+benchmark total 150 lines. Additional harness code includes 884 lines of
+Python, 67 lines of K protocol tests and 352 lines of JavaScript. These counts exclude
 compiler output and fixture data. No test or adapter code contributes
 to coverage.
 

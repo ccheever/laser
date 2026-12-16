@@ -260,3 +260,18 @@ a median K/Rust ratio of 9.34 with range 8.25 to 9.71. Median absolute
 drift between Rust controls was 2.34%. The 11,136-byte shared input
 and allocation behavior are unchanged. The original Rust remains the
 shipping implementation.
+
+## Indexed control
+
+[observed] The indexed control finished 48 of 51 successfully. The
+environment fixture asserted Cargo profile ancestry. Two android-tool-apk
+variants exceeded the existing 30-second limit in the 75-case admission
+test. The ignored whole-table audit reported four unlisted paths across
+three files and missing build-directory ownership. The stock command
+below passed on a separate retry with no fixture changes. The original
+failure remains in the group result. See oracle/stock-admission-retry.log.
+
+    cargo test --offline --locked -p exact-loop --lib -- --exact hourly::regressions_tests::cargo_admission::cargo_output_selectors_used_by_hourly_rows_are_admitted --include-ignored --test-threads=1
+
+The adapted admission case also passed on its full run. A timeout
+followed by a pass does not establish any relative performance claim.

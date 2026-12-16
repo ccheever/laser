@@ -149,7 +149,23 @@
       "lo_artifacts_plan",
       "lo_artifacts_private_targets"
     ],
-    "pending": "indexed stock and adapted runs"
+    "stock": {
+      "passed": 48,
+      "failed": [
+        "hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo",
+        "hourly::regressions_tests::cargo_admission::cargo_output_selectors_used_by_hourly_rows_are_admitted",
+        "units::table_checks::tool_paths::unit_commands_open_only_declared_tool_paths"
+      ]
+    },
+    "adapted": {
+      "passed": 49,
+      "failed": [
+        "hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo",
+        "units::table_checks::tool_paths::unit_commands_open_only_declared_tool_paths"
+      ]
+    },
+    "command": "cargo test --offline --locked -p exact-loop --lib -- hourly::artifacts:: hourly::artifact_tests:: ::cargo_admission:: ::tool_paths:: --include-ignored --test-threads=1",
+    "regressions": []
   },
   "sweep": {
     "signature": "0fc319509ed19cc8689cf51015ab1e977eb3902827725b7dd4a3f948cc146de5",
@@ -347,5 +363,6 @@
       "equivalent": 2,
       "refused": 107
     }
-  }
+  },
+  "passed": true
 }
