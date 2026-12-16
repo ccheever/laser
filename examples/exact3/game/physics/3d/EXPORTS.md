@@ -492,3 +492,17 @@ Use `P3Workspace`, `P3Buffers` and `P3StepSlot` from
 | `p3_step_epoch(edit buffers, edit slots)` | Increment, invalidating on wrap and restarting at one. |
 | `p3_frontier_mark(edit slots, ids, epoch)` | Validate the frontier then mark its members visiting. Epoch must be nonzero. |
 | `p3_frontier_drain(edit slots, edit ids)` | Validate before removing visiting marks and clearing the frontier. Awake and gathered body slots survive. |
+
+## Mesh, cold and uncertified keys
+
+Import `P3FeatureKey` from `shared/feature_keys.lsrk`. Use separate
+arenas for ordered sets and delivery logs.
+
+| Operation | Contract |
+|---|---|
+| `p3_feature_key(low, high, i, j)` | Retain both entity comparison words and pack the two subshape ordinals with i first. |
+| `p3_key_lower(rows, key)` | On a sorted arena return the first position greater than or equal to the full key. |
+| `p3_key_insert(edit rows, key, scheduled)` | Insert into a sorted arena, returning 0 if scheduled or present, 1 on growth, 2 on refusal. |
+| `p3_key_record(edit rows, key)` | Append to an unsorted log, returning 1 on first occurrence, 0 for a repeat and 2 on refusal. |
+| `p3_key_find(rows, start, key)` | Search from start through the end, returning length on a miss. |
+| `p3_key_clear(edit rows)` | Empty the arena and return its former length. |

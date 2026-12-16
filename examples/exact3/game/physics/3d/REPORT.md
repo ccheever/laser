@@ -888,3 +888,11 @@ The direct module passed 3 tests on all three arms and the Wasm replay.
 Both targets approved 21 sites and retained 14.
 Wasm rejected 3 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## Fields.cold_parts, Fields.extra, Buffers.cold_keys, Drift.uncertified publication
+
+`shared/feature_keys.lsrk` covers Fields.cold_parts (1,292 lines), Fields.extra (1,292 lines), Buffers.cold_keys (1,063 lines), Drift.uncertified (740 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 7 sites and retained 0.
+Wasm rejected 1 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.

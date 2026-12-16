@@ -1085,3 +1085,24 @@ refers to the matching world directory. Do not truncate a revision.
 Keep `Arena[P3StepSlot]` aligned with physical slots. Append to
 the u32 frontier, sort and deduplicate each batch before marking,
 and process all members before draining.
+
+## Mesh extras, cold keys and uncertified sweeps
+
+### terrain
+
+For `src/mesh_windows.rs` (229), use two sorted arenas of
+`P3FeatureKey` from `shared/feature_keys.lsrk`. Cold parts for
+one pair use a fixed entity prefix and the two ordinals. Seek
+the first part at or after the cursor. Extras retain the full
+pair across retries. Pass sweep membership to `p3_key_insert`.
+
+### step
+
+For `src/step.rs` (1,063), keep the cold keys in delivery order
+and let the field walk retain its separate sorted sets.
+
+### drift
+
+For `src/ccd.rs` (740), record every uncertified key and increment
+the distinct counter only on result 1. Search from the length
+saved at substep entry to test local membership. Reset at substep zero.

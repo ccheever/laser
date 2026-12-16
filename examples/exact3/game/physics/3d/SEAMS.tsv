@@ -48,8 +48,8 @@ Event	payload	game/physics/3d/src/ccd.rs,game/physics/3d/src/ccd/search.rs	1478	
 Buffers	object	game/physics/3d/src/lib.rs,game/physics/3d/src/step.rs	1351	published
 Physics3D.state	storage	game/physics/3d/src/lib.rs,game/physics/3d/src/step.rs	1351	published
 Walk	callback	game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/part_walk.rs,game/physics/3d/src/step.rs	1350	published
-Fields.cold_parts	storage	game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/step.rs	1292	open
-Fields.extra	storage	game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/step.rs	1292	open
+Fields.cold_parts	storage	game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/step.rs	1292	published
+Fields.extra	storage	game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/step.rs	1292	published
 TriMesh3D.query_triangles.visit	callback	game/physics/3d/src/geometry/mesh.rs,game/physics/3d/src/geometry/query_shapes.rs	1264	open
 SolverScratch.batches	storage	game/physics/3d/src/solver.rs	1198	open
 SolverScratch.order	storage	game/physics/3d/src/solver.rs	1198	open
@@ -61,10 +61,10 @@ Drift.retained_faces	callback	game/physics/3d/src/ccd.rs,game/physics/3d/src/com
 Derived.known	map	game/physics/3d/src/broadphase.rs	1092	open
 SweepCache	object	game/physics/3d/src/ccd/search.rs,game/physics/3d/src/ccd/trajectory.rs	1074	open
 turning_advance.end_at	callback	game/physics/3d/src/ccd/search.rs,game/physics/3d/src/ccd/trajectory.rs	1074	open
-Buffers.cold_keys	storage	game/physics/3d/src/step.rs	1063	open
+Buffers.cold_keys	storage	game/physics/3d/src/step.rs	1063	published
 Buffers.frontier	storage	game/physics/3d/src/step.rs	1063	published
 Buffers.slot	map	game/physics/3d/src/step.rs	1063	published
-Drift.uncertified	storage	game/physics/3d/src/ccd.rs	740	open
+Drift.uncertified	storage	game/physics/3d/src/ccd.rs	740	published
 plane_time.error	callback	game/physics/3d/src/ccd/search.rs	738	open
 Index.read	callback	game/physics/3d/src/geometry/mesh_window.rs,game/physics/3d/src/mesh_windows.rs	269	open
 Fields	object	game/physics/3d/src/mesh_windows.rs	229	open
