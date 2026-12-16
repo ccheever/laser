@@ -80,7 +80,7 @@ and [coverage.csv](coverage.csv) is the row ledger.
 The six local release files contain 293 K lines. The shared
 definitions and lead decoder are linked unchanged through join.txt.
 Scaffolding comprises 546 K replay lines, 586 Rust adapter lines,
-902 Rust fixture, capture and timing lines, 582 Python lines and
+979 Rust fixture, capture and timing lines, 602 Python lines and
 23 shell lines. The line totals exclude the parent runner, generated
 bindings, fixtures in the parent and data files.
 

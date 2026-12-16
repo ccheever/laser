@@ -16,7 +16,7 @@ max. On this arm64 host Rust returns positive zero for opposite signs.
 Trace tags 14 and 18 preserve the respective captures. Each run
 checks the current host against Rust and imports the other capture.
 The first 40 dispatch mutations left one survivor at SDK i32::MIN.
-Add that input to the actual VM query.
+The new boundary input now goes through the VM query.
 
 ## Baseline
 
@@ -28,13 +28,20 @@ The allocating adapter lends twice the UTF-8 chunk size and grows a
 result vector. Rust collects directly into a vector. The adapter adds
 copying and calls across the ABI. Timing is exploratory.
 
-The added SDK minimum killed the surviving comparison change.
-The follow-up mechanical sample rejected all 120 edits.
-
 Median times per 200,000 inputs were 7,668,542 ns for Rust, 3,757,083 ns
 for the reused ABI loan and 8,209,542 ns through the allocating adapter.
 All produced 1,450,000 units per sample. The allocating comparison
 was slower. These observations do not establish parity.
+
+The separate allocation run used the same 200,000 strings and
+counted successful Rust global allocator calls, including reallocations
+at their full new requested size. Rust requested 5,500,000 bytes over
+350,000 calls with 36 peak live bytes. The K adapter requested
+7,400,000 bytes over 400,000 calls with 74 peak live bytes. The
+direct K ABI used a reusable 256-byte stack destination with no Rust
+heap calls. Live Rust heap bytes returned to zero after each arm.
+These results exclude stack use, allocator metadata, any foreign
+allocator and VM allocations. See [raw counts](oracle/memory.tsv).
 
 ## Clipboard and palette
 
