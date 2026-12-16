@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from prepare import support
 import integration
+import project
 
 sys.path.insert(0, "../oracle")
 import fault_run
@@ -25,11 +26,8 @@ sources = Path("join.txt").read_text().splitlines()
 bindings = s / "abi/observations.rs"
 
 def build():
-    src = "\n".join(Path(name).read_text() for name in sources)
-    for name in re.findall(r'from "(.*?.lsrk)" import', src):
-        shutil.copyfile(Path("../shared") / name, s / name)
-    unit = s / "observations.lsrk"
-    unit.write_text(src)
+    unit = project.stage(s)
+    src = unit.read_text()
     out = run([laser, "build", unit, "--release", "--lean", "--emit-abi", s / "abi",
                "--static-lib", s / "libobservations.a"], "typed-lean")
     yes, total = map(int, re.search(r"LEAN (\d+)/(\d+)", out).groups())

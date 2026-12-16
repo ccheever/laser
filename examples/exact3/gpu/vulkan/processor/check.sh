@@ -3,23 +3,16 @@ set -euo pipefail
 if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
-if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
 export PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export S="$(cd "$CARGO_TARGET_DIR" && pwd)/vulkan_processor"
 mkdir -p "$S"
 export TMPDIR="$S"
-# ld64.lld cannot read the arm64e.x1 stubs in SDK 27. Honor explicit SDKs.
-if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
-    pkg=com.apple.pkg.CLTools_macOS_SDK
-    volume=$(pkgutil --pkg-info "$pkg" | awk '/^volume: / {print $2}')
-    sdkdir=$(pkgutil --files "$pkg" | awk '/CommandLineTools\/SDKs$/ {print}')
-    if [[ -n $volume && -n $sdkdir ]]; then
-        for sdk in "$volume$sdkdir"/MacOSX26.*.sdk; do
-            if [[ -d $sdk ]]; then export SDKROOT="$sdk"; fi
-        done
-    fi
+if [[ ${1:-} == build ]]; then
+    unset RUST_TREE
+    exec python3 oracle/project.py
 fi
+if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
+: "${RUST_TREE:?}"
 if [[ ${1:-} == bench ]]; then exec python3 oracle/bench.py; fi
-python3 ../oracle/group.py
-exec python3 oracle/check.py "$@"
+exec python3 oracle/run.py "$@"
