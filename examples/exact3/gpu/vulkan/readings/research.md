@@ -124,8 +124,8 @@ queue, ring setup and shader replacement, driver polling, clock and
 counter collection, processor text and final TSV printing do not run
 in this lane. Device errors enter K as status values. There is no live
 end-to-end proof for interleaved driver effects or drop after loss.
-The private K continuations use caller loans, retain indices and scalar
-tokens only and make no heap allocations. The host still owns OS paths,
+K carries the generation, tickets and tokens in caller loans across
+suspensions. Call-local arenas hold the shared rows during processing. The host still owns OS paths,
 the backing resources and diagnostic input. See NOTES.md for the
 combined build failure and the provider boundaries.
 
@@ -137,9 +137,9 @@ against the observed pin. It writes fresh results outside the repository.
 The base snapshot comparison found identical fields, number and text
 sources in snapshot 007.
 
-Each of the three comparison bindings, two cache bindings and fourteen
-measurements bindings has its own runtime negative control. The latter
-two suites enumerate calls from their adapter sources, trace the tests
+Each of the three comparison bindings, five joined bindings, two cache
+bindings and fourteen measurements bindings has its own runtime negative
+control. The last three suites enumerate calls from their adapter sources, trace the tests
 that invoke them, then make each binding return early in a separate
 test process. The gate requires an observed bypass and a failing test.
 The extra judge case reaches the invalid reading diagnostic. The cache
@@ -163,3 +163,33 @@ mode by mistake and requested a completion row. The corrected input
 selects the counts branch. The first three surviving faults changed
 an empty append at capacity, the first invalid launch opcode and an
 attempt restart with a pending ticket. Added vectors reject each.
+
+## Shared rows
+
+The runner uses the shared sample table for the two sets of 24 timed
+blocks in each accepted trace. The separate numeric record call associates
+headers with blocks by process and detects repeated sample identities.
+The joined harness uses the original Process, said, Block::busy,
+Block::estimate and counter checks from tests/support/processor.rs.
+It uses the observed times, with synthetic clocks and core capacities.
+No additional processor file is counted. The frame sweep exposed a
+restart with a nonzero ticket, now rejected by the fixed K replay.
+
+For launch requests, the harness takes the reference filename expression
+from run.rs and the first request flags from the stock private traces.
+Nontrivial 64-bit handle tokens make it possible to detect an exchange
+of parent and child during a read, write or close. The turn test takes
+Turn, Returned::drop and Compiler::turn from src/ffi/pipelines.rs and
+checks actual return and signal order. Waiting and expired cases use
+deterministic K tests without a 30-second spin. Live driver compilation
+does not expose the test-only order.
+
+The adapter's sole OwnedFd slot lends syscall access until K chooses
+transfer or close. GvCacheOpen retains the request target, directory and
+file independently. Zero is a valid file descriptor. Tests include
+cancellation before and after acquisition, stale close acknowledgements
+and owner rejection before permissions. The five joined bindings and
+both Unix bindings are also tested by changing a return value after a
+real K call. Initially the first filesystem case accepted a one-byte
+change to a diagnostic length because it checks substrings. The control
+now runs every affected positive case, including the exact error comparison.

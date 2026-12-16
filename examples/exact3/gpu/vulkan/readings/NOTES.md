@@ -44,3 +44,16 @@ the fresh path for this group and pass EXACT3_BASE_SNAPSHOTS when staging
 only vulkan/. The reduced checkout verifies the three vendored digests
 from the snapshot. A full checkout compares bytes with the newest base
 snapshot directly. The launch ABI now takes 20 words.
+
+### examples/reading/private.rs
+
+GvCacheOpen has enough information for the five operations in the Rust
+module. It has no close tag. K keeps the established 3589 close request
+separate and retains the file or directory token until acknowledgement.
+The cache ABI now takes 18 words, with the directory and file in 16 and
+17. The Unix adapter retains the Rust ownership object for the syscall.
+
+The scratch integration with the path adjustments above built 108 units
+from all 15 groups plus 32 shared modules, with 5,452 of 8,352 Lean sites
+approved on each target. The independent source inventory passed. The
+unmodified parent gate still fails on the workers paths quoted above.

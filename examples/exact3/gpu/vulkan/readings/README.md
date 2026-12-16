@@ -20,9 +20,9 @@ RUST_TREE to the pinned checkout. Run these commands from this directory.
 - `./check.sh bench` prints nine pairs and writes bench.csv in the
   vulkan_readings build directory under CARGO_TARGET_DIR.
 
-The group owns 521 production K lines. Scaffolding includes 1,278 Rust
-oracle and benchmark lines including reading.in, 124 adapter lines
-including stat.in, 723 Python lines and 430 K test lines. The measurements
+The group owns 678 production K lines. Scaffolding includes 1,448 Rust
+oracle and benchmark lines including reading.in, 127 adapter lines
+including stat.in, 800 Python lines and 649 K test lines. The measurements
 dependency adds 328 Rust adapter lines and a 289-line input generator.
 Counts exclude the lead's runner, generated bindings and reference sources.
 
@@ -54,7 +54,7 @@ a checksum and collect process peak RSS. No shipping performance claim.
 
 ### Cache protocol
 
-gv_readings_cache takes a zeroed 16-word u64 loan per invocation. Words
+gv_readings_cache takes a zeroed 18-word u64 loan per invocation. Words
 0 through 5 are generation, ticket, opcode, target, flag bits and mode.
 6 is the terminal reason. 7 selects make, reopen, read or write from zero.
 The caller sets the directory token in 3 for openat. 8 through 13 are
@@ -62,6 +62,10 @@ reply generation, ticket, status (0 OK, 2 EEXIST, 1 other), descriptor
 or uid, st_mode and effective uid. 14 cancels after the pending effect.
 15 counts the borrowed path pages at offset zero. Each is at most
 UINT32_MAX bytes. The syscall takes the contiguous OS path.
+K retains the borrowed or opened directory in word 16 and the opened
+file in 17. Word 3 names the current target, including on transfer or
+close. The opcode determines ownership even when the token is zero.
+The shared table resolves a reply by ticket before changing either token.
 
 3584 through 3589 request mkdir, open, fstat, relative read open, relative
 write open and close. 3590 is terminal. Return 1 requests an effect, 0

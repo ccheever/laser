@@ -32,7 +32,7 @@ pub fn saved(directory: &OwnedFd, name: &str, write: bool) -> Result<File, Strin
 }
 
 fn open(path: &Path, parent: Option<&OwnedFd>, kind: u64) -> Result<OwnedFd, String> {
-    let mut q = [0u64; 16];
+    let mut q = [0u64; 18];
     q[0] = 1;
     q[3] = parent.map_or(0, |p| p.as_raw_fd() as u64);
     q[7] = kind;
@@ -42,18 +42,20 @@ fn open(path: &Path, parent: Option<&OwnedFd>, kind: u64) -> Result<OwnedFd, Str
         .as_encoded_bytes()
         .chunks(u32::MAX as usize);
     q[15] = u64::try_from(pages.len()).unwrap();
-    let mut held: Option<OwnedFd> = None;
+    // rustix needs an owning Rust object while a syscall is outstanding.
+    // K supplies the token for every use, transfer and close.
+    let mut slot: Option<OwnedFd> = None;
     let mut error = String::new();
     loop {
         match crate::k::gv_readings_cache(&mut q).unwrap() {
             0 => {
-                let fd = held.unwrap();
+                let fd = slot.take().unwrap();
                 assert_eq!(q[3], fd.as_raw_fd() as u64);
                 return Ok(fd);
             }
             1 => (),
             2 => {
-                assert!(held.is_none());
+                assert!(slot.is_none());
                 return Err(message(
                     u32::try_from(q[6]).unwrap(),
                     &path.display().to_string(),
@@ -83,10 +85,10 @@ fn open(path: &Path, parent: Option<&OwnedFd>, kind: u64) -> Result<OwnedFd, Str
             3584 => rustix::fs::mkdir(path, mode),
             3585 => rustix::fs::open(path, flags, mode).map(|fd| {
                 q[11] = fd.as_raw_fd() as u64;
-                held = Some(fd)
+                assert!(slot.replace(fd).is_none());
             }),
             3586 => {
-                let fd = held.as_ref().unwrap();
+                let fd = slot.as_ref().unwrap();
                 assert_eq!(q[3], fd.as_raw_fd() as u64);
                 rustix::fs::fstat(fd).map(|st| {
                     q[11] = st.st_uid as u64;
@@ -99,12 +101,13 @@ fn open(path: &Path, parent: Option<&OwnedFd>, kind: u64) -> Result<OwnedFd, Str
                 assert_eq!(q[3], dir.as_raw_fd() as u64);
                 rustix::fs::openat(dir, path, flags, mode).map(|fd| {
                     q[11] = fd.as_raw_fd() as u64;
-                    held = Some(fd)
+                    assert!(slot.replace(fd).is_none());
                 })
             }
             3589 => {
-                assert_eq!(q[3], held.as_ref().unwrap().as_raw_fd() as u64);
-                drop(held.take());
+                let fd = slot.take().unwrap();
+                assert_eq!(q[3], fd.as_raw_fd() as u64);
+                drop(fd);
                 Ok(())
             }
             _ => panic!("unknown request"),

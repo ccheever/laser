@@ -9,7 +9,7 @@ gpu/vulkan/tests/support/probe_pipeline.rs,106,test,untouched,0,,Pipeline probes
 gpu/vulkan/tests/support/probe_threads.rs,540,test,untouched,0,,Thread probes require the live queue and worker pool.
 gpu/vulkan/examples/matched_vulkan.rs,17,example,partial,2,launch.lsrk,K constructs both fixture paths and schedules device and quad operations. Live quad integration is missing.
 gpu/vulkan/examples/reading.rs,10,example,complete,2,launch.lsrk,Platform dispatch observed through four cfg selections. Runner accounted separately.
-gpu/vulkan/examples/reading/private.rs,57,example,complete,2,cache.lsrk readings.lsrk,K controls creation through transfer or close and emits the full diagnostics. Unix holds descriptors and paths and performs each requested syscall.
+gpu/vulkan/examples/reading/private.rs,57,example,complete,2,cache.lsrk readings.lsrk,GvCacheOpen retains directory and file tokens through transfer or close. K supplies diagnostics. Unix lends paths and descriptors and performs requested syscalls.
 gpu/vulkan/examples/reading/run.rs,700,example,partial,2,readings.lsrk launch.lsrk frames.lsrk attempt.lsrk,K retains launch cache handles and numeric process and block observations. Rust still owns CLI parsing and setup plus live driver and counter effects and TSV output.
 gpu/vulkan/tests/admission.rs,920,test,partial,2,vendor/measurements/admit.lsrk oracle/admission.xz,15 distinct records from stock top-level admission tests. Script and cache-only checks are Rust controls.
 gpu/vulkan/tests/reading.rs,91,test,replayed,2,cache.lsrk readings.lsrk,Both original tests through K on Unix including symlinks. Deterministic traces check order and cleanup.
