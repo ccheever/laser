@@ -22,7 +22,8 @@ fn la_simple_tree_orphan_children(edit m: Slice[u64], edit h: Slice[u64], edit s
 	let first=saved.progress
 	let base=as_u32(h[saved.row+17])
 	let end=la_tree_orphan_end(start: first, count: saved.count)
-	var ticket=la_tree_removed_ticket(saved:, identity: m[4], turn: m[0])
+	if h[saved.row+53]!=m[4] or h[saved.row+55]!=la_tree_pack(saved.key): return LaSpan(start: base+first, count: 0)
+	var ticket=la_tree_removed_ticket(saved:, identity: h[saved.row+53], turn: h[saved.row+54])
 	while ticket.progress<end:
 		if not la_removed_child(edit m:, edit h:, edit saved: ticket, restore: false): break
 	saved.progress=ticket.progress
@@ -31,9 +32,13 @@ fn la_simple_tree_orphan_children(edit m: Slice[u64], edit h: Slice[u64], edit s
 fn la_simple_tree_restore_children(edit m: Slice[u64], edit h: Slice[u64], edit saved: LaRemovedNode) -> bool:
 	facets fuel
 	let start=la_tree_rewind_start(saved.progress)
-	var ticket=la_tree_removed_ticket(saved:, identity: m[4], turn: m[0])
+	if h[saved.row+53]!=m[4] or h[saved.row+55]!=la_tree_pack(saved.key): return saved.progress!=0
+	var ticket=la_tree_removed_ticket(saved:, identity: h[saved.row+53], turn: h[saved.row+54])
+	let current=m[0]
+	m[0]=ticket.key.turn
 	while ticket.progress>start:
 		if not la_removed_child(edit m:, edit h:, edit saved: ticket, restore: true): break
+	m[0]=current
 	saved.progress=ticket.progress
 	return saved.progress!=0
 
@@ -116,7 +121,7 @@ pub fn la_tree_remove_child(edit m: Slice[u64], edit h: Slice[u64], edit child: 
 	return true
 
 @export_abi
-pub fn la_tree_remove_finish(edit m: Slice[u64], edit h: Slice[u64], identity: u64, restore: bool) -> bool:
+pub fn la_tree_remove_finish(edit m: Slice[u64], edit h: Slice[u64], edit heap: Slice[u64], identity: u64, restore: bool) -> bool:
 	facets fuel
 	if not la_tree_removed_loan(h): return false
 	var saved=la_tree_removed_read(h)
@@ -130,5 +135,13 @@ pub fn la_tree_remove_finish(edit m: Slice[u64], edit h: Slice[u64], identity: u
 		// The typed child view resumes its own loan after this transfer.
 		m[r+17]=0
 		m[r+18]=0
+	else:
+		// Transfer on rollback, release all slot holds on commit.
+		for i in 5..<8:
+			let id=h[row+i]
+			if id!=0:
+				if id<4 or id>=as_u64(heap.len) or heap[as_u32(id)-1]==0: return false
+		for i in 5..<8:
+			let _=la_tree_drop(edit h: heap, id: as_u32(h[row+i]))
 	h[3]=0
 	return true

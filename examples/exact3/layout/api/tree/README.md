@@ -56,15 +56,24 @@ the leaf service owns the source table. Transactions own the order in
 which snapshots are returned. The tree alone reverses the slot edits
 and charges ancestor repair. See NOTES.md for buffer and retry contracts.
 
-The group build stages shared/tree.lsrk, shared/styles.lsrk and
-shared/leaves.lsrk unchanged. It substitutes session.lsrk for the
-single-body join's portable.lsrk and adds provider.lsrk. In the linked
+The group build stages shared/tree.lsrk, shared/styles.lsrk,
+shared/leaves.lsrk and shared/fields.lsrk unchanged. It substitutes session.lsrk for the
+single-body join's portable.lsrk and adds provider.lsrk and journal.lsrk. In the linked
 job the K slot module issues keys, owns free links and transfers removed
 rows. K retains and exchanges the immutable fields. The job carries
 their block IDs. On write, the adapter preserves a displaced typed view
 only if K reports another hold. The provider lends source views by
 undo ordinal. K chooses whether to retain one, transfer it back or
 retire it. The stock leaf table lends get and set operations.
+
+LaFieldSave owns the two epochs, paragraph limit, refusal handle,
+leaf state and style holds. LaRemovedSave owns the row, original
+position, parent epoch and orphan progress. The linked adapter lends
+one child at a time. Commit releases the removed row's style blocks.
+Rollback returns its scalar fields and moves the typed views back.
+The parent uses the reference loops at the end of undo.lsrk to check
+the shared child operation. The module build links the implementation
+in journal.lsrk in their place. See NOTES.md for the two call forms.
 
 The typed job still assembles BoxStyle and TextStyle values, computes
 anonymous styles and runs parts of the high-level insertion, mutation,
@@ -85,8 +94,8 @@ pages. The Unicode escape property comes from oracle/escape_table.rs
 and is committed in state.lsrk. The limits gate regenerates it with the pinned Rust compiler and checks exact equality. Only the two style objects still need
 Rust Debug. The packed same-session comparator is a separate API.
 
-The adapter directory contains 2,021 lines including its K wire codecs
-and bypass probes. The other oracle files contain 2,782 lines of harness
+The adapter directory contains 2,205 lines including its K wire codecs
+and bypass probes. The other oracle files contain 2,905 lines of harness
 and test code, excluding vectors, pin and samples. Neither figure counts
 towards Rust lines ported.
 
@@ -96,7 +105,9 @@ The release driver keeps the original test bodies. A separate native
 link compares a public trace byte for byte with the stock crate before
 enabling early returns in the generated bindings. It skips every K
 entry together and each discovered adapter call separately. It also
-compares ten panic payloads with the reference. A surviving trace or
+compares ten panic payloads with the reference. The journal trace
+checks commit and rollback with 0, 1, 63, 64, 65 and 129 children.
+Additional controls replace selected successful binding outputs. A surviving trace or
 an uncalled entry fails the gate. The stock suites use bindings without these hooks.
 
 A separate diagnostic build exports a driver for every case from both
@@ -317,6 +328,8 @@ The adapter uses neither serde derives nor platform math.
 | `SimpleTree::set_text_local` | `la_simple_tree_set_text` with `local=true` |
 | `SimpleTree::reparent_local` | `la_simple_tree_reparent` with `local=true` |
 | `SimpleTree::remove_one_local` | `la_simple_tree_remove_one_local` |
+| `NodeFieldsSnapshot` | `LaFieldSave` via `la_fields_capture` and `la_fields_restore` |
+| `RemovedNode` | `LaRemovedSave` via `la_removed_bind`, `la_removed_child` and `la_removed_take` |
 
 ### src/job_tree.rs · tree
 

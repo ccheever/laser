@@ -70,6 +70,15 @@ def stage(folder):
         assert dst.read_bytes()==src.read_bytes()
         evidence.setdefault("modules",{})[name]=hashlib.sha256(src.read_bytes()).hexdigest()
 
+def implementation_file(path):
+    body=path.read_text()
+    if path==here/"undo.lsrk" and not os.environ.get("TREE_PORTABLE"):
+        # The lead extracts its two independent reference loops by name
+        # from this file. Link the module-backed pair in journal.lsrk.
+        body,reference=body.split("// Parent reference loops.")
+        assert reference.count("\nfn ")==2
+    return body
+
 def sources():
     import ast
     recipe=ast.parse((api/"oracle/run.py").read_text())
@@ -78,7 +87,7 @@ def sources():
     files.append(here/"vendor/base/002/text.lsrk")
     files.extend(api/"lengths"/n for n in (api/"lengths/SOURCES").read_text().split())
     stage(out)
-    items=[f.read_text() for f in files+[here/p for p in production()]]
+    items=[implementation_file(f) for f in files+[here/p for p in production()]]
     # Import directives must precede all joined private declarations.
     body="\n".join(items)
     import re

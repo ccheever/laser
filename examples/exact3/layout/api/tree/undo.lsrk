@@ -109,6 +109,10 @@ fn la_simple_tree_remove_one_capturing(edit m: Slice[u64], edit h: Slice[u64], k
 		let _=la_tree_drop(edit h:, id: saved)
 		return la_tree_no_removed(key)
 	h[saved+2]=parent
+	// Reserved slot words carry removal provenance across the flat log.
+	h[saved+53]=m[4]
+	h[saved+54]=m[0]
+	h[saved+55]=la_tree_pack(key)
 	if not save_leaf: h[saved+12]=0
 	let _=la_tree_journal(edit m:, edit removed:, key:)
 	m[3]=m[3]+%1
@@ -117,6 +121,7 @@ fn la_simple_tree_remove_one_capturing(edit m: Slice[u64], edit h: Slice[u64], k
 fn la_simple_tree_restore_removed(edit m: Slice[u64], edit h: Slice[u64], edit saved: LaRemovedNode, edit walk: LaAncestorUndo) -> bool:
 	facets fuel
 	if saved.row==0 or saved.progress!=0 or m[2]!=as_u64(saved.key.index+1) or la_ancestor_undo_pending(walk): return false
+	if h[saved.row+53]!=m[4] or h[saved.row+55]!=la_tree_pack(saved.key): return false
 	let r=la_tree_row(saved.key.index)
 	let p=as_u32(h[saved.row+2])
 	if p!=0:
@@ -128,6 +133,8 @@ fn la_simple_tree_restore_removed(edit m: Slice[u64], edit h: Slice[u64], edit s
 	if not la_tree_recover(edit m:, key: saved.key, edit row: h.tail_mut(row).take_mut(56)):
 		saved.row=row
 		return false
+	for i in 53..<56:
+		m[r+i]=0
 	if p!=0:
 		let pr=la_tree_row(p-1)
 		let refused=la_tree_visible(m:, r:)!=0
@@ -140,7 +147,8 @@ fn la_simple_tree_restore_removed(edit m: Slice[u64], edit h: Slice[u64], edit s
 
 fn la_tree_discard_removed(edit h: Slice[u64], edit saved: LaRemovedNode) -> bool:
 	if saved.row==0 or saved.progress!=saved.count: return false
-	let r=la_tree_take_removed(edit saved:, identity: 0, restore: false)
+	if h[saved.row+55]!=la_tree_pack(saved.key): return false
+	let r=la_tree_take_removed(edit saved:, identity: h[saved.row+53], restore: false)
 	if r==0: return false
 	let box=as_u32(h[r+5])
 	let style=as_u32(h[r+6])
@@ -219,3 +227,39 @@ pub fn la_tree_restore_request(done: u32, table: bool) -> u32:
 	if done==3: return 4
 	if done==4: return 5
 	return 0
+
+// Parent reference loops. The parent compares these directly against
+// shared/fields.lsrk. The module build uses journal.lsrk for both.
+fn la_simple_tree_orphan_children(edit m: Slice[u64], edit h: Slice[u64], edit saved: LaRemovedNode) -> LaSpan:
+	facets fuel
+	let first=saved.progress
+	let base=as_u32(h[saved.row+17])
+	let end=la_tree_orphan_end(start: first, count: saved.count)
+	while saved.progress<end:
+		let i=saved.progress
+		let r=la_tree_child(h:, base:, i:)
+		let at=saved.row+LA_TREE_ROW+i*4
+		h[at]=m[r+3]
+		h[at+1]=m[r+22]
+		h[at+2]=m[r+23]
+		h[at+3]=m[r+24]
+		m[r+2]=0
+		m[r+3]=m[0]
+		saved.progress=i+1
+	return LaSpan(start: base+first, count: saved.progress-first)
+
+fn la_simple_tree_restore_children(edit m: Slice[u64], h: Slice[u64], edit saved: LaRemovedNode) -> bool:
+	facets fuel
+	let base=as_u32(h[saved.row+17])
+	let start=la_tree_rewind_start(saved.progress)
+	while saved.progress>start:
+		let i=saved.progress-1
+		let at=saved.row+LA_TREE_ROW+i*4
+		let r=la_tree_child(h:, base:, i:)
+		m[r+2]=as_u64(saved.key.index+1)
+		m[r+3]=h[at]
+		m[r+22]=h[at+1]
+		m[r+23]=h[at+2]
+		m[r+24]=h[at+3]
+		saved.progress=i
+	return saved.progress!=0
