@@ -1,0 +1,10 @@
+pub fn test_web_windows_boundary_measured_end() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,65536]=fixed_new()
+	let n=web_window_runtime(selection: 267562,options: 0,tag: 1,before: 0,after: f64_to_bits(2.0),edit dst: dst.as_mut_slice())
+	if n<=0: return false
+	var found=false
+	for i in 0..<as_u32(n):
+		if dst[i]==105 and dst.as_slice().eq_at(i,b"if(i<first&&!next)"): return false
+		if dst[i]==111 and dst.as_slice().eq_at(i,b"offsetAt(last)<offset+height+2||state.near?.(height,2)"): found=true
+	return found

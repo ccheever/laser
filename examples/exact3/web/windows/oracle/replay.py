@@ -10,6 +10,10 @@ def vectors(stage):
         code+=f'pub fn test_web_windows_{kind}_{i}() -> bool:\n\tfacets fuel\n'
         if kind=='m':
             data,tag,a,b=args
+            if int(tag):
+                code+=f'''	var short: FixedArray[u64, 1]=fixed_new()
+	if web_margin_parse(value: {literal(data)}, edit lengths: short.as_mut_slice())!= -1 or short[0]!=0: return false
+'''
             code+=f'''	var dst: FixedArray[u64, 2]=fixed_new()
 	let tag=web_margin_parse(value: {literal(data)}, edit lengths: dst.as_mut_slice())
 	return tag=={tag} and dst[0]=={a} and dst[1]=={b}

@@ -1,0 +1,79 @@
+pub fn test_web_windows_boundary_lazy_view() -> bool:
+	facets fuel
+	var n: FixedArray[u32,16]=fixed_new()
+	var r: FixedArray[u32,10]=fixed_new()
+	var h: FixedArray[u32,8]=fixed_new()
+	var b: FixedArray[u32,5]=fixed_new()
+	var a: FixedArray[u32,1]=fixed_new()
+	var p: FixedArray[u32,1]=fixed_new()
+	var states: FixedArray[u32,2]=fixed_new()
+	var walk: FixedArray[u32,2]=fixed_new()
+	var unused: FixedArray[u32,1]=fixed_new()
+	let empty=unused.as_slice().take(0)
+	n[0]=6
+	n[8]=2
+	r[2]=0xffffffff
+	walk[0]=1
+	for i in 0..<14:
+		var expected: i32= -2
+		if i==2 or i==3: expected= -1
+		if i==4: a[0]=1
+		if i==5:
+			a[0]=0
+			walk[0]=2
+		if i==6:
+			walk[0]=1
+			n[14]=3
+		if i==7:
+			n[14]=2
+			n[15]=1
+		if i==8:
+			n[15]=0
+			expected=7
+		if i==9:
+			n[14]=0
+			n[15]=2
+		if i==10:
+			n[15]=1
+			expected=7
+		if i==11:
+			h[0]=1
+			r[2]=3
+		if i==12:
+			n[15]=0
+			n[13]=1
+			b[1]=170
+		if i==13:
+			b[1]=169
+			expected=3
+		if i==9 or i==11 or i==12: expected=5
+		let value=web_window_view_lazy(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),handlers: h.as_slice(),inputs: empty,compact: empty,walk: walk.as_slice().take(2-web_windows_test_bit(i==0)),owners: empty,scope: web_windows_test_bit(i==13),root: web_windows_test_bit(i==1),site: 0,mask: 32768,pages: false,key: b"",edit parents: p.as_mut_slice().tail_mut(web_windows_test_bit(i==2)),edit states: states.as_mut_slice().tail_mut(web_windows_test_bit(i==3)))
+		if value!=expected: return false
+		if i>=8 and (states[0]!=6 or states[1]!=2+256*web_windows_test_bit(expected==5) or p[0]!=4*web_windows_test_bit(i>=11)): return false
+	return true
+
+pub fn test_web_windows_boundary_page_source() -> bool:
+	facets fuel
+	var pages: FixedArray[u32,1]=fixed_new()
+	var resources: FixedArray[u32,5]=fixed_new()
+	var types: FixedArray[u32,4]=fixed_new()
+	let direct=b"\x08\x00\x00\x00\x00\x28"
+	for i in 0..<5:
+		if i==3: resources[0]=1
+		if i==4:
+			resources[0]=0
+			types[1]=0xffffffff
+		var expected: i64= -1
+		if i==0: expected= -2
+		if web_window_page_source(body: direct,pages: pages.as_slice().take(web_windows_test_bit(i!=1)),resources: resources.as_slice().take(5-web_windows_test_bit(i==2)),types: types.as_slice())!=expected: return false
+	if web_window_page_source(body: direct.take(4),pages: pages.as_slice(),resources: resources.as_slice(),types: types.as_slice())!= -1: return false
+	if web_window_page_source(body: direct.take(5),pages: pages.as_slice(),resources: resources.as_slice(),types: types.as_slice())!= -1: return false
+	if web_window_page_source(body: b"\x08\x01\x00\x00\x00\x28",pages: pages.as_slice(),resources: resources.as_slice(),types: types.as_slice())!= -1: return false
+	if web_window_page_source(body: b"\x08\x00\x00\x00\x00\x28\x28",pages: pages.as_slice(),resources: resources.as_slice(),types: types.as_slice())!= -1: return false
+	if web_window_page_source(body: b"\x08\x00\x00\x00\x00\x09",pages: pages.as_slice(),resources: resources.as_slice(),types: types.as_slice())!= -1: return false
+	if web_window_page_source(body: b"\x08\x00\x00\x00\x00\x30",pages: pages.as_slice(),resources: resources.as_slice(),types: types.as_slice())!= -3: return false
+	if web_window_page_source(body: b"\x07\x05\x00\x00\x00\x28",pages: pages.as_slice(),resources: resources.as_slice(),types: types.as_slice())!= 5: return false
+	if web_window_page_source(body: b"\x07\x00\x00\x00\x00\x27",pages: pages.as_slice(),resources: resources.as_slice(),types: types.as_slice())!= -1: return false
+	if web_window_page_source(body: b"\x06\x00\x00\x00\x00\x28",pages: pages.as_slice(),resources: resources.as_slice(),types: types.as_slice())!= -1: return false
+	if web_window_page_source(body: b"\x07\x00\x00\x00\x00\x28\x28",pages: pages.as_slice(),resources: resources.as_slice(),types: types.as_slice())!= -1: return false
+	return true
