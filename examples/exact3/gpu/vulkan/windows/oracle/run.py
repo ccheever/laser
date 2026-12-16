@@ -167,7 +167,26 @@ if focus:
     (oracle/'guards.lsrk').write_text('')
     print(g.replay(names))
     sys.exit()
+def boundary_calls():
+    # Check the pin itself for the case list. Projection through the old
+    # scalar result alone cannot establish replay of the release histories.
+    source = (g.rust/'gpu/vulkan/tests/support/surface_boundary.rs').read_text()
+    cases = re.findall(r'(?m)^#\[test\]\nfn (\w+)\(', source)
+    assert cases and len(cases)==source.count('#[test]')
+    labels=(scratch/'called').read_text().splitlines()
+    vectors=(scratch/'vectors').read_text().splitlines()
+    assert len(labels)==len(vectors)
+    routes={case:set() for case in cases}
+    for label, line in zip(labels,vectors):
+        case=label.rsplit('::',1)[-1]
+        if label=='windows::fixtures::boundary::'+case and case in routes:
+            routes[case].add(json.loads(line)[0])
+    for case, calls in routes.items():
+        assert calls & {'gv_windows_release','gv_windows_status','gv_windows_wait'}, case
+    return {name:sorted(calls) for name,calls in routes.items()}
+
 native = g.native(entries)
+native['boundary_cases']=boundary_calls()
 native['rust_substitutions_refused']=challenges.verify(g,scratch,controls)
 native['adapter_controls'] = native.pop('rust_controls')
 assert len(native['adapter_controls'])==2

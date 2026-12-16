@@ -18,12 +18,19 @@ so the core, adapter and windows subset alone does not link.
 The lead's original checks, targeted mutation source and replay staging
 are preserved. Extended reports are under evidence.json → extended.
 
-The final dispatcher must route checkout and recycle (50 and 65) to
-gv_windows_sets and keep a view lease until the flight completes.
-Carry native_result and context rows at the device boundary, including
-the injection site and error text. The encoder, format properties,
-presentation, pending acquisition and display update tables are still
-owned by the surrounding providers. This group currently borrows their
-selected fields. The isolated harness supplies those fields directly.
-The joined archive passed the same 28 harness cases and 12 bypass
-controls as the standalone library. No device overlay is installed.
+The queue dispatcher must route checkout and recycle (50 and 65) to
+gv_windows_sets. Pass the selected pool to gv_windows_flight, preserve
+its rows until release and pass the returned handles to draw cleanup.
+The group now consumes GvEncoderLease, GvNativeOutcome, GvContextLease,
+GvChainAcquisition and GvFormatSnapshot in addition to the original
+imports. The surrounding owners still provide presentation pictures,
+display updates and native dispatch. The group borrows their selected
+fields. The standalone driver supplies those fields directly.
+
+The private GvWindowsPast holds the five fields of one Google timing
+record. If the clock group needs to exchange this type directly, publish
+a sibling record with id u32 and desired, actual, earliest and margin
+u64 in this order. The current ABI publishes five words per record.
+No schema edit is needed for this version. The joined archive passed
+36 harness cases, 24 bypass controls and four independent Rust result
+substitutions. No live device overlay is installed.

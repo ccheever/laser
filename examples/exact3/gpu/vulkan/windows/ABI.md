@@ -101,3 +101,40 @@ need a dispatcher in the integrated queue.
 | gv_windows_sets | Operations 1–4 add a pool, borrow, mark submitted and release. The header has 26 words and each row takes nine. A borrow returning 1 requires pool growth. See sets.lsrk for the field order. |
 | gv_windows_live | Action, live row, retired row, operand row, status, expected old row. Actions 1–6 install, retire, acknowledge destruction, check acquire, check close and replace. |
 | gv_windows_parts | Count, views flag, fences flag, supplied words, output credit, then image records and three semaphore and fence pairs. Appends five words per image and four per slot and reduces credit on success. |
+
+## Storage and fixture calls
+
+The following exports take the same word-slice ABI. They finish in the
+current call except for the Xlib owner's final two close requests. The
+host keeps the backing bytes stable and K controls when rows are live.
+
+| Export | Payload and result |
+|---|---|
+| gv_windows_flight | One descriptor pool per call. Word 0 takes 1 to transfer a recording, 2 to submit, 3 to release. Word 1 is the submitted or completed serial and 2 is the pool. Use the draw positions 23, 26–28 and 37. Sixteen rows from 40 store descriptor, source, destination, framebuffer, encoder, serial, submitted and held. A premature release returns 2 without clearing the row. |
+| gv_windows_context | Generation, loss latch, idle wait, present fence support, injection site and VkResult enter in 0–5. The latch updates in place. Words 6–12 report first loss, loss classification, release eligibility, mode selection and the site, error kind and raw result. |
+| gv_windows_creation | Inputs 0–10 carry surface, old chain, mode selection, format, color space, width, height, usage, transform, requested images and alpha. The create payload in 11–28 carries the handles, minimum count, format, color space, extent, layers, usage, sharing mode, family count, transform, alpha, present mode, clipping, flags, mode count and optional FIFO. |
+| gv_windows_past | Native result and count in 0–1, returned count in 2. The native span begins at 3. Published records begin at 53 and contain id, desired, actual, earliest and margin. SUCCESS and INCOMPLETE publish only the returned prefix. |
+| gv_windows_x_owner | The Xlib header plus reference count at 23. Start with one reference. Action 5 retains and 4 releases. Resume the final release with the ordinary Xlib echo until it finishes. |
+| gv_windows_pixels | Transform, logical size, output size and two consecutive spans of packed RGBA pixels. The destination follows the source. The call projects expected native readback order. It does not submit graphics commands. |
+| gv_windows_front | Displayed image or absent, saved flag, index and suboptimal, next test index and suboptimal, wait result, spare and caller semaphore/fence pairs, returned index and suboptimal, error and chain. Word 4 is the fixture's sequential index stream. |
+| gv_windows_host | Action 0 maps a fault to point, result and count. Action 1 stores or clears a held serial. Action 2 takes renewal, id, logical size, native size and check_attach result. Results start at 8. |
+
+### Surface boundary fixture
+
+The Rust event judge stays independent. K returns the first release
+refusal category and clears its temporary history fields before returning.
+
+* gv_windows_status takes immediate, previous status, injected result and
+  returned result. Word 1 retains a persistent error.
+* gv_windows_arm takes result, simulated and native flags, optional stall
+  (2^32 absent), event count, shown count, state, arm position, serial
+  and remaining misses. The tail holds earlier submission serials.
+* gv_windows_wait takes state, serial, misses, timeout, violation count
+  and reset flag. The tail contains event-tag and serial pairs after
+  arming. State codes 0–4 are pending, signalled, uncertain, unarmed and
+  absent.
+* gv_windows_release takes held-front flag and eight words per event.
+  Each row carries the Rust Event tag, four arguments and three scratch
+  words. A submit expands to one row per wait. Release rule codes 0–3
+  are absent, evidence, closure and loss. The exact event mapping and
+  refusal categories are in oracle/history.in.

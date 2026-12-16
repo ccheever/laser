@@ -142,6 +142,51 @@
         "gv_windows_host"
       ],
       "sha256": "6c3b216f5f18be21c02587e0900367f838a3853b2ac043bf2437247feefbd9f9",
+      "boundary_cases": {
+        "invalidation_persists_per_chain": [
+          "gv_chain_step",
+          "gv_windows_status"
+        ],
+        "seeded_front_reacquisition_requires_another_present_on_that_chain": [
+          "gv_chain_step",
+          "gv_windows_release"
+        ],
+        "seeded_closure_release_needs_queue_idle_and_complete_fences": [
+          "gv_chain_step",
+          "gv_windows_release"
+        ],
+        "seeded_evidence_release_needs_nothing_pending": [
+          "gv_chain_step",
+          "gv_windows_release"
+        ],
+        "seeded_loss_release_needs_confirmed_native_loss": [
+          "gv_chain_step",
+          "gv_windows_release"
+        ],
+        "seeded_release_before_a_queued_present_finished_is_refused": [
+          "gv_chain_step",
+          "gv_windows_arm",
+          "gv_windows_release",
+          "gv_windows_wait"
+        ],
+        "seeded_simulated_fence_signals_when_its_present_finished": [
+          "gv_chain_step",
+          "gv_windows_arm",
+          "gv_windows_wait"
+        ],
+        "seeded_closure_release_needs_an_idle_queue_after_the_present": [
+          "gv_chain_step",
+          "gv_windows_release"
+        ],
+        "seeded_chain_beside_a_live_retired_chain_is_refused": [
+          "gv_windows_live",
+          "gv_windows_release"
+        ],
+        "seeded_acquisition_on_a_retired_chain_is_refused": [
+          "gv_windows_live",
+          "gv_windows_release"
+        ]
+      },
       "rust_substitutions_refused": [
         "pre_transform",
         "from_transform",

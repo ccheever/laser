@@ -10,9 +10,9 @@ all diagnostic strings, native structure fields, pointer lifetimes,
 real fence ordering or pixels.
 
 The inherited two exports provide a stable small test for the combined
-driver. The extended unit includes them once. The 26 vector-producing
+driver. The extended unit includes them once. The 34 vector-producing
 cases and two adapter controls passed against both standalone and joined
-archives. Bypassing each of the 12 exports failed a differential check.
+archives. Bypassing each of the 24 exports failed a differential check.
 The two adapter controls also fail if rotation is bypassed. The shader
 control catches bypass of the shader export.
 
@@ -126,8 +126,10 @@ checks with a live display and pending ticket. All 40 are now refused.
 The wrapper captures the selected results of the stock simulated waits,
 persistent answers, queuing decisions and two retirement traces. The ten
 unchanged boundary test functions assert the original Rust judgments.
-They contribute calls to K, but a queued result alone omits most events
-in a release history. No test row is claimed as fully replayed. The new
+The first pass recorded only projections. The current pass records
+the actual native history for each release judgment and the state before
+each wait, reset, arm and invalidation. The checker extracts all test
+names from the pin and verifies their routes to K from captured calls. The new
 live-row guard borrows the published surface schema, retaining the retired
 chain until an explicit acknowledgement. A mutant allowing destruction
 with just one reference survived until testing the retired-only interval.
@@ -146,14 +148,80 @@ unused output. Two header mutations needed an invalid flag in otherwise
 short buffers to make refusal precedence observable. No consumer source
 is counted in this group's ledger.
 
-## Qualification limits
+## Ownership pass on compiler 3214567e
 
-The 1,082 captures replay in 122 K tests on native optimized, native
-sanitized, Pilot and Wasm. The new files refused 400 seeded changes.
-The inherited 40 refusals retain their historical compiler pin per
-the lead's freeze rule. Sampling 40 changes per file leaves other
-expressions unchecked. Compiler approval counts include residual checks
-and the Wasm replay count includes the tests. No independent review,
-full test-file replay or end-to-end graphics benchmark is claimed.
-The second timing run had higher process peaks and elapsed times under
-load. Use the raw baseline only for this small transform workload.
+The pre-edit standalone, link and benchmark runs succeeded. The compiler
+pin was already current. The baseline had 1,082 vectors and 122 K tests.
+The common driver checked version 2, the complete entry path, zero entry
+errors, passing test statuses and all three native arms. File-level
+iterations selected individual Rust cases in scratch. Each file commit
+has a full run recorded in [checkpoints.csv](oracle/checkpoints.csv).
+
+* The largest file, surface_boundary.rs, supplies the original judge.
+  K holds the live chain, pending presentation, render serial, front image
+  and fence evidence in the borrowed event rows. It clears scratch fields
+  on both acceptance and refusal. This replay scans prior events and costs
+  quadratic time. It is a fixture check, unsuitable for a hot queue path.
+  Separate state transitions handle persistence and simulated fences.
+  Four survivors exposed missing cases for uncertain waits, equal handle
+  bits in separate namespaces, a simulated signal and two outstanding
+  fences. A first attempt used a different chain in the simulated case.
+  Correcting the chain made the mutation observable.
+* The drawer moves sixteen GvViewLease and GvEncoderLease rows through
+  a single K call. A failed release leaves both holdings in place. The
+  rendering oracle observes real PresentTransient fields and SetLease
+  drop. The caller supplies completion evidence and still dispatches the
+  actual native operations. Tests include occupied output and empty keys.
+* WSI carries a GvNativeOutcome including GvError through a one-element
+  borrowed array, and observes loss through GvContextLease. A timeout
+  qualifies for loss handling without flipping the device-loss latch.
+  An initially nonzero release flag caught a stale output mutation.
+* The surface query lends two GvFormatSnapshot rows for blit eligibility.
+  They carry the queried optimal features. This check assumes one sample
+  and does not query an adapter's full image limits. Creation publishes
+  the selected handles, count, geometry, flags and FIFO extension fields.
+* Forty-five readback cases compare packed pixels with the pin's expected
+  bytes. A non-square index pattern distinguishes pixels of the same
+  quadrant. The scaled cases still need an actual GPU sampler.
+* Timing uses a private array of ten records. A seeded callback supplied
+  every prefix length from zero to ten and six native results. Errors
+  leave the publication region unchanged. This does not run a clock.
+* Xlib reference counts control the final window and display release.
+  The oracle observed the final Rc drop, varying size and alias count.
+* The Rust FrontImage fixture supplied 27 combinations of displayed and
+  saved state with three wait outcomes. K preserves the pair through a
+  timeout and uses the shared acquisition row before exchanging handles.
+* The host fixture runs the pinned fault mapping, held completion and
+  attach methods. K chooses the fault site and raw result, completion
+  state and attachment fields. The Rust harness records the call into a
+  synthetic queue. It provides the check_attach response.
+
+## Audit and qualification limits
+
+The four adapter operations are discovered from the Rust fragment.
+A test binding perturbs the K result after the real call. The challenge
+first requires that the adapter returns that perturbed result, then a
+separate run per operation substitutes the corresponding Rust result
+after the K call. All four fail on the designated assertion. The original
+pin tests receive their addressable shader constants from the fixture,
+outside the adapter. The challenge is marked ignored for normal capture
+and run explicitly for the control and four negative runs.
+
+There is no group-local base snapshot, host-side doubling allocator,
+public byte parser, text decoder, floating-point parameter or target
+min/max tie rule in this ABI. Shader bytes are immutable K literals.
+The pixel loans contain packed integers. The seeded tests exercise the
+typed inputs without claiming a million-input parser run. No tested
+arithmetic depends on a Rust overflow profile switch. Host refusal
+strings and Rust platform panics remain outside the tested result codes.
+No source row has been promoted to complete.
+
+The final 1,621 captures replay in 200 tests on each target. Of 680
+current-pin seeded edits, 666 failed checks and 14 are equivalent on the
+private helpers' admitted inputs. See mutation-survivors.tsv for each
+reason. Input hashes cover the exact source, fixed test vectors, module
+dependencies, runner and compiler used by the campaign. The original
+40 refusals remain archived separately under 2f0700f0. These are sampled
+mutations. Current counts exclude the archived results. The [repeat
+benchmark](oracle/rotation-steer.csv) has higher process peaks under
+load. Neither benchmark measures an integrated frame.
