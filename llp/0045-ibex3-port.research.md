@@ -375,3 +375,18 @@ liveness storage was 98,400 bytes. Emission parity is open.
 ones independently from keeping or eliminating the inner
 call. The [Alien study](0046.045-alien.research.md#first-experiment)
 describes the experiment and its negative controls.
+
+## Whole solver under one convention
+
+[observed] [LLP 0046.044.000](0046.044.000-whole-solver.rfc.md#assessment)
+compares a single 179-instruction graph with portable K and
+Rust. All 475 real calls and 46 additional bit-oracle calls
+agree. All 17 memory sites still need bounds evidence.
+A separate fixed hand routine called from Rust took 20–23%
+less time than unsplit K. Its integrated liveness took 2–4%
+more time than compact Rust. The matched safe Rust schedule
+was too close to settle parity. No native graph was selected.
+
+[inferred] Retain Rust. Study validated storage across the
+construction and traversal boundary before adding more
+instruction forms for this workload.

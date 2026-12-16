@@ -842,3 +842,58 @@ Zero counts are missing coverage. The [focused tests](../../../crates/laser-pilo
 include the empty, invalid, self-read and overlapping cases.
 This is a correctness experiment. It neither runs the graphs
 natively nor measures speed.
+
+## Whole solver
+
+[LLP 0046.044.000](../../../llp/0046.044.000-whole-solver.rfc.md)
+pushes validation, every pass, exception edges and the stopping
+rule into [one graph](solver.lsrm). The portable body is
+[solve](carry.lsrk). The preceding `--regions` command also runs
+this graph with 475 application calls and 46 cases from an
+independent bitwise calculation. It runs the [three panel
+challenges](../../direct/holdouts) with Rust expectations.
+It requires each proposed word to match LLVM. Replay includes
+every edited element as well as the return value.
+
+To run the separate hardware experiment on Apple Arm64, use
+the same environment as the indexed experiment.
+
+```sh
+out=$(mktemp -d)
+python3 -B examples/ibex3/bytecode/sweep.py "$IBEX" --whole --csv "$out/whole.csv"
+```
+
+This adds a trusted, fixed [hand routine](solver_reference.s)
+called from [Rust](whole.rs). Only the frozen assembly file
+is eligible for this control. The driver checks its digest,
+three ABI instructions and the full 179-word body against
+the graph and LLVM, then checks linked words and direct
+calls in both the prepared and integrated callers. The
+graph remains inspection-only. The control retains all input
+validation and omits the interpreter's per-access checks.
+Both listings share an author.
+
+In [the paired times](whole.csv) the second side of each
+new comparison is Rust calling that assembly. The existing
+harness calls the integrated variant `kwhole` and labels
+the second side `K` in raw allocator output. Neither denotes
+native K execution of this graph. The [memory report](whole-memory.csv)
+records allocation calls and extra peak live bytes.
+
+| Pair | First side |
+| --- | --- |
+| `rows_whole` | Checked safe Rust with full scratch scan and uniform adjacent carry |
+| `rows_whole_carry` | Checked safe Rust with a distinct common path and early dirty exit |
+| `rows_whole_k` | Ordinary unsplit release K |
+| `rows_whole_indexed` | K with the indexed reverse loop |
+| `rows_whole_hand` | Rust calling the indexed hand loop |
+| `live_direct_kwhole` | Full scratch scan and uniform carry in safe Rust |
+| `live_internal_kwhole` | Prepared Rust trusting construction |
+| `live_tuned_kwhole` | Compact native-set Rust |
+| `live_kwhole` | Original Rust traversal rebuilt for the harness |
+
+Replace `live` by `analysis` or `emit` for function analysis
+or C generation. The latter two use shipping Cargo Rust
+for the original comparison. The emitted C is compared
+byte for byte. Timing ends before the C runs. Batch sizes
+and noise controls follow the indexed trial.

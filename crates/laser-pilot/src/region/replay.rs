@@ -222,6 +222,27 @@ impl Machine {
         sum & w.mask()
     }
 
+    fn add_offset(&mut self, d: usize, a: usize, scaled: u128, params: &[Param]) -> Result<()> {
+        let origin = self.origin[a];
+        // Scalar ADD wraps at 64 bits. An address must fit without truncation.
+        let value = self.bits[a] + scaled;
+        if origin.is_some() && value > Width::X.mask() {
+            return Err("address computation would wrap".into());
+        }
+        if let Some(i) = origin
+            && value > self.data[i].len() as u128
+        {
+            return Err(format!(
+                "{} scaled address {value} exceeds {} bytes",
+                params[i].name,
+                self.data[i].len()
+            ));
+        }
+        self.bits[d] = value & Width::X.mask();
+        self.origin[d] = origin;
+        Ok(())
+    }
+
     // Edge 0 is taken for an unconditional instruction. A conditional
     // branch uses index 1 for fallthrough even when the targets coincide.
     fn step(&mut self, op: Op, params: &[Param], claim: Option<&str>) -> Result<usize> {
@@ -233,6 +254,7 @@ impl Machine {
                 let taken = match test {
                     Test::Always => true,
                     Test::Zero(r, w, zero) => (self.bits[r] & w.mask() == 0) == zero,
+                    Test::BitZero(r, n, zero) => (self.bits[r] & (1u128 << n) == 0) == zero,
                     Test::Bit(r, value) => (self.bits[r] != 0) == value,
                 };
                 return Ok((!taken) as usize);
@@ -240,26 +262,17 @@ impl Machine {
             Memory(m) => self.access(m, params, claim)?,
             Move(d, k) => self.write(d, k as u128),
             Lsr(d, a, k) => self.write(d, ((self.bits[a] as u32) >> k) as u128),
-            Add(d, a, b, k) => {
-                let origin = self.origin[a];
-                // Scalar ADD wraps at 64 bits. For an address require
-                // exact scaling *and* addition before accepting a cursor.
-                let scaled = self.bits[b] << k;
-                let value = self.bits[a] + scaled;
-                if origin.is_some() && value > x {
-                    return Err("address computation would wrap".into());
-                }
-                if let Some(i) = origin
-                    && value > self.data[i].len() as u128
-                {
-                    return Err(format!(
-                        "{} scaled address {value} exceeds {} bytes",
-                        params[i].name,
-                        self.data[i].len()
-                    ));
-                }
-                self.bits[d] = value & x;
-                self.origin[d] = origin;
+            Add(d, a, b, k) => self.add_offset(d, a, self.bits[b] << k, params)?,
+            AddImm(d, a, k) => self.add_offset(d, a, k as u128, params)?,
+            Lsl(d, a, b) => self.write(d, (self.bits[a] << (self.bits[b] & 63)) & x),
+            Splat(d, byte) => self.write(d, u128::from_le_bytes([byte; 16])),
+            Extract(d, a, n) => self.write(d, (self.bits[a] >> (64 * n)) & x),
+            Insert(d, a, n) => {
+                let shift = 64 * n;
+                self.write(
+                    d,
+                    (self.bits[d] & !(x << shift)) | ((self.bits[a] & x) << shift),
+                )
             }
             Sub(d, a, k, flags) => {
                 let value = if flags {

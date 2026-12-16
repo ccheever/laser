@@ -1,5 +1,7 @@
 //! @ref LLP 0046.037#revision — propagate from uses to predecessors.
 //! This oracle neither sweeps in order nor tests for a stable pass.
+#[cfg(feature = "whole")]
+use super::whole;
 use super::{Graph, State, carry, exact, plain, portable, replay};
 use std::collections::VecDeque;
 
@@ -38,37 +40,7 @@ fn closure(g: &Graph) -> State {
     [inside, after]
 }
 
-// Bit-at-a-time snapshot oracle for small graphs. A self edge sees the
-// old input until every contribution for that row has been evaluated.
-fn snapshots(g: &Graph) -> Vec<State> {
-    let mut s = g.empty();
-    let mut log = vec![];
-    for _ in 0..g.budget() {
-        let old = s.clone();
-        for (i, &[a, b, start, end]) in g.rows.iter().enumerate().rev() {
-            for bit in 0..256u32 {
-                let j = (bit / 64) as usize;
-                let mask = 1u64 << (bit % 64);
-                let has = |t: u32| t != u32::MAX && s[0][t as usize / 4][j] & mask != 0;
-                let normal = (has(a) || has(b)) && g.defs[i][j] & mask == 0;
-                let exception = g.edges[start as usize / 2..end as usize / 2]
-                    .iter()
-                    .any(|&[h, r]| r != bit && has(h));
-                if normal || exception {
-                    s[1][i][j] |= mask;
-                }
-                if normal || exception || g.uses[i][j] & mask != 0 {
-                    s[0][i][j] |= mask;
-                }
-            }
-        }
-        log.push(s.clone());
-        if s == old {
-            return log;
-        }
-    }
-    panic!("snapshot oracle did not converge");
-}
+include!("walk_snapshots.rs");
 
 pub fn check(g: &Graph, trace: Option<&[State]>) {
     let want = closure(g);
@@ -96,15 +68,6 @@ pub fn check(g: &Graph, trace: Option<&[State]>) {
     }
 }
 
-fn graph(n: usize) -> Graph {
-    Graph {
-        rows: vec![[u32::MAX, u32::MAX, 0, 0]; n],
-        edges: vec![],
-        uses: vec![[0; 4]; n],
-        defs: vec![[0; 4]; n],
-    }
-}
-
 pub fn cases() {
     for width in [2, 4] {
         let last = (u32::MAX / width) as usize;
@@ -112,7 +75,7 @@ pub fn cases() {
         assert_eq!(super::flow::words(last + 1, width), None);
         assert_eq!(super::flow::words(usize::MAX, width), None);
     }
-    check(&graph(0), None);
+    unusual(|g, log| check(g, Some(log)));
     check(&graph(4), None);
     let mut self_edge = graph(1);
     self_edge.rows[0][0] = 0;
@@ -214,6 +177,8 @@ pub fn cases() {
     malformed!(portable);
     malformed!(exact);
     malformed!(replay);
+    #[cfg(feature = "whole")]
+    malformed!(whole);
     let mut seed = 37u64;
     let mut random = || {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);

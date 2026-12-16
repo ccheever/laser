@@ -1,0 +1,40 @@
+machine arm64 cycle:
+  bind x0=base(links)
+  bind w1=len(links)
+  bind w2=start
+  bind x3=limit
+  returns x4
+  start:
+    mov x4, #0
+    cmp w2, w1
+    b.hs invalid
+    add x5, x3, #1
+    cbz x5, invalid
+    cbz x3, stop
+    lsr w2, w2, #0
+    lsr w6, w2, #0
+  step:
+    cmp w2, w1
+    b.hs invalid
+    add x7, x0, x2, lsl #2
+    ldr w2, [x7]
+    cmp w6, w1
+    b.hs invalid
+    add x7, x0, x6, lsl #2
+    ldr w6, [x7]
+    cmp w6, w1
+    b.hs invalid
+    add x7, x0, x6, lsl #2
+    ldr w6, [x7]
+    add x4, x4, #1
+    cmp w2, w6
+    b.eq stop
+    subs x3, x3, #1
+    b.ne step
+    mov x4, #0
+  stop:
+    ret
+  invalid:
+    mov x4, #0
+    sub x4, x4, #1
+    ret

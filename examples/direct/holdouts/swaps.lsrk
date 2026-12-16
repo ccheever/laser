@@ -1,0 +1,16 @@
+// @ref LLP 0046.044.000#holdouts — validate the entire batch before editing.
+fn swaps(edit a:Slice[u64], pairs:Slice[u32])->u32:
+  facets no_gc, fuel
+  if (pairs.len&1)!=0: return 0
+  for i in 0..<pairs.len:
+    if pairs[i]>=a.len: return 0
+  var j:u32=0
+  while j<pairs.len:
+    invariant j<=pairs.len
+    let p=pairs[j]
+    let q=pairs[j+1]
+    let old=a[p]
+    a[p]=a[q]
+    a[q]=old
+    j=j+2
+  return 1

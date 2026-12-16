@@ -1,0 +1,47 @@
+machine arm64 chain:
+  bind x0=base(links)
+  bind w1=len(links)
+  bind w2=start
+  bind w3=limit
+  returns x4
+  start:
+    cmn w2, #1
+    b.eq validate
+    cmp w2, w1
+    b.hs invalid
+  validate:
+    add x5, x0, #0
+    lsr w6, w1, #0
+    cbz w6, ready
+  check:
+    ldr w7, [x5], #4
+    cmn w7, #1
+    b.eq next
+    cmp w7, w1
+    b.hs invalid
+  next:
+    subs x6, x6, #1
+    b.ne check
+  ready:
+    lsr w2, w2, #0
+    mov x4, #0
+  step:
+    cmn w2, #1
+    b.eq done
+    cmp w4, w3
+    b.eq over
+    cmp w4, w1
+    b.eq over
+    add x5, x0, x2, lsl #2
+    ldr w2, [x5]
+    add x4, x4, #1
+    b step
+  over:
+    lsr w3, w3, #0
+    add x4, x3, #1
+  done:
+    ret
+  invalid:
+    mov x4, #0
+    sub x4, x4, #1
+    ret

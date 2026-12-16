@@ -180,7 +180,9 @@ def analyzer(text, name, broad=False):
             return body[:i]+compact+body[j:]+"\n"+text[i:j].replace("fn compute_liveness(","fn original_liveness(")
         return body[:i]+(HERE/"walk_tuned.rs").read_text()+body[j:]
     body += "\n"+text[i:j].replace("fn compute_liveness(","fn original_liveness(")
-    if name in RUST:
+    if name=="scheduled":
+        call="flow::scheduled(&g,&mut state,bound)"
+    elif name in RUST:
         mode = "true,false" if broad and name == "prepared" else RUST[name]
         call = f"flow::solve::<{mode}>(&g,&mut state,bound)"
     else:
@@ -189,7 +191,7 @@ def analyzer(text, name, broad=False):
     return body[:i]+header+REPLACE.replace("RUN",call)+body[j:]
 
 
-def compile_engines(root, w, libs, broad=False):
+def compile_engines(root, w, libs, broad=False, whole=False):
     src = w/"ibex-aot/src"
     shutil.copytree(root/"crates/ibex-aot/src",src)
     (w/"ibex-vm").symlink_to(root/"crates/ibex-vm",target_is_directory=True)
@@ -201,7 +203,9 @@ def compile_engines(root, w, libs, broad=False):
     [libc] = deps.glob("liblibc-*.rlib")
     for file in ("walk_graph.rs","pairs.rs","walk.rs"):
         shutil.copy(HERE/file,w)
-    for name in CRATES:
+    if whole:
+        shutil.copy(HERE/"whole.rs",w)
+    for name in CRATES + (["scheduled", "kwhole"] if whole else []):
         path.write_text(analyzer(text,name,broad))
         args = FLAGS+["--crate-name",name,"--crate-type=rlib","-C","linker-plugin-lto",
                      "-L",f"dependency={deps}","--extern","libc="+str(libc),
@@ -213,18 +217,21 @@ def compile_engines(root, w, libs, broad=False):
         print("built",name,flush=True)
 
 
-def link(w, libs, order, broad=False, sweep=False, proved_reverse=False, indexed=False):
+def link(w, libs, order, broad=False, sweep=False, proved_reverse=False, indexed=False, whole=False):
     cmd = FLAGS + ["-C", "lto=fat", "-L", f"dependency={libs['ibex_aot'].parent}", "-L", "."]
     if order == "memory":
         cmd += ["--cfg", 'feature="memory"']
     if broad:
         cmd += ["--cfg", 'feature="broad"', "--cfg", 'feature="raw_batches"', "-l", "static=prior"]
     crates = ["ibex_bc", "ibex_aot", *CRATES]
+    if whole:
+        crates.extend(["scheduled","kwhole"])
+        cmd += ["--cfg",'feature="whole"']
     for k in (crates[::-1] if order == "reverse" else crates):
         cmd += ["--extern", f"{k}={libs[k]}"]
     for n in (K[::-1] if order == "reverse" else K):
         cmd += ["-l", "static=" + n]
-    for f in ("walk_checks.rs","walk.rs"):
+    for f in ("walk_checks.rs","walk_snapshots.rs","walk.rs"):
         shutil.copy(HERE/f,w)
     if proved_reverse:
         cmd += ["--cfg", 'feature="proved_reverse"']
@@ -233,7 +240,12 @@ def link(w, libs, order, broad=False, sweep=False, proved_reverse=False, indexed
         cmd += ["--cfg",'feature="indexed"']
     if sweep:
         shutil.copy(HERE/"sweep_compare.rs", w)
-        cmd += ["--cfg",'feature="sweep"',"-C","link-arg=call.o","-C","link-arg=reference.o"]
+        cmd += ["--cfg",'feature="sweep"']
+        objects = ["call.o","reference.o"]
+        if whole:
+            objects.insert(2 if order=="reverse" else 0,"solver.o")
+        for obj in objects:
+            cmd += ["-C","link-arg="+obj]
     exe = w/order
     subprocess.run(cmd+["walk.rs","-o",exe],cwd=w,check=True)
     return exe
@@ -362,7 +374,8 @@ def inspect(exe, packet):
     data = exe.read_bytes()
     symbols = subprocess.check_output(["llvm-nm","-n",exe],text=True)
     rust = [s.split()[-1] for s in symbols.splitlines()
-            if s.endswith("7analyze16compute_liveness") or "7analyze4flow5solve" in s]
+            if s.endswith("7analyze16compute_liveness") or "7analyze4flow5solve" in s
+            or "7analyze4flow9scheduled" in s]
     require(any("control7analyze16" in s for s in rust), "missing Rust comparison")
     addresses = []
     for symbol in [f"_{name}_solve" for name in K]+rust:

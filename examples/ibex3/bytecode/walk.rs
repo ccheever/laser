@@ -13,6 +13,8 @@ mod replay;
 #[cfg(feature = "sweep")]
 mod sweep_compare;
 mod walk_checks;
+#[cfg(feature = "whole")]
+mod whole;
 
 use control::analyze::{
     self as a,
@@ -45,7 +47,13 @@ solver!(exact);
 solver!(replay);
 #[cfg(feature = "broad")]
 solver!(prior);
+#[cfg(feature = "whole")]
+solver!(whole);
 const SOLVERS: &[Solver] = &[
+    #[cfg(feature = "whole")]
+    whole,
+    #[cfg(feature = "whole")]
+    flow::scheduled,
     #[cfg(feature = "sweep")]
     sweep_compare::solve::<0>,
     #[cfg(feature = "sweep")]
@@ -192,6 +200,20 @@ fn main() {
             flow::solve::<false, false>
         };
         for (label, left, right) in [
+            #[cfg(feature = "whole")]
+            ("rows_whole", flow::scheduled as Solver, whole as Solver),
+            #[cfg(feature = "whole")]
+            ("rows_whole_carry", carried as Solver, whole as Solver),
+            #[cfg(feature = "whole")]
+            ("rows_whole_k", carry as Solver, whole as Solver),
+            #[cfg(feature = "whole")]
+            ("rows_whole_indexed", exact as Solver, whole as Solver),
+            #[cfg(feature = "whole")]
+            (
+                "rows_whole_hand",
+                sweep_compare::solve::<1> as Solver,
+                whole as Solver,
+            ),
             #[cfg(feature = "sweep")]
             (
                 "rows_split",
@@ -341,6 +363,8 @@ fn main() {
         evaluate!(prepared);
         evaluate!(kplain, flat);
         evaluate!(kcarry, carried);
+        #[cfg(feature = "whole")]
+        evaluate!(kwhole, scheduled);
         #[cfg(not(feature = "broad"))]
         {
             evaluate!(kportable, flat);

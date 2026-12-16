@@ -1,5 +1,6 @@
-"""LLP 0046.041. Replay two closed Arm64 schedules on Ibex3 3b2d0647."""
+"""Replay K machine regions and compare Arm64 schedules on Ibex3 3b2d0647."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -251,11 +252,24 @@ int main(void) {
     print("witness and failure writes passed")
 
 
+def direct_calls(data,caller,dest):
+    addr,code=linked_words(data,[caller])[caller]
+    calls=[]
+    for i,raw in enumerate(code):
+        word=int(raw,16)
+        if word>>26==0b100101: # BL, PC-relative signed word displacement
+            offset=((word&0x3ffffff)^0x2000000)-0x2000000
+            if addr+4*(i+offset)==dest:
+                calls.append(4*i)
+    require(calls, f"{caller} bypassed {hex(dest)}")
+    return calls
+
+
 def linked(exe,packets,indexed=False):
     data=exe.read_bytes()
-    # This assembly input is last in __text. The linker can leave
-    # zero padding after it. Check the frozen 17 words and account
-    # separately for every trailing word. K symbols have no allowance.
+    # A final assembly input can have linker padding in __text.
+    # Check every frozen word and account for the padding separately.
+    # K symbols have no allowance.
     hand="_reference_join" if indexed else "_reference_sweep"
     n=27 if indexed else 17
     _,ref=linked_words(data,[hand])[hand]
@@ -278,15 +292,7 @@ def linked(exe,packets,indexed=False):
         if not (indexed and name=="prior"):
             callers.append("_"+name+"_try_rows")
         for caller in callers:
-            addr,code=linked_words(data,[caller])[caller]
-            calls=[]
-            for i,raw in enumerate(code):
-                word=int(raw,16)
-                if word>>26==0b100101: # BL, PC-relative signed word displacement
-                    offset=((word&0x3ffffff)^0x2000000)-0x2000000
-                    if addr+4*(i+offset)==dest:
-                        calls.append(4*i)
-            require(calls, f"{caller} bypassed {symbol}")
+            calls=direct_calls(data,caller,dest)
             print(exe.name,caller,"direct call offsets",calls,report)
     return result
 
@@ -374,7 +380,7 @@ def lengths(w,path,packet,root,tools,apps,indexed=False):
 
 def region_cases(w,root,tools,apps):
     from words import FLAGS
-    for f in ("walk_graph.rs","region_cases.rs"):
+    for f in ("walk_graph.rs","walk_snapshots.rs","region_cases.rs"):
         shutil.copy(HERE/f,w)
     text=(root/"crates/ibex-aot/src/analyze.rs").read_text()
     a=text.index("pub(crate) fn op_normal_succs(")
@@ -384,8 +390,15 @@ def region_cases(w,root,tools,apps):
     for lib in ("ibex_bc","ibex_aot"):
         flags+=["--extern",f"{lib}={tools[lib]}"]
     subprocess.run(flags,cwd=w,check=True)
-    with (w/"join.cases").open("w") as out:
+    with (w/"capture").open("w") as out:
         subprocess.run([w/"region_cases",*apps],cwd=w,stdout=out,check=True)
+    with (w/"join.cases").open("w") as joins, (w/"solver.cases").open("w") as solver:
+        with (w/"capture").open() as cases:
+            for line in cases:
+                if line.startswith("solve "):
+                    solver.write(line[6:])
+                else:
+                    joins.write(line)
 
 
 def assembled(w,text):
@@ -398,8 +411,81 @@ def assembled(w,text):
     return ["0x"+data[i:i+4][::-1].hex() for i in range(0,len(data),4)]
 
 
+def solver_region(w):
+    graph=HERE/"solver.lsrm"
+    packet=json.loads(subprocess.check_output([
+        LASER,"query","region",HERE/"carry.lsrk",graph,"--json","--strict",
+        "--budgets","10000000","10000000","--replay",w/"solver.cases"]))
+    require(not packet["diagnostics"] and not packet["linked"] and not packet["proved"]
+            and not packet["selectable"],"unexpected solver evidence")
+    require(packet["pilot_cases"]==packet["expected_cases"]==packet["boundary"]["entries"]==521,
+            "incomplete solver replay")
+    require(packet["boundary"]["input_locations"]==13,"solver convention")
+    words=[site["word"] for site in packet["code"]]
+    body=graph.read_text().split("  start:\n",1)[1]
+    require(len(words)==179 and words==assembled(w,body),"solver assembler mismatch")
+    memory=[s for s in packet["code"] if s["memory"]]
+    require(len(memory)==17 and all(s["visits"] for s in memory),"missing solver memory sites")
+    print("solver",475,"app and",46,"bit-oracle calls",len(words),"words",sum(s["visits"] for s in memory),"accesses",
+          "open offsets",[s["offset"] for s in memory if not s["memory"]["span"]],
+          "unvisited labels",[s["label"] for s in packet["code"] if s["label"] and not s["visits"]])
+    return words
+
+
+def fixed_solver(w,words):
+    # Only the separately reviewed, frozen comparator enters the native build.
+    # The proposed region supplies comparison words, never assembly input.
+    src=(HERE/"solver_reference.s").read_bytes()
+    require(hashlib.sha256(src).hexdigest()==
+            "f45d3a56fec39f2a169c95fd10b92c0f51f0fbaed25080569004840a40a70245","review solver control")
+    expected=["0xa94027e8","0xa9412fea","0xf94013ec",*words]
+    require(assembled(w,src.decode())==expected,"control or adapter drift")
+    subprocess.run(["clang","-x","assembler","-c","-","-o",w/"solver.o"],input=src,check=True)
+    return expected
+
+
+def linked_solver(exe,expected):
+    symbol="_reference_solve"
+    data=exe.read_bytes()
+    address,actual=linked_words(data,[symbol])[symbol]
+    n=len(expected)
+    require(actual[:n]==expected and all(x=="0x00000000" for x in actual[n:]),"solver control drift")
+    symbols=subprocess.check_output(["llvm-nm","-n",exe],text=True).splitlines()
+    for tail in ["4walk5whole","6kwhole7analyze16compute_liveness"]:
+        [caller]=[line.split()[-1] for line in symbols if line.endswith(tail)]
+        calls=direct_calls(data,caller,address)
+        print(exe.name,caller,"direct solver calls",calls)
+    print(exe.name,symbol,hex(address),"bytes",4*n,"padding",4*(len(actual)-n))
+    return address
+
+
+def holdouts(w):
+    from words import FLAGS
+    d=HERE.parents[1]/"direct"/"holdouts"
+    subprocess.run(FLAGS+[d/"oracle.rs","-o",w/"oracle"],cwd=w,check=True)
+    subprocess.run([w/"oracle"],cwd=w,check=True)
+    for name,count in [("swaps",5698),("chain",4200),("cycle",4900)]:
+        graph=d/(name+".lsrm")
+        packet=json.loads(subprocess.check_output([
+            LASER,"query","region",d/(name+".lsrk"),graph,"--json","--strict",
+            "--replay",w/(name+".cases")]))
+        require(count==packet["pilot_cases"]==packet["expected_cases"],"incomplete holdout")
+        require(not any(packet[k] for k in ("diagnostics","selectable","linked","proved")),
+                "unexpected holdout evidence")
+        code=packet["code"]
+        body=graph.read_text().split("  start:\n",1)[1]
+        require([s["word"] for s in code]==assembled(w,body),"holdout encoding mismatch")
+        require(all(s["visits"] for s in code),"unvisited holdout instruction")
+        print(name,count,"cases",len(code),"words","open offsets",
+              [s["offset"] for s in code if s["memory"] and not s["memory"]["span"]],
+              "unvisited edges",[(s["offset"],e["kind"]) for s in code for e in s["edges"]
+                                  if not e["visits"]])
+
+
 def regions(w,root,tools,apps):
+    holdouts(w)
     region_cases(w,root,tools,apps)
+    solver_region(w)
     base=(HERE/"join.lsrm").read_text()
     alternate=early((HERE/"join.lsrk").read_text())
     ops=re.findall(r'"([^"]+)"',next(s for s in alternate.splitlines() if "unsafe asm" in s))
@@ -453,21 +539,28 @@ def run(args,w):
         return regions(w,root,libs,apps)
     walk.check_model()
     indexed=getattr(args,"indexed",False)
+    whole=getattr(args,"whole",False)
+    count=103 if whole else 86
+    if whole:
+        region_cases(w,root,libs,apps)
+        expected=fixed_solver(w,solver_region(w))
     packets=build(w,args.proved,indexed)
     if not indexed:
         witness(w)
         shapes(w)
     adapter="join_call.c" if indexed else "sweep_call.c"
     subprocess.run(["clang","-O3","-std=c11","-c",HERE/adapter,"-o",w/"call.o"],check=True)
-    walk.compile_engines(root,w,libs,True)
+    walk.compile_engines(root,w,libs,True,whole)
     walk.check_fallback(root,w,libs,apps)
     layouts={}
     for order in ("memory","normal","reverse"):
-        exe=walk.link(w,libs,order,True,True,args.proved,indexed)
+        exe=walk.link(w,libs,order,True,True,args.proved,indexed,whole)
         layouts[order]=walk.inspect(exe,None)+linked(exe,packets,indexed)
+        if whole:
+            layouts[order].insert(0,linked_solver(exe,expected))
         subprocess.run([exe,"check",*apps],check=True)
         if order=="memory":
-            walk.memory(exe,apps,86)
+            walk.memory(exe,apps,count)
     # The forced control shares a static library position in both
     # images. Require movement for every primary solver and leaf.
     n=len(layouts["normal"])-int(args.proved)
@@ -475,7 +568,7 @@ def run(args,w):
             "stationary solver or leaf")
     if not indexed:
         check_proof(w,packets)
-    walk.measure(w,apps,86,args.csv)
+    walk.measure(w,apps,count,args.csv)
     if args.lengths:
         lengths(w,args.lengths,packets["exact"],root,libs,apps,indexed)
 
@@ -484,12 +577,17 @@ if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ibex",type=Path)
     parser.add_argument("--regions",action="store_true",help="compare region replay with Pilot and Rust")
+    parser.add_argument("--whole",action="store_true",help="include the fixed solver control")
     parser.add_argument("--proved",action="store_true")
     parser.add_argument("--indexed",action="store_true")
     parser.add_argument("--csv",type=Path)
     parser.add_argument("--lengths",type=Path)
     with tempfile.TemporaryDirectory() as wd:
         args=parser.parse_args()
+        if args.whole:
+            if args.lengths:
+                parser.error("--whole excludes the run-length experiment")
+            args.indexed=True
         if args.regions and (args.indexed or args.proved or args.csv or args.lengths):
             parser.error("--regions is a separate replay experiment")
         if args.indexed:

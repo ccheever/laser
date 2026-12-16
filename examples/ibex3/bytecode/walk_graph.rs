@@ -177,9 +177,88 @@ pub fn solve<const CARRY: bool, const CHECK: bool>(
             #[cfg(feature = "region_cases")]
             super::finish(g, i, incoming, after, previous, changes);
         }
+        #[cfg(feature = "region_cases")]
+        super::whole(
+            g,
+            pass,
+            if diff == 0 && changes == [0; 4] {
+                pass
+            } else {
+                0
+            },
+            incoming,
+            after,
+        );
         if diff == 0 && changes == [0; 4] {
             return pass;
         }
+    }
+    0
+}
+
+// @ref LLP 0046.044.000#revision — safe Rust with the same work as
+// the hand control. Check all scratch, carry across any adjacent left
+// edge, keep four change accumulators and process all rows uniformly.
+pub fn scheduled(g: &Graph, state: &mut State, limit: u64) -> u64 {
+    let n = g.rows.len();
+    let [incoming, after] = state;
+    if limit == u64::MAX || incoming.len() != n || after.len() != n || !g.valid() {
+        return u64::MAX;
+    }
+    let mut dirty = [0; 4];
+    let mut change = [0; 4];
+    for ((u, x), y) in g.uses.iter().zip(incoming.iter()).zip(after.iter()) {
+        for j in 0..4 {
+            dirty[j] |= x[j] | y[j];
+            change[j] |= u[j];
+        }
+    }
+    if dirty != [0; 4] {
+        return u64::MAX;
+    }
+    for pass in 1..=limit {
+        let mut carry = [0; 4];
+        for i in (0..n).rev() {
+            let [a, b, lo, hi] = g.rows[i];
+            if a as usize != 4 * (i + 1) {
+                carry = if a == u32::MAX {
+                    [0; 4]
+                } else {
+                    incoming[(a / 4) as usize]
+                };
+            }
+            if b != u32::MAX {
+                let right = incoming[(b / 4) as usize];
+                for j in 0..4 {
+                    carry[j] |= right[j];
+                }
+            }
+            let mut bits = carry;
+            for j in 0..4 {
+                bits[j] &= !g.defs[i][j];
+            }
+            if lo != hi {
+                for &[h, r] in &g.edges[(lo / 2) as usize..(hi / 2) as usize] {
+                    let mut ex = incoming[(h / 4) as usize];
+                    if r < 256 {
+                        ex[(r / 64) as usize] &= !(1u64 << (r % 64));
+                    }
+                    for j in 0..4 {
+                        bits[j] |= ex[j];
+                    }
+                }
+            }
+            for j in 0..4 {
+                carry[j] = bits[j] | g.uses[i][j];
+                change[j] |= bits[j] ^ after[i][j];
+            }
+            after[i] = bits;
+            incoming[i] = carry;
+        }
+        if change == [0; 4] {
+            return pass;
+        }
+        change = [0; 4];
     }
     0
 }

@@ -576,6 +576,15 @@ use **bytes**. Only an edit admits stores. Scalars and flat
 records of u32 and u64 can be returned. A Q result supplies
 two consecutive u64 fields.
 
+[The whole solver](../ibex3/bytecode/solver.lsrm) adds examples of
+`tbz` and `tbnz`, X immediate `add`, variable X `lsl`, vector byte
+`movi`, `umov` and `ins`. A bit test reads only the named bit.
+The shift count uses the low six bits. `ins v17.d[1], x15`
+preserves the low lane, so initialize the entire vector first.
+A byte splat such as `movi v17.16b, #0` defines all lanes.
+The immediate form of `add` preserves a cursor's loan. Replay
+rejects movement past its end. Ordinary integer addition wraps.
+
 The query reports offsets in bytes, proposed instruction
 words, register views, live inputs, flag producers, edge
 facts, memory footprints and obligations. `open` means
@@ -621,7 +630,7 @@ memory instruction itself on a previous loop iteration.
 An absent span leaves an obligation open. `--strict` checks
 the structural diagnostics. It does not require a span at
 every access. Zero replays give no dynamic evidence. At most
-128 words are analyzed for these relations. A bounded pass
+256 words are analyzed for these relations. A bounded pass
 can leave unsupported candidates open. The boundary report
 counts calls and describes entry and result locations. It
 does not infer caller cost. All guards and native choices

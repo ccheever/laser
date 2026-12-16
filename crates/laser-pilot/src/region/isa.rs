@@ -77,6 +77,15 @@ fn vec_reg(s: &str) -> Result<Reg> {
         .ok_or("expected vN.16b")?;
     reg(&format!("q{n}"), Q)
 }
+fn lane(s: &str) -> Result<(Reg, u32)> {
+    let (v, n) = s.split_once(".d[").ok_or("expected vN.d[0] or vN.d[1]")?;
+    let lane = match n {
+        "0]" => 0,
+        "1]" => 1,
+        _ => return Err("invalid doubleword lane".into()),
+    };
+    Ok((vec_reg(&format!("{v}.16b"))?, lane))
+}
 fn imm(s: &str, max: u32) -> Result<u32> {
     s.strip_prefix('#')
         .and_then(|s| s.parse().ok())
@@ -89,6 +98,7 @@ pub(super) enum Test {
     Always,
     Bit(Reg, bool),
     Zero(Reg, Width, bool),
+    BitZero(Reg, u32, bool),
 }
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Logic {
@@ -135,6 +145,12 @@ pub(super) enum Op {
     Ret,
     Branch(Test, usize),
     Move(Reg, u32),
+    // @ref LLP 0046.044.000#experiment — data movement remains explicit.
+    Splat(Reg, u8),
+    Extract(Reg, Reg, u32),
+    Insert(Reg, Reg, u32),
+    Lsl(Reg, Reg, Reg),
+    AddImm(Reg, Reg, u32),
     Lsr(Reg, Reg, u32),
     Add(Reg, Reg, Reg, u32),
     Sub(Reg, Reg, u32, bool),
@@ -185,6 +201,54 @@ pub(super) fn parse(s: &str, pc: usize, labels: &Labels) -> Result<(Op, u32)> {
                 Branch(Test::Zero(r, w, op == "cbz"), to),
                 code | ((op == "cbnz") as u32) << 24 | ((rel(to) & 0x7ffff) << 5) | r as u32,
             )
+        }
+        ("tbz" | "tbnz", [a, k, l]) => {
+            let (a, w) = gp(a)?;
+            let k = imm(k, if w == W { 31 } else { 63 })?;
+            let to = dest(l)?;
+            // The current region cap is tighter, but this encoder must
+            // remain exact if that cap is raised.
+            let distance = to as i128 - pc as i128;
+            if !(-8192..8192).contains(&distance) {
+                return Err("bit-test branch outside signed 14-bit range".into());
+            }
+            let code = 0x36000000 | ((op == "tbnz") as u32) << 24 | (k >> 5) << 31 | (k & 31) << 19;
+            (
+                Branch(Test::BitZero(a, k, op == "tbz"), to),
+                code | ((rel(to) & 0x3fff) << 5) | a as u32,
+            )
+        }
+        ("movi", [d, k]) => {
+            let d = vec_reg(d)?;
+            let k = imm(k, 255)?;
+            (
+                Splat(d, k as u8),
+                0x4f00e400 | ((k & 224) << 11) | ((k & 31) << 5) | (d - VECTOR) as u32,
+            )
+        }
+        ("umov", [d, a]) => {
+            let d = reg(d, X)?;
+            let (a, n) = lane(a)?;
+            (
+                Extract(d, a, n),
+                0x4e083c00 | n << 20 | fields(d, a - VECTOR, 0),
+            )
+        }
+        ("ins", [d, a]) => {
+            let (d, n) = lane(d)?;
+            let a = reg(a, X)?;
+            (
+                Insert(d, a, n),
+                0x4e081c00 | n << 20 | fields(d - VECTOR, a, 0),
+            )
+        }
+        ("lsl", [d, a, b]) => {
+            let (d, a, b) = (reg(d, X)?, reg(a, X)?, reg(b, X)?);
+            (Lsl(d, a, b), 0x9ac02000 | fields(d, a, b))
+        }
+        ("add", [d, a, k]) if k.starts_with('#') => {
+            let (d, a, k) = (reg(d, X)?, reg(a, X)?, imm(k, 4095)?);
+            (AddImm(d, a, k), 0x91000000 | k << 10 | fields(d, a, 0))
         }
         ("mov", [d, k]) => {
             let d = reg(d, X)?;

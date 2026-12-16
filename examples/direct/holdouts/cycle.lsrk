@@ -1,0 +1,17 @@
+// @ref LLP 0046.044.000#holdouts — reject only a hop we actually take.
+fn cycle(links:Slice[u32],start:u32,limit:u64)->u64:
+  facets no_gc, fuel
+  if start>=links.len or limit==0xffffffffffffffff: return 0xffffffffffffffff
+  var slow=start
+  var fast=start
+  var i:u64=0
+  while i<limit:
+    invariant i<=limit
+    if slow>=links.len or fast>=links.len: return 0xffffffffffffffff
+    slow=links[slow]
+    let middle=links[fast]
+    if middle>=links.len: return 0xffffffffffffffff
+    fast=links[middle]
+    i=i+%1
+    if slow==fast: return i
+  return 0

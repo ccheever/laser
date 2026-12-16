@@ -1,0 +1,101 @@
+//! @ref LLP 0046.044.000#holdouts — small exhaustive domains for three
+//! externally chosen specifications. Run in the disposable replay directory.
+use std::io::{BufWriter, Write};
+
+fn show<T: std::fmt::Debug>(items: &[T]) -> String {
+    format!("{items:?}").replace(' ', "")
+}
+
+fn output(name: &str) -> impl Write {
+    BufWriter::new(std::fs::File::create(format!("{name}.cases")).unwrap())
+}
+
+fn arrays(n: u32, k: u32) -> impl Iterator<Item = Vec<u32>> {
+    (0..(n + 2).pow(k)).map(move |mut code| {
+        (0..k)
+            .map(|_| {
+                let value = code % (n + 2);
+                code /= n + 2;
+                if value == n + 1 { u32::MAX } else { value }
+            })
+            .collect()
+    })
+}
+
+// Follow one path. Compare its k-th and 2k-th entries only after
+// recording all 2k hops, so exhaustion never inspects another link.
+fn cycle(links: &[u32], start: u32, limit: u64) -> u64 {
+    if limit == u64::MAX || start as usize >= links.len() {
+        return u64::MAX;
+    }
+    let mut path = vec![start];
+    for k in 1..=limit {
+        let k = k as usize;
+        while path.len() <= 2 * k {
+            let Some(&next) = links.get(*path.last().unwrap() as usize) else {
+                return u64::MAX;
+            };
+            path.push(next);
+        }
+        if path[k] == path[2 * k] {
+            return k as u64;
+        }
+    }
+    0
+}
+
+// Explicit visited set instead of the K step-count shortcut.
+fn chain(links: &[u32], mut start: u32, limit: u32) -> u64 {
+    if links
+        .iter()
+        .chain([&start])
+        .any(|&t| t != u32::MAX && t as usize >= links.len())
+    {
+        return u64::MAX;
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    while start != u32::MAX {
+        if !seen.insert(start) || seen.len() > limit as usize {
+            return limit as u64 + 1;
+        }
+        start = links[start as usize];
+    }
+    seen.len() as u64
+}
+
+fn main() {
+    let mut c = output("cycle");
+    let mut l = output("chain");
+    let mut s = output("swaps");
+    for n in 0..=3 {
+        for v in arrays(n, n) {
+            for start in (0..=n).chain([u32::MAX]) {
+                for k in [0, 1, 2, 3, 4, u64::MAX - 1, u64::MAX] {
+                    writeln!(c, "{} {start} {k} => {}", show(&v), cycle(&v, start, k)).unwrap();
+                }
+                for k in [0, 1, 2, 3, 4, u32::MAX] {
+                    writeln!(l, "{} {start} {k} => {}", show(&v), chain(&v, start, k)).unwrap();
+                }
+            }
+        }
+        let original = &[0u64, u64::MAX, 1u64 << 63][..n as usize];
+        for p in (0..=5).flat_map(|k| arrays(n, k)) {
+            let mut a = original.to_vec();
+            let ok = p.len() % 2 == 0 && p.iter().all(|&x| x < n);
+            if ok {
+                for pair in p.chunks_exact(2) {
+                    a.swap(pair[0] as usize, pair[1] as usize);
+                }
+            }
+            writeln!(
+                s,
+                "{} {} => {} {}",
+                show(original),
+                show(&p),
+                ok as u32,
+                show(&a)
+            )
+            .unwrap();
+        }
+    }
+}

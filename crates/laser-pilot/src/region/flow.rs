@@ -24,6 +24,7 @@ fn low(op: Op, outputs: &[(Reg, Width)]) -> u64 {
             .iter()
             .filter(|(_, w)| *w == Width::W)
             .fold(0, |m, (r, _)| m | bit(*r)),
+        Op::Branch(Test::BitZero(r, n, _), _) if n < 32 => bit(r),
         Op::Cmp(a, b) => bit(a) | bit(b),
         Op::Cmn(a, _) | Op::Lsr(_, a, _) | Op::Branch(Test::Zero(a, Width::W, _), _) => bit(a),
         Op::Memory(m) if !m.load && m.bytes <= 4 => (bit(m.a) | m.b.map_or(0, bit)) & !bit(m.base),
@@ -43,10 +44,12 @@ fn effects(op: Op, results: u64) -> (u64, u64) {
     match op {
         Ret => (results, 0),
         Branch(Test::Always, _) => (0, 0),
-        Branch(Test::Bit(r, _) | Test::Zero(r, ..), _) => (bit(r), 0),
-        Move(d, _) => (0, bit(d)),
+        Branch(Test::Bit(r, _) | Test::Zero(r, ..) | Test::BitZero(r, ..), _) => (bit(r), 0),
+        Move(d, _) | Splat(d, _) => (0, bit(d)),
+        Insert(d, a, _) => (bit(a) | bit(d), bit(d)),
+        AddImm(d, a, _) | Extract(d, a, _) => (bit(a), bit(d)),
         Lsr(d, a, _) => (bit(a), bit(d)),
-        Add(d, a, b, _) | Bits(_, _, d, a, b) => (bit(a) | bit(b), bit(d)),
+        Lsl(d, a, b) | Add(d, a, b, _) | Bits(_, _, d, a, b) => (bit(a) | bit(b), bit(d)),
         Sub(d, a, _, flag) => (bit(a), bit(d) | if flag { FLAGS } else { 0 }),
         Cmp(a, b) => (bit(a) | bit(b), FLAGS),
         Cmn(a, _) => (bit(a), FLAGS),
@@ -132,7 +135,7 @@ impl State {
         // W writes define the entire physical X. No previous address
         // or length survives a narrow write to the same register.
         match op {
-            Op::Add(d, a, ..) => {
+            Op::Add(d, a, ..) | Op::AddImm(d, a, _) => {
                 if let Address(i, _) = self.cell[a] {
                     next.cell[d] = Address(i, false)
                 }
@@ -327,7 +330,8 @@ pub(super) fn inspect(region: &Region) -> Report {
                 fail(format!("undefined upper bits x{r}[63:32]"))
             }
             let base = matches!(i.op,Op::Memory(m) if m.base==r);
-            let cursor = matches!(i.op,Op::Add(_,a,b,_) if a==r && b!=r);
+            let cursor = matches!(i.op,Op::Add(_,a,b,_) if a==r && b!=r)
+                || matches!(i.op,Op::AddImm(_,a,_) if a==r);
             let why = match state.cell[r] {
                 Missing => "undefined input",
                 Conflict => "incompatible incoming values",

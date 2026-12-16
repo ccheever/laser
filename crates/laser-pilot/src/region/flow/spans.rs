@@ -5,7 +5,25 @@ use super::super::{Region, Report, Source, Span, SpanCheck};
 use super::{Point, bit};
 use std::collections::VecDeque;
 
-const MAX_WORDS: usize = 128; // one provenance bit per instruction
+// @ref LLP 0046.044.000#revision — keep producer storage fixed and
+// make the capacity limit explicit before any bit indexing.
+const MAX_WORDS: usize = 256;
+#[derive(Clone, Copy, Default, Debug, PartialEq)]
+struct Origins([u64; MAX_WORDS / 64]);
+impl Origins {
+    fn record(&mut self, pc: usize) {
+        self.0[pc / 64] |= 1u64 << (pc % 64)
+    }
+    fn merge(self, r: Self) -> Self {
+        Self(std::array::from_fn(|i| self.0[i] | r.0[i]))
+    }
+    fn offsets(self) -> Vec<usize> {
+        (0..MAX_WORDS)
+            .filter(|&i| self.0[i / 64] & (1u64 << (i % 64)) != 0)
+            .map(|i| 4 * i)
+            .collect()
+    }
+}
 
 fn entry(r: &Region, reg: Reg) -> Option<Source> {
     r.bindings.iter().find(|(n, _)| *n == reg).map(|(_, s)| *s)
@@ -18,12 +36,6 @@ fn previous(g: &[Point], pc: usize) -> Option<usize> {
         return None;
     };
     Some(pred)
-}
-fn offsets(mask: u128) -> Vec<usize> {
-    (0..MAX_WORDS)
-        .filter(|i| mask & (1u128 << i) != 0)
-        .map(|i| 4 * i)
-        .collect()
 }
 fn fixed(g: &[Point], r: Reg) -> bool {
     g.iter().all(|p| p.writes & bit(r) == 0)
@@ -77,7 +89,7 @@ struct Facts {
     bounds: Option<Margins>,
     original: bool,
     positive: bool,
-    producers: u128,
+    producers: Origins,
 }
 impl Facts {
     fn meet(self, b: Self) -> Self {
@@ -89,7 +101,7 @@ impl Facts {
             bounds,
             original: self.original && b.original,
             positive: self.positive && b.positive,
-            producers: self.producers | b.producers,
+            producers: self.producers.merge(b.producers),
         }
     }
 }
@@ -102,13 +114,12 @@ impl Candidate {
             bounds: tied.then_some(Margins::INITIAL),
             original: true,
             positive: false,
-            producers: 0,
+            producers: Origins::default(),
         }
     }
     fn edge(self, r: &Region, g: &[Point], pc: usize, taken: bool, mut f: Facts) -> Facts {
         let op = r.code[pc].op;
         let writes = g[pc].writes;
-        let here = 1u128 << pc;
         if writes & bit(self.base) != 0 {
             f.original = false;
             f.bounds = f.bounds.and_then(|mut b| {
@@ -125,7 +136,7 @@ impl Candidate {
                 b.other += advance;
                 Some(b)
             });
-            f.producers |= here;
+            f.producers.record(pc);
         }
         if writes & bit(self.count) != 0 {
             match op {
@@ -144,12 +155,12 @@ impl Candidate {
                     f.positive = false
                 }
             }
-            f.producers |= here;
+            f.producers.record(pc);
         }
         match op {
             Op::Branch(Test::Zero(a, _, zero), _) if a == self.count => {
                 f.positive = zero != taken;
-                f.producers |= here
+                f.producers.record(pc)
             }
             Op::Branch(Test::Bit(Z, sense), _) => {
                 let Some(prev) = previous(g, pc) else {
@@ -159,7 +170,8 @@ impl Candidate {
                 match r.code[prev].op {
                     Op::Sub(d, a, 1, true) if d == self.count && a == self.count => {
                         f.positive = !equal;
-                        f.producers |= here | 1 << prev
+                        f.producers.record(pc);
+                        f.producers.record(prev)
                     }
                     Op::Cmp(a, b)
                         if equal
@@ -172,7 +184,8 @@ impl Candidate {
                             && matches!((entry(r,self.count),entry(r,other)),(Some(Source::Length(_,d)),Some(Source::Length(v,e))) if v==self.view && d==e)
                         {
                             f.bounds = Some(Margins::INITIAL);
-                            f.producers |= here | 1 << prev
+                            f.producers.record(pc);
+                            f.producers.record(prev)
                         }
                     }
                     _ => (),
@@ -260,7 +273,7 @@ impl Candidate {
         Some(Span {
             rule: "counted",
             requires,
-            producer_offsets: offsets(f.producers),
+            producer_offsets: f.producers.offsets(),
             check: SpanCheck::Counted {
                 count,
                 stride,
@@ -381,7 +394,7 @@ pub(super) fn analyze(r: &Region, g: &[Point], report: &mut Report) {
         return;
     }
     if g.len() > MAX_WORDS {
-        report.spans = "open above 128 words";
+        report.spans = "open above 256 words";
         return;
     }
     report.spans = "conditional on entry";

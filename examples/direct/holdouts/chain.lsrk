@@ -1,0 +1,16 @@
+// @ref LLP 0046.044.000#holdouts — even unreachable links must be valid.
+fn chain(links:Slice[u32],start,limit:u32)->u64:
+  facets no_gc, fuel
+  if start!=0xffffffff and start>=links.len: return 0xffffffffffffffff
+  for i in 0..<links.len:
+    let t=links[i]
+    if t!=0xffffffff and t>=links.len: return 0xffffffffffffffff
+  var node=start
+  var taken:u32=0
+  while node!=0xffffffff:
+    invariant taken<=links.len
+    // After n steps without a sentinel, a node has repeated.
+    if taken==limit or taken==links.len: return as_u64(limit)+1
+    node=links[node]
+    taken=taken+1
+  return as_u64(taken)

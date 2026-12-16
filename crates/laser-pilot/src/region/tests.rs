@@ -395,10 +395,10 @@ fn induction_checks_the_entry_and_every_back_edge() {
     assert!(span(&identical, "ldr x8").is_none());
     let large = SCAN.replace(
         "start:",
-        &format!("start:\n{}", " mov x6, #0\n".repeat(120)),
+        &format!("start:\n{}", " mov x6, #0\n".repeat(240)),
     );
     let g = good(&m, &large);
-    assert!(g.report.spans.contains("128"));
+    assert!(g.report.spans.contains("256"));
     assert!(span(&g, "ldr x7").is_none());
 }
 
@@ -587,4 +587,236 @@ fn conditional_spans_survive_small_cursor_enumeration() {
     }
     assert_eq!(bad, 504);
     assert!(reported >= 78);
+}
+
+#[test]
+fn lane_updates_bit_tests_and_machine_shift_counts() {
+    let m = checked(
+        "fn choose(x:u64,n:u32)->u64:
+  facets no_gc, fuel
+  if (x>>63)==0: return x<<(n&63)
+  if (x&2147483648)!=0: return x+%4095
+  return x^0xffffffffffffffff
+",
+    );
+    let body = "machine arm64 choose:
+  bind x0=x
+  bind w1=n
+  returns x0
+  entry:
+    lsr w1, w1, #0
+    movi v31.16b, #255
+    ins v31.d[1], x0
+    umov x2, v31.d[1]
+    umov x3, v31.d[0]
+    tbz x2, #63, shift
+    tbnz w2, #31, bump
+    eor x0, x2, x3
+    ret
+  bump:
+    add x0, x2, #4095
+    ret
+  shift:
+    lsl x0, x2, x1
+    ret";
+    let mut g = good(&m, body);
+    // llvm-mc -triple=aarch64 -filetype=obj, resolved labels.
+    assert_eq!(
+        g.code.iter().map(|s| s.word).collect::<Vec<_>>(),
+        [
+            0x53007c21, 0x4f07e7ff, 0x4e181c1f, 0x4e183fe2, 0x4e083fe3, 0xb6f800c2, 0x37f80062,
+            0xca030040, 0xd65f03c0, 0x913ffc40, 0xd65f03c0, 0x9ac12040, 0xd65f03c0
+        ]
+    );
+    for case in [
+        "1 64 => 1",
+        "1 4294967295 => 9223372036854775808",
+        "9223372036854775808 0 => 9223372036854775807",
+        "18446744073709551615 63 => 4094",
+    ] {
+        assert!(g.replay(case, 1000).unwrap());
+    }
+    for (a, b) in [
+        ("w2, #31", "w2, #32"),
+        ("x2, #63", "x2, #64"),
+        ("v31.d[1]", "v31.d[2]"),
+        ("umov x2", "umov w2"),
+        ("ins v31.d[1], x0", "ins v31.d[1], w0"),
+        ("#4095", "#4096"),
+        ("#255", "#256"),
+        ("lsl x0", "lsl w0"),
+    ] {
+        assert!(Region::parse(&m, &body.replace(a, b)).is_err(), "{a}");
+    }
+    for (a, b, why) in [
+        ("movi v31.16b, #255", "", "undefined input"),
+        ("lsr w1, w1, #0", "", "x1[63:32]"),
+    ] {
+        let mut bad = Region::parse(&m, &body.replace(a, b)).unwrap();
+        assert!(bad.replay("1 64", 100).unwrap_err().contains(why))
+    }
+    let short = body.replace("lsr w1, w1, #0", "tbz x1, #33, shift\n lsr w1, w1, #0");
+    assert!(
+        Region::parse(&m, &short)
+            .unwrap()
+            .report
+            .diagnostics
+            .join(" ")
+            .contains("x1[63:32]")
+    );
+}
+
+#[test]
+fn span_producers_past_the_second_word_do_not_alias_low_indices() {
+    let m = checked(INITIAL);
+    let extra = 256 - good(&m, SCAN).code.len();
+    let text = SCAN.replace(
+        "start:",
+        &format!("start:\n{}", " mov x6, #0\n".repeat(extra)),
+    );
+    let mut g = good(&m, &text);
+    let origins = &span(&g, "ldr x7").unwrap().producer_offsets;
+    assert!(origins.contains(&(4 * extra + 56)));
+    assert!(origins.iter().all(|x| *x >= 4 * extra));
+    assert!(g.replay("[7,3] [0,0] [0,0] => 7", 1000).unwrap());
+}
+
+#[test]
+fn bit_branch_signed_displacements_and_immediate_cursor_provenance() {
+    for (pc, to, ok) in [
+        (8192, 0, true),
+        (8193, 0, false),
+        (0, 8191, true),
+        (0, 8192, false),
+    ] {
+        let labels = Labels::from([("top".into(), to)]);
+        for op in ["tbz", "tbnz"] {
+            assert_eq!(
+                isa::parse(&format!("{op} x15, #63, top"), pc, &labels).is_ok(),
+                ok
+            );
+        }
+    }
+    let m = checked(FIRST);
+    let mut past = good(&m, &LOAD.replace("ldr x0", "add x0, x0, #9\n ldr x0"));
+    assert!(
+        past.replay("[1] []", 100)
+            .unwrap_err()
+            .contains("exceeds 8 bytes")
+    );
+    let mixed = LOAD.replace(
+        "ldr x0",
+        "tbz w1, #1, access\n mov x0, #0\n access:\n add x0, x0, #0\n ldr x0",
+    );
+    let bad = Region::parse(&m, &mixed).unwrap();
+    assert!(
+        bad.report
+            .diagnostics
+            .join(" ")
+            .contains("incompatible incoming")
+    );
+}
+
+const SOLVE: &str = include_str!("../../../../examples/ibex3/bytecode/carry.lsrk");
+const WHOLE: &str = include_str!("../../../../examples/ibex3/bytecode/solver.lsrm");
+const SELF: &str = "[4294967295,4294967295,0,2] [0,64] [0,0,0,0] [3,3,3,3] [0,0,0,0] [0,0,0,0] 3";
+
+#[test]
+fn validation_and_exhaustion_keep_the_correct_edit_state() {
+    let m = checked(SOLVE);
+    let mut g = good(&m, WHOLE);
+    for case in [
+        "[] [] [] [] [] [] 0 => 0 [] []",
+        "[] [] [] [] [] [] 1 => 1 [] []",
+        "[] [] [] [] [] [] 18446744073709551615 => 18446744073709551615 [] []",
+        "[0] [] [0] [1] [0] [0] 1 => 18446744073709551615 [0] [0]",
+    ] {
+        assert!(g.replay(case, 10000).unwrap());
+    }
+    let z = "[0,0,0,0]";
+    let d = "[0,0,0,9223372036854775808]";
+    let row = "[0,0,0,2]";
+    let e = "[0,255]";
+    for (rows, edges, defs, uses, x, y) in [
+        (row, e, z, d, d, z),
+        (row, e, z, d, z, d),
+        (row, e, z, d, "[]", z),
+        (row, e, z, d, z, "[]"),
+        (row, e, "[]", d, z, z),
+        (row, e, z, "[]", z, z),
+        (row, "[0]", z, d, z, z),
+        ("[1,0,0,2]", e, z, d, z, z),
+        ("[0,2,0,2]", e, z, d, z, z),
+        ("[4,0,0,2]", e, z, d, z, z),
+        ("[0,0,1,2]", e, z, d, z, z),
+        ("[0,0,0,1]", e, z, d, z, z),
+        ("[0,0,0,0]", e, z, d, z, z),
+        ("[0,0,0,4]", e, z, d, z, z),
+        (row, "[3,0]", z, d, z, z),
+        (row, "[4,0]", z, d, z, z),
+    ] {
+        for limit in [0, 4, u64::MAX] {
+            let case = format!(
+                "{rows} {edges} {defs} {uses} {x} {y} {limit} => {} {x} {y}",
+                u64::MAX
+            );
+            assert!(g.replay(&case, 10000).unwrap());
+        }
+    }
+    for (limit, answer, x, y) in [
+        (0, 0, z, z),
+        (1, 0, "[3,3,3,3]", z),
+        (2, 0, "[3,3,3,3]", "[3,2,3,3]"),
+        (3, 3, "[3,3,3,3]", "[3,2,3,3]"),
+    ] {
+        let case = format!(
+            "{} {limit} => {answer} {x} {y}",
+            SELF.rsplit_once(' ').unwrap().0
+        );
+        assert!(g.replay(&case, 10000).unwrap());
+    }
+}
+
+#[test]
+fn solver_mutations_and_budget_failures_are_observable() {
+    let m = checked(SOLVE);
+    for (a, b) in [
+        ("bic x15, x15, x10", "orr x15, x15, x10"),
+        ("lsr w11, w12, #6", "lsr w11, w12, #5"),
+        ("add x8, x8, #1", "add x8, x8, #2"),
+        ("cbz x11, converged", "cbnz x11, converged"),
+        ("stp q4, q5", "stp q0, q1"),
+    ] {
+        let mut g = good(&m, &WHOLE.replace(a, b));
+        assert!(g.replay(SELF, 10000).unwrap_err().contains("Pilot"), "{a}");
+    }
+    let mut g = good(&m, WHOLE);
+    assert!(
+        g.compare(SELF, 1, 10000)
+            .unwrap_err()
+            .contains("instruction budget")
+    );
+    assert!(
+        g.compare(SELF, 10000, 1)
+            .unwrap_err()
+            .contains("FuelExhausted")
+    );
+    // Budget cuts can separate the stores. Never count a partial trace
+    // as a completed comparison or hand out the partial state.
+    let next = g
+        .report
+        .instructions
+        .iter()
+        .find(|s| s.text.starts_with("stp q0"))
+        .unwrap()
+        .line;
+    let mut run = good(&m, WHOLE);
+    let cut = (1..300)
+        .find(|&n| {
+            run.compare(SELF, n, 10000)
+                .is_err_and(|e| e == format!("instruction budget exhausted at line {next}"))
+        })
+        .unwrap();
+    assert!(cut > 1);
+    assert!(!run.compare(SELF, 10000, 10000).unwrap());
 }
