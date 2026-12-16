@@ -76,3 +76,49 @@ pub fn test_ce_projection_number_events() -> bool:
 	p[0]=5
 	if not ce_projection_retire_order(positions: p.as_slice(), edit order: order.as_mut_slice()): return false
 	return order[0]==1 and order[1]==0
+
+@export_abi
+pub fn test_ce_projection_unmounted_insert() -> bool:
+	var old: FixedArray[u32,2]=fixed_new()
+	var new: FixedArray[u32,3]=fixed_new()
+	var r: FixedArray[u8,2]=fixed_new()
+	var f: FixedArray[u8,3]=fixed_new()
+	var p: FixedArray[u32,3]=fixed_new()
+	var w: FixedArray[u64,3]=fixed_new()
+	var k: FixedArray[u8,3]=fixed_new()
+	var g: FixedArray[u32,8]=fixed_new()
+	old[0]=1
+	old[1]=2
+	new[0]=2
+	new[1]=9
+	new[2]=1
+	if ce_projection_gaps(old: old.as_slice(),new: new.as_slice(),retired: r.as_slice(),facts: f.as_slice(),force: false,edit places: p.as_mut_slice(),edit weights: w.as_mut_slice(),edit stay: k.as_mut_slice(),edit gaps: g.as_mut_slice())!=4294967295: return false
+	f[1]=2
+	return ce_projection_gaps(old: old.as_slice(),new: new.as_slice(),retired: r.as_slice(),facts: f.as_slice(),force: false,edit places: p.as_mut_slice(),edit weights: w.as_mut_slice(),edit stay: k.as_mut_slice(),edit gaps: g.as_mut_slice())==2
+
+@export_abi
+pub fn test_ce_projection_parent_tie() -> bool:
+	var p: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u32,2]=fixed_new()
+	var r: FixedArray[u32,2]=fixed_new()
+	var s: FixedArray[u32,3]=fixed_new()
+	var c: FixedArray[u8,1]=fixed_new()
+	var spans: FixedArray[u32,3]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var e: FixedArray[u32,9]=fixed_new()
+	p[0]=4
+	d[0]=1
+	d[1]=2
+	r[0]=1
+	s[0]=5
+	s[1]=5
+	s[2]=1
+	c[0]=1
+	for i in 0..<2:
+		p[1]=5+i
+		if ce_projection_schedule(parents: p.as_slice(),depths: d.as_slice(),runs: r.as_slice(),splices: s.as_slice(),created: c.as_slice(),edit spans: spans.as_mut_slice(),edit order: order.as_mut_slice(),edit events: e.as_mut_slice())!=3: return false
+		for j in 0..<9:
+			var expected: u32=0
+			if j==5 or j==6: expected=1
+			if e[j]!=expected: return false
+	return true

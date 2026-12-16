@@ -1,4 +1,17 @@
 impl LayoutJob {
+    // Keep the native offset outside each ABI slice. The first match
+    // from the first nonempty search result wins, including duplicates.
+    #[track_caller]
+    fn txn_root(keys:&[u64],node:NodeKey)->Option<usize> {
+        let mut base=0;
+        for block in keys.chunks(256) {
+            let pos=txn_k::la_txn_find_root(block,node.index,node.generation).unwrap() as usize;
+            if pos<block.len() {return Some(base+pos);}
+            base+=block.len();
+        }
+        None
+    }
+
     fn txn_view(&self,node:NodeKey)->(u32,[u64;5]) {
         let root=self.state.accepted_roots.get(&node).map(|(s,k,f)|[s.0 as u64,k as u64,f.0 as u64]);
         let patch=self.state.patched_live.get(&node).map(|v|[v.0.0 as u64]);
@@ -21,8 +34,8 @@ impl LayoutJob {
         let mut failed=None;
         loop {
             let command=txn_k::la_txn_review_poll(&mut phase,!self.state.txn.retiring.is_empty(),
-                roots.len().try_into().unwrap(),self.state.txn.dirty.len().try_into().unwrap(),
-                heap.len().try_into().unwrap(),failed.is_some()).unwrap();
+                roots.len() as u64,self.state.txn.dirty.len() as u64,
+                heap.len() as u64,failed.is_some()).unwrap();
             let op=command&255;
             let dirty=if op==5 { self.state.txn.dirty.pop() } else { None };
             let pop=if op==7 { heap.pop() } else { None };
@@ -47,7 +60,9 @@ impl LayoutJob {
                     heap=core::mem::take(&mut t.scratch_heap);
                     heap.clear();
                     heap.reserve(t.dirty.len());
-                    held=Some(HeldMarks{arena:self.state.arena.clone(),queued:core::mem::take(&mut t.scratch_queued),
+                    let token=t.txn_token.as_deref().map_or(0,|v|core::ptr::from_ref(v).addr() as u64);
+                    let key=txn_k::LaValidationKey{job:self.state.generation,session:self.state.session,transaction:token,iteration:self.tree.turn().0};
+                    held=Some(HeldMarks{keys:[key],closed:false,arena:self.state.arena.clone(),queued:core::mem::take(&mut t.scratch_queued),
                         solved_roots:core::mem::take(&mut t.scratch_solved)});
                 }
                 5 => {
@@ -58,7 +73,7 @@ impl LayoutJob {
                         self.state.caches.observation(&node).is_some(),
                         p.is_some_and(|p|self.state.txn.dirty_set.contains(&p)),
                         p.is_some_and(|p|self.tree.epoch(p)==self.tree.turn()),
-                        (txn_k::la_txn_find_root(&keys,node.index,node.generation).unwrap() as usize)<keys.len()).unwrap() {continue;}
+                        Self::txn_root(&keys,node).is_some()).unwrap() {continue;}
                     if held.as_mut().unwrap().queued.insert(node) {
                         heap.push((self.depth_of(node,slices).await,node));
                     }
@@ -86,7 +101,7 @@ impl LayoutJob {
     async fn txn_review_one(&mut self,node:NodeKey,roots:&[(NodeKey,ConstraintSpace,Solver)],
         keys:&[u64],slices:&LayoutCheckpoints,out:&mut RevalidationResult,heap:&mut KHeap,marks:&mut HeldMarks)
         -> Result<(),LayoutRefusal> {
-        let root=roots.get(txn_k::la_txn_find_root(keys,node.index,node.generation).unwrap() as usize);
+        let root=Self::txn_root(keys,node).map(|i|&roots[i]);
         let live=self.tree.contains(node);
         let (flags,view)=self.txn_view(node);
         let parent=(flags&8!=0).then_some(NodeKey{index:view[3] as u32,generation:(view[3]>>32) as u32});
@@ -114,6 +129,10 @@ impl LayoutJob {
                 Err(e)=>return Self::txn_refusal(&mut row,true,0,e),
             };
             let FrameAnswer::Layout(id)=answer else {unreachable!()};
+            let ticket=txn_k::la_txn_hold_root(&marks.keys,id.0).unwrap();
+            assert_ne!(ticket,0);
+            let id=FragmentId(ticket as u32);
+            let answer=FrameAnswer::Layout(id);
             let _guard=HeldFragment(self.state.arena.clone(),id);
             assert_eq!(txn_k::la_txn_review_answer(&mut row,true,0,true,old.map_or(0,|f|f.0),id.0,
                 self.state.last_root_run_serial,false,false,false,0).unwrap(),2);
@@ -155,7 +174,9 @@ impl LayoutJob {
         if isolated {
             let questions=self.state.caches.observation(&node).unwrap().questions.clone();
             let mut action=txn_k::la_txn_review_begin(&mut row,questions.len().try_into().unwrap(),false).unwrap();
-            let mut updated=HeldAnswers{arena:self.state.arena.clone(),answers:Vec::with_capacity(questions.len())};
+            let mut updated=HeldAnswers{arena:self.state.arena.clone(),
+                keys:[txn_k::LaValidationKey{iteration:txn_pack(node),..marks.keys[0]}],
+                rows:[txn_k::LaHeldAnswer::default();6],questions:questions.len(),views:Vec::with_capacity(questions.len())};
             let style=self.tree.style(node).clone();
             let epoch=self.tree.epoch(node);
             while action==1 {
@@ -197,7 +218,7 @@ impl LayoutJob {
                     }
                     _=>unreachable!()
                 };
-                updated.answers.push((*solver,entry));
+                updated.push(*solver,entry);
             }
             if action==2 || action==3 {
                 let id=FragmentId(row[5] as u32);
@@ -218,7 +239,7 @@ impl LayoutJob {
                             let obs=self.state.caches.observation_mut(&node).unwrap();
                             let standing=obs.standing;
                             obs.clear_questions(&self.state.arena);
-                            obs.questions=core::mem::take(&mut updated.answers);
+                            obs.questions=updated.take();
                             obs.standing=standing;
                             if row[6]!=0 {obs.run_serial=row[6];}
                             if row[3]!=0 {

@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+feedback.lsrk	19	1	>	>=	refused	8	if target>maximum: return maximum
+feedback.lsrk	26	1	!=	==	refused	7	if jump>2 or dst.len!=4: return 2
+feedback.lsrk	26	1	jump>2 or dst.len!=4	false	refused	13	if jump>2 or dst.len!=4: return 2
+feedback.lsrk	30	1	!=	==	refused	12	if jump!=0:
+feedback.lsrk	89	1	and	or	refused	12	else if handles_end and edge and within_end:
+feedback.lsrk	93	1	edge	true	refused	12	if edge: result+=2

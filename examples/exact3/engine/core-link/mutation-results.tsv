@@ -416,6 +416,45 @@ grid.lsrk	148	1	group>(4096-n)/copies or group>(dst.len/5-n)/copies	false	refuse
 grid.lsrk	148	1	>	>=	refused	if group>(4096-n)/copies or group>(dst.len/5-n)/copies: return 0xffffffff
 grid.lsrk	149	1	<	<=	refused	for i in 1..<copies:
 grid.lsrk	154	1	not cl_grid_one(s: word, mode: 0, edit dst: dst.tail_mut(n*5))	false	refused	if not cl_grid_one(s: word, mode: 0, edit dst: dst.tail_mut(n*5)): return 0xffffffff
+template_store.lsrk	7	1	>=	>	SURVIVED	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	1	or	and	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	1	free>=20480 or used>=0xffffffff-20480	true	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	1	>=	>	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	1	free>=20480 or used>=0xffffffff-20480	false	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	2	-	+	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	3	0xffffffff	0x100000000	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	3	20480	20481	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	3	20480	20481	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	3	20480	20479	SURVIVED	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	3	20480	20479	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	3	0xffffffff	0xfffffffe	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	8	2	+	-	refused	return used+20480
+template_store.lsrk	8	3	20480	20481	refused	return used+20480
+template_store.lsrk	8	3	20480	20479	refused	return used+20480
+template_store.lsrk	13	1	ends.len<2 or index>=ends.len-1	true	refused	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	13	1	>=	>	refused	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	13	1	or	and	refused	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	13	1	ends.len<2 or index>=ends.len-1	false	refused	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	13	1	<	<=	refused	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	13	2	-	+	refused	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	13	3	1	2	refused	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	13	3	2	1	SURVIVED	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	13	3	1	0	refused	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	13	3	2	3	refused	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	15	1	>	>=	refused	if used>words.len: return CP_DISPLAY_NONE
+template_store.lsrk	15	1	used>words.len	true	refused	if used>words.len: return CP_DISPLAY_NONE
+template_store.lsrk	15	1	used>words.len	false	refused	if used>words.len: return CP_DISPLAY_NONE
+template_store.lsrk	17	1	==	!=	refused	if n==CP_DISPLAY_NONE:
+template_store.lsrk	17	1	n==CP_DISPLAY_NONE	true	refused	if n==CP_DISPLAY_NONE:
+template_store.lsrk	17	1	n==CP_DISPLAY_NONE	false	refused	if n==CP_DISPLAY_NONE:
+template_store.lsrk	18	2	-	+	refused	return cl_template_capacity(used:,free: words.len-used)
+template_store.lsrk	19	2	+	-	refused	ends[index+1]=used+5*n
+template_store.lsrk	19	2	+	-	refused	ends[index+1]=used+5*n
+template_store.lsrk	19	3	1	0	refused	ends[index+1]=used+5*n
+template_store.lsrk	19	3	5	4	refused	ends[index+1]=used+5*n
+template_store.lsrk	19	3	1	2	refused	ends[index+1]=used+5*n
+template_store.lsrk	19	3	5	6	refused	ends[index+1]=used+5*n
+template_store.lsrk	20	3	0	1	refused	return 0
 math.lsrk	6	1	tag==0	false	refused	"if tag==0: return cp_display_append(edit dst:, pos: 0, s: b""Op::Auto"")"
 math.lsrk	6	1	tag==0	true	refused	"if tag==0: return cp_display_append(edit dst:, pos: 0, s: b""Op::Auto"")"
 math.lsrk	13	1	tag==7	true	refused	"if tag==7: return cp_display_append(edit dst:, pos: 0, s: b""Op::Viewport"")"
@@ -1003,3 +1042,238 @@ dimensions.lsrk	64	1	size>65535 or kind==1 or kind>9	false	refused	if size>65535
 dimensions.lsrk	67	1	kind==5	true	refused	if kind==5: tag=6
 dimensions.lsrk	74	1	kind==8	true	refused	if kind==8: tag=7
 dimensions.lsrk	74	1	kind==8	false	refused	if kind==8: tag=7
+fetch_link.lsrk	8	1	true	false	refused	while true:
+fetch_link.lsrk	10	1	<	<=	refused	if n<10: break
+fetch_link.lsrk	10	1	n<10	true	refused	if n<10: break
+fetch_link.lsrk	10	1	n<10	false	refused	if n<10: break
+fetch_link.lsrk	24	1	cl_resource_key(order[mid])<key	true	refused	if cl_resource_key(order[mid])<key: lo=mid+1
+fetch_link.lsrk	26	1	<	<=	refused	if lo<n and order[lo]==ids[i]: continue
+fetch_link.lsrk	26	1	lo<n and order[lo]==ids[i]	false	refused	if lo<n and order[lo]==ids[i]: continue
+fetch_link.lsrk	26	1	==	!=	refused	if lo<n and order[lo]==ids[i]: continue
+fetch_link.lsrk	28	1	j>lo	false	refused	while j>lo:
+fetch_link.lsrk	28	1	>	>=	refused	while j>lo:
+fetch_link.lsrk	40	1	<	<=	refused	if order.len<ids.len: return 0xfffffffe
+fetch_link.lsrk	40	1	order.len<ids.len	true	refused	if order.len<ids.len: return 0xfffffffe
+fetch_link.lsrk	40	1	order.len<ids.len	false	refused	if order.len<ids.len: return 0xfffffffe
+fetch_link.lsrk	42	1	empty	false	refused	"if empty: return cp_display_append(edit dst:,pos: 0,s: b""None"")"
+fetch_link.lsrk	43	1	not	(removed)	refused	"if not ce_put(edit dst:,edit w:,s: b""Some(""): return CE_BAD"
+fetch_link.lsrk	44	1	ids.len!=0	true	refused	if ids.len!=0:
+fetch_link.lsrk	44	1	ids.len!=0	false	refused	if ids.len!=0:
+fetch_link.lsrk	45	1	not	(removed)	refused	"if not ce_put(edit dst:,edit w:,s: b""exact_core_fetch::listing(""): return CE_BAD"
+fetch_link.lsrk	46	1	pages	true	refused	if pages:
+fetch_link.lsrk	48	1	failures	false	refused	if failures:
+fetch_link.lsrk	48	1	failures	true	refused	if failures:
+fetch_link.lsrk	49	1	"not ce_put(edit dst:,edit w:,s: b""exact_core_fetch::FAILURE_RECORDS"")"	false	refused	"if not ce_put(edit dst:,edit w:,s: b""exact_core_fetch::FAILURE_RECORDS""): return CE_BAD"
+fetch_link.lsrk	49	1	not	(removed)	refused	"if not ce_put(edit dst:,edit w:,s: b""exact_core_fetch::FAILURE_RECORDS""): return CE_BAD"
+fetch_link.lsrk	49	1	"not ce_put(edit dst:,edit w:,s: b""exact_core_fetch::FAILURE_RECORDS"")"	true	refused	"if not ce_put(edit dst:,edit w:,s: b""exact_core_fetch::FAILURE_RECORDS""): return CE_BAD"
+fetch_link.lsrk	51	1	not	(removed)	refused	"if not ce_put(edit dst:,edit w:,s: b""exact_core_fetch::FETCHES""): return CE_BAD"
+fetch_link.lsrk	51	1	"not ce_put(edit dst:,edit w:,s: b""exact_core_fetch::FETCHES"")"	true	refused	"if not ce_put(edit dst:,edit w:,s: b""exact_core_fetch::FETCHES""): return CE_BAD"
+fetch_link.lsrk	51	1	"not ce_put(edit dst:,edit w:,s: b""exact_core_fetch::FETCHES"")"	false	refused	"if not ce_put(edit dst:,edit w:,s: b""exact_core_fetch::FETCHES""): return CE_BAD"
+fetch_link.lsrk	53	1	not	(removed)	refused	"if not ce_put(edit dst:,edit w:,s: b"")""): return CE_BAD"
+fetch_link.lsrk	54	1	!=	==	refused	if ids.len!=0:
+fetch_link.lsrk	54	1	ids.len!=0	true	refused	if ids.len!=0:
+fetch_link.lsrk	55	1	not	(removed)	refused	"if not ce_put(edit dst:,edit w:,s: b"", |p, row, ty, body, held| exact_core_fetch::listed(p, row, ty, body, held, |_, resource| matches!(resource, ""): return CE_BAD"
+fetch_link.lsrk	57	1	<	<=	refused	for i in 0..<n:
+fetch_link.lsrk	58	1	i!=0	true	refused	if i!=0:
+fetch_link.lsrk	58	1	!=	==	refused	if i!=0:
+fetch_link.lsrk	59	1	"not ce_put(edit dst:,edit w:,s: b"" | "")"	false	refused	"if not ce_put(edit dst:,edit w:,s: b"" | ""): return CE_BAD"
+fetch_link.lsrk	59	1	not	(removed)	refused	"if not ce_put(edit dst:,edit w:,s: b"" | ""): return CE_BAD"
+fetch_link.lsrk	60	1	not ce_uint(edit dst:,edit w:,value: as_u64(order[i]),width: 1)	false	refused	if not ce_uint(edit dst:,edit w:,value: as_u64(order[i]),width: 1): return CE_BAD
+fetch_link.lsrk	60	1	not	(removed)	refused	if not ce_uint(edit dst:,edit w:,value: as_u64(order[i]),width: 1): return CE_BAD
+fetch_link.lsrk	60	1	not ce_uint(edit dst:,edit w:,value: as_u64(order[i]),width: 1)	true	refused	if not ce_uint(edit dst:,edit w:,value: as_u64(order[i]),width: 1): return CE_BAD
+fetch_link.lsrk	61	1	not	(removed)	refused	"if not ce_put(edit dst:,edit w:,s: b"")))""): return CE_BAD"
+padding.lsrk	8	1	<	<=	refused	if state.len<3: return CE_BAD
+padding.lsrk	8	1	state.len<3	false	refused	if state.len<3: return CE_BAD
+padding.lsrk	8	1	state.len<3	true	refused	if state.len<3: return CE_BAD
+padding.lsrk	9	1	id<6 or id>9	false	refused	if id<6 or id>9: return 0
+padding.lsrk	9	1	<	<=	refused	if id<6 or id>9: return 0
+padding.lsrk	9	1	or	and	refused	if id<6 or id>9: return 0
+padding.lsrk	9	1	>	>=	refused	if id<6 or id>9: return 0
+padding.lsrk	9	1	id<6 or id>9	true	refused	if id<6 or id>9: return 0
+padding.lsrk	10	1	state[2]==1	false	refused	if state[2]==1:
+padding.lsrk	10	1	state[2]==1	true	refused	if state[2]==1:
+padding.lsrk	10	1	==	!=	refused	if state[2]==1:
+padding.lsrk	11	1	==	!=	refused	if reply==1 or reply==2:
+padding.lsrk	11	1	reply==1 or reply==2	false	refused	if reply==1 or reply==2:
+padding.lsrk	11	1	or	and	refused	if reply==1 or reply==2:
+padding.lsrk	11	1	==	!=	refused	if reply==1 or reply==2:
+padding.lsrk	11	1	reply==1 or reply==2	true	refused	if reply==1 or reply==2:
+padding.lsrk	14	1	==	!=	refused	else if state[2]==2:
+padding.lsrk	14	1	state[2]==2	true	refused	else if state[2]==2:
+padding.lsrk	14	1	state[2]==2	false	refused	else if state[2]==2:
+padding.lsrk	15	1	reply==0	true	refused	if reply==0: return 3
+padding.lsrk	15	1	reply==0	false	refused	if reply==0: return 3
+padding.lsrk	16	1	state[2]!=0	true	refused	else if state[2]!=0: return CE_BAD
+padding.lsrk	16	1	!=	==	refused	else if state[2]!=0: return CE_BAD
+padding.lsrk	16	1	state[2]!=0	false	refused	else if state[2]!=0: return CE_BAD
+padding.lsrk	19	1	>	>=	refused	if at>code.len: return CE_BAD
+padding.lsrk	19	1	at>code.len	false	refused	if at>code.len: return CE_BAD
+padding.lsrk	21	1	false	true	refused	var pending=false
+padding.lsrk	23	1	at<code.len	false	refused	while at<code.len:
+padding.lsrk	23	1	<	<=	refused	while at<code.len:
+padding.lsrk	25	1	==	!=	refused	if next==CE_BAD: return 3
+padding.lsrk	25	1	next==CE_BAD	false	refused	if next==CE_BAD: return 3
+padding.lsrk	25	1	next==CE_BAD	true	refused	if next==CE_BAD: return 3
+padding.lsrk	26	1	pending and (args[0]==40 or (args[0]==29 and args[1]==as_u64(code.len-1)))	false	refused	if pending and (args[0]==40 or (args[0]==29 and args[1]==as_u64(code.len-1))):
+padding.lsrk	26	1	or	and	refused	if pending and (args[0]==40 or (args[0]==29 and args[1]==as_u64(code.len-1))):
+padding.lsrk	26	1	pending and (args[0]==40 or (args[0]==29 and args[1]==as_u64(code.len-1)))	true	refused	if pending and (args[0]==40 or (args[0]==29 and args[1]==as_u64(code.len-1))):
+padding.lsrk	26	1	and	or	refused	if pending and (args[0]==40 or (args[0]==29 and args[1]==as_u64(code.len-1))):
+padding.lsrk	26	1	==	!=	refused	if pending and (args[0]==40 or (args[0]==29 and args[1]==as_u64(code.len-1))):
+padding.lsrk	31	1	==	!=	refused	pending=args[0]==2
+padding.lsrk	32	1	pending	false	refused	if pending: word=as_u32(args[1])
+padding.lsrk	32	1	pending	true	SURVIVED	if pending: word=as_u32(args[1])
+easing.lsrk	6	1	tag<5	false	refused	if tag<5: return tag
+easing.lsrk	6	1	tag<5	true	refused	if tag<5: return tag
+easing.lsrk	6	1	<	<=	refused	if tag<5: return tag
+easing.lsrk	6	3	5	4	refused	if tag<5: return tag
+easing.lsrk	6	3	5	6	refused	if tag<5: return tag
+easing.lsrk	7	1	or	and	refused	if tag!=5 or points.len!=4 or dst.len<4: return CE_BAD
+easing.lsrk	7	1	<	<=	refused	if tag!=5 or points.len!=4 or dst.len<4: return CE_BAD
+easing.lsrk	7	1	!=	==	refused	if tag!=5 or points.len!=4 or dst.len<4: return CE_BAD
+easing.lsrk	7	1	tag!=5 or points.len!=4 or dst.len<4	false	refused	if tag!=5 or points.len!=4 or dst.len<4: return CE_BAD
+easing.lsrk	7	1	or	and	refused	if tag!=5 or points.len!=4 or dst.len<4: return CE_BAD
+easing.lsrk	7	1	tag!=5 or points.len!=4 or dst.len<4	true	refused	if tag!=5 or points.len!=4 or dst.len<4: return CE_BAD
+easing.lsrk	7	1	!=	==	refused	if tag!=5 or points.len!=4 or dst.len<4: return CE_BAD
+easing.lsrk	7	3	5	6	refused	if tag!=5 or points.len!=4 or dst.len<4: return CE_BAD
+easing.lsrk	7	3	4	5	refused	if tag!=5 or points.len!=4 or dst.len<4: return CE_BAD
+easing.lsrk	7	3	4	3	refused	if tag!=5 or points.len!=4 or dst.len<4: return CE_BAD
+easing.lsrk	7	3	4	5	refused	if tag!=5 or points.len!=4 or dst.len<4: return CE_BAD
+easing.lsrk	8	1	<	<=	refused	for i in 0..<4:
+easing.lsrk	8	3	4	3	refused	for i in 0..<4:
+easing.lsrk	8	3	4	5	refused	for i in 0..<4:
+easing.lsrk	10	1	(f32_to_bits(x)&0x7fffffff)>=0x7f800000	true	refused	if (f32_to_bits(x)&0x7fffffff)>=0x7f800000: return CE_BAD
+easing.lsrk	10	1	>=	>	refused	if (f32_to_bits(x)&0x7fffffff)>=0x7f800000: return CE_BAD
+easing.lsrk	10	1	(f32_to_bits(x)&0x7fffffff)>=0x7f800000	false	refused	if (f32_to_bits(x)&0x7fffffff)>=0x7f800000: return CE_BAD
+easing.lsrk	10	2	&	|	refused	if (f32_to_bits(x)&0x7fffffff)>=0x7f800000: return CE_BAD
+easing.lsrk	10	3	0x7fffffff	0x7ffffffe	SURVIVED	if (f32_to_bits(x)&0x7fffffff)>=0x7f800000: return CE_BAD
+easing.lsrk	10	3	0x7f800000	0x7f800001	refused	if (f32_to_bits(x)&0x7fffffff)>=0x7f800000: return CE_BAD
+easing.lsrk	10	3	0x7f800000	0x7f7fffff	refused	if (f32_to_bits(x)&0x7fffffff)>=0x7f800000: return CE_BAD
+easing.lsrk	10	3	0x7fffffff	0x80000000	refused	if (f32_to_bits(x)&0x7fffffff)>=0x7f800000: return CE_BAD
+easing.lsrk	11	1	(i&1)==0 and (x<0.0 or x>1.0)	false	refused	if (i&1)==0 and (x<0.0 or x>1.0): return CE_BAD
+easing.lsrk	11	1	(i&1)==0 and (x<0.0 or x>1.0)	true	refused	if (i&1)==0 and (x<0.0 or x>1.0): return CE_BAD
+easing.lsrk	11	1	and	or	refused	if (i&1)==0 and (x<0.0 or x>1.0): return CE_BAD
+easing.lsrk	11	1	==	!=	refused	if (i&1)==0 and (x<0.0 or x>1.0): return CE_BAD
+easing.lsrk	11	1	<	<=	refused	if (i&1)==0 and (x<0.0 or x>1.0): return CE_BAD
+easing.lsrk	11	1	or	and	refused	if (i&1)==0 and (x<0.0 or x>1.0): return CE_BAD
+easing.lsrk	11	1	>	>=	refused	if (i&1)==0 and (x<0.0 or x>1.0): return CE_BAD
+easing.lsrk	11	2	&	|	refused	if (i&1)==0 and (x<0.0 or x>1.0): return CE_BAD
+easing.lsrk	11	3	0	1	refused	if (i&1)==0 and (x<0.0 or x>1.0): return CE_BAD
+easing.lsrk	11	3	1	2	refused	if (i&1)==0 and (x<0.0 or x>1.0): return CE_BAD
+easing.lsrk	11	3	1	0	refused	if (i&1)==0 and (x<0.0 or x>1.0): return CE_BAD
+easing.lsrk	13	3	5	4	refused	return 5
+easing.lsrk	13	3	5	6	refused	return 5
+border.lsrk	4	1	<	<=	SURVIVED	requires side<sides.len
+border.lsrk	6	1	tag==0	false	refused	if tag==0:
+border.lsrk	6	1	tag==0	true	refused	if tag==0:
+border.lsrk	6	1	==	!=	refused	if tag==0:
+border.lsrk	7	2	-	+	refused	sides[side]=ClBorderSide(draw: 1-(facts&1),inset: facts&2,zero: old.zero,ink: old.ink)
+border.lsrk	7	2	&	|	refused	sides[side]=ClBorderSide(draw: 1-(facts&1),inset: facts&2,zero: old.zero,ink: old.ink)
+border.lsrk	8	1	==	!=	refused	else if tag==1:
+border.lsrk	8	1	tag==1	false	refused	else if tag==1:
+border.lsrk	8	1	tag==1	true	refused	else if tag==1:
+border.lsrk	13	1	true	false	SURVIVED	return true
+border.lsrk	21	1	<	<=	refused	for i in 0..<4:
+border.lsrk	23	1	false	true	refused	var text=false
+border.lsrk	24	1	<	<=	refused	for i in 0..<edits.len:
+border.lsrk	27	1	==	!=	refused	if tag==3: text=(word&16)!=0
+border.lsrk	27	1	tag==3	true	refused	if tag==3: text=(word&16)!=0
+border.lsrk	27	1	!=	==	refused	if tag==3: text=(word&16)!=0
+border.lsrk	27	1	tag==3	false	refused	if tag==3: text=(word&16)!=0
+border.lsrk	29	2	>>	<<	refused	let updated=cl_border_edit(edit sides: sides.as_mut_slice(),side: (word>>2)&3,tag:,facts: word>>4)
+border.lsrk	30	1	<	<=	refused	for i in 0..<4:
+border.lsrk	32	1	s.draw==0 or s.zero!=0	true	refused	if s.draw==0 or s.zero!=0: continue
+border.lsrk	32	1	s.draw==0 or s.zero!=0	false	refused	if s.draw==0 or s.zero!=0: continue
+border.lsrk	32	1	==	!=	refused	if s.draw==0 or s.zero!=0: continue
+border.lsrk	32	1	or	and	refused	if s.draw==0 or s.zero!=0: continue
+border.lsrk	32	1	!=	==	refused	if s.draw==0 or s.zero!=0: continue
+border.lsrk	33	1	s.inset!=0	false	refused	if s.inset!=0:
+border.lsrk	33	1	s.inset!=0	true	refused	if s.inset!=0:
+border.lsrk	33	1	!=	==	refused	if s.inset!=0:
+border.lsrk	34	1	s.ink.free==0	false	refused	if s.ink.free==0: return true
+border.lsrk	34	1	s.ink.free==0	true	refused	if s.ink.free==0: return true
+border.lsrk	34	1	true	false	refused	if s.ink.free==0: return true
+border.lsrk	34	1	==	!=	refused	if s.ink.free==0: return true
+border.lsrk	35	1	s.ink.fixed!=3 and (not text or s.ink.current==0)	true	refused	else if s.ink.fixed!=3 and (not text or s.ink.current==0):
+border.lsrk	35	1	!=	==	refused	else if s.ink.fixed!=3 and (not text or s.ink.current==0):
+border.lsrk	35	1	not	(removed)	refused	else if s.ink.fixed!=3 and (not text or s.ink.current==0):
+border.lsrk	35	1	==	!=	refused	else if s.ink.fixed!=3 and (not text or s.ink.current==0):
+border.lsrk	35	1	s.ink.fixed!=3 and (not text or s.ink.current==0)	false	refused	else if s.ink.fixed!=3 and (not text or s.ink.current==0):
+border.lsrk	35	1	and	or	refused	else if s.ink.fixed!=3 and (not text or s.ink.current==0):
+border.lsrk	35	1	or	and	refused	else if s.ink.fixed!=3 and (not text or s.ink.current==0):
+border.lsrk	36	1	true	false	refused	return true
+border.lsrk	37	1	false	true	refused	return false
+dimension_store.lsrk	9	1	or	and	refused	if state.len<3 or result.len<5 or key.len<5: return CE_BAD
+dimension_store.lsrk	9	1	<	<=	refused	if state.len<3 or result.len<5 or key.len<5: return CE_BAD
+dimension_store.lsrk	9	1	<	<=	refused	if state.len<3 or result.len<5 or key.len<5: return CE_BAD
+dimension_store.lsrk	9	1	state.len<3 or result.len<5 or key.len<5	true	refused	if state.len<3 or result.len<5 or key.len<5: return CE_BAD
+dimension_store.lsrk	9	1	or	and	refused	if state.len<3 or result.len<5 or key.len<5: return CE_BAD
+dimension_store.lsrk	11	1	state[0]==0 or state[0]==5	false	refused	if state[0]==0 or state[0]==5:
+dimension_store.lsrk	13	1	<	<=	refused	if store.len<2: return CE_BAD
+dimension_store.lsrk	13	1	store.len<2	true	refused	if store.len<2: return CE_BAD
+dimension_store.lsrk	16	1	count>room or store[1]>count	true	refused	if count>room or store[1]>count: return CE_BAD
+dimension_store.lsrk	16	1	count>room or store[1]>count	false	refused	if count>room or store[1]>count: return CE_BAD
+dimension_store.lsrk	16	1	>	>=	refused	if count>room or store[1]>count: return CE_BAD
+dimension_store.lsrk	16	1	>	>=	refused	if count>room or store[1]>count: return CE_BAD
+dimension_store.lsrk	18	1	==	!=	refused	if action==1 or action==3 or action==4:
+dimension_store.lsrk	18	1	==	!=	refused	if action==1 or action==3 or action==4:
+dimension_store.lsrk	18	1	or	and	refused	if action==1 or action==3 or action==4:
+dimension_store.lsrk	18	1	==	!=	refused	if action==1 or action==3 or action==4:
+dimension_store.lsrk	18	1	action==1 or action==3 or action==4	false	refused	if action==1 or action==3 or action==4:
+dimension_store.lsrk	18	1	or	and	refused	if action==1 or action==3 or action==4:
+dimension_store.lsrk	20	1	==	!=	refused	else if action==2:
+dimension_store.lsrk	20	1	action==2	false	refused	else if action==2:
+dimension_store.lsrk	21	1	>=	>	refused	if state[1]>=count: return CE_BAD
+dimension_store.lsrk	24	1	action==6	false	refused	else if action==6: action=3
+dimension_store.lsrk	26	1	==	!=	refused	while action==2:
+dimension_store.lsrk	26	1	action==2	false	refused	while action==2:
+dimension_store.lsrk	28	1	<	<=	refused	for j in 0..<5: row[j]=store[at+j]
+dimension_store.lsrk	29	1	==	!=	refused	if key[0]==9 and row[0]==9:
+dimension_store.lsrk	29	1	key[0]==9 and row[0]==9	false	refused	if key[0]==9 and row[0]==9:
+dimension_store.lsrk	32	1	false	true	SURVIVED	action=cl_table(put:,id:,count:,key:,item: row.as_slice(),same: false,edit state:)
+dimension_store.lsrk	33	1	==	!=	refused	if action==3:
+dimension_store.lsrk	33	1	action==3	false	refused	if action==3:
+dimension_store.lsrk	33	1	action==3	true	refused	if action==3:
+dimension_store.lsrk	34	1	==	!=	refused	if count==room:
+dimension_store.lsrk	36	1	==	!=	refused	if room==858993458: return CE_BAD
+dimension_store.lsrk	36	1	room==858993458	true	refused	if room==858993458: return CE_BAD
+dimension_store.lsrk	37	1	room==0	true	refused	if room==0: result[0]=7
+dimension_store.lsrk	37	1	room==0	false	refused	if room==0: result[0]=7
+dimension_store.lsrk	44	1	<	<=	refused	for j in 0..<5: store[at+j]=key[j]
+dimension_store.lsrk	52	1	action==4	false	refused	if action==4:
+dimension_store.lsrk	52	1	action==4	true	refused	if action==4:
+dimension_store.lsrk	53	1	state[1]>=count	true	refused	if state[1]>=count: return CE_BAD
+grid_step.lsrk	7	1	state.len<4 or order.len<ids.len or ends.len<=ids.len	false	refused	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+grid_step.lsrk	7	1	<	<=	refused	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+grid_step.lsrk	7	1	or	and	refused	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+grid_step.lsrk	7	1	<	<=	refused	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+grid_step.lsrk	7	1	state.len<4 or order.len<ids.len or ends.len<=ids.len	true	refused	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+grid_step.lsrk	7	1	<=	<	refused	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+grid_step.lsrk	7	1	or	and	refused	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+grid_step.lsrk	7	3	4	5	refused	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+grid_step.lsrk	7	3	4	3	refused	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+grid_step.lsrk	8	1	==	!=	refused	if state[2]==1 and parsed:
+grid_step.lsrk	8	1	state[2]==1 and parsed	false	refused	if state[2]==1 and parsed:
+grid_step.lsrk	8	1	state[2]==1 and parsed	true	refused	if state[2]==1 and parsed:
+grid_step.lsrk	8	1	and	or	refused	if state[2]==1 and parsed:
+grid_step.lsrk	8	3	2	3	refused	if state[2]==1 and parsed:
+grid_step.lsrk	8	3	1	0	refused	if state[2]==1 and parsed:
+grid_step.lsrk	8	3	2	1	refused	if state[2]==1 and parsed:
+grid_step.lsrk	8	3	1	2	refused	if state[2]==1 and parsed:
+grid_step.lsrk	9	1	state[0]>=ids.len	false	refused	if state[0]>=ids.len: return CE_BAD
+grid_step.lsrk	9	1	state[0]>=ids.len	true	refused	if state[0]>=ids.len: return CE_BAD
+grid_step.lsrk	9	1	>=	>	refused	if state[0]>=ids.len: return CE_BAD
+grid_step.lsrk	9	3	0	1	refused	if state[0]>=ids.len: return CE_BAD
+grid_step.lsrk	10	3	0	1	refused	let need=cl_template_append(css:,index: state[0],edit ends:,edit words:)
+grid_step.lsrk	11	1	need==CE_BAD	false	refused	if need==CE_BAD: return 4
+grid_step.lsrk	11	1	need==CE_BAD	true	refused	if need==CE_BAD: return 4
+grid_step.lsrk	11	1	==	!=	refused	if need==CE_BAD: return 4
+grid_step.lsrk	11	3	4	5	refused	if need==CE_BAD: return 4
+grid_step.lsrk	11	3	4	3	refused	if need==CE_BAD: return 4
+grid_step.lsrk	12	1	need!=0	false	refused	if need!=0:
+grid_step.lsrk	12	1	!=	==	refused	if need!=0:
+grid_step.lsrk	12	1	need!=0	true	refused	if need!=0:
+grid_step.lsrk	12	3	0	1	refused	if need!=0:
+grid_step.lsrk	13	3	3	2	refused	state[3]=need
+grid_step.lsrk	13	3	3	4	refused	state[3]=need
+grid_step.lsrk	14	3	6	7	refused	return 6
+grid_step.lsrk	14	3	6	5	refused	return 6

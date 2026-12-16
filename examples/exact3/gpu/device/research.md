@@ -190,6 +190,90 @@ examples had no Rust comparison.
 by 9d7587d8. The harness changed at the same time, so this round does
 not attribute the improvement to the compiler.
 
+## Second audit round and published forms (2026-12-16)
+
+[observed] The whole check ran again under compiler 3214567e (runs 17
+and 18; run 18 includes the shared stage) and exited 0.
+- R9: `oracle/adapter/bypass.py` perturbs each of the 40 K functions the
+  adapter calls. Each perturbation must change a native trace or fail
+  an integrated test, and all 40 did.
+- R11: `oracle/fuzz.rs` sent 1,000,000 generated inputs to each codec
+  entry point (decode, decode_live, decode_replies), with 0 mismatches.
+- R13: `oracle/base.py` checks that the vendored base files equal the
+  newest snapshot that publishes them.
+- A real defect, found while answering A6: K panicked where Rust answers
+  `ValidationView::group` after a compute pass. The render group map now
+  lives in its own word until the next render pass begins.
+
+[observed] Published K forms for game/render-core: Handle, Command and
+ShaderKey, under `shared/` (EXPORTS.md). `shared/probe.rs` compares
+them with the stock crate through the generated host interface:
+- **Handles:** 239,867 random operations on one handle table. Each gets
+  the same verdict and reason text as Rust's `validate` on the frame so
+  far. The operations include commits, cancels and 1,937 device resets.
+- **Commands:** the stream's finished bytes equal Rust's `encode` and
+  `encode_live`. This holds for all 41 command variants (Rust's corpus
+  plus 200,000 random commands) and for 20,000 multi-command frames.
+  Each command fits a buffer of exactly its size, and a buffer one byte
+  shorter refuses it with the stream unchanged.
+- **Keys:** 200,000 key pairs order as Rust's derived order does, and
+  100,000 handle pairs order and compare as Rust's do.
+
+kmutate on the three published files (40 faults each, seed 7): 22 of
+120 faults survived the first form of the probe. Most loosened a
+precondition or row check at its exact boundary, because no input sat
+at the first invalid value. A type-boundary probe now covers 162
+fields, and with two K tests it refuses 19 of the 22. Each was rerun,
+with every other occurrence of its token on the line. The other 3 are
+equivalent (shared/mutation-survivors.tsv).
+
+The probe found one difference, now fixed. Rust prefixes "use before
+creation:" when a later command in the same frame creates the unknown
+handle. That is a property of the frame, so `gd_handle_text` now takes a
+`later` flag from the caller.
+
+[observed] Authoring friction:
+- A function holding `edit rows: Slice[Row]` cannot lend the rows to a
+  read-only `Slice[Row]` parameter (LSR0105), so the slot search exists
+  twice.
+- Large records cross the host interface by reference, small ones by
+  value. The probe's calls had to follow that.
+- `fail` (as a field) and `out` (as a name) are reserved.
+- The 41 simple pushes are generated from a field spec, a lane script
+  kept outside the crate. The committed K is the source of truth, and
+  the probe checks it against Rust.
+
+[observed] Baseline: `probe bench` builds one frame of 1,000 draws, each
+a 64-byte uniform write, a pipeline, two bind groups, vertex and index
+buffers and an indexed draw. That is 7,000 commands and 224,032 bytes.
+Rust builds `Frame` as the renderer's Writer does and calls `encode`; K
+makes one host call per push and then finishes. Both outputs were
+checked equal before timing. Each figure below is ns per frame, averaged
+over 200 frames, in alternating order. The machine's load average was
+about 333.
+
+| Round | First | Rust | K |
+|---|---|---:|---:|
+| 0 | Rust | 1930684 | 4648759 |
+| 1 | K | 1179967 | 3288842 |
+| 2 | Rust | 2195894 | 4064413 |
+| 3 | K | 2001620 | 3169490 |
+| 4 | Rust | 2012401 | 2791469 |
+| 5 | K | 446099 | 955735 |
+| 6 | Rust | 445784 | 1174734 |
+
+The medians were 1,930,684 ns for Rust and 3,169,490 ns for K. K was
+slower in every round, by 1.4 to 2.8 times, median 2.1. The load moved
+both sides by up to four times between rounds, so the ratio is the only
+usable figure. There is no separate noise control and no memory figure.
+
+[inferred] Likely costs: one host call per command, byte-at-a-time
+writes, and a second copy of commands and arena into the frame at
+finish. Rust writes each value once into the output vector. Inside K,
+the renderer would call the pushes directly without the host boundary.
+That path is not measured. A K-native renderer would be the place to
+measure it. Retain Rust for production use.
+
 ## Single baseline run
 
 [observed] ./check.sh bench ran once. Each sample decodes all 827

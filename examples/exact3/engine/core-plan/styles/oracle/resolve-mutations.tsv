@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+resolve.lsrk	61	1	cp_styles_exact(s:,word:b"table.faces") or cp_styles_exact(s:,word:b"table.families")	true	SURVIVED	36	if cp_styles_exact(s:,word:b"table.faces") or cp_styles_exact(s:,word:b"table.families"): return true
+resolve.lsrk	73	1	not contextual	false	SURVIVED	43	if not contextual: return 0

@@ -126,6 +126,15 @@ fn binary(r: &mut Stream, i: usize) {
     b.extend(r.pick(&[0u32, 1, 4, 8, u32::MAX]).to_le_bytes());
     b.extend(r.next().to_le_bytes());
     r.perturb(&mut b, i);
+    if i % 4096 == 0 && b.len() >= 12 {
+        let length = 65500 + (i / 4096) % 96;
+        let mut pad = b"JUNK".to_vec();
+        pad.extend((length as u32).to_le_bytes());
+        pad.resize(8 + length + (length & 1), 0);
+        b.splice(12..12, pad);
+        assert_eq!(sounds::parse(&b), k_wav::parse(&b), "paged WAV {i}");
+        b.drain(12..20 + length + (length & 1));
+    }
     assert_eq!(sounds::parse(&b), k_wav::parse(&b), "wav {i} {b:?}");
     let mut bytes = r
         .pick(&[
@@ -494,7 +503,8 @@ fn syntax(r: &mut Stream, i: usize) {
         // Carry a selected source through a full page, replace it and
         // publish errors at either end. Include NULs in both insertions.
         let profile = &mut file.color_profiles[0];
-        profile.name = format!("--p\0{}", "猫".repeat(60));
+        let copies = if i % 20000 == 0 { 12000 } else { 60 };
+        profile.name = format!("--p\0{}", "猫".repeat(copies));
         for j in 0..259 {
             let (name, value) = match j {
                 0 | 258 => ("extra\0descriptor", "invalid"),

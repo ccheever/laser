@@ -1,0 +1,26 @@
+file	line	class	was	became	result	seconds	source
+shared/visits_api.lsrk	5	1	count>space	true	refused	1	if count>space: return 0xffffffffffffffff
+shared/visits_api.lsrk	5	1	>	>=	refused	1	if count>space: return 0xffffffffffffffff
+shared/visits_api.lsrk	5	1	count>space	false	refused	1	if count>space: return 0xffffffffffffffff
+shared/visits_api.lsrk	5	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if count>space: return 0xffffffffffffffff
+shared/visits_api.lsrk	5	3	0xffffffffffffffff	0x10000000000000000	refused	0	if count>space: return 0xffffffffffffffff
+shared/visits_api.lsrk	11	1	==	!=	refused	1	if st.len==0 or st[0]>dst.len: return 0xffffffffffffffff
+shared/visits_api.lsrk	11	1	or	and	refused	1	if st.len==0 or st[0]>dst.len: return 0xffffffffffffffff
+shared/visits_api.lsrk	11	1	st.len==0 or st[0]>dst.len	true	refused	1	if st.len==0 or st[0]>dst.len: return 0xffffffffffffffff
+shared/visits_api.lsrk	11	1	>	>=	refused	1	if st.len==0 or st[0]>dst.len: return 0xffffffffffffffff
+shared/visits_api.lsrk	11	1	st.len==0 or st[0]>dst.len	false	refused	1	if st.len==0 or st[0]>dst.len: return 0xffffffffffffffff
+shared/visits_api.lsrk	11	3	0xffffffffffffffff	0x10000000000000000	refused	0	if st.len==0 or st[0]>dst.len: return 0xffffffffffffffff
+shared/visits_api.lsrk	11	3	0	1	refused	1	if st.len==0 or st[0]>dst.len: return 0xffffffffffffffff
+shared/visits_api.lsrk	11	3	0	1	refused	1	if st.len==0 or st[0]>dst.len: return 0xffffffffffffffff
+shared/visits_api.lsrk	11	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if st.len==0 or st[0]>dst.len: return 0xffffffffffffffff
+shared/visits_api.lsrk	12	3	0	1	refused	1	var s=AhPoppedVisits(count:st[0])
+shared/visits_api.lsrk	13	1	src.len==0	true	refused	1	if src.len==0: s=ah_visits_create()
+shared/visits_api.lsrk	13	1	src.len==0	false	SURVIVED	1	if src.len==0: s=ah_visits_create()
+shared/visits_api.lsrk	13	1	==	!=	refused	1	if src.len==0: s=ah_visits_create()
+shared/visits_api.lsrk	13	3	0	1	refused	1	if src.len==0: s=ah_visits_create()
+shared/visits_api.lsrk	16	1	need!=0	false	refused	1	if need!=0: return as_u64(need)
+shared/visits_api.lsrk	16	1	need!=0	true	refused	1	if need!=0: return as_u64(need)
+shared/visits_api.lsrk	16	1	!=	==	refused	1	if need!=0: return as_u64(need)
+shared/visits_api.lsrk	16	3	0	1	refused	1	if need!=0: return as_u64(need)
+shared/visits_api.lsrk	17	3	0	1	refused	1	st[0]=s.count
+shared/visits_api.lsrk	18	3	0	1	refused	1	return 0

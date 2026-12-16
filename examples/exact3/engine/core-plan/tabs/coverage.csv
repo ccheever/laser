@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/src/tabs.rs,1346,src,partial,2,scan.lsrk;open.lsrk;state.lsrk;facts.lsrk;mounted.lsrk,K owns declaration and tree scans plus projection and patch decisions. Rust retains typed storage and drives hooks.
+engine/core-plan/src/tabs/windows.rs,120,src,partial,2,windows.lsrk,K selects sources and gathers coordinates. Rust owns the directory and transfers borrowed rows and strings.
+engine/core-plan/src/tabs_tests.rs,1043,test,partial,2,oracle/vectors.json;oracle/trace.rs,22 of 24 tests produced tab inputs. Rust-only layout and allocation assertions remain.

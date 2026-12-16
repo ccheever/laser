@@ -1,0 +1,61 @@
+// Take one reading per old attempt. After sparse selection, fetch the
+// smallest remaining blobs again, in live-byte order with stable ties.
+@export_abi
+pub fn gc_archives_sparse(live, size: u64) -> bool:
+	var total: u64=1
+	if size>17: total=size-16
+	return live<=(total-1)/4
+
+@export_abi
+pub fn gc_archives_extra(live: Slice[u64], chosen: Slice[u32], current: u64) -> u32:
+	var count: u32=0
+	var best=GD_NONE
+	var size=GD_MAX
+	let n=live.len/2
+	for i in 0..<n:
+		if chosen[i]!=0 or live[2*i]==current: continue
+		count+=1
+		if best==GD_NONE or live[2*i+1]<size:
+			size=live[2*i+1]
+			best=i
+	if count<16: return GD_NONE
+	return best
+
+record GcArchivesRewrite:
+	status: u32
+	offset: u32
+	end: u32
+	count: u64
+
+fn gc_archives_rewrite_one(blob: Slice[u8], edit root: Slice[u8], at: u32, attempt: u64, edit raw: Slice[u8], edit delta: Slice[u8], pos: u32) -> GcBlockResult:
+	let hash=root.read_u64_le(at+16)
+	let off=root.read_u32_le(at+8)
+	let size=root.read_u32_le(at+12)
+	let r=gc_archives_read_span(blob:, offset: off, size:, hash:, edit raw:)
+	if r.status!=0: return r
+	let end=gc_archives_push(raw: raw.take(r.length), edit dst: delta, pos:)
+	if end==GD_NONE: return gc_lz_full()
+	let patched=gc_archives_ref(edit dst: root, at:, attempt:, offset: pos, end:, hash:)
+	return gc_lz_success(end)
+
+@export_abi
+pub fn gc_archives_compact(edit root: Slice[u8], refs: Slice[u32], live: Slice[u64], chosen, ends: Slice[u32], blobs: Slice[u8], edit raw: Slice[u8], edit delta: Slice[u8], start: u32, attempt: u64) -> GcArchivesRewrite:
+	var pos=start
+	var count: u64=0
+	let n=live.len/2
+	for i in 0..<refs.len:
+		let at=refs[i]
+		let key=root.read_u64_le(at)
+		for j in 0..<n:
+			if chosen[j]==0 or live[j*2]!=key: continue
+			let lo=chosen[j]-1
+			let rest=blobs.tail(lo)
+			let blob=rest.take(ends[j]-lo)
+			let r=gc_archives_rewrite_one(blob:, edit root:, at:, attempt:, edit raw:, edit delta:, pos:)
+			if r.status!=0: return GcArchivesRewrite(status: r.status, offset: r.at, end: start, count: 0)
+			count+=1
+			pos=r.length
+			break
+	let length=root.len
+	let done=gc_archives_seal(edit dst: root, end: length)
+	return GcArchivesRewrite(status: 0, offset: 0, end: pos, count:)

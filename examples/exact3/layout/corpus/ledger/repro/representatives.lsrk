@@ -1,0 +1,7 @@
+from "shared.lsrk" import LcNode
+
+// A solver implemented outside this module cannot borrow the parse
+// arena directly through the portable ABI.
+@export_abi
+pub fn lc_repro_solve(edit nodes: Arena[LcNode]) -> u32:
+	return nodes.len

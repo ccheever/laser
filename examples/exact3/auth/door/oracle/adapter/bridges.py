@@ -35,11 +35,11 @@ def shared(d):
     drop(lease);
     result''')
     change(s,'        let pending = std::mem::take', '\n    }','''
-        let mut job=[0;3];
+        let mut job=ad_bindings::AdPending::default();
         let mut pending=Vec::new().into_iter();
         let mut done=None;
         loop {
-            match ad_bindings::ad_batch(&mut job,u32::try_from(pending.len()).unwrap()).unwrap() {
+            match ad_bindings::ad_pending(&mut job,u64::try_from(pending.len()).unwrap()).unwrap() {
                 3=>pending=std::mem::take(&mut *self.pending()).into_iter(),
                 1=>done=Some(self.keep(refresh.run(&*self.backend,&Dyn(transport)))),
                 2=>{
@@ -65,29 +65,29 @@ def shared(d):
 }
 ''')
     change(s,'    sign_in: Mutex<Option<Reservation>>','/// A credential store shared', '''
-    sign_in: Mutex<[u64;5]>,
+    sign_in: Mutex<ad_bindings::AdReservation>,
 }
 impl Logins {
-    fn reserved(&self)->MutexGuard<'_,[u64;5]> {
+    fn reserved(&self)->MutexGuard<'_,ad_bindings::AdReservation> {
         self.sign_in.lock().unwrap_or_else(|e|e.into_inner())
     }
     pub(crate) fn reserve(&self,door:u128,attempt:u64,revision:u64)->bool {
-        ad_bindings::ad_reserve(&mut *self.reserved(),(door>>64) as u64,door as u64,attempt,revision).unwrap()
+        ad_bindings::ad_book(&mut *self.reserved(),(door>>64) as u64,door as u64,attempt,revision).unwrap()
     }
     pub(crate) fn release(&self,door:u128) {
-        ad_bindings::ad_release(&mut *self.reserved(),(door>>64) as u64,door as u64).unwrap();
+        ad_bindings::ad_unbook(&mut *self.reserved(),(door>>64) as u64,door as u64).unwrap();
     }
     pub(crate) fn admits(&self,door:u128,attempt:u64)->Option<u64> {
         let slot=self.reserved();
-        ad_bindings::ad_admits(&*slot,(door>>64) as u64,door as u64,attempt).unwrap().then_some(slot[4])
+        ad_bindings::ad_reserved(&*slot,(door>>64) as u64,door as u64,attempt).unwrap().then_some(slot.revision)
     }
 }
 ''')
     with s.open('a') as output:
         output.write('''
 pub(crate) fn enqueue<T>(slots: &mut Vec<T>, payload: T) {
-    let grow=ad_bindings::ad_queue(slots.len().try_into().unwrap(),
-        slots.capacity().try_into().unwrap()).unwrap();
+    let grow=ad_bindings::ad_growth(slots.len().try_into().unwrap(),
+        slots.capacity().try_into().unwrap(), (isize::MAX as usize / std::mem::size_of::<T>().max(1)) as u64).unwrap();
     slots.reserve_exact(usize::try_from(grow).expect("invalid queue loan"));
     slots.push(payload);
 }

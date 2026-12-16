@@ -28,34 +28,41 @@ fn unpack(tag: u64, v: u64) -> Lifecycle {
 #[derive(Clone)]
 pub(super) struct LifecycleInbox {
     words: Arc<[u64; 270]>,
-    refused_losses: u8,
-    pub(super) thermal_revision: u64,
-    pub(super) thermal: [u64; 3],
-    pub(super) closed: bool,
+    pub(super) state: ash::AshInbox,
+}
+impl std::ops::Deref for LifecycleInbox {
+    type Target = ash::AshInbox;
+    fn deref(&self) -> &Self::Target {
+        &self.state
+    }
+}
+impl std::ops::DerefMut for LifecycleInbox {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.state
+    }
 }
 impl Default for LifecycleInbox {
     fn default() -> Self {
         Self {
             words: Arc::new([0; 270]),
-            refused_losses: 0,
-            thermal_revision: 0,
-            thermal: [0; 3],
-            closed: false,
+            state: ash::AshInbox {
+                refused_losses: 0,
+                thermal_revision: 0,
+                closed: false,
+                has_reading: false,
+                reading: 0,
+            },
         }
     }
 }
 impl LifecycleInbox {
     pub(super) fn thermal_callback(&self) -> Option<i32> {
-        (self.thermal[1] != 0).then_some(self.thermal[2] as i32)
+        self.has_reading.then_some(self.reading as i32)
     }
     pub(super) fn post(&mut self, edge: Lifecycle, at_ns: u64, input_ns: u64) -> (bool, bool) {
         let (tag, payload) = pack(edge);
         let q = Arc::make_mut(&mut self.words);
-        q[2] = self.refused_losses as u64;
-        q[4] = self.closed as u64;
-        let result = ash::ash_lifecycle(q, tag, payload, at_ns, input_ns).unwrap();
-        self.closed = q[4] != 0;
-        self.refused_losses = u8::try_from(q[2]).unwrap();
+        let result = ash::ash_enqueue(&mut self.state, q, tag, payload, at_ns, input_ns).unwrap();
         (result == 2, result != 0)
     }
     pub(super) fn pending(&self) -> bool {
@@ -67,8 +74,7 @@ impl LifecycleInbox {
     pub(super) fn take(&mut self, mut apply: impl FnMut(&Edge)) -> usize {
         let mut batch = [0; 265];
         let q = Arc::make_mut(&mut self.words);
-        let overflow = ash::ash_take_lifecycle(q, &mut batch).unwrap();
-        self.refused_losses = u8::try_from(q[2]).unwrap();
+        let overflow = ash::ash_drain_edges(&mut self.state, q, &mut batch).unwrap();
         for r in batch[1..].chunks_exact(4).take(batch[0] as usize) {
             apply(&Edge {
                 stamp: StampedLifecycle {

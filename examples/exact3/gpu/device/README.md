@@ -29,6 +29,39 @@ and the reference revision. Cached passing three-arm batches depend on
 the compiler revision and complete generated test source, including the
 inputs and expected answers. Use an empty target directory for a fresh run.
 
+Three stages answer the porting rules directly:
+
+- `oracle/base.py` (R13) compares each file under `vendor/base/` with
+  `../../base/snapshot/*` in the same checkout, prints the snapshots it
+  equals and fails unless it equals the newest one that publishes it.
+  It runs in `./check.sh build` too.
+- `oracle/fuzz.rs` (R11) generates a million seeded inputs for each codec
+  entry point (`decode`, `Frame::decode_live`, `decode_replies`) by
+  editing valid frames, live frames and reply batches (byte overwrites,
+  32- and 64-bit edge values at any offset, truncation, insertion,
+  deletion, splices, trailing bytes, mostly resealed). Rust and K must
+  agree on every result and refusal text, and the first difference is
+  printed. `FUZZ_PER_MODE` lowers the count for a quick run.
+- `oracle/adapter/bypass.py` (R9) builds a canary copy of the K interface
+  in which one K function's result, chosen at run time, is perturbed.
+  For each K function in `oracle/adapter/entries.txt` (exactly the set
+  the generated adapter calls) the adapted crate must change a result:
+  the native traces in `oracle/native.rs` differ from stock Rust, or an
+  integrated test fails. An adapter entry that returned early or
+  answered from Rust fails this stage.
+- `shared/check.sh` checks the K forms published for other crates
+  (EXPORTS.md: Handle, Command and ShaderKey), using a separate consumer
+  that imports them. It runs their tests on every native arm and in
+  Wasm, verifies each file under Lean, and runs `shared/probe.rs`. The
+  probe compares the handle table with Rust's validator, the command
+  stream with Rust's `encode` and `encode_live`, and key order with
+  Rust's. check.sh runs this stage last, and evidence.json records it
+  under `published`.
+
+Scalars are raw `u32` bits throughout and the device does no float
+arithmetic, so there is no NaN result to compare by class (R4); every
+value is compared bit for bit.
+
 The 16 validation vectors over 10,000 bytes (37209, 57154–57159,
 57187–57190 and 57202–57206) each run whole, unreduced, as their own
 three-arm `laser test` job (`oracle/arms.py large`), with a word loan
@@ -69,7 +102,7 @@ Discard an unpublished job after a trap, including its unknown charge.
 
 | Rust item (methods grouped under their type) | K counterpart | Owner |
 |---|---|---|
-| Handle<K>::new, Kind and Buffer, Texture, TextureView, Sampler, ShaderModule, BindGroupLayout, BindGroup, PipelineLayout, RenderPipeline, ComputePipeline | gd_handle, gd_Kind, index and generation with kind from schema | Client selects index, table enforces lifetime |
+| Handle<K>::new, Kind and Buffer, Texture, TextureView, Sampler, ShaderModule, BindGroupLayout, BindGroup, PipelineLayout, RenderPipeline, ComputePipeline | gd_handle, gd_Kind, index and generation with kind from schema; for other crates `GdHandle` and the handle table in shared/handle.lsrk | Client selects index, table enforces lifetime |
 | Scalar::new, value | raw u32 bits, gd_finite and numeric predicates | Frame |
 | BufferUsage, TextureUsage, Capabilities, all flag constants, contains, BitOr, Capability, has | schema flags, gd_contains, bitwise OR, gd_has | Client or device |
 | Format::bytes_per_pixel, block_size, bytes_per_block, is_compressed, required_capability, row_bytes, block_rows | gd_pixel, gd_block, gd_bytes, gd_compressed, gd_cap, gd_row, gd_rows | Pure |
@@ -78,8 +111,8 @@ Discard an unpublished job after a trap, including its unknown charge.
 | BlendState::reads_constant, StencilState::default | gd_blend, gd_stencil and gd_default_stencil | Pure |
 | BindingLayout, BindingResource, Binding, PipelineDesc, ComputePipelineDesc, ComputePassDesc, ColorAttachment, DepthAttachment, PassDesc, Viewport, Rect | gd_ schema records and choices | Frame and committed table |
 | AdapterIdentity, CompletedImage, SurfaceId, Presentation, PresentTarget, ReadbackId | schema records and choices, u32 surface, u64 readback | Client, table holds attachments and adapter |
-| ShaderKey, ShaderBindingReflection, ShaderEntryReflection, ShaderReflection | gd_ShaderKey and corresponding gd_ records | Bundle |
-| Command (all 41), Frame, picture | gd_Command, gd_Frame, gd_picture | Frame, recorder retains accepted frames |
+| ShaderKey, ShaderBindingReflection, ShaderEntryReflection, ShaderReflection | gd_ShaderKey and corresponding gd_ records; for other crates `GdShaderKey` and the module table in shared/shader_key.lsrk | Bundle |
+| Command (all 41), Frame, picture | gd_Command, gd_Frame, gd_picture; for other crates the `GdStream` pushes in shared/command.lsrk | Frame, recorder retains accepted frames; a GdStream's caller owns its command and arena loans until submission |
 | DecodeError, encode, decode, Frame::encode_live, decode_live | gd_error, gd_encode, gd_decode with mode | Codec owns cursor, output length and checksum |
 | Refusal, SubmissionId, Reply, ReplyBody (all ten), presentation_outcome | gd_ records and choices, u64 id, gd_outcome | Recorder until poll, then caller |
 | encode_replies, decode_replies, reply_schema, reply_examples, frame_schema, frame_corpus, bin/frames | reply codec mode, gd_schema, gd_example, gd_corpus, gd_files | K produces bytes, host owns paths and process launch |

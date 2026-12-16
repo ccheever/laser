@@ -7,26 +7,44 @@
   "rungs": {
     "1": [
       {
+        "command": "$LASER build cohort.lsrk --release --lean --owner CpRowsBatch --symbol-prefix cp_CpRowsBatch_ --emit-abi abi --static-lib abi/libcohort.a",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build patch.lsrk --release --lean --owner CpRowsPatch --symbol-prefix cp_CpRowsPatch_ --emit-abi abi --static-lib abi/libpatch.a",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build payload.lsrk --release --lean --owner CpRowsPayload --symbol-prefix cp_CpRowsPayload_ --emit-abi abi --static-lib abi/libpayload.a",
+        "exit": 0
+      },
+      {
         "command": "$LASER build store.lsrk --release --lean --owner CpRowsIndex --symbol-prefix cp_CpRowsIndex_ --emit-abi abi --static-lib abi/librowstore.a",
         "exit": 0
       },
       {
         "command": "$LASER build rows.lsrk --release --lean --emit-abi abi --static-lib abi/libcprows.a",
         "exit": 0,
-        "approved": 355,
-        "residual": 382
+        "approved": 533,
+        "residual": 589
+      },
+      {
+        "command": "$LASER build kept_tests.lsrk --release --lean --target=wasm32 -o kept.wasm",
+        "exit": 0,
+        "approved": 518,
+        "residual": 195
       },
       {
         "command": "$LASER verify suite.lsrk --lean",
         "exit": 0,
-        "approved": 846,
-        "residual": 509
+        "approved": 1296,
+        "residual": 810
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o suite.wasm",
         "exit": 0,
-        "approved": 846,
-        "residual": 509
+        "approved": 1296,
+        "residual": 810
       }
     ],
     "2": [
@@ -40,6 +58,18 @@
         "vectors": 47
       },
       {
+        "command": "$LASER test kept_tests.lsrk --json",
+        "exit": 0,
+        "passed": 2,
+        "total": 2
+      },
+      {
+        "command": "node $PORT/../oracle/wasm.js kept.wasm --suite kept_tests.lsrk 2",
+        "exit": 0,
+        "passed": 2,
+        "total": 2
+      },
+      {
         "command": "rustc --edition=2021 maps.rs $CARGO_ARTIFACTS",
         "exit": 0
       },
@@ -49,13 +79,41 @@
         "vectors": 94
       },
       {
-        "command": "rustc --edition=2021 -O trace.rs -L abi -lstatic=cprows $CARGO_ARTIFACTS",
+        "command": "rustc --edition=2021 -O -Cdebug-assertions=yes trace.rs -L abi -lstatic=cprows -lstatic=patch -lstatic=rowstore -lstatic=cohort $CARGO_ARTIFACTS",
         "exit": 0
       },
       {
         "command": "./trace",
         "exit": 0,
         "vectors": 159
+      },
+      {
+        "command": "./trace transfers",
+        "exit": 0,
+        "compared": 4096
+      },
+      {
+        "command": "CP_ROWS_METHOD=$method ./trace transfers",
+        "exit": 0,
+        "bypasses_refused": 11,
+        "methods": [
+          "new",
+          "view",
+          "map_old",
+          "index_of",
+          "identities",
+          "structure_runs",
+          "identity",
+          "stands",
+          "at",
+          "unique_len",
+          "identity_index"
+        ]
+      },
+      {
+        "command": "./trace groups",
+        "exit": 0,
+        "compared": 4096
       },
       {
         "command": "./trace generate",
@@ -65,13 +123,13 @@
       {
         "command": "$LASER test suite.lsrk --pilot-fuel 200000000 --json",
         "exit": 0,
-        "passed": 39,
-        "total": 39
+        "passed": 49,
+        "total": 49
       },
       {
         "command": "node $PORT/oracle/wasm.js",
         "exit": 0,
-        "passed": 39
+        "passed": 49
       },
       {
         "command": "$LASER test fault.lsrk",
@@ -96,6 +154,48 @@
         "refused": true
       },
       {
+        "command": "rustc --edition=2021 cohort_checks.rs -L ../abi -lstatic=cohort && ./cohort_checks",
+        "exit": 0,
+        "bypasses_refused": 10,
+        "bindings": [
+          "r#begin",
+          "r#enclose",
+          "r#frame",
+          "r#lineage",
+          "r#part",
+          "r#pin",
+          "r#publish",
+          "r#read",
+          "r#release",
+          "r#row"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 patch_checks.rs -L ../abi -lstatic=patch && ./patch_checks",
+        "exit": 0,
+        "bypasses_refused": 5,
+        "bindings": [
+          "r#lookup",
+          "r#measure",
+          "r#position",
+          "r#seal",
+          "r#view"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 payload_checks.rs -L ../abi -lstatic=payload && ./payload_checks",
+        "exit": 0,
+        "bypasses_refused": 6,
+        "bindings": [
+          "r#attach",
+          "r#cell",
+          "r#measure",
+          "r#receive",
+          "r#reprice",
+          "r#slot"
+        ]
+      },
+      {
         "command": "rustc --edition=2021 audit.rs -L ../abi -lstatic=rowstore && ./audit",
         "exit": 0,
         "bypasses_refused": 7,
@@ -112,7 +212,7 @@
       {
         "command": "rustc --edition=2021 probes.rs -L ../abi -lstatic=cprows && ./probes",
         "exit": 0,
-        "bypasses_refused": 36,
+        "bypasses_refused": 44,
         "bindings": [
           "cp_rows_steady",
           "cp_rows_map_old",
@@ -149,8 +249,106 @@
           "cp_rows_render",
           "cp_rows_increasing",
           "cp_rows_structure",
-          "cp_rows_walk"
+          "cp_rows_walk",
+          "cp_rows_sequence",
+          "cp_rows_holding",
+          "cp_rows_groups",
+          "cp_rows_transfers",
+          "cp_rows_numbered",
+          "cp_rows_key_equal",
+          "cp_rows_projections",
+          "cp_rows_landing"
         ]
+      },
+      {
+        "command": "python3 -B oracle/mutant.py cohort seed",
+        "exit": 101,
+        "mutation": [
+          "dst[0]=as_u64(f.outer)",
+          "dst[0]=as_u64(f.region)"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py page_views seed",
+        "exit": 1,
+        "mutation": [
+          "if action==1: return 2",
+          "if action==1: return 3"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py key seed",
+        "exit": 1,
+        "mutation": [
+          "bits: true)==1",
+          "bits: false)==1"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py patch seed",
+        "exit": 101,
+        "mutation": [
+          "if found!=0: return found",
+          "if found==0: return found"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py patch_store seed",
+        "exit": 1,
+        "mutation": [
+          "if end<start",
+          "if end>start"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py moves seed",
+        "exit": 1,
+        "mutation": [
+          "if a!=b: positions",
+          "if a==b: positions"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py grouping seed",
+        "exit": 1,
+        "mutation": [
+          "if j!=i and candidate.name==prev:",
+          "if j!=i and candidate.name!=prev:"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py sequence seed",
+        "exit": 1,
+        "mutation": [
+          "visits[3*i+1]=i",
+          "visits[3*i+1]=0"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py payload seed",
+        "exit": 101,
+        "mutation": [
+          "return meta.key",
+          "return meta.body"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py retained seed",
+        "exit": 1,
+        "mutation": [
+          "before>meta.body",
+          "before>=meta.body"
+        ],
+        "refused": true
       },
       {
         "command": "python3 -B oracle/mutant.py roots seed",

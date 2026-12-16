@@ -455,4 +455,67 @@ component Row:
           text `${x}`
 "#,
     ),
+    // Four nested loops of 100,000 rows each: an instance count past the
+    // compiler's counting range that no input names.
+    (
+        "rows_over_limit",
+        r#"component App:
+  view:
+    column:
+      for a in range(100000) key=a:
+        for b in range(100000) key=b:
+          for c in range(100000) key=c:
+            for d in range(100000) key=d:
+              text "x"
+"#,
+    ),
+    // A four-arm view match is three When regions with the match's span.
+    // Each evaluates the subject, whose filter makes the same warning:
+    // the compiler reports it once.
+    (
+        "match_arms_share_span",
+        r#"enum Load = Ready | Failed | Waiting | Gone
+component App:
+  state items: number[] = [1]
+  action add:
+    items = items.concat([1])
+  view:
+    column:
+      button "add" press=add
+      match (items.filter(x => x > 1).length > 0 ? Load.Ready : Load.Failed):
+        Ready:
+          text "ready"
+        Failed:
+          text "failed"
+        Waiting:
+          text "waiting"
+        Gone:
+          text "gone"
+"#,
+    ),
+    // Only prop bindings mark navigation: a computed border radius sets
+    // style ids 51 and 52, the numbers of navigationKey and
+    // navigationBack among props, and a border width sets style 44, the
+    // number of id. None of them makes this panel's root carry its slots.
+    (
+        "tabs_style_ids",
+        r#"component App:
+  state on = true
+  view:
+    main border-radius=(on ? 8 : 4):
+      column role="tabpanel" id="panel-a" border-right-width=(on ? 1 : 2):
+        if on:
+          Counter()
+
+component Counter:
+  state items: number[] = [1, 2]
+  action add:
+    items = items.concat([3])
+  view:
+    column:
+      button "add" press=add
+      for i in items key=i:
+        text `${i}`
+"#,
+    ),
 ];

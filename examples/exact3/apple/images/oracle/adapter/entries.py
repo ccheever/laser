@@ -49,7 +49,7 @@ def calls(site,lib,out):
     text=text.replace('if !raw.is_null()', 'if k::aim_release(!raw.is_null()).unwrap()')
     text=text.replace('Ok(Verdict::WrongSession | Verdict::StaleGeneration | Verdict::Dropped) => true',
                       'Ok(v) if k::aim_ignore(v as u32).unwrap()=>true')
-    text=section(text,'            if s.shown != Some(shown)', '            let event = Event::Native', '''            let same=admission::same(s.shown,shown);
+    text=section(text,'            if s.shown != Some(shown)', '            let event = Event::Native', '''            let same=admission::same(s.pending.shown(),shown);
             if entry_host::flush(s,DISPATCH,true,same,&mut false)?==4 {
                 return Ok(Verdict::Dropped);
             }

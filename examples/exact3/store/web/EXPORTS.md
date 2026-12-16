@@ -32,15 +32,18 @@ belong to the module that asks. The host performs exactly the row: it
 never chooses an operation, a file, an offset or a length.
 
 Rows cross to the host one at a time (`edit r: SwIo`) or as a
-`Slice[SwIo]` the host holds. Under 335a4d45 K cannot build an editable
-`Slice[SwIo]` of its own (BLOCKERS.md, "Slices of a shared record"), so
-every function here takes a single row and is tested in K.
+`Slice[SwIo]` the host holds. Under 335a4d45 K could not build an
+editable `Slice[SwIo]` of its own (BLOCKERS.md, "Slices of a shared
+record"); 3214567e can. Every function here still takes a single row
+and is tested in K.
 
 ## `shared/pointer.lsrk`: where a value kept apart lies
 
 Seam: Pointer and Change value pointers (payload). State: adopted by
 `store/web/src/native/runs/values.rs`, whose Rust `Pointer` is now
-`pub(crate) type Pointer = k::SwPointer`.
+`pub(crate) type Pointer = k::SwPointer`, and by
+`store/web/src/native/runs/relocate.rs` (J/transfer.lsrk decodes into
+and moves the record). No row waits on it.
 
 | Item | Form | Meaning |
 |---|---|---|
@@ -93,3 +96,29 @@ than slots. The lookup is a linear scan: a binary search's split is
 an equivalent fault to kmutate (any split in range finds the same
 row), so the published form keeps the scan until a measurement says
 otherwise.
+
+## `shared/job.lsrk`: what a maintenance job takes
+
+Seam: Job job storage (`maintenance::Job`, `runs::Job`, `Stage`)
+(object). State: published; no row has adopted it yet. Rows waiting:
+maintenance.rs (G), native/runs/mod.rs (K), and write.rs, walk.rs
+and slice.rs (J). Today those files pass a job to K as three words
+of a `Slice[u32]` (`frozen, from, to`). The record replaces those
+words.
+
+| Item | Form | Meaning |
+|---|---|---|
+| `SwJob` | `pub record` | `kind: u32, frozen: u32, from: u32, to: u32`. Kinds: 0 none, 1 flush, 2 merge, 3 part cleaning, 4 value relocation (the reference's `runs::Job`, with 0 for the empty `maintenance::Job` a cleaning or relocation slice publishes). `frozen` is 1 or 0; `from..to` are list positions, newest first. |
+| `SwJobStage` | `pub record` | `stage: u32, checksum: u32`: 0 rows, 1 index, 2 ready with the output's checksum (the reference's private `Stage`). |
+| `sw_job_none(kind) -> SwJob` | create | A job of kind 0, 3 or 4 that takes nothing; any other kind gives kind 0. |
+| `sw_job_flush(to) -> SwJob` | create | The frozen memtable with the newest `to` runs (`Job::all(runs)` is `sw_job_flush(to: runs)`). |
+| `sw_job_merge(from, to) -> SwJob` | create | The runs `from..to`. |
+| `sw_job_valid(j, runs) -> bool` | find | `from <= to <= runs`; a flush takes the memtable from position 0; a merge takes two runs or more and not the memtable; kinds 0, 3 and 4 take nothing. |
+| `sw_job_takes(j, run) -> bool` | find | `from <= run < to`. |
+| `sw_job_inputs(j, runs) -> u64` | find | Runs taken plus the memtable; 4294967295 for a job that is not valid. |
+| `sw_job_after(j, runs) -> u32` | find | The list's length once the job publishes: its runs give way to one output; kinds 0, 3 and 4 leave it. 4294967295 when not valid or past `u32`. |
+| `sw_job_stage_new() -> SwJobStage` | create | Rows, checksum 0. |
+| `sw_job_stage_next(edit st, checksum) -> bool` | edit | Rows to index, index to ready with `checksum`; false and no change otherwise. |
+
+The writer's buffers (`after`, `pending`, `out`, the block and tree
+builders) are the Queue and Holder and the Writer seams, not this one.

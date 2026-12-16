@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/flex/src/layout.rs,1451,src,partial,3,start.lsrk lines.lsrk place.lsrk finish.lsrk choice.lsrk advance.lsrk dispatch.lsrk route.lsrk order.lsrk,Rust stores line targets and manages forwarded entry slots.
-layout/flex/src/layout/cold.rs,613,src,partial,3,cold.lsrk inline.lsrk position.lsrk positioned.lsrk choice.lsrk dispatch.lsrk order.lsrk,Rust edits the target minimum and assigns forwarded entry slots.
+layout/flex/src/layout.rs,1451,src,complete,3,start.lsrk lines.lsrk place.lsrk finish.lsrk choice.lsrk advance.lsrk dispatch.lsrk route.lsrk order.lsrk ../shared/targets.lsrk ../shared/pending.lsrk,K owns target and pending spans including growth and compaction. The API projects each forwarded entry.
+layout/flex/src/layout/cold.rs,613,src,complete,3,cold.lsrk inline.lsrk position.lsrk positioned.lsrk choice.lsrk dispatch.lsrk order.lsrk ../shared/targets.lsrk ../shared/pending.lsrk,K applies late minima and selects and releases the next pending entry. Rust decodes the returned API fields.
 layout/flex/src/resume.rs,222,src,complete,3,resume.lsrk,K owns eligibility and every check place finish and restart decision. API supplies retained observations and enacts K list edits.
 layout/flex/tests/support/captures.rs,124,test,replayed,3,start.lsrk lines.lsrk place.lsrk finish.lsrk,All 177 selected roots run with K. Native vectors deduplicate identical calls. Linked Rust compares every rectangle.

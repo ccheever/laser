@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/src/state/budget_tests.rs,482,test,replayed,2,oracle/turns.lsrk,7 session traces. Rust checks charges and refusal.
+engine/core-plan/src/state/component_work_tests.rs,274,test,replayed,2,oracle/turns.lsrk,4 session traces. Rust checks frame and work counts.
+engine/core-plan/src/state/data_work_tests.rs,306,test,replayed,2,oracle/turns.lsrk,5 session traces including one mount-only projection. Rust checks aliases and book reads.
+engine/core-plan/src/state/door_tests.rs,408,test,replayed,2,oracle/turns.lsrk,7 session traces including one mount-only projection. Rust checks ticket allocation and retries.
+engine/core-plan/src/state/landed_tests.rs,1390,test,replayed,2,oracle/turns.lsrk,28 traces including direct parent selection. Rust checks payloads and work.
+engine/core-plan/src/state/remount_tests.rs,203,test,replayed,2,oracle/turns.lsrk,2 session traces. Rust checks generations and tickets.
+engine/core-plan/src/state/settings_tests.rs,90,test,replayed,2,oracle/turns.lsrk;shared/settings.lsrk,1 session trace plus store protocol. Rust owns storage.
+engine/core-plan/src/state_work_tests.rs,1379,test,partial,2,oracle/turns.lsrk,21 of 22 session traces. Rust alone checks the layout of MountedRegion and Prepared.
+engine/core-plan/tests/state.rs,68,test,replayed,2,oracle/replay.lsrk;oracle/turns.lsrk,2 session traces plus clock limits. Rust checks graph publication and retry.
+engine/core-plan/tests/routes.rs,259,test,partial,2,oracle/turns.lsrk;oracle/route.lsrk,3 session traces and 1 forged router. Closed font guard and admission still Rust.
+engine/core-plan/tests/events.rs,181,test,replayed,2,oracle/turns.lsrk,3 session traces plus boot and action refusals and generated writes. Rust checks delivery and graph values.

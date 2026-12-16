@@ -1,0 +1,106 @@
+fn cp_case(s, f, r, expected: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,4096]=fixed_new()
+	let n=cp_variant(source:s,fragment:f,replacement:r,edit dst:buf.as_mut_slice().take_mut(expected.len))
+	return n==as_u64(expected.len) and buf.as_slice().eq_at(0,expected)
+
+pub fn test_cp_capacity() -> bool:
+	facets fuel
+	var b: FixedArray[u8,1]=fixed_new()
+	if cp_variant(source:b"a",fragment:b"a",replacement:b"ab",edit dst:b.as_mut_slice())!=2 or b[0]!=0: return false
+	if cp_variant(source:b"a",fragment:b"",replacement:b"b",edit dst:b.as_mut_slice())!=18446744073709551615: return false
+	if cp_variant(source:b"\xff",fragment:b"a",replacement:b"b",edit dst:b.as_mut_slice())!=18446744073709551615: return false
+	if cp_variant(source:b"a",fragment:b"\xff",replacement:b"b",edit dst:b.as_mut_slice())!=18446744073709551615: return false
+	return cp_variant(source:b"a",fragment:b"a",replacement:b"\xff",edit dst:b.as_mut_slice())==18446744073709551615 and b[0]==0
+
+pub fn test_cp_edits() -> bool:
+	facets fuel
+	if cp_edit(name:b"theme",present:true)!=1 or cp_edit(name:b"theme",present:false)!=0: return false
+	if cp_edit(name:b"display-length",present:false)!=2: return false
+	if cp_edit(name:b"metric",present:true)!=4 or cp_edit(name:b"metric",present:false)!=3: return false
+	if cp_edit(name:b"offset-basis",present:true)!=5: return false
+	return cp_edit(name:b"\xff",present:false)==6
+
+pub fn test_cp_seeds() -> bool:
+	if cp_product(index:10,selection:1,data:false,regions:false,routes:false)!=4294967301: return false
+	if cp_product(index:11,selection:1,data:false,regions:false,routes:false)!=65793: return false
+	if cp_product(index:12,selection:65537,data:false,regions:false,routes:false)!=249: return false
+	if cp_product(index:6,selection:0,data:true,regions:false,routes:true)!=30064771072: return false
+	return cp_product(index:3,selection:256,data:false,regions:true,routes:false)==8589934848
+
+pub fn test_cp_protocol() -> bool:
+	facets fuel
+	for i in 0..<11:
+		if cp_step(step:i,selection:256,bare:false,ok:true,found:i!=9)!=i+1: return false
+		if i!=5 and cp_step(step:i,selection:256,bare:false,ok:false,found:false)!=14: return false
+	if cp_step(step:1,selection:0,bare:true,ok:true,found:false)!=3: return false
+	if cp_step(step:4,selection:0,bare:true,ok:true,found:false)!=13: return false
+	if cp_step(step:4,selection:0,bare:false,ok:true,found:false)!=10: return false
+	if cp_step(step:5,selection:256,bare:false,ok:false,found:false)!=10: return false
+	if cp_step(step:8,selection:256,bare:false,ok:true,found:false)!=14: return false
+	if cp_step(step:9,selection:256,bare:false,ok:true,found:true)!=14: return false
+	if cp_step(step:10,selection:0,bare:false,ok:true,found:false)!=13: return false
+	if cp_step(step:11,selection:0,bare:false,ok:true,found:false)!=12: return false
+	if cp_step(step:11,selection:0,bare:false,ok:true,found:true)!=13: return false
+	return cp_step(step:12,selection:0,bare:false,ok:true,found:false)==11
+
+pub fn test_cp_view() -> bool:
+	if cp_viewport(bare:true,field:0)!=20480 or cp_viewport(bare:true,field:1)!=40960: return false
+	if cp_viewport(bare:false,field:0)!=320 or cp_viewport(bare:false,field:1)!=640: return false
+	let size: f32=16.0
+	if cp_metric(size:,bytes:3,axis:0)!=24.0 or cp_metric(size:,bytes:3,axis:1)!=16.0: return false
+	return cp_metric(size:,bytes:3,axis:2)==12.0
+
+fn cp_file(index: u32, expected, suffix: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	if cp_input(index:,field:0,edit dst:dst.as_mut_slice())!=expected.len or not dst.as_slice().eq_at(0,expected): return false
+	return cp_input(index:,field:1,edit dst:dst.as_mut_slice())==suffix.len and dst.as_slice().eq_at(0,suffix)
+
+pub fn test_cp_adapter_hello() -> bool:
+	facets fuel
+	return cp_file(index:0,expected:b"hello",suffix:b".links.rs")
+
+pub fn test_cp_adapter_opacity() -> bool:
+	facets fuel
+	return cp_file(index:1,expected:b"opacity-only",suffix:b".links.rs")
+
+pub fn test_cp_adapter_colour() -> bool:
+	facets fuel
+	return cp_file(index:2,expected:b"colour",suffix:b".links.rs")
+
+pub fn test_cp_adapter_list() -> bool:
+	facets fuel
+	return cp_file(index:3,expected:b"list",suffix:b".links.rs")
+
+pub fn test_cp_adapter_route() -> bool:
+	facets fuel
+	return cp_file(index:6,expected:b"route",suffix:b".links.rs")
+
+pub fn test_cp_adapter_block_option() -> bool:
+	facets fuel
+	return cp_file(index:7,expected:b"block-option",suffix:b".with.rs")
+
+pub fn test_cp_adapter_bound_scroll() -> bool:
+	facets fuel
+	return cp_file(index:8,expected:b"bound-overflow",suffix:b".with.rs")
+
+pub fn test_cp_adapter_named() -> bool:
+	facets fuel
+	return cp_file(index:9,expected:b"named",suffix:b".with.rs")
+
+pub fn test_cp_seed_adapter_hello_data() -> bool:
+	facets fuel
+	return cp_file(index:10,expected:b"hello",suffix:b".links.rs")
+
+pub fn test_cp_seed_adapter_hello_list() -> bool:
+	facets fuel
+	return cp_file(index:11,expected:b"hello",suffix:b".links.rs")
+
+pub fn test_cp_seed_adapter_hello_styles() -> bool:
+	facets fuel
+	return cp_file(index:12,expected:b"hello",suffix:b".links.rs")
+
+pub fn test_cp_bare_hello() -> bool:
+	facets fuel
+	return cp_file(index:13,expected:b"hello",suffix:b".links.rs")

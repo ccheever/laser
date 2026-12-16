@@ -1,6 +1,6 @@
 #![allow(unexpected_cfgs)]
 #![allow(dead_code)]
-use exact_session::edit::Edit;
+use exact_session::{api,authored,edit::Edit};
 use exact_session_host::lease::{Holder, Registry};
 use serde_json::json;
 use std::{fs, os::unix::fs::PermissionsExt};
@@ -109,8 +109,18 @@ fn trace(case: &str, before: &str, after: &str) {
     drop(lease);
 }
 
+#[cfg(adapted)]
+mod generate;
+mod choice;
 mod component;
+mod compiler;
+#[path = "../src/authored.rs"]
+mod site_sources;
+include!("site_digest.rs");
+mod notice_cases;
 mod ranges;
+mod proofs;
+mod publication;
 fn main() {
     #[cfg(adapted)]
     if std::env::args().nth(1).as_deref() == Some("generate") {
@@ -138,7 +148,12 @@ fn main() {
         assert!(!path.with_added_extension("edit").exists());
     }
     component::cases();
+    choice::cases();
+    compiler::cases();
+    notice_cases::cases();
     ranges::cases();
+    proofs::cases();
+    publication::cases();
     let tests = include_str!("../src/edit_tests.rs");
     assert!(tests.contains("stage_text(&path, \"before\", \"second candidate\")"));
     for case in [

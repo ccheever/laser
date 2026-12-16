@@ -6,9 +6,9 @@ const GROUP:usize=128;
 
 #[derive(Clone,Copy,Default)]
 pub(super) struct Ordinal {
-    at:u32,
-    length:u8,
-    offset:u8,
+    pub(super) at:u32,
+    pub(super) length:u8,
+    pub(super) offset:u8,
 }
 impl SimpleTree {
     fn anchor_key(&self,child:NodeKey)->NodeKey {

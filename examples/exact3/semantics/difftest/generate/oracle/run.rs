@@ -161,3 +161,108 @@ pub fn vectors(){
         println!();
     }
 }
+
+pub fn nav_samples() { nav::vectors(); }
+pub fn nav_comparison() -> usize {
+    let size=Size::default();
+    let size_k=crate::candidate::Size::default();
+    let env=Env::default();
+    let env_k=crate::candidate::Env::default();
+    let mut cases=0;
+    for seed in 0..1_000_000 {
+        let mut g=Gen::new(seed,&size);
+        let mut k=crate::candidate::Gen::new(seed,&size_k);
+        if seed%2==0 {g.wrote("nav");k.wrote("nav");}
+        let pad=[""," ", "    ","\t", "λ"][seed as usize%5];
+        let expected=g.nav_stmt(&env,pad);
+        let actual=k.nav_stmt(&env_k,pad);
+        assert_eq!((actual,*rng::state(&mut k.rng)),(expected,*rng::state(&mut g.rng)),"nav seed {seed}");
+        assert_eq!(strings(&k.snapshots),g.snapshots,"nav snapshots {seed}");
+        nav::clear_trace();
+        cases+=1;
+    }
+    cases
+}
+
+// These are the observable results at the generator boundary. Several
+// entries mutate a table or drive a request loop instead of returning text.
+fn output(name:&str, seed:u64, restore:bool) -> String {
+    let size=Size::default();
+    let other=crate::candidate::Size::default();
+    let mut g=Gen::new(seed,&size);
+    let mut k=crate::candidate::Gen::new(seed,&other);
+    let (observed,expected)=match name {
+        "names" => (format!("{:?}",reads::adapted("a + b")),format!("{:?}",reads::original("a + b"))),
+        "wrote" | "join" => {
+            if name=="join" {
+                k.join_written(packed(&["a".into()]));
+                g.join_written(vec!["a".into()]);
+            } else {
+                k.wrote("a");
+                g.wrote("a");
+            }
+            (format!("{:?}",strings(&k.written)),format!("{:?}",g.written))
+        }
+        "note" => {
+            k.note_reads("x","a + b");
+            g.note_reads("x","a + b");
+            (format!("{:?}",table(&k.reads)),format!("{:?}",g.reads))
+        }
+        "stale" | "readable" | "lets" => {
+            k.wrote("a");
+            g.wrote("a");
+            if name=="stale" {
+                (k.stale("a").to_string(),g.stale("a").to_string())
+            } else {
+                let found=k.readable("a.b");
+                let wanted=g.readable("a.b");
+                if name=="readable" {(found,wanted)}
+                else {(k.snapshot_lets(" "),g.snapshot_lets(" "))}
+            }
+        }
+        "nav_table" => (crate::candidate::route_table(),nav::TABLE.to_owned()),
+        "nav_derive" => {
+            let (mut text,mut stock)=(String::new(),String::new());
+            k.nav_derives(&mut text);
+            g.nav_derives(&mut stock);
+            (text,stock)
+        }
+        "nav_render" | "nav_step" => {
+            let text=k.nav_stmt(&crate::candidate::Env::default()," ");
+            let stock=g.nav_stmt(&Env::default()," ");
+            (text,stock)
+        }
+        "choice" => {
+            // The stock navigation arm records its weighted choice before
+            // evaluating any expressions used for the chosen verb.
+            g.nav_stmt(&Env::default()," ");
+            let expected=crate::TABLE.with_borrow(|(_,rows)| {
+                rows.iter().find_map(|(&(kind,_,answer),&(before,_))|
+                    (kind==7 && before==seed).then_some(answer)).unwrap()
+            });
+            let actual=crate::dt_ffi::dt_gen_choice(rng::state(&mut k.rng),7,0).unwrap();
+            (actual.to_string(),expected.to_string())
+        }
+        _=>unreachable!()
+    };
+    if restore {expected} else {observed}
+}
+
+pub fn substitution(name:&str) {
+    for seed in 0..64 {
+        crate::TABLE.with_borrow_mut(|(_,rows)|rows.clear());
+        crate::CLEAN.set(true);
+        let reference=output(name,seed,true);
+        let clean=output(name,seed,false);
+        assert_eq!(clean,reference);
+        crate::CLEAN.set(false);
+        let altered=output(name,seed,false);
+        if altered!=reference {
+            let substituted=output(name,seed,true);
+            assert_eq!(substituted,reference);
+            println!("detected {name}");
+            return
+        }
+    }
+    panic!("no distinguishing input for {name}");
+}

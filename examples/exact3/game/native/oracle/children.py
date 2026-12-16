@@ -1,4 +1,5 @@
 """Attribute calls from worker threads and child executables to one Rust test."""
+from results import evidence, cases as cases_file
 import csv
 import json
 import os
@@ -10,11 +11,10 @@ from pathlib import Path
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 rust=Path(os.environ['RUST_TREE'])/'game/native/tests'
 native='exact-game-native'
-evidence=Path('evidence.json')
 proof=json.loads(evidence.read_text())
 if not proof['rung3'] or proof['rung3']['packages'][native]['exit']:
     raise SystemExit('Finish the native tests before replaying child processes')
-traces=list(csv.DictReader(Path('oracle/cases.tsv').open(),delimiter='\t'))
+traces=list(csv.DictReader(cases_file.open(),delimiter='\t'))
 seen={r['thread'] for r in traces if r['package']==native}
 log=(target/(native+'.log')).read_text().replace('$CARGO_TARGET_DIR',str(target))
 results={}

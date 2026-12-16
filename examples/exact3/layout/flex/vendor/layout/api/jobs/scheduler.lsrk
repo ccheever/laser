@@ -27,8 +27,8 @@ record LaLayoutJob:
 	batch: bool
 	left: u32
 	posting: bool
-	requested: u32
-	received: u32
+	requested: u64
+	received: u64
 	next_run: u32
 	depth: u32
 	reclaim_next: bool
@@ -49,7 +49,7 @@ fn la_job_batch_size(count: u32) -> u32:
 	if count>LA_JOB_WRITES: return LA_JOB_WRITES
 	return count
 
-fn la_job_write_held(active, batch, posting: bool, requested, received, cancellations: u32) -> bool:
+fn la_job_write_held(active, batch, posting: bool, requested, received: u64, cancellations: u32) -> bool:
 	return active and (batch or (cancellations>=2 and (posting or requested==received)))
 
 fn la_job_cancel_count(count: u32) -> u32:
@@ -252,9 +252,13 @@ fn la_layout_job_drain_releases(limit, retired: u32) -> u32:
 // are batch left, applying, edit credits left, and first removed index.
 // Begin once, invoke each edit once, then retire at most one page of
 // removed keys. Only the last page evicts stale column records.
-fn la_job_turn(edit state: Slice[u32], action, reply: u32) -> u32:
+fn la_job_turn_limit(count: u64) -> u64:
+	if count>as_u64(LA_JOB_WRITES): return as_u64(LA_JOB_WRITES)
+	return count
+
+fn la_job_turn(edit state: Slice[u64], action: u32, reply: u64) -> u32:
 	if action==0:
-		state[2]=la_job_batch_size(state[0])
+		state[2]=la_job_turn_limit(state[0])
 		if state[0]!=0 and state[1]==0:
 			state[1]=1
 			return 1
@@ -268,7 +272,7 @@ fn la_job_turn(edit state: Slice[u32], action, reply: u32) -> u32:
 			return 2
 		return 3
 	if action==3:
-		state[3]=reply-la_job_batch_size(reply)
+		state[3]=reply-la_job_turn_limit(reply)
 		if reply!=0: return 4
 	if state[0]!=0 or state[3]!=0: return 5
 	state[1]=0
@@ -311,10 +315,6 @@ fn la_job_frame_capacity(depth: u32) -> u32:
 
 // Offset the result in 64 bits. Zero refuses a host count, including
 // values that would otherwise alias an empty or small container.
-fn la_job_count(value: u64) -> u64:
-	if value>0xffffffff: return 0
-	return value+1
-
 fn la_job_service_status(available, patched: bool) -> u32:
 	if available: return 0
 	if patched: return 1
@@ -322,3 +322,51 @@ fn la_job_service_status(available, patched: bool) -> u32:
 
 fn la_job_root_answer(ok, layout: bool) -> bool:
 	return ok and layout
+
+// Native queues lend the head and length, never the whole backing store.
+// Returning a one-based index leaves zero for a growth or empty result.
+fn la_job_ring_slot(head, offset, cap: u64) -> u64:
+	let tail=cap-head
+	if offset>=tail: return offset-tail
+	return head+offset
+
+fn la_job_queue_slot(edit h: Slice[u64], capacity: u64, push: bool) -> u64:
+	let head=h[0]
+	if push:
+		if h[1]>=capacity: return 0
+		let slot=la_job_ring_slot(head:, offset: h[1], cap: capacity)
+		h[1]=h[1]+1
+		return slot+1
+	if h[1]==0: return 0
+	h[0]=la_job_ring_slot(head:, offset: 1, cap: capacity)
+	h[1]=h[1]-1
+	return head+1
+
+fn la_job_stack_slot(edit depth: Slice[u64], capacity: u64, push: bool) -> u64:
+	let top=depth[0]
+	if push:
+		if top>=capacity: return 0
+		depth[0]=top+1
+		return top+1
+	if top==0: return 0
+	depth[0]=top-1
+	return top
+
+fn la_job_resize(used: u64) -> u64:
+	if used>0x7fffffffffffffff: return 0
+	return used*2+1
+
+fn la_job_truncate(edit counts: Slice[u64], first, second: u64) -> void:
+	if first<counts[0]: counts[0]=first
+	if second<counts[1]: counts[1]=second
+
+// Finish a box answer against the exact frame key. A solver's own
+// revision always wins, including when it is older than the inherited
+// estimate. 0 rejects the answer, 1 keeps it, 2 clones and stamps it.
+// Bit 2 requests eviction of older cache epochs before publication.
+fn la_job_finish_plan(space: u32, epoch: u64, actual_space: u32, actual_epoch: u64, stamped, inherited, evict: bool) -> u32:
+	if space!=actual_space or epoch!=actual_epoch: return 0
+	var action: u32=1
+	if inherited and not stamped: action=2
+	if evict and epoch!=0: action=action+4
+	return action

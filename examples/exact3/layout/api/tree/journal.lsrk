@@ -1,0 +1,154 @@
+fn la_simple_tree_orphan_children(edit m: Slice[u64], edit h: Slice[u64], edit saved: LaRemovedNode) -> LaSpan:
+	facets fuel
+	let first=saved.progress
+	let base=as_u32(h[saved.row+17])
+	let end=la_tree_orphan_end(start: first, count: saved.count)
+	if h[saved.row+53]!=m[4] or h[saved.row+55]!=la_tree_pack(saved.key): return LaSpan(start: base+first, count: 0)
+	var ticket=la_tree_removed_ticket(saved:, identity: h[saved.row+53], turn: h[saved.row+54])
+	while ticket.progress<end:
+		if not la_removed_child(edit m:, edit h:, edit saved: ticket, restore: false): break
+	saved.progress=ticket.progress
+	return LaSpan(start: base+first, count: saved.progress-first)
+
+fn la_simple_tree_restore_children(edit m: Slice[u64], edit h: Slice[u64], edit saved: LaRemovedNode) -> bool:
+	facets fuel
+	let start=la_tree_rewind_start(saved.progress)
+	if h[saved.row+53]!=m[4] or h[saved.row+55]!=la_tree_pack(saved.key): return saved.progress!=0
+	var ticket=la_tree_removed_ticket(saved:, identity: h[saved.row+53], turn: h[saved.row+54])
+	let current=m[0]
+	m[0]=ticket.key.turn
+	while ticket.progress>start:
+		if not la_removed_child(edit m:, edit h:, edit saved: ticket, restore: true): break
+	m[0]=current
+	saved.progress=ticket.progress
+	return saved.progress!=0
+
+// A linked job lends an isolated block. Eight words encode the full
+// ticket, followed by the two heap headers, row, rewind log and keys.
+// Populate the child keys lazily, as each loan arrives in source order.
+fn la_tree_removed_wire(edit h: Slice[u64], saved: LaRemovedSave) -> void:
+	h[0]=saved.key.identity
+	h[1]=saved.key.turn
+	h[2]=(as_u64(saved.key.generation)<<32)|as_u64(saved.key.index)
+	h[3]=as_u64(saved.row)
+	h[4]=as_u64(saved.ordinal)
+	h[5]=saved.parent_epoch
+	h[6]=as_u64(saved.count)
+	h[7]=as_u64(saved.progress)
+
+fn la_tree_removed_read(h: Slice[u64]) -> LaRemovedSave:
+	let key=la_slot_key(identity: h[0], turn: h[1], index: as_u32(h[2]), generation: as_u32(h[2]>>32))
+	return LaRemovedSave(key:, row: as_u32(h[3]), ordinal: as_u32(h[4]), parent_epoch: h[5], count: as_u32(h[6]), progress: as_u32(h[7]))
+
+fn la_tree_removed_loan(h: Slice[u64]) -> bool:
+	if h.len<68 or h[3]!=10 or h[6]>as_u64((h.len-68)/5) or h[7]>h[6]: return false
+	return h[28]==h[6] and h[27]==68+h[6]*4 and h[10]==(h[2]>>32) and h[11]==1
+
+@export_abi
+pub fn la_tree_remove_save(edit m: Slice[u64], edit h: Slice[u64], index,generation,parent,ordinal: u32, parent_epoch: u64, count,member: u32) -> bool:
+	facets fuel
+	if m.len<24 or h.len<68 or h[3]!=0 or count>(h.len-68)/5 or member>2: return false
+	let key=la_slot_key(identity: m[4], turn: m[0], index:, generation:)
+	if m.len==80:
+		var header: FixedArray[u64, 24]=fixed_new()
+		for j in 0..<24: header[j]=m[j]
+		if not la_tree_page_take(edit header: header.as_mut_slice(), edit page: m.tail_mut(24), index:, generation:, undo: false, grew: false, edit saved: h.tail_mut(10).take_mut(56)): return false
+		m[2]=header[2]
+	else:
+		if not la_slot_take(edit m:, key:, undo_insert: false, edit saved: h.tail_mut(10).take_mut(56)): return false
+	let base=68+count*4
+	h[8]=as_u64(56+count*4)
+	h[9]=1
+	h[12]=as_u64(parent)
+	h[22]=as_u64(member)
+	h[27]=as_u64(base)
+	h[28]=as_u64(count)
+	h[base-2]=as_u64(count)
+	h[base-1]=1
+	var saved=la_removed_blank()
+	if not la_removed_bind(h:, key:, row: 10, ordinal:, parent_epoch:, edit saved:): return false
+	let _=la_tree_removed_wire(edit h:, saved:)
+	return true
+
+// The caller lends one current child view. The ticket chooses the
+// ordinal. On a stale key or edge the next step retries that ordinal.
+@export_abi
+pub fn la_tree_remove_child(edit m: Slice[u64], edit h: Slice[u64], edit child: Slice[u64], restore: bool) -> bool:
+	facets fuel
+	if m.len<24 or child.len!=6 or not la_tree_removed_loan(h) or h[0]!=m[4]: return false
+	var saved=la_tree_removed_read(h)
+	var i=saved.progress
+	if restore:
+		if i==0: return false
+		i=i-1
+	if i>=saved.count: return false
+	let at=as_u32(h[27])+i
+	let key=la_tree_unpack(child[0])
+	var r: u32=24
+	if m.len==80:
+		if not la_tree_page_live(header: m.take(24), page: m.tail(24), index: key.index, generation: key.generation): return false
+	else:
+		if not la_slot_writable(m:, key: la_tree_ticket(m:, key:)): return false
+		r=la_tree_row(key.index)
+	if restore:
+		if h[at]!=child[0] or child[1]!=0: return false
+	else:
+		if child[1]!=as_u64(saved.key.index)+1: return false
+		h[at]=child[0]
+	m[r+2]=child[1]
+	m[r+3]=child[2]
+	for j in 0..<3:
+		m[r+22+j]=child[3+j]
+	let current=m[0]
+	m[0]=saved.key.turn
+	let count=m[1]
+	let free=m[2]
+	if m.len==80:
+		h[at]=child[0]&0xffffffff00000000
+		m[1]=1
+		m[2]=0
+	let ok=la_removed_child(edit m:, edit h:, edit saved:, restore:)
+	h[at]=child[0]
+	m[1]=count
+	m[2]=free
+	m[0]=current
+	if not ok: return false
+	child[1]=m[r+2]
+	child[2]=m[r+3]
+	for j in 0..<3:
+		child[3+j]=m[r+22+j]
+	h[7]=as_u64(saved.progress)
+	return true
+
+@export_abi
+pub fn la_tree_remove_finish(edit m: Slice[u64], edit h: Slice[u64], edit heap: Slice[u64], identity: u64, restore: bool) -> bool:
+	facets fuel
+	if not la_tree_removed_loan(h): return false
+	var saved=la_tree_removed_read(h)
+	let key=saved.key
+	let row=la_removed_take(edit saved:, identity:, restore:)
+	if row==0: return false
+	if restore:
+		if m.len<24 or m[4]!=identity or m[2]!=as_u64(key.index)+1: return false
+		var r: u32=24
+		if m.len==80:
+			var header: FixedArray[u64, 24]=fixed_new()
+			for j in 0..<24: header[j]=m[j]
+			if not la_tree_page_restore(edit header: header.as_mut_slice(), edit page: m.tail_mut(24), index: key.index, generation: key.generation, edit saved: h.tail_mut(row).take_mut(56)): return false
+			m[2]=header[2]
+		else:
+			if not la_tree_reinstate(edit m:, index: key.index, generation: key.generation, edit row: h.tail_mut(row).take_mut(56)): return false
+			r=la_tree_row(key.index)
+		// The typed child view resumes its own loan after this transfer.
+		m[r+17]=0
+		m[r+18]=0
+	else:
+		// Transfer on rollback, release all slot holds on commit.
+		for i in 5..<8:
+			let id=h[row+i]
+			if id!=0:
+				if id<4 or id>=as_u64(heap.len) or heap[as_u32(id)-1]==0: return false
+		for i in 5..<8:
+			let _=la_tree_drop(edit h: heap, id: as_u32(h[row+i]))
+	h[3]=0
+	return true

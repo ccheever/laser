@@ -1,0 +1,15 @@
+file	line	class	was	became	result	seconds	source
+shared/appslot_api.lsrk	9	1	==	!=	refused	0	var s=AhAppRegistration(op:,ready:op==3)
+shared/appslot_api.lsrk	9	3	3	2	refused	1	var s=AhAppRegistration(op:,ready:op==3)
+shared/appslot_api.lsrk	9	3	3	4	refused	0	var s=AhAppRegistration(op:,ready:op==3)
+shared/appslot_api.lsrk	10	1	not ah_app_window(edit s:)	false	refused	0	if not ah_app_window(edit s:): return 0
+shared/appslot_api.lsrk	10	1	not ah_app_window(edit s:)	true	refused	0	if not ah_app_window(edit s:): return 0
+shared/appslot_api.lsrk	10	1	not	(removed)	refused	1	if not ah_app_window(edit s:): return 0
+shared/appslot_api.lsrk	10	3	0	1	refused	0	if not ah_app_window(edit s:): return 0
+shared/appslot_api.lsrk	15	1	or	and	refused	0	var s=AhAppRegistration(op:,ready:op==4 or op==5)
+shared/appslot_api.lsrk	15	1	==	!=	refused	1	var s=AhAppRegistration(op:,ready:op==4 or op==5)
+shared/appslot_api.lsrk	15	1	==	!=	refused	0	var s=AhAppRegistration(op:,ready:op==4 or op==5)
+shared/appslot_api.lsrk	15	3	4	3	refused	0	var s=AhAppRegistration(op:,ready:op==4 or op==5)
+shared/appslot_api.lsrk	15	3	5	6	refused	0	var s=AhAppRegistration(op:,ready:op==4 or op==5)
+shared/appslot_api.lsrk	15	3	4	5	refused	0	var s=AhAppRegistration(op:,ready:op==4 or op==5)
+shared/appslot_api.lsrk	15	3	5	4	refused	0	var s=AhAppRegistration(op:,ready:op==4 or op==5)

@@ -1,0 +1,472 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build idx.lsrk --release --lean --owner CpSizeIndex --emit-abi abi --static-lib abi/libcpindex.a",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build lists.lsrk --release --lean --symbol-prefix cpw_ --emit-abi lists_abi --static-lib lists_abi/libcplists.a",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 634,
+        "lean_residual": 580
+      },
+      {
+        "command": "$LASER build timer.lsrk --release --lean --owner CpTimerStore --symbol-prefix cpt_ --emit-abi timer_abi --static-lib timer_abi/libtimer.a",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build live.lsrk --release --lean --owner CpLiveStore --symbol-prefix cpl_ --emit-abi live_abi --static-lib live_abi/liblive.a",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build session.lsrk --release --lean --owner CpSession --symbol-prefix cps_ --emit-abi session_abi --static-lib session_abi/libsession.a",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build regions.lsrk --release --lean --symbol-prefix cpr_ --emit-abi regions_abi --static-lib regions_abi/libregions.a",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 71,
+        "lean_residual": 25
+      },
+      {
+        "command": "rustc --edition=2021 --crate-name regions_k --crate-type rlib regions_abi/regions.rs -L regions_abi -lstatic=regions -o regions_abi/libregions_k.rlib",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify plans.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 801,
+        "lean_residual": 600
+      },
+      {
+        "command": "$LASER build plans.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o plans.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 801,
+        "lean_residual": 600
+      },
+      {
+        "command": "$LASER verify windows.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 443,
+        "lean_residual": 628
+      },
+      {
+        "command": "$LASER build windows.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o windows.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 443,
+        "lean_residual": 628
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib --test hello -- --test-threads=1 --nocapture state::list::revealed_tests:: cp_window_cases_boundaries",
+        "cwd": "$BUILD/probe",
+        "exit": 0,
+        "configuration": "appkit",
+        "passed": 28,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib --test hello -- --test-threads=1 --nocapture state::list::revealed_tests:: state::list::work_tests:: eager_lists::",
+        "cwd": "$BUILD/probe",
+        "exit": 0,
+        "configuration": "default",
+        "passed": 79,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "command": "$LASER test plans.lsrk --json --pilot-fuel 4000000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "plans": 162,
+        "eager_plans": 78,
+        "replies": 2835,
+        "passed": 162,
+        "tests": 162,
+        "failed": 0
+      },
+      {
+        "command": "node $PORT/lists/oracle/wasm.js plans.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "target": "wasm32",
+        "passed": 162
+      },
+      {
+        "command": "$LASER test windows.lsrk --json --pilot-fuel 4000000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "queries": 9967,
+        "distinct": 3143,
+        "largest": 1001000,
+        "passed": 16,
+        "tests": 16,
+        "failed": 0
+      },
+      {
+        "command": "node $PORT/lists/oracle/wasm.js windows.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "target": "wasm32",
+        "passed": 16
+      },
+      {
+        "command": "$LASER test fault_eager_refusal.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "eager_refusal",
+        "passed": 24,
+        "tests": 78,
+        "failed": 54,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test fault_eager_acceptance.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "eager_acceptance",
+        "passed": 56,
+        "tests": 78,
+        "failed": 22,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test fault_basis.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "basis",
+        "passed": 56,
+        "tests": 78,
+        "failed": 22,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test fault_zero.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "zero",
+        "passed": 7,
+        "tests": 10,
+        "failed": 3,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test fault_endpoint.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "endpoint",
+        "passed": 1,
+        "tests": 10,
+        "failed": 9,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test fault_work.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "work",
+        "passed": 0,
+        "tests": 10,
+        "failed": 10,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test fault_overscan.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "overscan",
+        "passed": 2,
+        "tests": 10,
+        "failed": 8,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test fault_clamp.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "clamp",
+        "passed": 0,
+        "tests": 10,
+        "failed": 10,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test fault_segment.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "segment",
+        "passed": 7,
+        "tests": 10,
+        "failed": 3,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test fault_status.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "status",
+        "passed": 7,
+        "tests": 10,
+        "failed": 3,
+        "mutation_refused": true
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --test hello -- --exact eager_lists::eager_percentage_height_needs_an_exact_block_basis --nocapture",
+        "cwd": "$BUILD/adapted",
+        "exit": 101,
+        "bypass": "inspect",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "mutation_refused": true,
+        "diagnostics": [
+          "thread 'eager_lists::eager_percentage_height_needs_an_exact_block_basis' panicked at engine/core-plan/tests/hello/eager_lists.rs:69:9:",
+          "assertion `left == right` failed:  height=\"100%\": {}",
+          "  left: None",
+          " right: Some(1)"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib -- --exact state::list::revealed_tests::replacing_every_list_key_clamps_the_previous_reading_offset --nocapture",
+        "cwd": "$BUILD/adapted",
+        "exit": 101,
+        "bypass": "window",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "mutation_refused": true,
+        "diagnostics": [
+          "thread 'state::list::revealed_tests::replacing_every_list_key_clamps_the_previous_reading_offset' panicked at engine/core-plan/src/state/list/revealed_tests.rs:20:41:"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib -- --exact state::list::work_tests::streaming_tests::same_height_on_a_new_branch_subscribes_to_its_inputs --nocapture",
+        "cwd": "$BUILD/adapted",
+        "exit": 101,
+        "bypass": "launch",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "mutation_refused": true,
+        "diagnostics": [
+          "thread 'state::list::work_tests::streaming_tests::same_height_on_a_new_branch_subscribes_to_its_inputs' panicked at engine/core-plan/src/state/list/work_tests/streaming_tests.rs:161:47:"
+        ]
+      }
+    ],
+    "3": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=1 --show-output",
+        "cwd": "$RUST_TREE",
+        "exit": 101,
+        "mode": "stock-plan",
+        "passed": 457,
+        "failed": 1,
+        "ignored": 0,
+        "diagnostics": [
+          "thread '<unnamed>' panicked at engine/core-plan/tests/census.rs:344:9:",
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "thread 'app_and_declared_fixture_plans' panicked at engine/core-plan/tests/census.rs:355:10:"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "first_line": "apps\t83",
+        "packages": {
+          "plan": {
+            "passed": 457,
+            "failed": 1,
+            "ignored": 0
+          }
+        },
+        "tests_identified": 458,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=1 --show-output",
+        "cwd": "$RUST_TREE",
+        "exit": 0,
+        "mode": "stock-cost",
+        "passed": 25,
+        "failed": 0,
+        "ignored": 6,
+        "diagnostics": [],
+        "packages": {
+          "cost": {
+            "passed": 25,
+            "failed": 0,
+            "ignored": 6
+          }
+        },
+        "tests_identified": 31,
+        "failures": []
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=1 --show-output",
+        "cwd": "$BUILD/adapted",
+        "exit": 101,
+        "mode": "adapted",
+        "passed": 482,
+        "failed": 1,
+        "ignored": 6,
+        "diagnostics": [
+          "thread '<unnamed>' panicked at engine/core-plan/tests/census.rs:344:9:",
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "thread 'app_and_declared_fixture_plans' panicked at engine/core-plan/tests/census.rs:355:10:"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "first_line": "apps\t83",
+        "packages": {
+          "cost": {
+            "passed": 25,
+            "failed": 0,
+            "ignored": 6
+          },
+          "plan": {
+            "passed": 457,
+            "failed": 1,
+            "ignored": 0
+          }
+        },
+        "tests_identified": 489,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "same_outcomes": true,
+        "same_census": true,
+        "events_matched": 3232,
+        "different": [],
+        "configuration": "default",
+        "exercised": {
+          "launch": 68,
+          "inspect": 79,
+          "window": 34
+        }
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib -- --test-threads=1 --show-output state::list::revealed_tests::",
+        "cwd": "$BUILD/adapted",
+        "exit": 0,
+        "passed": 27,
+        "failed": 0,
+        "ignored": 0,
+        "diagnostics": [],
+        "events_matched": 663,
+        "different": [],
+        "configuration": "appkit",
+        "exercised": {
+          "launch": 27,
+          "inspect": 27,
+          "window": 24
+        }
+      }
+    ]
+  },
+  "base": {
+    "vendor/base/checksum.lsrk": "007",
+    "vendor/base/codec.lsrk": "007",
+    "vendor/base/cursor.lsrk": "007",
+    "vendor/base/digest.lsrk": "007",
+    "vendor/base/fields.lsrk": "007",
+    "vendor/base/ignore.lsrk": "007",
+    "vendor/base/json.lsrk": "007",
+    "vendor/base/libm/binary.lsrk": "007",
+    "vendor/base/libm/cube.lsrk": "007",
+    "vendor/base/libm/elementary.lsrk": "007",
+    "vendor/base/libm/fused.lsrk": "007",
+    "vendor/base/libm/integral.lsrk": "007",
+    "vendor/base/libm/logarithm.lsrk": "007",
+    "vendor/base/libm/power.lsrk": "007",
+    "vendor/base/libm/remainder.lsrk": "007",
+    "vendor/base/libm/roots.lsrk": "007",
+    "vendor/base/libm/selection.lsrk": "007",
+    "vendor/base/libm/single.lsrk": "007",
+    "vendor/base/libm/trig.lsrk": "007",
+    "vendor/base/number.lsrk": "007",
+    "vendor/base/order.lsrk": "007",
+    "vendor/base/pull.lsrk": "007",
+    "vendor/base/radix.lsrk": "007",
+    "vendor/base/table.lsrk": "007",
+    "vendor/base/text.lsrk": "007",
+    "vendor/base/vector.lsrk": "007",
+    "lists/vendor/base/006/fields.lsrk": "007",
+    "lists/vendor/base/006/number.lsrk": "007",
+    "lists/vendor/base/006/text.lsrk": "007"
+  },
+  "compact.z": {
+    "sha256": "cf08df305f1665edee40b1cd45a0ad5b5e6872d0ac8b113c3b809aed658c0292",
+    "bytes": 101330
+  },
+  "cases.z": {
+    "sha256": "035c0fe345de536c28433bfb11b5dcfeafd6362201a695e5d539f80e9ba8e626",
+    "bytes": 2719677
+  },
+  "plans.z": {
+    "sha256": "8f6bdb8c46cdcb6003a0ed49bb7f702463211a4b97ab7a0b3d7ea26db30635ac",
+    "bytes": 257091
+  },
+  "corpus": {
+    "appkit": {
+      "tests": 28,
+      "plan_calls": 50,
+      "windows": 2123,
+      "events": {
+        "feedback": 592,
+        "action": 26,
+        "position": 38,
+        "seek": 7
+      }
+    },
+    "default": {
+      "tests": 79,
+      "plan_calls": 195,
+      "windows": 7844,
+      "events": {
+        "action": 312,
+        "feedback": 2569,
+        "position": 259,
+        "seek": 7,
+        "delivery": 85
+      }
+    }
+  },
+  "test_files": 6,
+  "rust_cases": 91,
+  "integrated": false,
+  "failure": [
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=1 --show-output",
+      "diagnostics": [
+        "thread '<unnamed>' panicked at engine/core-plan/tests/census.rs:344:9:",
+        "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+        "thread 'app_and_declared_fixture_plans' panicked at engine/core-plan/tests/census.rs:355:10:"
+      ]
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=1 --show-output",
+      "diagnostics": [
+        "thread '<unnamed>' panicked at engine/core-plan/tests/census.rs:344:9:",
+        "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+        "thread 'app_and_declared_fixture_plans' panicked at engine/core-plan/tests/census.rs:355:10:"
+      ]
+    }
+  ]
+}

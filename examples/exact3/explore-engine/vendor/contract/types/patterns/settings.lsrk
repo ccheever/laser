@@ -1,0 +1,41 @@
+const CT_PA_KEEPS: Slice[u8]=b"`persist` keeps a small setting: a number, string or bool, or an option or list of those"
+const CT_PA_SOURCE: Slice[u8]=b"keep app data in a source (a resource your data module answers and a mutation that saves it)"
+
+// State rows are (offset, length, owner). The first root declaration
+// wins even when the corresponding slot type is missing.
+fn ct_pa_settings(p: Slice[u32],a: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var n: u32=0
+	for i in 0..<p[1]: n=ct_ca_selector(n:,k: i,edit dst:)
+	if p[2]==0: return ct_ag_result(code: 0,n:)
+	let count=p[3]
+	let root=6+3*count
+	for i in 0..<p[4]:
+		let requested=root+2*i
+		let key=a.tail(p[requested]).take(p[requested+1])
+		for j in 0..<count:
+			let at=6+3*j
+			if p[at+2]==0: continue
+			if not ct_ag_eq(a: key,b: a.tail(p[at]).take(p[at+1])): continue
+			if j<p[5]:
+				n=ct_ca_selector(n:,k: p[1]+i,edit dst:)
+				n=ct_ca_selector(n:,k: j,edit dst:)
+			break
+	return ct_ag_result(code: 0,n:)
+
+@export_abi
+pub fn ct_patterns_persist(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==2: return ct_pa_settings(p:,a:,edit dst:)
+	if p[0]==1:
+		return ct_ag_msg(code: 1,fmt: b"only the root's state may say `persist`: `$b` is a child, whose state lives as long as each of its instances. Keep the setting in `$a` as `state $c = … persist` and pass it to `$b` as a prop",a:,b:,c:,d:,edit dst:)
+	let t=p[1]
+	let inside=p[2]
+	let wraps=t==7 or ct_pa_list(tag: t)
+	if ct_pa_scalar(tag: t) or (wraps and ct_pa_scalar(tag: inside)) or p[3]==0: return 0
+	if t==11 or (wraps and inside==11):
+		return ct_ag_msg(code: 2,fmt: b"`$a` holds an action, which is code, not a value a launch can keep: persist the setting that chooses it (a string or a number) and pick the action from that",a:,b:,c:,d:,edit dst:)
+	if t==10:
+		return ct_ag_msg(code: 2,fmt: b"`$a` holds a record (`$b`): $c, or persist each setting the record holds as a state of its own. $d",a:,b:,c: CT_PA_SOURCE,d: CT_PA_KEEPS,edit dst:)
+	if ct_pa_list(tag: t) and inside==10:
+		return ct_ag_msg(code: 2,fmt: b"`$a` is a list of records (`$b`), which is app data: $c. $d",a:,b: c,c: CT_PA_SOURCE,d: CT_PA_KEEPS,edit dst:)
+	if t==6: return ct_ag_msg(code: 2,fmt: b"`$a` is `unit`: there is nothing to keep",a:,b:,c:,d:,edit dst:)
+	return ct_ag_msg(code: 2,fmt: b"`$a` is `$b`: persist its parts as states of their own, or $c. $d",a:,b:,c: CT_PA_SOURCE,d: CT_PA_KEEPS,edit dst:)

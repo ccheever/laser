@@ -164,7 +164,15 @@ tree.
 
 `./check.sh k-only` now also replays the committed oracle/vectors.tsv
 and private tests on three arms, refuses every mutation row and runs the
-suite as Wasm. On a `git archive` of the merged branch, extracted
-outside the lane with RUST_TREE and EXACT3_BASE unset and a fresh
-CARGO_TARGET_DIR, it passed; the full check passed in the lane
-checkout. {{ARCHIVE}}
+suite as Wasm. A `git archive` of 13cb76205 was extracted outside the
+checkout and run with RUST_TREE and EXACT3_BASE unset and a fresh
+CARGO_TARGET_DIR. On 335a4d45 it joined the same K (SHA-256 7e1148e5),
+Lean approved the same 3,890 of 6,730 sites, 1,123 cases passed on three
+arms and in Wasm, and all 230 rows were refused. The full check passed
+in the lane checkout.
+
+The machine's pin moved to 3214567e (update 7) at 00:26 on 2026-12-16.
+The same archive passed under that binary too, with 3,894 approvals.
+After merging port/exact3 again, the full check passed on 3214567e with
+no change to the K (3,894 of 6,730 approved, 1,123 cases, 230 refused),
+and evidence.json now records that run.

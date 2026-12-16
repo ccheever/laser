@@ -1,6 +1,6 @@
 # Scene audit response
 
-This response covers both reviews of the previous tree. The section labels
+This response covers three independent reviews. The section labels
 pair the later report with the earlier one. The gate is `./check.sh`.
 Use `./check.sh build` for the native and WebAssembly production artifacts
 without the Rust source tree. No shipping Rust file or test expectation
@@ -82,7 +82,7 @@ compiler's LLD. The port contains no compiler or linker shim.
 ## Earlier F6 · Shared code
 
 The old base rejected the new +a and U+A7DD tests on all three arms.
-Both files now match base snapshot 006 byte for byte. The check lists
+Both files matched base snapshot 006 byte for byte. The check lists
 matching snapshots and rejects a private fork, a stale file or an
 inconsistent marker. The direct comparison checks whitespace and both
 case mappings for all 1,112,064 Unicode scalars.
@@ -130,12 +130,11 @@ coverage is claimed.
 
 ## Earlier F9 · Scaling gaps
 
-Entry index inserts and deletes shift a sorted slice. Sparse pixel
-IDs can require a scan per lookup. Row pairing still compares candidates
-linearly, and a callback completion restarts the pairing traversal.
-These three files remain partial. The index and placement fixtures
-check results and the pair replay checks work counts. None establishes
-Rust's asymptotic cost.
+Entry index inserts and deletes shift a sorted slice. Row pairing still
+compares candidates linearly, and a callback completion restarts the
+pairing traversal. Both files remain partial. The index fixtures check
+results and the pair replay checks work counts. The sparse grid follow-up
+below replaces the repeated scans that originally limited pixel_grid.
 
 ## Earlier F10 and later G1 · Work in Rust
 
@@ -149,12 +148,12 @@ K coverage claim. The original JSON reader remains under build.rs.
 
 ## Coverage
 
-Of 46 files, six are complete, five replayed, 17 partial and 18
+Of 46 files, seven are complete, five replayed, 16 partial and 18
 untouched. Rung 2 applies to the stated portions of 28 files. The
 remaining 18 have no rung. See coverage.csv for individual scopes and
 evidence.json for the run, including failed integration targets.
 
-## Final verification
+## Verification on Update 6
 
 Both compiler runs produced the same standalone results and the same
 integration failures. On Update 6 the 28 groups matched all 3,020 Rust
@@ -170,3 +169,106 @@ and generated Swift still fail. The painted pixel test reports two
 obsolete AWAITED entries for the hidden cases. The other two failures
 require the unavailable aarch64-apple-ios target. The original expectations
 and the integration exit status are preserved in evidence.json.
+
+## Third review on compiler Update 7
+
+### G1 · Clean checkout
+
+The original build with RUST_TREE unset stopped at “refresh codec.lsrk
+from base 007”. Both K files already matched snapshot 007. I recopied
+them, advanced SNAPSHOT and required each local file to match both the
+named snapshot and the newest one. A new snapshot containing identical
+bytes no longer invalidates a good provenance marker. An unknown marker,
+an unrecognized file or superseded bytes still fail. The check lists all
+matches and records the latest matching version for each file.
+
+### M1, M3 and M9 · Reorder replay
+
+The native comparison detected all three mutations. Thirteen additional
+Rust records bring those boundaries into the K replay. They include low
+surrogates DC00 and DFFF, the invalid units DBFF and E000 on either side,
+a CR alone and within trailing CRLF whitespace, and invalid vertical tab,
+form feed and U+000E. An empty item with null, empty and distinct before
+keys distinguishes absence from equality. All three exact mutations are
+fixed controls in oracle/mutate.py. The payload adapter now propagates a
+K trap as a failed test. Only a successful status of zero means refusal.
+
+### G2 · Colliding visit IDs
+
+Before the change, constructing an exact-size index for IDs i*n at 5,000,
+20,000 and 80,000 visits took 20.18, 340.25 and 4,578.74 ms locally.
+The replacement in presented_stack.lsrk partitions a permutation in place
+by the 64 visit bits. A range of equal visits puts its greatest order
+last. A binary search finds the final match. The local focused run took
+0.39, 1.48 and 7.18 ms respectively. These timings vary with host load.
+The bound comes from the fixed depth, with at most one deferred partition
+per bit. The stack adapter now lends one slot per visit.
+
+The Rust callback count still records each insertion and each active
+lookup. It does not measure partition or search steps. The new comparison
+in oracle/positions.rs calls the original index_counted and checks every
+indexed result and count, plus three misses at each size. The check saves
+the new timings. A private K test checks slot ordering, duplicate IDs
+and the 31-bit order boundary. M4 and M5 have fixed controls for the new
+last-duplicate rule and the old stack on misses. The linear adapter now
+returns the original error for an overflowing matched order. I exercised
+the packing boundary directly, without allocating a 16 GiB visit list.
+
+### Sample and compiler reporting
+
+The third review confirmed the other replay mutations and found no
+wrong answer in its generated input comparisons. The Update 7 sample
+in mutation-update7.tsv repeats the affected implementations. All four
+payload faults and eight of twelve stack faults failed their tests.
+mutation-survivors.tsv explains the four equivalent edits. Unchanged
+files retain the Update 5 sample and pin documented in README.md.
+The replay gate now requires a successful version 2 JSON report with
+the complete joined path, every named vector and only passed tests.
+Lean approval totals come from each actual verification run.
+
+### Verification before further porting
+
+The first Update 7 run stopped when a mutation searched for a former
+linear lookup expression. I retargeted the same equality fault to the
+new helper and checked the targets before restarting the full gate.
+The repeated check passed 73 three-arm tests and 68 Wasm tests.
+All 3,033 Rust records matched across 28 groups. Each target certified
+1,789 of 3,037 sites. The check rejected 127 fixed faults and 50
+skipped bindings. The 35-call integration audit passed, including
+41 forwarding controls. The five Update 6 Cargo failures recurred,
+with 180 passed, five failed and five ignored. check.sh exited 101.
+
+## Follow-up · PixelGrid
+
+The sorted index now belongs to K. It compacts retained origins,
+incorporates new IDs, moves keys and origin triples together, links the
+validated snapshot and resolves frame parents by binary search. The
+adapter lends buffers and enumerates the snapshot. The K update reads
+the full forest. It has no performance claim for small dirty sets.
+
+The direct comparison exercises 12 updates and 86,052 frames at three
+sparse sizes in addition to the prior dense and recorded cases.
+The initial sweep accepted dropping the unindexed-loan path. A new
+K test supplies that loan in unsorted order before removing an interior
+key. It checks sorted slots, reuse, absent parents and the full u32
+range. The repeated sweep rejected all eight edits. The fixed suite
+also changes the import guard, search direction and heap child choice.
+
+Together the samples for the current files comprise 100 retained
+Update 5 changes and 24 Update 7 changes. Tests reject 119. The five
+equivalents comprise the earlier symbol test and the four stack entries
+explained in mutation-survivors.tsv.
+
+### Final verification after PixelGrid
+
+The relocated run passed all 74 tests on three arms and 69 Wasm tests.
+The check rejected 130 fixed mutations and 50 skipped bindings. Native
+and Wasm verification each certified 1,816 of 3,087 sites. All 28 packet
+hashes matched the audit run. All 20 original test sources matched the
+reference. The native archive and production Wasm were byte-identical
+to a separate build with no Rust tree configured.
+
+The call audit observed all 35 required symbols. Cargo passed 180 tests,
+failed five and ignored five. The AppKit and Swift Switch expectations,
+painted hidden pixels and two iOS configuration checks still fail.
+The full check retains exit 101 and grants no integrated rung.

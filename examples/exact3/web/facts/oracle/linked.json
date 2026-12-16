@@ -2,28 +2,36 @@
   "commands": [
     "rustc --edition=2021 -O --crate-type=rlib --crate-name web_facts_k -L native=$CARGO_TARGET_DIR/facts-linked -l static=webjoined $CARGO_TARGET_DIR/facts-linked/webjoined.rs -o $CARGO_TARGET_DIR/facts-linked/libweb_facts_k.rlib",
     "cargo metadata --offline --locked --no-deps --format-version=1 --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml",
-    "/usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-web-routes-check",
-    "/usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --lib",
-    "/usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test account_admission --test authored_data --test back_hint --test baked_arrangement --test bar --test browser_fixture",
-    "/usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test caltrain-home --test clock --test cold-entries --test collection --test commit-window-drawing --test control_differential",
-    "/usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test control_slice --test declarative_routing_1209 --test delivery --test delivery-cold-scroll --test dialog_commands --test dimensions",
-    "/usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test draft --test duo_lab_publication --test dynamic_controls --test events --test feed --test finite_values",
-    "/usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test form --test grouped_list --test headings --test height_drag --test inherited_dials --test keyed-stack",
-    "/usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test list_decl --test llp1184_regressions --test llp1184_web_p1 --test llp1184_web_p2 --test mechanism_matrix --test modal_derive",
-    "/usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test mode_pins --test multi_window_1212 --test native_control_repairs --test native_controls --test no_evaluation --test nodes",
-    "/usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test omitted --test package_admission --test pages --test paint_edits --test pinned_modules --test products",
-    "/usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test refusals --test reply_mount --test request_retirement_1247 --test resource_reuse --test root --test root-assets",
-    "/usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test root-full --test root-markup --test root-multi --test root-repeat --test root-route --test root-static",
-    "/usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test root-submit --test root_height --test route_conformance --test route_requests --test routed_items --test routed_turn_differential",
-    "/usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test row-markup --test saves --test scope_publications --test shadow --test source_state --test sources",
-    "/usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test sources-requests --test sources-status --test state_inputs --test static_data_pages --test token_edits --test token_shape",
-    "/usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test turn --test turn-correctness --test turn-journey --test tx_split_adoption --test value_projections --test viewport",
-    "/usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test viewport_copies --test wprops",
-    "/usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --doc",
-    "FACTS_BYPASS=credential /usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-web-routes-check",
-    "FACTS_BYPASS=control /usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-web-routes-check",
-    "FACTS_BYPASS=seeds /usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-web-routes-check",
-    "FACTS_BYPASS=attach /usr/bin/python3 -B $LANE_ROOT/laser/examples/exact3/web/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-web-routes-check"
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-web-routes-check",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --lib",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test account_admission --test authored_data --test back_hint --test baked_arrangement --test bar --test browser_fixture",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test caltrain-home --test clock --test cold-entries --test collection --test commit-window-drawing --test control_differential",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test control_slice --test declarative_routing_1209 --test delivery --test delivery-cold-scroll --test dialog_commands --test dimensions",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test draft --test duo_lab_publication --test dynamic_controls --test events --test feed --test finite_values",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test form --test grouped_list --test headings --test height_drag --test inherited_dials --test keyed-stack",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test list_decl --test llp1184_regressions --test llp1184_web_p1 --test llp1184_web_p2 --test mechanism_matrix --test modal_derive",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test mode_pins --test multi_window_1212 --test native_control_repairs --test native_controls --test no_evaluation --test nodes",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test omitted --test package_admission --test pages --test paint_edits --test pinned_modules --test products",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test refusals --test reply_mount --test request_retirement_1247 --test resource_reuse --test root --test root-assets",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test root-full --test root-markup --test root-multi --test root-repeat --test root-route --test root-static",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test root-submit --test root_height --test route_conformance --test route_requests --test routed_items --test routed_turn_differential",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test row-markup --test saves --test scope_publications --test shadow --test source_state --test sources",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test sources-requests --test sources-status --test state_inputs --test static_data_pages --test token_edits --test token_shape",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test turn --test turn-correctness --test turn-journey --test tx_split_adoption --test value_projections --test viewport",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test viewport_copies --test wprops",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --doc",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo build --offline --locked --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-web-bake",
+    "EXACT_WEB_BAKE=$CARGO_TARGET_DIR/debug/exact-web-bake /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test baked_arrangement -- --ignored",
+    "FACTS_BYPASS=credential /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-web-routes-check",
+    "FACTS_BYPASS=control /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-web-routes-check",
+    "FACTS_BYPASS=seeds /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-web-routes-check",
+    "FACTS_BYPASS=attach /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-web-routes-check",
+    "FACTS_BYPASS=mark /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --lib",
+    "FACTS_BYPASS=guard /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --lib",
+    "FACTS_BYPASS=branch /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --lib",
+    "FACTS_BYPASS=mark /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test baked_arrangement -- --ignored",
+    "FACTS_BYPASS=guard /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test baked_arrangement -- --ignored",
+    "FACTS_BYPASS=branch /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test baked_arrangement -- --ignored"
   ],
   "joined": "$CARGO_TARGET_DIR/webcheck/joined",
   "exact-web-routes-check": {
@@ -100,6 +108,24 @@
       "window::window_mode_script_bytes",
       "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
     ]
+  },
+  "baked_arrangement": {
+    "passed": 1,
+    "failed": 1,
+    "ignored": 0,
+    "exit": 101,
+    "failed_tests": [
+      "baked_arrangement_reports_live_menu_refusals"
+    ],
+    "output": "oracle/failures/linked-baked_arrangement.txt",
+    "stock": {
+      "passed": 1,
+      "failed": 1,
+      "failed_tests": [
+        "baked_arrangement_reports_live_menu_refusals"
+      ],
+      "note": "unmodified tree, private CARGO_TARGET_DIR, same EXACT_WEB_BAKE command; the assertion output is identical"
+    }
   },
   "bypass": {
     "credential": {
@@ -255,21 +281,79 @@
         "address_refusal::seeded_select_option_payload",
         "address_refusal::seeded_window_scroll_payload"
       ]
+    },
+    "mark": {
+      "passed": 450,
+      "failed": 6,
+      "ignored": 117,
+      "exit": 101,
+      "newly_failed": [
+        "app_data::tests::opposite_baked_guards_resolve_in_cold_route_evaluation",
+        "regions::continuation_tests::sparse_route_selection_keeps_continuation_slots_beside_a_baked_guard"
+      ]
+    },
+    "guard": {
+      "passed": 450,
+      "failed": 6,
+      "ignored": 117,
+      "exit": 101,
+      "newly_failed": [
+        "app_data::tests::opposite_baked_guards_resolve_in_cold_route_evaluation",
+        "regions::continuation_tests::sparse_route_selection_keeps_continuation_slots_beside_a_baked_guard"
+      ]
+    },
+    "branch": {
+      "passed": 450,
+      "failed": 6,
+      "ignored": 117,
+      "exit": 101,
+      "newly_failed": [
+        "app_data::tests::opposite_baked_guards_resolve_in_cold_route_evaluation",
+        "regions::continuation_tests::sparse_route_selection_keeps_continuation_slots_beside_a_baked_guard"
+      ]
+    },
+    "mark-arrangement": {
+      "passed": 1,
+      "failed": 1,
+      "ignored": 0,
+      "exit": 101,
+      "newly_failed": []
+    },
+    "guard-arrangement": {
+      "passed": 1,
+      "failed": 1,
+      "ignored": 0,
+      "exit": 101,
+      "newly_failed": []
+    },
+    "branch-arrangement": {
+      "passed": 0,
+      "failed": 2,
+      "ignored": 0,
+      "exit": 101,
+      "newly_failed": [
+        "baked_arrangement_omits_dead_menus"
+      ]
     }
   },
   "k_calls": {
     "web_address_attach": 180,
     "web_address_carries": 577,
     "web_address_control": 47557,
-    "web_address_credential_events": 8888,
+    "web_address_credential_events": 8893,
     "web_address_field": 100,
-    "web_address_hint": 8886,
+    "web_address_hint": 8891,
     "web_address_message": 108,
     "web_address_property": 1,
     "web_address_seeds": 186,
     "web_address_sink": 100,
-    "web_address_unique": 8886,
+    "web_address_unique": 8891,
+    "web_baked_branch": 60095,
+    "web_baked_guard": 20,
+    "web_baked_mark": 38,
     "web_snapshot_navigation": 3518,
     "web_url_arguments": 178
-  }
+  },
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "merge": "7602c1a53b"
 }

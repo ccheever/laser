@@ -79,21 +79,23 @@ fn slot(
     value: &str,
     op: u32,
 ) -> Result<(u32, u64, Vec<u8>), SecretStoreError> {
-    let n = s.len() + key.len() + value.len();
-    if n > (u32::MAX as usize - 128) / 6 {
+    let capacity = k::sec_slot_size(
+        s.len().try_into().map_err(trap)?,
+        key.len().try_into().map_err(trap)?,
+        value.len().try_into().map_err(trap)?,
+    ).map_err(trap)? as usize;
+    if capacity == 0 {
         return Err(trap("slot capacity"));
     }
-    let mut scratch = vec![0; n];
-    let mut tape = vec![0; s.len() + 3];
-    let mut dst = vec![0; 6 * n + 128];
+    let mut dst = Vec::new();
+    dst.try_reserve_exact(capacity).map_err(trap)?;
+    dst.resize(capacity, 0);
     let mut result = [0; 2];
     let status = k::sec_slot(
         s,
         key.as_bytes(),
         value.as_bytes(),
         op,
-        &mut scratch,
-        &mut tape,
         &mut dst,
         &mut result,
     )

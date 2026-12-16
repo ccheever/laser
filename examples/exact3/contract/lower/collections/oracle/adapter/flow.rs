@@ -1,20 +1,24 @@
 use cl_ffi as k;
-fn words(attrs:&[Attr])->Vec<u32>{
-    attrs.iter().flat_map(|a|{
-        let name=k::cl_col_attr(a.name.as_bytes()).unwrap();
-        let value=string(a).map_or(0,|s|k::cl_col_string(s.as_bytes()).unwrap());
-        let n=numeric_literal(&a.value);
-        let kind=match a.value{
-            Expr::Bool(true,_)=>1,Expr::Bool(false,_)=>2,Expr::Str(..)=>4,_ if n.is_some()=>3,_=>6
-        };
-        [name,value,kind,k::cl_col_points(kind,n.unwrap_or_default().to_bits()).unwrap()]
-    }).collect()
-}
+use collection_document::words;
 fn is_virtual_list(tag:&str,attrs:&[Attr])->bool{
     k::cl_col_virtual(tag=="list",&words(attrs)).unwrap()
 }
 pub(super) fn row_list(attrs:&[Attr])->bool{k::cl_row_list(&words(attrs)).unwrap()}
-fn literal<'a>(attrs:&'a[Attr],name:&str)->Option<&'a Attr>{attrs.iter().find(|a|a.name==name)}
+pub(super) fn collection_attribute<'a>(attrs: &'a [Attr], name: &str, last: bool) -> Option<&'a Attr> {
+    let ids = super::origin::symbols(
+        attrs.iter().map(|a| Some(a.name.as_str())).chain([Some(name)]),
+    );
+    let index = k::cl_col_attribute(&ids, last).unwrap();
+    assert!(index > 0 && index as usize <= ids.len());
+    attrs.get(index as usize - 1)
+}
+fn literal<'a>(attrs: &'a [Attr], name: &str) -> Option<&'a Attr> {
+    collection_attribute(attrs, name, false)
+}
+pub(super) fn numeric_literal(value: &Expr) -> Option<f64> {
+    let [kind, lo, hi] = collection_document::literal(1, value);
+    (kind == 3).then(|| f64::from_bits(u64::from(lo) | (u64::from(hi) << 32)))
+}
 fn string(a:&Attr)->Option<&str>{if let Expr::Str(s,_)=&a.value{Some(s)}else{None}}
 
 pub(super) fn check_reveal(view:&[Node],args:&[Option<&Expr>])->Result<(),LowerError>{
@@ -42,16 +46,6 @@ pub(super) fn check_reveal(view:&[Node],args:&[Option<&Expr>])->Result<(),LowerE
     if k::cl_check_reveal(&nodes,needs).unwrap()==0{return Ok(())}
     let location=if needs{" inside a row (or remove `row=`)"}else{""};
     err("type-scroll-into-view", format!("a keyed reveal needs a `list virtualized=true` with `id={target:?}`{location}. To reveal an element, use `scrollIntoView({target:?})` without a key"), *span)
-}
-
-fn key_kind(t:&Ty)->u32{
-    match t {Ty::String|Ty::Enum(_)=>1,Ty::Number=>2,Ty::Bool=>3,Ty::Unknown=>4,_=>5}
-}
-fn list_kind(t:&Ty)->u32{
-    match t{
-        Ty::List(item)|Ty::BoundedList(item,_)=>match &**item{Ty::Option(t)=>key_kind(t),t=>key_kind(t)},
-        _=>0
-    }
 }
 
 fn message(code:u32,row:bool,name:&str,tag:&str,ty:&str,key:u32,keep:u32)->String{

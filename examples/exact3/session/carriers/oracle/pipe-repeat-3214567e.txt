@@ -1,0 +1,53 @@
+linked
+
+running 1 test
+test tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns ... 2 outstanding: 1 queued answers, 2 turns, 4.239158375s
+2 outstanding: 20000 queued answers, 20001 turns, 4.844162792s
+16 outstanding: 1 queued answers, 2 turns, 4.505982709s
+16 outstanding: 20000 queued answers, 20001 turns, 4.876796208s
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 18.55s
+
+original
+
+running 1 test
+test tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns ... 2 outstanding: 1 queued answers, 2 turns, 4.439583417s
+2 outstanding: 20000 queued answers, 20001 turns, 3.946830958s
+16 outstanding: 1 queued answers, 2 turns, 3.963480125s
+16 outstanding: 20000 queued answers, 20001 turns, 3.888159458s
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 16.33s
+
+original
+
+running 1 test
+test tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns ... 2 outstanding: 1 queued answers, 2 turns, 3.939512834s
+2 outstanding: 20000 queued answers, 20001 turns, 3.788180375s
+16 outstanding: 1 queued answers, 2 turns, 4.4298555s
+16 outstanding: 20000 queued answers, 20001 turns, 4.733910209s
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 16.92s
+
+linked
+
+running 1 test
+test tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns ... 2 outstanding: 1 queued answers, 2 turns, 4.122121541s
+
+thread 'tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns' (12370190) panicked at carried_tests.rs:280:5:
+the real carrier finished writing
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 9.37s
+
+
+thread '<unnamed>' (12370449) panicked at pipe.rs:524:26:
+carrier wake: PoisonError { .. }

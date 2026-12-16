@@ -1,0 +1,34 @@
+from "providers.lsrk" import cli_exported_owner, cli_endorsed, cli_provider_digest
+
+fn cli_provider_matches(op: u32, a, b, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=expected.len
+	for k in 0..<2:
+		var len=n
+		if k==1:
+			if n==0: break
+			len-=1
+		var used: i64=0
+		if op==0:
+			used=cli_exported_owner(name: a, key: b, edit dst: dst.as_mut_slice().take_mut(len))
+		else if op==1:
+			used=cli_endorsed(key: a, target: b, edit dst: dst.as_mut_slice().take_mut(len))
+		else:
+			used=cli_provider_digest(kind: a, text: b, edit dst: dst.as_mut_slice().take_mut(len))
+		if k==0 and (used!=as_i64(n) or not dst.as_slice().eq_at(0,expected)): return false
+		if k==1 and used!= -1: return false
+	return true
+
+pub fn test_cli_provider_bad_loans() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let output=dst.as_mut_slice()
+	if cli_exported_owner(name: b"n", key: b"x", edit dst: output)!= -2: return false
+	if cli_exported_owner(name: b"n", key: b".x", edit dst: output)!= -2: return false
+	if cli_exported_owner(name: b"\xff", key: b".", edit dst: output)!= -2: return false
+	if cli_exported_owner(name: b"n", key: b"\xff", edit dst: output)!= -2: return false
+	if cli_endorsed(key: b"\xff", target: b"", edit dst: output)!= -2: return false
+	if cli_endorsed(key: b"./x", target: b"\xff", edit dst: output)!= -2: return false
+	if cli_provider_digest(kind: b"\xff", text: b"", edit dst: output)!= -2: return false
+	return cli_provider_digest(kind: b"implementation", text: b"\xff", edit dst: output)== -2

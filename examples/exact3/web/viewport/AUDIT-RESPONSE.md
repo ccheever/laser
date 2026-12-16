@@ -1,4 +1,127 @@
-# Viewport audit response
+# Viewport audit response, round 2
+
+## F1 · Pointer comparisons
+
+The Rust publisher builds eight more paint guards. Equality and
+inequality against fine, coarse, none and other cover truth masks 0–7.
+The Fine sample occupies bit 0, Coarse bit 1 and None bit 2. Whole-script
+comparisons include the two cases with no script. See oracle/guards.py,
+oracle/guards.jsonl and the pointer_guards entry in evidence.json.
+
+Both `./check.sh` and `./check.sh k` build each of the auditor's wrong
+programs separately. oracle/pointer_guards.py requires a clean control
+and an exact set of output mismatches from the Wasm runner.
+
+| Mutation | Masks that reject it |
+|---|---|
+| A3, omit None from the direct mask | 4, 6 |
+| B1, use the direct mask in the complement branch | 1, 3, 5, 7 |
+| B2, omit None from the complement | 1, 3 |
+
+## F2 · Clean check and stock controls
+
+The differential now runs the entire stock web suite alongside the
+linked experiment in separate Cargo targets. The same viewport selection
+runs in stock and capture. Routes runs on both. oracle/compare.py checks
+the actual test names, failure counts, panic sites and first diagnostic
+lines. The check keeps Cargo exits and logs for matching failures.
+A build error, missing tests, different failures, or a failed comparison
+still stops the gate. The ignored control and repeated fixture must pass.
+
+The bypass driver derives the operation set from the K dispatch. At each
+of 22 writers and the name lookup an early return must fail. A separate
+build marks the K result and confirms it reaches the caller. Replacing
+only that answer by the recorded Rust value must fail for the same
+entry. All 23 skips and 23 substitutions were detected. These controls
+cover the public writer boundary. The nine shared plan and walk probes
+have skip tests. They do not certify all private callbacks in the three
+partial sources.
+
+## E1 · macOS SDK
+
+check.sh respects an existing SDKROOT. Otherwise it queries pkgutil
+for the installed Command Line Tools 26.5 SDK on Darwin. If no suitable
+receipt exists it uses the local default. The diagnostic for an
+unrecognised arm64e.x1 target explains how to select a compatible SDK.
+
+## F3 · Private dependencies
+
+The sanitizer, plan analysis viewport reader, evaluator and windows
+code now match the integration sources. After the first clean run
+started, integration advanced again. The harness now reads the shapes
+and timer writers and their Rust adapters directly from the owning
+groups. This removes 19 private copies. oracle/snapshot.py verifies
+the remaining 45 entries, including two local order files by digest. Both
+check modes also compare the seven base and twelve libm files byte for
+byte with the newest snapshot (007 here). The lead's shared types,
+plan view, walk and version ordering still come from the checkout.
+
+## Field size and memory
+
+A segmented ABI carries user text over multiple calls. See NOTES.md
+for the draft and sanitizer state. The Rust adapter no longer passes
+oversize topology fields as a single slice. Its contiguous growth
+saturates at u32::MAX. A new driver forces seven-byte pieces on all
+244 retained topology calls and compares six large cases to the flat
+writer, including placeholder bytes, multibyte characters, script
+endings and quotes. The growth tests exercise the transition past
+2 GiB and the last representable capacity without allocating 4 GiB.
+No physical 4 GiB allocation, allocator failure or browser playback was
+tested. The host still needs room for the input and finished String.
+
+## Independent mutations and updated checks
+
+The seed-1 sweep covered topology.lsrk, viewport_parts.lsrk and
+viewport_bake.lsrk. Initially 110 changes were rejected and ten survived.
+The new tests cover the accessibility sample, raw script characters,
+nonzero Boolean constants, failure propagation, empty end spans, malformed
+comparison records, inconsistent output lengths and rejected code ranges.
+See oracle/round2_regressions.lsrk and oracle/audit/round2/initial.
+
+The final sweep rejected 118 of 120 with zero timeouts. The two survivors
+at viewport_parts.lsrk lines 12 and 63 test for zero on paths where a
+successful result has emitted at least two quotes or a nonempty input
+and operator. Both are explained in mutation-survivors.tsv. All nine
+seed-1879 samples and all 14 individual error-code changes were rejected.
+The other eleven implementation files retain their historical results
+under their own compiler pins. peers.lsrk has only imports.
+
+Both clean checkouts ran the complete Rust comparison. The initial
+checkout 144e2ca9f8 recorded 44 stock and 43 linked failures. Only the
+stock mechanism matrix failed for navigation-listener+design-mode.
+The gate returned 1 and the full evidence is under
+oracle/audit/round2/initial. The same test passed on both sides at
+1cdc9bec90. Keep the earlier discrepancy open as an intermittent result.
+
+The refreshed Rust-free run replayed 1,110 tests plus 12 fixture checks
+on optimized native, ASan/UBSan and Pilot. Wasm replayed 1,073 vectors
+and 198 names. The boundary recheck also ran the six repeated inputs
+and 59 private checks. The compiler reported 1,010 approved sites and
+415 residual checks on each target, up from 946 and 403 before the new
+functions. The independent release test compared one million generated
+graphs and caught both a skip and a stock answer replacement.
+
+## Final result at 1cdc9bec90
+
+The clean detached check and the separate comparison both exited 0.
+They used compiler 3214567e, Rust fa6a2bcc, rustc 1.100.1 and the macOS
+26.5 SDK. The Cargo targets were warm. This does not measure the time
+needed for an empty Cargo cache. The final run took about 40 minutes.
+
+| Suite | Passed | Failed | Ignored | Difference from stock |
+|---|---:|---:|---:|---|
+| Web | 1,041 | 43 | 250 | None |
+| Routes | 86 | 5 | 21 | None |
+| Viewport capture | 28 | 1 | 1 | None |
+
+The 12,964 captured calls selected the same 910 records. The bypass
+made 54,182 writer calls over the 14 required operations. The ignored
+control passed explicitly. The two pages and five engine frames matched.
+The browser needs playwright-core. The differential result leaves
+topology complete at rung 2, three sources partial there and three test
+rows replayed. No test suite failure was waived for promotion.
+
+# Earlier audit on 335a4d45
 
 The independent audit found gaps in the tests. Its 1,120,198 direct
 comparisons found no wrong answer in the original K. The three fixes

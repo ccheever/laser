@@ -1,12 +1,16 @@
 use super::*;
 use exact_grants::{FetchTarget, Operation, PathPrefix};
 pub(super) fn spelling(p: &PathPrefix) -> String {
-    let v = p.components();
-    if let Some(d) = v[0].strip_prefix("win:") {
-        format!("{d}:/{}", v[1..].join("/"))
-    } else {
-        format!("{}/{}", v[0], v[1..].join("/"))
+    let mut text = Vec::new();
+    let mut ends = Vec::new();
+    for component in p.components() {
+        text.extend_from_slice(component.as_bytes());
+        ends.push(text.len() as u32);
     }
+    let mut dst = vec![0; text.len() + ends.len() + 1];
+    let n = efs_grant_spelling(&text, &ends, &mut dst).unwrap();
+    dst.truncate(n as usize);
+    String::from_utf8(dst).unwrap()
 }
 pub fn admit(g: &GrantSet, op: &Operation) -> Answer<()> {
     let mut schemes = vec!["http", "https", "ws", "wss", "ftp"]

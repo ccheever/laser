@@ -1,5 +1,6 @@
-from "input_records.lsrk" import CeInputIndex, CeInputSymbol, CeInputWalk
-from "types.lsrk" import CeRevealPosition
+from "input_records.lsrk" import CeInputIndex, CeInputSymbol
+from "types.lsrk" import CeRevealPosition, CeSpan
+from "../shared/epochs.lsrk" import ce_children_at, ce_children_append
 
 fn ce_input_eq(s,word:Slice[u8]) -> bool:
 	return s.len==word.len and s.eq_at(0,word)
@@ -155,25 +156,39 @@ fn ce_input_bucket(names:Slice[u8],ends:Slice[u32],h:u32,table:Arena[CeInputSymb
 // only. A stack of raw slot keys preserves authored root and child order.
 @export_abi
 pub fn ce_input_host_project(ids,roots,children:Slice[u64],stops:Slice[u32],live,names:Slice[u8],ends:Slice[u32],pictures:Slice[u8],edit dst:Slice[u32]) -> bool:
+	var stack:Arena[u64]=arena_new(0)
+	return ce_input_walk_commands(ids:,roots:,children:,stops:,live:,names:,ends:,pictures:,edit dst:,edit stack:)
+
+fn ce_input_walk_commands(ids,roots,children:Slice[u64],stops:Slice[u32],live,names:Slice[u8],ends:Slice[u32],pictures:Slice[u8],edit dst:Slice[u32],edit stack:Arena[u64]) -> bool:
 	let n=ids.len
 	if n>65536 or stops.len!=n or live.len!=n or dst.len<pictures.len: return false
 	if ends.len<n or ends.len-n!=pictures.len or not ce_input_names_valid(names:,ends:): return false
 	var index:Arena[CeInputIndex]=arena_new(0)
 	if not ce_input_build_index(ids:,edit index:): return false
+	var ranges:Arena[CeSpan]=arena_new(0)
+	var first:u32=0
+	for i in 0..<n:
+		let stop=stops[i]
+		if stop<first: return false
+		if not ce_children_append(edit ranges:,first:,count:stop-first,size:children.len): return false
+		first=stop
 	var table:Arena[CeInputSymbol]=arena_new(0)
 	for i in 0..<n*2+1:
 		if not table.push(CeInputSymbol(first:0,duplicate:0)): return false
-	var stack:Arena[CeInputWalk]=arena_new(0)
 	var pos=roots.len
 	while pos>0:
 		pos-=1
-		if not stack.push(CeInputWalk(key:roots[pos],depth:0)): return false
-	while stack.len!=0:
-		let step=stack.at(stack.len-1)
+		if not stack.push(roots[pos]): return false
+	// Each root and each child edge contributes at most one pop in a
+	// forest. Include stale handles in that bound. A cycle cannot walk
+	// indefinitely or keep multiplying duplicate subtrees.
+	var remaining=as_u64(roots.len)+as_u64(children.len)
+	while stack.len!=0 and remaining!=0:
+		remaining-=1
+		let key=stack.at(stack.len-1)
 		stack.pop()
-		let h=ce_input_find_slot(index:,key:step.key)
+		let h=ce_input_find_slot(index:,key:)
 		if h==0: continue
-		if step.depth>=n: return false
 		if live[h-1]!=0:
 			let bucket=ce_input_bucket(names:,ends:,h:,table:)
 			let old=table.at(bucket)
@@ -181,12 +196,12 @@ pub fn ce_input_host_project(ids,roots,children:Slice[u64],stops:Slice[u32],live
 				table[bucket]=CeInputSymbol(first:h,duplicate:0)
 			else:
 				table[bucket]=CeInputSymbol(first:old.first,duplicate:1)
-		let start=ce_input_name_start(ends:stops,handle:h)
-		pos=stops[h-1]
-		if pos<start or pos>children.len: return false
-		while pos>start:
+		let span=ce_children_at(edit ranges:,index:h-1)
+		pos=span.first+span.count
+		while pos>span.first:
 			pos-=1
-			if not stack.push(CeInputWalk(key:children[pos],depth:step.depth+1)): return false
+			if not stack.push(children[pos]): return false
+	if stack.len!=0: return false
 	for i in 0..<pictures.len:
 		let bucket=ce_input_bucket(names:,ends:,h:n+i+1,table:)
 		let row=table.at(bucket)

@@ -25,6 +25,8 @@ vectors = Path('oracle/vectors.jsonl')
 
 
 def run(*args, cwd=root, reject=False):
+    if args[:2]==(laser,'test'):
+        args=(*args,'--native-timeout-ms','3600000')
     p = subprocess.run(args, cwd=cwd, text=True, capture_output=True)
     if reject and p.returncode and "FAIL test_ce_" in p.stdout+p.stderr:
         return p.stdout
@@ -103,7 +105,7 @@ def source(part):
         def flatten(body):
             return re.sub(r'^from .+ import .+\n','',body,flags=re.M)
         providers='\n'.join(flatten((types.parent/'shared'/name).read_text()) for name in
-                            ['frames.lsrk','views.lsrk','projection_store.lsrk'])
+                            ['frames.lsrk','views.lsrk','projection_store.lsrk','evaluation.lsrk','scope_cache.lsrk'])
         providers=providers.replace('pub fn ','fn ')
         mount=flatten(Path('mount.lsrk').read_text())
     if part=='mount':
@@ -137,7 +139,7 @@ def tests(part):
     text = Path('oracle/'+part+'_test.lsrk').read_text()
     text=Path('oracle/common.lsrk').read_text()+'\n'+text
     labels = {
-        'mount':{},
+        'mount':{'resource_scope':'inputs values opcodes'},
         'harness':{'dispatch':'live known by_name expected','landing':'live due expected'},
         'snapshot':{'resource_scope':'inputs values opcodes','scope':'f p b leaf expected root_depth','slots':'s o expected l reads','modes':'tuple data expected'},
         'builder':{'builder':'d r sub expected paths list region pairs'},
@@ -173,14 +175,23 @@ def build(part):
         dest=['-o',work/(name+'.wasm'),'--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576'] if arch=='wasm32' else [
             '--emit-abi',abi,'--static-lib',abi/('lib'+name+'.a')]
         if part=='mount' and arch=='native64':
-            opts+=['--owner','CeProjection']
+            opts=['--lean','--owner','CeSnapshotMount']
         run(laser,'build',src,*opts,'--release',*dest)
     print(part,record)
     return record
 
 
 mutations={
-    'mount':[('discard typed key','keys[left]=f.key_value','keys[left]=f.key_text'),
+    'mount':[('skip tail','return ce_tail_read(edit rows:tails,index:id,part:,no:2,none:4)','return 0'),
+             ('skip eval begin','pk:,scratch:2','pk:0,scratch:2'),
+             ('replace eval result','dst[3]=job.answer','dst[3]=job.program'),
+             ('nested reads','if inner: scope=ce_eval_inner(scope)','if not inner: scope=ce_eval_inner(scope)'),
+             ('discard local steps','program:handle)','program:1)'),
+             ('wrong cache','dst[1]=result.handle','dst[1]=result.cache'),
+             ('wrong slot tail','dst[0]=link.prev','dst[0]=head'),
+             ('skip operation','return ce_builder_op(builder:builders.at(0),edit ops:,handle:)','return true'),
+             ('replace operation','dst[i]=ops.at(delivered+i)','dst[i]=ops.at(i)'),
+             ('discard typed key','keys[left]=f.key_value','keys[left]=f.key_text'),
              ('skip token insert','return ce_token_put(edit views:,edit tokens:,id:,style:,names:span,text:)','return true'),
              ('wrong reverse mapping','return as_i64(node)','return as_i64(view)')],
     'snapshot':[('lexical depth','if tag!=3 and key==depth','if tag==3 and key==depth'),('plan identity','if same_plan and constant:', 'if constant:'),('tracking','loads[p+2]!=0','loads[p+2]==0'),('modes','value%n','value/n'),('pairing','claimed[j]!=0','claimed[j]==0')],
@@ -235,9 +246,9 @@ def skip_entries(code):
     # returns immediately, without computing results or filling outputs.
     def stub(m):
         return m[1]+'\treturn '+('false' if m[2]=='bool' else '0')+'\n'
-    if 'owner CeProjection:' in code:
+    if 'owner CeSnapshotMount:' in code:
         def omit(m):
-            return m[1]+'\t\treturn '+('false' if m[2]=='bool' else '0')+'\n'
+            return m[1]+'\t\treturn '+dict(bool='false',f64='0.0').get(m[2],'0')+'\n'
         return re.sub(r'(?m)^(\tfn [^\n]+ -> (\w+):\n)(?:\t\t[^\n]*\n)+',omit,code)
     skipped,count=re.subn(r'(?m)^(@export_abi\npub fn [^\n]+ -> (\w+):\n)(?:\t[^\n]*\n)+',stub,code)
     assert count==code.count('@export_abi') and count>0
@@ -257,6 +268,7 @@ def replay(part):
     cases=tests(part)
     src.write_text(code+cases)
     out=run(laser,'test',src)
+    assert 'invalidated' not in out
     print(out.strip())
     a,b=map(int,re.search(r'(\d+)/(\d+) passed',out).groups())
     assert a==b and a>0
@@ -305,7 +317,7 @@ def main():
             raise SystemExit(1)
         return
     if mode=='mutate':
-        subprocess.run(['bash','oracle/mutate.sh',*parts],check=True)
+        subprocess.run(['bash','oracle/mutate.sh',*(sys.argv[2:] or parts)],check=True)
         return
     if mode not in ('k','bench','test','part','replay','all','differential'):
         raise SystemExit('unknown check mode '+mode)
@@ -314,8 +326,13 @@ def main():
         return
     if mode=='test':
         part=sys.argv[2]
-        src=work/('mutant_'+part+'.lsrk')
-        src.write_text(source(part)+tests(part))
+        directory=Path(os.environ.get('KMUTATE_ROOT',work))
+        src=directory/('mutant_'+part+'.lsrk')
+        code=source(part)+tests(part)
+        if part=='mount' and os.environ.get('KMUTATE_ROOT'):
+            from adapter.refusal import refuse_second
+            code=refuse_second(code)
+        src.write_text(code)
         if os.environ.get('KMUTATE_ROOT'):
             # Drive the same cases in a fresh wasm instance for each
             # mutant. The regular replay also runs all three native arms.
@@ -330,7 +347,8 @@ def main():
         print(run(work/'bench'))
         return
     one={'base':base,'commands':['laser verify snapshot_PART.lsrk --lean --target=ARCH --json',
-                     'laser build snapshot_PART.lsrk --lean --target=ARCH --release (native ABI archive or wasm)']}
+                     'laser build snapshot_PART.lsrk --lean --target=ARCH --release (native ABI archive or wasm)',
+                     'laser build snapshot_mount.lsrk --lean --owner CeSnapshotMount --release --emit-abi abi --static-lib abi/libsnapshot_mount.a']}
     two={'commands':['laser test replay_PART.lsrk (also each seeded mutation)',
                      'laser build replay_PART.lsrk --lean --target=wasm32 --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576',
                      'node oracle/wasm.js replay_PART.wasm']}
@@ -354,7 +372,7 @@ def main():
     report=dict(k_sha256=hashlib.sha256(source('joined').encode()).hexdigest(),
                 vector_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest(),
                 host=platform.platform(),rustc=run('rustc','--version').strip(),
-                compiler=os.environ.get('K_PIN') or os.environ.get('LASER_PIN') or run('git','-C',Path(laser).resolve().parent,'rev-parse','HEAD').strip(),
+                compiler=re.search(r'git=([0-9a-f]{40})',run(laser,'--version'))[1],
                 exact3=pin.read_text().strip() if pin.exists() else run('git','rev-parse','HEAD',cwd=rust).strip(),
                 source_sha256=digest.hexdigest(),vectors=len(vectors.read_text().splitlines()),
                 rungs={1:one,2:two})

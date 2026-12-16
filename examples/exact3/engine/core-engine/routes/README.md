@@ -3,7 +3,7 @@
 Run `./check.sh` with the environment in the parent PLAN and RUST_TREE
 set to the pinned workspace. `./check.sh k` replays committed inputs without
 Rust source. `./check.sh bench` measures live coverage selection on identical
-ordered and shuffled entry lists. Use alternating optimized calls and report
+ordered and shuffled entry lists and scales reverse-order selector and mount inputs. Use alternating optimized calls and report
 raw times, output lengths and temporary storage. No shipping decision follows.
 
 The table describes the target interface. coverage.csv tracks achieved ownership.
@@ -16,7 +16,7 @@ dialog transfer. Clearing an open session drops both pending and flight data.
 | Rust | K | Owner |
 |---|---|---|
 | checked (session_routes) | ce_session_routes | link location admission |
-| Entries, rows, pushed | CeRoutesVisit, ce_routes_index, ce_routes_inspector | route projection and inspector placement |
+| Entries, rows, pushed | CeRoutesVisit, ce_routes_index, ce_routes_inspector, ce_routes_publication, ce_routes_visit_at | route projection and inspector placement |
 | replace, reset | ce_routes_command_kind, ce_routes_apply, ce_reset | route transaction and reset broadcast |
 | attach_inspector | ce_attach_inspector | visit, detail and generation-qualified slot |
 | dismiss_modal, dismiss | ce_routes_command_kind, ce_routes_apply | route intent and presentation |
@@ -25,7 +25,7 @@ dialog transfer. Clearing an open session drops both pending and flight data.
 | back_top_visit, back_popped_visits | ce_back_top_visit, ce_back_popped_visits | active route and inspector pair |
 | post_back_fenced, last_dispatch_verdict | ce_post_back_fenced, ce_last_dispatch_verdict | route sequence and dispatch result |
 | fence_last_queued_for_dialog | ce_routes_fences | queue fence loan |
-| Covered, clear, forget, is_held | ce_routes_cover, ce_routes_mounts, ce_routes_clear, ce_routes_forget, ce_routes_is_held | selected range and sorted slot cache |
+| Covered, clear, forget, is_held | ce_routes_cover, ce_routes_mounts, ce_routes_invalidate, ce_routes_is_held | selected range and sorted slot cache |
 | DialogState, clear_open, discard_replay | CeRoutesFlight, ce_routes_release_dialog | per-view command queues and presented stack |
 | select_dialog_commands | ce_routes_select_dialog | selection, session validation and guard request |
 | take_companion_dialog_commands | ce_routes_deliver | transfer of resolved commands |
@@ -46,9 +46,9 @@ lead's types.lsrk remain the outer engine descriptors.
 
 | File | K operations and storage | External services and loans |
 |---|---|---|
-| covered.rs | ce_routes_interval publishes selected orders. ce_routes_mounts sorts and deduplicates generation-qualified slots. ce_routes_cover tests the change, requests a projection on a miss, writes the cache and checks the ancestor path. ce_routes_scan requests one entry at a time. | The Cell lends a contiguous word buffer across calls on a shared engine reference. Session and scene supply rows, parents, number resolution and projection. The adapter sizes loans and forwards requests. |
-| dialogs.rs | CeRoutesFlight holds selection, occupied counts and the bound revision. ce_routes_dispatch joins identifier lookup and ordered filtering. ce_routes_deliver binds or drains. ce_routes_receive releases exactly one matching flight. CeRoutesSlot indexes the reader. K also owns names, canonical key matching, guard traversal and precedence. | Session drains matching commands, provides a reader and delivers the selected press. The adapter lends buffers and mirrors the presented node slice for submit.rs. The engine acknowledges a revision before K consumes it. |
-| routing.rs | ce_routes_apply edits the provider graph from typed words and UTF-8. ce_routes_index owns sorted visit rows and pushed metadata. ce_routes_inspector validates the live pair and edits placement. ce_routes_fences edits the shared queue's triples. ce_routes_render composes URL fragments and location errors. | Publication and state still require Rust Rows<Entry> and BTreeSet snapshots. The bridge calls session, journal and window services and transports the development diagnostic via thread-local storage. This file remains partial. |
+| covered.rs | ce_routes_interval publishes selected orders. ce_routes_mounts sorts and deduplicates generation-qualified slots. CeCoverStore tracks the live prefix. ce_routes_cover tests the change, requests a projection on a miss, writes the cache and checks the ancestor path. ce_routes_scan requests one entry at a time. | The Cell lends a contiguous word buffer across calls on a shared engine reference. Session and scene supply rows, parents, number resolution and projection. The adapter sizes loans and forwards requests. |
+| dialogs.rs | CeRoutesFlight holds selection, occupied counts and a CeCommandFlight for the bound revision. ce_routes_dispatch joins identifier lookup and ordered filtering. ce_routes_deliver binds or drains. ce_routes_receive calls ce_command_ack on nonempty batches and handles an empty bound revision separately. CeRoutesSlot indexes the reader. K also owns names, canonical key matching, guard traversal and precedence. | Session drains matching commands, provides a reader and delivers the selected press. The adapter lends buffers and mirrors the presented node slice for submit.rs. The engine acknowledges a revision before K consumes it. |
+| routing.rs | ce_routes_apply edits the provider graph from typed words and UTF-8. ce_routes_index owns sorted visit rows and pushed metadata. ce_routes_inspector validates the live pair and edits placement. ce_routes_fences edits the shared queue's triples. ce_routes_render composes URL fragments and location errors. | The scene consumes Rows<Entry> converted directly at publication. The shared visit index supplies pushed status, text spans and inspector placement. The bridge calls session, journal and window services and transports the development diagnostic via thread-local storage. |
 
 A zero name handle means missing. The name pool owns bytes and end
 offsets. Command words carry the action above the node or identifier.
@@ -58,7 +58,7 @@ unchanged. A missing fence, a fence without an expected visit and an
 expected visit of zero have distinct representations.
 
 For the publication boundary, see NOTES.md and repro/publication.lsrk.
-The latter is an intentionally failing compiler probe outside join.list.
+The compiler probe is intentionally outside join.list. The shared URL spans remove the need for the rejected nested slice.
 
 ## Running and reviewing the evidence
 
@@ -68,7 +68,7 @@ EXACT3_PIN and the pinned Rust toolchain. Cargo uses offline locked builds.
 Use a fresh target directory when changing the Rust checkout.
 
 * `./check.sh` verifies and builds both targets, replays the vectors and
-  runs 17 targeted mutations. It checks recorded sweep results,
+  runs 18 targeted mutations including m6 plus eight shared-call bypasses. It checks recorded sweep results,
   regenerates the observed Rust data in scratch, compares the original
   tests under the adapter and runs the extended native comparisons.
   evidence.json records the highest verified rung and the separate
@@ -79,14 +79,21 @@ Use a fresh target directory when changing the Rust checkout.
 * `./check.sh k` builds and runs the K suite without Rust source.
   `./check.sh refresh` rewrites the two vector files from the pin.
   Run the normal check after inspecting any vector change.
-* `./oracle/mutations.sh visits actions packet spelling mounts cursor flight reader selection`
-  regenerates the nine added sweeps. The eight unchanged implementations
-  keep their recorded TSVs and compiler pin. Each trial uses a private copy.
-  oracle/sweep-pins.tsv binds the compiler and both SHA-256 digests to
-  each sweep. The script keeps kmutate's nonzero exit on survivors.
+* `./oracle/mutations.sh dialogs guards spelling reader`
+  regenerates the four sweeps updated for the audit. The others keep
+  their recorded TSVs and compiler pins. Each trial uses a private copy.
+  oracle/sweep-pins.tsv ties each result to the file, its compiler,
+  its own test and vector inputs, and all vendored files. The script keeps kmutate's nonzero exit on survivors.
   The normal check requires every survivor to have a recorded explanation.
 * `./check.sh bench` runs the live entry selector. See research.md for
   the paired measurements and limitations.
+
+oracle/adapter-entries.tsv lists installed functions, SHA-256 digests
+and direct K calls. oracle/entries.py verifies the installed modules
+before building each substitution and matches the rejected entry by
+name. Review source changes before updating the corresponding manifest
+rows with entries.inventory over the scratch engine src directory.
+AUDIT-RESPONSE.md separates these checks from runtime corruption tests.
 
 The original tests stay Rust. The portable and native cargo filters
 include two local_drag cases assigned to input. The coverage ledger
@@ -95,8 +102,8 @@ submodule and nine in declarative_scene_1209.rs. The brief treats
 heading.rs as kind src even though it contains only tests.
 
 Scaffolding counts use newline counts. The top-level py, rs, lsrk,
-js and sh files in oracle contain 3,245 lines, plus nine in check.sh.
-Direct files in oracle/adapter contain 1,220 lines. The two unchanged
+js and sh files in oracle contain 4,200 lines, plus nine in check.sh.
+Direct files in oracle/adapter contain 1,389 lines. The two unchanged
 core-route adapter files contribute 540 more. These counts exclude
 vectors, measurements, mutation logs, vendored production sources,
 generated ABI output and build artifacts. Scaffolding earns no coverage.

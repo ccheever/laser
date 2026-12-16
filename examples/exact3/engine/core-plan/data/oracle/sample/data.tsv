@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+data.lsrk	54	1	(select&524288)!=0	true	refused	23	if (select&524288)!=0:
+data.lsrk	62	1	>=	>	refused	24	if at>=as_u64(mutations)*2: return 0
+data.lsrk	80	1	kind==8 and not current and seed	false	refused	23	if kind==8 and not current and seed: effects=effects|8
+data.lsrk	102	1	query==1	true	SURVIVED	23	if query==1: return not failed
+data.lsrk	112	1	or	and	SURVIVED	20	if not resource or not live or not module_live or not conforms: return false
+data.lsrk	113	1	and	or	SURVIVED	18	return package.len>=6 and package.eq_at(0,b"local/") and base_validate(package)==as_u64(package.len)
+data.lsrk	126	1	not outcome or not consumed	false	refused	18	if not outcome or not consumed: return 0
+data.lsrk	161	1	<=	<	refused	21	if not (f64_from_bits(at)<=f64_from_bits(through)): return 0

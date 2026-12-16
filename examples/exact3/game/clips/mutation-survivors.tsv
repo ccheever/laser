@@ -27,3 +27,14 @@ wide.lsrk	49	>=	>	For x at or above 2^64, subtracting 2^63 leaves at least 2^63.
 wide.lsrk	49	x>=18446744073709551616.0	false	For x at or above 2^64, subtracting 2^63 leaves at least 2^63. The following saturating i64 conversion yields 2^63-1. Setting its high bit returns the same u64 maximum, including for positive infinity.
 wide.lsrk	52	<=	<	At either signed zero, saturating conversion to i64 and then u64 returns zero.
 wide.lsrk	67	n.hi==0	false	The long division starts with remainder zero for an empty high limb and computes the same quotient and remainder as unsigned word division for every nonzero blend denominator.
+directory.lsrk	63	<	<=	An equal id already returned on the previous line.
+directory.lsrk	81	<	<=	The contract requires an adjacent pair with a right index strictly inside the slice. Relaxing this precondition leaves all valid pairs unchanged.
+directory.lsrk	81	and	or	The contract requires an adjacent pair with a right index strictly inside the slice. Relaxing this precondition leaves all valid pairs unchanged.
+draft.lsrk	30	<=	<	The only caller checks the span and rejects zero keys first. Thus the first offset is strictly below the key count on every call.
+draft.lsrk	30	and	or	The only caller checks the span and rejects zero keys first. Thus the first offset is strictly below the key count on every call.
+reader.lsrk	20	>	>=	At the end offset a nonempty span is rejected by the next check. An empty span yields the same empty result from gcx_first.
+reader.lsrk	27	and	or	Only the named reader calls this private helper and validates both bounds before the call.
+reader.lsrk	34	>=	>	Action 3 retains the last valid index. Extra bounded iterations reread it without editing the held value or changing this terminal state.
+space.lsrk	17	>	>=	Equal squared lengths have the same value. Reassigning the maximum changes neither the threshold nor the area comparison.
+space.lsrk	18	>	>=	Equal squared lengths have the same value. Reassigning the maximum changes neither the threshold nor the area comparison.
+walk.lsrk	11	and	or	The caller supplies a positive end, bounded cursor and legal mode. Relaxing the precondition does not change any such stretch.

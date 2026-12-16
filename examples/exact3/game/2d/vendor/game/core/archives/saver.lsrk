@@ -1,0 +1,127 @@
+// One exclusive loan under the host mutex. Header words are queue head,
+// tail, free list, high water, pending (including active), active, shutdown,
+// tick presence, tick, latest error + detail and latched error + detail.
+// A nonzero slot points to next, operation, tick presence and tick. The
+// native payload is pinned by that slot until replacement or completion.
+const GC_AR_QUEUE: u32=13
+const GC_AR_KEEP: u64=1
+const GC_AR_PUT: u64=2
+const GC_AR_UPDATE: u64=3
+const GC_AR_DROP: u64=4
+
+record GcBackgroundSaver:
+	slot: u32
+	request: u32
+record GcSaverStatus:
+	pending: u32
+	has_tick: u32
+	tick: u64
+	error: u32
+	detail: u64
+
+@export_abi
+pub fn gc_background_saver_spawn(edit q: Slice[u64]) -> u32:
+	if q.len<GC_AR_QUEUE: return GC_AR_QUEUE
+	for i in 0..<GC_AR_QUEUE: q[i]=0
+	q[3]=as_u64(GC_AR_QUEUE)
+	return 0
+
+@export_abi
+pub fn gc_archives_tail_slot(q: Slice[u64]) -> u32:
+	return as_u32(q[1])
+
+fn gc_archives_enqueue(edit q: Slice[u64], kind, has, tick: u64, replace: bool) -> u32:
+	if q[6]!=0: return GD_NONE
+	let tail=as_u32(q[1])
+	if replace and tail!=0 and q[tail+1]==GC_AR_KEEP:
+		q[tail+3]=tick
+		return tail
+	var slot=as_u32(q[2])
+	if slot==0:
+		slot=as_u32(q[3])
+		if q.len-slot<4: return 0
+		q[3]+=4
+	else: q[2]=q[slot]
+	q[slot]=0
+	q[slot+1]=kind
+	q[slot+2]=has
+	q[slot+3]=tick
+	if tail==0: q[0]=as_u64(slot)
+	else: q[tail]=as_u64(slot)
+	q[1]=as_u64(slot)
+	q[4]+=1
+	return slot
+
+@export_abi
+pub fn gc_background_saver_submit_keep(edit q: Slice[u64], name, prior: Slice[u8], tick: u64) -> u32:
+	let same=name.len==prior.len and name.eq_at(0, prior)
+	return gc_archives_enqueue(edit q:, kind: GC_AR_KEEP, has: 1, tick:, replace: same)
+@export_abi
+pub fn gc_background_saver_submit_put_raw(edit q: Slice[u64]) -> u32:
+	return gc_archives_enqueue(edit q:, kind: GC_AR_PUT, has: 0, tick: 0, replace: false)
+@export_abi
+pub fn gc_background_saver_submit_update(edit q: Slice[u64], has: bool, tick: u64) -> u32:
+	var present: u64=0
+	if has: present=1
+	return gc_archives_enqueue(edit q:, kind: GC_AR_UPDATE, has: present, tick:, replace: false)
+@export_abi
+pub fn gc_background_saver_submit_drop(edit q: Slice[u64]) -> u32:
+	return gc_archives_enqueue(edit q:, kind: GC_AR_DROP, has: 0, tick: 0, replace: false)
+
+@export_abi
+pub fn gc_archives_shutdown(edit q: Slice[u64]) -> bool:
+	q[6]=1
+	return q[4]==0
+
+@export_abi
+pub fn gc_archives_next(edit q: Slice[u64]) -> GcBackgroundSaver:
+	let slot=as_u32(q[0])
+	if q[5]!=0: return GcBackgroundSaver(slot: 0, request: 0)
+	if slot==0:
+		if q[6]!=0: return GcBackgroundSaver(slot: 0, request: 5)
+		return GcBackgroundSaver(slot: 0, request: 0)
+	q[0]=q[slot]
+	if q[0]==0: q[1]=0
+	q[5]=as_u64(slot)
+	return GcBackgroundSaver(slot:, request: as_u32(q[slot+1]))
+
+@export_abi
+pub fn gc_archives_transformed(present: bool) -> u32:
+	if present: return 2
+	return 4
+
+@export_abi
+pub fn gc_archives_finish(edit q: Slice[u64], slot, error: u32, detail: u64) -> bool:
+	if slot==0 or as_u64(slot)!=q[5]: return false
+	if error==0:
+		if q[slot+2]!=0:
+			q[7]=1
+			q[8]=q[slot+3]
+	else:
+		q[9]=as_u64(error)
+		q[10]=detail
+		if q[11]==0:
+			q[11]=as_u64(error)
+			q[12]=detail
+	q[slot]=q[2]
+	q[2]=as_u64(slot)
+	q[5]=0
+	q[4]-=1
+	return true
+
+@export_abi
+pub fn gc_background_saver_poll_status(q: Slice[u64]) -> GcSaverStatus:
+	var at: u32=9
+	if q[11]!=0: at=11
+	return GcSaverStatus(pending: as_u32(q[4]), has_tick: as_u32(q[7]), tick: q[8], error: as_u32(q[at]), detail: q[at+1])
+
+@export_abi
+pub fn gc_background_saver_flush(edit q: Slice[u64]) -> GcSaverStatus:
+	let pending=as_u32(q[4])
+	var error: u32=0
+	let detail=q[12]
+	if pending==0:
+		error=as_u32(q[11])
+		q[11]=0
+		q[12]=0
+	return GcSaverStatus(pending:, has_tick: as_u32(q[7]), tick: q[8], error:, detail:)

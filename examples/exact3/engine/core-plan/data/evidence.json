@@ -1,0 +1,391 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build journal.lsrk --release --lean --owner CpDataJournal --symbol-prefix cp_data_journal_ --emit-abi journal --static-lib journal/libjournal.a",
+        "exit": 0,
+        "directory": "limited"
+      },
+      {
+        "command": "$LASER build journal.lsrk --release --lean --owner CpDataJournal --symbol-prefix cp_data_journal_ --emit-abi journal --static-lib journal/libjournal.a",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify cpdata.lsrk --lean",
+        "exit": 0,
+        "approved": 245,
+        "residual": 134
+      },
+      {
+        "command": "$LASER build cpdata.lsrk --release --lean --emit-abi abi --static-lib abi/libcpdata.a",
+        "exit": 0,
+        "approved": 245,
+        "residual": 134
+      },
+      {
+        "command": "$LASER build cpdata.lsrk --target=wasm32 --release --lean -o cpdata.wasm",
+        "exit": 0,
+        "approved": 245,
+        "residual": 134
+      }
+    ],
+    "2": [
+      {
+        "command": "rustc --edition=2021 -O owner.rs -Lnative=journal -lstatic=journal -o owner --cfg limited",
+        "exit": 0,
+        "directory": "limited"
+      },
+      {
+        "command": "./owner",
+        "exit": 0,
+        "directory": "limited",
+        "passed": 1,
+        "limited": true
+      },
+      {
+        "command": "rustc --edition=2021 -O owner.rs -Lnative=journal -lstatic=journal -o owner",
+        "exit": 0
+      },
+      {
+        "command": "./owner",
+        "exit": 0,
+        "passed": 1
+      },
+      {
+        "command": "rustc --edition=2021 -O cells.rs -Lnative=abi -lstatic=cpdata -o cells",
+        "exit": 0
+      },
+      {
+        "command": "./cells",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-core-plan --lib cp_data_vectors -- --nocapture --test-threads=1",
+        "exit": 0,
+        "passed": 5
+      },
+      {
+        "command": "$LASER test replay.lsrk --json",
+        "exit": 0,
+        "passed": 46,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER build replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
+        "exit": 0,
+        "approved": 1770,
+        "residual": 148
+      },
+      {
+        "command": "node wasm.js replay.wasm 46",
+        "exit": 0,
+        "passed": 46
+      },
+      {
+        "command": "$LASER test replay.lsrk --json",
+        "exit": 1,
+        "passed": 35,
+        "failed": 11,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "as_u64(index)*2",
+          "as_u64(index)*3"
+        ],
+        "refused": true
+      },
+      {
+        "command": "$LASER test replay.lsrk --json",
+        "exit": 1,
+        "passed": 43,
+        "failed": 3,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "error==1 or error==2",
+          "error==3 or error==2"
+        ],
+        "refused": true
+      },
+      {
+        "command": "$LASER test replay.lsrk --json",
+        "exit": 1,
+        "passed": 45,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "d==64",
+          "d==63"
+        ],
+        "refused": true
+      },
+      {
+        "command": "$LASER test replay.lsrk --json",
+        "exit": 1,
+        "passed": 45,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "and same_held and same_reply",
+          "and same_held and not same_reply"
+        ],
+        "refused": true
+      },
+      {
+        "command": "$LASER test replay.lsrk --json",
+        "exit": 1,
+        "passed": 45,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "separator=38",
+          "separator=63"
+        ],
+        "refused": true
+      },
+      {
+        "command": "$LASER test replay.lsrk --json",
+        "exit": 1,
+        "passed": 45,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "extra<=CP_DATA_NONE-1-used",
+          "extra<CP_DATA_NONE-1-used"
+        ],
+        "refused": true
+      },
+      {
+        "command": "$LASER test replay.lsrk --json",
+        "exit": 1,
+        "passed": 45,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if at<writes.len:",
+          "if false:"
+        ],
+        "refused": true
+      },
+      {
+        "command": "$LASER test replay.lsrk --json",
+        "exit": 1,
+        "passed": 45,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if owned[i]==0: count+=1",
+          "if owned[i]==0: count+=2"
+        ],
+        "refused": true
+      },
+      {
+        "command": "$LASER test replay.lsrk --json",
+        "exit": 1,
+        "passed": 45,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if request==2:",
+          "if request==3:"
+        ],
+        "refused": true
+      },
+      {
+        "command": "$LASER test replay.lsrk --json",
+        "exit": 1,
+        "passed": 0,
+        "failed": 11,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": "prior survivors",
+        "tried": 11,
+        "refused_count": 11,
+        "changes": [
+          [
+            "data.lsrk",
+            102,
+            "if query==1: return not failed",
+            "if true: return not failed"
+          ],
+          [
+            "data.lsrk",
+            112,
+            "if not resource or not live or not module_live or not conforms: return false",
+            "if not resource and not live or not module_live or not conforms: return false"
+          ],
+          [
+            "data.lsrk",
+            112,
+            "if not resource or not live or not module_live or not conforms: return false",
+            "if not resource or not live and not module_live or not conforms: return false"
+          ],
+          [
+            "data.lsrk",
+            112,
+            "if not resource or not live or not module_live or not conforms: return false",
+            "if not resource or not live or not module_live and not conforms: return false"
+          ],
+          [
+            "data.lsrk",
+            113,
+            "return package.len>=6 and package.eq_at(0,b\"local/\") and base_validate(package)==as_u64(package.len)",
+            "return package.len>=6 or package.eq_at(0,b\"local/\") and base_validate(package)==as_u64(package.len)"
+          ],
+          [
+            "data.lsrk",
+            113,
+            "return package.len>=6 and package.eq_at(0,b\"local/\") and base_validate(package)==as_u64(package.len)",
+            "return package.len>=6 and package.eq_at(0,b\"local/\") or base_validate(package)==as_u64(package.len)"
+          ],
+          [
+            "delivered.lsrk",
+            102,
+            "return data and (select&CP_DATA_DELIVERED)!=0 and record_value",
+            "return data or (select&CP_DATA_DELIVERED)!=0 and record_value"
+          ],
+          [
+            "delivered.lsrk",
+            102,
+            "return data and (select&CP_DATA_DELIVERED)!=0 and record_value",
+            "return data and (select&CP_DATA_DELIVERED)!=0 or record_value"
+          ],
+          [
+            "guards.lsrk",
+            62,
+            "if lo>resources.len or count>resources.len-lo: return 4",
+            "if lo>resources.len and count>resources.len-lo: return 4"
+          ],
+          [
+            "data.lsrk",
+            134,
+            "if not data or not state or not valid: return 0",
+            "if false: return 0"
+          ],
+          [
+            "terminal_reload.lsrk",
+            120,
+            "if dialog or has_id: return 1",
+            "if false: return 1"
+          ]
+        ]
+      }
+    ],
+    "3": [
+      {
+        "mode": "stock",
+        "packages": {
+          "exact-core-plan": [
+            457,
+            1,
+            0
+          ],
+          "exact-engine-origin": [
+            177,
+            0,
+            2
+          ]
+        },
+        "columns": [
+          "passed",
+          "failed",
+          "ignored"
+        ],
+        "failures": [
+          "test app_and_declared_fixture_plans ... FAILED",
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger"
+        ],
+        "ledger": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "command": "cargo test --offline --locked -p exact-core-plan -p exact-engine-origin --no-fail-fast -- --test-threads=2",
+        "exit": 101
+      },
+      {
+        "mode": "adapted",
+        "packages": {
+          "exact-core-plan": [
+            457,
+            1,
+            0
+          ],
+          "exact-engine-origin": [
+            177,
+            0,
+            2
+          ]
+        },
+        "columns": [
+          "passed",
+          "failed",
+          "ignored"
+        ],
+        "failures": [
+          "test app_and_declared_fixture_plans ... FAILED",
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger"
+        ],
+        "ledger": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "command": "cargo test --offline --locked -p exact-core-plan -p exact-engine-origin --no-fail-fast -- --test-threads=2",
+        "exit": 101
+      }
+    ]
+  },
+  "vectors": {
+    "cell": 262,
+    "step": 3,
+    "cutoff": 16,
+    "url": 120,
+    "reserve": 8,
+    "landing": 12,
+    "table": 1,
+    "types": 196,
+    "depth": 3
+  },
+  "same_census": true,
+  "same_results": true
+}

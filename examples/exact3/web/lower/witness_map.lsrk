@@ -1,0 +1,23 @@
+from "file_map.lsrk" import WebFile, web_files_load, web_files_count
+
+// The publication owner lends the common flat list. Load it into the
+// shared map first, so duplicates and order obey publication semantics.
+// The header widths for artifact binding are eight bytes, unlike the
+// four-byte transport lengths. Hash directly from the ordered spans.
+@export_abi
+pub fn web_lower_artifact(flat: Slice[u8], digest: bool, edit store: Slice[u8], edit spans: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var index: Arena[WebFile]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not web_files_load(edit index:, edit bytes:, flat:): return -3
+	let count=web_files_count(index)
+	if count>spans.len/4 or bytes.len>store.len: return -1
+	for i in 0..<bytes.len: store[i]=bytes[i]
+	for i in 0..<count:
+		let file=index[i]
+		spans[4*i]=file.path
+		spans[4*i+1]=file.path_len
+		spans[4*i+2]=file.body
+		spans[4*i+3]=file.body_len
+	if digest: return web_canonical_artifact_digest(store: store.take(bytes.len), spans: spans.take(4*count), edit dst:)
+	return web_canonical_artifact_bytes(store: store.take(bytes.len), spans: spans.take(4*count), edit dst:)

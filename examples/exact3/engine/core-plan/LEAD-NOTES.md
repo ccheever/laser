@@ -13,7 +13,14 @@ mode. Keep the executable join manifest in each group.
 
 ## index
 
-The lead maintains this partial owner. The original and K-backed census
+Open for a writer as of 9c3f6d223f. Continue the existing owner and
+use the five published interfaces in EXPORTS.md. Copy the three root
+coverage.csv rows into index/coverage.csv when updating them. Your
+ledger then takes precedence. Keep the existing fragments in the order
+in oracle/trace.py. The root check runs the original index oracle and
+will also run index/check.sh when present. Put new tests under
+index/oracle/ and flag any needed join or adapter edits here via
+index/NOTES.md. The lead maintains the root adapter and harness. The original and K-backed census
 still need a passing upstream ledger. Do not alter the oracle.
 
 ## session
@@ -946,3 +953,184 @@ one loan for make_mut before changing the plan. A local count
 misses direct Arc clones in exact-core-engine, including app,
 publication and style_snapshot. Those callers must participate
 in the serialized table. The five paths span 4,346 lines.
+
+## ActionIntents batch
+
+### session
+
+Import CpActionIntents from types.lsrk and the two records in
+shared/intent_types.lsrk. In state.rs replace the five vectors
+or maps and head with a private CpIntentBatch and an arena of
+CpIntentRow. Call cp_intent_begin and cp_intent_push from
+shared/intents.lsrk in state/actions.rs, state/hooks.rs and
+state/turns.rs for the producers. Keep plan values and sends as
+typed provider loans. On callback success in state/settlement.rs
+call cp_intent_publish with did_reset. For each category, take
+cp_intent_first and follow cp_intent_row.next before the value
+checks and last-write fold. Use cp_intent_discard on refusal.
+This covers 4,317 lines. The merged demands, sending provider and
+full value ownership still need separate work.
+
+## Settlement writes callback
+
+### session
+
+Import CpWriteCall from shared/write_types.lsrk and the three
+operations in shared/writes.lsrk alongside the batch imports.
+Start the write callback at the operation in state/settlement.rs
+after the target and reservation checks. Retain the same plan and
+state loans until the operation completes. In state.rs set_route
+and state/hooks.rs write_slots use tag 3 with slots and journal
+count. In state/turns.rs refresh_rows uses tag 2. Collect by
+resource in ascending order, coalescing repeats. In state/actions.rs
+tag 4 requests evaluation. Submit the error or accepted intents
+only once to cp_write_answer. An error must still reach the caller
+as its original ActionError. These five files overlap 4,317 lines.
+
+### data
+
+An empty callback selects 0. For a due queue item use tag 1 with
+the complete index, including zero. Poll refreshes use tag 2.
+Retain pending delivery, capability and door handling in the
+owning group. No changes to those rows are claimed here.
+
+## cli and admission
+
+The exact-plan request for the three CLI operations now has a K
+loan in shared/admission_plan.lsrk, using exact-plan's original
+table types. See EXPORTS.md for sibling files. The matching
+exact-core-plan request uses shared/refusals.lsrk. The secondary
+id of a Handler is a handler index. Its event is the schema wire
+in cp_admission_handler. Keep names and count keys in Rust order.
+A present empty set and an absent map key both give a zero-length
+slice. Pass the separate listed bit to xcli_admit_requests. The
+two requests cover the same 1,999 lines and count once in SEAMS.tsv.
+The consumer still owns diagnostic rendering and adoption. No credit
+moves to the admission group's ledger for these shared helpers.
+
+## rows
+
+The join now has the rows group's fifth owner beside the index,
+session, live and timer owners. Keep the persistent index separate
+until the mounted session has generation-scoped item/key and context
+loans. Publish or drop render frames, read sets, page suffix and
+patch handles together. The requested external operations on values,
+instances, scopes, templates and ledgers remain in NEEDS.md. Keep
+the pinned CpRows, CpKept and CpRowPatch layouts.
+
+## session and styles
+
+The shared state descriptors and calls are listed in EXPORTS.md.
+The native bridge lends the actual typed state and optional font.
+Use the same installed layout on immutable access, mutable access
+and the resize path. Only an accepted resize changes the host size.
+The generation and lifetime of the underlying graph, store and
+layout handles still belong to their providers.
+
+## session and rows
+
+The session may keep executable derives and actions in separate
+CpStepTable instances. The published evaluator stores the full
+program counter table after the instruction pairs. Keep all three
+words per step. A retained holder pins the entire immutable table.
+The native Rust evaluator still requires function pointers in Step.
+
+CpValueLoan holds the provider's actual PlanValue. It retains
+identity across replacement, including an assignment of the same
+sole holder. The table covers exceptional pending writes without
+encoding them. The original host graphs and contexts still supply
+Rust Values. Convert the owners together so borrowed heap values
+refer to the same store. The native integration has no change to
+the outstanding external loans.
+
+## session, guards and rows
+
+Alias cells use u64 to cover the provider's usize. CpDerived
+distinguishes a graph alias to cell zero from a computed slot.
+ActionHook providers can borrow the slot snapshot during a marked
+call. Keep one independent commit cursor per settlement, including
+turns without an action. See EXPORTS.md for the two callback paths.
+
+## styles and data
+
+The pane map uses the original CpSavedPane record. The state owns
+the arena pair. Keep property snapshots immutable through publication
+or rollback. The route guard scanner and settled set are available to
+data. Leave route construction in the router. See EXPORTS.md for
+the ordered calls, provider loans and refusal values.
+
+## rows and windows
+
+The published kept batch pins item, key and enclosing values in the
+original PlanValue store. One generation covers all three arenas.
+Keep the batch alive while a renderer or nested occurrence can refer
+to its ids. Context, lazy calls, slot placement, instance patches and
+page ledgers still need the supplying owners. The outer frame id
+supports shared immutable frame prefixes.
+
+## clocks and turns
+
+Use shared/context.lsrk with the original CpTimeContext. The session
+checks locale and zone separately even if their combined formatting
+key is unchanged. The clock provider still owns presentation caching.
+
+## Live time publication
+
+The clock adapter now drives cp_clocks_advance through cp_session_present.
+The shared presentation cursor carries the exact slot generation for
+a role query and its subsequent show. Keep both the Turn and Names
+loans until completion. Their typed storage is still supplied by core.
+
+## Links, admission and styles
+
+The shared region dispatcher consumes the links group's forest
+decision directly. It also exposes the bound edge membership check
+for inspection and the Repeated callback order for styles. Import
+the original links module beside the shared dispatcher. See EXPORTS.md.
+
+## Timer diagnostics
+
+The joined session uses cp_timer_boot_error for gate_step startup
+refusals. The clocks group can use the same entry point and the
+original core-eval debug writer. See EXPORTS.md for frame order,
+wire format and size retries. All shared interface requests now
+have a published provider or a recorded adoption.
+
+## Group intake at aa4e82d684
+
+All 53 group base copies agree with 007. The combined ledger
+accepts both crate-relative references to session and writer-relative
+references to sibling groups. Keep each claim with its assigned writer.
+
+- Admission can continue to return bit 32 and the low word from
+  cp_direct. The admitted plan owns the count loan. Tabs and styles
+  keep the existing layouts, mounted column and saved pane map.
+- Data can use the shared evaluator at site 1. The session bridge
+  already finishes scope.reads after the data callback.
+- Rows retains its private payload, patch and page helpers. Keep one
+  generation across item, key and context loans. The session remains
+  responsible for publication. Its arbitrary typed payload, nested
+  render, ledger and page suffix loans still require the providers
+  described in rows/NOTES.md. Tabs can reuse those loans.
+- Windows keeps generation-high slot words and slot-first traversal.
+  Keep the single mounted member and instances providers. Window
+  cases can use the ready index and list interfaces. Complete window
+  feedback, retained delivery and page retry are still pending
+  producer work. No coverage for these is implied by the join.
+- Links keeps one PlanRef table across all callers. Direct engine
+  Arc and Rc holders still need adoption at their own boundaries.
+  Never allocate an independent table per mounted session.
+- Clocks can call the five requested exports from the session ABI.
+  The combined adapter now installs the immutable context pages
+  immediately after installing the snapshot. Standalone clocks keeps
+  its own comparison and effect APIs. The session also supplies typed
+  timer diagnostics and the borrowed Turn and Names call protocol.
+
+## Live key storage for clocks
+
+The full session now uses the paged CpLiveStore interface in
+EXPORTS.md and session/oracle/adapter/live_pages.rs. One generated
+bank replaces the Vec of independent Snapshot handles. The
+standalone clocks install_pages path can still use the compact
+interface. The two paths share cp_clocks_context_chunk and
+cp_clocks_stage_stream. Keep both inputs aligned at 65,536 bytes.

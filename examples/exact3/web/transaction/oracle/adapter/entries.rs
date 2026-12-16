@@ -1,15 +1,16 @@
 // tx_patch wire_cold_patch
-    let mut size=dom.len()+4096;
+    for arg in [mount,placement,remove,after_patch]{tx_size(arg.len())?;}
+    let mut size=tx_size(dom.len())?;
     loop {
         let (mut dst,mut key,mut tmp)=(vec![0;size],vec![0;size],vec![0;size]);
         let n=transaction_k::web_transaction_wire_cold_patch(dom.as_bytes(),has_head,routed_rows,
             mount.as_bytes(),placement.as_bytes(),remove.as_bytes(),after_patch.as_bytes(),
             &mut dst,&mut key,&mut tmp).unwrap();
         match n {
-            -1 => size*=2,
+            -1 => size=tx_grow(size)?,
             x if x<0 => {
                 return Err(write_tx(size,|out|transaction_k::web_transaction_patch_error(
-                    x,&key,mount.as_bytes(),placement.as_bytes(),&mut tmp,out)).unwrap());
+                    x,&key,mount.as_bytes(),placement.as_bytes(),&mut tmp,out)).map_err(|_|TX_LIMIT)?);
             }
             _ => {dst.truncate(n as usize); return Ok(String::from_utf8(dst).unwrap());}
         }
@@ -61,8 +62,8 @@
         x=>Ok(&html[(x>>32) as usize..x as u32 as usize])
     }
 // tx_wake maybe_defer_boot
-    let (store,pairs)=crate::tx_patch::pairs_tx(integrity);
-    let mut size=patched.len()+store.len()+4096;
+    let (store,pairs)=crate::tx_patch::pairs_tx(integrity)?;
+    let mut size=crate::tx_patch::tx_size(patched.len().max(store.len()))?;
     loop {
         let (mut html,mut boot)=(vec![0;size],vec![0;size]);
         let (mut path,mut sri,mut sizes)=([0;54],[0;51],[0]);
@@ -73,13 +74,13 @@
             plan.facts.modules.enabled(),crate::window_mode::enabled(plan),&store,&pairs,&mut html,
             &mut boot,&mut path,&mut sri,&mut sizes).unwrap();
         if n==0{return Ok(None)}
-        if n==-1{size*=2;continue}
+        if n==-1{size=crate::tx_patch::tx_grow(size)?;continue}
         assert!(n>0);
         html.truncate(n as usize);
         boot.truncate(sizes[0] as usize);
         let boot_path=String::from_utf8(path.to_vec()).unwrap();
         let url=crate::tx_patch::write_tx(55,|dst|transaction_k::web_transaction_boot_url(&path,dst)).unwrap();
-        files.insert(boot_path.clone(),boot);
+        crate::tx_patch::file_publish(flat,&boot_path,&boot,None)?;
         return Ok(Some(DeferredBoot{html:String::from_utf8(html).unwrap(),
             integrity:BTreeMap::from([(url,String::from_utf8(sri.to_vec()).unwrap())]),boot_path}))
     }
@@ -92,50 +93,25 @@
         crate::tx_opt::has_virtualized_list(plan),crate::resource::sources::platforms(plan)).unwrap()
 // tx_lazy maybe_wrap_documents
     if !eligible_plan(plan,options,census){return}
-    let mut keys=Vec::new();
-    let mut bounds=Vec::new();
-    for name in document_files.iter().chain(files.keys()){
-        keys.extend_from_slice(name.as_bytes());
-        bounds.push(u32::try_from(keys.len()).unwrap());
-    }
-    let mut ids=vec![0;document_files.len()];
-    let length=transaction_k::web_transaction_documents(&keys,&bounds,
-        document_files.len().try_into().unwrap(),&mut ids).unwrap();
-    ids.truncate(length.try_into().unwrap());
-    let entries=files.iter().collect::<Vec<_>>();
-    let mut names=Vec::new();
-    let mut input=Vec::new();
+    let mut paths=Vec::new();
     let mut ends=Vec::new();
-    for id in ids{
-        let (file,bytes)=entries[id as usize];
-        names.push(file.clone());
-        input.extend_from_slice(bytes);
-        ends.push(u32::try_from(input.len()).unwrap());
+    for file in document_files{
+        paths.extend_from_slice(file.as_bytes());
+        ends.push(u32::try_from(paths.len()).unwrap());
     }
     let keep=TxKeepInput::keep(plan,census);
     let encoded=match transaction_k::web_transaction_keep_requested(&keep.m,&keep.data).unwrap(){
         0=>Vec::new(),1=>plan.encode(),other=>panic!("keep indices {other}")
     };
-    let mut rows=vec![0;4*names.len()];
-    let mut info=vec![0;3*names.len()];
-    let mut leaders=vec![0;names.len()];
-    let mut size=input.len()+4096;
-    loop{
-        let (mut dst,mut tmp)=(vec![0;size],vec![0;size]);
-        let count=transaction_k::web_transaction_lazy_batch(&input,&ends,!plan.resources.is_empty(),
-            plan.router.is_some(),&encoded,&mut info,&mut leaders,&mut rows,&mut dst,&mut tmp).unwrap();
-        if count==-1{size=size.checked_mul(2).unwrap();continue}
-        for row in rows.chunks_exact(4).take(usize::try_from(count).unwrap()){
-            let a=row[1] as usize;
-            let b=a+row[2] as usize;
-            files.insert(names[row[0] as usize].clone(),dst[a..b].to_vec());
-            if row[3]!=0{
-                let path=String::from_utf8(dst[b..b+54].to_vec()).unwrap();
-                files.insert(path,dst[b+54..b+54+row[3] as usize].to_vec());
-            }
-        }
-        return
-    }
+    let n=ends.len();
+    crate::tx_patch::with_tx_files(files,|flat|{
+        *flat=crate::tx_patch::file_output(flat.len()+4096,|dst|{
+            let size=dst.len();
+            transaction_k::web_transaction_files_lazy(flat,&paths,&ends,!plan.resources.is_empty(),
+                plan.router.is_some(),&encoded,&mut vec![0;n],&mut vec![0;n],&mut vec![0;n*3],
+                &mut vec![0;n],&mut vec![0;n*4],&mut vec![0;size],&mut vec![0;size],dst)
+        }).unwrap();
+    });
 // tx_lazy wrap_document
     let mut size=html.len()+4096;
     loop {
@@ -396,3 +372,17 @@
         assert_eq!(cursor,usize::try_from(n).unwrap());
         return
     }
+// tx_opt apply_write
+    // The caller borrows a static str. Intern one immutable K result per
+    // input tuple, without selecting JS in Rust or retaining caller data.
+    static SLOTS:[std::sync::OnceLock<String>;8]=[const {std::sync::OnceLock::new()};8];
+    let empty=plan.mutations.is_empty();
+    let newest=newest_only_no_resources(plan,development);
+    let absent=no_resources(plan,development);
+    let slot=usize::from(empty)+2*usize::from(newest)+4*usize::from(absent);
+    let mut bytes=[0;256];
+    let n=transaction_k::web_transaction_apply_write(empty,newest,absent,&mut bytes).unwrap();
+    let js=std::str::from_utf8(&bytes[..usize::try_from(n).unwrap()]).unwrap();
+    let stored=SLOTS[slot].get_or_init(||js.to_owned());
+    assert_eq!(stored,js);
+    stored.as_str()

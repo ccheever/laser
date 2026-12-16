@@ -1,0 +1,129 @@
+{
+  "base": {
+    "vendor/base/text.lsrk": {
+      "snapshot": "007",
+      "sha256": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    }
+  },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "rung1": {
+    "command": "laser build derive.lsrk --lean --release --emit-abi abi --static-lib libgdr.a --json",
+    "lean": {
+      "ok": true,
+      "language": "k",
+      "roots": [
+        "derive.lsrk"
+      ],
+      "omitted": [],
+      "modules": 7,
+      "cache_hits": 6,
+      "opt": "-O3",
+      "verification_mode": "lean4",
+      "elapsed_ms": 1259.353,
+      "checks_elided": 492,
+      "checks_emitted": 992,
+      "cache_bytes": 254074117,
+      "lean_approved": 946,
+      "lean_total": 1981,
+      "residual": 1035
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --release --locked --offline -p exact-game-asset",
+      "python3 oracle/check.py",
+      "laser test suite.lsrk --json --pilot-fuel 200000000",
+      "laser build arm.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o arm.wasm",
+      "node oracle/wasm.mjs arm.wasm laser_test_",
+      "python3 oracle/consumers.py"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "tests": 41,
+    "vectors": {
+      "tracks": 7,
+      "classified": 31,
+      "builds": 11,
+      "refusals": 41,
+      "declarations": 11
+    },
+    "record_vectors": {
+      "S": 10,
+      "V": 798,
+      "P": 5,
+      "E": 4
+    },
+    "stress": 1000906,
+    "identity_migrations": 1000906,
+    "overflow_cases": 16,
+    "generated_per_package_digest_bake": 1000000,
+    "wasm": 41,
+    "mutants_refused": [
+      "tracks",
+      "membership",
+      "list",
+      "assets",
+      "metadata",
+      "development",
+      "bake",
+      "layout",
+      "field action",
+      "codec",
+      "evolution"
+    ],
+    "assets": {
+      "per_constructor": 1000000,
+      "rectangle_refusals": 7814
+    }
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked -p exact-game-derive",
+      "cargo test --offline --locked -p exact-game-asset",
+      "cargo test --offline --locked -p exact-game-core --test development",
+      "rustc --test game/core/tests/look_bake.rs (integrated core and gdr)",
+      "rustc --test game/core/tests/look_rows.rs (integrated core and gdr)"
+    ],
+    "adapter": "oracle/adapter/overlay.py",
+    "counts": {
+      "derive": 6,
+      "derive_ignored": 1,
+      "asset": 60,
+      "asset_ignored": 2,
+      "DEADLINE_omission_refused": true,
+      "FIELDS_omission_refused": true,
+      "stock_consumer": {
+        "development_flags": 4,
+        "builds": 11,
+        "records": 817,
+        "declarations": 11
+      },
+      "sensitivity": {
+        "entries": 10,
+        "refused": 10,
+        "names": [
+          "development_commands",
+          "development_only",
+          "development",
+          "derive_data",
+          "components",
+          "assets",
+          "look_bytes",
+          "order",
+          "select",
+          "latest_max"
+        ],
+        "expansion_challenges": 20
+      },
+      "core_development": 5,
+      "core_look_bake": 4,
+      "core_look_rows": 5
+    }
+  }
+}
