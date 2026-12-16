@@ -1,0 +1,131 @@
+from "lower_ops.lsrk" import cl_compile_route_pages_plan, cl_compile_assert_plan, cl_expr_code, cl_expr_eval_begin, cl_expr_eval_reply
+from "lower_ops.lsrk" import cl_keep_first, cl_merge_refusals, cl_expand_row_deletes, cl_swipe_rows_parts, cl_swipe_rows_identity
+
+// One private checked-app or scenario-wrapper job. Neither the builder
+// nor the checked file belongs to this module. Only publication makes
+// the admitted plan visible. All handles belong to this generation.
+pub record ClPlanLowering:
+  generation: u64
+  checked: u32
+  wrapper: u32
+  flags: u32
+  phase: u32
+  selected: u32
+  carried: u32
+  pending: u32
+  result: u32
+  refused: u32
+
+// Flags in order: mapped, has instances, has unexpanded definitions,
+// inline tier, chrome, accessibility, assets, retention stop, origin.
+// A scenario wrapper is web-only, unmapped, with no asset root.
+pub fn cl_cli_plan_begin(generation: u64, checked: u32, wrapper: bool, flags: u32) -> ClPlanLowering:
+  requires checked<4294967295 and flags<512
+  var mode=flags
+  if wrapper: mode=flags&54
+  return ClPlanLowering(generation:, checked:, wrapper: as_u32(wrapper), flags: mode, phase: 1, selected: 4294967295, carried: 0, pending: 4294967295, result: 4294967295, refused: 0)
+
+// Skip only passes whose inputs are absent. A declined selective
+// expansion can still require a full inline check and a second pass.
+fn cl_cli_next(state: ClPlanLowering, after: u32) -> u32:
+  let flags=state.flags
+  if after<2 and (flags&3)==1: return 2
+  if after<3 and (flags&12)==12: return 3
+  if after<4: return 4
+  if after<5 and (flags&16)!=0: return 5
+  if after<6 and (flags&32)!=0: return 6
+  if after<7 and (flags&192)==64: return 7
+  if after<8 and (flags&264)==0: return 8
+  if after<9 and state.selected==4294967295 and (flags&12)==4: return 9
+  if after<10 and state.carried!=0 and (state.selected!=4294967295 or (flags&12)==4): return 10
+  if after<11 and (flags&16)!=0 and (state.selected!=4294967295 or (flags&12)==4): return 11
+  if after<12 and (flags&32)!=0 and (state.selected!=4294967295 or (flags&12)==4): return 12
+  if after<13: return 13
+  return 14
+
+// A completion must match the pending request. Only the fallback
+// check replaces the checked handle after a selective refusal.
+pub fn cl_cli_plan_reply(edit state: ClPlanLowering, generation: u64, phase: u32, ok: bool, value: u32) -> bool:
+  if state.generation!=generation or phase!=state.phase or phase<1 or phase>13: return false
+  if phase==2 or (not ok and phase!=7 and phase!=13):
+    state.refused=1
+    state.phase=16
+    return true
+  if phase==3 or phase==9:
+    if value==4294967295: return false
+    state.checked=value
+  if phase==4: state.carried=as_u32(value!=0)
+  if phase==7 and not ok: state.refused=1
+  if phase==8: state.selected=value
+  if phase==13:
+    if ok and value==4294967295: return false
+    if not ok: state.refused=1
+    state.pending=value
+  state.phase=cl_cli_next(state:, after: phase)
+  return true
+
+// The initial ranked list comes before the unranked suffix (scheme
+// sites, other trailing notices and termination warnings).
+pub fn cl_cli_plan_warnings(data: Slice[u8], rows: Slice[u32], ranked: u32, edit order: Slice[u32]) -> u32:
+  facets fuel
+  if rows.len%9!=0 or ranked>rows.len/9: return 4294967295
+  var n=cl_keep_first(data:, rows: rows.take(ranked*9), edit order:)
+  if n==4294967295: return n
+  let extra=rows.len/9-ranked
+  if extra>order.len-n: return 4294967295
+  for i in 0..<extra:
+    order[n]=ranked+i
+    n+=1
+  return n
+
+// Refusals arrive as asset, lowering, then unnamed-control rows.
+pub fn cl_cli_plan_finish(edit state: ClPlanLowering, generation: u64, data: Slice[u8], errors: Slice[u32], assets: u32, edit order: Slice[u32]) -> u32:
+  facets fuel
+  if state.generation!=generation or state.phase!=14: return 4294967295
+  let n=cl_merge_refusals(data:, rows: errors, split: assets, limit: 20, edit order:)
+  if n==4294967295: return n
+  if n!=0 or state.refused!=0:
+    state.refused=1
+    state.phase=16
+  else:
+    state.result=state.pending
+    state.phase=15
+  state.pending=4294967295
+  return n
+
+pub fn cl_cli_plan_find(state: ClPlanLowering, generation: u64) -> u32:
+  if state.generation!=generation or state.phase!=15: return 4294967295
+  return state.result
+
+// Direct calls into the canonical expression and transform operations.
+// Both temporary plan kinds use the same declaration and bake protocol.
+pub fn cl_cli_routes(text: Slice[u8], fields: Slice[u32], edit selected: Slice[u32]) -> u32:
+  facets fuel
+  return cl_compile_route_pages_plan(text:, fields:, edit selected:)
+
+pub fn cl_cli_eval_begin(rows, functions, shared: u32, edit preset: Slice[u32]) -> u64:
+  return cl_expr_eval_begin(rows:, functions:, shared:, edit preset:)
+
+pub fn cl_cli_eval_reply(request: u32, ok: bool) -> u64:
+  return cl_expr_eval_reply(request:, ok:)
+
+pub fn cl_cli_eval_step(has_rhs: Slice[u32], edit cursor: Slice[u32], edit items: Slice[u32], edit errors: Slice[u32], reply, value: u32, locale, format_ready: bool) -> u64:
+  return cl_compile_assert_plan(has_rhs:, edit cursor:, edit items:, edit errors:, reply:, value:, locale:, format_ready:)
+
+pub fn cl_cli_eval_code(rows, edges: Slice[u32], edit code: Slice[u8], expr, scope: u32) -> u32:
+  facets fuel
+  return cl_expr_code(rows:, edges:, edit code:, expr:, scope:, locals: 0)
+
+pub fn cl_cli_delete(data: Slice[u8], attrs: Slice[u32], tag: Slice[u8], context, kind: u32, warning: bool, edit recipe: Slice[u32]) -> u64:
+  facets fuel
+  if attrs.len%4!=0: return 0xffffffffffffffff
+  let step=cl_expand_row_deletes(data:, attrs:, tag:, context:, kind:, warning:)
+  var n: u32=0
+  if (step&48)!=0 and not warning:
+    n=cl_swipe_rows_parts(data:, attrs:, grouped: (step&32)!=0, edit dst: recipe)
+    if n==4294967295: return 0xffffffffffffffff
+  return (as_u64(step)<<32)|as_u64(n)
+
+pub fn cl_cli_row_identity(data: Slice[u8], tree, terms, offsets: Slice[u32], edit attrs: Slice[u32]) -> u32:
+  facets fuel
+  return cl_swipe_rows_identity(data:, tree:, terms:, offsets:, edit attrs:)
