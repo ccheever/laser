@@ -15,7 +15,7 @@ def stage():
         path=src/(f+'.rs')
         orig=rust/'contract/cli/src'/path.name
         if path.read_bytes()!=orig.read_bytes():shutil.copyfile(orig,path)
-    for f in [src/'asset_adapter.rs',src/'tuple_adapter.rs',src/'fv.rs',src/'fv_bindings.rs',src.parent/'build.rs']:
+    for f in [src/'use_adapter.rs',src/'asset_adapter.rs',src/'tuple_adapter.rs',src/'fv.rs',src/'fv_bindings.rs',src.parent/'build.rs']:
         assert not (rust/f.relative_to(tree)).exists()
         f.unlink(missing_ok=True)
 def environment():

@@ -48,3 +48,8 @@ cli_fv_asset_plan entry accepts the listing size, three counts and
 the borrowed path rows. Each result gives a root ordinal, optional
 watch metadata and ordered file ordinals. Serve those reads with
 read_confined and pass the results to operation 26.
+
+Append uses/query.lsrk for cli_fv_icon_query. Operation 29 gives
+the icon and param indices or null. Operation 30 consumes a provider
+outcome. Its argument selects success (0), compilation (1), map (2)
+or site failure (3). Lift no imports for this file.

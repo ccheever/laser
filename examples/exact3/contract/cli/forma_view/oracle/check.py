@@ -2,7 +2,8 @@ import os,sys,platform,shutil,subprocess,tempfile,json,resource,hashlib
 from pathlib import Path as P
 from refusals import refusals
 sys.path.insert(0,'assets')
-import edges,design,tuple_test,asset_check
+sys.path.insert(0,'uses')
+import edges,design,tuple_test,asset_check,queries
 env=os.environ
 laser=env["LASER"]
 work=P(env["CARGO_TARGET_DIR"]).resolve()/"forma_view"
@@ -47,6 +48,7 @@ def stage(d):
     code='\n'.join(P(x).read_text() for x in P("sources.txt").read_text().splitlines())
     prefix,parser=design.join(d)
     code=asset_check.join(d,tuple_test.join(d,prefix+code+'\n'+parser))
+    code+='\n'+P('uses/query.lsrk').read_text()
     (d/'view.lsrk').write_text(code)
     return code
 float_file=P('oracle/floats.jsonl')
@@ -54,10 +56,10 @@ tuple_file=P('oracle/tuples.jsonl')
 def tuple_rows():return [json.loads(line) for line in tuple_file.read_text().splitlines()]+list(tuple_test.invalid())
 def test(d,code,lines):
     lines=lines+float_file.read_text().splitlines()+refusals()
-    (d/'cases.lsrk').write_text(code+'\n'+'\n'.join(replay(lines))+'\n'+'\n'.join(tuple_test.tests(tuple_rows()))+'\n'+'\n'.join(asset_check.tests()))
+    (d/'cases.lsrk').write_text(code+'\n'+'\n'.join(replay(lines))+'\n'+'\n'.join(tuple_test.tests(tuple_rows()))+'\n'+'\n'.join(asset_check.tests())+'\n'+'\n'.join(queries.tests()))
     args=[laser,'test','cases.lsrk','--json']
     r=json.loads(run(args,d))
-    assert r['ok'] and r['passed']==len(lines)+len(tuple_rows())+len(asset_check.cases())>0 and [(e['path'],e['status']) for e in r['entries']]==[('cases.lsrk','complete')]
+    assert r['ok'] and r['passed']==len(lines)+len(tuple_rows())+len(asset_check.cases())+len(queries.rows())>0 and [(e['path'],e['status']) for e in r['entries']]==[('cases.lsrk','complete')]
     return dict(command='laser test cases.lsrk --json',passed=r['passed'],failed=r['failed'])
 if mode=='fast':
     with tempfile.TemporaryDirectory() as tmp:
@@ -73,10 +75,11 @@ def build(extra):
 native=build(['--static-lib','libview.a','--emit-abi','abi'])
 wasm=build(['--target=wasm32','-o','view.wasm'])
 def run_wasm(raw):
+    queries.wasm(work)
     (work/'rows.jsonl').write_text(raw+float_file.read_text()+'\n'.join(refusals())+'\n')
     asset_check.wasm(work)
     tuple_test.wasm(work,tuple_rows())
-    return len(asset_check.cases())+len(tuple_rows())+int(run(['node',P('oracle/wasm.mjs').resolve()]))
+    return len(queries.rows())+len(asset_check.cases())+len(tuple_rows())+int(run(['node',P('oracle/wasm.mjs').resolve()]))
 if mode=='--k-only':
     raw=vectors.read_text()
     result=test(work,code,raw.splitlines())
@@ -140,11 +143,16 @@ def compile_oracle():
     header+=P('oracle/tuple_vectors.rs').read_text()+P('oracle/float_vectors.rs').read_text()
     header+=f'#[path="{P("assets/adapter.rs").resolve()}"] mod asset_adapter;\n'
     header+=P('assets/vectors.rs').read_text()
+    header+=f'#[path="{P("uses/adapter.rs").resolve()}"] mod use_adapter;\n'
+    header+=P('uses/vectors.rs').read_text()
     header+=design.oracle()+P('oracle/generate.rs').read_text()
     (work/'main.rs').write_text(header+P('oracle/main.rs').read_text())
     run(args)
 compile_oracle()
 if mode!='bench':
+    use_raw=run([oracle,'uses'])
+    if mode=='record':P('uses/rows.jsonl').write_text(use_raw)
+    assert use_raw==P('uses/rows.jsonl').read_text()
     asset_raw=run([oracle,'asset'])
     if mode=='record':P('assets/rows.jsonl').write_text(asset_raw)
     assert asset_raw==P('assets/rows.jsonl').read_text()
@@ -157,7 +165,7 @@ if mode!='bench':
     assert tuple_raw==tuple_file.read_text()
 if mode=='design':
     assert run([oracle])==vectors.read_text()
-    for action in ['designs','scales','packets','tuples','assets']:print(run([oracle,action,sys.argv[2]]))
+    for action in ['designs','scales','packets','tuples','assets','sites']:print(run([oracle,action,sys.argv[2]]))
     sys.exit()
 if mode=='bench':
     samples=[]
@@ -190,14 +198,14 @@ report=dict(host=platform.platform(),compiler=version,exact3_pin=env['EXACT3_PIN
             source_sha256=hashlib.sha256(code.encode()).hexdigest(),rung1=[native,wasm],
             rung2=dict(cargo=' '.join(cargo),oracle='rustc --edition=2021 -O -Cpanic=abort main.rs -o oracle -L . -l static=view -Awarnings plus Cargo artifact paths, then ./oracle and ./oracle stress',replay=result,
                        generated_temp_names=int(run([oracle,'stress']))),rung3=None)
-for action in ['designs','scales','packets','tuples','assets']:
+for action in ['designs','scales','packets','tuples','assets','sites']:
     generated=json.loads(run([oracle,action,'1000000']))
     assert sum(generated.get(k,0) for k in ['accepted','refused','found','missing'])==1000000
     report['rung2']['generated_'+action]=generated
     print(action,generated,flush=True)
 wasm_count=run_wasm(raw)
 assert wasm_count==result['passed']
-report['rung2'].update(edges=edges.run(work,code),wasm_command='node oracle/wasm.mjs',wasm_replays=wasm_count,float_bits=len(float_raw.splitlines()),tuple_graphs=len(tuple_raw.splitlines()),asset_plans=len(asset_raw.splitlines()),refusals=len(asset_check.cases())-len(asset_raw.splitlines())+len(refusals())+len(list(tuple_test.invalid())),reference_vectors=len(asset_raw.splitlines())+len(raw.splitlines())+len(float_raw.splitlines())+len(tuple_raw.splitlines()))
+report['rung2'].update(edges=edges.run(work,code),wasm_command='node oracle/wasm.mjs',wasm_replays=wasm_count,float_bits=len(float_raw.splitlines()),tuple_graphs=len(tuple_raw.splitlines()),site_vectors=len(use_raw.splitlines()),asset_plans=len(asset_raw.splitlines()),refusals=len(queries.rows())-len(use_raw.splitlines())+len(asset_check.cases())-len(asset_raw.splitlines())+len(refusals())+len(list(tuple_test.invalid())),reference_vectors=len(use_raw.splitlines())+len(asset_raw.splitlines())+len(raw.splitlines())+len(float_raw.splitlines())+len(tuple_raw.splitlines()))
 bad=code.replace('if c==45: continue','if c==46: continue')
 assert bad!=code
 rows=[v for v in raw.splitlines() if json.loads(v)[0]=='temp']
@@ -209,11 +217,11 @@ assert result['passed']+result['failed']==len(rows)
 import re
 adapter=P('assets/adapter.rs').read_text()+''.join(p.read_text() for p in P('oracle/adapter').glob('*') if p.is_file())
 entries={int(n) for n in re.findall(r'\.write\((\d+),',adapter)}
-assert entries=={json.loads(row)[0] for row in raw.splitlines()}-{'temp'}
+assert entries=={json.loads(row)[0] for row in (raw+use_raw).splitlines()}-{'temp'}
 assert [(e['path'],e['status']) for e in result['entries']]==[('bad.lsrk','complete')]
-report['rung2'].update(dash_mutation_failures=result['failed'],bypass_controls=len(asset_raw.splitlines())+len(raw.splitlines())+len(float_raw.splitlines())+len(tuple_raw.splitlines())+2,
+report['rung2'].update(dash_mutation_failures=result['failed'],bypass_controls=len(use_raw.splitlines())+len(asset_raw.splitlines())+len(raw.splitlines())+len(float_raw.splitlines())+len(tuple_raw.splitlines())+2,
                        adapter_entries=sorted(entries)+['temp','parse','scale_index','tuples','asset_plan'],refused_discard=len(entries)+5,refused_bypass=len(entries)+5,
-                       replacement_controls=len(asset_raw.splitlines())+len(raw.splitlines())+len(float_raw.splitlines())+len(tuple_raw.splitlines())+2,operations=len({json.loads(v)[0] for v in raw.splitlines()}))
+                       replacement_controls=len(use_raw.splitlines())+len(asset_raw.splitlines())+len(raw.splitlines())+len(float_raw.splitlines())+len(tuple_raw.splitlines())+2,operations=len({json.loads(v)[0] for v in raw.splitlines()}))
 print(report['rung2'])
 if mode!='check':sys.exit()
 from compare import compare

@@ -1,0 +1,9 @@
+{
+  "uses/adapter.rs": "c8276b6dccd060be19d9640897ec0a77c5f7f578f8405b86b946e99edda4c8ff",
+  "uses/queries.py": "71f4dc75f0f30d351a551272629eff61781dfaafc7b994a5aa242639197f2ad9",
+  "uses/query.lsrk": "4e367d730c96d26c1cd9931c5c6ed7f67cc2522d8f871feef10cdf66336dddfe",
+  "uses/query.tsv": "40c6565df8391d291df147f2910244ca8e57ea6cf1ed6d343b2b6ebd555cd3e6",
+  "uses/rows.jsonl": "cfbf5faaddb299ba18f4a8463107be82a28eb58fd2021539426d3de59537dfea",
+  "uses/vectors.rs": "a1f853b9d6f3c7e8fb9f05825137ee8acd6afe4214b2dc90f06f344aab65df66",
+  "uses/wasm.mjs": "6919d4b7a3ce5b9ef21575f8fd8181aa6952f42b7966313b6eb9bbc44817aa99"
+}

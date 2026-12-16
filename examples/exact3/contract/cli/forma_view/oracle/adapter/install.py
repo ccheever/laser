@@ -12,6 +12,7 @@ def instrument(work,probe=False):
         'cli_fv_temp_name': ('0','out_ret=!out_ret;'),
         'cli_fv_asset_plan': ('28',"dst[0]=b'0';out_ret=1;"),
         'cli_fv_tuples': ('27',"let val=if out_ret==2{b\"[0]\".as_slice()}else{b\"[]\".as_slice()};dst[..val.len()].copy_from_slice(val);out_ret=val.len() as i64;"),
+        'cli_fv_icon_query': ('op',"dst[0]=b'0';out_ret=1;"),
         'cli_fv_write': ('op',"dst[0]=if out_ret==1 && dst[0]==b'0'{b'1'}else{b'0'};out_ret=1;"),
         'cli_fv_scale_index': ('u32::MAX-1','out_ret^=1;'),
         'forma_parse': ('u32::MAX','out_ret=1u64<<32;')
@@ -21,7 +22,7 @@ def instrument(work,probe=False):
         a=text.index('pub fn '+entry+'(')
         line=text.index('    Ok(out_ret)',a)
         obs='if crate::probe::returned('+op+'){'+fault+'}' if probe else 'crate::fv::observe('+op+');'
-        if entry in ('cli_fv_write','cli_fv_tuples','cli_fv_asset_plan'):obs='if out_ret>0{'+obs+'}'
+        if entry in ('cli_fv_icon_query','cli_fv_write','cli_fv_tuples','cli_fv_asset_plan'):obs='if out_ret>0{'+obs+'}'
         if entry=='forma_parse':obs='if out_ret>>32<2{'+obs+'}'
         text=text[:line]+'    '+obs+'\n'+text[line:]
     return text
@@ -29,13 +30,14 @@ def instrument(work,probe=False):
 def install(src,work):
     import design
     design.install(src.parents[2],work)
+    shutil.copyfile('uses/adapter.rs',src/'use_adapter.rs')
     shutil.copyfile('assets/adapter.rs',src/'asset_adapter.rs')
     shutil.copyfile(here/'tuple_adapter.rs',src/'tuple_adapter.rs')
     shutil.copyfile(here/'answers.rs',src/'forma_answers.rs')
     shutil.copyfile(here/'fv.rs',src/'fv.rs')
     (src/'fv_bindings.rs').write_text(instrument(work))
     main=src/'main.rs'
-    main.write_text(main.read_text()+'\nmod asset_adapter;\nmod tuple_adapter;\nmod fv;\nmod fv_bindings;\n')
+    main.write_text(main.read_text()+'\nmod use_adapter;\nmod asset_adapter;\nmod tuple_adapter;\nmod fv;\nmod fv_bindings;\n')
     (src.parent/'build.rs').write_text('''fn main(){
     println!("cargo:rustc-link-search=native={}",std::env::var("FV_LIB").unwrap());
     println!("cargo:rustc-link-lib=static=view");
@@ -113,18 +115,25 @@ def install(src,work):
     Ok(())''')
     path.write_text(s)
     path=src/'forma_explain.rs'
-    s=body(path.read_text(),'fn icon(','''let icon=folding.icons.iter().find(|i|i.name==name)?;
-    let declared=app.tokens.iter().find(|p|p.token==name).map(|p|(p,self::param(dir,design,p,app,snap)));
+    s=body(path.read_text(),'fn icon(','''let picked=crate::use_adapter::lookup(name,folding.icons.iter().map(|i|i.name.as_str()),app.tokens.iter().map(|p|p.token.as_str())).write(29,0);
+    let icon=&folding.icons[picked[0].as_u64()? as usize];
+    let declared=picked[1].as_u64().map(|i|&app.tokens[i as usize]).map(|p|(p,self::param(dir,design,p,app,snap)));
     Some(crate::fv::icon_loan(design,app,snap,folding,icon,draws(dir,app,icon),declared).write(21,0))''')
     a=s.index('    let parsed =',s.index('fn icon_uses('))
     b=s.index('    let (plan, map)',a)
     s=s[:a]+'''    let values=crate::fv::icons_loan(design,app,snap,name).write(22,0);
-    let (reads,params,aliases,token):(Vec<(String,Option<String>)>,Vec<(String,String,String,Option<String>)>,Vec<String>,String)
+    let (reads,params,aliases,token):(Vec<(String,Option<String>)>,Vec<(String,String,String,Option<String>)>,Value,String)
         =serde_json::from_value(values).unwrap();
 '''+s[b:]
     a=s.index('    let aliases: Vec<&str>')
-    b=s.index('    Ok(',a)
-    path.write_text(s[:a]+s[b:])
+    b=s.index('\n}',a)
+    s=s[:a]+'''    Ok(crate::use_adapter::sites(&token,aliases,files_json(snap),map["digest"].clone(),json!(sites)).write(30,0))'''+s[b:]
+    for phase in [1,2,3]:
+        a=s.index('.map_err(|e| json!(',s.index('    let (plan, map)'))
+        b=s.index('?;',a)
+        msg=['','&e.message','&e.to_string()','&e.to_string()'][phase]
+        s=s[:a]+f'.map_err(|e| crate::use_adapter::error({msg}).write(30,{phase}))'+s[b:]
+    path.write_text(s)
     path=src/'forma_base.rs'
     s=body(path.read_text(),'fn shadow_columns_of(','''let value=crate::fv::shadow_loan(&s.list).write(23,0);
     (!value.is_null()).then_some(value)''')

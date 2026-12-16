@@ -57,6 +57,8 @@ fn main() {
         }
         Some("replay") => replay_designs(false),
         Some("replay-scale") => replay_designs(true),
+        Some("uses") => use_vectors(),
+        Some("sites") => generate_uses(env::args().nth(2).unwrap().parse().unwrap()),
         Some("asset") => asset_vectors(),
         Some("assets") => generate_assets(env::args().nth(2).unwrap().parse().unwrap()),
         Some("floats") => float_vectors(),
@@ -118,7 +120,10 @@ fn vector(op: u32, arg: u64, loan: Loan, expected: serde_json::Value) {
     let packet = loan.packet();
     let text = expected.to_string();
     let mut dst = vec![0; text.len() + 1024];
-    let n = fv_bindings::cli_fv_write(op, arg, &packet, &mut dst).unwrap();
+    let n = match op {
+        29|30 => fv_bindings::cli_fv_icon_query(op,arg,&packet,&mut dst),
+        _ => fv_bindings::cli_fv_write(op,arg,&packet,&mut dst),
+    }.unwrap();
     assert!(n >= 0, "op {op}: {text}");
     dst.truncate(n as usize);
     assert_eq!(std::str::from_utf8(&dst).unwrap(), text, "op {op}");

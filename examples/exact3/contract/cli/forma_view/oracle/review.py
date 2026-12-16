@@ -34,7 +34,10 @@ def original_inputs():
 
 def assets():
     return {str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(P('assets').glob('*')) if p.is_file() and p.name!='inputs.json'}
+def uses():
+    return {str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(P('uses').glob('*')) if p.is_file() and p.name!='inputs.json'}
 def audit():
+    assert uses()==json.loads(P('uses/inputs.json').read_text())
     assert assets()==json.loads(P('assets/inputs.json').read_text())
     original_inputs()
     assert current()==json.loads(P('oracle/tuple_mutations/inputs.json').read_text()),'mutation inputs changed'
@@ -42,13 +45,14 @@ def audit():
     assert json.loads(P('oracle/mutations/inputs.json').read_text())==manifest(),'check mutation inputs and pin'
     modules=[P(f).stem for f in P('sources.txt').read_text().splitlines()
              if 'fn ' in P(f).read_text()]
-    modules+=['tuples','tuple_index','asset_plan']
+    modules+=['query','tuples','tuple_index','asset_plan']
     results={}
     alive=set()
     for name in modules:
         path=P('oracle/mutations')/(name+'.tsv')
         if name in ('shadow','tuple_index','tuples'):path=P('oracle/tuple_mutations')/path.name
         if name=='asset_plan':path=P('assets/plan.tsv')
+        if name=='query':path=P('uses/query.tsv')
         rows=list(csv.DictReader(path.open(),delimiter='\t'))
         assert len(rows)==(16 if name=="tuple_index" else 40)
         assert all(r['result'] in ('refused','SURVIVED') for r in rows)
@@ -60,7 +64,7 @@ def audit():
     notes=list(csv.reader(P('mutation-survivors.tsv').open(),delimiter='\t'))[1:]
     documented={tuple(r[:4]) for r in notes if len(r)==5 and r[4]}
     assert documented==alive,(alive-documented,documented-alive)
-    return dict(pin=os.environ['K_PIN'],hashes=['oracle/mutations/inputs.json','oracle/tuple_mutations/inputs.json','assets/inputs.json'],
+    return dict(pin=os.environ['K_PIN'],hashes=['oracle/mutations/inputs.json','oracle/tuple_mutations/inputs.json','assets/inputs.json','uses/inputs.json'],
                 changed="kmutate NAME.lsrk --root . --max 40 --jobs 2 --fast 'python3 -B oracle/TEST.py fast' --run 'python3 -B oracle/TEST.py' --out oracle/tuple_mutations/NAME.tsv",
                 command="kmutate NAME.lsrk --root . --max 40 --jobs 2 --run 'python3 -B oracle/sweep.py run NAME' --out oracle/mutations/NAME.tsv",
                 modules=results,seeded=sum(r['seeded'] for r in results.values()),refused=sum(r['refused'] for r in results.values()),

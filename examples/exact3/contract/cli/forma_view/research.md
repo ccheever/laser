@@ -96,7 +96,7 @@ accept larger inputs. No general equivalence is claimed at that limit.
 Pairs resolve against the whole token table before using a role palette.
 The oracle splices the unmodified map expressions into a function accepting
 the vocab and fold. The reference server tests a second end-to-end path.
-The adapter still obtains role colors from exact_forma. The 479 Rust
+The adapter still obtains role colors from exact_forma. At this stage the 479 Rust
 vectors include synthetic duplicate keys and the param prefix. Both
 negative controls run for each response at the generated binding. The
 trace counter only advances after a successful return with a published
@@ -113,7 +113,7 @@ answers. This comparison starts after confined reads. Insertion sort
 and the path selection scans are quadratic. No large graph timing is
 available. The parent graph and file request protocol are still needed.
 
-## Audit
+## First audit before adopting syntax and scale
 
 Each differential vector takes the generated binding and the adapter
 path. For each adapter call the harness verifies that K returned the
@@ -123,7 +123,7 @@ real call. The controls run in the harness, separately from the
 unmodified integration tests. Trace logging in the integration tree
 also happens inside the generated binding after a successful return.
 
-The final matrix has 491 reference packets and 100 malformed or
+That matrix had 491 reference packets and 100 malformed or
 unsupported requests, with exact and short writes for valid responses.
 The Node run includes zero, one, near-prefix and one-byte-short capacities.
 The separate K checks add 22 cases for private cursors and shapes.
@@ -134,7 +134,7 @@ other writers have fixtures and boundaries, with weaker coverage of
 long expressions, whole applications and memory exhaustion.
 
 The sampled Wasm mutation pass rejected 521 of 560 changes. Its 39
-survivors stay in the [ledger](mutation-survivors.tsv), including those
+survivors were reviewed, including those
 with subsequent K-only boundary checks. These follow-ups are separate
 from the sampled count. No claim of exhaustive kill coverage follows.
 The tool tests the original first, then applies each change in isolation.
@@ -239,3 +239,18 @@ for the synthetic graphs, and compares its entire response. The
 server tests supply actual files. The second asset sample added
 equal-prefix owners, short paths and overflowing counts and rejected
 37 of 40 mutations. See assets/inputs.json and the survivor ledger.
+
+## Icon queries
+
+The loan in uses/adapter.rs carries the requested name followed by
+the original sequences of folded icon names and param tokens. K
+chooses the first of each. A missing icon leaves the site and target
+queries untouched. For use sites K now selects the message for a
+compile, map or location failure and writes the successful response
+from the digest, file, alias and site fragments. Compilation, map
+decoding and site finding still happen in Rust. The generated cases
+compare the index selection and response format with Rust expressions.
+The original CLI cases are the test of full application behavior.
+The first mutation sample showed that an invalid tag tested with an
+invalid payload would also fail inside the accidentally selected
+operation. A well-formed error payload now tests dispatch separately.

@@ -61,7 +61,10 @@ impl Loan {
         let s = self.packet();
         let mut dst = vec![0; 256];
         loop {
-            let n = k::cli_fv_write(op, arg, &s, &mut dst).unwrap();
+            let n = match op {
+                29|30 => k::cli_fv_icon_query(op,arg,&s,&mut dst),
+                _ => k::cli_fv_write(op,arg,&s,&mut dst),
+            }.unwrap();
             if n == -1 && dst.len() < u32::MAX as usize {
                 dst.resize(dst.len().saturating_mul(2).min(u32::MAX as usize), 0);
                 continue;
