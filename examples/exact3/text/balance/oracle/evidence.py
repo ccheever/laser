@@ -22,7 +22,7 @@ for target in ['native64', 'wasm32']:
     proof[target] = dict(approved=ok, residual=total-ok)
 
 from results import checked
-paths = ['replay.lsrk'] + (['base_replay.lsrk'] if crate == 'typeset' else [])
+paths = ['replay.lsrk', 'client.lsrk']
 tests, wasm = checked(paths)
 log = Path("mutations.log").read_text()
 planned = int(re.search(r"^planned (\d+)$", log, re.M)[1])
@@ -64,6 +64,7 @@ if (tree/'.git').exists():
     pin = subprocess.check_output(['git', '-C', str(tree), 'rev-parse', 'HEAD'], text=True).strip()
 inputs = {str(p.relative_to(tree)): digest(p) for p in sorted((tree/'text'/crate).rglob('*.rs'))}
 result = dict(
+    shared={'shared/balance.lsrk': digest(src/'shared/balance.lsrk')},
     rust=dict(revision=pin, declared=os.getenv('EXACT3_PIN'), sha256=inputs),
     laser=dict(declared=os.getenv('K_PIN') or os.getenv('LASER_PIN'), sha256=digest(shutil.which(os.environ['LASER'])),
                lean_sha256=digest(shutil.which(os.environ['LASER_LEAN_CHECK']))),

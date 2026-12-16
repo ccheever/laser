@@ -10,14 +10,11 @@ import sys
 root = Path(__file__).resolve().parent.parent
 oracle = root/'oracle'
 receipt = oracle/'sweep.json'
-implementation = sorted(set(root.glob('*.lsrk')) - {root/'tests.lsrk'}) + sorted(root.glob('vendor/**/*.lsrk'))
+implementation = sorted((root/'shared').glob('*.lsrk'))
 inputs = implementation + [root/'tests.lsrk']
-inputs += [oracle/name for name in ('replay.lsrk', 'vectors.lsrk', 'vectors.bin.gz',
+inputs += [oracle/name for name in ('client.lsrk', 'replay.lsrk', 'vectors.lsrk', 'vectors.bin.gz',
            'wasm.cjs', 'probe.sh', 'mutate.py', 'sweep.py')]
-if (oracle/'join.py').exists():
-    inputs.append(oracle/'join.py')
-else:
-    inputs.extend([oracle/'main.rs', oracle/'Cargo.lock'])
+inputs.extend([oracle/'main.rs', oracle/'Cargo.lock'])
 pin = os.environ.get('K_PIN') or os.environ['LASER_PIN']
 hashes = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
 survivors = root/'mutation-survivors.tsv'

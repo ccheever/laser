@@ -43,6 +43,8 @@ The totals are 50, 74, 2 and 555 respectively.
 
 **Additional mutations.** I ran kmutate on each implementation file with
 its default sample and the following command from the crate directory.
+This command used the pre-publication filenames. The [current recipe](README.md#repeating-the-mutation-checks)
+uses shared/balance.lsrk.
 
 ```bash
 kmutate "$PWD/search.lsrk" --root "$PWD" --run 'bash oracle/probe.sh'

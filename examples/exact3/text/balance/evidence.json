@@ -1,4 +1,7 @@
 {
+  "shared": {
+    "shared/balance.lsrk": "0af571105949da941b391854eb6127c97e1c8453a571fb85078eaa1bbfe99e79"
+  },
   "rust": {
     "revision": null,
     "declared": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -44,9 +47,11 @@
       "commands": [
         "bash oracle/workspace.sh balance",
         "cargo run --offline --locked --release --bin record",
-        "laser test replay.lsrk --target=native64 --json",
+        "laser test replay.lsrk client.lsrk --target=native64 --json",
         "laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
         "node oracle/wasm.cjs replay.wasm",
+        "laser build client.lsrk --target=wasm32 --release --lean -o client.wasm",
+        "node oracle/wasm.cjs client.wasm",
         "cargo rustc --offline --locked --release --bin balance-oracle -- -Lnative=\"$K_ABI\" -lstatic=balance",
         "$CARGO_TARGET_DIR/release/balance-oracle",
         "python3 oracle/sweep.py",
@@ -98,6 +103,27 @@
           "imported_tests": [],
           "fuel_exhausted": 0,
           "error": null
+        },
+        {
+          "path": "client.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_balance_import_resume",
+              "status": "passed"
+            },
+            {
+              "name": "test_balance_import_policy",
+              "status": "passed"
+            },
+            {
+              "name": "test_balance_import_wide",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
         }
       ],
       "report_version": 2,
@@ -119,14 +145,14 @@
         "refused stock answer try_new"
       ],
       "trace_count": 12,
-      "sweep_sha256": "7dc83fc4622de2445e1d41584aabbf5ff22bc1ba8050dddcc52f335a20845b5b",
-      "tests": 9,
+      "sweep_sha256": "86158c427b2c18857fb420e0891b7f35daa5f3ba70853f263920bee0e94ffa10",
+      "tests": 12,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 9,
+      "wasm": 12,
       "vectors": "46 search traces",
       "sha256": "2a15746ce2983a98b3f9e15176b6e19bcb3a75d95c69699a7e353f91be8a6b2e",
       "mutations": 35,

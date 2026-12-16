@@ -24,8 +24,8 @@ The first dependent link failed with E0463 for laser_balance. Supplying
 the generated rlib directory as a dependency search path fixed it.
 The layout-block suite passed three tests with two hourly ignores.
 
-K implements the exact-layout Budget rule in search.lsrk and the fit and
-pixel conversion subset of exact-layout-unit in layout.lsrk. Unlike the
+The shared/balance.lsrk module implements the exact-layout Budget rule
+and the fit and pixel conversion subset of exact-layout-unit. Unlike the
 earlier page experiment, a single outstanding pair is sufficient. The
 fixed-width job and explicit slices let the adapter lend raw space without
 retaining a callback. A table too large for one u32 slice cannot finish
@@ -113,3 +113,27 @@ in Rust, K, Rust control order. The three medians were 7187, 12209, 7222.
 ```
 
 Peak requested bytes were 2,672 for Rust and 1,760 for K.
+
+## Shared search for layout/corpus
+
+The previous layout.lsrk and search.lsrk were concatenated at build time.
+A consumer needed a module it could import on its own. The public
+[balance module](shared/balance.lsrk) keeps the same function bodies,
+field order and types. I compared the two versions after removing
+comments, blank lines and the added public visibility. The adapter and
+K clients now compile the same source.
+
+The [client](oracle/client.lsrk) checks the public import across a
+pending measurement, the six-line limit in layout/corpus and a skipped
+job with a terminal index above u32. In a separate directory with no
+Rust source, nine replay and state tests and three client tests passed
+on native O3, ASan/UBSan, Pilot and Wasm. This tests the provider.
+The corpus caller still has to vendor the file and supply painted widths.
+
+A mutation that changed an answered measurement to an unanswered one
+made the synchronous client loop. I stopped that instance and gave
+the client probe the same ten-second deadline as the replay probe.
+On a fresh run, the vectors refused 21 of 40 sampled edits. The full
+probe refused the other 19, including the nonterminating client. Of
+35 retained edits, replay rejected 34 and the native comparator rejected
+the remaining size guard.
