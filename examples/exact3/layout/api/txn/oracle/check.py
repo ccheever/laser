@@ -106,7 +106,7 @@ code=consumer(code,fields,module="exchange.lsrk")
 test_code=loans.join(code,[p for p in owners if p!=answers])
 code=loans.join(code,owners)
 from root_cases import root_cases
-test_sources=["repro/live_session.lsrk","oracle/control.lsrk","oracle/publication.lsrk","oracle/undo.lsrk","oracle/product_guards.lsrk","oracle/common.lsrk","oracle/tree.lsrk","oracle/replay.lsrk","oracle/policy.lsrk",
+test_sources=["repro/live_session.lsrk","repro/questions.lsrk","oracle/control.lsrk","oracle/publication.lsrk","oracle/undo.lsrk","oracle/product_guards.lsrk","oracle/common.lsrk","oracle/tree.lsrk","oracle/replay.lsrk","oracle/policy.lsrk",
               "oracle/retirement.lsrk","oracle/holds.lsrk","oracle/isolated.lsrk","oracle/snapshot.lsrk"]
 vectors_k="\n".join([joined(test_sources),turns(),root_cases(),products.replay()])
 test_replay=loans.join(test_code+"\n"+vectors_k,[p for p in owner_tests if p!=answer_tests])
@@ -137,7 +137,7 @@ if mode=="replay":
     test(test_replay,"fast")
     sys.exit()
 if mode=="audit":
-    run(sys.executable,"-B","oracle/mutate.py",*sys.argv[2:],cwd=here)
+    run(sys.executable,"-B","oracle/sweep.py",*sys.argv[2:],cwd=here)
     sys.exit()
 if mode not in ("check","bench","build"):
     sys.exit("usage: ./check.sh [build|bench|replay|audit|snapshot]")
@@ -151,7 +151,7 @@ if mode=="check":
         assert int(row["rust_lines"])==actual,(row["rust_path"],actual)
         if row["kind"]=="test": assert row["status"]=="replayed"
     inspection["rust_lines"]=sum(int(r["rust_lines"]) for r in rows)
-    audit=subprocess.Popen([sys.executable,"-B","oracle/mutate.py"],cwd=here)
+    audit=subprocess.Popen([sys.executable,"-B","oracle/sweep.py"],cwd=here)
     atexit.register(audit.wait)
 src.write_text(code)
 loans.check_names(src)
@@ -257,7 +257,7 @@ e["rung3"]={"suites":suites,"products":adapted,"scope":"K drives example program
 status=audit.wait()
 if not (work/"mutation.json").is_file(): raise RuntimeError(f"mutation audit exited {status} without a report")
 mutations=json.loads((work/"mutation.json").read_text())
-e["rung2"]["audit"]={"command":"kmutate <file> --root . --seed 1 --max <limits[file]> --jobs 2 --fast 'python3 -B oracle/mutate.py --fast' --run 'python3 -B oracle/mutate.py'",
+e["rung2"]["audit"]={"command":"kmutate <file> --root . --seed 1 --max <limits[file]> --jobs 2 --fast 'python3 -B oracle/mutant.py --fast' --run 'python3 -B oracle/mutant.py'",
     "retained":json.loads((work/"retained.json").read_text()),
     "limits":{name:len(items) for name,items in mutations.items()},"exit":status,"cases":mutations,"exceptions":"mutation-survivors.tsv"}
 (work/"pending.json").write_text(json.dumps(e,indent=2)+"\n")
