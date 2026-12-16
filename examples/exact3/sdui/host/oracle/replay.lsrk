@@ -948,21 +948,6 @@ pub fn test_sh_publish() -> bool:
 	let bin=sh_export(state: h,tape: t.as_slice().take(37),data: data.as_slice().take(5),binary: true,since: 3,edit dst: dst.as_mut_slice())
 	return as_u32(bin)==0 and dst[0]==80 and dst[5]==2
 
-// The recorder preserves all nine original stream observations.
-fn sh_stream(op: u32,id,epoch: u64,edit s: Slice[u64]) -> u32:
-	if s.len<9: return 5
-	var p=ShPush(active: s[0],generation: s[1],closed: s[2],rejected: s[3],refused: s[4],epoch: s[5],staged: s[6],reset: s[8])
-	let rc=sh_connect(op:,id:,epoch:,active: s[0],generation: s[1],staged: s[6]!=0,owner: s[7],edit p:)
-	s[0]=p.active
-	s[1]=p.generation
-	s[2]=p.closed
-	s[3]=p.rejected
-	s[4]=p.refused
-	s[5]=p.epoch
-	s[6]=p.staged
-	s[8]=p.reset
-	return rc
-
 pub fn test_sh_receive() -> bool:
 	var p=ShPush(active: 1,generation: 0,closed: 0,rejected: 0,refused: 0,epoch: 0,staged: 0,reset: 0)
 	var s: FixedArray[u64,15]=fixed_new()
@@ -989,3 +974,25 @@ pub fn test_sh_receive() -> bool:
 	ix[0]=0
 	let d=sh_apply(t: t.as_slice(),old: 0,kinds: b"\x03",data: b"uv",edit index: ix.as_mut_slice(),edit rows: rows.as_mut_slice(),edit bytes: data.as_mut_slice())
 	return d.status==4 and d.words==0 and d.bytes==0 and ix[0]==0
+
+pub fn test_sh_reply() -> bool:
+	var b: FixedArray[u8,18]=fixed_new()
+	if sh_reply(action: false,probe: true,status: 0,size: 0,digest: 0,src: b"",edit dst: b.as_mut_slice())!=0x400000000 or b[0]!=0: return false
+	if sh_reply(action: true,probe: true,status: 0,size: 0,digest: 0,src: b"",edit dst: b.as_mut_slice())!=0: return false
+	if sh_reply(action: false,probe: true,status: 0,size: 1,digest: 0,src: b"",edit dst: b.as_mut_slice())!=0: return false
+	if sh_reply(action: true,probe: true,status: -5,size: 2,digest: 0,src: b"",edit dst: b.as_mut_slice())!=0: return false
+	if sh_reply(action: true,probe: true,status: -2,size: 2,digest: 0,src: b"",edit dst: b.as_mut_slice())!=0x400000000: return false
+	if b.as_slice().read_u32_le(0)!=0xfffffffe: return false
+	if sh_reply(action: false,probe: false,status: -4,size: 3,digest: 0,src: b"bad",edit dst: b.as_mut_slice())!=0x400000000 or b[0]!=252: return false
+	if sh_reply(action: false,probe: false,status: 0,size: 2,digest: 0,src: b"xyz",edit dst: b.as_mut_slice())!=0x600000000 or b[4]!=120 or b[5]!=121: return false
+	if sh_reply(action: true,probe: false,status: 0,size: 9,digest: 0x1234567800abcdef,src: b"name",edit dst: b.as_mut_slice())!=0x1200000000: return false
+	if b.as_slice().read_u64_le(4)!=0x1234567800abcdef or b[12]!=4 or b[13]!=0 or b[14]!=110 or b[17]!=101: return false
+	if sh_reply(action: true,probe: false,status: 0,size: 4,digest: 0,src: b"name",edit dst: b.as_mut_slice().take_mut(17))!=5: return false
+	var src: FixedArray[u8,65536]=fixed_new()
+	var dst: FixedArray[u8,65549]=fixed_new()
+	for i in 65534..<65537:
+		var n=i
+		if i==65536: n=65535
+		let r=sh_reply(action: true,probe: false,status: 0,size: as_u64(i),digest: 9,src: src.as_slice(),edit dst: dst.as_mut_slice())
+		if r!=(as_u64(n+14)<<32) or dst[12]!=as_u8(n) or dst[13]!=255: return false
+	return true

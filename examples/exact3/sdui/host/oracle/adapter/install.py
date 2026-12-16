@@ -24,7 +24,7 @@ with open(src/'lib.rs','a') as f:
 def replace(file,name,body):
     path=src/(file+'.rs')
     text=path.read_text()
-    match=re.search(r'(?m)^(?P<indent> *)(?:pub(?:\(crate\))? )?fn '+name+r'\b[^\{]+\{',text)
+    match=re.search(r'(?m)^(?P<indent> *)(?:pub(?:\(crate\))? )?(?:unsafe )?fn '+name+r'\b[^\{]+\{',text)
     assert match,name
     stop=text.index('\n'+match['indent']+'}',match.end())
     path.write_text(text[:match.end()]+'\n'+body+'\n'+text[stop:])
@@ -265,7 +265,7 @@ jni=src/'jni.rs'
 s,tests=jni.read_text().split('#[cfg(test)]\nmod tests {')
 s=s.replace('u32::try_from(arena_id)','jni_index(arena_id,false)').replace('u32::try_from(node_idx)','jni_index(node_idx,false)').replace('u32::try_from(chart_idx)','jni_index(chart_idx,false)')
 s=s.replace('u16::try_from(cell_idx)','jni_index(cell_idx,true).map(|v|v as u16)')
-jni.write_text(s+'''
+jni.write_text(s+(adapter/'jni.rs').read_text()+'''
 fn jni_index(v:i32,cell:bool)->std::result::Result<u32,std::num::TryFromIntError>{
     u32::try_from(crate::k::sh_jni_index(v,cell).unwrap())
 }
@@ -290,6 +290,8 @@ replace('jni','copy_sized','''
     bytes.truncate(written);
     Some(bytes)
 ''')
+replace('jni','take_widget_event_framed','    unsafe{framed(raw,arena_id,None)}')
+replace('jni','invoke_server_action_framed','    unsafe{framed(raw,arena_id,Some(node_idx))}')
 assert jni.read_text().endswith(tests)
 
 # A pending event lives in the mounted widget's loan. Unmount drops

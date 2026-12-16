@@ -6,7 +6,7 @@ def integrate(run,root,work):
     # Isolate private row and storage cases so its writer failure branches can be
     # exercised without normalizing the input through PRJ1 first.
     laser=os.environ['LASER']
-    (work/'edge.lsrk').write_text((work/'host.lsrk').read_text()+'\n'+(root/'oracle/edges.lsrk').read_text())
+    (work/'edge.lsrk').write_text((work/'host.lsrk').read_text()+'\n'+(root/'oracle/stream.lsrk').read_text()+'\n'+(root/'oracle/edges.lsrk').read_text())
     row,log=run(2,laser,'test','edge.lsrk','--pilot-fuel','200000000','--native-timeout-ms','3600000','--json')
     checked(row,log,work/'edge.lsrk')
     name='laser_test_sh_private_boundaries'
@@ -36,7 +36,7 @@ def integrate(run,root,work):
         seen=set().union(*calls.values())
         assert seen
         if package=='exact-sdui-host':
-            assert {'sh_host','sh_node','sh_receive','sh_apply','sh_connect','sh_commit','sh_edit','sh_mount','sh_index','sh_publish','sh_export','sh_json','sh_prj_encode','sh_prj_decode','sh_ledger_step'}<=seen,seen
+            assert {'sh_host','sh_node','sh_receive','sh_apply','sh_connect','sh_commit','sh_edit','sh_mount','sh_index','sh_publish','sh_export','sh_prj_encode','sh_prj_decode','sh_ledger_step'}<=seen,seen
         del os.environ['SH_TRACE']
         controls(run,log,package,calls,skipped,work)
         observed.update(seen)
@@ -81,11 +81,14 @@ def extra(run,root,work,skipped):
     # The reference example must match stock output and cover its K routes.
     # The same gate must reject the unmodified executable even with identical bytes.
     required={'sh_select','sh_role','sh_prj_encode','sh_json','sh_lower_chart',
-              'sh_math','sh_diagram','sh_sdv_encode','sh_hits','sh_base64'}
+              'sh_reply','sh_math','sh_diagram','sh_sdv_encode','sh_hits','sh_base64'}
     log=[]
     for name,flags in [('stock',['--release']),('reference',['--profile','host-dev'])]:
         dst=work/name
         shutil.copyfile(root/'oracle/routes.rs',dst/'sdui/host/examples/sh_routes.rs')
+        if name=='reference':
+            with (dst/'sdui/host/examples/sh_routes.rs').open('a') as f:
+                f.write('\n#[allow(dead_code)] #[path="../src/k.rs"] mod k;\n')
         row,msg=run('routes','cargo','build','--offline','--locked',*flags,'--message-format=json',
                     '-p','exact-sdui-host','--example','sh_routes',cwd=dst)
         exe=executable(msg,'sh_routes')
