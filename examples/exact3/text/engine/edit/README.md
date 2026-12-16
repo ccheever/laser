@@ -1,37 +1,59 @@
 # Paragraph editing
 
-The edit group owns Exact3 LLP 1186 E9. The Rust pin and shared record IDs
-come from [the engine plan](../PLAN.md). Production paths are relative to
-this directory in join.txt. The engine provides the schema, Unicode tables,
-base UTF-8 operations, layout units and dependency adapters.
+The edit group covers the four paths in [coverage.csv](coverage.csv).
+The [engine plan](../PLAN.md) supplies the frozen types, Unicode tables,
+base operations, layout units and dependency adapters. The join order is
+in join.txt and native.txt. The source rows are partial at rung 3.
 
-## Interface and ownership plan
+## Interface and ownership
 
 | Rust surface | K counterpart | Owner and publication |
 | --- | --- | --- |
-| EditReceipt { range, new_text, epoch } | TeEditReceipt { start, end, new_text, epoch } | Caller lends the UTF-8 replacement for one edit. Epoch is a u64. |
-| EditError::{StaleEpoch, InvalidRange, Layout} | TeEditError { tag, refusal }, te_edit_admit | K checks epoch before range. The preparation provider returns the layout refusal. |
-| ReflowMetrics | TeReflowMetrics | K accumulates existing_cp_in_windows, new_cp_in_windows, runs_reshaped, existing_lines_revisited and new_lines_emitted over retries. |
-| ParagraphState | TeParagraphState | One session owns the accepted generation and a private candidate. The adapter exposes Rust views and translates provider IDs. |
-| ParagraphState::new, with_items | te_edit_build, TeEditSource | The caller supplies style, settings and provider handles. Build publishes text and lines only after layout succeeds. |
-| ParagraphState::set_balance | te_edit_balance | The paragraph retains the policy ID. The selection provider evaluates it without exclusions. |
-| ParagraphState::text, epoch, lines | TeParagraphState.text, .epoch, .lines | Borrow the current generation. The Rust ABI requires contiguous text and line views. |
-| ParagraphState::apply, apply_in_environment | te_paragraph_state_apply_in_environment | apply supplies the absent revision. K chooses the window, retries, convergence and replacement. The environment lends shape and exclusion services. |
-| source::StyledSource::new | te_edit_collect | The edit owner records source ranges, styles and marker identities. The caller supplies opaque layout payloads. |
-| StyledSource::apply, insertion_split | te_edit_splice, te_source_split | A candidate owns the ordered pieces until commit or cancellation. |
-| StyledSource::window | te_edit_window, te_clip_piece | K orders and clips the calls. Items derives empty boxes and virtual scalars. |
+| EditReceipt { range, new_text, epoch } | TeEditReceipt and TeEditCache.begin | The caller lends a validated replacement for one edit. Epoch is a u64. |
+| EditError::{StaleEpoch, InvalidRange, Layout} | te_edit_admit and TeEditCache.refuse | K checks epoch before range. The preparation provider supplies the layout refusal. |
+| ReflowMetrics | TeReflowMetrics | The cache counts scalars, shape replies, revisited lines and new lines over retries. |
+| ParagraphState | TeParagraphState in TeEditCache | One session owns the accepted generation, candidate, snapshots, shape tickets and core leases. |
+| ParagraphState::new, with_items | TeEditCache.open, te_edit_build, TeEditSource.collect | The caller supplies items, styles, settings and provider handles. The session saves the first layout and commits its rows. |
+| ParagraphState::set_balance | TeEditCache.balance and policy | K decides whether to lay out again. The adapter holds the policy callback and requests selection. |
+| ParagraphState::text, epoch, lines | TeEditCache.snapshot and epoch, TeEditCache.place and commit | K owns bytes and cache rows. Rust lends contiguous text and Line projections. |
+| ParagraphState::apply, apply_in_environment | te_paragraph_state_apply_in_environment and TeEditCache.begin through commit | apply omits the revision. K chooses edges, windows, retries, convergence and replacement. The environment lends shape and exclusion services. |
+| StyledSource::new | TeEditSource.collect | The session owns ranges, style values, marker identities and atomic payloads. Layout lends private authored decimal values by ID. |
+| StyledSource::apply, insertion_split | TeEditSource.stage and finish, te_edit_splice and te_source_split | A second bank holds pending ordered pieces through publication or refusal. |
+| StyledSource::window | TeEditSource.window and te_edit_project | K orders and clips item calls. Items derives empty boxes and virtual scalars. |
 
-## Check
+TeEditProfile stores searchable projections of the immutable data for
+each preparation. The cache acquires each saved line's hold and reports
+final releases through reclaim. The adapter retains the Rust Prepared
+objects until those releases. It drives preparation, selection and the
+typed projections described in [NOTES.md](NOTES.md). K cannot yet lend
+the required views or receive full native-size paragraphs.
 
-Supply LASER, LASER_PIN, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR
-and RUST_TREE as in PORTING.md. Run `./check.sh` here for the Rust oracle,
-three K builds, Lean, wasm32 and stock versus integrated Cargo suites.
-Run `./check.sh bench` for paired elapsed times and process peak RSS on the
-500 and 4,000 append test in release mode. Alternate order after warmup.
-Compare the same assertions and report raw samples without a speed claim.
+## Reproduction
 
-At intake, only the six functions in oracle/native.txt replace Rust.
-Rust owns both collections, preparation, convergence and publication.
-The inherited group harness and adapter are 218 and 28 lines respectively.
-See coverage.csv for the current boundary. Counts use the lead's inventory
-convention, including the empty line after a terminal newline.
+Set LASER, LASER_PIN, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR
+and RUST_TREE as in PORTING.md. Run `./check.sh` here for stock capture,
+three K builds, Lean, wasm32 replay, the integrated Cargo suites, fault
+controls and the combined engine's four inline cases. The check compares
+the captured bytes with oracle/vectors and verifies the recorded sweep
+inputs. A fresh scratch directory reruns all 29 fixed faults. Run
+`./check.sh bench` to rebuild both release versions and time the 500 and
+4,000 append test. See [research.md](research.md) for results and limits.
+
+To repeat the wider sweeps, set TMPDIR to an existing absolute scratch
+directory with kmutate on PATH. Pass only changed executable files to
+oracle/sweep.py and owner names to oracle/owner_sweep.py. The full set is
+
+```sh
+python3 oracle/sweep.py edit.lsrk source.lsrk pieces.lsrk profile.lsrk driver.lsrk placement.lsrk storage.lsrk
+python3 oracle/owner_sweep.py source profile cache
+python3 oracle/edges.py
+python3 oracle/owner_edges.py source profile cache
+python3 oracle/verify_sweeps.py
+```
+
+Local production K has 1,151 lines. The four handwritten Rust adapter
+files have 954 lines. The other local harness files have 2,321 lines
+including check.sh, Python, test Rust and K fixtures. Counts use wc -l.
+They exclude the engine harness, generated bindings and reused fragments
+from the engine's flow and bidi adapters and the stock CountShapes shim.
+Only the four original files count toward coverage.

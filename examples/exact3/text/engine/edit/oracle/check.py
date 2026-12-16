@@ -12,14 +12,15 @@ import section
 from fixed_tests import checked
 section.test=checked
 from run import scratch
-from bench import bench, prepare_benchmark
+import runpy
+local_bench=runpy.run_path(str(root/"oracle/bench.py"))
 
 mode = sys.argv[1] if len(sys.argv)>1 else "full"
 if mode not in ("full","record","test","link","bench"):
     raise SystemExit("usage: ./check.sh [bench|record|test|link]")
 if mode == "bench":
-    prepare_benchmark()
-    bench()
+    local_bench["prepare_benchmark"]()
+    local_bench["bench"]()
 else:
     section.main("edit",mode)
 if mode=="full":

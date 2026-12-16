@@ -8,11 +8,26 @@ import sys
 def changes(tag):
     if tag=="source":
         return [(34,">",">=",0),(34,">",">=",1),(54,">",">=",0),(75,"<=","<",0),(84,"raw[2]!=0","true",0)]
+    if tag=="cache":
+        return [(70,"present","false",0),(117,"control.phase!=4","false",0),
+                (119,"i==rows.len","false",0),(148,"bytes.len>n","false",0),(221,"false","true",0)]
+    if tag=="profile":
+        return [(56,"false","true",0),(75,"false","true",0),(78,"false","true",0),
+                (97,"byte==r.start or byte==r.end","false",0),(102,"<","<=",0)]
     raise ValueError(tag)
 
 def setup(tag):
     name,command,inputs=owner_inputs(tag)
     inputs["probe.rs"]=(root/"oracle/owners"/(tag+"_edges.rs")).read_bytes()
+    if tag=="cache":
+        before=b"released: Arena[TeEditIndex]=arena_new(0)"
+        assert inputs[name].count(before)==1
+        inputs[name]=inputs[name].replace(before,b"released: Arena[TeEditIndex]=arena_new(44)")
+    if tag=="profile":
+        for key in ["box_ends: Arena[TeEditIndex]","words: Arena[TeSafetyWord]","offsets: Arena[TeEditIndex]"]:
+            before=(key+"=arena_new(0)").encode()
+            assert inputs[name].count(before)==1
+            inputs[name]=inputs[name].replace(before,(key+"=arena_new(1)").encode())
     stamp=dict(pin=compiler_pin(),command=command,
                inputs={k:digest(v) for k,v in inputs.items()},changes=changes(tag))
     return name,command,inputs,stamp

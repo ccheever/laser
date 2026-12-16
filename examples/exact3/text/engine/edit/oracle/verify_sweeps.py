@@ -35,13 +35,24 @@ def verify(only=None):
         with result.open() as f:
             rows=list(csv.DictReader(f,delimiter="\t"))
         assert 0<len(rows)<=meta["limit"]
-        assert all(r["result"] in {"SURVIVED","refused"} for r in rows),path
-        results[path.name]=dict(seeded=len(rows),refused=sum(r["result"]=="refused" for r in rows),
+        assert all(r["result"] in {"SURVIVED","refused","timeout"} for r in rows),path
+        timeouts=[int(r["line"]) for r in rows if r["result"]=="timeout"]
+        if timeouts:
+            assert path.name=="profile_owner.lsrk" and timeouts==[102]
+        results[path.name]=dict(seeded=len(rows),timeouts=timeouts,refused=sum(r["result"]=="refused" for r in rows),
                                 stamp=str(result.with_suffix(".json").relative_to(root)))
     if not only:
         info=json.loads((directory/"edges.json").read_bytes())
         assert info["inputs"]==edge_inputs()
         results["supplemental"]=info["result"]
+        from owner_edges import setup
+        for tag in ("source","cache","profile"):
+            stamp=json.loads((directory/(tag+"_edges.json")).read_bytes())
+            _,_,_,expected=setup(tag)
+            assert stamp["refused"]==len(expected["changes"])
+            expected["refused"]=stamp["refused"]
+            assert stamp==json.loads(json.dumps(expected)),tag
+            results[tag+"_owner.lsrk"]["supplemental"]=stamp["refused"]
     return results
 
 def edge_inputs():

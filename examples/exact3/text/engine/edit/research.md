@@ -22,9 +22,8 @@ The source session uses the lead's TeSourcePiece, first-deepest split
 and atomic arenas. It holds ordered rows in two banks. Swapping the
 active bank publishes a staged replacement. Popping the other bank
 retains its allocation for retry. Marker definitions are immutable,
-shared across generations and released with the document. The Rust
-adapter retains VerticalAlign values by ID and supplies Items as the
-destination. Text arrives as a separate borrow. A source comparison
+shared across generations and released with the document. The adapter supplies Items as the destination and retains only
+private authored decimals by ID for source pieces. Text arrives as a separate borrow. A source comparison
 with eq_at needs an equal-length guard because the operation compares
 a prefix and can trap past the end.
 
@@ -41,8 +40,8 @@ The native profile retains per-core flow columns, scalars, levels,
 run ranges, source clusters, break rows and checkpoint indices. K
 searches the columns and expands the selected side to a joining run
 and then a grapheme boundary. The accepted restart returns IDs into
-the immutable provider, including a common box ancestor. The provider
-answers CachedRun::safe_at. Nine stock paragraphs check both edges of
+the immutable provider, including a common box ancestor. The session
+asks te_safety_at about cached run boundaries. Nine stock paragraphs check both edges of
 each input character boundary and the restart at each flattened
 character. They include collapsed spaces, RTL, combining sequences,
 ZWJ, regional indicators and plaintext. Profile projection is extra
@@ -55,9 +54,9 @@ Before an edit the session finds the last safe line before the change.
 It advances the limit past missing restarts, charges each preparation
 window, and tests a matching suffix against the saved bidi state, both
 break histories, neighboring levels, script, stack and exclusion height.
-The provider holds a typed seed view. K interns three-word break states.
-The caller identifies equal stacks using the original VerticalAlign
-comparison. It never uses an approximate hash.
+K interns three-word break states and projects a seed on request.
+K compares exact canonical frame IDs. The caller supplies alignment IDs
+using the original VerticalAlign comparison.
 
 An initial hold protects the current preparation until settle. Each
 line acquires a hold before insertion. Retry drops that window's holds.
@@ -174,3 +173,35 @@ An early supplemental fixture generator truncated a function at a blank
 line. Taking the entire function resolved LSR0105. The next run missed
 the left-hand invalid parent and passed 16 of 17 fault checks. Testing
 both orders rejects all 17. The raw sweep rows stay unchanged.
+
+Seed 29 with a ceiling of 40 mutations per executable file produced
+384 changes across ten files. The first run rejected 346, accepted 37
+and timed out once. The raw rows and hashes are in oracle/sweeps.
+Seventeen portable faults and fifteen owner faults failed the focused
+tests. These counts refer to operator positions. Some raw lines name
+the same operator more than once. [The dispositions](mutation-survivors.tsv)
+explain every survivor. The first operator at driver.lsrk line 247 is
+redundant when lengths match. The others on that line fail the tests.
+The timeout at profile_owner.lsrk line 102 changed lo < hi to lo <= hi.
+With empty offsets it fails deterministically. Small arenas in the
+supplementary owner builds force the otherwise rare allocation failures.
+
+## Costs and build friction
+
+The first flat native build reported `imports require a native K project
+or a script entry`. Applying the engine fragment loader to the owner
+body resolved it. The first combined build reported `production sources
+missing from joined program: ['itemize/buffer.lsrk']`. The group check
+adds that actual file to the native list only when missing. A benchmark
+import collided with the engine's bench.py and raised `ImportError:
+cannot import name 'prepare_benchmark' from 'bench'`. Loading the local
+path explicitly fixed the collision.
+
+[Release samples](bench.json) use a fresh build, one warmup pair and
+five alternating measured pairs. GNU time measured each test process
+on Linux. Median elapsed time was 186.9 ms stock and 457.6 ms integrated.
+Median peak RSS was 11.25 MiB stock and 38.25 MiB integrated. The shared
+host had substantial timing variation. The maximum existing window
+was 29 scalars on both paths. Each edit still copies a full candidate
+and projects line and preparation data. Closed lease slots and interned
+states persist. A profile would be needed to separate these costs.
