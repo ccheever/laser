@@ -1,6 +1,3 @@
-fn unavailable(reason: Absence) -> String {
-    inspect_string(|dst| k::ses_inspect_absent(reason as u32, 1, b"", dst))
-}
 pub(super) fn describe(s: &Selection) -> String {
     inspect_string(|dst| match s {
         Selection::Mounted(m) => k::ses_inspect_describe(

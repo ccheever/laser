@@ -32,9 +32,12 @@ the native request on a 32-bit build.
 The style adapter lends a pre-order trace representation. K emits rows,
 default and omission chains, token links, winners, reasons and losing
 declarations. The host retains allocation and recursive traversal of the
-typed input while projecting it. The projection fetches link sources in
-advance. If one invalid range precedes a later I/O failure this can change
-error precedence. Keep this row partial until file requests are incremental.
+typed input while projecting it. The first projection fetched every link source before validating the
+first range. This could expose a later I/O error first. The adapter now
+checks each link in K before requesting the next one. A test uses an
+empty span inside μ followed by a missing file. It caught a second
+difference. The empty slice itself was valid UTF-8 even though its start
+was a continuation byte. The reader now rejects that start as Rust does.
 A successful trace compares output bytes including the trailing newline.
 The caller discards a partial write and retries on a larger loan.
 
@@ -49,7 +52,7 @@ inline base closure as waits.
 ## Baseline
 
 On the original parsing slice the nine alternating 450,000-call samples
-in bench.json had median wall times of 21,158,917 ns in Rust and 109,321,416
+had median wall times of 21,158,917 ns in Rust and 109,321,416
 ns in K. Each process peaked at 1,720,320 bytes resident in the separate
 memory run. The wrapper validates UTF-8 and both axes in both arms. Rust
 builds an owned filename during lookup and returns its length. K checks
@@ -69,3 +72,36 @@ The seeds in the main check must yield failed tests. A compilation error
 alone cannot satisfy those seeds. Separate fault injection omits each
 of seven generated calls and tests the unchanged output comparisons.
 The Wasm mutation sampler exercises the same test functions.
+
+## Schema names and diagnostics
+
+The engine/style port provides the distance search, folded property
+comparison, three nearest names and the immutable schema table. The
+session consumes only admission or refusal. Its writer checks the
+published suggestion ID and destination extent before advancing. It
+never substitutes a host error string for a missed lookup. All 16 accepted
+and rejected names come from a separate executable linked to exact-style.
+The two embedded schema tests use their original bodies. Keeping an
+unchanged vendor tree and checking production prefixes lets them travel
+in the portable suite without publishing private tests in the session
+library. UTF-8 rejection and an invalid suggestion exercise cases the
+Rust interface cannot construct.
+
+## Host walks
+
+Adding support/walk.rs to the harvested filenames adds app.contract:80.
+Rust and K parse the same filename, line and absent column. The notes
+fixture at the pin has an injected list there. The host walk requires a
+declaration containing an unmounted node. The first linked run refused it
+with session.no-target. Keep the test unchanged. Builds and reads of web
+publications use the same CLI but the build explanation is dispatched by
+other Rust files. A passing build test cannot prove inspection coverage.
+
+## Additional timing sample
+
+With the expanded corpus of 46 strings, each round performs 460,000 calls.
+The nine paired samples in bench.json gave medians of 18,971,250 ns and
+54,923,084 ns for Rust and K. Peak RSS was 1,703,936 and 1,720,320 bytes.
+This also ran with other lanes busy. The result includes validation and
+the generated ABI on the K side. It says little about live style or host
+latency.

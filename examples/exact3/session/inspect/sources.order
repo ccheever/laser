@@ -15,3 +15,10 @@ studio.lsrk
 style.lsrk
 host/identity.lsrk
 lookup.lsrk
+engine_style/schema/types.lsrk
+engine_style/schema/rom.lsrk
+schema/common.lsrk
+schema/rows.lsrk
+engine_style/json.lsrk
+engine_style/property.lsrk
+property.lsrk

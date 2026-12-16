@@ -8,12 +8,29 @@ def lit(s):
 
 def replay():
     cases=[]
+    # The schema ships tests in its implementation modules. Keep these two
+    # bodies in the replay so the session root counts and runs them on Wasm.
+    for name in ("common","rows"):
+        code=Path("engine_style/schema",name+".lsrk").read_text()
+        head,body=code.split("@export_abi\nfn test_sc_")
+        assert Path("schema",name+".lsrk").read_text()==head.rstrip()+"\n"
+        cases.append("pub fn test_ses_inspect_sc_"+body)
     for i,(s,lookup,provenance) in enumerate(json.loads(Path("oracle/positions.json").read_text())):
         case=f"pub fn test_ses_inspect_place_{i}() -> bool:\n"
         for fn,p in (("lookup",lookup),("provenance",provenance)):
             case+=f"\tlet {fn}=ses_{fn}({lit(s)})\n"
             case+="\tif "+" or ".join(f"{fn}.{k}!={v}" for k,v in zip(("kind","file","line","col"),p))+": return false\n"
         cases.append(case+"\treturn true\n")
+    for i,row in enumerate(Path("oracle/properties.jsonl").read_text().splitlines()):
+        name,error=json.loads(row)
+        case=f"pub fn test_ses_inspect_property_{i}() -> bool:\n"
+        call=f"ses_inspect_property(property: {lit(name)})"
+        if error:
+            case+=written(call,error)
+        else:
+            case+="\tvar buf: FixedArray[u8, 1]=fixed_new()\n"
+            case+=f"\treturn {call[:-1]}, edit dst: buf.as_mut_slice())==0\n"
+        cases.append(case)
     cases.extend(linked_cases())
     cases.append(Path("oracle/state.lsrk").read_text())
     return "\n".join(cases)

@@ -36,3 +36,60 @@ Exact3 checkout. The named benchmark for `./check.sh bench` is position
 parsing on the same borrowed UTF-8 corpus. Alternate the first implementation
 over paired rounds, compare every returned coordinate and filename and
 record wall time and memory. This measures the parsing boundary only.
+
+## Implemented ownership
+
+The table describes the intended interface. Four source rows remain partial.
+The executable entry points are in sources.order.
+
+* Selection validates target combinations, finite coordinates and node IDs.
+  It selects named, current and iOS paths, checks eligibility for selected
+  reads and snapshots, and writes absence, stale and mounted descriptions.
+  Rust still constructs PresentedNode and Subject, runs snapshot verification,
+  converts host answers, publishes JSON and issues the actual requests.
+  The named descriptor and deselect tag have private replay checks.
+* Lookup parses addresses, chooses host routes, checks revisions and caller
+  identity, folds declaration matches and formats mounted nodes and refusals.
+  SesInspection keeps the ordinal and cardinality of a match. Rust owns
+  Sources, Contract compilation, linked names, design selection, token
+  lookup, component chains, the web fallback and the final JSON map.
+* Studio validates verbs, input combinations, wait and bounds, using the
+  Studio board defaults and the transport checkpoint reader. The Rust
+  client supplies the committed checkpoint, starts or attaches the session,
+  reads files, decodes scenarios and converts replies and diagnostics.
+* Style checks property names against the engine schema, orders near names,
+  checks link ranges before the next read and writes origin and selection
+  text. Rust projects typed trace records in preorder, reads files, carries
+  host errors and presents the typed origin and chain in JSON.
+
+The caller owns the input loans and grows a scratch output on -1. Other
+negative results discard the write. The typed adapter creates the loan,
+keeps it live only during the call and drops it on return. The reader
+checks lengths and nested tags. The host supplies strings as UTF-8.
+The schema sources are unchanged under vendor. The two production prefixes
+in schema/ are compared to those originals on every replay. Their two test
+bodies are included in the portable suite under the group prefix.
+
+## Reproduction
+
+Run from this directory with the environment specified in PORTING.md.
+All Cargo invocations use the pinned toolchain offline with the lockfile.
+The full run needs the Rust tree, Node, rustc, Cargo and nm. The K-only
+run needs the K toolchain, Python and Node.
+
+| Command | Result |
+|---|---|
+| `./check.sh` | Verify, compile, compare the stock crate, replay, refuse mutations, link the CLI, run the package and dependent, write evidence.json. A failed integration leaves a nonzero exit. |
+| `./check.sh differential` | Repeat through mutation checks and write only standalone evidence. |
+| `./check.sh k-only` | Verify and replay frozen vectors including Wasm without Exact3 Rust sources. |
+| `./check.sh replay` | Run the three Laser test builds only. |
+| `./check.sh capture` | Deliberately refresh the committed vectors using the pinned Rust tree. |
+| `./sweep.sh 6` | Sample six arithmetic, comparison or control changes per implementation file and compare Wasm with the complete replay. Raw results are under the build target. |
+| `./check.sh bench` | Write bench.json with timings, checksum and peak resident memory. |
+
+The integration stages session sources and support files under the build
+target. A rustc wrapper redirects the session inputs to that copy.
+The four assigned test files are compared byte for byte with the original.
+The helper and two additional fixtures have hardcoded temporary roots
+redirected to scratch. Keep the full package results separate from
+individual targets and ignored reruns. Each command records its own log.

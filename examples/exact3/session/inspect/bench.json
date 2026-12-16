@@ -5,10 +5,15 @@
   "base": {
     "fields.lsrk": "007",
     "text.lsrk": "007",
-    "number.lsrk": "007"
+    "number.lsrk": "007",
+    "radix.lsrk": "007",
+    "pull.lsrk": "007",
+    "json.lsrk": "007",
+    "checksum.lsrk": "007"
   },
   "rung1": {
     "commands": [
+      "python3 $BASE/refresh.py $GROUP/vendor/base",
       "$LASER --version",
       "rustc --version",
       "$LASER verify inspect.lsrk --target=native64 --lean --json",
@@ -17,12 +22,12 @@
       "$LASER build inspect.lsrk --release --lean --target=wasm32 -o inspect.wasm"
     ],
     "native64": {
-      "approved": 6,
-      "residual": 6
+      "approved": 1264,
+      "residual": 648
     },
     "wasm32": {
-      "approved": 6,
-      "residual": 6
+      "approved": 1264,
+      "residual": 648
     }
   },
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
@@ -50,52 +55,52 @@
       "./positions rust",
       "./positions k"
     ],
-    "position_vectors": 90,
-    "rust_max_rss_bytes": 1720320,
+    "position_vectors": 92,
+    "rust_max_rss_bytes": 1703936,
     "k_max_rss_bytes": 1720320,
     "median_ns": {
-      "rust": 21158917,
-      "k": 109321416
+      "rust": 18971250,
+      "k": 54923084
     },
     "pairs_ns": [
       {
-        "rust": 43124125,
-        "k": 147952042
+        "rust": 14148375,
+        "k": 52722500
       },
       {
-        "k": 55977791,
-        "rust": 16157833
+        "k": 65632708,
+        "rust": 18971250
       },
       {
-        "rust": 72825458,
-        "k": 144648708
+        "rust": 20610584,
+        "k": 63219875
       },
       {
-        "k": 109321416,
-        "rust": 69643625
+        "k": 33306708,
+        "rust": 24385584
       },
       {
-        "rust": 49796208,
-        "k": 29311542
+        "rust": 13842708,
+        "k": 50283625
       },
       {
-        "k": 156327958,
-        "rust": 17255208
+        "k": 57954708,
+        "rust": 22478292
       },
       {
-        "rust": 6796208,
-        "k": 112606208
+        "rust": 10283750,
+        "k": 54923084
       },
       {
-        "k": 65960583,
-        "rust": 6123833
+        "k": 76203208,
+        "rust": 22680292
       },
       {
-        "rust": 21158917,
-        "k": 35491750
+        "rust": 10235750,
+        "k": 27149416
       }
     ],
-    "calls_per_sample": 450000,
-    "checksum": 85899349465000
+    "calls_per_sample": 460000,
+    "checksum": 85899349930000
   }
 }

@@ -78,7 +78,7 @@ def positions():
     cases=["","a","a:1","a:1:2",":0",":2:3","a::0","a:2:","a:bad:2","a:4:5:6",
            "a:+1:+2","a:4294967295:4294967295","a:4294967296:0","a:1:4294967296",
            "a:-1:2","a: 1","α:010","x:0:0","+:2:+","foo:18446744073709551616"]
-    for file in ("interfaces_cli","hosts_cli","support/interfaces"):
+    for file in ("interfaces_cli","hosts_cli","build_why","build_why_standalone","support/interfaces","support/walk"):
         text=(tree/f"session/tests/{file}.rs").read_text()
         cases.extend(re.findall(r'"([^"\n ]*\.contract(?::[0-9]+){0,2})"',text))
     cases=list(dict.fromkeys(cases))
@@ -139,19 +139,19 @@ def main():
         if mode=="bench":
             Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
             return
-    if mode not in ("replay","k-only","bench"):
-        from reference import linked
-        linked(run,tree,dest,report[phase],mode)
     if mode not in ("k-only","replay"):
         run("rustc","--edition=2021","-O",Path("oracle/unicode.rs").resolve(),"-o","unicode")
         escape=run("./unicode")
         table=re.search(r'const identity_NONPRINT: Slice\[u8\]=b"([^"]+)"',source)[1]
         assert escape and escape==table
         report[phase]["debug_table_verified"]=True
+    if mode=="capture":
+        from reference import linked
+        linked(run,tree,dest,report[phase],mode)
     tests=replay()
     (dest/"suite.lsrk").write_text(source+tests)
     stats=json.loads(run(laser,"test","suite.lsrk","--json"))
-    assert stats["ok"] and stats["passed"]==tests.count("pub fn test_")
+    assert stats["ok"] and stats["passed"]==tests.count("pub fn test_"), (stats["passed"],tests.count("pub fn test_"))
     assert set(stats["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     assert [entry["status"] for entry in stats["entries"]]==["complete"]
     print(stats["passed"],stats["arms"],flush=True)
@@ -162,7 +162,7 @@ def main():
     report[phase]["wasm"]=n
     if mode in ("k-only","capture"): return
     report[phase].update(tests=stats["passed"],arms=stats["arms"])
-    for old,new in [('b"  authored at "', 'b"  authoreD at "'),
+    for old,new in [('b"`; near names: "', 'b"`; Near names: "'),('b"  authored at "', 'b"  authoreD at "'),
                     ('b" keys "', 'b" keyS "'),("line<=4294967295","line<4294967295"),
                     ("node>4294967295","node>=4294967295"),
                     ('b"studio tick"','b"studio tock"')]:
@@ -171,6 +171,9 @@ def main():
         fault=json.loads(run(laser,"test","fault.lsrk","--json",negative=True))
         assert fault["failed"]>0
         report[phase].setdefault("refused",[]).append(old)
+    if mode not in ("replay","k-only","bench"):
+        from reference import linked
+        linked(run,tree,dest,report[phase],mode)
     evidence=Path("evidence.json")
     evidence.write_text(json.dumps(report,indent=2)+"\n")
     if mode=="all":

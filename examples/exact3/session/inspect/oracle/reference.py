@@ -52,6 +52,14 @@ def linked(run,tree,dest,report,mode):
     for lib in ("serde_json","exact_session","exact_op","exact_studio","exact_diag","exact_style_api","exact_engine_api","exact_session_host"):
         args+=["--extern",lib+"="+libs[lib]]
     args.append("-Ldependency=rustlib")
+    shutil.copyfile("oracle/property.rs",dest/"property.rs")
+    props=run("rustc","--edition=2021","-O","property.rs","-Ldependency=rustlib",
+              "--extern","serde_json="+libs["serde_json"],"--extern","exact_style="+libs["exact_style"])
+    data=run("./property")
+    names=Path("oracle/properties.jsonl")
+    if mode=="capture": names.write_text(data)
+    assert data==names.read_text()
+    report["style_properties"]=len(data.splitlines())
     out=run(*args)
     saved=Path("oracle/vectors.jsonl")
     data=run("./vectors")

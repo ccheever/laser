@@ -89,3 +89,15 @@ pub fn test_ses_inspect_named_refusals() -> bool:
 	if ses_inspect_checkpoint(checkpoint: b"123", edit dst: buf.as_mut_slice().take_mut(3))!=-1: return false
 	if ses_inspect_checkpoint(checkpoint: b"123", edit dst: buf.as_mut_slice())!=4: return false
 	return buf.as_slice().eq_at(0,b"123\n")
+
+pub fn test_ses_inspect_invalid_property_text() -> bool:
+	var dst: FixedArray[u8, 1]=fixed_new()
+	return ses_inspect_property(property: b"\xff", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_ses_inspect_invalid_suggestion() -> bool:
+	var w=HostWriter(at: 0, failed: false)
+	var dst: FixedArray[u8, 6]=fixed_new()
+	if ses_inspect_near(id: 4294967295, edit w:, edit dst: dst.as_mut_slice())!=-2: return false
+	if w.at!=0 or ses_inspect_near(id: 0, edit w:, edit dst: dst.as_mut_slice().take_mut(4))!=-1: return false
+	if w.at!=0 or ses_inspect_near(id: 0, edit w:, edit dst: dst.as_mut_slice())!=0: return false
+	return w.at==5 and dst.as_slice().eq_at(0,b"width")

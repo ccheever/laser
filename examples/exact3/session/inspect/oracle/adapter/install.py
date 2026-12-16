@@ -17,6 +17,7 @@ def replace(s,start,end,value):
 
 
 def selection(s):
+    s=s.replace("selection::{Absence, PresentedNode","selection::{PresentedNode")
     s=replace(s,"fn unavailable(","pub(super) fn ask_selection",code("select"))
     s=replace(s,"fn target_query(request:","pub fn select(","")
     s=replace(s,"        if let Some(expected) = &self.selected","    pub fn engine_read",'''
@@ -133,6 +134,11 @@ def studio(s):
 
 
 def style(s):
+    s=s.replace("use exact_style_api::{StyleOrigin, StyleRange, StyleTrace};","use exact_style_api::StyleTrace;")
+    s=replace(s,"        exact_style::style_property(", "        let subject = if why", """
+        let refusal=inspect_string(|dst|k::ses_inspect_property(property.as_bytes(),dst));
+        if !refusal.is_empty(){return Err(explained(ids::SESSION_NO_TARGET,refusal));}
+""")
     return replace(s,'fn range(','pub(super) fn read_trace',code("style").replace('mod trace;', '#[path="trace.rs"] mod trace;'))
 
 
