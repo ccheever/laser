@@ -667,3 +667,12 @@ The opener accepted six changes to its job and slot validation. The
 location pass accepted a redundant terminal component scan and three
 changes to bounds and diagnostics. The original transcripts and exact
 input hashes are under [oracle/history](oracle/history).
+
+The final two samples from the 1,195-answer build rejected 18 of
+20 publication faults and 19 of 20 structural comparison faults.
+A follow-up in scratch passed an empty declaration at the exact end,
+then invalid columns on either side of it. Both choices of the widened
+comparison and both conjunction changes failed. A one-byte string
+whose field claims 4,294,967,297 bytes exposed the missed length
+check before narrowing the field to u32. These observations refer to
+the [original samples](oracle/history/1195-samples.json).

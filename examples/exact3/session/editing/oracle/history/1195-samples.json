@@ -357,6 +357,22 @@
       ],
       "total": 20
     },
+    "publish": {
+      "sha256": "f8caf5ecbe88254e218cfc113856a9e8d6a81c2913b6aff97241c4e456aa5558",
+      "survivors": [
+        [
+          "26",
+          ">",
+          ">="
+        ],
+        [
+          "26",
+          "or",
+          "and"
+        ]
+      ],
+      "total": 20
+    },
     "rank": {
       "sha256": "1755da69d4fcf7ee5558c5c93319fa0433627f0cddf2d9f7de3882fd3d220197",
       "survivors": [],
@@ -410,6 +426,17 @@
           "34",
           "==",
           "!="
+        ]
+      ],
+      "total": 20
+    },
+    "structure": {
+      "sha256": "6dbded2e1a62dd52a39e7d5c18fc04911d536c9731bae04b7b727891b3ce9524",
+      "survivors": [
+        [
+          "22",
+          "x>as_u64(a.len-used)",
+          "false"
         ]
       ],
       "total": 20

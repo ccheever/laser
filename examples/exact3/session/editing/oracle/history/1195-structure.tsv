@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/structure.lsrk	9	1	!=	==	refused	2	if left.len==0 or left.len!=right.len or left.len%2!=0: return false
+editing/structure.lsrk	9	1	or	and	refused	4	if left.len==0 or left.len!=right.len or left.len%2!=0: return false
+editing/structure.lsrk	10	1	or	and	refused	2	if a.len!=b.len or not a.eq_at(0,b) or not num_utf8(a): return false
+editing/structure.lsrk	10	1	a.len!=b.len or not a.eq_at(0,b) or not num_utf8(a)	false	refused	2	if a.len!=b.len or not a.eq_at(0,b) or not num_utf8(a): return false
+editing/structure.lsrk	10	1	not	(removed)	refused	3	if a.len!=b.len or not a.eq_at(0,b) or not num_utf8(a): return false
+editing/structure.lsrk	12	1	<	<=	refused	1	for i in 0..<left.len/2:
+editing/structure.lsrk	14	1	tag!=right[2*i] or tag>2	false	refused	2	if tag!=right[2*i] or tag>2: return false
+editing/structure.lsrk	14	1	tag!=right[2*i] or tag>2	true	refused	2	if tag!=right[2*i] or tag>2: return false
+editing/structure.lsrk	17	1	tag==1	false	refused	2	if tag==1:
+editing/structure.lsrk	18	1	!=	==	refused	2	if f64_from_bits(x)!=f64_from_bits(y): return false
+editing/structure.lsrk	18	1	false	true	refused	2	if f64_from_bits(x)!=f64_from_bits(y): return false
+editing/structure.lsrk	18	1	f64_from_bits(x)!=f64_from_bits(y)	true	refused	2	if f64_from_bits(x)!=f64_from_bits(y): return false
+editing/structure.lsrk	20	1	x!=y	true	refused	2	if x!=y: return false
+editing/structure.lsrk	21	1	==	!=	refused	2	if tag==2:
+editing/structure.lsrk	22	1	x>as_u64(a.len-used)	true	refused	2	if x>as_u64(a.len-used): return false
+editing/structure.lsrk	22	1	x>as_u64(a.len-used)	false	SURVIVED	58	if x>as_u64(a.len-used): return false
+editing/structure.lsrk	22	1	>	>=	refused	2	if x>as_u64(a.len-used): return false
+editing/structure.lsrk	24	1	and	or	refused	2	if used<a.len and (a[used]&192)==128: return false
+editing/structure.lsrk	24	1	used<a.len and (a[used]&192)==128	true	refused	2	if used<a.len and (a[used]&192)==128: return false
+editing/structure.lsrk	24	1	<	<=	refused	2	if used<a.len and (a[used]&192)==128: return false
