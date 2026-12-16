@@ -90,7 +90,7 @@ mod more_frames {
         use LengthValue::{Keyword, Percent, Px};
         use SizeKeyword::{Content, FitContent, MaxContent, MinContent, Stretch};
         let u = U::from_raw;
-        for i in 0..106 {
+        for i in 0..125 {
             let mut s = BoxStyle::default();
             let mut space = ConstraintSpace::default();
             space.available = [Available::Definite(u(1200)), Available::Definite(u(600))];
@@ -513,6 +513,68 @@ mod more_frames {
                         _ => s.max_size[0] = Keyword(FitContent),
                     }
                     space.available[0] = Available::Definite(u(300));
+                }
+                106..=111 => {
+                    // A hidden axis establishes a scroll container, even
+                    // with negative gutters. Clip and visible do not.
+                    use Overflow::{Auto, Clip, Hidden, Scroll, Visible};
+                    space = ConstraintSpace::default();
+                    m = LeafMetrics::fixed([u(3200); 2]);
+                    s.scrollbar_gutter.left = u(-50);
+                    s.scrollbar_gutter.top = u(-50);
+                    s.overflow = match i {
+                        106 => [Hidden, Hidden],
+                        107 => [Hidden, Visible],
+                        108 => [Clip, Hidden],
+                        109 => [Clip, Visible],
+                        110 => [Auto, Clip],
+                        _ => [Visible, Scroll],
+                    };
+                }
+                112..=116 => {
+                    // A ratio-only block keyword starts at the inline
+                    // offer, or zero when neither offer nor width is known.
+                    space = ConstraintSpace::default();
+                    s.leaf_sizing = LeafSizing::Replaced {
+                        ratio_from_host: false,
+                    };
+                    s.aspect_ratio = Some(AspectRatio::new(1., 4.));
+                    s.min_size[1] = Keyword(MinContent);
+                    m = LeafMetrics::fixed([u(0); 2]);
+                    m.has_natural_size = false;
+                    match i {
+                        113 => space.available[0] = Available::Definite(u(0)),
+                        114 => space.available[0] = Available::Definite(u(1)),
+                        115 => space.fixed[0] = Some((u(1), Definite(true))),
+                        116 => space.available[0] = Available::MinContent,
+                        _ => (),
+                    }
+                }
+                117..=120 => {
+                    // Fixed, positioned auto sizes can be clamped again
+                    // after the other axis supplies the intrinsic minimum.
+                    space = ConstraintSpace::default();
+                    s.position = Position::Absolute;
+                    s.leaf_sizing = LeafSizing::Replaced {
+                        ratio_from_host: false,
+                    };
+                    s.aspect_ratio = Some(AspectRatio::new(1., 1.));
+                    let axis = usize::from(i >= 119);
+                    s.min_size[axis] = Keyword(MinContent);
+                    if i % 2 == 0 {
+                        s.size[axis] = Px(2.);
+                    }
+                    space.fixed[axis] = Some((u(100), Definite(true)));
+                    space.fixed[1 - axis] = Some((u(300), Definite(true)));
+                }
+                121..=124 => {
+                    space = ConstraintSpace::default();
+                    s.leaf_sizing = LeafSizing::Replaced {
+                        ratio_from_host: false,
+                    };
+                    s.min_size[0] = Px((i - 122) as f32 / 64.);
+                    s.aspect_ratio = Some(AspectRatio::new(1., 1.));
+                    intrinsic = true;
                 }
                 43 => {
                     space.available[0] = Available::MinContent;

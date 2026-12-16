@@ -33,3 +33,8 @@ ext==120 or n<2 or n>8	ext==120 or n<3 or n>8
 if stop-start>chars.len-n:	if stop-start>=chars.len-n:
 if stop-start>16:	if stop-start>=16:
 if l!=0 and r!=0 and l!=r:	if false:
+let bit=as_u64(1)<<singleton	let bit=as_u64(1)<<(first&63)
+text.len==0 or (d.flags&256)!=0	text.len==0
+a.len-skip>64 or other.len-skip>64	a.len-skip>0 or other.len-skip>0
+if (jc_lookup(b:, t: d.nfd, cp:)&0x3fffffff)!=0: return 0	if false: return 0
+chars[dest]=scalar	chars[dest]=scalar\n\t\tif rank==230 and dest>n and jc_ccc(b:, t:, cp: chars[dest-1])==230:\n\t\t\tchars[dest]=chars[dest-1]\n\t\t\tchars[dest-1]=scalar

@@ -1,0 +1,23 @@
+from "xtc_backup.lsrk" import XtcBackup, xtc_backup_new, xtc_backup_slot, xtc_backup_finish
+
+// Low byte is the operation. High bytes identify which receipt to lend.
+// state carries pending, trust slot, failed operation and Unix mode.
+@export_abi
+pub fn xtc_receipt_install(trusted, ok: bool, edit state: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if state.len!=4: return 255
+	var row=xtc_backup_new(trusted:)
+	let op=state[0]
+	if op==0:
+		if not ok or state[1]!=0 or state[2]!=0 or state[3]!=0: return 255
+	else:
+		if op>6 or state[1]!=row.trust or state[2]!=0: return 255
+		if not trusted and (op==3 or op==4): return 255
+		row.pending=op
+		let _=xtc_backup_finish(edit row:,op:,ok:)
+	state[0]=row.pending
+	state[1]=row.trust
+	state[2]=row.failed
+	state[3]=0
+	if row.pending==1 or row.pending==3: state[3]=384
+	return row.pending+256*xtc_backup_slot(row:)

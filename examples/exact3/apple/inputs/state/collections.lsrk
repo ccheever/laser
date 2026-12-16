@@ -1,0 +1,35 @@
+from "rows.lsrk" import AiRow
+from "maps.lsrk" import ai_put, ai_delete
+
+@export_abi
+pub fn ai_table_get(rows: Slice[AiRow], key: u64) -> i64:
+	facets fuel
+	var a: u32=0
+	var b=rows.len
+	while a<b:
+		let mid=a+(b-a)/2
+		if rows[mid].key<key: a=mid+1
+		else: b=mid
+	if a<rows.len and rows[a].key==key: return as_i64(a)
+	return -1
+
+@export_abi
+pub fn ai_table_put(edit rows: Slice[AiRow], count: u32, key, generation, sequence: u64, lo, hi: f64) -> i64:
+	facets fuel
+	let value=AiRow(key:, generation:, sequence:, lo:, hi:)
+	return ai_put(edit rows:, count:, value:)
+
+@export_abi
+pub fn ai_table_remove(edit rows: Slice[AiRow], key: u64) -> i64:
+	facets fuel
+	return ai_delete(edit rows:, key:)
+
+@export_abi
+pub fn ai_pending_edits(edit rows: Slice[AiRow], through: u64) -> u32:
+	facets fuel
+	var n: u32=0
+	for i in 0..<rows.len:
+		if ai_edit(sequence: rows[i].sequence, through:):
+			rows[n]=rows[i]
+			n=n+1
+	return n

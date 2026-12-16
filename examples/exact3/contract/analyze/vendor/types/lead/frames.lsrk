@@ -51,6 +51,10 @@ pub fn ct_scope_push_let(edit w: Slice[u32], name, index, ty: u32) -> u32:
 	facets no_gc, fuel
 	return ct_small_frame(edit w:, name:, kind: 10, local: index, ty:, index_name: 4294967295, number: 0, region: 0)
 
+@export_abi
+pub fn ct_shapes_member_ready(tag: u32) -> bool:
+	return tag==10
+
 // A record projection uses the same ordered name and type rows as a
 // frame. The catalog and its field frames share a single text store.
 // Field loans are concatenated. The catalog's ty word is their offset.
@@ -58,7 +62,7 @@ pub fn ct_scope_push_let(edit w: Slice[u32], name, index, ty: u32) -> u32:
 @export_abi
 pub fn ct_shapes_member(tag, shape, name: u32, text, shape_text, field_text: Slice[u8], catalog, fields: Slice[u32]) -> u64:
 	facets no_gc, fuel
-	if tag!=10: return 0xffffffffffffffff
+	if not ct_shapes_member_ready(tag): return 0xffffffffffffffff
 	let row=ct_frame_find(w: catalog, text:, name: shape, query: shape_text)
 	if row==4294967295: return 0xffffffffffffffff
 	if row==4294967294: return 0xfffffffffffffffe

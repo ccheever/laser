@@ -183,7 +183,7 @@ host-engine entry covers a separate crate.
 ## Update 5
 
 [observed] The earlier checkpoints describe the code at those pins.
-The current join takes the published 006 files unchanged, drops their
+The current join takes the published 007 files unchanged, drops their
 sibling imports and lowers public record declarations for the single
 compilation unit. The build compares all copies with the published
 snapshot. Rust 1.100.1 changed the Debug escape intervals. The new oracle
@@ -209,6 +209,16 @@ Rust. Tests use local files and process identities. They do not establish
 race freedom for arbitrary concurrent processes. There is no iOS result.
 Non-finite JSON numbers are transported as serde_json::Value::Null.
 Exact output bytes, including signed zeros, are compared for finite inputs.
+
+## Update 6
+
+[observed] The generated work test compares typed records with random
+64-bit patterns and finite extremes. One million more comparisons put
+that output into complete timing rows, including clock overflow. The
+real web publication caller produced 1,139 matching stage and work
+records. Each separate bypass removed the entire trace. Live clock
+readings are checked for type, finiteness and sign. The seeded exact
+comparisons use the same clock values in Rust and K.
 
 ## Standalone audit
 
@@ -244,10 +254,10 @@ without constructing a multi-gigabyte fixture.
 
 ## Recorded measurements
 
-[observed] Lean approved 932 sites on native64 with
-988 residual and 932 on wasm32 with
-988 residual. The generated comparisons in the README use
+[observed] Lean approved 935 sites on native64 with
+986 residual and 935 on wasm32 with
+986 residual. The generated comparisons in the README use
 the same static library as the overlay. Baseline median paired time was
-714,416 ns in Rust and 20,929,708 ns in K. The separate single-sided
+659,291 ns in Rust and 28,632,750 ns in K. The separate single-sided
 processes peaked at 2,015,232 and 2,015,232 bytes of RSS
 respectively. These microbenchmarks use prepacked inputs on a shared host.

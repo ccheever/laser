@@ -15,6 +15,12 @@ borrow restricted views. A host owns Sim input and executes device commands.
 Private invariants are checked on admission to the owning table. No borrowed
 slice may outlive the call. A rejected edit leaves the previous root live.
 
+See [the stable imports](EXPORTS.md), [group instructions](LEAD-NOTES.md),
+[owner requests](NEEDS.md) and [ranked dependencies](SEAMS.tsv).
+The baseline line counts in SEAMS.tsv overlap. The completed
+time.rs row covers 53 lines. Admission, shader splicing, selection
+and uniform encoding now read the K registration state.
+
 ## Ownership by group
 
 | Group | Sources fully in K | Sources partially in K | Test files in scope |
@@ -26,7 +32,7 @@ slice may outlive the call. A rejected edit leaves the previous root live.
 | [spatial](spatial/coverage.csv) | 2 | 2 | 6 |
 | [assets](assets/coverage.csv) | 1 | 2 | 3 |
 | [records](records/coverage.csv) | 0 | 4 | 6 |
-| [producer](producer/coverage.csv) | 0 | 6 | 6 |
+| [producer](producer/coverage.csv) | 1 | 5 | 6 |
 | [device](device/coverage.csv) | 0 | 7 | 6 |
 | [arrival](arrival/coverage.csv) | 0 | 1 | 6 |
 | [sync](sync/coverage.csv) | 0 | 4 | 8 |
@@ -158,20 +164,20 @@ copies and generated build outputs earn no ownership credit.
 
 | Group | Rust oracle and bench | Adapter | K replay | Other drivers |
 |---|---:|---:|---:|---:|
-| root | 935 | 1,102 | 247 | 1,263 |
+| root | 1,167 | 1,141 | 318 | 1,529 |
 | values | 234 | 189 | 213 | 10 |
 | keys | 340 | 158 | 197 | 57 |
 | storage | 470 | 1,293 | 1,065 | 468 |
-| spatial | 476 | 206 | 86 | 11 |
-| assets | 417 | 197 | 143 | 96 |
-| records | 225 | 257 | 182 | 50 |
-| producer | 313 | 148 | 123 | 94 |
+| spatial | 634 | 48 | 86 | 11 |
+| assets | 511 | 103 | 143 | 96 |
+| records | 409 | 73 | 182 | 50 |
+| producer | 313 | 277 | 132 | 94 |
 | device | 282 | 138 | 148 | 99 |
 | arrival | 138 | 55 | 51 | 46 |
 | sync | 159 | 93 | 88 | 57 |
-| passes | 232 | 154 | 102 | 56 |
+| passes | 277 | 109 | 102 | 56 |
 | frame | 201 | 139 | 93 | 53 |
-| Total | 4,422 | 4,129 | 2,738 | 2,360 |
+| Total | 5,135 | 3,816 | 2,818 | 2,626 |
 
 ## Public interface contract
 

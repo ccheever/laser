@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+publication.lsrk	17	1	completed==0	false	refused	3	if completed==0: return CE_INSPECT_ENCODE
+publication.lsrk	18	1	completed==1 and not editing	false	refused	2	if completed==1 and not editing: return CE_INSPECT_DECLARATIONS
+publication.lsrk	19	1	and	or	refused	3	if (completed==1 and editing) or (completed==2 and not editing):
+publication.lsrk	22	1	==	!=	refused	2	if completed==3 and capture: return CE_INSPECT_CALLERS
+publication.lsrk	22	1	completed==3 and capture	true	refused	3	if completed==3 and capture: return CE_INSPECT_CALLERS
+publication.lsrk	22	1	completed==3 and capture	false	refused	4	if completed==3 and capture: return CE_INSPECT_CALLERS
+publication.lsrk	23	1	and	or	refused	4	if (completed==4 and capture) or (completed==5 and not capture): return CE_INSPECT_READ_TABLE
+publication.lsrk	23	1	==	!=	refused	3	if (completed==4 and capture) or (completed==5 and not capture): return CE_INSPECT_READ_TABLE
+publication.lsrk	24	1	==	!=	refused	3	if completed==6:
+publication.lsrk	27	1	==	!=	refused	3	if completed==7 and editing: return CE_INSPECT_COMMIT
+publication.lsrk	34	1	not success or completed>4	false	refused	3	if not success or completed>4: return 0
+publication.lsrk	34	1	not	(removed)	refused	4	if not success or completed>4: return 0
+publication.lsrk	34	1	or	and	refused	3	if not success or completed>4: return 0
+publication.lsrk	35	1	completed==3 and not opened	true	refused	2	if completed==3 and not opened: return 6
+publication.lsrk	35	1	and	or	refused	4	if completed==3 and not opened: return 6
+publication.lsrk	35	1	==	!=	refused	3	if completed==3 and not opened: return 6
+publication.lsrk	36	1	completed==4 and not opened	false	refused	3	if completed==4 and not opened: return 0
+publication.lsrk	36	1	==	!=	refused	4	if completed==4 and not opened: return 0
+publication.lsrk	43	1	uses	true	refused	2	if uses: return 1
+publication.lsrk	51	1	!=	==	refused	3	if cursor==0 and path.len!=0 and path[0]==47: return 1
+publication.lsrk	53	1	p<path.len	false	refused	2	while p<path.len:
+publication.lsrk	54	1	path[p]==47	true	refused	3	if path[p]==47:
+publication.lsrk	54	1	path[p]==47	false	refused	3	if path[p]==47:
+publication.lsrk	59	1	==	!=	refused	2	if first!=0 and p-first==1 and path[first]==46: continue
+publication.lsrk	59	1	and	or	refused	3	if first!=0 and p-first==1 and path[first]==46: continue
+publication.lsrk	59	1	first!=0 and p-first==1 and path[first]==46	false	refused	2	if first!=0 and p-first==1 and path[first]==46: continue
+publication.lsrk	59	1	first!=0 and p-first==1 and path[first]==46	true	refused	4	if first!=0 and p-first==1 and path[first]==46: continue
+publication.lsrk	67	1	true	false	refused	4	while true:
+publication.lsrk	70	1	left==0 or right==0	false	refused	14	if left==0 or right==0: return left==right
+publication.lsrk	70	1	==	!=	refused	2	if left==0 or right==0: return left==right
+publication.lsrk	70	1	or	and	SURVIVED	2	if left==0 or right==0: return left==right
+publication.lsrk	75	1	i-x!=j-y or not a.eq_at(x,b.tail(y).take(j-y))	false	refused	4	if i-x!=j-y or not a.eq_at(x,b.tail(y).take(j-y)): return false
+publication.lsrk	75	1	or	and	refused	4	if i-x!=j-y or not a.eq_at(x,b.tail(y).take(j-y)): return false
+publication.lsrk	75	1	i-x!=j-y or not a.eq_at(x,b.tail(y).take(j-y))	true	refused	3	if i-x!=j-y or not a.eq_at(x,b.tail(y).take(j-y)): return false
+publication.lsrk	86	1	end<pos or end>files.len	false	refused	6	if end<pos or end>files.len: return -1
+publication.lsrk	86	1	>	>=	refused	4	if end<pos or end>files.len: return -1
+publication.lsrk	102	1	==	!=	refused	4	if left==0:
+publication.lsrk	103	1	==	!=	refused	3	if right==0: return path.len
+publication.lsrk	105	1	==	!=	refused	4	if right==0: return 0
+publication.lsrk	110	1	i-x!=j-y or not directory.eq_at(x,path.tail(y).take(j-y))	true	refused	3	if i-x!=j-y or not directory.eq_at(x,path.tail(y).take(j-y)): return 0

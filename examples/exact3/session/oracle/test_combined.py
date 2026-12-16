@@ -1,5 +1,6 @@
 """A scratch-only consumer, a provider split across files and a nested vendor."""
 import json
+from replay_result import complete
 import os
 from pathlib import Path
 import subprocess
@@ -36,7 +37,7 @@ pub fn test_read() -> bool:
 ''')
     Path("good").mkdir()
     assemble(["left","right"],Path("good"),{})
-    data=json.loads(subprocess.check_output([os.environ["LASER"],"test","session.lsrk","--json"],cwd="good"))
+    data=complete(json.loads(subprocess.check_output([os.environ["LASER"],"test","session.lsrk","--json"],cwd="good")),"session.lsrk")
     assert data["passed"]==1 and data["ok"] and not data["fuel_exhausted"]
     print("nested provider",data["arms"])
     Path("conflict").mkdir()

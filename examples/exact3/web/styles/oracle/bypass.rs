@@ -11,7 +11,15 @@ use exact_plan::{
 };
 
 thread_local! {
+    static ADAPTED:std::cell::Cell<bool>=const {std::cell::Cell::new(false)};
+    static FAULT:std::cell::Cell<u32>=const {std::cell::Cell::new(0)};
     static SKIP:std::cell::Cell<&'static str>=const {std::cell::Cell::new("")};
+}
+pub(crate) fn stock(name: &str) {
+    assert!(!ADAPTED.get(), "adapter called the original Rust {name}");
+}
+pub(super) fn mask_fault() -> u32 {
+    FAULT.get()
 }
 pub(super) fn skip(name: &str) -> bool {
     SKIP.get() == name
@@ -23,7 +31,10 @@ fn harvest_styles_vectors_bypass() {
     macro_rules! compare {
         ($entry:ident,$reference:expr,$actual:expr) => {{
             let want = $reference;
-            assert_eq!(want, $actual, stringify!($entry));
+            ADAPTED.set(true);
+            let got = $actual;
+            ADAPTED.set(false);
+            assert_eq!(want, got, stringify!($entry));
             SKIP.set(stringify!($entry));
             let bad = $actual;
             SKIP.set("");
@@ -153,6 +164,16 @@ fn harvest_styles_vectors_bypass() {
         adapted::font_faces(&plan)
     );
     let local = "var(--exact-safe-area-inset-top)";
+    // Change the returned ABI word without changing the CSS or stock answer.
+    for css in ["23px", local, "var(--exact-keyboard-inset-bottom)"] {
+        let want = original::reads_local_inset(css);
+        for fault in [1, 0x8000_0000] {
+            FAULT.set(fault);
+            let got = adapted::reads_local_inset(css);
+            FAULT.set(0);
+            assert_eq!(got, want ^ fault, "discarded K mask for {css}");
+        }
+    }
     compare!(
         reads_local_inset,
         original::reads_local_inset(local),
@@ -226,6 +247,72 @@ fn harvest_styles_vectors_bypass() {
     std::fs::write(
         std::path::Path::new(&std::env::var("TMPDIR").unwrap()).join("refused.txt"),
         rejected.join("\n"),
+    )
+    .unwrap();
+}
+
+// Shuffle bindings independently of the rules. Every fourth binding repeats
+// and every fourth rule is unused. Duplicate rule rows must still be emitted.
+#[test]
+fn harvest_styles_vectors_scale() {
+    use std::time::Instant;
+    let mut samples = Vec::new();
+    for n in [512u32, 1024, 2048, 4096, 8192] {
+        let mut p = exact_plan::Plan::default();
+        let mut code = Vec::new();
+        for i in 0..n {
+            p.strings.push(&format!("frame{i:05}"));
+        }
+        p.strings.push("to{opacity:1}");
+        for i in 0..n {
+            let rule = KeyframesRow {
+                name: StrId(n - 1 - i),
+                css: StrId(n),
+            };
+            p.keyframes.push(rule.clone());
+            if i % 16 == 0 {
+                p.keyframes.push(rule);
+            }
+            let name = (i * 157) % n;
+            let name = if name % 4 == 0 { name + 1 } else { name };
+            let offset = code.len() as u32;
+            code.push(2);
+            code.extend(name.to_le_bytes());
+            code.push(40);
+            p.bindings.to_mut().push(BindingsRow {
+                kind: BindingKind::Style,
+                id: StyleId::Animation as u16,
+                expr: Code { offset, len: 6 },
+                written: true,
+            });
+        }
+        p.code = code.into();
+        p.nodes.to_mut().push(NodesRow {
+            node_type: 0,
+            parent: None,
+            arm: None,
+            order: 0,
+            handlers: Default::default(),
+            bindings: BindingsRange { start: 0, len: n },
+            surface: None,
+        });
+        let plan = crate::plan::Plan::new(&p);
+        let start = Instant::now();
+        let want = crate::keyframes::stylesheet(&plan);
+        let rust_ns = start.elapsed().as_nanos();
+        assert_eq!(want.matches("@keyframes ").count(), (n * 13 / 16) as usize);
+        let start = Instant::now();
+        let got = super::probe_frames::stylesheet(&plan);
+        let linked_ns = start.elapsed().as_nanos();
+        assert!(want == got, "keyframe bytes differ at {n} bindings");
+        samples.push(serde_json::json!({
+            "names":n,"distinct_used":n*3/4,"rules":n+n/16,
+            "bytes":got.len(), "rust_ns":rust_ns,"linked_ns":linked_ns
+        }));
+    }
+    std::fs::write(
+        std::path::Path::new(&std::env::var("TMPDIR").unwrap()).join("scale.json"),
+        serde_json::to_string(&samples).unwrap(),
     )
     .unwrap();
 }

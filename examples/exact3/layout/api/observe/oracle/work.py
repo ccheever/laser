@@ -22,6 +22,16 @@ def run(*args,cwd=OUT,env=None):
         p.check_returncode()
     return p.stdout
 
+def completed_test(path):
+    result=json.loads(run(LASER,'test',path,'--json'))
+    assert result['ok'] and not result['entry_errors'] and len(result['arms'])==3
+    entry,=result['entries']
+    assert Path(entry['path']).resolve()==path.resolve() and entry['status']=='complete'
+    assert len(entry['tests'])==result['passed']>0
+    assert all(case['status']=='passed' for case in entry['tests'])
+    entry['path']=path.name
+    return result
+
 def workspace(name):
     dst=OUT/name
     dst.mkdir(exist_ok=True)

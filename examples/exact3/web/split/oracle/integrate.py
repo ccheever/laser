@@ -47,9 +47,7 @@ def install():
 def suite(label,args):
     cmd=['cargo','test','--offline','--locked','--no-fail-fast',*args]
     path=work/(label+'.log')
-    scratch=work
-    if os.environ.get('LANE_ROOT') and work.is_relative_to(Path(os.environ['LANE_ROOT'])/'scratch'):
-        scratch=Path(os.environ['LANE_ROOT'])/'scratch'
+    scratch=work.parent
     with path.open('w') as fp:
         proc=subprocess.run(cmd,cwd=tree,env=dict(os.environ,RUST_TEST_THREADS='2',SPLIT_LIB=str(work),
             CARGO_NET_OFFLINE='true',TMPDIR=str(scratch),

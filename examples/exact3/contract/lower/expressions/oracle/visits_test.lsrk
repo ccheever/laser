@@ -1,0 +1,135 @@
+pub fn test_cl_expressions_function_pairs() -> bool:
+  facets fuel
+  var slots: FixedArray[u64,8]=fixed_new()
+  var ends: FixedArray[u32,4]=fixed_new()
+  var saved: FixedArray[u64,16]=fixed_new()
+  ends[0]=1
+  ends[1]=3
+  ends[2]=4
+  ends[3]=5
+  let names=b"xxYxxXxY"
+  if cl_expr_function_index(generation: 7, names:, ends: ends.as_slice(), paired: 3, edit slots: slots.as_mut_slice(), edit entries: saved.as_mut_slice())!=3: return false
+  if cl_expr_function_lookup(generation: 7, names:, start: 0, length: 1, edit slots: slots.as_mut_slice(), entries: saved.as_slice().take(8))!=0x200000002: return false
+  if cl_expr_function_lookup(generation: 7, names:, start: 6, length: 2, edit slots: slots.as_mut_slice(), entries: saved.as_slice().take(8))!=0x100000001: return false
+  if cl_expr_function_lookup(generation: 7, names:, start: 5, length: 1, edit slots: slots.as_mut_slice(), entries: saved.as_slice().take(8))!=0xffffffffffffffff: return false
+  if cl_expr_function_lookup(generation: 8, names:, start: 0, length: 1, edit slots: slots.as_mut_slice(), entries: saved.as_slice().take(8))!=0xffffffffffffffff: return false
+  if cl_expr_function_lookup(generation: 7, names:, start: 0, length: 1, edit slots: slots.as_mut_slice(), entries: saved.as_slice().take(7))!=0xffffffffffffffff: return false
+  if cl_expr_function_lookup(generation: 7, names:, start: 0, length: 1, edit slots: slots.as_mut_slice().take_mut(7), entries: saved.as_slice().take(8))!=0xffffffffffffffff: return false
+  if cl_expr_function_index(generation: 7, names:, ends: ends.as_slice(), paired: 4, edit slots: slots.as_mut_slice(), edit entries: saved.as_mut_slice())!=3: return false
+  if cl_expr_function_lookup(generation: 7, names:, start: 0, length: 1, edit slots: slots.as_mut_slice(), entries: saved.as_slice().take(8))!=0x300000003: return false
+  if cl_expr_function_index(generation: 7, names:, ends: ends.as_slice(), paired: 1, edit slots: slots.as_mut_slice(), edit entries: saved.as_mut_slice())!=3: return false
+  if cl_expr_function_lookup(generation: 7, names:, start: 1, length: 2, edit slots: slots.as_mut_slice(), entries: saved.as_slice().take(8))!=0xffffffffffffffff: return false
+  return cl_expr_function_lookup(generation: 7, names:, start: 0, length: 1, edit slots: slots.as_mut_slice(), entries: saved.as_slice().take(8))==0
+
+pub fn test_cl_expressions_function_capacity() -> bool:
+  facets fuel
+  var ends: FixedArray[u32,2]=fixed_new()
+  var saved: FixedArray[u64,8]=fixed_new()
+  var slots: FixedArray[u64,4]=fixed_new()
+  ends[0]=1
+  ends[1]=2
+  if cl_expr_function_index(generation: 1, names: b"xy", ends: ends.as_slice(), paired: 3, edit slots: slots.as_mut_slice(), edit entries: saved.as_mut_slice())!=0: return false
+  if cl_expr_function_index(generation: 1, names: b"xy", ends: ends.as_slice(), paired: 2, edit slots: slots.as_mut_slice(), edit entries: saved.as_mut_slice().take_mut(7))!=0: return false
+  if cl_expr_function_index(generation: 1, names: b"xy", ends: ends.as_slice(), paired: 2, edit slots: slots.as_mut_slice().take_mut(3), edit entries: saved.as_mut_slice())!=0: return false
+  if cl_expr_function_index(generation: 1, names: b"xy", ends: ends.as_slice(), paired: 2, edit slots: slots.as_mut_slice().take_mut(2), edit entries: saved.as_mut_slice())!=0: return false
+  if cl_expr_function_index(generation: 1, names: b"x", ends: ends.as_slice(), paired: 2, edit slots: slots.as_mut_slice(), edit entries: saved.as_mut_slice())!=0: return false
+  if cl_expr_function_index(generation: 1, names: b"xy", ends: ends.as_slice(), paired: 2, edit slots: slots.as_mut_slice(), edit entries: saved.as_mut_slice())!=3: return false
+  ends[1]=0
+  if cl_expr_function_index(generation: 1, names: b"xy", ends: ends.as_slice(), paired: 2, edit slots: slots.as_mut_slice(), edit entries: saved.as_mut_slice())!=0: return false
+  ends[1]=1
+  return cl_expr_function_index(generation: 1, names: b"x", ends: ends.as_slice(), paired: 2, edit slots: slots.as_mut_slice(), edit entries: saved.as_mut_slice())==3
+
+fn cl_expressions_typed_try(scope, node, type_id, locals, kind, target, code_id: u32, fragment: bool, admitted: Slice[u8], edit scratch: Slice[u8]) -> u64:
+  facets fuel
+  var rows: FixedArray[u32,5]=fixed_new()
+  rows[0]=7
+  rows[3]=3
+  rows[4]=10
+  return cl_expr_typed(generation: 42, scope:, node:, type_id:, locals:, kind:, target:, code_id:, fragment:, rows: rows.as_slice(), edges: rows.as_slice().take(0), edit scratch:, admitted:)
+
+pub fn test_cl_expressions_typed_admission() -> bool:
+  facets fuel
+  var code: FixedArray[u8,4]=fixed_new()
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())!=0x600000004: return false
+  if code[0]!=38 or code[1]!=3 or code[2]!=0 or code[3]!=40: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, code_id: 8, fragment: false, admitted: b"\x26\x03\x00\x28", edit scratch: code.as_mut_slice())!=0x800000004: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, code_id: 8, fragment: false, admitted: b"\x26\x03\x00\x27", edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, code_id: 8, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, code_id: 8, fragment: true, admitted: b"\x26\x03\x00", edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice().take_mut(3))!=0: return false
+  return cl_expressions_typed_try(scope: 9, node: 0, type_id: 0, locals: 65535, kind: 10, target: 3, code_id: 4294967295, fragment: true, admitted: b"", edit scratch: code.as_mut_slice().take_mut(3))==3
+
+pub fn test_cl_expressions_typed_guards() -> bool:
+  facets fuel
+  var code: FixedArray[u8,4]=fixed_new()
+  if cl_expressions_typed_try(scope: 4294967295, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 1, type_id: 6, locals: 4, kind: 10, target: 3, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 4294967295, locals: 4, kind: 10, target: 3, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 65536, kind: 10, target: 3, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 4294967295, target: 3, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 4294967295, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 2, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())!=0: return false
+  return cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 9, target: 3, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())==0
+
+pub fn test_cl_expressions_memo() -> bool:
+  facets fuel
+  var events: FixedArray[u32,12]=fixed_new()
+  var table: FixedArray[u64,20]=fixed_new()
+  events[0]=4294967295
+  events[2]=0
+  events[4]=2
+  events[5]=4294967294
+  events[7]=1
+  events[8]=4294967295
+  events[9]=1
+  events[10]=3
+  events[11]=9
+  if not cl_expr_occurrences(generation: 55, events: events.as_slice(), edit table: table.as_mut_slice()): return false
+  if table[0]!=0x200000000 or table[1]!=0x100000001 or table[2]!=2: return false
+  if table[5]!=0x1ffffffff or table[6]!=4294967295 or table[7]!=0x300000003: return false
+  if table[10]!=4294967295 or table[15]!=0x200000009: return false
+  if cl_expr_clear_visits(generation: 54, edit table: table.as_mut_slice()): return false
+  if cl_expr_clear_visits(generation: 55, edit table: table.as_mut_slice().take_mut(19)): return false
+  if cl_expr_clear_visits(generation: 55, edit table: table.as_mut_slice().take_mut(0)): return false
+  if not cl_expr_clear_visits(generation: 55, edit table: table.as_mut_slice()): return false
+  if cl_expr_clear_visits(generation: 55, edit table: table.as_mut_slice()): return false
+  for i in 0..<20:
+    if table[i]!=4294967295: return false
+  return true
+
+pub fn test_cl_expressions_memo_missing() -> bool:
+  facets fuel
+  var events: FixedArray[u32,9]=fixed_new()
+  var table: FixedArray[u64,15]=fixed_new()
+  if cl_expr_occurrences(generation: 0, events: events.as_slice().take(0), edit table: table.as_mut_slice().take_mut(0)): return false
+  if cl_expr_occurrences(generation: 0, events: events.as_slice(), edit table: table.as_mut_slice()): return false
+  events[0]=4294967295
+  if cl_expr_occurrences(generation: 0, events: events.as_slice().take(8), edit table: table.as_mut_slice().take_mut(10)): return false
+  if cl_expr_occurrences(generation: 0, events: events.as_slice(), edit table: table.as_mut_slice().take_mut(8)): return false
+  if cl_expr_occurrences(generation: 0, events: events.as_slice(), edit table: table.as_mut_slice()): return false
+  events[7]=4
+  if cl_expr_occurrences(generation: 0, events: events.as_slice(), edit table: table.as_mut_slice()): return false
+  events[7]=1
+  events[6]=2
+  if cl_expr_occurrences(generation: 0, events: events.as_slice(), edit table: table.as_mut_slice()): return false
+  events[6]=0
+  return cl_expr_occurrences(generation: 0, events: events.as_slice(), edit table: table.as_mut_slice())
+
+
+pub fn test_cl_expressions_damaged_snapshot() -> bool:
+  facets fuel
+  var table: FixedArray[u64,5]=fixed_new()
+  table[3]=0xffffffff00000000
+  table[0]=0x100000000
+  if cl_expr_clear_visits(generation: 0, edit table: table.as_mut_slice()): return false
+  table[0]=0x2ffffffff
+  if cl_expr_clear_visits(generation: 0, edit table: table.as_mut_slice()): return false
+  table[0]=0x300000002
+  if cl_expr_clear_visits(generation: 0, edit table: table.as_mut_slice()): return false
+  table[0]=0x200000000
+  table[3]=0xffffffffffffffff
+  if cl_expr_clear_visits(generation: 0, edit table: table.as_mut_slice()): return false
+  table[3]=0
+  if cl_expr_clear_visits(generation: 0, edit table: table.as_mut_slice()): return false
+  table[3]=0xffffffff00000000
+  return cl_expr_clear_visits(generation: 0, edit table: table.as_mut_slice())
