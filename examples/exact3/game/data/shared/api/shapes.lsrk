@@ -143,6 +143,7 @@ fn gdsh_place(graph: GdsGraph, edit words: Slice[u64], wire: Slice[u8], pairs: u
 		s.code=2
 		s.at=r.pos
 		s.why=5
+		s.read=r.pos
 		return s
 	let n=as_u32(words[h+GDS_HEAD+4])
 	words[h]=as_u64(n)

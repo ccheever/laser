@@ -238,7 +238,7 @@ pub fn diagnostics() {
     }
 }
 
-fn conversion(
+pub fn conversion(
     a: &Shape,
     b: &Shape,
     src: &[u8],

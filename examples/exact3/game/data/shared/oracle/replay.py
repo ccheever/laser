@@ -21,6 +21,7 @@ routes = {'gdsequal': 'gdr_replay_gdsequal', 'schema': 'gdr_replay_schema',
           'pathname': 'gdr_replay_pathname', 'slot': 'gdr_replay_slot',
           'gdsvalue': 'gdr_replay_gdsvalue', 'gdsfragment': 'gdr_replay_gdsfragment',
           'gdsdecode': 'gdr_replay_gdsdecode', 'gdssort': 'gdr_replay_gdssort', 'gdsfields': 'gdr_replay_gdsfields', 'gdsevolve': 'gdr_replay_gdsevolve',
+          'gdsdeclare': 'gdr_replay_gdsdeclare',
           'sort': 'gdr_replay_sort'}
 families = {}
 for line in (d / 'vectors.txt').read_text().splitlines():
@@ -54,6 +55,13 @@ pub fn test_gds_rust_{name}_{start}() -> bool:
 # GDS_ONLY=family GDS_PAGE=1 isolates rows while debugging.
 size = int(os.environ.get('GDS_PAGE', 128))
 only = os.environ.get('GDS_ONLY')
+# SHARED_HARNESS=1 writes harness.lsrk instead: the same handlers behind
+# one exported entry, for the generated comparison (fuzz.sh).
+fuzz = ['schema', 'gdsvalue', 'gdsevolve', 'convert', 'gdsdeclare']
+if os.environ.get('SHARED_HARNESS'):
+    only = 'none'
+    lines = [f'\tif family=={i}: return {routes[name]}(v)\n' for i, name in enumerate(fuzz)]
+    parts.append('\n@export_abi\npub fn gds_fuzz_row(family: u32, v: Slice[u8]) -> bool:\n' + ''.join(lines) + '\treturn false\n')
 for name, rows in families.items():
     if only and name != only:
         continue
@@ -91,7 +99,8 @@ for f in sorted(here.glob('*.lsrk')):
     names = [n for n in re.findall(r'(?m)^pub (?:fn|record) (\w+)', f.read_text()) if n in words]
     if names:
         imports.append(f'from "{f.name}" import {", ".join(names)}\n')
-(out / 'suite.lsrk').write_text(''.join(imports) + body)
+target = 'harness.lsrk' if os.environ.get('SHARED_HARNESS') else 'suite.lsrk'
+(out / target).write_text(''.join(imports) + body)
 used = {k: len(v) for k, v in families.items()}
 (out / 'replay.json').write_text(json.dumps(used))
 print('shared replay', sum(used.values()), used)

@@ -142,6 +142,11 @@ pub fn test_gds_fields_positional() -> bool:
 	if one.code!=5 or one.index!=1 or one.field!=1: return false
 	let three=gds_fields_match(graph:, words: w, bytes: b, shape: s.shape, names: b"\x01\x00\x00\x00a\x01\x00\x00\x00a\x01\x00\x00\x00a")
 	if three.code!=4 or three.index!=2 or three.field!=0: return false
+	// A name is the whole entry: "" is not "a", nor is "a" "ab".
+	let blank=gds_fields_match(graph:, words: w, bytes: b, shape: s.shape, names: b"\x00\x00\x00\x00")
+	if blank.code!=3 or blank.index!=0: return false
+	let longer=gds_fields_match(graph:, words: w, bytes: b, shape: s.shape, names: b"\x02\x00\x00\x00ab")
+	if longer.code!=3 or longer.index!=0: return false
 	let empty=gds_field(graph:, words: w, bytes: b, shape: z.shape, i: 0)
 	let after=gds_field(graph:, words: w, bytes: b, shape: z.shape, i: 1)
 	if empty.kind!=13 or empty.width!=0 or empty.offset!=0: return false

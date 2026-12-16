@@ -41,8 +41,6 @@ convert.lsrk	32	>	>=	With n equal to holes the mutant sets bare to n-holes, whic
 shared/api/shapes.lsrk	40	at>graph.words	at>=graph.words	When at equals graph.words, graph.words-at is 0, below GDS_HEAD, so the second clause returns false either way.
 shared/api/shapes.lsrk	123	at>data.len	at>=data.len	When at equals data.len, data.len-at is 0, below 4, so the second clause returns GD_NONE either way.
 shared/api/values.lsrk	160	w.sp==0	true	Only gds_write_begin sets w.node, with sp 0, and gds_write_open takes the due node before it pushes a frame. So sp is 0 whenever w.node is set. A hand-built writer with node set below the root is outside the contract.
-shared/api/diagnostics.lsrk	14	total>4294967294	total>=4294967294	The total reaches 4294967294 only when the notes and the request together come near 4 GiB, which needs a byte slice of that size. K slices are u32 (the 4 GiB blocker), and no test can lend one here.
-shared/api/sort.lsrk	33	n>1073741823	n>=1073741823	Telling the two apart takes a keys slice of 2^30-1 items (8 GiB). K slices are u32 and no test can lend one (the 4 GiB blocker).
 shared/api/fields.lsrk	13	at>data.len	at>=data.len	When at equals data.len, data.len-at is 0, below 4, so the second clause returns GD_NONE either way.
 shared/api/fields.lsrk	16	n>data.len-at-4	n>=data.len-at-4	An earlier entry that ends exactly at the stream's end leaves at equal to data.len. The next pass then returns GD_NONE at line 13, as the mutant does at once. The entry sought is returned before this line.
 shared/api/fields.lsrk	73	>=	>	offset+w equals GD_NONE exactly only when the true offset is GD_NONE (an absorbed offset plus zero, or a sum of exactly 2^32-1). The mutant then stores offset+w, which is GD_NONE too.

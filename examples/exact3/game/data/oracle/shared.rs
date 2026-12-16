@@ -915,3 +915,79 @@ pub fn evolves() {
     let real = |b: &[u8]| exact_game_data::decode::<f32>(b).map(|v| encode(&v));
     evolve_row(&old, &with(d_nan, Shape::F32), &[], real(&bytes(&|w| d_nan(w))), 0);
 }
+
+/// A wire alone as a build declares it: Shape::decode, then nothing may
+/// follow (Invalid 5 at the shape's end). gds_shape_declare's reading.
+pub fn declare_case(bytes: &[u8]) {
+    let mut r = Reader::new(bytes);
+    let v = match Shape::decode(&mut r) {
+        Ok(_) if r.position() != bytes.len() => Err(DecodeError::Invalid { at: r.position(), what: "the end of the value" }),
+        v => v,
+    };
+    let mut w = Writer::new();
+    w.bytes(bytes);
+    outcome(&mut w, v.as_ref().err().cloned(), r.position());
+    if let Ok(shape) = v {
+        w.bytes(&shape_bytes(&shape));
+    }
+    emit("gdsdeclare", w)
+}
+
+pub fn declares() {
+    let unit = shape_bytes(&typed::Unit::shape());
+    declare_case(&unit);
+    for cut in [0, 1, unit.len() / 2, unit.len() - 1] {
+        declare_case(&unit[..cut]);
+    }
+    let mut more = unit.clone();
+    more.push(0);
+    declare_case(&more);
+    declare_case(&[1]);
+    declare_case(&[1, 1]);
+    declare_case(&[17]);
+}
+
+/// R11: generated inputs for the value reader and typed evolution.
+#[cfg(gds_fuzz)]
+pub fn fuzz_values(n: usize, rng: &mut crate::fuzz::Rng) {
+    use typed::*;
+    let mut seeds: Vec<(fn(&[u8]), Vec<u8>)> = Vec::new();
+    for u in units() {
+        seeds.push((value_case::<Unit>, encode(&u)));
+    }
+    for t in tints() {
+        seeds.push((value_case::<Tint>, encode(&t)));
+    }
+    seeds.push((value_case::<Hollow>, encode(&Hollow { items: [], after: 9 })));
+    seeds.push((value_case::<Pairs>, encode(&Pairs { items: vec![Pair { a: 1, b: 2 }], after: 3 })));
+    seeds.push((value_case::<Wide>, encode(&Wide { s: "é!".into(), on: true })));
+    seeds.push((value_case::<Narrow>, encode(&Wide { s: "x".into(), on: false })));
+    seeds.push((value_case::<Real>, encode(&Real { x: 1.5, y: -0.0 })));
+    seeds.push((value_case::<Grown>, encode(&Bare { a: 4 })));
+    for _ in 0..n {
+        let (case, seed) = &seeds[rng.below(seeds.len())];
+        case(&rng.mutate(seed));
+    }
+}
+
+#[cfg(gds_fuzz)]
+pub fn fuzz_evolve(n: usize, rng: &mut crate::fuzz::Rng) {
+    use typed::*;
+    let pairs = vec![Pair { a: 1, b: 2 }, Pair { a: 3, b: 4 }];
+    let duos = vec![Duo { a: 1, b: 2 }];
+    let seeds: Vec<(fn(&[u8]), Vec<u8>)> = vec![
+        (evolve_case::<Pair, Kept>, encode(&Pair { a: 33, b: 99 })),
+        (evolve_case::<Pairs, KeptList>, encode(&Pairs { items: pairs, after: 5 })),
+        (evolve_case::<Wide, Narrow>, encode(&Wide { s: "x".into(), on: true })),
+        (evolve_case::<Wide, Narrow>, encode(&Wide { s: "xy".into(), on: false })),
+        (evolve_case::<Real, Real>, encode(&Real { x: f32::NAN, y: 2.0 })),
+        (evolve_case::<Real, RealSwapped>, encode(&Real { x: 1.0, y: f64::NAN })),
+        (evolve_case::<Bare, Grown>, encode(&Bare { a: 7 })),
+        (evolve_case::<Duo, DuoKept>, encode(&Duo { a: 1, b: 2 })),
+        (evolve_case::<Duos, DuosKept>, encode(&Duos { items: duos, after: 9 })),
+    ];
+    for _ in 0..n {
+        let (case, seed) = &seeds[rng.below(seeds.len())];
+        case(&rng.mutate(seed));
+    }
+}

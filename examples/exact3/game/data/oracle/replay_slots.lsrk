@@ -1,4 +1,12 @@
 
+// Retired (node index, tag) pairs as (node word, tag) words.
+fn gd_retired_words(edit dst: Slice[u64], src: Slice[u8], p, pairs: u32) -> bool:
+	if 2*pairs>dst.len: return false
+	for i in 0..<pairs:
+		dst[2*i]=8*as_u64(src.read_u32_le(p+8*i))
+		dst[2*i+1]=as_u64(src.read_u32_le(p+8*i+4))
+	return true
+
 fn gd_replay_slot(v: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let a=v.read_u32_le(0)
@@ -16,10 +24,7 @@ fn gd_replay_slot(v: Slice[u8]) -> bool:
 	let pairs=extra.read_u32_le(d)
 	if pairs>8: return false
 	var retired: FixedArray[u64, 16]=fixed_new()
-	for i in 0..<2*pairs:
-		var word=as_u64(extra.read_u32_le(d+4+4*i))
-		if i%2==0: word=8*word
-		retired[i]=word
+	if not gd_retired_words(edit dst: retired.as_mut_slice(), src: extra, p: d+4, pairs:): return false
 	let want=extra.tail(d+4+8*pairs)
 	var old: FixedArray[u64, 1024]=fixed_new()
 	var now: FixedArray[u64, 1024]=fixed_new()

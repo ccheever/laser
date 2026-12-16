@@ -288,3 +288,22 @@ pub fn test_gds_shape_decode_front() -> bool:
 	if short.code!=8 or short.words!=2*GDT_HEAD+24: return false
 	let two=gds_shape_decode(edit graph:, edit words: words.as_mut_slice().take_mut(2*GDT_HEAD+24), src: rec.as_slice())
 	return two.code==0 and two.read==wire.len and graph.shapes==2
+
+// F11: enum 23 with one empty variant, tag 5. A variant's planned flag
+// is 0 or 1 (Rust's Planned holds a bool); 2, 3 and MAX are refused.
+pub fn test_gds_shape_planned_marks() -> bool:
+	var words: FixedArray[u64, 512]=fixed_new()
+	var bytes: FixedArray[u8, 16]=fixed_new()
+	var marks: FixedArray[u32, 2]=fixed_new()
+	var none: FixedArray[u32, 1]=fixed_new()
+	var graph=gds_graph()
+	let wire: Slice[u8]=b"\x10\x17\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00"
+	marks[0]=GDT_NONE
+	for flag in 0..<4:
+		marks[1]=flag
+		let s=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire:, names: b"", types: b"", defaults: b"", retired: none.as_slice().take(0), marks: marks.as_slice())
+		if flag<2 and s.code!=0: return false
+		if flag>=2 and (s.code!=9 or s.why!=6 or s.read!=0 or s.written!=0): return false
+	marks[1]=GDT_NONE
+	let t=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire:, names: b"", types: b"", defaults: b"", retired: none.as_slice().take(0), marks: marks.as_slice())
+	return t.code==9 and t.why==6 and graph.shapes==2

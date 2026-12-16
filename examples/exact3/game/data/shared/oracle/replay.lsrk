@@ -83,6 +83,23 @@ fn gdr_replay_schema(v: Slice[u8]) -> bool:
 	let size=gds_shape_encode(graph:, words: words.as_slice(), shape: s.shape, edit dst: dst.as_mut_slice())
 	return size==data.read_u32_le(n+36) and gd_match(src: dst.as_slice(), pat: data.tail(n+40), at: 0)
 
+// A wire alone as a build declares it: Shape::decode, then nothing may
+// follow. The encoding round-trips.
+fn gdr_replay_gdsdeclare(v: Slice[u8]) -> bool:
+	var words: FixedArray[u64, 2100]=fixed_new()
+	var bytes: FixedArray[u8, 16]=fixed_new()
+	var none: FixedArray[u32, 1]=fixed_new()
+	var graph=gds_graph()
+	let n=v.read_u32_le(0)
+	let data=v.tail(4)
+	let e=none.as_slice()
+	let s=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: data.take(n), names: b"", types: b"", defaults: b"", retired: e.take(0), marks: e.take(0))
+	if not gdr_outcome(s:, read: s.read, v: data, p: n): return false
+	if s.code!=0: return graph.shapes==0 and graph.words==0 and data.len==n+28
+	var dst: FixedArray[u8, 2048]=fixed_new()
+	let size=gds_shape_encode(graph:, words: words.as_slice(), shape: s.shape, edit dst: dst.as_mut_slice())
+	return size==data.read_u32_le(n+28) and data.len==n+32+size and gd_match(src: dst.as_slice(), pat: data.tail(n+32), at: 0)
+
 // Retired pairs travel as (node word, tag); a declaration takes indices.
 fn gdr_retired(y: Slice[u8], p, count: u32, edit retired: Slice[u32]) -> bool:
 	if retired.len<2*count or y.len<p or (y.len-p)/12<count: return false
@@ -174,6 +191,12 @@ fn gdr_replay_evolution(v: Slice[u8]) -> bool:
 	let x0=gds_shape_read(graph:, words: words.as_slice(), shape: a.shape)
 	return gd_evo_compare(old: words.as_slice().tail(x0.nodes).take(x0.node_words), saved: saved.take(used), y:, start: p+28)
 
+fn gdr_variants(nodes: Slice[u64], edit marks: Slice[u32], total: u32) -> bool:
+	if total>marks.len or 8*total>nodes.len: return false
+	for i in 0..<total:
+		if nodes[8*i]==17: marks[i]=1
+	return true
+
 fn gdr_replay_convert(v: Slice[u8]) -> bool:
 	let a=v.read_u32_le(0)
 	let x=v.tail(4)
@@ -205,6 +228,8 @@ fn gdr_replay_convert(v: Slice[u8]) -> bool:
 	let total=as_u32(probe[4])/8
 	var marks: FixedArray[u32, 64]=fixed_new()
 	if not gdr_fill(edit dst: marks.as_mut_slice(), n: total, value: GD_NONE): return false
+	// A variant's mark is its planned flag; Rust's variants here are planned.
+	if not gdr_variants(nodes: probe.as_slice(), edit marks: marks.as_mut_slice(), total:): return false
 	var count=total
 	if probe[0]==11 or probe[0]==12: marks[0]=cap
 	else:
@@ -236,8 +261,7 @@ fn gdr_replay_pathname(v: Slice[u8]) -> bool:
 	let n=rest.read_u32_le(0)
 	if n>16: return false
 	var tags: FixedArray[u32, 16]=fixed_new()
-	for i in 0..<n:
-		tags[i]=rest.read_u32_le(4+4*i)
+	if not gdr_read_words(edit dst: tags.as_mut_slice(), src: rest, p: 4, n:): return false
 	var words: FixedArray[u64, 2048]=fixed_new()
 	var bytes: FixedArray[u8, 256]=fixed_new()
 	var none: FixedArray[u32, 1]=fixed_new()
@@ -268,8 +292,7 @@ fn gdr_replay_slot(v: Slice[u8]) -> bool:
 	let pairs=extra.read_u32_le(d)
 	if pairs>8: return false
 	var retired: FixedArray[u32, 16]=fixed_new()
-	for i in 0..<2*pairs:
-		retired[i]=extra.read_u32_le(d+4+4*i)
+	if not gdr_read_words(edit dst: retired.as_mut_slice(), src: extra, p: d+4, n: 2*pairs): return false
 	let want=extra.tail(d+4+8*pairs)
 	var words: FixedArray[u64, 8192]=fixed_new()
 	var bytes: FixedArray[u8, 2048]=fixed_new()
