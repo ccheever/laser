@@ -544,3 +544,54 @@ zero timeouts. The ten other source files retain their earlier results
 and pins for historical reference. The full check verifies hashes of
 the original sweep inputs and the extended tests. Earlier explanations
 for chart edits remain in mutation-survivors.tsv for the older samples.
+
+### Third review verification
+
+As a separate check, Cargo type-checked sh_record and sh_compare, then
+the integrated host and server libraries and their tests, for
+x86_64-unknown-linux-gnu in release mode with the lockfile offline.
+The integrated check initially lacked x86_64-linux-gnu-gcc. Zig
+rejected Cargo's four-part target name, then succeeded with its
+x86_64-linux-gnu spelling and llvm-ar. The host emitted warnings.
+This step checks the target-specific Rust code without linking or
+running a Linux executable.
+
+The clean archive at 321beb6260 ran on macOS-27.0.1-arm64-arm-64bit.
+All 84,658 manifest entries matched after the four modes.
+The stock recorder matched 15 fixtures, 152 transport frames and
+433 common observations, plus 8 aarch64 domain cases.
+Both target tables ran in K. The main suite passed 67 tests and
+the separate private boundary unit passed 1. All 68 passed in Pilot,
+native O3, ASan/UBSan and release Wasm. Standalone replay and sample
+both passed 68 with RUST_TREE unset. Each of the 61 named faults
+failed the designated test. Each named run links that test with its
+transitive K declarations.
+
+| Lean unit | Sites |
+|---|---|
+| Native host | 2,188 approved and 1,868 residual |
+| WebAssembly suite | 3,850 approved and 2,010 residual |
+| WebAssembly boundaries | 2,448 approved and 1,883 residual |
+
+These units overlap. The stock and integrated lists matched for
+17 host and 40 server tests. The suites reached 75 bindings and the
+supplemental caller reached 5 more. For all 80 bindings the harness
+confirmed a caller failed both when skipping K and when replacing
+a successful result with an error. The stock control without K traces
+failed the call coverage gate for every binding. These controls
+demonstrate calls and error propagation. Recomputing results in an
+adapter after unwrapping a successful K call would require separate
+inspection.
+
+The two new sweeps rejected 76 of 80 edits initially. All four
+remaining edits failed the additional chart tests. No new equivalences
+or timeouts were counted. The hash check covered 89 files.
+Separate scratch edits to chart, PRJ1, the x86-64 vectors, replay,
+Wasm driver, result table and a vendored declaration each caused the
+hash check to fail. The ten unchanged implementations retain their
+older compiler pins and samples only as history.
+
+Seven pairs of 1,000,000 role lookups yielded medians of 654,916 ns
+for Rust and 1,702,542 ns for K with binding overhead. Each checksum
+was 4,200,000. The scalar role lookup allocates no heap memory. This
+benchmark does not measure whole-host performance.
