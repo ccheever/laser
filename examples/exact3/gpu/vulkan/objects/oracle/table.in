@@ -1,0 +1,25 @@
+use exact_gpu_device::Kind;
+type Object=u32;
+type Objects=std::collections::HashMap<(u32,u32),Object>;
+// resources get
+#[test]
+fn staged_lookup(){
+    for kind in [Kind::Buffer,Kind::Texture,Kind::TextureView,Kind::Sampler,Kind::ShaderModule,
+        Kind::BindGroupLayout,Kind::BindGroup,Kind::PipelineLayout,Kind::RenderPipeline,Kind::ComputePipeline] {
+        for index in [0,1,u32::MAX] {
+            for other in [0,1,2,3] {
+                let mut live=Objects::default();
+                let mut staged=Objects::default();
+                let k=kind as u32;
+                live.insert((k,0),0);
+                live.insert(((k+1)%10,index),1);
+                staged.insert((k,other),2);
+                staged.insert((k,u32::MAX),3);
+                let r=Resources{live:&live,staged:&staged};
+                let answer=r.get(kind,index).copied().unwrap_or(u32::MAX);
+                compare!(gv_objects_lookup_trace,[k as u64,index as u64,other as u64,0],
+                         [k as u64,index as u64,other as u64,answer as u64],0);
+            }
+        }
+    }
+}

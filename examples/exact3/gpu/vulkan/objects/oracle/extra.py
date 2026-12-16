@@ -1,4 +1,5 @@
 """Use the lead's harness on each implementation with its direct providers."""
+import csv
 import json
 import os
 import re
@@ -54,7 +55,12 @@ def unit(name):
     prefix = ""
     modules = {}
     for provider in re.findall(r'^// provider (.+)$',source,re.M):
-        prefix += (root/provider).read_text().replace("@export_abi\n","")+"\n"
+        filename,_,symbol = provider.partition("#")
+        code = (root/filename).read_text()
+        if symbol:
+            pos = code.index("pub fn "+symbol+"(")
+            code = code[pos:code.index("\n\n",pos)]
+        prefix += code.replace("@export_abi\n","")+"\n"
     for dep in re.findall(r'^from "(.+?)" import',source,re.M):
         path = root.parent/"shared"/dep
         if dep=="shared.lsrk": path = root.parent/dep
@@ -106,9 +112,12 @@ def unit(name):
         faults.reuse(key,old)
     else:
         old,bad = faults.campaign(key,filename,files,cmds)
-        assert not bad,bad
-        old["equivalent"] = []
-        saved.write_text(json.dumps(old,indent=2)+"\n")
+        old["equivalent"] = [[r[k] for k in ("line","was","became","result","source")] for r in bad]
+    with (root/"mutation-survivors.tsv").open() as f:
+        allowed = [[r[k] for k in ("line","was","became","result","source")]
+                   for r in csv.DictReader(f,delimiter="\t") if r["file"]==filename and r["reason"].strip()]
+    assert sorted(allowed)==sorted(old["equivalent"]),old["equivalent"]
+    saved.write_text(json.dumps(old,indent=2)+"\n")
     data["mutations"] = old
     return data
 

@@ -1,0 +1,115 @@
+use ash::vk::{self, Handle as VkHandle};
+use exact_gpu_device::{AddressMode,Compare,Filter,Format,SampleCount,SamplerDesc,Size,TextureDesc,TextureUsage};
+use std::{cell::RefCell,rc::Rc};
+#[path="../src/convert.rs"] mod cv;
+mod legacy {pub type ViewId=u64;}
+struct Counters(u64);
+impl Counters {fn views(&mut self,n:u64){self.0+=n;}}
+#[derive(Clone,Copy)]
+struct Profile{sampler_anisotropy:bool,max_sampler_anisotropy:u8}
+impl Profile {
+    // clamp
+}
+mod ffi {
+    use super::*;
+    pub type Error=();
+    pub struct Owned<T>{pub raw:T}
+    pub struct Image;
+    impl Image{pub fn raw(&self)->vk::Image{vk::Image::from_raw(1)}}
+    pub mod transient {pub type TransientImage=super::Image;}
+    pub struct Context{
+        pub profile:Profile,
+        pub present:bool,
+        pub capture:RefCell<Vec<u64>>,
+    }
+    impl Context {
+        pub fn platform(&self)->Option<()> {self.present.then_some(())}
+        fn record(&self,d:&vk::ImageCreateInfo,transient:bool)->Result<Image,Error>{
+            self.capture.borrow_mut().extend([d.image_type.as_raw() as u64,d.format.as_raw() as u64,
+                d.extent.width as u64,d.extent.height as u64,d.extent.depth as u64,d.mip_levels as u64,
+                d.array_layers as u64,d.samples.as_raw() as u64,d.tiling.as_raw() as u64,
+                d.usage.as_raw() as u64,d.sharing_mode.as_raw() as u64,transient as u64,d.initial_layout.as_raw() as u64]);
+            Ok(Image)
+        }
+        pub fn image(&self,d:&vk::ImageCreateInfo)->Result<Image,Error>{self.record(d,false)}
+        pub fn transient_image(&self,d:&vk::ImageCreateInfo)->Result<Image,Error>{self.record(d,true)}
+        pub fn view(&self,d:&vk::ImageViewCreateInfo)->Result<Owned<vk::ImageView>,Error>{
+            let r=d.subresource_range;
+            let mut out=self.capture.borrow_mut();
+            if out.is_empty() {
+                out.extend([d.view_type.as_raw() as u64,r.layer_count as u64,r.aspect_mask.as_raw() as u64,
+                    r.base_array_layer as u64,r.base_mip_level as u64,r.level_count as u64,d.format.as_raw() as u64]);
+                Ok(Owned{raw:vk::ImageView::from_raw(1)})
+            } else {
+                assert_eq!(r.level_count,1);
+                Ok(Owned{raw:vk::ImageView::from_raw(2)})
+            }
+        }
+        pub fn sampler(&self,d:&vk::SamplerCreateInfo)->Result<Owned<vk::Sampler>,Error>{
+            self.capture.borrow_mut().extend([d.min_filter.as_raw() as u64,d.mag_filter.as_raw() as u64,
+                d.mipmap_mode.as_raw() as u64,d.max_lod.to_bits() as u64,d.address_mode_u.as_raw() as u64,
+                d.address_mode_v.as_raw() as u64,d.address_mode_w.as_raw() as u64,d.anisotropy_enable as u64,
+                d.max_anisotropy.to_bits() as u64,d.compare_enable as u64,d.compare_op.as_raw() as u64]);
+            Ok(Owned{raw:vk::Sampler::null()})
+        }
+    }
+}
+mod resource {
+    use super::*;
+    // image and sampler
+    #[test]
+    fn texture_and_view(){
+        for fmt in [Format::Rgba8Unorm, Format::Depth32Float,Format::Rgba16Float] {
+            for usage in [1,4,8,12,24,32,40] {
+                for (layers,levels,present,samples) in [(0,1,false,1),(1,3,true,1),(3,1,true,4)] {
+                    let cx=Rc::new(ffi::Context{profile:Profile{sampler_anisotropy:false,max_sampler_anisotropy:1},
+                        present,capture:RefCell::new(vec![])});
+                    let d=TextureDesc{size:Size{width:3,height:2},format:fmt,usage:TextureUsage(usage),
+                        samples:if samples==1{SampleCount::One}else{SampleCount::Four},layers};
+                    let texture=Rc::new(Texture::new(&cx,&d,levels).unwrap());
+                    let mut q=vec![3,2,fmt as u64,usage as u64,samples,layers as u64,levels as u64,present as u64];
+                    let mut expected=q.clone();
+                    expected.extend(cx.capture.take());
+                    q.resize(21,u64::MAX);
+                    compare!(gv_objects_texture,q,expected,0);
+                    for mip in 0..=u64::from(levels>1) {
+                        let mut count=Counters(0);
+                        let v=if mip==0{View::new(&cx,texture.clone(),1,7,&mut count)}
+                            else{View::new_mip(&cx,texture.clone(),1,1,2,7,&mut count)}.unwrap();
+                        let mut q=vec![fmt as u64,usage as u64,layers as u64,levels as u64,mip,mip,2];
+                        let mut expected=q.clone();
+                        let capture=cx.capture.take();
+                        if count.0==0 {continue;}
+                        expected.extend(&capture[..5]);
+                        expected.extend([v.mip_count as u64,v.sampled.as_ref().map_or(0,|s|s.raw.as_raw()),
+                            v.attachment().as_raw(),count.0,capture[5],capture[6]]);
+                        q.resize(18,u64::MAX);
+                        compare!(gv_objects_view,q,expected,0);
+                    }
+                }
+            }
+        }
+    }
+    #[test]
+    fn sampler(){
+        for address in [AddressMode::Repeat,AddressMode::MirrorRepeat,AddressMode::ClampToEdge] {
+            for mask in [0,1,2,4,7] {
+                for (enabled,limit,requested) in [(false,8,4),(true,8,0),(true,2,5),(true,16,7)] {
+                    let filter=|b| if mask&b!=0{Filter::Linear}else{Filter::Nearest};
+                    let compare=(mask!=0).then_some(Compare::GreaterEqual);
+                    let d=SamplerDesc{address,mag:filter(2),min:filter(1),mipmap:filter(4),compare};
+                    let mut q=vec![address as u64,d.min as u64,d.mag as u64,d.mipmap as u64,compare.is_some() as u64,6,
+                        enabled as u64,limit as u64,requested as u64];
+                    let cx=Rc::new(ffi::Context{profile:Profile{sampler_anisotropy:enabled,max_sampler_anisotropy:limit},
+                        present:false,capture:RefCell::new(vec![])});
+                    let sampler=Sampler::new(&cx,&d,requested).unwrap();
+                    let mut expected=q.clone();
+                    expected.extend(cx.capture.take());
+                    expected.extend([sampler.compare as u64,sampler.linear as u64]);
+                    q.resize(22,u64::MAX);
+                    compare!(gv_objects_sampler,q,expected,0);
+                }
+            }
+        }
+    }
+}

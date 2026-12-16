@@ -1,0 +1,5 @@
+pub fn test_gv_objects_desc_capacity() -> bool:
+	var a: FixedArray[u64, 21]=fixed_new()
+	if gv_objects_sampler(edit q: a.as_mut_slice())!=3: return false
+	if gv_objects_texture(edit q: a.as_mut_slice().take_mut(20))!=3: return false
+	return gv_objects_view(edit q: a.as_mut_slice().take_mut(17))==3

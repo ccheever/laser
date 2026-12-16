@@ -1,0 +1,25 @@
+fn gv_objects_new(kind, index: u32) -> GvObject:
+	return GvObject(kind:, index:, generation: 1, refs: 0, native: 4294967296+as_u64(index), payload: 9)
+
+@export_abi
+pub fn gv_objects_lookup_trace(edit q: Slice[u64]) -> u32:
+	facets fuel
+	var live: Arena[GvObjectEntry]=arena_new(0)
+	var staged: Arena[GvObjectEntry]=arena_new(0)
+	var nodes: Arena[GvObject]=arena_new(0)
+	var links: Arena[GvObjectsEdge]=arena_new(0)
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let kind=as_u32(q[0])
+	let index=as_u32(q[1])
+	for i in 0..<4:
+		var obj=gv_objects_new(kind:, index: 0)
+		if i==1:
+			obj.kind=(kind+1)%10
+			obj.index=index
+		if i==2: obj.index=as_u32(q[2])
+		if i==3: obj.index=4294967295
+		if gv_objects_stage(edit staged:, edit nodes:, edit links:, generation: 1, item: obj, dependencies: empty.as_slice().take(0))!=0: return 3
+		if i==1:
+			if gv_objects_commit(edit live:, edit staged:, generation: 1)!=0: return 3
+	q[3]=as_u64(gv_objects_get(live:, staged:, kind:, index:))
+	return 0

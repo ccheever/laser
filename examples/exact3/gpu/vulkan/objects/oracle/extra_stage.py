@@ -10,4 +10,13 @@ def stage(crate):
     tr = (crate/"src/ffi/transient.rs").read_text()
     source = source.replace("// allocation methods",mem[mem.index("    pub fn buffer("):mem.index("    pub fn set_layout(")])
     source = source.replace("// transient implementation","use super::*;\n"+tr[tr.index("pub(crate) fn select_lazily"):tr.index("#[cfg(test)]\nmod tests")])
+    source = source.replace("// resources get",res[res.index("pub(super) struct Resources"):res.index("macro_rules! resources")].replace("pub(super) struct","struct"))
+    profile = (crate/"src/profile.rs").read_text()
+    start = profile.index("pub(super) fn clamp_anisotropy")
+    source = source.replace("// clamp",profile[start:profile.index("\n    }",start)+6].replace("pub(super) ",""))
+    source = source.replace("// image and sampler",res[res.index("pub(super) enum TextureImage"):res.index("pub(super) struct GroupLayout")])
+    batch = res[res.index("type Compiled ="):res.index("fn reads_constant")]
+    batch += res[res.index("pub(super) struct Unstaged"):res.index("/// Compiles the waiting")]
+    batch += res[res.index("type Waiting ="):res.index("/// What a batch made where")]
+    source = source.replace("// batch methods",batch)
     return source

@@ -2,3 +2,6 @@ objects.lsrk
 hash.lsrk
 render_pass.lsrk
 memory.lsrk
+cache.lsrk
+table.lsrk
+texture.lsrk

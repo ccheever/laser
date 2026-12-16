@@ -51,3 +51,32 @@ EXACT_SPIRV_VAL”. All three gaps prevent rung 3. Earlier staging failures
 came from mixed stdout and stderr and from applying a workspace-only
 wrapper to a dependency outside that workspace. Separate the streams and
 pass the generated crate when compiling Vulkan in either graph.
+
+## Table and cache ownership
+
+The K table allocates nodes, reserves dependency edges before publishing,
+keeps them across uncertain submission and lets the queue drain only
+completed holdings. The Rust lookup fixture puts the actual Resources::get
+over integer payloads for all ten namespaces. Private K tests cover
+generation refusal, capacity restoration and two pipelines sharing a
+layout. The latter caught an early-release mutation. Full frame table
+commit also needs device changes and the queue owner's publication gate.
+
+The cache uses ordered rows and compact variable-length key blocks in
+arenas. Removing the block also removes its view references. This trades
+the Rust reverse map for a scan on retirement. The Rust Cache and Passes
+run unchanged with a recording encoder. Six histories compare per-operation
+counts and framebuffer identities, including the two-view and over-bound
+patterns of repair_tests, duplicate raw views, aborted hits and resolves.
+These are projected cache histories. Pixel readback, loss and fixture shader
+validation remain unobserved. One mutated rollback loop timed out after
+120 seconds when it continued popping an empty arena. A counted rollback
+replaced it. The two equivalent compaction mutations are in the TSV.
+
+## Texture and sampler descriptors
+
+The original constructors capture ash image, subresource and sampler fields
+at the context boundary. K consumes the lead's wire conversions and profile
+clamp. Compare extent, presentation usage, sampled versus attachment alias,
+explicit mip views, array semantics, anisotropy bits and filtering. The
+sampler input is an admitted u8, so widening through f64 is exact.
