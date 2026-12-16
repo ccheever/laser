@@ -1258,3 +1258,15 @@ inputs. Please scope the next receipt to the shared K files,
 providers and scripts actually consumed. Keep checking those inputs
 and the mutation result hashes. Do not sweep unchanged K for this
 bookkeeping change.
+
+### Standalone receipt replay
+
+From the hybrid directory, use `python3 oracle/standalone.py GROUP`
+for lead, flight, effects, media, text, colours and delta. See the
+[standalone inputs](oracle/standalone/README.md) for the exact driver
+revisions. The parent stages these automatically during `./check.sh`.
+Running a child directly against the changed parent can trip a
+whole-file digest or trigger an unnecessary sweep. The original
+receipts and all child scripts remain unchanged. Both the single
+and paired K releases must match byte for byte across staging.
+Please notify the lead when a narrower receipt supersedes a pin.
