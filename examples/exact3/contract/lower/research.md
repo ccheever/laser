@@ -1745,3 +1745,46 @@ Wasm sites certified. See linked_style_3214567e. This tests the
 handoff on literal colors after substitution. The Rust adapter still
 uses the existing style service. The atoms/style.rs ledger stays
 partial pending full checked expression and color integration.
+
+## Lowering decisions and retained asset data, 2026-12-16
+
+The 03cc742837 ledger still has 49 partial paths. The six new service
+modules publish seven boundaries in descending waiting-line order after
+the requests in NEEDS.md. They leave the group's adoption work and
+all original claims unchanged. See EXPORTS.md for sibling imports.
+
+| Module | Native parity and Wasm cases each | Contract refusals | Capacity cases | Wasm Lean | Mutations refused directly + additional | Equivalent |
+|---|---:|---:|---:|---:|---:|---:|
+| row_check | 6 | 4 | 1 | 62/70 | 37 + 3 | 0 |
+| equality | 4 | 2 | 1 | 105/152 | 38 + 2 | 0 |
+| component_names | 4 | 1 | 1 | 157/217 | 40 + 0 | 0 |
+| asset_windows | 6 | 1 | 1 | 102/151 | 37 + 1 | 2 |
+| asset_catalog | 4 | 2 | 1 | 72/100 | 37 + 3 | 0 |
+| asset_read | 4 | 1 | 1 | 97/119 | 34 + 5 | 1 |
+
+All 28 cases passed on each target. Each production module received 40
+seeds. The failed-allocation and contract probes ran in separate Wasm
+builds. All 240 seeds finished. The two window comparisons have identical
+effects on the added equality case. Replaying all three possible sites
+of the error-bound mutation in asset_read isolated the third. The
+underlying assets reader rejects that same invalid class before state
+changes. See mutation-survivors.tsv and the per-file hashes in
+evidence.json. Earlier unchanged modules keep their own campaigns.
+
+The row job uses the original design_rows service, including defer on
+an unreadable ancestor and first error publication against physical
+styles. The comparison job consumes the component projections and
+retains a syntax equality request for each candidate pair. Package
+membership and export checks use different inputs. The naming checks
+include the component group's sixteen spelling vectors.
+
+The asset index keeps distinct ordinal domains for bare names, SF
+symbols, usage, refusal, targets and four font lookups. The window
+reader can lend a selected subrange, a complete row prefix or a UTF-8
+prefix. Its provider must retain the backing storage. The separate file
+reader uses the actual assets descriptor protocol, records returned
+page IDs in K and transfers the accumulated result only after close.
+These module tests use deterministic provider replies. Live file and
+builder integration, canonical name interning, font observations and
+streaming consumers for wide assets remain with the corresponding
+producers. The frozen 143-record schema is unchanged.
