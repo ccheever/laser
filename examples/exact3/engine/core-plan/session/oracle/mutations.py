@@ -1221,3 +1221,16 @@ EDITS.update({
     "carry_slot_reset": ("else if not reply: request=8", "else if not reply: request=9"),
     "carry_slot_live": ("else: request=7\n\telse: return 10", "else: request=8\n\telse: return 10"),
 })
+
+EDITS.update({
+    "boot_step_guard": ("if pos==cut and cursor[3]==0", "if pos!=cut and cursor[3]==0"),
+    "boot_step_refusal": ("if reply==3:\n\t\t\tcursor[0]=10", "if reply==2:\n\t\t\tcursor[0]=10"),
+    "boot_step_ask": ("if phase==3 and reply==2:\n\t\t\tif kept", "if phase==3 and reply==1:\n\t\t\tif kept"),
+    "boot_step_kept": ("if kept: request=4", "if not kept: request=4"),
+    "boot_step_fallback": ("else if carry and not guarded: request=6", "else if carry: request=6"),
+    "boot_step_replace": ("if phase==4 and reply==2: request=5", "if phase==4 and reply==2: request=0"),
+    "boot_step_carry": ("if phase==4 or phase==5:", "if phase==4:"),
+    "boot_step_apply": ("if phase==6 and reply==2: request=7", "if phase==6 and reply==2: request=0"),
+    "boot_step_dispatch": ("if data and index>=derives:", "if data and index>derives:"),
+    "boot_step_id": ("cursor[2]=index-derives", "cursor[2]=index"),
+})

@@ -2395,3 +2395,14 @@ an unreported fresh slot and a reported reset. The adapter takes
 the data group's existing type projection and the two K checks
 from data/terminal_reload.lsrk. The host still lends plan rows and
 owns the final old and new values and the public report buffers.
+
+## Guarded and unguarded root execution
+
+The reference runs the entire guarded and ordinary dispatch branch
+from mount.rs. Real instruction decoding detects a read of the router.
+Recording providers capture the ordered derive, guard, question and
+resource calls, the first failure, each final graph value and the
+number of carried values. Questions can skip or ask. Kept values
+apply in both plans. Only an unguarded boot can overwrite one with
+a carried value. The K executor consumes the existing partition and
+issues the guard once even with zero vertices.

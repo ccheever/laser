@@ -1568,3 +1568,16 @@ matching name ends the search. Requests 5 and 6 take the structural
 compatibility and conformance replies, in order. Result 7 installs
 the old value and reports a carry, 8 reports a reset and 9 keeps
 the initializer without reporting. An invalid cursor returns 10.
+
+## Boot execution
+
+Pass the ordered vertices and cut from cp_session_boot_order to
+cp_session_boot_step. Without guards pass the original vertices
+and u64::MAX. Start with four zero cursor words and reply zero.
+The cursor stores the request, next position, current derive or
+resource id, and whether the guard was issued. Return 1 requests
+guard enforcement, 2 a derive and 3 a resource question. Returns
+4 and 6 request a kept and a carried lookup. Returns 5 and 7
+install the result, with 7 also recording the carry. Reply 1 on
+success or a miss, 2 for Ask or a match and 3 on failure. Return
+8 indicates misuse, 9 completes and 10 propagates the saved fault.

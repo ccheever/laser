@@ -1,0 +1,49 @@
+// Consume the partition produced by cp_session_boot_order. Cut is
+// u64::MAX for a plan without guards. Even an empty guarded plan
+// enforces its guards once. A reload seed only applies without guards.
+// The cursor holds request, next position, current id and guard status.
+pub fn cp_session_boot_step(data, kept, carry: bool, derives, cut: u64, order: Slice[u64], reply: u32, edit cursor: Slice[u64]) -> u32:
+	facets no_gc
+	let guarded=cut!=0xffffffffffffffff
+	let size=as_u64(order.len)
+	if cursor.len!=4 or (guarded and cut>size): return 8
+	let phase=cursor[0]
+	let pos=cursor[1]
+	if pos>size or phase>7 or cursor[3]>1: return 8
+	if phase==0:
+		if reply!=0 or pos!=0 or cursor[3]!=0: return 8
+	else:
+		if reply==0 or reply>3: return 8
+		if reply==3:
+			cursor[0]=10
+			return 10
+		if reply==2 and phase!=3 and phase!=4 and phase!=6: return 8
+		// All resource callbacks share the same index. A successful
+		// carried match replaces any kept value already installed.
+		var request: u64=0
+		if phase==3 and reply==2:
+			if kept: request=4
+			else if carry and not guarded: request=6
+		else if phase==4 and reply==2: request=5
+		else if phase==4 or phase==5:
+			if carry and not guarded: request=6
+		else if phase==6 and reply==2: request=7
+		if request!=0:
+			cursor[0]=request
+			return as_u32(request)
+	if pos==cut and cursor[3]==0:
+		cursor[0]=1
+		cursor[3]=1
+		return 1
+	if pos==size:
+		cursor[0]=9
+		return 9
+	let index=order[as_u32(pos)]
+	cursor[1]+=1
+	if data and index>=derives:
+		cursor[0]=3
+		cursor[2]=index-derives
+		return 3
+	cursor[0]=2
+	cursor[2]=index
+	return 2

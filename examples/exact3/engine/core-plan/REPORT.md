@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,122 production K lines. The index handoff preserves 1,770
+with 5,171 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2434,3 +2434,13 @@ one equivalent lower bound, recorded in the survivor ledger.
 The local merge through 31a620780c left group claims and the
 compiler notes unchanged. All 517 K files and four adapter copies
 still match upstream.
+
+## Root boot execution
+
+The new boot probe adds 2,112 observations. The focused run passed
+17/17 and refused all ten seeds. Native and wasm32 passed 829/829
+over 42,751 default and 90 AppKit observations. LEAN approved
+10,085/14,020 wasm32 sites. Rust metadata compiled with 15 warnings.
+The new adapter replaces the plain loop and guarded macro with one
+K cursor. Mount remains partial while typed graph installation and
+evaluation have Rust providers.

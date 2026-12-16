@@ -400,6 +400,31 @@ fn original<const CARRY:bool>(p:&Plan,mut carry:Option<&mut Seed>)->Value{
 }
 """)
     shutil.copy(Path(__file__).with_name("carry_slot.rs"), work)
+    first = mount_pin.index("    if state.route_guards.is_empty() {")
+    last = mount_pin.index("\n    for (i, row) in p.slots.iter().enumerate()", first)
+    (work / "original_boot_step.rs").write_text("""
+fn original<const DATA:bool,const CARRY:bool>(p:&Plan,mode:u64)->[u64;5]{
+    const SELECT:u32=0;
+    p.log.set(0);
+    let mut state=State{route_guards:if p.flags&1!=0 {vec![0]}else{vec![]},
+        graph:Graph{slots:[Slot{value:0},Slot{value:0}]}};
+    let kept_seed=(p.flags&2!=0).then_some(&Kept);
+    let mut seed=Seed{carry:(),report:Report{carried_resources:0}};
+    let mut carry=(p.flags&8!=0).then_some(&mut seed);
+    let root_order:Vec<usize>=match mode{1=>vec![0,1],2=>vec![],3=>vec![3,1,0,2],_=>vec![0,2,3,1]};
+    let mut questions=Questions::new();
+    let changes=();
+    let mut journal=();
+    let core=&mut ();
+    let result=(||->Result<(),u64>{
+""" + mount_pin[first:last] + """
+        Ok(())
+    })();
+    [result.err().unwrap_or(0),p.log.get(),state.graph.slots[0].value,state.graph.slots[1].value,
+     seed.report.carried_resources]
+}
+""")
+    shutil.copy(Path(__file__).with_name("boot_step.rs"), work)
     design=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/hooks.rs").read_text()
     first=design.index("                if let Some((id, ctx)) = self.occurrence(slot)", design.index("    pub fn replace_design_plan("))
     last=design.index("                let order = reader.child_order(slot);",first)

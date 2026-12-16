@@ -1008,33 +1008,9 @@ mod carried_types {
 
 
 def install_boot_order(path):
-    # Both guarded phases use the same Rust callbacks. K has already
-    # decided which side of the guard each vertex belongs to.
-    source = path.read_text()
-    start = source.index("        let mut deferred_derives = BTreeSet::new();")
-    middle = source.index("        // Phase 2: enforce route guards", start)
-    final = source.index("        for index in deferred_order {", middle)
-    end = source.index("\n    }\n    for (i, row) in p.slots.iter().enumerate()", final)
-    phase = source[final:end]
-    assert phase.count("for index in deferred_order {") == 1
-    execute = phase.replace("for index in deferred_order {",
-                            "for &id in phase {\n            let index = usize::try_from(id).unwrap();")
-    # Keep one copy of the callback code in a local macro. Both
-    # invocations access the same borrowed graph and question book.
-    begin = """        let (ordered, cut) = port::boot_order(
-            p, DATA, router_slot_idx, hold_slot_idx, &guard_res, root_order,
-        );
-        macro_rules! evaluate_roots {
-            ($phase:expr) => {{
-                let phase: &[u64] = $phase;
-"""
-    finish = """
-            }};
-        }
-        evaluate_roots!(&ordered[..cut]);
-"""
-    path.write_text(source[:start]+begin+execute+finish+source[middle:final]
-                    +"        evaluate_roots!(&ordered[cut..]);"+source[end:])
+    replace(path, "    if state.route_guards.is_empty() {",
+            "\n    for (i, row) in p.slots.iter().enumerate()",
+            Path(__file__).with_name("boot_step.rs").read_text().rstrip())
 
 
 def install_forward(state, directory):

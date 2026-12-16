@@ -1,0 +1,71 @@
+fn cp_boot_step_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let flags=msg[0]
+	let refuse=msg[1]
+	let mode=msg[2]
+	var order: FixedArray[u64,4]=fixed_new()
+	order[1]=2
+	order[2]=3
+	order[3]=1
+	var width: u32=4
+	if mode==1:
+		width=2
+		order[1]=1
+	if mode==2: width=0
+	var cut: u64=0xffffffffffffffff
+	if (flags&1)!=0: cut=as_u64(width)/2
+	if mode==3:
+		if (flags&1)==0:
+			order[0]=3
+			order[1]=1
+			order[2]=0
+			order[3]=2
+		else:
+			order[2]=3
+			order[3]=1
+	var c: FixedArray[u64,4]=fixed_new()
+	var reply: u32=0
+	for i in 0..<5: msg[i]=0
+	for i in 0..<16:
+		let request=cp_session_boot_step(data: mode!=1, kept: (flags&2)!=0, carry: (flags&12)==12, derives: 2, cut:, order: order.as_slice().take(width), reply:, edit cursor: c.as_mut_slice())
+		let id=c[2]
+		if id>1: return 8
+		var event: u64=0
+		reply=1
+		if request==1: event=5
+		else if request==2: event=1+id
+		else if request==3:
+			event=3+id
+			if (flags&(as_u64(64)<<as_u32(id)))!=0: reply=2
+		else if request==4:
+			event=6+id
+			if (flags&16)!=0: reply=2
+		else if request==5: msg[2+as_u32(id)]=10+id
+		else if request==6:
+			event=8+id
+			if (flags&32)!=0: reply=2
+		else if request==7:
+			msg[2+as_u32(id)]=20+id
+			msg[4]+=1
+		else if request==9: return 0
+		else if request==10:
+			msg[0]=msg[1]&15
+			return 0
+		else: return 8
+		if event!=0:
+			msg[1]=msg[1]*16+event
+			if event==refuse: reply=3
+	return 8
+
+pub fn test_cp_boot_step_invalid() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,4]=fixed_new()
+	var one: FixedArray[u64,1]=fixed_new()
+	one[0]=0x100000003
+	if cp_session_boot_step(data: true, kept: false, carry: false, derives: 2, cut: 2, order: one.as_slice(), reply: 0, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_boot_step(data: true, kept: false, carry: false, derives: 2, cut: 1, order: one.as_slice(), reply: 0, edit cursor: c.as_mut_slice())!=3: return false
+	if c[2]!=0x100000001: return false
+	if cp_session_boot_step(data: true, kept: false, carry: false, derives: 2, cut: 1, order: one.as_slice(), reply: 1, edit cursor: c.as_mut_slice())!=1: return false
+	if cp_session_boot_step(data: true, kept: false, carry: false, derives: 2, cut: 1, order: one.as_slice(), reply: 2, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_boot_step(data: true, kept: false, carry: false, derives: 2, cut: 1, order: one.as_slice(), reply: 1, edit cursor: c.as_mut_slice())!=9: return false
+	return cp_session_boot_step(data: true, kept: false, carry: false, derives: 2, cut: 1, order: one.as_slice(), reply: 1, edit cursor: c.as_mut_slice())==8
