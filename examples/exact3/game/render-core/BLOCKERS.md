@@ -21,6 +21,65 @@ the actual production graph.
 * The Rust development suite requires Bun 1.4.5 and the other test
   programs built together. See REPORT.md for the original failures.
 
+### Current boundaries on 3214567e
+
+The earlier plain record import and edit errors are resolved.
+The following independent files still fail with
+`laser build FILE.lsrk --target=wasm32 --lean --release -o out.wasm`.
+
+```text
+// option.lsrk
+pub sum Key:
+	Missing
+	Found(at: u32)
+
+pub fn id(k: Key) -> Key:
+	return k
+```
+
+LSR0105 requires a private payload sum. Keep a match and its private
+sum together or pass checked numeric tags across a public boundary.
+
+```text
+// flags.lsrk
+pub record Flag:
+	flag: bool
+
+pub fn first(rows: Slice[Flag]) -> bool:
+	if rows.len==0: return false
+	return rows[0].flag
+```
+
+LSR1003 requires fixed-width numeric rows. Joining alone cannot
+solve that. Use u8 and check the tag or pass one Flag at a time.
+
+```text
+// loan.lsrk
+pub fn size(edit slots: Arena[u32]) -> u32:
+	return slots.len
+```
+
+A Wasm root cannot export an arena. Keep this function in a sibling
+or remove pub in the scratch join. The host lends rows to the entry.
+The renderer still joins private helpers called from other files.
+A reduction of that dependency is below.
+
+```text
+// storage.lsrk
+fn offset(p: u32) -> u32:
+	return p
+
+// stage.lsrk
+from "storage.lsrk" import offset
+pub fn end(p: u32) -> u32:
+	return offset(p)
+```
+
+LSR0203 reports no public symbol and LSR0102 reports an unknown
+function. The production example is rc_key_offset in keys/keys.lsrk, used by
+keys/prepared.lsrk. Keep the private helper and its users together
+until the provider publishes a public entry.
+
 ### Shared arguments on dc92ac9
 
 The Rust `schedule.rs` builder accepts a rectangle and `depth_fit.rs`

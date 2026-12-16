@@ -1668,3 +1668,14 @@ handle and shader-key tests. The [provider run](shared/providers.json)
 passed 35 tests on each of native O3, ASan with UBSan, Pilot and
 Wasm. These providers stay outside the renderer measurements until
 the corresponding consumers take ownership of the loans.
+
+## Shared row imports on 3214567e
+
+The ABI copy test only imported declarations. To measure the actual
+module boundary, oracle/loans.py now builds three modules. The outer
+entry calls an imported function per type with one read slice and one
+mutable slice. Both import the same frozen declaration. The unchanged
+native and Wasm clients accepted 98 copies and checked 484 fields and
+196 short calls on each target. Lean approved all 392 sites. These
+functions need no concatenation. Keep the tests separate from the
+production join. No performance or coverage claim changes.
