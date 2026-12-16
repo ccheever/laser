@@ -10,6 +10,9 @@ fn row(name: &str, v: Vec<u32>) {
 fn main() {
     for i in 0..256u32 {
         let b = |n: u32| i & (1 << n) != 0;
+        let mut v = vec![i];
+        v.extend(phase(b(0), b(1), b(2), b(3), b(4), b(5), u64::from(i)));
+        row("phase", v);
         let mut r = Renderer { seats: Seats(None) };
         let seat = Seat {
             presentation: None,

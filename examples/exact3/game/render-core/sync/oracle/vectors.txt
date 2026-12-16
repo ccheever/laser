@@ -1,513 +1,769 @@
+phase 20 0 7 1 1
 seat 16 0 0 1
 subscription 32 0 0 0 1 2 0 0
+phase 20 1 0 1 1
 seat 16 1 1 1
 subscription 32 1 0 1 0 1 1 1
+phase 20 2 7 1 1
 seat 16 2 2 1
 subscription 32 2 0 0 1 2 0 0
+phase 20 3 3 1 1
 seat 16 3 1 1
 subscription 32 3 0 1 1 1 1 1
+phase 20 4 7 1 1
 seat 16 4 2 1
 subscription 32 4 0 0 1 2 0 0
+phase 20 5 1 1 1
 seat 16 5 1 1
 subscription 32 5 0 1 0 2 1 1
+phase 20 6 7 1 1
 seat 16 6 2 1
 subscription 32 6 0 0 1 2 0 0
+phase 20 7 3 1 1
 seat 16 7 1 1
 subscription 32 7 0 1 1 2 1 1
+phase 20 8 7 1 1
 seat 16 8 2 1
 subscription 32 8 1 0 1 2 0 0
+phase 20 9 1 1 1
 seat 16 9 1 1
 subscription 32 9 1 0 1 2 0 0
+phase 20 10 7 1 1
 seat 16 10 2 1
 subscription 32 10 1 0 1 2 0 0
+phase 20 11 3 1 1
 seat 16 11 1 1
 subscription 32 11 1 0 1 2 0 0
+phase 20 12 7 1 1
 seat 16 12 2 1
 subscription 32 12 1 0 1 2 0 0
+phase 20 13 1 1 1
 seat 16 13 1 1
 subscription 32 13 1 0 1 2 0 0
+phase 20 14 7 1 1
 seat 16 14 2 1
 subscription 32 14 1 0 1 2 0 0
+phase 20 15 3 1 1
 seat 16 15 1 1
 subscription 32 15 1 0 1 2 0 0
+phase 20 16 7 1 1
 seat 16 16 2 1
 subscription 32 16 1 0 1 2 1 1
+phase 20 17 0 1 1
 seat 16 17 1 0
 subscription 32 17 1 0 1 2 1 1
+phase 20 18 7 1 1
 seat 16 18 2 1
 subscription 32 18 1 0 1 2 1 1
+phase 20 19 3 1 1
 seat 16 19 1 0
 subscription 32 19 1 0 1 2 1 1
+phase 20 20 7 0 1
 seat 16 20 2 1
 subscription 32 20 1 0 1 2 1 1
+phase 20 21 1 0 1
 seat 16 21 1 1
 subscription 32 21 1 0 1 2 1 1
+phase 20 22 7 0 1
 seat 16 22 2 1
 subscription 32 22 1 1 1 2 0 0
+phase 20 23 3 0 1
 seat 16 23 1 1
 subscription 32 23 1 1 1 2 2 1
+phase 20 24 7 1 1
 seat 16 24 2 1
 subscription 32 24 1 0 1 2 1 1
+phase 20 25 1 1 1
 seat 16 25 1 1
 subscription 32 25 1 0 1 2 1 1
+phase 20 26 7 1 1
 seat 16 26 2 1
 subscription 32 26 1 0 1 2 1 1
+phase 20 27 3 1 1
 seat 16 27 1 1
 subscription 32 27 1 0 1 2 1 1
+phase 20 28 7 0 1
 seat 16 28 2 1
 subscription 32 28 1 0 1 2 1 1
+phase 20 29 1 0 1
 seat 16 29 1 1
 subscription 32 29 1 0 1 2 1 1
+phase 20 30 7 0 1
 seat 16 30 2 1
 subscription 32 30 1 1 1 2 0 0
+phase 20 31 3 0 1
 seat 16 31 1 1
 subscription 32 31 1 1 1 2 2 1
+phase 20 32 7 1 33
 seat 16 32 0 1
 subscription 32 32 1 0 1 2 2 1
+phase 20 33 0 1 34
 seat 16 33 1 2
 subscription 32 33 1 0 1 2 2 1
+phase 20 34 7 1 35
 seat 16 34 2 1
 subscription 32 34 1 0 1 2 2 1
+phase 20 35 3 1 36
 seat 16 35 1 1
 subscription 32 35 1 0 1 2 2 1
+phase 20 36 7 1 37
 seat 16 36 2 1
 subscription 32 36 1 0 1 2 2 1
+phase 20 37 1 1 38
 seat 16 37 1 2
 subscription 32 37 1 0 1 2 2 1
+phase 20 38 7 1 39
 seat 16 38 2 1
 subscription 32 38 1 1 1 2 1 1
+phase 20 39 3 1 40
 seat 16 39 1 1
 subscription 32 39 1 1 1 2 3 1
+phase 20 40 7 1 41
 seat 16 40 2 1
 subscription 32 40 1 0 1 2 2 1
+phase 20 41 1 1 42
 seat 16 41 1 1
 subscription 32 41 1 0 1 2 2 1
+phase 20 42 7 1 43
 seat 16 42 2 1
 subscription 32 42 1 0 1 2 2 1
+phase 20 43 3 1 44
 seat 16 43 1 1
 subscription 32 43 1 0 1 2 2 1
+phase 20 44 7 1 45
 seat 16 44 2 1
 subscription 32 44 1 0 1 2 2 1
+phase 20 45 1 1 46
 seat 16 45 1 1
 subscription 32 45 1 0 1 2 2 1
+phase 20 46 7 1 47
 seat 16 46 2 1
 subscription 32 46 1 1 1 2 1 1
+phase 20 47 3 1 48
 seat 16 47 1 1
 subscription 32 47 1 1 1 2 3 1
+phase 20 48 7 1 49
 seat 16 48 2 1
 subscription 32 48 0 0 1 2 0 0
+phase 20 49 0 1 50
 seat 16 49 1 1
 subscription 32 49 0 1 0 1 1 1
+phase 20 50 7 1 51
 seat 16 50 2 1
 subscription 32 50 0 0 1 2 0 0
+phase 20 51 3 1 52
 seat 16 51 1 1
 subscription 32 51 0 1 1 1 1 1
+phase 20 52 7 0 53
 seat 16 52 2 1
 subscription 32 52 0 0 1 2 0 0
+phase 20 53 1 0 54
 seat 16 53 1 1
 subscription 32 53 0 1 0 2 1 1
+phase 20 54 7 0 55
 seat 16 54 2 1
 subscription 32 54 0 0 1 2 0 0
+phase 20 55 3 0 56
 seat 16 55 1 1
 subscription 32 55 0 1 1 2 1 1
+phase 20 56 7 1 57
 seat 16 56 2 1
 subscription 32 56 1 0 1 2 0 0
+phase 20 57 1 1 58
 seat 16 57 1 0
 subscription 32 57 1 0 1 2 0 0
+phase 20 58 7 1 59
 seat 16 58 2 1
 subscription 32 58 1 0 1 2 0 0
+phase 20 59 3 1 60
 seat 16 59 1 0
 subscription 32 59 1 0 1 2 0 0
+phase 20 60 7 0 61
 seat 16 60 2 1
 subscription 32 60 1 0 1 2 0 0
+phase 20 61 1 0 62
 seat 16 61 1 1
 subscription 32 61 1 0 1 2 0 0
+phase 20 62 7 0 63
 seat 16 62 2 1
 subscription 32 62 1 0 1 2 0 0
+phase 20 63 3 0 64
 seat 16 63 1 1
 subscription 32 63 1 0 1 2 0 0
+phase 20 64 7 1 1
 seat 16 64 0 1
 subscription 32 64 1 0 1 2 1 1
+phase 20 65 0 1 1
 seat 16 65 1 1
 subscription 32 65 1 0 1 2 1 1
+phase 20 66 7 1 1
 seat 16 66 2 1
 subscription 32 66 1 0 1 2 1 1
+phase 20 67 3 1 1
 seat 16 67 1 1
 subscription 32 67 1 0 1 2 1 1
+phase 20 68 7 1 1
 seat 16 68 2 1
 subscription 32 68 1 0 1 2 1 1
+phase 20 69 1 1 1
 seat 16 69 1 1
 subscription 32 69 1 0 1 2 1 1
+phase 20 70 7 1 1
 seat 16 70 2 1
 subscription 32 70 1 1 1 2 0 0
+phase 20 71 3 1 1
 seat 16 71 1 1
 subscription 32 71 1 1 1 2 2 1
+phase 20 72 7 1 1
 seat 16 72 2 1
 subscription 32 72 1 0 1 2 1 1
+phase 20 73 1 1 1
 seat 16 73 1 2
 subscription 32 73 1 0 1 2 1 1
+phase 20 74 7 1 1
 seat 16 74 2 1
 subscription 32 74 1 0 1 2 1 1
+phase 20 75 3 1 1
 seat 16 75 1 1
 subscription 32 75 1 0 1 2 1 1
+phase 20 76 7 1 1
 seat 16 76 2 1
 subscription 32 76 1 0 1 2 1 1
+phase 20 77 1 1 1
 seat 16 77 1 2
 subscription 32 77 1 0 1 2 1 1
+phase 20 78 7 1 1
 seat 16 78 2 1
 subscription 32 78 1 1 1 2 0 0
+phase 20 79 3 1 1
 seat 16 79 1 1
 subscription 32 79 1 1 1 2 2 1
+phase 20 80 7 1 1
 seat 16 80 2 1
 subscription 32 80 1 0 1 2 2 1
+phase 20 81 0 1 1
 seat 16 81 1 1
 subscription 32 81 1 0 1 2 2 1
+phase 20 82 7 1 1
 seat 16 82 2 1
 subscription 32 82 1 0 1 2 2 1
+phase 20 83 3 1 1
 seat 16 83 1 1
 subscription 32 83 1 0 1 2 2 1
+phase 20 84 7 0 1
 seat 16 84 2 1
 subscription 32 84 1 0 1 2 2 1
+phase 20 85 1 0 1
 seat 16 85 1 1
 subscription 32 85 1 0 1 2 2 1
+phase 20 86 7 0 1
 seat 16 86 2 1
 subscription 32 86 1 1 1 2 1 1
+phase 20 87 3 0 1
 seat 16 87 1 1
 subscription 32 87 1 1 1 2 3 1
+phase 20 88 7 1 1
 seat 16 88 2 1
 subscription 32 88 1 0 1 2 2 1
+phase 20 89 1 1 1
 seat 16 89 1 1
 subscription 32 89 1 0 1 2 2 1
+phase 20 90 7 1 1
 seat 16 90 2 1
 subscription 32 90 1 0 1 2 2 1
+phase 20 91 3 1 1
 seat 16 91 1 1
 subscription 32 91 1 0 1 2 2 1
+phase 20 92 7 0 1
 seat 16 92 2 1
 subscription 32 92 1 0 1 2 2 1
+phase 20 93 1 0 1
 seat 16 93 1 1
 subscription 32 93 1 0 1 2 2 1
+phase 20 94 7 0 1
 seat 16 94 2 1
 subscription 32 94 1 1 1 2 1 1
+phase 20 95 3 0 1
 seat 16 95 1 1
 subscription 32 95 1 1 1 2 3 1
+phase 20 96 7 1 97
 seat 16 96 0 1
 subscription 32 96 0 0 1 2 0 0
+phase 20 97 0 1 98
 seat 16 97 1 0
 subscription 32 97 0 1 0 1 1 1
+phase 20 98 7 1 99
 seat 16 98 2 1
 subscription 32 98 0 0 1 2 0 0
+phase 20 99 3 1 100
 seat 16 99 1 0
 subscription 32 99 0 1 1 1 1 1
+phase 20 100 7 1 101
 seat 16 100 2 1
 subscription 32 100 0 0 1 2 0 0
+phase 20 101 1 1 102
 seat 16 101 1 1
 subscription 32 101 0 1 0 2 1 1
+phase 20 102 7 1 103
 seat 16 102 2 1
 subscription 32 102 0 0 1 2 0 0
+phase 20 103 3 1 104
 seat 16 103 1 1
 subscription 32 103 0 1 1 2 1 1
+phase 20 104 7 1 105
 seat 16 104 2 1
 subscription 32 104 1 0 1 2 0 0
+phase 20 105 1 1 106
 seat 16 105 1 1
 subscription 32 105 1 0 1 2 0 0
+phase 20 106 7 1 107
 seat 16 106 2 1
 subscription 32 106 1 0 1 2 0 0
+phase 20 107 3 1 108
 seat 16 107 1 1
 subscription 32 107 1 0 1 2 0 0
+phase 20 108 7 1 109
 seat 16 108 2 1
 subscription 32 108 1 0 1 2 0 0
+phase 20 109 1 1 110
 seat 16 109 1 1
 subscription 32 109 1 0 1 2 0 0
+phase 20 110 7 1 111
 seat 16 110 2 1
 subscription 32 110 1 0 1 2 0 0
+phase 20 111 3 1 112
 seat 16 111 1 1
 subscription 32 111 1 0 1 2 0 0
+phase 20 112 7 1 113
 seat 16 112 2 1
 subscription 32 112 1 0 1 2 1 1
+phase 20 113 0 1 114
 seat 16 113 1 2
 subscription 32 113 1 0 1 2 1 1
+phase 20 114 7 1 115
 seat 16 114 2 1
 subscription 32 114 1 0 1 2 1 1
+phase 20 115 3 1 116
 seat 16 115 1 1
 subscription 32 115 1 0 1 2 1 1
+phase 20 116 7 0 117
 seat 16 116 2 1
 subscription 32 116 1 0 1 2 1 1
+phase 20 117 1 0 118
 seat 16 117 1 2
 subscription 32 117 1 0 1 2 1 1
+phase 20 118 7 0 119
 seat 16 118 2 1
 subscription 32 118 1 1 1 2 0 0
+phase 20 119 3 0 120
 seat 16 119 1 1
 subscription 32 119 1 1 1 2 2 1
+phase 20 120 7 1 121
 seat 16 120 2 1
 subscription 32 120 1 0 1 2 1 1
+phase 20 121 1 1 122
 seat 16 121 1 1
 subscription 32 121 1 0 1 2 1 1
+phase 20 122 7 1 123
 seat 16 122 2 1
 subscription 32 122 1 0 1 2 1 1
+phase 20 123 3 1 124
 seat 16 123 1 1
 subscription 32 123 1 0 1 2 1 1
+phase 20 124 7 0 125
 seat 16 124 2 1
 subscription 32 124 1 0 1 2 1 1
+phase 20 125 1 0 126
 seat 16 125 1 1
 subscription 32 125 1 0 1 2 1 1
+phase 20 126 7 0 127
 seat 16 126 2 1
 subscription 32 126 1 1 1 2 0 0
+phase 20 127 3 0 128
 seat 16 127 1 1
 subscription 32 127 1 1 1 2 2 1
+phase 20 128 7 1 1
 seat 16 128 0 1
 subscription 32 128 1 0 1 2 2 1
+phase 20 129 0 1 1
 seat 16 129 1 1
 subscription 32 129 1 0 1 2 2 1
+phase 20 130 7 1 1
 seat 16 130 2 1
 subscription 32 130 1 0 1 2 2 1
+phase 20 131 3 1 1
 seat 16 131 1 1
 subscription 32 131 1 0 1 2 2 1
+phase 20 132 7 1 1
 seat 16 132 2 1
 subscription 32 132 1 0 1 2 2 1
+phase 20 133 1 1 1
 seat 16 133 1 1
 subscription 32 133 1 0 1 2 2 1
+phase 20 134 7 1 1
 seat 16 134 2 1
 subscription 32 134 1 1 1 2 1 1
+phase 20 135 3 1 1
 seat 16 135 1 1
 subscription 32 135 1 1 1 2 3 1
+phase 20 136 7 1 1
 seat 16 136 2 1
 subscription 32 136 1 0 1 2 2 1
+phase 20 137 1 1 1
 seat 16 137 1 0
 subscription 32 137 1 0 1 2 2 1
+phase 20 138 7 1 1
 seat 16 138 2 1
 subscription 32 138 1 0 1 2 2 1
+phase 20 139 3 1 1
 seat 16 139 1 0
 subscription 32 139 1 0 1 2 2 1
+phase 20 140 7 1 1
 seat 16 140 2 1
 subscription 32 140 1 0 1 2 2 1
+phase 20 141 1 1 1
 seat 16 141 1 1
 subscription 32 141 1 0 1 2 2 1
+phase 20 142 7 1 1
 seat 16 142 2 1
 subscription 32 142 1 1 1 2 1 1
+phase 20 143 3 1 1
 seat 16 143 1 1
 subscription 32 143 1 1 1 2 3 1
+phase 20 144 7 1 1
 seat 16 144 2 1
 subscription 32 144 0 0 1 2 0 0
+phase 20 145 0 1 1
 seat 16 145 1 1
 subscription 32 145 0 1 0 1 1 1
+phase 20 146 7 1 1
 seat 16 146 2 1
 subscription 32 146 0 0 1 2 0 0
+phase 20 147 3 1 1
 seat 16 147 1 1
 subscription 32 147 0 1 1 1 1 1
+phase 20 148 7 0 1
 seat 16 148 2 1
 subscription 32 148 0 0 1 2 0 0
+phase 20 149 1 0 1
 seat 16 149 1 1
 subscription 32 149 0 1 0 2 1 1
+phase 20 150 7 0 1
 seat 16 150 2 1
 subscription 32 150 0 0 1 2 0 0
+phase 20 151 3 0 1
 seat 16 151 1 1
 subscription 32 151 0 1 1 2 1 1
+phase 20 152 7 1 1
 seat 16 152 2 1
 subscription 32 152 1 0 1 2 0 0
+phase 20 153 1 1 1
 seat 16 153 1 2
 subscription 32 153 1 0 1 2 0 0
+phase 20 154 7 1 1
 seat 16 154 2 1
 subscription 32 154 1 0 1 2 0 0
+phase 20 155 3 1 1
 seat 16 155 1 1
 subscription 32 155 1 0 1 2 0 0
+phase 20 156 7 0 1
 seat 16 156 2 1
 subscription 32 156 1 0 1 2 0 0
+phase 20 157 1 0 1
 seat 16 157 1 2
 subscription 32 157 1 0 1 2 0 0
+phase 20 158 7 0 1
 seat 16 158 2 1
 subscription 32 158 1 0 1 2 0 0
+phase 20 159 3 0 1
 seat 16 159 1 1
 subscription 32 159 1 0 1 2 0 0
+phase 20 160 7 1 161
 seat 16 160 0 1
 subscription 32 160 1 0 1 2 1 1
+phase 20 161 0 1 162
 seat 16 161 1 1
 subscription 32 161 1 0 1 2 1 1
+phase 20 162 7 1 163
 seat 16 162 2 1
 subscription 32 162 1 0 1 2 1 1
+phase 20 163 3 1 164
 seat 16 163 1 1
 subscription 32 163 1 0 1 2 1 1
+phase 20 164 7 1 165
 seat 16 164 2 1
 subscription 32 164 1 0 1 2 1 1
+phase 20 165 1 1 166
 seat 16 165 1 1
 subscription 32 165 1 0 1 2 1 1
+phase 20 166 7 1 167
 seat 16 166 2 1
 subscription 32 166 1 1 1 2 0 0
+phase 20 167 3 1 168
 seat 16 167 1 1
 subscription 32 167 1 1 1 2 2 1
+phase 20 168 7 1 169
 seat 16 168 2 1
 subscription 32 168 1 0 1 2 1 1
+phase 20 169 1 1 170
 seat 16 169 1 1
 subscription 32 169 1 0 1 2 1 1
+phase 20 170 7 1 171
 seat 16 170 2 1
 subscription 32 170 1 0 1 2 1 1
+phase 20 171 3 1 172
 seat 16 171 1 1
 subscription 32 171 1 0 1 2 1 1
+phase 20 172 7 1 173
 seat 16 172 2 1
 subscription 32 172 1 0 1 2 1 1
+phase 20 173 1 1 174
 seat 16 173 1 1
 subscription 32 173 1 0 1 2 1 1
+phase 20 174 7 1 175
 seat 16 174 2 1
 subscription 32 174 1 1 1 2 0 0
+phase 20 175 3 1 176
 seat 16 175 1 1
 subscription 32 175 1 1 1 2 2 1
+phase 20 176 7 1 177
 seat 16 176 2 1
 subscription 32 176 1 0 1 2 2 1
+phase 20 177 0 1 178
 seat 16 177 1 0
 subscription 32 177 1 0 1 2 2 1
+phase 20 178 7 1 179
 seat 16 178 2 1
 subscription 32 178 1 0 1 2 2 1
+phase 20 179 3 1 180
 seat 16 179 1 0
 subscription 32 179 1 0 1 2 2 1
+phase 20 180 7 0 181
 seat 16 180 2 1
 subscription 32 180 1 0 1 2 2 1
+phase 20 181 1 0 182
 seat 16 181 1 1
 subscription 32 181 1 0 1 2 2 1
+phase 20 182 7 0 183
 seat 16 182 2 1
 subscription 32 182 1 1 1 2 1 1
+phase 20 183 3 0 184
 seat 16 183 1 1
 subscription 32 183 1 1 1 2 3 1
+phase 20 184 7 1 185
 seat 16 184 2 1
 subscription 32 184 1 0 1 2 2 1
+phase 20 185 1 1 186
 seat 16 185 1 1
 subscription 32 185 1 0 1 2 2 1
+phase 20 186 7 1 187
 seat 16 186 2 1
 subscription 32 186 1 0 1 2 2 1
+phase 20 187 3 1 188
 seat 16 187 1 1
 subscription 32 187 1 0 1 2 2 1
+phase 20 188 7 0 189
 seat 16 188 2 1
 subscription 32 188 1 0 1 2 2 1
+phase 20 189 1 0 190
 seat 16 189 1 1
 subscription 32 189 1 0 1 2 2 1
+phase 20 190 7 0 191
 seat 16 190 2 1
 subscription 32 190 1 1 1 2 1 1
+phase 20 191 3 0 192
 seat 16 191 1 1
 subscription 32 191 1 1 1 2 3 1
+phase 20 192 7 1 1
 seat 16 192 0 1
 subscription 32 192 0 0 1 2 0 0
+phase 20 193 0 1 1
 seat 16 193 1 2
 subscription 32 193 0 1 0 1 1 1
+phase 20 194 7 1 1
 seat 16 194 2 1
 subscription 32 194 0 0 1 2 0 0
+phase 20 195 3 1 1
 seat 16 195 1 1
 subscription 32 195 0 1 1 1 1 1
+phase 20 196 7 1 1
 seat 16 196 2 1
 subscription 32 196 0 0 1 2 0 0
+phase 20 197 1 1 1
 seat 16 197 1 2
 subscription 32 197 0 1 0 2 1 1
+phase 20 198 7 1 1
 seat 16 198 2 1
 subscription 32 198 0 0 1 2 0 0
+phase 20 199 3 1 1
 seat 16 199 1 1
 subscription 32 199 0 1 1 2 1 1
+phase 20 200 7 1 1
 seat 16 200 2 1
 subscription 32 200 1 0 1 2 0 0
+phase 20 201 1 1 1
 seat 16 201 1 1
 subscription 32 201 1 0 1 2 0 0
+phase 20 202 7 1 1
 seat 16 202 2 1
 subscription 32 202 1 0 1 2 0 0
+phase 20 203 3 1 1
 seat 16 203 1 1
 subscription 32 203 1 0 1 2 0 0
+phase 20 204 7 1 1
 seat 16 204 2 1
 subscription 32 204 1 0 1 2 0 0
+phase 20 205 1 1 1
 seat 16 205 1 1
 subscription 32 205 1 0 1 2 0 0
+phase 20 206 7 1 1
 seat 16 206 2 1
 subscription 32 206 1 0 1 2 0 0
+phase 20 207 3 1 1
 seat 16 207 1 1
 subscription 32 207 1 0 1 2 0 0
+phase 20 208 7 1 1
 seat 16 208 2 1
 subscription 32 208 1 0 1 2 1 1
+phase 20 209 0 1 1
 seat 16 209 1 1
 subscription 32 209 1 0 1 2 1 1
+phase 20 210 7 1 1
 seat 16 210 2 1
 subscription 32 210 1 0 1 2 1 1
+phase 20 211 3 1 1
 seat 16 211 1 1
 subscription 32 211 1 0 1 2 1 1
+phase 20 212 7 0 1
 seat 16 212 2 1
 subscription 32 212 1 0 1 2 1 1
+phase 20 213 1 0 1
 seat 16 213 1 1
 subscription 32 213 1 0 1 2 1 1
+phase 20 214 7 0 1
 seat 16 214 2 1
 subscription 32 214 1 1 1 2 0 0
+phase 20 215 3 0 1
 seat 16 215 1 1
 subscription 32 215 1 1 1 2 2 1
+phase 20 216 7 1 1
 seat 16 216 2 1
 subscription 32 216 1 0 1 2 1 1
+phase 20 217 1 1 1
 seat 16 217 1 0
 subscription 32 217 1 0 1 2 1 1
+phase 20 218 7 1 1
 seat 16 218 2 1
 subscription 32 218 1 0 1 2 1 1
+phase 20 219 3 1 1
 seat 16 219 1 0
 subscription 32 219 1 0 1 2 1 1
+phase 20 220 7 0 1
 seat 16 220 2 1
 subscription 32 220 1 0 1 2 1 1
+phase 20 221 1 0 1
 seat 16 221 1 1
 subscription 32 221 1 0 1 2 1 1
+phase 20 222 7 0 1
 seat 16 222 2 1
 subscription 32 222 1 1 1 2 0 0
+phase 20 223 3 0 1
 seat 16 223 1 1
 subscription 32 223 1 1 1 2 2 1
+phase 20 224 7 1 225
 seat 16 224 0 1
 subscription 32 224 1 0 1 2 2 1
+phase 20 225 0 1 226
 seat 16 225 1 1
 subscription 32 225 1 0 1 2 2 1
+phase 20 226 7 1 227
 seat 16 226 2 1
 subscription 32 226 1 0 1 2 2 1
+phase 20 227 3 1 228
 seat 16 227 1 1
 subscription 32 227 1 0 1 2 2 1
+phase 20 228 7 1 229
 seat 16 228 2 1
 subscription 32 228 1 0 1 2 2 1
+phase 20 229 1 1 230
 seat 16 229 1 1
 subscription 32 229 1 0 1 2 2 1
+phase 20 230 7 1 231
 seat 16 230 2 1
 subscription 32 230 1 1 1 2 1 1
+phase 20 231 3 1 232
 seat 16 231 1 1
 subscription 32 231 1 1 1 2 3 1
+phase 20 232 7 1 233
 seat 16 232 2 1
 subscription 32 232 1 0 1 2 2 1
+phase 20 233 1 1 234
 seat 16 233 1 2
 subscription 32 233 1 0 1 2 2 1
+phase 20 234 7 1 235
 seat 16 234 2 1
 subscription 32 234 1 0 1 2 2 1
+phase 20 235 3 1 236
 seat 16 235 1 1
 subscription 32 235 1 0 1 2 2 1
+phase 20 236 7 1 237
 seat 16 236 2 1
 subscription 32 236 1 0 1 2 2 1
+phase 20 237 1 1 238
 seat 16 237 1 2
 subscription 32 237 1 0 1 2 2 1
+phase 20 238 7 1 239
 seat 16 238 2 1
 subscription 32 238 1 1 1 2 1 1
+phase 20 239 3 1 240
 seat 16 239 1 1
 subscription 32 239 1 1 1 2 3 1
+phase 20 240 7 1 241
 seat 16 240 2 1
 subscription 32 240 0 0 1 2 0 0
+phase 20 241 0 1 242
 seat 16 241 1 1
 subscription 32 241 0 1 0 1 1 1
+phase 20 242 7 1 243
 seat 16 242 2 1
 subscription 32 242 0 0 1 2 0 0
+phase 20 243 3 1 244
 seat 16 243 1 1
 subscription 32 243 0 1 1 1 1 1
+phase 20 244 7 0 245
 seat 16 244 2 1
 subscription 32 244 0 0 1 2 0 0
+phase 20 245 1 0 246
 seat 16 245 1 1
 subscription 32 245 0 1 0 2 1 1
+phase 20 246 7 0 247
 seat 16 246 2 1
 subscription 32 246 0 0 1 2 0 0
+phase 20 247 3 0 248
 seat 16 247 1 1
 subscription 32 247 0 1 1 2 1 1
+phase 20 248 7 1 249
 seat 16 248 2 1
 subscription 32 248 1 0 1 2 0 0
+phase 20 249 1 1 250
 seat 16 249 1 1
 subscription 32 249 1 0 1 2 0 0
+phase 20 250 7 1 251
 seat 16 250 2 1
 subscription 32 250 1 0 1 2 0 0
+phase 20 251 3 1 252
 seat 16 251 1 1
 subscription 32 251 1 0 1 2 0 0
+phase 20 252 7 0 253
 seat 16 252 2 1
 subscription 32 252 1 0 1 2 0 0
+phase 20 253 1 0 254
 seat 16 253 1 1
 subscription 32 253 1 0 1 2 0 0
+phase 20 254 7 0 255
 seat 16 254 2 1
 subscription 32 254 1 0 1 2 0 0
+phase 20 255 3 0 256
 seat 16 255 1 1
 subscription 32 255 1 0 1 2 0 0
 page 108 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 0

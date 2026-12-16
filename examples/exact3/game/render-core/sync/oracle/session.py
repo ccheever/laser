@@ -36,11 +36,14 @@ def install(src):
     target=Path(os.environ['CARGO_TARGET_DIR'])
     work=Path(tempfile.mkdtemp(dir=target,prefix='session.'))
     digest=build(work)
-    name='rc_sync_'+digest[:16]
+    binding=work/'bindings/rcsync.rs'
+    if os.getenv('RC_SYNC_TRACE'):
+        binding=witness(binding)
+    name='rc_sync_'+hashlib.sha256((digest+binding.read_text()).encode()).hexdigest()[:16]
     deps=target/'rc-ffi'
     deps.mkdir(exist_ok=True)
     subprocess.run(['rustc','--edition=2021','-O','--crate-name',name,'--crate-type=rlib',
-                    'bindings/rcsync.rs','-Lnative=.','-lstatic=rcsync','-o',deps/f'lib{name}.rlib'],
+                    str(binding),'-Lnative=.','-lstatic=rcsync','-o',deps/f'lib{name}.rlib'],
                    cwd=work,check=True)
     with (src/'renderer.rs').open('a') as handle:
         handle.write(f'\nextern crate {name} as sync_host;\n')
@@ -48,3 +51,28 @@ def install(src):
 
 if __name__=='__main__':
     build(Path(sys.argv[1]))
+
+
+def witness(binding):
+    """Only instrument the group integration rlib generated in scratch."""
+    def instrument(match):
+        entry = 'rc_owner_' + match[2]
+        return match[1]+'''
+        static CHECK: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
+        let check=*CHECK.get_or_init(||match std::env::var("RC_CHECK_CALL").as_deref(){
+            Ok("trace")=>1, Ok("ENTRY")=>2, _=>0
+        });
+        if check==2 {
+            eprintln!("BYPASSED ENTRY");
+            return Err(Error::Refused);
+        }
+        if check==1 {
+            std::thread_local!(static SEEN:std::cell::Cell<bool>=const{std::cell::Cell::new(false)});
+            if !SEEN.replace(true) { eprintln!("ENTERED ENTRY"); }
+        }
+'''.replace('ENTRY',entry)
+    result,n=re.subn(r'^(    pub fn r#(\w+)\([^\n]+\{\n)',instrument,binding.read_text(),flags=re.M)
+    assert n and n==len(re.findall(r'^\tfn ',(group/'native/owner.lsrk').read_text(),re.M))
+    path=binding.parent/'traced.rs'
+    path.write_text(result)
+    return path

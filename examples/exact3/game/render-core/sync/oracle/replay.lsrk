@@ -113,3 +113,45 @@ pub fn test_rc_sync_empty_run() -> bool:
 	let empty=rc_sync_run(breaks: items.as_slice(),cursor: 0,first: 1,end: 1,restart: true)
 	let stale=rc_sync_run(breaks: items.as_slice(),cursor: 2,first: 2,end: 3,restart: true)
 	return empty.cursor==0 and empty.end==1 and empty.broken==0 and stale.cursor==2 and stale.end==2 and stale.broken==0
+
+fn rc_case_phase(v: Slice[u8]) -> bool:
+	let i=v.read_u32_le(0)
+	let same=(i&1)!=0
+	let reset=(i&2)!=0
+	let tick=as_u64(i&4)
+	var clock=rc_renderer_new()
+	if clock.revision!=0 or clock.serial!=0 or clock.tick!=0 or clock.epoch!=0 or clock.uploaded!=0: return false
+	clock.revision=77
+	let flags=rc_sync_world(edit clock:,same:,restart: reset,tick:,count_presents: (i&8)!=0)
+	if flags!=v.read_u32_le(4): return false
+	if same and clock.revision!=77: return false
+	if not same and clock.revision!=0: return false
+	if rc_renderer_advance(tick:,last: 0,once: (i&16)!=0)!=(v.read_u32_le(8)==1): return false
+	if rc_sync_visits(debug: true,scan: (i&32)!=0,drawn: as_u64(i))!=as_u64(v.read_u32_le(12)): return false
+	if rc_sync_visits(debug: false,scan: same,drawn: 1)!=0: return false
+	let next=rc_sync_commit(clock:,serial: 18,tick: 25)
+	if next.serial!=18 or next.tick!=25 or next.revision!=clock.revision: return false
+	if clock.serial!=0 or clock.tick!=0: return false
+	if not rc_renderer_sync(edit clock:,epoch: 7,before: 14,after: 14+as_u64(i),world: same,cleanup: reset): return false
+	if clock.uploaded!=as_u64(i): return false
+	if (i&3)==0 and clock.epoch!=7: return false
+	if (i&3)!=0 and clock.epoch!=8: return false
+	if rc_renderer_sync(edit clock:,epoch: 9,before: 15,after: 14,world: same,cleanup: reset): return false
+	if clock.epoch==9 or clock.uploaded!=as_u64(i): return false
+	let kind=i&3
+	let route=rc_sync_route(slot: (i&4)<<29,kind:,overlay: (i&8)!=0,added: (i&16)!=0,used: (i&32)!=0)
+	if ((route&1)!=0)!=((i&48)==16) or ((route&2)!=0)!=((i&15)==2): return false
+	let notice=rc_sync_notice(kind:,spatial: (i&4)!=0,emit: (i&8)!=0)
+	if kind==2 and notice!=2: return false
+	if (i&7)==7 and notice!=1: return false
+	if kind!=2 and (i&7)!=7:
+		if (i&8)==0 and notice!=0: return false
+		if (i&8)!=0 and notice!=3: return false
+	let filter=rc_sync_filter(equal: same,force: reset,y_only: tick!=0)
+	if (i&3)==1: return filter==0
+	if tick==0: return filter==1
+	return filter==2
+
+pub fn test_rc_sync_bad_kind() -> bool:
+	if rc_sync_route(slot: 0,kind: 4,overlay: true,added: false,used: true)!=4: return false
+	return rc_sync_notice(kind: 4,spatial: true,emit: true)==4

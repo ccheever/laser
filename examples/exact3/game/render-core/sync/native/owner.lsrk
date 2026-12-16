@@ -10,6 +10,10 @@ owner RcSyncSession:
 	bytes: Arena[u8]=arena_new(0)
 	moves: Arena[RcSyncMove]=arena_new(0)
 	queued: u32=0
+	known_entities: Arena[RcInstanceLook]=arena_new(0)
+	known_instances: Arena[RcInstanceLook]=arena_new(0)
+	ne: u32=0
+	ni: u32=0
 
 	fn take(view: u32, token: u64) -> u64:
 		facets no_gc, fuel
@@ -31,20 +35,20 @@ owner RcSyncSession:
 		return rc_sync_layer(edit hooks:,mips:)
 
 	fn get(slot: u32, edit dst: Slice[u32]) -> bool:
-		if slot<0x80000000: return rc_sync_read_pose(rows: entities,index: slot,edit dst:)
-		return rc_sync_read_pose(rows: instances,index: slot&0x7fffffff,edit dst:)
+		if rc_sync_entity(slot): return rc_sync_read_pose(rows: entities,index: rc_sync_index(slot),edit dst:)
+		return rc_sync_read_pose(rows: instances,index: rc_sync_index(slot),edit dst:)
 
 	fn set(slot: u32, pose: Slice[u32]) -> bool:
 		facets no_gc, fuel
-		if slot<0x80000000: return rc_sync_write(edit rows: entities,index: slot,pose:)
-		return rc_sync_write(edit rows: instances,index: slot&0x7fffffff,pose:)
+		if rc_sync_entity(slot): return rc_sync_write(edit rows: entities,index: rc_sync_index(slot),pose:)
+		return rc_sync_write(edit rows: instances,index: rc_sync_index(slot),pose:)
 
 	fn headers(slot: u32, edit dst: Slice[u32]) -> u32:
-		if slot<0x80000000: return rc_sync_headers(rows: entities,index: slot,edit dst:)
-		return rc_sync_headers(rows: instances,index: slot&0x7fffffff,edit dst:)
+		if rc_sync_entity(slot): return rc_sync_headers(rows: entities,index: rc_sync_index(slot),edit dst:)
+		return rc_sync_headers(rows: instances,index: rc_sync_index(slot),edit dst:)
 
 	fn commit_inline(slot: u32, words: Slice[u32]) -> bool:
-		return rc_sync_inline(edit rows: entities,edit counts:,index: slot,words:)
+		return rc_sync_inline(edit rows: entities,edit counts:,index: rc_sync_index(slot),words:)
 
 	fn extent() -> u32:
 		return entities.len
@@ -58,9 +62,9 @@ owner RcSyncSession:
 
 	fn change(slot,producer: u32, scope: u64, instance: bool, hi,lo: u32, key: Slice[u8], kind,item: u32, add: bool) -> u32:
 		facets no_gc, fuel
-		if slot<0x80000000:
-			return rc_sync_change(edit rows: entities,edit users:,edit counts:,edit pool:,edit cells:,edit bytes:,index: slot,producer:,scope:,instance:,hi:,lo:,key:,kind:,item:,add:)
-		return rc_sync_change(edit rows: instances,edit users:,edit counts:,edit pool:,edit cells:,edit bytes:,index: slot&0x7fffffff,producer:,scope:,instance:,hi:,lo:,key:,kind:,item:,add:)
+		if rc_sync_entity(slot):
+			return rc_sync_change(edit rows: entities,edit users:,edit counts:,edit pool:,edit cells:,edit bytes:,index: rc_sync_index(slot),producer:,scope:,instance:,hi:,lo:,key:,kind:,item:,add:)
+		return rc_sync_change(edit rows: instances,edit users:,edit counts:,edit pool:,edit cells:,edit bytes:,index: rc_sync_index(slot),producer:,scope:,instance:,hi:,lo:,key:,kind:,item:,add:)
 
 	fn user(link: u32, edit dst: Slice[u64]) -> bool:
 		return rc_sync_user(users:,link:,edit dst:)
@@ -93,3 +97,24 @@ owner RcSyncSession:
 	fn drain(first,end: u32) -> bool:
 		facets no_gc, fuel
 		return rc_sync_drain(edit moves:,edit count: queued,edit pool:,edit cells:,edit bytes:,first:,end:)
+
+	fn known(instance: bool, hi,lo: u32, key: Slice[u8], look: u64, add: bool) -> u32:
+		facets no_gc, fuel
+		if instance:
+			return rc_sync_known(edit rows: known_instances,edit used: ni,edit pool:,edit cells:,edit bytes:,instance:,hi:,lo:,key:,look:,add:)
+		return rc_sync_known(edit rows: known_entities,edit used: ne,edit pool:,edit cells:,edit bytes:,instance:,hi:,lo:,key:,look:,add:)
+
+	fn known_len() -> u64:
+		return as_u64(ne)+as_u64(ni)
+
+	fn known_row(index: u64, edit dst: Slice[u64]) -> bool:
+		return rc_sync_known_row(entities: known_entities,instances: known_instances,ne:,ni:,edit cells:,index:,edit dst:)
+
+	fn known_key(index: u64, edit dst: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if index<as_u64(ne) or index-as_u64(ne)>=as_u64(ni): return false
+		let row=known_instances.at(as_u32(index-as_u64(ne)))
+		return gc_payload_read(edit cells:,edit bytes:,root: row.key.claim,edit dst:)
+
+	fn remaining() -> u32:
+		return pool.limit-pool.used

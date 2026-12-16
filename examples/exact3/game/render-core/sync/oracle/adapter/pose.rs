@@ -87,19 +87,28 @@ impl PoseMap {
         counters: &mut RenderCounters,
         faults: u128,
     ) {
-        let has = |f: RenderFault| cfg!(debug_assertions) && faults & (1 << f as u32) != 0;
-        let equal = equal && !has(RenderFault::BreakNotifiesEveryPose);
+        let has = |f: RenderFault| {
+            k::rc_fault_active(
+                faults as u64,
+                (faults >> 64) as u64,
+                f as u32,
+                cfg!(debug_assertions),
+            )
+            .unwrap()
+        };
+        let force = has(RenderFault::BreakNotifiesEveryPose);
+        let same = k::rc_sync_filter(equal, force, false).unwrap() == 0;
         let mut header = [0; 3];
         let mut link = self.0.borrow_mut().headers(0, slot, &mut header).unwrap();
         let fire = |s: &mut Slot, c: &mut RenderCounters, scope: Scope, item: u32| {
             let y_only = k::rc_registration_has(s.registered.header, 4).unwrap();
-            let old = if y_only && !equal {
+            let old = if k::rc_sync_filter(equal, force, y_only).unwrap() == 2 {
                 self.get(slot).translation.y.to_bits()
             } else {
                 0
             };
             if !k::rc_notify_order(
-                equal,
+                same,
                 y_only,
                 old,
                 pose.translation.y.to_bits(),
@@ -111,8 +120,12 @@ impl PoseMap {
             }
             if cfg!(debug_assertions) {
                 c.producer_pose_probes += 1;
-                c.producer_pose_visits +=
-                    1 + u64::from(has(RenderFault::PoseScan)) * s.store.drawn(scope).count() as u64;
+                c.producer_pose_visits += k::rc_sync_visits(
+                    cfg!(debug_assertions),
+                    has(RenderFault::PoseScan),
+                    s.store.drawn(scope).count() as u64,
+                )
+                .unwrap();
             }
             let rule = s
                 .registered
@@ -120,7 +133,7 @@ impl PoseMap {
                 .filter(|_| has(RenderFault::EvaluatePoseBeforeLook));
             s.store.moved(scope, item, pose, rule);
         };
-        if header[2] != 0 {
+        if k::rc_subscription_used(slot, header[2], false).unwrap() {
             fire(&mut slots[header[0] as usize], counters, None, header[1]);
         }
         while link != 0 {
@@ -129,23 +142,24 @@ impl PoseMap {
             let [p, sc, kind, item, next] = row;
             let slot = &mut slots[p as usize];
             let scope = sc.checked_sub(1).map(|id| ViewId(id as u32));
-            match kind {
-                3 if SPATIAL => slot
+            let wants = k::rc_registration_has(slot.registered.header, 2).unwrap();
+            let emit = k::rc_notify_extra(kind == 0, kind == 1, same, wants).unwrap();
+            match k::rc_sync_notice(kind as u32, SPATIAL, emit).unwrap() {
+                0 => (),
+                1 => slot
                     .store
                     .seams
                     .as_mut()
                     .unwrap()
                     .moved_bound(item as u32, pose),
                 2 => fire(slot, counters, scope, item as u32),
-                _ => {
-                    let wants = k::rc_registration_has(slot.registered.header, 2).unwrap();
-                    if k::rc_notify_extra(kind == 0, kind == 1, equal, wants).unwrap() {
-                        if cfg!(debug_assertions) {
-                            counters.producer_pose_probes += 1;
-                        }
-                        assert!(self.0.borrow_mut().queue(0, link).unwrap());
+                3 => {
+                    if cfg!(debug_assertions) {
+                        counters.producer_pose_probes += 1;
                     }
+                    assert!(self.0.borrow_mut().queue(0, link).unwrap());
                 }
+                _ => unreachable!(),
             }
             link = next as u32;
         }
@@ -162,19 +176,22 @@ impl PoseMap {
         for (scope, owner, slot, usage, added) in store.owner_changes.drain(..) {
             let mut row = [0; 3];
             let extra = self.0.get_mut().headers(0, slot, &mut row).unwrap() != 0;
-            if added && !k::rc_subscription_used(slot, row[2], extra).unwrap() {
-                self.set(slot, poses.latest(slot));
-                if cfg!(debug_assertions) {
-                    counters.logical_pose_writes += 1;
-                }
-            }
             let (kind, item) = match usage {
                 PoseUse::Sync => (0, 0),
                 PoseUse::Break => (1, 0),
                 PoseUse::Order(r) => (2, r),
                 PoseUse::Bound(b) => (3, b),
             };
-            if kind == 2 && scope.is_none() && slot < 0x80000000 {
+            let used = k::rc_subscription_used(slot, row[2], extra).unwrap();
+            let route = k::rc_sync_route(slot, kind, scope.is_some(), added, used).unwrap();
+            assert!(route < 4);
+            if route & 1 != 0 {
+                self.set(slot, poses.latest(slot));
+                if cfg!(debug_assertions) {
+                    counters.logical_pose_writes += 1;
+                }
+            }
+            if route & 2 != 0 {
                 match k::rc_subscription(&mut row, producer, item, added, extra).unwrap() {
                     0 => (),
                     1..=3 => {
@@ -208,7 +225,10 @@ impl PoseMap {
             {
                 1..=3 => (),
                 4 => panic!("add a pose user before removing it"),
-                _ => panic!("pose subscription storage refused"),
+                _ => panic!(
+                    "pose subscription storage refused with {} key bytes free",
+                    self.0.get_mut().remaining(0).unwrap()
+                ),
             }
         }
     }

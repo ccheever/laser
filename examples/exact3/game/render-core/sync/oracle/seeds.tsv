@@ -25,3 +25,10 @@ whole	if reset or whole	if reset and whole
 epoch	counters and (changed or moved)	counters and (changed and moved)
 dense_removal	if dense: bits=word	if not dense: bits=word
 break_split	result.end=first+1	result.end=first+2
+lifetime	clock.revision=0	clock.revision=1
+turn	tick!=clock.tick	tick==clock.tick
+invalidate	if world or cleanup	if world and cleanup
+once	tick==last or not once	tick!=last or not once
+notice	if kind==3 and spatial	if kind==3 or spatial
+filter	if equal and not force	if equal or not force
+first	if added and not used	if added or not used

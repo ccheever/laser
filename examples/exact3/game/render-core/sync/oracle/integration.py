@@ -49,6 +49,7 @@ assert set(claims)==set(next(g for g in groups if g['group']=='sync')['paths'].s
 for path,row in claims.items():
     assert int(row['rust_lines'])==(rust/path).read_bytes().count(b'\n')+1,path
 joined = join.join([g['group'] for g in groups])
+os.environ["RC_SYNC_TRACE"]="1"
 tree, archive = overlay.prepare(run, work, rust, target, laser, trace=True)
 os.environ['CARGO_TARGET_DIR'] = str(target/'sync-adapter')
 game = tree/'game'
@@ -81,6 +82,10 @@ assert 'NOT RUN:' not in '\n'.join(re.findall(r'^---- render_lens::.*?(?=^---- |
 entries = set()
 for path in join.sources(group):
     entries.update(re.findall(r'@export_abi\s+pub fn (rc_\w+)',path.read_text()))
+methods={'rc_owner_'+name for name in re.findall(r'^\tfn (\w+)',(group/'native/owner.lsrk').read_text(),re.M)}
+observed=methods & set(re.findall(r'ENTERED (rc_owner_\w+)',trace))
+print('Native session methods reached by suite',len(observed),'probe only', sorted(methods-observed),flush=True)
+entries.update(observed)
 passed = set(re.findall(r'^test ([\w:]+) \.\.\. ok$',trace,re.M))
 calls = {}
 for case,body in re.findall(r'^---- ([\w:]+) stdout ----\n(.*?)(?=^---- |^successes:|\Z)',trace,re.M|re.S):
@@ -105,6 +110,6 @@ for entry in sorted(entries):
 assert set(probes)==entries, entries-set(probes)
 report = json.loads((group/'evidence.json').read_text())
 report['rungs']['3'] = dict(archive_sha256=archive, joined=joined['sha256'], commands=commands,
-                            programs=programs, packages=packages, cases=cases, refused_bypasses=probes)
+                            programs=programs, packages=packages, cases=cases, native_probe_only=sorted(methods-observed), refused_bypasses=probes)
 (group/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print('Sync',sum(map(len,cases.values())),'cases and',len(probes),'bypasses refused')

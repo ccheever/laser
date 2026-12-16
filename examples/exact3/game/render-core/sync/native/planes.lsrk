@@ -90,3 +90,9 @@ fn rc_sync_clear(edit rows: Arena[RcSyncPose]) -> bool:
 	for i in 0..<rows.len:
 		rows[i].value=identity
 	return true
+
+fn rc_sync_index(slot: u32) -> u32:
+	return slot&0x7fffffff
+
+fn rc_sync_entity(slot: u32) -> bool:
+	return (slot>>31)==0

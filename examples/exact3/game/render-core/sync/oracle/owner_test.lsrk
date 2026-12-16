@@ -133,6 +133,7 @@ pub fn test_rc_sync_logical() -> bool:
 	var rows: Arena[RcSyncPose]=arena_new(0)
 	var pose: FixedArray[u32,10]=fixed_new()
 	var dst: FixedArray[u32,10]=fixed_new()
+	if not rc_sync_read_pose(rows:,index: 0,edit dst: dst.as_mut_slice()): return false
 	if not rc_sync_read_pose(rows:,index: 5,edit dst: dst.as_mut_slice()): return false
 	for i in 0..<10:
 		if (i<6 and dst[i]!=0) or (i>=6 and dst[i]!=1065353216): return false
@@ -279,9 +280,74 @@ pub fn test_rc_sync_movement_refusals() -> bool:
 	stale.refs=0
 	users[0]=stale
 	if rc_sync_queue(edit moves: pending,edit count:,users:,edit cells:,edit bytes:,link: 1): return false
+	var valid=pending.at(0)
+	var real=gc_owner_empty()
+	if not gc_owner_instance(edit pool:,edit cells:,edit bytes:,edit dst: real,namespace: 2,index: 1,value: b"a"): return false
+	valid.owner=real
+	pending[0]=valid
 	var bad=pending.at(1)
 	bad.owner=gc_owner_empty()
 	pending[1]=bad
 	if rc_sync_owner(moves: pending,count:,index: 1,edit cells:,edit dst: dst.as_mut_slice()): return false
 	if rc_sync_drain(edit moves: pending,edit count:,edit pool:,edit cells:,edit bytes:,first: 0,end: 2): return false
-	return count==2
+	return count==2 and pool.used==1
+
+pub fn test_rc_sync_known_order() -> bool:
+	facets no_gc, fuel
+	if not rc_sync_entity(0x7fffffff) or rc_sync_entity(0x80000000): return false
+	if rc_sync_index(0xffffffff)!=0x7fffffff or rc_sync_index(0x80000000)!=0: return false
+	var rows: Arena[RcInstanceLook]=arena_new(0)
+	var instances: Arena[RcInstanceLook]=arena_new(0)
+	let letters: Slice[u8]=b"abc"
+	var limited: Arena[RcInstanceLook]=arena_new(1)
+	var ne: u32=0
+	var ni: u32=0
+	var pool=gc_payload_pool(0)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var dst: FixedArray[u64,4]=fixed_new()
+	if rc_sync_known(edit rows: instances,edit used: ni,edit pool:,edit cells:,edit bytes:,instance: true,hi: 0,lo: 1,key: b"a",look: 0,add: true)!=0: return false
+	pool.limit=8
+	if rc_sync_known(edit rows: limited,edit used: ni,edit pool:,edit cells:,edit bytes:,instance: true,hi: 0,lo: 1,key: b"a",look: 0,add: true)!=0: return false
+	if ni!=0 or pool.used!=0: return false
+	for step in 0..<4:
+		let add=step<2
+		var expect: u32=1
+		if step==0: expect=2
+		if step==2: expect=3
+		for i in 0..<6:
+			var j=5-i
+			if step>=2: j=i
+			let look=as_u64(j%2)
+			if rc_sync_known(edit rows:,edit used: ne,edit pool:,edit cells:,edit bytes:,instance: false,hi: 9,lo: j/2,key: b"",look:,add:)!=expect: return false
+			if rc_sync_known(edit rows: instances,edit used: ni,edit pool:,edit cells:,edit bytes:,instance: true,hi: 2,lo: 3,key: letters.take(j/2),look:,add:)!=expect: return false
+		if add:
+			if ne!=6 or ni!=6 or pool.used!=3: return false
+			for i in 0..<12:
+				if not rc_sync_known_row(entities: rows,instances:,ne:,ni:,edit cells:,index: as_u64(i),edit dst: dst.as_mut_slice()): return false
+				if dst[3]!=as_u64(i%2): return false
+				if i<6:
+					if dst[0]!=1 or dst[1]!=38654705664+as_u64(i/2) or dst[2]!=0: return false
+				else:
+					if dst[0]!=2 or dst[1]!=8589934595 or dst[2]!=as_u64((i-6)/2): return false
+			if rc_sync_known_row(entities: rows,instances:,ne:,ni:,edit cells:,index: 12,edit dst: dst.as_mut_slice()): return false
+			if rc_sync_known_row(entities: rows,instances:,ne:,ni:,edit cells:,index: 0,edit dst: dst.as_mut_slice().take_mut(3)): return false
+		else:
+			if ne!=0 or ni!=0 or pool.used!=0: return false
+	return true
+
+pub fn test_rc_sync_known_rejected() -> bool:
+	facets no_gc, fuel
+	var pool=gc_payload_pool(8)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var rows: Arena[RcInstanceLook]=arena_new(0)
+	var used: u32=0
+	if rc_sync_known(edit rows:,edit used:,edit pool:,edit cells:,edit bytes:,instance: false,hi: 1,lo: 1,key: b"",look: 8,add: true)!=2: return false
+	if rc_sync_known(edit rows:,edit used:,edit pool:,edit cells:,edit bytes:,instance: false,hi: 1,lo: 2,key: b"",look: 8,add: true)!=2: return false
+	if used!=2 or rows.at(1).key.claim.kind!=4294967298: return false
+	used=1
+	rows[0]=rc_instance_vacant()
+	var stale=rc_instance_vacant()
+	if rc_sync_known_edit(edit rows:,edit used:,edit pool:,edit cells:,edit bytes:,instance: true,candidate: stale,add: false)!=0: return false
+	return used==1 and pool.used==0

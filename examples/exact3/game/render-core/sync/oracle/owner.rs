@@ -9,7 +9,9 @@ fn main() {
     assert!(s.visible(0, 7, ticket, 5).unwrap());
     assert!(s.forget(0, 7, ticket).unwrap());
     assert_eq!(s.post(0, true, false).unwrap(), 5);
+    assert!(s.layer(0, false).unwrap());
     assert!(s.layer(0, true).unwrap());
+    assert_eq!(s.remaining(0).unwrap(), u32::MAX);
     let mut row = [0; 3];
     let mut words = [0; 10];
     let mut value = [0; 10];
@@ -63,7 +65,22 @@ fn main() {
     assert!(s.key(0, 4, &mut key).unwrap());
     assert_eq!(&key, b"xy");
     assert!(!s.key(0, 0, &mut key).unwrap());
-    assert!(s.drain(0, 0, 6).unwrap());
+    assert!(s.drain(0, 0, 5).unwrap());
+    assert!(!s.key(0, 1, &mut key).unwrap());
+    assert!(s.drain(0, 0, 1).unwrap());
+    for (a, b) in [(false, 2), (true, 1), (false, 1)] {
+        assert_eq!(s.known(0, a, b, 3, b"key", 7, true).unwrap(), 2);
+    }
+    assert_eq!(s.known_len(0).unwrap(), 3);
+    let mut known = [0u64; 4];
+    assert!(s.known_row(0, 2, &mut known).unwrap());
+    assert_eq!(known, [2, (1 << 32) + 3, 3, 7]);
+    let mut bytes = [0u8; 3];
+    assert!(s.known_key(0, 2, &mut bytes).unwrap());
+    assert_eq!(&bytes, b"key");
+    assert!(!s.known_key(0, 1, &mut bytes).unwrap());
+    assert!(!s.known_key(0, 3, &mut bytes).unwrap());
+    assert_eq!(s.remaining(0).unwrap(), u32::MAX - 5);
     assert!(!s.key(0, 4, &mut key).unwrap());
     assert!(!s.key(0, 0, &mut key).unwrap());
     assert_eq!(s.span(0, 1, 0, true).unwrap(), 0);
