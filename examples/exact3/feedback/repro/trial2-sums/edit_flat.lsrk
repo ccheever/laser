@@ -1,0 +1,17 @@
+// The same NodeEdit with SlotId split into its two words. Text and properties stay outside.
+sum NodeEdit:
+	Created(mount: u32, number: u32, slot: u32, generation: u32)
+	Removed(slot: u32, generation: u32)
+fn slot_of(e: NodeEdit) -> u32:
+	match e:
+		NodeEdit.Created(mount: m, number: n, slot: s, generation: g): return s
+		NodeEdit.Removed(slot: s, generation: g): return s
+@export_abi
+pub fn removed_slot(slot, generation: u32) -> u32:
+	return slot_of(NodeEdit.Removed(slot:, generation:))
+@export_abi
+pub fn created_slot(mount, number, slot, generation: u32) -> u32:
+	return slot_of(NodeEdit.Created(mount:, number:, slot:, generation:))
+pub fn test_edit_slots() -> bool:
+	if removed_slot(slot: 7, generation: 2) != 7: return false
+	return created_slot(mount: 1, number: 2, slot: 4294967295, generation: 9) == 4294967295
