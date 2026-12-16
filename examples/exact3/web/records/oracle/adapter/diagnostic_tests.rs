@@ -69,3 +69,67 @@ fn web_records_large_refusal_over_u32() {
     let expected = web_records_original::refusal(web_records_original::IO, message(), "f");
     assert!(actual == expected, "segmented diagnostic differs from Rust");
 }
+
+#[cfg(test)]
+#[test]
+fn web_records_large_refusal_parts() {
+    let entry = Path::new("absent");
+    let app = Path::new(".");
+    for length in [PART - 1, PART, PART + 1] {
+        let msg = "x".repeat(length);
+        assert!(
+            refusal(IO, "m", &msg)
+                == web_records_original::refusal(web_records_original::IO, "m", &msg)
+        );
+        assert_eq!(
+            serde_json::to_vec(&usage(&msg)).unwrap(),
+            serde_json::to_vec(&web_records_original::usage(&msg)).unwrap()
+        );
+    }
+    for pass in ["app", "parse"] {
+        for suffix in [": fix: more", ":x", "é: ", ": "] {
+            let error = || contract::CompileError {
+                pass,
+                id: "contract-module-target-unsupported".into(),
+                message: format!("/{}{suffix}", "a".repeat(PART - 2)),
+                span: contract_syntax::Span::at(2, 5, 3, 0),
+                file: None,
+                related: Box::new([]),
+            };
+            assert!(
+                compiler_refusal(error(), entry, app)
+                    == web_records_original::compiler_refusal(error(), entry, app)
+            );
+        }
+    }
+    for pass in ["app", "parse"] {
+        let error = || contract::CompileError {
+            pass,
+            id: "x".repeat(PART + 1),
+            message: String::new(),
+            span: contract_syntax::Span::at(2, 5, 3, 0),
+            file: None,
+            related: Box::new([]),
+        };
+        assert!(
+            compiler_refusal(error(), entry, app)
+                == web_records_original::compiler_refusal(error(), entry, app)
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn web_records_answer_parts() {
+    let d = refusal(IO, format!("probe{}", "a".repeat(PART)), "fix");
+    assert!(d.message.starts_with("Xrobe"), "lost K parts answer");
+}
+
+#[cfg(test)]
+#[test]
+fn web_records_large_refusal_raw_field() {
+    let message = || "x".repeat(u32::MAX as usize + 1);
+    let actual = refusal(IO, message(), "f");
+    let expected = web_records_original::refusal(web_records_original::IO, message(), "f");
+    assert!(actual == expected, "full field differs from Rust");
+}
