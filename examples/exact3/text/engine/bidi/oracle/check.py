@@ -76,7 +76,7 @@ def main(mode):
         integration.setdefault("owner_replay",{})[cfg]=dict(cases=sum(expected),cancellations=result[-1])
     from generate import check
     integration["generated_per_entry"]=check()
-    from faults import check as negatives
+    from adapter_faults import check as negatives
     integration["adapter_faults"]=negatives()
     run("rustc","--edition=2021","-O","-L","native=.","-L","dependency=.",
         "--extern","engine_k=libengine_k.rlib","--extern","te_direction=libte_direction.rlib",

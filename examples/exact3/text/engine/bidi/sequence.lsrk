@@ -1,3 +1,7 @@
+from "levels.lsrk" import TeLevelRow, te_level_get, te_level_resolve
+from "isolates.lsrk" import TeIsolateLink
+from "checkpoints.lsrk" import TeSchedule, te_charge_poll, te_resume_poll
+
 fn te_seq_neutral(c: u32) -> bool:
 	return c==TT_BC_B or c==TT_BC_S or c==TT_BC_WS or c==TT_BC_ON or c==TT_BC_PDI or te_bidi_isolate(c)
 
@@ -220,3 +224,37 @@ fn te_seq_run(edit q: Slice[u32], edit t: Arena[TeSeqRow], count, budget: u32) -
 		if not te_seq_visit(edit q:, edit t:, n: count): break
 		spent+=1
 	return as_i64(spent)
+
+// Borrow the published row and isolate domains. Sequence-local scratch
+// holds only the active rows. The paragraph owns all three arenas.
+fn te_seq_collect(edit seq: Arena[TeSeqRow], at, id, cp: u32, rows: Arena[TeLevelRow]) -> bool:
+	let row=rows.at(id)
+	let item=TeSeqRow(index: id, cls: row.resolved, original: row.original, cp:, outer: 0, close: 0)
+	if at==seq.len: return seq.push(item)
+	seq[at]=item
+	return true
+
+fn te_seq_mate(links: Arena[TeIsolateLink], link: u32) -> u32:
+	if link==TE_ABSENT: return TE_ABSENT
+	return links.at(link).mate
+
+// A final transition can cost zero. Never scatter until the last charge
+// has been acknowledged, even if the sequence itself has finished.
+fn te_seq_poll(edit q: Slice[u32], edit seq: Arena[TeSeqRow], count: u32, edit w: TeSchedule) -> i32:
+	facets no_gc, fuel
+	if w.pending!=0:
+		if not te_resume_poll(edit work: w): return -3
+	while true:
+		var budget: u32=0xffffffff
+		if w.scheduled!=0: budget=256-as_u32(w.steps)
+		let spent=te_seq_run(edit q:, edit t: seq, count:, budget:)
+		if spent<0: return -2
+		if not te_charge_poll(edit work: w, n: as_u32(spent)): return 1
+		if as_u32(spent)!=budget: return 0
+	return -3
+
+fn te_seq_scatter(edit rows: Arena[TeLevelRow], item: TeSeqRow, base: u32) -> bool:
+	let level=te_level_get(rows:, base:, index: as_u64(item.index))
+	if level==255: return false
+	let final_level=level+te_bidi_implicit(level:, cls: item.cls)
+	return te_level_resolve(edit rows:, index: item.index, resolved: item.cls, level: final_level)

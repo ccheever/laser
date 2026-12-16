@@ -247,24 +247,19 @@ fn te_bidi_poll(text: Slice[u8], edit j: TeBidiJob, edit w: TeSchedule, edit cel
 				let end=i+te_bidi_part(run.end-i)
 				for k in i..<end:
 					let id=active.at(k)
-					let row=rows.at(id)
-					let item=TeSeqRow(index: id, cls: row.resolved, original: row.original, cp: cells.at(id).cp, outer: 0, close: 0)
-					let at=j.count
-					if at<seq.len: seq[at]=item
-					else if not seq.push(item): return -2
+					if not te_seq_collect(edit seq:, at: j.count, id:, cp: cells.at(id).cp, rows:): return -2
 					j.count+=1
 				j.pos=end
 				continue
 			let last=active.at(i-1)
 			let cell=cells.at(last)
-			if cell.link!=TE_ABSENT:
-				let mate=links.at(cell.link).mate
-				if mate!=TE_ABSENT:
-					let next=cells.at(mate).run
-					if runs.at(next).visited==0:
-						j.run=next
-						j.phase=9
-						continue
+			let mate=te_seq_mate(links:, link: cell.link)
+			if mate!=TE_ABSENT:
+				let next=cells.at(mate).run
+				if runs.at(next).visited==0:
+					j.run=next
+					j.phase=9
+					continue
 			var after=j.base
 			if i<active.len and not te_bidi_isolate(rows.at(last).original): after=cells.at(active.at(i)).explicit
 			q[3]=te_bidi_edge(level: cell.explicit, other: after)
@@ -272,16 +267,8 @@ fn te_bidi_poll(text: Slice[u8], edit j: TeBidiJob, edit w: TeSchedule, edit cel
 			let _=te_bidi_next(edit j:, phase: 12, chunks: count)
 			continue
 		if phase==12:
-			// A final transition can cost zero. The private cursor advances
-			// before yielding, but scatter waits for the completed charge.
-			if w.pending!=0:
-				let _=te_resume_poll(edit work: w)
-			var budget: u32=0xffffffff
-			if w.scheduled!=0: budget=256-as_u32(w.steps)
-			let spent=te_seq_run(edit q:, edit t: seq, count: j.count, budget:)
-			if spent<0: return -2
-			if not te_charge_poll(edit work: w, n: as_u32(spent)): return 1
-			if as_u32(spent)==budget: continue
+			let result=te_seq_poll(edit q:, edit seq:, count: j.count, edit w:)
+			if result!=0: return result
 			j.phase=13
 			continue
 		if phase==13:
@@ -289,10 +276,7 @@ fn te_bidi_poll(text: Slice[u8], edit j: TeBidiJob, edit w: TeSchedule, edit cel
 				j.phase=8
 				continue
 			if not te_bidi_charge(edit w:, amount: 1): return 1
-			let item=seq.at(i)
-			let level=cells.at(item.index).explicit
-			let final_level=level+te_bidi_implicit(level:, cls: item.cls)
-			if not te_level_resolve(edit rows:, index: item.index, resolved: item.cls, level: final_level): return -2
+			if not te_seq_scatter(edit rows:, item: seq.at(i), base: j.base): return -2
 			j.pos=i+1
 			continue
 		if phase==14:

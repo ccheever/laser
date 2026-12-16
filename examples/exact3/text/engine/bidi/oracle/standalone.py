@@ -1,6 +1,6 @@
 """Build the portable program and native sessions without a Rust checkout."""
 from pathlib import Path
-import sys,os,subprocess,runpy,json,re
+import sys,os,subprocess,runpy,json,re,hashlib
 folder=Path(__file__).resolve().parent
 sys.path.insert(0,str(folder.parents[1]/"oracle"))
 from groups import here, fragment, members
@@ -8,12 +8,21 @@ from assemble import scratch
 
 def vendor():
     published=here.parents[1]/"base/snapshot"
-    latest=max(p for p in published.iterdir() if p.is_dir() and p.name.isdigit())
+    # The parent group runner copies only text/engine into its scratch tree.
+    snapshot=json.loads((folder/"base.json").read_text())
+    if published.is_dir():
+        latest=max(p for p in published.iterdir() if p.is_dir() and p.name.isdigit())
+    else:
+        latest=None
+    label=latest.name if latest else snapshot["snapshot"]
     for path in sorted((here/"vendor/base").rglob("*.lsrk")):
         relative=Path(*path.relative_to(here/"vendor/base").parts[1:])
-        assert (latest/relative).read_bytes()==path.read_bytes(),str(path)
-        print("base",relative,latest.name,flush=True)
-    return latest.name
+        if latest:
+            assert (latest/relative).read_bytes()==path.read_bytes(),str(path)
+        else:
+            assert hashlib.sha256(path.read_bytes()).hexdigest()==snapshot["sha256"][str(relative)]
+        print("base",relative,label,flush=True)
+    return label
 
 def main():
     vendor()
