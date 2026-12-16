@@ -38,3 +38,69 @@ all results. The three arrays total 1,572,864 bytes, excluding allocator,
 stack and process costs. K adds no heap storage in the loop. The host
 calls K once per batch. Rust inlines its scalar helper. A shared machine
 makes wall times highly variable. No replacement or speed claim follows.
+
+## Native replay
+
+The stock and linked shadow runs each captured 73 cases. Both copies
+keep the original assertions active. A separate Cargo run uses original
+files with byte checks on all seven paths. The observer expands the
+fixture through its test and records 287 runs, including 44 refused
+mounts. It saw 477 calls with source text, 934 plan snapshots, 163
+admission replies, 669,245 evaluator calls, 2,275 equality observations
+and 2,285 boolean observations. Repeated plans can differ after a test
+edits a table. Keep those repetitions and their order. For the repeated
+binary tree the observer records depth and leaf instead of expanding
+millions of equal values. The arithmetic comparison follows traps.rs
+for NaNs. The distinct retention tests compare u64 bits.
+
+Keep the observations gzip-compressed. Each case starts with @case.
+Each @steps row records the first lowering for a byte string. Check
+every repeated lowering for equality while harvesting. The 282 bodies
+yielded 2,275 instructions, at most 67 in one body. The portable K
+replay calls the provider's ce_lower with the actual bytes and checks
+each count, pc and operand. Native tests cover substituted handlers
+and verify the fault position after execution. A step comparison alone
+cannot prove the selected handler or its behavior.
+
+## Joining providers
+
+The evaluator's module order, extra route sources and oracle facade
+come from the core-eval and core-route ports. See vendor/eval. All
+other K providers come from the lead's pinned snapshots and the
+session, index, native and catalogue groups. This test group adds no
+production fragment, replacement for libm or private base implementation.
+The linked run compiles these providers in scratch, with separate
+native symbol prefixes for the evaluator and redirects. The first
+join warned about duplicate definitions of ce_roster and base_scalar.
+Matching variant names did not make the evaluator's local ValueError
+the same Rust type. Re-exporting the original enum fixed E0308.
+
+An observed copy initially shadowed the assert macro in a private
+child module. Its compile-time assertion then tried to print, causing
+E0015. The observer now renames only the macros used in tests.rs.
+A Cargo trial with a different package selection recompiled the graph.
+Resolve dependency paths and executables from the same two-package
+invocation throughout the debug runs.
+
+The standalone evaluator adapter read routes on entry to every body.
+That read marks a row key as dependent on outside state. A key reading
+only its item consequently failed at delivered.rs:262. The test join
+now requests route data from inside the K call branch, after checking
+the operand stack. The adapter supplies the loan and retries the pure
+interval through the evaluator's existing rebase mechanism. A single
+padding byte distinguishes absent routes from an unanswered request.
+This changes only the disposable join. See oracle/adapter/providers.py.
+
+## Mutation sample
+
+The initial kmutate run accepted removal of the last-write comparison.
+Every expected pc was correct, so a checker with that branch removed
+still passed. The generator now corrupts one expected field at a time
+and requires the specific mismatch code. This exercises status, answer,
+root value, pc, number bits, length and lowered operands. The unchanged
+nan trial first failed to locate its provider outside the copied oracle.
+The runner now accepts the provider root separately. With seed 1 and
+a maximum of four per test fragment, all 12 sampled mutations failed
+and none timed out. See oracle/mutations.tsv. This samples the checker.
+The gate also changes the actual K implementations in scratch and tests
+the linked adapter with individual returns bypassed.

@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+division.lsrk	12	1	<	<=	refused	9	while pos<data.len:
+division.lsrk	18	1	as_u64(result)!=record.read_u64_le(60)	true	refused	8	if as_u64(result)!=record.read_u64_le(60): return 2
+division.lsrk	23	1	row.last_pc!=record.read_u64_le(84+i*16)	true	refused	9	if row.last_pc!=record.read_u64_le(84+i*16): return 5
+division.lsrk	23	1	row.last_pc!=record.read_u64_le(84+i*16)	false	refused	10	if row.last_pc!=record.read_u64_le(84+i*16): return 5
+nan.lsrk	5	1	!=	==	refused	3	if raw.len!=dst.len: return 0
+nan.lsrk	14	1	cp_region_cases_held(raw: raw.as_slice(), edit dst: dst.as_mut_slice().take_mut(15))!=0	true	refused	5	if cp_region_cases_held(raw: raw.as_slice(), edit dst: dst.as_mut_slice().take_mut(15))!=0: return 1
+nan.lsrk	18	1	!=	==	refused	3	if cp_region_cases_held(raw: raw.as_slice(), edit dst: dst.as_mut_slice())!=16: return 2
+nan.lsrk	20	1	dst[i]!=data.read_u64_le(base+16*i+8)	true	refused	3	if dst[i]!=data.read_u64_le(base+16*i+8): return 3
+steps.lsrk	11	1	actual!=as_u64(count)	false	refused	8	if actual!=as_u64(count): return 1
+steps.lsrk	11	1	!=	==	refused	7	if actual!=as_u64(count): return 1
+steps.lsrk	14	1	(steps[i*2]>>32)!=as_u64(data.read_u32_le(cursor))	true	refused	8	if (steps[i*2]>>32)!=as_u64(data.read_u32_le(cursor)): return 2
+steps.lsrk	15	1	steps[i*2+1]!=data.read_u64_le(cursor+4)	false	refused	6	if steps[i*2+1]!=data.read_u64_le(cursor+4): return 3

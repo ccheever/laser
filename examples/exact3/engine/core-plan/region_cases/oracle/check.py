@@ -132,7 +132,7 @@ def benchmark(flags):
 def main(mode):
     expected = ROOT/'oracle/division.tsv'
     numbers = ROOT/'oracle/nan.tsv'
-    if mode != 'build':
+    if mode not in ('build','vectors'):
         assert os.environ['RUST_TREE'] and evidence['exact3'] and evidence['rustc'].startswith('rustc 1.100.1 ')
         flags = artifacts()
         if mode == 'bench':
@@ -159,11 +159,23 @@ def main(mode):
     ])
 
 
+def execute(mode):
+    main(mode)
+    if mode=='bench':
+        return
+    import gate
+    gate.portable(suite,evidence)
+    if mode!='vectors':
+        gate.build(WORK,run,LASER)
+    if mode=='check':
+        gate.compare(WORK,RUST,TARGET,run,clean,evidence)
+
+
 if __name__ == '__main__':
     mode, = sys.argv[1:] or ['check']
-    assert mode in ('check','build','bench')
+    assert mode in ('check','build','bench','vectors')
     try:
-        main(mode)
+        execute(mode)
     except Exception as error:
         evidence['failure'] = clean(str(error))
         print('Scratch retained at',WORK)

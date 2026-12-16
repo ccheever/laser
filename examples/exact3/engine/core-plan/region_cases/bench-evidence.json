@@ -1,0 +1,112 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build held.lsrk --release --lean --emit-abi abi --static-lib abi/libheld.a",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 3,
+        "lean_residual": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo test --offline --locked --release --no-run --message-format=json-render-diagnostics -p exact-core-plan --test expressions",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 -O --extern contract=$CARGO_TARGET_DIR/release/build/contract/7065d2149b02e7e2/out/libcontract-7065d2149b02e7e2.rlib --extern exact_core=$CARGO_TARGET_DIR/release/build/exact-core/10b8149e09a41dfa/out/libexact_core-10b8149e09a41dfa.rlib --extern exact_core_link=$CARGO_TARGET_DIR/release/build/exact-core-link/099dc3387cc6fc13/out/libexact_core_link-099dc3387cc6fc13.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/release/build/exact-core-plan/7babe978b94498a1/out/libexact_core_plan-7babe978b94498a1.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/release/build/exact-core-eval/7e00fb1a8536b2b6/out/libexact_core_eval-7e00fb1a8536b2b6.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/21dcf0414017d0d2/out/libexact_plan-21dcf0414017d0d2.rlib $CARGO_LIBRARY_PATHS --cfg bench nan.rs -L abi -lstatic=held -o bench",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./bench",
+        "cwd": "$BUILD",
+        "exit": 0
+      }
+    ],
+    "3": []
+  },
+  "benchmark": {
+    "workload": "retained number bits",
+    "units": "ns",
+    "columns": [
+      "pair",
+      "words",
+      "buffer_bytes_per_arm",
+      "rust_ns",
+      "k_ns"
+    ],
+    "samples": [
+      [
+        1,
+        8388608,
+        1048576,
+        14321583,
+        904250
+      ],
+      [
+        2,
+        8388608,
+        1048576,
+        18148083,
+        3799459
+      ],
+      [
+        3,
+        8388608,
+        1048576,
+        2557042,
+        25278500
+      ],
+      [
+        4,
+        8388608,
+        1048576,
+        1238375,
+        1031292
+      ],
+      [
+        5,
+        8388608,
+        1048576,
+        1175042,
+        1032833
+      ],
+      [
+        6,
+        8388608,
+        1048576,
+        2402458,
+        45344500
+      ],
+      [
+        7,
+        8388608,
+        1048576,
+        41680917,
+        47302834
+      ],
+      [
+        8,
+        8388608,
+        1048576,
+        1497625,
+        1231791
+      ],
+      [
+        9,
+        8388608,
+        1048576,
+        1244542,
+        1162666
+      ]
+    ]
+  }
+}

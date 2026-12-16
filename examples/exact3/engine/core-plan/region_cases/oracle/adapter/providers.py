@@ -21,6 +21,15 @@ def evaluator_sources():
             text = (EVAL/path[7:]).read_text()
         else:
             text = (PROVIDER/path).read_text()
+        if path=='calls.lsrk':
+            # In core-regions a route loan is itself observable. Ask inside
+            # the reached call, after its stack and arity checks. One byte
+            # past the type table records an absent response.
+            start = '\t// A fifth field in the scope descriptor'
+            assert text.count(start)==1
+            text = text.replace(start, """\tif f.op==33 and ((id>=8 and id<=19) or id==61):
+\t\tif plan.len==24+4*plan.read_u32_le(12): return CE_BAD-8
+""" + start)
         parts.append(text)
     redirect = []
     route = EVAL/'core-route'
@@ -86,6 +95,7 @@ def facade(dest):
                 # the same error directly to the original core's ActionError.
                 start = part.index('#[derive(Clone, Copy)]\npub enum ValueError')
                 part = part[:start]+'pub use exact_core::vm::action::ValueError;\n'+part[part.index('pub fn check_value(',start):]
+                part = demand_routes(part)
             out.write(part)
         for name in ['strings','lists','expressions']:
             out.write('pub mod '+name+' {\n'+(home/(name+'.rs')).read_text()+'\n}\n')
@@ -165,3 +175,29 @@ def install_catalogue(work,rust,dest,env,run):
     native.write_text(body[:start]+'pub fn selection_for_native('+wrapper+'\n}'+body[end:])
     probes(work)
     os.chdir(PLAN)
+
+
+def demand_routes(part):
+    eager = """    if let Some(r) = scope.routes() {
+        plan.extend(table_bytes(r))
+    }
+"""
+    assert part.count(eager)==1
+    part = part.replace(eager,'')
+    part = part.replace('fn advance(&mut self, code:', 'fn advance(&mut self, scope: &dyn Scope, code:')
+    part = part.replace('io.advance(code,', 'io.advance(scope, code,')
+    part = part.replace('let mut before = *state;', 'let mut routed = None; let mut before = *state;')
+    part = part.replace('k::ce_drive(\n                code,\n                plan,',
+                        'k::ce_drive(\n                code,\n                routed.as_deref().unwrap_or(plan),')
+    part = part.replace('if tag == BAD - 7 {', """if tag == BAD - 8 {
+                assert!(routed.is_none());
+                let mut data = plan.to_vec();
+                if let Some(r) = scope.routes() {
+                    data.extend(table_bytes(r));
+                } else {
+                    data.push(0);
+                }
+                routed = Some(data);
+            } else if tag == BAD - 7 {""")
+    assert 'routed.as_deref()' in part and 'io.advance(scope,' in part
+    return part
