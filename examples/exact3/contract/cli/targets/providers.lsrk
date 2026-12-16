@@ -1,0 +1,178 @@
+// A provider request consumes previous member and installation replies.
+// Only the next effect or the final choice is returned. A successful
+// installation remains owned by the caller until K resolves ambiguity.
+fn cli_targets_implements(s: Slice[u8], name,obj: u32) -> bool:
+	let spec=cli_pf_key(s:,obj:,key: b"implements")
+	if cli_pf_tag(s,spec)!=1: return false
+	let text=s.tail(spec+5).take(s.read_u32_le(spec)-1)
+	let size=cli_targets_implemented(text)
+	return ms_is(s:,p: name,text: text.take(size))
+
+fn cli_targets_web(s: Slice[u8], name,obj: u32) -> bool:
+	let kind=cli_pf_key(s:,obj:,key: b"kind")
+	if not ms_is(s:,p: kind,text: b"implementation"): return false
+	if not cli_targets_implements(s:,name:,obj:): return false
+	let targets=cli_pf_key(s:,obj:,key: b"targets")
+	if cli_pf_tag(s,targets)!=6: return false
+	var p=cli_pf_first(s,targets)
+	while p!=MS_NONE:
+		if ms_is(s:,p:,text: b"web"): return true
+		p=cli_pf_next(s:,list: targets,item: p)
+	return false
+
+@export_abi
+pub fn cli_targets_covers(s: Slice[u8]) -> bool:
+	if not cli_pf_valid(s): return false
+	return cli_targets_web(s:,name: cli_pf_first(s,0),obj: cli_pf_second(s,0))
+
+fn cli_targets_root(text: Slice[u8]) -> u32:
+	var scoped=text.len!=0 and text[0]==64
+	for i in 0..<text.len:
+		if text[i]!=47: continue
+		if not scoped: return i
+		scoped=false
+	return text.len
+
+fn cli_targets_action(edit dst: Slice[u8],op: u32,text: Slice[u8]) -> i64:
+	var n: u32=0
+	if not cli_targets_word(edit dst:,edit n:,value: op): return -1
+	if not cli_pf_out(edit dst:,edit n:,text:): return -1
+	return as_i64(n)
+
+fn cli_targets_explicit(s: Slice[u8],name,path,named,history: u32,edit dst: Slice[u8]) -> i64:
+	let text=s.tail(named+5).take(s.read_u32_le(named)-1)
+	let size=cli_targets_root(text)
+	let check=cli_pf_first(s,history)
+	if check==MS_NONE: return cli_targets_action(edit dst:,op: 1,text: text.take(size))
+	if cli_pf_tag(s,check)!=3: return -2
+	let reply=cli_pf_second(s,history)
+	if cli_pf_true(s,check):
+		if reply==MS_NONE: return cli_targets_action(edit dst:,op: 2,text:)
+		if cli_pf_field(s:,p: history,i: 2)!=MS_NONE: return -2
+		if cli_pf_tag(s,reply)==1:
+			return cli_targets_action(edit dst:,op: 3,text: s.tail(reply+5).take(s.read_u32_le(reply)-1))
+		if cli_pf_tag(s,reply)!=0: return -2
+	else if reply!=MS_NONE: return -2
+	var n: u32=0
+	if not cli_targets_word(edit dst:,edit n:,value: 5): return -1
+	if not cli_pf_start(edit dst:,edit n:): return -1
+	if not ms_put(edit dst:,edit n:,v: b"bake-implementation-missing: app.json names "): return -1
+	if not ms_put(edit dst:,edit n:,v: text): return -1
+	if not ms_put(edit dst:,edit n:,v: b" for "): return -1
+	if not ms_write(edit dst:,edit n:,s:,p: name): return -1
+	if cli_pf_true(s,check):
+		if not ms_put(edit dst:,edit n:,v: b" on web; install a provider that implements it for web"): return -1
+	else:
+		if not ms_put(edit dst:,edit n:,v: b" on web, and "): return -1
+		if not ms_write(edit dst:,edit n:,s:,p: path): return -1
+		if not ms_put(edit dst:,edit n:,v: b" does not declare `"): return -1
+		if not ms_put(edit dst:,edit n:,v: text.take(size)): return -1
+		if not ms_put(edit dst:,edit n:,v: b"`; add it to dependencies"): return -1
+	if not cli_pf_end(edit dst:,start: 4,n:): return -1
+	return as_i64(n)
+
+fn cli_targets_provider_name(s: Slice[u8], name,provider: u32, carried: bool,edit dst: Slice[u8],edit n: u32) -> bool:
+	if carried:
+		if not ms_write(edit dst:,edit n:,s:,p: name): return false
+		if not ms_put(edit dst:,edit n:,v: b"/"): return false
+	return ms_write(edit dst:,edit n:,s:,p: provider)
+
+fn cli_targets_ambiguous(s: Slice[u8],name,first,other: u32,carried: bool,edit dst: Slice[u8]) -> i64:
+	var n: u32=0
+	if not cli_targets_word(edit dst:,edit n:,value: 5): return -1
+	if not cli_pf_start(edit dst:,edit n:): return -1
+	if not ms_put(edit dst:,edit n:,v: b"bake-implementation-ambiguous: "): return -1
+	if not cli_targets_provider_name(s:,name:,provider: first,carried:,edit dst:,edit n:): return -1
+	if not ms_put(edit dst:,edit n:,v: b" and "): return -1
+	if not cli_targets_provider_name(s:,name:,provider: other,carried:,edit dst:,edit n:): return -1
+	if not ms_put(edit dst:,edit n:,v: b" each implement "): return -1
+	if not ms_write(edit dst:,edit n:,s:,p: name): return -1
+	if not ms_put(edit dst:,edit n:,v: b" for web; name one in app.json implementations"): return -1
+	if not cli_pf_end(edit dst:,start: 4,n:): return -1
+	return as_i64(n)
+
+fn cli_targets_carried(s: Slice[u8],name,rows: u32,edit dst: Slice[u8]) -> i64:
+	var p=cli_pf_first(s,rows)
+	var selected=MS_NONE
+	var index: u32=0
+	var at: u32=0
+	var targets: Arena[u32]=arena_new(0)
+	while p!=MS_NONE:
+		let subpath=cli_pf_first(s,p)
+		let obj=cli_pf_second(s,p)
+		if cli_pf_tag(s,subpath)!=1: return -2
+		if cli_targets_web(s:,name:,obj:):
+			if selected!=MS_NONE:
+				return cli_targets_ambiguous(s:,name:,first: selected,other: subpath,carried: true,edit dst:)
+			selected=subpath
+			index=at
+		else if selected==MS_NONE and cli_targets_implements(s:,name:,obj:):
+			let list=cli_pf_key(s:,obj:,key: b"targets")
+			if cli_pf_tag(s,list)==6:
+				var entry=cli_pf_first(s,list)
+				while entry!=MS_NONE:
+					if cli_pf_tag(s,entry)==1:
+						if not cli_pf_insert(s:,edit keys: targets,p: entry): return -1
+					entry=cli_pf_next(s:,list:,item: entry)
+		at+=1
+		p=cli_pf_next(s:,list: rows,item: p)
+	var n: u32=0
+	if selected!=MS_NONE:
+		if not cli_targets_word(edit dst:,edit n:,value: 4): return -1
+		if not cli_targets_word(edit dst:,edit n:,value: index): return -1
+		if not cli_pf_start(edit dst:,edit n:): return -1
+		if not cli_targets_provider_name(s:,name:,provider: selected,carried: true,edit dst:,edit n:): return -1
+		if not cli_pf_end(edit dst:,start: 8,n:): return -1
+		return as_i64(n)
+	if targets.len==0:
+		if not cli_targets_word(edit dst:,edit n:,value: 0): return -1
+		return as_i64(n)
+	if not cli_targets_word(edit dst:,edit n:,value: 5): return -1
+	if not cli_pf_start(edit dst:,edit n:): return -1
+	if not ms_put(edit dst:,edit n:,v: b"bake-implementation-missing: "): return -1
+	if not ms_write(edit dst:,edit n:,s:,p: name): return -1
+	if not ms_put(edit dst:,edit n:,v: b" carries implementations for "): return -1
+	for i in 0..<targets.len:
+		if i!=0 and not ms_put(edit dst:,edit n:,v: b", "): return -1
+		if not ms_write(edit dst:,edit n:,s:,p: targets.at(i)): return -1
+	if not ms_put(edit dst:,edit n:,v: b", none for web; install a provider that implements "): return -1
+	if not ms_write(edit dst:,edit n:,s:,p: name): return -1
+	if not ms_put(edit dst:,edit n:,v: b" for web and name it in app.json implementations"): return -1
+	if not cli_pf_end(edit dst:,start: 4,n:): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn cli_targets_provider(s: Slice[u8],edit dst: Slice[u8]) -> i64:
+	if not cli_pf_valid(s): return -2
+	let name=cli_pf_first(s,0)
+	let path=cli_pf_second(s,0)
+	let prefs=cli_pf_field(s:,p: 0,i: 2)
+	let deps=cli_pf_field(s:,p: 0,i: 3)
+	let rows=cli_pf_field(s:,p: 0,i: 4)
+	let history=cli_pf_field(s:,p: 0,i: 5)
+	if cli_pf_tag(s,name)!=1 or cli_pf_tag(s,path)!=1: return -2
+	if cli_pf_tag(s,rows)!=6 or cli_pf_tag(s,history)!=6: return -2
+	let named=cli_pf_key(s:,obj: cli_pf_get(s:,obj: prefs,key: name),key: b"web")
+	if cli_pf_tag(s,named)==1: return cli_targets_explicit(s:,name:,path:,named:,history:,edit dst:)
+	var reply=cli_pf_first(s,history)
+	var selected=MS_NONE
+	if cli_pf_tag(s,deps)==7:
+		var dep=cli_pf_first(s,deps)
+		while dep!=MS_NONE:
+			let spec=cli_pf_first(s,dep)
+			dep=cli_pf_next(s:,list: deps,item: dep)
+			if ms_equal(s:,a: spec,b: name): continue
+			if reply==MS_NONE:
+				return cli_targets_action(edit dst:,op: 2,text: s.tail(spec+5).take(s.read_u32_le(spec)-1))
+			let provider=reply
+			reply=cli_pf_next(s:,list: history,item: reply)
+			if cli_pf_tag(s,provider)==0: continue
+			if cli_pf_tag(s,provider)!=1: return -2
+			if selected!=MS_NONE:
+				if reply!=MS_NONE: return -2
+				return cli_targets_ambiguous(s:,name:,first: selected,other: provider,carried: false,edit dst:)
+			selected=provider
+	if reply!=MS_NONE: return -2
+	if selected!=MS_NONE:
+		return cli_targets_action(edit dst:,op: 3,text: s.tail(selected+5).take(s.read_u32_le(selected)-1))
+	return cli_targets_carried(s:,name:,rows:,edit dst:)

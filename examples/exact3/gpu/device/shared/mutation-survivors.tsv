@@ -1,0 +1,4 @@
+file	line	was	became	reason
+handle.lsrk	149	false	true	gd_handle_put is reached only from gd_handle_create after gd_handle_creatable, which returns 112 for empty rows (used>=0==len-len/4), and from gd_handles_grow, whose rows are longer than the old ones, so never with zero rows. (kmutate seed 7, compiler 3214567e)
+handle.lsrk	268	<	<=	First occurrence (i<dst.len). At i==dst.len the second test pos<dst.len-i is pos<0, false, so no byte is written either way; above dst.len both versions skip. (kmutate seed 7, compiler 3214567e)
+shader_key.lsrk	47	>	>=	At pos==dst.len the second test dst.len-pos<32 is 0<32, true, so both versions return 0. (kmutate seed 7, compiler 3214567e)

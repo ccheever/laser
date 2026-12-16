@@ -1,0 +1,49 @@
+from "plan_view.lsrk" import web_view_none, web_view_nodes, web_view_regions, web_view_baked_arm
+
+// A node's parent takes priority over its arm. At an arm boundary,
+// check the baked ordinal and resume at the owning region's parent.
+// Zero means an omitted site. Active sites always return a JSON object.
+@export_abi
+pub fn web_records_plan(nodes, regions, arms, bindings, baked: Slice[u32], site: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let nn=web_view_nodes(nodes)
+	let nr=web_view_regions(regions)
+	if nodes.len%8!=0: return -3
+	if regions.len%10!=0: return -3
+	if bindings.len%5!=0: return -3
+	if nr!=baked.len: return -3
+	let none=web_view_none()
+	if site==none: return -3
+	var parent=site
+	var arm=none
+	var left=nn+nr
+	while parent!=none or arm!=none:
+		if left==0: return -3
+		left-=1
+		if parent!=none:
+			if parent>=nn: return -3
+			let at=parent*8
+			parent=nodes[at+1]
+			arm=nodes[at+2]
+		else:
+			if arm>=arms.len or arms[arm]>=nr: return -3
+			if not web_view_baked_arm(regions:,arms:,baked:,arm:): return 0
+			let at=arms[arm]*10
+			parent=regions[at+1]
+			arm=regions[at+2]
+	let first=nodes[site*8+4]
+	let count=nodes[site*8+5]
+	let size=bindings.len/5
+	if first>size or count>size-first: return -3
+	var shadow=false
+	var haptic=false
+	for i in 0..<count:
+		let at=(first+i)*5
+		let id=bindings[at+1]
+		if bindings[at]==1 and web_records_site_css(bit: id):
+			if id==57: shadow=true
+			else: haptic=true
+	if shadow and haptic: return host_copy(s: b"{\"box_shadow\":\"box-shadow\",\"press_haptic\":\"--exact-press-haptic\"}",edit dst:)
+	if shadow: return host_copy(s: b"{\"box_shadow\":\"box-shadow\"}",edit dst:)
+	if haptic: return host_copy(s: b"{\"press_haptic\":\"--exact-press-haptic\"}",edit dst:)
+	return host_copy(s: b"{}",edit dst:)

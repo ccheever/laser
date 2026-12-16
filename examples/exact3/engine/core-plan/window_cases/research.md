@@ -28,7 +28,7 @@ requests 500 times in the original order. Both arms build an index with
 the same keys before the query timer starts. Each iteration checks the
 offset bits, both bands and all segments. All seven alternating pairs
 returned the same digest. The median of K query time divided by Rust
-query time was 1.91. Both peak RSS readings were 1,536 KiB in each
+query time was 1.82 in the archive rerun. Both peak RSS readings were 1,536 KiB in each
 pair. See [the samples](baseline.json) for query times and elapsed
 process times including startup.
 
@@ -74,15 +74,15 @@ assertions.
 geometry tests in optimized native, sanitizer, Pilot and wasm32. The
 largest input has 1,001,000 rows. The three list faults and seven index
 faults each produced a completed test report with at least one failed
-case. The corpus preserves 2,835 distinct-plan replies and 9,907 window
-calls including 56 seeded or boundary probes.
+case. The initial corpus preserved 2,835 distinct-plan replies and 9,907
+window calls including 56 seeded or boundary probes.
 
 ## Assigned case inventory
 
 [observed] The test files declare 91 names. Seventy-nine run in the
 default configuration. The AppKit configuration includes 12 more and
 repeats the 15 portable revealed tests. The table counts invocations
-before deduplication. The seeded geometry case adds another 56 queries
+before deduplication. The expanded geometry case adds 116 queries
 and is excluded here.
 
 | Module and configuration | Tests | Plan calls | Window queries | Trace events |
@@ -133,7 +133,7 @@ The independent integration check still requires the whole suite.
 [observed] Stock and adapter produced the same 489 package, binary,
 test and outcome tuples. Each run has 457 core-plan passes, one
 census failure and 25 core-cost passes with six ignored. The census
-tables compare byte for byte. The original and K-backed line counts
+tables compare byte for byte. Both observed tables
 differ from the fixture at the first line. See [BLOCKERS.md](BLOCKERS.md)
 for the panic and table counts. A previously reported work limit
 failure did not recur here. I used the original assertion throughout.
@@ -146,7 +146,7 @@ entry. The AppKit trace matched 592 feedback calls, 38 position reads,
 and Debug results for actions and deliveries. Its event comparison
 checks per-test order. It does not impose an order on unrelated tests.
 
-[observed] The build and test stages were run separately. The evidence
+[observed] In the initial run the build and test stages ran separately. The evidence
 collector verified committed inputs against both harvest logs, checked
 the generated positive K programs against the tested sources, parsed
 the completed test reports and compared the unfiltered Cargo logs.
@@ -159,3 +159,77 @@ assigned to this group for kmutate. Its mutations change actual list
 and index implementations in scratch. The implementing groups retain
 the responsibility for the full source sweeps. No compiler workaround,
 new vendored dependency or extra ABI declaration was needed.
+
+## Archive audit
+
+[observed] The local integration branch reported no changes. The compiler
+pin from K_PIN, the installed pin file and Update 7 all gave 3214567e.
+The shared scan lists seven false alarms in core-plan and no confirmed
+silent defects. This group has no f32 arithmetic, public byte parser,
+serde decoder, platform math or private base implementation. All 29
+base K files checked under the parent and lists matched snapshot 007
+byte for byte, including the three entries stored under the older
+directory name 006.
+
+[observed] A separate build from the archive with RUST_TREE and
+EXACT3_BASE unset and a fresh cache produced the six native libraries
+and the generated regions Rust binding. See [standalone.json](standalone.json).
+It needed no copied Rust source tree. No workspace library discovery
+depends on Cargo's directory layout. The macOS timing branch reads
+the process peak in bytes and converts it to KiB. Only Linux x86-64
+was available for the measurements.
+
+[observed] I first ran the observer around the pinned window body in a
+temporary Rust test binary, then compared the new rows to the same probe
+under Cargo. All previous inputs remain present. The additional 60
+queries include adjacent floats around the last legal offset, signed
+zero, the least positive and negative subnormals, maximum finite values,
+infinities, NaNs, simultaneous invalid inputs and overlapping pins. The
+116 probes yield 84 successes and 32 InvalidGeometry refusals. Rust
+checks offset finiteness before viewport validity. Both return the same
+public error and no successful query emits a NaN. The probes check the
+status and charged work before any success fields.
+
+## Replay driver mutation sweep
+
+[observed] I ran kmutate on the group's only K file as an additional
+check of the fixture. The command joins the temporary copy of the
+driver with the index and tests the small committed cases. It flips a
+bit in each response field of a second query and requires the failure
+to identify the damaged field and call ordinal. Two more inputs check
+the index allocation refusals at 2^30 + 1 and 2^32 - 1.
+
+[observed] The first sweep rejected 34 of 40 faults. One survivor
+forced incremental updates for every edit, skipping the rebuild that
+checks whether the root is finite. I added a damaged two-leaf snapshot
+whose finite heights overflow when summed. The original driver returns
+3. The second sweep of the same 40 sites caught that change. The
+unchanged copy passed 22 checks. kmutate exited 1 with 35 refusals,
+five survivors and zero timeouts. Its [report](oracle/sweep.json) and
+[raw rows](oracle/mutations.tsv) preserve the result.
+
+[inferred] Four remaining changes perform extra full rebuilds. For
+valid physical snapshots both paths use the same pairwise operation,
+including child order. The setup cost differs but the query resets its
+counters before returning any work. The fifth change affects equality
+at an unreachable segment count. See [the reasons](mutation-survivors.tsv).
+The sweep sampled 40 of 205 possible edits. The group owns no production
+implementation file and makes no sweep claim for sibling owners.
+
+[observed] The audit supersedes the earlier staged report. I ran the
+full check in a clean Git archive at 45e7b2b4f6, with a new Cargo
+target and no installed build products in the archive. The same archive
+also supplied the standalone build and benchmark. Sorted SHA-256
+manifests for all 63,250 regular files matched before and after the
+commands. See [the archive record](oracle/archive.json). The subsequent
+fault_check.py change affects only the separate kmutate run.
+
+[observed] The new complete run reached every check. The plan suite
+kept 801 approved sites and 600 residual. The window suite now has 443
+approved and 628 residual after the count guard and extra requests.
+There were 3,143 distinct window input and reply pairs across 9,967
+requests. The 27 tests with AppKit admission matched 663 events.
+The full command exited 1 because both unfiltered core-plan suites
+returned 101 for the census. The 489 individual outcomes and census
+bytes matched. The three injected bypasses each failed their selected
+case. The runner preserved the failures in its scratch report.

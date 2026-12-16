@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/static_id.lsrk	10	1	size== -1	true	refused	12	if size== -1: return 18446744073709551615
+editing/static_id.lsrk	10	1	==	!=	refused	12	if size== -1: return 18446744073709551615
+editing/static_id.lsrk	10	1	size== -1	false	SURVIVED	48	if size== -1: return 18446744073709551615
+editing/static_id.lsrk	11	1	size<=0	false	SURVIVED	48	if size<=0: return 0
+editing/static_id.lsrk	11	1	size<=0	true	refused	18	if size<=0: return 0
+editing/static_id.lsrk	13	1	==	!=	refused	12	if code==0 or code==18446744073709551615: return code
+editing/static_id.lsrk	13	1	code==0 or code==18446744073709551615	false	SURVIVED	50	if code==0 or code==18446744073709551615: return code
+editing/static_id.lsrk	13	1	code==0 or code==18446744073709551615	true	refused	12	if code==0 or code==18446744073709551615: return code
+editing/static_id.lsrk	13	1	or	and	SURVIVED	84	if code==0 or code==18446744073709551615: return code
+editing/static_id.lsrk	13	1	==	!=	refused	13	if code==0 or code==18446744073709551615: return code
+editing/static_id.lsrk	16	1	n<5 or start>heap.len or n>heap.len-start	true	refused	12	if n<5 or start>heap.len or n>heap.len-start: return 0
+editing/static_id.lsrk	16	1	<	<=	SURVIVED	51	if n<5 or start>heap.len or n>heap.len-start: return 0
+editing/static_id.lsrk	16	1	or	and	SURVIVED	46	if n<5 or start>heap.len or n>heap.len-start: return 0
+editing/static_id.lsrk	16	1	>	>=	SURVIVED	54	if n<5 or start>heap.len or n>heap.len-start: return 0
+editing/static_id.lsrk	16	1	or	and	SURVIVED	70	if n<5 or start>heap.len or n>heap.len-start: return 0
+editing/static_id.lsrk	16	1	>	>=	SURVIVED	57	if n<5 or start>heap.len or n>heap.len-start: return 0
+editing/static_id.lsrk	16	1	n<5 or start>heap.len or n>heap.len-start	false	SURVIVED	54	if n<5 or start>heap.len or n>heap.len-start: return 0
+editing/static_id.lsrk	17	1	heap.read_u32_le(start+1)!=n-5	false	SURVIVED	46	if heap.read_u32_le(start+1)!=n-5: return 0
+editing/static_id.lsrk	17	1	heap.read_u32_le(start+1)!=n-5	true	refused	12	if heap.read_u32_le(start+1)!=n-5: return 0
+editing/static_id.lsrk	17	1	!=	==	refused	14	if heap.read_u32_le(start+1)!=n-5: return 0

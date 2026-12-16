@@ -1,0 +1,28 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "command": "kmutate window_cases/oracle/replay.lsrk --root . --jobs 1 --max 40 --timeout 1200 --out $OUT --run 'python3 -B window_cases/oracle/fault_check.py'",
+  "initial": {
+    "refused": 34,
+    "SURVIVED": 6
+  },
+  "final": {
+    "refused": 35,
+    "SURVIVED": 5
+  },
+  "output": [
+    "kmutate: window_cases/oracle/replay.lsrk: 205 possible faults, trying 40; unchanged copy passed in 14 s",
+    "kmutate: window_cases/oracle/replay.lsrk: 40 seeded, 35 refused, 0 timed out, 5 SURVIVED"
+  ],
+  "exit": 1,
+  "comparator": "22/22 passed",
+  "sha256": {
+    "oracle/replay.lsrk": "f8965c509565e67923f4ae4bc81bfe501e02deab5ceb0069be0e5d98401ce0bd",
+    "oracle/cases.z": "39e86c1ad88c5308618d8be0d8018fa4b3663db2bc4e2f310be7d9ec3af23419",
+    "oracle/fault_check.py": "9b82283f08b2a159552e8111f0478e94b290d81eda161948927ebeb677c6f872",
+    "oracle/mutations.tsv": "a9384127b5693e3e69926185bb85bc10842798f97f14adca8f5d7eb99b3fc84c"
+  }
+}

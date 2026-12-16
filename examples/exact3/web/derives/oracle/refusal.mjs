@@ -16,6 +16,15 @@ export function refusal(call,assert){
     // first, then each specific synthetic refusal must propagate as -1.
     const row=(op,id=0,aux=0,pc=0)=>[op,pc,id,aux,0]
     const a=row(6,1),b2=row(6,2),jump=row(29,8),ret=row(40,0,0,8)
+    // A branch with no value join has just one possible allocation of a
+    // control vertex, and only in the exclusion walk.
+    const noResult=u(3,5,7,9,...[row(61,1,2),a,row(30),jump,ret,row(62)].flat())
+    for(const fault of [40,41,42,43]){
+        assert.equal(call('visit_writes',[fault,0,10,noResult,u(),u(1)],10).n,-1)
+        assert.equal(call('visit_writes',[fault,1,10,noResult,u(),u(1)],10).n,1)
+    }
+    const clean=u(3,5,7,9,...[row(61,1,2),a,row(27),row(62)].flat())
+    assert.equal(call('visit_writes',[305,1,10,clean,u(),u(1)],10).n,1)
     for(const [sites,rows,address=0] of [
         [[33,62,73,139,174,310],[a]],
         [[159],[row(63,1,2)]],

@@ -16,10 +16,16 @@ pub fn gm_select(f, t: f32, c: bool) -> f32:
 	return f
 
 pub fn gm_min(a, b: f32) -> f32:
+	if a==b:
+		if GM_RIGHT_TIE: return b
+		return f32_from_bits(f32_to_bits(a)|f32_to_bits(b))
 	if b<a or a!=a: return b
 	return a
 
 pub fn gm_max(a, b: f32) -> f32:
+	if a==b:
+		if GM_RIGHT_TIE: return b
+		return f32_from_bits(f32_to_bits(a)&f32_to_bits(b))
 	if b>a or a!=a: return b
 	return a
 
@@ -86,7 +92,7 @@ pub fn gm_typed(text: Slice[u8], edit dst: Slice[u8]) -> GMText:
 			if gm_starts(text:, i:):
 				let lit=gm_literal(text:, at: i)
 				end=lit.end
-		if i+%2>=end and i<end: continue
+		if gm_drop_digit(i:, end:): continue
 		dst[pos]=text[i]
 		pos=pos+%1
 	return result
@@ -121,3 +127,7 @@ pub fn gm_joined(pool: Slice[u8], spans: Slice[u32], edit dst: Slice[u8]) -> GMT
 
 pub fn gm_shader_text(pool: Slice[u8], spans: Slice[u32], edit dst: Slice[u8]) -> GMText:
 	return gm_joined(pool:, spans:, edit dst:)
+
+// i can equal u32::MAX - 1 on the last byte of a full-size slice.
+fn gm_drop_digit(i, end: u32) -> bool:
+	return i<end and end-%i<=2

@@ -536,3 +536,87 @@ pub fn test_web_controls_write_status() -> bool:
 	p=-2
 	if web_controls_put(edit d: d.as_mut_slice(), edit p:, s: b"z"): return false
 	return p==-2 and d[0]==120
+
+pub fn test_web_controls_router_alone() -> bool:
+	var empty: FixedArray[u32,1]=fixed_new()
+	var parts: FixedArray[u32,1]=fixed_new()
+	var data: FixedArray[u32,6]=fixed_new()
+	for i in 0..<8:
+		let mask=web_control_needs(doc: as_u8(i), rows: empty.as_slice().take(0), edit parts: parts.as_mut_slice().take_mut(0))
+		if mask!=0 and mask!=512: return false
+		if (mask==512)!=(i>=2): return false
+		if web_control_index(combined: as_u32(mask), decision: 34, masks: empty.as_slice().take(0), edit data: data.as_mut_slice())!=6: return false
+		if (data[0]==34)!=(i>=2): return false
+	return true
+
+pub fn test_web_controls_selected_dispatch() -> bool:
+	var d: FixedArray[u8,64]=fixed_new()
+	if (web_control_flags(17384359680)&512)!=0: return false
+	if (web_control_flags(17384359681)&512)==0: return false
+	if (web_control_flags(17317250817)&512)!=0: return false
+	if web_control_ordinary_rows(bits: 17384359680, part: 5, edit d: d.as_mut_slice())!=14: return false
+	if not d.as_slice().eq_at(0,b"node._press(e)"): return false
+	if web_control_ordinary_rows(bits: 17384359681, part: 5, edit d: d.as_mut_slice())!=36: return false
+	return d.as_slice().eq_at(0,b"controlRun(node,e,e=>node._press(e))")
+
+pub fn test_web_controls_tested_limit() -> bool:
+	var d: FixedArray[u8,12]=fixed_new()
+	var pairs: FixedArray[u32,4]=fixed_new()
+	pairs[0]=1
+	pairs[1]=4294967295
+	if web_control_tested(tests: pairs.as_slice().take(2), text: b"ab", joiner: b"", suffix: b"", edit d: d.as_mut_slice())!=-3: return false
+	pairs[1]=1
+	pairs[2]=1
+	pairs[3]=4294967295
+	if web_control_tested(tests: pairs.as_slice(), text: b"ab", joiner: b"", suffix: b"", edit d: d.as_mut_slice())!=-3: return false
+	pairs[3]=2
+	if web_control_tested(tests: pairs.as_slice(), text: b"ab", joiner: b"", suffix: b"", edit d: d.as_mut_slice())!=-3: return false
+	pairs[3]=1
+	if web_control_tested(tests: pairs.as_slice(), text: b"ab", joiner: b"", suffix: b"", edit d: d.as_mut_slice())!=6: return false
+	return d.as_slice().eq_at(0,b"if(ab)")
+
+pub fn test_web_controls_exact_range_walk() -> bool:
+	var x: FixedArray[u32,24]=fixed_new()
+	x[9]=2
+	x[11]=9
+	x[12]=3
+	x[13]=2
+	x[14]=1
+	x[16]=3
+	if web_controls_slot(x: x.as_slice(), binding: 1)!=9: return false
+	x[12]=4
+	if web_controls_slot(x: x.as_slice(), binding: 1)!=0: return false
+	x[12]=2
+	return web_controls_slot(x: x.as_slice(), binding: 1)==0
+
+pub fn test_web_controls_wide_reader() -> bool:
+	var d: FixedArray[u8,64]=fixed_new()
+	let high=~as_u64(0)
+	if web_control_reader_choose(x: 2, a: high, y: 0, b: 0)!=2: return false
+	if web_control_reader_choose(x: 0, a: 0, y: 2, b: high)!=258: return false
+	if web_control_reader_choose(x: 1, a: high, y: 2, b: high-1)!=4: return false
+	if web_control_reader_choose(x: 2, a: high, y: 1, b: high)!=2: return false
+	let want=b"row.events?row.events[18446744073709551615].press:row.press"
+	if web_control_reader_value(tag: 2, index: high, edit d: d.as_mut_slice())!=as_i64(want.len): return false
+	return d.as_slice().eq_at(0,b"row.events?row.events[18446744073709551615].press:row.press")
+
+pub fn test_web_controls_payload_tags() -> bool:
+	var d: FixedArray[u8,64]=fixed_new()
+	if web_control_reader_join(a: 256, b: 0)!=255: return false
+	if web_control_reader_join(a: 0, b: 256)!=255: return false
+	if web_control_reader_join(a: 259, b: 3)!=255: return false
+	if web_control_reader_join(a: 4, b: 260)!=255: return false
+	if web_control_reader_join(a: 255, b: 0)!=255: return false
+	if web_control_reader_input(reader: 259, edit d: d.as_mut_slice())!=-3: return false
+	if web_control_reader_input(reader: 260, edit d: d.as_mut_slice())!=-3: return false
+	if web_control_reader_value(tag: 5, index: 0, edit d: d.as_mut_slice())!=-3: return false
+	if web_control_reader_value(tag: 4, index: 0, edit d: d.as_mut_slice())!=0: return false
+	return web_control_reader_join(a: 257, b: 0)==258
+
+pub fn test_web_controls_split_flags() -> bool:
+	var d: FixedArray[u8,256]=fixed_new()
+	if web_control_text_rows(bits: 0, reader: 0, part: 2, edit d: d.as_mut_slice())!=0: return false
+	if web_control_text_rows(bits: 1024, reader: 0, part: 2, edit d: d.as_mut_slice())!=0: return false
+	if web_control_text_rows(bits: 32768, reader: 0, part: 2, edit d: d.as_mut_slice())!=0: return false
+	if web_control_text_rows(bits: 33792, reader: 0, part: 2, edit d: d.as_mut_slice())<=0: return false
+	return d.as_slice().eq_at(0,b"function controlRow(")

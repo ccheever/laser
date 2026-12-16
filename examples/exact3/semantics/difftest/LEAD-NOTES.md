@@ -14,6 +14,11 @@ the provider type files, the base snapshot and the Exact Num
 helpers used for observation formatting. All copies are checked against
 the integration tree.
 
+Run `./check.sh build` to check the joined production code on native and
+wasm32. It runs no tests. Use `./check.sh joined` to include record
+and shared module probes, or `./check.sh` for the full comparisons.
+The new mode uses the same group order. No group interface changed.
+
 ## Calls across groups
 
 * Generator and walk consume the K RNG. The final public stream check
@@ -47,8 +52,8 @@ means at least one production adapter now uses the K implementation.
 owners. The row lists below give paths relative to `semantics/difftest/src`.
 Each import removes only the named dependency. The Update 6 rules
 for borrowing arenas, passing nested records and calling named operations
-apply to the new modules. The older assembly notes in PLAN.md describe
-the compiler at the time the original interface was frozen. Stage
+apply to the new modules. The assembly notes in PLAN.md reflect the
+import checks repeated with compiler 3214567e. Stage
 `shared.lsrk` alongside the modules and import its v1 records directly.
 Map keys described as ranks must follow Rust byte order. Inserting a
 new map key can shift ranks, so look up the key again after an insertion.

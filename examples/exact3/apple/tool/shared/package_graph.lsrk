@@ -1,0 +1,19 @@
+from "types.lsrk" import AtSpan, AtGraph
+from "discovery_bytes.lsrk" import AtDiscoveryBytes, at_discovery_bytes_find
+
+// The job retains the immutable byte table through the last consumer.
+// Handle order follows AtGraph. Refuse a partial or stale loan
+// before making any row visible in the destination.
+pub fn at_package_graph_add(edit rows: Arena[AtGraph], job: AtDiscoveryBytes, generation: u64, spans: Slice[AtSpan], bytes: Slice[u8], handles: Slice[u32]) -> bool:
+	facets fuel
+	if handles.len!=3: return false
+	for i in 0..<handles.len:
+		if at_discovery_bytes_find(job:, generation:, rows: spans, bytes:, slot: handles[i])==4294967295: return false
+	var value=AtGraph(packages: handles[0], frameworks: handles[1], bundles: handles[2])
+	return rows.push(value)
+
+pub fn at_package_graph_find(rows: Arena[AtGraph], packages: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		if rows.at(i).packages==packages: return i
+	return 4294967295

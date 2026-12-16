@@ -112,6 +112,7 @@ fn main() {
     last.name = "z".into();
     duplicate.shapes[0].fields.push(last);
     schema_case(&duplicate.shapes, "Props");
+    cases::rounding_and_paths();
     #[cfg(check_adapter)]
     for op in 0..=6 {
         assert!(cli_k::calls(op) > 0, "no K call for op {op}");

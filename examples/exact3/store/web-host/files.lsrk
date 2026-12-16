@@ -1,0 +1,20 @@
+// The worker already holds the exclusive file grant. The imports use
+// negative i64 replies for failure and a negative allowance for unknown.
+@export_abi
+pub fn wh_status(code: i64) -> u32:
+	if code>=0: return 0
+	if code== -1: return SFL_NOT_FOUND
+	if code== -2: return SFL_SHORT_READ
+	if code== -3: return SFL_NO_SPACE
+	return SFL_HOST
+
+@export_abi
+pub fn wh_file(op: u32, reply: i64) -> u64:
+	if op==6:
+		if reply<0: return 18446744073709551615
+		return as_u64(reply)
+	if op==7 or op==8: return 0
+	if op==9:
+		if reply==0: return 0
+		return 1
+	return as_u64(op)

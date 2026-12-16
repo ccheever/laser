@@ -1,10 +1,47 @@
+    Blocking waiting for file lock on package cache
+warning: unused import: `collections::BTreeMap`
+ --> web/src/expr_alternatives.rs:6:11
+  |
+6 | use std::{collections::BTreeMap, rc::Rc};
+  |           ^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `Opcode`
+ --> web/src/expr_analysis.rs:3:24
+  |
+3 | use exact_plan::{Code, Opcode, Value};
+  |                        ^^^^^^
+
 warning: unused imports: `stdlib_checks_string_extent` and `stdlib_list_stepped`
  --> web/src/expr_calls.rs:4:28
   |
 4 | use exact_plan::bytecode::{stdlib_checks_string_extent, stdlib_list_stepped};
   |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `exact_plan::bytecode::instructions`
+ --> web/src/expr_finite.rs:9:5
   |
-  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+9 | use exact_plan::bytecode::instructions;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `TypeKind` and `Value`
+ --> web/src/lowering.rs:8:40
+  |
+8 | use exact_plan::{Code, Opcode, Stdlib, TypeKind, Value};
+  |                                        ^^^^^^^^  ^^^^^
+
+warning: unused imports: `Expr` and `self`
+ --> web/src/witness.rs:7:23
+  |
+7 | use crate::lowering::{self, Expr};
+  |                       ^^^^  ^^^^
+
+warning: unused import: `crate::plan::Plan`
+ --> web/src/witness.rs:8:5
+  |
+8 | use crate::plan::Plan;
+  |     ^^^^^^^^^^^^^^^^^
 
 warning: unused import: `Sha256`
   --> web/src/witness.rs:10:20
@@ -28,6 +65,12 @@ warning: method `count` is never used
    |
    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
+warning: function `mapped` is never used
+   --> web/src/expr_finite.rs:192:4
+    |
+192 | fn mapped(rows:&mut [u32],root:u32,dimension:bool,text:&str,names:&str,spans:&[u32])->String {
+    |    ^^^^^^
+
 warning: function `definitions` is never used
    --> web/src/dataset.rs:121:15
     |
@@ -40,32 +83,34 @@ warning: function `number` is never used
 17 | pub(crate) fn number(source: &str) -> Result<String, String> {
    |               ^^^^^^
 
-warning: `exact-static-web` (lib) generated 6 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
+warning: `exact-static-web` (lib) generated 13 warnings (run `cargo fix --lib -p exact-static-web` to apply 8 suggestions)
    Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
-    Finished `test` profile [unoptimized] target(s) in 15.00s
+    Finished `test` profile [unoptimized] target(s) in 4m 17s
      Running tests/turn-journey.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/9cdf848dcbc6d58d/out/turn_journey-9cdf848dcbc6d58d)
 
 running 9 tests
 test delivery_startup_publications has been running for over 60 seconds
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 80.30s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 592.48s
 
      Running tests/tx_split_adoption.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/efe4f4a2a32707e1/out/tx_split_adoption-efe4f4a2a32707e1)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.77s
 
      Running tests/value_projections.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/428d690d87d0f28e/out/value_projections-428d690d87d0f28e)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
      Running tests/viewport.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b0fbedac06b899c6/out/viewport-b0fbedac06b899c6)
 
 running 13 tests
 test viewport_bytes_and_seeded_growth ... FAILED
+test viewport_publication has been running for over 60 seconds
+test viewport_topology_comparisons has been running for over 60 seconds
 
 failures:
 
@@ -84,7 +129,7 @@ VIEWPORT_BYTES pointer_style: raw=1132 brotli=287
 VIEWPORT_BYTES pointer_eight: raw=16978 brotli=4577
 VIEWPORT_BYTE_SEEDS pointer_eight: raw-only=20577 Brotli-only=17076; deleting either comparison refuses
 
-thread 'viewport_bytes_and_seeded_growth' (52718) panicked at web/tests/viewport.rs:223:5:
+thread 'viewport_bytes_and_seeded_growth' (1790376) panicked at web/tests/viewport.rs:223:5:
 pointer_style: measured bytes exceed their row
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -92,7 +137,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     viewport_bytes_and_seeded_growth
 
-test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 56.33s
+test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 208.59s
 
 error: test failed, to rerun pass `-p exact-static-web --test viewport`
 error: 1 target failed:

@@ -61,14 +61,16 @@ fn rtChain(t, url: u32, edit h: Slice[u32]) -> u32:
     for k in 0..<limit55:
       let key=rtAt(a: keys, i: k, h: h)
       let value=rtParam(a: params, key: key, h: h)
-      let ignored58=rtInsert(a: own, key: key, v: value, edit h: h)
+      if value!=0:
+        let ignored58=rtInsert(a: own, key: key, v: value, edit h: h)
       let ignored59=rtAdd(a: args, v: value, edit h: h)
     var dest=url
     if i!=leaf:
       let path=rtPath(t: t, name: name, args: args, edit h: h)
       if h[path]!=RT_TEXT: continue
       dest=rtCanonical(a: path, edit h: h)
-      if rtLen(a: keys, h: h)>0 and rtResolve(t: t, url: dest, fallback: false, edit h: h)!=i: continue
+      let raw=rtGet(a: rtRow(t: t, i: i, h: h), key: b"pattern", h: h)
+      if rtFind(a: raw, pos: 0, c: 58, h: h)<rtLen(a: raw, h: h) and rtResolve(t: t, url: dest, fallback: false, edit h: h)!=i: continue
     let ignored66=rtAdd(a: chain, v: rtDest(name: name, url: dest, tab: tab, params: own, edit h: h), edit h: h)
   return chain
 

@@ -1,0 +1,62 @@
+// Requests 1..7 are watch environment, watch file, read, print digest,
+// decode, emit and write. 0 is done. 8 propagates a host error.
+@export_abi
+pub fn ah_step(stage: u32, android, supplied, success: bool, missing: u32) -> u32:
+	if not success: return 8
+	if stage==0:
+		if android: return 1
+		return 0
+	if stage==1 and not supplied: return 9
+	if stage==5 and missing!=0: return 10
+	if stage==6 and not supplied: return 11
+	if stage>=7: return 0
+	return stage+1
+
+@export_abi
+pub fn ah_watch(path: Slice[u8]) -> bool:
+	facets fuel
+	if base_validate(path)!=as_u64(path.len): return false
+	for i in 0..<path.len:
+		if path[i]==10 or path[i]==13: return false
+	return true
+
+@export_abi
+pub fn ah_missing(resources, fetches, mutations: u32, nodes: Slice[u8]) -> u32:
+	facets fuel
+	var result: u32=0
+	if resources!=0 or fetches!=0 or mutations!=0: result=1
+	for i in 0..<nodes.len:
+		if nodes[i]==4: return result|2
+	return result
+
+@export_abi
+pub fn ah_digest(data: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if dst.len<64: return false
+	var hash: FixedArray[u8,32]=fixed_new()
+	let digits=b"0123456789abcdef"
+	if base_sha256(s:data,edit dst:hash.as_mut_slice())!=32: return false
+	for i in 0..<32:
+		let x=as_u32(hash[i])
+		dst[2*i]=digits[x>>4]
+		dst[2*i+1]=digits[x&15]
+	return true
+
+fn ah_put(msg: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if msg.len<=dst.len:
+		for i in 0..<msg.len: dst[i]=msg[i]
+	return msg.len
+
+@export_abi
+pub fn ah_message(code: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if code==1: return ah_put(msg:b"Hello's product links do not admit its plan: missing links: requests; supply these capability links",edit dst:)
+	if code==2: return ah_put(msg:b"Hello's product links do not admit its plan: missing links: lists; supply these capability links",edit dst:)
+	if code==3: return ah_put(msg:b"Hello's product links do not admit its plan: missing links: requests, lists; supply these capability links",edit dst:)
+	if code==9: return ah_put(msg:b"build Hello with exact-android-tool",edit dst:)
+	if code==11: return ah_put(msg:b"Cargo did not supply OUT_DIR",edit dst:)
+	if code==12: return ah_put(msg:b"build.rs/unwatchable-plan",edit dst:)
+	if code==13: return ah_put(msg:b"decode the compiled Hello plan: ",edit dst:)
+	if code==14: return ah_put(msg:b"Hello's product links do not admit its plan: ",edit dst:)
+	return 0

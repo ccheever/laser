@@ -10,6 +10,7 @@ def controls(s,src):
     with (src/"percentage.rs").open("a") as f:
         f.write("""
 impl AuthoredPercentage {
+    pub(crate) fn txn_from(coeff_lo:u32,coeff_hi:u32,p:u32)->Self { Self{coeff_lo,coeff_hi,exponent:p as i32} }
     pub(crate) fn txn_bits(self)->[u32;3] { [self.coeff_lo,self.coeff_hi,self.exponent as u32] }
 }
 """)
@@ -46,6 +47,8 @@ impl Bookmark {
                 panic!("patch snapshot refused");
             }
             (*f,saved.into_iter().map(|v| NodeKey{generation:(v>>32) as u32,index:v as u32}).collect())""")
+    s=s.replace("self.state.txn.calculations = self.tree.calc.expressions.len();",
+                "self.state.txn.calculations = self.tree.calc.txn_rows.len()/7;")
     s=method(s,"intern_calc",body="""
         finished!(self, "intern_calc", "turn", "batch of writes", "layout");
         fn row(e:&CalcExpression)->[u32;7] {
@@ -53,21 +56,14 @@ impl Bookmark {
             let [l,h,p]=e.percent.txn_bits();
             [x as u32,(x>>32) as u32,y as u32,(y>>32) as u32,l,h,p]
         }
-        let table=&self.tree.calc.expressions;
-        // A seven-word row may straddle the ABI length limit before the
-        // table itself exhausts CalcId. Keep absolute indices in usize.
-        for (chunk,part) in table.chunks(1024).enumerate() {
-            let rows:Vec<_>=part.iter().flat_map(row).collect();
-            let id=txn_k::la_txn_find_calc(&rows,&row(&expr),part.len().try_into().unwrap()).unwrap();
+        for (chunk,rows) in self.tree.calc.txn_rows.chunks(7*1024).enumerate() {
+            let count=(rows.len()/7) as u32;
+            let id=txn_k::la_txn_find_calc(rows,&row(&expr),count).unwrap();
             assert_ne!(id,u32::MAX,"invalid calculation loan");
-            if (id as usize)<part.len() {
-                return CalcId((chunk*1024+id as usize).try_into().expect("calc table exhausted"));
-            }
+            if id<count {return CalcId((chunk*1024+id as usize).try_into().unwrap());}
         }
-        let id=CalcId(table.len().try_into().expect("calc table exhausted"));
         let px=f64::from_bits(txn_k::la_txn_calc_px(expr.px.to_bits(),expr.fraction.to_bits()).unwrap());
-        self.tree.calc.expressions.push(CalcExpression {px,..expr});
-        id
+        self.tree.calc.insert(CalcExpression {px,..expr})
 """)
     s=change(s,"        if let Some((old_f, _)) = self.state.patched_live.get_mut(&node)", "        let mut walked = 0;", """
         let old=self.state.patched_live.get_mut(&node);
@@ -119,37 +115,9 @@ impl Bookmark {
         if ops&2!=0 {arena.release_space(root.unwrap().0);}
         if ops&4!=0 {arena.release(frag.or_else(||root.map(|x|x.2)).unwrap());}
 """)
-    # The local generic stack has a Rust payload per slot. K chooses
-    # growth, the active chunk, and directory retention.
-    i=s.index("impl<T> Chunked<T>")
+    i=s.index("pub(crate) struct Chunked<T>")
     j=s.index("#[derive(Default)]",i)
-    chunk=s[i:j].replace("if self.top.len() == CHUNK {","if self.chunk_action(0)==3 {")
-    chunk=method(chunk,"pop",body="""
-        match self.chunk_action(1) {
-            0=>return None,
-            2=>self.top=self.full.pop().unwrap(),
-            _=>{}
-        }
-        self.top.pop()
-""")
-    chunk=method(chunk,"last_mut",body="""
-        match self.chunk_action(1) {
-            1=>self.top.last_mut(),
-            2=>self.full.last_mut()?.last_mut(),
-            _=>None
-        }
-""")
-    chunk=method(chunk,"len",body="txn_k::la_txn_chunk_length(self.top.len().try_into().unwrap(),self.full.len().try_into().unwrap()).unwrap().try_into().unwrap()")
-    chunk=method(chunk,"is_empty",body="self.chunk_action(1)==0")
-    chunk=chunk.replace("if self.full.capacity() > CHUNK {","if self.chunk_action(2)==4 {")
-    s=s[:i]+chunk+"""
-impl<T> Chunked<T> {
-    fn chunk_action(&self,op:u32)->u32 {
-        txn_k::la_txn_chunk(op,self.top.len().try_into().unwrap(),self.full.len().try_into().unwrap(),
-            self.full.capacity().try_into().unwrap()).unwrap()
-    }
-}
-"""+s[j:]
+    s=s[:i]+Path(__file__).with_name("stack.rs").read_text()+s[j:]
     s=s.replace("if !self.state.txn.turn_begun || self.state.txn.flushed_since_turn {",
                 "if txn_k::la_txn_turn_needed(self.state.txn.turn_begun,self.state.txn.flushed_since_turn).unwrap() {")
     s=method(s,"touch_local_with_undo",body="""
@@ -180,7 +148,7 @@ impl<T> Chunked<T> {
         if let Some((old,i))=old_parent.zip(old_index) {
             if let Some(mark)=self.state.bookmarks.get_mut(&old) {
                 let mut bounds=[0;2];
-                assert!(txn_k::la_txn_changed_range(i as u64,index as u64,same,&mut bounds).unwrap(),"attempt to add with overflow");
+                assert!(txn_k::la_txn_changed_range(i as u64,index as u64,same,cfg!(txn_checked),&mut bounds).unwrap(),"attempt to add with overflow");
                 mark.txn_changed(old,bounds[0] as usize,bounds[1] as usize);
             }
         }

@@ -88,6 +88,8 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("bench") {
         return bench(&columns);
     }
+    let loans=exact_core_layout::loan_sample();
+    eprintln!("loans {loans:?}");
     tracks(&columns, 16.);
     tables();
     geometry();

@@ -108,3 +108,18 @@ pub fn cd_account_seal(a, b: u64, edit dst: Slice[u8]) -> bool:
 @export_abi
 pub fn cd_account_cache(enabled: bool, source: Slice[u8]) -> bool:
 	return enabled and cd_eq(a: source, b: b"exactAccount")
+
+// Use raw IEEE order for the merge, including signed zero and NaN payloads.
+// Poll candidates have already gone through the finite eligibility filter.
+@export_abi
+pub fn cd_due_choice(at: u64, kind: u32, index: u64, present: bool, poll, poll_index: u64) -> u32:
+	if not present:
+		if kind==0: return 0
+		return 1
+	if kind==0: return 2
+	let a=cd_time_order(at)
+	let b=cd_time_order(poll)
+	if b<a: return 2
+	if a<b: return 1
+	if kind>4 or (kind==4 and index>poll_index): return 2
+	return 1

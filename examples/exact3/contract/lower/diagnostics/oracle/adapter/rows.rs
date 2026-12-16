@@ -3,6 +3,12 @@ use contract_syntax::{Attr, Expr, Node, Span};
 pub(crate) fn word(i: usize) -> u32 {
     i.try_into().expect("syntax projection exceeds u32")
 }
+// The top two return values signal short output and invalid input.
+pub(crate) fn capacity(current: usize) -> Option<usize> {
+    let next = current.saturating_mul(2).min((u32::MAX - 2) as usize);
+    (next > current).then_some(next)
+}
+
 pub(crate) fn pair(a: &str, b: &str) -> Vec<u8> {
     let mut d = word(a.len()).to_le_bytes().to_vec();
     d.extend(a.as_bytes());
@@ -113,8 +119,7 @@ pub(crate) fn call(op: u32, d: &[u8]) -> Vec<u8> {
     loop {
         let n = cd_ffi::cl_diagnostics(op, d, &mut dst).unwrap();
         if n == u32::MAX {
-            let next = dst.len().saturating_mul(2).min((u32::MAX - 2) as usize);
-            assert!(next > dst.len(), "diagnostics capacity exhausted");
+            let next = capacity(dst.len()).expect("diagnostics capacity exhausted");
             dst.resize(next, 0);
             continue;
         }
@@ -144,6 +149,14 @@ pub(crate) fn call(op: u32, d: &[u8]) -> Vec<u8> {
                 .unwrap()
                 .write_all(s.as_bytes())
                 .unwrap();
+        }
+        #[cfg(test)]
+        if std::env::var("CD_DISCARD")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            == Some(op)
+        {
+            dst.clear();
         }
         return dst;
     }

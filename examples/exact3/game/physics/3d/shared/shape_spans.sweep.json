@@ -1,0 +1,46 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/shape_spans.lsrk",
+  "sha256": "e2d69c9e98bf11891c594daaec621f0d6a94c1d890dcc1cff8f400d0f55af644",
+  "command": [
+    "kmutate",
+    "shared/shape_spans.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit shape_spans",
+    "--max",
+    "150"
+  ],
+  "tried": 94,
+  "refused": 89,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "17",
+      "was": ">",
+      "became": ">="
+    },
+    {
+      "line": "22",
+      "was": ">",
+      "became": ">="
+    },
+    {
+      "line": "22",
+      "was": "0xffffffff",
+      "became": "0xfffffffe"
+    },
+    {
+      "line": "31",
+      "was": "ordinal>=as_u64(rows.len)",
+      "became": "false"
+    },
+    {
+      "line": "31",
+      "was": ">=",
+      "became": ">"
+    }
+  ]
+}

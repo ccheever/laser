@@ -13,6 +13,7 @@ if name in ('features','node_features'):
                   'features' if name=='node_features' else 'node_features'])
     cases.extend(node_cases())
 if name in ["manifest","options"]: paths.extend(["vendor/base/fields","vendor/base/number","vendor/base/radix","vendor/base/pull","vendor/base/json"])
+if name=='package': paths.extend(['vendor/base/fields','vendor/base/number'])
 if name=='providers': paths.extend(['vendor/base/fields','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/json','plist','manifest'])
 if name in ['plist','validate']:
     paths.extend(['vendor/base/fields','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/json','plist'])

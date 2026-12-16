@@ -47,21 +47,24 @@ pub fn test_gp_tile_regions() -> bool:
 	var copies: FixedArray[gp_Halo,2]=fixed_new()
 	var words: FixedArray[u32,15]=fixed_new()
 	var row=gp_TileInfo(masked: 0,assemble: 1,saves: 1,start: 0,halo_w: 88,halo_h: 99,x: 55,y: 66,width: 77,height: 44)
+	var count: u32=0
 	var cursor: u32=16
 	copies[0]=gp_Halo(texture: 3,x: 4,y: 5,width: 6,height: 7,dx: 8,dy: 9)
 	copies[1]=gp_Halo(texture: 1,x: 11,y: 12,width: 13,height: 14,dx: 15,dy: 16)
-	if gp_stage_tile(edit row:,copies: copies.as_slice(),edit slab: words.as_mut_slice(),edit cursor:): return false
+	if gp_stage_tile(edit tiles: tiles.as_mut_slice(),edit count:,input: row,copies: copies.as_slice(),edit slab: words.as_mut_slice(),edit cursor:): return false
 	cursor=2
-	if gp_stage_tile(edit row:,copies: copies.as_slice(),edit slab: words.as_mut_slice(),edit cursor:): return false
+	if gp_stage_tile(edit tiles: tiles.as_mut_slice(),edit count:,input: row,copies: copies.as_slice(),edit slab: words.as_mut_slice(),edit cursor:): return false
 	cursor=1
 	row.assemble=3
-	if gp_stage_tile(edit row:,copies: copies.as_slice(),edit slab: words.as_mut_slice(),edit cursor:): return false
+	if gp_stage_tile(edit tiles: tiles.as_mut_slice(),edit count:,input: row,copies: copies.as_slice(),edit slab: words.as_mut_slice(),edit cursor:): return false
 	row.assemble=2
-	if gp_stage_tile(edit row:,copies: copies.as_slice(),edit slab: words.as_mut_slice(),edit cursor:): return false
+	if gp_stage_tile(edit tiles: tiles.as_mut_slice(),edit count:,input: row,copies: copies.as_slice(),edit slab: words.as_mut_slice(),edit cursor:): return false
 	row.assemble=1
-	if not gp_stage_tile(edit row:,copies: copies.as_slice(),edit slab: words.as_mut_slice(),edit cursor:): return false
-	if cursor!=15 or row.start!=1 or words[0]!=0: return false
-	tiles[0]=row
+	if not gp_stage_tile(edit tiles: tiles.as_mut_slice(),edit count:,input: row,copies: copies.as_slice(),edit slab: words.as_mut_slice(),edit cursor:): return false
+	if cursor!=15 or count!=1 or tiles[0].start!=1 or words[0]!=0: return false
+	var retry: u32=0
+	if gp_stage_tile(edit tiles: tiles.as_mut_slice(),edit count:,input: row,copies: copies.as_slice(),edit slab: words.as_mut_slice(),edit cursor: retry): return false
+	if retry!=0 or count!=1 or tiles[0].start!=1 or words[0]!=0: return false
 	var r=copies[1]
 	if not gp_region(tiles: tiles.as_slice(),slab: words.as_slice(),tile: 0,op: 6,index: 0,edit region: r): return false
 	if r.texture!=3 or r.x!=4 or r.y!=5 or r.width!=6 or r.height!=7 or r.dx!=8 or r.dy!=9: return false
@@ -86,10 +89,25 @@ pub fn test_gp_tile_no_saves() -> bool:
 	var copies: FixedArray[gp_Halo,1]=fixed_new()
 	var words: FixedArray[u32,7]=fixed_new()
 	var row=gp_TileInfo(masked: 1,assemble: 1,saves: 0,start: 1,halo_w: 3,halo_h: 4,x: 5,y: 6,width: 7,height: 8)
+	var count: u32=0
 	var cursor: u32=0
 	copies[0]=gp_Halo(texture: 3,x: 4,y: 5,width: 6,height: 7,dx: 8,dy: 9)
-	if not gp_stage_tile(edit row:,copies: copies.as_slice(),edit slab: words.as_mut_slice(),edit cursor:): return false
-	tiles[0]=row
+	if not gp_stage_tile(edit tiles: tiles.as_mut_slice(),edit count:,input: row,copies: copies.as_slice(),edit slab: words.as_mut_slice(),edit cursor:): return false
+	if count!=1 or tiles[0].masked!=1: return false
 	var r=copies[0]
 	if not gp_region(tiles: tiles.as_slice(),slab: words.as_slice(),tile: 0,op: 6,index: 0,edit region: r): return false
-	return cursor==7 and row.start==0 and r.texture==3 and r.dx==8
+	return cursor==7 and tiles[0].start==0 and r.texture==3 and r.dx==8
+
+pub fn test_gp_tile_no_copies() -> bool:
+	facets no_gc, fuel
+	var tiles: FixedArray[gp_TileInfo,2]=fixed_new()
+	if not gp_tile_room(cursor: 1,words: 1,copies: 0): return false
+	if gp_tile_room(cursor: 1,words: 1,copies: 1): return false
+	if gp_tile_room(cursor: 2,words: 1,copies: 0): return false
+	var words: FixedArray[u32,1]=fixed_new()
+	tiles[1]=gp_TileInfo(masked: 1,assemble: 0,saves: 0,start: 1,halo_w: 3,halo_h: 4,x: 5,y: 6,width: 7,height: 8)
+	var r=gp_Halo(texture: 3,x: 4,y: 5,width: 6,height: 7,dx: 8,dy: 9)
+	if gp_region(tiles: tiles.as_slice(),slab: words.as_slice(),tile: 1,op: 6,index: 0,edit region: r): return false
+	if gp_region(tiles: tiles.as_slice(),slab: words.as_slice(),tile: 1,op: 14,index: 0,edit region: r): return false
+	if not gp_region(tiles: tiles.as_slice(),slab: words.as_slice(),tile: 1,op: 9,index: 1,edit region: r): return false
+	return r.width==3 and r.height==4

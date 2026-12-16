@@ -17,14 +17,13 @@ def verify_vendor():
     if not result:
         raise SystemExit('missing base sources')
     # Every other vendored file is a byte copy of the shared port it names.
-    for group, shared in [('libm', root/'base/libm'), ('markdown', root/'markdown'),
-                          ('plan', root/'plan'), ('seam', root/'data/seam')]:
+    for group, shared in [('libm', root/'base/libm'), ('markdown', root/'markdown')]:
         for p in sorted((vendor/group).rglob('*.lsrk')):
             q = shared/p.relative_to(vendor/group)
             if not q.is_file() or p.read_bytes() != q.read_bytes():
                 raise SystemExit(f'{p} differs from shared {q}')
             result[str(p)] = group
-    unknown = [p for p in vendor.iterdir() if p.name not in ('base', 'libm', 'markdown', 'plan', 'seam')]
+    unknown = [p for p in vendor.iterdir() if p.name not in ('base', 'libm', 'markdown')]
     if unknown:
         raise SystemExit(f'unverified vendored directories {unknown}')
     return result

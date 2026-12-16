@@ -59,6 +59,46 @@ def run(*args, mutant=False, **kw):
         raise RuntimeError(cmd+' returned no test report\n'+p.stderr)
     return p.stdout
 
+def ktest(path, mutant=False):
+    """Run laser test with the JSON v2 report (compiler update 7).
+
+    Require the one named entry, complete, with every test run. A clean
+    run needs exit 0, ok and no failure; a mutant needs exit 1 and a
+    failed test, not a rejected or invalidated entry. An invalidated
+    entry (native timeout) is rerun, never counted.
+    """
+    args = [laser,'test',str(path),'--json','--native-timeout-ms','3600000']
+    cmd = shlex.join(args).replace(str(work),'$WORK').replace(laser,'$LASER')
+    for _ in range(3):
+        log.append(cmd)
+        p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            report = json.loads(p.stdout)
+        except ValueError:
+            raise RuntimeError(cmd+'\n'+p.stdout+p.stderr)
+        entries = report.get('entries') or []
+        if not any(e['status']=='invalidated' for e in entries):
+            break
+    else:
+        raise RuntimeError(cmd+' stayed invalidated\n'+p.stdout+p.stderr)
+    problem = None
+    if report.get('test_report_version')!=2:
+        problem = 'expected test_report_version 2'
+    elif [e['path'] for e in entries]!=[str(path)] or report.get('entry_errors'):
+        problem = 'entries do not hold exactly the named path'
+    elif any(e['status']!='complete' or e['error'] for e in entries):
+        problem = 'an entry is not complete'
+    elif any(t['status'] not in ('passed','failed') for e in entries for t in e['tests']):
+        problem = 'a test did not run'
+    elif mutant and not (p.returncode==1 and not report['ok'] and report['failed']>0):
+        problem = 'the mutant passed'
+    elif not mutant and not (p.returncode==0 and report['ok'] and report['failed']==0
+                             and all(t['status']=='passed' for e in entries for t in e['tests'])):
+        problem = 'tests failed'
+    if problem:
+        raise RuntimeError(cmd+': '+problem+'\n'+p.stdout+p.stderr)
+    return report
+
 evidence['rustc'] = run('rustc','--version').strip()
 evidence['laser_sha256'] = hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 
@@ -123,8 +163,8 @@ def replay(name, code, vectors):
     log = row['rung2'] = []
     src = work/(name+'_test.lsrk')
     src.write_text(code+vectors)
-    tests = json.loads(run(laser,'test',src,'--json'))
-    assert tests['ok'] and tests['passed']==vectors.count('pub fn test_intl_')
+    tests = ktest(src)
+    assert tests['passed']==vectors.count('pub fn test_intl_')
     assert set(tests['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     row.update(tests=tests['passed'],arms=tests['arms'],vectors_sha256=digest(vectors),
                assertions=vectors.count('return false'),rejected=[])
@@ -162,8 +202,10 @@ def replay(name, code, vectors):
         focused=reachable(code,target)
         assert focused.count(old)==1,line
         path.write_text(focused.replace(old,new,1)+target)
-        result = json.loads(run(laser,'test',path,'--json',mutant=True))
-        assert result['failed'],line
+        try:
+            ktest(path, mutant=True)
+        except RuntimeError as e:
+            raise RuntimeError(line+'\n'+str(e))
         row['rejected'].append([old,new])
     assert row['rejected']
     log = row['wasm_commands'] = []
@@ -193,6 +235,7 @@ def pack():
                              sha256=hashlib.sha256(db).hexdigest())
     (data/'utc.bin').write_bytes(subset(db,{b'UTC'}))
     (data/'tiny.bin').write_bytes(subset(db,{b'UTC',b'America/Los_Angeles',b'Asia/Kolkata'}))
+    (data/'paris.bin').write_bytes(subset(db,{b'UTC',b'Europe/Paris'}))
     vectors=run('cargo','run',*cargo,'--manifest-path',data/'Cargo.toml','--example','render',cwd=data)
     vectors=compare_vectors('oracle/pack/vectors.txt',vectors)
     evidence['calendars_sha256']=hashlib.sha256((data/'calendars.bin').read_bytes()).hexdigest()
@@ -279,6 +322,45 @@ def grammar():
     evidence['grammar']=dict(seed='7259e1c319d6f50a',locale=count,valid=valid,from_bytes=count,
                              from_postcard=count,decoded=accepted,opened=opened)
     print('Generated comparisons',evidence['grammar'],flush=True)
+
+def providers(cases=1_000_000, faults=None):
+    """Mutate the real assets into provider blobs and compare every answer.
+
+    Each blob opens through PostcardBlobProvider and IntlCatalogue in Rust
+    and through the K adapter; Ok, refusal text, panics and the formatted
+    calls must agree line for line. With faults, the same comparison runs
+    against the adapter copy whose from_postcard skips K, and must fail.
+    """
+    env=dict(os.environ,INTL_DATA=str(work/'data'),INTL_CASES=str(cases))
+    binaries=[]
+    for path in [ref,faults or integrated]:
+        shutil.copy('oracle/providers.rs',path/'intl/examples')
+        binaries.append(example(path,'providers'))
+    skip={} if faults is None else dict(INTL_SKIP='from_postcard')
+    log.append(f'INTL_DATA=$WORK/data INTL_CASES={cases} $WORK/ref-providers | '
+               f'{"INTL_SKIP=from_postcard " if skip else ""}INTL_DATA=$WORK/data INTL_CASES={cases} '
+               f'$WORK/{Path(binaries[1]).name} compare')
+    with subprocess.Popen([binaries[0]],env=env,stdout=subprocess.PIPE) as reference:
+        result=subprocess.run([binaries[1],'compare'],env=dict(env,**skip),stdin=reference.stdout,
+                              stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+        reference.stdout.close()
+        if reference.wait()!=0:
+            raise RuntimeError('reference provider generator failed')
+    if faults is not None:
+        count,decoded,opened,differ=map(int,result.stdout.split())
+        if result.returncode!=1 or differ==0:
+            raise RuntimeError('provider comparison passed with K skipped')
+        return dict(cases=count,differ=differ)
+    (work/'providers.err').write_text(result.stderr)
+    if result.returncode!=0:
+        raise RuntimeError('provider answers differ; see '+str(work/'providers.err')+'\n'+result.stderr[-4000:])
+    count,decoded,opened,differ=map(int,result.stdout.split())
+    if count!=cases or differ or not 0<opened<decoded<count:
+        raise RuntimeError('missing provider comparisons '+result.stdout)
+    classes=dict(re.findall(r'(?m)^open class +(\d+) (.*)$',result.stderr))
+    evidence['providers']=dict(seed='b10b5eed0006c0de',cases=count,from_bytes_ok=decoded,
+                               opened=opened,differ=differ,open_classes={v:int(k) for k,v in classes.items()})
+    print('Provider comparisons',evidence['providers'],flush=True)
 
 if sys.argv[1:]==['k']:
     src=work/'format.lsrk'
@@ -373,6 +455,9 @@ domain()
 grammar()
 log=evidence['skip_commands']=[]
 evidence['adapter_rejected']=skips(work,integrated,example,reference_output,log)
+log=evidence['provider_commands']=[]
+providers()
+evidence['providers']['skipped_k']=providers(cases=20000,faults=work/'faults')
 assert evidence['compiler_pin']==compiler_pin()
 assert evidence['laser_sha256']==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 report=work/'evidence.json'

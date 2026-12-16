@@ -28,7 +28,7 @@ LLP 0041.004, One decision before verification.
 
 ## Replacement boundary
 
-The five implementation areas have 1,880 lines of local K. The K
+The five implementation areas are local K files listed in coverage.csv. The K
 library builds from these files and vendored K alone. Generated
 bindings and native objects stay under CARGO_TARGET_DIR.
 
@@ -36,11 +36,17 @@ bindings and native objects stay under CARGO_TARGET_DIR.
   determines lengths, option state, field selection and wire bytes.
   The facade owns Rust Strings, converts the three field numbers to
   static Serde keys, and invokes the caller's generic serializer.
-* The VM reads a bounded subset of WebAssembly directly. K owns
-  decoding, section policy, stacks, execution, work events and replay
-  decisions. The host retains program bytes and index, instance
-  buffers, and the saved first request and reply. Validation, traps and
-  fuel differ from wasmi. Use only trusted test fixtures.
+* The engine is K: wasmparser 0.228's binary reader and validator with
+  the features wasmi 2.0.5 enables (reader, decode, admit, module and
+  the body pass of body.lsrk), wasmi's translation model for fuel and
+  frame size (body.lsrk), and an executor with wasmi's traps, fuel,
+  value-stack and call-depth limits (num, exec, interpreter). K owns
+  decoding, every validation message, linking, execution, the batch's
+  replay decisions and every error text. The host lends the program
+  bytes, the index, an engine table, instance state and memory, and
+  keeps the first request and reply until K asks to replay them. One
+  text cannot be reproduced: wasmi's element-segment refusal names a
+  process-global store counter (BLOCKERS.md, StoreId); K writes `?`.
 * The selector reads Cargo JSON, projects the supported Rust syntax,
   hashes inputs, writes manifest bytes and controls cache steps. Rust
   locates paths, invokes Cargo, holds the lock and handles some errors.
@@ -64,9 +70,17 @@ and its wasm32-unknown-unknown target. Run from this directory.
 |---|---|
 | `./check.sh` | Check vendor snapshot, build native and wasm32 with Lean, run stock Rust, compare generated cases, regenerate and compare stored vectors, replay all three Laser arms, reject seeded faults, run integration and write evidence.json |
 | `./check.sh build` | Build both K units without RUST_TREE |
+| `./check.sh vm` | Only the engine: regenerate the module vectors from the stock crate and replay them with the seeded faults on all three arms |
 | `./check.sh sweep` | Extended kmutate sample on every implementation file. Optional trailing file stems restrict the sample. Output goes to wb-scratch/sweep |
 | `./check.sh bench` | Alternate 12 pairs of optimized refusal serialization samples, 100,000 calls per sample, and write bench.csv |
 | `./check.sh harvest` | Explicit maintenance run that updates the five checked-in vector files from Rust |
+
+Floating-point results compare bit for bit, signed zeros included,
+except NaN. K computes NaN signs and payloads as wasmi does on x86-64
+(research.md). On another host the generator leaves out the operators
+that expose NaN bits (reinterpretation and float stores), so a NaN
+compares by class there; evidence.json records which was run
+(`nan_bits_compared`).
 
 The exact-web-bake integration tests are compiled unchanged with rustc.
 The harness extracts the three private unit tests verbatim into the
@@ -74,7 +88,8 @@ adapter modules. The publisher tests run through EXACT_WEB_BAKE and
 export to an empty temporary directory. This crate has no downstream
 Cargo edge. The executable consumer supplies the integration evidence.
 
-Scaffolding counts are 871 lines of Rust adapter (251 library, 208
-publisher, 325 selector, 87 guest), 1,163 lines of other Rust, Python,
-JS and shell harness including check.sh, 483 lines of K test helpers
-and 216 lines of generated K vectors. None receives source credit.
+Scaffolding counts are 949 lines of Rust adapter (261 library, 238
+publisher, 325 selector, 125 guest), 3,183 lines of other Rust, Python,
+JS and shell harness including check.sh and the module generator
+(oracle/wasm_inputs.rs), 581 lines of K test helpers and 250 lines of
+generated K vectors. None receives source credit.

@@ -1,0 +1,110 @@
+from "text.lsrk" import base_scalar
+
+// Modes select inspection, staleness, authored-only or captured input.
+// The host echoes the previous operation and retains the two read loans.
+// 1 read authored, 2 stat generated, 3 read receipt, 4 read generated,
+// 5/6 publish authored/generated, 7/8 current/stale, 9 check digest.
+@export_abi
+pub fn cli_manifest_next(mode, last, status: u32, exists, matches: bool, edit path: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode>4 or last>9 or status>2: return -2
+	var op: u32=0
+	if last==0:
+		op=1
+		if mode==1: op=2
+		if mode==3: op=5
+		if mode==4: op=6
+	else if last==1:
+		op=2
+		if mode==1: op=3
+		else if mode==2: op=5
+	else if last==2:
+		if mode==1:
+			if not exists: return 7
+			op=1
+		else:
+			if exists and status!=2: op=3
+			else: op=5
+	else if last==3:
+		return 9
+	else if last==9:
+		if mode==1:
+			if matches: return 7
+			return 8
+		if matches: op=4
+		else: op=5
+	else if last==4: op=6
+	else: return -2
+	var n: i64=0
+	if op==1 or op==5: n=cli_mf_copy_part(s: b"app.json", at: 0, edit d: path)
+	else if op==3: n=cli_mf_copy_part(s: b".shells/app-source.sha256", at: 0, edit d: path)
+	else: n=cli_mf_copy_part(s: b".shells/app.json", at: 0, edit d: path)
+	if n<0: return -1
+	return (n<<8)|as_i64(op)
+
+fn cli_mf_copy_part(s: Slice[u8], at: u32, edit d: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	requires at<=d.len
+	if s.len>d.len-at: return -1
+	for i in 0..<s.len:
+		d[at+i]=s[i]
+	return as_i64(at+s.len)
+
+// Preserve bytes until display. Incomplete UTF-8 at the end contributes
+// one replacement, as for Path::display on Unix.
+@export_abi
+pub fn cli_manifest_display(raw: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var i: u32=0
+	var n: u32=0
+	while i<raw.len:
+		let scalar=base_scalar(s: raw, at: i)
+		let end=as_u32(scalar>>32)
+		if as_u32(scalar)==4294967295:
+			let after=cli_mf_copy_part(s: b"\xef\xbf\xbd", at: n, edit d:)
+			if after<0: return -1
+			n=as_u32(after)
+			if end==0: break
+			i+=end
+		else:
+			let after=cli_mf_copy_part(s: raw.tail(i).take(end-i), at: n, edit d:)
+			if after<0: return -1
+			n=as_u32(after)
+			i=end
+	return as_i64(n)
+
+// Flatten the diagnostics in encounter order. The first field of each
+// pair holds the pointer, the second the remedy. A missing file has
+// no diagnostics. Only positive sizes are error replies.
+@export_abi
+pub fn cli_manifest_finish(path, fields: Slice[u8], ends: Slice[u32], edit d: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if ends.len%2!=0: return -2
+	var start: u32=0
+	var n: i64=0
+	for i in 0..<ends.len/2:
+		let mid=ends[i*2]
+		let end=ends[i*2+1]
+		if mid<start or end<mid or end>fields.len: return -2
+		if i!=0:
+			n=cli_mf_copy_part(s: b"\n", at: as_u32(n), edit d:)
+			if n<0: return -1
+		let size=cli_manifest_display(raw: path, edit d: d.tail_mut(as_u32(n)))
+		if size<0: return -1
+		n+=size
+		n=cli_mf_copy_part(s: fields.tail(start).take(mid-start), at: as_u32(n), edit d:)
+		if n<0: return -1
+		n=cli_mf_copy_part(s: b": ", at: as_u32(n), edit d:)
+		if n<0: return -1
+		n=cli_mf_copy_part(s: fields.tail(mid).take(end-mid), at: as_u32(n), edit d:)
+		if n<0: return -1
+		start=end
+	if start!=fields.len: return -2
+	return n
+
+@export_abi
+pub fn cli_manifest_io(reason: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=cli_mf_copy_part(s: b"Read or repair the manifest: ", at: 0, edit d:)
+	if n<0: return -1
+	return cli_mf_copy_part(s: reason, at: as_u32(n), edit d:)

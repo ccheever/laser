@@ -362,3 +362,151 @@ the style read against the original plan, a clone and then the original
 on BadColor. That build passed and the diagnostic never fired. This
 does not isolate the cause. No test or provider change was retained.
 The difference blocks adoption.
+
+## Update 7 audit follow-up
+
+The standalone reader and publication use the same committed inputs with
+and without a Rust source tree. The joint check stages the public provider
+implementations separately. The standalone join now checks a digest of
+the exact selected bytes. A marker change can no longer change a sliced
+function silently.
+
+The failure transcript revealed a difference the audit did not exercise.
+On the second missing edit Rust has already replaced the credentials text.
+Returning an error and discarding the whole activation lost those bytes.
+K now records the last successful length before attempting each edit.
+On an error the adapter publishes exactly that prefix. The same transcript
+covers missing auth, all five edits, both row hooks and the turn anchor.
+A fresh table of at most 16 string ends is now enough to lower accounts.
+K resolves the resulting strings against one original string at a time
+and remaps new rows before append. The adapter lends only a prefix of
+a long original and passes the original length with it. A length over
+u32 cannot equal a candidate in the draft. The draft itself, activation
+and single input or output fields still have the u32 ABI ceiling. Growth
+saturates at that ceiling. The checks do not allocate a 4 GiB string.
+
+For F5, the initial Markdown scratch estimate understates the total.
+At 15,000 newline bytes, md_init needs 1,009,096 words. The reader
+returned a different result from Rust with a 1,048,576-word local array
+on all three arms. md_flatten also reserves 11 times the input byte
+count plus three times the block count plus one, all in words, before
+text storage. The reduced allocation was discarded. The 12,000-line
+K case fits the local test array. The maximum-length native run uses
+the same 4,194,304-word loan as the Wasm shim. A useful follow-up
+would size piece storage by output actually produced and measure a
+smaller growable Wasm memory across many concurrent reader instances.
+
+Both reproducers still fail under Update 7. A retained callable field
+fails the parser and an exported callable argument gives LSR0105.
+A private K function parameter cannot retain Rust's lowered expressions
+or run Census::action_expression against mutable host state. The page
+index and stream records stay in the two K owners. Both remaining
+partial rows depend on the provider interfaces in [NOTES.md](NOTES.md).
+
+### F6 and reuse of the stock theme table
+
+The [stock failure in pages](../pages/oracle/failures/stock-web.txt)
+names the same head+design-mode pair and TextColor as the first active
+failure. The [stock rerun](../pages/oracle/stock-matrix-repeat.txt)
+passed. For this group [an additional comparison](oracle/matrix-update7.json)
+passed the complete mechanism target on both sides. In that comparison
+the stock run failed the source shadow edit, which passed when linked.
+
+[The dependency test](oracle/active_theme_probe.rs) calls the stock
+PlanBuilder and bridge. It builds a valid plan for each name and
+alternates clones, dropping each before taking the next. The first run
+found 4,997 incorrect lookups. The committed version reverses the order
+after 5,000, checks that the previously cached plan had the same identity
+on every stale hit, and asserts structural equality with each fresh
+clone. In [the recorded run](oracle/theme-reuse.json), 4,995 of 10,000
+lookups returned the other name's table. That gave 2,493 incorrect
+matrix.mode lookups and 2,502 incorrect matrix.ink lookups. Every one
+produced Style(BadColor { style: TextColor }) when the correct name was
+passed to set_plan_style. All 4,995 succeeded on an equal plan cloned
+while the original allocation was still live. No K, adapter or web
+publisher body runs in this probe.
+
+In plan/kernel-helpers/src/bridge.rs, plan_at keys the cache with the
+theme buffer address, row count and string pool identity. Released
+buffers can be reused. The tuple alone cannot distinguish generations.
+The provider should tie the cache lifetime to the plan or include a
+non-reused generation. That change belongs to the plan helpers, outside
+this group's ownership. This reproduces the failure mechanism in the
+stock dependency. The specific old full-run processes did not record
+their keys, so the probe cannot attribute every earlier failure.
+The normal comparison still rejects an additional failing matrix.
+
+To reproduce, place oracle/active_theme_probe.rs in web/tests of a
+disposable unmodified workspace at the Rust pin. Run
+`cargo test --offline --locked -p exact-static-web --test active_theme_probe -- --nocapture`.
+The final equality checks zero incorrect answers. It failed with exit
+101 here. Counts depend on the allocator. The probe is separate from
+the four assigned test files and from the two unmodified full suites.
+
+### Update 7 first comparison
+
+These samples come from the first complete Update 7 run. The current
+comparison appears in [the report](REPORT.md). Each row gives milliseconds per batch.
+The difference is the median paired K time minus Rust time. Bounds
+are the second and tenth ordered differences in eleven pairs.
+
+| Workload | Rust | K | Paired difference | Bounds |
+|---|---:|---:|---:|---:|
+| 14,000 reader resizes | 0.318 | 0.367 | +0.046 | +0.008 to +0.078 |
+| Wasm prepare, parse, size on four passes over 95 inputs | 11.719 | 10.333 | −1.447 | −2.415 to −0.038 |
+| 1,000 plain account scripts | 0.256 | 0.186 | −0.085 | −0.163 to −0.034 |
+| 1,000 paginated scripts | 4.908 | 112.905 | +106.845 | +100.151 to +112.534 |
+| Page index, 500 batches of 8 keys | 0.449 | 0.595 | +0.144 | +0.078 to +0.148 |
+| Page index, 40 batches of 256 keys | 1.054 | 5.852 | +4.879 | +4.770 to +6.426 |
+| Page index, 3 batches of 1,024 keys | 0.435 | 4.899 | +4.532 | +4.443 to +5.879 |
+
+Raw samples are in [native reader](oracle/first-check/baseline.json), [Wasm reader](oracle/first-check/wasm-baseline.json),
+[account](oracle/first-check/publication-baseline.json) and [index](oracle/first-check/store-baseline.json).
+Initial Wasm memory was 1,114,112 Rust and 17,170,432 K bytes.
+After the batch Rust used 1,441,792 bytes and K was unchanged.
+The shipped reader comparison used 174,269 bytes of module code in
+Rust and 219,846 bytes in K before base64. Isolated peak RSS at 2,048
+keys was 3,555,328 Rust and 3,342,336 K bytes. The equivalent index
+microbenchmark omits lowering and script execution. The two favorable
+results need reproduction under a quieter load. They do not establish
+parity on the other workloads or the integrated publisher. Profile the
+full publication before changing the index or script storage.
+
+### First full comparison and paint failure
+
+The [first full check](oracle/first-check/evidence.json) exited 1.
+Stock web passed 1,038, failed 46 and ignored 250. Linked web passed
+1,037, failed 47 and ignored 250. Both dependent runs passed 85,
+failed six and ignored 21. The 52 shared failures had the same panic
+locations. The previous matrix failure did not recur. In the linked
+library, seeded_short_preparation_drops_an_actual_reader_set reached
+web/tests/paint_edits/corpus.rs line 710 and got an error about
+node-style records where the test expected Ok(true). See the
+[output](oracle/first-check/integration.json) and
+[comparison](oracle/first-check/controls.json).
+
+The first comparison also reported an inventory difference. A subprocess
+printed its size and visits between the test name and the status. The
+revised parser counts the outer test listing by target and name, checks
+the ignored flag and requires the total to match Cargo's summary. It
+also handles a nested copy of the dimensions test. Replaying the logs
+retained the paint failure. The [parser tests](oracle/compare_test.py)
+exercise interleaved output and a changed test name.
+
+On direct replay [the single case](oracle/first-check/paint-case.json)
+passed 50 times on each side. The stock binary used for isolation also
+contained four filtered oracle tests. Three more [paired library runs](oracle/first-check/paired-lib.json)
+used identical original test inventories. Every run passed 455, failed
+zero and ignored 117. These replays cannot invalidate the original failure.
+
+A [second stock probe](oracle/active_paint_probe.rs) alternates the
+two colors from that test, #225588 and #a33528, under its single name
+paint.corpus-probe. It compares the returned StyleProps with both
+references. On 4,999 of 10,000 lookups Rust returned the other color.
+Each wrong plan reused the previous identity tuple and exposed the other
+value through theme_table. All 4,999 structurally equal fresh clones
+returned the expected style. The [recorded run](oracle/paint-reuse.json)
+includes the failed zero-error assertion. To repeat it, follow the
+theme probe steps with active_paint_probe as the test and file stem.
+This isolates a wrong-color path in the stock dependency. The Cargo
+failure did not capture plan identities, so its cause remains open.
