@@ -4,7 +4,7 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source_sha256": "31a4ff7a583e762488210f57f86cabadec5d52458400584f4a305e02fff7ffdc",
+  "source_sha256": "e8e33c0d26fe80270317a5d0032c6750809963748f7e855ea3165b4b2f923453",
   "records": 415,
   "commands": [
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
@@ -42,14 +42,14 @@
     "failed": 0
   },
   "native": {
-    "approved": 3024,
-    "total": 4689,
-    "residual": 1665
+    "approved": 3177,
+    "total": 4918,
+    "residual": 1741
   },
   "wasm32": {
-    "approved": 3668,
-    "total": 5371,
-    "residual": 1703
+    "approved": 3821,
+    "total": 5600,
+    "residual": 1779
   },
   "wasm_tests": 429,
   "differential": {

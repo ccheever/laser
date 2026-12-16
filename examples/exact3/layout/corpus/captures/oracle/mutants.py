@@ -62,7 +62,7 @@ def challenge(code,tests,faults):
         root='test_lc_'+('captures_'+str(witness) if isinstance(witness,int) else witness)
         assert root in decl and old!=new
         witnesses.add(root)
-        target=next(k for k in decl if old in decl[k])
+        target=next(k for k in decl if k.startswith(('lcc_', 'lc_browser_', 'lc_captures_')) and old in decl[k])
         changed={target}
         for _ in range(len(decl)):
             next_set=changed|{k for k in calls if calls[k]&changed}

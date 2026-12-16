@@ -3,7 +3,7 @@ from source import *
 
 from vendor import check_base
 if sys.argv[1:2] not in (['replay'],['sweep']): check_base()
-imports=join(['shared.lsrk','frames/geometry.lsrk','frames/ranges.lsrk','frames/box_page.lsrk'])+'\n'+production('styles')+'\n'+production('generator')+'\n'
+imports=join(['shared.lsrk','shared/keys.lsrk','ledger/shape.lsrk','frames/geometry.lsrk','frames/ranges.lsrk','frames/box_page.lsrk'])+'\n'+production('styles')+'\n'+production('generator')+'\n'
 
 def suite(data):
     src=[(folder/'replay.lsrk').read_text()]
@@ -158,15 +158,7 @@ if sys.argv[1:] not in ([],['full'],['replay']):
     raise SystemExit('usage: check.sh [full|bench|replay|joined|challenge|harvest|sweep MODULE]')
 # The full test index contains 24,000 u64 words. This larger stack
 # is for the replay executable only. Production builds use the default.
-def replay_wasm(path):
-    from check import build
-    os.environ['LA_WASM_CLANG']=os.environ.get('LASER_WASM_CC','clang')
-    os.environ['LASER_WASM_CC']=str(Path('oracle/wasm-cc.sh').resolve())
-    return build(path,'--target=wasm32','--wasm-ld-arg=-zstack-size=1048576','-o',path.with_suffix('.wasm'))
-
-import group
-group.wasm=replay_wasm
-verify('captures',modules,suite,{},extra,imports=imports,support=support())
+verify('captures',modules,suite,{},extra,imports=imports,support=support(),wasm_stack=1048576)
 if sys.argv[1:]!=['replay']:
     from integrate import integrated
     path=folder.parent/'evidence.json'
