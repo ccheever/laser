@@ -1851,3 +1851,22 @@ an entry error, a false success flag and a rejected entry. The first
 geometry check on this compiler ran 45 tests plus 158 directed edits.
 Lean approved 1,202 sites with 415 residuals on each target. This
 is one more approval than the earlier geometry run.
+
+## Unfiltered development and timing on 3214567e
+
+At 16:09 the unfiltered 3D and sky development run against the refreshed
+library exited 101 again. The eight programs reported 354 passes, 44
+ignores, one failure and zero filters. The same 293 distinct producer
+callers were observed. The selected release run is separate.
+
+```text
+test every_test_file_is_registered ... FAILED
+error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under “Pinned Bun”, then run this command again
+test result: FAILED. 317 passed; 1 failed; 42 ignored; 0 measured; 0 filtered out; finished in 84.86s
+```
+
+All four benchmark commands passed. The [timing table](research.md)
+links to eleven pairs per workload on this compiler. The shader,
+cascade and local-light timings regressed against Rust. The boulder
+sample had a large change in the repeated Rust control. Only this
+workload showed a difference in peak resident bytes.
