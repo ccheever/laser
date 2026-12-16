@@ -35,6 +35,7 @@ impl Game for Palette {
 fn generated_turns() {
     let mut sim = Sim::new::<Palette>((), 23, Identity::default()).unwrap();
     let mut views = [View::default(), View::default()];
+    let mut stream = notifications::Stream::new();
     let mut seed = 0x361a4a9bu32;
     for turn in 0..1024 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -74,6 +75,7 @@ fn generated_turns() {
         for (owner, _) in sim.looks().instances::<Token>() {
             print!(" {owner:?} {:?}", sim.looks().row::<Token>(owner));
         }
+        stream.frame(seed, turn == 0);
         println!();
     }
 }

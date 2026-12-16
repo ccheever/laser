@@ -15,6 +15,12 @@ lib.write_text(adapter+"""
 #[doc(hidden)]
 pub mod views_word;
 #[allow(unsafe_code, unused_imports, dead_code)]
+mod pending {
+    #[link(name = "pending", kind = "static")]
+    extern "C" {}
+    include!(concat!(env!("TMPDIR"), "/pending-tracked.rs"));
+}
+#[allow(unsafe_code, unused_imports, dead_code)]
 mod directory {
     #[link(name = "directory", kind = "static")]
     extern "C" {}

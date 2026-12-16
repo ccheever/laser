@@ -74,7 +74,7 @@ else:
     assert [row.split()[0] for row in lens_wasm] == ["release","debug"]
     assert all(int(n)>0 for row in lens_wasm for n in row.split()[1:])
 owners = {}
-for name in ("layer","snapshot","scene","directory"):
+for name in ("layer","snapshot","scene","directory","pending"):
     run = Path("layers",name+".tests").read_text()
     match = re.search(r"(\d+)/(\d+) passed", run)
     assert match and match[1] == match[2] and int(match[1]) > 0

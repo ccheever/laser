@@ -6,10 +6,16 @@ struct Picture;
 impl Game for Picture {
     type Args = ();
     fn registration() -> Registration {
-        Registration::new()
+        Registration::new().list(super::views_word::list())
     }
     fn setup(_: &mut World, _: &()) {}
     fn tick(_: &mut World, _: &Input, _: &()) {}
+    fn present(_: &Read, p: &mut Present, _: &Settings) {
+        p.global(|out| {
+            let style = out.look_row::<Style>("clear");
+            out.instance("clear").look(super::views_word::Token(style.value));
+        });
+    }
     fn view(_: &Read, v: &mut ViewTick) {
         let n = v.look_row::<Style>("clear").value;
         assert_eq!(n, if v.size_points().width > 1.0 { 29 } else { u32::MAX });
@@ -30,11 +36,15 @@ pub fn run() {
     sim.view(&mut v, &s);
     #[cfg(not(reference))]
     assert_eq!(old.work(), (8, 0));
+    sim.present_all(&s).unwrap();
+    assert_eq!(sim.looks().instances::<super::views_word::Token>().next().unwrap().1.0, u32::MAX);
     let mut next = (*old).clone();
     next.set("clear", Style {value: 29});
     sim.lend_look_rows(Rc::new(next));
     v.resize(Size {width: 2., height: 1.}, 1.);
     sim.view(&mut v, &s);
+    assert_eq!(sim.present_all(&s).unwrap().changed, 1);
+    assert_eq!(sim.looks().instances::<super::views_word::Token>().next().unwrap().1.0, 29);
     sim.lend_look_rows(old);
     v.resize(Size {width: 1., height: 1.}, 1.);
     sim.view(&mut v, &s);
