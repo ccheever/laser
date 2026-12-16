@@ -157,3 +157,48 @@ pub fn test_cl_assets_sound_owner() -> bool:
   if cl_assets_sound_row(sounds:,cells:,spans:,id: 0,edit result: row.as_mut_slice()): return false
   spans.pop()
   return not cl_assets_sound_row(sounds:,cells:,spans:,id: 1,edit result: row.as_mut_slice())
+
+@export_abi
+pub fn test_cl_assets_plan_profile() -> bool:
+  facets fuel
+  var state: FixedArray[u64,3]=fixed_new()
+  var handles: FixedArray[u32,3]=fixed_new()
+  let fallback=b"relative-colorimetric"
+  if cl_assets_plan_profile(state: state.as_slice(),wide: false,name: b"--p",src: b"",written: b"",fallback:,edit handles: handles.as_mut_slice())!=0: return false
+  state[0]=4294967297
+  if cl_assets_plan_profile(state: state.as_slice(),wide: true,name: b"",src: b"",written: b"",fallback: b"",edit handles: handles.as_mut_slice())!=CL_NONE: return false
+  state[2]=state[0]
+  for i in 0..<2:
+    let wide=i==1
+    state[1]=0
+    if cl_assets_plan_profile(state: state.as_slice(),wide:,name: b"--p",src: b"assets/a.icc",written: b"",fallback:,edit handles: handles.as_mut_slice())!=1: return false
+    if handles[0]!=0 or handles[1]!=1 or handles[2]!=3: return false
+    state[1]=1
+    if cl_assets_plan_profile(state: state.as_slice(),wide:,name: b"--p",src: b"assets/a.icc",written: b"perceptual",fallback:,edit handles: handles.as_mut_slice())!=1: return false
+    if handles[0]!=0 or handles[1]!=1 or handles[2]!=2: return false
+  if cl_assets_plan_profile(state: state.as_slice(),wide: false,name: b"abc",src: b"abc",written: b"abd",fallback:,edit handles: handles.as_mut_slice())!=1: return false
+  if handles[0]!=0 or handles[1]!=0 or handles[2]!=2: return false
+  if cl_assets_plan_profile(state: state.as_slice(),wide: false,name: b"abc",src: b"abd",written: b"abe",fallback:,edit handles: handles.as_mut_slice())!=1: return false
+  if handles[0]!=0 or handles[1]!=1 or handles[2]!=2: return false
+  if cl_assets_plan_profile(state: state.as_slice(),wide: false,name: b"abc",src: b"",written: b"abd",fallback:,edit handles: handles.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_plan_profile(state: state.as_slice(),wide: true,name: b"",src: b"",written: b"",fallback: b"",edit handles: handles.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  state[1]=state[2]+1
+  if cl_assets_profile_intent(state.as_slice())!=CL_NONE or cl_assets_profile_intent(state.as_slice().take(2))!=CL_NONE: return false
+  if cl_assets_wide_profile(intent: 4,edit handles: handles.as_mut_slice())!=CL_NONE: return false
+  return cl_assets_wide_profile(intent: 2,edit handles: handles.as_mut_slice().take_mut(2))==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_profile_handle_only() -> bool:
+  facets fuel
+  var state: FixedArray[u64,3]=fixed_new()
+  var handles: FixedArray[u32,3]=fixed_new()
+  state[0]=4294967312
+  state[1]=4294967313
+  state[2]=4294967313
+  if cl_assets_plan_profile(state: state.as_slice(),wide: true,name: b"",src: b"",written: b"",fallback: b"",edit handles: handles.as_mut_slice())!=1: return false
+  if handles[0]!=0 or handles[1]!=1 or handles[2]!=2: return false
+  // The first two strings were interned before the third was refused.
+  // Reading row zero after that failure would expose the name three times.
+  if cl_assets_plan_profile(state: state.as_slice(),wide: false,name: b"ab",src: b"cd",written: b"\xff",fallback: b"default",edit handles: handles.as_mut_slice())!=CL_NONE: return false
+  state[1]=0
+  return cl_assets_plan_profile(state: state.as_slice(),wide: true,name: b"",src: b"",written: b"",fallback: b"",edit handles: handles.as_mut_slice())==1 and handles[2]==3

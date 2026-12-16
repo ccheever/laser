@@ -47,6 +47,15 @@ source. It selects the declared path and 64 digest bytes and appends to
 the active job's string pool and sound table. A refusal returns CL_NONE.
 The host projects that row only once after K admission.
 
+Profiles need `plan_builder_color_profile` and `plan_profiles_of`.
+Pass the checked `cl_assets_profile_intent` selection to
+`cl_assets_add_profile` with the active job's stores. For large fields
+the host bridge instead attaches PlanProfilesRow to a private typed table
+over three borrowed string IDs. `cl_assets_wide_profile` consumes no
+string bytes. The surrounding owner keeps the strings and applies
+the row to its builder and kernel scope. The synchronous projection
+uses the wide path above a 64 KiB combined loan.
+
 **Sounds.** File field 4 and every path and authored source now
 come from cs_file_declaration, cs_ast_text and cs_ast_span. File reads
 and hash/parser windows already use u64 offsets. Please expose a paged

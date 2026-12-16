@@ -10,6 +10,7 @@
       "cl_image_svg_paths"
     ],
     "color_profile.rs": [
+      "cl_assets_plan_profile",
       "cl_assets_declarations",
       "cl_assets_syntax_attrs",
       "cl_assets_default_intent",
@@ -145,6 +146,7 @@
       "cl_images_check_tag"
     ],
     "supplement": [
+      "cl_assets_plan_profile",
       "cl_assets_plan_sound",
       "cl_assets_bundled_arm",
       "cl_assets_declarations",

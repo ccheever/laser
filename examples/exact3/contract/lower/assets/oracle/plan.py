@@ -41,4 +41,6 @@ def plan_sources(src,active,paths):
         selected[key]=body
         code=re.sub(r'"(?:[^"\\]|\\.)*"|//[^\n]*','',body)
         pending.extend(set(re.findall(r'\b\w+\b',code)) & all_names-selected.keys())
-    return '\n'.join(body for name,body in selected.items() if name not in known)
+    # Follow declaration order, independent of set/hash iteration.
+    order=dict.fromkeys(key for module in result for key in module)
+    return '\n'.join(selected[key] for key in order if key in selected and key not in known)

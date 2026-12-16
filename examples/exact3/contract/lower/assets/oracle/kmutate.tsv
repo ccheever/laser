@@ -137,3 +137,15 @@ plan_sound_builder.lsrk	14	1	start>end or end>paths.len or wav[2]<1 or wav[2]>2	
 plan_sound_builder.lsrk	29	1	false	true	refused	3	if not cl_assets_plan_begin(edit tables:,edit cells:,edit capacity:): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
 plan_sound_builder.lsrk	29	1	not	(removed)	refused	3	if not cl_assets_plan_begin(edit tables:,edit cells:,edit capacity:): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
 plan_sound_builder.lsrk	36	1	==	!=	refused	3	if id==CL_NONE or not cl_assets_plan_text(text:,edit dst:): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profiles.lsrk	9	1	state.len!=3 or state[0]>state[2] or state[1]>state[2]	true	refused	3	if state.len!=3 or state[0]>state[2] or state[1]>state[2]: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profiles.lsrk	22	1	not	(removed)	refused	3	"if not plan_profiles_append(edit t:,edit cells:,data: b"""",value: row,limit: 3): return CL_NONE"	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profiles.lsrk	38	1	==	!=	refused	4	var b=part.len==src.len	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profiles.lsrk	41	1	<	<=	refused	0	for i in 0..<part.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profiles.lsrk	43	1	and	or	refused	4	if a and name[i]!=x: a=false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profiles.lsrk	47	1	a	false	refused	2	if a: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profile_builder.lsrk	9	1	==	!=	refused	3	if src.len==0: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profile_builder.lsrk	17	1	intent==0	false	refused	3	if intent==0: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profile_builder.lsrk	18	1	wide	false	refused	3	if wide: return cl_assets_wide_profile(intent:,edit handles:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profile_builder.lsrk	29	1	==	!=	refused	2	if intent==3:	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profile_builder.lsrk	29	1	intent==3	true	refused	2	if intent==3:	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profile_builder.lsrk	34	1	id>=t.rows	false	refused	3	if id>=t.rows: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
