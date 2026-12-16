@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 store/web-host/build.rs,7,build,untouched,0,,
 store/web-host/examples/named.rs,139,example,untouched,0,,
-store/web-host/src/debt.rs,405,src,untouched,0,,
+store/web-host/src/debt.rs,405,src,partial,2,rate.lsrk,Rate only
 store/web-host/src/files.rs,86,src,untouched,0,,
 store/web-host/src/lib.rs,28,src,untouched,0,,
 store/web-host/src/packet.rs,113,src,untouched,0,,
