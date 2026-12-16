@@ -1,4 +1,6 @@
 import replay as cases
+import ledger_replay
+import message
 import json
 import os
 from pathlib import Path
@@ -39,13 +41,14 @@ def overlay(kind):
 def harvest():
     dest, mod = overlay('stock')
     with mod.open('a') as f:
-        f.write('\n'+Path('oracle/harvest.rs').read_text()+Path('oracle/commands.rs').read_text()+Path('oracle/policy.rs').read_text()+Path('oracle/path.rs').read_text())
+        f.write('\n'+Path('oracle/harvest.rs').read_text()+Path('oracle/commands.rs').read_text()+Path('oracle/policy.rs').read_text()+Path('oracle/path.rs').read_text()+Path('oracle/answers.rs').read_text())
     obs = work/'observed.json'
     if obs.exists():
         obs.unlink()
-    log = run(cargo+['--lib','--','--exact','gate::lo_gate_vectors','gate::lo_gate_commands','gate::lo_gate_policy','gate::lo_gate_paths'], cwd=dest,
+    log = run(cargo+['--lib','--','--exact','gate::lo_gate_vectors','gate::lo_gate_commands','gate::lo_gate_policy','gate::lo_gate_paths','gate::lo_gate_answers'], cwd=dest,
+              LO_GATE_ANSWERS=str(work/'answers.json'),
               LO_GATE_VECTORS=str(obs), LO_GATE_PATHS=str(work/'paths.json'), LO_GATE_POLICY=str(work/'policy.json'), LO_GATE_COMMANDS=str(work/'commands.json'), CARGO_TARGET_DIR=str(work/'target-stock'))
-    assert '4 passed' in log
+    assert '5 passed' in log
     paths = Path('oracle/paths.json')
     if not paths.exists() and 'record' in sys.argv:
         shutil.copyfile(work/'paths.json',paths)
@@ -69,7 +72,7 @@ if __name__ == '__main__' and 'record' in sys.argv:
 
 
 def source():
-    return '\n'.join(Path(f).read_text() for f in Path('order').read_text().splitlines())
+    return ledger_replay.join(Path('order').read_text().splitlines())
 
 
 def build():
@@ -78,6 +81,7 @@ def build():
     assert text.read_bytes()==(base/text.name).read_bytes()
     print('text snapshot',base.name)
     shutil.copy(text,work)
+    shutil.copy('../shared/process_output.lsrk',work)
     (work/'gate.lsrk').write_text(source())
     shutil.copyfile('../types.lsrk', work/'types.lsrk')
     info = {}
@@ -113,6 +117,9 @@ def tests():
     yield from cases.commands()
     yield from cases.policy()
     yield from cases.paths()
+    yield from ledger_replay.tests()
+    yield from message.tests()
+    yield Path('oracle/ledger-extra.lsrk').read_text()
     for i, (tag, name, cpu, measured, result) in enumerate(json.loads(vectors.read_text())):
         assert tag=='stale'
         yield f'pub fn test_lo_gate_{i}() -> bool:\n\treturn lo_gate_stale(name: b"{name}", observed: {cpu}, measured: {measured})=={str(result).lower()}\n'
@@ -149,14 +156,19 @@ def main():
         info['rung1']=build()
         harvest()
         info['rung2']=replay(source())
-        import verify, differential, integration, sweep
+        import verify, differential, integration, sweep, ledger, ledger_sweep, message_sweep, recheck
+        info['sweep']=sweep.verify()
+        info['ledger_sweep']=ledger_sweep.verify()
+        info['message_sweep']=message_sweep.verify()
+        info['ledger_supplement']=recheck.verify()
+        info['rung2']['ledger']=ledger.run(sys.modules[__name__])
+        info['rung2']['message']=message.run(sys.modules[__name__])
         info['rung2']['wasm']=verify.wasm(sys.modules[__name__],info['rung2']['passed'])
-        info['rung2']['mutants']=verify.mutations(sys.modules[__name__])
+        info['rung2']['archived_mutants']=sweep.original['named']
         info['rung2']['generated']=differential.generated(sys.modules[__name__])
         info['dependents']=verify.dependent(sys.modules[__name__])
         info['integration']=integration.run(sys.modules[__name__])
         info['rung3']=False
-        info['sweep']=sweep.verify()
         info['passed']=True
         print('gate checks complete',info['rung2']['passed'],info['integration']['counts_each'])
     except Exception as exc:

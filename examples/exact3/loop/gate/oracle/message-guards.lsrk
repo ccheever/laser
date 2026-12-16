@@ -1,0 +1,41 @@
+pub fn test_lo_gate_message_refuse_0() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	dst[0]=9
+	let n=lo_gate_message(decision: 6, confirming: false, note: false, cpu: 0, wall: 0, files: 0, old_cpu: 0, old_files: 0, seconds: 0, millis: 0, elapsed: 0, activity: b"", unit: b"", log: b"", edit dst: dst.as_mut_slice())
+	return n==LO_GATE_NONE and dst[0]==9
+
+pub fn test_lo_gate_message_refuse_1() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	dst[0]=9
+	let n=lo_gate_message(decision: 0, confirming: false, note: false, cpu: 0, wall: 0, files: 0, old_cpu: 0, old_files: 0, seconds: 0, millis: 1000, elapsed: 0, activity: b"", unit: b"", log: b"", edit dst: dst.as_mut_slice())
+	return n==LO_GATE_NONE and dst[0]==9
+
+pub fn test_lo_gate_message_refuse_2() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	dst[0]=9
+	let n=lo_gate_message(decision: 5, confirming: false, note: false, cpu: 0, wall: 0, files: 0, old_cpu: 0, old_files: 0, seconds: 0, millis: 0, elapsed: 0, activity: b"", unit: b"", log: b"", edit dst: dst.as_mut_slice())
+	return n==LO_GATE_NONE and dst[0]==9
+
+pub fn test_lo_gate_message_refuse_3() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	dst[0]=9
+	let n=lo_gate_message(decision: 1, confirming: false, note: true, cpu: 0, wall: 0, files: 0, old_cpu: 0, old_files: 0, seconds: 0, millis: 0, elapsed: 0, activity: b"", unit: b"", log: b"", edit dst: dst.as_mut_slice())
+	return n==LO_GATE_NONE and dst[0]==9
+
+pub fn test_lo_gate_message_refuse_4() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	dst[0]=9
+	let n=lo_gate_message(decision: 2, confirming: true, note: true, cpu: 0, wall: 0, files: 0, old_cpu: 0, old_files: 0, seconds: 0, millis: 0, elapsed: 0, activity: b"\x80", unit: b"", log: b"", edit dst: dst.as_mut_slice())
+	return n==LO_GATE_NONE and dst[0]==9
+
+pub fn test_lo_gate_message_refuse_5() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	dst[0]=9
+	let n=lo_gate_message(decision: 2, confirming: true, note: false, cpu: 0, wall: 0, files: 0, old_cpu: 0, old_files: 0, seconds: 0, millis: 0, elapsed: 0, activity: b"", unit: b"\x80", log: b"", edit dst: dst.as_mut_slice())
+	return n==LO_GATE_NONE and dst[0]==9
+
+pub fn test_lo_gate_message_refuse_6() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	dst[0]=9
+	let n=lo_gate_message(decision: 4, confirming: true, note: false, cpu: 0, wall: 0, files: 0, old_cpu: 0, old_files: 0, seconds: 0, millis: 0, elapsed: 0, activity: b"", unit: b"", log: b"\x80", edit dst: dst.as_mut_slice())
+	return n==LO_GATE_NONE and dst[0]==9

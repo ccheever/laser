@@ -41,7 +41,25 @@ def apply(mod):
 ''')
     change('if dry || cancelled','if !save')
     change('n.starts_with("gate-") && n.ends_with(".json")','lo_abi::lo_gate_keep(n.as_bytes()).unwrap()')
-    change('(records.len() + 1).saturating_sub(LIMIT)','lo_abi::lo_gate_evict(records.len() as u64).unwrap() as usize')
+    change('let mut records = Vec::new();','''use std::os::unix::fs::MetadataExt;
+    let mut paths = Vec::new();
+    let mut files = Vec::new();
+    let mut bytes = Vec::new();''')
+    change('records.push((entry.metadata()?.modified()?, entry.path()));','''let meta=entry.metadata()?;
+            let span=lo_span(&mut bytes,name.to_str().unwrap());
+            files.extend([meta.mtime() as u64,meta.mtime_nsec() as u64,span]);
+            paths.push(entry.path());''')
+    block('    records.sort_unstable();','    file.persist_noclobber', '''    for i in lo_removals(&bytes,&files) {
+        fs::remove_file(&paths[i as usize])?;
+    }
+''')
+    block('            let reported: HashSet<_>', '            verdict.not_started.extend(unreported);', '''            let selected:Vec<_>=selection.gate.into_iter()
+                .chain(selection.hourly.into_iter().map(|(i,_)| i))
+                .map(|i| &units.units[i]).collect();
+            let unreported=lo_unreported(verdict,&selected).into_iter().map(|i|
+                finding(selected[i as usize],format!("gate stopped before recording this unit: {reason}")));
+''')
+    s+='\n'+(folder/'ledger.rs').read_text()
     change('    const LIMIT: usize = 8;\n','')
     block('        let kinds =','            let seconds = discovery_allowance', '''        let class = lo_abi::lo_gate_reason(f.unit.as_bytes(), f.reason.as_bytes(), discovering).unwrap();
         if class == 1 {
@@ -64,14 +82,12 @@ def apply(mod):
         let class = decision & 255;
         let files = if decision & 256 != 0 {
 ''')
-    change('let mut failure = if over_wall {','let mut failure = if class == 1 {')
-    change('} else if output.timed_out {','} else if class == 2 || class == 3 {')
-    change('} else if !output.success {','} else if class == 4 {')
-    assert s.count('} else if over {')==2
-    s=s.replace('} else if over {','} else if class == 5 {')
+    change('capture, shell, tail, Output','capture, shell, Output')
+    block('        let mut failure = if over_wall','        } else if unit_ms > budget_ms',
+          (folder/'message.rs').read_text())
+    block('        let failure = failure.map','        if let Some(reason) = &failure','')
     change('unit_ms > budget_ms || unit_ms > unit.price().saturating_mul(3) || over','decision & 512 != 0')
     change('if over && failure.is_none()','if decision & 1024 != 0')
-    change('unit_wall_ms > 120000 || (output.timed_out && build_stop.is_none())','decision & 2048 != 0')
     change('retained_count > 3 && awaiting.len() <= 3','lo_abi::lo_gate_load(retained_count as u64, awaiting.len() as u64).unwrap()')
     block('    if matches!(invocation, Invocation::Qualification)','        let saved = remember_qualification', '''    if lo_abi::lo_gate_qualify(matches!(invocation, Invocation::Qualification), changed,
         stopped.is_some(), before.working == report.index, !verdict.failures.is_empty(),

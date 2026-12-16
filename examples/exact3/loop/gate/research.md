@@ -70,16 +70,17 @@ third failure.
 
 The initial sweep did not use the mutated working directory because a
 Python default argument retained the original path. Those counts are
-discarded. The runner now checks the unchanged copy and explicitly breaks
+discarded. The original six-file runner checked the unchanged copy and explicitly broke
 the doc flag in a private copy before invoking kmutate. The corrected
 first pass led to added vectors for nested quotes, drive letters,
 short UNC prefixes, incomplete file URLs, and exact cost boundaries.
 
 The K state loans use u32 lengths. A single larger input or a concatenated
 command store past that limit still needs streaming. The adapter assumes
-well-formed catalog projections and unwraps ABI errors. K charge addition
-uses checked arithmetic. The comparison does not cover wrapping a u64
-total in an unchecked Rust build. Rust supplies elapsed times and controls
+well-formed catalog projections and unwraps ABI errors. The new debit
+operation stages a single step before adding it to running totals.
+It returns the index of a checked overflow after applying earlier edits.
+The oracle also compares unchecked sums that wrap. Rust supplies elapsed times and controls
 when a clock is read. Cancellation tests for suboperations are synthetic.
 
 The separate ignored processor fixture passed in both forms. The ignored
@@ -90,7 +91,7 @@ outside the default test totals. See oracle/stress-result.txt.
 
 ## Mutation results
 
-The final six primary sweeps each seeded 40 changes. The first replay
+The original six primary sweeps each seeded 40 changes. The first replay
 rejected 224 of 240. Additional queue and index tests rejected 12 more.
 The sweep records do not distinguish duplicate operators on one line.
 The follow-up tested all matching positions. One short queue test initially
@@ -105,16 +106,16 @@ coverage.
 
 ## Rerun with the expanded module
 
-The same 420000 calls in oracle/bench-result.txt took a median of
+The same 420000 calls before the ledger changes took a median of
 190833 ns in optimized Rust and 459000 ns through K. The combined
 process peak was 3031040 bytes. The respective ranges of 174583–533375
 and 456083–803916 ns show substantial variation on the shared machine.
 Treat these as predicate measurements only. The experiments do not
 justify a production switch.
 
-## Final comparison
+## Six-file comparison before Update 7 work
 
-The production module spans six K files. Lean approved 343 sites and
+The baseline module spanned six K files. Lean approved 343 sites and
 retained 174 runtime checks per target. Each of the three laser test
 arms passed 366 cases. The same 366 entry points passed in Wasm. There
 were 351 recorded inputs and 15 state or boundary probes. The follow-up
@@ -135,3 +136,90 @@ One Linux-only case is excluded on Darwin. The separate stress check is
 recorded above. Cases in the assigned files also call unported services
 and three default cases fail. No test file is credited as
 fully replayed. Cargo metadata found zero dependent packages.
+
+## Typed table and command results
+
+The compiler in the lane environment was already at 3214567e. The pre-edit
+check reproduced the six-file counts above. Importing LoSpan from the
+unchanged shared module worked in a local arena row. The ledger uses one
+in-place heap sort for two tables. On early return, the input is the
+reported units across all five verdict lists. A binary search for each
+selection avoids building a Rust HashSet. The result preserves repeated
+unreported names in gate order followed by hourly order. On failure-file
+retention, the comparison is signed Unix seconds, nanoseconds and finally
+the path component. All parents are identical. The host only submits
+names of regular gate JSON files. A temporary file is published after the
+selected removals. Rust still holds OS paths and performs the I/O.
+
+When a shared command fails, K stores a one-based failure index in the
+queue slot previously reserved for a pending miss. Any later confirmation
+of that command must use the failed outcome. It only needs a nonzero
+marker to bypass receipt reuse before consulting the outcome. The original
+command and reason survive in the append-only verdict and are copied into
+the new finding at publication. The adapter no longer keeps a duplicate
+failure cache.
+
+The formatter takes whole seconds and subsecond milliseconds separately.
+This represents Duration::MAX without overflowing a u64 millisecond total.
+The confirmation note and the final failure share a writer. The full log
+stays with the caller while the published tail is cut at a Unicode scalar
+boundary by the shared process module. Wall, timeout and confirmation
+integration cases passed in the focused run.
+
+The generated probes compile unedited Rust statement ranges in small
+projections. This tests the arithmetic and collection behavior apart from
+the rest of the gate. In the debit oracle both binary64 inputs receive
+positive and negative zero, infinities, NaNs with payloads and subnormal
+values. The result and the four integer accumulators are compared after
+a caught Rust panic as well as after normal completion. The ordinary
+gate fixtures also run through the full Rust types.
+
+The two new sweeps were isolated from the six recorded sweeps. The
+ledger fast stage caught 28 changes and the remaining guards caught
+seven. The supplemental probes rejected four more, including a dropped
+NaN payload and a lost wall-bound check. The seconds comparison can use
+either strict or inclusive order after excluding equality. The message
+fast stage caught 34 changes and its guards caught another five. Its
+last change concerns an unreachable twenty-first decimal digit. These
+are the two equivalences added to mutation-survivors.tsv.
+
+The parent ledger still prevents its full check from launching. A separate
+scratch assembly used the parent joined.py group_source and probe for all
+seven present groups. Laser check accepted the resulting 16 modules with
+zero diagnostics. The graph includes the 89-record and 503-field probe.
+This was a type check. It did not run the parent's combined adapter.
+
+The new predicate benchmark in oracle/bench-result.txt has medians of
+282917 ns in Rust and 452291 ns through the K ABI over nine paired runs
+of 420000 calls. The process peak RSS was 2981888 bytes. Both implementations
+ran in the same process. This is a stale-declaration microbenchmark and
+does not measure the table, formatter or full gate.
+
+## Eight-file comparison on 3214567e
+
+The full run passed 468 cases on each of optimized native, the
+forced-check sanitizer, Pilot and Wasm. Each release build recorded
+514 Lean approvals and 326 residual checks. The new code and shared
+process module add sites to both totals. The 102 new cases include 52
+ledger and 36 message projections from the stock statements. Fourteen
+more exercise refusal and state boundaries.
+
+The native differential compared a million inputs apiece for the three
+original command and path operations, reported-name selection and file
+retention. Another million command cases produced 750000 failure strings
+and 499998 confirmation notes, all byte-identical. Debit comparisons
+used one million inputs per overflow setting. The 9901 checked panics
+agreed on the committed prefix. The wrapping comparison had no panics.
+
+All 25 discovered bindings failed their contract on a skipped first call
+and on a poisoned first scalar return. The correct first answer masked
+the poison in each of the 25 negative controls. Seven answers came from
+the unmodified Rust functions and 18 were fixed interface projections.
+The contract probes some bindings directly. It cannot rule out an
+independent Rust computation in an untested caller.
+
+Stock and adapter agreed by name on 81 passes, three failures and four
+ignored cases. The extra real-processor test passed on both sides.
+The extra dependency-directory case failed at the same first read in
+both runs. The seeded worktree still requires a Git HEAD. No coverage
+row was raised.

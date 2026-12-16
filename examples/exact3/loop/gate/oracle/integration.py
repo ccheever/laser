@@ -1,19 +1,29 @@
-"""Stage adapter bodies with one independently bypassable seam per ABI call."""
+"""Exercise each production entry with and without its actual K return."""
 from pathlib import Path
 import collections
-import os
+import json
 import re
-import subprocess
 
 from adapter import install
 import originals
 
+# First scalar results for the fixed contract, including lengths of the
+# Rust strings and the interface codes for the first host operations.
+# Entries using protocol codes have no independent Rust ABI function.
+projections=dict(passed='true',save='true',
+             qualify='true',keep='true',load='true',order='true',receipt='1',reason='1',
+             judge='2305',index='18',deps='32',profile='1',queue_size='11',outcome='1',
+             message='b"unit-failed: command exited nonzero:".len() as u64',debit='5',remove='1',unreported='1')
+
 
 def prepare(c):
+    observed=json.loads((c.work/'answers.json').read_text())
+    answers={**projections,**{k:json.dumps(v) for k,v in observed.items()}}
     dest, mod = c.overlay('adapter')
     c.link(dest,mod)
     install.apply(mod)
     entries=sorted(set(re.findall(r'lo_abi::(lo_gate_\w+)\(',mod.read_text())))
+    assert entries==sorted('lo_gate_'+key for key in answers),entries
     with mod.open('a') as f:
         f.write(Path('oracle/adapter/contract.rs').read_text())
     abi = mod.with_name('lo_gate_abi.rs')
@@ -22,27 +32,61 @@ def prepare(c):
         marker = 'pub fn '+name+'('
         assert s.count(marker)==1
         start=s.index('{',s.index(marker))+1
-        bypass=f'''
+        end=s.index('    Ok(out_ret)',start)
+        expected=answers[name[len('lo_gate_'):]].replace('Duration::','std::time::Duration::')
+        before=f"""
     #[cfg(test)]
-    if std::env::var("LOOP_GATE_BYPASS").as_deref()==Ok("{name}") {{
-        return Ok(Default::default());
+    let fault = {{
+        static SEEN: std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);
+        if std::env::var("LOOP_GATE_ENTRY").as_deref()==Ok("{name}") &&
+            !SEEN.swap(true,std::sync::atomic::Ordering::Relaxed) {{
+            std::env::var("LOOP_GATE_MODE").unwrap()
+        }} else {{String::new()}}
+    }};
+    #[cfg(test)]
+    if fault=="skip" {{ return Ok(Default::default()); }}
+"""
+        after=f"""
+    #[cfg(test)]
+    if !fault.is_empty() {{
+        let answer={expected};
+        assert_eq!(out_ret,answer,"{name} first return");
+        // Leave all K writes intact. The caller must observe a wrong
+        // scalar even when every byte of every output buffer is correct.
+        out_ret=Default::default();
+        if fault=="substitute" {{return Ok(answer);}}
     }}
-'''
-        s=s[:start]+bypass+s[start:]
+"""
+        s=s[:start]+before+s[start:end]+after+s[end:]
     abi.write_text(s)
     return dest, entries
 
 
 def contract(c,dest,entries):
-    args=c.cargo+['--lib','--','--exact','gate::lo_gate_contract']
-    env=dict(CARGO_TARGET_DIR=str(c.work/'target-adapter'))
-    assert '1 passed' in c.run(args,cwd=dest,**env)
-    refused=[]
+    target=str(c.work/'target-adapter')
+    log=c.run(c.cargo+['--lib','--no-run','--message-format=json'],cwd=dest,CARGO_TARGET_DIR=target)
+    exe,=[o['executable'] for o in map(json.loads,log.splitlines()) if o.get('executable')
+          and o['target']['name']=='exact_loop' and o['profile']['test']]
+    args=[exe,'--exact','gate::lo_gate_contract']
+    assert '1 passed' in c.run(args,cwd=dest/'loop')
+    refused=collections.defaultdict(list)
     for name in entries:
-        log=c.run(args,cwd=dest,**env,LOOP_GATE_BYPASS=name,reject=True)
-        assert 'gate::lo_gate_contract ... FAILED' in log and '1 failed' in log,name
-        refused.append(name)
-    return refused
+        for mode in ('skip','poison','substitute'):
+            # The return-use check requires failure under poison. Replacing
+            # that return with the correct answer makes the contract green,
+            # which must be rejected as insensitive to the faulty result.
+            log=c.run(args,cwd=dest/'loop',LOOP_GATE_ENTRY=name,LOOP_GATE_MODE=mode,
+                      reject=mode!='substitute')
+            failed='gate::lo_gate_contract ... FAILED' in log and '1 failed' in log
+            if mode=='substitute':
+                assert not failed and '1 passed' in log,name
+            else:
+                assert failed and 'first return' not in log,name
+            refused[mode].append(name)
+    return dict(skipped=refused['skip'],poisoned=refused['poison'],
+                masked_returns=refused['substitute'],
+                stock_answers=json.loads((c.work/'answers.json').read_text()),
+                protocol_answers=sorted(projections))
 
 
 def run(c, control=None):
@@ -54,4 +98,4 @@ def run(c, control=None):
     assert actual==control,{n:(control.get(n),actual.get(n)) for n in set(actual)|set(control)
                             if control.get(n)!=actual.get(n)}
     return dict(counts_each=dict(collections.Counter(actual.values())),cases=actual,
-                bypasses=bypasses,dependent=None)
+                entries=len(entries),bypasses=bypasses,dependent=None)

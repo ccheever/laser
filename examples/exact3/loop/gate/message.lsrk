@@ -1,0 +1,91 @@
+from "process_output.lsrk" import lo_output_tail
+
+// Write only whole fragments. A short output loan is scratch until the
+// returned size fits. Width three pads the milliseconds after whole seconds.
+fn lo_gate_decimal(edit dst: Slice[u8], pos, value: u64, width: u32) -> u64:
+	var digits: FixedArray[u8,20]=fixed_new()
+	var i: u32=20
+	var rest=value
+	while i>0:
+		i-=1
+		digits[i]=as_u8(48+rest%10)
+		rest=rest/10
+		if rest==0 and 20-i>=width: break
+	return lo_gate_put(edit dst:, pos:, data: digits.as_slice().tail(i))
+
+fn lo_gate_number(edit dst: Slice[u8], pos, value: u64) -> u64:
+	return lo_gate_decimal(edit dst:, pos:, value:, width: 1)
+
+fn lo_gate_reading(edit dst: Slice[u8], pos, cpu, files: u64) -> u64:
+	var p=lo_gate_number(edit dst:, pos:, value: cpu)
+	p=lo_gate_put(edit dst:, pos: p, data: b" ms processor beside ")
+	p=lo_gate_number(edit dst:, pos: p, value: files)
+	return lo_gate_put(edit dst:, pos: p, data: b" files")
+
+// note selects the separate processor confirmation stored on a miss.
+// The failure includes the note when a confirmation fails. The log is
+// lent in full, while the verdict keeps at most its last 12000 scalars.
+@export_abi
+pub fn lo_gate_message(decision: u32, confirming, note: bool, cpu, wall, files, old_cpu, old_files, seconds: u64, millis: u32, elapsed: u64, activity, unit, log: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let kind=decision&255
+	if kind>5 or millis>=1000: return LO_GATE_NONE
+	if (note or kind==5) and not confirming: return LO_GATE_NONE
+	if base_validate(activity)!=as_u64(activity.len): return LO_GATE_NONE
+	if base_validate(unit)!=as_u64(unit.len): return LO_GATE_NONE
+	if base_validate(log)!=as_u64(log.len): return LO_GATE_NONE
+	var p: u64=0
+	if not note:
+		if kind==0: return 0
+		if kind==1:
+			p=lo_gate_put(edit dst:, pos: p, data: b"unit-budget-exceeded: observed ")
+			p=lo_gate_number(edit dst:, pos: p, value: cpu)
+			p=lo_gate_put(edit dst:, pos: p, data: b" ms processor, ")
+			p=lo_gate_number(edit dst:, pos: p, value: wall)
+			p=lo_gate_put(edit dst:, pos: p, data: b" ms wall, beside ")
+			p=lo_gate_number(edit dst:, pos: p, value: files)
+			p=lo_gate_put(edit dst:, pos: p, data: b" files in the fullest dependency directory; hard bound is over 120000 ms wall; reduce this unit")
+		else if kind==2:
+			p=lo_gate_put(edit dst:, pos: p, data: b"budget-exceeded: shared build budget of ")
+			if seconds>0:
+				p=lo_gate_number(edit dst:, pos: p, value: seconds)
+				p=lo_gate_decimal(edit dst:, pos: p, value: as_u64(millis), width: 3)
+			else:
+				p=lo_gate_number(edit dst:, pos: p, value: as_u64(millis))
+			p=lo_gate_put(edit dst:, pos: p, data: b" ms exhausted after ")
+			p=lo_gate_number(edit dst:, pos: p, value: elapsed)
+			p=lo_gate_put(edit dst:, pos: p, data: b" ms of build time ")
+			p=lo_gate_put(edit dst:, pos: p, data: activity)
+			p=lo_gate_put(edit dst:, pos: p, data: b" ")
+			p=lo_gate_put(edit dst:, pos: p, data: unit)
+			p=lo_gate_put(edit dst:, pos: p, data: b"; test result unavailable; increase --build-budget-ms or reduce this build")
+		else if kind==3:
+			p=lo_gate_put(edit dst:, pos: p, data: b"budget-exceeded: the command exhausted its budget after ")
+			p=lo_gate_number(edit dst:, pos: p, value: cpu)
+			p=lo_gate_put(edit dst:, pos: p, data: b" ms processor and ")
+			p=lo_gate_number(edit dst:, pos: p, value: wall)
+			p=lo_gate_put(edit dst:, pos: p, data: b" ms wall; reduce this step or declare an hourly suite with a blocking subset")
+		else if kind==4:
+			p=lo_gate_put(edit dst:, pos: p, data: b"unit-failed: command exited nonzero:")
+		else:
+			p=lo_gate_put(edit dst:, pos: p, data: b"unit-budget-exceeded: ")
+	if confirming:
+		if not note and kind!=5: p=lo_gate_put(edit dst:, pos: p, data: b"\n")
+		p=lo_gate_put(edit dst:, pos: p, data: b"first reading: ")
+		p=lo_gate_reading(edit dst:, pos: p, cpu: old_cpu, files: old_files)
+		p=lo_gate_put(edit dst:, pos: p, data: b"; confirmation: ")
+		p=lo_gate_reading(edit dst:, pos: p, cpu:, files:)
+		if kind==0:
+			return lo_gate_put(edit dst:, pos: p, data: b"; the confirmation is within the hard processor bound")
+		if kind==5:
+			p=lo_gate_put(edit dst:, pos: p, data: b"; both readings exceed the hard processor bound")
+			if not note: p=lo_gate_put(edit dst:, pos: p, data: b"; hard bound is ten times measured and over 5000 ms processor; reduce this unit")
+		else:
+			p=lo_gate_put(edit dst:, pos: p, data: b"; the confirmation failed")
+		if note: return p
+	if (decision&2048)!=0:
+		p=lo_gate_put(edit dst:, pos: p, data: b"\nThe processor figure excludes children still running at the wall bound.")
+	if log.len>0:
+		let start=lo_output_tail(s: log, limit: 12000)
+		p=lo_gate_put(edit dst:, pos: p, data: b"\n")
+		p=lo_gate_put(edit dst:, pos: p, data: log.tail(start))
+	return p

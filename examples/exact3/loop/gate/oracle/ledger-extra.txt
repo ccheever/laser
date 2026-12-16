@@ -1,0 +1,41 @@
+{
+  "digest": {
+    "/Users/ccheever/k-port/lanes/loop-g-gate/laser/examples/exact3/loop/gate/oracle/recheck.py": "496648854a623d8642dfca4c6ad2015a906dad23f9e4f24fd6af64640bbd47cf",
+    "oracle/ledger-extra.lsrk": "0db8523d46e63b0f1fb82c2bf6300b57ec84906b15bfcbc3ae4b0348d713c7ee",
+    "oracle/ledger-result.txt": "b0ee0e0126acacad528f01d862f65124e8cf42355135df281562bc375364ce29"
+  },
+  "original": {
+    "passed": 3,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "faults": [
+    [
+      "112",
+      "and",
+      "or",
+      1
+    ],
+    [
+      "127",
+      "magnitude>9218868437227405312",
+      "false",
+      1
+    ],
+    [
+      "137",
+      "cost[4]>120000",
+      "true",
+      2
+    ],
+    [
+      "137",
+      "cost[4]>120000",
+      "false",
+      1
+    ]
+  ]
+}

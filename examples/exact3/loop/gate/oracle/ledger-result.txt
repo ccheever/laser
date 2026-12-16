@@ -1,0 +1,418 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "ledger.lsrk": "41405b24f6d5d7f2dab5bf02e5942189826e8fe92f499b8acab13eb2c8f16a06",
+    "command.lsrk": "3d3784187888a4033f348a16c156d9eae9f2e3daf7a17bf48782e3cc5ac8c0f1",
+    "policy.lsrk": "0975a86800521631b0dfc7a47fa39aad31d61ef9c5112c1c5192f8e7e6376bc9",
+    "diagnostic.lsrk": "87a4fa845da485002eda44e5efd516155ad2c1fa52377f8281d3b7aad0cd7a7c",
+    "pending.lsrk": "876ef20bc0aae9f75ce979cc954ebf4036af0d685f374e64bd8649136deae6b8",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "../types.lsrk": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90",
+    "oracle/ledger-vectors.txt": "61bf62abf32b7a6401fda89c5bf2b0f39475deabcbda3121247011ea33de663b",
+    "oracle/ledger-guards.lsrk": "a8d340d3cef7bf04421da1b3bb911412212bfccbc154f35d77bd6caa64cc501c",
+    "oracle/ledger_replay.py": "4564c3494bad6fc78914d975ee6030bd818b0dbcd9a370897bc6c8c781cc692a",
+    "oracle/ledger_sweep.py": "bbc218ce4d069e9a0f9392a62982afec8d36a5a5340c31b07b23ccf992fdbb08"
+  },
+  "rows": [
+    {
+      "file": "ledger.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "a.seconds!=b.seconds",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if a.seconds!=b.seconds: return a.seconds<b.seconds"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if a.seconds!=b.seconds: return a.seconds<b.seconds"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "SURVIVED",
+      "seconds": "4",
+      "source": "if a.seconds!=b.seconds: return a.seconds<b.seconds"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "a.seconds!=b.seconds",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if a.seconds!=b.seconds: return a.seconds<b.seconds"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if a.nanos!=b.nanos: return a.nanos<b.nanos"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "a.nanos!=b.nanos",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if a.nanos!=b.nanos: return a.nanos<b.nanos"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "not lo_gate_less(text:, a: parent, b: next)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if not lo_gate_less(text:, a: parent, b: next): break"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "while root>0:"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "n>1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "while n>1:"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "58",
+      "class": "1",
+      "was": "lo_gate_less(text:, a: row, b: key)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if lo_gate_less(text:, a: row, b: key):"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "60",
+      "class": "1",
+      "was": "lo_gate_less(text:, a: key, b: row)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "else if lo_gate_less(text:, a: key, b: row):"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "63",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "return true"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "70",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if dst.len<selected.len: return LO_GATE_NONE"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "70",
+      "class": "1",
+      "was": "dst.len<selected.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if dst.len<selected.len: return LO_GATE_NONE"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "73",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if not lo_gate_span_ok(text:, word: reported[i]): return LO_GATE_NONE"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "75",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if not rows.push(row): return LO_GATE_NONE"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "not lo_gate_span_ok(text:, word: selected[i])",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if not lo_gate_span_ok(text:, word: selected[i]): return LO_GATE_NONE"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "not lo_gate_span_ok(text:, word: selected[i])",
+      "became": "false",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if not lo_gate_span_ok(text:, word: selected[i]): return LO_GATE_NONE"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if not lo_gate_span_ok(text:, word: selected[i]): return LO_GATE_NONE"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "80",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<selected.len:"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "lo_gate_contains(rows:, text:, key:)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if lo_gate_contains(rows:, text:, key:): continue"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "93",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if files.len%3!=0 or as_u64(dst.len)<evict: return LO_GATE_NONE"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "93",
+      "class": "1",
+      "was": "files.len%3!=0 or as_u64(dst.len)<evict",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if files.len%3!=0 or as_u64(dst.len)<evict: return LO_GATE_NONE"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "95",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<n:"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "98",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if ns>=1000000000 or not lo_gate_span_ok(text:, word: span): return LO_GATE_NONE"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "98",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if ns>=1000000000 or not lo_gate_span_ok(text:, word: span): return LO_GATE_NONE"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "100",
+      "class": "1",
+      "was": "not rows.push(row)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if not rows.push(row): return LO_GATE_NONE"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "100",
+      "class": "1",
+      "was": "not rows.push(row)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if not rows.push(row): return LO_GATE_NONE"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "112",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "SURVIVED",
+      "seconds": "4",
+      "source": "if event==3 and status==1:"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "112",
+      "class": "1",
+      "was": "event==3 and status==1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if event==3 and status==1:"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "114",
+      "class": "1",
+      "was": "event==2 and status==3",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if event==2 and status==3:"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "122",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if cost.len!=7: return 0"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "125",
+      "class": "1",
+      "was": "not lo_gate_charge(edit cost: step.as_mut_slice(), elapsed:, cpu:, budget_bits:, building:, last:, success:, timed:, late:)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if not lo_gate_charge(edit cost: step.as_mut_slice(), elapsed:, cpu:, budget_bits:, building:, last:, success:, timed:, late:): return 0"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "127",
+      "class": "1",
+      "was": "magnitude>9218868437227405312",
+      "became": "false",
+      "result": "SURVIVED",
+      "seconds": "4",
+      "source": "if magnitude>9218868437227405312:"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "131",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 1..<5:"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "133",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if checked and next<cost[i]: return i"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "133",
+      "class": "1",
+      "was": "checked and next<cost[i]",
+      "became": "false",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if checked and next<cost[i]: return i"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "133",
+      "class": "1",
+      "was": "checked and next<cost[i]",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if checked and next<cost[i]: return i"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "137",
+      "class": "1",
+      "was": "cost[4]>120000",
+      "became": "true",
+      "result": "SURVIVED",
+      "seconds": "4",
+      "source": "if cost[4]>120000: cost[6]=0"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "137",
+      "class": "1",
+      "was": "cost[4]>120000",
+      "became": "false",
+      "result": "SURVIVED",
+      "seconds": "4",
+      "source": "if cost[4]>120000: cost[6]=0"
+    }
+  ]
+}

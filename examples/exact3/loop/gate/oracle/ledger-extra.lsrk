@@ -1,0 +1,20 @@
+pub fn test_lo_gate_ledger_pop_preserves() -> bool:
+	var q: FixedArray[u64,11]=fixed_new()
+	var rows: FixedArray[u64,3]=fixed_new()
+	if not lo_gate_order(rows: rows.as_slice(), text: b"", edit q: q.as_mut_slice()): return false
+	if lo_gate_outcome(event: 1, payload: 7, edit q: q.as_mut_slice())!=1: return false
+	return q[8]==0
+
+pub fn test_lo_gate_ledger_nan_payload() -> bool:
+	var cost: FixedArray[u64,7]=fixed_new()
+	cost[0]=18444492273895871028
+	if lo_gate_debit(edit cost: cost.as_mut_slice(), elapsed: 0, cpu: 0, budget_bits: 0, building: false, last: false, success: true, timed: false, late: false, checked: false)!=5: return false
+	return cost[0]==18444492273895871028 and cost[6]==1
+
+pub fn test_lo_gate_ledger_wall_crossing() -> bool:
+	var cost: FixedArray[u64,7]=fixed_new()
+	cost[4]=119999
+	if lo_gate_debit(edit cost: cost.as_mut_slice(), elapsed: 1, cpu: 0, budget_bits: 4607182418800017408, building: false, last: false, success: true, timed: false, late: false, checked: true)!=5: return false
+	if cost[6]!=1: return false
+	if lo_gate_debit(edit cost: cost.as_mut_slice(), elapsed: 1, cpu: 0, budget_bits: 4607182418800017408, building: false, last: false, success: true, timed: false, late: false, checked: true)!=5: return false
+	return cost[6]==0

@@ -5,9 +5,9 @@
                 continue;
             }
             3 => {
-                let (step,reason)=failure_rows[pending_rows[4] as usize-1].as_ref().unwrap();
+                let first=&verdict.failures[pending_rows[5] as usize-1];
                 verdict.failures.push(Finding {
-                    command:step.clone(), ..finding(unit,reason.clone())
+                    command:first.command.clone(), ..finding(unit,first.reason.clone())
                 });
                 continue;
             }
