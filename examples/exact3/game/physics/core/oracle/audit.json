@@ -2233,12 +2233,12 @@
       "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
       "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
       "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "implementation": "a088d834654f26600dea2eae5a074eb51a8972f84a9d6db46a5750cac5a306dc",
+      "implementation": "4bf3e1728b2b5ffd1e04932644eb8add76a0e7c86c19d5ffd2a67e11e6c3d51d",
       "trials": [
-        "3d39aa4e1d6df2155f9c3811060de8314d32e8fd8c40f73e5d46280eaf562ce1"
+        "ef8656fb832eff6d145970af146d5ff9ceaf35a52e667c4a304c42d9fc57049c"
       ]
     },
-    "inputs_sha256": "a10f4202d21e08b5fc61c3febfab2b157bbbfb62bc6dcfa1c8f1e3f38b95a12c",
+    "inputs_sha256": "7fb8f666da6103adcfe6bd8fd607e5ea8c8a1e8041e458dd8bc0d599f4a89098",
     "command": [
       "kmutate",
       "boundary.lsrk",
@@ -2260,26 +2260,16 @@
       "$S/mutation-audit/boundary.tsv"
     ],
     "exit": 1,
-    "output": "kmutate: boundary.lsrk: 309 possible faults, trying 40; unchanged copy passed in 2 s\nkmutate: boundary.lsrk: 40 seeded, 38 refused, 0 timed out, 2 SURVIVED\nkmutate: boundary.lsrk: the fast command refused 38; the whole command ran on the other 2\n  SURVIVED boundary.lsrk:8  `<` -> `<=`   if a<b:\n  SURVIVED boundary.lsrk:27  `>` -> `>=`   if bodies>total: total=bodies\n",
+    "output": "kmutate: boundary.lsrk: 373 possible faults, trying 40; unchanged copy passed in 33 s\nkmutate: boundary.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: boundary.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED boundary.lsrk:90  `<` -> `<=`   left=x<y\n",
     "rows": [
       {
         "file": "boundary.lsrk",
         "line": "7",
         "class": "1",
-        "was": "a==b",
-        "became": "false",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if a==b: return false"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "7",
-        "class": "1",
-        "was": "a==b",
+        "was": "false",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "5",
         "source": "if a==b: return false"
       },
       {
@@ -2287,21 +2277,40 @@
         "line": "8",
         "class": "1",
         "was": "a<b",
-        "became": "false",
+        "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "8",
         "source": "if a<b:"
       },
       {
         "file": "boundary.lsrk",
-        "line": "8",
+        "line": "18",
         "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "SURVIVED",
-        "seconds": "2",
-        "source": "if a<b:",
-        "equivalence": "The equality case returns false before the sort comparison."
+        "was": "low>=high",
+        "became": "true",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if low>=high: return 0xffffffffffffffff"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if low>=high: return 0xffffffffffffffff"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "20",
+        "class": "1",
+        "was": "required>as_u64(slots)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if required>as_u64(slots): return required"
       },
       {
         "file": "boundary.lsrk",
@@ -2310,29 +2319,28 @@
         "was": "not islands",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "5",
+        "source": "if not islands: return span*4"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "4",
         "source": "if not islands: return span*4"
       },
       {
         "file": "boundary.lsrk",
         "line": "27",
         "class": "1",
-        "was": ">",
-        "became": ">=",
-        "result": "SURVIVED",
-        "seconds": "2",
-        "source": "if bodies>total: total=bodies",
-        "equivalence": "When bodies equals total the extra assignment leaves total unchanged."
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "32",
-        "class": "1",
-        "was": "max_index>=16384 or n>4294967295",
-        "became": "true",
+        "was": "bodies>total",
+        "became": "false",
         "result": "refused",
-        "seconds": "1",
-        "source": "if max_index>=16384 or n>4294967295: return 0"
+        "seconds": "4",
+        "source": "if bodies>total: total=bodies"
       },
       {
         "file": "boundary.lsrk",
@@ -2341,28 +2349,28 @@
         "was": "max_index>=16384 or n>4294967295",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "4",
         "source": "if max_index>=16384 or n>4294967295: return 0"
       },
       {
         "file": "boundary.lsrk",
-        "line": "33",
+        "line": "32",
+        "class": "1",
+        "was": "max_index>=16384 or n>4294967295",
+        "became": "true",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if max_index>=16384 or n>4294967295: return 0"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "32",
         "class": "1",
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "0",
-        "source": "if as_u64(max_index)>=(n<<2): return 0"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "33",
-        "class": "1",
-        "was": "as_u64(max_index)>=(n<<2)",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if as_u64(max_index)>=(n<<2): return 0"
+        "seconds": "4",
+        "source": "if max_index>=16384 or n>4294967295: return 0"
       },
       {
         "file": "boundary.lsrk",
@@ -2371,128 +2379,109 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "13",
         "source": "if n>dst.len or (src.len!=0 and src.len!=n): return false"
       },
       {
         "file": "boundary.lsrk",
         "line": "42",
         "class": "1",
-        "was": "!=",
-        "became": "==",
+        "was": "or",
+        "became": "and",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "5",
         "source": "if n>dst.len or (src.len!=0 and src.len!=n): return false"
       },
       {
         "file": "boundary.lsrk",
-        "line": "46",
-        "class": "1",
-        "was": "src.len!=0",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if src.len!=0: i=src[j]"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "46",
-        "class": "1",
-        "was": "src.len!=0",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if src.len!=0: i=src[j]"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "47",
-        "class": "1",
-        "was": ">=",
-        "became": ">",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if i>=n: return false"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "58",
-        "class": "1",
-        "was": "src.len!=0",
-        "became": "false",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if src.len!=0: i=src[j]"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "69",
-        "class": "1",
-        "was": "false",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if width==0 or key>width: return false"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "69",
-        "class": "1",
-        "was": "width==0 or key>width",
-        "became": "false",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if width==0 or key>width: return false"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "70",
-        "class": "1",
-        "was": "n>data.len/width or n>tmp.len/width",
-        "became": "true",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if n>data.len/width or n>tmp.len/width: return false"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "70",
-        "class": "1",
-        "was": "false",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if n>data.len/width or n>tmp.len/width: return false"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "79",
-        "class": "1",
-        "was": "run<n-%mid",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if run<n-%mid: hi=mid+%run"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "86",
+        "line": "56",
         "class": "1",
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "0",
-        "source": "for j in 0..<key:"
+        "seconds": "2",
+        "source": "for j in 0..<n:"
       },
       {
         "file": "boundary.lsrk",
-        "line": "101",
+        "line": "69",
         "class": "1",
-        "was": "run>=n-%run",
+        "was": "false",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
-        "source": "if run>=n-%run: break"
+        "seconds": "5",
+        "source": "if width==0 or key>width: return false"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "70",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if n>data.len/width or n>tmp.len/width: return false"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "70",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if n>data.len/width or n>tmp.len/width: return false"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "73",
+        "class": "1",
+        "was": "run<n",
+        "became": "false",
+        "result": "refused",
+        "seconds": "4",
+        "source": "while run<n:"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "75",
+        "class": "1",
+        "was": "lo<n",
+        "became": "false",
+        "result": "refused",
+        "seconds": "4",
+        "source": "while lo<n:"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "85",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "4",
+        "source": "left=true"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "89",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if x!=y:"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "90",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "SURVIVED",
+        "seconds": "15",
+        "source": "left=x<y",
+        "equivalence": "The comparison is guarded by x!=y. These unsigned words have a total order."
       },
       {
         "file": "boundary.lsrk",
@@ -2501,18 +2490,8 @@
         "was": "true",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "5",
         "source": "return true"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "108",
-        "class": "1",
-        "was": "not pc_merge_rows(edit data:, edit tmp:, n:, width: 4, key: 4)",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if not pc_merge_rows(edit data:, edit tmp:, n:, width: 4, key: 4): return 0xffffffff"
       },
       {
         "file": "boundary.lsrk",
@@ -2521,27 +2500,37 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "5",
         "source": "if not pc_merge_rows(edit data:, edit tmp:, n:, width: 4, key: 4): return 0xffffffff"
       },
       {
         "file": "boundary.lsrk",
-        "line": "111",
+        "line": "110",
         "class": "1",
-        "was": ">",
-        "became": ">=",
+        "was": "<",
+        "became": "<=",
         "result": "refused",
         "seconds": "1",
-        "source": "var same=used>0"
+        "source": "for i in 0..<n:"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "113",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "for j in 0..<4:"
       },
       {
         "file": "boundary.lsrk",
         "line": "114",
         "class": "1",
-        "was": "data[i*%4+%j]!=data[(used-%1)*%4+%j]",
-        "became": "false",
+        "was": "!=",
+        "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "4",
         "source": "if data[i*%4+%j]!=data[(used-%1)*%4+%j]: same=false"
       },
       {
@@ -2551,28 +2540,18 @@
         "was": "not same",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "5",
         "source": "if not same:"
       },
       {
         "file": "boundary.lsrk",
-        "line": "115",
+        "line": "129",
         "class": "1",
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if not same:"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "128",
-        "class": "1",
-        "was": "h.action==1",
+        "was": "not less",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
-        "source": "if h.action==1:"
+        "seconds": "6",
+        "source": "if not less: h.b=h.a"
       },
       {
         "file": "boundary.lsrk",
@@ -2581,88 +2560,108 @@
         "was": "h.action==2 and less",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "4",
         "source": "if h.action==2 and less:"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "137",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
-        "seconds": "1",
-        "source": "var sift=h.action==3 or h.action==4"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "137",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "1",
-        "source": "var sift=h.action==3 or h.action==4"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "137",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "1",
-        "source": "var sift=h.action==3 or h.action==4"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "138",
-        "class": "1",
-        "was": "true",
-        "became": "false",
-        "result": "refused",
-        "seconds": "0",
-        "source": "while true:"
       },
       {
         "file": "boundary.lsrk",
         "line": "139",
         "class": "1",
-        "was": "not",
-        "became": "(removed)",
+        "was": "not sift",
+        "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "4",
         "source": "if not sift:"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "140",
+        "class": "1",
+        "was": "h.build==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if h.build==0:"
       },
       {
         "file": "boundary.lsrk",
         "line": "141",
         "class": "1",
         "was": "h.end<=1",
-        "became": "true",
+        "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "4",
         "source": "if h.end<=1: return 0"
       },
       {
         "file": "boundary.lsrk",
         "line": "151",
         "class": "1",
-        "was": "h.root<h.end/2",
-        "became": "true",
+        "was": "<",
+        "became": "<=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "4",
         "source": "if h.root<h.end/2:"
       },
       {
         "file": "boundary.lsrk",
-        "line": "153",
+        "line": "196",
         "class": "1",
-        "was": "child+1<h.end",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if end>0 and keys[end-1]==id:"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "200",
+        "class": "1",
+        "was": "i<length",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
-        "source": "if child+1<h.end:"
+        "seconds": "4",
+        "source": "while i<length:"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "218",
+        "class": "1",
+        "was": "issued<old",
+        "became": "false",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if issued<old: return 1"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "218",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if issued<old: return 1"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "219",
+        "class": "1",
+        "was": "issued-old<fresh",
+        "became": "false",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if issued-old<fresh: return 2"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "219",
+        "class": "1",
+        "was": "issued-old<fresh",
+        "became": "true",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if issued-old<fresh: return 2"
       }
     ]
   },

@@ -68,17 +68,47 @@ pub fn test_extra_batches() -> bool:
 	return true
 
 pub fn test_extra_boundary() -> bool:
+	if pc_check_saved_pair(low: 1, high: 1, slots: 1)!=0xffffffffffffffff: return false
+	if pc_check_saved_pair(low: 1, high: 2, slots: 1)!=0: return false
+	if pc_check_saved_pair(low: 1, high: 2, slots: 0)!=1: return false
+	var tied: FixedArray[u32, 4]=fixed_new()
+	tied[1]=5
+	tied[3]=3
+	var buf: FixedArray[u32, 4]=fixed_new()
+	if not pc_merge_rows(edit data: tied.as_mut_slice(), edit tmp: buf.as_mut_slice(), n: 2, width: 2, key: 1): return false
+	if tied[1]!=5 or tied[3]!=3: return false
+	if pc_joint_full(old: 2, fresh: 3, issued: 1)!=1: return false
+	if pc_joint_full(old: 2, fresh: 3, issued: 2)!=2: return false
+	if pc_joint_full(old: 2, fresh: 3, issued: 4)!=2: return false
+	if pc_joint_full(old: 2, fresh: 3, issued: 5)!=0: return false
+	var rows: FixedArray[u32, 4]=fixed_new()
+	let a=pc_joint_mark(edit keys: rows.as_mut_slice(), length: 0, id: 0, present: true, index: 1)
+	if a.length!=1 or a.insert_at!=0 or a.remove_at!=4 or rows[0]!=1: return false
+	rows[1]=1
+	rows[2]=7
+	let b=pc_joint_mark(edit keys: rows.as_mut_slice(), length: 3, id: 1, present: true, index: 0)
+	if b.remove_at!=1 or b.insert_at!=0 or b.length!=3 or rows[0]!=0 or rows[1]!=1 or rows[2]!=7: return false
+	let c=pc_joint_mark(edit keys: rows.as_mut_slice(), length: 3, id: 2, present: false, index: 99)
+	if c.length!=3 or c.remove_at!=4 or c.insert_at!=4 or rows[2]!=7: return false
+	let d=pc_joint_mark(edit keys: rows.as_mut_slice(), length: 3, id: 0, present: false, index: 0)
+	if d.remove_at!=0 or d.insert_at!=4 or d.length!=2 or rows[0]!=1 or rows[1]!=7: return false
+	let e=pc_joint_mark(edit keys: rows.as_mut_slice(), length: 2, id: 9, present: true, index: 9)
+	if e.remove_at!=4 or e.insert_at!=2 or e.length!=3 or rows[2]!=9: return false
+	let f=pc_joint_mark(edit keys: rows.as_mut_slice(), length: 3, id: 9, present: false, index: 0)
+	if f.remove_at!=2 or f.insert_at!=4 or f.length!=2: return false
 	var heap=pc_heap_begin(6)
 	if pc_heap_advance(edit h: heap, less: false)!=2 or heap.a!=2 or heap.b!=5: return false
 	if pc_counting_bytes(span: 2, bodies: 3, rows: 1, islands: true)!=20: return false
 	var word: FixedArray[u32, 1]=fixed_new()
 	var scratch: FixedArray[u32, 1]=fixed_new()
+	if pc_merge_rows(edit data: tied.as_mut_slice(), edit tmp: scratch.as_mut_slice(), n: 1, width: 2, key: 1): return false
 	if pc_merge_rows(edit data: word.as_mut_slice(), edit tmp: scratch.as_mut_slice(), n: 1, width: 1, key: 2): return false
 	if pc_merge_rows(edit data: word.as_mut_slice(), edit tmp: scratch.as_mut_slice(), n: 2, width: 1, key: 1): return false
 	var keys: FixedArray[u32, 2]=fixed_new()
 	var src: FixedArray[u32, 2]=fixed_new()
 	var counts: FixedArray[u32, 2]=fixed_new()
 	var dst: FixedArray[u32, 2]=fixed_new()
+	if pc_counting_sort_indices(keys: word.as_slice(), src: src.as_slice(), edit counts: counts.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
 	src[1]=2
 	return not pc_counting_sort_indices(keys: keys.as_slice(), src: src.as_slice(), edit counts: counts.as_mut_slice(), edit dst: dst.as_mut_slice())
 

@@ -171,11 +171,18 @@ def observe():
             for root,ctx in [(s/'stock/game',os.environ),(wd,env)]:
                 test=root/'physics/core/tests/pc_entries.rs'
                 test.write_bytes(Path('oracle/entries.rs').read_bytes())
+                dest=out/('joint-live' if root==wd else 'joint-stock')
+                dest.unlink(missing_ok=True)
+                ctx=dict(ctx,PC_JOINT_TRACE=str(dest),PC_JOINT_N='100000')
                 result=subprocess.check_output(args,env=ctx,cwd=root,text=True)
                 if root!=wd:
                     test.unlink()
                     stock=summary(result)
             assert stock==summary(result)
+            stock_rows=(out/'joint-stock').read_bytes()
+            assert len(stock_rows)>=300000 and stock_rows==(out/'joint-live').read_bytes()
+            report['joint_changes']=dict(trials=100000,rows_per_trial=10,bytes=len(stock_rows),
+                sha256=hashlib.sha256(stock_rows).hexdigest())
         seen=defaultdict(set)
         for line in path.read_text().splitlines():
             name,api=line.split('\t')

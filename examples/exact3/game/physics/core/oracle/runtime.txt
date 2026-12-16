@@ -65,6 +65,8 @@ pc_initial_velocity
 pc_input_request
 pc_input_root
 pc_joint_distance
+pc_joint_full
+pc_joint_mark
 pc_joint_pin
 pc_keep_first
 pc_key

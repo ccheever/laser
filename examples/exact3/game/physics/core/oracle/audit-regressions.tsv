@@ -27,3 +27,9 @@ P6	tier_sweep_paths.lsrk	lo!=start or start<=r.at	lo!=start or start<r.at
 P7	tier_sweep_paths.lsrk	hi: lo)>=0.0 and	hi: lo)>0.0 and
 P8	tier_sweep_paths.lsrk	bits>0xff800000 or bits<0x80000000	bits>0xff800000 or bits<=0x80000000
 P9	tier_sweep_paths.lsrk	return -normal_speed>threshold	return -normal_speed>=threshold
+J1	boundary.lsrk	if low>=high: return 0xffffffffffffffff	if true: return 0xffffffffffffffff
+J2	boundary.lsrk	if low>=high: return 0xffffffffffffffff	if low>high: return 0xffffffffffffffff
+J3	boundary.lsrk	if required>as_u64(slots): return required	if true: return required
+J4	boundary.lsrk	n>dst.len or (src.len!=0	n>dst.len and (src.len!=0
+J5	boundary.lsrk	n>data.len/width or n>tmp.len/width	n>data.len/width and n>tmp.len/width
+J6	boundary.lsrk	left=true	left=false

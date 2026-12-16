@@ -1,6 +1,6 @@
 # Physics core observations
 
-See [the latest verification](#sweep-paths-and-attachment) for the current compiler, timings and limitations. The earlier sections record successive experiments.
+See [the latest verification](#joint-reads-and-final-verification) for the current compiler, timings and limitations. The earlier sections record successive experiments.
 
 The baseline is 500,000 scratch charges with the same bounded counts,
 successes and capacity refusals. Alternate order for eight pairs and
@@ -942,3 +942,72 @@ programs, compiler pin and mutation scripts. For each targeted case the
 old key was checked against the hashes of both original and changed
 programs before updating the vendor digest. The ordinary gate passed
 with the new manifest, 294 skip controls and 136 targeted refusals.
+
+## Joint reads and final verification
+
+Full reads must announce all old joints and then all new ones before
+committing anything. Marked reads remove or insert a row **before**
+calling the observer. A refusal from that observer leaves the already
+published change visible. K now controls the full-read sequence and
+mutates a sorted key slice for marked updates. It finds the last equal
+key for removal and the first insertion position after that removal.
+One public PcJointEdit record in boundary.lsrk carries both actions
+and the new length. The caller lends space for all old keys and at
+most one new key per change. The Rust API still permits arbitrary
+JointRow payloads and fallible closures borrowing the caller's state.
+World marks, compound-key page snapshots and host storage keep
+boundary.rs partial.
+
+The 200-history pilot compared 32,039 bytes. The full differential
+matched all 16,197,492 bytes from 100,000 histories with ten requested
+rows each. Duplicates, missing keys, index zero, u32::MAX, replacement
+generations and observer refusals all occur. A separate callback
+fixture checks the list at every refusal point, including the gap
+between removal and insertion. Early failures stop the current history.
+The observer compares the Rust streams before hashing and never treats
+the number of proposed rows as a count of applied edits.
+
+The first boundary sweep accepted seven mutations. Six exposed
+missing tests for saved pair limits, mismatched buffers and stable
+merges. New vectors rejected all six. The remaining change allows an
+equal word to sort left where the preceding inequality excludes a tie.
+A new two-job pass rejected 39 of 40. Across all 26 modules, 935 of
+951 faults were rejected and 16 equivalent. All 142 targeted changes
+were rejected. No timeouts were counted. The other 25 module receipts
+survived the change in this step.
+
+The final [extended comparison](evidence.json) passed. Lean approved
+1,125 of 1,781 sites on both targets, leaving 656 runtime checks.
+A detached K-only build passed with both Rust roots unset. The
+dependency lock rejected an edited order module. Optimized native,
+sanitizers, Pilot and WebAssembly agreed on all 2,626 vectors. Native
+and Wasm also passed 25 private boundary and three manifest checks.
+The macOS run retained all 36 million decoder outcomes, 2,224,128 case
+mappings, one million requests, one million path comparisons, 20,000
+batch sequences and 28,561 quaternion inputs. The x86-64 Linux test
+covered only the edge program in [this receipt](oracle/linux-edges.json).
+
+The integrated build passed 37 core, two dependent sources, 143 selected
+2D and 222 selected 3D tests and both profile and terminal checks. The
+instrumented build passed 157 per tier and 15 extra paired public probes.
+All 296 skipped calls failed. Of 296 altered successful returns, 267
+failed tests directly. The other 29 changed later K inputs. For both
+joint exports the altered result failed the public test. All 1,200
+step hashes and the two sweep banks matched the earlier run.
+
+Six stock assertions remain open. Default 2D recorded 305 passes, one
+failure and 119 ignored. Default 3D recorded 459 passes, two failures
+and 165 ignored. The kept scenes had 24 passes and two failures in 2D
+and 25 passes and one failure in 3D. Raw Cargo exits were 101 on both
+sides in all four groups. The assertions and test outcomes agree with
+the pre-change reference. The [ledger](coverage.csv) now has eight
+complete and fourteen partial sources, 38 replayed tests and 27 test
+files without full replay.
+
+The eight [timing pairs](oracle/bench.txt) had identical checksums.
+Excluding warm-up, 500,000 charges took a median 725,000 ns in Rust and
+1,040,625 ns in K, with peak RSS of 1,998,848 bytes. All seven release
+allocation checks passed per dimension. In 2D they took 2.43 seconds
+on stock and 24.11 seconds through K. The 3D times were 11.04 and
+150.63 seconds. This shared host was heavily loaded. The adapter still
+has substantial per-call and copying costs.

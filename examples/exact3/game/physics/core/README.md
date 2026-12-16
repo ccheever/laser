@@ -103,7 +103,7 @@ Cargo target and Laser cache directories.
 
 Extended mode compares the exact test names, outcomes, exit codes and
 failure text with stock. It also checks the six known failures by name,
-so an extra failure on both sides, a missing test or a build error fails
+so an extra failure on both sides, a missing failure or a build error fails
 the comparison. The raw Cargo failures remain in the receipts. See
 [paired results](oracle/extended.json). The ordinary gate also compares
 the outcomes of both durable-save targets against stock, preserving
@@ -127,6 +127,14 @@ For each family, up to 64 evenly spaced seeds also compare full binary
 flight and geometry files, plus prescribed paths where emitted. The
 sample includes both endpoints. Exact indices and digests are under
 products in [observed.json](oracle/observed.json).
+
+The paired joint probe compares 100,000 histories of ten proposed
+changes. It records each accepted or refused callback, then the final
+typed list. [The observer](oracle/observed.py) compares the two byte
+streams before retaining their size and digest. Marked changes use a
+K-managed sorted index. Its scratch buffer needs one u32 per initial
+joint and per requested change. Rust holds the payloads, calls the
+user-supplied closure and publishes the requested Vec edits.
 
 The path comparison supplies private placement and support samples to
 the Rust expressions and K. It exercises one million stage, bounds, pair
@@ -195,7 +203,7 @@ opcode or layout ID from a dedicated group of public Rust calls. It then
 replays one test per observed entry and operation, returning
 an error before the K call. The replay must log that exact bypass and
 fail. The [return probes](oracle/controls.py) also alter one successful
-result for each of the 294 entries. Each dispatch operation must fail
+result for each of the 296 entries. Each dispatch operation must fail
 its public test. Other calls must cause a test failure or a reproducible
 change in later K inputs. The report distinguishes these outcomes.
 A seeded Rust replacement of `lanes::low` must fail this gate. The
@@ -251,10 +259,10 @@ See [the audit response](AUDIT-RESPONSE.md) for the defects and their tests.
 
 ## Scaffolding
 
-The 3,639 implementation lines exclude vendor files and scaffolding.
+The 3,691 implementation lines exclude vendor files and scaffolding.
 Counting physical lines including blanks, the Rust oracle and smoke
-programs use 2,215 lines. The adapter uses 609 Rust and 1,046 Python
-lines. Build, traversal and evidence scripts add 1,715 Python lines.
-The checks use 1,654 K lines including shape fixtures, 56 lines of
+programs use 2,298 lines. The adapter uses 609 Rust and 1,084 Python
+lines. Build, traversal and evidence scripts add 1,722 Python lines.
+The checks use 1,684 K lines including shape fixtures, 56 lines of
 JavaScript and 20 of shell. The vector list, emitted ABI, temporary
 overlay sources and logs are excluded.
