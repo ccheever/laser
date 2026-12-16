@@ -10,16 +10,16 @@ def key(row):
     return tuple(row[k] for k in ('file','line','was','became'))
 with open('mutation-survivors.tsv') as stream:
     equivalent={key(row) for row in csv.DictReader(stream, delimiter='\t')}
-for target in [*Path('.').glob('*.lsrk'),Path('oracle'),Path('vendor')]:
+for target in [*Path('.').glob('*.lsrk'),Path('oracle'),Path('vendor'),Path('shared')]:
     if target.is_dir():
         shutil.copytree(target,stage/target,dirs_exist_ok=True)
     else:
         shutil.copyfile(target,stage/target)
-for name in sys.argv[1:] or ['accessibility','revision','link_table','links','seek','identifiers','cursor','identifier_io','admission']:
+for name in sys.argv[1:] or ['accessibility','revision','link_table','links','seek','identifiers','cursor','identifier_io','admission','registry','diagnostics']:
     out=tmp/(name+'.tsv')
     out.unlink(missing_ok=True)
     args=['kmutate',name+'.lsrk','--root','.', '--run','python3 -B oracle/mutant.py '+name,
-          '--max','40','--seed','1','--timeout','60','--jobs','2','--out',str(out)]
+          '--max','40','--seed','1','--timeout','600','--jobs','2','--out',str(out)]
     print(' '.join(args),flush=True)
     result=subprocess.run(args,cwd=stage)
     if result.returncode not in (0,1) or not out.exists():

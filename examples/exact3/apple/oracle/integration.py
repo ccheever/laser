@@ -1,17 +1,17 @@
 """Scratch Cargo integration and generated wire differential."""
 from pathlib import Path
 import json,os,re,shutil,subprocess
-import overlay
+import fields
 
 def generated(root,tree,work,run,record,data):
-    overlay.projection(root,tree,work)
+    assert fields.constants(tree)==(root/'diagnostic_fields.lsrk').read_text()
     examples=tree/'apple/examples'
     for row in map(json.loads,data.splitlines()):
         if row[0]=='admit' and row[4] in (0,9):
             (examples/('page.bin' if row[4]==0 else 'seek.bin')).write_bytes(bytes(row[1]))
     driver=examples/'apple_generate.rs'
     modules=[('apple_k',work/'abi/apple.rs'),('apple_admit_k',work/'admitabi/admit.rs'),
-             ('apple_errors',work/'plan_errors.rs'),('apple_wire',root/'oracle/adapter/admit.rs')]
+             ('apple_wire',root/'oracle/adapter/admit.rs')]
     driver.write_text(''.join(f'#[allow(dead_code, unused_imports)] #[path="{p}"] mod {n};\n'
                           for n,p in modules)+(root/'oracle/generate.rs').read_text())
     try:
@@ -55,11 +55,11 @@ def tests(tree,work,run,record,label):
 # Give the harness a way to remove each ABI call independently. Include
 # completed calls in the observation so that release and no-op commands
 # (whose visible flags may already be set) can also be audited.
-entries=['apple_accessibility','apple_revision_header','apple_revision_rows',
-         'apple_revision_release','apple_links_create','apple_links_transfer',
+entries=['apple_registry_read','apple_registry_write','apple_registry_hook','apple_accessibility','apple_revision_header','apple_revision_rows',
+         'apple_revision_release','apple_revision_loan','apple_links_create','apple_links_transfer',
          'apple_links_select','apple_links_grid','apple_links_configure',
          'apple_links_session','apple_links_origin','apple_links_diagnostic',
-         'apple_links_install','apple_links_scan','apple_admit',
+         'apple_links_install','apple_links_scan','apple_admit','apple_rejection',
          'apple_cursor_request','apple_cursor_since','visit','finish','epoch','incarnation']
 
 def instrument(work):

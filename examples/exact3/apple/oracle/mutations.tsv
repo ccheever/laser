@@ -2,23 +2,6 @@ file	line	class	was	became	result	seconds	source	disposition
 accessibility.lsrk	4	2	|	&	refused	1	return flags | 2	refused
 accessibility.lsrk	4	3	2	1	refused	1	return flags | 2	refused
 accessibility.lsrk	4	3	2	3	refused	1	return flags | 2	refused
-revision.lsrk	5	1	live	false	refused	1	if live: return 1	refused
-revision.lsrk	5	1	live	true	refused	2	if live: return 1	refused
-revision.lsrk	5	3	1	2	refused	2	if live: return 1	refused
-revision.lsrk	5	3	1	0	refused	2	if live: return 1	refused
-revision.lsrk	6	3	0	1	refused	2	return 0	refused
-revision.lsrk	10	1	array>last	true	refused	1	if array>last: return 0	refused
-revision.lsrk	10	1	>	>=	refused	1	if array>last: return 0	refused
-revision.lsrk	10	1	array>last	false	refused	1	if array>last: return 0	refused
-revision.lsrk	10	3	0	1	refused	2	if array>last: return 0	refused
-revision.lsrk	11	2	+	-	refused	2	return array+3	refused
-revision.lsrk	11	3	3	4	refused	2	return array+3	refused
-revision.lsrk	11	3	3	2	refused	1	return array+3	refused
-revision.lsrk	15	1	live	false	refused	1	if live: return 2	refused
-revision.lsrk	15	1	live	true	refused	1	if live: return 2	refused
-revision.lsrk	15	3	2	3	refused	2	if live: return 2	refused
-revision.lsrk	15	3	2	1	refused	1	if live: return 2	refused
-revision.lsrk	16	3	0	1	refused	2	return 0	refused
 link_table.lsrk	6	1	index==0	false	refused	2	"if index==0: return apple_links_copy(s: b""requests"", edit dst:)"	refused
 link_table.lsrk	6	1	==	!=	refused	2	"if index==0: return apple_links_copy(s: b""requests"", edit dst:)"	refused
 link_table.lsrk	6	1	index==0	true	refused	1	"if index==0: return apple_links_copy(s: b""requests"", edit dst:)"	refused
@@ -215,3 +198,83 @@ admission.lsrk	51	1	<	<=	refused	0	for row in 0..<t.rows:	refused
 admission.lsrk	53	2	>>	<<	refused	8	let body=code.tail(as_u32(bits)).take(as_u32(bits>>32))	refused
 admission.lsrk	54	1	apple_seek_body(body:, code:, data:, spans:, derives:)	true	refused	7	if apple_seek_body(body:, code:, data:, spans:, derives:): return 9	refused
 admission.lsrk	54	1	apple_seek_body(body:, code:, data:, spans:, derives:)	false	refused	8	if apple_seek_body(body:, code:, data:, spans:, derives:): return 9	refused
+revision.lsrk	5	1	live	false	refused	17	if live: return 1	refused
+revision.lsrk	5	1	live	true	refused	16	if live: return 1	refused
+revision.lsrk	5	3	1	0	refused	17	if live: return 1	refused
+revision.lsrk	6	3	0	1	refused	17	return 0	refused
+revision.lsrk	10	1	array>last	false	refused	15	if array>last: return 0	refused
+revision.lsrk	10	1	array>last	true	refused	19	if array>last: return 0	refused
+revision.lsrk	10	1	>	>=	refused	17	if array>last: return 0	refused
+revision.lsrk	11	2	+	-	refused	17	return array+3	refused
+revision.lsrk	11	3	3	4	refused	10	return array+3	refused
+revision.lsrk	15	1	live	true	refused	18	if live: return 2	refused
+revision.lsrk	15	1	live	false	refused	16	if live: return 2	refused
+revision.lsrk	16	3	0	1	refused	15	return 0	refused
+revision.lsrk	22	1	loan.len<2	false	refused	16	if loan.len<2: return false	refused
+revision.lsrk	22	1	false	true	refused	18	if loan.len<2: return false	refused
+revision.lsrk	22	1	loan.len<2	true	refused	19	if loan.len<2: return false	refused
+revision.lsrk	22	1	<	<=	refused	14	if loan.len<2: return false	refused
+revision.lsrk	22	3	2	3	refused	9	if loan.len<2: return false	refused
+revision.lsrk	22	3	2	1	refused	13	if loan.len<2: return false	refused
+revision.lsrk	23	3	0	1	refused	18	loan[0]=0	refused
+revision.lsrk	25	1	false	true	refused	15	if request<3: return false	refused
+revision.lsrk	25	1	request<3	false	refused	19	if request<3: return false	refused
+revision.lsrk	25	1	<	<=	refused	15	if request<3: return false	refused
+revision.lsrk	25	1	request<3	true	refused	17	if request<3: return false	refused
+revision.lsrk	26	2	-	+	refused	17	let ordinal=request-3	refused
+revision.lsrk	26	3	3	2	refused	11	let ordinal=request-3	refused
+revision.lsrk	27	1	ordinal>=catalogue.len/2	true	refused	16	if ordinal>=catalogue.len/2: return false	refused
+revision.lsrk	27	1	ordinal>=catalogue.len/2	false	refused	13	if ordinal>=catalogue.len/2: return false	refused
+revision.lsrk	27	1	>=	>	refused	20	if ordinal>=catalogue.len/2: return false	refused
+revision.lsrk	27	1	false	true	refused	16	if ordinal>=catalogue.len/2: return false	refused
+revision.lsrk	28	3	2	3	refused	8	let at=ordinal*2	refused
+revision.lsrk	28	3	2	1	refused	14	let at=ordinal*2	refused
+revision.lsrk	30	1	address==0	false	refused	15	if address==0: return false	refused
+revision.lsrk	30	1	false	true	refused	18	if address==0: return false	refused
+revision.lsrk	30	1	==	!=	refused	15	if address==0: return false	refused
+revision.lsrk	30	1	address==0	true	refused	20	if address==0: return false	refused
+revision.lsrk	30	3	0	1	refused	10	if address==0: return false	refused
+revision.lsrk	32	2	+	-	refused	18	loan[1]=catalogue[at+1]	refused
+revision.lsrk	32	3	1	2	refused	18	loan[1]=catalogue[at+1]	refused
+revision.lsrk	32	3	1	0	refused	8	loan[1]=catalogue[at+1]	refused
+revision.lsrk	33	1	true	false	refused	15	return true	refused
+registry.lsrk	5	1	fields.len!=10	true	refused	7	if fields.len!=10: return 0	refused
+registry.lsrk	5	1	fields.len!=10	false	refused	6	if fields.len!=10: return 0	refused
+registry.lsrk	5	1	!=	==	refused	6	if fields.len!=10: return 0	refused
+registry.lsrk	5	3	0	1	refused	7	if fields.len!=10: return 0	refused
+registry.lsrk	5	3	10	9	refused	5	if fields.len!=10: return 0	refused
+registry.lsrk	7	1	<	<=	refused	1	for i in 0..<10:	refused
+registry.lsrk	7	3	10	9	refused	8	for i in 0..<10:	refused
+registry.lsrk	7	3	10	11	refused	6	for i in 0..<10:	refused
+registry.lsrk	8	1	fields[i]!=0	true	refused	6	if fields[i]!=0: flags=flags | (as_u32(1)<<i)	refused
+registry.lsrk	8	1	fields[i]!=0	false	refused	6	if fields[i]!=0: flags=flags | (as_u32(1)<<i)	refused
+registry.lsrk	8	1	!=	==	refused	6	if fields[i]!=0: flags=flags | (as_u32(1)<<i)	refused
+registry.lsrk	8	2	<<	>>	refused	7	if fields[i]!=0: flags=flags | (as_u32(1)<<i)	refused
+registry.lsrk	8	2	|	&	refused	6	if fields[i]!=0: flags=flags | (as_u32(1)<<i)	refused
+registry.lsrk	8	3	1	2	refused	7	if fields[i]!=0: flags=flags | (as_u32(1)<<i)	refused
+registry.lsrk	8	3	0	1	refused	7	if fields[i]!=0: flags=flags | (as_u32(1)<<i)	refused
+registry.lsrk	8	3	1	0	refused	6	if fields[i]!=0: flags=flags | (as_u32(1)<<i)	refused
+registry.lsrk	13	1	<	<=	refused	7	if fields.len<8: return false	refused
+registry.lsrk	13	1	fields.len<8	false	refused	6	if fields.len<8: return false	refused
+registry.lsrk	13	1	fields.len<8	true	refused	6	if fields.len<8: return false	refused
+registry.lsrk	13	1	false	true	refused	7	if fields.len<8: return false	refused
+registry.lsrk	13	3	8	9	refused	6	if fields.len<8: return false	refused
+registry.lsrk	14	1	<	<=	refused	1	for i in 0..<8:	refused
+registry.lsrk	14	3	8	7	refused	6	for i in 0..<8:	refused
+registry.lsrk	14	3	8	9	refused	6	for i in 0..<8:	refused
+registry.lsrk	15	2	>>	<<	refused	7	fields[i]=as_u8((flags>>i)&1)	refused
+registry.lsrk	15	2	&	|	refused	6	fields[i]=as_u8((flags>>i)&1)	refused
+registry.lsrk	15	3	1	2	refused	6	fields[i]=as_u8((flags>>i)&1)	refused
+registry.lsrk	15	3	1	0	refused	7	fields[i]=as_u8((flags>>i)&1)	refused
+registry.lsrk	16	1	true	false	refused	7	return true	refused
+registry.lsrk	22	1	android	false	refused	9	if android: return 0	refused
+registry.lsrk	22	1	android	true	refused	8	if android: return 0	refused
+registry.lsrk	22	3	0	1	refused	6	if android: return 0	refused
+registry.lsrk	23	1	install==2	true	refused	7	if install==2: return apple_shared_hook_row_pairs()	refused
+registry.lsrk	23	1	==	!=	refused	5	if install==2: return apple_shared_hook_row_pairs()	refused
+registry.lsrk	23	1	install==2	false	refused	7	if install==2: return apple_shared_hook_row_pairs()	refused
+registry.lsrk	24	1	install==3	false	refused	6	if install==3: return apple_shared_hook_settings()	refused
+registry.lsrk	24	1	install==3	true	refused	7	if install==3: return apple_shared_hook_settings()	refused
+registry.lsrk	24	1	==	!=	refused	10	if install==3: return apple_shared_hook_settings()	refused
+registry.lsrk	24	3	3	2	refused	6	if install==3: return apple_shared_hook_settings()	refused
+registry.lsrk	25	3	0	1	refused	5	return 0	refused

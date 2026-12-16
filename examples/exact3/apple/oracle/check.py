@@ -2,7 +2,7 @@
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 from test_reports import checked
-import build, overlay, fixtures, integration, suite, recheck, runpy, apple_units
+import fields, build, overlay, fixtures, integration, suite, recheck, runpy, apple_units
 
 root = Path.cwd()
 work = Path(os.environ['TMPDIR']).resolve()
@@ -130,6 +130,7 @@ def main():
     if mode=='bench': return bench()
     record['rustc']=run(['rustc','--version']).strip()
     data=oracle()
+    record['diagnostic_vectors']=fields.harvest(root,tree,work,run,mode=='refresh')
     suite.execute(root,work,laser,run,record,data)
     recheck.run_seeds(work,laser,run,record)
     integration.generated(root,tree,work,run,record,data)

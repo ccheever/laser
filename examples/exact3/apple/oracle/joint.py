@@ -123,7 +123,10 @@ def catalogues(env):
     report['commands'].append(' '.join(cmd).replace(str(target),'$CARGO_TARGET_DIR'))
     with (work/'catalogues.log').open('w') as log:
         result = subprocess.check_output(cmd, env=env, cwd=tree, stderr=log, text=True)
-    report['catalogue_checks'] = int(result)
+    core, images, checks = map(int,result.split())
+    assert images>core>=25
+    report['revision_loans'] = {'core':core,'images':images}
+    report['catalogue_checks'] = checks
     assert report['catalogue_checks']==2*2*102*3
 
 def main():
