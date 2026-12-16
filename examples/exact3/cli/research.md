@@ -843,3 +843,12 @@ change if a view can survive a second write to the loan or add a
 copy. Compare optimized command dispatch, binary size and retained
 memory before proposing adoption. This is a local draft. The lane
 excludes reviewers, so no panel has evaluated it.
+
+## Catalog join with the 007 TOML reader
+
+The joined native build initially stopped at base_toml_position.
+Lean could not certify no_alloc across the text import. As for the
+reader, oracle/diag_reader.py now assembles the reachable private
+callees in the scratch renderer. It leaves the shared source,
+vendored copies and certification clauses intact. The pre-dev join
+passed with 10,350 approved and 5,356 residual sites on each target.
