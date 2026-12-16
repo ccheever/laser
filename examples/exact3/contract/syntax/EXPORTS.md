@@ -309,7 +309,8 @@ Run `python3 -B shared/source-vendor.py DEST` from this crate. Vendor
 the three siblings source.lsrk, document.lsrk and the generated
 grammar.lsrk in DEST. This joins production K functions, including
 the lexer, expression, declaration, steps and normalize groups with
-shared/source_calls.lsrk, shared/source_functions.lsrk,
+shared/source_calls.lsrk, shared/source_duplicates.lsrk,
+shared/source_functions.lsrk,
 shared/source_members.lsrk,
 shared/source_nodes.lsrk and shared/source_kernel.lsrk. No Rust
 adapter, fixture or host parsing callback enters the module.
@@ -332,7 +333,7 @@ adapter, fixture or host parsing callback enters the module.
   Status 4 is an unfinished declaration at token pos, with production
   from cursor/declarations.lsrk. It leaves the lease empty. The
   current reader handles separators, disabled declarations, use
-  (including groups), timeline, sound, font, test, typed functions,
+  (including groups), timeline, sound, font, test, launch lines, typed functions,
   and components with state, derive, action and view members.
   Supported views include nested elements, component uses, positional
   values and named attributes. The reader resolves free calls and

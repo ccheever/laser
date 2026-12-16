@@ -197,7 +197,7 @@ fn cs_source_component(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
         p.pos=end
         x=before
         continue
-      if not bindings.push(CsSourceItem(field:, row: id)): return cs_ex_full(edit x:)
+      if not bindings.push(CsSourceItem(field:, row: id, head: saved.pos)): return cs_ex_full(edit x:)
       continue
     if cs_p_at_ident(p:, tokens:, text:, word: b"slot"):
       if slot and not discard: return CS_NONE

@@ -4,6 +4,7 @@
 record CsSourceItem:
   field: u32
   row: u32
+  head: u32
 
 const CS_SOURCE_ERRORS: Slice[u8]=b"syntax-expected\x00syntax-expected-name\x00syntax-expected-name\x00syntax-expected-newline\x00\x00\x00syntax-expected-path\x00contract-no-imports\x00\x00\x00syntax-expected-declaration\x00syntax-legacy-shape\x00syntax-legacy-enum\x00syntax-duplicate-declaration\x00route-duplicate\x00"
 const CS_SOURCE_STEPS: Slice[u8]=b"syntax-expected-step\x00syntax-expected-name\x00syntax-expected-newline\x00syntax-expected\x00syntax-expected-string\x00syntax-json-depth\x00syntax-font-weight\x00syntax-font-faces\x00syntax-duplicate-declaration\x00syntax-empty-block\x00"
@@ -117,16 +118,6 @@ fn cs_source_lengths(x: CsEx, edit lengths: Slice[u32], root, errors: u32) -> u3
   if root==CS_NONE: return 2
   return 0
 
-fn cs_source_repeated(edit items: Arena[CsSourceItem], rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], buf: Slice[u8], result: u32) -> bool:
-  let total=items.len
-  let b=cs_ex_cell(rows:, cells:, id: result, field: 0)
-  for i in 0..<total:
-    let item=items.at(i)
-    if item.field!=26: continue
-    let a=cs_ex_cell(rows:, cells:, id: item.row, field: 0)
-    if cs_ex_same(ranges:, buf:, a:, b:): return true
-  return false
-
 fn cs_source_resolve(tokens, side: Slice[u32], text: Slice[u8], edit decl: Slice[u32], edit items: Arena[CsSourceItem], source_id: u32, edit x: CsEx, edit stack, edit prior: Slice[u32], edit msg: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit lengths: Slice[u32]) -> u32:
   if msg.len<6: return 2
   let logs=x.logs
@@ -219,21 +210,29 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
         if result==CS_NONE:
           if x.status==CS_EX_FULL: return 2
           return 4
-        if not discard and cs_source_repeated(edit items:, rows:, cells:, ranges:, buf:, result:): return 4
-      else if op==CS_D_FONT or op==CS_D_SOUND or op==CS_D_TEST:
+      else if op==CS_D_FONT or op==CS_D_SOUND or op==CS_D_TEST or op==CS_D_LAUNCH:
         var step: u32=1
         slot=23
         if op==CS_D_FONT or op==CS_D_SOUND:
           step=op+2
           slot=op+3
+        if op==CS_D_LAUNCH:
+          step=0
+          slot=25
         var t=x.tree
         var logs=x.logs
         child=cs_st_parse(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events: events.as_mut_slice(), edit msg:, src:, edit lines:, edit stack:, edit message_len: n, op: step, context: b"")
         x.tree=t
         x.logs=logs
         result=child.value
+        if child.status==0 and slot==25 and not cs_is_launch(cs_ex_tag(rows:, id: result)):
+          n=cs_bytes(edit dst: msg, pos: 0, src: b"only media preferences may lead a test file; MIDI preferences belong inside a test")
+          child=CsResult(status: CS_P_DECLARATION, value: p.pos)
       else:
         return 4
+      if child.status==0 and not discard and (slot==25 or slot==26):
+        n=cs_source_repeated(edit items:, tokens:, rows:, cells:, ranges:, buf:, field: slot, result:, edit msg:)
+        if n!=0: child=CsResult(status: CS_P_DUPLICATE, value: head)
     if child.status!=0:
       let code=child.status
       if code<8: return 2
@@ -260,7 +259,7 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
       var name=head+1
       if slot==2: name=decl[3]
       if not cs_ex_log(edit x:, edit side:, kind: 2, a: head, b: name, c: 0): return 2
-    if not items.push(CsSourceItem(field: slot, row: result)): return 2
+    if not items.push(CsSourceItem(field: slot, row: result, head:)): return 2
   return 3
 
 fn cs_source_lexical(lex: CsLexResult, errors: Slice[u32], text: Slice[u8], edit prior: Slice[u32], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit lengths: Slice[u32]) -> u32:
