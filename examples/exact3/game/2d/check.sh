@@ -17,4 +17,5 @@ echo "Logs in $TMPDIR"
 python3 oracle/check.py "${1:-check}"
 if [ "${1:-check}" = check ]; then
     python3 oracle/fallback.py "$TMPDIR"
+    python3 oracle/extrema.py "$TMPDIR"
 fi

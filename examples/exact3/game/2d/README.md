@@ -176,23 +176,24 @@ See [the response](AUDIT-RESPONSE.md) for limits of that coverage.
 K owns the zero rule in g2_projection, g2_layout and g2_anchor.
 No host probe or mode argument is needed. When opposite zeros tie,
 K selects negative zero for a minimum and positive zero for a maximum.
-Rust permits either operand. The oracle recognizes the tie from
-the operands and allows either Rust sign only at that zero result.
-The K policy has independent exact-bit checks. The full run compares
+The harness counts sign differences separately and requires zero
+differences in every profile. It also probes all four pairs through
+the actual projection binding against optimized Rust on this host.
+A different target sign fails this check. The full run compares
 the pinned projection loop and all nine anchors against the K library
 at Rust optimization levels 0, 1, 2, 3, s and z.
 
 ## Scaffolding
 
 There are 3,017 lines of local implementation K across 21 modules.
-The oracle, replay checks and drivers take 6,204 lines, check.sh 20
+The oracle, replay checks and drivers take 6,239 lines, check.sh 21
 and the adapter 4,243, including Rust, Python and the binding trace.
 Vectors, mutation data, generated bindings and unchanged vendor code
 are excluded from those counts. No harness or adapter line is counted
 as ported behavior.
 
-Arithmetic NaN results compare by class. Outside the mixed-zero
-ties described above, arithmetic results compare bit for bit,
+Arithmetic NaN results compare by class. Other arithmetic
+results compare bit for bit,
 including signed zero. Encoded words and payload bytes always
 compare exactly, including NaN payloads. The build reads K_PIN or LASER_PIN
 and EXACT3_PIN from the environment and records rustc --version.
@@ -227,7 +228,7 @@ identify the tests that rejected previously surviving edits.
 The earlier `./oracle/sweep.sh examples atlas` produced the targeted
 [round four sample](oracle/round4-sweep.tsv). The preceding
 [round three table](oracle/round3-sweep.tsv) recorded samples for
-atlas, examples, text, sort, encode, kinds and font. For the remaining seven
+atlas, examples, text, sort, encode, kinds and font. For the remaining six
 modules use the [previous table](oracle/round2-sweep.tsv) at the
 pins in [the report](REPORT.md). Run
 `python3 oracle/retry.py oracle/round3-sweep.tsv` to repeat all
