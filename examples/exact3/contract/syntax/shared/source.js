@@ -8,7 +8,32 @@ const sections = ['@header:\n      text "Title"', '@header', '@header:', '@heade
   '@header:\n      @icon:\n        div\n    @footer', '@custom:\n      if ok:\n        div',
   '@error when fail:\n      text error', '@sticky:\n      div\n    @sticky:\n      div',
   '@header {\n      div\n    }'].map(body=>'component Foo:\n  view:\n    '+body+'\n')
+const fnResults=[]
+for (const head of ['fn grade(n: number) -> number:', 'fn grade(n: number) -> number =']) {
+  for(const entry of ['', '  let twice = n + n\n', '  let k = n\n  let twice = k + n\n']) {
+    for(const result of ['n', 'if n > 0:\n    n\n  else:\n    0',
+       'if n > 0:\n    let x = n\n    x\n  elif n < 0:\n    0 - n\n  else:\n    0',
+       'if n > 0:\n    if n > 9:\n      9\n    else:\n      n\n  else:\n    let y = n - n\n    y',
+       'if n > 0:\n    1\n  elif n < 0:\n    2\n  elif n == 0:\n    3\n  else:\n    4']) {
+      fnResults.push(head+'\n'+entry+'  '+result+'\n')
+    }
+  }
+}
 const cases = [
+  ...fnResults,
+  ...['if ready:', 'if ready:\n    1', 'if ready:\n    1\n  else:', 'if ready:\n    1\n  else if ok:\n    2',
+      'let x 1\n  x', 'let x = 1\n  x\n  x', '1\n  2', 'if ready:\n    1\n  elif ok:\n    2',
+      'let x = 1\n  if x:\n    1\n  else:\n    2\n  3'].map(body=>'fn f() -> number:\n  '+body+'\n'),
+  ...['Card', 'Card(flag: bool)', 'Card = Panel with'].flatMap(header=>
+    [':hover:\n    opacity=0.9',':active\n    color="red"\n    padding=8px',':focus-visible:\n    scale=0.9',
+     ':active:\n    color="red"\n  padding=8', 'padding=8\n  :hover:\n    opacity=0.8',
+     ':hover:\n    opacity=0.5\n  :active:\n    opacity=0.4',
+     ':hover:\n    opacity=0.5\n  :hover:\n    color="blue"', ':active:\n    opacity=flag',
+     ':active:\n    opacity=(flag ? 0.4 : 0.9)', ':invalid:\n    x=1', ':hover:active:\n    x=1',
+     ':hover:', '/- :hover:\n    opacity=0.9\n  padding=8', ':active:\n    /- color="x"\n    x=3',
+     ':disabled:\n    opacity=0.4', ':checked:\n    x=3', ':active:\n    padding=8 padding=9',
+     '::icon:\n    color="red"', ':active::icon:\n    color="red"', 'when env.reducedMotion:\n    :active:\n      opacity=1'
+    ].map(body=>'style '+header+':\n  '+body+'\n')),
   'component App:\n  mutation save\n  mutation save\n',
   ...['"red"', '*"red"', '"red" | "green"', '*"red" | "green"', '"red" | *"green"',
       '"red" | "" | *"blå"', '"a" | "x|y" | "z"', '"one" | "two" | "three" | *"four"'
@@ -891,6 +916,10 @@ assert.match(run("",29),/^2 /)
 assert.match(run("",30),/^0 /)
 console.log(cases.length,"Wasm source projections matched pinned Rust, 17 refusal and component checks passed")
 
+const fnTrees=execFileSync("./oracle",["function"],{input:fnResults.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(fnTrees.length,fnResults.length)
+for(const [i,input] of fnResults.entries()) assert.equal(run(input,89),fnTrees[i],input)
+console.log(fnResults.length,"indented function result trees matched Rust")
 const recovery=[]
 const declFailures=['enum Broken', 'strange', 'shape Old', 'component One {}', 'component Two:\n  actions:',
    'enum Shade = "red" | "red"', 'component Three:\n  view {}', 'enum Missing = *"x" | *"y"']

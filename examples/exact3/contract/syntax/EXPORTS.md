@@ -393,7 +393,10 @@ adapter, fixture or host parsing callback enters the module.
   2 hold the optional base and ordered parameters. Field 3 contains
   ordinary attributes. Field 4 holds the reduced-motion rows from
   when env.reducedMotion and supported media blocks. Read the
-  normalized lease for inherited and folded attributes.
+  normalized lease for inherited and folded attributes. Attribute
+  names in state and part blocks include their selector prefixes.
+  The duplicate check compares those final names. Parameterized
+  styles retain the expression operands in the same attribute rows.
   Fields 8 and 10 hold decorations and atoms as type 29 rows.
   Atom states prefix the nested attribute name, retaining the
   literal and its source coordinates. Both lists use declaration order.
@@ -448,10 +451,10 @@ adapter, fixture or host parsing callback enters the module.
   A query contributes one type 41 derive to field 7. Its expression
   uses ordinary filter, sortBy and slice calls, with the original
   clause tokens supplying the generated expression spans.
-  File field 7 holds type 29 constant styles. Attribute rows in field
-  3 preserve order and spelling. A disabled line is parsed and removed
-  before checking duplicates across the style. Inheritance, parameters,
-  conditional sections, media, parts and states still need child replies.
+  Disabled style lines are parsed and removed before the duplicate
+  check. File field 20 holds type 24 functions. Indented bodies store
+  the result in field 3, with let expressions in tag 22 and conditional
+  branches in tag 14. An elif supplies the next false operand.
   File field 12 holds type 30 keyframes declarations. Each type 32
   frame stores a list of type 179 percentage rows, a list of written
   attributes and its selector span. Read a percentage as the full

@@ -706,6 +706,11 @@ fn main() {
         match contract_syntax::parse_source(src, 47) {
             Ok(f) if mode.is_some() => {
                 use contract_syntax::{Expr, Node, inline};
+                if mode.as_deref() == Some("function") {
+                    let function = &f.fns[0];
+                    println!("{} {} {}", expr_tag(&function.body), operand_hash(&function.body), function.span.line);
+                    continue;
+                }
                 if matches!(mode.as_deref(), Some("tables" | "typed_tables" | "selective_tables")) {
                     let (exp, errors) = match mode.as_deref().unwrap() {
                         "typed_tables" => inline::expand_typed(&f),

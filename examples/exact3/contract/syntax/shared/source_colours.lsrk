@@ -51,7 +51,7 @@ fn cs_source_profile(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit
   if name==CS_NONE: return CS_NONE
   let count=cs_source_literal_line(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit decl:, edit msg:, owner:, base:)
   if count==CS_NONE: return CS_NONE
-  if not cs_source_style_finish(edit p:, tokens:, text:, edit x:, rows:, cells:, stack:, edit buf:, owner:, edit f: f.as_mut_slice(), edit events:, edit decl:, edit msg:, base:, profile: true): return CS_NONE
+  if not cs_source_style_finish(edit p:, tokens:, text:, edit x:, rows:, cells:, ranges:, stack:, edit buf:, owner:, edit f: f.as_mut_slice(), edit events:, edit decl:, edit msg:, base:, profile: true): return CS_NONE
   let attrs=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
   let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
   return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 107, tag: 0, n: 3, a: name, b: attrs, c: at, d: 0, e: 0, g: 0)

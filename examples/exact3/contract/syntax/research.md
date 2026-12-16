@@ -3050,3 +3050,13 @@ value parameters. Marker spellings must wait until the target's
 lifted name has been allocated. After local root calls, a second
 resolution pass visits the marked calls in the surviving graph.
 Error order is local, use-site and then supplied action resolution.
+
+The style reader now checks the names stored on completed attribute
+rows. A token index from a nested state may already refer to a
+different owner when the outer style checks duplicates. The final
+prefixed names also distinguish a plain attribute from its state
+override. Literal blocks and expression blocks use the same state
+grammar. The function reader keeps completed operands on the document
+stack. A let consumes two and an if consumes three. The site comes
+from the keyword supplied by the grammar. Thirty comparisons against
+the Rust result trees check nesting, name order and source sites.
