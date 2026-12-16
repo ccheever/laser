@@ -452,3 +452,14 @@ isolates incremental K memory or measures a shipping release end to end.
 even when they use only a few tables. Profile conversion and output
 buffer retries separately in the integrated publisher. Test a reusable
 borrowed view with the same scope, handler order and publication checks.
+
+### Linked and stock checks on 3214567e
+
+[observed] The linked run failed 44 web cases. Stock Rust reproduced
+43 by name and panic location, plus all five dependent failures and
+all four assigned failures. The remaining case paired native-readonly
+with design-mode and reported a TextColor error. The identical linked
+binary passed that case on repeat, as did stock Rust. This leaves its
+cause open. The initial failure counts against rung 3. The checkpoint
+report returned the same JSON values in a different key order. See
+REPORT.md for totals and oracle/matrix-repeat.txt for the repeat.
