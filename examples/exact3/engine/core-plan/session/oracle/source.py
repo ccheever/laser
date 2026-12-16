@@ -26,13 +26,32 @@ def evaluator():
                        "ce_collect ce_nth ce_compare ce_equal ce_wire ce_cursor ce_callback_end ce_branch ce_expression",
         "callback": "CE_CALLBACK_WORDS ce_begin ce_callback",
     }
+    # Scalar and text results of collection and string calls. Keep the
+    # evaluator's exact argument, fuel, UTF-16 and result conventions.
+    selections["types"] += " CeCursor ce_dec_Decimal ce_dec_Width CeDigits"
+    selections["value"] += " ce_list_head ce_bool"
+    selections["calls"] += (
+        " ce_call_text ce_num_out ce_bool_out CE_ITER ce_charge ce_parse ce_maybe ce_trim "
+        "ce_js_space ce_uri CE_PATH ce_write_call CE_RANGE_ERROR ce_items")
+    selections["strings"] += (
+        " ce_split ce_settle ce_emit ce_unit ce_next ce_pieces ce_replace_all "
+        "ce_substitute ce_slice ce_clamp ce_escape")
+    selections["decimal"] = (
+        "ce_dec_read_decimal ce_dec_decimal_slow ce_dec_exact ce_dec_compare ce_dec_shift "
+        "ce_dec_halve ce_dec_subtract ce_dec_scale10 ce_dec_multiply ce_dec_medium "
+        "ce_dec_inverse ce_dec_decimal_fast ce_dec_bad_decimal ce_dec_special ce_dec_format_width")
+    selections["lists"] = (
+        "ce_sort ce_before ce_list_concat ce_list_slice ce_range ce_join ce_find "
+        "ce_flat ce_flat_len ce_sum")
+    selections["numbers"] += (
+        " ce_number ce_places ce_digit ce_shortest ce_round_digits ce_roundtrip ce_exact_digits")
     chunks = []
     for module, names in selections.items():
         source = (root / (module + ".lsrk")).read_text()
         blocks = re.split(r"(?=^(?:pub )?(?:fn|record|const) )", source, flags=re.M)
         for name in names.split():
             block, = [b for b in blocks if re.match(r"(?:pub )?(?:fn|record|const) " + name + r"\b", b)]
-            chunks.append(block)
+            chunks.append(block.replace("@export_abi\n", ""))
     return "\n".join(chunks)
 
 
@@ -243,6 +262,8 @@ def implementation():
     base = (root / "../vendor/base/text.lsrk").read_text()
     chunks = [(root / "../types.lsrk").read_text(), base[base.index("pub fn base_scalar("):base.index("// Case data")]]
     chunks.append(base.split("@export_abi")[1])
+    chunks.append(base[base.index("// Case data"):base.index("pub fn base_alphabetic(")]
+                  .replace("@export_abi\n", ""))
     chunks.append(evaluator())
     order = (root / "../vendor/base/order.lsrk").read_text()
     chunks.append(order[:order.index("@export_abi\npub fn base_lower32")])

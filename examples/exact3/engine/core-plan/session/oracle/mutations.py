@@ -976,21 +976,21 @@ EDITS.update({
 })
 
 EDITS.update({
-    'settled_duplicate': ('keys.at(at)==id: return true', 'keys.at(at)==id: return false'),
-    'settled_copy': ('work.push(live.at(i))', 'work.push(0)'),
+    'settled_duplicate': ('if found: return 0\n\tif not cp_table_insert', 'if found: return 6\n\tif not cp_table_insert'),
+    'settled_copy': ('walk[pending+i]=walk.at(live+i)', 'walk[pending+i]=0'),
     'settled_reset': ('reset: msg[0]!=0, guarded: msg[1]!=0', 'reset: msg[0]==0, guarded: msg[1]!=0'),
-    'settled_current': ('guard_has(keys: live, id: msg[0])', 'guard_has(keys: work, id: msg[0])'),
+    'settled_current': ('let candidate=op==162 or (op==163 and msg[1]!=0)', 'let candidate=op==162 or (op==163 and msg[1]==0)'),
     'settled_abort': ('accepted: msg[0]!=0, redirect_reset: false', 'accepted: msg[0]==0, redirect_reset: false'),
-    'settled_bank': ('if (guard_flags&1)!=0: return cp_session_guard_bank', 'if (guard_flags&4)!=0: return cp_session_guard_bank'),
+    'settled_bank': ('if state.right: status=cp_table_remove', 'if not state.right: status=cp_table_remove'),
 })
 
 EDITS.update({
     'table_derive_kind': ('paginated and slot>=authored: return 2', 'paginated and slot>authored: return 2'),
-    'table_derive_length': ('if derived.len!=0: return 8', 'if derived.len==0: return 8'),
-    'table_derive_twice': ('derived.at(index).kind!=3', 'derived.at(index).kind==3'),
+    'table_derive_length': ('if s.derived_count!=0: return 8', 'if s.derived_count==0: return 8'),
+    'table_derive_twice': ('id>=s.derived_count or row.kind!=3', 'id>=s.derived_count or row.kind==3'),
     'table_derive_cell': ('msg[2]=row.cell', 'msg[2]=0'),
-    'table_derive_next': ('row.kind==1 or row.kind==2:', 'row.kind==1:'),
-    'table_derive_cursor': ('msg[0]=as_u64(cursor)\n\t\tmsg[1]=as_u64(found)', 'msg[0]=0\n\t\tmsg[1]=as_u64(found)'),
+    'table_derive_next': ('if kind==1 or kind==2:\n\t\t\tmsg[1]=1', 'if kind==1:\n\t\t\tmsg[1]=1'),
+    'table_derive_cursor': ('msg[0]=as_u64(i)+1\n\t\tif kind==1', 'msg[0]=0\n\t\tif kind==1'),
 })
 
 EDITS.update({
@@ -1005,12 +1005,25 @@ EDITS.update({
 
 EDITS.update({
     "declaration_image": ("begin+as_u64(i)<actions:", "begin+as_u64(i)<=actions:"),
-    "declaration_id": ("rows.at(1+as_u32(msg[0]))", "rows.at(1)"),
-    "declaration_offset": ("start=1+actions+as_u32(row)", "start=1+actions"),
+    "declaration_id": ("rows.at(base+1+as_u32(msg[0]))", "rows.at(base+1)"),
+    "declaration_offset": ("start=base+1+actions+as_u32(row)", "start=base+1+actions"),
     "declaration_slots": ("rows.at(start+i)==msg[3]", "rows.at(start+i)!=msg[3]"),
     "declaration_context": ("root: (flags&4)!=0, local: (flags&8)!=0", "root: (flags&4)!=0, local: (flags&4)!=0"),
     "declaration_page": ("msg[i+1]=rows.at(start+first+i)", "msg[i+1]=rows.at(start+i)"),
     "declaration_width": ("var n=count-first\n\tif n>=msg.len: n=msg.len-1", "var n=count-first\n\tif n>=msg.len: n=msg.len-2"),
-    "declaration_short": ("while rows.len>mark: rows.pop()\n\t\t\treturn 6\n\treturn 0\n\nfn cp_session_declarations",
-                          "while rows.len>mark+1: rows.pop()\n\t\t\treturn 6\n\treturn 0\n\nfn cp_session_declarations"),
+    "declaration_short": ("at:, count: args.len): return 6", "at:, count: args.len): return 8"),
+})
+
+EDITS.update({
+    "bank_heap_insert": ("s.agenda+=count", "s.agenda+=0"),
+    "bank_heap_remove": ("s.agenda-=count", "s.agenda-=0"),
+    "bank_shift": ("for i in at..<next: walk[i]=walk.at(i+count)", "for i in at..<next: walk[i]=walk.at(i)"),
+    "bank_absent_cell": ("walk[base+2*i+1]=0", "walk[base+2*i+1]=1"),
+    "bank_derive_base": ("let base=s.anchor_end+2*s.derived_count", "let base=2*s.derived_count"),
+    "leaf_list": ("id==28 or id==54)) or", "id==28)) or"),
+    "leaf_slice": ("if n<1 or n>3 or n!=ce_roster", "if n<1 or n>2 or n!=ce_roster"),
+    "leaf_upper": ("or id==45 or id==56 or id==62", "or id==45 or id==62"),
+    "leaf_split": ("id==38 or id==41 or id==45", "id==38 or id==45"),
+    "leaf_parse": ("id==41 or id==45 or id==56", "id==41 or id==56"),
+    "leaf_target": ("n:, list: first==14", "n:, list: first!=14"),
 })

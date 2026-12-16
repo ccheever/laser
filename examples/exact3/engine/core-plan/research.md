@@ -2128,3 +2128,31 @@ private tests also force a short arena and malformed transfers.
 Rust still projects at most 48 plan words per input call. Two
 existing journal mutation patterns gained adjacent context to
 distinguish their loops from the new table code.
+
+## Text and list calls
+
+The K action path can lend an argument vector directly to ce_items
+and ce_call_text. The append-only heap has 2,310 bytes. The call
+uses the current suffix to pack inputs and reclaims it before
+copying the result. ce_write_call reconstructs split pieces and
+checks the aggregate. Calls that share existing row identities
+still need a typed provider. The session and combined builds draw
+the same mapping tables from the vendored base text module.
+The generated Rust comparison uses the unmodified evaluator,
+including its refusal for an empty or dot path segment. A first
+build moved the text before constructing a possible search key.
+Cloning the join separator fixed E0382 in the generator.
+
+## Packing the mounted tables
+
+An empty native arena reserves 1,024 inline bytes plus its
+descriptor. Adding three such arenas for optional tables broke
+the original one-row budget. The write declarations would add
+another. The owner now partitions one existing arena instead.
+Moving a guard candidate also moves the suspended document or
+agenda suffix. The interleaving test installs tables out of order,
+adds an attachment, stages and abandons or commits a guard set,
+resumes a nonempty heap and reads declarations after detaching.
+The initial owner build reported LSR1003 when the same call took
+an exclusive session loan and read the row count from it. Taking
+the two counts before borrowing the session fixed the conflict.

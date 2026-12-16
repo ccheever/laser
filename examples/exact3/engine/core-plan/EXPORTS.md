@@ -854,7 +854,7 @@ new candidate id can allocate. Close each successful begin once.
 
 ## Derive table in CpSession
 
-The session now mounts CpDerived directly. After launch call op
+The session packs each CpDerived in two words. After launch call op
 166 with the derive count in word zero. Op 167 takes id, slot,
 authored slot count, pagination flag, alias flag and full cell id.
 Only absent rows accept installation. Op 168 returns kind, slot
@@ -874,3 +874,11 @@ The low four flags in order are data enabled, data book present,
 root cell present and local owner present. On protocol success
 read the access status from word zero. Op 176 takes an action and
 a relative offset. Word zero gives the number of following ids.
+
+## Combined session storage
+
+The operation numbers above are unchanged. The guard sets, derive
+rows and write declarations share a segment after the delivered
+commands and attachments. A suspended scene walk or active agenda
+follows that segment. Do not retain offsets across a call. Derived
+cell ids and guard resource ids remain full width.

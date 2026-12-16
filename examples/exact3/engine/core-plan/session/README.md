@@ -1285,3 +1285,24 @@ the whole image before exposing a page or authorizing a store,
 send, command or demand. The scalar and value interpreters read
 their declaration prefixes from that same image. The provider
 retains the plan, typed parameters and general evaluator callbacks.
+
+## Combined tables and evaluator calls
+
+The session packs the two guard sets, derive rows and write
+declarations into the arena that also stores delivered commands,
+attachments, document walks and the settlement agenda. K reserves
+space before transferring a page or inserting a key. On release
+it moves the suffix in place. The active agenda offset accounts
+for each change. The length of each table belongs to CpSessionMeta.
+The guard evaluator can still inspect live membership while a
+candidate is open. An accepted candidate replaces the live range
+in place and an abandoned candidate releases only its own words.
+
+The bounded action evaluator uses the core-eval text and list
+helpers for fresh results. These include trimming, case mapping,
+escaping, encoding, slicing, replacement, splitting, decimal input,
+list membership and index, numeric sums and joins. The host can
+still receive unsupported operations, exhausted scratch space
+and calls that must preserve shared child identities. The call
+generator checks values, failure, program counters and store
+counts with seed 0xda7a55c01507.

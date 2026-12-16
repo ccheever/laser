@@ -676,3 +676,23 @@ read the payload and message and check the response inline.
 Separate bounded cp_trace_decode and cp_trace_compare helpers
 retain all typed reads and reply comparisons. The same 482 tests
 then passed on wasm32, with 8,302/11,312 sites certified.
+
+### Additional session arenas on 3214567e
+
+The inline allocation discussed above also affected the session.
+The minimal pattern inside the native owner is
+
+```lsrk
+	live: Arena[u64]=arena_new(0)
+	work: Arena[u64]=arena_new(0)
+	derived: Arena[u64]=arena_new(0)
+```
+
+Even a plan with none of these tables populated pays for their
+initial capacity. I wanted independently typed, initially empty
+arenas with storage allocated at first push. The original phases
+one-row check failed at 158,064 bytes with three extra arenas.
+Packing these tables and the new write declarations into the
+existing traversal arena brought that check to 154,848 bytes.
+The remaining margin is 152 bytes. This workaround requires
+explicit suffix moves and offset checks on every table edit.

@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,395 production K lines. The index handoff preserves 1,770
+with 4,451 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,578 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -1950,3 +1950,41 @@ passed and all eight seeded table changes failed their tests.
 The native owner and Rust metadata build passed with 15 warnings.
 Native three-arm and wasm32 each passed 499/499 checks. LEAN
 certified 8,429/11,481 wasm32 sites. No rung change.
+
+## Derived rows under the original cost check
+
+The mounted run through 5b90e7a268 matched 25,383/25,383 operations
+and 29 live observations. It rejected 40/40 injected faults. The
+pinned and adapted core-plan suites each passed 457 with the same
+census failure at census.rs:344. Stock core-cost passed 25 with six
+ignored. The adapter passed 24, failed one and ignored six. At
+phases.rs:158 the failure read "158064 bytes at one row" against
+155,000 allowed. Ten thousand rows held 81,686,148 bytes, 8,153
+per added row. Integration reported "3 integration runs failed or
+diverged." The later binding mutation sweep caught 91/91 generated
+faults without a timeout.
+
+## Additional action calls and compact session storage
+
+The upstream text and list functions now handle 111 more successful
+action calls. A generator build failed E0382 on a moved join string.
+After the clone fix, 1,050,000 further comparisons with the original
+evaluator produced 1,024,308 values comprising 18,758,849 bytes and
+25,692 invalid path rejections. Native and wasm32 passed 610/610
+before packing the tables. The harvest now contains 28,028 default
+and 90 AppKit observations. The live and candidate guard banks,
+derive rows and action declarations now share the traversal arena.
+The first owner build reported LSR1003 on a loan of s.guard_live.
+Reading lengths before the edit fixed it. The metadata build passed
+with 15 warnings. The original phases suite passed four and ignored
+one. One row held 154,848 bytes and ten thousand held 81,682,932
+bytes, 8,153 per added row.
+
+A scratch selector dropped part of a helper and reported LSR0105.
+Keeping the whole helper fixed the selector. The focused run passed
+31/31. It caught 24/25 table faults. Reading declarations while an
+attachment is present caught the remaining bank_derive_base change
+and the revised test still passed 31/31. The leaf test passed and
+caught six seeded changes. After this addition native three-arm
+and wasm32 each passed 611/611. LEAN certified 8,985/12,405 wasm32
+sites. No row promoted. A fresh combined run is pending.

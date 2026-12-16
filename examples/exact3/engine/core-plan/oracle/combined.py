@@ -198,7 +198,10 @@ def joined(landed):
             fragments.append((str(source), inline(source, source.read_text())))
     if {"sites", "native"}.intersection(landed):
         fragments.append(provider("kernel/schema/common", "SC_NONE sc_flag"))
-    if {"native", "links", "display"}.intersection(landed):
+    if "session" in landed:
+        fragments.append(provider("base/text", "BASE_PAIRS BASE_CONTEXT base_word24 base_row "
+                                  "base_kind base_follow base_emit base_case"))
+    if {"native", "links", "display", "session"}.intersection(landed):
         fragments.append(provider("base/text", "BASE_PAGES BASE_FLAGS base_flags base_whitespace"))
     owners = [("index/owner.lsrk", "CpSizeIndex", Path("index/owner.lsrk").read_text())]
     for group in landed:
