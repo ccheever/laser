@@ -19,7 +19,12 @@ def verify(only=None):
         assert meta["file"]==path.name and meta["pin"]==compiler_pin()
         assert meta["seed"]==29 and meta["limit"]==40
         assert meta["results"]==digest(result.read_bytes()),path
-        if path.stem.endswith("_owner"):
+        if "fast" in meta:
+            from owner_fast import receipt
+            actual,inputs=receipt(path.stem[:-6])
+            assert actual=={k:v for k,v in meta.items() if k!="results"},path
+            script="owner_fast.py"
+        elif path.stem.endswith("_owner"):
             _,command,inputs=owner_inputs(path.stem[:-6])
             script="owner_sweep.py"
             assert command==meta["command"],path

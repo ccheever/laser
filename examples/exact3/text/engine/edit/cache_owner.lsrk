@@ -1,6 +1,39 @@
 from "shared.lsrk" import TeInlineBox
 from "shape_wait.lsrk" import TeShapeWait, te_wait_new, te_wait_reply, te_wait_cancel
 
+// The frozen layout schema is joined ahead of this owner. A frame's
+// index resolves the full style and the original, unrounded payload.
+record TeEditFrame:
+	style: u64
+	align: LaVerticalAlign
+
+fn te_edit_stack_equal(stack: Arena[TeInlineBox], values: Arena[TeEditFrame], a,b: u32) -> bool:
+	facets no_gc, fuel
+	var l=a
+	var r=b
+	while l!=0xffffffff and r!=0xffffffff:
+		if l>=stack.len or r>=stack.len: return false
+		let x=stack.at(l)
+		let y=stack.at(r)
+		if x.node_index!=y.node_index or x.node_generation!=y.node_generation or x.direction!=y.direction or x.culled!=y.culled: return false
+		let u=values.at(x.align)
+		let v=values.at(y.align)
+		if u.style!=v.style or u.align.tag!=v.align.tag: return false
+		let j=u.align.length
+		let k=v.align.length
+		if j.tag!=k.tag: return false
+		if j.tag==1 or j.tag==2:
+			// PartialEq treats the zeros alike and a NaN as unequal to itself.
+			let left=j.word&0x7fffffff
+			let right=k.word&0x7fffffff
+			if left>0x7f800000 or right>0x7f800000: return false
+			if j.word!=k.word and (left!=0 or right!=0): return false
+		else if j.word!=k.word: return false
+		if j.percent.coeff_lo!=k.percent.coeff_lo or j.percent.coeff_hi!=k.percent.coeff_hi or j.percent.exponent!=k.percent.exponent: return false
+		l=x.parent
+		r=y.parent
+	return l==r
+
 record TeEditControl:
 	phase: u32
 	core: u32
@@ -10,6 +43,7 @@ record TeEditControl:
 	policy: u32
 
 owner TeEditCache:
+	values: Arena[TeEditFrame]=arena_new(0)
 	stack: Arena[TeInlineBox]=arena_new(0)
 	wait: TeShapeWait=TeShapeWait(ticket: 0, action: 0, reply: 0xffffffff, phase: 3)
 	bytes: Arena[u8]=arena_new(0)
@@ -62,20 +96,20 @@ owner TeEditCache:
 		dst[2]=saved.at(i).start
 		return true
 
-	fn begin(epoch: u64, start,end,size,length,left,right: u32, present: bool, revision: u64, excluded,local: bool, cap: u64, wrap,plaintext: bool) -> bool:
+	fn begin(epoch: u64, start,end,size,length,left,right: u32, present: bool, revision: u64, excluded,local: bool, cap: u64, wrap,plaintext: bool) -> i64:
 		facets no_gc, fuel
-		if control.phase!=1 or size!=bytes.len: return false
+		if control.phase!=1 or size!=bytes.len: return -1
 		let receipt=TeEditReceipt(start:, end:, new_text: 0, epoch:)
 		var id: u32=0xffffffff
 		if present:
 			id=0
 			if control.revision!=revision: id=1
-		if not te_paragraph_state_apply_in_environment(state:, receipt:, rows:, saved:, size:, length:, left:, right:, revision: id, excluded:, local:, cap:, wrap:, plaintext:, edit job:): return false
+		if not te_paragraph_state_apply_in_environment(state:, receipt:, rows:, saved:, size:, length:, left:, right:, revision: id, excluded:, local:, cap:, wrap:, plaintext:, edit job:): return -1
 		control.next_revision=revision
 		control.present=as_u32(present)
 		metrics=TeReflowMetrics(existing_cp_in_windows: 0, new_cp_in_windows: 0, runs_reshaped: 0, existing_lines_revisited: 0, new_lines_emitted: 0)
 		control.phase=2
-		return true
+		return as_i64(job.size)
 
 	fn window(text: Slice[u8], edit dst: Slice[u32]) -> bool:
 		facets no_gc, fuel
@@ -122,7 +156,11 @@ owner TeEditCache:
 	fn accept(at,flat: u32, block: i32, words: Slice[u32]) -> bool:
 		facets no_gc, fuel
 		if control.phase!=4 or words.len!=11: return false
-		let key=te_edit_key(edit states:, key: words)
+		if at>=saved.len: return false
+		var key=te_edit_key(edit states:, key: words)
+		let prior=saved.at(at).key.boxes
+		if not te_edit_stack_equal(stack:, values:, a: prior, b: key.boxes): return false
+		key.boxes=prior
 		if not te_edit_accept(rows:, saved:, edit job:, at:, flat:, block:, key:): return false
 		control.phase=5
 		return true
@@ -188,29 +226,51 @@ owner TeEditCache:
 		facets no_gc, fuel
 		return te_edit_place(edit data:, source:, flat:, block:)
 
-	// Intern the prefix as well as the leaf. The layout owner compares
-	// VerticalAlign values and supplies equal IDs for equal values.
-	fn frame(parent,node,generation,align,style,direction,culled: u32) -> u32:
+	// Intern exact representations. Equality for convergence is separate
+	// so a restart never loses the sign of a zero or the payload of a NaN.
+	fn frame(parent,node,generation: u32, style: u64, direction,culled,tag,word,lo,hi,exponent: u32) -> u32:
 		facets no_gc, fuel
 		if parent!=0xffffffff and parent>=stack.len: return 0xffffffff
-		if direction>1 or culled>1: return 0xffffffff
+		if direction>1 or culled>1 or tag>13 or (tag==13 and word>4): return 0xffffffff
+		var outer=tag
+		var inner: u32=0
+		if tag>=8:
+			outer=8
+			inner=tag-8
 		let n=stack.len
 		for i in 0..<n:
 			let b=stack.at(i)
-			if b.parent==parent and b.node_index==node and b.node_generation==generation and b.align==align and b.style==style and b.direction==direction and as_u32(b.culled)==culled: return i
-		if not stack.push(TeInlineBox(parent:, node_index: node, node_generation: generation, align:, style:, direction:, start: 0, end: 0, boundaries: 0, edge_start: 0xffffffff, edge_end: 0xffffffff, culled: as_u8(culled))): return 0xffffffff
+			if b.parent!=parent or b.node_index!=node or b.node_generation!=generation or b.direction!=direction or as_u32(b.culled)!=culled: continue
+			let value=values.at(i)
+			let d=value.align.length
+			if value.style!=style or value.align.tag!=outer or d.tag!=inner or d.word!=word: continue
+			if d.percent.coeff_lo==lo and d.percent.coeff_hi==hi and d.percent.exponent==as_i32(exponent): return i
+		let percent=LaAuthoredPercentage(coeff_lo: lo, coeff_hi: hi, exponent: as_i32(exponent))
+		let length=LaLengthValue(tag: inner, word:, percent:)
+		let align=LaVerticalAlign(tag: outer, length:)
+		if not values.push(TeEditFrame(style:, align:)): return 0xffffffff
+		if not stack.push(TeInlineBox(parent:, node_index: node, node_generation: generation, align: n, style: n, direction:, start: 0, end: 0, boundaries: 0, edge_start: 0xffffffff, edge_end: 0xffffffff, culled: as_u8(culled))):
+			values.pop()
+			return 0xffffffff
 		return n
 
 	fn read_frame(index: u32, edit dst: Slice[u32]) -> bool:
-		if index>=stack.len or dst.len!=7: return false
+		if index>=stack.len or dst.len!=12: return false
 		let b=stack.at(index)
+		let value=values.at(b.align)
+		let d=value.align.length
 		dst[0]=b.parent
 		dst[1]=b.node_index
 		dst[2]=b.node_generation
-		dst[3]=b.align
-		dst[4]=b.style
+		dst[3]=value.align.tag+d.tag
+		dst[4]=as_u32(value.style)
 		dst[5]=b.direction
 		dst[6]=as_u32(b.culled)
+		dst[7]=d.word
+		dst[8]=d.percent.coeff_lo
+		dst[9]=d.percent.coeff_hi
+		dst[10]=as_u32(d.percent.exponent)
+		dst[11]=as_u32(value.style>>32)
 		return true
 
 	// Reload only the accepted window's boundary, before any old hold

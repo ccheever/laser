@@ -4,14 +4,13 @@ use core::cell::RefCell;
 // These are typed loans for the provider. The session returns the IDs of
 // the prepared generations it no longer needs, including discarded retries.
 pub struct ParagraphState {
-    view: core::cell::OnceCell<String>,
+    view: String,
     styles: Vec<TextStyle>,
     styled: Option<StyledSource>,
     settings: Settings,
     lines: Vec<Line>,
     session: Rc<RefCell<te_edit_cache::host::Session>>,
     providers: Vec<Option<Rc<Artifact>>>,
-    alignments: RefCell<Vec<VerticalAlign>>,
     balance: Option<BalancePolicy>,
 }
 
@@ -19,16 +18,10 @@ impl ParagraphState {
     fn key(&self, seed: &Option<Restart>) -> Vec<u32> {
         let Some(r) = seed else { return vec![] };
         let c = &r.bidi;
-        let mut alignments = self.alignments.borrow_mut();
         let mut id = u32::MAX;
         for &(node, direction, align, style, culled) in &r.boxes {
-            let value = alignments
-                .iter()
-                .position(|v| *v == align)
-                .unwrap_or_else(|| {
-                    alignments.push(align);
-                    alignments.len() - 1
-                });
+            let (tag, word, percent) = source::encode_alignment(align);
+            let [lo, hi, exponent] = percent.unwrap_or_default().te_edit_words();
             id = self
                 .session
                 .borrow_mut()
@@ -37,10 +30,14 @@ impl ParagraphState {
                     id,
                     node.index,
                     node.generation,
-                    value.try_into().unwrap(),
-                    style.try_into().unwrap(),
+                    style as u64,
                     (direction == Direction::Rtl) as u32,
                     culled as u32,
+                    tag,
+                    word,
+                    lo,
+                    hi,
+                    exponent,
                 )
                 .unwrap();
             assert_ne!(id, u32::MAX);
@@ -65,9 +62,14 @@ impl ParagraphState {
         let mut id = k[4];
         let mut boxes = vec![];
         while id != u32::MAX {
-            let mut row = [0; 7];
+            let mut row = [0; 12];
             assert!(session.read_frame(0, id, &mut row).unwrap());
-            let [parent, index, generation, align, style, dir, culled] = row;
+            let [parent, index, generation, tag, style, dir, culled, word, lo, hi, exponent, upper] =
+                row;
+            let mut d = [0; 10];
+            d[8] = tag;
+            d[9] = word;
+            let p = AuthoredPercentage::te_edit_from_words([lo, hi, exponent]);
             boxes.push((
                 NodeKey { index, generation },
                 if dir == 0 {
@@ -75,8 +77,8 @@ impl ParagraphState {
                 } else {
                     Direction::Rtl
                 },
-                self.alignments.borrow()[align as usize],
-                style as usize,
+                source::decode_alignment(&d, Some(p)),
+                (style as u64 | (upper as u64) << 32) as usize,
                 culled != 0,
             ));
             id = parent;
@@ -183,10 +185,10 @@ impl ParagraphState {
             lines: vec![],
             session: Rc::new(RefCell::new(session)),
             providers: vec![],
-            alignments: RefCell::new(vec![]),
             balance: None,
         };
         state.install(&p, lines);
+        state.publish_text();
         Ok(state)
     }
     pub fn new(
@@ -259,13 +261,15 @@ impl ParagraphState {
         self.balance = Some(policy);
         Ok(())
     }
+    // The Rust API lends a contiguous view until the next publication.
+    fn publish_text(&mut self) {
+        let mut s = self.session.borrow_mut();
+        let mut bytes = vec![0; s.length(0).unwrap() as usize];
+        assert!(s.snapshot(0, &mut bytes).unwrap());
+        self.view = String::from_utf8(bytes).unwrap();
+    }
     pub fn text(&self) -> &str {
-        self.view.get_or_init(|| {
-            let mut s = self.session.borrow_mut();
-            let mut bytes = vec![0; s.length(0).unwrap() as usize];
-            assert!(s.snapshot(0, &mut bytes).unwrap());
-            String::from_utf8(bytes).unwrap()
-        })
+        &self.view
     }
     pub fn lines(&self) -> &[Line] {
         &self.lines
@@ -289,7 +293,7 @@ impl ParagraphState {
             .unwrap()
     }
     fn window(&mut self, text: Option<&str>, range: Range<usize>, seed: Option<&Restart>) -> Items {
-        let text = text.unwrap_or_else(|| self.view.get().unwrap());
+        let text = text.unwrap_or(&self.view);
         let Some(styled) = &mut self.styled else {
             return Items::plain(&text[range]);
         };
@@ -356,7 +360,7 @@ impl ParagraphState {
         let start = edit.range.start.try_into().unwrap();
         let end = edit.range.end.try_into().unwrap();
         let old_size = self.text().len().try_into().unwrap();
-        assert!(self
+        let size = self
             .session
             .borrow_mut()
             .begin(
@@ -374,10 +378,10 @@ impl ParagraphState {
                 local,
                 cap as u64,
                 self.styles[0].text_wrap == TextWrap::Balance,
-                self.styles[0].unicode_bidi == UnicodeBidi::Plaintext
+                self.styles[0].unicode_bidi == UnicodeBidi::Plaintext,
             )
-            .unwrap());
-        let mut bytes = vec![0; self.text().len() - edit.range.len() + edit.new_text.len()];
+            .unwrap();
+        let mut bytes = vec![0; usize::try_from(size).unwrap()];
         assert!(engine_k::te_edit_replace(
             self.text().as_bytes(),
             edit.new_text.as_bytes(),
@@ -423,7 +427,7 @@ impl ParagraphState {
                         rich.finish(staged == 0);
                     }
                     if staged == 0 {
-                        self.view.take();
+                        self.publish_text();
                     }
                     return Err(EditError::Layout(why));
                 }
@@ -516,7 +520,7 @@ impl ParagraphState {
             if let Some(rich) = &mut self.styled {
                 rich.finish(true);
             }
-            self.view.take();
+            self.publish_text();
 
             return Ok(ReflowMetrics {
                 existing_cp_in_windows: existing as usize,

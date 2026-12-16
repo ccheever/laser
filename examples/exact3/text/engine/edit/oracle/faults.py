@@ -69,6 +69,7 @@ def generated(run,staged,flags):
     from workspace import prepare
     stock=prepare("generated")
     p=stock/"text/engine/src/edit/source.rs"
+    (stock/"layout/api/src/percentage.rs").write_bytes((staged/"layout/api/src/percentage.rs").read_bytes())
     body=(staged/"text/engine/src/edit/source.rs").read_text()
     p.write_text(p.read_text()+"\n#[cfg(test)] mod generated_k {\n"+body+"\n}\n"+
                  Path(__file__).with_name("generated.rs").read_text())

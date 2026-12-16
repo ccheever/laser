@@ -1,9 +1,9 @@
 file	line	was	became	initial	follow_up	reason
-cache_owner.lsrk	70	present	false	SURVIVED	refused	Compare equal and absent environment revisions.
-cache_owner.lsrk	117	control.phase!=4	false	SURVIVED	refused	Request a candidate outside the line phase.
-cache_owner.lsrk	119	i==rows.len	false	SURVIVED	refused	Return the sentinel after the last row.
-cache_owner.lsrk	148	bytes.len>n	false	SURVIVED	refused	Refuse publication with a 44-byte release arena and check the old text length.
-cache_owner.lsrk	221	false	true	SURVIVED	refused	Ask for the initial invalid restart.
+cache_owner.lsrk	32	or	and	SURVIVED	refused	Change each decimal word separately and test both operator positions.
+cache_owner.lsrk	92	or	and	SURVIVED	refused	Ask for a row in the wrong phase and with a short destination. Both operator positions fail.
+cache_owner.lsrk	106	control.revision!=revision	false	SURVIVED	refused	Change a previously equal revision with active exclusions.
+cache_owner.lsrk	151	control.phase!=4	false	SURVIVED	refused	Request a candidate outside the line phase.
+cache_owner.lsrk	186	>	>=	SURVIVED	refused	Check the previous length on a failed publication with one old byte.
 driver.lsrk	82	<	<=	SURVIVED	equivalent	At equality assigning the minimum leaves touched unchanged.
 driver.lsrk	142	>	>=	SURVIVED	equivalent	A matching old boundary precedes the source limit. The current native source loan is also bounded by INT32_MAX.
 driver.lsrk	191	or	and	SURVIVED	refused	Reject one invalid break key at a time and reversed ranges.

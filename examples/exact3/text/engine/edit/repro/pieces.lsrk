@@ -1,0 +1,6 @@
+owner Pieces:
+	positions: Arena[u64]=arena_new(0)
+	fn append(pos: u64) -> bool:
+		return positions.push(pos)
+	fn count() -> u32:
+		return positions.len

@@ -45,14 +45,15 @@ oracle/sweep.py and owner names to oracle/owner_sweep.py. The full set is
 
 ```sh
 python3 oracle/sweep.py edit.lsrk source.lsrk pieces.lsrk profile.lsrk driver.lsrk placement.lsrk storage.lsrk
-python3 oracle/owner_sweep.py source profile cache
+python3 oracle/owner_sweep.py source profile
+python3 oracle/owner_fast.py cache
 python3 oracle/edges.py
 python3 oracle/owner_edges.py source profile cache
 python3 oracle/verify_sweeps.py
 ```
 
-Local production K has 1,151 lines. The four handwritten Rust adapter
-files have 954 lines. The other local harness files have 2,321 lines
+Local production K has 1,211 lines. The five handwritten Rust adapter
+files have 971 lines. The other local harness files have 2,635 lines
 including check.sh, Python, test Rust and K fixtures. Counts use wc -l.
 They exclude the engine harness, generated bindings and reused fragments
 from the engine's flow and bidi adapters and the stock CountShapes shim.

@@ -205,3 +205,48 @@ host had substantial timing variation. The maximum existing window
 was 29 scalars on both paths. Each edit still copies a full candidate
 and projects line and preparation data. Closed lease slots and interned
 states persist. A profile would be needed to separate these costs.
+
+## Second pass on Update 7
+
+The merge at 6af607bf61 left the compiler on 3214567e. The full baseline
+was byte-identical to the previous evidence. The first focused staging
+command used a relative script name and raised IndexError when the
+collector looked for its sibling. Passing its absolute path resolved it.
+
+The alignment equality table was still a Rust Vec. An equality ID
+can discard the sign of a later zero on readback. The cache now stores
+the exact LaVerticalAlign, LaLengthValue and LaAuthoredPercentage rows
+from the layout schema with the u64 style. It interns exact bit patterns.
+The convergence walk compares decimal words, treats the two binary zeros
+as equal and rejects NaNs even with identical payloads. The owner probe
+checks all 98 pairs of seven binary32 cases across Px and Percent. A
+scratch-only layout conversion exposes the three private words without
+rounding them through fraction(). It changes no method of the oracle.
+
+The begin operation returns the checked replacement size. Publication
+materializes the public str view from a K snapshot. There is no lazy
+OnceCell or host alignment search. Prepared and LineJob still control
+the external payloads and polling. No closed set of function bodies
+exists for the supplied shaper, exclusions or selector. The source of
+these callbacks is the layout caller.
+
+The baseline and the new check both rebuilt the positive suites. The
+new check compares every vendored base file with the latest snapshot
+and tests each return requirement against the corresponding successful
+stock test. The stock path replaces the public operation. The private
+K handles have no stock Rust counterpart. The other controls operate
+on individual binding calls and force errors before and after K.
+
+The changed cache sweep initially appeared to catch every change.
+A manual negative control exposed a link error in the precompiled
+observer. See BLOCKERS.md. With a matching binding the development
+stage caught 35 of 40 faults and the other five survived release.
+The added revision case first filled a constrained release queue and
+failed at commit. Draining the final-drop IDs between edits restored
+the positive control. The original capacity refusal remains covered.
+
+Eleven supplementary cache controls, including each ambiguous position,
+failed with the selected change and passed on the unchanged owner. No
+K file outside cache_owner.lsrk changed in this pass. The native cache
+build recorded 258 approvals and 89 residual sites, up from 246 and 84.
+The other owner and portable counts were unchanged.

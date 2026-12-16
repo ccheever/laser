@@ -28,11 +28,14 @@ def stage(engine):
     p=engine/"edit/source.rs"
     s=p.read_text()
     owners()
+    layout = engine.parents[2]/"layout/api/src/percentage.rs"
+    with layout.open("a") as out:
+        out.write("\n"+(folder/"adapter/percentage.rs").read_text())
     build=engine.parent/"build.rs"
     if not build.exists():
         build.write_text('fn main(){println!("cargo:rustc-link-search=crate={}",env!("TMPDIR"));}\n')
     codec=(folder.parents[1]/"flow/oracle/adapter/collector.rs").read_text()
-    p.write_text((folder/"adapter/source.rs").read_text()+"\n"+codec[codec.index("use exact_layout::{AuthoredPercentage"):])
+    p.write_text((folder/"adapter/source.rs").read_text()+"\n"+codec[codec.index("use exact_layout::{AuthoredPercentage"):].replace("fn encode_alignment(", "pub(super) fn encode_alignment(").replace("fn decode_alignment(", "pub(super) fn decode_alignment("))
     p=engine/"linebreak.rs"
     if "inner: k::TeBreakState" in p.read_text():
         pack="""pub(crate) fn te_edit_pack(s:BreakState)->[u32;3]{
@@ -97,7 +100,7 @@ def owners():
     counts = build(run,scratch,source,"te_edit_source","TeEditSource",body("source"))
     unit="\n".join(fragment(here/p) for p in ["shared.lsrk",*profile_support,"shared/safety.lsrk"])
     profile=build(run,scratch,unit,"te_edit_profile","TeEditProfile",body("profile"))
-    unit="\n".join(fragment(here/p) for p in ["shared.lsrk","edit/edit.lsrk",*driver_support,"shared/shape_wait.lsrk"])
+    unit="\n".join(fragment(here/p) for p in ["vendor/layout/shared.lsrk","shared.lsrk","edit/edit.lsrk",*driver_support,"shared/shape_wait.lsrk"])
     cache=build(run,scratch,unit,"te_edit_cache","TeEditCache",body("cache"))
     (scratch/"edit_owner.json").write_text(json.dumps(dict(source=counts,profile=profile,cache=cache)))
 mutations += [

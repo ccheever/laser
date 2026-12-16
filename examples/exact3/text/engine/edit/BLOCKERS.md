@@ -117,3 +117,58 @@ I wrote `from "safety.lsrk" import TeRunSafety, TeSafetyWord, te_word_append, te
 in the real file and used the lead's fragment loader for the private
 tail as well as the prefix. Direct project builds with private arena
 helpers and owner methods in separate modules would remove this step.
+
+## Update 7 requests by file
+
+### text/engine/src/edit.rs (601 lines)
+
+The missing compiler capability is a checked owner-scoped borrow that
+lives until the next exclusive edit. In the group directory run
+
+```sh
+"$LASER" build repro/cache.lsrk --owner Paragraph --lean --release --emit-abi "$TMPDIR/cache" --static-lib "$TMPDIR/libcache.a"
+```
+
+Compiler 3214567e reports
+
+```
+native K build: K line 5: a borrowed slice cannot escape an owner method
+```
+
+The Rust interface returns &str and &[Line]. The adapter materializes
+public text after each publication, and keeps typed Line projections.
+A new view must expire on the next mutable operation, including an edit
+whose un-staged replacement survives a layout refusal. This request is
+independent of the preparation and selection interfaces in NOTES.md.
+
+### text/engine/src/edit/source.rs (179 lines)
+
+The missing capability is an owner arena with paged, native-width
+indices. The Rust piece vector and source positions are native-sized.
+Build repro/pieces.lsrk with --owner Pieces and repro/slice.lsrk with
+--owner LengthProbe using the same options. The generated owner library
+and Rust binding contain these checks, respectively.
+
+```c
+if (a->len >= (uint32_t)INT32_MAX || !stride ||
+    stride != laser_arena_stride(a->desc) || sz != stride) return NULL;
+```
+
+```rust
+if arg_text.len() > i32::MAX as usize { return Err(Error::Bounds); }
+```
+
+A short byte loan can avoid the second check. It cannot append the
+2,147,483,648th row. An owner that allocates and indexes independent
+pages of rows would permit the whole original input domain. The limit
+was verified in emitted code. No giant allocation was attempted.
+
+## Mutation harness friction
+
+The first fast owner sweep used the lead's precompiled observer.
+A changed unit changed the host symbol suffix. The linker reported
+`undefined reference to laser_host__ko11_TeEditCache_da21791b826eeaaa_method13`.
+The original owner linked, masking the error in the positive control.
+Discarded that sweep. Build each changed library with --dev and link
+its own small observer with the generated binding. An ABI identity
+derived from the method signatures would allow reuse across body edits.

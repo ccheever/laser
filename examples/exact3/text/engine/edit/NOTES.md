@@ -59,3 +59,24 @@ including collect(text, flat). Like the lead's scan rows, both source
 files remain partial for R12. Please expose u64 source positions or
 a page index plus offset in TeSourcePiece, TeEditReceipt and the
 source columns before accepting larger paragraphs.
+
+### Update 7 cache follow-up
+
+The scratch layout binding now has two word conversions beside
+AuthoredPercentage's private fields, matching layout's own adapter.
+The paragraph uses the actual vendored LaVerticalAlign, LaLengthValue
+and LaAuthoredPercentage declarations. K holds all alignment data
+and checks its own restart equality. A production integration still
+needs access to these words through a public layout conversion.
+
+The remaining paragraph request is owner-scoped borrowing, including
+an entire published Line span and the prepared tables behind its IDs.
+The adapter no longer holds a lazy String cache or an alignment lookup
+table. The projection is now materialized whenever K publishes.
+
+The lead's fast_replay.compile_observer may need matching generated
+symbols for each changed owner. A source change altered the symbol
+hash on this pin. The local fast stage builds a matching development
+binding and checks just the owner protocol. The shared engine group
+check stages the current base snapshot under flow. The isolated edit
+check reads those exact files when staged via groups.check.
