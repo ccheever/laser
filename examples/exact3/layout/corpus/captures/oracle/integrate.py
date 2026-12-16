@@ -7,8 +7,8 @@ from check import OUT, RUST, SRC, run
 from workspace import ARGS, put, tree
 
 
-def overlay():
-    root=tree('captures-adapter')
+def overlay(name='captures-adapter'):
+    root=tree(name)
     src=root/'layout/corpus/src'
     link=b'''
 #[link(name="captures", kind="static")] extern "C" {}

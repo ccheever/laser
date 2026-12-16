@@ -103,6 +103,10 @@ witnesses=[57,93,44,35,383,387,377,388,114,161,105,113,111,125,127,137]
 faults={name:(w,*pair) for w,(name,pair) in zip(witnesses,faults.items(),strict=True)}
 faults.update({
     'absolute path':('path_absolute','name.len==0 or name[0]!=47','name.len==0 or name[0]==47'),
+    'signed seed':(392,'file.take(tab).tail(start), is_signed: false','file.take(tab).tail(start), is_signed: true'),
+    'held row':(391,'end-payload!=33 or not lc_captures_is_digest(file.take(end).tail(payload+1))','true'),
+    'commit both':(391,'if status!=0: return status','if true: return status'),
+    'exact response storage':(15,'ends.len<s.len or tape.len<s.len','ends.len<=s.len or tape.len<s.len'),
     'row seed':(51,'number[0]!=seed','number[0]==seed'),
     'generated HTML':(56,'shell: true, calc: false','shell: false, calc: false'),
     'document key':(56,'first: v2, observation:','first: v4, observation:'),
@@ -166,6 +170,8 @@ if sys.argv[1:]!=['replay']:
     report['mutations']=challenges()
     report['vectors_sha256']=hashlib.sha256((folder/'cases.jsonl.xz').read_bytes()).hexdigest()
     report['rung3']=integrated()
+    from roundtrip import compare
+    report['synthetic_cli']=compare()
     report['commands']=COMMANDS
     path.write_text(json.dumps(report,indent=2)+'\n')
     print(report['replay'],len(report['mutations']),'mutations refused',flush=True)
