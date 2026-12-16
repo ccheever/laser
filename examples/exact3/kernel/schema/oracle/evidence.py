@@ -34,7 +34,14 @@ def collect():
     r1=result['rungs'][1]=dict(commands=['check.sh k-only (no Rust tree)','python3 build/generate.py','cmp rom.lsrk $S/rom.lsrk','python3 join.py --replay'])
     assert 'C11 header passed' in text and 'C11 header passed' in (S/'standalone.log').read_text()
     r1['commands'].append('clang -std=c11 -fsyntax-only including schema.h (standalone and replay)')
-    assert 'schema validation passed' in text
+    assert 'schema validation passed' in text and 'typed schema reader matched' in text
+    standalone=(S/'standalone.log').read_text()
+    shared=re.search(r'/consumer\.lsrk: (\d+)/(\d+) passed',standalone)
+    wasm=re.search(r'^wasm (\d+)$',standalone,re.M)
+    assert shared and wasm and int(shared[1])==int(shared[2])==int(wasm[1])==9
+    ok,total=map(int,re.search(r'built consumer .*LEAN (\d+)/(\d+)',standalone).groups())
+    r1['shared']=dict(tests=int(shared[1]),wasm_run=int(wasm[1]),approved=ok,residual=total-ok)
+    r1['commands']+=['python3 publish.py','bash oracle/shared.sh (K consumer on three arms and Wasm)','compare typed and generic K reader images']
     r1['digest']=re.search(r'digest (0x[0-9a-f]+)',text)[1]
     r1['indexed_bytes']=int(re.search(r'indexed bytes (\d+)',text)[1])
     for name in ['reader','audit','library']:

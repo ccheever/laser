@@ -2,6 +2,10 @@
 
 Experimental interface at Exact3 fa6a2bcc. See coverage.csv for the implementation status of each file. The Rust crate remains the reference. No generated Rust enters the K implementation.
 
+## Vendoring for K callers
+
+See [EXPORTS.md](EXPORTS.md) for the 19 requested interfaces, their dependency files, immutable record layouts and borrowed ranges. [SEAMS.tsv](SEAMS.tsv) lists the requesting rows and their overlapping line counts. Publication does not establish integration in the requesting crates. The linked consumer runs against the four committed sibling files with the Rust environment removed. Regenerate the modules from the implementation with python3 publish.py --write. The gate rejects stale output.
+
 ## Interface and ownership
 
 K names below omit the sc_ prefix on functions and SC_ on constants. A type name in the left column includes its public fields and variants. IDs are u32 with the schema's wire values. Enumeration order follows ALL, including props whose IDs differ from row indices. Missing indices use 0xffffffff. Counts and ranges describe prefixes of caller storage. K alone selects, writes and commits those prefixes. The caller supplies capacity, retains the input for the lifetime of any offsets and discards unpublished work on refusal or trap. K temporaries die on return. There is no global mutable state.
@@ -52,9 +56,9 @@ Run from the crate directory. Export LASER and LASER_LEAN_CHECK for the pinned b
 ./check.sh k-only
 ~~~
 
-This joins the committed K modules and builds the native64 static library and wasm32 module with Lean. Neither a Rust tree nor an oracle run is needed. The files are in $CARGO_TARGET_DIR/exact-schema-k/native and $CARGO_TARGET_DIR/exact-schema-k/library.wasm.
+This checks the standalone shared consumer, joins the committed K modules and builds the native64 static library and wasm32 module with Lean. Neither a Rust tree nor an oracle run is needed. The files are in $CARGO_TARGET_DIR/exact-schema-k/native and $CARGO_TARGET_DIR/exact-schema-k/library.wasm.
 
-For the full check and benchmark, set RUST_TREE to the root of the pinned Exact3 tree and RUSTUP_TOOLCHAIN to 1.100.1. Supply K_PIN or LASER_PIN for the compiler revision. The full check uses Node, rustup and the offline, locked Cargo dependencies. The compiler revision for this run is 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe.
+For the full check and benchmark, set RUST_TREE to the root of the pinned Exact3 tree and RUSTUP_TOOLCHAIN to 1.100.1. Supply K_PIN or LASER_PIN for the compiler revision. The full check uses Node, rustup and the offline, locked Cargo dependencies. The compiler revision for this run is 3214567e49a7c269f30b969994aa3e2fde1541a2.
 
 ~~~sh
 ./check.sh

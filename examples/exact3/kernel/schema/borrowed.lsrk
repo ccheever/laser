@@ -1,0 +1,42 @@
+// Word ranges refer to the caller's retained pair buffer. The caller
+// publishes only the returned prefix, and keeps published words immutable.
+pub record ScFontList:
+	status: u32
+	words: ScSpan
+
+pub record ScFontPair:
+	valid: bool
+	tag: u32
+	value: u32
+
+pub fn sc_font_store(s: Slice[u8],axes: bool,start: u32,edit words: Slice[u32]) -> ScFontList:
+	let empty=ScSpan(a:start,b:start)
+	if start>words.len: return ScFontList(status:23,words:empty)
+	let n=sc_font_parse(s:,axes:,edit pairs:words.tail_mut(start))
+	if n>16: return ScFontList(status:n,words:empty)
+	return ScFontList(status:0,words:ScSpan(a:start,b:start+n*2))
+
+pub fn sc_font_range(words: Slice[u32],span: ScSpan,axes: bool) -> bool:
+	if span.a>span.b or span.b>words.len: return false
+	let size=span.b-span.a
+	if size%2!=0 or size>32 or (axes and size>16): return false
+	let n=size/2
+	for i in 0..<n:
+		let p=span.a+i*2
+		let tag=words[p]
+		for j in 0..<4:
+			let c=(tag>>(j*8))&255
+			if c<32 or c>126: return false
+		for j in 0..<i:
+			if words[span.a+j*2]==tag: return false
+		let raw=words[p+1]
+		if axes:
+			if (raw&0x7f800000)==0x7f800000: return false
+		else if raw>SC_FEATURE_LIMIT: return false
+	return true
+
+pub fn sc_font_at(words: Slice[u32],span: ScSpan,axes: bool,index: u32) -> ScFontPair:
+	if not sc_font_range(words:,span:,axes:) or index>=(span.b-span.a)/2:
+		return ScFontPair(valid:false,tag:0,value:0)
+	let p=span.a+index*2
+	return ScFontPair(valid:true,tag:words[p],value:words[p+1])

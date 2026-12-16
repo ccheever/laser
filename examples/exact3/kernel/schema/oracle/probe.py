@@ -19,6 +19,11 @@ path=s/'schema.lsrk'
 with path.open('a') as output:
     for name in ('json','emit','digest','validate','lengths','scale_checks','audit'):
         print(Path('build',name+'.lsrk').read_text(),file=output)
+    # Keep one definition of the ROM and the common records in this joined
+    # probe. The separate import gate verifies their public visibility.
+    for name in ('interface','borrowed','text_view','oracle/consumer'):
+        part=Path(name+'.lsrk').read_text()
+        print(re.sub(r'^from .*\n|^pub ', '', part, flags=re.M),file=output)
 abi=s/'native'
 subprocess.run([os.environ['LASER'],'build',path,'--target=native64','--dev','--lean','--emit-abi',abi],stdout=subprocess.DEVNULL,check=True)
 subprocess.run(['clang','-ffp-contract=off','-std=c11','-O0','-fPIC','-shared',abi/'schema.c','-o',abi/'probe.so'],check=True)
