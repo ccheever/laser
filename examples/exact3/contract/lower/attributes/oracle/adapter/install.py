@@ -2,7 +2,7 @@ from pathlib import Path
 import shutil, runpy
 here=Path(__file__).resolve().parent
 def project(lower):
-    shutil.copy(here/'attribute_path.rs',lower/'attribute_path.rs')
+    shutil.copyfile(here/'attribute_path.rs',lower/'attribute_path.rs')
     with (lower/'lib.rs').open('a') as f: f.write('\nmod attribute_path;\n')
     stream=(here.parents[2]/'tags/oracle/adapter/attrs.rs').read_text().split('    pub fn fixed(')[0]+'}\n'
     stream=stream.replace('Attr, Expr, Span, UnOp','Attr, Expr, UnOp')
