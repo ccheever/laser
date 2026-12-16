@@ -281,3 +281,17 @@ The repository gate timed out after 60.01 seconds with
 individually. The budget checker inspected seven categories, the caps
 suite passed 22 of 22, issue format passed and ref-check found no errors
 or unchecked references across 337 documents and 2,305 references.
+
+The separately selected hourly test passed in 181.10 seconds. The
+eleven-crate warnings check and the nine-crate release consumer used
+a separate archive without the prelude, assembly or time splice.
+The original test checked the link map, object files, executable and
+golden selections, including support/selections.rs. Nine ignored cases
+outside this group remain unclaimed. No independent review was run.
+
+The ledger uses the lead's 2,413-line inventory, including a final empty
+line per file. The brief counts 2,403 lines. All ten paths reached rung
+3 for the work described in coverage.csv. Only shader.rs reached complete
+source ownership. Further work depends on the public map representation,
+the renderer and device owners, Rust static reflection and the Rust
+macro expansion step. The group remains experimental.
