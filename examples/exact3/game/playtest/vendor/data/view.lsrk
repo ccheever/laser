@@ -10,7 +10,7 @@ fn gd_label(names: Slice[u8], node, tag, at: u32, edit dst: Slice[u8]) -> u32:
 			let body=names.tail(p+4)
 			if i==n-1 and len>0: return gd_text(edit dst:, at:, part: body.take(len))
 			p+=4+len
-	return gd_number(edit dst:, at:, x: tag)
+	return gd_number(edit dst:, at:, x: as_u64(tag))
 
 @export_abi
 pub fn gd_path_names(nodes: Slice[u64], names: Slice[u8], path: Slice[u32], edit dst: Slice[u8]) -> u32:
@@ -18,7 +18,7 @@ pub fn gd_path_names(nodes: Slice[u64], names: Slice[u8], path: Slice[u32], edit
 	var at: u32=0
 	for i in 0..<path.len:
 		if i!=0: at=gd_copy(edit dst:, at:, src: b".")
-		for j in 0..<65:
+		for j in 0..<nodes.len/8:
 			if nodes[p]!=14: break
 			p+=8
 		var q=GD_NONE
@@ -193,14 +193,15 @@ fn gd_show_token(edit r: GDReader, edit dst: Slice[u8], nodes: Slice[u64], names
 			let bad=gd_error(edit r:, code: 2, at: start, why: 10)
 			return 0
 		if diff:
-			r.written=gd_number(edit dst:, at: 0, x: n)
+			r.written=gd_number(edit dst:, at: 0, x: as_u64(n))
 			let ok=gd_emit(edit r:, edit dst:, data: b" items")
 	return n
 
 // Walk both readers in lockstep for first_difference. For render the
 // second reader stays idle. Return path length on difference or error,
 // GD_NONE on equality or completed rendering.
-fn gd_view(nodes: Slice[u64], names, x, y: Slice[u8], edit a, edit b: GDReader, edit left, edit right: Slice[u8], edit path: Slice[u32], diff: bool) -> u32:
+@export_abi
+pub fn gd_view(nodes: Slice[u64], names, x, y: Slice[u8], edit a, edit b: GDReader, edit left, edit right: Slice[u8], edit path: Slice[u32], diff: bool) -> u32:
 	facets no_gc, fuel
 	var frames: FixedArray[u32, 330]=fixed_new()
 	var sp: u32=0

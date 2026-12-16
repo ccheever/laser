@@ -1,0 +1,94 @@
+// One local interner per projection. Offsets borrow the input through
+// the call. A zero ticket is empty, the first spelling receives ticket 1.
+pub record ClColSymbol:
+  start: u32
+  end: u32
+  ticket: u32
+
+fn cl_col_symbol_hash(word: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var h: u32=2166136261
+  for i in 0..<word.len:
+    h=(h^as_u32(word[i]))*%16777619
+  return h^(h>>16)
+
+fn cl_col_intern(text: Slice[u8], start, end, next: u32, edit table: Arena[ClColSymbol]) -> u32:
+  requires start<=end and end<=text.len and table.len>0
+  facets no_gc, fuel
+  let word=text.take(end).tail(start)
+  var slot=cl_col_symbol_hash(word)%table.len
+  for probe in 0..<table.len:
+    let row=table.at(slot)
+    if row.ticket==0:
+      table[slot]=ClColSymbol(start:, end:, ticket: next)
+      return next
+    if row.end-row.start==word.len and text.eq_at(row.start,word): return row.ticket
+    slot+=1
+    if slot==table.len: slot=0
+  return 0
+
+// Ends are cumulative, with CL_NONE for an unnamed argument, which
+// consumes no bytes or ticket. Discard output on a nonzero return.
+@export_abi
+pub fn cl_col_symbols(text: Slice[u8], ends: Slice[u32], edit ids: Slice[u32]) -> u32:
+  facets fuel
+  if ids.len<ends.len or ends.len>0x7fffffff: return 2
+  var table: Arena[ClColSymbol]=arena_new(0)
+  let size=ends.len*2+1
+  for i in 0..<size:
+    if not table.push(ClColSymbol(start: 0, end: 0, ticket: 0)): return 2
+  var start: u32=0
+  var next: u32=1
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end==CL_NONE:
+      ids[i]=CL_NONE
+      continue
+    if end<start or end>text.len: return 5
+    if not cl_text(text.take(end).tail(start)): return 5
+    let ticket=cl_col_intern(text:, start:, end:, next:, edit table:)
+    if ticket==0: return 5
+    if ticket==next: next+=1
+    ids[i]=ticket-1
+    start=end
+  if start!=text.len: return 5
+  return 0
+
+// The final symbol names the requested order field. The first matching
+// field determines the Plan ID, with the key as the implicit fallback.
+@export_abi
+pub fn cl_col_order_field(ids: Slice[u32], start, key: u32) -> u32:
+  facets no_gc, fuel
+  if ids.len==0: return CL_NONE
+  let n=ids.len-1
+  for i in 0..<n:
+    if ids[i]==ids[n]:
+      if i>CL_NONE-start: return CL_NONE
+      return start+i
+  return key
+
+// cl_declare_origin's inverse tables have the same size, one row per
+// write. Subject zero is the collection, the rest are one-based writes.
+@export_abi
+pub fn cl_col_slot_owner(slots: Slice[u32], i: u32) -> u32:
+  if slots.len<3 or (slots.len-3)%2!=0: return CL_NONE
+  if i<3: return 0
+  let n=(slots.len-3)/2
+  let ordinal=(i-3)/2
+  if ordinal>=slots[2] or ordinal>=n: return CL_NONE
+  let w=slots[3+n+ordinal]
+  if w>=n or slots[3+w]!=ordinal: return CL_NONE
+  return w+1
+
+@export_abi
+pub fn cl_col_binding(slots, statuses: Slice[u32], write: u32, edit pair: Slice[u32]) -> bool:
+  if slots.len<3 or (slots.len-3)%2!=0 or statuses.len<3 or pair.len<2: return false
+  let n=(slots.len-3)/2
+  if write>=n: return false
+  let ordinal=slots[3+write]
+  if ordinal>=slots[2] or ordinal>=(statuses.len-3)/2 or ordinal>=n: return false
+  if slots[3+n+ordinal]!=write: return false
+  let p=3+2*ordinal
+  pair[0]=statuses[p]
+  pair[1]=statuses[p+1]
+  return true

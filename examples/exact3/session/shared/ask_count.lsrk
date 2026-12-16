@@ -1,0 +1,15 @@
+// One counter under the fault-table lock, independent of successful
+// process starts. A saved or simulated answer bypasses the carrier.
+pub record SesAskCount:
+	value: u64
+
+pub fn ses_asks_new() -> SesAskCount:
+	return SesAskCount(value: 0)
+
+pub fn ses_asks_observe(edit count: SesAskCount, live, saved, delivered, configured: bool) -> bool:
+	if not live or saved or delivered or not configured: return false
+	count.value+=1
+	return true
+
+pub fn ses_asks_read(count: SesAskCount) -> u64:
+	return count.value

@@ -38,19 +38,24 @@ fn attr_words(file: &File, hatch: bool) -> Vec<(String, Span)> {
                     end,
                     u32::try_from(text.len()).unwrap(),
                     literal,
-                    spans.len() as u32,
+                    u32::try_from(spans.len()).unwrap(),
                 ]);
                 spans.push(a.span);
             }
         }
-        nodes.extend([start as u32, (spans.len() - start) as u32, 0, 0]);
+        nodes.extend([
+            u32::try_from(start).unwrap(),
+            u32::try_from(spans.len() - start).unwrap(),
+            0,
+            0,
+        ]);
         let children: Vec<_> = node.child_lists().flatten().collect();
         pending.extend(children.into_iter().rev().map(|v| (Some(id), v)));
     }
     let mut edges = vec![];
     for (node, children) in nodes.chunks_exact_mut(4).zip(links) {
-        node[2] = edges.len() as u32;
-        node[3] = children.len() as u32;
+        node[2] = u32::try_from(edges.len()).unwrap();
+        node[3] = u32::try_from(children.len()).unwrap();
         edges.extend(children);
     }
     let mut stack = vec![0; nodes.len() / 4];

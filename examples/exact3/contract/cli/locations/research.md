@@ -206,3 +206,13 @@ formatting passed within the gate. The last step printed
 Running python3 ref-check on its own then passed across 328 LLP
 documents and 2,171 references in 49,178 files, with zero errors
 and zero unchecked references.
+
+## Shared interface pass
+
+[observed] The first sample on the shared XST reader changed the
+insertion loop from `lo<hi` to `lo<=hi`. At equality the mutant
+can leave both bounds unchanged. The original implementation always
+halves a nonempty interval. The new counted loop allows at most 32
+steps for u32 offsets. The generated check exercises descending
+inputs of eight through fifteen rows, all intervening missing keys
+and full decoded shared records for generated valid envelopes.

@@ -1,6 +1,7 @@
 file	line	was	became
-machine.lsrk	16	old==1 and fresh==2 and interrupt	false
-machine.lsrk	17	old==fresh	false
-machine.lsrk	44	not	(removed)
-machine.lsrk	75	false	true
-machine.lsrk	96	and	or
+machine.lsrk	43	result==1	true
+machine.lsrk	47	not	(removed)
+machine.lsrk	76	<=	<
+machine.lsrk	107	==	!=
+machine.lsrk	111	<=	<
+machine.lsrk	118	and	or

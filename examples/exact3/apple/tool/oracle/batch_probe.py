@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 
 import compiler_guard
+import native_report
 import shared_checks as shared
 
 
@@ -39,22 +40,24 @@ def program(rows):
 
 
 def verify():
-    pin=compiler_guard.identity()
-    shared.configure('recipe')
-    folder=shared.work_root/'recipe_vectors'
-    shared.prepare(folder)
     raw=(shared.root/'catalogue/oracle/vectors.jsonl').read_bytes()
     rows=[v for v in map(json.loads,raw.splitlines()) if 'argv' in v]
     assert rows
-    source=program(rows)
+    return replay("recipe","recipe_vectors",program(rows),len(rows))
+
+
+def replay(suite,name,source,count):
+    pin=compiler_guard.identity()
+    shared.configure(suite)
+    folder=shared.work_root/name
+    shared.prepare(folder)
     (folder/'batch.lsrk').write_text(source)
-    native=shared.run(folder,[shared.env['LASER'],'test','batch.lsrk'])
-    assert f'{len(rows)}/{len(rows)} passed' in native and '3-arm parity' in native
+    native_report.run(folder, shared.env, "batch.lsrk", count)
     log=shared.run(folder,[shared.env['LASER'],'build','batch.lsrk','--release','--lean','--target=wasm32','-o','batch.wasm'])
     a,n=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
-    shared.run(folder,['node',shared.root/'oracle/wasm.js','batch.wasm',str(len(rows))])
+    shared.run(folder,['node',shared.root/'oracle/wasm.js','batch.wasm',str(count)])
     compiler_guard.verify(pin)
-    return dict(**pin,native=len(rows),wasm=len(rows),wasm_lean=dict(approved=a,residual=n-a),
+    return dict(**pin,native=count,wasm=count,wasm_lean=dict(approved=a,residual=n-a),
                 program_sha256=hashlib.sha256(source.encode()).hexdigest())
 
 

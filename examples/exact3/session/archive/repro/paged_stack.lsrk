@@ -1,0 +1,9 @@
+from "types.lsrk" import SesAbandoned
+from "abandoned.lsrk" import SesArchivePage, SesArchivePages, ses_pages_begin, ses_pages_extend
+
+@export_abi
+pub fn ses_archive_paged_stack() -> bool:
+	var pages: Arena[SesArchivePage]=arena_new(0)
+	let value=SesAbandoned(capability: 2,requested: 3,sequence: 5)
+	var item=ses_pages_begin(value:,first: 0)
+	return ses_pages_extend(edit item:,edit pages:,page: 1,size: 100,channel: 0)

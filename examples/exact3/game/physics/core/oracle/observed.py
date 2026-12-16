@@ -30,6 +30,23 @@ def instrument(m):
         }
     }
 """.replace("SELECTOR",selector).replace("API",api),1)
+    # A second fault mode changes a successful result. An adapter which
+    # calls K for appearances and substitutes its own answer must fail.
+    if api in ('pc_math','pc_lanes','pc_request_finish'):
+        change=('out_ret.lo.x=-out_ret.lo.x;' if api=='pc_request_finish'
+                else 'dst[if op==5 {3} else {0}]^=0x80000000;' if api=='pc_math'
+                else 'dst[0]^=0x80000000;')
+        prefix+=r"""
+    static FLIP:std::sync::OnceLock<Option<String>>=std::sync::OnceLock::new();
+    if let Some(wanted)=FLIP.get_or_init(||std::env::var("PC_FLIP_K").ok()) {
+        let name=operation.map_or_else(||"API".to_owned(),|op|format!("API.{}",op));
+        if *wanted==name {
+            use std::io::Write;
+            CHANGE
+            writeln!(std::fs::OpenOptions::new().append(true).open(std::env::var_os("PC_CALLS").unwrap()).unwrap(),"~{}",name).unwrap();
+        }
+    }
+""".replace("API",api).replace("CHANGE",change)
     return prefix+r'''
     std::thread_local! { static SEEN:std::cell::Cell<u64>=const {std::cell::Cell::new(0)}; }
     SEEN.with(|flag| {

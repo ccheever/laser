@@ -149,7 +149,7 @@ pub struct NotificationCenterCore {
     channel_view: Option<ChannelConfig>,
     delivered: Table,
     subscription: Table,
-    actions: Stream,
+    actions: store::Actions,
     wakes: Stream,
 }
 impl Default for NotificationCenterCore {
@@ -259,7 +259,7 @@ impl NotificationCenterCore {
         event: NotificationActionEvent,
     ) -> Result<(), NotificationError> {
         check(0, self.destroyed, "", "", 0, 0, false)?;
-        self.actions.push(action_stream_item(&event));
+        self.actions.push(&action_bytes(&event));
         Ok(())
     }
     pub fn receive_remote_push(&mut self, p: RemotePushPayload) -> Result<bool, NotificationError> {
@@ -302,8 +302,11 @@ impl NotificationCenterCore {
     }
 }
 pub fn action_stream_item(e: &NotificationActionEvent) -> Json {
+    Json::String(String::from_utf8(action_bytes(e)).unwrap())
+}
+fn action_bytes(e: &NotificationActionEvent) -> Vec<u8> {
     let data = json_bytes(&e.data);
-    let result = bytes(|d| {
+    bytes(|d| {
         k::nt_action(
             e.notification_id.as_bytes(),
             e.action_id.as_bytes(),
@@ -314,8 +317,7 @@ pub fn action_stream_item(e: &NotificationActionEvent) -> Json {
             d,
         )
         .unwrap()
-    });
-    Json::String(String::from_utf8(result).unwrap())
+    })
 }
 pub fn schema() -> ModuleSchema {
     serde_json::from_slice(&bytes(|d| k::nt_schema(d).unwrap())).unwrap()

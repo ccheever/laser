@@ -1,0 +1,32 @@
+from "types.lsrk" import XtcStage
+
+// A pending immutable object borrows its existing staged name until
+// rename consumes it. Slot 1 is the parent, 2 the name, 3 the stage.
+pub fn xtc_staged_new() -> XtcStage:
+	return XtcStage(parent: 1,name: 2,identity: 3,state: 1)
+
+pub fn xtc_staged_slot(row: XtcStage) -> u32:
+	requires row.state>=1 and row.state<=5
+	facets no_gc, fuel
+	if row.state==1 or row.state==2: return row.identity
+	if row.state==3: return row.name
+	return 0
+
+// Observe first. A replacement notice is legal only after successful
+// installation, and only if the original inspection saw another object.
+pub fn xtc_staged_finish(edit row: XtcStage, op: u32, seen, ok: bool) -> u32:
+	requires row.state>=1 and row.state<=5
+	facets no_gc, fuel
+	if op!=row.state or op>3: return 255
+	if op==1:
+		row.state=2
+	else if op==2:
+		row.identity=0
+		row.parent=0
+		if not ok: row.state=5
+		else if seen: row.state=3
+		else: row.state=4
+	else:
+		row.state=4
+	if row.state>=4: row.name=0
+	return row.state

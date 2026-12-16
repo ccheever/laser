@@ -70,7 +70,7 @@ name, 400 ordinary fields and 300 nested list constructors.
 
 ## F6 — mutation evidence
 
-The [sampler](oracle/audit.py) now asks kmutate for ten faults per
+At a584276d1 the sampler asked kmutate for ten faults per
 executable file with seed 7. It stages the committed vectors, private
 tests and field spellings, joins the mutated copy and runs the same K
 test functions in a fresh Wasm instance. A trap, wrong status or failing
@@ -157,3 +157,11 @@ and 19 dependent cases passed. The two live runs each compared 3032
 answers or batches. All 3032 skipped-call controls were rejected.
 Coverage stays at rung 2 or below. The two remaining test-file gaps
 are described in [blockers](BLOCKERS.md).
+
+## Shared driver follow-up
+
+The retained trials above cover the unchanged writers on 335a4d45.
+The [current sampler](oracle/audit.py) runs laser test on the joined
+implementation with the same three builds as replay. The Wasm runtime
+checks remain a separate part of replay. See [mutation pins](mutation-pins.json)
+for each implementation file and its digest.

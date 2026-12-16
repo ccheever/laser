@@ -59,5 +59,11 @@ def replay(oracle):
         code.append(f'pub fn test_xcli_context_{i}() -> bool:\n\tfacets fuel\n\treturn {body}')
     return '\n'.join(code)+'\n'
 
+def edges(oracle):
+    code=[(oracle/'context_edges.lsrk').read_text().replace('@export_abi\n','')]
+    for name in ('plan','nodes','ranges'):
+        code.append(f'pub fn test_xcli_edge_{name}() -> bool:\n\tfacets fuel\n\treturn xcli_edge_{name}()')
+    return '\n'.join(code)+'\n'
+
 def wasm(oracle,w):
     (w/'context.json').write_text(json.dumps(data(oracle),default=list))

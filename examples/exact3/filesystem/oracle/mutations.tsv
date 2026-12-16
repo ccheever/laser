@@ -28,3 +28,9 @@ mkdir-eexist	mkdir_race	if io.err==17: io.err=0	if io.err==18: io.err=0
 eintr-retry	interrupted	if io.err==4:	if io.err==5:
 size-sign	signed_size	if log[at+3]>9223372036854775807	if false
 join-wrap	join_overflow	as_u64(x)+as_u64(y)+as_u64(sep.len)>4294967290	x+y+sep.len>4294967290
+walk-release	walk_frames	w.depth=n-1	w.depth=n
+walk-stale	walk_receipts	ticket!=w.ticket or op==0	op==0
+walk-cap	walk_limits	b>w.arg or c>1	b>=w.arg or c>1
+walk-empty	walk_empty	as_u64(a)+4>as_u64(bytes.len-w.base)	as_u64(a)+4>=as_u64(bytes.len-w.base)
+json-terminal	terminal	event>19	event>=19
+completion	completion	log[previous.pos+i]=row[i]	log[i]=row[i]

@@ -30,7 +30,8 @@ resolve.rs	cl_params_resolver_resolve	contract-lower
 resolve.rs	cl_params_resolver_names_a_param	contract-lower
 resolve.rs	cl_params_entries	contract-lower
 run.py	cl_params_unused
-run.py	cl_motion_tokens_and_var_tokens
+motion_job.rs	cl_motion_design
+motion_job.rs	cl_motion_order
 scale.rs	cl_scale_values	contract-lower
 scale.rs	cl_scale_values	contract-lower
 scale.rs	cl_scale_sizes	contract-lower
@@ -53,3 +54,9 @@ word.rs	cl_params_rewrite	contract-lower
 word.rs	cl_params_words
 vars.rs	cl_var_tokens_call_name	contract-lower
 motion.rs	cl_motion_helper_literal
+probe.rs	cl_params_probe	contract-lower
+probe.rs	cl_params_stem	contract-lower
+storage.rs	cl_var_tokens_cache	contract-lower	exact-core-eval
+storage.rs	cl_var_tokens_carried	contract-lower	exact-core-eval
+source_ids.rs	cl_params_styles	contract-lower	exact-core-eval
+source_ids.rs	cl_params_visits	contract-lower
