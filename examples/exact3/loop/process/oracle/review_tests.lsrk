@@ -287,3 +287,32 @@ pub fn test_lo_process_command_output() -> u32:
 	if lo_process_command_output(error: b"budget-exceeded: no time to start a command", edit w:)!=1: return 4
 	if w[0]!=0 or w[1]!=1 or w[2]!=4294967295 or w[3]!=0 or w[4]!=0 or w[5]!=0: return 5
 	return 0
+
+// Phase 119 asks whether the child exited: kill and wait only when it
+// did, otherwise sleep 5 ms and poll again.
+pub fn test_lo_process_exit_poll() -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,8]=fixed_new()
+	for i in 0..<2:
+		var state: FixedArray[u64,48]=fixed_new()
+		var reply: FixedArray[u64,6]=fixed_new()
+		let s=state.as_mut_slice()
+		let r=reply.as_mut_slice()
+		s[4]=119
+		r[1]=as_u64(i)
+		let op=lo_process_run(edit s:, b: buf.as_slice(), r:)
+		if i==0 and (op!=33 or s[4]!=120 or s[6]!=5): return 1
+		if i==1 and (op!=15 or s[4]!=121 or s[2]!=5): return 2
+	return 0
+
+// A short output loan: the count is the full size, the loan holds the
+// prefix that fits, and nothing past it is written.
+pub fn test_lo_process_lossy_short() -> u32:
+	facets no_gc, fuel
+	var room: FixedArray[u8,4]=fixed_new()
+	let d=room.as_mut_slice()
+	if lo_process_lossy(src: b"abc", edit dst: d.take_mut(2))!=3: return 1
+	if d[0]!=97 or d[1]!=98 or d[2]!=0: return 2
+	if lo_process_lossy(src: b"a\xff", edit dst: d.take_mut(3))!=4: return 3
+	if d[0]!=97 or d[3]!=0: return 4
+	return 0

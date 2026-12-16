@@ -420,3 +420,38 @@ fragile: every serde_json rule about where a malformed ignored value fails
 has to be reproduced around a reader that was not written to report those
 positions. A base JSON skipper that reports serde_json's IgnoredAny error
 code and position would remove lease.lsrk lines 35 to 111.
+
+## Process Output seam (shared/process_output.lsrk)
+
+[observed] The lead published the LoOutput row functions. run.lsrk now
+ends each run with `lo_output_finish` and `lo_output_put` into state words
+36 to 41, and policy.lsrk answers command_output with `lo_output_budget`
+and `lo_output_stopped` through the new export
+`lo_process_command_output`. Both are imported from the shared file; the
+check stages it beside types.lsrk. The adapter keeps one converter from six
+words to Output and the log bytes it read. Lean approvals rose to 2,182
+(1,698 residual) on native and Wasm.
+
+[observed] R9: a new control replaces K's row with a fixed success row in
+that converter. The group's witness fails under it, and so do four
+unmodified tests of loop/src/tests/budgets.rs that read success,
+timed_out and code; all four pass with K's row. None of the seven
+process_tests.rs cases reads an Output field, so they pass under the
+control: the lead's expectation that they would fail does not hold
+(NOTES.md, For the lead). The new export also gets the ordinary skip
+control: 35 of 35 refused.
+
+[observed] R11: a generated `command_output` projection compares K's row
+with the original Rust on 1,000,000 error texts (200,000 budget stops),
+0 mismatches. R12: the row's code is u32 with 0xffffffff for none; on
+Unix an exit code is 0 to 255 and a signal gives None, so nothing is lost.
+
+[observed] kmutate on policy.lsrk (40 of 40 refused) and run.lsrk (36 of
+40; three refused by added tests, one equivalent). A named fault in
+check.py targeted the replaced budget line; the first clean-clone run
+stopped on it and it now targets the shared call. The final clean-clone
+check is recorded in evidence.json.
+
+[observed] No row was raised. process.rs and process_tests.rs stay
+partial: Rust still holds the Group and Watch guards and Interrupts (the
+next two seams, both open and this group's), plus every OS call.
