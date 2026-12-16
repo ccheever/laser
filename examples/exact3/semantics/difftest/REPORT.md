@@ -15,10 +15,10 @@ exactly once. Each row's K paths are relative to its owning table.
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-Rung 2 includes six complete sources (937 lines), 28 partial sources
-(13,506 lines) and four replayed test files (276 lines). A partial
+Rung 2 includes seven complete sources (1,076 lines), 27 partial sources
+(13,367 lines) and four replayed test files (276 lines). A partial
 file counts at its full original size. The complete sources are rng,
-state_path, census, mirror, shrink and gen/reads. Replayed files are refusal_tests,
+state_path, census, mirror, shrink, gen/reads and gen/nav. Replayed files are refusal_tests,
 both generator test files and recorded_gate. The other test files are
 observe_tests, suggest_tests and a2_tests. Those run under Cargo, but
 full independent K replays are missing.
@@ -30,26 +30,51 @@ partial sources. These comprise 47 payloads, 15 objects, 12 maps,
 11 storage types and nine callbacks. All have tested K interfaces.
 Of those, 92 are published and two are adopted. Counts for each
 dependency overlap. Their individual line totals measure the size of
-affected files. Only one additional file became complete.
+affected files. The read tracker became complete in Update 6.
 
 The largest dependency was ordered string storage, used by 27 files
 covering 13,431 lines. The new implementation carries the full
 117-line `gen/reads.rs` through K, including the nested read map,
 branch unions, stale checks, replacement and snapshot emission.
 The reference compares a million scans, a million stateful sequences
-and 5,668 whole generated programs. It rejects all eight skipped calls.
-The default Cargo run reaches all eight operations.
+and 5,668 whole generated programs. The checks detect skipped calls
+to all eight original generator operations.
 
 The new [public surface](shared/interface.tsv) has 59 layouts and
-263 functions. The [publication log](shared/checks.tsv) records
+263 functions. The [historical log](shared/checks.tsv) records
 the joined builds and isolated tests while widening. The final linked
 shared and provider probe has 101 tests per build, separate from the
-group totals below. Comparison with the publishing commits confirmed
+group totals below. It has 459 approved and 338 residual sites. Rebuilding
+[all 15 modules](shared/probes.tsv) separately ran 100 of these tests
+per target. The remaining test imports the providers. Comparison with the publishing commits confirmed
 the 92 recorded source hashes, the adopted string module, all new
 signatures and the 42 original record layouts. The
 [group handoffs](LEAD-NOTES.md) cover 283 pairs of seams and files.
 [Provider requests](NEEDS.md) separate local adoption work from
 compilation, live execution, evaluation and emission owned elsewhere.
+
+## Update 7 navigation
+
+The [navigation generator](generate/nav.lsrk) replaces the 139-line
+Rust module. K renders the route table and derives, keeps the verb
+and argument state and requests literals and expressions from the
+surrounding generator. The [adapter](generate/oracle/nav.rs) forwards
+those requests and converts returned spans and type tags. The test
+suite compares a million live statements, including the final RNG
+state and saved snapshots. All four new binding omissions were caught.
+Both original generator tests passed in a focused Cargo run and
+reached all twelve generator bindings. The initial mutation sample
+caught 37 of 40 changes. Adding short-write and exact-fit probes
+caught [the same 40 changes](generate/oracle/nav-mutations.tsv)
+with no timeouts.
+
+The compiler selected by the lane is 3214567e. It includes the
+corrections described for 9d7587d8 in the steering file. The
+[report reader](oracle/test_report.py) verifies the path, entry
+status and individual outcomes for each file passed to Laser.
+All nine unfinished groups were already in the lead's assignment.
+The group-specific blockers and reproduction commands remain in
+the lane's BLOCKERS.md.
 
 ## Direct checks
 
@@ -63,7 +88,7 @@ Wasm build. Faults and skipped adapter calls count expected failures.
 | Group | Tests per build | Selected faults refused | Adapter skips detected |
 |---|---:|---:|---:|
 | [Lead](evidence.json) | 131 | 46 | 16 |
-| [Generate](generate/evidence.json) | 43 | 20 | 8 |
+| [Generate](generate/evidence.json) | 78 | 28 | 12 |
 | [Driver](driver/evidence.json) | 70 | 12 | 4 |
 | [Scripts](scripts/evidence.json) | 41 | 15 | 5 |
 | [Properties](properties/evidence.json) | 32 | 11 | 6 |
@@ -72,25 +97,33 @@ Wasm build. Faults and skipped adapter calls count expected failures.
 | [Validation](validation/evidence.json) | 45 | 14 | 3 |
 | [Verification](verification/evidence.json) | 83 | 14 | 6 |
 | [Commands](commands/evidence.json) | 43 | 21 | 4 |
-| **Total** | **990** | **289** | **107** |
+| **Total** | **1,025** | **297** | **111** |
 
 The separate record probe exercises all 42 layouts and 194 fields on
 four builds. Four RNG guard checks also passed. The joined native and
-Wasm libraries each have 1,996 sites approved by Lean and 1,558 residual
+Wasm libraries each have 2,155 sites approved by Lean and 1,610 residual
 checks. All vendored base files match snapshot 007. The Plan, Core,
 Contract, Origin State and Exact Num sources match the integration
-tree byte for byte. The [latest joined build](joined.json) includes
-the Contract literal writer added after the initial preflight in
-combined.json. That preflight recorded 1,984 approved sites and 1,546
-residual checks per target. The integration stage built the updated
-library before running the live Rust callers.
+tree byte for byte. Core now publishes the style operand separately.
+The joined build includes that file ahead of the Core types.
 A separate Contract probe replays five checked documents and two request
-traces on four builds. Its Wasm proof has 1,102 approved and 232
+traces on four builds. Its Wasm proof has 1,104 approved and 230
 residual sites. The live checked-document producer remains in Rust.
-The compiler sources match the pin printed in the evidence.
+The toolchain is identified by the pin printed in the evidence.
+No recorded group or provider approval count decreased from Update 6.
+
+The harness rejected 111 skipped calls and detected 111 altered replies,
+including one changed projection of a property step.
+All 16 lead controls also test a real Rust answer returned after a
+completed K operation. The other groups check for use of the reply
+without an independent stock replacement at every entry. The Lean
+writer and hex adapter split large inputs. Packed fields, table sizes
+and the fivefold lowering category scratch buffer remain constrained
+by the ABI. See [the limits](research.md) before increasing input sizes.
 
 Million-input comparisons run on the native ABI. For example, the
-generation harness checked 1,481,004 choices in 5,668 programs, and
+generation harness checked 3,213,761 choices across 5,668 programs
+and a million additional navigation statements. Separately,
 the verification probe checked one million cases each for file order,
 readable observations, receipt names, command quoting and walk choices.
 The gate encoder reproduced 60,909 bytes for 17 programs and 24 cases.
@@ -106,14 +139,26 @@ timeout is excluded from the rejection count.
 The [timing sample](oracle/bench.txt) has nine pairs after warmup. One
 million bounded draws took a median 2.11 ms in Rust and 4.01 ms in K.
 Both peaked at 1,536 KiB. The measurement includes one ABI call per draw.
+[Repeating the sample](oracle/bench7.txt) at 3214567e during the full
+checks gave 4.83 ms in Rust and 6.42 ms in K, with the same checksums
+and peak memory. The ranges overlap on this shared machine.
 
 The [portable check](portable.json) passed the joined build and all ten
 groups with RUST_TREE, EXACT3_BASE and LANE_ROOT unset. Its joined
 source hash, test arms and proof counts match the standalone run.
+The portable generator stage ran before the last short-buffer test.
+With the same three variables unset, a separate portable rerun passed
+all 78 generator tests and rejected all 28 fixed faults.
 The repository check passed 22 tests, issue formatting and reference
 validation.
 
 ## Environment and test harness
+
+An initial Update 7 run failed the new controls. Action extraction
+reported `start byte index 4294967295 is out of bounds` and literal
+selection reached `internal error: entered unreachable code`. Neither
+panic established a comparison. The replacement controls produce
+valid but wrong answers, which now fail the equality assertions.
 
 The first Update 6 portable run stopped on the vendored Base marker
 when the integration tree moved from snapshot 006 to 007. All eight
@@ -139,15 +184,21 @@ other field. No candidate count or diagnostic text is excluded.
 
 ## Integrated checks
 
-The full command exited 1. Its nine independent group checks and
-the joined builds passed. The lead stage retained the integration
-failures in [evidence.json](evidence.json).
+The first Update 7 run exited 1 on the two invalid controls described
+above. The lead stage passed the comparison with stock Rust. Its
+[raw outcomes](evidence.json) include one default failure and five
+opt-in failures in each implementation. Four controls for each suite
+confirmed that missing cases, incomplete runs, different failures or
+different exit codes break the comparison. The corrected `./check.sh` exited 0.
+The joined build and all ten groups passed. The two suite comparisons
+matched by name and the integration log reports `suites_green: false`.
+Rung 3 remains blocked.
 
 * Both default suites ran the same 112 names with identical test name
   hashes. Each had 101 passes, one failure and ten ignored tests.
-  The adapted suite called 78 distinct K bindings, including the
-  Contract literal writer. Every required binding was observed
-  across the runs.
+  The adapted suite called 82 distinct K bindings, including the
+  Contract literal writer and four navigation bindings. Every required
+  binding was observed across the runs.
 * The opt-in suites had matching test names and results, five passes
   and five failures each. The live state-path comparison and modified
   record refusal passed separately as well. The original recorded gate
