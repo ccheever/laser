@@ -2,6 +2,6 @@
 const WB_BAD: u32=0xffffffff
 // Lengths are published only on success. Failed prefixes are scratch.
 fn wb_put(edit dst: Slice[u8], at: u32, s: Slice[u8]) -> u32:
-	if at>dst.len or s.len>dst.len-at: return 0xffffffff
+	if at>dst.len or s.len>dst.len-at: return WB_BAD
 	for i in 0..<s.len: dst[at+i]=s[i]
 	return at+s.len

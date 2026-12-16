@@ -12,6 +12,8 @@ fn wb_fixture(src, app, pkg, expected, abi, name, manifest: Slice[u8]) -> bool:
 	let ty=tail.take(info[3]-start)
 	if wb_project(s: src, ty:, names: b"countOtherLetters\x00", edit dst: selected.as_mut_slice(), edit info: info.as_mut_slice())!=0: return false
 	if info[0]!=expected.len or not selected.as_slice().eq_at(0,expected): return false
+	// One byte short of the projection must refuse, not publish a partial length.
+	if wb_project(s: src, ty:, names: b"countOtherLetters\x00", edit dst: selected.as_mut_slice().take_mut(expected.len-1), edit info: info.as_mut_slice())!=99: return false
 	if not wb_crate(edition: b"2021", abi:, source: expected, edit dst: crate.as_mut_slice()): return false
 	if not crate.as_slice().eq_at(0,name): return false
 	let n=wb_manifest(name:, edition: b"2021", plan: b"plan", edit dst: buf.as_mut_slice())
