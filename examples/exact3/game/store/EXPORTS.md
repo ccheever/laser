@@ -136,3 +136,42 @@ Vendor [shared/listed.lsrk](shared/listed.lsrk) alone for the 16 lines in `game/
 * `gs_listed_lookup(bases:, list:, index:)` implements the base search used by the store ABI. It returns the first matching base plus index, 4294967296 for absence and 4294967297 for malformed pairs or overflow. This arithmetic alone conveys no type authority.
 
 The owner builds the registry from trusted declarations and keeps it immutable after publication. Plain numeric records do not seal a Rust trait implementation. Rust callers retain their TypeId comparison and registration lifetime.
+
+## Store group imports
+
+Group writers can copy [shared/groups/fields.lsrk](shared/groups/fields.lsrk) beside a local entry. Import the required records by name, including directly constructed nested records. The root check imports that same file. It checks the 39 frozen numeric layouts against types.lsrk and exercises all 56 public layouts through a second module. New owner fields belong in the extension section of the public file. Do not duplicate them in a group. GsProgress still embeds a private sum.
+
+The first two rows use [shared/lifecycle.lsrk](shared/lifecycle.lsrk). The remaining rows use [shared/groups/fields.lsrk](shared/groups/fields.lsrk). A published layout supplies the shared representation. Group ledgers identify implemented operations and remaining host ownership. Spans have a zero-based first offset and a count. An absent optional index is 4294967295. Handles require validation in the owning bank before use.
+
+| Rust interface | Lines waiting | K imports | Owner contract |
+|---|---:|---|---|
+| `page::RowKind.copy_page` | 3,574 | `gs_copy_page, gs_copy_initialized` | Select the next source row outside the published prefix. Commit its mask after the clone returns. Use byte copying only for fully initialized allocations. |
+| `page::RowKind.drop_row` | 2,943 | `gs_drop_row` | Pass one live word of a detached last-reference page. Commit the returned mask before calling the destructor. Quarantine on unwind. |
+| `column::Shared` | 2,937 | `GsShared` | One record per store. Use the work handle for counters, changing and component for the poison cause, and wrote for the unconsumed watch range. |
+| `holds::Shape` | 2,902 | `GsShape, GsTerm` | Terms are ordered. Excluded and fell use bit i for term i. The shape owns no column pointers. |
+| `work::Inner` | 2,879 | `GsInner, GsMode` | Bind a counter bank, fault masks and optional seed to ties, their key bytes and source locations. See the Work provider for counter operations. |
+| `holds::Conflict` | 2,240 | `GsConflict, GsHold` | Map the first conflicting live hold to the location, mutability, query and whole flags and optional via column. |
+| `capture::Capture` | 2,068 | `GsCapture, GsAllocator` | Keep tables, fallback and base ranges together with the retained allocator. Use versions.lsrk for pin and release. |
+| `column::Side` | 2,063 | `GsSide, GsRecent` | Use a marks bank, a recent index into two eight-word generations with their cutoffs, and private epoch and hash fields. |
+| `watch::Watching` | 1,816 | `GsWatching, GsWatchedRow` | Keep watches ordered by index. Repeated watches have distinct rows. Presence distinguishes a missing prior value from a zero-byte value. |
+| `Store.bases` | 1,316 | `GsBase` | One ordered range per schema. Use gs_listed_lookup in listed.lsrk on widened pairs. |
+| `watch::Wrote` | 1,272 | `GsWrote` | Use owner-relative byte spans and an At index. Reserve first = 4294967295 for a missing byte value. |
+| `holds::At` | 1,233 | `GsAt` | File is a UTF-8 span in the location bank. Line and column are one-based. Use its index in holds, ties and watch events. |
+| `column_stats::ColumnCounters` | 1,191 | `GsColumnCounters` | Retain four development counts independently of published snapshots. |
+| `capture::Replaced` | 1,163 | `GsReplaced` | Keep replaced tables live through installation. Release in column order using the owning store’s poison state. |
+| `staged::Staged` | 1,133 | `GsStaged` | Keep the store identity and the by-index fault from batch creation. Use detached.lsrk for journal operations. |
+| `indexed::Indexed.values` | 936 | `GsIndexed, GsIndexedValue` | Value handles and generations live in a bank separate from the ordered bands. |
+| `prepared::PreparedMap` | 936 | `GsPreparedMap` | Keep published and spare handles alive through settlement. See banks.lsrk for the ordered bank operations. |
+| `paged::Node` | 750 | `GsNode` | Retain child, mark and optional table handles. Cache a hash only while hashed is set. |
+| `paged::PagedMut` | 631 | `GsPagedMut` | Bind the vector handle, index and serial. Validate the serial before preparing a private writable page. |
+| `column::Marked` | 590 | `GsMarked` | The iterator owns its word scratch span, current word, remaining bits and page base. |
+| `work::Tie` | 577 | `GsTie, GsEntity` | The location and key address banks owned by the work queue. |
+| `indexed::Bands` | 514 | `GsBands, GsBand` | Each listed band retains a prepared map. Track edited band ids independently of sorted pages. |
+| `marks::MergePages` | 485 | `GsMergePages` | Primary and fallback spans each retain their own cursor. |
+| `marks::MergeMarked` | 404 | `GsMergeMarked` | Keep both iterators and cached lookahead indices. Ready bits select the valid cached indices. |
+| `column_stats::ColumnStats` | 323 | `GsColumnStats` | The name is a span into the registered names bank. Store snapshots use u32 counts for page and row positions. |
+| `staging::Staging` | 170 | `GsStaging` | Indexed spans name live, free, retired and declaration order storage. |
+| `paged_difference::PagedDifference.field` | 119 | `GsPagedDifference` | Field offsets count u32 tags. The a and b offsets count bytes. |
+| `sparse::Page` | 117 | `GsSparsePage, GsSparse` | Use 512 rows, eight presence words and a live count. Return empty pages to the inactive range. |
+
+For clone and drop, iterate word numbers 0 through (rows / 64) − 1. A GsRowStep state of 1 carries an absolute row and the next mask. State 0 ends that word. State 2 refuses an invalid width, word number or copied prefix. No published bit precedes a successful clone. See [the client](shared/lifecycle_test.lsrk). The owner calls the registered type-specific operation. A panicking callback must not resume this iteration.

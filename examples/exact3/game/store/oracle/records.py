@@ -11,11 +11,21 @@ INTEGER = {'u8', 'u32', 'u64', 'i32', 'i64'}
 TYPES = Path(__file__).resolve().parents[1] / 'types.lsrk'
 
 
+PUBLIC = TYPES.parent/'shared/groups/fields.lsrk'
+EXTRA = '// Additional owner records.'
+
+
+def additions():
+    extra = PUBLIC.read_text().split(EXTRA, 1)[1].split('\n', 1)[1]
+    return re.sub(r'^pub record ', 'record ', extra, flags=re.M)
+
+
 def declarations():
-    shared = TYPES.read_text()
+    shared = TYPES.read_text()+'\n'+additions()
     entries = {}
     for entry in RECORD.finditer(shared):
         fields = dict(line.strip().split(': ') for line in entry[2].splitlines())
+        assert entry[1] not in entries, entry[1]
         entries[entry[1]] = (entry[0], fields, all(t in INTEGER or (t in entries and entries[t][2]) for t in fields.values()))
     assert len(entries) == len(re.findall(r'^record ', shared, re.M))
     return entries
@@ -40,6 +50,8 @@ def joined_fragment(path):
     if path.parent == BASE:
         return base_source(path)
     text = path.read_text()
+    if path == Path('types.lsrk'):
+        return text+'\n'+additions()
     if path.parent == Path('shared'):
         return re.sub(r'^pub (record |fn )', r'\1', text, flags=re.M)
     if '"fields.lsrk"' not in text:
@@ -67,7 +79,12 @@ def stage(directory, source=None):
     directory.mkdir(exist_ok=True, parents=True)
     records = declarations()
     plain = {k: v[0] for k, v in records.items() if v[2]}
-    (directory/'fields.lsrk').write_text('\n'.join('pub '+decl for decl in plain.values()))
+    public = PUBLIC
+    expected = '\n'.join('pub '+decl for decl in plain.values())
+    declarations_text = public.read_text()
+    normalized = ''.join(line for line in declarations_text.splitlines(keepends=True) if not line.startswith(EXTRA))
+    assert normalized == expected, 'shared fields differ from frozen layouts'
+    (directory/'fields.lsrk').write_bytes(public.read_bytes())
     if source is None:
         return list(plain)
     body = source.read_text()
