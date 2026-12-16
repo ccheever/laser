@@ -1,0 +1,44 @@
+// The stub can run out of room inside either name, the quoted route
+// or the final call. No shorter prefix is a successful stub.
+pub fn test_web_split_stub_capacity() -> bool:
+	facets no_gc, fuel
+	var names: FixedArray[u32,2]=fixed_new()
+	names[1]=3
+	var dst: FixedArray[u8,128]=fixed_new()
+	let expected=b"function abc(...a){return regionArm(\"r\").abc(...a)}"
+	for i in 0..<128:
+		var pos: u32=0
+		let ok=web_split_stub(store: b"abc", names: names.as_slice(), id: 0, route: b"r", edit dst: dst.as_mut_slice().take_mut(i), edit pos:)
+		if i<expected.len:
+			if ok: return false
+		else:
+			return ok and pos==expected.len and dst.as_slice().eq_at(0,expected)
+	return false
+
+pub fn test_web_split_truncated_library() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	let s=b"function regionLibrary($c){}"
+	for i in 0..<s.len:
+		if web_split_arm_source(library: s.take(i), edit dst: dst.as_mut_slice())!=-3: return false
+	return web_split_arm_source(library: s, edit dst: dst.as_mut_slice())==29
+
+pub fn test_web_split_visit_binding() -> bool:
+	facets no_gc, fuel
+	var names: FixedArray[u32,4]=fixed_new()
+	var rows: FixedArray[u32,14]=fixed_new()
+	var decl: FixedArray[u32,2]=fixed_new()
+	var mark: FixedArray[u32,8]=fixed_new()
+	let store=b"turnrouteTop"
+	names[1]=4
+	names[2]=4
+	names[3]=8
+	rows[2]=1
+	rows[4]=1
+	rows[10]=1
+	rows[11]=2
+	decl[1]=1
+	if web_split_turn(store:, names: names.as_slice(), stmts: rows.as_slice().take(7), decl: decl.as_slice(), mark: mark.as_slice())!=0: return false
+	if web_split_turn(store:, names: names.as_slice(), stmts: rows.as_slice(), decl: decl.as_slice(), mark: mark.as_slice())!=1: return false
+	mark[3]=1
+	return web_split_turn(store:, names: names.as_slice(), stmts: rows.as_slice(), decl: decl.as_slice(), mark: mark.as_slice())==0

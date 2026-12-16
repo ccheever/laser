@@ -39,7 +39,11 @@ impl Device for Recorder {
     }
     fn poll(&mut self)->Vec<Reply>{
         let mut out=vec![0;64+512*self.words[49] as usize];
-        while gd_api::ffi::gd_poll(&mut self.words,&mut out,false).unwrap()==112{self.grow();}
+        loop {
+            match gd_api::ffi::gd_poll(&mut self.words,&mut out,false).unwrap(){
+                0=>break,112=>self.grow(),e=>panic!("unexpected poll status {e}")
+            }
+        }
         decode_replies(&out[..self.words[2] as usize]).unwrap()
     }
 }

@@ -1,10 +1,10 @@
 {
-  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "laser_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
-  "source_sha256": "9ea957688fc5d7ef3a366e3f3b3b76720618b5fc3df81e7beeb2dac085d03f16",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "source_sha256": "40031045cd3006b9d0ca46b06746f9ba244a3fa92c760b165780d30800b7883b",
   "1": {
     "commands": [
       "laser build --release --lean --target=native64 --emit-abi",
@@ -12,14 +12,14 @@
       "laser build --release --lean --target=wasm32"
     ],
     "native64": {
-      "approved": 1228,
-      "residual": 1598,
-      "functions": 267
+      "approved": 1270,
+      "residual": 1595,
+      "functions": 276
     },
     "wasm32": {
-      "approved": 1228,
-      "residual": 1598,
-      "functions": 267
+      "approved": 1270,
+      "residual": 1595,
+      "functions": 276
     }
   },
   "2": {
@@ -35,13 +35,15 @@
       "bash oracle/campaign.sh (kmutate --seed 1 --max 40 per K file)"
     ],
     "vectors": {
-      "wire": 174,
+      "wire": 655,
+      "fields": 125,
       "pixel": 3,
       "lookup": 6,
       "pcm": 4,
       "unpacked": 6,
-      "manual": 7,
+      "manual": 10,
       "faultpic": 5,
+      "wide": 12,
       "faultsound": 7,
       "zerowidth": 2,
       "mipoverflow": 48,
@@ -64,21 +66,52 @@
       "verdicts": 1,
       "model_verdicts": 1,
       "motion_counts": 1,
-      "variants": 17,
+      "variants": 20,
       "levels": 24,
       "encoding": 256,
       "mask": 64,
       "bad_mips": 33,
-      "row": 60,
+      "row": 120,
       "geometry": 1,
-      "model": 407,
-      "motion": 30,
+      "model": 413,
+      "motion": 36,
+      "probe": 96,
+      "bundles": 126,
+      "models": 27,
+      "soundwrite": 120,
+      "shelfframe": 120,
+      "seededwire": 120,
+      "resized": 324,
+      "rectpast": 56,
+      "picturetake": 5,
+      "owners": 3,
+      "writerects": 48,
+      "inside": 7,
+      "visits": 3,
+      "emptysound": 10,
       "owner": 2,
       "chain": 268
     },
-    "parity_tests": 164,
-    "wasm": "wasm32 164 passed\nverdicts 8554509716166034186 matches Rust\nmodel_verdicts -1904745631231060854 matches Rust\nmotion_counts 3 matches Rust",
+    "parity_tests": 203,
+    "wasm": "wasm32 203 passed\nverdicts 8554509716166034186 matches Rust\nmodel_verdicts -1904745631231060854 matches Rust\nmotion_counts 3 matches Rust",
     "mutations": [
+      "refused R01",
+      "refused R03",
+      "refused R04",
+      "refused R05",
+      "refused R06",
+      "refused R07",
+      "refused R13",
+      "refused R15",
+      "refused P01",
+      "refused P02",
+      "refused RF1",
+      "refused RF1_row",
+      "refused N03",
+      "refused N04",
+      "refused N05",
+      "refused N07",
+      "refused N09",
       "refused M02",
       "refused M06",
       "refused M08",
@@ -136,14 +169,14 @@
       "seed": 1,
       "max_per_file": 40,
       "seeded": 520,
-      "refused": 514,
-      "survived": 6,
+      "refused": 515,
+      "survived": 5,
       "timeout": 0,
-      "table_sha256": "93573529ce637cc209f4d6588888197ebbbb173c20149cacadb061127f69cf5d"
+      "table_sha256": "e2806fa9ce421875d26b55d9b7b9fd0d656059519256bc26a0fff68b4ffbc343"
     },
-    "vector_count": 2212,
-    "vectors_sha256": "f00561c107b4acd321415826032728e1edcfc76754efc83e06a71492092a10aa",
-    "mutation_count": 51
+    "vector_count": 3973,
+    "vectors_sha256": "115ebb208e2565331dc418b3b0c1b5f853f079b8707535bb911ae1a87b16f10e",
+    "mutation_count": 68
   },
   "3": {
     "commands": [
@@ -164,9 +197,318 @@
       }
     },
     "example_exports": 3,
-    "probe_lines": 271,
-    "probe_sha256": "4351b4d93677aacae010ced61ec69404150d240a99dce15d80737e072cf9abf0",
+    "probe_lines": 431,
+    "probe_sha256": "1b672c45376c6f4f5f5d31b6544de3d436f86b304874852106ef90b0e986d3b9",
     "const_adapter": "RUSTC_BOOTSTRAP=exact_game_asset for const_eval_select in scratch only",
-    "functions_entered": 179
+    "functions_entered": 181,
+    "dispatch": {
+      "methods_checked": 161,
+      "skip_total": 9,
+      "skip_refused": 9,
+      "faults": [
+        {
+          "fault": "S1",
+          "file": "catalogue.rs",
+          "refused": true,
+          "reason": "a catalogue the reader refuses: E0820"
+        },
+        {
+          "fault": "S2",
+          "file": "record.rs",
+          "refused": true,
+          "reason": "dispatch failure: SoundRecord::is_empty did not enter K symbol \"ga_sound_empty\" (before=0, after=0)"
+        },
+        {
+          "fault": "S3",
+          "file": "lib.rs",
+          "refused": true,
+          "reason": "dispatch failure: Texture::named did not enter K symbol \"ga_named\" (before=2, after=2)"
+        },
+        {
+          "fault": "S4",
+          "file": "record.rs",
+          "refused": true,
+          "reason": "called `Result::unwrap()` on an `Err` value: Length"
+        },
+        {
+          "fault": "S5",
+          "file": "catalogue.rs",
+          "refused": true,
+          "reason": "called `Option::unwrap()` on a `None` value"
+        },
+        {
+          "fault": "S6",
+          "file": "record.rs",
+          "refused": true,
+          "reason": "dispatch failure: SoundRecord::frames did not enter K symbol \"ga_samples\" (before=1, after=1)"
+        },
+        {
+          "fault": "S7",
+          "file": "facts.rs",
+          "refused": true,
+          "reason": "dispatch failure: Facts::size did not enter K symbol \"ga_probe\" (before=2, after=2)"
+        },
+        {
+          "fault": "P1",
+          "file": "record.rs",
+          "refused": true,
+          "reason": "oracle/poison.py: SoundRecord::is_empty unchanged when its K answer changes"
+        },
+        {
+          "fault": "P2",
+          "file": "record.rs",
+          "refused": true,
+          "reason": "oracle/poison.py: SoundRecord::frames unchanged when its K answer changes"
+        }
+      ]
+    },
+    "poison": {
+      "entries": 161,
+      "refused": 160,
+      "accepted": [
+        {
+          "index": 121,
+          "label": "OwnedAnimatedModel::drop",
+          "clean": "029818a0734c6464",
+          "poisoned": "029818a0734c6464",
+          "refused": false,
+          "reason": "ga_owner_release decides only whether drop() frees the bytes itself; the Vec field is freed by drop glue right after it either way."
+        }
+      ]
+    },
+    "fuzz": {
+      "command": "oracle/fuzz.rs VECTORS CASES SEED (stock and overlay crates linked together)",
+      "cases_per_entry": 1000000,
+      "seed": 1,
+      "total": 12100000,
+      "differences": 0,
+      "entries": {
+        "picture": {
+          "cases": 1000000,
+          "outcomes": {
+            "EEmpty": "31087",
+            "EField": "73193",
+            "EGrid": "36216",
+            "EIndex": "17172",
+            "EKind": "68057",
+            "ELength": "300476",
+            "EMagic": "103518",
+            "EOverflow": "38392",
+            "EPalette": "41291",
+            "ERect": "15426",
+            "EShort": "101975",
+            "EVersion": "49791",
+            "ok": "121802",
+            "panic:<index out of bounds>": "1582",
+            "panic:attempt to multiply with overflow": "11",
+            "panic:copy_from_slice: source slice length (2)": "11"
+          }
+        },
+        "sound": {
+          "cases": 1000000,
+          "outcomes": {
+            "EEmpty": "23979",
+            "EField": "201613",
+            "EKind": "110128",
+            "ELength": "147821",
+            "EMagic": "196559",
+            "ESamples": "22911",
+            "EShort": "148979",
+            "EVersion": "84963",
+            "ok": "63047"
+          }
+        },
+        "catalogue": {
+          "cases": 1000000,
+          "outcomes": {
+            "EEmpty": "1414",
+            "EField": "24943",
+            "EGrid": "2173",
+            "EKind": "3358",
+            "ELength": "712932",
+            "EMagic": "98838",
+            "EOrder": "3136",
+            "EOverflow": "4112",
+            "EPlace": "7376",
+            "ERect": "4209",
+            "ESamples": "27",
+            "EShort": "90103",
+            "EVersion": "19458",
+            "ok": "25831",
+            "panic:<index out of bounds>": "2090"
+          }
+        },
+        "variants": {
+          "cases": 1000000,
+          "outcomes": {
+            "Err(Empty)": "17352",
+            "Err(Field)": "99742",
+            "Err(Grid)": "19198",
+            "Err(Kind)": "44633",
+            "Err(Length)": "226265",
+            "Err(Magic)": "383403",
+            "Err(Order)": "9352",
+            "Err(Overflow)": "18653",
+            "Err(Place)": "38253",
+            "Err(Rect)": "10477",
+            "Err(Samples)": "32",
+            "Err(Short)": "89562",
+            "Err(Version)": "20009",
+            "ok": "23069"
+          }
+        },
+        "mips": {
+          "cases": 1000000,
+          "outcomes": {
+            "EField": "133088",
+            "EKind": "79506",
+            "ELength": "455955",
+            "EMagic": "93806",
+            "EShort": "216872",
+            "EVersion": "20706",
+            "ok": "67"
+          }
+        },
+        "model": {
+          "cases": 1000000,
+          "outcomes": {
+            "EBound": "55850",
+            "EField": "92715",
+            "EIndex": "1945",
+            "EKind": "33345",
+            "ELength": "658941",
+            "EMagic": "39269",
+            "EOrder": "621",
+            "EPlace": "807",
+            "ERect": "1805",
+            "EShort": "102160",
+            "EVersion": "8127",
+            "ok": "4415"
+          }
+        },
+        "animated": {
+          "cases": 1000000,
+          "outcomes": {
+            "EBound": "73341",
+            "EField": "269109",
+            "EIndex": "23607",
+            "EKind": "35140",
+            "ELength": "369646",
+            "EMagic": "39949",
+            "EOrder": "50790",
+            "EPlace": "10801",
+            "ERect": "24243",
+            "EShort": "46540",
+            "EVersion": "4125",
+            "ok": "52709"
+          }
+        },
+        "owned": {
+          "cases": 1000000,
+          "outcomes": {
+            "EBound": "74048",
+            "EField": "269836",
+            "EIndex": "24019",
+            "EKind": "34993",
+            "ELength": "369898",
+            "EMagic": "39840",
+            "EOrder": "50108",
+            "EPlace": "10714",
+            "ERect": "24280",
+            "EShort": "46210",
+            "EVersion": "4097",
+            "ok": "51957"
+          }
+        },
+        "bundle": {
+          "cases": 1000000,
+          "outcomes": {
+            "EAbsent": "15768",
+            "EDigest": "7463",
+            "EEmpty": "10243",
+            "EField": "71125",
+            "EGrid": "5523",
+            "EKind": "9994",
+            "ELength": "385361",
+            "EMagic": "77150",
+            "EOrder": "43878",
+            "EOverflow": "6518",
+            "EPlace": "11949",
+            "ERect": "3440",
+            "ESamples": "13",
+            "EShort": "335688",
+            "EVersion": "6741",
+            "ok": "9146"
+          }
+        },
+        "facts": {
+          "cases": 1000000,
+          "outcomes": {
+            "Err(End": "254449",
+            "Err(Invalid": "106975",
+            "ok": "3",
+            "panic:the asset 0x* is not decl": "638573"
+          }
+        },
+        "writers": {
+          "cases": 1000000,
+          "outcomes": {
+            "ok": "137465",
+            "panic:a picture record the reader refuses": "589293",
+            "panic:a sound record the reader refuses": "273242"
+          }
+        },
+        "names": {
+          "cases": 1000000,
+          "outcomes": {
+            "ok": "856825",
+            "panic:a rectangle is written `<picture path>#<": "143175"
+          }
+        },
+        "arrival": {
+          "cases": 100000,
+          "outcomes": {
+            "EEmpty": "189",
+            "EField": "575",
+            "EGrid": "350",
+            "EKind": "286",
+            "ELength": "8131",
+            "EMagic": "999",
+            "EOrder": "94",
+            "EOverflow": "163",
+            "EPlace": "805",
+            "ERect": "4",
+            "EShort": "489",
+            "EVersion": "397",
+            "ok": "1151",
+            "panic:<index out of bounds>": "306",
+            "panic:the picture 0x* is kept b": "86061"
+          }
+        }
+      }
+    }
+  },
+  "vendor": [
+    "vendor/base/006/number.lsrk matches 006 007",
+    "vendor/base/006/order.lsrk matches 002 003 004 005 006 007",
+    "vendor/base/006/text.lsrk matches 005 006 007",
+    "vendor/game/core/chance.lsrk differs from ../core/base/chance.lsrk",
+    "vendor/game/core/registry.lsrk equals ../core/schema/registry.lsrk",
+    "vendor/game/core/types.lsrk equals ../core/types.lsrk",
+    "vendor/game/data/codec.lsrk differs from ../data/codec.lsrk",
+    "vendor/game/data/digest.lsrk equals ../data/digest.lsrk",
+    "vendor/game/data/shape.lsrk differs from ../data/shape.lsrk",
+    "vendor/game/data/text.lsrk equals ../data/text.lsrk",
+    "vendor/game/data/types.lsrk differs from ../data/types.lsrk",
+    "vendor/game/math/types.lsrk equals ../math/types.lsrk",
+    "vendor/game/math/vector.lsrk equals ../math/vector.lsrk",
+    "vendor/gpu/device/schema.lsrk equals ../../gpu/device/schema.lsrk",
+    "vendor/gpu/device/types.lsrk equals ../../gpu/device/types.lsrk"
+  ],
+  "tree": {
+    "commit": "6afb75df567d360a64fcfe64dec7d9075291cb7e",
+    "files": 98,
+    "files_sha256": "4f05f9b3a1fec58562c134f64e9a68067961e6adb8838a8598803aa0c112e535",
+    "uncommitted": []
   }
 }

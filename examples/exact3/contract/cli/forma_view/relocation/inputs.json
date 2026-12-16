@@ -1,0 +1,17 @@
+{
+  "relocation/adapter.rs": "fa83be40d6f13b34fa91854fa42689ebb9288879c6b349ea044519c35848d355",
+  "relocation/answers.rs": "b61014f7286c1212055e87d549446f4e4b7cd0732ad73217a1bf3acafee6a7e0",
+  "relocation/locations.py": "5f84859e2d1d73711621a7cf42d460220272225b7bcaa1ef41acc538283c9fcb",
+  "relocation/relocate.lsrk": "f7f4f42c7a92ff3ada1773eb9ea9b282ad11b40145db95310065074793eaaf59",
+  "relocation/relocate.tsv": "e0a0b14b1d4355d9bbabc792bbc2e2c18058aabc6e60e77c657ac9e6aef211a5",
+  "relocation/rows.jsonl": "b12202c472978ae22cdb574560c2d002744d8503054982c58fb84541d0a22dad",
+  "relocation/stage_relocation.py": "714ae8f715ae3b32c3c252eb54e656a3628b34799784ae9b31db71276b049d35",
+  "relocation/vectors.rs": "6e9368ec38e3b58df68f0857c117b3a3b3efcd595056732f282fcadbb5392073",
+  "relocation/vendor/base/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+  "relocation/vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+  "relocation/vendor/design/packages.lsrk": "41f990aa051ac921fd712e804d0e7ab8078074e4be931b62d1e5f97c7b27867b",
+  "relocation/vendor/foundation/bytes.lsrk": "fd1d96f1a7d6db597b3863ca7a1422dc5fabbee1302f9cb68a406fe50ee4bb0e",
+  "relocation/vendor/params/params.lsrk": "593318cca3a1c3f5efb0e907020a6ad2e8f83580f609996d09e5a564ac6b6901",
+  "relocation/vendor/params/text.lsrk": "bc49283255d93b1e24496f4ef56e0cf9372198bd13baa249c278be8b1cf48305",
+  "relocation/wasm.mjs": "5447a45889824f2a769ad8d4b92d97c3243ca8fe7ed7fda8c758fac027fb84c0"
+}

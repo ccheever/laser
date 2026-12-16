@@ -4,7 +4,7 @@ fn cs_in_mark(edit a: Slice[u64], command, pair: u32) -> u32:
   let target=cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"@call:"), y: cs_in_second(a:, x: pair))
   let written=cs_in_second(a:, x: command)
   let args=cs_norm_join(edit a:, x: cs_norm_get(a:, x: pair, i: 2), y: written)
-  return cs_norm_row7(edit a:, k: 51, t: 10, f0: target, f1: args, f2: cs_norm_ls0(edit a:), f3: cs_norm_len(a:, x: written), f4: 0, f5: cs_norm_get(a:, x: pair, i: 3), f6: cs_norm_get(a:, x: command, i: 2))
+  return cs_in_row7(edit a:, k: 51, t: 10, f0: target, f1: args, f2: cs_norm_ls0(edit a:), f3: cs_norm_len(a:, x: written), f4: 0, f5: cs_norm_get(a:, x: pair, i: 3), f6: cs_norm_get(a:, x: command, i: 2))
 
 fn cs_in_capture(edit a: Slice[u64], call, captures, todo: u32) -> unit:
   let args=cs_norm_ls0(edit a:)

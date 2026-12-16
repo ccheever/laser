@@ -1,11 +1,11 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "checks": {
     "artifact": {
-      "inputs": "e9df1911532608fbfb06d8feb25f439716fc5e189c1ef8a344c2462b85259146",
+      "inputs": "23f8ed97cec1f5e9cf0abb5323c33a49a19fbb87b9d1a70730470a49344f150b",
       "commands": [
         "laser test artifact_test.lsrk --json",
         "laser build artifact_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -24,13 +24,13 @@
       "residual": 16
     },
     "reload_diagnostic": {
-      "inputs": "d1a6e1cd0512eaa9cdcf0c7e19b3fc58a45c527dd30cff24e30f91c7d55e921a",
+      "inputs": "170f7c46c53b77ee27066e2bf3e4c2afad282e12a76ad717866f50a15b767b79",
       "commands": [
         "laser test reload_diagnostic_test.lsrk --json",
         "laser build reload_diagnostic_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -45,13 +45,13 @@
       "residual": 3
     },
     "root_frame": {
-      "inputs": "3ce32833b97b1298449f5a7caef2828d3b5995c7e8bde9773ab97632dbb1c4ff",
+      "inputs": "a3f9d495329e4165a33944222947e13ecde07aafc265186bc7b02467dda09daf",
       "commands": [
         "laser test root_frame_test.lsrk --json",
         "laser build root_frame_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -66,13 +66,13 @@
       "residual": 3
     },
     "kernel_metrics_registry": {
-      "inputs": "71d760e2d82a187f398ab622a19070d2ed1cc767eaa87878eeebd21075bd0893",
+      "inputs": "2e6242d31dab51c50616c095565dc4ab642b4c0f901be18d2d7b5773098afe66",
       "commands": [
         "laser test kernel_metrics_registry_test.lsrk --json",
         "laser build kernel_metrics_registry_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -87,13 +87,13 @@
       "residual": 3
     },
     "wake_callback": {
-      "inputs": "98f4aac73f937f422df55388516e1c550bedc46e77e6ca6795fdff5c42546952",
+      "inputs": "3c3d2b192184e23bb78ca2194b7a520c2a8e73700be445c6c26ea5642db61ce5",
       "commands": [
         "laser test wake_callback_test.lsrk --json",
         "laser build wake_callback_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -108,13 +108,13 @@
       "residual": 3
     },
     "reload_result": {
-      "inputs": "cb3834148ab538ebfab05ca43760718565b75dca2b95118cf4f1a1870de23c61",
+      "inputs": "8b41045b48c2f1ff612baf08b6fb9457d562c957ecf7b9a9f310265f79e419a8",
       "commands": [
         "laser test reload_result_test.lsrk --json",
         "laser build reload_result_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -129,13 +129,13 @@
       "residual": 3
     },
     "reload_status": {
-      "inputs": "c274e5b6f2bd035d632ebb79bcb280d5f6634f51a5650e7a53ea63cfb24c8b53",
+      "inputs": "05984021a862cf1533edd5d9f6983504b3db9b628e0e0718109a2acf738049ba",
       "commands": [
         "laser test reload_status_test.lsrk --json",
         "laser build reload_status_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -150,13 +150,13 @@
       "residual": 3
     },
     "worker_reload_event": {
-      "inputs": "ace1507b6e2bfede1e584896309b5fdac743ec1849588d40f2edf788ba9ac527",
+      "inputs": "38b0679d7a07e2082279952c73c493fe305f4595496c5e74bc5bc50d101d4c3b",
       "commands": [
         "laser test worker_reload_event_test.lsrk --json",
         "laser build worker_reload_event_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -171,13 +171,13 @@
       "residual": 3
     },
     "property_request": {
-      "inputs": "61abc8df78d094de09d7d5fc1e819ba1ab140c35d03783377c13d670074e4a6c",
+      "inputs": "3ec4ee1575a6390fbe3df6ef7e74e5ed68e6b409b113b248089228ea05476a4f",
       "commands": [
         "laser test property_request_test.lsrk --json",
         "laser build property_request_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -192,13 +192,13 @@
       "residual": 3
     },
     "captured_logs": {
-      "inputs": "ded7c2fc7adf3e2c087249125996e76cbf1c2d5357b32a7aae54689d9808d8ab",
+      "inputs": "f071954cda4f5a37338531d5556a130f52fc403fa83fea4324304a8f58b75e74",
       "commands": [
         "laser test captured_logs_test.lsrk --json",
         "laser build captured_logs_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -213,13 +213,13 @@
       "residual": 3
     },
     "reload_socket": {
-      "inputs": "8017e7e7df27e7fe38e2fe88ceafd7a53bda4065b2b8edf235fe4792a2b8ec6f",
+      "inputs": "0c546e2c5e19345c9dba19dc1957957af7e403e2cb4ddf8906782e7051a601d3",
       "commands": [
         "laser test reload_socket_test.lsrk --json",
         "laser build reload_socket_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -234,13 +234,13 @@
       "residual": 3
     },
     "kernel_metrics_entry": {
-      "inputs": "736e1e0c6a514c97a6ed0621925ad6da90589ec5002f2a45460e477144d37cb6",
+      "inputs": "6e08cd203c4b1d73bb7a462422257cf39607379e510618910025cd03e169c394",
       "commands": [
         "laser test kernel_metrics_entry_test.lsrk --json",
         "laser build kernel_metrics_entry_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -255,13 +255,13 @@
       "residual": 3
     },
     "control_msg": {
-      "inputs": "6af2a4ca7c635732422858ff85a8dbc11af4448903a4da3c4b67dcc68c2f8c79",
+      "inputs": "debbf4b20b5c987a145eab87b304437bfb86c0c19d97ffe4d376fe8f775228b0",
       "commands": [
         "laser test control_msg_test.lsrk --json",
         "laser build control_msg_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -276,13 +276,13 @@
       "residual": 3
     },
     "hot_reload_ctx": {
-      "inputs": "e99ff2a2bc80b790d49ae51af85721f0ecd6e26c1ee1beafa7b6974ec3f25d99",
+      "inputs": "c892930a5bdbb596e7b4e00360b7d4fca5e0298ca338a98675b64fd972b504a6",
       "commands": [
         "laser test hot_reload_ctx_test.lsrk --json",
         "laser build hot_reload_ctx_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -297,13 +297,13 @@
       "residual": 3
     },
     "reload_hook": {
-      "inputs": "e112941c6b5b7cb49725bdbbdbe9970c1afb421282ea0a5962f822b632c1fc5a",
+      "inputs": "3958f748c8415b2d22e2ac2389e894c538f04502b57a1cc707746f2df6b204bf",
       "commands": [
         "laser test reload_hook_test.lsrk --json",
         "laser build reload_hook_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -318,13 +318,13 @@
       "residual": 3
     },
     "timer_hooks": {
-      "inputs": "f6ea329986a57c271f5666666ed5e44d57470b2a49c3f2f9360f85961aa0fa64",
+      "inputs": "f4afdba4567cc3727efff1e6f5dc689d1f0a40c6cad4b33f9227b4180114763c",
       "commands": [
         "laser test timer_hooks_test.lsrk --json",
         "laser build timer_hooks_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -339,13 +339,13 @@
       "residual": 3
     },
     "generation_ring": {
-      "inputs": "c3cc60fc53b7426cab8cd37d6231c82d663945cbabb0d711d67d1f211b93013d",
+      "inputs": "cbd32d5c296c1d88334c6fd728add1fffdddaa4a208642d468228697026c1b5a",
       "commands": [
         "laser test generation_ring_test.lsrk --json",
         "laser build generation_ring_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -360,13 +360,13 @@
       "residual": 3
     },
     "http_reply": {
-      "inputs": "130884b1d7f2c6c5a24f140b607b3e59400319ea729be08cb39893fea7467564",
+      "inputs": "bb6a1ffb867c009a5194402800faff48d5605a3f36c132f19f02d5a5926261d6",
       "commands": [
         "laser test http_reply_test.lsrk --json",
         "laser build http_reply_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -381,13 +381,13 @@
       "residual": 3
     },
     "latest_binary_slot": {
-      "inputs": "8c23ad3d707258eba81a8a92db980407f83117ba2ad6a4524ac5a39669339faf",
+      "inputs": "81e3292acc0ff9af6974f51805f678c21f949d21ab66d88cacfe3621621545c5",
       "commands": [
         "laser test latest_binary_slot_test.lsrk --json",
         "laser build latest_binary_slot_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -402,13 +402,13 @@
       "residual": 3
     },
     "lazy_tokio_runtime": {
-      "inputs": "753bea105073ce1a43671cc48c44bc5eb13c0b567e8b7776a875def3bd81d5f4",
+      "inputs": "773d700365ad0b888c64cdb0fa005b639f373b19da21d379071dee1b5b859438",
       "commands": [
         "laser test lazy_tokio_runtime_test.lsrk --json",
         "laser build lazy_tokio_runtime_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -423,13 +423,13 @@
       "residual": 3
     },
     "listener_commands": {
-      "inputs": "029938b8859cbbb9ac349f049612c27a2ba50e9cbcaa009a67d4cf6067f6277c",
+      "inputs": "f9d330d5bcd1f016f6f1ea50d7caf8890e0cd26cc3f4acfa103a0f80218f4dbf",
       "commands": [
         "laser test listener_commands_test.lsrk --json",
         "laser build listener_commands_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -444,13 +444,13 @@
       "residual": 3
     },
     "serve_event": {
-      "inputs": "e1ce8a9448f3db67efc4ff18c6c7a77f90f842d3ebbece07dc228f1edd819df9",
+      "inputs": "21db814fd0b3ebd0408b5c3577666cf8fd63ace0194b3b3c95959ab6e73b1a2b",
       "commands": [
         "laser test serve_event_test.lsrk --json",
         "laser build serve_event_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -465,13 +465,13 @@
       "residual": 3
     },
     "upgrade_config": {
-      "inputs": "87da0341c969e0abeaa25efe45aaa1cafc0a36617c5b74780886b74c399d0252",
+      "inputs": "093383750f590d6646c2f58525ce9ffdd3edccf61c430c244dff07a5b4c45ac2",
       "commands": [
         "laser test upgrade_config_test.lsrk --json",
         "laser build upgrade_config_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -486,13 +486,13 @@
       "residual": 3
     },
     "ws_outbound": {
-      "inputs": "5ee4402caf8ae0ecd736e2999e29b3d4961cdc6696537992498596ddc0e464eb",
+      "inputs": "66955041e07c9dfa0b06d5e7074821164453933913a02b182cced338ac781c33",
       "commands": [
         "laser test ws_outbound_test.lsrk --json",
         "laser build ws_outbound_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -507,13 +507,13 @@
       "residual": 3
     },
     "surface_js_context": {
-      "inputs": "8cf8b1e6b1dbec9d2d548ffc22f80c51e908f21f93c954d2c448e2958ddfa02d",
+      "inputs": "ebe6d86c450e2acb60382e85648d541e7381accfe6c6e25c2752334d81a38ccc",
       "commands": [
         "laser test surface_js_context_test.lsrk --json",
         "laser build surface_js_context_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -528,13 +528,13 @@
       "residual": 3
     },
     "surface_listener": {
-      "inputs": "abe199ed638e1a3976d93a59eba014249f1aac3282f33329694bfe8e332c5eca",
+      "inputs": "0fc38088816f19d6fd0fc212959713c66649b35a560cfb0fdd463238a4590878",
       "commands": [
         "laser test surface_listener_test.lsrk --json",
         "laser build surface_listener_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -549,13 +549,13 @@
       "residual": 3
     },
     "vm_raster_kernel_override": {
-      "inputs": "e3e2233af044f246a687c31646600329d6e95c6afdbabf1ce9056532d109ef08",
+      "inputs": "175243dfdc3797129b56a53b174dca2fe9c38499d5017ae5d0dd4abcce9c1ecb",
       "commands": [
         "laser test vm_raster_kernel_override_test.lsrk --json",
         "laser build vm_raster_kernel_override_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -570,13 +570,13 @@
       "residual": 3
     },
     "dev_supervisor_opts": {
-      "inputs": "b603963367b4662a3312040c779f60dd39f93add757b073faefdcc920335147a",
+      "inputs": "682d309935171afae7e1ad9bc69e2073b285e535eb15cc1f657da54389e76322",
       "commands": [
         "laser test dev_supervisor_opts_test.lsrk --json",
         "laser build dev_supervisor_opts_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -591,13 +591,13 @@
       "residual": 3
     },
     "export_names": {
-      "inputs": "32ce87f4bdc224d9f3bc64f3e0b8c43d3be0c1ff1a817b31681bc1c389b5df15",
+      "inputs": "9bed09d42f2fe5a7104a6b5eeeb7e806612872e3433b08ca9d227b6aa2d4dce0",
       "commands": [
         "laser test export_names_test.lsrk --json",
         "laser build export_names_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -612,13 +612,13 @@
       "residual": 3
     },
     "worker_config": {
-      "inputs": "7105de083e09abdfe3ddb16a3575ff7d167980cabdcc666e54c643ae81d6fd48",
+      "inputs": "b612db3adf2ca7e154e2ce5bd2efcd173f7aaf198b96d798f6e03f6e6631e4ee",
       "commands": [
         "laser test worker_config_test.lsrk --json",
         "laser build worker_config_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -633,13 +633,13 @@
       "residual": 3
     },
     "source_signature": {
-      "inputs": "37eddb767c426e58358b2c83e5c6c0f8a5c65fc5213488339aaccd973791488b",
+      "inputs": "f12e8c59e1043936dc36513f4ec32fdcc139fccabe5bdc1397a671321c7e7c61",
       "commands": [
         "laser test source_signature_test.lsrk --json",
         "laser build source_signature_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -654,13 +654,13 @@
       "residual": 3
     },
     "aot_boot_spec": {
-      "inputs": "5cfdbf12508bdf9f528e0fa6f69c41fa7426411b04017ccf5c05ebbba8ee5fa5",
+      "inputs": "4aa71e0bab9ab17516d658633ee4767cd597ef31911b8f7aa63fb3acd4962a6c",
       "commands": [
         "laser test aot_boot_spec_test.lsrk --json",
         "laser build aot_boot_spec_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -675,13 +675,13 @@
       "residual": 3
     },
     "coalescer_state": {
-      "inputs": "488fb3484e4c4f4af511a784f7261126c070482205200ba2f92617007a137dd2",
+      "inputs": "1ea28b5837a4da6c3bb97c4deeeb42ef012ddf1252fa9d20b07c17f09c78d056",
       "commands": [
         "laser test coalescer_state_test.lsrk --json",
         "laser build coalescer_state_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -696,13 +696,13 @@
       "residual": 3
     },
     "promise_context": {
-      "inputs": "3d2775ad1a0133eb0b8535e09dabd9765f358a4169cd2983f53d19aec5248f23",
+      "inputs": "09eddbc6bf989646da4e457910d2429d38d1d043b56fea26adb2ad6dd90a2ade",
       "commands": [
         "laser test promise_context_test.lsrk --json",
         "laser build promise_context_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -717,13 +717,13 @@
       "residual": 3
     },
     "promise_hook": {
-      "inputs": "d00402fe706d099ad2e422d9d376cd773d181a0adcb43870a617435888624f7d",
+      "inputs": "81b6c881bad504410aaef9bd31f6b175d14cc022f9b9d326a9a0671ec185ff9e",
       "commands": [
         "laser test promise_hook_test.lsrk --json",
         "laser build promise_hook_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -738,13 +738,13 @@
       "residual": 3
     },
     "settled_reply": {
-      "inputs": "6dd61cd3aef69b84121b6ddb08753d2d8350c5e1d4a0b00d1f1cc620f64f2ab9",
+      "inputs": "380f4f99fb92497b7202b8a21e8559a668a5652916d1ec1c370a79aa35334f6c",
       "commands": [
         "laser test settled_reply_test.lsrk --json",
         "laser build settled_reply_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -759,13 +759,13 @@
       "residual": 3
     },
     "source_sets": {
-      "inputs": "b8351e29fed9ff6aa47fba9e32d7719575a4e8d85f80edfadde353fe98fc7e76",
+      "inputs": "2b48cc57ece1895b8378f062657ae9e5ef03b38e8f62be06aa30f44ff1e0a682",
       "commands": [
         "laser test source_sets_test.lsrk --json",
         "laser build source_sets_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -780,13 +780,13 @@
       "residual": 3
     },
     "staging_invalidations": {
-      "inputs": "3f7f55064eb25b301d584e0218388b744284223b2188be4b8c54889b17b781fb",
+      "inputs": "a5a7618f758b662f413f1d7b466465f26fcd2bdd34f2388f84e0a7b62f93dcb0",
       "commands": [
         "laser test staging_invalidations_test.lsrk --json",
         "laser build staging_invalidations_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -801,13 +801,13 @@
       "residual": 3
     },
     "worker_cmd": {
-      "inputs": "15f91b7972ab7592a44d5f0697bce7ec26bff231e8fd8273173f37a51602ba13",
+      "inputs": "ead25edc65599a5001241b93958e38059d0e0deb216e3a0cbcebb06a8ad4aa0a",
       "commands": [
         "laser test worker_cmd_test.lsrk --json",
         "laser build worker_cmd_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -822,13 +822,13 @@
       "residual": 3
     },
     "active_server": {
-      "inputs": "5a1cdad3471bf39f764ab87f0de4ed95a7840fcb65f699058887b4637b5e44dc",
+      "inputs": "47d570b15056b2341663faf63cb35d2aa7d0ab073bbe11d323817502608f02e4",
       "commands": [
         "laser test active_server_test.lsrk --json",
         "laser build active_server_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -843,13 +843,13 @@
       "residual": 3
     },
     "active_socket": {
-      "inputs": "7dc0424a662392e3b8b5eef3de1c93510a2c25d5068d5713c21f0689cb7849e3",
+      "inputs": "cfe8f2520bc70e4201d5ae9a7fd2dd0173673d2ad7c313affb58704ef0d09604",
       "commands": [
         "laser test active_socket_test.lsrk --json",
         "laser build active_socket_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -864,13 +864,13 @@
       "residual": 3
     },
     "pending_request": {
-      "inputs": "2bc3f22903cd6703dae3fe1cec5acd4278a1d19276a4636082841c235c7affe1",
+      "inputs": "945e148bf38e70e81ce22e38e661469390cd9e73f549000d81710a2068bff847",
       "commands": [
         "laser test pending_request_test.lsrk --json",
         "laser build pending_request_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -885,7 +885,7 @@
       "residual": 3
     },
     "serve_handler": {
-      "inputs": "694cdf5546acee34887a732fb020b7951ce95e8aa17cdf898396623db7525770",
+      "inputs": "f88535a7a987bb8c8bfed8188165b12a229ef74d7683807ac059c0164b030735",
       "commands": [
         "laser test serve_handler_test.lsrk --json",
         "laser build serve_handler_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -904,13 +904,13 @@
       "residual": 3
     },
     "serve_js_context": {
-      "inputs": "b17c8a1b33f0098602f2f4b400fb2ca90fd33a8ccf0811ec42b94cc070926116",
+      "inputs": "ffde09b85aeb388fd55d94bb7331742e1c53b0b7ccb6b215d51ba871e7f3d1ef",
       "commands": [
         "laser test serve_js_context_test.lsrk --json",
         "laser build serve_js_context_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -925,13 +925,13 @@
       "residual": 3
     },
     "driver_state": {
-      "inputs": "8b643083deb357c728534582f634d9f3672b5c93a19fc029e486d587dad2782b",
+      "inputs": "b96666ca2f0049de76a9b230455ce2ebaa6b74777da01902c23aa285476ae5b0",
       "commands": [
         "laser test driver_state_test.lsrk --json",
         "laser build driver_state_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -946,13 +946,13 @@
       "residual": 3
     },
     "kernel_history": {
-      "inputs": "81c989fe4551c3afc34a204b0d66b64f0e9a53a39dc23691325a123e00196d3b",
+      "inputs": "befddaf85c4b999af05d1336cf3b72c5f84c846d05fbd6b492e3f9c6bf0aee4c",
       "commands": [
         "laser test kernel_history_test.lsrk --json",
         "laser build kernel_history_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -967,13 +967,13 @@
       "residual": 3
     },
     "kernel_stage_outcome": {
-      "inputs": "3ae93fdadaa2c04651a21d81acd8139c553a8e72f8cacff1f88c8d127fe33e0d",
+      "inputs": "ed0f3ff1d11f2d421b90e6e4d32a136810b0382e89e46e475c95e79786ed38bd",
       "commands": [
         "laser test kernel_stage_outcome_test.lsrk --json",
         "laser build kernel_stage_outcome_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -988,13 +988,13 @@
       "residual": 3
     },
     "pending_swap": {
-      "inputs": "d82052f2cbc2a42f96433b877a3a0bb3feeaad9e672317092b76f3825f27c4dd",
+      "inputs": "58b97890d9c5b657d2e27cc7795b1d0a307989367e5dd22cfd528d4c0a9b08a4",
       "commands": [
         "laser test pending_swap_test.lsrk --json",
         "laser build pending_swap_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -1009,13 +1009,13 @@
       "residual": 3
     },
     "undo_target": {
-      "inputs": "08d22118473030a7f469928ffa901dc04c916d368a666c10e08c01e9d5586da6",
+      "inputs": "92455de81ccd306f9f6940e40fab679b65e01d63691af4321e96a13b21207254",
       "commands": [
         "laser test undo_target_test.lsrk --json",
         "laser build undo_target_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -1030,13 +1030,13 @@
       "residual": 3
     },
     "compiled_ts": {
-      "inputs": "d6fd236ccb6bc6393df72ed571a49a4b3d86e9eda381f96757a3a16b44a72f13",
+      "inputs": "e5d2ee9731a89d069fb6bd76addd71b8eabaa60fb794e2a7e564fb2b319078b9",
       "commands": [
         "laser test compiled_ts_test.lsrk --json",
         "laser build compiled_ts_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -1051,13 +1051,13 @@
       "residual": 3
     },
     "digest_cache": {
-      "inputs": "99dac347168f0206573c24ecb55038d92b627235fe5edaa9248bbba80a435239",
+      "inputs": "7948db102758e114ff51539620508a0100b448fbbb6ed9f2bf77977dc508f10a",
       "commands": [
         "laser test digest_cache_test.lsrk --json",
         "laser build digest_cache_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -1072,13 +1072,13 @@
       "residual": 3
     },
     "kernel_actor_cmd": {
-      "inputs": "c70fd0832c64f9f13692436df2c069a950e1c544bcbf8db5b65e0cb21a925757",
+      "inputs": "0aca74c01753b5ec9b7aee60515285c6efbb91f9d20537bce7fb7f9c1022148c",
       "commands": [
         "laser test kernel_actor_cmd_test.lsrk --json",
         "laser build kernel_actor_cmd_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -1093,13 +1093,13 @@
       "residual": 3
     },
     "kernel_vm_state": {
-      "inputs": "d0c4c6d3cbb9264f5e97001b01be942d941eb8db55ca7a46642c2c48396b8e83",
+      "inputs": "f1e11e1a7d944e35636cfac5a72b7fe670cf1e712f4417fd093db675aa5e2299",
       "commands": [
         "laser test kernel_vm_state_test.lsrk --json",
         "laser build kernel_vm_state_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -1114,13 +1114,13 @@
       "residual": 3
     },
     "budget_guard": {
-      "inputs": "262b127005f382ab7bdb4634505ac0069c783a14de2e6cb22264df47cf2f2b0f",
+      "inputs": "20919a671ef581c6a9f2ad0f556ef29e6d7ca7f68f001d275ac90676e9e806eb",
       "commands": [
         "laser test budget_guard_test.lsrk --json",
         "laser build budget_guard_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -1135,13 +1135,13 @@
       "residual": 3
     },
     "surface_bytes": {
-      "inputs": "4259bd194e0b1066bd2b65571daab57f26b25a3d4c385cb77a5bab1d33064c53",
+      "inputs": "42610b3e56e9ff528bc78c7cdb013b989afecade4053677546bd5ae43cde4b39",
       "commands": [
         "laser test surface_bytes_test.lsrk --json",
         "laser build surface_bytes_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -1156,13 +1156,13 @@
       "residual": 3
     },
     "build_opts": {
-      "inputs": "56a81d02398f5b85c9c660f84bfd6030b1d4ec8a0029fdcff816ab61a1eec497",
+      "inputs": "0180f07940fb748e92ff02d330faf74d8734ce3874cfff2ccc475e233cf586ef",
       "commands": [
         "laser test build_opts_test.lsrk --json",
         "laser build build_opts_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -1177,13 +1177,13 @@
       "residual": 3
     },
     "reload_socket_buffers": {
-      "inputs": "1e72a742d8944c58bacd7caee50d84e9f46fa5d1a69769a44a08d4ceede7b41c",
+      "inputs": "c50c56097702c0acb86d553404fb30f2042a3ea896fecc8a443b295f58ddf679",
       "commands": [
         "laser test reload_socket_buffers_test.lsrk --json",
         "laser build reload_socket_buffers_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -1198,13 +1198,13 @@
       "residual": 3
     },
     "wire_diag": {
-      "inputs": "ddf834db37c78096af12956ba2b94b7701e6f94471caf39af32df008947d9980",
+      "inputs": "c2fb1853021ef374ba4b13b357ff82950ea876868e7e0e9d0e5bf497fd2f8a68",
       "commands": [
         "laser test wire_diag_test.lsrk --json",
         "laser build wire_diag_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -1219,13 +1219,13 @@
       "residual": 3
     },
     "wire_header": {
-      "inputs": "20dd621b14019bf234b3b9c535576596cd43e36308f94237e2f8e678b4c489f3",
+      "inputs": "0a6e2135e83f6bc2e6af4dcb9c3263f67198724c8ed13f48d8dfdb80daf4b2f5",
       "commands": [
         "laser test wire_header_test.lsrk --json",
         "laser build wire_header_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -1240,13 +1240,13 @@
       "residual": 3
     },
     "dev_reload_opts": {
-      "inputs": "e511610236c8f0149ea7a678ab90633d7542f9076b33bc5a0e617dd6ecf1aed7",
+      "inputs": "9769dc1f97ce885a211d2d7abfe9d0f5c5715ab2ae2ed65262d763bb46d0d0e0",
       "commands": [
         "laser test dev_reload_opts_test.lsrk --json",
         "laser build dev_reload_opts_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",
@@ -1261,13 +1261,13 @@
       "residual": 3
     },
     "value_traversal": {
-      "inputs": "42c2b19ff34442d347494fac4e2c2259ba436736464e4c094b00da097474991f",
+      "inputs": "e7afab8eff515f3b907f8b5d61cb4bc4aa1a7212f118974346d3b739a50664a0",
       "commands": [
         "laser test value_traversal_test.lsrk --json",
         "laser build value_traversal_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
         "node wasm.js run.wasm",
-        "laser test invalid.lsrk (requires)",
-        "laser test invalid.lsrk (weakened requires)"
+        "laser test invalid.lsrk --json (requires)",
+        "laser test invalid.lsrk --json (weakened requires)"
       ],
       "arms": [
         "native-o3",

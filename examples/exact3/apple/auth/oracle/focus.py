@@ -13,7 +13,7 @@ def focus(group):
     for m in re.finditer(r'^(?:pub )?(?:fn|record|const) (\w+).*?(?=^(?:@|pub |fn |record |const )|\Z)',text,re.M|re.S):
         decls[m[1]]=m[0]
     keep=set()
-    patterns={'answer':'answer','security':'query','sheet':'page|prefix_negative|workspace|private_space',
+    patterns={'project':'project','answer':'answer','security':'query','sheet':'page|prefix_negative|workspace|private_space',
               'keychain':'key|record_fences|private_modes|text_failures|lock_wait|replaced',
               'hold':'key_11[67]|lease_failure|replaced|probe_mark|lock_wait|private_modes'}
     todo=[n for n in decls if re.match('test_aa_('+patterns[group]+')',n)]

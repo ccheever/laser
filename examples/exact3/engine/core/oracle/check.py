@@ -188,6 +188,10 @@ def combined():
     item.update(verify_counts(log))
     item.update(join=files,sha256=sha(unit))
     run(1,"build-joined",[laser,"build",unit,"--target=native64","--release","--lean","--emit-abi","joined"])
+    # The same joined crate for wasm32, as `./check.sh build` makes it.
+    item,log=run(1,"verify-joined-wasm32",[laser,"verify",unit,"--target=wasm32","--lean","--json"])
+    item.update(verify_counts(log))
+    run(1,"build-joined-wasm32",[laser,"build",unit,"--target=wasm32","--release","--lean","-o","joined.wasm"])
 
 def builds():
     native=production()+["oracle/base_tests",
@@ -285,7 +289,9 @@ def integration():
 
 def inventory():
     from base_snapshot import check_base
-    evidence["base_snapshot_006"]=check_base(src)
+    base=evidence["base_snapshot"]=check_base(src)
+    # A copy older than the newest snapshot joins, but the full check fails (R13).
+    assert not base["stale"],"stale vendored base: "+", ".join(base["stale"])
     rows=[]
     hashes={}
     for ledger in ledgers():

@@ -76,7 +76,9 @@ def execute(path,name,run,report=None):
     n=test()
     wasm=path/(name+".wasm")
     run([laser,"build",suite,"--release","--target=wasm32","--lean","-o",wasm],name+"-build-wasm.log")
-    run(["node","oracle/wasm.mjs",wasm,str(n)],name+"-wasm.log")
+    replay=json.loads(run(["node","oracle/wasm.mjs",wasm,str(n)],name+"-wasm.log"))
+    assert replay["passed"]==n
+    if name=="registry": assert replay["invalidLoans"]>0
     matches=re.search(r"LEAN (\d+)/(\d+)",log)
     if matches is None: matches=re.search(r"(\d+)/(\d+) CheckIr",log)
     approved,total=map(int,matches.groups())
@@ -91,6 +93,7 @@ def execute(path,name,run,report=None):
     r["passed"]+=n
     r["wasm32"]["passed"]+=n
     r["wasm32"]["bytes"]+=wasm.stat().st_size
+    r["wasm32"]["invalidLoans"]+=replay["invalidLoans"]
 if __name__=="__main__":
     sys.path.insert(0,str(Path("../oracle").resolve()))
     path=Path(os.environ["TMPDIR"])/sys.argv[1]

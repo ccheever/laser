@@ -1,0 +1,16 @@
+
+pub fn test_thresholds() -> bool:
+	var a:FixedArray[f32,37]=fixed_new()
+	var b:FixedArray[u8,256]=fixed_new()
+	a[0]=1.0
+	a[29]=1.0
+	if not sky_light(edit s:a.as_mut_slice()): return false
+	a[3]=f32_from_bits(0x7f800000)
+	if sky_validate(a.as_slice())!=3: return false
+	a[3]=1.0
+	a[0]=0.00001
+	a[1]=0.0
+	a[2]=0.0
+	a[7]=2.0
+	if sky_pack(s:a.as_slice(),arm:true,edit payload:b.as_mut_slice())!=0: return false
+	return b.read_u32_le(0)==0xbf4ccccd and b.read_u32_le(28)==0x40000000

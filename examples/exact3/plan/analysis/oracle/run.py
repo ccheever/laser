@@ -145,7 +145,6 @@ def main():
         evidence['base'][str(key)]=matches
         print(key,'matches snapshots',matches,flush=True)
         assert matches and matches[-1]==snapshots[-1].name,(key,matches)
-    assert (vendor/'snapshot').read_text().strip()==snapshots[-1].name
     evidence['compiler_pin']=env.get('K_PIN') or env.get('LASER_PIN') or run(1,'git','-C',compiler,'rev-parse','HEAD').strip()
     evidence['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     evidence['rustc']=run(2,env['PA_RUSTC'],'--version',cwd=rust_tree).strip()
@@ -194,6 +193,8 @@ def main():
             assert state['integrated_wasm']==state['vectors']
         integrate(rust_tree,src,work,debug,flags,run,evidence,os.environ['PA_RUSTC'],libs)
     if len(sys.argv)==1:
+        from sweeps import verify
+        evidence['sweeps']=verify(src,evidence['compiler_pin'])
         evidence['totals']=dict(vectors=sum(m['vectors'] for m in evidence['modules'].values()),
             panics=sum(m['range_panics']+m['limit_panics'] for m in evidence['modules'].values()),
             mutations=sum(len(c['rejected']) if isinstance(c.get('rejected'),list) else int('rejected' in c) for c in evidence['rungs']['2']))

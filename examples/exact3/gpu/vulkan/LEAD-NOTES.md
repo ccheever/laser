@@ -9,7 +9,7 @@ Use the existing directory and edit only the group you were assigned.
 Build the group with its own check.sh. The combined check stages a copy
 of each open group so its evidence stays with the assigned writer.
 
-The 30 [published modules](EXPORTS.md) cover the inventoried Vulkan
+The 32 [published modules](EXPORTS.md) cover the inventoried Vulkan
 dependencies. See the sections below for imports and the Rust files
 they serve. An unfinished final dependency does not prevent starting
 a file. Keep any required temporary fixture isolated and report it.
@@ -50,7 +50,7 @@ See the [tested consumer](oracle/device_rows.lsrk) and [remaining requests](NEED
   verified shader words still need their own backing storage.
 
 The integrations at 03cc742837 and aa4e82d684 found no pending `## For the lead` requests.
-All 94 original and added records passed [the array trial](row-evidence.json).
+All 103 original and added records passed [the array trial](row-evidence.json).
 For ordinary modules, import the same type on both sides of a mutable
 slice call and pass `edit rows: rows.as_mut_slice()`. For a standalone
 owner, import the schema and join its executable helpers. The compiler
@@ -124,6 +124,28 @@ describe the starting inventory and overlap across modules.
 
 ### workers
 
+The fleet error at 9103dc16d5 came from the lead's manifest reader.
+Keep join.txt at six portable units. The lead appends compiler.lsrk,
+handoff.lsrk, warm_queue.lsrk and compiler_owner.lsrk in session order.
+The full checker now verifies all ten source bodies against the same
+root passed to both targets. No worker change is needed for that error.
+
+The joint build reads all six entries from join.txt. The four session
+sources are private declarations in the two target checks. The native
+session uses the production assemble call from oracle/owner.py. We link
+libgvcompiler.a and expose gvcompiler.rs as worker_bridge::compiler.
+All five adapters compiled together for Android. Keep the kit alive
+through the last release or transfer, including repeated loss and end.
+
+On Darwin, workers/oracle/registration.py:51 fails the libraries assertion
+because the Cargo artifact list lacks rustix. The pin gates it on Linux
+and Android. Please limit the requirement to the targets that use it or
+expose that pinned dev-dependency in the test copy. The latter passed
+here. The root checks your six new published mutation keys and commands
+against the staged inputs. Please support that lookup in a clean checkout
+and use --fast, --max 40 and --jobs 2 on any changed inputs. The old
+local-cache miss uses --run alone.
+
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/pipelines.rs`, `src/resources/warm.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/ffi/pipelines.rs`, `src/resources/warm.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
@@ -133,6 +155,32 @@ Import [shared/prepared.lsrk](shared/prepared.lsrk) for `src/ffi/pipelines.rs`, 
 Import [shared/compile_turn.lsrk](shared/compile_turn.lsrk) for `src/ffi/pipelines.rs`, `src/resources/warm.rs`. Replace Dealt.turn and Returned. Only the first completion releases a waiting second call. Use `GvCompileTurn`, `gv_compile_turn_find`, `gv_compile_turn_store`, `gv_compile_turn_return`.
 
 ### access
+
+The root now reads owner/order.txt after join.txt and hoists its imports.
+The hazards provider stays separate from the kernel. All 1,254 expanded
+rows matched in the joined Wasm module. The original four-entry replay
+remains available for targeted faults.
+
+Import GvFlightLoan, GvReadbackSlot, gv_loan_slot and gv_loan_retire from
+[flight_loans](shared/flight_loans.lsrk). Carry the slot table until
+publication. Never return an unaccepted loan on terminal loss. See
+[the completion contract](EXPORTS.md#flight_loans).
+
+On Darwin, oracle/support.py's access_support compilation fails at
+tests/support/fixtures.rs:3 with E0433 for exact_gpu_web_fixture and
+E0614 on lines 13 and 19. Please expose the pin's exact-gpu-web-fixture
+as a dev-dependency in that scratch Cargo.toml. The root's Darwin
+fixture copy does this and the four support tests pass.
+
+The next failure is oracle/check.py:207, asserting the full symbol set.
+On Darwin the pinned src/lib.rs is cfg-disabled. Stock and overlay
+both report 59 passes, no access tests and an empty symbol list.
+The dependent reports 33 passes and 15 ignores. Frames reports one
+pass with no Vulkan symbols. Both surface invocations run zero tests.
+Indirect exits 101 asking for EXACT_SPIRV_VAL. Please separate the
+portable checks from the Linux qualification and report this target as
+unavailable. Keep the complete linked-symbol and six-test requirements
+on supported hosts. The lead records the nonzero group exit.
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/timestamps.rs`, `src/transfer.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
 
@@ -179,6 +227,12 @@ live integration. Other consumers still need their device and queue adapters.
 
 ### objects
 
+For resources.rs maps at 512, 526, 561 and the constructor at 1124,
+publish one sorted GvMinimum span per pipeline in GvDescriptorView.
+GvObjectEntry.payload selects that descriptor. GvShaderEntry.reflection
+selects GvReflectionView. Import [validation_view](shared/validation_view.lsrk)
+and retain backing stores for the frame's validation generation.
+
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/transient.rs`, `src/legacy.rs`, `src/resources.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/ffi/transient.rs`, `src/legacy.rs`, `src/resources.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
@@ -204,6 +258,11 @@ Import [shared/view_lease.lsrk](shared/view_lease.lsrk) for `src/resources.rs`. 
 Import [shared/transient_image.lsrk](shared/transient_image.lsrk) for `src/ffi/transient.rs`, `src/resources.rs`. Replace TransientImage and LazyMemory ownership. Release the image before the bound allocation and never free either twice. Use `GvTransientAllocation`, `gv_transient_image_find`, `gv_transient_image_store`, `gv_transient_image_take`.
 
 ### commands
+
+Pass the real u64 pool identity and dedicated flag from ffi/commands.rs
+with each held encoder and keep the native destructor there. Read group
+bindings and pipeline minimums from [validation_view](shared/validation_view.lsrk)
+for encode, render and compute. Preserve the first read error.
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/encode.rs`, `src/ffi/borrowed.rs`, `src/render.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
 
@@ -275,6 +334,12 @@ Import [shared/display_update.lsrk](shared/display_update.lsrk) for `src/present
 
 ### queue
 
+Pin the [validation registry](shared/validation_view.lsrk) through the
+last chunk of a frame. Keep [GvFlightLoan](shared/flight_loans.lsrk)
+with GvFlightEntry, retain its GvReadbackSlot range and supply the
+completed serial plus encoder index. Only a successful front retirement
+can release accepted owners. A failed submit retains ownership.
+
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/generation.rs`, `src/lib.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/lib.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
@@ -310,6 +375,34 @@ Import [shared/query_pool.lsrk](shared/query_pool.lsrk) for `src/lib.rs`. Replac
 Import [shared/offscreen.lsrk](shared/offscreen.lsrk) for `src/host.rs`, `src/lib.rs`. Replace GraphicsQueue.offscreen. Refuse an invalid extent or an existing native surface before changing the target. Use `GvOffscreenTarget`, `gv_offscreen_find`, `gv_offscreen_store`, `gv_offscreen_resize`.
 
 ### admission
+
+The production build now consumes owner.txt after join.txt and merges its
+imports. All 3,482 expanded rows matched on joined Wasm. Import the
+[validation_view](shared/validation_view.lsrk) records. GvDescriptorView
+selects binding, mip and GvMinimum spans. GvReflectionView selects
+GvEntryView rows. Use gv_view_open and gv_view_read to stop at the
+original error in registry order, including across chunks. See
+[the lifetime and error contract](EXPORTS.md#validation_view).
+Preserve GvFormatSnapshot for 2D. No 3D consumer has landed. Extend
+the format result with a depth companion before 3D admission.
+
+On Darwin, gv_wide fails with eleven unresolved exact_gpu_manifest
+imports. The pin lists this dependency only for supported runtime
+targets. Please add its path under dev-dependencies in the oracle
+copy. The combined checker supplies that fixture dependency here.
+
+On Darwin arm64 the generated differential then stops at viewport 3900.
+Run the staged generated binary with 3901 iterations. Input words are
+[99,12,17,8,2139227331,3696562830,3197721612,906643072,2778022989,
+2927671971,0,2147483648]. K returns 0 and writes 1. Rust returns 22
+and writes 0. x is the signaling NaN 0x7f8204c3 and y is below zero.
+In gv_admission_viewport replace the final negated disjunction with
+four independent early returns for x<low, y<low, x+w>high and y+h>high,
+then return true. A disposable build with just this edit passed all
+four million generated comparisons, including 942,776 viewport refusals.
+The reduced six-scalar function returns true on native and false on Wasm.
+Please add the case to the permanent vectors, repeat the file's sweep
+and publish the fix. The production join still uses your original code.
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
 

@@ -5,9 +5,7 @@ pub struct Resolver<'a> {
 }
 
 impl<'a> Resolver<'a> {
-    /// Index the declarations and all component identities for this generation.
-    pub fn new(params: &'a [ParamToken], identities: &[String]) -> Self {
-        cl_ffi::trace_once!("params::Resolver::new");
+    fn buffers(params: &[ParamToken], identities: &[String]) -> (Vec<u8>, Vec<u32>) {
         let mut data = cl_ffi::pairs(params.iter().map(|p| (p.full.as_str(), p.token.as_str())));
         // A token may be empty. The reserved length marks only standalone identities.
         for id in identities {
@@ -15,7 +13,13 @@ impl<'a> Resolver<'a> {
             data.extend(u32::MAX.to_le_bytes());
             data.extend(id.as_bytes());
         }
-        let mut slots = vec![0; 5 * (1 + 8 * params.len() + 2 * identities.len())];
+        let slots = vec![0; 5 * (1 + 8 * params.len() + 2 * identities.len())];
+        (data, slots)
+    }
+    /// Index the declarations and all component identities for this generation.
+    pub fn new(params: &'a [ParamToken], identities: &[String]) -> Self {
+        cl_ffi::trace_once!("params::Resolver::new");
+        let (data, mut slots) = Self::buffers(params, identities);
         assert_eq!(
             cl_ffi::cl_params_resolver_new(&data, &mut slots).unwrap(),
             0

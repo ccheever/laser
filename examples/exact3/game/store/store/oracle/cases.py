@@ -74,8 +74,12 @@ def compare(here, rust, stocklog, work):
     assert baseline == totals(log), (baseline, totals(log))
     calls = {f'store.{name}' for p in here.glob('*.lsrk') if not re.search(r'^owner ',p.read_text(),re.M)
              for name in re.findall(r'^pub fn (gs_\w+)\(',p.read_text(),re.M)}
-    calls.update('schema.'+n for n in re.findall(r'^\s*fn (gs_schema_\w+)\(',
+    linked={n for p in (other/'src').rglob('*.rs') for n in re.findall(r'\b(gs_\w+)\s*\(',p.read_text())}
+    calls &= {'store.'+n for n in linked}
+    calls.update('schema.' +n for n in re.findall(r'^\s*fn (gs_schema_\w+)\(',
                  (here/'schema_owner.lsrk').read_text(),re.M))
+    calls.update('history.'+n for n in re.findall(r'^\s*fn (gs_history_\w+)\(',
+                 (here/'history_owner.lsrk').read_text(),re.M))
     result = dict(stock=baseline, commands=[
         'cargo test --locked --offline -p exact-game-store -p exact-game-core',
         'TEST --list --format terse',

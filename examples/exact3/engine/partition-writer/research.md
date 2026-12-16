@@ -470,3 +470,86 @@ as the full check. Mixed admission of 4.5 million operations took
 the paired ratios was 6.83×. Peak RSS reached 2,176 KiB for Rust and
 2,048 KiB for K. Each checksum was 14,000,000. Timings varied under
 concurrent machine load. This is a scalar admission benchmark only.
+
+### Verifying the retained sample
+
+The full launcher checks the [nine stored logs](oracle/mutations) and
+the input hashes before invoking the Rust suites. The two extra columns
+in [the report](mutation-runs.tsv) expose the compiler binary and
+generated replay digests that went into the original input hash. I
+recovered them from that sweep and checked that every original input
+and log hash still matches. This check can run on a different host.
+It validates the saved Linux sample and never attributes it to a new
+compiler binary. The targeted mutations run separately on the live build.
+
+In scratch, the launcher refused seven individual edits to worker K, a
+saved load vector, base text, collection API K, a device log, a refusal
+count and the survivor list. The first negative test expected the wrong
+diagnostic for base text. The existing base check stopped earlier with
+`save edited files outside vendor/base before using --write --replace-edited`.
+After correcting that expectation all seven checks passed.
+
+### Archive run and recovery
+
+I ran the writer from a Git archive of 38f1a2b28a with Rust 1.100.1,
+Exact3 fa6a2bcc and Laser 3214567e on Linux x86-64. The release stock
+capture finished in 10,172.08 seconds with 230 passes, including seven
+extra probes. The K-backed extended suite finished in 10,133.76 seconds
+with all 20 passes and the expected 203 filtered tests. They used
+separate scratch workspaces and Cargo targets.
+
+The first full invocation stopped on targeted mutation 16. The device
+completion disjunction had been changed to a conjunction. Laser reported
+`'passed': 0, 'failed': 0`, `'entry_errors': 1` and
+`'status': 'invalidated'`. The harness stopped at
+`assert report['entry_errors']==0,report`. The output did not identify
+the cause. I gave the invalidated run no credit. Rerunning the same
+source gave 52 passes and one failure in test_pw_device_requests on
+all three arms.
+
+I resumed the check in scratch using the completed release logs,
+captured inputs and K entry traces. I checked the SHA-256 digests of
+both logs, all ten capture files, joined source, library, normal and
+instrumented bindings and replay source. The recovery driver parsed
+the successful test totals from the existing logs. It used the archive's
+check.py for the rebuild, generated comparisons, replay and integration.
+The rebuilt library and replay matched the first run byte for byte.
+All 24 targeted edits ran again, each with a complete three-arm result
+and at least one failing test. The evidence combines those stages of
+one fresh comparison. There was no uninterrupted full invocation.
+
+The later launcher addition in 274b393c14 verifies the saved sample.
+I exercised that verification separately in a fresh archive of the
+crate and its ports and reran quick replay without a Rust source tree.
+All 53 tests passed. The library bytes and generated replay matched the
+full build and mutation sweep respectively. No implementation, binding,
+vector, replay test or integration code changed between these archives.
+
+| Check | Result |
+|---|---|
+| Lean, writer | 392 approved and 266 residual |
+| Lean, Wasm replay | 973 approved and 440 residual |
+| Distinct vectors | 1,734 fresh plus two saved inbox schedules |
+| Native, ASan/UBSan, Pilot and Wasm | 53 passed on each |
+| pw_collection, pw_same, pw_rows and pw_feed | 1,000,000 Rust comparisons each, including 566,073 invalid UTF-8 pairs for pw_collection |
+| Overflow behavior | 37 cases in each of four compiler configurations, 148 total |
+| K-backed writer | 203 unit, 10 device host, 3 compile-fail and 20 extended passed |
+| Dependent exact-origin-start | 45 passed including the three ignored Linux strace cases |
+| Example and precedence | Both launches passed, both missing-argument panics caught, identical guard output |
+| Entry challenges | 23 stock consumers covered 76 entries, all 76 changed answers failed the consumer |
+| Bypass controls | All 76 early returns and all 76 overrides failed the gate, as did the Rust pw_count fallback |
+
+The four integration binaries each contained 88 writer exports. The
+ordinary writer suite reached 72 direct entries and exact-origin-start
+reached 59. Across the complete run all 76 direct entries were observed.
+Separate checks read the challenge logs, verified the failed and
+successful consumer outputs and matched the compiler, library and
+dependency hashes in [evidence](evidence.json). I compared all 68,725
+archive files with their initial hashes after integration. They were
+unchanged. Both overlays retained all 22 Rust test files and installed
+the seven replacement files byte for byte. All 29 paths have exactly
+one coverage row across the checkout.
+
+The current run covers Linux x86-64. I could not test the updated
+adapter on macOS arm64. Typed Rust payloads, callbacks, host operations
+and native dependency implementations remain as listed in the README.

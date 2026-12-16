@@ -19,7 +19,7 @@ K replacements applied. The 17 partial rows span these 12 groups.
 | Fill | Real hole seeking needs Linux or Android. The witness still borrows a live stream and its lease. | `rg -e 'AHEAD' -e 'fn witness' -e 'seek' "$host/src/native"/{fill,witness}.rs` |
 | Volume | Cleanup, reservation and settlement still share mutable stream, segment and root maps. | `rg -e 'self.files' -e 'self.segs' -e 'self.root' "$host/src/native/volume.rs"` |
 | Native | Admission calls a reader over a live handle while preserving lease ordering and callback reentry. | `rg -e 'OpenReader' -e 'namespace_if_present' "$host/src/native/mod.rs"` |
-| Store | The numbered store includes web-host debt. Its K provider supplies only the rate. Visit and admission callbacks still need live value and refusal loans. | `rg -e 'browser_debt' -e 'visit:' -e 'self.store.commit' "$host/src/lib.rs"` and `rg -n "pub fn wh_" vendor/web-host` |
+| Store | K maintains web-host debt. The web handle, service cells, visitor and admission callbacks still need live value and refusal loans. | `rg -e 'browser_debt' -e 'visit:' -e 'self.store.commit' "$host/src/lib.rs"` and `rg -n "record SapiRefusal|reason:" vendor/api/shared/refusal.lsrk` |
 | Probes | The external guest process, ordered ledger and device power cuts require the guest protocol and an actual test device. Profiling, VFS and comparison workloads use platform features. | `rg -e 'fn inspect' -e 'fn matching' -e 'fn parse' "$host/powercut"/{guest,ledger}.rs` and `rg -e 'required-features' -e 'harness = false' "$host/Cargo.toml"` |
 
 ## Missing whole-file replays

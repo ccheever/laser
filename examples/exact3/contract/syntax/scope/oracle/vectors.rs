@@ -21,6 +21,16 @@ fn vector(mode:u32,mut f:File){
         }
     }else if mode==4 {
         expected.push(implicit_notfound(&f) as u32);
+        if expected[0]==1{
+            let view=contract_syntax::inline(&f).unwrap();
+            let home=Node::walk(&view).find_map(|node|{
+                let Node::Element{tag,attrs,..}=node else{return None};
+                if tag!="link"{return None}
+                let Expr::Str(href,_)=&attrs.iter().find(|a|a.name=="href")?.value else{return None};
+                Some(href)
+            }).unwrap();
+            text(&mut expected,home);
+        }
     }else{
         let mut s=Scope::default();
         for (kind,key,to) in [(Kind::Call,"helper","fn_1"),(Kind::Call,"Data","Data_2"),(Kind::Style,"Chip","Chip_2"),(Kind::Component,"App","First"),(Kind::Keyframes,"spin","rotate"),(Kind::Keyframes,"ease","fast"),(Kind::Timeline,"P","clock_1")]{
@@ -114,5 +124,19 @@ fn main(){
         }
         file.routes.as_mut().unwrap().rows[0].notfound=true;
         vector(4,file);
+    }
+    for (first,tab) in [("/a","/b"),("/a","/b/:id"),("/a/:id","/b"),("/a","/b:")]{
+        let lines=format!("home \"{first}\"\n  tab tabx \"{tab}\"");
+        vector(4,parse(&src.replace("home \"/\"",&lines)).unwrap());
+    }
+    for key in ["AUTO","auto","revert-layer","REVERT-LAYER","REVERT-LAYERx","@UTO","Z","["]{
+        let mut f=parse("timeline P\ncomponent App\n  view\n    text \"a\" animation-timeline=\"P\"\n").unwrap();
+        f.timelines[0].name=key.into();
+        let Node::Element{attrs,..}=&mut f.components[0].view[0] else {unreachable!()};
+        attrs[0].value=Expr::Str(key.into(),Span::point(4,4));
+        vector(3,f);
+    }
+    for t in ["1.000000000000000000000000000000001","1.000000000000000000000000000000000","1.0000000000000000001","1.000000000000000001","1e-27","1e-28","5e-324","1e-325","1.7976931348623157e308","1.7976931348623159e308","-1.0000000000000000000000000000001"]{
+        vector(2,parse(&format!("component App\n  view\n    text \"a\" animation=\"{t}s spin\"\n")).unwrap());
     }
 }

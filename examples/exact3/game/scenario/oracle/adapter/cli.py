@@ -33,9 +33,10 @@ def cli(s,dest,run,env,ev):
     expected={'sc_command','sc_cli','sc_exit','sc_print_pin','sc_cli_message'}
     # sc_command runs inside sc_cli, with separate native body instrumentation.
     assert expected-{'sc_command'} <= bindings,bindings
-    from adapter.bypass import rejected
+    from adapter.bypass import discard, rejected
     for name in sorted(bindings):
         rejected(built,drivers[name],work,env,name)
+        if name not in ev["skip_k"]["tests"]: discard(built,drivers[name],work,env,name)
     ev['skip_k']['cli']=drivers
     ev['cli_returned_bindings']=sorted(bindings)
     ev['cli_cases']=tests

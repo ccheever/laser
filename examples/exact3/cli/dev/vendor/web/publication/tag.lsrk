@@ -1,0 +1,21 @@
+fn web_publication_equal(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+@export_abi
+pub fn web_valid_custom_element_tag(tag: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if tag.len<3 or tag[0]<97 or tag[0]>122: return false
+	var dash=false
+	for i in 0..<tag.len:
+		let c=tag[i]
+		if c==45: dash=true
+		else if c!=46 and c!=95 and (c<97 or c>122) and (c<48 or c>57): return false
+	if not dash: return false
+	if web_publication_equal(a: tag, b: b"annotation-xml"): return false
+	if web_publication_equal(a: tag, b: b"color-profile"): return false
+	if web_publication_equal(a: tag, b: b"font-face"): return false
+	if web_publication_equal(a: tag, b: b"font-face-src"): return false
+	if web_publication_equal(a: tag, b: b"font-face-uri"): return false
+	if web_publication_equal(a: tag, b: b"font-face-format"): return false
+	if web_publication_equal(a: tag, b: b"font-face-name"): return false
+	return not web_publication_equal(a: tag, b: b"missing-glyph")

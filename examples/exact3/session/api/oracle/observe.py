@@ -246,6 +246,8 @@ def entry_checks(exe, installed, work, run, section):
     for label in ("send_deep", "send_value", "send_record"):
         entries[label] = entries["send"]
     entries.update({key: (name,) for key, (name, _) in CHALLENGES.items()})
+    entries["receive_ended"] = receive + ("sa_is_zero",)
+    entries["receive_diagnostic"] = receive + ("sa_visit",)
     entries["receive"] += ("sa_struct",)
     entries["receive_handle"] += ("sa_visit",)
     entries["send_deep"] += ("sa_visit",)

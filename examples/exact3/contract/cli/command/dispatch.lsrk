@@ -1,0 +1,245 @@
+from "options.lsrk" import cli_arg_end, cli_args_valid, cli_arg_eq, cli_arg_target, cli_build_options
+
+// Job IDs follow Rust's run match. Unrecognized or absent verbs share
+// the top-level usage. Offsets within a job refer to the verb-free tail.
+fn cli_command_id(arg: Slice[u8]) -> u32:
+	if cli_arg_eq(arg:, word: b"build"): return 1
+	if cli_arg_eq(arg:, word: b"check"): return 2
+	if cli_arg_eq(arg:, word: b"preflight"): return 3
+	if cli_arg_eq(arg:, word: b"migrate"): return 4
+	if cli_arg_eq(arg:, word: b"symbols"): return 5
+	if cli_arg_eq(arg:, word: b"sources"): return 6
+	if cli_arg_eq(arg:, word: b"fmt"): return 7
+	if cli_arg_eq(arg:, word: b"test"): return 8
+	if cli_arg_eq(arg:, word: b"lean"): return 9
+	if cli_arg_eq(arg:, word: b"verify"): return 10
+	if cli_arg_eq(arg:, word: b"vocab"): return 11
+	if cli_arg_eq(arg:, word: b"previews"): return 12
+	if cli_arg_eq(arg:, word: b"why"): return 13
+	if cli_arg_eq(arg:, word: b"gallery"): return 14
+	if cli_arg_eq(arg:, word: b"forma"): return 15
+	if cli_arg_eq(arg:, word: b"types"): return 16
+	if cli_arg_eq(arg:, word: b"rust"): return 17
+	return 0
+
+fn cli_command_help(arg: Slice[u8]) -> bool:
+	return cli_arg_eq(arg:, word: b"--help") or cli_arg_eq(arg:, word: b"-h")
+
+// Output action 0 starts the job. 1, 2 are help and usage. Build
+// JSON usage and check --fix conflicting with stdin have distinct text.
+pub fn cli_build_run(args: Slice[u8], edit job: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if job.len<8 or not cli_args_valid(args): return 5
+	let status=cli_build_options(args:, edit dst: job)
+	if status==0: return 0
+	var i: u32=0
+	while i<args.len:
+		let stop=cli_arg_end(args:, at: i)
+		let arg=args.tail(i).take(stop-i)
+		if i==0 and stop+1==args.len and cli_command_help(arg): return 1
+		if cli_arg_eq(arg:, word: b"--json"): return 3
+		i=stop+1
+	return 2
+
+pub fn cli_build_preflight(args: Slice[u8], edit job: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if job.len<8 or not cli_args_valid(args): return 5
+	if args.len==0: return 2
+	var i=cli_arg_end(args:, at: 0)+1
+	if i==args.len and cli_command_help(args.take(i-1)): return 1
+	var target: u32=4294967295
+	var json: u32=0
+	while i<args.len:
+		let stop=cli_arg_end(args:, at: i)
+		let arg=args.tail(i).take(stop-i)
+		i=stop+1
+		if json==0 and cli_arg_eq(arg:, word: b"--json"):
+			json=1
+		else if target==4294967295 and cli_arg_eq(arg:, word: b"--target"):
+			if i==args.len: return 2
+			target=i
+			let end=cli_arg_end(args:, at: i)
+			if not cli_arg_target(args.tail(i).take(end-i)): return 2
+			i=end+1
+		else: return 2
+	job[0]=0
+	job[2]=json
+	job[7]=target
+	return 0
+
+// Stored once for the accepted command. Each offset refers to the
+// immutable tail after the verb. No handler needs to parse argv again.
+record CliCommandRoute:
+	input: u32
+	output: u32
+	flags: u32
+	overlay: u32
+	name: u32
+
+// Unlike check and lean, previews and why recognize help even inside
+// a flag operand. Symbols protects the token right after every --name.
+fn cli_command_scan(id: u32, args: Slice[u8], edit job: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let none: u32=4294967295
+	let preview=id==12 or id==13
+	if preview:
+		var next: u32=0
+		while next<args.len:
+			let end=cli_arg_end(args:, at: next)
+			if cli_command_help(args.tail(next).take(end-next)): return 1
+			next=end+1
+	var rest: FixedArray[u32,3]=fixed_new()
+	var count: u32=0
+	var i: u32=0
+	var route=CliCommandRoute(input: none, output: none, flags: 0, overlay: none, name: none)
+	var protect=false
+	var duplicate=false
+	while i<args.len:
+		let at=i
+		let stop=cli_arg_end(args:, at: i)
+		let arg=args.tail(i).take(stop-i)
+		i=stop+1
+		if (id==2 or id==9) and cli_command_help(arg): return 1
+		if id==5:
+			let allowed=not protect
+			protect=cli_arg_eq(arg:, word: b"--name")
+			if allowed and cli_arg_eq(arg:, word: b"--editor"):
+				if (route.flags&2)!=0: duplicate=true
+				route.flags=route.flags|2
+				continue
+			if allowed and cli_arg_eq(arg:, word: b"--stdin"):
+				if (route.flags&8)!=0: duplicate=true
+				route.flags=route.flags|8
+				continue
+		if id==16 or id==17:
+			if cli_arg_eq(arg:, word: b"--check"):
+				if id!=16 or route.flags!=0: return 2
+				route.flags=1
+				continue
+		if id==2 or preview:
+			if cli_arg_eq(arg:, word: b"--stdin"):
+				route.flags=route.flags|8
+				continue
+			if cli_arg_eq(arg:, word: b"--json"):
+				if id!=13: route.flags=route.flags|1
+				continue
+			if id==2 and cli_arg_eq(arg:, word: b"--fix"):
+				route.flags=route.flags|2
+				continue
+			if id==12 and cli_arg_eq(arg:, word: b"--verify"):
+				route.flags=route.flags|2
+				continue
+			if cli_arg_eq(arg:, word: b"--stdin-as"):
+				if i==args.len: return 2
+				route.overlay=i
+				if preview: route.flags=route.flags|8
+				i=cli_arg_end(args:, at: i)+1
+				continue
+		if id==9 and cli_arg_eq(arg:, word: b"--components"):
+			route.flags=route.flags|1
+			continue
+		if (id==9 and cli_arg_eq(arg:, word: b"--name")) or (id==12 and cli_arg_eq(arg:, word: b"--filter")):
+			if i==args.len: return 2
+			route.name=i
+			i=cli_arg_end(args:, at: i)+1
+			continue
+		if id==9 and cli_arg_eq(arg:, word: b"-o"):
+			if i==args.len: return 2
+			route.output=i
+			i=cli_arg_end(args:, at: i)+1
+			continue
+		if id==7:
+			if cli_arg_eq(arg:, word: b"--canonical"):
+				route.flags=route.flags|1
+				continue
+			if cli_arg_eq(arg:, word: b"--stdout") or cli_arg_eq(arg:, word: b"--check"):
+				if (route.flags&6)!=0: return 2
+				if cli_arg_eq(arg:, word: b"--check"): route.flags=route.flags|2
+				else: route.flags=route.flags|4
+				continue
+		if preview or id==2 or id==9:
+			if args[at]==45 or (count!=0 and id!=13): return 2
+		if count==3: return 2
+		rest[count]=at
+		count+=1
+
+	if count!=0:
+		route.input=rest[0]
+		let end=cli_arg_end(args:, at: route.input)
+		if count==1 and cli_command_help(args.tail(route.input).take(end-route.input)):
+			if id!=7 or route.flags==0: return 1
+	if duplicate: return 2
+	if id==14:
+		if count!=3: return 2
+		if cli_command_word(args:, at: rest[1], word: b"-o"): route.output=rest[2]
+		else if cli_command_word(args:, at: rest[0], word: b"-o"):
+			route.input=rest[2]
+			route.output=rest[1]
+		else: return 2
+	else if id==7 and count==2 and route.flags==0:
+		if args[rest[0]]==45 and args[rest[1]]!=45:
+			route.input=rest[1]
+			if not cli_command_word(args:, at: rest[0], word: b"--uses"): return 2
+		else if args[rest[0]]==45 or not cli_command_word(args:, at: rest[1], word: b"--uses"): return 2
+		route.flags=8
+	else if id==2 and (route.flags&8)!=0:
+		if (route.flags&2)!=0: return 4
+		if route.overlay!=none: route.input=route.overlay
+	else if id==13:
+		if count==2: route.name=rest[1]
+		else if count==1 and route.overlay!=none:
+			route.name=route.input
+			route.input=route.overlay
+		else: return 2
+	else if id==12 and count==0 and route.overlay!=none:
+		route.input=route.overlay
+	else:
+		if count==0 or args[route.input]==45: return 2
+		if id==8 and args[route.input]==0: return 2
+		if count!=1:
+			if count!=3: return 2
+			if id==5 and cli_command_word(args:, at: rest[1], word: b"--name"): route.name=rest[2]
+			else if (id==16 or id==17) and cli_command_word(args:, at: rest[1], word: b"-o") and args[rest[2]]!=45: route.output=rest[2]
+			else: return 2
+	job[0]=route.input
+	job[1]=route.output
+	job[2]=route.flags
+	job[3]=route.overlay
+	job[4]=route.name
+	return 0
+
+fn cli_command_word(args: Slice[u8], at: u32, word: Slice[u8]) -> bool:
+	let end=cli_arg_end(args:, at:)
+	return cli_arg_eq(arg: args.tail(at).take(end-at), word:)
+
+fn cli_command_select(argv: Slice[u8], edit job: Slice[u32]) -> i32:
+	requires job.len>=10
+	if not cli_args_valid(argv): return -2
+	for i in 0..<8:
+		job[i]=4294967295
+	let end=cli_arg_end(args: argv, at: 0)
+	let verb=argv.take(end)
+	let id=cli_command_id(verb)
+	job[8]=id
+	if id==0:
+		if argv.len!=0 and end+1==argv.len and cli_command_help(verb): return 1
+		return 2
+	job[9]=end+1
+	let args=argv.tail(end+1)
+	if id==1: return as_i32(cli_build_run(args:, edit job:))
+	if id==3: return as_i32(cli_build_preflight(args:, edit job:))
+	if id==4 or id==10 or id==11 or id==15: return 0
+	return as_i32(cli_command_scan(id:, args:, edit job:))
+
+// Successful jobs use words 0 through 7 for their operands. Terminal
+// actions instead publish a stream handle and process exit status.
+@export_abi
+pub fn cli_main(argv: Slice[u8], edit job: Slice[u32]) -> i32:
+	if job.len<10: return -1
+	let action=cli_command_select(argv:, edit job:)
+	if action<=0: return action
+	job[0]=2
+	job[1]=2
+	if action==1 or action==3: job[0]=1
+	if action==1: job[1]=0
+	return action

@@ -23,4 +23,14 @@ with tempfile.TemporaryDirectory() as work:
     k=Path(work)/'probe.lsrk'
     k.write_text(join(' '.join(parts)))
     ret=subprocess.run([os.environ['PA_PILOT'],k,*names],env=dict(os.environ,PA_PRODUCTION=str(int(production))))
-    sys.exit(ret.returncode)
+    if ret.returncode or '--wasm' not in sys.argv:
+        sys.exit(ret.returncode)
+    module='production' if production else 'probe'
+    subprocess.run([os.environ['LASER'],'build',k,'--target=wasm32','--release','--lean',
+                    '-o',module+'.wasm'],cwd=work,check=True)
+    for name in names:
+        vectors=Path('oracle',name+'.bin').read_bytes()
+        panic=Path('oracle',name+'.panic')
+        if panic.exists(): vectors+=panic.read_bytes()
+        Path(work,name+'.vectors').write_bytes(vectors)
+        subprocess.run(['node',root/'oracle/wasm.js',name,module],cwd=work,check=True)

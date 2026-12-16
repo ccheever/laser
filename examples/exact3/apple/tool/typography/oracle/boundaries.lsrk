@@ -1,0 +1,76 @@
+pub fn test_at_typography_refusal() -> bool:
+	facets fuel
+	var fields: FixedArray[u64,12]=fixed_new()
+	for i in 0..<12: fields[i]=99
+	if at_typography_reference(family: 4, stage: 0, index: 0, edit fields: fields.as_mut_slice()): return false
+	if at_typography_reference(family: 0, stage: 0, index: 13, edit fields: fields.as_mut_slice()): return false
+	if at_typography_reference(family: 1, stage: 0, index: 8, edit fields: fields.as_mut_slice()): return false
+	if at_typography_reference(family: 2, stage: 0, index: 11, edit fields: fields.as_mut_slice()): return false
+	if at_typography_reference(family: 3, stage: 0, index: 10, edit fields: fields.as_mut_slice()): return false
+	if at_typography_reference(family: 3, stage: 3, index: 0, edit fields: fields.as_mut_slice()): return false
+	if at_typography_reference(family: 0, stage: 0, index: 0, edit fields: fields.as_mut_slice().take_mut(11)): return false
+	for i in 0..<12:
+		if fields[i]!=99: return false
+	return at_typography_reference(family: 0, stage: 0, index: 0, edit fields: fields.as_mut_slice())
+
+pub fn test_at_typography_short() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8,97]=fixed_new()
+	for i in 0..<98:
+		let s=bytes.as_slice().take(i)
+		if i!=96 and at_typography_geometry(pairs: s, baselines: b"", expected_baselines: b"", pixels: b"", expected_pixels: b"")!=256: return false
+		if i!=40 and at_typography_spacing(s)!=256: return false
+		if i!=8 and at_typography_ink(flags: s, sizes: bytes.as_slice().take(16), advances: b"")!=256: return false
+		if i!=16 and at_typography_ink(flags: bytes.as_slice().take(8), sizes: s, advances: b"")!=256: return false
+	return true
+
+pub fn test_at_typography_seed() -> bool:
+	facets fuel
+	if at_typography_presented(family: 4, ordinal: 0)!=0xffffffffffffffff: return false
+	if not at_typography_accept(seed: 0, failures: 0, matched: false): return false
+	if at_typography_accept(seed: 0, failures: 1, matched: true): return false
+	if at_typography_accept(seed: 1, failures: 0, matched: true): return false
+	if at_typography_accept(seed: 1, failures: 2, matched: false): return false
+	if not at_typography_accept(seed: 1, failures: 1, matched: true): return false
+	if not at_typography_matches(message: b"ink", required: b"ink"): return false
+	if not at_typography_matches(message: b"x", required: b""): return false
+	if at_typography_matches(message: b"ink", required: b"italic"): return false
+	if at_typography_matches(message: b"\xff", required: b""): return false
+	if at_typography_matches(message: b"\xff", required: b"\xff"): return false
+	return not at_typography_matches(message: b"", required: b"\xff")
+
+pub fn test_at_typography_paths() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,32]=fixed_new()
+	if at_simulator_tree(name: b"readback.json", which: 0, edit d: buf.as_mut_slice())!=13: return false
+	if not buf.as_slice().eq_at(0,b"readback.json"): return false
+	if at_simulator_tree(name: b"readback.json", which: 1, edit d: buf.as_mut_slice())!=19: return false
+	if not buf.as_slice().eq_at(0,b"after-readback.json"): return false
+	if at_simulator_tree(name: b"readback.json", which: 2, edit d: buf.as_mut_slice())!=18: return false
+	return buf.as_slice().eq_at(0,b"readback.json.free")
+
+pub fn test_at_typography_edit() -> bool:
+	facets fuel
+	var d: FixedArray[u8,8]=fixed_new()
+	d[0]=99
+	if at_typography_edit(source: b"xx", anchor: b"", replacement: b"a", first: false, edit dst: d.as_mut_slice())!=-1: return false
+	if at_typography_edit(source: b"xx", anchor: b"y", replacement: b"a", first: false, edit dst: d.as_mut_slice())!=-1: return false
+	if at_typography_edit(source: b"xx", anchor: b"x", replacement: b"abcde", first: false, edit dst: d.as_mut_slice())!=-2: return false
+	if d[0]!=99: return false
+	if at_typography_edit(source: b"xx", anchor: b"x", replacement: b"abcd", first: false, edit dst: d.as_mut_slice())!=8: return false
+	if not d.as_slice().eq_at(0,b"abcdabcd"): return false
+	if at_typography_edit(source: b"xxxx", anchor: b"xx", replacement: b"a", first: true, edit dst: d.as_mut_slice())!=3: return false
+	if not d.as_slice().eq_at(0,b"axx"): return false
+	if at_typography_edit(source: b"baaa", anchor: b"aa", replacement: b"c", first: false, edit dst: d.as_mut_slice())!=3: return false
+	if not d.as_slice().eq_at(0,b"bca"): return false
+	return at_typography_edit(source: b"z", anchor: b"z", replacement: b"", first: true, edit dst: d.as_mut_slice().take_mut(0))==0
+
+pub fn test_at_typography_probe_limits() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if at_typography_probe(index: 11, success: false, message: b"FAIL: height mismatch"): return false
+	if at_typography_probe(index: 11, success: false, message: b"exit status: 2"): return false
+	if at_typography_probe(index: 23, success: false, message: b"stale NSParagraphStyle lineHeight retained"): return false
+	if at_typography_swift(index: 23, files: b"", output: b"x", edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if at_typography_swift(index: 0, files: b"x", output: b"y", edit dst: dst.as_mut_slice().take_mut(0))!=0xffffffff: return false
+	return true

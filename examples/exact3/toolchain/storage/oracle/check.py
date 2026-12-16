@@ -12,7 +12,7 @@ from sdk import sdk
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target/'xtc/storage'
 mode=sys.argv[1] if len(sys.argv)>1 else 'full'
-assert mode in ('bench','edges','integration','build','harvest','full','mutate','replay','resolve','marker','walk')
+assert mode in ('audit','bench','edges','integration','build','harvest','full','mutate','replay','resolve','marker','walk')
 if mode in ('edges','mutate'):
     temp=tempfile.TemporaryDirectory(dir=work/'tmp')
     work=Path(temp.name)
@@ -58,12 +58,16 @@ def benchmark(exe):
         assert len({(x['inputs'],x['bytes']) for x in pair})==1
         pairs.append(pair)
         print(json.dumps(pair),flush=True)
-    (src/'baseline.json').write_text(json.dumps(dict(workload='marker round trip',
+    (work/'baseline.json').write_text(json.dumps(dict(workload='marker round trip',
         compiler=report['compiler'],rustc=report['rustc'],host=report['host'],
         source=report['source_sha256'],pairs=pairs),indent=2)+'\n')
 
 def harvest():
     tree=Path(os.environ['RUST_TREE'])
+    context = json.loads((oracle/'reference_inputs.json').read_text())
+    for name,digest in context.items():
+        assert sha((tree/name).read_bytes())==digest,'Rust reference changed: '+name
+    report['reference_inputs_sha256']=sha((oracle/'reference_inputs.json').read_bytes())
     cache=(tree/'toolchain/src/cache.rs').read_text()
     lib=(tree/'toolchain/src/lib.rs').read_text()
     win=(tree/'toolchain/src/cache_windows.rs').read_text()
@@ -71,6 +75,12 @@ def harvest():
         i=code.index(prefix)
         return code[i:code.index('\n}',i)+2]+'\n'
     local=(tree/'toolchain/src/local.rs').read_text()
+    (work/'stock_local.rs').write_text(local)
+    (work/'io_reference.rs').write_text(body(lib,'fn io('))
+    shutil.copyfile(oracle/'regressions.rs',work/'regressions.rs')
+    (work/'regressions').mkdir(exist_ok=True)
+    for file in (oracle/'regressions').glob('*.jsonl'):
+        shutil.copyfile(file,work/'regressions'/file.name)
     reference=body(local,'fn record(')+body(lib,'fn refuse(')+body(cache,'pub fn differs(')+body(cache,'fn names<A, B>')+body(win,'fn timestamp(')
     reference+=''.join(line+'\n' for line in local.splitlines() if line.startswith(('const RECORD:', 'const NO_LINKS:')))
     reference+=body(local,'pub(crate) fn keep(')
@@ -111,6 +121,11 @@ def harvest():
     run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=storage'])
     exe=target/'release/xtc-storage-oracle'
     if mode=='bench':return benchmark(exe)
+    audit=json.loads(run(2,[exe,'audit']))
+    assert all(audit.values()) and audit['read_app_at']==2,audit
+    report['rungs']['2']['native_audit']=audit
+    print('storage audit comparisons',audit,flush=True)
+    if mode=='audit':return
     report['rungs']['2']['walk_pairs']=int(run(2,[exe,'walk']))
     print(report['rungs']['2']['walk_pairs'],'cache walk comparisons',flush=True)
     report['rungs']['2']['admit_pairs']=int(run(2,[exe,'admit']))
@@ -249,6 +264,13 @@ if(failed)throw Error('storage assertion '+failed)
     run(1,[laser,'build','cases.lsrk','--release','--lean','--target=wasm32',*stack,'-o','cases.wasm'],False,directory,record)
     run(2,['node','run.js'],refuse,directory,record)
 
+def three_arms(path):
+    result=json.loads(run(2,[laser,'test',path,'--json']))
+    assert result['ok'] and result['passed']>0,result
+    assert [(e['path'],e['status']) for e in result['entries']]==[(path,'complete')]
+    assert all(t['status']=='passed' for t in result['entries'][0]['tests'])
+    return result['passed']
+
 def boundaries():
     extra=(oracle/'edges.lsrk').read_text()
     code=source+'\n'+extra+"""
@@ -259,9 +281,7 @@ pub fn xtc_storage_tests() -> u32:
 	return 0
 """
     (work/'edges.lsrk').write_text(code)
-    log=run(2,[laser,'test','edges.lsrk'])
-    actual,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert actual==total and actual>0
+    actual=three_arms('edges.lsrk')
     wasm(code)
     pairs=json.loads((oracle/'edge-seeds.json').read_bytes())
     for old,new in pairs:
@@ -278,6 +298,14 @@ def integration():
 def check():
     if mode=='edges':
         return boundaries()
+    if mode=='full':
+        (work/'evidence.json').unlink(missing_ok=True)
+    if mode in ('full','integration'):
+        from adapter.run import check_overlay
+        check_overlay()
+    if mode in ('mutate','replay','full'):
+        from regressions import audit_replay
+        report['rungs']['2']['audit_replay']=audit_replay(mode!='mutate')
     if mode not in ('mutate','replay'):
         snapshot=max((root.parent/'base/snapshot').glob('[0-9][0-9][0-9]'))
         for file in sorted((root/'vendor/base').glob('*.lsrk')):
@@ -296,9 +324,10 @@ def check():
         run(2,[root/'shared/places/check.sh','--mutate'])
         report['places_sha256']=sha((root/'shared/places/evidence.json').read_bytes())
         data=harvest()
-        if mode in ('bench','resolve','marker','walk'):return
+        if mode in ('audit','bench','resolve','marker','walk'):return
         if mode=='harvest':
-            (oracle/'vectors.jsonl').write_bytes(data)
+            (work/'vectors.jsonl').write_bytes(data)
+            assert data==(oracle/'vectors.jsonl').read_bytes(),'storage transcript changed'
             return
         assert data==(oracle/'vectors.jsonl').read_bytes(),'storage transcript changed'
     raw=(oracle/'vectors.jsonl').read_bytes()
@@ -312,8 +341,7 @@ def check():
     counts=report['rungs']['2']
     counts.update(vectors=len(rows),private_tests=1,sha256=sha(raw))
     (work/'cases.lsrk').write_text(source+body)
-    log=run(2,[laser,'test','cases.lsrk'])
-    assert f'{len(rows)+1}/{len(rows)+1} passed' in log,log[-500:]
+    assert three_arms('cases.lsrk')==len(rows)+1
     counts['three_arm']=len(rows)
     print('storage three arms',len(rows),'and one private protocol test',flush=True)
     if shutil.which('node') and shutil.which('wasm-ld'):
@@ -346,10 +374,10 @@ finally:
         data=json.dumps(report,indent=2)
         for val,key in [(str(work),'$WORK'),(str(target),'$CARGO_TARGET_DIR'),(laser,'$LASER'),(str(root),'$CRATE')]:
             data=data.replace(val,key)
-        if os.getenv('LANE_ROOT'):data=data.replace(os.environ['LANE_ROOT'],'$LANE_ROOT')
+        if os.getenv('RUST_TREE'):data=data.replace(os.environ['RUST_TREE'],'$RUST_TREE')
         if mode=='edges':
             (target/'xtc/storage/edges.json').write_text(data+'\n')
         elif mode=='full':
-            (src/'evidence.json').write_text(data+'\n')
+            (target/'xtc/storage/main.json').write_text(data+'\n')
         else:
             (work/'integration.json').write_text(data+'\n')

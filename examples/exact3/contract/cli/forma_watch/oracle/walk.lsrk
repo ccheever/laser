@@ -1,0 +1,73 @@
+pub fn test_cli_fw_stamp() -> bool:
+	if cli_walk(asked: 1,checked: 1,present: false,once: false)!=2: return false
+	if cli_walk(asked: 1,checked: 1,present: true,once: true)!=0: return false
+	if cli_walk(asked: 0,checked: 0,present: true,once: true)!=2: return false
+	if cli_walk(asked: 2,checked: 1,present: true,once: false)!=3: return false
+	if cli_walk(asked: 0,checked: 0,present: true,once: false)!=3: return false
+	if cli_fw_file(stage: 0,design: false,equal: true,old_present: true,now_present: true)!=3: return false
+	if cli_fw_file(stage: 0,design: false,equal: false,old_present: false,now_present: false)!=2: return false
+	if cli_fw_file(stage: 0,design: true,equal: false,old_present: false,now_present: true)!=1: return false
+	if cli_fw_file(stage: 0,design: true,equal: false,old_present: true,now_present: false)!=1: return false
+	if cli_fw_file(stage: 0,design: true,equal: false,old_present: true,now_present: true)!=2: return false
+	if cli_fw_file(stage: 1,design: true,equal: true,old_present: false,now_present: false)!=0: return false
+	if cli_fw_file(stage: 1,design: false,equal: false,old_present: true,now_present: true)!=4: return false
+	if cli_fw_file(stage: 1,design: true,equal: false,old_present: true,now_present: false)!=1: return false
+	if cli_fw_file(stage: 1,design: false,equal: false,old_present: false,now_present: false)!=2: return false
+	if cli_fw_file(stage: 2,design: true,equal: true,old_present: true,now_present: true)!=5: return false
+	if cli_fw_file(stage: 2,design: false,equal: false,old_present: true,now_present: true)!=2: return false
+	if cli_fw_file(stage: 3,design: false,equal: true,old_present: true,now_present: true)!=6: return false
+	if cli_fw_moved(seconds: -1,nanos: 9,start: 0,fraction: 9): return false
+	if cli_fw_moved(seconds: 1,nanos: 8,start: 1,fraction: 9): return false
+	if not cli_fw_moved(seconds: 1,nanos: 9,start: 1,fraction: 9): return false
+	return cli_fw_moved(seconds: 2,nanos: 0,start: 1,fraction: 9)
+
+pub fn test_cli_fw_walk_keys() -> bool:
+	var walk=CliWalk(files: 19,modules: 0,manifests: 0,key: 0,design: 0,owned: 0,graph: 0,base: 0,once: 0,checked: 8)
+	if not cli_recheck(edit walk:) or walk.checked!=0 or cli_walk_inputs(walk)!=19: return false
+	if cli_fw_fresh(designs: false,base: false,manifests: true,modules: true)!=0: return false
+	if cli_fw_fresh(designs: true,base: false,manifests: true,modules: true)!=2: return false
+	if cli_fw_fresh(designs: true,base: true,manifests: true,modules: true)!=1: return false
+	if cli_fw_fresh(designs: true,base: true,manifests: false,modules: true)!=2: return false
+	if cli_fw_fresh(designs: true,base: true,manifests: true,modules: false)!=2: return false
+	if cli_params_design(design: false,app: false,occurrences: 2): return false
+	if cli_params_design(design: true,app: true,occurrences: 1): return false
+	if not cli_params_design(design: true,app: true,occurrences: 2): return false
+	if not cli_params_design(design: true,app: false,occurrences: 1): return false
+	if not cli_app_params(held: b"a",key: b"a") or cli_app_params(held: b"a",key: b"b"): return false
+	if cli_app_params(held: b"ab",key: b"a"): return false
+	if cli_slot_chains(have: false,owner: 0,params: 0) or cli_slot_chains(have: true,owner: 2,params: 1): return false
+	return cli_slot_chains(have: true,owner: 2,params: 2)
+
+pub fn test_cli_fw_lines() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	var short: FixedArray[u8,63]=fixed_new()
+	var line: FixedArray[u8,15]=fixed_new()
+	if cli_digest_of(data: b"abc",edit dst: short.as_mut_slice())!=-1: return false
+	if cli_digest_of(data: b"abc",edit dst: dst.as_mut_slice())!=64: return false
+	if not dst.as_slice().eq_at(0,b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"): return false
+	if cli_walk_facts(kind: 0,path: b"src",value: b"a",edit dst: dst.as_mut_slice())!=6: return false
+	if not dst.as_slice().eq_at(0,b"src\x00a\n"): return false
+	if cli_walk_facts(kind: 1,path: b"file",value: b"",edit dst: dst.as_mut_slice())!=6: return false
+	if not dst.as_slice().eq_at(0,b"file\t\n"): return false
+	if cli_walk_facts(kind: 2,path: b"abc",value: b"d",edit dst: line.as_mut_slice())!=15: return false
+	if not line.as_slice().eq_at(0,b"manifest\tabc\td\n"): return false
+	if cli_walk_facts(kind: 2,path: b"abcd",value: b"d",edit dst: line.as_mut_slice())!=-1: return false
+	if cli_walk_facts(kind: 3,path: b"m",value: b"None",edit dst: dst.as_mut_slice())!=14: return false
+	if not dst.as_slice().eq_at(0,b"module\tm\tNone\n"): return false
+	if cli_walk_facts(kind: 4,path: b"abc",value: b"",edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_walk_facts(kind: 1,path: b"\xff",value: b"",edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_walk_facts(kind: 1,path: b"",value: b"\xff",edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_sources_key(key: b"a",bindable: true,edit dst: line.as_mut_slice())!=15: return false
+	if not line.as_slice().eq_at(0,b"abindable true\n"): return false
+	if cli_sources_key(key: b"a",bindable: false,edit dst: line.as_mut_slice())!=-1: return false
+	if cli_sources_key(key: b"",bindable: false,edit dst: line.as_mut_slice())!=15: return false
+	if cli_sources_key(key: b"\xff",bindable: false,edit dst: dst.as_mut_slice())!=-2: return false
+	return line.as_slice().eq_at(0,b"bindable false\n")
+
+pub fn test_cli_fw_exact_line_capacity() -> bool:
+	var two: FixedArray[u8,2]=fixed_new()
+	if cli_fw_capacity(needed: 4294967295,available: 4294967295)!=0: return false
+	if cli_fw_capacity(needed: 4294967296,available: 4294967295)!=-3: return false
+	if cli_fw_capacity(needed: 4294967295,available: 4294967294)!=-1: return false
+	if cli_walk_facts(kind: 0,path: b"",value: b"",edit dst: two.as_mut_slice())!=2: return false
+	return two[0]==0 and two[1]==10

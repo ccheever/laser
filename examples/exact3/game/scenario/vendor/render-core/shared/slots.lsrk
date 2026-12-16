@@ -1,0 +1,73 @@
+from "registered.lsrk" import RcRegistrationState, rc_registration_has
+
+// Dense registration order is independent of the lookup order. Routes are
+// inserted during add and read after the first sync. Nobody removes a slot.
+pub record RcSlotTable:
+	renderer: u64
+	slots: u64
+	used: u32
+	external: u32
+
+pub record RcSlotRoute:
+	look: u64
+	owner: u32
+	reserved: u32
+
+@export_abi
+pub fn rc_slots_new(renderer: u64) -> RcSlotTable:
+	return RcSlotTable(renderer:,slots: 0,used: 0,external: 0)
+
+fn rc_slot_index(rows: Slice[RcSlotRoute], used: u32, look: u64) -> u32:
+	requires used<=rows.len
+	var lo=0
+	var hi=used
+	// A u32-sized half-open interval needs at most 32 halvings.
+	for step in 0..<32:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
+		if rows[mid].look<look:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo
+
+// Above u32::MAX is an absent producer. The index may name the producer
+// being registered, including when it declares the same look twice.
+@export_abi
+pub fn rc_slot_find(table: RcSlotTable, rows: Slice[RcSlotRoute], look: u64) -> u64:
+	requires table.used<=rows.len
+	let pos=rc_slot_index(rows:,used: table.used,look:)
+	if pos<table.used and rows[pos].look==look: return as_u64(rows[pos].owner)
+	return 0x100000000
+
+fn rc_slot_accept(table: RcSlotTable, header: RcRegistrationState) -> bool:
+	return table.renderer==header.renderer and table.slots==as_u64(header.owner)
+
+// The caller lends a spare row. Return the previous owner on a duplicate,
+// 2^32 on success and 2^32+1 on a stale or foreign registration.
+@export_abi
+pub fn rc_slot_bind(edit table: RcSlotTable, edit rows: Slice[RcSlotRoute], header: RcRegistrationState, look: u64) -> u64:
+	requires table.used<rows.len
+	if not rc_slot_accept(table:,header:): return 0x100000001
+	var pos=table.used
+	while pos>0:
+		invariant pos<=table.used
+		let before=rows[pos-1]
+		if before.look<look: break
+		if before.look==look: return as_u64(before.owner)
+		pos-=1
+	var i=table.used
+	while i>pos:
+		invariant i<=table.used
+		rows[i]=rows[i-1]
+		i-=1
+	rows[pos]=RcSlotRoute(look:,owner: header.owner,reserved: 0)
+	table.used+=1
+	return 0x100000000
+
+@export_abi
+pub fn rc_slot_commit(edit table: RcSlotTable, header: RcRegistrationState) -> bool:
+	if not rc_slot_accept(table:,header:): return false
+	if rc_registration_has(row: header,field: 1): table.external=1
+	table.slots+=1
+	return true

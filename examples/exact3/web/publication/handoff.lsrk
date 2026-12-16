@@ -1,0 +1,95 @@
+from "types.lsrk" import WebBuild, WebDevSession, WebSpan, WebEmbedBuild, WebCensus
+from "document.lsrk" import web_open_document
+from "text.lsrk" import base_validate
+
+// The first ten fields match output/document. Keep viewport and markup
+// separate until publication chooses the document, fragment or module.
+// The launch bytes and an arbitrary number of hero URLs follow them.
+@export_abi
+pub fn web_publication_page(data: Slice[u8], offsets: Slice[u32], override_title, description, editable: bool, shape, activation: Slice[u8], fragment: bool, root, scheme: Slice[u8], has_scheme: bool, modes, layout: Slice[u8], embedded: bool, routes: Slice[u32], names, tag: Slice[u8], history: u32, router, press: bool, edit fields: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	requires fields.len>=offsets.len
+	if offsets.len<14 or offsets[0]!=0 or offsets[offsets.len-1]!=data.len: return -3
+	for i in 1..<offsets.len:
+		if offsets[i]<offsets[i-1]: return -3
+	let viewport=data.tail(offsets[10]).take(offsets[11]-offsets[10])
+	if base_validate(viewport)!=as_u64(viewport.len): return -2
+	let html=data.tail(offsets[10]).take(offsets[12]-offsets[10])
+	if embedded:
+		let css=data.tail(offsets[5]).take(offsets[6]-offsets[5])
+		return web_publication_module(routes:, names:, html:, shape:, activation:, css:, tag:, mode: history, router:, press:, edit dst:)
+	if fragment:
+		return web_fragment_document(root:, scheme:, has_scheme:, mode_css: modes, layout:, html:, edit dst:)
+	var flags: u32=0
+	if override_title: flags=1
+	if description: flags=flags|2
+	if editable: flags=flags|4
+	for i in 0..<11:
+		fields[i]=offsets[i]
+	for i in 12..<offsets.len:
+		fields[i-1]=offsets[i]
+	var scripts: u32=0
+	if offsets[13]!=offsets[12]:
+		if as_u64(shape.len)+as_u64(activation.len)>as_u64(html.len): return -3
+		scripts=shape.len+activation.len
+	return web_open_document(data:, offsets: fields.take(offsets.len-1), flags:, scripts:, edit dst:)
+
+// One synchronous compiler loan. Slot 1 in the host holds the typed Arc.
+// The compiler itself owns source observation. Its borrowed session must
+// remain live until the result returns, including on a failed compile.
+pub fn web_publication_cached(options: WebBuild, observed: bool, edit dev: WebDevSession) -> WebPublication:
+	if dev.compiler==0: dev=web_dev_session(1)
+	if observed: return web_build_observed(options:, edit dev:)
+	return web_build_dev(options:, edit dev:)
+
+pub fn web_publication_release_cache(edit job: WebPublication, edit dev: WebDevSession, exit_code: u32, present: bool) -> bool:
+	if job.phase!=WEB_PUBLICATION_PREPARE or job.generation==0 or dev.assets!=0: return false
+	if job.generation!=dev.generation or job.compiler!=dev.compiler: return false
+	job.assets=0
+	job.phase=WEB_PUBLICATION_REFUSED
+	if exit_code==0:
+		job.phase=WEB_PUBLICATION_DONE
+		if present: job.assets=1
+	return web_publication_close(edit job:, edit dev:)
+
+// One ID/message pair per finding, then layout text in its original order.
+// Consumer spans never outlive the UTF-8 loan.
+@export_abi
+pub fn web_publication_notes(original, data: Slice[u8], ends: Slice[u32], findings: u32, control: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if findings>ends.len/2: return -3
+	if base_validate(original)!=as_u64(original.len) or base_validate(control)!=as_u64(control.len): return -2
+	var words: Arena[WebSpan]=arena_new(0)
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>data.len: return -3
+		if base_validate(data.tail(start).take(end-start))!=as_u64(end-start): return -2
+		if not words.push(WebSpan(start:, count: end-start)): return -4
+		start=end
+	if start!=data.len: return -3
+	var pos: u32=0
+	if not web_publication_put(edit dst:, edit pos:, text: original): return -1
+	let skipped=b"web.ts-check-skipped"
+	for i in 0..<findings:
+		let id=words.at(i*2)
+		if id.count!=skipped.len or not data.eq_at(id.start,skipped): continue
+		let msg=words.at(i*2+1)
+		if not web_publication_put(edit dst:, edit pos:, text: b"\nwarning: "): return -1
+		if not web_publication_put(edit dst:, edit pos:, text: data.tail(msg.start).take(msg.count)): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: control): return -1
+	for i in findings*2..<words.len:
+		let msg=words.at(i)
+		if not web_publication_put(edit dst:, edit pos:, text: b"\nwarning: "): return -1
+		if not web_publication_put(edit dst:, edit pos:, text: data.tail(msg.start).take(msg.count)): return -1
+	return as_i64(pos)
+
+// A single borrowed reply carries either the accepted build or the
+// diagnostic. A short output never consumes a prior census.
+pub fn web_publication_embed_request(options: WebBuild, embed: WebEmbedBuild, recording: u32, tag: Slice[u8], edit census: WebCensus, edit job: WebPublication, edit dst: Slice[u8]) -> i64:
+	requires options.app!=0
+	requires options.development<=1
+	requires embed.history<=2
+	job=web_publication_embed_start(options:, embed:, handle: 1, recording:, tag:, edit census:)
+	if job.phase==WEB_PUBLICATION_PREPARE: return 0
+	return web_publication_embed_usage(fragment: options.fragment!=0, present: embed.custom_element!=0, tag:, edit dst:)

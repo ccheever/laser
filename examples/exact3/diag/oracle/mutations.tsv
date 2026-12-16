@@ -18,7 +18,7 @@ default	let prefix=dg_copy(edit p:, edit b:, v: b"diag/REFERENCE.md#")	let prefi
 builder	if op==31: return dg_update(edit p:, edit t:, edit b:, n:, key: b"lost"	if op==31: return dg_update(edit p:, edit t:, edit b:, n:, key: b"actual"	187
 command	tag=dg_copy(edit p:, edit b:, v: b"command")	tag=dg_copy(edit p:, edit b:, v: b"edit")	194
 single	let file=tail.take(dg_len(part))	let file=tail.take(0)	196
-trees	t[cur+1], z: name)==0	t[cur+1], z: name)==2	198
+trees	t[a+1], z: t[z+1])==0	t[a+1], z: t[z+1])==2	198
 lossy	w.pos=start+dg_len(text)	w.pos=start	199
 custom	t[entry+9]=t[sev+2]	t[entry+9]=t[cls+2]	200
 read_order	requests: op==12	requests: op!=12	201
@@ -36,3 +36,7 @@ file_crlf	s[i]==13 and s.len-i>1	s[i]==13 and s.len-i>2	250
 typed_class	if tag==7: return dg_copy	if tag==6: return dg_copy	299
 typed_labels	if op==41 and w.binary:	if op==42 and w.binary:	304
 typed_class_out	as_u8(5+dg_class(b:, a: v))	as_u8(4+dg_class(b:, a: v))	298
+component_order	if x==47: return 0	if x==47: return 2	344
+lossy_file	if width==0:	if width==1 or width==0:	346
+raw_list	let path=tail.take(dg_len(name))	let path=tail.take(0)	350
+component_reverse	if y==47: return 2	if y==47: return 0	341

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/gradient_ramp.lsrk	14	1	and	or	refused	3	if web and not linked: return 6
+shared/linked/gradient_ramp.lsrk	26	1	c.tag!=4	false	refused	3	if c.tag!=4:
+shared/linked/gradient_ramp.lsrk	35	1	>=	>	refused	4	if handle>=values.len: return stop
+shared/linked/gradient_ramp.lsrk	38	1	offset>words.len or words.len-offset<5	true	refused	4	if offset>words.len or words.len-offset<5: return stop
+shared/linked/gradient_ramp.lsrk	40	1	or	and	refused	3	if w[4]>0xfff or (w[4]&255)>17: return stop
+shared/linked/gradient_ramp.lsrk	55	1	false	true	refused	3	var missing=false
+shared/linked/gradient_ramp.lsrk	59	1	and	or	refused	3	if stop.kind!=0 and stop.flags>255: missing=true
+shared/linked/gradient_ramp.lsrk	67	1	==	!=	refused	3	return a.space==b.space and a.missing==b.missing and a.x==b.x and a.y==b.y and a.z==b.z and a.alpha==b.alpha
+shared/linked/gradient_ramp.lsrk	84	1	<	<=	refused	0	for i in start..<stops.len:
+shared/linked/gradient_ramp.lsrk	96	1	how.space>12 and how.space!=16 and how.space!=17	true	refused	3	if how.space>12 and how.space!=16 and how.space!=17: return ~as_u64(1)
+shared/linked/gradient_ramp.lsrk	96	1	!=	==	refused	4	if how.space>12 and how.space!=16 and how.space!=17: return ~as_u64(1)
+shared/linked/gradient_ramp.lsrk	107	1	<	<=	refused	3	if j<stops.len:
+shared/linked/gradient_ramp.lsrk	108	1	>	>=	refused	4	if (stops[j].flags&255)>17 or stops[j].flags>0xfff: return ~as_u64(1)
+shared/linked/gradient_ramp.lsrk	117	1	c.missing==0 or j<stops.len or prior==stops.len	false	refused	3	if c.missing==0 or j<stops.len or prior==stops.len: n=ks_ramp_put(at:,v: edge,n:,edit samples:)
+shared/linked/gradient_ramp.lsrk	117	1	c.missing==0 or j<stops.len or prior==stops.len	true	refused	3	if c.missing==0 or j<stops.len or prior==stops.len: n=ks_ramp_put(at:,v: edge,n:,edit samples:)
+shared/linked/gradient_ramp.lsrk	118	1	j==stops.len	false	refused	3	if j==stops.len:
+shared/linked/gradient_ramp.lsrk	119	1	<	<=	refused	3	if at<1.0: n=ks_ramp_put(at: 1.0,v: edge,n:,edit samples:)
+shared/linked/gradient_ramp.lsrk	134	1	count!= ~as_u64(0)	true	refused	3	if count!= ~as_u64(0):
+shared/linked/gradient_ramp.lsrk	145	1	and	or	refused	3	if i==0 and at>0.0: n=ks_grad_push(v: ks_grad_point(at: 0.0,rgba: pixel),n:,edit dst:)
+shared/linked/gradient_ramp.lsrk	182	1	not	(removed)	refused	3	if not written:
+shared/linked/gradient_ramp.lsrk	185	1	<	<=	SURVIVED	5	if d<0.0: d= -180.0
+shared/linked/gradient_ramp.lsrk	190	1	method==COLOR_LONGER	true	refused	3	if method==COLOR_LONGER:
+shared/linked/gradient_ramp.lsrk	191	1	d>0.0 and d<180.0	false	refused	3	if d>0.0 and d<180.0: return h2-360.0
+shared/linked/gradient_ramp.lsrk	191	1	d>0.0 and d<180.0	true	refused	3	if d>0.0 and d<180.0: return h2-360.0
+shared/linked/gradient_ramp.lsrk	193	1	==	!=	refused	3	if method==COLOR_INCREASING and d<0.0: return h2+360.0
+shared/linked/gradient_ramp.lsrk	200	1	index==0	false	refused	3	if index==0: return 8
+shared/linked/gradient_ramp.lsrk	203	1	space==COLOR_LCH or space==COLOR_OKLCH	true	refused	3	if space==COLOR_LCH or space==COLOR_OKLCH:
+shared/linked/gradient_ramp.lsrk	204	1	==	!=	refused	3	if index==0: return 8
+shared/linked/gradient_ramp.lsrk	212	1	==	!=	refused	3	if index==0: return 32
+shared/linked/gradient_ramp.lsrk	216	1	index==1	true	refused	3	if index==1: return 2
+shared/linked/gradient_ramp.lsrk	225	1	(e.missing&(1<<i))!=0	false	refused	3	if (e.missing&(1<<i))!=0: kinds=kinds|color_kind(space: e.source,index: i)
+shared/linked/gradient_ramp.lsrk	225	1	(e.missing&(1<<i))!=0	true	refused	3	if (e.missing&(1<<i))!=0: kinds=kinds|color_kind(space: e.source,index: i)
+shared/linked/gradient_ramp.lsrk	227	1	!=	==	refused	3	if (kinds&color_kind(space:,index: j))!=0: missing=missing|(1<<j)
+shared/linked/gradient_ramp.lsrk	231	1	color_magnitude(v: e.y)<0.000001	true	refused	3	if color_magnitude(v: e.y)<0.000001: missing=missing|4
+shared/linked/gradient_ramp.lsrk	236	1	(missing&bit)==0	true	refused	3	if (missing&bit)==0: return v
+shared/linked/gradient_ramp.lsrk	236	1	==	!=	refused	3	if (missing&bit)==0: return v
+shared/linked/gradient_ramp.lsrk	236	1	(missing&bit)==0	false	refused	3	if (missing&bit)==0: return v
+shared/linked/gradient_ramp.lsrk	258	1	==	!=	refused	3	let written=a.source==space and b.source==space
+shared/linked/gradient_ramp.lsrk	283	1	or	and	refused	3	requires (how.space<=12 or how.space==16 or how.space==17) and how.hue<=3
+shared/linked/gradient_ramp.lsrk	283	1	or	and	refused	3	requires (how.space<=12 or how.space==16 or how.space==17) and how.hue<=3

@@ -1,0 +1,81 @@
+// A word is an exact byte range in the caller's packed payload. Source
+// names are checked strings. Directory entries may contain non-UTF8 bytes.
+pub record CliGraphWord:
+	first: u32
+	last: u32
+
+pub fn cli_graph_word_ok(word: CliGraphWord, size: u32) -> bool:
+	return word.first<=word.last and word.last<=size
+
+pub fn cli_graph_word_cmp(bytes: Slice[u8], a, b: CliGraphWord) -> i32:
+	facets no_gc, fuel
+	if not cli_graph_word_ok(word: a,size: bytes.len): return -2
+	if not cli_graph_word_ok(word: b,size: bytes.len): return -2
+	var j=b.first
+	for i in a.first..<a.last:
+		if j==b.last: return 1
+		if bytes[i]!=bytes[j]:
+			if bytes[i]<bytes[j]: return -1
+			return 1
+		j+=1
+	if j<b.last: return -1
+	return 0
+
+pub record CliGraphFace:
+	source: CliGraphWord
+	weight: u32
+	italic: u32
+
+pub record CliGraphFamily:
+	name: CliGraphWord
+	first: u32
+	count: u32
+
+fn cli_graph_same_face(bytes: Slice[u8], a, b: CliGraphFace) -> bool:
+	return a.weight==b.weight and a.italic==b.italic and cli_graph_word_cmp(bytes:,a: a.source,b: b.source)==0
+
+// Compare multisets, preserving multiplicity without reordering the
+// original faces. Compare occurrence counts without allocating marks.
+fn cli_graph_alike(bytes: Slice[u8], faces: Slice[CliGraphFace], a, b: CliGraphFamily) -> bool:
+	facets no_gc, fuel
+	if a.count!=b.count or cli_graph_word_cmp(bytes:,a: a.name,b: b.name)!=0: return false
+	for i in 0..<a.count:
+		let face=faces[a.first+i]
+		var left: u32=0
+		var right: u32=0
+		for j in 0..<a.count:
+			if cli_graph_same_face(bytes:,a: face,b: faces[a.first+j]): left+=1
+			if cli_graph_same_face(bytes:,a: face,b: faces[b.first+j]): right+=1
+		if left!=right: return false
+	return true
+
+// Keep first declarations in file order. A conflicting declaration
+// of the same family must reach lowering. The caller projects only
+// the marked syntax payloads after the whole operation succeeds.
+@export_abi
+pub fn cli_graph_media(bytes: Slice[u8], fonts: Slice[CliGraphFamily], faces: Slice[CliGraphFace], sounds: Slice[CliGraphWord], edit keep: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	if fonts.len>keep.len or sounds.len>keep.len-fonts.len: return -1
+	for i in 0..<faces.len:
+		if not cli_graph_word_ok(word: faces[i].source,size: bytes.len): return -2
+	for i in 0..<sounds.len:
+		if not cli_graph_word_ok(word: sounds[i],size: bytes.len): return -2
+	for i in 0..<fonts.len:
+		let f=fonts[i]
+		if not cli_graph_word_ok(word: f.name,size: bytes.len): return -2
+		if f.first>faces.len or f.count>faces.len-f.first: return -2
+	for i in 0..<fonts.len:
+		keep[i]=1
+		for j in 0..<i:
+			if keep[j]==0: continue
+			let same=cli_graph_alike(bytes:,faces:,a: fonts[j],b: fonts[i])
+			if same:
+				keep[i]=0
+				break
+	for i in 0..<sounds.len:
+		keep[fonts.len+i]=1
+		for j in 0..<i:
+			if cli_graph_word_cmp(bytes:,a: sounds[i],b: sounds[j])==0:
+				keep[fonts.len+i]=0
+				break
+	return 0

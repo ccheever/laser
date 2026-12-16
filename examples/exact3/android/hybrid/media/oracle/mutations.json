@@ -1,0 +1,33 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "inputs_sha256": "18cc8847593b92bd183c0dc4edefa41f2b0e0df3ff9ce12387188e74aeec301d",
+  "results_sha256": "00f68e8e98bd6e65f9a5239d3a106b9da792b95f7b77107b8bb2b3ce641d669e",
+  "results": {
+    "media/publish.lsrk": {
+      "tried": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "media/symbols.lsrk": {
+      "tried": 20,
+      "refused": 19,
+      "equivalent": 1
+    },
+    "media/tails.lsrk": {
+      "tried": 30,
+      "refused": 30,
+      "equivalent": 0
+    },
+    "media/transforms.lsrk": {
+      "tried": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "media/vectors.lsrk": {
+      "tried": 30,
+      "refused": 27,
+      "equivalent": 3
+    }
+  }
+}

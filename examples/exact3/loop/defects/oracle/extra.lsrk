@@ -1,0 +1,63 @@
+pub fn test_lo_defects_schema() -> bool:
+	var events:FixedArray[u32,1024]=fixed_new()
+	var text:FixedArray[u8,1024]=fixed_new()
+	var rows:FixedArray[u32,1024]=fixed_new()
+	var dst:FixedArray[u8,1024]=fixed_new()
+	var fields:FixedArray[u64,14]=fixed_new()
+	var short:FixedArray[u32,10]=fixed_new()
+	if lo_defects_decode(s:b"defect=[",edit events:events.as_mut_slice(),edit text:text.as_mut_slice(),edit rows:short.as_mut_slice(),edit dst:dst.as_mut_slice(),edit fields:fields.as_mut_slice())>=0: return false
+	if not dst.as_slice().eq_at(0,b"TOML parse error"): return false
+	var tiny:FixedArray[u32,16]=fixed_new()
+	if lo_defects_decode(s:b"defect=[]",edit events:tiny.as_mut_slice(),edit text:text.as_mut_slice(),edit rows:rows.as_mut_slice(),edit dst:dst.as_mut_slice(),edit fields:fields.as_mut_slice())!=0: return false
+	let s=b"[[defect]]\nid='i'\nclass='c'\nplatform='p'\nunit='u'\nseed='s'\nexpect='e'\nawaited='a'\n[[defect]]\nid='2'\nclass='c'\nplatform='p'\nunit='u'\nseed='s'\nexpect='e'\n"
+	if lo_defects_decode(s:,edit events:events.as_mut_slice(),edit text:text.as_mut_slice(),edit rows:rows.as_mut_slice(),edit dst:dst.as_mut_slice(),edit fields:fields.as_mut_slice())!=3: return false
+	let expected=b"icpusea2cpuse"
+	for i in 0..<13:
+		if as_u32(fields[i])!=1 or dst[as_u32(fields[i]>>32)]!=expected[i]: return false
+	if fields[13]!=LO_DEFECTS_ABSENT: return false
+	if lo_defects_decode(s:b"defect=[]",edit events:events.as_mut_slice(),edit text:text.as_mut_slice(),edit rows:rows.as_mut_slice(),edit dst:dst.as_mut_slice(),edit fields:fields.as_mut_slice())!=1: return false
+	if lo_defects_decode(s:b"defect=[",edit events:events.as_mut_slice(),edit text:text.as_mut_slice(),edit rows:rows.as_mut_slice(),edit dst:dst.as_mut_slice(),edit fields:fields.as_mut_slice())>=0: return false
+	if lo_defects_decode(s:b"[[defect]]",edit events:events.as_mut_slice(),edit text:text.as_mut_slice(),edit rows:rows.as_mut_slice(),edit dst:dst.as_mut_slice(),edit fields:fields.as_mut_slice())>=0: return false
+	return true
+
+pub fn test_lo_defects_hash() -> bool:
+	var dst:FixedArray[u8,64]=fixed_new()
+	if lo_defects_digest(data:b"abc",edit dst:dst.as_mut_slice())!=64: return false
+	return dst.as_slice().eq_at(0,b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+
+pub fn test_lo_defects_fence() -> bool:
+	var dst:FixedArray[u8,180]=fixed_new()
+	var span:FixedArray[u64,1]=fixed_new()
+	if lo_defects_identity(revision:b"  abc\n",tree:b"xy",expected:b"",committed:b"xy\r\n",initial:true,edit span:span.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	if span[0]!=0x200000003: return false
+	if lo_defects_identity(revision:b"abc",tree:b"xy",expected:b"",committed:b"xyz",initial:true,edit span:span.as_mut_slice(),edit dst:dst.as_mut_slice())==0: return false
+	if not dst.as_slice().eq_at(0,b"the working tree differs from abc; "): return false
+	if lo_defects_identity(revision:b"abc",tree:b"xy",expected:b"abc",committed:b"xy",initial:false,edit span:span.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	if lo_defects_identity(revision:b"abc",tree:b"xy",expected:b"abc",committed:b"xz",initial:false,edit span:span.as_mut_slice(),edit dst:dst.as_mut_slice())==0: return false
+	if lo_defects_identity(revision:b"abd",tree:b"xy",expected:b"abc",committed:b"xy",initial:false,edit span:span.as_mut_slice(),edit dst:dst.as_mut_slice())==0: return false
+	return lo_defects_identity(revision:b"\xff",tree:b"",expected:b"",committed:b"",initial:true,edit span:span.as_mut_slice(),edit dst:dst.as_mut_slice())==LO_DEFECTS_ABSENT
+
+pub fn test_lo_defects_destination() -> bool:
+	var dst:FixedArray[u8,180]=fixed_new()
+	for flags in 0..<8:
+		let n=lo_defects_path(platform:b"iphone",file:b"file",flags:,edit dst:dst.as_mut_slice())
+		if flags>=4:
+			if n!=4 or not dst.as_slice().eq_at(0,b"file"): return false
+		else if flags>=2:
+			if n!=30 or not dst.as_slice().eq_at(0,b"target/defects/candidate.jsonl"): return false
+		else if flags==1:
+			if n!=27 or not dst.as_slice().eq_at(0,b"target/defects/iphone.jsonl"): return false
+		else:
+			if n!=27 or not dst.as_slice().eq_at(0,b"target/defects/active.jsonl"): return false
+	var errors:FixedArray[u64,2]=fixed_new()
+	errors[0]=1
+	errors[1]=0x100000001
+	if lo_defects_issues(errors:errors.as_slice(),text:b"ab",filtered:true,count:0,edit dst:dst.as_mut_slice())==0: return false
+	if not dst.as_slice().eq_at(0,b"correct the table before selecting rows: a; b"): return false
+	if lo_defects_io(kind:2,path:b"p",reason:b"e",edit dst:dst.as_mut_slice())==0: return false
+	return dst.as_slice().eq_at(0,b"write defect record p: e; use a fresh --record file")
+
+pub fn test_lo_defects_table_io() -> bool:
+	var dst:FixedArray[u8,48]=fixed_new()
+	if lo_defects_io(kind:1,path:b"",reason:b"e",edit dst:dst.as_mut_slice())!=23: return false
+	return dst.as_slice().eq_at(0,b"defects/defects.toml: e")

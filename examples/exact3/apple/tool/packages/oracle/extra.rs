@@ -65,3 +65,29 @@ fn nested(mut schema:exact_module_schema::ModuleSchema){
         schema.operations[0].result=Unit;
     }
 }
+
+// Both writers reach the depth stop through an optional self edge.
+fn recursive(mut schema:exact_module_schema::ModuleSchema){
+    use exact_module_schema::{ShapeDecl,TypeRef::*};
+    let mut x=schema.views[0].props[0].clone();
+    x.name="x".into();
+    x.ty=Bytes{max_bytes:None};
+    let mut a=x.clone();
+    a.name="a".into();
+    a.ty=Option{inner:Box::new(Named{name:"A".into()})};
+    a.optional=true;
+    schema.shapes=vec![ShapeDecl{name:"A".into(),fields:vec![x.clone(),a],doc:Default::default()}];
+    x.name="f".into();
+    x.ty=Named{name:"A".into()};
+    schema.operations[0].args=vec![x.clone()];
+    schema.views[0].props=vec![x.clone()];
+    schema.views[0].commands[0].args=vec![x];
+    let bytes=super::schema::schema_bytes(&schema,"LocalFirst","First");
+    let mut v=std::string::String::new();
+    calls::adapter(&schema,"LocalFirst","First",&mut v);
+    assert!(v.contains(r#".record(["f": .record(["x": .bytes])])"#),"{v}");
+    emit("adapter",0,&bytes,v.as_bytes());
+    v.clear();
+    super::views::emit(&schema,"LocalFirst","First",&mut v);
+    emit("views",0,&bytes,v.as_bytes());
+}

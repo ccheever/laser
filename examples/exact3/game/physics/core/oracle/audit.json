@@ -1,12 +1,25 @@
 {
   "types.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "f634858d69f50a2ab9a8c74bf753e5b26823368d566e369199abd055393d6140",
+      "trials": [
+        "7556fb42a1817a1ace47241030b5d225fc7712c4d9b8b7df97da38942185b113"
+      ]
+    },
+    "inputs_sha256": "6fd6335438189e6d9d928a564ed30b40699d368edd8be43a121d98e590145533",
     "command": [
       "kmutate",
       "types.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py types.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py types.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -19,19 +32,31 @@
       "$S/mutation-audit/types.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: types.lsrk: 0 possible faults, trying 0; unchanged copy passed in 0 s\nkmutate: types.lsrk: 0 seeded, 0 refused, 0 timed out, 0 SURVIVED\n",
-    "rows": [],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "9d661b9485c46d89dc9304d7b8be3a975253313407b57e36c65a2dc5ca91e242"
+    "output": "kmutate: types.lsrk: 0 possible faults, trying 0; unchanged copy passed in 1 s\nkmutate: types.lsrk: 0 seeded, 0 refused, 0 timed out, 0 SURVIVED\nkmutate: types.lsrk: the fast command refused 0; the whole command ran on the other 0\n",
+    "rows": []
   },
   "math.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "54a04218a1f89547eaf54a7f7ceb86909662efafd462ed09b0001cb2beebaff8",
+      "trials": [
+        "5729190fbdd99f09f45cf72f15c93cdd1a6fb25063a41f5d1ea0fc57e8c9e0c5",
+        "1b626207e7374d371ca765e634608eaceeafe5388a9935cd16aa9b64ab842566"
+      ]
+    },
+    "inputs_sha256": "bdc8bec5bce976acaf7f079730da322963b5e2d656fa2cdb7ca1e7c4f7a13642",
     "command": [
       "kmutate",
       "math.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py math.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py math.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -44,7 +69,7 @@
       "$S/mutation-audit/math.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: math.lsrk: 390 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: math.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "output": "kmutate: math.lsrk: 390 possible faults, trying 40; unchanged copy passed in 2 s\nkmutate: math.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: math.lsrk: the fast command refused 40; the whole command ran on the other 0\n",
     "rows": [
       {
         "file": "math.lsrk",
@@ -63,7 +88,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "return f32_to_bits(small*PC_HALF)!=0 and f32_to_bits(half*PC_TWO)==0x00800000"
       },
       {
@@ -73,7 +98,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "return f32_to_bits(small*PC_HALF)!=0 and f32_to_bits(half*PC_TWO)==0x00800000"
       },
       {
@@ -83,7 +108,7 @@
         "was": "first==PC_ZERO",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if first==PC_ZERO: first=q.z"
       },
       {
@@ -93,7 +118,7 @@
         "was": "first<PC_ZERO",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if first<PC_ZERO: sign=-PC_ONE"
       },
       {
@@ -103,7 +128,7 @@
         "was": "<=",
         "became": "<",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if gm_abs(squared-PC_ONE)<=f32_from_bits(0x35000000): return q"
       },
       {
@@ -113,7 +138,7 @@
         "was": "<=",
         "became": "<",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if gm_abs(speed)<=rest and mass>PC_ZERO and decay>PC_ZERO:"
       },
       {
@@ -123,7 +148,7 @@
         "was": "raw<bound",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if raw<bound:"
       },
       {
@@ -133,7 +158,7 @@
         "was": "PC_IEEE_ZERO",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if PC_IEEE_ZERO: return f32_from_bits(f32_to_bits(raw)&f32_to_bits(bound))"
       },
       {
@@ -143,7 +168,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "return gm_finite(c.mass_scale) and gm_finite(c.impulse_scale) and gm_finite(c.bias_rate)"
       },
       {
@@ -163,7 +188,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not gm_finite(length): return 1"
       },
       {
@@ -173,7 +198,7 @@
         "was": "not pc_soft_finite(pc_soft_coeffs_compute(h:, hz:, damping:))",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not pc_soft_finite(pc_soft_coeffs_compute(h:, hz:, damping:)): return 4"
       },
       {
@@ -193,7 +218,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if gm_abs(g.y)>=gm_abs(g.z):"
       },
       {
@@ -203,7 +228,7 @@
         "was": "gm_abs(g.y)>=gm_abs(g.z)",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if gm_abs(g.y)>=gm_abs(g.z):"
       },
       {
@@ -213,7 +238,7 @@
         "was": "d==PC_ZERO",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if d==PC_ZERO:"
       },
       {
@@ -223,7 +248,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if bucket < -end or bucket>=end: return 6"
       },
       {
@@ -233,7 +258,7 @@
         "was": "i>=q_at and i<q_at+4",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if i>=q_at and i<q_at+4: return 2"
       },
       {
@@ -243,7 +268,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if i>=q_at and i<q_at+4: return 2"
       },
       {
@@ -253,7 +278,7 @@
         "was": "pc_check_subnormals(small: pc_f(src:, i: 0), half: pc_f(src:, i: 1))",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if pc_check_subnormals(small: pc_f(src:, i: 0), half: pc_f(src:, i: 1)): return 0"
       },
       {
@@ -263,7 +288,7 @@
         "was": "op==4",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==4: return pc_check_values(src:, edit dst:, count: 4, q_at: 0)"
       },
       {
@@ -273,7 +298,7 @@
         "was": "op==4",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==4: return pc_check_values(src:, edit dst:, count: 4, q_at: 0)"
       },
       {
@@ -283,7 +308,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==4: return pc_check_values(src:, edit dst:, count: 4, q_at: 0)"
       },
       {
@@ -293,7 +318,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==5: return pc_check_values(src:, edit dst:, count: 10, q_at: 3)"
       },
       {
@@ -303,7 +328,7 @@
         "was": "op==6",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==6: return pc_put_q(edit dst:, i: 0, q: pc_orthonormal(pc_quat(src:, i: 0)))"
       },
       {
@@ -313,7 +338,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==7: return pc_put_q(edit dst:, i: 0, q: pc_rotation_about_axis(axis: pc_vec(src:, i: 0), angle: pc_f(src:, i: 3)))"
       },
       {
@@ -323,7 +348,7 @@
         "was": "op==10 or op==11 or op==12",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==10 or op==11 or op==12:"
       },
       {
@@ -333,7 +358,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==10 or op==11 or op==12:"
       },
       {
@@ -343,7 +368,7 @@
         "was": "op==10 or op==11 or op==12",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==10 or op==11 or op==12:"
       },
       {
@@ -353,7 +378,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==10 or op==11 or op==12:"
       },
       {
@@ -363,7 +388,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==10 or op==11 or op==12:"
       },
       {
@@ -373,7 +398,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if a!=a or b!=b: return 8"
       },
       {
@@ -383,7 +408,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==10:"
       },
       {
@@ -393,7 +418,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==13:"
       },
       {
@@ -403,7 +428,7 @@
         "was": "op==14",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==14:"
       },
       {
@@ -413,7 +438,7 @@
         "was": "op==15",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==15:"
       },
       {
@@ -423,7 +448,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==16 or op==17:"
       },
       {
@@ -433,7 +458,7 @@
         "was": "op==17",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==17:"
       },
       {
@@ -443,21 +468,32 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "dst[0]=f32_to_bits(pc_contact_bias(raw: a, cap: b, held: c, mass: d, decay: e, speed: f, rest: g, swept: src[7]!=0))"
       }
-    ],
-    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "inputs_sha256": "ce814950fafb90ca52363b61066902b6c09c561ff76ad9efee9690e86d7f635e"
+    ]
   },
   "admission.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "ff68011c86bd1017b0f3708281e4047eaabdfe3ebb87da405b32082bae3eb9d4",
+      "trials": [
+        "8db00d52d2a1a1062f02ec9ec3fe5667b5af7f742a9f8dad0fb897a7ebaa0fe8"
+      ]
+    },
+    "inputs_sha256": "771400aad1aa04d5c1fa1017028599dba849db1af2141f44ba89d1db5c9be9f1",
     "command": [
       "kmutate",
       "admission.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py admission.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py admission.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -470,7 +506,7 @@
       "$S/mutation-audit/admission.tsv"
     ],
     "exit": 1,
-    "output": "kmutate: admission.lsrk: 371 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: admission.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED admission.lsrk:120  `>` -> `>=`   if relaxed>n: n=relaxed\n",
+    "output": "kmutate: admission.lsrk: 371 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: admission.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: admission.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED admission.lsrk:120  `>` -> `>=`   if relaxed>n: n=relaxed\n",
     "rows": [
       {
         "file": "admission.lsrk",
@@ -489,7 +525,7 @@
         "was": "stride>((~as_u64(0))-used)/count",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if stride>((~as_u64(0))-used)/count: return 1"
       },
       {
@@ -509,7 +545,7 @@
         "was": "required>as_u64(limit)",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if required>as_u64(limit): return 2"
       },
       {
@@ -519,7 +555,7 @@
         "was": "required>as_u64(limit)",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if required>as_u64(limit): return 2"
       },
       {
@@ -529,7 +565,7 @@
         "was": ">",
         "became": ">=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if required>as_u64(limit): return 2"
       },
       {
@@ -539,7 +575,7 @@
         "was": "n>4294967295",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if n>4294967295: return 4294967295"
       },
       {
@@ -559,7 +595,7 @@
         "was": "src[15]==0",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if src[15]==0: return 11"
       },
       {
@@ -569,7 +605,7 @@
         "was": "src[15]==0",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if src[15]==0: return 11"
       },
       {
@@ -579,7 +615,7 @@
         "was": "err!=0",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if err!=0: return err"
       },
       {
@@ -599,7 +635,7 @@
         "was": "sub==0",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if sub==0: return 13"
       },
       {
@@ -609,7 +645,7 @@
         "was": "sub>src[6]",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if sub>src[6]: return pc_excess(code: 14, required: sub, limit: src[6], edit dst:)"
       },
       {
@@ -619,7 +655,7 @@
         "was": ">",
         "became": ">=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if sub>src[6]: return pc_excess(code: 14, required: sub, limit: src[6], edit dst:)"
       },
       {
@@ -629,7 +665,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if h==zero: return 15"
       },
       {
@@ -639,7 +675,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not gm_finite(max_hz): max_hz=f32_from_bits(0x7f7fffff)"
       },
       {
@@ -659,7 +695,7 @@
         "was": ">",
         "became": ">=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not gm_finite(hz) or hz<=zero or hz>max_hz:"
       },
       {
@@ -669,7 +705,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not gm_finite(hz) or hz<=zero or hz>max_hz:"
       },
       {
@@ -679,7 +715,7 @@
         "was": "not gm_finite(hz) or hz<=zero or hz>max_hz",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not gm_finite(hz) or hz<=zero or hz>max_hz:"
       },
       {
@@ -689,7 +725,7 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not gm_finite(value) or value<zero: return i-1"
       },
       {
@@ -699,7 +735,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not gm_finite(value) or value<zero: return i-1"
       },
       {
@@ -709,7 +745,7 @@
         "was": "not pc_soft_finite(pc_soft_coeffs_compute(h:, hz:, damping: pc_f(src:, i: 18)))",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not pc_soft_finite(pc_soft_coeffs_compute(h:, hz:, damping: pc_f(src:, i: 18))): return 23"
       },
       {
@@ -719,7 +755,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not pc_soft_finite(pc_soft_coeffs_compute(h:, hz:, damping: pc_f(src:, i: 18))): return 23"
       },
       {
@@ -729,7 +765,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if n==0: return 24"
       },
       {
@@ -739,7 +775,7 @@
         "was": "relaxed>n",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if relaxed>n: n=relaxed"
       },
       {
@@ -760,7 +796,7 @@
         "was": "n>src[7]",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if n>src[7]: return pc_excess(code: 25, required: n, limit: src[7], edit dst:)"
       },
       {
@@ -780,7 +816,7 @@
         "was": "src[27]==0 or src[27]>65535",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if src[27]==0 or src[27]>65535: return 27"
       },
       {
@@ -790,7 +826,7 @@
         "was": "op==20",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==20: return pc_limits_default(edit dst:)"
       },
       {
@@ -830,7 +866,7 @@
         "was": "op==23",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==23: return pc_limits_validate(src)"
       },
       {
@@ -840,7 +876,7 @@
         "was": "op==24",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==24: return pc_physics_config_validate(src:, edit dst:)"
       },
       {
@@ -850,7 +886,7 @@
         "was": "op==24",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==24: return pc_physics_config_validate(src:, edit dst:)"
       },
       {
@@ -860,7 +896,7 @@
         "was": "not pc_capacity(required:, limit:)",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not pc_capacity(required:, limit:): tag=PC_CAPACITY"
       },
       {
@@ -870,21 +906,33 @@
         "was": "not pc_capacity(required:, limit:)",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not pc_capacity(required:, limit:): tag=PC_CAPACITY"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "c80a4770c29e5e6f50aebfd6f9dfee15044b71fbb7f3f6d9ffbd1a7eaf2a21b9"
+    ]
   },
   "lanes.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "0994f2f570c9b26da997028dcae9be8d33aa8ce6762c89b3640e343cde19d2ab",
+      "trials": [
+        "749847ff18c4b20ff07b0f2ac0041384b57fb5eb331b1444acf094a7fc1fa9cd",
+        "058c17b08d3d8fb66e1100482dc32223dd0c8da41c64d024bc116165aa9bfccd"
+      ]
+    },
+    "inputs_sha256": "fc1b44fe468382642703623f94150ea2b838c090a7e791f4f1bae739472057e4",
     "command": [
       "kmutate",
       "lanes.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py lanes.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py lanes.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -897,7 +945,7 @@
       "$S/mutation-audit/lanes.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: lanes.lsrk: 179 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: lanes.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "output": "kmutate: lanes.lsrk: 179 possible faults, trying 40; unchanged copy passed in 3 s\nkmutate: lanes.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: lanes.lsrk: the fast command refused 40; the whole command ran on the other 0\n",
     "rows": [
       {
         "file": "lanes.lsrk",
@@ -1006,7 +1054,7 @@
         "was": "op==36",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==36: return pc_mask(a>=b)"
       },
       {
@@ -1076,7 +1124,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==40: return x&y"
       },
       {
@@ -1186,7 +1234,7 @@
         "was": "op==47",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "if op==47: return pc_mask(x!=0)"
       },
       {
@@ -1236,7 +1284,7 @@
         "was": "op==51",
         "became": "true",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "1",
         "source": "if op==51:"
       },
       {
@@ -1299,18 +1347,29 @@
         "seconds": "1",
         "source": "dst[i]=f32_to_bits(pc_contact_bias(raw: pc_f(src:, i:), cap: pc_f(src:, i: i+4), held: pc_f(src:, i: i+8), mass: pc_f(src:, i: i+12), decay: pc_f(src:, i: i+16), speed: pc_f(src:, i: i+20), rest: pc_f(src:, i: i+24), swept: src[i+28]!=0))"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "eb19c3d2c4caf70ee4ea47b5a8a441a1a1dd7fe40d931877b612139b84264c8b"
+    ]
   },
   "batches.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "72f36ae74a9f7a507c0c48e5062d6427b0a51b5586383aa2def067ed708a2b12",
+      "trials": [
+        "27469f48bfedab546d56053436011c86cfba68679ec13c5ca7640bdd4cb2e057"
+      ]
+    },
+    "inputs_sha256": "1373cdeb4432a5a6c0e120b7bdd8045d1c926203baf12d6027d4956395be0da5",
     "command": [
       "kmutate",
       "batches.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py batches.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py batches.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -1323,7 +1382,7 @@
       "$S/mutation-audit/batches.tsv"
     ],
     "exit": 1,
-    "output": "kmutate: batches.lsrk: 244 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: batches.lsrk: 40 seeded, 37 refused, 0 timed out, 3 SURVIVED\n  SURVIVED batches.lsrk:6  `>` -> `>=`   if bodies>count: return as_u64(bodies)+%as_u64(count)\n  SURVIVED batches.lsrk:98  `<` -> `<=`   if grown<4: grown=4\n  SURVIVED batches.lsrk:99  `<` -> `<=`   if grown<n: grown=n\n",
+    "output": "kmutate: batches.lsrk: 244 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: batches.lsrk: 40 seeded, 37 refused, 0 timed out, 3 SURVIVED\nkmutate: batches.lsrk: the fast command refused 37; the whole command ran on the other 3\n  SURVIVED batches.lsrk:6  `>` -> `>=`   if bodies>count: return as_u64(bodies)+%as_u64(count)\n  SURVIVED batches.lsrk:98  `<` -> `<=`   if grown<4: grown=4\n  SURVIVED batches.lsrk:99  `<` -> `<=`   if grown<n: grown=n\n",
     "rows": [
       {
         "file": "batches.lsrk",
@@ -1343,7 +1402,7 @@
         "was": "bodies>count",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if bodies>count: return as_u64(bodies)+%as_u64(count)"
       },
       {
@@ -1393,7 +1452,7 @@
         "was": ">",
         "became": ">=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if pc_batch_scratch(bodies:, count:)>as_u64(tmp.len): return 2"
       },
       {
@@ -1403,7 +1462,7 @@
         "was": "pc_batch_scratch(bodies:, count:)>as_u64(tmp.len)",
         "became": "false",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "if pc_batch_scratch(bodies:, count:)>as_u64(tmp.len): return 2"
       },
       {
@@ -1443,7 +1502,7 @@
         "was": "seed",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if seed:"
       },
       {
@@ -1453,7 +1512,7 @@
         "was": "seed",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if seed:"
       },
       {
@@ -1483,7 +1542,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "3",
         "source": "if id>=count: return 1"
       },
       {
@@ -1493,7 +1552,7 @@
         "was": "row>=count",
         "became": "true",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "if row>=count: return 1"
       },
       {
@@ -1503,7 +1562,7 @@
         "was": "a!=0xffffffff",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if a!=0xffffffff:"
       },
       {
@@ -1513,7 +1572,7 @@
         "was": "a!=0xffffffff",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "2",
         "source": "if a!=0xffffffff:"
       },
       {
@@ -1543,7 +1602,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if b!=0xffffffff:"
       },
       {
@@ -1553,7 +1612,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if b>=bodies: return 1"
       },
       {
@@ -1563,7 +1622,7 @@
         "was": "b>=bodies",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if b>=bodies: return 1"
       },
       {
@@ -1633,7 +1692,7 @@
         "was": "next>batches",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if next>batches: batches=next"
       },
       {
@@ -1643,7 +1702,7 @@
         "was": "n<=prior",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if n<=prior: return prior"
       },
       {
@@ -1653,7 +1712,7 @@
         "was": "<=",
         "became": "<",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if n<=prior: return prior"
       },
       {
@@ -1673,7 +1732,7 @@
         "was": "<",
         "became": "<=",
         "result": "SURVIVED",
-        "seconds": "0",
+        "seconds": "2",
         "source": "if grown<4: grown=4",
         "equivalence": "The new branch only assigns 4 to an existing 4."
       },
@@ -1715,7 +1774,7 @@
         "was": "index>=b.count",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if index>=b.count: return 0xffffffffffffffff"
       },
       {
@@ -1728,20 +1787,29 @@
         "seconds": "0",
         "source": "if index>=b.count: return 0xffffffffffffffff"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "2abc48b48dc98db24696cb4ecd69ea9d19a43cb64e415f3f4d682c4627a4d9b4"
+    ]
   },
   "wide.lsrk": {
     "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "inputs_sha256": "78315f67165a0c6508ba2ec2047bf872518c1750ad1b123cd90d48a4a5a3c8c2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "92ce07c9a9e561913e8edc952c95f2707b6d9491316e1316dbd70fc577601be6",
+      "trials": [
+        "349bf6602daa9699d774db66446cc71712070d4cb6c71395b23bbb11b07444f9"
+      ]
+    },
+    "inputs_sha256": "da54cb91e48432634a7cc34e1db844895e0dc6daef1e5a303e72e4c10718ed7c",
     "command": [
       "kmutate",
       "wide.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py wide.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py wide.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -1754,7 +1822,7 @@
       "$S/mutation-audit/wide.tsv"
     ],
     "exit": 1,
-    "output": "kmutate: wide.lsrk: 149 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: wide.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED wide.lsrk:100  `(bits&0x7fffffff)==0` -> `false`   if (bits&0x7fffffff)==0: return f32_from_bits(0x80000001)\n",
+    "output": "kmutate: wide.lsrk: 149 possible faults, trying 40; unchanged copy passed in 2 s\nkmutate: wide.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: wide.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED wide.lsrk:100  `(bits&0x7fffffff)==0` -> `false`   if (bits&0x7fffffff)==0: return f32_from_bits(0x80000001)\n",
     "rows": [
       {
         "file": "wide.lsrk",
@@ -1783,7 +1851,7 @@
         "was": "d==0.0",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if d==0.0: return pc_point_zero()"
       },
       {
@@ -1803,7 +1871,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if gm_v3_eq(a: centre, b: gm_v3_zero()) or gm_q_eq(a: start.q, b: end):"
       },
       {
@@ -1843,7 +1911,7 @@
         "was": ">",
         "became": ">=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if b>a or a!=a: return b"
       },
       {
@@ -1853,7 +1921,7 @@
         "was": "b>a or a!=a",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if b>a or a!=a: return b"
       },
       {
@@ -1873,7 +1941,7 @@
         "was": "not pc_point_eq(a: d, b: pc_point_zero())",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not pc_point_eq(a: d, b: pc_point_zero()):"
       },
       {
@@ -1883,7 +1951,7 @@
         "was": "f32_to_f64(rounded)>value",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if f32_to_f64(rounded)>value:"
       },
       {
@@ -1913,7 +1981,7 @@
         "was": "(bits&0x7fffffff)==0",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if (bits&0x7fffffff)==0: return f32_from_bits(0x80000001)"
       },
       {
@@ -1923,7 +1991,7 @@
         "was": "(bits&0x7fffffff)==0",
         "became": "false",
         "result": "SURVIVED",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if (bits&0x7fffffff)==0: return f32_from_bits(0x80000001)",
         "equivalence": "A rounded zero strictly above its input is negative zero. The following sign arm increments 0x80000000 to 0x80000001, exactly the same result."
       },
@@ -1944,7 +2012,7 @@
         "was": "x<0.0",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if x<0.0: return -x"
       },
       {
@@ -1954,7 +2022,7 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if x<0.0: return -x"
       },
       {
@@ -1974,7 +2042,7 @@
         "was": ">",
         "became": ">=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if pc_abs64(v.y)>largest:"
       },
       {
@@ -2004,7 +2072,7 @@
         "was": "i==0",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if i==0: a.x=pc_sign(v.x)"
       },
       {
@@ -2024,7 +2092,7 @@
         "was": "i==2",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if i==2: a.z=pc_sign(v.z)"
       },
       {
@@ -2034,7 +2102,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if i==2: a.z=pc_sign(v.z)"
       },
       {
@@ -2044,7 +2112,7 @@
         "was": "upper",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "if upper: return f32_to_f64(-pc_lower(-x))"
       },
       {
@@ -2064,7 +2132,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not anchor.translating: d=pc_rotate_unit(q: pose.q, v: d)"
       },
       {
@@ -2074,7 +2142,7 @@
         "was": "pc_excess_at(base: anchor.gap, depth:, d: pc_point_dot(a: error, b: n))==0.0",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if pc_excess_at(base: anchor.gap, depth:, d: pc_point_dot(a: error, b: n))==0.0: return point"
       },
       {
@@ -2104,7 +2172,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "let q=PcPoint(x: pc_corner(x: ideal.x, upper: (mask&1)!=0), y: pc_corner(x: ideal.y, upper: (mask&2)!=0), z: pc_corner(x: ideal.z, upper: (mask&4)!=0))"
       },
       {
@@ -2134,7 +2202,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if excess<best or (excess==best and squared<distance):"
       },
       {
@@ -2144,7 +2212,7 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if excess<best or (excess==best and squared<distance):"
       },
       {
@@ -2160,13 +2228,26 @@
     ]
   },
   "boundary.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "4bf3e1728b2b5ffd1e04932644eb8add76a0e7c86c19d5ffd2a67e11e6c3d51d",
+      "trials": [
+        "ef8656fb832eff6d145970af146d5ff9ceaf35a52e667c4a304c42d9fc57049c"
+      ]
+    },
+    "inputs_sha256": "7fb8f666da6103adcfe6bd8fd607e5ea8c8a1e8041e458dd8bc0d599f4a89098",
     "command": [
       "kmutate",
       "boundary.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py boundary.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py boundary.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -2179,26 +2260,16 @@
       "$S/mutation-audit/boundary.tsv"
     ],
     "exit": 1,
-    "output": "kmutate: boundary.lsrk: 309 possible faults, trying 40; unchanged copy passed in 2 s\nkmutate: boundary.lsrk: 40 seeded, 38 refused, 0 timed out, 2 SURVIVED\n  SURVIVED boundary.lsrk:8  `<` -> `<=`   if a<b:\n  SURVIVED boundary.lsrk:27  `>` -> `>=`   if bodies>total: total=bodies\n",
+    "output": "kmutate: boundary.lsrk: 373 possible faults, trying 40; unchanged copy passed in 33 s\nkmutate: boundary.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: boundary.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED boundary.lsrk:90  `<` -> `<=`   left=x<y\n",
     "rows": [
       {
         "file": "boundary.lsrk",
         "line": "7",
         "class": "1",
-        "was": "a==b",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if a==b: return false"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "7",
-        "class": "1",
-        "was": "a==b",
+        "was": "false",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "5",
         "source": "if a==b: return false"
       },
       {
@@ -2206,21 +2277,40 @@
         "line": "8",
         "class": "1",
         "was": "a<b",
-        "became": "false",
+        "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "8",
         "source": "if a<b:"
       },
       {
         "file": "boundary.lsrk",
-        "line": "8",
+        "line": "18",
         "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "SURVIVED",
-        "seconds": "1",
-        "source": "if a<b:",
-        "equivalence": "The equality case returns false before the sort comparison."
+        "was": "low>=high",
+        "became": "true",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if low>=high: return 0xffffffffffffffff"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if low>=high: return 0xffffffffffffffff"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "20",
+        "class": "1",
+        "was": "required>as_u64(slots)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if required>as_u64(slots): return required"
       },
       {
         "file": "boundary.lsrk",
@@ -2229,29 +2319,28 @@
         "was": "not islands",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "5",
+        "source": "if not islands: return span*4"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "4",
         "source": "if not islands: return span*4"
       },
       {
         "file": "boundary.lsrk",
         "line": "27",
         "class": "1",
-        "was": ">",
-        "became": ">=",
-        "result": "SURVIVED",
-        "seconds": "0",
-        "source": "if bodies>total: total=bodies",
-        "equivalence": "When bodies equals total the extra assignment leaves total unchanged."
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "32",
-        "class": "1",
-        "was": "max_index>=16384 or n>4294967295",
-        "became": "true",
+        "was": "bodies>total",
+        "became": "false",
         "result": "refused",
-        "seconds": "1",
-        "source": "if max_index>=16384 or n>4294967295: return 0"
+        "seconds": "4",
+        "source": "if bodies>total: total=bodies"
       },
       {
         "file": "boundary.lsrk",
@@ -2260,28 +2349,28 @@
         "was": "max_index>=16384 or n>4294967295",
         "became": "false",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "4",
         "source": "if max_index>=16384 or n>4294967295: return 0"
       },
       {
         "file": "boundary.lsrk",
-        "line": "33",
+        "line": "32",
+        "class": "1",
+        "was": "max_index>=16384 or n>4294967295",
+        "became": "true",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if max_index>=16384 or n>4294967295: return 0"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "32",
         "class": "1",
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "1",
-        "source": "if as_u64(max_index)>=(n<<2): return 0"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "33",
-        "class": "1",
-        "was": "as_u64(max_index)>=(n<<2)",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if as_u64(max_index)>=(n<<2): return 0"
+        "seconds": "4",
+        "source": "if max_index>=16384 or n>4294967295: return 0"
       },
       {
         "file": "boundary.lsrk",
@@ -2290,128 +2379,109 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "13",
         "source": "if n>dst.len or (src.len!=0 and src.len!=n): return false"
       },
       {
         "file": "boundary.lsrk",
         "line": "42",
         "class": "1",
-        "was": "!=",
-        "became": "==",
+        "was": "or",
+        "became": "and",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "5",
         "source": "if n>dst.len or (src.len!=0 and src.len!=n): return false"
       },
       {
         "file": "boundary.lsrk",
-        "line": "46",
-        "class": "1",
-        "was": "src.len!=0",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if src.len!=0: i=src[j]"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "46",
-        "class": "1",
-        "was": "src.len!=0",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if src.len!=0: i=src[j]"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "47",
-        "class": "1",
-        "was": ">=",
-        "became": ">",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if i>=n: return false"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "58",
-        "class": "1",
-        "was": "src.len!=0",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if src.len!=0: i=src[j]"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "69",
-        "class": "1",
-        "was": "false",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if width==0 or key>width: return false"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "69",
-        "class": "1",
-        "was": "width==0 or key>width",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if width==0 or key>width: return false"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "70",
-        "class": "1",
-        "was": "n>data.len/width or n>tmp.len/width",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if n>data.len/width or n>tmp.len/width: return false"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "70",
-        "class": "1",
-        "was": "false",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if n>data.len/width or n>tmp.len/width: return false"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "79",
-        "class": "1",
-        "was": "run<n-%mid",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if run<n-%mid: hi=mid+%run"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "86",
+        "line": "56",
         "class": "1",
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "0",
-        "source": "for j in 0..<key:"
+        "seconds": "2",
+        "source": "for j in 0..<n:"
       },
       {
         "file": "boundary.lsrk",
-        "line": "101",
+        "line": "69",
         "class": "1",
-        "was": "run>=n-%run",
+        "was": "false",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
-        "source": "if run>=n-%run: break"
+        "seconds": "5",
+        "source": "if width==0 or key>width: return false"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "70",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if n>data.len/width or n>tmp.len/width: return false"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "70",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if n>data.len/width or n>tmp.len/width: return false"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "73",
+        "class": "1",
+        "was": "run<n",
+        "became": "false",
+        "result": "refused",
+        "seconds": "4",
+        "source": "while run<n:"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "75",
+        "class": "1",
+        "was": "lo<n",
+        "became": "false",
+        "result": "refused",
+        "seconds": "4",
+        "source": "while lo<n:"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "85",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "4",
+        "source": "left=true"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "89",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if x!=y:"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "90",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "SURVIVED",
+        "seconds": "15",
+        "source": "left=x<y",
+        "equivalence": "The comparison is guarded by x!=y. These unsigned words have a total order."
       },
       {
         "file": "boundary.lsrk",
@@ -2420,18 +2490,8 @@
         "was": "true",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "5",
         "source": "return true"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "108",
-        "class": "1",
-        "was": "not pc_merge_rows(edit data:, edit tmp:, n:, width: 4, key: 4)",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if not pc_merge_rows(edit data:, edit tmp:, n:, width: 4, key: 4): return 0xffffffff"
       },
       {
         "file": "boundary.lsrk",
@@ -2440,27 +2500,37 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "5",
         "source": "if not pc_merge_rows(edit data:, edit tmp:, n:, width: 4, key: 4): return 0xffffffff"
       },
       {
         "file": "boundary.lsrk",
-        "line": "111",
+        "line": "110",
         "class": "1",
-        "was": ">",
-        "became": ">=",
+        "was": "<",
+        "became": "<=",
         "result": "refused",
         "seconds": "1",
-        "source": "var same=used>0"
+        "source": "for i in 0..<n:"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "113",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "for j in 0..<4:"
       },
       {
         "file": "boundary.lsrk",
         "line": "114",
         "class": "1",
-        "was": "data[i*%4+%j]!=data[(used-%1)*%4+%j]",
-        "became": "false",
+        "was": "!=",
+        "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "4",
         "source": "if data[i*%4+%j]!=data[(used-%1)*%4+%j]: same=false"
       },
       {
@@ -2470,28 +2540,18 @@
         "was": "not same",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "5",
         "source": "if not same:"
       },
       {
         "file": "boundary.lsrk",
-        "line": "115",
+        "line": "129",
         "class": "1",
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if not same:"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "128",
-        "class": "1",
-        "was": "h.action==1",
+        "was": "not less",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
-        "source": "if h.action==1:"
+        "seconds": "6",
+        "source": "if not less: h.b=h.a"
       },
       {
         "file": "boundary.lsrk",
@@ -2500,101 +2560,132 @@
         "was": "h.action==2 and less",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "4",
         "source": "if h.action==2 and less:"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "137",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
-        "seconds": "1",
-        "source": "var sift=h.action==3 or h.action==4"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "137",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "1",
-        "source": "var sift=h.action==3 or h.action==4"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "137",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "var sift=h.action==3 or h.action==4"
-      },
-      {
-        "file": "boundary.lsrk",
-        "line": "138",
-        "class": "1",
-        "was": "true",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "while true:"
       },
       {
         "file": "boundary.lsrk",
         "line": "139",
         "class": "1",
-        "was": "not",
-        "became": "(removed)",
+        "was": "not sift",
+        "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "4",
         "source": "if not sift:"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "140",
+        "class": "1",
+        "was": "h.build==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if h.build==0:"
       },
       {
         "file": "boundary.lsrk",
         "line": "141",
         "class": "1",
         "was": "h.end<=1",
-        "became": "true",
+        "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "4",
         "source": "if h.end<=1: return 0"
       },
       {
         "file": "boundary.lsrk",
         "line": "151",
         "class": "1",
-        "was": "h.root<h.end/2",
-        "became": "true",
+        "was": "<",
+        "became": "<=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "4",
         "source": "if h.root<h.end/2:"
       },
       {
         "file": "boundary.lsrk",
-        "line": "153",
+        "line": "196",
         "class": "1",
-        "was": "child+1<h.end",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if end>0 and keys[end-1]==id:"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "200",
+        "class": "1",
+        "was": "i<length",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
-        "source": "if child+1<h.end:"
+        "seconds": "4",
+        "source": "while i<length:"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "218",
+        "class": "1",
+        "was": "issued<old",
+        "became": "false",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if issued<old: return 1"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "218",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if issued<old: return 1"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "219",
+        "class": "1",
+        "was": "issued-old<fresh",
+        "became": "false",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if issued-old<fresh: return 2"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "219",
+        "class": "1",
+        "was": "issued-old<fresh",
+        "became": "true",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if issued-old<fresh: return 2"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "2a5bb22d4d9d13365a2f2a4e93f461a6a4b12187b983cdc154562a3c11c0b849"
+    ]
   },
   "state.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "4c4800aacae384dfdf9581bac0fdf6b4776aadcc7895ce2819198f69ed332b4b",
+      "trials": [
+        "82e4e72121d325a9c3189c24891babf512c6f9d0dce448cba8225960a378fd38"
+      ]
+    },
+    "inputs_sha256": "5056034fdc22f042b10b6a7aed1bc15da57324ec39419231e643aea877f761c8",
     "command": [
       "kmutate",
       "state.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py state.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py state.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -2607,7 +2698,7 @@
       "$S/mutation-audit/state.tsv"
     ],
     "exit": 1,
-    "output": "kmutate: state.lsrk: 325 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: state.lsrk: 40 seeded, 38 refused, 0 timed out, 2 SURVIVED\n  SURVIVED state.lsrk:55  `<=` -> `<`   if count<=limit: return 0\n  SURVIVED state.lsrk:79  `<` -> `<=`   ended=low_before or (x==y and a<b)\n",
+    "output": "kmutate: state.lsrk: 325 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: state.lsrk: 40 seeded, 38 refused, 0 timed out, 2 SURVIVED\nkmutate: state.lsrk: the fast command refused 38; the whole command ran on the other 2\n  SURVIVED state.lsrk:55  `<=` -> `<`   if count<=limit: return 0\n  SURVIVED state.lsrk:79  `<` -> `<=`   ended=low_before or (x==y and a<b)\n",
     "rows": [
       {
         "file": "state.lsrk",
@@ -2626,7 +2717,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not (time>=zero and time<=one) or low>=high: return 0xfffffffe"
       },
       {
@@ -2636,7 +2727,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not (time>=zero and time<=one) or low>=high: return 0xfffffffe"
       },
       {
@@ -2666,7 +2757,7 @@
         "was": "decoding and src[b+%1]==0x80000000",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if decoding and src[b+%1]==0x80000000: return 0xfffffffe"
       },
       {
@@ -2686,7 +2777,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not gm_finite(value): return 0xfffffffd"
       },
       {
@@ -2696,7 +2787,7 @@
         "was": "decoding and src[b+%j]==0x80000000",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if decoding and src[b+%j]==0x80000000: return 0xfffffffe"
       },
       {
@@ -2706,7 +2797,7 @@
         "was": ">",
         "became": ">=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if decoding and i>0:"
       },
       {
@@ -2716,7 +2807,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if decoding and i>0:"
       },
       {
@@ -2726,7 +2817,7 @@
         "was": "x!=y",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if x!=y:"
       },
       {
@@ -2736,7 +2827,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if x!=y:"
       },
       {
@@ -2746,7 +2837,7 @@
         "was": "not earlier",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not earlier: return 0xfffffffe"
       },
       {
@@ -2756,7 +2847,7 @@
         "was": "decoding",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if decoding: return count"
       },
       {
@@ -2766,7 +2857,7 @@
         "was": "rows[b+%j]!=rows[dest-%12+%j]",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if rows[b+%j]!=rows[dest-%12+%j]: duplicate=false"
       },
       {
@@ -2776,7 +2867,7 @@
         "was": "false",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if rows[b+%j]!=rows[dest-%12+%j]: duplicate=false"
       },
       {
@@ -2786,7 +2877,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if rows[b+%j]!=rows[dest-%12+%j]: duplicate=false"
       },
       {
@@ -2796,7 +2887,7 @@
         "was": "duplicate",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if duplicate:"
       },
       {
@@ -2806,7 +2897,7 @@
         "was": "<=",
         "became": "<",
         "result": "SURVIVED",
-        "seconds": "0",
+        "seconds": "2",
         "source": "if count<=limit: return 0",
         "equivalence": "When count equals limit the unchanged subtraction returns zero, the same as the early return."
       },
@@ -2817,7 +2908,7 @@
         "was": "count<=limit",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if count<=limit: return 0"
       },
       {
@@ -2827,7 +2918,7 @@
         "was": "count<=limit",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if count<=limit: return 0"
       },
       {
@@ -2847,7 +2938,7 @@
         "was": "i<before.len or j<after.len",
         "became": "false",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "while i<before.len or j<after.len:"
       },
       {
@@ -2857,7 +2948,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if i<before.len and j<after.len:"
       },
       {
@@ -2867,7 +2958,7 @@
         "was": "x==y and a==b",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if x==y and a==b:"
       },
       {
@@ -2877,7 +2968,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if x==y and a==b:"
       },
       {
@@ -2887,7 +2978,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if x==y and a==b:"
       },
       {
@@ -2897,7 +2988,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "ended=low_before or (x==y and a<b)"
       },
       {
@@ -2907,7 +2998,7 @@
         "was": "<",
         "became": "<=",
         "result": "SURVIVED",
-        "seconds": "1",
+        "seconds": "4",
         "source": "ended=low_before or (x==y and a<b)",
         "equivalence": "The high handles are compared only when x equals y. Equal high handles have already continued, so a and b differ here."
       },
@@ -2918,7 +3009,7 @@
         "was": "events.len-%at<3",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if events.len-%at<3: return 0xffffffff"
       },
       {
@@ -2928,7 +3019,7 @@
         "was": "count<full",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if count<full: full=count"
       },
       {
@@ -2948,7 +3039,7 @@
         "was": "r.code!=0",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if r.code!=0: return r"
       },
       {
@@ -2958,7 +3049,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if j==11 and value==0x80000000:"
       },
       {
@@ -2978,7 +3069,7 @@
         "was": "i<full",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if i<full: words[12*%i+%j]=value"
       },
       {
@@ -2988,7 +3079,7 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if i<full: words[12*%i+%j]=value"
       },
       {
@@ -2998,7 +3089,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if pc_impacts(src: words, count:, decoding: true, edit rows:, edit tmp:)!=count:"
       },
       {
@@ -3008,21 +3099,32 @@
         "was": "pc_impacts(src: words, count:, decoding: true, edit rows:, edit tmp:)!=count",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if pc_impacts(src: words, count:, decoding: true, edit rows:, edit tmp:)!=count:"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "a6b831cb3f331af080cf1718949b89f2efdc1b75370d4a74c5ee45a03bd81f4a"
+    ]
   },
   "query/mod.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "2a46041e8371b176c2a0825667d6e86b5c78712653c1c092f1ab49c6710adaac",
+      "trials": [
+        "ff7de978ada706677aa5e61f02009586e56a34800a5f5be4a91437de33b6ad79"
+      ]
+    },
+    "inputs_sha256": "2b46ccd788adb7393155c7ab2a10c3763e9684cb56acac07d2940d4baaad3093",
     "command": [
       "kmutate",
       "query/mod.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py query/mod.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py query/mod.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -3035,7 +3137,7 @@
       "$S/mutation-audit/mod.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: query/mod.lsrk: 21 possible faults, trying 21; unchanged copy passed in 1 s\nkmutate: query/mod.lsrk: 21 seeded, 21 refused, 0 timed out, 0 SURVIVED\n",
+    "output": "kmutate: query/mod.lsrk: 21 possible faults, trying 21; unchanged copy passed in 3 s\nkmutate: query/mod.lsrk: 21 seeded, 21 refused, 0 timed out, 0 SURVIVED\nkmutate: query/mod.lsrk: the fast command refused 21; the whole command ran on the other 0\n",
     "rows": [
       {
         "file": "query/mod.lsrk",
@@ -3247,18 +3349,29 @@
         "seconds": "1",
         "source": "return PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "a5b4effdf22cac0948befc5ab8d34da7de8e0208d83d79a5511d0c14d8415b50"
+    ]
   },
   "query/geometry.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "3505412dcb9d5ecc92b00718f5918b9ac67f20e14792182a8be4afaf5950eb65",
+      "trials": [
+        "eeb183588494889c77463b5e3fc88e35e36702c3433085169f670c15c542ce8e"
+      ]
+    },
+    "inputs_sha256": "1e357905420b2636e7e5e088a7160a5fdc62c2beca2d51f0d64577ef38b8c7c4",
     "command": [
       "kmutate",
       "query/geometry.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py query/geometry.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py query/geometry.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -3271,7 +3384,7 @@
       "$S/mutation-audit/geometry.tsv"
     ],
     "exit": 1,
-    "output": "kmutate: query/geometry.lsrk: 579 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: query/geometry.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED query/geometry.lsrk:366  `>=` -> `>`   if speed>=0.0: normal=pc_point_neg(normal)\n",
+    "output": "kmutate: query/geometry.lsrk: 579 possible faults, trying 40; unchanged copy passed in 2 s\nkmutate: query/geometry.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: query/geometry.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED query/geometry.lsrk:366  `>=` -> `>`   if speed>=0.0: normal=pc_point_neg(normal)\n",
     "rows": [
       {
         "file": "query/geometry.lsrk",
@@ -3600,7 +3713,7 @@
         "was": ">=",
         "became": ">",
         "result": "SURVIVED",
-        "seconds": "1",
+        "seconds": "3",
         "source": "if speed>=0.0: normal=pc_point_neg(normal)",
         "equivalence": "Both signs of zero already continued at the speed test two lines above."
       },
@@ -3674,20 +3787,30 @@
         "seconds": "1",
         "source": "if debug:"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "7371735bd0104ff0ec16e3254398380f5fd1689a7eb4109b72c1ad57171ca798"
+    ]
   },
   "query/request.lsrk": {
     "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "inputs_sha256": "b9ecabb387566ee8f34613f05092b391baa2fa6bca43b9ae898ccef036a0258c",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "bdb6dfa49664534ca4e3b0aa962bdf779dc608d10be35d126fc96cd079380fde",
+      "trials": [
+        "5b848ec9e99bbcddb1c1a01e6ef763538049f148c370d5665ab45b5669d6010a",
+        "242149a9dc6162b8ebf3d5efce72688addda210af8786b7ed5bbf33e1ff5db68"
+      ]
+    },
+    "inputs_sha256": "b2c3ac4cba75caf9385e462dd32253069b78950f48f856d0bb7c6b3ae3dd88a1",
     "command": [
       "kmutate",
       "query/request.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py query/request.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py query/request.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -3700,7 +3823,7 @@
       "$S/mutation-audit/request.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: query/request.lsrk: 368 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: query/request.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "output": "kmutate: query/request.lsrk: 368 possible faults, trying 40; unchanged copy passed in 4 s\nkmutate: query/request.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: query/request.lsrk: the fast command refused 40; the whole command ran on the other 0\n",
     "rows": [
       {
         "file": "query/request.lsrk",
@@ -3739,7 +3862,7 @@
         "was": "PC_IEEE_ZERO and a==b",
         "became": "false",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "if PC_IEEE_ZERO and a==b: return f64_from_bits(f64_to_bits(a)&f64_to_bits(b))"
       },
       {
@@ -3829,7 +3952,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if lo.y!=hi.y and (bits&y)!=0: p.y=hi.y"
       },
       {
@@ -3849,7 +3972,7 @@
         "was": "(bits&z)!=0",
         "became": "false",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "if (bits&z)!=0: p.z=hi.z"
       },
       {
@@ -3919,7 +4042,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if (kind==0 or kind==4) and not gm_finite3(b): return r"
       },
       {
@@ -3929,7 +4052,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "if kind==0 or kind==5:"
       },
       {
@@ -4009,7 +4132,7 @@
         "was": "shape.len>dst.len or shape.len<5",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if shape.len>dst.len or shape.len<5:"
       },
       {
@@ -4019,7 +4142,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if r.words==0:"
       },
       {
@@ -4029,7 +4152,7 @@
         "was": "r.length>f32_to_f64(f32_from_bits(0x7f7fffff))*1.0000000000000009",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if r.length>f32_to_f64(f32_from_bits(0x7f7fffff))*1.0000000000000009:"
       },
       {
@@ -4105,13 +4228,26 @@
     ]
   },
   "work.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "305b60bea4d627608d59485c13bebb08862f48baf33011abde554b2186c05950",
+      "trials": [
+        "1ef722ec2864e89b8d180d0fd944842f4366346ff6a0a87f2b507e9fc2803fe5"
+      ]
+    },
+    "inputs_sha256": "2a2ea24c64e22c24cff23d7a95b51835066cb084912d2c542ef8d317a522b4bb",
     "command": [
       "kmutate",
       "work.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py work.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py work.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -4124,7 +4260,7 @@
       "$S/mutation-audit/work.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: work.lsrk: 10 possible faults, trying 10; unchanged copy passed in 0 s\nkmutate: work.lsrk: 10 seeded, 10 refused, 0 timed out, 0 SURVIVED\n",
+    "output": "kmutate: work.lsrk: 10 possible faults, trying 10; unchanged copy passed in 1 s\nkmutate: work.lsrk: 10 seeded, 10 refused, 0 timed out, 0 SURVIVED\nkmutate: work.lsrk: the fast command refused 10; the whole command ran on the other 0\n",
     "rows": [
       {
         "file": "work.lsrk",
@@ -4203,7 +4339,7 @@
         "was": "debug",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if debug: cell=value"
       },
       {
@@ -4223,23 +4359,32 @@
         "was": "debug",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if debug: return prior"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "46e3e290b5d69275f965b34c1d00a963136799df96d5eef80ddd07c5a2050098"
+    ]
   },
   "owed.lsrk": {
     "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "inputs_sha256": "d5ad0a5b7c22cbaa3ad070762648c94ca13cde371495bd39c5ba509ec5d68ee1",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "a1088061647cf8e66085a5cca22d0bde5d06754d846264f40956b4fb3ac63785",
+      "trials": [
+        "aa60b2e52b3c092e20d54771662008870684b6a7b3993c312d664b6db6e6ee7c"
+      ]
+    },
+    "inputs_sha256": "11205675be95c547723ba43ac9b73331d65cafc37ba72ba3cd0e5345f66aa290",
     "command": [
       "kmutate",
       "owed.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py owed.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py owed.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -4252,7 +4397,7 @@
       "$S/mutation-audit/owed.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: owed.lsrk: 246 possible faults, trying 40; unchanged copy passed in 2 s\nkmutate: owed.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "output": "kmutate: owed.lsrk: 246 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: owed.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: owed.lsrk: the fast command refused 40; the whole command ran on the other 0\n",
     "rows": [
       {
         "file": "owed.lsrk",
@@ -4261,7 +4406,7 @@
         "was": "false",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "var result=PcOwed(fresh: false, edited: 0, targeted: 0, pos: 0, code: 0, at: 0)"
       },
       {
@@ -4271,7 +4416,7 @@
         "was": "saved and src[0]==PC_LAYOUT_MARK",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if saved and src[0]==PC_LAYOUT_MARK:"
       },
       {
@@ -4281,7 +4426,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if saved and src[0]==PC_LAYOUT_MARK:"
       },
       {
@@ -4291,7 +4436,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "result.fresh=gd_read(edit r:, src:, kind: 0)!=0"
       },
       {
@@ -4301,7 +4446,7 @@
         "was": "r.code==0",
         "became": "false",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if r.code==0:"
       },
       {
@@ -4311,7 +4456,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if r.code==2: r.code=3"
       },
       {
@@ -4321,7 +4466,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if r.code==0:"
       },
       {
@@ -4331,7 +4476,7 @@
         "was": "n>available",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if n>available:"
       },
       {
@@ -4341,7 +4486,7 @@
         "was": "n>available",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if n>available:"
       },
       {
@@ -4351,7 +4496,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if run==0: result.edited=n"
       },
       {
@@ -4361,7 +4506,7 @@
         "was": "r.code!=0",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if r.code!=0: return result"
       },
       {
@@ -4371,7 +4516,7 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if ids.len<count:"
       },
       {
@@ -4381,7 +4526,7 @@
         "was": "i>=result.edited",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if i>=result.edited: off=9"
       },
       {
@@ -4391,7 +4536,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
       },
       {
@@ -4401,7 +4546,7 @@
         "was": "not fresh and edited.len==0 and targeted.len==0",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
       },
       {
@@ -4411,7 +4556,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
       },
       {
@@ -4421,7 +4566,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
       },
       {
@@ -4431,7 +4576,7 @@
         "was": "9+%(as_u64(edited.len)+%as_u64(targeted.len))*%4>as_u64(dst.len)",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if 9+%(as_u64(edited.len)+%as_u64(targeted.len))*%4>as_u64(dst.len): return 0xffffffff"
       },
       {
@@ -4441,7 +4586,7 @@
         "was": "fresh",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if fresh: dst[0]=1"
       },
       {
@@ -4451,7 +4596,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not fresh and edited==0 and targeted==0: return 0"
       },
       {
@@ -4461,7 +4606,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not fresh and edited==0 and targeted==0: return 0"
       },
       {
@@ -4471,7 +4616,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not fresh and edited==0 and targeted==0: return 0"
       },
       {
@@ -4481,7 +4626,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not fresh and edited==0 and targeted==0: return 0"
       },
       {
@@ -4491,7 +4636,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not fresh and edited==0 and targeted==0: return 0"
       },
       {
@@ -4501,7 +4646,7 @@
         "was": "op>=2",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if op>=2:"
       },
       {
@@ -4511,7 +4656,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if op>=2:"
       },
       {
@@ -4521,7 +4666,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if op==1:"
       },
       {
@@ -4531,7 +4676,7 @@
         "was": "op==1",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if op==1:"
       },
       {
@@ -4541,7 +4686,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not initialised and not ready:"
       },
       {
@@ -4551,7 +4696,7 @@
         "was": "true",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "r.initialised=true"
       },
       {
@@ -4561,7 +4706,7 @@
         "was": "false",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "r.reopened=false"
       },
       {
@@ -4571,7 +4716,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "r.invalidate=reopened and (fresh or not accepted)"
       },
       {
@@ -4581,7 +4726,7 @@
         "was": "missing",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if missing: return 12"
       },
       {
@@ -4591,7 +4736,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "return ready and reopened and not fresh"
       },
       {
@@ -4601,7 +4746,7 @@
         "was": "typed",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if typed: return 1"
       },
       {
@@ -4611,7 +4756,7 @@
         "was": "empty",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if empty: return 0"
       },
       {
@@ -4621,7 +4766,7 @@
         "was": ">",
         "became": ">=",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "return plan and (not saved or (src.len>0 and src[0]!=PC_LAYOUT_MARK))"
       },
       {
@@ -4631,7 +4776,7 @@
         "was": "changes.len!=edited.len or targets.len!=targeted.len",
         "became": "false",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if changes.len!=edited.len or targets.len!=targeted.len:"
       },
       {
@@ -4641,7 +4786,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if changes.len!=edited.len or targets.len!=targeted.len:"
       },
       {
@@ -4651,19 +4796,32 @@
         "was": "changes.len!=edited.len or targets.len!=targeted.len",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if changes.len!=edited.len or targets.len!=targeted.len:"
       }
     ]
   },
   "tier_sweep_paths_clamp.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "087f4b89110d19de8943957cbd365e59b3e76d788a0317f2ecb19d89d79ea91c",
+      "trials": [
+        "3f6db183818f9033e47674d098e243f418c3dcd38c2f46fba0eba35868750f52"
+      ]
+    },
+    "inputs_sha256": "ddfa8ecc44f494a4207387241e0643c0036cd55475d31a6a9cfe13eb67836b1a",
     "command": [
       "kmutate",
       "tier_sweep_paths_clamp.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py tier_sweep_paths_clamp.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py tier_sweep_paths_clamp.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -4676,7 +4834,7 @@
       "$S/mutation-audit/tier_sweep_paths_clamp.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: tier_sweep_paths_clamp.lsrk: 410 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: tier_sweep_paths_clamp.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "output": "kmutate: tier_sweep_paths_clamp.lsrk: 410 possible faults, trying 40; unchanged copy passed in 4 s\nkmutate: tier_sweep_paths_clamp.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: tier_sweep_paths_clamp.lsrk: the fast command refused 40; the whole command ran on the other 0\n",
     "rows": [
       {
         "file": "tier_sweep_paths_clamp.lsrk",
@@ -5078,18 +5236,29 @@
         "seconds": "1",
         "source": "return remaining>0"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "d0267c1001fcf49de7a276d58a3d579c6819dfb2cc00043f9ce9ec29c0c219ac"
+    ]
   },
   "tier_sweep_paths.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "45952da4d36d61374e3a0b08d19020e0d9c64d4197a0ed5608d679cb5e5037c1",
+      "trials": [
+        "87bbaaaf6bb1e483840171d51fa202760e8603be8b2353904cb33fcf16aafdc4"
+      ]
+    },
+    "inputs_sha256": "13dfa893a1d00b6edb460a003e3a137e932ec4c6e049523f39db3a2e9044145e",
     "command": [
       "kmutate",
       "tier_sweep_paths.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py tier_sweep_paths.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py tier_sweep_paths.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -5101,148 +5270,119 @@
       "--out",
       "$S/mutation-audit/tier_sweep_paths.tsv"
     ],
-    "exit": 0,
-    "output": "kmutate: tier_sweep_paths.lsrk: 266 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: tier_sweep_paths.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "exit": 1,
+    "output": "kmutate: tier_sweep_paths.lsrk: 395 possible faults, trying 40; unchanged copy passed in 2 s\nkmutate: tier_sweep_paths.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: tier_sweep_paths.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED tier_sweep_paths.lsrk:7  `<` -> `<=`   if support<2 and struck: return 2\n",
     "rows": [
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "3",
-        "class": "1",
-        "was": "<=",
-        "became": "<",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if gap<=slop: return 3"
-      },
       {
         "file": "tier_sweep_paths.lsrk",
         "line": "7",
         "class": "1",
-        "was": "support<2 and struck",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if support<2 and struck: return 2"
+        "was": "<",
+        "became": "<=",
+        "result": "SURVIVED",
+        "seconds": "3",
+        "source": "if support<2 and struck: return 2",
+        "equivalence": "For support 2 and struck both branches return 2. All other inputs follow the same branches."
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "12",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "1",
-        "source": "return support==1 or support==2"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "18",
-        "class": "1",
-        "was": "pc_unstruck(support)",
-        "became": "true",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if pc_unstruck(support): return -normal_speed>sleep"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "18",
+        "line": "19",
         "class": "1",
         "was": ">",
         "became": ">=",
         "result": "refused",
         "seconds": "1",
-        "source": "if pc_unstruck(support): return -normal_speed>sleep"
+        "source": "return -normal_speed>threshold"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "18",
+        "line": "28",
         "class": "1",
-        "was": "pc_unstruck(support)",
-        "became": "false",
+        "was": ">=",
+        "became": ">",
         "result": "refused",
         "seconds": "1",
-        "source": "if pc_unstruck(support): return -normal_speed>sleep"
+        "source": "return delta>0.0 and delta>=(f32_to_f64(clock)-f32_to_f64(start))/8.0"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "24",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
-        "seconds": "1",
-        "source": "return speed<minimum and (moving or (restitution>zero and speed<(-threshold)))"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "24",
+        "line": "34",
         "class": "1",
         "was": ">",
         "became": ">=",
         "result": "refused",
         "seconds": "1",
-        "source": "return speed<minimum and (moving or (restitution>zero and speed<(-threshold)))"
+        "source": "if dt>zero: return dt"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "33",
+        "line": "38",
         "class": "1",
-        "was": "clock+(elapsed+dt)<=endpoint",
-        "became": "false",
+        "was": "left>zero",
+        "became": "true",
         "result": "refused",
         "seconds": "1",
-        "source": "if clock+(elapsed+dt)<=endpoint:"
+        "source": "if left>zero: return left"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "33",
+        "line": "44",
         "class": "1",
-        "was": "<=",
-        "became": "<",
+        "was": "coordinate>PC_SWEEP_MAX_COORDINATE",
+        "became": "true",
         "result": "refused",
         "seconds": "1",
-        "source": "if clock+(elapsed+dt)<=endpoint:"
+        "source": "if coordinate>PC_SWEEP_MAX_COORDINATE:"
       },
       {
         "file": "tier_sweep_paths.lsrk",
         "line": "47",
         "class": "1",
-        "was": ">",
-        "became": ">=",
+        "was": "support>PC_SWEEP_MAX_SUPPORT_COORDINATE",
+        "became": "true",
         "result": "refused",
         "seconds": "1",
         "source": "if support>PC_SWEEP_MAX_SUPPORT_COORDINATE:"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "53",
+        "line": "50",
         "class": "1",
-        "was": "radius<PC_SWEEP_MIN_RADIUS",
-        "became": "true",
+        "was": "rate>f32_to_f64(PC_SWEEP_MAX_RATE)",
+        "became": "false",
         "result": "refused",
         "seconds": "1",
-        "source": "if radius<PC_SWEEP_MIN_RADIUS:"
+        "source": "if rate>f32_to_f64(PC_SWEEP_MAX_RATE):"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "82",
+        "line": "50",
         "class": "1",
-        "was": "o!=zero",
-        "became": "true",
+        "was": ">",
+        "became": ">=",
         "result": "refused",
         "seconds": "1",
-        "source": "if o!=zero: span+=four*gm_abs(pc_component(p: normal, i:))*(gm_abs(pc_component(p: origin, i:))+gm_abs(o))"
+        "source": "if rate>f32_to_f64(PC_SWEEP_MAX_RATE):"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "83",
+        "line": "78",
         "class": "1",
-        "was": "rate!=zero",
+        "was": "l!=zero",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
-        "source": "if rate!=zero: span+=pc_angular_span(centre:, rate:, reach:, h:)"
+        "seconds": "2",
+        "source": "if l!=zero: span+=gm_abs(pc_component(p: normal, i:))*(two*gm_abs(pc_component(p: origin, i:))+eight*gm_abs(l)*h)"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "89",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "let empty=PcClosing(found: false, speed: 0.0, a: z, b: z)"
       },
       {
         "file": "tier_sweep_paths.lsrk",
@@ -5256,13 +5396,13 @@
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "94",
+        "line": "95",
         "class": "1",
-        "was": "true",
+        "was": "share",
         "became": "false",
         "result": "refused",
         "seconds": "1",
-        "source": "face.fastest=PcClosing(found: true, speed:, a:, b:)"
+        "source": "if share:"
       },
       {
         "file": "tier_sweep_paths.lsrk",
@@ -5281,7 +5421,7 @@
         "was": "speed<face.low",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if speed<face.low: face.low=speed"
       },
       {
@@ -5306,12 +5446,32 @@
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "120",
+        "line": "113",
         "class": "1",
-        "was": "not",
-        "became": "(removed)",
+        "was": ">=",
+        "became": ">",
         "result": "refused",
         "seconds": "1",
+        "source": "if dir>=zero: return pc_norm_zero(pc_lower(x))"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "120",
+        "class": "1",
+        "was": "not r.clamped and not r.swept and not gm_v3_eq(a: r.offset, b: gm_v3_zero())",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not r.clamped and not r.swept and not gm_v3_eq(a: r.offset, b: gm_v3_zero()):"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "120",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "2",
         "source": "if not r.clamped and not r.swept and not gm_v3_eq(a: r.offset, b: gm_v3_zero()):"
       },
       {
@@ -5326,43 +5486,13 @@
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "126",
+        "line": "122",
         "class": "1",
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if not r.carried: return source"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "126",
-        "class": "1",
-        "was": "not r.carried",
+        "was": "r.target",
         "became": "true",
         "result": "refused",
         "seconds": "1",
-        "source": "if not r.carried: return source"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "132",
-        "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "for j in 0..<2:"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "139",
-        "class": "1",
-        "was": "lo!=start or start<=r.at or r.carried",
-        "became": "true",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if lo!=start or start<=r.at or r.carried: left=pc_place(r:, normal:, time: lo)"
+        "source": "if r.target:"
       },
       {
         "file": "tier_sweep_paths.lsrk",
@@ -5376,20 +5506,20 @@
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "141",
+        "line": "139",
         "class": "1",
-        "was": "<",
-        "became": "<=",
+        "was": "<=",
+        "became": "<",
         "result": "refused",
-        "seconds": "0",
-        "source": "for i in 0..<3:"
+        "seconds": "1",
+        "source": "if lo!=start or start<=r.at or r.carried: left=pc_place(r:, normal:, time: lo)"
       },
       {
         "file": "tier_sweep_paths.lsrk",
         "line": "159",
         "class": "1",
         "was": "count==0",
-        "became": "true",
+        "became": "false",
         "result": "refused",
         "seconds": "1",
         "source": "if count==0: return f32_from_bits(0x7f800000)"
@@ -5399,9 +5529,9 @@
         "line": "163",
         "class": "1",
         "was": "hi==end",
-        "became": "true",
+        "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if hi==end: charge=f32_to_f64(terminal)"
       },
       {
@@ -5409,9 +5539,9 @@
         "line": "163",
         "class": "1",
         "was": "hi==end",
-        "became": "false",
+        "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "if hi==end: charge=f32_to_f64(terminal)"
       },
       {
@@ -5421,7 +5551,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "var safe=pc_interval(a:, b:, n:, sigma:, start:, lo:, hi:)>=charge"
       },
       {
@@ -5436,26 +5566,6 @@
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "166",
-        "class": "1",
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if not safe and adjacent:"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "171",
-        "class": "1",
-        "was": "adjacent",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if adjacent: return pc_grant(clock:, elapsed:, endpoint: lo)"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
         "line": "184",
         "class": "1",
         "was": "fixed_by!=0xffffffffffffffff",
@@ -5466,56 +5576,127 @@
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "189",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if first==a and second==b: r.tag=PC_INCOMPATIBLE_PATHS"
-      },
-      {
-        "file": "tier_sweep_paths.lsrk",
-        "line": "189",
+        "line": "201",
         "class": "1",
         "was": "==",
         "became": "!=",
         "result": "refused",
         "seconds": "1",
-        "source": "if first==a and second==b: r.tag=PC_INCOMPATIBLE_PATHS"
+        "source": "requires rows.len==3 and heights.len==6"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "189",
+        "line": "201",
         "class": "1",
-        "was": "first==a and second==b",
-        "became": "false",
+        "was": "==",
+        "became": "!=",
         "result": "refused",
         "seconds": "1",
-        "source": "if first==a and second==b: r.tag=PC_INCOMPATIBLE_PATHS"
+        "source": "requires rows.len==3 and heights.len==6"
       },
       {
         "file": "tier_sweep_paths.lsrk",
-        "line": "190",
+        "line": "215",
         "class": "1",
-        "was": "a==b",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "requires heights.len==6"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "229",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if same and travel.x==zero and travel.y==zero and travel.z==zero and angle==zero: return 0"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "229",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if same and travel.x==zero and travel.y==zero and travel.z==zero and angle==zero: return 0"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "231",
+        "class": "1",
+        "was": "(f32_to_bits(angle)&0x7fffffff)<=0x7f800000 and angle<two",
         "became": "false",
         "result": "refused",
         "seconds": "1",
-        "source": "if a==b: r.tag=PC_INVALID"
+        "source": "if (f32_to_bits(angle)&0x7fffffff)<=0x7f800000 and angle<two: turn=angle"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "251",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return a.x<=b.x and a.y<=b.y and a.z<=b.z"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "251",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return a.x<=b.x and a.y<=b.y and a.z<=b.z"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "265",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if same or (layers&other_touches)==0 or (other_layers&touches)==0: return 0"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "265",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if same or (layers&other_touches)==0 or (other_layers&touches)==0: return 0"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "e979d7d868f880e7ae446e9cb6c3daef8d469a2277332dff1cd92e63e43c1da2"
+    ]
   },
   "tier_query.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "4130c2d649eb04eadbab1dcc71750b8c3187c41495994d98724461e67bc86f90",
+      "trials": [
+        "194b6b6fa03d99cc8d80237f66a241126a164a5a8e142b38f7278dc6e5bc76ff"
+      ]
+    },
+    "inputs_sha256": "8feab46481d291a4742913f16a491f71e7ac58f65494c1de54a9f2ff84c138d7",
     "command": [
       "kmutate",
       "tier_query.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py tier_query.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py tier_query.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -5528,7 +5709,7 @@
       "$S/mutation-audit/tier_query.tsv"
     ],
     "exit": 1,
-    "output": "kmutate: tier_query.lsrk: 45 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: tier_query.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED tier_query.lsrk:15  `0` -> `1`   return co_allows(excluded:, mask: filter.layers, layers:, sensor:, sensors: filter.include_sensors, unlayered:\n",
+    "output": "kmutate: tier_query.lsrk: 45 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: tier_query.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: tier_query.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED tier_query.lsrk:15  `0` -> `1`   return co_allows(excluded:, mask: filter.layers, layers:, sensor:, sensors: filter.include_sensors, unlayered:\n",
     "rows": [
       {
         "file": "tier_query.lsrk",
@@ -5537,7 +5718,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "return budget==0 or layers==0"
       },
       {
@@ -5567,7 +5748,7 @@
         "was": "0",
         "became": "1",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "return budget==0 or layers==0"
       },
       {
@@ -5607,7 +5788,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "return not full and not reopened and since"
       },
       {
@@ -5637,7 +5818,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "return has_collider and not edited and not contained"
       },
       {
@@ -5707,7 +5888,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "let excluded=filter.has_except and (filter.except==id or filter.except==body)"
       },
       {
@@ -5737,7 +5918,7 @@
         "was": "0",
         "became": "1",
         "result": "SURVIVED",
-        "seconds": "0",
+        "seconds": "3",
         "source": "return co_allows(excluded:, mask: filter.layers, layers:, sensor:, sensors: filter.include_sensors, unlayered: false, seeds: 0)",
         "equivalence": "co_allows examines only bits 16 and 32 in seeds. Both 0 and 1 leave both clear."
       },
@@ -5748,7 +5929,7 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "return not found or travel<best"
       },
       {
@@ -5778,7 +5959,7 @@
         "was": "not current",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not current:"
       },
       {
@@ -5788,7 +5969,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not current:"
       },
       {
@@ -5808,7 +5989,7 @@
         "was": "cursor==0",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if cursor==0: return 4"
       },
       {
@@ -5838,7 +6019,7 @@
         "was": "4",
         "became": "5",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if cursor==0: return 4"
       },
       {
@@ -5848,7 +6029,7 @@
         "was": "0",
         "became": "1",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if cursor==0: return 4"
       },
       {
@@ -5898,7 +6079,7 @@
         "was": "+%",
         "became": "-%",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if cursor<4: return cursor+%1"
       },
       {
@@ -5918,7 +6099,7 @@
         "was": "1",
         "became": "2",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if cursor<4: return cursor+%1"
       },
       {
@@ -5928,21 +6109,32 @@
         "was": "+%",
         "became": "-%",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "return count+%amount"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "45df0c0b336b6648bab60d81c67b86638975685b715d573c0d68e35b9462d3d0"
+    ]
   },
   "schema.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "2db6f43b38b77c3ffbec1191d9b01827f9d287533c61f15d54ffa3849db02653",
+      "trials": [
+        "8dca04478f513b022bf6fc9d6493925a0a6262e245b782cb9195c6b8a8f3a494"
+      ]
+    },
+    "inputs_sha256": "5fc2bd12f37b1748921af5bdffc49770ee93f6dd6c633968167424e7b6d5638e",
     "command": [
       "kmutate",
       "schema.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py schema.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py schema.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -5955,7 +6147,7 @@
       "$S/mutation-audit/schema.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: schema.lsrk: 665 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: schema.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "output": "kmutate: schema.lsrk: 665 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: schema.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: schema.lsrk: the fast command refused 40; the whole command ran on the other 0\n",
     "rows": [
       {
         "file": "schema.lsrk",
@@ -6014,7 +6206,7 @@
         "was": "row==PC_ROW_FORCES2D",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if row==PC_ROW_FORCES2D:"
       },
       {
@@ -6024,7 +6216,7 @@
         "was": "index>=4",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if index>=4: return 255"
       },
       {
@@ -6034,7 +6226,7 @@
         "was": "row==PC_ROW_MASSPROPS3D",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if row==PC_ROW_MASSPROPS3D:"
       },
       {
@@ -6094,7 +6286,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "2",
         "source": "if row==PC_ROW_LIMITS:"
       },
       {
@@ -6104,7 +6296,7 @@
         "was": "row==PC_ROW_MANIFOLDKEY",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if row==PC_ROW_MANIFOLDKEY:"
       },
       {
@@ -6114,7 +6306,7 @@
         "was": "index>=4",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if index>=4: return 255"
       },
       {
@@ -6134,7 +6326,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if index>=11: return 255"
       },
       {
@@ -6154,7 +6346,7 @@
         "was": "index>=12",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if index>=12: return 255"
       },
       {
@@ -6164,7 +6356,7 @@
         "was": "row==PC_ROW_REBUILDSTATE",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if row==PC_ROW_REBUILDSTATE:"
       },
       {
@@ -6204,7 +6396,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if index>=20: return 255"
       },
       {
@@ -6214,7 +6406,7 @@
         "was": "kind==255",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if kind==255: return r"
       },
       {
@@ -6224,7 +6416,7 @@
         "was": "i>=fields.len",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if i>=fields.len:"
       },
       {
@@ -6234,7 +6426,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if i>=fields.len:"
       },
       {
@@ -6244,7 +6436,7 @@
         "was": "i>=fields.len",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if i>=fields.len:"
       },
       {
@@ -6254,7 +6446,7 @@
         "was": "i==2",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if i==2: skip=18"
       },
       {
@@ -6274,7 +6466,7 @@
         "was": "row==PC_ROW_IMPACT and i==11 and bits==0x80000000",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if row==PC_ROW_IMPACT and i==11 and bits==0x80000000:"
       },
       {
@@ -6284,7 +6476,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if row==PC_ROW_IMPACT and i==11 and bits==0x80000000:"
       },
       {
@@ -6294,7 +6486,7 @@
         "was": "row>PC_ROW_ROLLINGRESISTANCE",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if row>PC_ROW_ROLLINGRESISTANCE: return 0xffffffff"
       },
       {
@@ -6314,7 +6506,7 @@
         "was": "at==0xffffffff",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if at==0xffffffff: return at"
       },
       {
@@ -6334,7 +6526,7 @@
         "was": "i==2",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if i==2: skip=18"
       },
       {
@@ -6354,23 +6546,32 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if i>=x.len or i>=y.len: return false"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "a132ab2540fdbb56fd981d964edba2b08d3e54ff0ec58e0a24906216e58e63c5"
+    ]
   },
   "tier_inputs.lsrk": {
     "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "inputs_sha256": "388606ad15f508de891fa40b92773be1f6bb83efd44d265a1b5e8b082416d741",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "474565ff509e603442f8ec1c0f715e90d9a13bcd6b57f061695148292ee46f43",
+      "trials": [
+        "c9d5ad3ed7e6bccf2506cbbb8d9134fdb88ec9b85c731ee30c4191a8225c6b0d"
+      ]
+    },
+    "inputs_sha256": "1ee0b240d680dcef19d8df583750e1f4b4df997bd452ced2bcf3daae524a9aa2",
     "command": [
       "kmutate",
       "tier_inputs.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py tier_inputs.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py tier_inputs.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -6383,7 +6584,7 @@
       "$S/mutation-audit/tier_inputs.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: tier_inputs.lsrk: 115 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: tier_inputs.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "output": "kmutate: tier_inputs.lsrk: 115 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: tier_inputs.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: tier_inputs.lsrk: the fast command refused 40; the whole command ran on the other 0\n",
     "rows": [
       {
         "file": "tier_inputs.lsrk",
@@ -6392,7 +6593,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not root: return present==read and (not present or gm_pose_eq(a: now, b: raw))"
       },
       {
@@ -6402,7 +6603,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not root: return present==read and (not present or gm_pose_eq(a: now, b: raw))"
       },
       {
@@ -6412,7 +6613,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not root: return present==read and (not present or gm_pose_eq(a: now, b: raw))"
       },
       {
@@ -6422,7 +6623,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not root: return present==read and (not present or gm_pose_eq(a: now, b: raw))"
       },
       {
@@ -6432,7 +6633,7 @@
         "was": "false",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not present: return false"
       },
       {
@@ -6442,7 +6643,7 @@
         "was": "true",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if gm_pose_eq(a: now, b: placed): return true"
       },
       {
@@ -6452,7 +6653,7 @@
         "was": "gm_pose_eq(a: now, b: placed)",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if gm_pose_eq(a: now, b: placed): return true"
       },
       {
@@ -6462,7 +6663,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not read or not gm_pose_eq(a: now, b: raw): return false"
       },
       {
@@ -6472,7 +6673,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not gm_finite3(raw.t) or not gm_finite3(raw.s): return false"
       },
       {
@@ -6482,7 +6683,7 @@
         "was": "not gm_finite3(raw.t) or not gm_finite3(raw.s)",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not gm_finite3(raw.t) or not gm_finite3(raw.s): return false"
       },
       {
@@ -6492,7 +6693,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not gm_finite(q.x) or not gm_finite(q.y) or not gm_finite(q.z) or not gm_finite(q.w): return false"
       },
       {
@@ -6502,7 +6703,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not gm_finite(q.x) or not gm_finite(q.y) or not gm_finite(q.z) or not gm_finite(q.w): return false"
       },
       {
@@ -6512,7 +6713,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not gm_finite(q.x) or not gm_finite(q.y) or not gm_finite(q.z) or not gm_finite(q.w): return false"
       },
       {
@@ -6522,7 +6723,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not gm_finite(q.x) or not gm_finite(q.y) or not gm_finite(q.z) or not gm_finite(q.w): return false"
       },
       {
@@ -6532,7 +6733,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "let mass=row==PC_ROW_MASSPROPS2D or row==PC_ROW_MASSPROPS3D"
       },
       {
@@ -6552,7 +6753,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not root and row>=PC_ROW_RIGIDBODY2D and row<=PC_ROW_MASSPROPS3D: return false"
       },
       {
@@ -6562,7 +6763,7 @@
         "was": "<=",
         "became": "<",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not root and row>=PC_ROW_RIGIDBODY2D and row<=PC_ROW_MASSPROPS3D: return false"
       },
       {
@@ -6572,7 +6773,7 @@
         "was": "mass or row==PC_ROW_SHAPEREF",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if mass or row==PC_ROW_SHAPEREF:"
       },
       {
@@ -6582,7 +6783,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if mass or row==PC_ROW_SHAPEREF:"
       },
       {
@@ -6592,7 +6793,7 @@
         "was": "now.len==0 or prior.len==0",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if now.len==0 or prior.len==0: return now.len==prior.len"
       },
       {
@@ -6602,7 +6803,7 @@
         "was": "now.len!=0",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if now.len!=0: return pc_row_equal(row:, x: now, y: prior)"
       },
       {
@@ -6612,7 +6813,7 @@
         "was": "rigid",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if rigid: defaults[4]=1065353216"
       },
       {
@@ -6622,7 +6823,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if at==0: return 0x80000001"
       },
       {
@@ -6632,7 +6833,7 @@
         "was": "at==0",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if at==0: return 0x80000001"
       },
       {
@@ -6642,7 +6843,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if at==1: return 2"
       },
       {
@@ -6652,7 +6853,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not present or not stored: return present==stored"
       },
       {
@@ -6662,7 +6863,7 @@
         "was": "not present or not stored",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not present or not stored: return present==stored"
       },
       {
@@ -6672,7 +6873,7 @@
         "was": "not present or not stored",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not present or not stored: return present==stored"
       },
       {
@@ -6682,7 +6883,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not present or not stored: return present==stored"
       },
       {
@@ -6692,7 +6893,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if a.kind!=b.kind or a.sensor!=b.sensor: return false"
       },
       {
@@ -6702,7 +6903,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if a.kind!=b.kind or a.sensor!=b.sensor: return false"
       },
       {
@@ -6712,7 +6913,7 @@
         "was": "a.kind!=b.kind or a.sensor!=b.sensor",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if a.kind!=b.kind or a.sensor!=b.sensor: return false"
       },
       {
@@ -6722,7 +6923,7 @@
         "was": "false",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if a.kind!=b.kind or a.sensor!=b.sensor: return false"
       },
       {
@@ -6732,7 +6933,7 @@
         "was": "a.kind!=b.kind or a.sensor!=b.sensor",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if a.kind!=b.kind or a.sensor!=b.sensor: return false"
       },
       {
@@ -6742,7 +6943,7 @@
         "was": "false",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if a.layers!=b.layers or a.touches!=b.touches: return false"
       },
       {
@@ -6762,7 +6963,7 @@
         "was": "a.layers!=b.layers or a.touches!=b.touches",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if a.layers!=b.layers or a.touches!=b.touches: return false"
       },
       {
@@ -6772,7 +6973,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if a.layers!=b.layers or a.touches!=b.touches: return false"
       },
       {
@@ -6782,19 +6983,32 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "return gm_v3_eq(a: a.offset, b: b.offset) and gm_v3_eq(a: a.extent, b: b.extent)"
       }
     ]
   },
   "authoring.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "de090d2a66060ded407e3c4ff5aa0c0ef7413e48b8be1707eb98716d27cb5b5e",
+      "trials": [
+        "74acca5f1379ab7b6ab2b0c55dc2dd525baaab21db0eaf809cd214fec2f4276a"
+      ]
+    },
+    "inputs_sha256": "8345a2e30a167fd93aa61eae9c30a8ca9658325fead702f01868cfc2263afd5e",
     "command": [
       "kmutate",
       "authoring.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py authoring.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py authoring.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -6807,7 +7021,7 @@
       "$S/mutation-audit/authoring.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: authoring.lsrk: 49 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: authoring.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "output": "kmutate: authoring.lsrk: 49 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: authoring.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: authoring.lsrk: the fast command refused 40; the whole command ran on the other 0\n",
     "rows": [
       {
         "file": "authoring.lsrk",
@@ -6846,7 +7060,7 @@
         "was": "2",
         "became": "3",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if terrain: table_kind=2"
       },
       {
@@ -6856,7 +7070,7 @@
         "was": "3",
         "became": "2",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "return PcShape(kind: 3, extent: gm_v3_zero(), table_kind:, ordinal:)"
       },
       {
@@ -6876,7 +7090,7 @@
         "was": "false",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "return PcBodyShape(source:, pose: gm_pose_identity(), layers: 1, touches: 0xffffffff, sensor: false)"
       },
       {
@@ -6916,7 +7130,7 @@
         "was": "3",
         "became": "2",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "let sealed=source.kind==3"
       },
       {
@@ -6946,7 +7160,7 @@
         "was": "0",
         "became": "1",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "kind=0"
       },
       {
@@ -6986,7 +7200,7 @@
         "was": "0",
         "became": "1",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "return PcBodyDefinition(motion:, pose:, linear: gm_v3_zero(), angular: gm_v3_zero(), sleep_allowed: true, gravity_scale: 1.0, linear_damping: 0.0, angular_damping: 0.0, swept: false, friction: 0.5, restitution: 0.0, explicit_mass: false, density: 1.0, mass_row: 0)"
       },
       {
@@ -7006,7 +7220,7 @@
         "was": "swept",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if swept: return PC_SWEPT"
       },
       {
@@ -7046,7 +7260,7 @@
         "was": "1",
         "became": "2",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if done==0: return 1"
       },
       {
@@ -7056,7 +7270,7 @@
         "was": "0",
         "became": "1",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if done==0: return 1"
       },
       {
@@ -7066,7 +7280,7 @@
         "was": "1",
         "became": "0",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if done==0: return 1"
       },
       {
@@ -7086,7 +7300,7 @@
         "was": "done!=1",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if done!=1: return 0"
       },
       {
@@ -7106,7 +7320,7 @@
         "was": "1",
         "became": "2",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if done!=1: return 0"
       },
       {
@@ -7116,7 +7330,7 @@
         "was": "0",
         "became": "1",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if done!=1: return 0"
       },
       {
@@ -7146,7 +7360,7 @@
         "was": "1",
         "became": "0",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if joint: return 1"
       },
       {
@@ -7186,7 +7400,7 @@
         "was": "0",
         "became": "1",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if primitive: return PcShape(kind:, extent:, table_kind: 0, ordinal: 0)"
       },
       {
@@ -7196,7 +7410,7 @@
         "was": "3",
         "became": "2",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "return PcShape(kind: 3, extent: gm_v3_zero(), table_kind: table, ordinal:)"
       },
       {
@@ -7209,18 +7423,29 @@
         "seconds": "0",
         "source": "return PcShape(kind: 3, extent: gm_v3_zero(), table_kind: table, ordinal:)"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "2bb8809e88f333c16e58a17f7f53bb079cf24edc721f1e97ebd0ee7efb5d85f8"
+    ]
   },
   "tier_authoring.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "7c9dd209c22f282ae684f539180e0ffdd8e712a379a5bcc509d26682bd6a1159",
+      "trials": [
+        "c04a1e11b38c9c2b9b017dd461fab16d4b43dea54249a8893a9425c89d194c1f"
+      ]
+    },
+    "inputs_sha256": "2d513b8606416d3c17c6427170466f13dcb88ba0ac857b44e7779de18a5ee79e",
     "command": [
       "kmutate",
       "tier_authoring.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py tier_authoring.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py tier_authoring.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -7233,7 +7458,7 @@
       "$S/mutation-audit/tier_authoring.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: tier_authoring.lsrk: 98 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: tier_authoring.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "output": "kmutate: tier_authoring.lsrk: 98 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: tier_authoring.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: tier_authoring.lsrk: the fast command refused 40; the whole command ran on the other 0\n",
     "rows": [
       {
         "file": "tier_authoring.lsrk",
@@ -7252,7 +7477,7 @@
         "was": "code>PC_DYNAMIC",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if code>PC_DYNAMIC: return 3"
       },
       {
@@ -7262,7 +7487,7 @@
         "was": "still",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if still: return 0"
       },
       {
@@ -7272,7 +7497,7 @@
         "was": "motion==PC_STATIC",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if motion==PC_STATIC: return 2"
       },
       {
@@ -7292,7 +7517,7 @@
         "was": "motion==PC_KINEMATIC",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "2",
         "source": "if motion==PC_KINEMATIC: return 1"
       },
       {
@@ -7342,7 +7567,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "return gm_finite(friction) and friction>=zero and restitution>=zero and restitution<=one"
       },
       {
@@ -7392,7 +7617,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "return gm_finite(density) and density>zero"
       },
       {
@@ -7402,7 +7627,7 @@
         "was": "inverse>zero",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if inverse>zero: return one/inverse"
       },
       {
@@ -7472,7 +7697,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not gm_finite(arm): return 2"
       },
       {
@@ -7542,7 +7767,7 @@
         "was": "not any_part",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not any_part: return 4"
       },
       {
@@ -7562,7 +7787,7 @@
         "was": "shape_changed",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if shape_changed: commands=5"
       },
       {
@@ -7592,7 +7817,7 @@
         "was": "old==next",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "2",
         "source": "if old==next: return 0"
       },
       {
@@ -7635,18 +7860,29 @@
         "seconds": "0",
         "source": "if force: commands=commands|8"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "185fe240ec59fd571ab5a486d2b4eb5e20caf3035193e9026a0b59a8b1bfa8ac"
+    ]
   },
   "tier_kinematic.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "38fbcecee71b4e9a3c7ae08d3146bdd665fb08fdcbbd967a92b6da5e723cdc8c",
+      "trials": [
+        "6b8b69432154218c068f8e986a7bf7ff8942c7723e3e9e3ff4e777984368b1e0"
+      ]
+    },
+    "inputs_sha256": "c2e42d254a171f9ac6ddd54bc7c91481b1ec536bd1daa8809b0f702ce700aedf",
     "command": [
       "kmutate",
       "tier_kinematic.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py tier_kinematic.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py tier_kinematic.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -7659,7 +7895,7 @@
       "$S/mutation-audit/tier_kinematic.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: tier_kinematic.lsrk: 164 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: tier_kinematic.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "output": "kmutate: tier_kinematic.lsrk: 164 possible faults, trying 40; unchanged copy passed in 2 s\nkmutate: tier_kinematic.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: tier_kinematic.lsrk: the fast command refused 40; the whole command ran on the other 0\n",
     "rows": [
       {
         "file": "tier_kinematic.lsrk",
@@ -7678,7 +7914,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "return has_row and motion==PC_KINEMATIC and not parent"
       },
       {
@@ -7848,7 +8084,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if movers.len<keys.len or not base_sort64(keys:, edit p: perm): return 0xffffffff"
       },
       {
@@ -7858,7 +8094,7 @@
         "was": "movers.len<keys.len or not base_sort64(keys:, edit p: perm)",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if movers.len<keys.len or not base_sort64(keys:, edit p: perm): return 0xffffffff"
       },
       {
@@ -7888,7 +8124,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if len==0 or movers[len-%1]!=k:"
       },
       {
@@ -8008,7 +8244,7 @@
         "was": "not watching",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not watching:"
       },
       {
@@ -8018,7 +8254,7 @@
         "was": "not watching",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not watching:"
       },
       {
@@ -8028,7 +8264,7 @@
         "was": "cursor==0",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if cursor==0: return 2"
       },
       {
@@ -8038,7 +8274,7 @@
         "was": "cursor==0",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if cursor==0: return 2"
       },
       {
@@ -8058,21 +8294,32 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if cursor<3: return cursor+%1"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "55f3588a8797c7fe9a26a183b234e3b64a03957775fcacc22f97d0c558b8bed5"
+    ]
   },
   "registration.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "0f8b19f09f6be4a9bc3f8f165cadf766d0ba723f1dd311f48d842c7cf7b6b565",
+      "trials": [
+        "4bc03821604e07d8bc9a75e6c42ab493a9bdba3f46591a7e948c4cbabccd074a"
+      ]
+    },
+    "inputs_sha256": "cd62871aba675de80c6fe688723f156870a430de5395446d5d0ee91df0429a09",
     "command": [
       "kmutate",
       "registration.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py registration.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py registration.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -8085,7 +8332,7 @@
       "$S/mutation-audit/registration.tsv"
     ],
     "exit": 1,
-    "output": "kmutate: registration.lsrk: 243 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: registration.lsrk: 40 seeded, 37 refused, 0 timed out, 3 SURVIVED\n  SURVIVED registration.lsrk:63  `>=` -> `>`   if rows[i]>=1024:\n  SURVIVED registration.lsrk:66  `count!=2` -> `false`   if count!=2: return 0\n  SURVIVED registration.lsrk:68  `gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2` -> `false`   if gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2: return 0\n",
+    "output": "kmutate: registration.lsrk: 243 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: registration.lsrk: 40 seeded, 37 refused, 0 timed out, 3 SURVIVED\nkmutate: registration.lsrk: the fast command refused 37; the whole command ran on the other 3\n  SURVIVED registration.lsrk:63  `>=` -> `>`   if rows[i]>=1024:\n  SURVIVED registration.lsrk:66  `count!=2` -> `false`   if count!=2: return 0\n  SURVIVED registration.lsrk:68  `gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2` -> `false`   if gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2: return 0\n",
     "rows": [
       {
         "file": "registration.lsrk",
@@ -8104,7 +8351,7 @@
         "was": ">",
         "became": ">=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if group==3 and rows.len>0:"
       },
       {
@@ -8134,7 +8381,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if group==3 and rows.len>0:"
       },
       {
@@ -8174,7 +8421,7 @@
         "was": "group==0 and rows.len>=11",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if group==0 and rows.len>=11:"
       },
       {
@@ -8284,7 +8531,7 @@
         "was": ">",
         "became": ">=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if group==3 and commands.len>0:"
       },
       {
@@ -8314,7 +8561,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if group<1 or group>2 or commands.len<6: return 0"
       },
       {
@@ -8324,7 +8571,7 @@
         "was": "group<1 or group>2 or commands.len<6",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if group<1 or group>2 or commands.len<6: return 0"
       },
       {
@@ -8374,7 +8621,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if step==1: which=group"
       },
       {
@@ -8404,7 +8651,7 @@
         "was": ">=",
         "became": ">",
         "result": "SURVIVED",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if rows[i]>=1024:",
         "equivalence": "No list entry encodes bare bit 1024. Paged entries also carry the resource bit and a nonzero id."
       },
@@ -8435,7 +8682,7 @@
         "was": "count!=2",
         "became": "false",
         "result": "SURVIVED",
-        "seconds": "0",
+        "seconds": "2",
         "source": "if count!=2: return 0",
         "equivalence": "The three static lists reached by this loop each contain exactly two pages, and the fixed local array fits both."
       },
@@ -8466,7 +8713,7 @@
         "was": "gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2",
         "became": "false",
         "result": "SURVIVED",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2: return 0",
         "equivalence": "This pure validation always returns two on the closed lists. Both declared ids are distinct, present and outside the empty content set."
       },
@@ -8490,18 +8737,29 @@
         "seconds": "0",
         "source": "if gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2: return 0"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "dc827d63a74651a68f2a266d66fdf3f16cbd786fc7a342f4cd91b32cd049ff65"
+    ]
   },
   "profile.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "9b459ce923a0a70b034347bb2e79c74e592617357ff505bf74453a6f7b57af8f",
+      "trials": [
+        "ac8831e747b76fa551532c47d702fe7857a2e451b082df935bc16761a7879446"
+      ]
+    },
+    "inputs_sha256": "0555206e37d772b6383c8bd3b31a8237395bcb3378c413945efaa47c01a32bea",
     "command": [
       "kmutate",
       "profile.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py profile.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py profile.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -8514,44 +8772,94 @@
       "$S/mutation-audit/profile.tsv"
     ],
     "exit": 1,
-    "output": "kmutate: profile.lsrk: 481 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: profile.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED profile.lsrk:80  `>` -> `>=`   if a>b: at=b*5+a\n",
+    "output": "kmutate: profile.lsrk: 580 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: profile.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: profile.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED profile.lsrk:84  `>` -> `>=`   if a>b: at=b*5+a\n",
     "rows": [
       {
         "file": "profile.lsrk",
-        "line": "6",
-        "class": "1",
-        "was": "data.len<115",
-        "became": "true",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if data.len<115: return PcProfile(stages: 0xffffffff, bytes: 0)"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "13",
+        "line": "7",
         "class": "1",
         "was": "<",
         "became": "<=",
         "result": "refused",
         "seconds": "0",
-        "source": "if low<a.lo: high+=1"
+        "source": "for i in 0..<115: data[i]=0"
       },
       {
         "file": "profile.lsrk",
-        "line": "28",
+        "line": "18",
         "class": "1",
-        "was": ">=",
-        "became": ">",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if checked and (total.hi<data[at+%1] or (total.hi==data[at+%1] and total.lo<data[at])): return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if checked and next<data[at+%2]: return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "24",
+        "class": "1",
+        "was": "checked and data[at+%3]==0xffffffffffffffff",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if checked and data[at+%3]==0xffffffffffffffff: return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<len:"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "i>=name.len",
+        "became": "true",
         "result": "refused",
         "seconds": "0",
         "source": "if i>=name.len: return 2"
       },
       {
         "file": "profile.lsrk",
-        "line": "31",
+        "line": "34",
         "class": "1",
-        "was": ">",
-        "became": ">=",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if c<name[i]: return 0"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "c<name[i]",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if c<name[i]: return 0"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "c>name[i]",
+        "became": "false",
         "result": "refused",
         "seconds": "0",
         "source": "if c>name[i]: return 2"
@@ -8560,45 +8868,65 @@
         "file": "profile.lsrk",
         "line": "36",
         "class": "1",
-        "was": "data[at+%3]>as_u64(iter)",
-        "became": "true",
+        "was": "<",
+        "became": "<=",
         "result": "refused",
         "seconds": "0",
-        "source": "if data[at+%3]>as_u64(iter): return 2"
+        "source": "if len<name.len: return 0"
       },
       {
         "file": "profile.lsrk",
-        "line": "44",
+        "line": "38",
         "class": "1",
-        "was": "n==0xffffffff or end>data.len",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if data[at+%2]>as_u64(sub): return 2"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if data[at+%3]<as_u64(iter): return 0"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": "data[at+%3]<as_u64(iter)",
         "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if data[at+%3]<as_u64(iter): return 0"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "48",
+        "class": "1",
+        "was": "or",
+        "became": "and",
         "result": "refused",
         "seconds": "0",
         "source": "if n==0xffffffff or end>data.len: return false"
       },
       {
         "file": "profile.lsrk",
-        "line": "44",
+        "line": "54",
         "class": "1",
-        "was": "false",
-        "became": "true",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if n==0xffffffff or end>data.len: return false"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "47",
-        "class": "1",
-        "was": "order==1",
+        "was": "data.len-end<8 or name.len>text.len-profile.bytes",
         "became": "false",
         "result": "refused",
         "seconds": "0",
-        "source": "if order==1: return pc_reading(edit data:, at: row+%4, ns:, work:)"
+        "source": "if data.len-end<8 or name.len>text.len-profile.bytes: return false"
       },
       {
         "file": "profile.lsrk",
-        "line": "50",
+        "line": "54",
         "class": "1",
         "was": "data.len-end<8 or name.len>text.len-profile.bytes",
         "became": "true",
@@ -8608,228 +8936,188 @@
       },
       {
         "file": "profile.lsrk",
-        "line": "50",
-        "class": "1",
-        "was": "false",
-        "became": "true",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if data.len-end<8 or name.len>text.len-profile.bytes: return false"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "67",
+        "line": "56",
         "class": "1",
         "was": "<",
         "became": "<=",
         "result": "refused",
         "seconds": "0",
-        "source": "if as_u64(data.len)<131+%8*%as_u64(profile.stages) or as_u64(text.len)<12+as_u64(profile.bytes): return false"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "67",
-        "class": "1",
-        "was": "as_u64(data.len)<131+%8*%as_u64(profile.stages) or as_u64(text.len)<12+as_u64(profile.bytes)",
-        "became": "true",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if as_u64(data.len)<131+%8*%as_u64(profile.stages) or as_u64(text.len)<12+as_u64(profile.bytes): return false"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "67",
-        "class": "1",
-        "was": "as_u64(data.len)<131+%8*%as_u64(profile.stages) or as_u64(text.len)<12+as_u64(profile.bytes)",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if as_u64(data.len)<131+%8*%as_u64(profile.stages) or as_u64(text.len)<12+as_u64(profile.bytes): return false"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "68",
-        "class": "1",
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if not pc_profile_record(edit profile:, edit data:, edit text:, name: b\"refresh\", sub:, iter: 0, ns: refresh, work: refreshed): return false"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "69",
-        "class": "1",
-        "was": "not solve",
-        "became": "true",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if not solve: return true"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "69",
-        "class": "1",
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if not solve: return true"
+        "source": "for i in 0..<shift: data[end+%7-%i]=data[end-%1-%i]"
       },
       {
         "file": "profile.lsrk",
         "line": "71",
         "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if elapsed.hi<refresh.hi or (elapsed.hi==refresh.hi and elapsed.lo<refresh.lo): return false"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "73",
-        "class": "1",
-        "was": "<",
-        "became": "<=",
+        "was": "as_u64(data.len)<131+%8*%as_u64(profile.stages) or as_u64(text.len)<12+as_u64(profile.bytes)",
+        "became": "true",
         "result": "refused",
         "seconds": "0",
-        "source": "if elapsed.lo<refresh.lo: high-=1"
+        "source": "if as_u64(data.len)<131+%8*%as_u64(profile.stages) or as_u64(text.len)<12+as_u64(profile.bytes): return false"
       },
       {
         "file": "profile.lsrk",
-        "line": "73",
+        "line": "72",
+        "class": "1",
+        "was": "not pc_profile_record(checked:, edit profile:, edit data:, edit text:, name: b\"refresh\", sub:, iter: 0, ns: refresh, work: refreshed)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if not pc_profile_record(checked:, edit profile:, edit data:, edit text:, name: b\"refresh\", sub:, iter: 0, ns: refresh, work: refreshed): return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "77",
         "class": "1",
         "was": "elapsed.lo<refresh.lo",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
-        "source": "if elapsed.lo<refresh.lo: high-=1"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "78",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
         "seconds": "0",
-        "source": "if a>=5 or b>=5 or count>=5 or data.len<115: return false"
+        "source": "if elapsed.lo<refresh.lo: high=high-%1"
       },
       {
         "file": "profile.lsrk",
-        "line": "78",
+        "line": "82",
         "class": "1",
-        "was": ">=",
-        "became": ">",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if a>=5 or b>=5 or count>=5 or data.len<115: return false"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "78",
-        "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if a>=5 or b>=5 or count>=5 or data.len<115: return false"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "80",
-        "class": "1",
-        "was": "a>b",
+        "was": "a>=5 or b>=5 or data.len<115",
         "became": "false",
         "result": "refused",
         "seconds": "0",
-        "source": "if a>b: at=b*5+a"
+        "source": "if a>=5 or b>=5 or data.len<115: return false"
       },
       {
         "file": "profile.lsrk",
-        "line": "80",
+        "line": "82",
+        "class": "1",
+        "was": "a>=5 or b>=5 or data.len<115",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if a>=5 or b>=5 or data.len<115: return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "84",
         "class": "1",
         "was": ">",
         "became": ">=",
         "result": "SURVIVED",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if a>b: at=b*5+a",
         "equivalence": "When a equals b both pair indices are 5*a+a."
       },
       {
         "file": "profile.lsrk",
-        "line": "85",
+        "line": "88",
         "class": "1",
-        "was": "<",
-        "became": "<=",
+        "was": "or",
+        "became": "and",
         "result": "refused",
-        "seconds": "1",
-        "source": "if points>=5 or supporting>=5 or data.len<115: return false"
+        "seconds": "0",
+        "source": "if checked and (total.hi<data[i+1] or (total.hi==data[i+1] and total.lo<data[i])): return false"
       },
       {
         "file": "profile.lsrk",
-        "line": "88",
+        "line": "95",
         "class": "1",
-        "was": "true",
+        "was": "count>=5",
         "became": "false",
         "result": "refused",
         "seconds": "0",
-        "source": "return true"
+        "source": "if count>=5: return false"
       },
       {
         "file": "profile.lsrk",
         "line": "99",
         "class": "1",
-        "was": "count!=manifolds",
+        "was": "checked and data[at]==0xffffffffffffffff",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if checked and data[at]==0xffffffffffffffff: return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "99",
+        "class": "1",
+        "was": "checked and data[at]==0xffffffffffffffff",
         "became": "true",
         "result": "refused",
         "seconds": "0",
-        "source": "if count!=manifolds: return 1"
+        "source": "if checked and data[at]==0xffffffffffffffff: return false"
       },
       {
         "file": "profile.lsrk",
-        "line": "100",
+        "line": "104",
         "class": "1",
-        "was": "!=",
-        "became": "==",
+        "was": "points>=5 or data.len<115",
+        "became": "false",
         "result": "refused",
         "seconds": "0",
-        "source": "if total!=points: return 2"
+        "source": "if points>=5 or data.len<115: return false"
       },
       {
         "file": "profile.lsrk",
-        "line": "100",
+        "line": "105",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if not pc_increment(checked:, edit data:, at: 105+as_u32(points)): return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "119",
         "class": "1",
         "was": "total!=points",
-        "became": "true",
+        "became": "false",
         "result": "refused",
         "seconds": "0",
         "source": "if total!=points: return 2"
       },
       {
         "file": "profile.lsrk",
-        "line": "106",
+        "line": "127",
         "class": "1",
-        "was": "<",
-        "became": "<=",
+        "was": "and",
+        "became": "or",
         "result": "refused",
         "seconds": "0",
-        "source": "for i in 0..<n:"
+        "source": "if data[row+%2]==as_u64(sub) and data[row+%3]==0 and data[row+%7]==1 and data[row+%6]==coordinates:"
       },
       {
         "file": "profile.lsrk",
-        "line": "109",
+        "line": "127",
         "class": "1",
-        "was": "pc_phase_cmp(data:, at: row, text:, name: b\"velocity\", sub:, iter: 0)==1",
-        "became": "true",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if data[row+%2]==as_u64(sub) and data[row+%3]==0 and data[row+%7]==1 and data[row+%6]==coordinates:"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "128",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
         "result": "refused",
         "seconds": "0",
         "source": "if pc_phase_cmp(data:, at: row, text:, name: b\"velocity\", sub:, iter: 0)==1: velocity=true"
       },
       {
         "file": "profile.lsrk",
-        "line": "110",
+        "line": "128",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if pc_phase_cmp(data:, at: row, text:, name: b\"velocity\", sub:, iter: 0)==1: velocity=true"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "129",
         "class": "1",
         "was": "==",
         "became": "!=",
@@ -8839,7 +9127,7 @@
       },
       {
         "file": "profile.lsrk",
-        "line": "111",
+        "line": "130",
         "class": "1",
         "was": "==",
         "became": "!=",
@@ -8849,86 +9137,67 @@
       },
       {
         "file": "profile.lsrk",
-        "line": "111",
+        "line": "132",
         "class": "1",
-        "was": "pc_phase_cmp(data:, at: row, text:, name: b\"relax\", sub:, iter: 0)==1",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if pc_phase_cmp(data:, at: row, text:, name: b\"relax\", sub:, iter: 0)==1: relax=true"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "111",
-        "class": "1",
-        "was": "pc_phase_cmp(data:, at: row, text:, name: b\"relax\", sub:, iter: 0)==1",
-        "became": "false",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if pc_phase_cmp(data:, at: row, text:, name: b\"relax\", sub:, iter: 0)==1: relax=true"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "114",
-        "class": "1",
-        "was": "not relax",
+        "was": "not refresh",
         "became": "true",
         "result": "refused",
         "seconds": "0",
-        "source": "if not relax: return 5+3*sub"
+        "source": "if not refresh: return 4+3*sub"
       },
       {
         "file": "profile.lsrk",
-        "line": "120",
+        "line": "156",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "0",
+        "source": "return PcProfileRequest(sample: op!=0, words:, bytes:)"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "162",
         "class": "1",
         "was": "<",
         "became": "<=",
         "result": "refused",
         "seconds": "0",
-        "source": "for i in 0..<n:"
+        "source": "if cursor<p.stages:"
       },
       {
         "file": "profile.lsrk",
-        "line": "134",
+        "line": "168",
         "class": "1",
-        "was": "op==2",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if op==2:"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "149",
-        "class": "1",
-        "was": "k>=i and data[k*4+3]!=0",
-        "became": "false",
+        "was": "!=",
+        "became": "==",
         "result": "refused",
         "seconds": "0",
         "source": "if k>=i and data[k*4+3]!=0:"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "151",
-        "class": "1",
-        "was": "i<=25",
-        "became": "false",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if i<=25: return PcPrint(tag: 3, next: p.stages+26, at: 100, a: 105, b: 110)"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "7792dd56788b81717c3ff5c3babd77a7fe5342e6e605a9e83e77e219f7c4b3d0"
+    ]
   },
   "cold.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "baa5da7d4c0cecc0801d9a14c724cc8bb93bc8eda5926467d32911e498915cde",
+      "trials": [
+        "fd88eece5dfd1183d244ccbd767785d94a2ccf67b093d833fd158cb120221f57"
+      ]
+    },
+    "inputs_sha256": "a14bace96cda0e662ae5e5ccaa2bf0130293b26f86cee144d81ba9134acd1851",
     "command": [
       "kmutate",
       "cold.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py cold.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py cold.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -8941,7 +9210,7 @@
       "$S/mutation-audit/cold.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: cold.lsrk: 170 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: cold.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "output": "kmutate: cold.lsrk: 170 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: cold.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: cold.lsrk: the fast command refused 40; the whole command ran on the other 0\n",
     "rows": [
       {
         "file": "cold.lsrk",
@@ -8950,7 +9219,7 @@
         "was": "pending",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if pending:"
       },
       {
@@ -8970,7 +9239,7 @@
         "was": "quota==0",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if quota==0: action=4"
       },
       {
@@ -9040,7 +9309,7 @@
         "was": "not found",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not found: return r"
       },
       {
@@ -9060,7 +9329,7 @@
         "was": "low==c.cursor.low",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "3",
         "source": "if low==c.cursor.low: h=c.cursor.high"
       },
       {
@@ -9100,7 +9369,7 @@
         "was": "following",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if following:"
       },
       {
@@ -9110,7 +9379,7 @@
         "was": "true",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "r.after_valid=true"
       },
       {
@@ -9130,7 +9399,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "2",
         "source": "if id==c.cursor.low and high==c.request.high:"
       },
       {
@@ -9150,6 +9419,16 @@
         "was": "i<rows and columns!=0 and j>=columns",
         "became": "true",
         "result": "refused",
+        "seconds": "0",
+        "source": "if i<rows and columns!=0 and j>=columns:"
+      },
+      {
+        "file": "cold.lsrk",
+        "line": "55",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
         "seconds": "1",
         "source": "if i<rows and columns!=0 and j>=columns:"
       },
@@ -9160,17 +9439,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "0",
-        "source": "if i<rows and columns!=0 and j>=columns:"
-      },
-      {
-        "file": "cold.lsrk",
-        "line": "55",
-        "class": "1",
-        "was": "and",
-        "became": "or",
-        "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if i<rows and columns!=0 and j>=columns:"
       },
       {
@@ -9200,7 +9469,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if c.action==3:"
       },
       {
@@ -9260,7 +9529,7 @@
         "was": "columns+%1<c.columns",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if columns+%1<c.columns:"
       },
       {
@@ -9270,7 +9539,7 @@
         "was": "rows+%1<c.rows",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if rows+%1<c.rows:"
       },
       {
@@ -9280,7 +9549,7 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "while first<limit:"
       },
       {
@@ -9290,7 +9559,7 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if ids[mid]<high:"
       },
       {
@@ -9310,7 +9579,7 @@
         "was": "ids[mid]<high",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if ids[mid]<high:"
       },
       {
@@ -9340,21 +9609,32 @@
         "was": "next",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if next: return 1"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "0f564ee17ee04cc5647ff89ac28ca2c1d02558cd0fce56f8b3e504c44b685d52"
+    ]
   },
   "held.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "adfa49f31cdb35d6fa3faf8f977777271308deb4231ef2f3a835404c77bad0f8",
+      "trials": [
+        "94f3fa3dc3cf7a6655691a4f5150cb4ea837ab3cb07d574bf8a81c763dbd214b"
+      ]
+    },
+    "inputs_sha256": "a1fe7db8bed6beb70825d051b92f35aa233676b791fcb4ce068ba52742c61132",
     "command": [
       "kmutate",
       "held.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py held.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py held.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -9367,7 +9647,7 @@
       "$S/mutation-audit/held.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: held.lsrk: 260 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: held.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "output": "kmutate: held.lsrk: 260 possible faults, trying 40; unchanged copy passed in 2 s\nkmutate: held.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: held.lsrk: the fast command refused 40; the whole command ran on the other 0\n",
     "rows": [
       {
         "file": "held.lsrk",
@@ -9416,7 +9696,7 @@
         "was": "a>=n or b>=n",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if a>=n or b>=n: return false"
       },
       {
@@ -9456,7 +9736,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if edges[k*%4+%3]!=0 and ((flags[a]|flags[b])&24)==0:"
       },
       {
@@ -9506,7 +9786,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if b==root:"
       },
       {
@@ -9586,7 +9866,7 @@
         "was": "gm_v3_eq(a: normal, b: gm_v3_zero()) or (inv_a==zero and inv_b==zero)",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if gm_v3_eq(a: normal, b: gm_v3_zero()) or (inv_a==zero and inv_b==zero): return 2"
       },
       {
@@ -9596,7 +9876,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if gm_v3_eq(a: normal, b: gm_v3_zero()) or (inv_a==zero and inv_b==zero): return 2"
       },
       {
@@ -9646,7 +9926,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not gm_finite(mass) or gm_abs(mass)<f32_from_bits(0x00800000) or not gm_finite(closing): return 1"
       },
       {
@@ -9656,7 +9936,7 @@
         "was": "not gm_finite(mass) or gm_abs(mass)<f32_from_bits(0x00800000) or not gm_finite(closing)",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not gm_finite(mass) or gm_abs(mass)<f32_from_bits(0x00800000) or not gm_finite(closing): return 1"
       },
       {
@@ -9666,7 +9946,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not gm_finite(mass) or gm_abs(mass)<f32_from_bits(0x00800000) or not gm_finite(closing): return 1"
       },
       {
@@ -9696,7 +9976,7 @@
         "was": "partner!=id or used>=3",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if partner!=id or used>=3: return used"
       },
       {
@@ -9706,7 +9986,7 @@
         "was": "partner!=id or used>=3",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if partner!=id or used>=3: return used"
       },
       {
@@ -9716,7 +9996,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if partner!=id or used>=3: return used"
       },
       {
@@ -9769,18 +10049,29 @@
         "seconds": "0",
         "source": "if planes[at]==peer and pc_f(src: planes, i: at+%1)==n.x and pc_f(src: planes, i: at+%2)==n.y and pc_f(src: planes, i: at+%3)==n.z: return used"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "547c6af77a436043ec640565649504219f6377409c48e2698d3c1a25ea26726f"
+    ]
   },
   "turning.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "55c086d8af4e7e6e4b1815c69594828c304ccc16d6c9761c5d90961d14801f5c",
+      "trials": [
+        "a6501d4abddd2a9b3b2a0fae4fa467f9049ffc0c306dd8461e69ab88ab309b3b"
+      ]
+    },
+    "inputs_sha256": "135943dcbb7304f4f64da112b0b1c6eecd3fb55eb618d7489d671a5f04eb15ea",
     "command": [
       "kmutate",
       "turning.lsrk",
       "--root",
       ".",
-      "--run",
+      "--fast",
       "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py turning.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py turning.lsrk --native",
       "--seed",
       "1",
       "--max",
@@ -9793,7 +10084,7 @@
       "$S/mutation-audit/turning.tsv"
     ],
     "exit": 1,
-    "output": "kmutate: turning.lsrk: 214 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: turning.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED turning.lsrk:83  `>` -> `>=`   if clock>=65535 and clock-65535>limit: limit=clock-65535\n",
+    "output": "kmutate: turning.lsrk: 214 possible faults, trying 40; unchanged copy passed in 2 s\nkmutate: turning.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: turning.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED turning.lsrk:83  `>` -> `>=`   if clock>=65535 and clock-65535>limit: limit=clock-65535\n",
     "rows": [
       {
         "file": "turning.lsrk",
@@ -9802,7 +10093,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if r.index!=64:"
       },
       {
@@ -9832,7 +10123,7 @@
         "was": "c.action==1",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if c.action==1:"
       },
       {
@@ -9842,7 +10133,7 @@
         "was": "c.action==1",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if c.action==1:"
       },
       {
@@ -9852,7 +10143,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if endpoint<=0.0 and c.lo>c.clock+c.elapsed:"
       },
       {
@@ -9862,7 +10153,7 @@
         "was": ">",
         "became": ">=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if endpoint<=0.0 and c.lo>c.clock+c.elapsed:"
       },
       {
@@ -9872,7 +10163,7 @@
         "was": "endpoint<=0.0 and c.lo>c.clock+c.elapsed",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if endpoint<=0.0 and c.lo>c.clock+c.elapsed:"
       },
       {
@@ -9882,7 +10173,7 @@
         "was": "<=",
         "became": "<",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if endpoint<=0.0 and c.lo>c.clock+c.elapsed:"
       },
       {
@@ -9892,7 +10183,7 @@
         "was": "safe",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if safe:"
       },
       {
@@ -9902,7 +10193,7 @@
         "was": "r.bad<r.end and f32_from_bits(f32_to_bits(pc_norm_zero(r.good))+%1)==r.bad",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if r.bad<r.end and f32_from_bits(f32_to_bits(pc_norm_zero(r.good))+%1)==r.bad:"
       },
       {
@@ -9922,7 +10213,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if start>d and endpoint>=(-d) and endpoint<=d: r.good=r.bad"
       },
       {
@@ -9932,7 +10223,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if start>d and endpoint>=(-d) and endpoint<=d: r.good=r.bad"
       },
       {
@@ -9942,7 +10233,7 @@
         "was": ">",
         "became": ">=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if start>d and endpoint>=(-d) and endpoint<=d: r.good=r.bad"
       },
       {
@@ -9952,7 +10243,7 @@
         "was": ">",
         "became": ">=",
         "result": "SURVIVED",
-        "seconds": "0",
+        "seconds": "2",
         "source": "if clock>=65535 and clock-65535>limit: limit=clock-65535",
         "equivalence": "When clock minus 65535 equals limit the extra assignment writes the same limit."
       },
@@ -9963,7 +10254,7 @@
         "was": "clock>=65535 and clock-65535>limit",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if clock>=65535 and clock-65535>limit: limit=clock-65535"
       },
       {
@@ -9973,7 +10264,7 @@
         "was": "not gm_finite(error)",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not gm_finite(error): action=0"
       },
       {
@@ -9983,7 +10274,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if c.action==1:"
       },
       {
@@ -9993,7 +10284,7 @@
         "was": "c.action==1",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if c.action==1:"
       },
       {
@@ -10003,7 +10294,7 @@
         "was": "c.action==1",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if c.action==1:"
       },
       {
@@ -10013,7 +10304,7 @@
         "was": "snap_negative",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if snap_negative: return r"
       },
       {
@@ -10023,7 +10314,7 @@
         "was": "snap_negative",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if snap_negative: return r"
       },
       {
@@ -10033,7 +10324,7 @@
         "was": "room>=0.0 and room<c.error and c.first<c.limit",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if room>=0.0 and room<c.error and c.first<c.limit:"
       },
       {
@@ -10043,7 +10334,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if room>=0.0 and room<c.error and c.first<c.limit:"
       },
       {
@@ -10053,7 +10344,7 @@
         "was": "c.action==2 and room<c.error",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if c.action==2 and room<c.error: return r"
       },
       {
@@ -10063,7 +10354,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if c.action==2 and room<c.error: return r"
       },
       {
@@ -10073,7 +10364,7 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if c.action==2 and room<c.error: return r"
       },
       {
@@ -10083,7 +10374,7 @@
         "was": "(f64_to_bits(r.room)&0x7ff0000000000000)==0x7ff0000000000000 or r.room<0.0",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if (f64_to_bits(r.room)&0x7ff0000000000000)==0x7ff0000000000000 or r.room<0.0: return r"
       },
       {
@@ -10093,7 +10384,7 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if (f64_to_bits(r.room)&0x7ff0000000000000)==0x7ff0000000000000 or r.room<0.0: return r"
       },
       {
@@ -10103,7 +10394,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if r.room>=c.error or c.clock==c.first:"
       },
       {
@@ -10113,7 +10404,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if r.room>=c.error or c.clock==c.first:"
       },
       {
@@ -10123,7 +10414,7 @@
         "was": "true",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "r.ok=true"
       },
       {
@@ -10133,7 +10424,7 @@
         "was": "c.clock<=c.limit",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if c.clock<=c.limit: return r"
       },
       {
@@ -10143,7 +10434,7 @@
         "was": "gm_q_dot(a: goal, b: placed)<zero",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if gm_q_dot(a: goal, b: placed)<zero: sign=-1.0"
       },
       {
@@ -10163,7 +10454,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if i!=1:"
       },
       {
@@ -10173,7 +10464,7 @@
         "was": "x!=y",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if x!=y: return x<y"
       },
       {
@@ -10183,7 +10474,7 @@
         "was": "x!=y",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if x!=y: return x<y"
       },
       {
@@ -10193,11 +10484,9 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "return ((a|b)&127)==PC_SWEPT"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "4e4401dc51b122d9a33c9860a656b03097c9920a089d86822ab6135391dc28e5"
+    ]
   }
 }

@@ -1,0 +1,123 @@
+fn web_publication_sample_page(data: Slice[u8], fields: Slice[u32], fragment, embedded: bool, shape: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var scratch: FixedArray[u32,15]=fixed_new()
+	var route: FixedArray[u32,3]=fixed_new()
+	return web_publication_page(data:, offsets: fields, override_title: true, description: true, editable: true, shape:, activation: b"", fragment:, root: b"app", scheme: b"", has_scheme: false, modes: b"", layout: b"", embedded:, routes: route.as_slice(), names: b"", tag: b"", history: 0, router: false, press: false, edit fields: scratch.as_mut_slice(), edit dst:)
+
+pub fn test_web_publication_page() -> bool:
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var ends: FixedArray[u32,15]=fixed_new()
+	ends[11]=1
+	ends[12]=3
+	ends[13]=4
+	ends[14]=5
+	let data=b"VBSLP"
+	let expected=b"<!doctype html><html lang=\"\"><head><meta charset=\"utf-8\"><title></title><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><link rel=\"icon\" href=\"data:,\"><link rel=\"preload\" as=\"image\" href=\"P\" fetchpriority=\"high\"><style data-exact-edit-sheet>body{margin:0;font:1rem system-ui,sans-serif}</style><meta name=\"description\" content=\"\"></head><body>VBLS"
+	if web_publication_sample_page(data:, fields: ends.as_slice(), fragment: false, embedded: false, shape: b"S", edit dst: dst.as_mut_slice().take_mut(expected.len))!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	if web_publication_sample_page(data:, fields: ends.as_slice(), fragment: false, embedded: false, shape: b"S", edit dst: dst.as_mut_slice().take_mut(expected.len-1))!= -1: return false
+	let part=b"<style>@scope (#app){:scope{font:1rem system-ui,sans-serif}}</style>VBS"
+	if web_publication_sample_page(data:, fields: ends.as_slice(), fragment: true, embedded: false, shape: b"S", edit dst: dst.as_mut_slice())!=as_i64(part.len) or not dst.as_slice().eq_at(0,part): return false
+	if web_publication_sample_page(data:, fields: ends.as_slice(), fragment: false, embedded: false, shape: b"long", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_publication_sample_page(data: b"\xffBSLP", fields: ends.as_slice(), fragment: false, embedded: false, shape: b"S", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_publication_sample_page(data:, fields: ends.as_slice().take(13), fragment: false, embedded: false, shape: b"S", edit dst: dst.as_mut_slice())!= -3: return false
+	ends[11]=4
+	return web_publication_sample_page(data:, fields: ends.as_slice(), fragment: false, embedded: false, shape: b"S", edit dst: dst.as_mut_slice())== -3
+
+pub fn test_web_publication_session_loan() -> bool:
+	let options=WebBuild(app: 1, destination: 1, development: 1, fragment: 0)
+	var dev=web_dev_session(0)
+	var job=web_publication_cached(options:, observed: true, edit dev:)
+	if not job.observe or job.generation!=1 or job.compiler!=1 or job.assets!=0: return false
+	var stale=job
+	stale.generation=2
+	if web_publication_release_cache(edit job: stale, edit dev:, exit_code: 0, present: true): return false
+	if not web_publication_release_cache(edit job:, edit dev:, exit_code: 0, present: true) or dev.assets!=1: return false
+	if web_publication_release_cache(edit job:, edit dev:, exit_code: 0, present: true): return false
+	job=web_publication_cached(options:, observed: false, edit dev:)
+	if job.observe or job.generation!=2 or job.assets!=1 or dev.assets!=0: return false
+	if not web_publication_release_cache(edit job:, edit dev:, exit_code: 1, present: true) or dev.assets!=0: return false
+	job=web_publication_cached(options:, observed: false, edit dev:)
+	return web_publication_release_cache(edit job:, edit dev:, exit_code: 0, present: false) and dev.assets==0
+
+pub fn test_web_publication_notes() -> bool:
+	var ends: FixedArray[u32,5]=fixed_new()
+	ends[0]=20
+	ends[1]=21
+	ends[2]=22
+	ends[3]=23
+	ends[4]=24
+	let data=b"web.ts-check-skippedAxyL"
+	var dst: FixedArray[u8,64]=fixed_new()
+	let want=b"B\nwarning: AC\nwarning: L"
+	if web_publication_notes(original: b"B", data:, ends: ends.as_slice(), findings: 2, control: b"C", edit dst: dst.as_mut_slice().take_mut(want.len))!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	if web_publication_notes(original: b"B", data:, ends: ends.as_slice(), findings: 2, control: b"C", edit dst: dst.as_mut_slice().take_mut(want.len-1))!= -1: return false
+	if web_publication_notes(original: b"B", data:, ends: ends.as_slice(), findings: 3, control: b"C", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_publication_notes(original: b"\xff", data:, ends: ends.as_slice(), findings: 2, control: b"C", edit dst: dst.as_mut_slice())!= -2: return false
+	ends[4]=22
+	return web_publication_notes(original: b"B", data:, ends: ends.as_slice(), findings: 2, control: b"C", edit dst: dst.as_mut_slice())== -3
+
+pub fn test_web_publication_embed_reply() -> bool:
+	var options=WebBuild(app: 1, destination: 2, development: 1, fragment: 0)
+	let embed=WebEmbedBuild(history: 2, custom_element: 1)
+	var census=web_publication_test_census(refused: 0, regions: 1)
+	var job=web_build(options)
+	var dst: FixedArray[u8,128]=fixed_new()
+	if web_publication_embed_request(options:, embed:, recording: 1, tag: b"x-tag", edit census:, edit job:, edit dst: dst.as_mut_slice())!=0 or census.embed!=1 or job.recording!=1 or job.cold!=1: return false
+	let message=b"--element \"A\" must be a valid custom element name containing \x60-\x60"
+	if web_publication_embed_request(options:, embed:, recording: 0, tag: b"A", edit census:, edit job:, edit dst: dst.as_mut_slice())!=as_i64(message.len) or not dst.as_slice().eq_at(0,message): return false
+	options.fragment=1
+	let invalid=b"--embed cannot be combined with --fragment"
+	if web_publication_embed_request(options:, embed:, recording: 0, tag: b"A", edit census:, edit job:, edit dst: dst.as_mut_slice().take_mut(1))!= -1: return false
+	return web_publication_embed_request(options:, embed:, recording: 0, tag: b"A", edit census:, edit job:, edit dst: dst.as_mut_slice())==as_i64(invalid.len) and dst.as_slice().eq_at(0,invalid) and census.embed==1
+
+pub fn test_web_publication_page_boundaries() -> bool:
+	var dst: FixedArray[u8,12288]=fixed_new()
+	var fields: FixedArray[u32,14]=fixed_new()
+	for i in 1..<14:
+		fields[i]=1
+	fields[12]=2
+	fields[13]=2
+	let data=b"Tx"
+	let want=b"<!doctype html><html lang=\"\"><head><meta charset=\"utf-8\"><title></title><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><link rel=\"icon\" href=\"data:,\"><style data-exact-edit-sheet>body{margin:0;font:1rem system-ui,sans-serif}</style><meta name=\"description\" content=\"\"></head><body>x"
+	if web_publication_sample_page(data:, fields: fields.as_slice(), fragment: false, embedded: false, shape: b"more", edit dst: dst.as_mut_slice())!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	var route: FixedArray[u32,3]=fixed_new()
+	var expected: FixedArray[u8,12288]=fixed_new()
+	let m=web_publication_module(routes: route.as_slice(), names: b"", html: b"x", shape: b"", activation: b"", css: b"", tag: b"", mode: 0, router: false, press: false, edit dst: expected.as_mut_slice())
+	if m<=0 or web_publication_sample_page(data:, fields: fields.as_slice(), fragment: true, embedded: true, shape: b"", edit dst: dst.as_mut_slice())!=m or not dst.as_slice().eq_at(0,expected.as_slice().take(as_u32(m))): return false
+	if web_publication_sample_page(data: b"Txy", fields: fields.as_slice(), fragment: true, embedded: false, shape: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	fields[0]=1
+	return web_publication_sample_page(data:, fields: fields.as_slice(), fragment: true, embedded: false, shape: b"", edit dst: dst.as_mut_slice())== -3
+
+pub fn test_web_publication_notes_boundaries() -> bool:
+	var ends: FixedArray[u32,5]=fixed_new()
+	ends[0]=20
+	ends[1]=21
+	ends[2]=41
+	ends[3]=42
+	ends[4]=44
+	let data=b"web.ts-check-skippeDAweb.ts-check-skippedBL!"
+	let want=b"b\nwarning: Bc\nwarning: L!"
+	var dst: FixedArray[u8,64]=fixed_new()
+	for i in 0..<want.len:
+		if web_publication_notes(original: b"b", data:, ends: ends.as_slice(), findings: 2, control: b"c", edit dst: dst.as_mut_slice().take_mut(i))!= -1: return false
+	if web_publication_notes(original: b"b", data:, ends: ends.as_slice(), findings: 2, control: b"c", edit dst: dst.as_mut_slice())!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	if web_publication_notes(original: b"", data:, ends: ends.as_slice().take(4), findings: 2, control: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_publication_notes(original: b"", data: data.take(43), ends: ends.as_slice(), findings: 2, control: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_publication_notes(original: b"", data:, ends: ends.as_slice(), findings: 2, control: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	ends[0]=1
+	if web_publication_notes(original: b"", data: b"\xff", ends: ends.as_slice().take(1), findings: 0, control: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	return web_publication_notes(original: b"", data: b"", ends: ends.as_slice().take(0), findings: 0, control: b"", edit dst: dst.as_mut_slice())==0
+
+pub fn test_web_publication_loan_refusal() -> bool:
+	let options=WebBuild(app: 1, destination: 1, development: 1, fragment: 0)
+	var dev=web_dev_session(9)
+	var job=web_publication_cached(options:, observed: false, edit dev:)
+	job.phase=WEB_PUBLICATION_DONE
+	if web_publication_release_cache(edit job:, edit dev:, exit_code: 0, present: true): return false
+	job.phase=WEB_PUBLICATION_PREPARE
+	dev.assets=1
+	if web_publication_release_cache(edit job:, edit dev:, exit_code: 0, present: true): return false
+	dev.assets=0
+	job.compiler=8
+	if web_publication_release_cache(edit job:, edit dev:, exit_code: 0, present: true) or job.phase!=WEB_PUBLICATION_PREPARE: return false
+	job.compiler=9
+	return web_publication_release_cache(edit job:, edit dev:, exit_code: 0, present: true)

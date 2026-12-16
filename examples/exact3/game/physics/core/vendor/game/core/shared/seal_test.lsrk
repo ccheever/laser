@@ -1,0 +1,169 @@
+from "payload.lsrk" import GcPayload, GcPayloadCell, GcPayloadPool, gc_payload_pool, gc_payload_find, gc_payload_put
+from "seal.lsrk" import GcSealedSlot, GcSealedBlob, gc_seal_empty, gc_seal_blob, gc_seal_read, gc_seal_capture, gc_seal_restore, gc_seal_set, gc_seal_release
+
+fn gc_seal_same(a, b: GcPayload) -> bool:
+	return a.slot==b.slot and a.generation==b.generation
+
+fn gc_seal_sample(edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], item, a, b: GcSealedSlot, edit dst: Slice[u64], at: u32) -> bool:
+	let read=gc_seal_read(edit cells:, item:, schema: 91, slot: 2, id: a.value.kind)
+	if not read.ready or read.size==0: return false
+	dst[at]=item.value.kind
+	dst[at+1]=item.digest
+	dst[at+2]=as_u64(read.size)
+	dst[at+3]=as_u64(bytes.at(read.start))
+	dst[at+4]=as_u64(bytes.at(read.start+read.size-1))
+	dst[at+5]=as_u64(gc_seal_same(a: item.value, b: a.value))
+	dst[at+6]=as_u64(gc_seal_same(a: item.value, b: b.value))
+	return true
+
+@export_abi
+pub fn gc_seal_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=2381 or dst.len!=252: return false
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var wire: FixedArray[u8, 1028]=fixed_new()
+	var pool=gc_payload_pool(limit: 2056)
+	let empty=gc_seal_empty(schema: 91, slot: 2, id: src[0])
+	var pos: u32=1
+	for i in 0..<4:
+		let at=i*63
+		var a=empty
+		var b=empty
+		for j in 0..<2:
+			if pos>=src.len: return false
+			let n=as_u32(src[pos])
+			pos+=1
+			if n>1028 or n>src.len-pos: return false
+			for k in 0..<n: wire[k]=as_u8(src[pos+k])
+			pos+=n
+			var root=empty
+			if not gc_seal_blob(edit pool:, edit cells:, edit bytes:, edit dst: root, wire: wire.as_slice().take(n)): return false
+			if j==0: a=root
+			else: b=root
+		var live=empty
+		var before=empty
+		var pending=empty
+		var queued=empty
+		var sibling=empty
+		var held=empty
+		if not gc_seal_set(edit cells:, resolved: a, revision: 0, edit live:, edit held:): return false
+		if not gc_seal_capture(edit cells:, item: live, edit saved: before): return false
+		if not gc_seal_sample(edit cells:, edit bytes:, item: live, a:, b:, edit dst:, at:): return false
+		if not gc_seal_capture(edit cells:, item: live, edit saved: pending): return false
+		if not gc_seal_capture(edit cells:, item: b, edit saved: queued): return false
+		if not gc_seal_capture(edit cells:, item: pending, edit saved: sibling): return false
+		if not gc_seal_sample(edit cells:, edit bytes:, item: sibling, a:, b:, edit dst:, at: at+7): return false
+		if not gc_seal_set(edit cells:, resolved: queued, revision: 1, edit live:, edit held:): return false
+		if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: held): return false
+		if not gc_seal_sample(edit cells:, edit bytes:, item: live, a:, b:, edit dst:, at: at+14): return false
+		if not gc_seal_set(edit cells:, resolved: queued, revision: 1, edit live: sibling, edit held:): return false
+		if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: held): return false
+		if not gc_seal_sample(edit cells:, edit bytes:, item: sibling, a:, b:, edit dst:, at: at+21): return false
+		if gc_seal_restore(edit cells:, saved: before, revision: 2, edit live:, edit held:)!=2: return false
+		if live.revision!=2 or held.revision!=1 or held.digest!=b.digest: return false
+		if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: held): return false
+		if not gc_seal_sample(edit cells:, edit bytes:, item: live, a:, b:, edit dst:, at: at+28): return false
+		if gc_seal_restore(edit cells:, saved: pending, revision: 3, edit live:, edit held:)!=1: return false
+		if live.revision!=2 or held.value.generation!=0: return false
+		if not gc_seal_sample(edit cells:, edit bytes:, item: live, a:, b:, edit dst:, at: at+35): return false
+		if not gc_seal_set(edit cells:, resolved: queued, revision: 4, edit live:, edit held:): return false
+		if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: held): return false
+		if not gc_seal_sample(edit cells:, edit bytes:, item: live, a:, b:, edit dst:, at: at+42): return false
+		var fork=empty
+		if not gc_seal_capture(edit cells:, item: pending, edit saved: fork): return false
+		if not gc_seal_set(edit cells:, resolved: queued, revision: 1, edit live: fork, edit held:): return false
+		if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: held): return false
+		if not gc_seal_sample(edit cells:, edit bytes:, item: fork, a:, b:, edit dst:, at: at+49): return false
+		if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: fork): return false
+		if not gc_seal_capture(edit cells:, item: before, edit saved: fork): return false
+		if not gc_seal_sample(edit cells:, edit bytes:, item: fork, a:, b:, edit dst:, at: at+56): return false
+		if gc_payload_find(edit cells:, root: a.value).claims!=4 or gc_payload_find(edit cells:, root: b.value).claims!=4: return false
+		if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: before): return false
+		if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: pending): return false
+		if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: fork): return false
+		if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: a): return false
+		let compact=gc_seal_read(edit cells:, item: sibling, schema: 91, slot: 2, id: src[0])
+		if not compact.ready or compact.start!=4 or bytes.at(compact.start)!=29: return false
+		if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: sibling): return false
+		if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: queued): return false
+		if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: live): return false
+		if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: b): return false
+		if pool.used!=0: return false
+	return pos==src.len
+
+pub fn test_gc_seal_empty_blob() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var pool=gc_payload_pool(limit: 4)
+	var item=gc_seal_empty(schema: 1, slot: 3, id: 8)
+	if item.digest!=0 or item.revision!=0 or item.value.generation!=0: return false
+	let bad=gc_seal_read(edit cells:, item:, schema: 1, slot: 3, id: 8)
+	if bad.ready or bad.start!=0 or bad.size!=0: return false
+	if gc_seal_blob(edit pool:, edit cells:, edit bytes:, edit dst: item, wire: b"xyz"): return false
+	if gc_seal_blob(edit pool:, edit cells:, edit bytes:, edit dst: item, wire: b"\x01\x00\x00\x00"): return false
+	if gc_seal_blob(edit pool:, edit cells:, edit bytes:, edit dst: item, wire: b"\x00\x00\x00\x00a"): return false
+	if gc_seal_blob(edit pool:, edit cells:, edit bytes:, edit dst: item, wire: b"\x01\x00\x00\x00a"): return false
+	if not gc_seal_blob(edit pool:, edit cells:, edit bytes:, edit dst: item, wire: b"\x00\x00\x00\x00"): return false
+	let live=gc_seal_read(edit cells:, item:, schema: 1, slot: 3, id: 8)
+	if not live.ready or live.start!=4 or live.size!=0: return false
+	if gc_seal_read(edit cells:, item:, schema: 2, slot: 3, id: 8).ready: return false
+	if gc_seal_read(edit cells:, item:, schema: 1, slot: 5, id: 8).ready: return false
+	if gc_seal_read(edit cells:, item:, schema: 1, slot: 3, id: 9).ready: return false
+	item.revision=7
+	var stale=item
+	if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item:): return false
+	if item.digest!=0 or item.revision!=0 or item.value.generation!=0: return false
+	if gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: stale): return false
+	return pool.used==0 and not gc_seal_read(edit cells:, item: stale, schema: 1, slot: 3, id: 8).ready
+
+pub fn test_gc_seal_slots() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var pool=gc_payload_pool(limit: 16)
+	let empty=gc_seal_empty(schema: 3, slot: 8, id: 27)
+	var item=empty
+	var live=empty
+	var held=empty
+	if gc_seal_set(edit cells:, resolved: item, revision: 10, edit live:, edit held:): return false
+	if not gc_seal_blob(edit pool:, edit cells:, edit bytes:, edit dst: item, wire: b"\x02\x00\x00\x00ab"): return false
+	if gc_seal_blob(edit pool:, edit cells:, edit bytes:, edit dst: item, wire: b"\x02\x00\x00\x00ab"): return false
+	let same=item
+	if gc_seal_capture(edit cells:, item: same, edit saved: item): return false
+	held.schema=1
+	if gc_seal_restore(edit cells:, saved: item, revision: 4, edit live:, edit held:)!=0: return false
+	held=empty
+	live.slot=7
+	if gc_seal_set(edit cells:, resolved: item, revision: 4, edit live:, edit held:): return false
+	if gc_seal_capture(edit cells:, item:, edit saved: live): return false
+	live=empty
+	live.value.kind=17
+	if gc_seal_capture(edit cells:, item:, edit saved: live): return false
+	live=empty
+	if not gc_seal_set(edit cells:, resolved: item, revision: 7, edit live:, edit held:): return false
+	if not gc_seal_set(edit cells:, resolved: item, revision: 9, edit live:, edit held:): return false
+	if live.revision!=9 or held.value.generation!=0: return false
+	if gc_payload_find(edit cells:, root: item.value).claims!=2: return false
+	if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: item): return false
+	if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: live): return false
+	return pool.used==0
+
+pub fn test_gc_seal_short_root() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var pool=gc_payload_pool(limit: 3)
+	var item=gc_seal_empty(schema: 2, slot: 1, id: 33)
+	var root=item.value
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value: b"bad"): return false
+	item.value=root
+	let result=gc_seal_read(edit cells:, item:, schema: 2, slot: 1, id: 33)
+	if result.ready or result.size!=0 or result.start!=0: return false
+	var empty=gc_seal_empty(schema: 2, slot: 1, id: 33)
+	if pool.used!=pool.limit: return false
+	if gc_seal_blob(edit pool:, edit cells:, edit bytes:, edit dst: empty, wire: b"\x00\x00\x00\x00"): return false
+	if empty.value.generation!=0 or empty.digest!=0: return false
+	if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item:): return false
+	return pool.used==0

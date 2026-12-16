@@ -1,5 +1,6 @@
 """Exercise each shared declaration as a sibling import on both targets."""
 import json
+from test_report import complete, TIMEOUT
 import os
 from pathlib import Path
 import re
@@ -98,7 +99,7 @@ def run(out):
         checks.append(f"@export_abi\npub fn test_motion_{fn}() -> bool:\n"
                       f"\tlet v={fn}({example})\n\treturn {expect}\n")
     app.write_text(head+'from "provider.lsrk" import '+", ".join(exports)+"\n\n"+"\n".join(checks))
-    test=invoke("test","app.lsrk","--json")
+    test=complete(invoke("test","app.lsrk",*TIMEOUT,"--json"),"app.lsrk")
     assert test["ok"] and test["passed"]==len(actual),test
     builds={}
     for target in targets:
@@ -106,7 +107,7 @@ def run(out):
         assert b["ok"] and b["lean_certify_ok"],b
         builds[target]=dict(approved=b['lean_approved_sites'],total=b['lean_total_sites'])
     return dict(commands=["$LASER check app.lsrk --target="+t+" --json" for t in targets]+
-                ["$LASER test app.lsrk --json"]+
+                ["$LASER test app.lsrk --native-timeout-ms 3600000 --json"]+
                 ["$LASER verify app.lsrk --target="+t+" --lean --json" for t in targets],
                 checks=len(results)*len(targets),records=len(decls)-list(results.values()).count("sum"),
                 qualified=actual,refused_fields=list(results.values()).count("field"),

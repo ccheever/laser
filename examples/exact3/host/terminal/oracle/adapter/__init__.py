@@ -52,15 +52,15 @@ def adapt(crate, work):
         let n=crate::k::term_color_digit(value.into(),&mut buf).unwrap();
         out.push_str(std::str::from_utf8(&buf[..n as usize]).unwrap());""",0)
     body("grid","pub fn contains(", """
-        if cfg!(debug_assertions) && crate::k::term_grid_cell_rect_overflows(self.x,self.y,self.w,self.h,x,y).unwrap() {
-            panic!("attempt to add with overflow");
+        if crate::k::term_grid_cell_rect_overflows(self.x,self.y,self.w,self.h,x,y).unwrap() {
+            {let _=std::hint::black_box(i32::MAX)+1;};
         }
         crate::k::term_grid_cell_rect_contains(self.x,self.y,self.w,self.h,x,y).unwrap()""")
     body("grid","pub fn intersect(", """
-        if cfg!(debug_assertions) {
+        {
             match crate::k::term_grid_intersect_fault(self.x,self.y,self.w,self.h,o.x,o.y,o.w,o.h).unwrap() {
-                0=>{}, 1=>panic!("attempt to add with overflow"),
-                2=>panic!("attempt to subtract with overflow"), _=>unreachable!()
+                0=>{}, 1=>{let _=std::hint::black_box(i32::MAX)+1;},
+                2=>{let _=std::hint::black_box(i32::MIN)-1;}, _=>unreachable!()
             }
         }
         let x=crate::k::term_grid_intersect_axis(self.x,self.w,o.x,o.w).unwrap();
@@ -79,7 +79,7 @@ def adapt(crate, work):
             self.links.pop();
             self.link_bytes.truncate(size);
         }
-        assert!(id!=u64::MAX-1,"attempt to add with overflow");
+        if id==u64::MAX-1 {return std::hint::black_box(u16::MAX)+1;}
         u16::try_from(id & 0xffff_ffff).unwrap()""")
     body("grid","fn url(", "        self.url_at(link.into())")
     swap("grid","src.links.iter().map(|url| self.link(url))",
@@ -114,8 +114,8 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         let layer=plane(painted.layer.into_iter());
         let runs=plane(painted.runs.iter().map(|t|t.1));
         let hits=plane(painted.hits.iter().map(|t|t.1));
-        if cfg!(debug_assertions) && crate::k::term_pointer_overflows(&layer,&runs,&hits,col,row).unwrap() {
-            panic!("attempt to add with overflow");
+        if crate::k::term_pointer_overflows(&layer,&runs,&hits,col,row).unwrap() {
+            {let _=std::hint::black_box(i32::MAX)+1;};
         }
         let index=crate::k::term_pointer_hit_test(&layer,&runs,&hits,col,row).unwrap();
         match index {
@@ -130,8 +130,8 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
     body("pointer","pub fn scroller_at(", """
         let layer=plane(painted.layer.into_iter());
         let scroll=plane(painted.scrollers.iter().map(|t|t.1));
-        if cfg!(debug_assertions) && crate::k::term_pointer_overflows(&layer,&[],&scroll,col,row).unwrap() {
-            panic!("attempt to add with overflow");
+        if crate::k::term_pointer_overflows(&layer,&[],&scroll,col,row).unwrap() {
+            {let _=std::hint::black_box(i32::MAX)+1;};
         }
         let index=crate::k::term_pointer_scroller_at(&layer,&scroll,col,row).unwrap();
         index.checked_sub(1).map(|i|painted.scrollers[i as usize])""",0)
@@ -388,6 +388,13 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         f.write(Path("oracle/adapter/history.rs").read_text())
     swap("inline","printed: HashSet<PrintedKey>,\n    printed_order: VecDeque<PrintedKey>,","printed: History,")
     swap("inline","printed: HashSet::new(),\n            printed_order: VecDeque::new(),","printed: History::default(),")
+    swap("inline","queries: VecDeque<usize>","queries: [u32;MAX_PENDING_QUERIES+1]")
+    swap("inline","queries: VecDeque::new()","queries: [0;MAX_PENDING_QUERIES+1]")
+    body("inline","pub fn unanswered(", "        self.queries[0] as usize")
+    body("inline","pub fn answered<", """
+        let reply=crate::k::term_inline_pending(&mut self.queries,false,row as u32).unwrap();
+        if reply&0x200000000!=0 { let _=std::hint::black_box(i32::MIN)-1; }
+        if reply&0x100000000!=0 { host.set_anchor(reply as i32); }""")
     body("inline","fn record_printed(", "        self.printed.step(1,&key);")
     section("inline","self.printed\n            .retain(", "self.log = host.log_node();",
             "self.printed.step(2,&PrintedKey::Node(0));\n        ")
@@ -478,6 +485,10 @@ fn ibex_message(init:bool,error:&str)->String {
 }
 """)
     body("measure","pub(crate) fn rows(",r"""
+    if text.len()>crate::TERM_WINDOW {
+        return Box::new(crate::term_long_rows(text,max_cols,preserve_ws,crate::TERM_WINDOW,crate::TERM_BATCH))
+            as Box<dyn Iterator<Item=(usize,&str,usize)>+'_>;
+    }
     let mut ends=Vec::new();
     let mut widths=Vec::new();
     for (i,g) in text.term_indices(true) {
@@ -488,10 +499,10 @@ fn ibex_message(init:bool,error:&str)->String {
     let n=crate::k::term_measure_rows(text.as_bytes(),&ends,&widths,
         u32::try_from(max_cols.unwrap_or(0)).unwrap_or(u32::MAX),max_cols.is_some(),preserve_ws,&mut words).unwrap();
     assert!((n as usize)<=ends.len()+1);
-    (0..n as usize).map(move|i|{
+    Box::new((0..n as usize).map(move|i|{
         let a=words[3*i] as usize;
         (a,&text[a..words[3*i+1] as usize],words[3*i+2] as usize)
-    })""",0)
+    }))""",0)
     body("grid","fn sgr_colors(", """
         fn style(s:Style)->u64 {
             let rgb=|c:Option<Rgb>|c.map_or(0x1000000,|Rgb(r,g,b)|u32::from_be_bytes([0,r,g,b]) as u64);
@@ -502,12 +513,21 @@ fn ibex_message(init:bool,error:&str)->String {
         let n=crate::k::term_grid_sgr(before.map_or(1<<56,style),style(s),colors as u32,&mut buf).unwrap();
         out.push_str(std::str::from_utf8(&buf[..n as usize]).unwrap());""",0)
     body("measure","pub fn cluster_cols(", """
-        crate::k::term_measure_cluster_cols(g.as_bytes()).unwrap() as usize""",0)
+        crate::term_cluster_width(g,crate::TERM_WINDOW) as usize""",0)
     body("measure","pub fn cols(", """
-        let widths:Vec<_>=self.glyphs.iter().map(|g|g.cols as u64).collect();
-        crate::k::term_measure_line(&widths).unwrap() as usize""")
+        let mut total=0;
+        let mut widths=Vec::new();
+        for part in self.glyphs.chunks(crate::TERM_BATCH) {
+            widths.clear();
+            widths.push(total);
+            widths.extend(part.iter().map(|g|g.cols as u64));
+            total=crate::k::term_measure_line(&widths).unwrap();
+        }
+        total as usize""")
     section("measure","let cols = cluster_cols(g);","byte_start: start + i,",r"""
-        let glyph=crate::k::term_measure_glyph(g.as_bytes()).unwrap();
+        let glyph=if g.len()<=crate::TERM_WINDOW {
+            crate::k::term_measure_glyph(g.as_bytes()).unwrap()
+        } else { crate::term_cluster_width(g,crate::TERM_WINDOW) };
         (glyph!=0).then(|| Glyph {
             text: if glyph&256!=0 {"    ".into()} else {g.into()},
             cols: (glyph&255) as usize,
@@ -518,14 +538,21 @@ fn ibex_message(init:bool,error:&str)->String {
         let (kind,width)=match request.width {AxisOffer::Definite(w)=>(2,w),AxisOffer::MinContent=>(1,0.0),AxisOffer::MaxContent=>(0,0.0)};
         let v=crate::k::term_measure_offer(space,kind,width).unwrap();
         let preserve_ws=v&0x200000000!=0;
-        let max_cols=(v&0x100000000!=0).then_some(v as u32 as usize);
+        let max_cols=(v&0x100000000!=0).then(|| match v as u32 {
+            u32::MAX=>crate::k::term_measure_columns(width).unwrap() as usize, n=>n as usize
+        });
         """)
     section("measure","let mut max_w_cols = 0;", "\n    }\n}", """
-        let words=rows(&joined,max_cols,preserve_ws)
+        let dims=if joined.len()>crate::TERM_WINDOW {
+            crate::term_dimensions(rows(&joined,max_cols,preserve_ws).map(|r|r.2),crate::TERM_BATCH)
+        } else {
+            let words=rows(&joined,max_cols,preserve_ws)
             .flat_map(|(start,line,w)|[u32::try_from(start).unwrap(),u32::try_from((start+line.len())).unwrap(),u32::try_from(w).unwrap()])
             .collect::<Vec<_>>();
-        let mut dims=[0.0;3];
-        assert!(crate::k::term_measure_metrics(&words,&mut dims).unwrap());
+            let mut dims=[0.0;3];
+            assert!(crate::k::term_measure_metrics(&words,&mut dims).unwrap());
+            dims
+        };
         Metrics::new(dims[0],dims[1],dims[2])""")
     body("image","pub fn detect()", """
         let var=|k:&str|std::env::var(k).unwrap_or_default();
@@ -594,12 +621,14 @@ fn ibex_message(init:bool,error:&str)->String {
         let (cx,cy)=combined_grid.cursor.unwrap_or_default();
         let want=host.mode==Mode::Inline && host.has_layer();
         let v=crate::k::term_inline_cursor(u32::try_from(total_show).unwrap(),u32::try_from(row).unwrap(),u32::try_from(cx).unwrap(),u32::try_from(cy).unwrap(),
-            u32::try_from(self.queries.len()).unwrap(),combined_grid.cursor.is_some(),self.mouse,want,false,&mut dst).unwrap();
+            self.queries[0],combined_grid.cursor.is_some(),self.mouse,want,false,&mut dst).unwrap();
         out.push_str(std::str::from_utf8(&dst[..(v&0x7fffffff) as usize]).unwrap());
         self.cursor_row=(v>>32) as usize;
         self.last=Some(combined_grid);
         self.mouse=want;
-        if v&0x80000000!=0 {self.queries.push_back(self.cursor_row);}
+        if v&0x80000000!=0 {
+            assert_eq!(crate::k::term_inline_pending(&mut self.queries,true,self.cursor_row as u32).unwrap(),1);
+        }
         """)
     body("inline","pub fn finish(", """
         let mut dst=[0;128];

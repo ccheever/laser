@@ -1,4 +1,5 @@
 use crate::kernel::*;
+use crate::pieces;
 
 use crate::{MediaKind, PhotosError, PhotosSession, PACKAGE_ID};
 use exact_module_door::lease::{Admission, HostCoordinatorRegistry, LeaseId, WaiterId};
@@ -62,6 +63,46 @@ impl Default for PickPolicy {
     }
 }
 fn mime(s: &str, bytes: u64, p: &PickPolicy) -> Result<(MediaKind, String), PhotosError> {
+    if s.len() > pieces::PART {
+        let mut span = [0; 2];
+        let mut start = 0;
+        for chunk in pieces::chunks(s) {
+            assert!(ph_trim_part(chunk.as_bytes(), start, &mut span).unwrap());
+            start += chunk.len() as u64;
+        }
+        let trimmed = &s[span[0] as usize..span[1] as usize];
+        if trimmed.len() <= pieces::PART {
+            return mime(trimmed, bytes, p);
+        }
+        // Every accepted format fits in one part. Ask K to render the
+        // unsupported case, then fold each piece with Base's ASCII rule.
+        let mut buf = [0; 100];
+        let code = ph_mime(
+            b"~",
+            bytes,
+            p.max_bytes_per_item,
+            p.allow_images,
+            p.allow_videos,
+            &mut buf,
+        )
+        .unwrap();
+        assert_eq!(code >> 32, 3);
+        let mut result = Vec::new();
+        for &c in &buf[..code as u32 as usize] {
+            if c != b'~' {
+                result.push(c);
+                continue;
+            }
+            for chunk in pieces::chunks(trimmed) {
+                let offset = result.len();
+                result.extend_from_slice(chunk.as_bytes());
+                base_ascii(&mut result[offset..], false).unwrap();
+            }
+        }
+        return Err(PhotosError::UnsupportedMime(
+            String::from_utf8(result).unwrap(),
+        ));
+    }
     let mut buf = vec![0; s.len() + 100];
     let v = ph_mime(
         s.as_bytes(),
@@ -93,6 +134,11 @@ pub fn validate_mime_and_size(
     mime(s, bytes, p).map(|v| v.0)
 }
 fn message(tag: u32, s: &str) -> String {
+    if s.len() > pieces::PART {
+        let mut buf = [0; 160];
+        let n = ph_message(tag, b"~", &mut buf).unwrap();
+        return String::from_utf8(pieces::render(&buf[..n as usize], &[s], None)).unwrap();
+    }
     let mut dst = vec![0; s.len() + 160];
     let n = ph_message(tag, s.as_bytes(), &mut dst).unwrap();
     String::from_utf8(dst[..n as usize].to_vec()).unwrap()
@@ -103,7 +149,10 @@ pub struct NativePhotosHost {
     dir: PathBuf,
     policy: PickPolicy,
     loads: PhotosSession,
+    // Kept solely for the public borrowed slice and host paths.
     items: Vec<PickedAttachment>,
+    rows: Vec<PhAsset>,
+    ids: Vec<u8>,
     queue: Vec<u64>,
     answered: [u64; 1],
     unknown: Vec<String>,
@@ -123,6 +172,8 @@ impl NativePhotosHost {
             policy,
             loads: PhotosSession::default(),
             items: vec![],
+            rows: vec![PhAsset::default(); s[2] as usize],
+            ids: vec![0; 256 * s[2] as usize],
             queue: vec![0; 9],
             answered: [0],
             unknown: vec![],
@@ -152,7 +203,7 @@ impl NativePhotosHost {
         bytes: &[u8],
         uri: Option<&str>,
     ) -> Result<PickedAttachment, PhotosError> {
-        match ph_stage(&mut self.s, 1, id.as_bytes(), &[], 0, &mut []).unwrap() {
+        match ph_stage(&mut self.s, 1, pieces::bounded(id), &[], 0, &mut []).unwrap() {
             1 => return Err(PhotosError::Destroyed),
             2 => return Err(PhotosError::InvalidAssetId(message(5, id))),
             3 => {
@@ -181,7 +232,7 @@ impl NativePhotosHost {
                     &mut self.s,
                     2,
                     &[],
-                    uri.unwrap().as_bytes(),
+                    crate::uri_loan(uri.unwrap(), &mut [0; 128]),
                     kind as u32 + 1,
                     &mut [],
                 )
@@ -212,7 +263,14 @@ impl NativePhotosHost {
                         staged_path,
                     };
                     self.items.push(item.clone());
-                    ph_stage(&mut self.s, 4, &[], &[], 0, &mut []).unwrap();
+                    assert!(ph_publish(
+                        &mut self.s,
+                        &mut self.rows,
+                        &mut self.ids,
+                        id.as_bytes(),
+                        kind as u32 + 1
+                    )
+                    .unwrap());
                     return Ok(item);
                 }
                 7 => return Err(saved.unwrap()),
@@ -227,7 +285,7 @@ impl NativePhotosHost {
             if n != u64::MAX {
                 return n;
             }
-            self.queue.resize(self.queue.len() * 2, 0)
+            self.queue.resize(pieces::grow(self.queue.len(), 0), 0)
         }
     }
     pub fn call_through_door(
@@ -241,7 +299,7 @@ impl NativePhotosHost {
         active: bool,
         fg: bool,
     ) -> Result<DoorCallOutcome, DoorError> {
-        let action = ph_operation(self.is_destroyed(), operation.as_bytes()).unwrap();
+        let action = ph_operation(self.is_destroyed(), pieces::bounded(operation)).unwrap();
         let mut f = [0; 3];
         let (mut result, mut id) = (0, 0);
         let (mut waiter, mut failure, mut answer) = (None, None, None);
@@ -257,7 +315,7 @@ impl NativePhotosHost {
             )
             .unwrap();
             if cmd == 10 {
-                self.queue.resize(self.queue.len() * 2, 0);
+                self.queue.resize(pieces::grow(self.queue.len(), 0), 0);
                 continue;
             }
             result = 0;
@@ -297,7 +355,7 @@ impl NativePhotosHost {
                     });
                 }
                 3 => answer = Some(self.run(f[2], operation)),
-                4 => match d.deliver_reply(c, f[1], &wire(answer.as_ref().unwrap())) {
+                4 => match d.deliver_reply(c, f[1], &self.wire(answer.as_ref().unwrap())) {
                     Ok(w) => wakes = w,
                     Err(e) => {
                         failure = Some(e);
@@ -323,17 +381,21 @@ impl NativePhotosHost {
             });
         }
         match action {
-            1 => Ok(Json::Array(
-                self.staged_attachments()
-                    .iter()
-                    .map(|v| {
-                        let mut dst = [0; 320];
-                        let n =
-                            ph_asset_json(v.id.as_bytes(), v.kind as u32 + 1, &mut dst).unwrap();
-                        serde_json::from_slice(&dst[..n as usize]).unwrap()
-                    })
-                    .collect(),
-            )),
+            1 => {
+                let mut dst = vec![0; 2 + 321 * self.rows.len()];
+                let n = ph_settle(
+                    &self.s,
+                    &self.rows,
+                    &self.ids,
+                    &[],
+                    &[],
+                    true,
+                    true,
+                    &mut dst,
+                )
+                .unwrap();
+                Ok(serde_json::from_slice(&dst[..n as usize]).unwrap())
+            }
             2 => Err(DoorError::Custom {
                 code: message(1, ""),
                 message: message(2, ""),
@@ -369,7 +431,7 @@ impl NativePhotosHost {
                     ""
                 },
             );
-            match d.deliver_reply(c, id, &wire(&r)) {
+            match d.deliver_reply(c, id, &self.wire(&r)) {
                 Ok(next) => wakes.extend(next),
                 Err(e) => r = Err(e),
             }
@@ -426,9 +488,18 @@ impl NativePhotosHost {
             }
         }
     }
-}
-fn wire(r: &Reply) -> Result<Json, String> {
-    r.clone().map_err(|e| format!("{e:?}"))
+    fn wire(&self, r: &Reply) -> Result<Json, String> {
+        r.clone().map_err(|e| {
+            let (code, msg) = match &e {
+                DoorError::Custom { code, message } => (code.as_bytes(), message.as_str()),
+                DoorError::SessionDestroyed { .. } => (&[][..], ""),
+                _ => unreachable!(),
+            };
+            pieces::render_parts(msg, |part, first, last, dst| {
+                ph_settle(&self.s, &self.rows, &self.ids, code, part, first, last, dst).unwrap()
+            })
+        })
+    }
 }
 
 // Rust lends the incoming grants. K owns the order and removal of each grant.
@@ -437,7 +508,7 @@ impl Grants {
     fn extend(&mut self, w: Vec<(u64, LeaseId)>) {
         for (id, lease) in w {
             while ph_wakes(&mut self.0, true, id, lease.0).unwrap() == 1 {
-                self.0.resize(4 + 2 * self.0.len(), 0)
+                self.0.resize(pieces::grow(self.0.len(), 4), 0)
             }
         }
     }
