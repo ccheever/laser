@@ -160,5 +160,45 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "platform": "error: error: cannot execute tool 'metal' due to missing Metal Toolchain; use: xcodebuild -downloadComponent MetalToolchain"
+  "platform": "error: error: cannot execute tool 'metal' due to missing Metal Toolchain; use: xcodebuild -downloadComponent MetalToolchain",
+  "trace": {
+    "commands": [
+      [
+        "$LASER build $EXT/trace.lsrk --release --lean --emit-abi $EXT/abi --static-lib $EXT/libtrace.a",
+        0
+      ],
+      [
+        "rustc --edition=2021 -O -C overflow-checks=yes --cfg linked oracle/trace.rs -L native=$EXT -l static=trace -o $EXT/compare",
+        0
+      ],
+      [
+        "$EXT/compare",
+        0
+      ],
+      [
+        "$LASER build $EXT/cases.lsrk --release --lean --target=wasm32 -o $EXT/cases.wasm",
+        0
+      ],
+      [
+        "node ../../web/store/oracle/replay.mjs $EXT/cases.wasm",
+        0
+      ],
+      [
+        "$LASER test $EXT/cases.lsrk --json --native-timeout-ms 3600000",
+        0
+      ]
+    ],
+    "lean_approved": 15,
+    "sites": 24,
+    "residual": 9,
+    "generated": 1000000,
+    "laser_test": 3,
+    "wasm": 3,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "sha256": "10ea37f218c4d947482007c6e932ec0743d96cdb5b66ec14260707e52ef8d972"
+  }
 }
