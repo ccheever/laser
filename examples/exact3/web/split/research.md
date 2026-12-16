@@ -29,7 +29,7 @@ import and an unused display import in scratch. No private replacement
 of a shared Exact3 crate was added. The lead join also needs routing.
 Omitting it in the first combined build left routing_bytes.lsrk unresolved.
 Adding the owning group resolved it. The [lead recipe](oracle/joined.py)
-verified and built both targets with ten groups. Each had 7,344 approved
+verified and built both targets with ten groups. In the initial audit each had 7,344 approved
 sites and 4,319 residual checks. All 18 split exports survived.
 The lead's embed smoke check ran 189 wasm calls. It tests the combined
 artifact's embed interface. The split tests use the smaller staged graph.
@@ -73,20 +73,20 @@ Fixing the bytes made the three vectors and all 16 tests pass. Rerunning
 after moving the route views and publishing the import map kept all 16 green.
 
 [observed] On compiler 3214567e with Rust 1.100.1, six injected Rust
-tests and the extracted loader supplied 230 vectors. These cover 85
+tests, the loader and file map supplied 234 vectors. These cover 85
 selectors, 38 admission decisions, 35 initializer classifications, 15
 common libraries, 13 arm moves, 12 chains, nine boots, five style
 rewrites, four publications, four runtimes, four tab expressions, three
-sets of route rows and three census values. Another 24 cases exercise
-limits, invalid tables, ordering and misuse. All 254 passed optimized
+sets of route rows, three census values and four file maps. Another 30 cases exercise
+limits, invalid tables, ordering and misuse. All 264 passed optimized
 native, ASan/UBSan, Pilot and wasm32. Eight direct wasm ABI checks
 passed. A fresh Git export with an empty cache and no configured Rust
 tree passed the K-only run.
 
 [observed] All nine vendored snapshot 007 files matched the base.
-The split unit has 75 distinct declarations, 16 eq_at calls and no f32,
-Slice[i64] or fixed arrays. Each target recorded 2,261 approved sites
-and 1,507 residual checks. The variable-needle test checks a same-size
+The split unit has 81 distinct declarations, 16 eq_at calls and four fixed
+arrays. It uses neither f32 nor Slice[i64]. Each target recorded 2,655
+approved sites and 1,689 residual checks. The variable-needle test checks a same-size
 final-byte mismatch. The replay unit uses local arrays and runs every
 test on wasm. The staged source hash, per-file hashes and entry completion
 counts are in the [ledger](evidence.json).
@@ -110,7 +110,7 @@ first raised `ValueError: substring not found` looking for a brace at the
 end of a K function. The extractor now reads to the next top-level definition. The first verification run was stopped and
 restarted to include the newly available surfaces provider.
 
-[observed] Five seeded native comparisons each ran one million cases.
+[observed] Seven seeded native comparisons each ran one million cases.
 The two envelope readers and SDUI rewriter check bytes, capacity and
 refusal class. Arrow cases compare lexical capture, including Unicode
 neighbors, with Rust's predicate. The generated cases do not compare
@@ -125,6 +125,8 @@ JSON to the host Value type, which is still Rust work.
 | Arrow initializer | 291,756 inert | n/a | 507,557 | 200,687 captured |
 | Style module | 73,775 rewritten | 159,205 | 457,081 | 309,939 unchanged |
 | Tab panel | 259,116 nonempty and 104,894 empty expressions | 182,140 | 362,873 | 90,977 no panel |
+| File map | 200,000 | 200,000 | 200,000 | 200,000 truncated, 200,000 bad lengths |
+| Activation range | 166,667 | 166,667 | 166,667 | 166,667 bad ranges, 166,666 missing, 166,666 truncated |
 
 [observed] Each of the 1,112,064 Unicode scalars flanked `this` once on
 the left and once on the right. The K reader agreed with Rust 1.100.1 on
@@ -173,7 +175,7 @@ despite both native rows returning `0 0`. The gate now requires successful
 native execution, false result rows and Pilot Ok(0) together.
 
 [observed] The zero-result bypass experiment
-also has a failing witness for each of the 18 exported split functions.
+also has a failing witness for each of the 20 exported split functions.
 That experiment changes direct replay calls. It cannot detect Rust work
 left outside those calls. Mutation sampling leaves untested combinations.
 
@@ -209,7 +211,7 @@ form passed the native and Pilot tests but failed Lean certification for
 the wasm replay. Bounding the loop by the actual fixed buffer size and
 breaking at the observed result kept the coverage and certified.
 
-[observed] The final sample contains 32 fresh refusals under 3214567e
+[observed] The audit checkpoint recorded 32 fresh refusals under 3214567e
 and 12 retained refusals under 335a4d45. The latter cover unchanged
 initializer, library, selector and runtime inputs. Four range changes
 (arms 44 and 126, publication 117, runtime 6) form invalid syntax.
@@ -246,16 +248,16 @@ after one discarded warm-up pair for each input. Both allocate and compare
 every byte to the same answer. Rust uses the pinned format expression.
 K uses the generated ABI with a zeroed destination and checked conversion
 back into a String. Both implementations run in one process.
-Peak resident memory was 2,621,440 bytes. The [raw pairs](baseline.json)
+Peak resident memory was 2,588,672 bytes. The [raw pairs](baseline.json)
 give these batch medians and observed ranges in milliseconds.
 
 | Input | Rust median [range] | K median [range] | Median paired K/Rust |
 |---|---:|---:|---:|
-| No library | 1.164 [0.937, 2.236] | 12.565 [9.116, 35.674] | 10.79 |
-| With library | 1.263 [1.029, 6.734] | 17.608 [11.960, 32.643] | 13.38 |
+| No library | 0.854 [0.669, 0.977] | 9.112 [6.866, 9.657] | 10.27 |
+| With library | 0.702 [0.690, 0.954] | 8.586 [7.676, 10.527] | 11.12 |
 
-[observed] K lost all 14 pairs. Paired ratios ranged from 6.29 to 21.65
-without a library and 3.16 to 28.79 with one. A previous invocation
+[observed] K lost all 14 pairs. Paired ratios ranged from 9.36 to 12.73
+without a library and 9.10 to 13.95 with one. A previous invocation
 without RUST_TREE raised KeyError. The top-level script now requires
 the variable in modes that need the pinned tree.
 
@@ -271,17 +273,17 @@ the order of the two arms at each size.
 
 | Keys per side | Original K median ms | Revised K median [range] ms | Paired Rust median [range] ms | Revised K/Rust median [range] |
 |---:|---:|---:|---:|---:|
-| 1,000 | 1.797 | 2.226 [0.606, 21.788] | 2.092 [0.685, 5.944] | 1.064 [0.484, 11.124] |
-| 10,000 | 247.296 | 23.701 [6.334, 49.705] | 11.652 [7.594, 55.229] | 2.347 [0.429, 4.266] |
-| 40,000 | 4,079.997 | 27.607 [26.108, 150.471] | 68.265 [35.018, 128.080] | 0.788 [0.214, 3.429] |
+| 1,000 | 1.797 | 0.603 [0.569, 0.666] | 0.688 [0.653, 0.837] | 0.862 [0.764, 0.902] |
+| 10,000 | 247.296 | 5.333 [4.887, 6.713] | 7.550 [6.982, 9.913] | 0.700 [0.668, 0.772] |
+| 40,000 | 4,079.997 | 32.778 [27.387, 109.852] | 48.547 [31.338, 86.136] | 0.650 [0.428, 1.701] |
 
 [observed] At 2117bd5c38 the [original](scale-before.json) census process
 peaked at 109,379,584 bytes. The [revised](scale.json) process peaked at
-109,166,592 bytes. Each figure covers both arms. K now bounds ordering
+109,510,656 bytes. Each figure covers both arms. K now bounds ordering
 by O(n log n) comparisons with constant extra sort state, then uses
 binary search per document. Input string lengths still affect the cost
 per comparison. The previous descending inserts shifted the entire
-sorted prefix. Only the census was timed at scale. The paired ranges
+sorted prefix. Only the census was timed at scale. At 40,000 the paired ratios
 span both outcomes on the shared machine. They provide no parity evidence
 for the publisher. No integrated optimized comparison was run.
 
@@ -302,10 +304,10 @@ The loader is called inside the publication graph. The trace sees calls
 from Rust to K, so it does not count that internal edge separately.
 
 [observed] The trace then forced a return of zero in each generated Rust
-binding before entering K. For each of 19 entries the selected test had
+binding before entering K. For each of 21 entries the selected test had
 to reach the injected return and fail, then complete the real K call and
-pass on restoration. Eighteen use an original test. One additional loader
-assertion compares runtime(None) with its pinned bytes. This exercise
+pass on restoration. Nineteen use an original test. Two extra probes compare
+the document edit and runtime(None) with known bytes. This exercise
 detects skipped calls. It cannot establish that Rust has no remaining
 role in a result.
 
@@ -374,3 +376,60 @@ wrapper has to flatten and restore the whole map. Keeping the map in K
 between publication phases would avoid that round trip. The other groups
 must share a publication root to test this. The benchmark excludes
 route selection and activation reads. Keep shipping Rust.
+
+
+[observed] In the [rerun](file-cost.json) Rust took 0.051 ms
+[0.038, 0.065] and K with conversion took 2.134 ms [2.111, 4.377].
+The median of seven K/Rust ratios was 50.25 [37.13, 67.56]. Peak RSS
+was 9,207,808 bytes for the combined process. Each timed arm gets its
+own pre-cloned input map. The K edit arguments are also prepared before
+timing. This isolates a phase and leaves the cost of building the edit
+arguments out of the result.
+
+## Shared plan view
+
+[observed] The adapter now uses the lead's View and Code conversions.
+It supplies route names and derive owners as raw ids because those
+fields have no corresponding tables in the shared view. The K code
+uses the shared string lookup and NONE value. The containing-node query
+would discard lexical arm depth. A bounded walk over the shared rows
+counts those arms instead. The selector decodes the entire byte span
+using the facts group's plan decoder and stores the first and last
+three instructions. The scratch build stages the numeric reader functions
+that the decoder uses. Including unused string readers failed the isolated
+no_alloc check. The full join uses the facts implementation.
+
+[observed] The first generated selector run panicked in Rust with
+`range end index 720 out of range for slice of length 716`. A previous
+generated subject survived truncation of the code pool. The generator
+now restores each subject in both plans. The repeated run matched the
+original route_test on 216,720 matches, 527,352 misses and 255,928
+malformed streams, using a compiled stack-routes plan. These inputs
+vary the bytecode. They leave the original plan topology intact. Separate
+K tests exercise invalid parents, a cycle, nested tab keys, a nonzero
+item depth, duplicate strings and independent failures of the direct
+router projection. Oxc validation and the edited-module reparse still
+belong to the host.
+
+[observed] The [selector comparison](selector-cost.json) exercised all
+six regions of stack-routes 200 times per batch. Five regions matched.
+Each result was checked against the original routine before timing, then
+each batch checked the match count. One warm-up and nine measured
+triples rotated the first arm. Cargo used its test profile with opt-level
+3 for exact-static-web and exact-plan. Other dependencies kept the test
+profile. Fixture compilation is outside the timer. Peak combined RSS,
+including the fixture setup, was 31,342,592 bytes.
+
+| Path | Median [range] ms for 1,200 queries | Paired ratio to Rust [range] |
+|---|---:|---:|
+| Original Rust route_test | 0.149 [0.128, 0.166] | 1 |
+| K through the current adapter | 3.760 [3.640, 9.304] | 25.46 [25.11, 55.95] |
+| K borrowing one prepared view | 0.065 [0.065, 0.066] | 0.437 [0.392, 0.505] |
+
+[inferred] Rebuilding the projection for every query costs far more than
+selection on this input. An enclosing K publisher could lend the same
+validated view to every query until the plan changes. The caller must
+own that lifetime. A global cache keyed by an address could return stale
+rows. No such cache was added. The prepared-view experiment excludes
+conversion and covers one small plan. Neither this comparison nor the
+map measurement establishes whole-publisher parity with shipping Rust.
