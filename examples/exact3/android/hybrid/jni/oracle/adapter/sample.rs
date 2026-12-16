@@ -15,7 +15,12 @@
             4=>{
                 let v=value.unwrap();
                 let set:extern "C" fn(JNIEnv,JDoubleArray,JSize,JSize,*const JDouble)=std::mem::transmute(env_fn(env,FN_SET_DOUBLE_ARRAY_REGION));
-                set(env,out,0,4,[v.x,v.y,v.z,v.w].as_ptr());
+                let mut bits=[0u64;4];
+                let count=crate::ah_k::ah_jni_rectangle(
+                    v.x.to_bits(),v.y.to_bits(),v.z.to_bits(),v.w.to_bits(),&mut bits
+                ).unwrap();
+                if count==0 {return 0;}
+                set(env,out,0,count as i32,bits.map(f64::from_bits).as_ptr());
                 return 1;
             }
             _=>unreachable!(),

@@ -25,6 +25,8 @@
       "ah_window_hook_complete",
       "ah_jni_schedule",
       "ah_jni_publish",
+      "ah_jni_rectangle",
+      "ah_jni_observe",
       "ah_jni_sample",
       "ah_jni_columns",
       "ah_jni_hits",
@@ -58,6 +60,9 @@
       "ah_jni_notice@4",
       "ah_jni_notice@5",
       "ah_jni_throw@2",
+      "ah_jni_observe@1",
+      "ah_jni_sample@2",
+      "ah_jni_sample@3",
       "ah_jni_select@1",
       "ah_jni_select@2",
       "ah_jni_select@3",
@@ -145,6 +150,7 @@
       "ah_gestures_sample_transform",
       "ah_gestures_scroll_arbitration",
       "ah_gestures_step_pointer",
+      "ah_layout_motion_observe",
       "ah_measure_continue",
       "ah_measure_start",
       "ah_message_view",
@@ -159,7 +165,7 @@
       "ah_registration_start",
       "ah_registration_value"
     ],
-    "exports": 45,
+    "exports": 47,
     "stock_controls": {
       "ah_vm_query": [
         "jni::calls::ah_vm_lease"
@@ -223,24 +229,30 @@
       ],
       "ah_jni_publish": [
         "jni::calls::ah_vm_bytes",
+        "jni::calls::ah_vm_lease",
         "jni::calls::ah_vm_lookup",
-        "jni::calls::ah_vm_policy",
+        "jni::calls::ah_vm_handles",
         "jni::calls::ah_vm_projection",
-        "jni::calls::ah_vm_routes",
+        "jni::calls::ah_vm_policy",
+        "jni::calls::ah_vm_paragraph",
         "jni::calls::ah_vm_schedule",
+        "jni::calls::ah_vm_layout",
         "jni::calls::ah_vm_strings",
         "jni::calls::ah_vm_gesture_delivery",
-        "jni::calls::ah_vm_handles",
-        "jni::calls::ah_vm_text",
-        "jni::calls::ah_vm_lease",
-        "jni::calls::ah_vm_layout",
-        "jni::calls::ah_vm_paragraph",
         "jni::calls::ah_vm_numbers",
+        "jni::calls::ah_vm_routes",
+        "jni::calls::ah_vm_text",
         "jni::calls::ah_vm_launch",
         "jni::calls::ah_vm_palette",
         "jni::calls::ah_vm_registration",
         "jni::calls::ah_vm_delivery",
         "jni::calls::ah_vm_clipboard"
+      ],
+      "ah_jni_rectangle": [
+        "jni::calls::ah_vm_layout"
+      ],
+      "ah_jni_observe": [
+        "jni::calls::ah_vm_layout"
       ],
       "ah_jni_sample": [
         "jni::calls::ah_vm_layout"
@@ -341,6 +353,15 @@
       "ah_jni_throw@2": [
         "jni::calls::ah_vm_strings"
       ],
+      "ah_jni_observe@1": [
+        "jni::calls::ah_vm_layout"
+      ],
+      "ah_jni_sample@2": [
+        "jni::calls::ah_vm_layout"
+      ],
+      "ah_jni_sample@3": [
+        "jni::calls::ah_vm_layout"
+      ],
       "ah_jni_select@1": [
         "jni::calls::ah_vm_policy"
       ],
@@ -392,6 +413,11 @@
         "equivalent": 0
       },
       "jni/effects.lsrk": {
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "jni/geometry.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0
@@ -668,6 +694,9 @@
     "schedule": [
       1000000
     ],
+    "rectangle": [
+      1000000
+    ],
     "maximum": [
       1000000
     ],
@@ -734,15 +763,17 @@
     "motion/gestures.lsrk",
     "motion/outputs.lsrk",
     "shared/appslot_api.lsrk",
-    "shared/hook_api.lsrk"
+    "shared/hook_api.lsrk",
+    "motion/layout_motion.lsrk",
+    "jni/geometry.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 849,
+      "approved": 855,
       "residual": 459
     },
     "wasm32": {
-      "approved": 849,
+      "approved": 855,
       "residual": 459
     }
   },
@@ -811,6 +842,8 @@
     "AH_SKIP=ah_window_hook_complete exact_android ah_vm_registration",
     "AH_SKIP=ah_jni_schedule exact_android ah_vm_schedule",
     "AH_SKIP=ah_jni_publish exact_android ah_vm_",
+    "AH_SKIP=ah_jni_rectangle exact_android ah_vm_layout",
+    "AH_SKIP=ah_jni_observe exact_android ah_vm_layout",
     "AH_SKIP=ah_jni_sample exact_android ah_vm_layout",
     "AH_SKIP=ah_jni_columns exact_android ah_vm_projection",
     "AH_SKIP=ah_jni_hits exact_android ah_vm_projection",
@@ -844,6 +877,9 @@
     "AH_SKIP=ah_jni_notice@4 exact_android ah_vm_palette",
     "AH_SKIP=ah_jni_notice@5 exact_android ah_vm_palette",
     "AH_SKIP=ah_jni_throw@2 exact_android ah_vm_strings",
+    "AH_SKIP=ah_jni_observe@1 exact_android ah_vm_layout",
+    "AH_SKIP=ah_jni_sample@2 exact_android ah_vm_layout",
+    "AH_SKIP=ah_jni_sample@3 exact_android ah_vm_layout",
     "AH_SKIP=ah_jni_select@1 exact_android ah_vm_policy",
     "AH_SKIP=ah_jni_select@2 exact_android ah_vm_policy",
     "AH_SKIP=ah_jni_select@3 exact_android ah_vm_policy",
@@ -893,6 +929,13 @@
       }
     },
     "bypass_refused": {
+      "ah_alarm_post": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_android_transition": [
+        "gestures::tests::ordinary_scale_interrupts_without_a_recognizer",
+        "jni::joined_delivery::ah_vm_layout"
+      ],
       "ah_app_begin": [
         "jni::joined_delivery::ah_vm_registration"
       ],
@@ -902,22 +945,49 @@
       "ah_app_reply": [
         "jni::joined_delivery::ah_vm_registration"
       ],
-      "ah_window_hook_begin": [
-        "jni::joined_delivery::ah_vm_registration"
+      "ah_buffer_view": [
+        "tests::incremental_delta_omits_unchanged_fields_and_seeded_full_is_larger"
       ],
-      "ah_window_hook_complete": [
-        "jni::joined_delivery::ah_vm_registration"
+      "ah_call_output": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
       ],
-      "ah_gesture_axis": [
-        "gestures::ah_motion_projection"
+      "ah_clock_sample": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_clock_verdict": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_commit_keep": [
+        "gestures::ah_commit_release_order"
+      ],
+      "ah_commit_retire": [
+        "gestures::ah_commit_release_order"
+      ],
+      "ah_commit_view": [
+        "gestures::ah_commit_release_order"
+      ],
+      "ah_cue_post": [
+        "gestures::ah_cue_detach_order"
+      ],
+      "ah_cue_take": [
+        "gestures::ah_cue_detach_order"
+      ],
+      "ah_deadlines_next_deadline": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_event_space": [
+        "gestures::ah_cue_detach_order"
       ],
       "ah_gesture_action": [
         "gestures::ah_motion_projection"
       ],
-      "ah_gesture_lift": [
+      "ah_gesture_axis": [
         "gestures::ah_motion_projection"
       ],
       "ah_gesture_hint": [
+        "gestures::ah_motion_projection"
+      ],
+      "ah_gesture_lift": [
         "gestures::ah_motion_projection"
       ],
       "ah_gesture_offsets": [
@@ -926,41 +996,36 @@
       "ah_gestures_sample_transform": [
         "gestures::tests::ordinary_scale_interrupts_without_a_recognizer"
       ],
-      "ah_motion_begin": [
-        "gestures::tests::ordinary_scale_interrupts_without_a_recognizer"
+      "ah_handle_dispatch": [
+        "jni::joined_delivery::ah_vm_layout"
       ],
-      "ah_motion_complete": [
-        "gestures::tests::ordinary_scale_interrupts_without_a_recognizer"
+      "ah_http_take_aborts": [
+        "capability_door::back_retires_the_old_request_even_when_the_same_detail_reopens"
       ],
-      "ah_registration_start": [
-        "gestures::tests::named_height_uses_the_last_position_and_returns_on_no_write"
+      "ah_jni_observe": [
+        "jni::joined_delivery::ah_vm_layout"
       ],
-      "ah_registration_reply": [
-        "gestures::tests::hybrid_gesture_session_drives_swipe_transform_and_handoff_sheet"
+      "ah_jni_rectangle": [
+        "jni::joined_delivery::ah_vm_layout"
       ],
-      "ah_registration_value": [
-        "gestures::ah_seed_registration_defaults"
+      "ah_jni_sample": [
+        "jni::joined_delivery::ah_vm_layout"
       ],
-      "ah_commit_keep": [
-        "gestures::ah_commit_release_order"
+      "ah_jni_select": [
+        "jni::joined_delivery::ah_vm_layout"
       ],
-      "ah_commit_view": [
-        "gestures::ah_commit_release_order"
+      "ah_layout_motion_observe": [
+        "jni::joined_delivery::ah_vm_layout",
+        "layout_motion::tests::layout_interrupts_from_the_displayed_box_and_snaps_when_disabled"
       ],
-      "ah_commit_retire": [
-        "gestures::ah_commit_release_order"
+      "ah_local_calls_take_local_calls": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
       ],
-      "ah_event_space": [
-        "gestures::ah_cue_detach_order"
+      "ah_measure_continue": [
+        "measure::tests::cache_distinguishes_text_style_and_width_while_reusing_equal_requests"
       ],
-      "ah_cue_post": [
-        "gestures::ah_cue_detach_order"
-      ],
-      "ah_cue_take": [
-        "gestures::ah_cue_detach_order"
-      ],
-      "ah_buffer_view": [
-        "tests::incremental_delta_omits_unchanged_fields_and_seeded_full_is_larger"
+      "ah_measure_start": [
+        "measure::tests::cache_distinguishes_text_style_and_width_while_reusing_equal_requests"
       ],
       "ah_message_view": [
         "committed_due_action_still_reports_ran_even_when_sibling_due_action_refuses"
@@ -968,29 +1033,11 @@
       "ah_message_write": [
         "committed_due_action_still_reports_ran_even_when_sibling_due_action_refuses"
       ],
-      "ah_measure_start": [
-        "measure::tests::cache_distinguishes_text_style_and_width_while_reusing_equal_requests"
+      "ah_motion_begin": [
+        "gestures::tests::ordinary_scale_interrupts_without_a_recognizer"
       ],
-      "ah_measure_continue": [
-        "measure::tests::cache_distinguishes_text_style_and_width_while_reusing_equal_requests"
-      ],
-      "ah_call_output": [
-        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
-      ],
-      "ah_local_calls_take_local_calls": [
-        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
-      ],
-      "ah_alarm_post": [
-        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
-      ],
-      "ah_deadlines_next_deadline": [
-        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
-      ],
-      "ah_clock_sample": [
-        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
-      ],
-      "ah_clock_verdict": [
-        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      "ah_motion_complete": [
+        "gestures::tests::ordinary_scale_interrupts_without_a_recognizer"
       ],
       "ah_packet_read": [
         "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
@@ -998,8 +1045,20 @@
       "ah_packet_retire": [
         "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
       ],
-      "ah_http_take_aborts": [
-        "capability_door::back_retires_the_old_request_even_when_the_same_detail_reopens"
+      "ah_registration_reply": [
+        "gestures::tests::hybrid_gesture_session_drives_swipe_transform_and_handoff_sheet"
+      ],
+      "ah_registration_start": [
+        "gestures::tests::named_height_uses_the_last_position_and_returns_on_no_write"
+      ],
+      "ah_registration_value": [
+        "gestures::ah_seed_registration_defaults"
+      ],
+      "ah_window_hook_begin": [
+        "jni::joined_delivery::ah_vm_registration"
+      ],
+      "ah_window_hook_complete": [
+        "jni::joined_delivery::ah_vm_registration"
       ]
     },
     "groups": [
@@ -1018,19 +1077,19 @@
       "window",
       "jni"
     ],
-    "inputs": 234,
+    "inputs": 236,
     "lean": {
       "native": {
-        "approved": 4659,
+        "approved": 4663,
         "residual": 3302
       },
       "wasm32": {
-        "approved": 4659,
+        "approved": 4663,
         "residual": 3302
       }
     },
     "tests": {
-      "passed": 185,
+      "passed": 186,
       "failed": 0,
       "ignored": 12
     },

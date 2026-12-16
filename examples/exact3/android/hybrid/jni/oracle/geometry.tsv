@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+jni/geometry.lsrk	5	1	op==0	true	refused	0	if op==0:
+jni/geometry.lsrk	5	1	==	!=	refused	0	if op==0:
+jni/geometry.lsrk	5	1	op==0	false	refused	0	if op==0:
+jni/geometry.lsrk	5	3	0	1	refused	0	if op==0:
+jni/geometry.lsrk	6	1	timed	false	refused	0	if timed: return 1
+jni/geometry.lsrk	6	1	timed	true	refused	0	if timed: return 1
+jni/geometry.lsrk	6	3	1	0	refused	0	if timed: return 1
+jni/geometry.lsrk	6	3	1	2	refused	0	if timed: return 1
+jni/geometry.lsrk	7	3	2	1	refused	0	return 2
+jni/geometry.lsrk	7	3	2	3	refused	0	return 2
+jni/geometry.lsrk	8	1	not ok	false	refused	0	if not ok: return 0
+jni/geometry.lsrk	8	1	not ok	true	refused	0	if not ok: return 0
+jni/geometry.lsrk	8	1	not	(removed)	refused	0	if not ok: return 0
+jni/geometry.lsrk	8	3	0	1	refused	0	if not ok: return 0
+jni/geometry.lsrk	9	1	op==1	true	refused	0	if op==1: return 2
+jni/geometry.lsrk	9	1	op==1	false	refused	0	if op==1: return 2
+jni/geometry.lsrk	9	1	==	!=	refused	0	if op==1: return 2
+jni/geometry.lsrk	9	3	2	1	refused	0	if op==1: return 2
+jni/geometry.lsrk	9	3	1	2	refused	0	if op==1: return 2
+jni/geometry.lsrk	9	3	1	0	refused	0	if op==1: return 2
+jni/geometry.lsrk	10	1	op==2	false	refused	0	if op==2: return 3
+jni/geometry.lsrk	10	1	op==2	true	refused	0	if op==2: return 3
+jni/geometry.lsrk	10	1	==	!=	refused	0	if op==2: return 3
+jni/geometry.lsrk	10	3	3	4	refused	0	if op==2: return 3
+jni/geometry.lsrk	10	3	2	1	refused	0	if op==2: return 3
+jni/geometry.lsrk	10	3	3	2	refused	0	if op==2: return 3
+jni/geometry.lsrk	10	3	2	3	refused	0	if op==2: return 3
+jni/geometry.lsrk	17	1	dst.len!=4	true	refused	0	if dst.len!=4: return 0
+jni/geometry.lsrk	17	1	!=	==	refused	0	if dst.len!=4: return 0
+jni/geometry.lsrk	17	1	dst.len!=4	false	refused	0	if dst.len!=4: return 0
+jni/geometry.lsrk	17	3	4	5	refused	0	if dst.len!=4: return 0
+jni/geometry.lsrk	17	3	4	3	refused	0	if dst.len!=4: return 0
+jni/geometry.lsrk	17	3	0	1	refused	0	if dst.len!=4: return 0
+jni/geometry.lsrk	18	3	0	1	refused	0	dst[0]=x
+jni/geometry.lsrk	19	3	1	0	refused	0	dst[1]=y
+jni/geometry.lsrk	19	3	1	2	refused	0	dst[1]=y
+jni/geometry.lsrk	20	3	2	3	refused	0	dst[2]=width
+jni/geometry.lsrk	21	3	3	2	refused	0	dst[3]=height
+jni/geometry.lsrk	22	3	4	3	refused	0	return 4
+jni/geometry.lsrk	22	3	4	5	refused	0	return 4

@@ -28,6 +28,13 @@ fn ah_vm_layout() {
             Java_exact_android_LayoutNative_advance(env, nil, handle, 0.5),
             1
         );
+        // Refusal must leave the running transition intact.
+        assert_eq!(
+            Java_exact_android_LayoutNative_observe(
+                env, nil, handle, 3, 1000., 8., 1., 2., 7, 1., 0., 0., 0., 0., 0.
+            ),
+            0
+        );
         for n in [-1, 3, 4, 5] {
             reset(0, n);
             assert_eq!(

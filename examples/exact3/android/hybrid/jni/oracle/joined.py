@@ -41,6 +41,12 @@ with (pkg/"src/jni.rs").open("a") as out:
     for case in ("ah_vm_gesture_delivery","ah_vm_registration"):
         start=calls.index("#[test]\nfn "+case+"(")
         out.write(calls[start:].split("\n#[test]",1)[0]+"\n")
+    lookup=(c.ROOT/"jni/oracle/lookup.rs").read_text()
+    host=(c.ROOT/"jni/oracle/host.rs").read_text()
+    out.write(lookup[:lookup.index("fn reply(")])
+    out.write(host[:host.index('extern "C" fn stamp(')])
+    out.write(host[host.index("fn reset("):host.index("#[test]")])
+    out.write((c.ROOT/"jni/oracle/layout.rs").read_text())
     out.write("}\n")
 with (pkg/"src/window.rs").open("a") as out:
     out.write("\n"+(c.ROOT/"jni/oracle/hook-test.rs").read_text().replace("/*kind*/","kind,"))

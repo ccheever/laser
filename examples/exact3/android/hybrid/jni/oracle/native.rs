@@ -168,6 +168,21 @@ fn ah_generated() {
             } else {
                 v.rotate_left(23)
             };
+            let input = [a, b, v.rotate_left(41), !b];
+            let [x, y, z, w] = input.map(f64::from_bits);
+            let original = vm::rectangle(exact_motion::Value {
+                x,
+                y,
+                z,
+                w,
+                oklab: false,
+            });
+            let mut words = [0u64; 4];
+            assert_eq!(
+                k::ah_jni_rectangle(a, b, input[2], input[3], &mut words).unwrap(),
+                4
+            );
+            assert_eq!(words, original.map(f64::to_bits));
             let (token, pair) = convert::schedule(v, f64::from_bits(a), f64::from_bits(b));
             let (expected, values) = vm::schedule(v, f64::from_bits(a), f64::from_bits(b));
             assert_eq!(token, expected);
@@ -273,7 +288,7 @@ fn ah_generated() {
     std::fs::write(
         path,
         format!(
-            "utf16 {total} {} {}\nrefusal {total} {} {}\nintents {total}\nplan {total}\nnotices {total}\ngestures {total}\nschedule {total}\nmaximum {total}\ndecode {total}\naborts {total}\ndecimal {total}\n",
+            "utf16 {total} {} {}\nrefusal {total} {} {}\nintents {total}\nplan {total}\nnotices {total}\ngestures {total}\nschedule {total}\nrectangle {total}\nmaximum {total}\ndecode {total}\naborts {total}\ndecimal {total}\n",
             counts[1], counts[0], counts[1], counts[0]
         ),
     )

@@ -189,12 +189,12 @@ admission before a host dereference, and cleanup before returning.
 | `Native_gestureReorderActions` | `ah_jni_columns`, `ah_jni_decimal` | Gesture session |
 | `Native_gestureReorderStepAction` | `ah_gesture_action` | Gesture session |
 | `Native_gestureSetScale` | `ah_handle_dispatch` | Gesture session |
-| `LayoutNative_create` | Host engine box, no K allocation | Layout engine |
+| `LayoutNative_create` | Host box and motion_engine_new | Layout engine |
 | `LayoutNative_destroy` | `ah_handle_dispatch` | Layout engine |
-| `LayoutNative_remove` | `ah_handle_dispatch` | Layout engine |
+| `LayoutNative_remove` | ah_handle_dispatch, motion_engine_remove | Layout engine |
 | `LayoutNative_advance` | `ah_jni_select` | Layout engine |
-| `LayoutNative_observe` | `ah_jni_select` | Layout engine |
-| `LayoutNative_sample` | `ah_jni_select` | Layout engine |
+| `LayoutNative_observe` | ah_jni_observe, ah_android_transition, ah_layout_motion_observe | Layout engine |
+| `LayoutNative_sample` | ah_jni_sample, ah_jni_rectangle | Layout engine |
 | `Native_invalidateTier2Env` | ah_handle_dispatch, gated host invalidation | Text shaper |
 | `Native_appCreate` | ah_jni_bytes_begin, ah_app_begin, ah_app_reply | AndroidApp and window session |
 | `Native_appDestroy` | `ah_handle_dispatch` | AndroidApp and window session |

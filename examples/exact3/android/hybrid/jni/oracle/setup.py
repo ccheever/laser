@@ -145,6 +145,8 @@ def patch(pkg,oracle,capture):
         w=replace(w,'&refusal.to_string()', '&refusal')
         j=replace(j,session,'vm::plan(false,&refusal)')
     if capture:
+        rect=cut(l,"[v.x, v.y, v.z, v.w]",".as_ptr()")
+        helper+="pub fn rectangle(v: exact_motion::Value)->[f64;4]{"+rect+"}"
         pair=cut(j,"let pair = [scheduled.delay_ms", ";")
         token=cut(j,"scheduled.token as JLong","\n}")
         helper+="pub fn schedule(token:u64,at_ms:f64,delay_ms:f64)->(i64,[f64;2]){use super::JLong;let scheduled=crate::ScheduledDeadline{token,at_ms,delay_ms};"+pair+";("+token+",pair)}"
@@ -178,7 +180,7 @@ def patch(pkg,oracle,capture):
     w=replace(w,"now_ms.max(0) as u64","super::vm::select(1,now_ms as u64,0)")
     if not capture:
         l=replace(l,"now.max(engine.now())","f64::from_bits(super::vm::select(4,now.to_bits(),engine.now().to_bits()))")
-        l=replace(l,"curve < 0","super::vm::select(5,curve as u32 as u64,0)==0")
+        l=replace(l,cut(l,"    let timing = if curve < 0", "\n}"),(oracle/"adapter/observe.rs").read_text())
         l=replace(l,cut(l,"    if !engine.is_active", "\n}"),(oracle/"adapter/sample.rs").read_text())
     t=replace(t,cut(t,"if failed || sdk <= 0","\n}"),"super::vm::select(6,sdk as u32 as u64,failed as u64) as i32")
     if not capture:
@@ -247,6 +249,8 @@ def install(pkg,oracle):
            ("ah_app_begin","ah_app_register","ah_app_reply","ah_window_hook_begin","ah_window_hook_complete")},
         "ah_jni_schedule":("0","exact_android","ah_vm_schedule"),
         "ah_jni_publish":("false","exact_android","ah_vm_"),
+        "ah_jni_rectangle":("0","exact_android","ah_vm_layout"),
+        "ah_jni_observe":("0","exact_android","ah_vm_layout"),
         "ah_jni_sample":("0","exact_android","ah_vm_layout"),
         "ah_jni_columns":("0","exact_android","ah_vm_projection"),
         "ah_jni_hits":("0","exact_android","ah_vm_projection"),
@@ -280,6 +284,9 @@ for name in ("ah_transfer_start@3","ah_transfer_complete@7","ah_transfer_complet
              "ah_transfer_complete@12","ah_jni_notice@4","ah_jni_notice@5"):
     OP_BYPASSES[name]=("0","exact_android","ah_vm_palette")
 OP_BYPASSES["ah_jni_throw@2"]=("0","exact_android","ah_vm_strings")
+OP_BYPASSES["ah_jni_observe@1"]=("0","exact_android","ah_vm_layout")
+for step in (2,3):
+    OP_BYPASSES["ah_jni_sample@"+str(step)]=("0","exact_android","ah_vm_layout")
 for op in range(1,8):
     OP_BYPASSES["ah_jni_select@"+str(op)]=("0","exact_android","ah_vm_policy")
 

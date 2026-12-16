@@ -201,3 +201,23 @@ The joined run builds the engine registry and routing library on
 both targets and copies the engine manifest and lockfile before the
 registry is installed. No test depends on the scratch paths remaining
 between runs.
+
+## Four-word layout loan
+
+The shared loan kinds cover strict and optional strings, bytes,
+integers and object arrays. A layout sample requires four raw IEEE
+words. Its own controller gates the length call, sampling and region
+write. K now selects whether to request timing before observation.
+The engine keeps its previous animation if transition lookup fails.
+The rejecting curve test samples the previous transition at its
+midpoint and inspects the exact four values. The generated rectangle
+comparison uses the original Rust component order with no numeric
+conversion, including signed zero and NaN payloads.
+
+The first focused Wasm attempt reported that the requested trace
+was not a function. The runner looks up test_ah_geometry_trace.
+The exported test now has that name. Both focused cases passed
+and the sweep rejected 40 of 40 sampled mutations. The only files
+researched with new sweeps in this pass were delivery and geometry.
+The earlier samples retain the exact source and historical vector
+checks described above.

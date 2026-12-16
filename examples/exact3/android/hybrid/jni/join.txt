@@ -50,3 +50,5 @@ delivery.lsrk
 ../motion/outputs.lsrk
 ../shared/appslot_api.lsrk
 ../shared/hook_api.lsrk
+../motion/layout_motion.lsrk
+geometry.lsrk
