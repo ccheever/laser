@@ -77,7 +77,8 @@ def replay(stem,full=False,edit=None):
             implementation = implementation.replace(before,after)
         # The full join has other UTF-8 consumers. Keep the minimal
         # module compilable when the audit drops its only use (M10).
-        if stem=='local' and implementation.count('base_validate')==1:
+        if implementation.count('base_validate')==1:
+            implementation = implementation.replace('import base_compare, base_validate\n','import base_compare\n')
             implementation = implementation.replace('from "text.lsrk" import base_validate\n','')
         body,n = code(stem)
         if edit and stem=='confined':
