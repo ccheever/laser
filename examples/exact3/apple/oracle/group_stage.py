@@ -4,6 +4,33 @@ from pathlib import Path
 
 pins=json.loads(Path(__file__).with_name('provider-pins.json').read_text())
 
+def archive_paths(pin):
+    # Multi-archive groups can lose an entire owner and still link.
+    # Check the independent build plan against each producer's manifest.
+    def libs(folder,*names):
+        return [f'{folder}/lib{name}.a' for name in names]
+    gestures='apple-gestures/'+pin
+    return {
+        'lead':libs('apple-check','apple','names','admit'),
+        'snapshot':libs('apple-snapshot','shot','branches'),
+        'gestures':libs(gestures,'gestures')+libs(gestures+'/motion/abi','motion'),
+        'text':libs('apple-unit-text','apple_text','flow','fonts','appletexttier','bucket','styled'),
+        'canvas':libs('apple-unit-canvas','apple_canvas','apple_canvas_worker'),
+        'calls':libs('apple-unit-calls','apple_calls'),
+        'window':libs('apple-unit-window','apple_window')+libs('apple-unit-window/control','apple_control'),
+        'session':libs('apple-unit-session','apple_session'),
+        'contracts':libs('apple-unit-contracts','apple_contracts'),
+    }
+
+def check_archives(groups,pin):
+    expected=archive_paths(pin)
+    if groups.keys()!=expected.keys():
+        raise ValueError(f'Unexpected group inventory: {sorted(groups.keys() ^ expected.keys())}')
+    for name,paths in expected.items():
+        actual=groups[name].get('archives',[])
+        if sorted(actual)!=sorted(paths):
+            raise ValueError(f'{name} archives: expected {paths}, got {actual}')
+
 def check(group,rel,copy,current):
     data=copy.read_bytes()
     if data==current.read_bytes(): return False
@@ -49,3 +76,21 @@ def project(root,work,name):
             path.unlink()
             shutil.copyfile(copy,path)
     return here
+
+if __name__=='__main__':
+    # Replay the real manifests without running a build or changing its outputs.
+    from copy import deepcopy
+    report=json.loads((Path(__file__).resolve().parents[1]/'combined-evidence.json').read_text())
+    groups=report['groups']
+    pin=report['compiler']
+    check_archives(groups,pin)
+    refused=0
+    for group,entry in groups.items():
+        for index,path in enumerate(entry['archives']):
+            for replacement in ([],[path,path],['other/'+Path(path).name]):
+                changed=deepcopy(groups)
+                changed[group]['archives'][index:index+1]=replacement
+                try: check_archives(changed,pin)
+                except ValueError: refused+=1
+                else: raise RuntimeError(f'Accepted {group} change: {path} to {replacement}')
+    print(f'Accepted the complete inventory and rejected {refused} archive changes')

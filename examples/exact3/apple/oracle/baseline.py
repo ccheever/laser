@@ -2,6 +2,7 @@
 import copy, re
 from pathlib import Path
 import json
+import group_stage
 
 def default_pair(lead):
     stock,adapted=lead['stock'],lead['adapted']
@@ -21,7 +22,10 @@ def failed_names(result):
 
 def joined(report):
     build=report.get('fleet',{})
-    return (build.get('units',0)>0 and build['units']==report.get('link',{}).get('archives') and
+    try: group_stage.check_archives(report['groups'],report['compiler'])
+    except (KeyError,ValueError,TypeError): return False
+    count=sum(len(g['archives']) for g in report['groups'].values())
+    return (build.get('units')==count==report.get('link',{}).get('archives') and
             all(build.get(arch,{}).get('verification')=='lean4' and build[arch].get('bytes',0)>0
                 for arch in ('native64','wasm32')))
 
@@ -31,7 +35,7 @@ def parity(report,lead):
     if not default_pair(lead) or lead['differential']!='passed':return False
     if not lead['bypass'] or set(lead['bypass'])!=set(lead['result_controls']):return False
     if not all(r['discard_refused'] for r in lead['result_controls'].values()):return False
-    if report['link']['smoke']!='passed' or report['link']['archives']!=20:return False
+    if report['link']['smoke']!='passed':return False
     if report['coverage']['recorded']!=47 or report['coverage']['unreported']:return False
     if any(row.get('exit')!=(1 if name in ('lead','gestures') else 0)
            for name,row in report['groups'].items()):return False

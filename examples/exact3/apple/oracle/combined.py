@@ -127,7 +127,7 @@ def run_group(name):
         args=['bash','./check.sh',*(['build'] if group_build else [])]
         if group_build and name in ('gestures','snapshot','text','canvas'):
             args=[sys.executable,'-B',root/'oracle/fleet.py',name]
-        before=archives()
+        if not group_build: before=archives()
     receipt=cwd/'evidence.json'
     previous=receipt.stat().st_mtime_ns if receipt.exists() else None
     print('Checking',name,flush=True)
@@ -182,13 +182,15 @@ def run_group(name):
 
     if result.returncode: failed.append(name)
     if name=='lead':
-        libs=[target/'apple-check'/('lib'+item+'.a') for item in ('apple','names','admit')]
+        libs=[target/path for path in group_stage.archive_paths(report['compiler'])['lead']]
     elif manifest.exists():
         libs=[(target/path).resolve() for path in manifest.read_text().splitlines() if path]
+    elif group_build:
+        raise RuntimeError(f'{name} did not publish its archive manifest')
     else:
         libs=[p for p,stamp in archives().items() if before.get(p)!=stamp]
     state['archives']=[str(p.relative_to(target)) for p in libs]
-    if not libs or not all(p.is_file() for p in libs):
+    if not libs or not all(p.is_file() and p.stat().st_size for p in libs):
         state['status']='missing release archive'
         failed.append(name)
     else:
@@ -241,6 +243,10 @@ def main():
         for output in ('combined-evidence.json','joined','fleet/libjoined.a','fleet/joined.wasm'):
             (work/output).unlink(missing_ok=True)
     report["compiler_identity"]=compiler_identity()
+    if group_build:
+        # A current manifest must never certify an earlier build's archive.
+        for paths in group_stage.archive_paths(report['compiler']).values():
+            for path in paths: (target/path).unlink(missing_ok=True)
     for name in groups():
         try: run_group(name)
         except Exception as error:
@@ -253,12 +259,12 @@ def main():
         # suite. Check the joined K independently of those test results.
         import fleet
         try:
-            if not all(g.get('archives') for g in report['groups'].values()):
-                raise RuntimeError('incomplete group archives')
+            group_stage.check_archives(report['groups'],report['compiler'])
             if group_build and failed:
                 raise RuntimeError('group build failed')
             report['fleet']=fleet.build(root,work,libraries)
         except Exception as error:
+            report['fleet_error']=str(error).replace(str(target),'$CARGO_TARGET_DIR')
             print('Joined K build:',error,file=sys.stderr)
             failed.append('fleet')
     if not group_build:
