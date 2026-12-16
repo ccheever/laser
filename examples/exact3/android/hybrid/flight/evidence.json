@@ -1,38 +1,59 @@
 {
   "adapter": {
-    "passed": 58,
+    "passed": 61,
     "failed": 0,
     "ignored": 2,
     "bypass_refused": [
       "ah_flight_copy",
       "ah_flight_step",
-      "ah_flight_step@1",
-      "ah_flight_step@2",
+      "ah_flight_drive",
+      "ah_flight_state",
+      "ah_flight_roots",
+      "ah_flight_revision",
+      "ah_popped_publish",
+      "ah_flight_invalidate_encoder_caches",
+      "ah_flight_drive@1",
+      "ah_flight_drive@2",
+      "ah_flight_drive@6",
+      "ah_flight_drive@20",
+      "ah_flight_drive@21",
+      "ah_flight_drive@26",
+      "ah_flight_drive@27",
+      "ah_flight_drive@28",
+      "ah_flight_drive@31",
+      "ah_flight_drive@33",
+      "ah_flight_drive@35",
+      "ah_flight_drive@37",
       "ah_flight_step@4",
-      "ah_flight_step@6",
       "ah_flight_step@9",
       "ah_flight_step@10",
-      "ah_flight_step@20",
-      "ah_flight_step@21",
-      "ah_flight_step@26",
-      "ah_flight_step@27",
-      "ah_flight_step@28",
-      "ah_flight_step@31",
-      "ah_flight_step@33",
-      "ah_flight_step@35",
-      "ah_flight_step@37",
-      "ah_flight_step@3",
-      "ah_flight_step@41",
-      "ah_flight_step@42",
-      "ah_flight_step@5",
-      "ah_flight_step@7"
+      "ah_flight_drive@3",
+      "ah_flight_drive@32",
+      "ah_flight_drive@41",
+      "ah_flight_drive@42",
+      "ah_flight_drive@5",
+      "ah_flight_drive@7",
+      "ah_flight_drive@8",
+      "ah_flight_drive@43",
+      "ah_flight_drive@44",
+      "ah_flight_drive@25"
     ]
   },
   "mechanical": {
     "results": {
+      "flight/caches.lsrk": {
+        "tried": 40,
+        "refused": 32,
+        "equivalent": 8
+      },
       "flight/copy.lsrk": {
         "tried": 4,
         "refused": 4,
+        "equivalent": 0
+      },
+      "flight/driver.lsrk": {
+        "tried": 40,
+        "refused": 40,
         "equivalent": 0
       },
       "flight/state.lsrk": {
@@ -42,14 +63,62 @@
       },
       "flight/take.lsrk": {
         "tried": 40,
-        "refused": 40,
-        "equivalent": 0
+        "refused": 39,
+        "equivalent": 1
       }
     },
     "reproduce": "./check.sh audit",
     "fresh": false
   },
   "faults": [
+    [
+      "s[14]!=ticket",
+      "s[14]==ticket"
+    ],
+    [
+      "s[15]!=session",
+      "s[15]==session"
+    ],
+    [
+      "s[16]!=as_u64(generation)",
+      "s[16]==as_u64(generation)"
+    ],
+    [
+      "if action==1 and s[17]==1",
+      "if action==1 and s[17]==2"
+    ],
+    [
+      "if s[17]==2: action=1",
+      "if s[17]==2: action=0"
+    ],
+    [
+      "if action==44: s[12]=as_u64(op)",
+      "if action==44: s[12]=31"
+    ],
+    [
+      "dst[2]=h.session",
+      "dst[2]=h.revision"
+    ],
+    [
+      "if inks[i]!=0: return 3",
+      "if inks[i]==0: return 3"
+    ],
+    [
+      "if (features&128)!=0:",
+      "if (features&128)==0:"
+    ],
+    [
+      "requests[n]=as_u8(9+i)",
+      "requests[n]=as_u8(8+i)"
+    ],
+    [
+      "if request==15: return ah_accent_reset",
+      "if request==13: return ah_accent_reset"
+    ],
+    [
+      "and as_u32(span)!=0",
+      "and as_u32(span)==0"
+    ],
     [
       "dst[i]=src[i]",
       "dst[i]=0"
@@ -83,8 +152,8 @@
       "if x[6]==0: return 40"
     ],
     [
-      "s[7]+=1",
-      "s[7]+=2"
+      "s[7]=s[7]+%1",
+      "s[7]=s[7]+%2"
     ],
     [
       "if s[12]>=2",
@@ -124,12 +193,12 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
   "reference": {
-    "passed": 59,
+    "passed": 62,
     "failed": 0,
     "ignored": 2,
     "detail": {
-      "observed": 555,
-      "unique": 364
+      "observed": 619,
+      "unique": 406
     }
   },
   "native": {
@@ -144,68 +213,91 @@
   "inputs": [
     "vendor/scene/bytes.lsrk",
     "shared/error_api.lsrk",
+    "shared/frame_api.lsrk",
+    "shared/visits_api.lsrk",
+    "shared/rows_api.lsrk",
+    "shared/invokers_api.lsrk",
+    "shared/nodes_api.lsrk",
+    "shared/faces_api.lsrk",
+    "shared/accent_api.lsrk",
+    "shared/flags.lsrk",
+    "shared/flags_api.lsrk",
     "flight/state.lsrk",
     "flight/take.lsrk",
-    "flight/copy.lsrk"
+    "flight/copy.lsrk",
+    "flight/driver.lsrk",
+    "flight/caches.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 94,
-      "residual": 108
+      "approved": 370,
+      "residual": 341
     },
     "wasm32": {
-      "approved": 94,
-      "residual": 108
+      "approved": 370,
+      "residual": 341
     }
   },
   "replay": {
-    "vectors": 364,
+    "vectors": 406,
     "cases": {
-      "1": 150,
-      "10": 25,
-      "11": 71,
-      "2": 97,
+      "1": 165,
+      "10": 26,
+      "11": 82,
+      "12": 1,
+      "2": 110,
       "3": 6,
-      "4": 5,
+      "4": 6,
       "6": 1,
       "7": 2,
       "9": 7
     },
-    "tests": 8,
+    "tests": 17,
     "arms": 3
   },
-  "wasm": 364,
+  "wasm": 406,
   "commands": [
     "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
     "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test flight_1247 --test defect_inactive_route_paint_through --test defect_assistive_tree --test dialogs",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test flight_probes --test flight_1247 --test defect_inactive_route_paint_through --test defect_assistive_tree --test dialogs",
     "$LASER test cases.lsrk --pilot-fuel 200000000",
     "$LASER build cases.lsrk --target=wasm32 --release --lean -o cases.wasm",
     "node $ROOT/oracle/group.js flight",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test flight_1247 --test defect_inactive_route_paint_through --test defect_assistive_tree --test dialogs --no-run --message-format=json",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test flight_1247 --test defect_inactive_route_paint_through --test defect_assistive_tree --test dialogs",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test flight_probes --test flight_1247 --test defect_inactive_route_paint_through --test defect_assistive_tree --test dialogs --no-run --message-format=json",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test flight_probes --test flight_1247 --test defect_inactive_route_paint_through --test defect_assistive_tree --test dialogs",
     "AH_SKIP=ah_flight_copy exact_android ah_flight_seed_storage",
     "AH_SKIP=ah_flight_step flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@1 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@2 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_state flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_roots flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_revision flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_popped_publish flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_invalidate_encoder_caches flight_1247 refused_delta_resets",
+    "AH_SKIP=ah_flight_drive@1 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@2 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@6 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@20 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@21 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@26 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@27 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@28 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@31 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@33 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@35 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@37 flight_1247 one_in_flight_coalesces",
     "AH_SKIP=ah_flight_step@4 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@6 flight_1247 one_in_flight_coalesces",
     "AH_SKIP=ah_flight_step@9 flight_1247 one_in_flight_coalesces",
     "AH_SKIP=ah_flight_step@10 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@20 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@21 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@26 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@27 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@28 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@31 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@33 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@35 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@37 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@3 flight_1247 refused_delta_resets",
-    "AH_SKIP=ah_flight_step@41 flight_1247 refused_delta_resets",
-    "AH_SKIP=ah_flight_step@42 flight_1247 refused_delta_resets",
-    "AH_SKIP=ah_flight_step@5 exact_android ah_flight_seed_storage",
-    "AH_SKIP=ah_flight_step@7 exact_android ah_flight_seed_storage",
+    "AH_SKIP=ah_flight_drive@3 flight_1247 refused_delta_resets",
+    "AH_SKIP=ah_flight_drive@32 flight_1247 refused_delta_resets",
+    "AH_SKIP=ah_flight_drive@41 flight_1247 refused_delta_resets",
+    "AH_SKIP=ah_flight_drive@42 flight_1247 refused_delta_resets",
+    "AH_SKIP=ah_flight_drive@5 exact_android ah_flight_seed_storage",
+    "AH_SKIP=ah_flight_drive@7 exact_android ah_flight_seed_storage",
+    "AH_SKIP=ah_flight_drive@8 exact_android ah_flight_seed_storage",
+    "AH_SKIP=ah_flight_drive@43 exact_android ah_flight_seed_storage",
+    "AH_SKIP=ah_flight_drive@44 exact_android ah_flight_sequence_limit",
+    "AH_SKIP=ah_flight_drive@25 flight_probes paint_publications",
     "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
     "rustc --version"
   ]

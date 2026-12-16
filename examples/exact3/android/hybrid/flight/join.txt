@@ -1,4 +1,15 @@
 ../shared/error_api.lsrk
+../shared/frame_api.lsrk
+../shared/visits_api.lsrk
+../shared/rows_api.lsrk
+../shared/invokers_api.lsrk
+../shared/nodes_api.lsrk
+../shared/faces_api.lsrk
+../shared/accent_api.lsrk
+../shared/flags.lsrk
+../shared/flags_api.lsrk
 state.lsrk
 take.lsrk
 copy.lsrk
+driver.lsrk
+caches.lsrk

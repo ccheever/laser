@@ -22,104 +22,86 @@ the storage and any outstanding loan together.
 | Session::invalidate_encoder_caches | ah_flight_invalidate_encoder_caches | Order per-feature retirement |
 | Session::acknowledge_delta | ah_flight_acknowledge_delta | Match identity before engine or local settlement |
 | Session::refuse_delta | ah_flight_refuse_delta | Invalidate and schedule recovery |
-| Session::acknowledge_in_flight | ah_flight_step 5 | Use live identity for settlement |
+| Session::acknowledge_in_flight | ah_flight_drive 5 | Use live identity for settlement |
 | Session::take_delta | ah_flight_take_delta | Select revision and lend frame |
-| Session::take_and_acknowledge_delta | ah_flight_copy and ah_flight_step | Copy before settlement |
-| Session::set_seed_eager_ack_for_test | ah_flight_step 6 | Store eager switch |
-| Session::set_seed_skip_encoder_reset_on_refuse_for_test | ah_flight_step 7 | Store reset switch |
+| Session::take_and_acknowledge_delta | ah_flight_drive 8 and ah_flight_copy | Copy before settlement |
+| Session::set_seed_eager_ack_for_test | ah_flight_drive 6 | Store eager switch |
+| Session::set_seed_skip_encoder_reset_on_refuse_for_test | ah_flight_drive 7 | Store reset switch |
 
-The table describes the target. See [coverage.csv](coverage.csv) for
-verified scope. The baseline workload is one million live sequence
-queries per sample. Alternate optimized Rust and K, discard the first
-pair, verify each checksum and retain all nine measured pairs. Compare
-the median and the size of the live inputs. The K time includes its ABI.
+## Commands and completions
 
+The release graph follows [join.txt](join.txt). The session lends
+18 u64 words. Words 0 through 6 hold the public header. Words 7
+through 12 hold the last sequence, queued theme, whole recovery,
+two fault switches and the take-attempt count. Words 13 through 17
+hold the requested operation, ticket, owner session, owner generation
+and helper phase. Zero initializes the loan. The session synchronizes
+the queued theme when entering the writer.
 
-The session lends the seven words of AhFlightState in declaration
-order, followed by its last issued sequence number, queued theme,
-whole recovery and the two fault switches for eager acknowledgement
-and skipped reset. A thirteenth word tracks take attempts until
-this turn finishes. Zero denotes Idle. Only the delta encoder touches
-the bytes. A successful take lends its result until settlement.
+Use `ah_flight_step` for read-only queries 4 (pending), 9 (live)
+and 10 (sequence). Use `ah_flight_drive` for calls that can change
+state. Zero and one are terminal false and true. Two rejects malformed
+input. Three rejects a stale completion without spending the pending
+ticket. Larger results identify the next effect. Echo that operation,
+the ticket and the issuing session and generation exactly once.
+Capture the owner before applying a scene that can advance its header.
 
-The adapter enters ah_flight_step with an operation number. The
-result is a final boolean, a scalar query result or the next effect.
-For an effect the adapter forwards the operation and reenters with
-its number and the observed completion. The completion contains
-the caller sequence or revision session, revision, generation and
-whole flag, the presence of roots, pending dialog tail, deferred
-invokers and command support, a result code, a detail flag and
-the three snapshot identity fields. No sequence comparison,
-publication decision or retry takes place in the adapter.
-
-The K owner matches settlement on sequence, revision and generation.
-Engine rejection retains the live identity. A valid UI refusal
-invalidates caches before contacting the engine. A theme refusal
-queues another local whole without contacting the engine. A dialog
-tail alone also uses a local settlement identity. A successful
-engine acknowledgement retires the loan before applying commands
-or flushing deferred invokers.
-
-## Calls
-
-The only external entry is `ah_flight_step`. The table gives its
-operation numbers. A caller passes the last request number back
-exactly once with its completion. An unsupported operation returns
-zero. Sequence lookup returns the sequence itself. For all other
-entries zero and one are terminal false and true.
-
-| Operation | Meaning |
+| Operation | Effect |
 |---|---|
-| 1 through 5 | Begin take, acknowledge, refuse, query pending, test for a current loan for acknowledgement |
-| 6, 7 | Set eager acknowledgement and skipped reset for the original negative-control tests |
-| 9, 10 | Inspect the live bit or sequence in a borrowed FlightState |
-| 20 | Take a revision. The status is empty, ready, engine error or unsupported colour, numbered from zero. |
-| 21 through 24 | Apply, refuse unsupported colour, refuse a bad snapshot, invalidate caches |
-| 25 through 27 | Capture or clear navigation state, then read auth epoch and renewed views |
-| 28 through 30 | Reconcile dialogs, synchronize the presented list, flush before publication |
-| 31, 32 | Encode an engine revision with normal or forced-whole policy |
-| 33, 34 | Encode a local whole or dialog-only frame |
-| 35, 36 | Eager acknowledgement or deferred invocation before choosing a tail |
-| 37 through 40 | Acknowledge through the engine or dialog command channel, apply commands, flush invokers |
-| 41, 42 | Invalidate caches on UI refusal, submit refusal to the engine |
+| 1, 2, 3 | Start a take, acknowledge or refuse |
+| 5, 6, 7, 8 | Settle current, set either fault switch or start the copy helper |
+| 20 | Poll the engine. Status 0 is empty, 1 ready, 2 error and 3 unsupported colour |
+| 21–24 | Apply, refuse unsupported colour, refuse bad snapshot, reset after failed apply |
+| 25–27 | Capture or clear navigation, then capture auth and renewed views |
+| 28–30 | Reconcile dialogs, synchronize presentation, flush before encoding |
+| 31–34 | Encode normal, forced whole, local whole or dialog-only frame |
+| 35, 36 | Eager acknowledgement or deferred invocation before a dialog-only tail |
+| 37–40 | Acknowledge via engine or dialog channel, apply commands, flush invokers |
+| 41, 42 | Invalidate after UI refusal, then request engine refusal |
+| 43, 44 | Copy the finished prefix, or resolve Rust's overflow policy on a sequence carry |
 
-For a ready revision x[0..4] holds the new header through the
-completion of encoding. On application x[8] is success and x[9]
-reports entries. Reconciliation reports change in x[9]. Engine
-settlement returns success in x[8] and the presence of commands in
-x[9]. After local encoding the identity comes from the snapshot.
-The component issuing these requests is in [take.lsrk](take.lsrk)
-and [state.lsrk](state.lsrk).
+The facts loan has 13 u64 words. Settlement takes sequence, revision
+and generation in the first three. A fresh revision supplies session,
+revision, generation and whole in the first four. The next four are
+root presence, pending tail, pending invokers and command support.
+Status and detail follow. The final three hold snapshot session,
+revision and generation. Detail reports entries after apply, changed
+presentation after reconciliation and commands after acknowledgement.
 
-The Rust type still stores the session's fields. The adapter borrows
-them as numeric records, dispatches effects and restores the updated
-fields on every step. The engine, revision application, cache storage,
-the local byte buffer and non-native product branches still need the
-remaining platform and session work. The original host takes an
-owned copy for take_and_acknowledge_delta and exposes the stored
-flight enum directly for flight_state.
+Only a matching sequence, revision and generation can settle. Engine
+denial preserves the live identity. A UI refusal invalidates before
+contacting the engine. A local refusal queues a theme refresh.
+A successful acknowledgement retires the loan before commands.
+The helper returns the owned bytes even when acknowledgement fails.
+After two bad snapshots the caller can still get a local whole.
+
+## Host boundary
+
+The adapter translates the public Rust enum, lends storage, performs
+requested engine, scene, delta and feature operations, and propagates
+Rust's configured overflow panic. K detects the carry and performs
+wrapping arithmetic where allowed. No original flight method body
+is installed. The engine and scene remain separate owners. See
+[NOTES.md](NOTES.md) for shared storage adoption and remaining Rust
+feature banks. The joined check exercises the providers' frame extent,
+invoker queue, dialog projection and live media bank APIs. The
+standalone check also tests K bank resets on supplied headers.
 
 ## Reproduction
 
-Run `./flight/check.sh` from the crate root. Capture observes the
-actual test suite, including a private setter and release check.
-The generated suite creates one session, then supplies a million
-settlement attempts with high-word differences, wrong generations,
-idle storage and theme-only publications. It compares all persistent
-words, each requested reset and the final verdict. The counts in
-`native.settle` give the total, then false and true for acknowledge,
-then false and true for refuse. Run `bench` to time a million
-sequence queries per batch. Run `audit` for fresh mechanical edits.
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+EXACT3_PIN and RUST_TREE for the pinned trees and use the pinned Rust
+toolchain. The lane environment supplies these except RUST_TREE,
+which defaults to the lane's Rust copy. Run `./check.sh` here to
+rebuild both targets, capture the reference, replay the committed
+vectors, run bypass and mutation checks, compare product settings
+and test the full package. It writes [evidence.json](evidence.json).
+Run `./check.sh audit` to regenerate the sampled mutation receipts.
+Use `./check.sh bench` for paired sequence timings. Results and
+limitations are in [research.md](research.md).
 
-The two K implementation files have 145 lines. The adapter has 162
-Rust lines plus the original platform cache clearing routine and
-56 lines for the shared loan. Tracing, generated cases and boundaries
-add 231 Rust lines. The group setup has 94 Python lines and its
-launcher ten shell lines. The K replay uses 157 lines.
-
-The group check captured 483 calls. The 293 distinct
-inputs matched on optimized native, ASan/UBSan, Pilot and wasm32.
-All seven replay cases passed. The integrated suite passed 58
-cases and refused one general and 20 operation-specific bypasses.
-It refused 16 directed changes and all 88 sampled edits.
-Two device journeys remain ignored. See [evidence.json](evidence.json).
+The five K sources total 282 lines. Scaffolding comprises 317 lines
+of Rust adapter code, 411 lines of Rust observation, conversion, probes
+and generated cases (the adapter also uses the FlightState conversion
+from loan.rs), 318 Python lines, 20 shell lines and 374 K replay lines.
+The parent runner, shared providers and generated bindings are separate.

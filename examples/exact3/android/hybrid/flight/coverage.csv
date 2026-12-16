@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/flight.rs,383,src,partial,2,state.lsrk take.lsrk copy.lsrk ../shared/error.lsrk ../shared/error_api.lsrk,K chooses publication and settlement actions and copies the helper frame. The host carries the scene and engine effects. K owns the joined session diagnostic.
-android/hybrid/tests/flight_1247.rs,555,test,replayed,2,state.lsrk take.lsrk copy.lsrk,All six cases exercised K including stale settlement and refusal seeds.
-android/hybrid/tests/defect_inactive_route_paint_through.rs,790,test,untouched,0,,Requires building and driving an APK on an emulator.
-android/hybrid/tests/defect_assistive_tree.rs,954,test,untouched,0,,Requires emulator accessibility events. Host event filtering does not use publication.
+android/hybrid/src/flight.rs,383,src,complete,2,state.lsrk take.lsrk driver.lsrk caches.lsrk copy.lsrk ../shared/error_api.lsrk ../shared/visits_api.lsrk ../shared/rows_api.lsrk ../shared/frame_api.lsrk,K owns the flight loan and all publication decisions including per-bank retirement and the copy helper. Other feature owners execute issued operations. No downstream Cargo package.
+android/hybrid/tests/flight_1247.rs,555,test,replayed,2,state.lsrk take.lsrk driver.lsrk caches.lsrk copy.lsrk,All six cases captured and exercised through the adapter. The four default-product cases also passed.
+android/hybrid/tests/defect_inactive_route_paint_through.rs,790,test,partial,0,state.lsrk take.lsrk driver.lsrk copy.lsrk,The original Contract and both action sequences reached K. Live APK framebuffer comparison and seeded Kotlin build need an emulator.
+android/hybrid/tests/defect_assistive_tree.rs,954,test,partial,0,state.lsrk take.lsrk driver.lsrk copy.lsrk,The original Contract and four presses reached K. Host event filtering passed independently. Device tree and accessibility event assertions remain ignored.

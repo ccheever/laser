@@ -1,15 +1,18 @@
 fn ah_flight_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Slice[u8]) -> bool:
 	facets fuel
+	if tag==12:
+		let n=ah_flight_invalidate_encoder_caches(features:as_u32(x[0]),edit requests:store)
+		return n==want.len and store.eq_at(0,want)
 	if tag==11:
 		var buf: FixedArray[u8,16384]=fixed_new()
 		if want.len>buf.len: return false
 		let n=ah_flight_copy(src:x,edit dst:buf.as_mut_slice().take_mut(want.len))
 		return n==want.len and buf.as_slice().eq_at(0,want)
 	var f: FixedArray[u64,13]=fixed_new()
-	for i in 0..<13: st[i]=0
+	for i in 0..<18: st[i]=0
 	if tag==9 or tag==10:
 		for i in 0..<7: st[i]=scene_wide(b:x,i:8*i)
-		return ah_flight_step(edit s:st,op:tag,x:f.as_slice())==scene_wide(b:want,i:0)
+		return ah_flight_step(s:st,op:tag,x:f.as_slice())==scene_wide(b:want,i:0)
 	if x.len<200 or (x.len-96)%104!=0: return false
 	for i in 0..<12: st[i]=scene_wide(b:x,i:8*i)
 	var op=tag
@@ -17,9 +20,17 @@ fn ah_flight_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Sli
 	if want.len!=8*n+96: return false
 	for i in 0..<n:
 		for j in 0..<13: f[j]=scene_wide(b:x,i:96+104*i+8*j)
-		let action=ah_flight_step(edit s:st,op:,x:f.as_slice())
+		let ticket=st[14]
+		var action: u64=0
+		if tag==4: action=ah_flight_step(s:st,op:,x:f.as_slice())
+		else: action=as_u64(ah_flight_drive(edit s:st,op:,x:f.as_slice(),ticket:,session:47,generation:3))
 		if action!=scene_wide(b:want,i:8*i): return false
 		op=as_u32(action)
+	if st[13]!=0 or st[17]!=0: return false
+	var header: FixedArray[u64,7]=fixed_new()
+	if not ah_flight_state(s:st,edit dst:header.as_mut_slice()): return false
+	for i in 0..<7:
+		if header[i]!=st[i]: return false
 	for i in 0..<12:
 		if st[i]!=scene_wide(b:want,i:8*n+8*i): return false
 	return true
@@ -33,24 +44,24 @@ pub fn test_ah_flight_retry() -> bool:
 	f[10]=89
 	f[11]=33
 	f[12]=5
-	if ah_flight_step(edit s:s.as_mut_slice(),op:1,x:f.as_slice())!=20: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:1,x:f.as_slice())!=20: return false
 	for i in 0..<2:
 		f[8]=1
-		if ah_flight_step(edit s:s.as_mut_slice(),op:20,x:f.as_slice())!=21: return false
+		if ah_fl_transition(edit s:s.as_mut_slice(),op:20,x:f.as_slice())!=21: return false
 		f[8]=0
-		if ah_flight_step(edit s:s.as_mut_slice(),op:21,x:f.as_slice())!=23: return false
-		if ah_flight_step(edit s:s.as_mut_slice(),op:23,x:f.as_slice())!=24: return false
-		let next=ah_flight_step(edit s:s.as_mut_slice(),op:24,x:f.as_slice())
+		if ah_fl_transition(edit s:s.as_mut_slice(),op:21,x:f.as_slice())!=23: return false
+		if ah_fl_transition(edit s:s.as_mut_slice(),op:23,x:f.as_slice())!=24: return false
+		let next=ah_fl_transition(edit s:s.as_mut_slice(),op:24,x:f.as_slice())
 		if i==0 and next!=20: return false
 		if i==1 and next!=33: return false
 		if s[9]!=1 or s[0]!=0: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:33,x:f.as_slice())!=1: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:33,x:f.as_slice())!=1: return false
 	if s[0]!=1 or s[1]!=1 or s[2]!=89 or s[3]!=33 or s[4]!=5 or s[5]!=1 or s[6]!=1: return false
 	f[0]=1
 	f[1]=33
 	f[2]=5
-	if ah_flight_step(edit s:s.as_mut_slice(),op:3,x:f.as_slice())!=41: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:41,x:f.as_slice())!=1: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:3,x:f.as_slice())!=41: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:41,x:f.as_slice())!=1: return false
 	return s[0]==0 and s[7]==1 and s[8]==1 and s[9]==1
 
 @export_abi
@@ -58,24 +69,24 @@ pub fn test_ah_flight_dialog_order() -> bool:
 	var s: FixedArray[u64,13]=fixed_new()
 	var f: FixedArray[u64,13]=fixed_new()
 	f[6]=1
-	if ah_flight_step(edit s:s.as_mut_slice(),op:4,x:f.as_slice())!=1: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:20,x:f.as_slice())!=0: return false
+	if ah_flight_step(s:s.as_slice(),op:4,x:f.as_slice())!=1: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:20,x:f.as_slice())!=0: return false
 	f[4]=1
-	if ah_flight_step(edit s:s.as_mut_slice(),op:20,x:f.as_slice())!=36: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:36,x:f.as_slice())!=0: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:20,x:f.as_slice())!=36: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:36,x:f.as_slice())!=0: return false
 	f[5]=1
-	if ah_flight_step(edit s:s.as_mut_slice(),op:36,x:f.as_slice())!=34: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:34,x:f.as_slice())!=1: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:36,x:f.as_slice())!=34: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:34,x:f.as_slice())!=1: return false
 	if s[5]!=0 or s[6]!=1: return false
 	f[0]=1
-	if ah_flight_step(edit s:s.as_mut_slice(),op:2,x:f.as_slice())!=1: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:28,x:f.as_slice())!=30: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:2,x:f.as_slice())!=1: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:28,x:f.as_slice())!=30: return false
 	s[9]=1
-	if ah_flight_step(edit s:s.as_mut_slice(),op:30,x:f.as_slice())!=32: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:30,x:f.as_slice())!=32: return false
 	f[9]=1
-	if ah_flight_step(edit s:s.as_mut_slice(),op:28,x:f.as_slice())!=29: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:28,x:f.as_slice())!=29: return false
 	f[7]=1
-	return ah_flight_step(edit s:s.as_mut_slice(),op:29,x:f.as_slice())==32
+	return ah_fl_transition(edit s:s.as_mut_slice(),op:29,x:f.as_slice())==32
 
 @export_abi
 pub fn test_ah_flight_engine_denial() -> bool:
@@ -91,23 +102,23 @@ pub fn test_ah_flight_engine_denial() -> bool:
 	f[0]=s[1]
 	f[1]=s[3]
 	f[2]=42
-	if ah_flight_step(edit s:s.as_mut_slice(),op:5,x:f.as_slice())!=1: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:2,x:f.as_slice())!=37: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:37,x:f.as_slice())!=0: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:3,x:f.as_slice())!=41: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:41,x:f.as_slice())!=42: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:42,x:f.as_slice())!=0: return false
+	if ah_flight_step(s:s.as_slice(),op:9,x:f.as_slice())!=1: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:2,x:f.as_slice())!=37: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:37,x:f.as_slice())!=0: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:3,x:f.as_slice())!=41: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:41,x:f.as_slice())!=42: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:42,x:f.as_slice())!=0: return false
 	if s[1]!=0x100000005 or s[3]!=0x200000007 or s[4]!=42 or s[9]!=1: return false
 	f[7]=1
-	if ah_flight_step(edit s:s.as_mut_slice(),op:2,x:f.as_slice())!=38: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:38,x:f.as_slice())!=0: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:2,x:f.as_slice())!=38: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:38,x:f.as_slice())!=0: return false
 	f[8]=1
 	f[9]=1
-	if ah_flight_step(edit s:s.as_mut_slice(),op:38,x:f.as_slice())!=39: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:38,x:f.as_slice())!=39: return false
 	if s[0]!=0 or s[9]!=0: return false
 	f[6]=1
-	if ah_flight_step(edit s:s.as_mut_slice(),op:39,x:f.as_slice())!=40: return false
-	return ah_flight_step(edit s:s.as_mut_slice(),op:40,x:f.as_slice())==1
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:39,x:f.as_slice())!=40: return false
+	return ah_fl_transition(edit s:s.as_mut_slice(),op:40,x:f.as_slice())==1
 
 @export_abi
 pub fn test_ah_flight_colour_and_error() -> bool:
@@ -117,15 +128,15 @@ pub fn test_ah_flight_colour_and_error() -> bool:
 	f[8]=2
 	f[4]=1
 	s[8]=1
-	if ah_flight_step(edit s:s.as_mut_slice(),op:20,x:f.as_slice())!=0: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:20,x:f.as_slice())!=0: return false
 	f[8]=3
-	if ah_flight_step(edit s:s.as_mut_slice(),op:20,x:f.as_slice())!=22: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:22,x:f.as_slice())!=0: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:20,x:f.as_slice())!=22: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:22,x:f.as_slice())!=0: return false
 	if s[8]!=1 or s[9]!=0 or s[7]!=0: return false
-	if ah_flight_step(edit s:small.as_mut_slice(),op:1,x:f.as_slice())!=0: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:1,x:small.as_slice())!=0: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:0,x:f.as_slice())!=0: return false
-	return ah_flight_step(edit s:s.as_mut_slice(),op:1,x:f.as_slice())==20
+	if ah_fl_transition(edit s:small.as_mut_slice(),op:1,x:f.as_slice())!=0: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:1,x:small.as_slice())!=0: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:0,x:f.as_slice())!=0: return false
+	return ah_fl_transition(edit s:s.as_mut_slice(),op:1,x:f.as_slice())==20
 
 @export_abi
 pub fn test_ah_flight_idle_storage() -> bool:
@@ -133,15 +144,15 @@ pub fn test_ah_flight_idle_storage() -> bool:
 	var f: FixedArray[u64,13]=fixed_new()
 	s[1]=0x100000005
 	s[7]=0x100000005
-	if ah_flight_step(edit s:s.as_mut_slice(),op:10,x:f.as_slice())!=0: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:5,x:f.as_slice())!=0: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:3,x:f.as_slice())!=0: return false
+	if ah_flight_step(s:s.as_slice(),op:10,x:f.as_slice())!=0: return false
+	if ah_flight_step(s:s.as_slice(),op:9,x:f.as_slice())!=0: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:3,x:f.as_slice())!=0: return false
 	f[5]=1
-	if ah_flight_step(edit s:s.as_mut_slice(),op:4,x:f.as_slice())!=1: return false
+	if ah_flight_step(s:s.as_slice(),op:4,x:f.as_slice())!=1: return false
 	f[4]=1
-	if ah_flight_step(edit s:s.as_mut_slice(),op:20,x:f.as_slice())!=34: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:34,x:f.as_slice())!=1: return false
-	return ah_flight_step(edit s:s.as_mut_slice(),op:10,x:f.as_slice())==0x100000006
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:20,x:f.as_slice())!=34: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:34,x:f.as_slice())!=1: return false
+	return ah_flight_step(s:s.as_slice(),op:10,x:f.as_slice())==0x100000006
 
 @export_abi
 pub fn test_ah_flight_revision_identity() -> bool:
@@ -153,12 +164,12 @@ pub fn test_ah_flight_revision_identity() -> bool:
 	f[10]=6
 	f[11]=9
 	f[12]=12
-	if ah_flight_step(edit s:s.as_mut_slice(),op:31,x:f.as_slice())!=1: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:31,x:f.as_slice())!=1: return false
 	if s[2]!=f[0] or s[3]!=f[1] or s[4]!=3 or s[5]!=0 or s[6]!=0: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:1,x:f.as_slice())!=0: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:1,x:f.as_slice())!=0: return false
 	f[8]=1
-	if ah_flight_step(edit s:s.as_mut_slice(),op:37,x:f.as_slice())!=1: return false
-	if ah_flight_step(edit s:s.as_mut_slice(),op:33,x:f.as_slice())!=1: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:37,x:f.as_slice())!=1: return false
+	if ah_fl_transition(edit s:s.as_mut_slice(),op:33,x:f.as_slice())!=1: return false
 	return s[1]==2 and s[2]==6 and s[3]==9 and s[4]==12 and s[5]==1 and s[6]==1
 
 @export_abi
@@ -170,3 +181,194 @@ pub fn test_ah_flight_short_copy() -> bool:
 	if ah_flight_copy(src:b"abc",edit dst:buf.as_mut_slice())!=3: return false
 	if not buf.as_slice().eq_at(0,b"abc"): return false
 	return ah_flight_copy(src:b"xy",edit dst:buf.as_mut_slice())==2 and buf.as_slice().eq_at(0,b"xyc")
+
+@export_abi
+pub fn test_ah_flight_cache_banks() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,17]=fixed_new()
+	dst[0]=77
+	if ah_flight_invalidate_encoder_caches(features:256,edit requests:dst.as_mut_slice())!=0: return false
+	if ah_flight_invalidate_encoder_caches(features:255,edit requests:dst.as_mut_slice().take_mut(16))!=0: return false
+	if dst[0]!=77: return false
+	for bits in 0..<256:
+		let n=ah_flight_invalidate_encoder_caches(features:bits,edit requests:dst.as_mut_slice())
+		var j: u32=0
+		for id in 1..<18:
+			if id>=9:
+				var rank=id-9
+				if id==17: rank=7
+				if ((bits>>rank)&1)==0: continue
+			if j>=n or as_u32(dst[j])!=id: return false
+			j+=1
+		if n!=j: return false
+	return true
+
+@export_abi
+pub fn test_ah_flight_admission() -> bool:
+	facets fuel
+	var a: FixedArray[u32,3]=fixed_new()
+	if ah_flight_revision(dynamic:false,roles:0,inks:a.as_slice())!=1: return false
+	if ah_flight_revision(dynamic:false,roles:1,inks:a.as_slice())!=3: return false
+	if ah_flight_roots(dir:a.as_slice(),space:0): return false
+	a[0]=1
+	if ah_flight_roots(dir:a.as_slice(),space:0): return false
+	a[2]=1
+	if ah_flight_roots(dir:a.as_slice(),space:0): return false
+	if not ah_flight_roots(dir:a.as_slice(),space:1): return false
+	a[1]=1
+	if ah_flight_roots(dir:a.as_slice(),space:1): return false
+	a[0]=0
+	a[1]=0
+	a[2]=0x80000000
+	if ah_flight_revision(dynamic:false,roles:0,inks:a.as_slice())!=3: return false
+	if ah_flight_revision(dynamic:true,roles:1,inks:a.as_slice())!=1: return false
+	return ah_flight_revision(dynamic:false,roles:0,inks:a.as_slice().take(0))==1
+
+@export_abi
+pub fn test_ah_flight_header() -> bool:
+	facets fuel
+	var s: FixedArray[u64,7]=fixed_new()
+	var h: FixedArray[u64,7]=fixed_new()
+	h[0]=88
+	if ah_flight_state(s:s.as_slice().take(6),edit dst:h.as_mut_slice()): return false
+	if ah_flight_state(s:s.as_slice(),edit dst:h.as_mut_slice().take_mut(6)): return false
+	for i in 0..<7:
+		if i>0 and i<4: continue
+		s[i]=2
+		if i==4: s[i]=0x100000000
+		if ah_flight_state(s:s.as_slice(),edit dst:h.as_mut_slice()): return false
+		if h[0]!=88: return false
+		s[i]=1
+	s[4]=0xffffffff
+	if not ah_flight_state(s:s.as_slice(),edit dst:h.as_mut_slice()): return false
+	return h[4]==0xffffffff and h[5]==1 and h[6]==1
+
+fn ah_fl_test_step(edit s: Slice[u64],op: u32,x: Slice[u64]) -> u32:
+	let ticket=s[14]
+	return ah_flight_drive(edit s:,op:,x:,ticket:,session:0x200000007,generation:5)
+
+@export_abi
+pub fn test_ah_flight_issued_identity() -> bool:
+	facets fuel
+	var s: FixedArray[u64,18]=fixed_new()
+	var f: FixedArray[u64,13]=fixed_new()
+	let x=f.as_slice()
+	if ah_fl_test_step(edit s:s.as_mut_slice().take_mut(17),op:1,x:)!=2: return false
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:1,x:x.take(12))!=2: return false
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:0,x:)!=2: return false
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:4,x:)!=2: return false
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:9,x:)!=2: return false
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:5,x:)!=0: return false
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:1,x:)!=20: return false
+	if s[13]!=20 or s[14]!=1 or s[15]!=0x200000007 or s[16]!=5: return false
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:21,x:)!=3: return false
+	if ah_flight_drive(edit s:s.as_mut_slice(),op:20,x:,ticket:0,session:0x200000007,generation:5)!=3: return false
+	if ah_flight_drive(edit s:s.as_mut_slice(),op:20,x:,ticket:1,session:7,generation:5)!=3: return false
+	if ah_flight_drive(edit s:s.as_mut_slice(),op:20,x:,ticket:1,session:0x200000007,generation:6)!=3: return false
+	if s[13]!=20 or s[14]!=1 or s[12]!=1: return false
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:20,x:)!=0: return false
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:20,x:)!=2: return false
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:8,x:)!=20: return false
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:20,x:)!=0: return false
+	return s[13]==0 and s[17]==0 and s[14]==2
+
+@export_abi
+pub fn test_ah_flight_helper() -> bool:
+	facets fuel
+	var s: FixedArray[u64,18]=fixed_new()
+	var f: FixedArray[u64,13]=fixed_new()
+	f[0]=2
+	for op in 6..<8:
+		if ah_fl_test_step(edit s:s.as_mut_slice(),op:,x:f.as_slice())!=2: return false
+		f[0]=1
+		if ah_fl_test_step(edit s:s.as_mut_slice(),op:,x:f.as_slice())!=1: return false
+		f[0]=2
+	s[10]=0
+	s[8]=1
+	f[4]=1
+	let x=f.as_slice()
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:8,x:)!=20: return false
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:20,x:)!=33: return false
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:33,x:)!=43: return false
+	if s[0]!=1 or s[1]!=1 or s[17]!=1: return false
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:43,x:)!=1: return false
+	if s[0]!=0 or s[13]!=0 or s[17]!=0: return false
+	// A failed engine acknowledgement leaves a loan behind the owned copy.
+	s[0]=1
+	s[13]=43
+	s[17]=1
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:43,x:)!=37: return false
+	if s[17]!=2: return false
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:37,x:)!=1: return false
+	if s[0]!=1 or s[13]!=0 or s[17]!=0: return false
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:5,x:)!=37: return false
+	return ah_fl_test_step(edit s:s.as_mut_slice(),op:37,x:)==0 and s[0]==1
+
+@export_abi
+pub fn test_ah_flight_rollover() -> bool:
+	facets fuel
+	var s: FixedArray[u64,18]=fixed_new()
+	var f: FixedArray[u64,13]=fixed_new()
+	s[7]=0xffffffffffffffff
+	s[15]=0x200000007
+	s[16]=5
+	f[10]=99
+	for checked in 0..<2:
+		s[13]=33
+		if ah_fl_test_step(edit s:s.as_mut_slice(),op:33,x:f.as_slice())!=44: return false
+		if s[0]!=0 or s[12]!=33 or s[13]!=44: return false
+		f[8]=as_u64(checked)
+		if ah_fl_test_step(edit s:s.as_mut_slice(),op:44,x:f.as_slice())!=checked: return false
+		if checked==0 and (s[0]!=0 or s[7]!=0xffffffffffffffff): return false
+	return s[0]==1 and s[1]==0 and s[2]==99 and s[5]==1 and s[6]==1 and s[7]==0 and s[13]==0
+
+@export_abi
+pub fn test_ah_flight_query_guard() -> bool:
+	var s: FixedArray[u64,13]=fixed_new()
+	s[0]=1
+	let x=s.as_slice()
+	if ah_flight_step(s:x.take(12),op:9,x:)!=0: return false
+	if ah_flight_step(s:x,op:9,x:x.take(12))!=0: return false
+	return ah_flight_step(s:x,op:1,x:)==0
+
+@export_abi
+pub fn test_ah_flight_reset_stores() -> bool:
+	facets fuel
+	var bank: FixedArray[u32,3]=fixed_new()
+	var rev: FixedArray[u32,1]=fixed_new()
+	for id in 0..<19:
+		bank[0]=1
+		bank[1]=1
+		bank[2]=99
+		rev[0]=9
+		let ok=ah_flight_reset_bank(request:id,edit bank:bank.as_mut_slice(),edit reverse:rev.as_mut_slice())
+		if id==0 or id==13 or id==18:
+			if ok or bank[0]!=1: return false
+			continue
+		if not ok or bank[0]!=0 or bank[2]!=99: return false
+		if (bank[1]==0)!=(id==9) or (rev[0]==0)!=(id==15): return false
+		if ah_flight_reset_bank(request:id,edit bank:bank.as_mut_slice().take_mut(0),edit reverse:rev.as_mut_slice()): return false
+	bank[0]=5
+	if ah_flight_reset_bank(request:9,edit bank:bank.as_mut_slice().take_mut(1),edit reverse:rev.as_mut_slice()): return false
+	if ah_flight_reset_bank(request:15,edit bank:bank.as_mut_slice(),edit reverse:rev.as_mut_slice().take_mut(0)): return false
+	return bank[0]==5
+
+@export_abi
+pub fn test_ah_flight_bad_completion() -> bool:
+	facets fuel
+	var s: FixedArray[u64,18]=fixed_new()
+	var f: FixedArray[u64,13]=fixed_new()
+	for i in 0..<13:
+		if i==0 or i==1 or i==3 or i==10 or i==11: continue
+		f[i]=2
+		if i==2 or i==12: f[i]=0x100000000
+		if ah_fl_test_step(edit s:s.as_mut_slice(),op:1,x:f.as_slice())!=2: return false
+		if s[13]!=0 or s[14]!=0: return false
+		f[i]=1
+		if i==2 or i==12: f[i]=0xffffffff
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:1,x:f.as_slice())!=20: return false
+	f[8]=4
+	if ah_fl_test_step(edit s:s.as_mut_slice(),op:20,x:f.as_slice())!=2: return false
+	if s[13]!=20 or s[14]!=1: return false
+	f[8]=3
+	return ah_fl_test_step(edit s:s.as_mut_slice(),op:20,x:f.as_slice())==22

@@ -16,11 +16,13 @@ work = Path(os.environ["TMPDIR"])
 
 def inputs():
     files = [group / s.strip() for s in (group / "join.txt").read_text().splitlines()]
-    for folder, pattern in (("shared", "*.lsrk"), ("vendor/base", "*.lsrk"),
-                            ("oracle", "*.py"), ("shared/oracle", "labels.py")):
-        files.extend((root / folder).glob(pattern))
+    files.extend(root / "shared" / (name+".lsrk") for name in
+                 ("error", "frame_store", "invokers", "rows_store", "visits",
+                  "accent", "nodes", "faces"))
+    files.extend(root / "oracle" / (name+".py") for name in
+                 ("group", "combined", "check", "review", "bridge", "integration"))
     files.extend(root / item for item in (
-        "types.lsrk", "GROUPS.tsv", "oracle/group.lsrk", "oracle/group.js",
+        "shared/oracle/labels.py", "vendor/base/order.lsrk", "types.lsrk", "GROUPS.tsv", "oracle/group.lsrk", "oracle/group.js",
         "vendor/scene/bytes.lsrk", "vendor/model/tags.lsrk",
         "vendor/location/store.lsrk", "vendor/location/study.lsrk",
         "flight/oracle/vectors.txt", "flight/oracle/replay.lsrk",
@@ -40,6 +42,7 @@ def sweep(names):
             if names and file.stem not in names:
                 continue
             output = work / (file.stem + ".tsv")
+            output.unlink(missing_ok=True)
             cmd = ["kmutate", "flight/" + file.name, "--root", ".", "--run",
                    'CARGO_TARGET_DIR="$KMUTATE_ROOT/target" ./flight/check.sh mutant',
                    "--jobs", "2", "--max", "40", "--out", str(output)]
