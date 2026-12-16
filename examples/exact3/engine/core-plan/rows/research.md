@@ -55,15 +55,13 @@ Search is last in first out, removal is breadth first. A short queue
 request leaves the traversal retryable. The Rust adapter lends the typed
 collections and grows the scratch buffer.
 
-The remaining Rust RunPatch holds Vec triples and inserted String storage
-borrowed by identities and the installation pass. The K calls borrow the
-arrays for one operation. The old Rust decision bodies in runs.rs are
-absent from the adapted crate. Permanent ownership still requires the
-mounted patch loan. Install still owns typed move storage, recursive
-instance application, grouping of nested patch edits, and publication in
-Rust. K chooses strategy, room, source, subscription differences, duplicate
-and width updates. The adapter exposes the original typed placement slots
-and the committed and candidate membership roots separately.
+The updated RunPatch stores triples and insertion bytes in K. See the
+run patch section for details. Install still owns typed move storage,
+recursive instance application, grouping of nested patch edits, and
+publication in Rust. K chooses strategy, room, source, subscription
+differences, duplicate and width updates. The adapter exposes the
+original typed placement slots and the committed and candidate
+membership roots separately.
 
 ## Bytecode and remakes
 
@@ -76,7 +74,8 @@ the same Rust bytecode decoder, delivered::own, lengths and Rust owner
 parser with a fixed seed. The scan covers malformed prefixes, tagged
 loads, valid and split UTF-8, numeric lengths and suffixes. The generator
 does not synthesize arbitrary valid mounted sessions. It checks a million
-inputs for each of the five decisions including address encoding. The integrated calls exercise the
+inputs per operation, including address encoding and two raw-bit
+comparisons. The integrated calls exercise the
 original landing, cache, evaluator, keyed forest, and subscription sinks.
 K performs instruction selection and charge arithmetic. Landing and
 committed-value completion still cross the typed provider in Rust.
@@ -94,13 +93,14 @@ instance retirement and remounts still need the mounted owner. See
 
 Short loans, a full epoch, alias table endpoints, the exact u64 charge
 limit, decimal overflow, equal heap keys, overlapping selectors and
-invalid cursor offsets required extra tests after mutation. The generator
-seeded in [the sweep](oracle/sweep.tsv) found one surviving change to
-the fallback after an unconditional loop. Its only exits are returns.
-[The survivor ledger](mutation-survivors.tsv) records that case.
-The fixed faults run every time. The larger sweep is reproducible with
-`./check.sh sweep`. The two tie failures are required to be actual test
-failures. The ten named faults have to compile, then fail at runtime.
+invalid cursor offsets required extra tests after mutation. The selective
+[sweep](oracle/sweep.tsv) caught 298 of 301 samples. Its three surviving
+changes affect an unreachable return and two private guards implied by
+caller checks. [The survivor ledger](mutation-survivors.tsv) records
+the reasons. Repeat a changed sample with `./check.sh sweep runs` or
+omit the name to check all source digests and sample changed sources.
+The two tie failures must be actual test failures. The 19 named faults
+must compile, then fail at runtime.
 The native audit also skips each generated call separately. A second
 control runs the real map wrappers on the 94 inputs with each of 15
 operations disabled independently. These controls do not establish that
@@ -118,12 +118,12 @@ a separate Cargo target. Stock and adapted tests preserve all assertions.
 ## Timing and memory
 
 [The paired samples](baseline.json) use 188,000 selections per arm with
-equal checksums. On the shared Linux host the Rust median was 38.31 ms
-(range 34.42 to 80.20 ms) and K was 42.62 ms (36.10 to 78.91 ms).
-The median process high-water mark was 10,752 KiB on both arms. Rust
+equal checksums. On the shared Linux host the Rust median was 40.34 ms
+(range 33.33 to 61.25 ms) and K was 47.60 ms (34.10 to 71.37 ms).
+Median peak RSS was 11,520 KiB for Rust and 10,752 KiB for K. Rust
 allocates the weights, predecessor and flags vectors. K allocates the
 chain in one arena and the caller lends flags. Each K call also crosses
-the generated ABI. Pair ratios varied from 0.45 to 2.10. Alternating
+the generated ABI. Pair ratios varied from 0.94 to 1.18. Alternating
 the order reduces systematic warmup effects but cannot isolate machine
 contention. There is no independent noise control or integrated timing
 claim. The typed snapshot adapter performs extra row ID copies. The
@@ -214,3 +214,10 @@ predicate accepts an empty instruction sequence, so the invalid vector
 now supplies a truncated instruction. The K tests cover a missing
 landing, suffix win, suffix miss, fresh render, overflow and bad reply.
 The provider still holds the actual cache and write authority.
+
+The first combined verification failed with LSR0102, unknown K function
+plan_bytecode_page_derive. The parent includes the plan types, layout
+and basic reader but omits that operation. vendor/plan/rows_page.lsrk
+now supplies only the missing group-private declarations. The build
+checks each against a selection from the unchanged vendor files with
+local names. No parent file or public ABI changed.

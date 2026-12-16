@@ -37,7 +37,11 @@ preserves the provider, whole changes replace rows and live together
 and the callback table stays on the original links. This group does
 not construct another mounted region in the product adapter.
 
-The append path now expects plan_bytecode_page_derive from the parent
-plan snapshot. The standalone build uses the same source definitions
-in vendor/plan. The book, forest, evaluator and region links must
-agree on the outstanding landing and result lifetime.
+The shared build includes the plan reader and layout but omits
+plan_bytecode_page_derive and its private decoder. Use the prefix
+cp_rows_plan_ for the missing operations until a shared copy is
+available. oracle/source.py checks the private projection against
+the vendored definitions. If the parent begins selecting all of those
+symbols, replace the projection with the shared plan reader. The book,
+forest, evaluator and region links must agree on the outstanding landing
+and result lifetime.

@@ -19,7 +19,25 @@ def pages():
     src+=select('vendor/plan/code/layout.lsrk','PLAN_CODE_LAYOUT')
     src+=select('vendor/plan/shared/records.lsrk','PlanBytes')
     src+=select('vendor/plan/code/unsettled.lsrk','plan_code_derive')
-    return src
+    # The shared graph provides the reader and layout. Its join omits
+    # these private page/decode helpers. Verify the group-local names
+    # against the pinned plan text on each standalone build.
+    local=set('''plan_bytecode_page_derive plan_code_invalid_page plan_bytecode_page_projection plan_code_no_page
+PlanPageProjection plan_code_error_at PLAN_BAD_CODE PLAN_CODE_BAD_INDEX
+PLAN_CODE_BAD_ENUM PLAN_CODE_NON_FINITE PLAN_CODE_UNKNOWN_OPCODE PLAN_CODE_TRUNCATED
+PlanInstruction plan_reader_is_empty plan_bytecode_instructions plan_bytecode_decode
+plan_code_step plan_code_operand plan_code_error PLAN_CODE_PAGES
+plan_code_paged PLAN_CODE_STRINGS plan_code_width'''.split())
+    shared=private=''
+    for block in re.findall(r'^(?:pub )?(?:fn|record|const) \w+\b[^\n]*(?:\n[\t ]+[^\n]*)*',src,re.M):
+        name=re.search(r'(?:fn|record|const) (\w+)',block)[1]
+        if name in local:private+=block+'\n'
+        else:shared+=block+'\n'
+    for name in sorted(local):
+        prefix='CP_ROWS_' if name.isupper() else ('CpRows' if name[0].isupper() else 'cp_rows_')
+        private=re.sub(r'\b'+name+r'\b',prefix+name,private)
+    assert private==Path('vendor/plan/rows_page.lsrk').read_text()
+    return shared
 
 def source():
     text=Path('vendor/base/007/text.lsrk').read_text()

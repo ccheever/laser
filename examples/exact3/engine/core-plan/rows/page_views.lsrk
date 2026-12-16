@@ -6,7 +6,7 @@ pub fn cp_rows_projections(rows: Slice[u32], pool: Slice[u8], pages, resources, 
 	if rows.len%5!=0 or flat.len%2!=0: return false
 	if first>rows.len/5 or flat.len/2>rows.len/5-first: return false
 	for i in 0..<flat.len/2:
-		let view=plan_bytecode_page_derive(rows:, pool:, index: first+i, pages:, resources:, types:, fields:)
+		let view=cp_rows_plan_bytecode_page_derive(rows:, pool:, index: first+i, pages:, resources:, types:, fields:)
 		if view.pc==CP_ROWS_NONE: return false
 		flat[2*i]=view.resource
 		flat[2*i+1]=view.field
