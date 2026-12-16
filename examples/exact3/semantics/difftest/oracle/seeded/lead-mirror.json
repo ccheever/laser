@@ -6,7 +6,7 @@
       "check.sh": "a024ded288ef16e33794f5cbf95dd9b3bee3821b04558a0656e9dd63860c4d64",
       "lead/mirror.lsrk": "fa1110dd4bc6af29fbef474555121dd961d94e4e2c8865b43e269c1aa58c481b",
       "oracle/assemble.py": "7908bc97dce902b0e8d9f966ff1b0f4567d72966ec7a7bb599206dd54ceca6e2",
-      "oracle/check.py": "2b01014509bc82a0bd57e846a07f0e62b3ffd3105c719a9bf8ba3a72ba62ca14",
+      "oracle/check.py": "a39502997fcfe92d3e8cb934266c323d27ede0b052aeb2e7e11fd1d9f34adf58",
       "oracle/mirror.json": "732d442f6b99ead4202044a5cd197f87d550c221acba730ccd4e5cca0c3e6003",
       "oracle/mirror_replay.lsrk": "143f9f1a1218e4fc270dcee59a5dd35aa01dfeff3c1b3ab2ba2f2ed33fe0abb9",
       "oracle/replay.py": "3640ebfb7e4e1e55a5f34b5686d07766f964d9298eedc4bfc0c2ca79d47fb2ff",
@@ -115,5 +115,5 @@
     "laser_test_dt_mirror_0 status=0 result=7",
     "laser_test_dt_mirror_bounds status=0 result=1"
   ],
-  "sha256": "095c2ea809a32257d3ee09126475ff9c75c27d6d38f56655c185f72df749249f"
+  "sha256": "bca277c8c7d2de511b11f6a9e813995819f9048dc38350bdb9933d5e127e779d"
 }

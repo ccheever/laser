@@ -1,0 +1,67 @@
+from "shared.lsrk" import CliCompileSession, CliCompileCx, CliActivePolicy, CliWorkspacePolicy
+from "context.lsrk" import CliOverlay, CliDesignOverlay, cli_context_empty, cli_overlay_set, cli_design_set
+
+// The session pins a cache and a distinct overlay store. The caller
+// constructs a fresh active policy on each with_cx entry.
+pub fn cli_session_new(store, cache: u32) -> CliCompileSession:
+	requires store!=4294967295
+	requires cache!=4294967295
+	let none: u32=4294967295
+	return CliCompileSession(observed_paths: none, contract_overlays: store, design_overlay: none, workspace_policy: none, retained: none, cache: cache)
+
+pub fn cli_session_policy(edit session: CliCompileSession, policy: u32) -> u32:
+	let old=session.workspace_policy
+	session.workspace_policy=policy
+	return old
+
+pub fn cli_session_contract(edit overlays: Arena[CliOverlay], session: CliCompileSession, raw, key, text: u32) -> bool:
+	facets no_gc
+	requires session.contract_overlays!=4294967295
+	requires raw!=4294967295
+	requires key!=4294967295
+	requires text!=4294967295
+	return cli_overlay_set(edit overlays:, store: session.contract_overlays, raw:, key:, text:)
+
+// A new, unused map ID clears the session without invalidating old loans.
+pub fn cli_session_clear(edit session: CliCompileSession, fresh: u32) -> u32:
+	requires fresh!=4294967295
+	requires fresh!=session.contract_overlays
+	let old=session.contract_overlays
+	session.contract_overlays=fresh
+	return old
+
+pub fn cli_session_design(edit designs: Arena[CliDesignOverlay], edit session: CliCompileSession, key, text: u32) -> bool:
+	facets no_gc
+	requires session.contract_overlays!=4294967295
+	if key==4294967295:
+		if text!=4294967295: return false
+		session.design_overlay=4294967295
+		return true
+	if text==4294967295: return false
+	var cx=cli_context_empty(session.contract_overlays)
+	if not cli_design_set(edit designs:,edit cx:,key:,text:): return false
+	session.design_overlay=cx.design_overlay
+	return true
+
+pub fn cli_session_enter(session: CliCompileSession, policies: Arena[CliWorkspacePolicy], edit active: Arena[CliActivePolicy], edit cx: CliCompileCx) -> bool:
+	facets no_gc
+	requires session.contract_overlays!=4294967295
+	requires session.cache!=4294967295
+	var fresh=cli_context_empty(session.contract_overlays)
+	if session.workspace_policy!=4294967295:
+		if session.workspace_policy>=policies.len: return false
+		let config=policies.at(session.workspace_policy)
+		fresh.policy=active.len
+		if not active.push(CliActivePolicy(root: config.root, max_file_bytes: config.max_file_bytes, max_total_read_bytes: config.max_total_read_bytes, total_read_bytes: 0)): return false
+	fresh.observed_paths=session.observed_paths
+	fresh.design_overlay=session.design_overlay
+	fresh.cache=session.cache
+	cx=fresh
+	return true
+
+// Exclusive with_cx scope. Publish only the new design at normal return,
+// including a compiler refusal. Cache and watch writes use their own loans.
+pub fn cli_session_leave(edit session: CliCompileSession, cx: CliCompileCx) -> bool:
+	if session.cache!=cx.cache or session.contract_overlays!=cx.contract_overlays or session.observed_paths!=cx.observed_paths: return false
+	session.design_overlay=cx.design_overlay
+	return true

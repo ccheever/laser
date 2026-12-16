@@ -1,0 +1,35 @@
+// engine/core-eval shared schema v1: Step and Trap. Layouts are fixed once
+// published; a change adds a new record. Import from this file only.
+//
+// A lowered Step is two u64 words in the caller's step buffer: head
+// (pc<<32 | marker<<16 | handler<<8 | opcode) and operand. ce_eval_lower
+// appends one full-width u64 PC per step after the pairs.
+
+// What one ce_eval_resume call produced.
+// status 0: the result value occupies h[start, end).
+// status 1..26: a trap; read it with ce_eval_trap.
+// status 100+op: a scope request for opcode op; operand is its index.
+// status 161..168: handler, projected read, marker, route and redirect
+//   requests (README "Driving the evaluator").
+// status CE_SPACE (0xfffffffd) or CE_WORDS (0xfffffff8): grow and retry.
+pub record CeOutcome:
+	status: u32
+	start: u32
+	end: u32
+	pc: u64
+	op: u32
+	operand: u64
+
+// A trap with its location and display detail. code is the leaf tag of
+// the Rust Trap enum (1 Malformed .. 20 NoResult, 21 and 25
+// NonFiniteSourceArgument with and without pc, 22 Constraint,
+// 23 SlotValue, 24 MissingCapability, 26 checked wire overflow). pc is
+// the full byte offset; op the opcode; detail the variant's second field
+// (slot, index, depth, target, expected arity, argument, non_finite).
+// refused is Trap::refused(). A field the Rust variant does not have is 0.
+pub record CeTrapInfo:
+	code: u32
+	pc: u64
+	op: u32
+	detail: u64
+	refused: bool

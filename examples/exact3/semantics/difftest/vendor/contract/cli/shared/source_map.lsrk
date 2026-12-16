@@ -1,0 +1,51 @@
+from "shared.lsrk" import CliSourceMap
+
+// Each name source maps a generated command span to its authored span.
+// The producer interns equal spans with the same ID.
+pub record CliNameSource:
+	generated: u32
+	authored: u32
+
+pub fn cli_map_commands(edit calls: Arena[u32], sources: Arena[CliNameSource], first: u32) -> bool:
+	facets no_gc, fuel
+	requires first<=calls.len
+	for i in first..<calls.len:
+		let span=calls.at(i)
+		for j in 0..<sources.len:
+			let row=sources.at(j)
+			if row.generated==span:
+				calls[i]=row.authored
+				break
+	return true
+
+// The three counts are zero for an absent key or empty array and
+// UINT32_MAX for a present non-array, which must keep the snapshot.
+pub fn cli_map_create(edit maps: Arena[CliSourceMap], sites, sources, snapshot, graph, streams, collection, widgets, activities, watch: u32, notfound: bool) -> bool:
+	facets no_gc
+	requires sites!=4294967295
+	requires sources!=4294967295
+	requires graph!=4294967295
+	var saved: u32=4294967295
+	if widgets!=0 or activities!=0 or watch!=0:
+		if snapshot==4294967295: return false
+		saved=snapshot
+	var flag: u8=0
+	if notfound: flag=1
+	return maps.push(CliSourceMap(sites: sites,sources: sources,snapshot_input: saved,graph_base: graph,event_streams: streams,wrote_notfound: flag,collection: collection))
+
+pub fn cli_map_find(maps: Arena[CliSourceMap], sites, graph: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<maps.len:
+		let row=maps.at(i)
+		if row.sites==sites and row.graph_base==graph: return i
+	return 4294967295
+
+// Copy-on-write relocation replaces just this map's source table.
+// The captured graph and the snapshot remain on the original lease.
+pub fn cli_map_relocate(edit maps: Arena[CliSourceMap], index, expected, relocated: u32, success: bool) -> bool:
+	requires index<maps.len
+	var row=maps.at(index)
+	if not success or row.sources!=expected or relocated==4294967295: return false
+	row.sources=relocated
+	maps[index]=row
+	return true

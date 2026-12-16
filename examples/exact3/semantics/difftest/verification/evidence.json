@@ -30,9 +30,9 @@
     "node oracle/wasm.js $BUILD/test.wasm",
     "$LASER test $BUILD/test.lsrk --pilot-fuel 200000000 --json"
   ],
-  "approved": 638,
-  "residual": 358,
-  "source_sha256": "b05a242dddbc51fd5a13ca742c439c454bda2b53a8923ac4a1f0cb59fb17cb34",
+  "approved": 659,
+  "residual": 370,
+  "source_sha256": "e14bf746606dd2de9904745763e58305a0bacc99c55486c6f72ce4338fecb9e9",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_substitutions": [
     "test_files",

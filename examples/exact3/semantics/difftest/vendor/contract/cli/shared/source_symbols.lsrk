@@ -1,0 +1,81 @@
+from "shared.lsrk" import CliSpan, CliSourceMap
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable
+from "checked.lsrk" import CtCheckedExpr, ct_checked_lookup, ct_checked_expression
+
+// Columns are the authored, one-based byte columns. A zero coordinate
+// is preserved. Only file == UINT32_MAX means the location is absent.
+pub record CliSourceLocation:
+	file: u32
+	line: u32
+	col: u32
+	end_col: u32
+
+pub fn cli_source_location(map: CliSourceMap, tables: Arena[CliSourceTable], units: Arena[CliSourceUnit], spans: Arena[CliSpan], span: u32) -> CliSourceLocation:
+	let absent=CliSourceLocation(file: 4294967295,line: 0,col: 0,end_col: 0)
+	if map.sources>=tables.len or span>=spans.len: return absent
+	let table=tables.at(map.sources)
+	let point=spans.at(span)
+	if table.first>units.len or table.count>units.len-table.first: return absent
+	if point.source_id>=table.count: return absent
+	let path=units.at(table.first+point.source_id).path
+	return CliSourceLocation(file: path,line: point.line,col: point.col,end_col: point.end_col)
+
+// One definition arena and one edge arena per symbols_json(None) result.
+// Kind and name are interned spellings. A reference records the actual
+// resolved declaration id, never a guess based on a local name.
+pub record CliSymbolDefinition:
+	kind: u32
+	name: u32
+	span: u32
+	ty: u32
+	writes: u32
+
+pub record CliSymbolEdge:
+	span: u32
+	to: u32
+
+pub fn cli_symbol_define(edit definitions: Arena[CliSymbolDefinition], kind, name, span, writes: u32) -> u32:
+	facets no_gc
+	requires kind!=4294967295
+	requires name!=4294967295
+	requires span!=4294967295
+	let index=definitions.len
+	if not definitions.push(CliSymbolDefinition(kind:,name:,span:,ty: 4294967295,writes:)): return 4294967295
+	return index
+
+// Attach the declaration's actual checked type, with the owner checking
+// the sealed generation, occurrence and lexical scope before publication.
+pub fn cli_symbol_checked(edit definitions: Arena[CliSymbolDefinition], index: u32, file, entries: Slice[u32], generation, occurrence, scope: u32) -> bool:
+	facets no_gc, fuel
+	requires file.len>=7
+	if index>=definitions.len: return false
+	let slot=ct_checked_lookup(file:,entries:,generation:,occurrence:,scope:)
+	if slot>=entries.len/9: return false
+	let fact=ct_checked_expression(file:,entries:,generation:,slot:)
+	if fact.ty==4294967295: return false
+	var row=definitions.at(index)
+	row.ty=fact.ty
+	definitions[index]=row
+	return true
+
+pub fn cli_symbol_refer(edit edges: Arena[CliSymbolEdge], definitions: Arena[CliSymbolDefinition], span, to: u32, hidden: bool) -> bool:
+	facets no_gc
+	requires span!=4294967295
+	if to>=definitions.len: return false
+	if hidden or definitions.at(to).span==span: return true
+	return edges.push(CliSymbolEdge(span:,to:))
+
+// Match the last edge of the requested kind at (file, line, col), as
+// in the map collected by web's call_arms. The end column is not a key.
+pub fn cli_symbol_target(map: CliSourceMap, tables: Arena[CliSourceTable], units: Arena[CliSourceUnit], spans: Arena[CliSpan], definitions: Arena[CliSymbolDefinition], edges: Arena[CliSymbolEdge], kind: u32, site: CliSourceLocation) -> u32:
+	facets no_gc, fuel
+	requires site.file!=4294967295
+	var at=edges.len
+	while at>0:
+		at-=1
+		let edge=edges.at(at)
+		if edge.to>=definitions.len: return 4294967295
+		if definitions.at(edge.to).kind==kind:
+			let source=cli_source_location(map:,tables:,units:,spans:,span: edge.span)
+			if source.file==site.file and source.line==site.line and source.col==site.col: return edge.to
+	return 4294967295

@@ -1,0 +1,55 @@
+from "image_types.lsrk" import CpImageSlot
+from "image_types.lsrk" import CpImageReads
+
+pub fn cp_image_reads(size: u32) -> CpImageReads:
+	facets no_gc
+	return CpImageReads(size:)
+
+// Return the first position whose key is at least id. Read keys
+// include the artificial clock and alias dependencies, hence u64.
+pub fn cp_image_find(reads: CpImageReads, keys: Slice[u64], id: u64) -> u32:
+	facets no_gc, fuel
+	requires reads.size<=keys.len
+	var first: u32=0
+	var last=reads.size
+	while first<last:
+		let mid=first+(last-first)/2
+		if keys[mid]<id: first=mid+1
+		else: last=mid
+	return first
+
+// Duplicate insertions need no spare capacity. A refusal preserves
+// both the previous contents and the logical length.
+pub fn cp_image_insert(edit reads: CpImageReads, edit keys: Slice[u64], id: u64) -> bool:
+	facets no_gc, fuel
+	requires reads.size<=keys.len
+	let at=cp_image_find(reads:, keys:, id:)
+	if at<reads.size and keys[at]==id: return true
+	if reads.size==keys.len: return false
+	var i=reads.size
+	while i>at:
+		keys[i]=keys[i-1]
+		i-=1
+	keys[at]=id
+	reads.size+=1
+	return true
+
+// 1 local, 2 committed, 3 pending direct write, 4 staged candidate,
+// 8 malformed, 19 bad scope. Only real graph cells subscribe.
+pub fn cp_image_source(slot: CpImageSlot) -> u32:
+	facets no_gc
+	if slot.local:
+		if slot.owned: return 1
+		return 19
+	if not slot.readable: return 8
+	if slot.staged: return 4
+	if slot.pending: return 3
+	return 2
+
+pub fn cp_image_read(edit reads: CpImageReads, edit keys: Slice[u64], slot: CpImageSlot) -> u32:
+	facets no_gc, fuel
+	requires reads.size<=keys.len
+	let source=cp_image_source(slot:)
+	if source>=2 and source<=4:
+		if not cp_image_insert(edit reads:, edit keys:, id: slot.id): return 0
+	return source
