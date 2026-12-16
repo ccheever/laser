@@ -1598,6 +1598,7 @@ fn cs_probe_extensions(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Sl
     h=(h*%257+%94)*%257+%as_u32(payload[site.start])
     h=cs_probe_optional_expr(hash: h, id: as_u32(payload[test.start]), edit right:, payload:)
     h=cs_probe_optional_expr(hash: h, id: as_u32(payload[test.start+1]), edit right:, payload:)
+  h=cs_probe_scenarios(hash: h, list: as_u32(payload[v.start+7]), edit right:, payload:, spans:, items:, bytes:)
   let previews=as_u32(payload[v.start+8])
   for i in spans[2*previews]..<spans[2*previews+1]:
     let preview=right.at(items[i])
@@ -2395,3 +2396,40 @@ fn test_cs_retained_unused_child() -> bool:
   let src=b"component A:\n  view:\n    div\ncomponent B:\n  action a:\n    if gate:\n      b()\n  action b:\n    c()\n  action c:\n    n = 1\n"
   let status=cs_probe_small(src:, mode: 94, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==52 and s[0]==1 and s[1]==3 and s[2]==4212004246
+
+fn cs_probe_scenarios(hash, list: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=hash
+  for i in spans[2*list]..<spans[2*list+1]:
+    let test=right.at(items[i])
+    let site=right.at(as_u32(payload[test.start+3]))
+    h=(h*%257+%96)*%257+%as_u32(payload[site.start])
+    h=cs_probe_word(hash: h, id: as_u32(payload[test.start]), spans:, bytes:)
+    let props=as_u32(payload[test.start+1])
+    h=h*%257+%(spans[2*props+1]-spans[2*props])
+    for j in spans[2*props]..<spans[2*props+1]:
+      let pair=right.at(items[j])
+      h=cs_probe_word(hash: h, id: as_u32(payload[pair.start]), spans:, bytes:)
+      h=cs_probe_optional_expr(hash: h, id: as_u32(payload[pair.start+1]), edit right:, payload:)
+    let steps=as_u32(payload[test.start+2])
+    h=h*%257+%(spans[2*steps+1]-spans[2*steps])
+    for j in spans[2*steps]..<spans[2*steps+1]:
+      let step=right.at(items[j])
+      let at=right.at(as_u32(payload[step.start+2]))
+      h=((h*%257+%step.tag)*%257+%as_u32(payload[at.start]))*%257+%as_u32(payload[at.start+1])
+      let left=as_u32(payload[step.start])
+      let arg=as_u32(payload[step.start+1])
+      if step.tag==0:
+        h=cs_probe_word(hash: h, id: left, spans:, bytes:)
+        h=h*%257+%(spans[2*arg+1]-spans[2*arg])
+        for k in spans[2*arg]..<spans[2*arg+1]:
+          h=cs_probe_optional_expr(hash: h, id: items[k], edit right:, payload:)
+      else:
+        h=cs_probe_optional_expr(hash: h, id: left, edit right:, payload:)
+        h=cs_probe_optional_expr(hash: h, id: arg, edit right:, payload:)
+  return h
+
+fn test_cs_read_scenario() -> bool:
+  return cs_probe_view_fields(src: b"assert Counter(initial=0):\n  do inc(2)\n  expect n === 2\n", digest: 269666501)
+
+fn test_cs_read_outlet() -> bool:
+  return cs_probe_view_fields(src: b"component App:\n  view:\n    outlet(nav)\n", digest: 4008156935)

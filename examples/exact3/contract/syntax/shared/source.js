@@ -44,7 +44,20 @@ for(const attr of ['part="face"', 'part=name', 'color="red" part="face" padding=
     'div part="base":\n      Panel():\n        div '+attr+'\n      text part="last" "end"', '/- div '+attr+'\n    div'])
     marks.push('component Card:\n  parts:\n    face: paint\n  view:\n    '+node+'\n')
 }
+const scenarios=[]
+for (const args of ['', 'initial=0', 'x=1, title="ok",', 'ready, /- title=name, initial=seed', '42', '1+2', 'flag=true, flag=false']) {
+  for (const step of ['do inc','expect active','do set(1,2,)\n  expect count === 3\n  expect done',
+      'do inc()\n  /- do inc()\n  /- expect n === 99\n  expect n === 1', 'do send(row.name, value + 1)',
+      'do next\n  do save\n  expect saved === true', 'do bad(', 'expect ready ===', 'wrong step'])
+    scenarios.push('assert Counter('+args+'):\n  '+step+'\n')
+}
+const parens=['outlet(nav)', 'div(autofocus, title)', 'scroll(document)', 'input(multiple)', 'text(title, color)',
+  'button("x", /- press=save, press=send)', 'text(/- label, "other")', 'div(left, left)', 'input(/- autofocus, autofocus)',
+  'div(1, 2, color="red")', 'div(width=40, 2, title)', 'div(color="red", /- color="blue")', 'text(title, title, title)',
+  'div(ios.width=1)', 'div(part="base", label)', 'div(autofocus, autofocus)']
 const cases = [
+  ...scenarios,
+  ...parens.map(node=>'component Main:\n  view:\n    '+node+'\n'),
   ...marks,
   'routes nav:\n  home "/" {screen}\n',
   ...invalidNodes.map(body=>'component A:\n  view:\n    '+body+'\n'),

@@ -3116,3 +3116,12 @@ and both sites. It removes the part attribute while preserving other
 attributes in order. A slot passed to another component changes
 ownership for the duration of that subtree. The differential checks
 include conditional arms, slashdash, nested slots and nonliteral names.
+
+The assertion request machine keeps a top-level equality out of the
+left expression. In a scenario each step owns its own operands. Do
+arguments accumulate above the list of completed steps. Expect resets
+the optional right operand between steps. Discarding a step restores
+the stack, parser and side log. Parenthesized component assertions
+use element attribute rules, including shorthand and the first
+positional argument's diagnostic span. The projection compares step
+kind, names, order, expressions and sites against Rust.

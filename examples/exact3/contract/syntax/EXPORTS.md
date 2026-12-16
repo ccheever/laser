@@ -415,7 +415,11 @@ adapter, fixture or host parsing callback enters the module.
   the key span and the string expression with its own span.
   NameSpans field 6 may hold type 84. Field 6 of that row lists
   type 94 expression assertions in order, with an optional right
-  operand. Its optional field 9 stores the app declaration (type 98)
+  operand. Field 7 stores type 96 scenarios with the component name,
+  named arguments, ordered steps and site. A type 95 step has tag 0
+  for an action and argument list or tag 1 for an expectation with
+  an optional right operand. Both carry the step span.
+  Its optional field 9 stores the app declaration (type 98)
   with its root, ordered type 99 capabilities and span. The HTTP
   and named grants carry a string and a span. Routes, timers and
   storage carry just a span. Disabled grants leave no entries.

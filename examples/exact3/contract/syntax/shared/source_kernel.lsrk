@@ -334,6 +334,7 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
       else if op==CS_D_ASSERT:
         slot=CS_SOURCE_ASSERT
         result=cs_source_assert(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
+        if result!=CS_NONE and rows[4*result]==96: slot=CS_SOURCE_SCENARIO
       else if op==CS_D_API:
         result=cs_source_api(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit lines:, edit msg:, edit items:, discard:)
       else if op==CS_D_APP:

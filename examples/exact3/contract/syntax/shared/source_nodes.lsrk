@@ -53,15 +53,29 @@ fn cs_source_attr_line(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], ed
   let paren=node.paren and not continuation
   var first=true
   while p.pos<p.tokens:
+    let disabled=paren and cs_p_at_slashdash(p:, tokens:, text:)
+    var saved=p
+    let logs=x.logs
+    let top=x.top
+    let kept=attrs
+    if disabled:
+      p.pos=p.pos+1
+      saved=cs_p_discard_begin(edit p:)
+      attrs=CS_NONE
     let k=cs_p_peek_kind(p:, tokens:)
     if paren:
-      if cs_p_at_punct(p:, tokens:, text:, word: b")"): break
+      if not disabled and (k==CS_T_EOF or cs_p_at_punct(p:, tokens:, text:, word: b")")): break
     else if k==CS_T_NEWLINE or k==CS_T_EOF or cs_p_at_punct(p:, tokens:, text:, word: b":") or cs_p_at_punct(p:, tokens:, text:, word: b"{"):
       break
     let at=p.pos
-    let platform=not is_use and not paren and cs_p_platform_attr_ahead(p:, tokens:, text:)
-    let bare=not is_use and not paren and cs_p_at_ident(p:, tokens:, text:, word: b"autofocus") and not cs_ex_is(tokens:, text:, i: at+1, word: b"=")
-    if k==CS_T_IDENT and (is_use or platform or bare or cs_ex_is(tokens:, text:, i: at+1, word: b"=")):
+    let platform=not is_use and cs_p_platform_attr_ahead(p:, tokens:, text:)
+    var shorthand=false
+    if paren and not is_use and k==CS_T_IDENT and (not first or cs_table_index(table: CS_EX_POSITIONAL, word:)==CS_NONE):
+      shorthand=cs_ex_is(tokens:, text:, i: at+1, word: b",") or cs_ex_is(tokens:, text:, i: at+1, word: b")")
+      if shorthand and (base_compare(a: word, b: b"scroll")==0 or base_compare(a: word, b: b"input")==0):
+        if cs_ex_is(tokens:, text:, i: at, word: b"document") or cs_ex_is(tokens:, text:, i: at, word: b"switch") or cs_ex_is(tokens:, text:, i: at, word: b"multiple"): shorthand=false
+    let bare=not is_use and (not paren or shorthand) and cs_p_at_ident(p:, tokens:, text:, word: b"autofocus") and not cs_ex_is(tokens:, text:, i: at+1, word: b"=")
+    if k==CS_T_IDENT and (is_use or platform or bare or shorthand or cs_ex_is(tokens:, text:, i: at+1, word: b"=")):
       let start=cs_token_at(tokens:, idx: at)
       let name=text.tail(start.text.start).take(start.text.end-start.text.start)
       var label=CS_NONE
@@ -98,7 +112,7 @@ fn cs_source_attr_line(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], ed
           let variant=cs_ex_tag(rows:, id: expr)
           if not paren and not platform and cs_table_index(table: b"margin\x00margin-top\x00margin-bottom\x00", word: name)!=CS_NONE:
             if not cs_ex_log(edit x:, edit side:, kind: 8, a: at, b: first_token, c: p.pos-1): return false
-          if variant==0 and not paren:
+          if variant==0:
             let at_value=cs_ex_span(rows:, cells:, id: cs_ex_cell(rows:, cells:, id: expr, field: 1))
             var error=at_value
             let key=cs_tree_range(id: label, ranges:)
@@ -112,14 +126,14 @@ fn cs_source_attr_line(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], ed
           if cs_token_word(t: start, text:, word: b"style") and variant!=1 and variant!=2:
             label=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: b"@style-list")
           if not cs_ex_log(edit x:, edit side:, kind: 1, a: at, b: p.pos-1, c: suffix): return false
-      else if is_use:
+      else if is_use or shorthand:
         expr=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 7, a: label, b: 0, c: 0, d: 0, at: start.span)
       else:
         return false
       if x.status!=0: return false
       if attrs==CS_NONE: attrs=x.top
       let limit=x.top
-      if not is_use:
+      if not is_use and not (bare and paren):
         for i in attrs..<limit:
           let prior=cs_ex_cell(rows:, cells:, id: stack[i], field: 0)
           if not cs_ex_same(ranges:, buf:, a: prior, b: label): continue
@@ -143,12 +157,8 @@ fn cs_source_attr_line(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], ed
         if next.status==4:
           let bad=cs_ex_fail(edit x:, code: CS_VIEW_ATTR, at: cs_ex_token_span(tokens:, i: at), n: next.value)
         return false
-      if is_use or (paren and attrs!=CS_NONE): return false
-      if paren and (not first or cs_table_index(table: CS_EX_POSITIONAL, word:)==CS_NONE):
-        if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
-          let bad=cs_ex_expected_expr(tokens:, text:, edit x:, edit msg:, t: cs_p_peek(p:, tokens:))
-        return false
-      if cs_p_at_ident(p:, tokens:, text:, word: b"autofocus"): return false
+      if is_use: return false
+      if not paren and cs_p_at_ident(p:, tokens:, text:, word: b"autofocus"): return false
       let value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
       if value==CS_NONE or not cs_ex_push(edit x:, edit stk: stack, id: value): return false
       // The tree stores positional values before the ordered attributes.
@@ -159,6 +169,11 @@ fn cs_source_attr_line(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], ed
           tail-=1
         stack[attrs]=value
         attrs+=1
+    if disabled:
+      let restored=cs_p_discard_end(edit p:, saved:)
+      x.logs=logs
+      x.top=top
+      attrs=kept
     first=false
     if paren and not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
   return true
