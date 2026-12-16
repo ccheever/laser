@@ -739,8 +739,8 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 42,
-        "sha256": "e73af2864ca6cd1cabf643ea186c8f76d68d94f3202b7a68ad8c7be26c56c642",
+        "passed": 44,
+        "sha256": "cacd9d934ba9c5552f91e6e470cbfba0dd513a2bc62c9e88cee4e8f218d5475d",
         "modules": [
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
@@ -760,6 +760,7 @@
           "shared/native_directory.lsrk",
           "shared/read_trace.lsrk",
           "shared/segment_map.lsrk",
+          "shared/slot_map.lsrk",
           "shared/use_order.lsrk",
           "shared/volume_owner.lsrk",
           "shared/window.lsrk",
@@ -769,7 +770,7 @@
         "completed": "seams.lsrk"
       },
       "fixtures": {
-        "approved": 98,
+        "approved": 99,
         "residual": 86,
         "counterexamples": 34,
         "unsupported_cross_module_probes": [
@@ -878,6 +879,10 @@
           "approved": 12,
           "residual": 5
         },
+        "slot_map.lsrk": {
+          "approved": 2,
+          "residual": 0
+        },
         "use_order.lsrk": {
           "approved": 7,
           "residual": 1
@@ -915,6 +920,7 @@
         "segment_map.lsrk",
         "use_order.lsrk",
         "volume_owner.lsrk",
+        "window.lsrk",
         "work_counts.lsrk"
       ],
       "retirement": {
@@ -939,10 +945,10 @@
         "if false:"
       ],
       "wasm32": {
-        "passed": 1558,
+        "passed": 1560,
         "node": "v24.20.0",
         "contracts": 26,
-        "sha256": "2d1369eccd66fdec553fe15c307c44d4aabb552e1095233ee8fcb01e41db04dc",
+        "sha256": "07e2cbf9a825dfdb676662d9dc3d5a12ccb2d5e6112196a04fd4626a6c4810f7",
         "modules": [
           "types.lsrk",
           "shared/name_journal.lsrk",
@@ -962,6 +968,7 @@
           "shared/native_directory.lsrk",
           "shared/read_trace.lsrk",
           "shared/segment_map.lsrk",
+          "shared/slot_map.lsrk",
           "shared/use_order.lsrk",
           "shared/volume_owner.lsrk",
           "shared/window.lsrk",

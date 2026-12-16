@@ -148,3 +148,9 @@ Construct NativeDirectory with native_directory. Use native_instrument to instal
 [`shared/window.lsrk`](shared/window.lsrk) exports `witness_new`, `witness_observe`, `witness_complete`.
 
 Use witness_observe to open or reset the debt window. Pass the previous debt to the deadline calculation and charge a successful payment with witness_complete.
+
+### Volume.roots and heads
+
+[`shared/slot_map.lsrk`](shared/slot_map.lsrk) exports `SlotImage`, `slots_start`, `slot_record`, `slot_latest`.
+
+Initialize root and head arrays with slots_start. Publish a completed write with slot_record and use slot_latest for the newest image. The web codec owns the immutable images.
