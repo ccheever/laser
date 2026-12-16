@@ -128,13 +128,29 @@ pub(crate) use mail::Mailbox;
             },
 """+body+text[b:]
     host_rs.write_text(text)
+    # K owns the table of outstanding calls; Rust keeps each capability
+    # in the slot K names.
+    patch("host.rs",[
+        ("    asked: HashMap<u64, Capability>,","    asked: Vec<Option<Capability>>,\n    asked_ids: Vec<u64>,"),
+        ("            asked: HashMap::new(),","            asked: Vec::new(),\n            asked_ids: vec![0; 8],"),
+        ("        self.asked.len()","        crate::k::lx_call_count(&self.asked_ids).unwrap() as usize"),
+    ])
     section("host.rs","        self.stale = false;", "            self.engine.acknowledge",'''        let mut receipt=[0u64];
         if crate::k::lx_present(&mut self.session,&mut receipt).unwrap()==1 {
             let revision=receipt[0];
 ''')
     section("host.rs","        self.calls_asked += 1;", "        let mut reader",'''        let id=crate::k::lx_ask(&mut self.session).unwrap();
         assert_ne!(id,0);
-        self.asked.insert(id,call.capability.clone());
+        let slot=loop {
+            let status=crate::k::lx_call_put(&mut self.asked_ids,id).unwrap();
+            match status>>32 {
+                0=>break status as usize,
+                1=>self.asked_ids.resize((status as u32 as usize).max(2*self.asked_ids.len()),0),
+                _=>panic!("call table"),
+            }
+        };
+        if self.asked.len()<slot { self.asked.resize_with(slot,|| None); }
+        self.asked[slot-1]=Some(call.capability.clone());
         let answer=Answer::to(id,self.mailbox.clone());
 ''')
     section("host.rs","        let field = self.focus.filter", "        paint_with(",'''        let focus=self.focus();
@@ -230,7 +246,8 @@ pub(crate) use mail::Mailbox;
                     }
                     5=>match mail.next().unwrap() {
                         Mail::Called(call,reply)=>{
-                            if let Some(capability)=self.asked.remove(&call) {
+                            let slot=crate::k::lx_call_take(&mut self.asked_ids,call).unwrap();
+                            if let Some(capability)=(slot>>32==1).then(|| self.asked[slot as u32 as usize-1].take()).flatten() {
                                 self.engine.deliver(&capability,Reply::Called(reply));
                             }
                         }

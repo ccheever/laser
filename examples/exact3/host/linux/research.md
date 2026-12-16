@@ -368,6 +368,14 @@ shadowed by the inset check for every input I first tried. Picking each
 vector so that only one guard decides took longer than writing the
 guards.
 
+[Observed] `./check.sh bench` on the archive of 2fabcf7db8 and
+3214567e passed every stage again and rewrote oracle/bench.txt. Medians
+of ten paired million-lookup runs of Held::bit: 3,611,924 ns Rust and
+3,256,832 ns K. K was faster in 7 of the 10 pairs, at a load average
+near 65. A 7-3 split is far from significant (two-sided sign test
+p = 0.34), and the previous run at 335a4d45 went the other way. The
+result is inconclusive and Rust stays.
+
 [Observed] Compiler 3214567e: Lean approves 1,103 sites with 740
 residual checks on the final source (1,100 and 734 on 335a4d45 before
 the round-2 changes). `laser test` now exits 1 when a test fails and
