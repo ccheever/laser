@@ -12,7 +12,11 @@ def access(copy,mixed=False):
         with (copy/(name+'.rs')).open('a') as f: print('\n'+accessor,file=f)
     for name,src in {
         'grid':'''pub fn configured(p:&Plan)->Option<Vec<u32>> {
-    configure_with(p,exact_core_layout::driver_all_without_inline(),false).ok().map(|_|vec![])
+    prepare_templates(p,false).ok().map(|(_,rows)|rows.into_keys().collect())
+}
+pub fn installed(p:&Plan)->Result<(),String>{
+    let (_,rows)=prepare_templates(p,false)?;
+    if rows.is_empty(){Ok(())}else{Err(format!("{rows:?}"))}
 }
 ''' if mixed else '''
 pub fn configured(p:&Plan)->Option<Vec<u32>> {
@@ -22,6 +26,9 @@ pub fn configured(p:&Plan)->Option<Vec<u32>> {
         Err(e) if e=="unsupported grid-template-columns value"=>None,
         Err(e)=>Some(e.split(',').map(|s|s.parse().unwrap()).collect())
     }
+}
+pub fn installed(p:&Plan)->Result<(),String>{
+    configure_with(p,exact_core_layout::driver_all_without_inline(),|_,rows|Err(format!("{rows:?}"))).map(|_|())
 }
 ''',
         'style':'''
@@ -36,7 +43,7 @@ pub(crate) fn probe_blur(v:&[Option<f32>])->Option<f32> {
 }
 ''',
         'lib':'''
-pub use grid::configured;
+pub use grid::{configured,installed};
 pub use style::probe_lower;
 pub fn resolve_font(id:u32)->Option<exact_core::layout_seam::FontCalculation>{
     style::math::resolve_font(id,[321.5,753.25],17.25,19.)

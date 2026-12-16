@@ -1,0 +1,14 @@
+pub fn test_gh_write_plan() -> bool:
+	facets no_gc
+	var r=gh_record()
+	let first=gh_write_plan(r:, equal: true)
+	if not first.write or first.key!=0: return false
+	r.has_fields=true
+	r.fields=18446744073709551615
+	let same=gh_write_plan(r:, equal: true)
+	let next=gh_write_plan(r:, equal: false)
+	if same.write or same.key!=r.fields: return false
+	if not next.write or next.key!=18446744073709551614: return false
+	gh_whole(edit r:)
+	let forced=gh_write_plan(r:, equal: true)
+	return forced.write and forced.key==r.fields

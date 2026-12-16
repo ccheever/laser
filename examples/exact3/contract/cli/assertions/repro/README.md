@@ -19,7 +19,7 @@ or a production module. No dummy implementation is linked.
 |---|---|---|---|
 | assert_scenarios.rs | Lower a checked and analyzed one-use wrapper | [lower](../../../lower/README.md) | 270–340 and 520–1201, 753/1419 (53.1%) |
 | route_pages.rs | Evaluate a plan rooted at the checked routes and return a checked table | [lower](../../../lower/README.md) | 29–38, 66–94 and 228–234, 46/353 (13.0%) |
-| vnext.rs | Borrow a graph with partial file, type and span information | [CLI](../../README.md) | 389–421, 439–1104 and 1166–1253, 787/1253 (62.8%) |
+| vnext.rs | Borrow a graph with partial file, type and span information | [CLI](../../README.md) | 414–421, 439–1104 and 1166–1253, 762/1253 (60.8%) |
 | static_data_pages.rs | Format a parsed static data declaration independently of CLI compilation | [syntax](../../../syntax/README.md) | 395–418, 24/990 (2.4%) |
 
 Counts include complete mixed blocks and their internal comments.
@@ -28,7 +28,7 @@ some decisions in these ranges. In particular, K controls the route
 pass, failures and item leases. The Rust glue still supplies checked
 data, the evaluator and table, and converts handles to public values.
 The graph probe uses its public entry. The query also needs its
-private partial loader. The formatter case alone prevents complete
+private partial loader. The current count excludes the provenance context, file rendering and map construction now handled by the shared K functions. The formatter case alone prevents complete
 test replay. Driver and editor cases also use Rust dependencies.
 
 ## Typed array test boundary

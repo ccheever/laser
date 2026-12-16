@@ -12,13 +12,19 @@ The full run used EXACT3_LARGE_SCAN=1 ./check.sh. The fixture embeds L0Interpret
 
 The packed input must still fit u32. Inline operation 3, promotion, roster and pin outputs require a contiguous destination below u32::MAX. Those limits are stated in coverage.csv and were not exercised with multi-gigabyte inputs for the other operations. The reviewer refused all fourteen receipt mutations at rung 2.
 
-On this run Rust took 1,425 ms and K through the adapter took 9,954 ms. Both returned 4,350 leaks totaling 4,561,666,650 bytes.
+On this run Rust took 1,389 ms and K through the adapter took 8,569 ms. Both returned 4,350 leaks totaling 4,561,666,650 bytes.
+
+## Update 7
+
+No receipt implementation changed. The full size comparison again covered all 4,561,666,650 output bytes. The narrower input and inline output limits from round two still apply.
 
 ## Current verification
 
-The read-only archive at 1339f003c7 built native64 and wasm32 with no Rust tree supplied. The full check and benchmark used Laser 3214567e, snapshot 007 and rustc 1.100.1 on macOS arm64. All 62 Rust vectors and 14 private tests passed on optimized native, native ASan and UBSan, Pilot and Wasm. The check refused 21 directed faults and 5 bypasses. All 6 enabled crate tests and 12 dependent tests passed. The seeded release comparison checked 5,000,000 cases.
+The read-only archive at 6d19310df2 built native64 and wasm32 without a Rust tree. The full check and benchmark used Laser 3214567e, snapshot 007 and rustc 1.100.1 on macOS arm64. All 62 Rust vectors and 14 private tests passed on optimized native, native ASan and UBSan, Pilot and Wasm. The check refused 21 directed faults and 5 bypasses. All 6 enabled crate tests and 12 dependent tests passed. The seeded release comparison checked 5,000,000 cases.
 
-oracle/kmutate-pins.tsv identifies the actual compiler and input hashes for each file. Unchanged implementation files retain the 335a4d45 sweep. The edited files use 3214567e. Each copied tree replayed committed vectors and private tests in Wasm. The ledger includes 191 refused mutations, 1 timeouts and 8 equivalents. See mutation-survivors.tsv for the reasons. Timeouts are counted separately from refusals.
+The runner compares the 6 expected adapter call sites with oracle/calls.txt before building. Deleting each site separately in a scratch copy triggered the inventory check. The live bypass trial also forces a default return at each selected ABI entry or dispatch code. Directed mutations require a failed test in a complete compiler report. An entry error cannot count as a refusal.
+
+Each row in oracle/kmutate-pins.tsv records the pin and source and replay hashes for its sample. Unchanged files retained their previous results. The ledger records 191 refusals, 1 timeouts and 8 equivalents. See mutation-survivors.tsv for the reasons.
 
 ## Round 1
 
@@ -32,12 +38,12 @@ The full check compiles oracle/scale.rs in release mode alongside unchanged Rust
 
 | Workload | Items | Rust ms | K through adapter ms |
 |---|---:|---:|---:|
-| clean | 2,000 | 0.0428 | 0.0940 |
-| clean | 20,000 | 0.4268 | 0.8885 |
-| clean | 60,000 | 1.2852 | 2.5798 |
-| leaks | 4,000 | 0.9360 | 2.0398 |
-| extras | 2,000 | 0.0866 | 1.0333 |
-| extras | 10,000 | 0.3273 | 13.7788 |
+| clean | 2,000 | 0.0381 | 0.0752 |
+| clean | 20,000 | 0.3359 | 0.7813 |
+| clean | 60,000 | 1.0143 | 2.6072 |
+| leaks | 4,000 | 0.7693 | 1.2384 |
+| extras | 2,000 | 0.0583 | 0.7864 |
+| extras | 10,000 | 0.2558 | 7.7210 |
 
 ### F2. Pin alphabet and related faults
 

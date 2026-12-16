@@ -107,3 +107,7 @@ oracle/line_abi.lsrk	133	!=	==	abi_values
 oracle/line_abi.lsrk	136	==	!=	abi_values
 oracle/line_abi.lsrk	136	op==5	true	abi_values
 oracle/line_abi.lsrk	139	false	true	abi_values
+oracle/adapter_ops.lsrk	5	and	or	contract_credit
+oracle/adapter_ops.lsrk	24	and	or	contract_order
+oracle/adapter_ops.lsrk	34	>=4 and	>=4 or	contract_validate
+oracle/adapter_ops.lsrk	34	14 and	14 or	contract_validate

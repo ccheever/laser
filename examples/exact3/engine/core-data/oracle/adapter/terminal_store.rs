@@ -3,7 +3,7 @@
 // owns the linked row index, membership search and current sample.
 pub(super) struct Samples {
     store: core::cell::RefCell<crate::k::owner::host::Session>,
-    view: core::cell::OnceCell<Vec<usize>>,
+    view: Box<[usize]>,
     pub project: Project,
 }
 
@@ -16,19 +16,24 @@ impl Samples {
         state
     }
 
-    pub(super) fn link(&mut self, row: usize) {
-        assert!(self.store.get_mut().link_terminal(0, row as u64).unwrap());
-        self.view.take();
+    pub(super) fn push(&mut self, row:usize) {
+        assert!(self.store.get_mut().link_terminal(0,row as u64).unwrap());
     }
 
-    pub(super) fn rows(&self) -> &[usize] {
-        self.view.get_or_init(|| {
-            let mut store = self.store.borrow_mut();
-            let mut ids = vec![0; store.terminal_count(0).unwrap() as usize];
-            assert!(store.terminal_rows_copy(0, &mut ids).unwrap());
-            ids.into_iter().map(|i| i.try_into().unwrap()).collect()
-        })
+    pub(super) fn publish(&mut self) {
+        let store=self.store.get_mut();
+        let mut ids=vec![0;store.terminal_count(0).unwrap() as usize];
+        assert!(store.terminal_rows_copy(0,&mut ids).unwrap());
+        self.view=ids.into_iter().map(|i|i.try_into().unwrap()).collect();
     }
+
+    #[cfg(test)]
+    pub(super) fn link(&mut self, row:usize) {
+        self.push(row);
+        self.publish();
+    }
+
+    pub(super) fn rows(&self) -> &[usize] { &self.view }
 
     pub(super) fn contains(&self, index: usize) -> bool {
         self.store.borrow_mut().terminal_contains(0, index as u64).unwrap()

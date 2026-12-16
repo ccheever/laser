@@ -1,0 +1,108 @@
+// Four words per edge. Tag, sign and magnitude, name offset and byte
+// count. Tags follow GridLine. The sign uses bit 31.
+@export_abi
+fn ks_grid_valid_line(kind,value: u32,name: Slice[u8]) -> bool:
+	if kind==0: return true
+	if kind>4 or (value&0x7fffffff)>10000: return false
+	if kind>=3 and (value>>31)!=0: return false
+	if kind==2 or kind==4: return ks_grid_ident(name)
+	return (value&0x7fffffff)!=0
+
+fn ks_grid_int(s: Slice[u8],at: u32) -> u64:
+	facets fuel
+	var i=at
+	var sign: u32=0
+	if s[i]==45: sign=0x80000000
+	if s[i]==43 or s[i]==45: i+=1
+	var n: u32=0
+	while i<s.len and ks_grid_digit(s[i]):
+		n=n*10+as_u32(s[i])-48
+		if n>10000: return 0
+		i+=1
+	if n==0 or ks_grid_starts(s:,at: i): return 0
+	return (as_u64(i)<<32)|as_u64(sign|n)
+
+fn ks_grid_edge(s: Slice[u8],at,offset: u32,edit names: Slice[u8],edit line: Slice[u32]) -> u64:
+	facets fuel
+	var span=false
+	var auto=false
+	var n: u32=0
+	var start: u32=0
+	var count: u32=0
+	var p=offset
+	var i=ks_grid_space(s:,start: at)
+	while i<s.len and s[i]!=47:
+		if auto: return 0
+		if ks_grid_starts(s:,at: i):
+			let pair=ks_grid_name(s:,start: i,offset: p,edit dst: names)
+			if pair==0: return 0
+			i=as_u32(pair>>32)
+			let len=as_u32(pair)-p
+			let word=names.take(as_u32(pair)).tail(p)
+			if ks_grid_eq(s: word,word: b"auto"):
+				if span or n!=0 or count!=0: return 0
+				auto=true
+			else if ks_grid_eq(s: word,word: b"span"):
+				if span: return 0
+				span=true
+			else:
+				if count!=0 or not ks_grid_ident(word): return 0
+				start=p
+				count=len
+				p+=len
+		else:
+			if n!=0: return 0
+			let number=ks_grid_int(s:,at: i)
+			if number==0: return 0
+			n=as_u32(number)
+			i=as_u32(number>>32)
+		i=ks_grid_space(s:,start: i)
+	var kind: u32=0
+	if not auto:
+		if count==0 and n==0: return 0
+		kind=1
+		if span:
+			if (n>>31)!=0: return 0
+			kind=3
+		if count!=0: kind+=1
+	line[0]=kind
+	line[1]=n
+	line[2]=start
+	line[3]=count
+	return (as_u64(i)<<32)|as_u64(p)
+
+@export_abi
+fn ks_grid_placement(s: Slice[u8],edit names: Slice[u8],edit pair: Slice[u32]) -> bool:
+	facets fuel
+	if pair.len<8 or not num_utf8(s): return false
+	let a=ks_grid_edge(s:,at: 0,offset: 0,edit names:,edit line: pair.take_mut(4))
+	if a==0: return false
+	let i=as_u32(a>>32)
+	if i==s.len:
+		let copy=pair[0]==2 and pair[1]==0
+		for j in 0..<4:
+			pair[4+j]=0
+			if copy: pair[4+j]=pair[j]
+		return true
+	let b=ks_grid_edge(s:,at: i+1,offset: as_u32(a),edit names:,edit line: pair.tail_mut(4))
+	return b!=0 and as_u32(b>>32)==s.len
+
+fn ks_grid_line_css(kind,n: u32,name: Slice[u8],pos: u64,edit dst: Slice[u8]) -> u64:
+	if kind==0: return num_bytes(edit dst:,pos:,s: b"auto")
+	var p=pos
+	if kind>=3: p=num_bytes(edit dst:,pos: p,s: b"span ")
+	if kind==1 or kind==3 or n!=0:
+		if (n>>31)!=0: p=num_byte(edit dst:,pos: p,c: 45)
+		p=num_unsigned(edit dst:,pos: p,v: as_u64(n&0x7fffffff))
+		if kind==1 or kind==3: return p
+		p=num_byte(edit dst:,pos: p,c: 32)
+	return ks_grid_encoded(name:,pos: p,edit dst:)
+
+@export_abi
+fn ks_grid_css(a,x,b,y: u32,first,last: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var p=ks_grid_line_css(kind: a,n: x,name: first,pos: 0,edit dst:)
+	if a==2 and x==0:
+		if b==2 and y==0 and first.len==last.len and first.eq_at(0,last): return p
+	else if b==0: return p
+	p=num_bytes(edit dst:,pos: p,s: b" / ")
+	return ks_grid_line_css(kind: b,n: y,name: last,pos: p,edit dst:)

@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-if [[ -n ${LANE_ROOT:-} ]]; then
-    source "$LANE_ROOT/lane-env.sh"
-    export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
-fi
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}"
@@ -12,6 +8,8 @@ export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
 export CARGO_PROFILE_RELEASE_LTO=false
 export TMPDIR="$CARGO_TARGET_DIR/webtimers"
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
+# Static publication rejects symlink components in the fixture path.
+export TMPDIR="$(cd "$TMPDIR" && pwd -P)"
 if ! command -v wasm-ld >/dev/null; then
     export PATH="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld:$PATH"
 fi

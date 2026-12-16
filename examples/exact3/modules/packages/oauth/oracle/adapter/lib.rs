@@ -226,8 +226,7 @@ pub struct OAuthClient {
     config: ProviderConfig,
     pending: Table,
     words: [u64; 3],
-    image: Vec<u8>,
-    view: std::sync::OnceLock<TokenSet>,
+    projection: Option<TokenSet>,
 }
 impl OAuthClient {
     pub fn new(config: ProviderConfig) -> Self {
@@ -235,8 +234,7 @@ impl OAuthClient {
             config,
             pending: Default::default(),
             words: [0; 3],
-            image: vec![],
-            view: Default::default(),
+            projection: None,
         }
     }
     pub fn begin_authorize(
@@ -289,30 +287,23 @@ impl OAuthClient {
         &mut self,
         params: &BTreeMap<String, String>,
     ) -> Result<(String, PendingAuthorization), OAuthError> {
-        let pending = params.get("state").and_then(|state| {
-            let bytes = self.pending.get(state.as_bytes());
-            self.pending.edit(1, state.as_bytes(), &[]);
-            bytes
-        });
         let iss = params.get("iss");
         let code = params.get("code").map(String::as_str).unwrap_or_default();
-        match k::oa_callback(
-            pending.is_some(),
+        let (status, pending) = self.pending.consume(
+            params.get("state").map(String::as_str),
             self.config.require_rfc9207_iss,
-            iss.is_some(),
-            self.config.issuer.as_bytes(),
-            iss.map(String::as_bytes).unwrap_or_default(),
-            code.as_bytes(),
-        )
-        .unwrap()
-        {
+            &self.config.issuer,
+            iss.map(String::as_str),
+            code,
+        );
+        match status {
             1 => Err(OAuthError::StateMismatch),
             2 => Err(OAuthError::IssuerMismatch {
                 expected: self.config.issuer.clone(),
                 actual: iss.cloned(),
             }),
             3 => Err(OAuthError::MissingCode),
-            _ => Ok((code.into(), Self::pending_value(&pending.unwrap()))),
+            _ => Ok((code.into(), Self::pending_value(&pending))),
         }
     }
     pub fn store_tokens(
@@ -333,7 +324,7 @@ impl OAuthClient {
         }
         let flags =
             u32::from(tokens.refresh_token.is_some()) | (u32::from(tokens.id_token.is_some()) << 1);
-        self.image = bytes(|d| {
+        let image = bytes(|d| {
             check_epoch(
                 k::oa_tokens(
                     &mut self.words,
@@ -352,7 +343,22 @@ impl OAuthClient {
                 .unwrap(),
             )
         });
-        self.view.take();
+        // Decode the published image once for the public borrowed TokenSet.
+        // No second credential image is retained after this call.
+        let mut fields =
+            store::fields(&image[17..]).map(|v| std::str::from_utf8(v).unwrap().to_owned());
+        let refresh_token = match call(|d| k::oa_refresh_token(&image, d).unwrap()) {
+            Ok(v) => Some(text(v)),
+            Err(-3) => None,
+            Err(_) => unreachable!(),
+        };
+        self.projection = Some(TokenSet {
+            access_token: fields.next().unwrap(),
+            refresh_token,
+            id_token: (image[0] & 2 != 0).then(|| fields.last().unwrap()),
+            expires_at_secs: i64::from_le_bytes(image[1..9].try_into().unwrap()),
+            rotation_epoch: u64::from_le_bytes(image[9..17].try_into().unwrap()),
+        });
         Ok(self.tokens().unwrap())
     }
     pub fn prepare_refresh(
@@ -361,9 +367,11 @@ impl OAuthClient {
     ) -> Result<(String, String), OAuthError> {
         let c = &self.config;
         validate_endpoint_origin(&c.token_endpoint, grants, c.allow_lan_dev_http)?;
-        let rt = call(|d| k::oa_refresh_token(&self.image, d).unwrap())
-            .map_err(|_| OAuthError::NoRefreshToken)?;
-        Ok((c.token_endpoint.clone(), text(rt)))
+        let rt = self.tokens().and_then(|t| t.refresh_token.as_ref());
+        if k::oa_client(&mut self.words.clone(), 4, rt.is_some(), false).unwrap() != 0 {
+            return Err(OAuthError::NoRefreshToken);
+        }
+        Ok((c.token_endpoint.clone(), rt.unwrap().clone()))
     }
     pub fn complete_revocation(&mut self, success: bool) -> Result<(), OAuthError> {
         if k::oa_client(&mut self.words, 2, success, false).unwrap() == 1 {
@@ -371,8 +379,7 @@ impl OAuthClient {
                 "token revocation did not complete".into(),
             ));
         }
-        self.image.clear();
-        self.view.take();
+        self.projection = None;
         Ok(())
     }
     pub fn build_logout_url(
@@ -410,20 +417,7 @@ impl OAuthClient {
         .map(Some)
     }
     pub fn tokens(&self) -> Option<&TokenSet> {
-        (self.words[0] != 0).then(|| {
-            self.view.get_or_init(|| {
-                let image = &self.image;
-                let mut fields =
-                    store::fields(&image[17..]).map(|v| std::str::from_utf8(v).unwrap().to_owned());
-                TokenSet {
-                    access_token: fields.next().unwrap(),
-                    refresh_token: (image[0] & 1 != 0).then(|| fields.next().unwrap()),
-                    id_token: (image[0] & 2 != 0).then(|| fields.next().unwrap()),
-                    expires_at_secs: i64::from_le_bytes(image[1..9].try_into().unwrap()),
-                    rotation_epoch: u64::from_le_bytes(image[9..17].try_into().unwrap()),
-                }
-            })
-        })
+        self.projection.as_ref()
     }
 }
 pub fn schema() -> ModuleSchema {

@@ -1,0 +1,56 @@
+// Host resumes with the last completed request. Failure ends the build.
+// High word is the byte count in text, low word the requested operation.
+@export_abi
+pub fn plan_schema_effect(after: u32, success: bool, edit text: Slice[u8]) -> u64:
+	facets no_gc
+	if not success or after>=22: return 0
+	var w=PlanSchemaCursor(pos: 0, error: 0)
+	if after<5 or (after>=7 and after<=9):
+		if not plan_schema_put(edit dst: text, edit w:, text: b"cargo:rerun-if-changed="): return 0
+	if after==0 or after==5:
+		if not plan_schema_put(edit dst: text, edit w:, text: b"tables/format.json"): return 0
+	else if after==1:
+		if not plan_schema_put(edit dst: text, edit w:, text: b"build.rs"): return 0
+	else if after==2:
+		if not plan_schema_put(edit dst: text, edit w:, text: b"build/codec.rs"): return 0
+	else if after==3:
+		if not plan_schema_put(edit dst: text, edit w:, text: b"build/digest.rs"): return 0
+	else if after==4:
+		if not plan_schema_put(edit dst: text, edit w:, text: b"build/rows.rs"): return 0
+	else if after==7 or after==10:
+		if not plan_schema_put(edit dst: text, edit w:, text: b"tables/collection.json"): return 0
+	else if after==8 or after==11:
+		if not plan_schema_put(edit dst: text, edit w:, text: b"../kernel/tables/schema.json"): return 0
+	else if after==9:
+		if not plan_schema_put(edit dst: text, edit w:, text: b"build/collection.rs"): return 0
+	else if after==13:
+		if not plan_schema_put(edit dst: text, edit w:, text: b"collection.rs"): return 0
+	else if after==14:
+		if not plan_schema_put(edit dst: text, edit w:, text: b"account_collection.rs"): return 0
+	else if after==15:
+		if not plan_schema_put(edit dst: text, edit w:, text: b"paged_collection.rs"): return 0
+	else if after==20:
+		if not plan_schema_put(edit dst: text, edit w:, text: b"format.rs"): return 0
+	// 7 schema, 13 envelopes, 17 IDs, 18 encode, 19 decode, 20 check_code.
+	return (as_u64(w.pos)<<32)|as_u64(after+1)
+
+// Envelope generator returns account, paging, collection. Write collection
+// first so a failed write leaves the same prefix of files as the Rust build.
+@export_abi
+pub fn plan_schema_section(op: u32, ends: Slice[u32]) -> u64:
+	facets no_gc
+	if ends.len<3: return 0
+	if op==14: return as_u64(ends[1])|(as_u64(ends[2])<<32)
+	if op==15: return as_u64(ends[0])<<32
+	if op==16: return as_u64(ends[0])|(as_u64(ends[1])<<32)
+	return 0
+
+@export_abi
+pub fn plan_schema_assemble(ids, source, methods: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc
+	var w=PlanSchemaCursor(pos: 0, error: 0)
+	if not plan_schema_put(edit dst:, edit w:, text: ids): return -1
+	if not plan_schema_put(edit dst:, edit w:, text: source): return -1
+	if not plan_schema_put(edit dst:, edit w:, text: methods): return -1
+	if not plan_schema_put(edit dst:, edit w:, text: b"}\x0a"): return -1
+	return as_i64(w.pos)

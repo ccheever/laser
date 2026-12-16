@@ -1,0 +1,26 @@
+pub fn test_gc_content_ordinary_limits() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8, 2]=fixed_new()
+	var t: FixedArray[u64, 8]=fixed_new()
+	b[0]=91
+	t[0]=77
+	let first=b"\x02\x00\x00\x00"
+	let next=b"\x01\x00\x00\x00"
+	if gc_content_ordinary(setup: b"", changed: next, edit blob: b.as_mut_slice(), edit trace: t.as_mut_slice())!=3: return false
+	if gc_content_ordinary(setup: first, changed: b"abcd!", edit blob: b.as_mut_slice(), edit trace: t.as_mut_slice())!=3: return false
+	if gc_content_ordinary(setup: first, changed: next, edit blob: b.as_mut_slice(), edit trace: t.as_mut_slice().take_mut(0))!=3: return false
+	if gc_content_ordinary(setup: first, changed: next, edit blob: b.as_mut_slice(), edit trace: t.as_mut_slice().take_mut(7))!=3: return false
+	if gc_content_ordinary(setup: first, changed: next, edit blob: b.as_mut_slice().take_mut(1), edit trace: t.as_mut_slice())!=4: return false
+	if b[0]!=91 or t[0]!=77: return false
+	if gc_content_ordinary(setup: first, changed: next, edit blob: b.as_mut_slice(), edit trace: t.as_mut_slice())!=1: return false
+	return b[0]==53 and b[1]==53 and t[3]==2 and t[4]==1 and t[6]==106 and t[7]==1
+
+pub fn test_gc_content_setup_word() -> bool:
+	var b: FixedArray[u8, 4]=fixed_new()
+	let raw=b"\x00\x42\x41\xff"
+	if gc_content_setup_word(src: raw, edit dst: b.as_mut_slice().take_mut(3)): return false
+	if gc_content_setup_word(src: raw.take(3), edit dst: b.as_mut_slice()): return false
+	if gc_content_setup_word(src: b"01234", edit dst: b.as_mut_slice()): return false
+	if b[0]!=0 or b[3]!=0: return false
+	if not gc_content_setup_word(src: raw, edit dst: b.as_mut_slice()): return false
+	return b.as_slice().eq_at(0, raw)

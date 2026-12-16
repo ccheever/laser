@@ -1,0 +1,128 @@
+// Include with txn/control.lsrk. One stack stores dirty NodeKeys (tag
+// zero) or all eleven TxnUndo variants. Use separate arenas for them.
+// Logical positions survive relocation. Only the live prefix owns holds.
+pub record LaChunkStack:
+	session: u64
+	undo: bool
+	full: u32
+	top: u32
+	capacity: u32
+
+// Keep all 16 words of the transaction producer, including optional
+// parent, deferred search links, full-width epochs and resume cursors.
+// Payload names describe their use in Fields. Other tags reuse the same
+// slots, for instance saved and detail hold fragment and space/solver.
+pub record LaTxnUndo:
+	tag: u64
+	key: u64
+	parent: u64
+	epoch: u64
+	saved: u64
+	detail: u64
+	progress: u64
+	count: u64
+	version: u64
+	class: u64
+	limit: u64
+	prior: u64
+	style_epoch: u64
+	member: u64
+	source: u64
+	final_height: u64
+
+fn la_chunks_new(session: u64, undo: bool) -> LaChunkStack:
+	return LaChunkStack(session:, undo:, full: 0, top: 0, capacity: 0)
+
+fn la_chunks_len(stack: LaChunkStack) -> u64:
+	return la_txn_chunk_length(top: stack.top, full: stack.full)
+
+fn la_undo_new(tag,key: u64) -> LaTxnUndo:
+	return LaTxnUndo(tag:, key:, parent: 0xffffffffffffffff, epoch: 0, saved: 0, detail: 0, progress: 0, count: 0, version: 0, class: 0, limit: 0, prior: 0, style_epoch: 0, member: 0, source: 0, final_height: 0)
+
+fn la_undo_load(log: Slice[u64], index: u32, edit row: LaTxnUndo) -> bool:
+	if index>=log.len/16: return false
+	let at=index*16
+	if log[at]==0 or log[at]>11: return false
+	row=LaTxnUndo(tag: log[at], key: log[at+1], parent: log[at+2], epoch: log[at+3], saved: log[at+4], detail: log[at+5], progress: log[at+6], count: log[at+7], version: log[at+8], class: log[at+9], limit: log[at+10], prior: log[at+11], style_epoch: log[at+12], member: log[at+13], source: log[at+14], final_height: log[at+15])
+	return true
+
+fn la_undo_store(edit log: Slice[u64], index: u32, row: LaTxnUndo) -> bool:
+	if index>=log.len/16 or row.tag==0 or row.tag>11: return false
+	let at=index*16
+	log[at]=row.tag
+	log[at+1]=row.key
+	log[at+2]=row.parent
+	log[at+3]=row.epoch
+	log[at+4]=row.saved
+	log[at+5]=row.detail
+	log[at+6]=row.progress
+	log[at+7]=row.count
+	log[at+8]=row.version
+	log[at+9]=row.class
+	log[at+10]=row.limit
+	log[at+11]=row.prior
+	log[at+12]=row.style_epoch
+	log[at+13]=row.member
+	log[at+14]=row.source
+	log[at+15]=row.final_height
+	return true
+
+// Push publishes after storage succeeds. Reserving an incomplete final
+// chunk on a short arena never changes the logical top or any hold.
+fn la_chunks_push(edit stack: LaChunkStack, edit rows: Arena[LaTxnUndo], session: u64, row: LaTxnUndo) -> bool:
+	facets fuel
+	if session!=stack.session or stack.undo!=(row.tag!=0) or row.tag>11: return false
+	let length=la_chunks_len(stack)
+	if stack.top>64 or length>as_u64(rows.len): return false
+	let at=as_u32(length)
+	let begin=at-(at%64)
+	if begin>0xffffffbf: return false
+	for i in 0..<64:
+		if rows.len>=begin+64: break
+		if not rows.push(la_undo_new(tag: 0, key: 0)): return false
+	if la_txn_chunk(op: 0, top: stack.top, full: stack.full, capacity: stack.capacity)==3:
+		stack.full=stack.full+1
+		stack.top=0
+		if stack.capacity<stack.full: stack.capacity=stack.full
+	rows[at]=row
+	stack.top=stack.top+1
+	return true
+
+fn la_chunks_read(stack: LaChunkStack, rows: Arena[LaTxnUndo], session: u64, index: u32, edit row: LaTxnUndo) -> bool:
+	let n=la_chunks_len(stack)
+	if session!=stack.session or n>as_u64(rows.len) or as_u64(index)>=n: return false
+	row=rows.at(index)
+	return true
+
+// An exchange returns the displaced value, including any previous hold.
+// The caller owns it until it is transferred or released.
+fn la_chunks_exchange(stack: LaChunkStack, edit rows: Arena[LaTxnUndo], session: u64, index: u32, edit row: LaTxnUndo) -> bool:
+	if stack.undo!=(row.tag!=0) or row.tag>11: return false
+	let incoming=row
+	if not la_chunks_read(stack:, rows:, session:, index:, edit row:): return false
+	rows[index]=incoming
+	return true
+
+fn la_chunks_last(edit stack: LaChunkStack, edit rows: Arena[LaTxnUndo], session: u64, pop: bool, edit row: LaTxnUndo) -> bool:
+	let action=la_txn_chunk(op: 1, top: stack.top, full: stack.full, capacity: stack.capacity)
+	if action==0: return false
+	let n=la_chunks_len(stack)
+	if n>as_u64(rows.len) or stack.top>64: return false
+	let index=as_u32(n)-1
+	if not la_chunks_read(stack:, rows:, session:, index:, edit row:): return false
+	if pop:
+		rows[index]=la_undo_new(tag: 0, key: 0)
+		if action==2:
+			stack.full=stack.full-1
+			stack.top=64
+		stack.top=stack.top-1
+	return true
+
+// 0 refuses a live or foreign stack. 1 keeps the empty arena for
+// reuse. 4 transfers the whole empty arena for disposal by its owner.
+fn la_chunks_settle(edit stack: LaChunkStack, session: u64) -> u32:
+	if session!=stack.session or la_chunks_len(stack)!=0: return 0
+	if la_txn_chunk(op: 2, top: stack.top, full: stack.full, capacity: stack.capacity)==4:
+		stack.capacity=0
+		return 4
+	return 1

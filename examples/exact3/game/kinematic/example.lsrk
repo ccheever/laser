@@ -56,5 +56,10 @@ pub fn kin_run(prev: KinRun, seconds: f64, edit samples: Slice[u64]) -> KinRun:
 @export_abi
 pub fn kin_median(samples: Slice[u64]) -> f64:
 	var order: FixedArray[u32, 30]=fixed_new()
-	let ok=base_sort64(keys: samples, edit p: order.as_mut_slice())
+	var keys: FixedArray[u64, 30]=fixed_new()
+	for i in 0..<30:
+		let bits=samples.at(i)
+		if bits>=0x8000000000000000: keys[i]= ~bits
+		else: keys[i]=bits^0x8000000000000000
+	let ok=base_sort64(keys: keys.as_slice(), edit p: order.as_mut_slice())
 	return f64_from_bits(samples.at(order.at(15)))

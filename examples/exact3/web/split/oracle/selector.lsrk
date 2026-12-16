@@ -1,12 +1,127 @@
 pub fn test_web_split_frame() -> bool:
 	facets no_gc, fuel
-	var nodes: FixedArray[u32,2]=fixed_new()
-	var arms: FixedArray[u32,10]=fixed_new()
-	nodes[1]=2
-	arms[0]=1
-	if web_split_frame(nodes: nodes.as_slice(), arms: arms.as_slice(), parent: 0, arm: 1, depth: 1)!=2: return false
-	if web_split_frame(nodes: nodes.as_slice(), arms: arms.as_slice(), parent: 0, arm: 1, depth: 2)!=0: return false
-	if web_split_frame(nodes: nodes.as_slice(), arms: arms.as_slice(), parent: 0, arm: 3, depth: 0)!=-3: return false
-	nodes[0]=1
+	var nodes: FixedArray[u32,8]=fixed_new()
+	var regions: FixedArray[u32,20]=fixed_new()
+	var arms: FixedArray[u32,2]=fixed_new()
+	let absent=web_view_none()
+	nodes[1]=absent
+	nodes[2]=1
+	regions[2]=absent
+	regions[11]=absent
+	regions[12]=absent
+	arms[1]=1
+	if web_split_frame(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), parent: absent, arm: 0, depth: 1)!=2: return false
+	if web_split_frame(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), parent: absent, arm: 0, depth: 2)!=0: return false
+	if web_split_frame(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), parent: absent, arm: 2, depth: 0)!=-3: return false
 	nodes[1]=0
-	return web_split_frame(nodes: nodes.as_slice(), arms: arms.as_slice(), parent: 1, arm: 0, depth: 0)==-3
+	nodes[2]=absent
+	return web_split_frame(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), parent: 0, arm: absent, depth: 0)==-3
+
+pub fn test_web_split_route_names() -> bool:
+	facets no_gc, fuel
+	var strs: FixedArray[u32,4]=fixed_new()
+	var names: FixedArray[u32,1]=fixed_new()
+	strs[1]=1
+	strs[2]=1
+	strs[3]=1
+	if web_split_route_name(routes: names.as_slice(), strs: strs.as_slice(), text: b"aa", id: 1)!=1: return false
+	if web_split_route_name(routes: names.as_slice(), strs: strs.as_slice(), text: b"ab", id: 1)!=0: return false
+	if web_split_route_name(routes: names.as_slice(), strs: strs.as_slice(), text: b"a", id: 1)!=-3: return false
+	return web_split_route_name(routes: names.as_slice(), strs: strs.as_slice(), text: b"a", id: 2)==0
+
+// The tab stack reads the item in its enclosing tabs. Both keys load
+// field zero on the current item. The outer subject projects router[1].
+pub fn test_web_split_nested_tabs() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u32,1]=fixed_new()
+	var arms: FixedArray[u32,1]=fixed_new()
+	var regions: FixedArray[u32,20]=fixed_new()
+	let empty=nodes.as_slice().take(0)
+	let data=b"\x06\x00\x00\x00\x00\x0c\x01\x00\x28\x0a\x00\x00\x0c\x00\x00\x28\x0a\x00\x00\x0c\x01\x00\x28"
+	regions[0]=2
+	regions[1]=web_view_none()
+	regions[2]=web_view_none()
+	regions[5]=9
+	regions[6]=9
+	regions[7]=7
+	regions[10]=2
+	regions[11]=web_view_none()
+	regions[14]=16
+	regions[15]=7
+	regions[16]=9
+	regions[17]=7
+	if not web_split_stack(nodes: empty, regions: regions.as_slice(), arms: arms.as_slice(), data:, region: 1, router: 0, each: 2): return false
+	if web_split_stack(nodes: empty, regions: regions.as_slice(), arms: arms.as_slice(), data:, region: 1, router: 1, each: 2): return false
+	regions[0]=1
+	if web_split_stack(nodes: empty, regions: regions.as_slice(), arms: arms.as_slice(), data:, region: 1, router: 0, each: 2): return false
+	regions[0]=2
+	regions[6]=16
+	if web_split_stack(nodes: empty, regions: regions.as_slice(), arms: arms.as_slice(), data:, region: 1, router: 0, each: 2): return false
+	regions[6]=9
+	regions[17]=6
+	if web_split_stack(nodes: empty, regions: regions.as_slice(), arms: arms.as_slice(), data:, region: 1, router: 0, each: 2): return false
+	regions[17]=7
+	regions[12]=web_view_none()
+	return not web_split_stack(nodes: empty, regions: regions.as_slice(), arms: arms.as_slice(), data:, region: 1, router: 0, each: 2)
+
+// A full-length direct comparison, then the same bytecode with the wrong
+// slot, call, field and source kind. Each must fail independently.
+pub fn test_web_split_direct_selector() -> bool:
+	facets no_gc, fuel
+	var region: FixedArray[u32,10]=fixed_new()
+	var strs: FixedArray[u32,2]=fixed_new()
+	var routes: FixedArray[u32,1]=fixed_new()
+	var code: FixedArray[u8,17]=fixed_new()
+	let empty=routes.as_slice().take(0)
+	strs[1]=1
+	region[5]=17
+	code[0]=6
+	code[5]=33
+	code[6]=16
+	code[7]=12
+	code[8]=1
+	code[10]=2
+	code[15]=21
+	code[16]=40
+	for i in 0..<7:
+		code[0]=6
+		code[1]=0
+		code[5]=33
+		code[6]=16
+		code[7]=12
+		code[8]=1
+		if i==1: code[0]=7
+		if i==2: code[1]=1
+		if i==3: code[5]=12
+		if i==4: code[6]=15
+		if i==5: code[7]=10
+		if i==6: code[8]=2
+		let result=web_split_route_test(nodes: empty, regions: region.as_slice(), arms: empty, strs: strs.as_slice(), text: b"a", data: code.as_slice(), routes: routes.as_slice(), derives: empty, region: 0, router: 1, each: 2, seeds: 0)
+		if i==0 and result!=1: return false
+		if i!=0 and result!=0: return false
+	return true
+
+pub fn test_web_split_outer_selector() -> bool:
+	facets no_gc, fuel
+	var regions: FixedArray[u32,30]=fixed_new()
+	var arms: FixedArray[u32,2]=fixed_new()
+	var strs: FixedArray[u32,2]=fixed_new()
+	var routes: FixedArray[u32,1]=fixed_new()
+	let data=b"\x06\x00\x00\x00\x00\x21\x0f\x28\x0a\x01\x00\x0c\x01\x00\x02\x00\x00\x00\x00\x15\x28"
+	let empty=routes.as_slice().take(0)
+	strs[1]=1
+	arms[1]=1
+	regions[0]=2
+	regions[1]=web_view_none()
+	regions[2]=web_view_none()
+	regions[5]=8
+	regions[11]=web_view_none()
+	regions[12]=0
+	regions[21]=web_view_none()
+	regions[22]=1
+	regions[24]=8
+	regions[25]=13
+	if web_split_route_test(nodes: empty, regions: regions.as_slice(), arms: arms.as_slice(), strs: strs.as_slice(), text: b"a", data:, routes: routes.as_slice(), derives: empty, region: 2, router: 1, each: 2, seeds: 0)!=1: return false
+	if web_split_route_test(nodes: empty, regions: regions.as_slice(), arms: arms.as_slice(), strs: strs.as_slice(), text: b"a", data:, routes: routes.as_slice(), derives: empty, region: 2, router: 1, each: 2, seeds: 2)!=0: return false
+	regions[0]=0
+	return web_split_route_test(nodes: empty, regions: regions.as_slice(), arms: arms.as_slice(), strs: strs.as_slice(), text: b"a", data:, routes: routes.as_slice(), derives: empty, region: 2, router: 1, each: 2, seeds: 0)==0

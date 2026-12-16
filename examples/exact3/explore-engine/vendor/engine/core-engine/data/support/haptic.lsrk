@@ -1,0 +1,1 @@
+const PLAN_HAPTIC_KINDS: Slice[u8]=b"selection impact impact-light impact-medium impact-heavy impact-soft impact-rigid success warning error"

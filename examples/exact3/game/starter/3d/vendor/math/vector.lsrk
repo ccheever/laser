@@ -1,0 +1,397 @@
+// @ref LLP 0040.001#geometry — use a typed local for each f32 constant.
+// Preserve the order of the products, including the vector dot's +0.
+fn gm_finite(x: f32) -> bool:
+	facets no_gc
+	return (f32_to_bits(x)&0x7f800000)!=0x7f800000
+
+fn gm_valid_length(x: f32) -> bool:
+	facets no_gc
+	let zero: f32=0.0
+	return x>zero and gm_finite(x:)
+
+pub fn gm_v2_add(a, b: GMV2) -> GMV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GMV2(x: a.x+b.x, y: a.y+b.y)
+
+pub fn gm_v2_sub(a, b: GMV2) -> GMV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GMV2(x: a.x-b.x, y: a.y-b.y)
+
+pub fn gm_v2_mul(a, b: GMV2) -> GMV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GMV2(x: a.x*b.x, y: a.y*b.y)
+
+pub fn gm_v2_scale(a: GMV2, k: f32) -> GMV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GMV2(x: a.x*k, y: a.y*k)
+
+pub fn gm_v2_div(a: GMV2, k: f32) -> GMV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GMV2(x: a.x/k, y: a.y/k)
+
+pub fn gm_v2_neg(a: GMV2) -> GMV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GMV2(x: -a.x, y: -a.y)
+
+pub fn gm_v2_lerp(a, b: GMV2, t: f32) -> GMV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GMV2(x: gm_lerp(a: a.x, b: b.x, t:), y: gm_lerp(a: a.y, b: b.y, t:))
+
+pub fn gm_v2_dot(a, b: GMV2) -> f32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let zero: f32=0.0
+	return zero+a.x*b.x+a.y*b.y
+
+pub fn gm_v2_length(a: GMV2) -> f32:
+	facets no_gc
+	certify no_alloc, no_trap
+	return gm_sqrt(x: gm_v2_dot(a:, b: a))
+
+pub fn gm_v2_unit(a: GMV2) -> GMV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	let k=gm_v2_length(a:)
+	if gm_valid_length(x: k): return gm_v2_div(a:, k:)
+	let zero: f32=0.0
+	return GMV2(x: zero, y: zero)
+
+pub fn gm_v3_add(a, b: GMV3) -> GMV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GMV3(x: a.x+b.x, y: a.y+b.y, z: a.z+b.z)
+
+pub fn gm_v3_sub(a, b: GMV3) -> GMV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GMV3(x: a.x-b.x, y: a.y-b.y, z: a.z-b.z)
+
+pub fn gm_v3_mul(a, b: GMV3) -> GMV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GMV3(x: a.x*b.x, y: a.y*b.y, z: a.z*b.z)
+
+pub fn gm_v3_scale(a: GMV3, k: f32) -> GMV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GMV3(x: a.x*k, y: a.y*k, z: a.z*k)
+
+pub fn gm_v3_div(a: GMV3, k: f32) -> GMV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GMV3(x: a.x/k, y: a.y/k, z: a.z/k)
+
+pub fn gm_v3_neg(a: GMV3) -> GMV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GMV3(x: -a.x, y: -a.y, z: -a.z)
+
+pub fn gm_v3_lerp(a, b: GMV3, t: f32) -> GMV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GMV3(x: gm_lerp(a: a.x, b: b.x, t:), y: gm_lerp(a: a.y, b: b.y, t:), z: gm_lerp(a: a.z, b: b.z, t:))
+
+pub fn gm_v3_dot(a, b: GMV3) -> f32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let zero: f32=0.0
+	return zero+a.x*b.x+a.y*b.y+a.z*b.z
+
+pub fn gm_v3_length(a: GMV3) -> f32:
+	facets no_gc
+	certify no_alloc, no_trap
+	return gm_sqrt(x: gm_v3_dot(a:, b: a))
+
+pub fn gm_v3_unit(a: GMV3) -> GMV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	let k=gm_v3_length(a:)
+	if gm_valid_length(x: k): return gm_v3_div(a:, k:)
+	let zero: f32=0.0
+	return GMV3(x: zero, y: zero, z: zero)
+
+pub fn gm_v2_rotate(a: GMV2, angle: f32) -> GMV2:
+	facets no_gc
+	let turn=gm_sin_cos(angle)
+	let sine=turn.sine
+	let cosine=turn.cosine
+	return GMV2(x: a.x*cosine-a.y*sine, y: a.x*sine+a.y*cosine)
+
+pub fn gm_cross(a, b: GMV3) -> GMV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GMV3(x: a.y*b.z-a.z*b.y, y: a.z*b.x-a.x*b.z, z: a.x*b.y-a.y*b.x)
+
+pub fn gm_axis(axis: GMV3, angle: f32) -> GMQuat:
+	facets no_gc
+	let half: f32=0.5
+	let turn=gm_sin_cos(angle*half)
+	let sine=turn.sine
+	let cosine=turn.cosine
+	return GMQuat(x: axis.x*sine, y: axis.y*sine, z: axis.z*sine, w: cosine)
+
+pub fn gm_q_dot(a, b: GMQuat) -> f32:
+	facets no_gc
+	certify no_alloc, no_trap
+	return a.x*b.x+a.y*b.y+a.z*b.z+a.w*b.w
+
+pub fn gm_q_length(q: GMQuat) -> f32:
+	facets no_gc
+	certify no_alloc, no_trap
+	return gm_sqrt(x: gm_q_dot(a: q, b: q))
+
+pub fn gm_identity() -> GMQuat:
+	facets no_gc
+	let zero: f32=0.0
+	let one: f32=1.0
+	return GMQuat(x: zero, y: zero, z: zero, w: one)
+
+const GM_UNIT_BAND: f32=0.00001
+const GM_MIN_UNIT_SQUARED: f32=1.1754943508222875e-38
+const GM_MAX_DRAWN_TURN: f32=2.0943952
+
+fn gm_keeps(square: f32) -> bool:
+	facets no_gc
+	let one: f32=1.0
+	let band: f32=GM_UNIT_BAND
+	let delta=square-one
+	return delta<=band and delta>=-band
+
+// Outside the table zero means "use the two rounded operations".
+pub fn gm_near_scale(square: f32) -> f32:
+	let i=f32_to_bits(square)-%0x3f7ffff8
+	if i<4: return f32_from_bits(0x3f800002)
+	if i<8: return f32_from_bits(0x3f800001)
+	if i<16: return f32_from_bits(0x3f800000-%((i-%8)&0xfffffffe))
+	return 0.0
+
+pub fn gm_q_normalize(q: GMQuat) -> GMQuat:
+	facets no_gc
+	certify no_alloc, no_trap
+	let square=gm_q_dot(a: q, b: q)
+	var k=gm_near_scale(square)
+	let zero: f32=0.0
+	if k==zero:
+		let length=gm_sqrt(square)
+		if not gm_valid_length(x: length): return gm_identity()
+		let one: f32=1.0
+		k=one/length
+	return GMQuat(x: q.x*k, y: q.y*k, z: q.z*k, w: q.w*k)
+
+pub fn gm_q_unit(q: GMQuat) -> GMQuat:
+	facets no_gc
+	certify no_alloc, no_trap
+	let square=gm_q_dot(a: q, b: q)
+	if gm_keeps(square:): return q
+	let minimum: f32=GM_MIN_UNIT_SQUARED
+	if square<minimum: return gm_identity()
+	return gm_q_normalize(q:)
+
+pub fn gm_q_inverse(q: GMQuat) -> GMQuat:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GMQuat(x: -q.x, y: -q.y, z: -q.z, w: q.w)
+
+pub fn gm_q_rotate(q: GMQuat, v: GMV3) -> GMV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	let axis=GMV3(x: q.x, y: q.y, z: q.z)
+	let two: f32=2.0
+	let t=gm_v3_scale(a: gm_cross(a: axis, b: v), k: two)
+	let u=gm_v3_add(a: v, b: gm_v3_scale(a: t, k: q.w))
+	return gm_v3_add(a: u, b: gm_cross(a: axis, b: t))
+
+pub fn gm_q_mul(a, b: GMQuat) -> GMQuat:
+	facets no_gc
+	certify no_alloc, no_trap
+	let x=a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y
+	let y=a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x
+	let z=a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w
+	let w=a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z
+	return GMQuat(x:, y:, z:, w:)
+
+pub fn gm_q_mix(a, b: GMQuat, t: f32, nearer: bool) -> GMQuat:
+	facets no_gc
+	certify no_alloc, no_trap
+	let zero: f32=0.0
+	var sign: f32=1.0
+	if nearer and gm_q_dot(a:, b:)<zero: sign=-sign
+	let x=gm_lerp(a: a.x, b: b.x*sign, t:)
+	let y=gm_lerp(a: a.y, b: b.y*sign, t:)
+	let z=gm_lerp(a: a.z, b: b.z*sign, t:)
+	let w=gm_lerp(a: a.w, b: b.w*sign, t:)
+	return gm_q_normalize(q: GMQuat(x:, y:, z:, w:))
+
+pub fn gm_columns(x, y, z: GMV3) -> GMQuat:
+	facets no_gc
+	certify no_alloc, no_trap
+	let zero: f32=0.0
+	let one: f32=1.0
+	let two: f32=2.0
+	let quarter: f32=0.25
+	let trace=x.x+y.y+z.z
+	if trace>zero:
+		let s=gm_sqrt(x: trace+one)*two
+		return gm_q_normalize(q: GMQuat(x: (y.z-z.y)/s, y: (z.x-x.z)/s, z: (x.y-y.x)/s, w: quarter*s))
+	if x.x>y.y and x.x>z.z:
+		let s=gm_sqrt(x: one+x.x-y.y-z.z)*two
+		return gm_q_normalize(q: GMQuat(x: quarter*s, y: (y.x+x.y)/s, z: (z.x+x.z)/s, w: (y.z-z.y)/s))
+	if y.y>z.z:
+		let s=gm_sqrt(x: one+y.y-x.x-z.z)*two
+		return gm_q_normalize(q: GMQuat(x: (y.x+x.y)/s, y: quarter*s, z: (z.y+y.z)/s, w: (z.x-x.z)/s))
+	let k=gm_sqrt(x: one+z.z-x.x-y.y)*two
+	return gm_q_normalize(q: GMQuat(x: (z.x+x.z)/k, y: (z.y+y.z)/k, z: quarter*k, w: (x.y-y.x)/k))
+
+pub fn gm_transform(p: GMPose, point: GMV3) -> GMV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	let scaled=gm_v3_mul(a: point, b: p.s)
+	return gm_v3_add(a: gm_q_rotate(q: p.q, v: scaled), b: p.t)
+
+pub fn gm_compose(a, b: GMPose) -> GMPose:
+	facets no_gc
+	certify no_alloc, no_trap
+	let t=gm_transform(p: a, point: b.t)
+	let q=gm_q_mul(a: a.q, b: b.q)
+	let s=gm_v3_mul(a: a.s, b: b.s)
+	return GMPose(t:, q:, s:)
+
+fn gm_ordinary(x: f32) -> bool:
+	facets no_gc
+	return f32_to_bits(x)!=0x80000000
+
+fn gm_finite3(a: GMV3) -> bool:
+	facets no_gc
+	return gm_finite(x: a.x) and gm_finite(x: a.y) and gm_finite(x: a.z)
+
+fn gm_keeps_root(p: GMPose) -> bool:
+	facets no_gc
+	let q=p.q
+	if not (gm_finite3(a: p.t) and gm_finite3(a: p.s)): return false
+	if not (gm_ordinary(x: q.x) and gm_ordinary(x: q.y) and gm_ordinary(x: q.z) and gm_ordinary(x: q.w)): return false
+	return gm_keeps(square: gm_q_dot(a: q, b: q))
+
+pub fn gm_keeps_bits(p: GMPose) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return gm_keeps_root(p:) and gm_ordinary(x: p.t.x) and gm_ordinary(x: p.t.y) and gm_ordinary(x: p.t.z)
+
+pub fn gm_admitted(p: GMPose) -> GMPose:
+	facets no_gc
+	certify no_alloc, no_trap
+	let zero: f32=0.0
+	let one: f32=1.0
+	let origin=GMV3(x: zero, y: zero, z: zero)
+	if gm_keeps_root(p:):
+		return GMPose(t: gm_v3_add(a: p.t, b: origin), q: p.q, s: p.s)
+	let root=GMPose(t: origin, q: gm_identity(), s: GMV3(x: one, y: one, z: one))
+	return gm_compose(a: root, b: GMPose(t: p.t, q: gm_q_unit(q: p.q), s: p.s))
+
+fn gm_drawn(a, b: GMPose, phase: f32, changed, nearer: bool) -> GMPose:
+	facets no_gc
+	certify no_alloc, no_trap
+	let next=gm_q_unit(q: b.q)
+	if changed: return GMPose(t: b.t, q: next, s: b.s)
+	let previous=gm_q_unit(q: a.q)
+	let cosine=gm_q_dot(a: previous, b: next)
+	let half: f32=0.5
+	var q=next
+	if cosine>=half or cosine<=-half:
+		q=gm_q_mix(a: previous, b: next, t: phase, nearer:)
+	let t=gm_v3_lerp(a: a.t, b: b.t, t: phase)
+	let s=gm_v3_lerp(a: a.s, b: b.s, t: phase)
+	return GMPose(t:, q:, s:)
+
+pub fn gm_pose_lerp(a, b: GMPose, phase: f32) -> GMPose:
+	facets no_gc
+	certify no_alloc, no_trap
+	let t=gm_v3_lerp(a: a.t, b: b.t, t: phase)
+	let q=gm_q_mix(a: a.q, b: b.q, t: phase, nearer: true)
+	let s=gm_v3_lerp(a: a.s, b: b.s, t: phase)
+	return GMPose(t:, q:, s:)
+
+pub fn gm_q_lerp(a, b: GMQuat, t: f32) -> GMQuat:
+	return gm_q_mix(a:, b:, t:, nearer: true)
+
+pub fn gm_between(a, b: GMPose, phase: f32, changed: bool) -> GMPose:
+	return gm_drawn(a:, b:, phase:, changed:, nearer: true)
+
+pub fn gm_between_unsigned(a, b: GMPose, phase: f32, changed: bool) -> GMPose:
+	return gm_drawn(a:, b:, phase:, changed:, nearer: false)
+
+pub fn gm_between_as_given(a, b: GMPose, phase: f32, changed: bool) -> GMPose:
+	if changed: return b
+	return gm_between(a:, b:, phase:, changed:)
+
+pub fn gm_v2_eq(a, b: GMV2) -> bool:
+	return a.x==b.x and a.y==b.y
+
+pub fn gm_v2_length_squared(a: GMV2) -> f32:
+	return gm_v2_dot(a:, b: a)
+
+pub fn gm_v2_splat(v: f32) -> GMV2:
+	return GMV2(x: v, y: v)
+
+pub fn gm_v2_default() -> GMV2:
+	return GMV2(x: 0.0, y: 0.0)
+
+pub fn gm_v2_zero() -> GMV2:
+	return GMV2(x: 0.0, y: 0.0)
+
+pub fn gm_v2_one() -> GMV2:
+	return GMV2(x: 1.0, y: 1.0)
+
+pub fn gm_v2_x() -> GMV2:
+	return GMV2(x: 1.0, y: 0.0)
+
+pub fn gm_v2_y() -> GMV2:
+	return GMV2(x: 0.0, y: 1.0)
+
+pub fn gm_v3_eq(a, b: GMV3) -> bool:
+	return a.x==b.x and a.y==b.y and a.z==b.z
+
+pub fn gm_v3_length_squared(a: GMV3) -> f32:
+	return gm_v3_dot(a:, b: a)
+
+pub fn gm_v3_splat(v: f32) -> GMV3:
+	return GMV3(x: v, y: v, z: v)
+
+pub fn gm_v3_default() -> GMV3:
+	return GMV3(x: 0.0, y: 0.0, z: 0.0)
+
+pub fn gm_v3_zero() -> GMV3:
+	return GMV3(x: 0.0, y: 0.0, z: 0.0)
+
+pub fn gm_v3_one() -> GMV3:
+	return GMV3(x: 1.0, y: 1.0, z: 1.0)
+
+pub fn gm_v3_x() -> GMV3:
+	return GMV3(x: 1.0, y: 0.0, z: 0.0)
+
+pub fn gm_v3_y() -> GMV3:
+	return GMV3(x: 0.0, y: 1.0, z: 0.0)
+
+pub fn gm_v3_z() -> GMV3:
+	return GMV3(x: 0.0, y: 0.0, z: 1.0)
+
+pub fn gm_q_eq(a, b: GMQuat) -> bool:
+	return a.x==b.x and a.y==b.y and a.z==b.z and a.w==b.w
+
+pub fn gm_q_default() -> GMQuat:
+	return GMQuat(x: 0.0, y: 0.0, z: 0.0, w: 0.0)
+
+pub fn gm_pose_identity() -> GMPose:
+	return GMPose(t: gm_v3_zero(), q: gm_identity(), s: gm_v3_one())
+
+pub fn gm_pose_default() -> GMPose:
+	return gm_pose_identity()
+
+pub fn gm_pose_eq(a, b: GMPose) -> bool:
+	return gm_v3_eq(a: a.t, b: b.t) and gm_q_eq(a: a.q, b: b.q) and gm_v3_eq(a: a.s, b: b.s)

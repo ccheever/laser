@@ -68,3 +68,38 @@ Host entries in shared/unit_controls_test.lsrk exercise the module on
 both targets: lo_controls_roundtrip and lo_controls_apply (find, hit,
 set, all, widens, selected, add).
 
+
+## shared/unit_load.lsrk
+
+Published 2026-12-16 under compiler 3214567e for the unit table load
+seam: the directory listing, kind checks and name rule that
+`units::toml_files` and `read_declarations` run around a stat and a
+read. No record; every value is a word, a span or a byte.
+
+| Name | Kind | Contract |
+|---|---|---|
+| lo_load_check(w, text) -> u64 | fn | Validates a listing projection: a count of at most 0xfffff, then one path span per path, strictly increasing as bytes. Returns 0, or one plus the first refused word. |
+| lo_load_entries(w, text, dir, edit list) -> u64 | fn | The first component under `dir/` of every listed path, once each, then `dir` itself when listed, in byte order (Rust's BTreeSet, so `dir/a` sorts before `dir/a.toml`). Writes spans into text and returns the count, or 1<<63 plus the refused listing word. A short list returns a length that suffices, at least the count, and writes nothing; retry with it. |
+| lo_load_keep(entries, text, dir, kinds, edit keep) -> u64 | fn | Kinds per entry: 0 missing, 1 regular file, 2 directory, 3 other (a link). Writes the indices of the kept `.toml` files and returns their count, or 1<<63 \| code<<32 \| index of the first refused entry: code 1 the declaration root is not a directory, code 2 an entry must be a regular file (a `.toml` entry, or under loop/tables/units any directory), code 3 an entry span outside the text. `requires kinds.len==entries.len and keep.len>=entries.len`. |
+| lo_load_unit(path) -> u64 | fn | file_unit plus the name rule: the span of NAME in `loop/tables/units/NAME.toml` when NAME matches `[a-z][a-z0-9]*(-[a-z0-9]+)*` and is not `all`, else 0xffffffff. |
+| lo_load_message(code, file, edit dst) -> u32 | fn | Writes `FILE: MESSAGE` for codes 1 to 4 (4 is `disappeared`) and returns its length, or the length alone, writing nothing, when dst is short. Another code or a file over 0xffff bytes returns 0xffffffff. |
+
+Host entries in shared/unit_load_test.lsrk (lo_load_entries_abi,
+lo_load_keep_abi, lo_load_unit_abi, lo_load_message_abi) exercise the
+module on both targets.
+
+## shared/unit_owner.lsrk
+
+Published 2026-12-16 under compiler 3214567e for the owner map seam:
+`Units::owner_by_directory` and `Units::owner`. No record. The map
+projection is two span words per local package in name order over one
+text, its directory then its name. The table is u32 slots, each zero or
+one plus a package position.
+
+| Name | Kind | Contract |
+|---|---|---|
+| lo_owner_build(pairs, text, edit slots) -> u64 | fn | Fills slots from the projection and returns the slot count the table needs, 2*packages+1. A shorter slots is left untouched; retry with the returned count. A longer one works. When packages share a directory the last in name order owns it, as the HashMap collect keeps the last insert. Refuses with 1<<63 for an odd or oversized word count and 1<<63 \| i+1 for a word i outside text, writing nothing. |
+| lo_owner_find(path, pairs, text, slots) -> u64 | fn | The package whose directory most closely contains path: path itself, then each prefix before a slash from the longest, then the root "". The high half counts the directories tested (Units::owner's path_checks); the low half is one plus the owner's position, or 0. Read the owner's name from pairs[2*position+1]. All ones when slots is not a table lo_owner_build wrote over these pairs and text, or the path is longer than 0xfffffffd bytes. |
+
+Host entries in shared/unit_owner_test.lsrk (lo_owner_build_abi,
+lo_owner_find_abi) exercise the module on both targets.
