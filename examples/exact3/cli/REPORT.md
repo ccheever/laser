@@ -1,9 +1,9 @@
 # Exact CLI lead report
 
-## Handoff on December 15, 2026
+## Handoff on December 16, 2026
 
-**Keep shipping Rust.** The K implementations matched all 200 named
-Cargo outcomes at the pin. Both builds failed three unmodified tests.
+**Keep shipping Rust.** The December 15 adapter run matched all
+200 named Cargo outcomes at the pin. Both builds failed three unmodified tests.
 The CLI has no direct Cargo dependent. Its real process client is
 exact-session-verify. No independent review took place because the
 lane brief excludes reviewers and remote calls.
@@ -12,8 +12,8 @@ The lead finished manual, parse, fix, dev, feedback, launch and process
 up to the boundaries below. Catalog, admission and release already
 have group directories and stay open to their writers. No open group
 lacks a directory. The [ledger](coverage.csv) counts each original
-file once. A partial row counts its file length, not the amount of K
-code replacing Rust.
+file once. A partial row contributes the entire Rust file length even
+when K replaces only some functions.
 
 ## File accounting
 
@@ -26,11 +26,43 @@ code replacing Rust.
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
 
+## Combined build on December 16
+
+The fleet reported `unknown check mode` at 9103dc16d5. The CLI root
+now accepts `./check.sh build`. I cloned the local integration branch
+at 31a620780c, checked out only examples/exact3/cli and fast-forwarded
+that scratch branch to the lane commits. The coordinator still needs
+to merge those commits upstream. Both clean runs started with empty
+compiler caches. At script entry RUST_TREE, CARGO_TARGET_DIR, K_PIN
+and EXACT3_PIN were unset. A launcher refused Cargo, rustc and any
+Laser command except build. Each ran exactly two release builds with
+Lean and left a clean checkout. No tests ran in this mode.
+
+| Lane commit | Wall seconds | Groups | Sources | Lean approved / residual per target |
+|---|---:|---:|---:|---:|
+| 31e2bb7405 | 31.98 | 10 | 249 | 11,905 / 6,244 |
+| f30e5c7df2 | 44.14 | 10 | 249 | 11,905 / 6,244 |
+
+The second run also checked for a nonempty archive and Wasm module.
+A separate local driver substituted failed commands, false success
+flags, omitted inputs, missing Lean verification and missing outputs
+for each target. The build refused all ten cases and two malformed
+trees with an absent group and a repeated group. The K sources and
+vectors did not change, so no mutation sweep was due.
+
+The scope check matched all 64 files to their nearest Cargo package,
+excluding the separate op and governs packages. All 43 seams remain
+in descending order of affected lines. Twenty-four have consumers
+and nineteen are published. The current import decisions are in
+[LEAD-NOTES.md](LEAD-NOTES.md).
+
 ## Current checks
 
 Compiler 3214567e49a7 and Exact3 fa6a2bcc0b30 on macOS arm64.
-The full group replay with ./check.sh k passed. The columns count
-test executions in each of optimized native, sanitized native and
+The December 16 group replay with `./check.sh k` passed in 500.72
+seconds. I reran `./check.sh join` on the final driver in the clean
+scratch clone in 78.57 seconds. The target evidence stayed identical.
+The columns count test executions in each of optimized native, sanitized native and
 Pilot, and calls in the release Wasm checks. Some groups exercise
 common code. These are not distinct Rust cases.
 
@@ -90,11 +122,12 @@ full sweep.
   manifest error forms and the formatter. Release still requires
   typed receipt and session operations, provider builds and toolchain
   replies. See [NEEDS.md](NEEDS.md) for the consumer requests.
-* **Repository gate.** npm run check exceeded 60 seconds twice.
-  The first attempt timed out in budgets, the second in cap tests.
-  All checks passed individually, covering seven budget categories,
+* **Repository gate.** The December 16 `npm run check` passed the
+  seven budget categories and timed out during cap tests. It ended
+  with “4 check(s) failed in 60.03s.” The independent runs passed all
   22 cap tests, issue format and 337 LLP documents with 2,475
-  references in 74,642 files. Neither timed invocation passed.
+  references in 74,642 files. The two earlier gate timeouts are
+  recorded in the December 15 notes.
 * **Adoption.** Device ranking, simulated runner plans and HTTP
   response writes regressed. Watch timings are inconclusive.
   [Research](research.md) and [dev measurements](dev/research.md)
