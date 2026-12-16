@@ -1282,3 +1282,22 @@ on all 793 vectors. The log ended with `p3_fault_8_probe_broad
 repeated marked index spent three events in a two-event loan and
 still returned refusal. A new check submits the same repeated
 index to the known directory, where no event is requested.
+
+The December 16 sync at 04:24 UTC found the upstream port still
+at aa4e82d684 with unchanged compiler notes and vendor files.
+Shared links refused all 65 edits. Feature keys refused 65 of 67.
+One changed the pivot and kept a shrinking half-open interval. I
+interrupted a stalled Wasm process after the other changed the
+lower-bound advance from i+1 to i+0 (164 seconds in the sweep log).
+The harness counted the interruption as a refusal. The evidence
+records it as a timeout. The new 32-probe bound covers a u32
+length. The same zero advance now exits and fails the replay.
+All three direct tests passed with seven approved sites and no
+residual on both targets.
+
+The first 833-vector joint run reached the same masked duplicate
+as the 793-vector run (`p3_fault_8_probe_broad 833`, unexpected
+exit status). The first 989-vector native build reported E0308 at
+broadphase.rs 351 and 358, expected P3DirtyWalk, found &P3DirtyWalk.
+The generated binding accepts the 12-byte record by value. Both
+corrections are in the next projection.

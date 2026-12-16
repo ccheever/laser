@@ -36,3 +36,4 @@ shared/mesh_view.lsrk	58	>	>=	empty incident list	The follow-up also varied the 
 shared/overlaps.lsrk	44	false	true	left mark	The all-pairs callback ignores both marks. The marked path has a separate callback.
 shared/overlaps.lsrk	44	false	true	right mark	The all-pairs callback ignores both marks. The marked path has a separate callback.
 shared/workspace.lsrk	40	>=	>	reservation unchanged	When n equals count, both loops are empty and both returns equal zero. Neither branch touches a slot.
+shared/feature_keys.lsrk	35	2	3	lower bound	At b1e300bd0c the unbounded search can choose any pivot in the half-open range. Either branch shrinks the range for division by three.
