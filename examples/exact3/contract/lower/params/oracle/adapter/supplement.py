@@ -1,6 +1,7 @@
 """Additional controls for a completed check.sh overlay. Preserve nonzero exits."""
 from pathlib import Path
 from collections import Counter
+import hashlib
 import json
 import os
 import re
@@ -27,6 +28,10 @@ if sys.argv[1:]==['--collections']:
            'origin':['exact-engine-origin','--no-fail-fast'],
            'writer':['exact-partition-writer','--no-fail-fast']}
     output_file='collections.json'
+if sys.argv[1:]==['--origin']:
+    env['CARGO_NET_OFFLINE']='true'
+    tests={'origin':['exact-engine-origin','--no-fail-fast']}
+    output_file='origin.json'
 if sys.argv[1:]==['--session']:
     env['CARGO_NET_OFFLINE']='true'
     with (work/'session-prebuild.log').open('w') as stream:
@@ -57,6 +62,14 @@ for label,args in tests.items():
                        counts=Counter(results),
                        failed=re.findall(r'(?m)^test (.+?) \.\.\. FAILED$',output),
                        traced_processes=Counter(trace.read_text().splitlines()) if trace.exists() else {})
+    if label=='origin':
+        result[label]['source_sha256']=hashlib.sha256((work/'params.lsrk').read_bytes()).hexdigest()
+        result[label]['library_sha256']=hashlib.sha256((work/'libparams.a').read_bytes()).hexdigest()
+        if proc.returncode==0:
+            lower=json.loads((work/'integration.json').read_text())['suites']['contract-lower']
+            for entry in ['ffi::cl_motion_is_row','ffi::cl_scale_values']:
+                assert lower['traced_processes'].get(entry,0)>0, entry
+                assert result[label]['traced_processes'].get(entry,0)>0, entry
     print(label,proc.returncode,Counter(results),flush=True)
     (work/output_file).write_text(json.dumps(result,indent=2)+'\n')
 if any(r['exit'] or not r['traced_processes'] for r in result.values()):

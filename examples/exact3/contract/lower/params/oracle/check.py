@@ -95,6 +95,37 @@ def parity(name,src,fail=False):
 def digest(data):
     return hashlib.sha256(data.encode()).hexdigest()
 
+def finish(evidence,code,failures):
+    """Complete the Rust checks even if the extra CLI failed."""
+    if hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()!=evidence['compiler_sha256']:
+        sys.exit('Compiler changed during the check, rerun under one pin')
+    log=(work/'integration.log').read_text()
+    print(log,flush=True)
+    integrated=work/'integration.json'
+    if integrated.exists():
+        evidence['rung3']=dict(commands=['python3 -B oracle/adapter/run.py'],exit=code,
+                               **json.loads(integrated.read_text()))
+        rung=evidence['rung3']
+        if 'contract-lower' in rung['suites']:
+            result=work/'origin.json'
+            result.unlink(missing_ok=True)
+            rung['commands'].append('python3 -B oracle/adapter/supplement.py --origin')
+            origin=subprocess.run(['python3','-B',oracle/'adapter/supplement.py','--origin'],cwd=work)
+            rung['origin_exit']=origin.returncode
+            if origin.returncode:
+                code=code or origin.returncode
+                if result.exists():
+                    rung['failed_origin']=json.loads(result.read_text())['origin']
+            else:
+                data=json.loads(result.read_text())['origin']
+                assert data['source_sha256']==evidence['source_sha256']
+                counts=data.pop('counts')
+                rung['suites']['exact-engine-origin']=dict(passed=counts['ok'],ignored=counts.get('ignored',0),
+                    failed=0,**{k:v for k,v in data.items() if k!='failed'})
+    (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if code or failures:
+        sys.exit('integration exit %d, %d failed mutation checks'%(code,len(failures)))
+
 if __name__=='__main__':
     snapshots=check_snapshots()
     source=library()
@@ -259,14 +290,4 @@ if __name__=='__main__':
     wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
     evidence['rung2']=dict(wasm_approved=wa,wasm_residual=wt-wa,mutation_groups=groups,commands=cmds,tests=passed,vectors=counts,mutations_refused=len(mutations)-len(failures),failures=failures,wasm_tests=total)
     code=adapter.wait()
-    if hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()!=evidence['compiler_sha256']:
-        sys.exit('Compiler changed during the check, rerun under one pin')
-    log=adapter_log.read_text()
-    print(log,flush=True)
-    integrated=work/'integration.json'
-    if integrated.exists():
-        evidence['rung3']=dict(commands=['python3 -B oracle/adapter/run.py'],exit=code,
-                               **json.loads(integrated.read_text()))
-    (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-    if code or failures:
-        sys.exit('integration exit %d, %d failed mutation checks'%(code,len(failures)))
+    finish(evidence,code,failures)
