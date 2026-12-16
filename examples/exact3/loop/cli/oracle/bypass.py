@@ -6,6 +6,10 @@ def controls(folder,run):
     docs,drift,_=json.loads(Path('oracle/measurements.json').read_text())
     errors={tuple(args):out.get('Err') for args,out,_ in json.loads(Path('oracle/args.json').read_text())[0]}
     expected={
+        'project':'4,3,1,0,137438953473',
+        'pending':'x=1\nmeasured_ms = 9\nbudget_ms = 100\n',
+        'batch':'{"check":false,"failures":[],"measurements":[],"passed":true}',
+        'selections':rows[4],
         'paths':'/cwdcachemain',
         'queue':"a b used 7 ms processor time (declared 2 ms). Run scripts/gate measure 'a b'\n",
         'rank':'1,10,2,1' ,'step':'17,2','part':'11','reading':'1','millis':'125',
@@ -20,8 +24,8 @@ def controls(folder,run):
     }
     entries=sorted({n for p in Path('oracle/adapter').glob('*.rs')
                     for n in re.findall(r'k::lo_cli_(\w+)\(',p.read_text())})
-    # Four helpers now run inside lo_cli_queue. Retain their direct controls.
-    assert set(expected)-set(entries)=={'millis','landing','cost','miss'}
+    # Keep direct controls for operations now invoked internally in K.
+    assert set(expected)-set(entries)=={'millis','landing','cost','miss','document','measurement','sort','selection','report'}
     assert set(entries)<=set(expected)
     direct=entries
     entries=sorted(expected)
@@ -29,9 +33,12 @@ def controls(folder,run):
     abi=(folder/'abi/cli.rs').read_text()
     def inject(m):
         name=m[1]
+        # A success status is zero. Discard the published lengths and data too.
+        clear={'lo_cli_batch':'book.fill(0); data.fill(0); dst.fill(0);',
+               'lo_cli_pending':'index.fill(0); pending.fill(0);'}.get(name,'')
         return ('    if matches!(std::env::args().nth(2).unwrap().as_str(),"default"|"reference") {return Ok(Default::default());}\n'
                 +m[0]+'\n    crate::observe("'+name+'");\n'
-                +'    if std::env::args().nth(2).unwrap()=="discard" {return Ok(Default::default());}')
+                +'    if std::env::args().nth(2).unwrap()=="discard" {'+clear+'return Ok(Default::default());}')
     src,n=re.subn(r'    let st = unsafe \{ laser_(lo_cli_\w+)\(.*?\) \};',inject,abi)
     assert n>=len(entries)
     (folder/'observed.rs').write_text(src)

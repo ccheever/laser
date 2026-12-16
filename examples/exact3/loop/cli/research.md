@@ -32,7 +32,7 @@ kmeasure.rs instead. The executable links generated bindings at run
 time. The stock run uses a separate Cargo target to avoid stale binaries.
 
 A partial projection holds names and the prepare/check/source/gate
-columns rather than all fields of LoCatalogUnit. Rust still loads Units,
+columns of LoCatalogUnit. Rust still loads Units,
 builds GateOptions from K spans, looks up environment paths and calls the
 pinned external group bodies. K lends back the read/write sequence and
 the results of each accounting decision. In this early overlay toml_edit owned document nodes,
@@ -53,7 +53,7 @@ deterministic CPU samples. The observations include blocking reader, edited
 row and final file order. The script extracts Rust source only to run the
 oracle. No compiled K depends on Rust source.
 
-The comparison on copied rows is limited. The generator concentrates on
+At this checkpoint, comparison on copied rows was limited. The generator concentrates on
 unit declarations and the fixed rows include copied table headers and
 array indices. Inline insertion, dotted-key layouts, invalid document
 diagnostics, preservation of every CRLF pattern and revalidation of an
@@ -77,9 +77,9 @@ independent call count detects the second. These controls apply to the
 binding contracts. They do not prove each branch was reached by an
 unmodified end-to-end test.
 
-## What the check establishes
+## First checkpoint at a00eaf5b06
 
-On the host and pins recorded in evidence.json the differential has
+At this checkpoint the differential had
 203 fixed observations in nine categories. The 190 test functions
 batch related assertions and add checks for private state and misuse.
 All passed on optimized native, ASan/UBSan, Pilot and the Node Wasm
@@ -139,7 +139,7 @@ separate the focused overlays and each indexed workspace. Full-suite
 counts use the last libtest summary per Cargo target because subprocesses
 also print their own libtest reports.
 
-## Whole package comparison
+## Indexed package comparison
 
 The two indexed workspaces each ran
 `cargo test --offline --locked -p exact-loop --no-fail-fast -- --test-threads=1`.
@@ -173,7 +173,7 @@ failures, undeclared fixed lookups and the defects census. Matching
 failures do not establish equivalence on the paths those failures
 prevented from running.
 
-## Remaining work by owner
+## Open items at the first checkpoint
 
 - main.rs still requires queue and dispatch results, option and path
   materialization and JSON conversions for gate, check and hourly records.
@@ -241,3 +241,68 @@ times, including 14 step calls. Native Linux coverage is still unverified.
 The fresh check passed 196 tests on all four backends, five million
 generated comparisons and all 13 focused Rust cases per side counting
 the additional replay. Operation moves to replayed at rung 2.
+
+## Measurement storage and publication
+
+The host now loans the same catalog as the units group. In the adapter
+copy of budget.rs, report_data.rs only converts the private Rust fields
+to the lead's wire format. K loads the five arenas, validates the spans
+and projects the required fields for measurement. The original operation
+case exercises the shared loader. A two-package and two-copy test caught
+an arena limit of one. The combined-byte guard is exercised at the limit
+and one past it without allocating a multi-gigabyte buffer. The shared
+format caps units, packages and copies at 65,535 each and labels and
+numbers at 1,048,575 each. This implementation cannot stream a larger
+catalog or an input pool over u32::MAX.
+
+The Rust map and pending document strings have gone. K indexes drafts
+by the first matching file row. It checks each read again, keeps the
+previous draft on a failed edit, compacts adjacent drafts and publishes
+a span for the final file write. K also collects trimmed loads, logs,
+errors and measurement JSON. A single selection operation now builds
+the keys, sorts row indices and renders the rows and report. The header
+and loan sizes are described in README.md. Rust performs the actual
+process calls, clock reads and filesystem work. Units loading and pricing,
+gate and artifact methods, Value conversion and the other groups'
+verdict types still cross the Rust boundary.
+
+Eight additional direct toml_edit comparisons cover inline insertion,
+replacements, trailing commas, whitespace, arrays and comments. They
+are separate from the fixed capture and million unit tables. The
+[remaining counterexample](repro/README.md) adds the two prices at the
+root for a dotted assignment. Rust preserves the table prefix. The
+reproducer failed on all three Laser arms. Arbitrary edits, CRLF and
+toml_edit parse messages still require a lossless document model.
+
+## Latest differential check
+
+On 3214567e the final CLI run approved 1,777 sites with 1,218 residual
+in each production build. Wasm with tests approved 5,333 with 1,444
+residual. All 209 tests passed on native O3, ASan/UBSan, Pilot and Wasm.
+The nine fixed capture categories contain 203 observations. Five
+million native comparisons covered argv, drift, document, quote and
+historical lookups in equal numbers. There were 606,559 matching argv
+refusals. There were also 4,461 diagnostic and timing comparisons and
+18 overflow probes.
+
+The focused 12-case Rust suites passed, plus one projected case per
+side. The adapter reached 13 entries in 607 calls and the projected
+case made another 23 calls. The contract checks target all 17 direct
+entries and nine helpers now used internally. Each of the 26 was
+checked normally, with a suppressed call, a reference answer and a
+discarded result. All 78 negatives failed as expected. For status-only
+returns the last control discards the published output buffers too.
+
+The 18 sweeps refused 706 of 720 faults with 14 equivalences listed in
+mutation-survivors.tsv. The catalog sweep refused all 40. The archived
+results retain their pins. Before adding the independent catalog module
+to the standalone build, the check verified the 17 existing results
+and compared the source and vector hashes before and after staging.
+oracle/sweeps/before-catalog.json also binds those record hashes to
+the current driver, vendored files and transitive K sources. The full
+CLI run verified these records in place.
+
+The parent ledger still fails on the inventory overlap. The independent
+joined build with group launches disabled passed 7 group round trips,
+89 records, 503 fields and 978 scheduler observations. Each combined
+production target had 7,366 approvals and 6,791 residual sites.

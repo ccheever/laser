@@ -42,6 +42,7 @@ def inventory(tree,run):
     packages=json.loads(next(l for l in run(cmd,tree).splitlines() if l.startswith('{')))['packages']
     with Path('coverage.csv').open() as f:
         rows=list(csv.DictReader(f))
+    assert Path('vendor/unit_catalog.lsrk').read_bytes()==Path('../shared/unit_catalog.lsrk').read_bytes()
     assert Path('vendor/types.lsrk').read_bytes()==Path('../types.lsrk').read_bytes()
     assert len(rows)==len({r['rust_path'] for r in rows})==4
     sources={}

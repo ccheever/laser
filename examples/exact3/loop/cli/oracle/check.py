@@ -134,7 +134,7 @@ def main(mode):
             from full import full
             evidence['rung3']['full']=full(tree,work,lib,cargo)
         else:
-            evidence['rung3']['full_run']='Previous baseline at a00eaf5b06 in oracle/full.json. Use bash check.sh full to repeat.'
+            evidence['rung3']['full_run']='See oracle/full.json and research.md for the separate indexed package comparison. Use bash check.sh full to repeat.'
         print('Differential',counts,'checks',evidence['rung2']['passed'])
         print('Adapter controls',evidence['rung2']['controls']['counts'])
         Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

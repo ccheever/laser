@@ -43,7 +43,7 @@ def generate(run,overlay,folder):
     (dest/'loop/src/hourly/cli_prior.rs').write_text(Path('oracle/history_driver.rs').read_text()+helper)
     probe=folder/'with-history'
     probe.mkdir()
-    for name in ('base.lsrk','types.lsrk'): shutil.copy(folder/name,probe)
+    for name in ('base.lsrk','types.lsrk','unit_catalog.lsrk'): shutil.copy(folder/name,probe)
     (probe/'cli.lsrk').write_text(test_source((folder/'cli.lsrk').read_text())+Path('oracle/historical.lsrk').read_text())
     run([os.environ['LASER'],'build','cli.lsrk','--release','--lean','--static-lib','libcli.a','--emit-abi','abi'],probe)
     folder=probe

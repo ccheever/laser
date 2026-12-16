@@ -7,9 +7,9 @@ start in the upper 32 bits and length in the lower 32. OS paths stay opaque.
 
 | Rust at the pin | K interface | Owner |
 | --- | --- | --- |
-| measure::measure (public) | lo_cli_step operation 2 | Measurement job owns the requested and deduplicated rows, blocking reader, five samples, budgets, write decision and publication order. |
+| measure::measure (public) | lo_cli_project, lo_cli_step operation 2, lo_cli_pending, lo_cli_batch | Measurement job owns the requested and deduplicated rows, blocking reader, five samples, budgets, write decision and publication order. |
 | measure::selections (public) | lo_cli_step operation 3 | Selection job requests the catalog and budget report. |
-| measure::selection_report | lo_cli_margin, lo_cli_sort | K validates and publishes the margin, then orders path indices. Units owns the catalog and report rows. |
+| measure::selection_report | lo_cli_margin, lo_cli_selections | K validates and publishes the margin, then orders path indices. Units owns the catalog and report rows. |
 | measure::reading | lo_cli_reading | Reading job selects prepare, build and checks, accounts CPU and elapsed time and stops on failure. |
 | measure::format_drift | lo_cli_drift | K counts unique file names, checks errors and writes the suffix. |
 | measure::FIELDS | lo_cli_field | Row editor orders keys and preserves decoration. |
@@ -25,10 +25,12 @@ producers. The adapter calls their pinned Rust operations.
 
 ## Invocation and scratch
 
-Stage the thirteen [fragments](order) as one module. Keep the base sources
+Stage the seventeen [fragments](order) as one module. Keep the base sources
 and the lead's declarations separate from the CLI. In a standalone build
 [stage.py](oracle/stage.py) joins the four unchanged base files into one
 provider. The combined driver uses the same names and a larger provider.
+The standalone build also stages unchanged copies of the shared types
+and unit catalog. Its check compares them with the lead's current files.
 There is no dependency on exact-piece-table in these four Rust files.
 
 Pass the same input, operation and state allocation through a call. Action
@@ -63,23 +65,46 @@ three words per miss and five per attempt. K converts LoUnitTime values,
 aggregates repeated names, ranks costs and emits the entire stderr stream.
 The test-only Rust UnitCost struct remains for the original binary test.
 
+## Measurement storage
+
+The Rust reader lends the same five-count catalog transport as the units
+group. The adapter borrows its unchanged report_data.rs in the disposable
+budget module. K loads LoCatalogUnit, package, copy, label and number
+arenas, validates request spans and writes the five columns used by the job.
+The CLI uses K's gate test and keeps the same row indices as the reader.
+
+* `lo_cli_pending` keeps one span per first file occurrence. Index words
+  0 and 1 publish bytes used and the current write span. Words 2–6 ask
+  for draft, decoded text, event, pending file and index capacity. K
+  rechecks fresh file bytes on each read and applies repeated edits to
+  the retained draft. It compacts other drafts on replacement.
+* `lo_cli_batch` validates and trims loads, retains the five load spans,
+  collects measurement and failure rows and writes the final JSON.
+  Book words 0–2 hold used bytes and two counts, 3–7 hold load spans
+  and 8–10 request storage for bytes, rendering and the book. The
+  remaining words reserve one measurement per unit and five failures
+  per requested ID. Status 3 on either entry requests growth and retry.
+* `lo_cli_selections` builds sort keys from price rows and emits the
+  ordered report in one call. A nonzero upper word asks for a larger
+  scratch loan. The lower word gives the required report length.
+
 ## Remaining Rust
 
-The adapter still loads Units, projects catalog rows, retains file and
-response buffers, reads environment variables and performs OS calls, calls the missing gate,
-queue, dispatch, checks and artifact providers and handles I/O and time.
-Rust builds GateOptions and SubmitOptions, maps Tier and Pruning and
-serializes upstream verdicts, including summary filtering and the hourly
-record path. K writes measurement, selection and CLI error JSON. The
-Rust public APIs still require serde_json::Value. The document editor
-covers a subset of toml_edit. See [research](research.md) for limits.
-The standalone historical replay projects the immutable timing fixture.
-The unmodified historical Rust test exercises its original helper.
+Rust still loads Units and supplies its budget report, gate and artifact
+classification, environment, child processes, OS handles, file I/O and
+clocks. It performs the calls to the missing queue, dispatch and checks
+providers. Rust builds GateOptions and SubmitOptions, maps Tier and
+Pruning and serializes upstream verdicts, including summary filtering
+and the hourly record path. K writes measurement, selection and CLI
+error JSON. The Rust public APIs still require serde_json::Value.
+See [research](research.md) for the TOML limitations. The test-only
+historical reader compares K priority with the original Rust helper.
+The two ignored workloads still require real dispatch.
 
-The 1,227 production K lines exclude 694 handwritten Rust adapter lines
-and the oracle. The oracle contains 1,069 other Rust lines, 901 Python
-lines, 485 K fixture and test lines and 14 JavaScript lines. These physical
-counts omit generated bindings, captured data and vendored base code.
+The 1,525 production K lines exclude 708 handwritten Rust adapter lines
+and the oracle. The oracle contains 1,230 other Rust lines, 1,007 Python
+lines, 1,089 K fixture and test lines and 14 JavaScript lines. These physical
+counts omit generated bindings, captured data and vendored base and shared code, the borrowed units transport and reproducers.
 
 ## Reproduction
 
@@ -88,8 +113,9 @@ RUST_TREE, CARGO_TARGET_DIR and LASER_CACHE_DIR set. Use the pinned Rust
 toolchain. The check builds Lean native and Wasm artifacts, regenerates
 the Rust answers in scratch, compares them to the committed vectors, tests
 all three arms and Wasm, verifies the mutation records and runs the binding
-controls and focused Rust suites. A changed source, dependency, compiler or
-replay invalidates the applicable sweep. See [evidence](evidence.json).
+controls and focused Rust suites. The sweep archive records the
+compiler pin of each run. The check verifies hashes of the replay driver,
+applicable K, vectors, vendor files and results before reusing a sweep. See [evidence](evidence.json).
 
 `bash check.sh full` also runs the whole non-ignored exact-loop suite
 on indexed disposable stock and adapter copies. It records exit codes

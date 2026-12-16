@@ -9,15 +9,19 @@ def stage(folder):
     (folder/'base.lsrk').write_text('\n'.join(line for p in base
         for line in p.read_text().splitlines() if not line.startswith('from '))+'\n')
     (folder/'types.lsrk').write_bytes(Path('vendor/types.lsrk').read_bytes())
-    imports,code,shared=[],[],[]
+    (folder/'unit_catalog.lsrk').write_bytes(Path('vendor/unit_catalog.lsrk').read_bytes())
+    imports,code,shared,catalog=[],[],[],[]
     for p in paths:
         for line in p.read_text().splitlines():
             if line.startswith('from "types.lsrk"'):
                 shared.extend(line.split(' import ')[1].split(', '))
+            elif line.startswith('from "unit_catalog.lsrk"'):
+                catalog.append(line)
             elif line.startswith('from '):
                 imports.extend(line.split(' import ')[1].split(', '))
             else: code.append(line)
     source = 'from "base.lsrk" import '+', '.join(imports)+'\n'+'\n'.join(code)+'\n'
+    if catalog: source='\n'.join(catalog)+'\n'+source
     if shared: source='from "types.lsrk" import '+', '.join(dict.fromkeys(shared))+'\n'+source
     (folder/'cli.lsrk').write_text(source)
     return source

@@ -21,3 +21,11 @@ LoSubmitOptions input, LoQueueVerdict output and the LoTier parse
 completion, plus the backing table accessors for gate/check/hourly
 results. No local copy of a group-owned type is needed. The standalone
 build stages the unchanged vendor/types.lsrk, checked against the lead.
+
+The CLI now imports LoCatalogUnit, LoCatalogPackage, LoCatalogCopy,
+lo_catalog_load, lo_catalog_gate and span helpers from the shared catalog.
+The standalone check compares vendor/unit_catalog.lsrk byte for byte.
+The adapter uses the units group's report_data.rs transport. The combined
+driver already stages all the required modules. The CLI also needs the
+gate build-command and artifact classifiers and the typed unit-loader
+and report calls when the dispatch provider is wired into the CLI.

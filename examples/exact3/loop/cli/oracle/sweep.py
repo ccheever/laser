@@ -35,7 +35,12 @@ def digest(file,pin):
 def current(file,meta):
     record=json.loads(meta.read_text())
     prior=json.loads((folder/'prior.json').read_text())
-    if prior['files'].get(file)==dict(inputs(file),record=sha(meta.read_bytes())): return True
+    # Staging now includes the independent shared unit catalog. Retain
+    # earlier sweeps only with their recorded inputs and a current hash
+    # of the replay driver and all reachable fragments.
+    saved=json.loads((folder/'before-catalog.json').read_text()).get(file)
+    if saved and saved['record']==sha(meta.read_bytes()):
+        return saved['digest']==digest(file,record.get('pin',prior['pin']))
     return 'pin' in record and record['digest']==digest(file,record['pin'])
 
 def sweep(file):
