@@ -24,40 +24,12 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -O -Awarnings $TMPDIR/probe.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "$TMPDIR/probe",
+      "exit": 0
     },
     {
       "command": "rustc --version",
@@ -65,12 +37,12 @@
     }
   ],
   "rung1": {
-    "approved": 6,
+    "approved": 12,
     "residual": 30
   },
   "rung2": {
     "vectors": {
-      "passes": 209
+      "passes": 273
     },
     "generated": {},
     "refused": {
@@ -82,14 +54,29 @@
       "n<=limit -> n<limit": 1,
       "high<=0xffffffff -> high<0xffffffff": 1,
       "low>>32 -> low>>31": 1,
-      "high<=0xffffffff -> high<=0x100000000": 1
+      "high<=0xffffffff -> high<=0x100000000": 1,
+      "if action==0: -> if action==3:": 2,
+      "if action==1: -> if action==3:": 2,
+      "stage[slot]!=bytes -> stage[slot]==bytes": 2,
+      "stage[slot]=bytes -> stage[slot]=bytes&0xffffffff": 2,
+      "stage[31]!=0 -> stage[31]==0": 2,
+      "stage[31]=1 -> stage[31]=0": 2
     },
+    "seeded": "verified",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 7,
-    "failed": 0
+    "passed": 9,
+    "failed": 0,
+    "adapter_controls": {
+      "stage_visits": 196608,
+      "invalid_loans": 37,
+      "sweep": {
+        "faults": 40,
+        "refused": 40
+      }
+    }
   }
 }
