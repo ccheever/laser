@@ -10,9 +10,18 @@ name=geometry
 export P3_BUILD="${P3_BUILD:-${CARGO_TARGET_DIR:?}/$name}"
 export TMPDIR="$P3_BUILD"
 mkdir -p "$P3_BUILD"
-if [[ "${1:-}" == integrated ]]; then
-    python3 -B oracle/group.py "$name"
-    python3 -B oracle/projected.py "$name"
-    exit 0
-fi
-exec python3 -B oracle/group.py "$name" "$@"
+version=$("$LASER" --version)
+[[ "$version" =~ git=([0-9a-f]{40}) ]]
+export K_PIN="${BASH_REMATCH[1]}"
+case "${1:-integrated}" in
+    integrated|differential)
+        python3 -B geometry/oracle/differential.py
+        if [[ "${1:-integrated}" == integrated ]]; then
+            export P3_BUILD="$P3_BUILD/native"
+            mkdir -p "$P3_BUILD"
+            python3 -B geometry/oracle/suite.py
+        fi ;;
+    bench) exec python3 -B geometry/oracle/bench.py ;;
+    mutate) exec python3 -B geometry/oracle/mutate.py ;;
+    *) exec python3 -B oracle/group.py "$name" "$@" ;;
+esac

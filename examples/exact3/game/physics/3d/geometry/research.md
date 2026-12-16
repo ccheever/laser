@@ -22,3 +22,10 @@ power-of-two scales. Report the sizes of both input frames, live return
 values and whole-process peak RSS. The loop has no scratch or heap
 allocation. It includes generated native ABI cost on the K side.
 A busy shared host and one process cannot establish performance parity.
+
+The first 11 pairs of 200,000 calls had median Rust 6,730,822 ns,
+K 8,540,436 ns and Rust control 6,102,008 ns. Digest
+4507890536971976335 agreed in every run. The Rust input was 64 bytes
+and the ABI frame 68 bytes. Optional results occupied 44 bytes each.
+The process peak was 12,521,472 bytes including startup. These are
+observations of this host and build only.
