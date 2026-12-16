@@ -44,3 +44,19 @@ They preserve the original private owners. A failed wait's changing
 elapsed time is normalized to 42 ms after checking the decimal suffix.
 The clock subtraction runs separately in K. The snapshots replace
 the absolute design directory with the basename for portable replay.
+
+## Integration contract
+
+The following additions specify the remaining interfaces for the jobs lane.
+The lead's [shared providers](../EXPORTS.md) define the layouts.
+
+| Rust item | K interface | Owner and release |
+|---|---|---|
+| Verify { app, dir, depth, states, merge }, Handles::verify | SesVerifyCall, ses_jobs_verify, ses_jobs_verified, ses_jobs_bounds | The worker receives a path and copied optional limits. The session keeps the directory. A missing verifier precedes a missing app. |
+| Handles::start | SesOpenWorker, ses_jobs_open, ses_jobs_opened | The detached task goes back to Running on stage failure or into the worker on success. A panic needs the task checkpoint. |
+| Handles, Work, Handles::finish, list | SesWorkRecord, ses_jobs_admit, ses_jobs_complete, ses_jobs_result | The actor retains one record at each ticket. The host lends directory and verdict slots until drop. |
+| Wait, Handles::wait, wake, Drop | SesWaitSender, ses_jobs_sender, ses_jobs_take | One send right per wait. Transfer on terminal decision before sending even if disconnected. Retain with parked rows. |
+| Handles::join | ses_jobs_join | Consume threads in launch order, including panicked workers. |
+| Permit, Permit::default, publish, superseded, Drop | SesPermit, ses_jobs_permit, ses_jobs_claim | A generation and the complete claim live under the same lock. A predecessor cannot revoke a published edit or claim a reused slot. |
+| Edit::Style, Edit::Token, Queue::declaration | ses_paint_offer, SesDesign, ses_jobs_design, ses_jobs_cache | An edit transfers its typed payload to the actor. The queue retains the path and name index through matching live offers. |
+| Ingress, Ingress::new, send, barrier | ses_paint_record, ses_paint_barrier, ses_jobs_cache | Start empty with an optional app path. Serialize predecessor replacement and posting. A barrier releases the index and predecessor. |
