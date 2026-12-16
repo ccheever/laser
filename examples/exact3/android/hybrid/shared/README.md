@@ -73,6 +73,6 @@ clipboard and palette callback order against the original Rust
 entry points with mock host replies.
 
 The shared implementation uses 2,491 K lines. The test and adapter
-scaffolding includes 2,065 K, 2,477 Rust, 523 Python,
+scaffolding includes 2,065 K, 2,477 Rust, 529 Python,
 153 JavaScript and 55 shell lines. These counts exclude
 vectors, mutation receipts, generated bindings and vendored sources.

@@ -19,6 +19,7 @@ oracle=folder/"oracle"
 work=Path(os.environ["TMPDIR"]).resolve()
 laser=os.environ["LASER"]
 commands=[]
+modules={}
 mode=sys.argv[1] if len(sys.argv)>1 else "check"
 if mode not in ("check","audit","probe","imports","delivery"):
     raise SystemExit("use shared/check.sh [audit|probe|imports|delivery]")
@@ -113,7 +114,8 @@ def build(kind,compare):
         header,body=src.split("\n",1)
         src=header+"\n"+labels(root)+body
     (work/"cases.lsrk").write_text(src+"\n"+(oracle/(kind+".lsrk")).read_text())
-    verified = verify("cases.lsrk")
+    assert kind not in modules, kind
+    verified = modules[kind] = verify("cases.lsrk")
     driver = oracle/compare
     if kind == "delivery":
         # Load the two actual JNI bodies as modules, with mock receivers.
@@ -263,23 +265,27 @@ active["native"]=dict(comparisons=n,inserted=inserted,replaced=replaced,removed=
 continuations,(n,resumed,direct,absent)=build("continuations","continuations_compare.rs")
 assert n>=1000000 and min(resumed,direct,absent)>0
 continuations["native"]=dict(comparisons=n,resumed=resumed,direct=direct,absent=absent)
-scripts,(n,retained,rejected,empty)=build("scripts","scripts_compare.rs")
-assert n>=1000000 and min(retained,rejected,empty)>0
-scripts["native"]=dict(comparisons=n,retained=retained,rejected=rejected,empty=empty)
+scripts,(n,kept,rejected,empty)=build("scripts","scripts_compare.rs")
+assert n>=1000000 and min(kept,rejected,empty)>0
+scripts["native"]=dict(comparisons=n,retained=kept,rejected=rejected,empty=empty)
 sequences,(n,skipped,decoded,accepted)=build("sequences","sequences_compare.rs")
 assert n>=1000000 and min(skipped,decoded,accepted)>0
 sequences["native"]=dict(comparisons=n,skipped=skipped,decoded=decoded,accepted=accepted)
 exchanges,(n,queued,released,refused)=build("exchanges","exchanges_compare.rs")
 assert n>=1000000 and min(queued,released,refused)>0
 exchanges["native"]=dict(comparisons=n,queued=queued,released=released,refused=refused)
-shaper,(n,resets,faces,absent)=build("shaper","shaper_compare.rs")
-assert n>=1000000 and min(resets,faces,absent)>0
-shaper["native"]=dict(comparisons=n,resets=resets,faces=faces,absent=absent)
+shaper,(n,resets,entries,absent)=build("shaper","shaper_compare.rs")
+assert n>=1000000 and min(resets,entries,absent)>0
+shaper["native"]=dict(comparisons=n,resets=resets,faces=entries,absent=absent)
 if mode=="probe":
     sys.exit(0)
 reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
-report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,clock=clock,packets=packets,aborted=aborted,invokers=invokers,shaper=shaper,exchanges=exchanges,sequences=sequences,scripts=scripts,continuations=continuations,active=active,hook=hook,wakebox=wakebox,appslot=appslot,haptics=haptics,commits=commits,binding=binding,drive=drive,traversal=traversal,envguard=envguard,measurer=measurer,
-            inventory=inventory.check(root),delivery=delivery,imports=cross_module,mechanical=mechanical,fresh=mode=="audit",commands=commands)
+expected = {path.stem.removesuffix("_api") for path in folder.glob("*_api.lsrk")}
+assert modules.keys() == expected, modules.keys() ^ expected
+assert all(m["native"]["comparisons"] >= 1_000_000 for m in modules.values())
+report = dict(compiler=os.environ["K_PIN"], exact3=os.environ["EXACT3_PIN"],
+              inventory=inventory.check(root), imports=cross_module,
+              mechanical=mechanical, fresh=mode=="audit", commands=commands, **modules)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
