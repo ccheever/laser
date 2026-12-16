@@ -80,7 +80,8 @@ assert 'wasm 103512 cases' in read('wasm.log')
 assert '4294967296 square roots matched' in read('exhaustive.log')
 dev, release = [5,8,4,1], [5,4,4,1]
 audio = [14,25,41,23,10,4,11,2]
-integrated=suites('integrated.log', audio[:-1]+[5,6,8,4,audio[-1],dev[-1],5,6,4,4,1,1])
+additional=suites('audit-reference.log',[6])[0]
+integrated=suites('integrated.log', audio[:-1]+[5,additional,8,4,audio[-1],dev[-1],5,additional,4,4,1,1])
 controls=json.loads(read('controls.json'))
 refused=controls['refused']
 assert len(set(refused))==len(refused)==controls['entries']
@@ -168,6 +169,7 @@ receipt = {
             'math_release_ignored_run_explicitly': integrated[18],
             'audio_debug': sum(integrated[:7])+integrated[11],
             'additional_adapter_tests_each_profile': integrated[8],
+            'additional_reference_tests': additional,
             'adapter_controls': dict(entries=controls['entries'], refused=len(refused),
                                      bindings=len(controls['bindings']), x1=controls['x1'],
                                      entries_refused=refused),
