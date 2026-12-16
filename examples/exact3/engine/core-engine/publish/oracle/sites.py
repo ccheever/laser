@@ -80,13 +80,7 @@ def controls(tree,rust):
     # guards. These have the same boolean results as K in the positive cases.
     source=sources['publish']
     stock=(rust/package/'src/publish.rs').read_text()
-    originals=['allowed && self.view.last.is_some()', 'self.session.is_none() || self.view.status.in_flight()',
-               'self.has_resolved_dialog_commands()']
-    for before,after in zip(['k::ce_publish_delta(true,allowed,false,self.view.last.is_some()).unwrap()',
-        '!k::ce_take_revision(self.session.is_some(),self.view.status.in_flight()).unwrap()',
-        'k::ce_publish_effect(false,self.has_resolved_dialog_commands()).unwrap()'],originals):
-        assert after in stock and before in source
-        if 'delta' in before: after='{let _='+before+'; '+after+'}'
+    for before,after in selector_faults(source,stock):
         alt=dict(sources,publish=source.replace(before,after))
         try: check(alt)
         except ValueError: pass
@@ -95,7 +89,7 @@ def controls(tree,rust):
     # when the next statement shadows the value with the Rust expression.
     line='let based=k::ce_publish_delta(true,allowed,false,self.view.last.is_some()).unwrap();'
     assert line in source
-    alt=dict(sources,publish=source.replace(line,line+'\n        let based='+originals[0]+';'))
+    alt=dict(sources,publish=source.replace(line,line+'\n        let based=allowed && self.view.last.is_some();'))
     assert manifest(sources)==manifest(alt)
     try: check(alt)
     except ValueError as error: assert 'consumer body' in str(error)
@@ -157,3 +151,13 @@ def consumers(sources):
             digest=hashlib.sha256(body.encode()).hexdigest()
             result.setdefault(key,set()).add(digest)
     return {key:sorted(values) for key,values in sorted(result.items())}
+
+def selector_faults(source,stock):
+    originals=['allowed && self.view.last.is_some()', 'self.session.is_none() || self.view.status.in_flight()',
+               'self.has_resolved_dialog_commands()']
+    for before,after in zip(['k::ce_publish_delta(true,allowed,false,self.view.last.is_some()).unwrap()',
+        '!k::ce_take_revision(self.session.is_some(),self.view.status.in_flight()).unwrap()',
+        'k::ce_publish_effect(false,self.has_resolved_dialog_commands()).unwrap()'],originals):
+        assert after in stock and before in source
+        if 'delta' in before: after='{let _='+before+'; '+after+'}'
+        yield before,after

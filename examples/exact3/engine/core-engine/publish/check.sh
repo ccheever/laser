@@ -16,6 +16,7 @@ fi
 if [[ ${1:-} == bench || ${1:-} == projection || ${1:-} == unit ]]; then export TMPDIR="$TMPDIR/run-$1"; fi
 mkdir -p "$TMPDIR"
 if [[ ${1:-} == memory ]]; then export TMPDIR="$TMPDIR/run-bench"; exec python3 -B oracle/memory.py; fi
+if [[ ${1:-} == edges ]]; then exec python3 -B oracle/edges.py; fi
 if [[ ${1:-} == intmut ]]; then exec python3 -B oracle/intmut.py; fi
 if [[ ${1:-} == commands ]]; then exec python3 -B oracle/commands.py; fi
 if [[ ${1:-} == answers ]]; then export TMPDIR="$TMPDIR/run-projection"; exec python3 -B oracle/answers.py; fi

@@ -136,3 +136,22 @@ A separate sizes module and archive restored all 17 scoped cases.
 The first delayed command probe tried take_whole_revision and got
 E0599. That path requires canvas-draw. The default probe now produces
 the second revision by pressing a button through failure_tests::Host.
+
+## Audit follow-up
+
+The same unmodified contract fixture prevented both stock and
+adapted compilation on the audit pin. Only the matching diagnostic,
+source location, target and failure set qualify as the known baseline.
+This keeps the regression check useful while rung 3 remains open.
+
+The K queue now accepts malformed typed spans, preserving their
+offsets for ordered application. There is still no wide loan for
+an aggregate packet beyond u32. A segmented interface must keep
+the revision and offset identities intact across chunks, including
+a UTF-8 scalar split across two chunks. The covered-header adapter
+still materializes a Rust set. The K sorted prefix can require
+quadratic movement for descending keys. No large-header parity claim.
+
+The scan-count test originally exceeded the Lean cutpoint budget.
+Factoring the direct scan and pair comparison into private test
+helpers kept the same observations and passed on both targets.

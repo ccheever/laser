@@ -1,0 +1,19 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "sha256": "d8fd05cbf708329c739b8164eaeae665048350e77e72f847cb362e95c3e11a88",
+  "seeds": {
+    "7": {
+      "per_operation": 1000000,
+      "float_equal": 225928,
+      "headers_changed": 869632,
+      "recycled": 578435
+    },
+    "12345": {
+      "per_operation": 1000000,
+      "float_equal": 225890,
+      "headers_changed": 869679,
+      "recycled": 579421
+    }
+  }
+}

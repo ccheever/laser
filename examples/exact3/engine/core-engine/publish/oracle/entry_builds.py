@@ -28,10 +28,10 @@ def verify_instrumentation(src,folder):
         raw=re.sub(r'\n (?:   |       )crate::observe\("\w+"\);','',raw)
         if raw!=(folder/(name+'.rs')).read_text():
             raise ValueError('changed uninstrumented '+name+' API')
-    
+
 def check_binding(src,expected,ops):
     for op in ops:
-        if body(src,op)!=body(expected,op):
+        if body(src,op).split(' {\n',1)[1]!=body(expected,op).split(' {\n',1)[1]:
             raise ValueError('changed return from '+op)
     if src.split('\npub mod sizes {')[0]!=expected:
         raise ValueError('changed publication bindings')

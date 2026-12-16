@@ -144,6 +144,8 @@ def main():
         report['site_controls']=json.loads((work/'sites-result.json').read_text())
         subprocess.run([sys.executable,'-B','oracle/entry_builds.py'],check=True)
         report['entry_builds']=json.loads((work/'entry-builds.json').read_text())
+        subprocess.run([sys.executable,'-B','oracle/selector_faults.py'],check=True)
+        report['selector_faults']=json.loads((work/'selector-faults.json').read_text())
         report['rungs'][3]=results
         (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
         subprocess.run([sys.executable,'-B','oracle/native.py'],check=True)

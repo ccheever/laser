@@ -4,7 +4,7 @@ import re
 def probes(source):
     take,=re.findall(r'if (.+?) \{\n            return Ok\(None\);',source[source.index('fn take_whole_revision'):source.index('fn finish_native_delta')])
     effects=re.findall(r'None if (.+?) => self.view.scene.effect_revision',source)
-    delta=re.search(r'let based\s*=\s*(.+?);',source[source.index('fn walk_native'):]).group(1)
+    delta=re.search(r'let based\s*=\s*([^\n]+);',source[source.index('fn walk_native'):]).group(1)
     assert len(effects)==2
     def local(expr):
         for before,after in [('self.session.is_none()','!opened'),('self.session.is_some()','opened'),
