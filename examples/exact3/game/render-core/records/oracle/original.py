@@ -13,7 +13,7 @@ use exact_gpu_device::Rect;
 #[path="{src}/refusal.rs"] mod refusal;
 '''
     for name in ['Role','Sampled']:
-        original+=re.search('pub enum '+name+r' \{[^}]*\}',producer)[0]+'\n'
+        original+='# [derive(Clone,Copy,PartialEq,Eq)]\n'+re.search('pub enum '+name+r' \{[^}]*\}',producer)[0]+'\n'
     for name in ['PayloadId','PoseRange']:
         original+='#[derive(Clone,Copy,Debug,PartialEq,Eq)]\n'+re.search('pub struct '+name+r' \{[^}]*\}',producer)[0]+'\n'
     original+=poses[poses.index('pub(crate) type Scope ='):poses.index('pub(crate) struct ViewKey')].rsplit('#[derive',1)[0]
@@ -135,3 +135,42 @@ pub struct Payloads {pub held:Vec<(u32,u32,Users)>,pub runs:Run,pub mirror:Mirro
 impl Payloads {
 ''' + records[records.index('    pub fn named(&mut self, id: PayloadId'):records.index('    pub fn take(&mut self, bytes:')]
     + records[records.index('    pub fn give(&mut self, id: PayloadId'):records.index('pub(crate) struct Row {')] + '}\n')
+    # Execute the unchanged counted validation body. Capture its refusal
+    # at the typed boundary, including the name of the first missing read.
+    with (work/'original.rs').open('a') as f:
+        f.write('''
+mod admission {
+    #[derive(Clone,Copy)]
+    struct Id(u32);
+    struct Pipeline {
+        layout:Vec<u8>,procedural:bool,role:crate::Role,samples:Vec<(u32,&'static str,u32)>,
+    }
+    struct Registered { pipelines:Vec<Pipeline>, name:&'static str }
+    struct Target { reads:Vec<&'static str>,role:crate::Role,name:&'static str }
+    struct Store(bool);
+    impl Store { fn seeded(&self,_:crate::RenderFault)->bool { self.0 } }
+    struct Pass {registered:Registered,pass:Target,store:Store,validate_reads:bool}
+    pub fn validate(samples:&[&'static str],reads:&[&'static str],role:u32,expected:u32,
+        selected:Option<u32>,force:bool,validate_reads:bool,vertices:u32,empty:bool,procedural:bool)->u64 {
+        let role_of=|r|if r==0{crate::Role::Color}else{crate::Role::DepthOnly};
+        let (role,expected)=(role_of(role),role_of(expected));
+        let p=Pipeline{layout:if empty{vec![]}else{vec![1]},procedural,role,samples:samples.iter().map(|&s|(0,s,0)).collect()};
+        let pass=Pass{registered:Registered{pipelines:vec![p],name:"demo"},pass:Target{reads:reads.to_vec(),role:expected,name:"demo"},store:Store(force),validate_reads};
+        let mut pipeline=Id(0);
+        let result=std::panic::catch_unwind(move ||{
+''' + counted[counted.index('    if let Some(selected) = selected'):counted.index('    let counts = Counts::new')] + '''
+        });
+        match result {
+            Ok(())=>0,
+            Err(e)=>{let text=e.downcast_ref::<String>().map(String::as_str).or_else(|| e.downcast_ref::<&str>().copied()).unwrap();
+                if text.contains("drew a pipeline that samples"){let i=samples.iter().position(|s|text.contains(&format!("samples `{s}` in the pass"))).unwrap();return 247|((i as u64)<<32)}
+                if text.contains("drew a pipeline of role"){return 244}
+                if text.contains("counted vertices must be positive"){return 2}
+                if text.contains("counted pipeline"){return 1}
+                panic!("unknown refusal {text}")
+            }
+        }
+    }
+}
+enum RenderFault {ValidateDeclinedCount}
+''')

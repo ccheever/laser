@@ -16,35 +16,44 @@ pub(crate) fn draw(pass: &mut Pass<'_>, mut batch: Batch) {
         filter(pass.registered, original.0, pass.pass)
     });
     let pipelines = &pass.registered.pipelines;
-    let index = k::rc_count_select(
-        pipelines.len().try_into().unwrap(),
+    let used = pipelines.len().try_into().unwrap();
+    let choice = k::rc_count_choose(
+        pass.registered.header,
+        used,
         original.0,
         selected.unwrap_or_default(),
         selected.is_some(),
     )
     .unwrap();
-    let pipeline = u32::try_from(index).unwrap_or_else(|_| {
+    let pipeline = u32::try_from(choice.index).unwrap_or_else(|_| {
         crate::refusal::batch_unregistered(pass.registered.name, pass.pass.name)
     });
     let p = &pipelines[pipeline as usize];
-    match k::rc_count_layout(p.layout.is_empty(), p.procedural, vertices).unwrap() {
-        0 => (),
-        1 => crate::refusal::counted_layout(),
-        2 => crate::refusal::counted_vertices(),
-        _ => unreachable!(),
-    }
-    let status = k::rc_count_policy(
-        selected.is_some(),
+    let descriptor = k::RcPipeline {
+        role: p.role as u32,
+        layout: u32::from(!p.layout.is_empty()),
+        procedural: p.procedural.into(),
+        back_to_front: p.back_to_front.into(),
+        ..Default::default()
+    };
+    let status = k::rc_count_admit(
+        pass.registered.header,
+        used,
+        &choice,
+        &descriptor,
+        vertices,
+        pass.pass.role as u32,
         pass.store.seeded(crate::RenderFault::ValidateDeclinedCount),
         pass.validate_reads,
-        p.role as u32,
-        pass.pass.role as u32,
         &names(p.samples.iter().map(|s| s.1)),
         &names(pass.pass.reads.iter().copied()),
     )
     .unwrap();
     match status as u32 {
         0 => (),
+        1 => crate::refusal::counted_layout(),
+        2 => crate::refusal::counted_vertices(),
+        3 => crate::refusal::batch_unregistered(pass.registered.name, pass.pass.name),
         244 => crate::refusal::batch_role(
             pass.registered.name,
             pass.pass.name,
@@ -86,8 +95,8 @@ pub(crate) fn draw(pass: &mut Pass<'_>, mut batch: Batch) {
         let spec = k::RcCountSpec {
             pipeline,
             vertices,
-            accepted: selected.is_some().into(),
-            deferred: p.back_to_front.into(),
+            accepted: choice.accepted,
+            deferred: descriptor.back_to_front,
             scan: counts.scan.into(),
         };
         let mut requests = [k::RcCountRequest::default(); 32];

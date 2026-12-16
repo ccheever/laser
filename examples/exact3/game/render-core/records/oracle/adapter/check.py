@@ -126,7 +126,7 @@ entries = {'gd_tree','rc_payload_extent'}
 for path in join.sources(group):
     entries.update(re.findall(r'@export_abi\npub fn (rc_\w+)',path.read_text()))
 # These operations moved inside K. No adapter call may bypass the page.
-internal={'rc_clip_alloc','rc_records_alloc_clip','rc_clip_change','rc_payload_named','rc_next_generation','rc_clip_split','rc_count_next','rc_count_vertices','rc_count_step','rc_count_push'}
+internal={'rc_count_layout','rc_count_select','rc_count_policy','rc_clip_alloc','rc_records_alloc_clip','rc_clip_change','rc_payload_named','rc_next_generation','rc_clip_split','rc_count_next','rc_count_vertices','rc_count_step','rc_count_push'}
 body='\n'.join(p.read_text() for p in join.sources(group))
 for name in internal:
     assert len(re.findall(r'\b'+name+r'\(',body))>=2,name

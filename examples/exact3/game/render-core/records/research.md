@@ -381,3 +381,29 @@ source fixture was edited. The isolated result is 277/460 Lean sites,
 The repeated integration matched stock debug results, all four frame
 files and both release failure names. All 44 bypasses and 44 changed
 replies were detected. The production join approved 2,386/3,220.
+
+## Counted admission on the registered store
+
+The K selection binds the index to a registration and carries its
+RcRecords producer and renderer through the selected row loan. One
+operation revalidates that loan, consumes RcPipeline, checks the
+layout and vertex count, and runs the role and read policy. No Rust
+branch chooses a layout result. Sample arguments refer to the
+selected row's original bytes. The isolated test calls the lead's
+registration and declaration functions, including their zero default
+and a live published row. Production still borrows the Rust list.
+The lead's registered provider has an Arena helper. For Wasm the unit
+runner now uses the lead's linked_source visibility rule. The prior
+receipts were rechecked against identical concatenated K and tests
+before refreshing the runner hash. The samples and pins are unchanged.
+
+The generated policy comparison executes the pinned counted.rs block
+from selection through the final sample read. It recognizes actual
+Rust refusals and compares the missing sample by its name. Refusal
+strings on this pin omit the development code. The reduced run passed
+4,096 cases. The full run passed six million plus one million wrapping
+cases, 40 tests per configuration and 34/34 admission mutations.
+Local Lean approved 281/464 sites and the join approved 2,389/3,223.
+The staged adapter matched every stock debug outcome and rejected all
+43 bypasses and 43 changed replies. The two release assertions failed
+on both trees. The driver checks these sets independently.

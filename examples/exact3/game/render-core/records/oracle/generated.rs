@@ -307,18 +307,46 @@ fn policy(n: usize) -> usize {
         let validate = check & 4 != 0;
         let a = (check >> 3) & 1;
         let b = (check >> 4) & 1;
-        let expected = if !enabled && !force {
-            0
-        } else if a != b {
-            244
-        } else if !validate {
-            0
-        } else {
-            s.iter()
-                .position(|name| !r.contains(name))
-                .map_or(0, |j| 247 | ((j as u64) << 32))
+        let empty = check & 0x1e0 != 0;
+        let procedural = check & 0x1e00 != 0;
+        let vertices = (check >> 13) % 17;
+        let expected = admission::validate(
+            s,
+            r,
+            a,
+            b,
+            enabled.then_some(0),
+            force,
+            validate,
+            vertices,
+            empty,
+            procedural,
+        );
+        let header = k::RcRegistrationState {
+            owner: check,
+            renderer: u64::from(check) << 32,
+            flags: 0,
         };
-        let got = k::rc_count_policy(enabled, force, validate, a, b, &pack(s), &pack(r)).unwrap();
+        let choice = k::rc_count_choose(header, 1, 0, 0, enabled).unwrap();
+        let p = k::RcPipeline {
+            role: a,
+            layout: u32::from(!empty),
+            procedural: procedural.into(),
+            ..Default::default()
+        };
+        let got = k::rc_count_admit(
+            header,
+            1,
+            &choice,
+            &p,
+            vertices,
+            b,
+            force,
+            validate,
+            &pack(s),
+            &pack(r),
+        )
+        .unwrap();
         assert_eq!(got, expected, "policy #{i} {s:?} {r:?} {check}");
         seen += 1;
     }
@@ -329,7 +357,14 @@ include!(concat!(env!("OUT_DIR"), "/arithmetic.rs"));
 fn main() {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        if !info.to_string().contains("with overflow")
+        if ![
+            "a counted pipeline has no vertex layout",
+            "drew a pipeline of role",
+            "drew a pipeline that samples",
+        ]
+        .iter()
+        .any(|code| info.to_string().contains(code))
+            && !info.to_string().contains("with overflow")
             && !info
                 .to_string()
                 .contains("counted vertices must be positive")

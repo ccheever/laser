@@ -10,7 +10,7 @@ from join import linked_source
 base_source = group.source
 
 def source(directory):
-    providers = [directory.parent/'shared/payload.lsrk']
+    providers = [directory.parent/'shared/payload.lsrk', directory.parent/'shared/registered.lsrk']
     return re.sub('^from .*', '', '\n'.join(map(linked_source, providers)), flags=re.M) + '\n' + base_source(directory)
 
 if __name__=='__main__':

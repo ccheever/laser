@@ -56,3 +56,21 @@ RcClipId for publication. The scope field does not select the table.
 Please expose an Emit command sink that accepts the fixed or dynamic
 draw, a scissor reset, and the ordered wake scopes. RcRecords contains
 no emitter or wake queue. The renderer still holds both typed loans.
+
+### Counted consumer
+
+admission.lsrk imports RcRegistrationState and reads RcPipeline.
+The isolated link adds shared/registered.lsrk with the same Arena
+visibility as the production join. Please include that file in the
+lead's group.source branch for records. oracle/units/admission.lsrk
+imports RcPipelineBook, rc_pipeline_book and rc_pipeline_register
+from the published declarations. It registers a real row and uses
+that live prefix and descriptor in the consumer.
+
+The combined join does not include shared/contracts/declarations.lsrk.
+The producer has no API that lends its RcPipelineBook, matching
+Slice[RcPipeline] and sample name table for Pass::draw. Please publish
+that loan and the target filter and ordinary-pass continuation with
+the checked batch, spans, clip ranges and scope. Today the adapter
+projects a selected descriptor and UTF-8 samples from the registered
+Rust pipelines. RcCheckedBatch is already nested in every K request.

@@ -7,7 +7,7 @@ root = Path(os.getenv('RECORDS_CRATE', group.parent))
 sys.path.insert(0, str(root/'oracle'))
 from test_report import OPTIONS, validate
 from providers import index_data, pose_math
-from join import sources
+from join import sources, linked_source
 
 pin = os.getenv('K_PIN') or os.environ['LASER_PIN']
 target = Path(os.environ['CARGO_TARGET_DIR'])
@@ -23,7 +23,7 @@ def source(name):
     for dep in re.findall(r'^// include (.+)$',test.read_text(),re.M):
         if dep == 'schema': parts.append((root/'types.lsrk').read_text())
         elif dep == 'providers': parts.extend([index_data(),pose_math(True,True)])
-        elif dep.startswith("../shared/"): parts.append((root/dep[3:]).read_text())
+        elif dep.startswith("../shared/"): parts.append(linked_source(root/dep[3:]))
         else: parts.append((group/dep).read_text())
     parts.extend([(group/f'{name}.lsrk').read_text(), test.read_text()])
     return re.sub('^from .*','','\n'.join(parts),flags=re.M)
