@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+tuple_index.lsrk	5	1	<	<=	SURVIVED	8	requires id<rows.len
+tuple_index.lsrk	7	1	tuple>=r.choices	true	refused	1	if tuple>=r.choices: return 0
+tuple_index.lsrk	7	1	>=	>	refused	1	if tuple>=r.choices: return 0
+tuple_index.lsrk	7	1	tuple>=r.choices	false	refused	1	if tuple>=r.choices: return 0
+tuple_index.lsrk	7	3	0	1	refused	1	if tuple>=r.choices: return 0
+tuple_index.lsrk	8	2	+	-	refused	1	let pick=s.read_u32_le(8+8*(r.first+tuple))
+tuple_index.lsrk	8	2	+	-	refused	1	let pick=s.read_u32_le(8+8*(r.first+tuple))
+tuple_index.lsrk	8	3	8	7	refused	1	let pick=s.read_u32_le(8+8*(r.first+tuple))
+tuple_index.lsrk	8	3	8	7	refused	1	let pick=s.read_u32_le(8+8*(r.first+tuple))
+tuple_index.lsrk	8	3	8	9	refused	2	let pick=s.read_u32_le(8+8*(r.first+tuple))
+tuple_index.lsrk	8	3	8	9	refused	1	let pick=s.read_u32_le(8+8*(r.first+tuple))
+tuple_index.lsrk	9	1	pick>=r.count	false	refused	1	if pick>=r.count: return 0
+tuple_index.lsrk	9	1	pick>=r.count	true	refused	1	if pick>=r.count: return 0
+tuple_index.lsrk	9	1	>=	>	refused	1	if pick>=r.count: return 0
+tuple_index.lsrk	9	3	0	1	refused	1	if pick>=r.count: return 0
+tuple_index.lsrk	10	2	+	-	refused	1	return offsets.at(r.reads+pick)

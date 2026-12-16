@@ -26,7 +26,18 @@ complete diagnostic list through publication. The same path as the
 entry is the only key in this adapter. Request 27 checks the design
 overlay before disk. Mapped compilation stays with the driver group.
 
-The remaining gap is the command interface. To replay the two CLI
+I rechecked the driver and command groups after the second audit.
+The driver now publishes cli_compile and cli_compile_path_source_all
+as request constructors. [The dependency probe](oracle/driver_cases.py)
+uses the driver's stage.py and compile.rs directly. Kind 0 reaches
+stage 12 for text and kind 4 reaches stage 11 for a supplied source.
+The refusal tests need the actual parse, analysis and lowering results,
+including error IDs and edit messages. One case needs the runner to
+boot, read the view and dispatch clear. Those producers still run
+in Rust. None of these tests calls an emitter. The command group
+still lists src/main.rs, src/build.rs and src/build/ts.rs at rung 0.
+
+The remaining gap in tests/it/typescript.rs is the command interface. To replay the two CLI
 tests completely, the join needs the parser for types and build,
 status 2 on missing operands or unknown flags, the stdout versus -o
 selection, unchanged-file comparisons for --check, last-good file

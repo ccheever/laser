@@ -84,7 +84,7 @@ checks also run under the sanitizers, Pilot and Wasm.
 | mirror | 109 packets across 82 traces | 87 | 18 |
 
 All 131 lead tests passed on each of four targets. The joined
-build has 2,156 Lean-approved and 1,632 residual sites.
+build has 2,324 Lean-approved and 1,671 residual sites.
 The 42 cross-module record tests also passed on each target, covering
 all 194 fields as parameters and returned values. Totals for isolated libraries
 overlap because they use some of the same dependencies. All 46 selected
@@ -206,7 +206,8 @@ of Lake. [Validation](validation/research.md) starts at the expansion
 and lowering output boundary. [Verification](verification/research.md)
 substitutes directory completions and the random fallback marker.
 [Commands](commands/research.md) substitutes existence replies and labels
-for dispatch calls in its private comparison. These stand-ins are confined
+for dispatch calls in its private comparison. It uses a fixed project
+root to test the default expansion directory. These stand-ins are confined
 to the probes. The integrated binary executes the actual providers and
 uses the real filesystem. The fixture package helper remains in use for
 the dependent as described in README.md.
@@ -403,9 +404,15 @@ direct Rust calls and results observed through their callers.
 The Lean writer now partitions at Unicode boundaries before the
 maximum escaped output could exceed a K slice. The probe forces short
 loans and checks the joined result against Contract. Lowering hex
-uses a separate two-byte output bound. The gate encoder caps its
-initial allocations and each retry. Aggregate record inputs, packed
-observations and other tables still have single-loan limits. No multi-gigabyte allocation is part of the proof.
+uses a separate two-byte output bound. The [gate encoder](compare/record.lsrk) now streams strings
+through 1,024-byte loans. The adapter no longer packs input fields
+or caps a record at the length of one K slice. The packed comparison tables and single-call API retain
+single-loan limits. Replay module hashing now uses multiple loans. The [live renderer](driver/printer.lsrk) now borrows a node
+at a time. Its child and text cursors are u64. It no longer packs
+a whole Value or reserves output by multiplying the tape length by
+six. The adapter also feeds the source hash in 4,096-byte loans. The [counter tests](compare/oracle/record_replay.lsrk)
+cross 2^32 by setting intermediate state. No multi-gigabyte allocation
+is part of the proof.
 
 The [suite reader](oracle/parity.py) checks complete libtest counts,
 sorted case names, the failure and ignored lists and the process exit.
@@ -432,7 +439,7 @@ It cannot produce session events or execute the due work.
 
 ### Detecting substituted answers
 
-The [probe generator](oracle/substitute.py) now checks 35 more entries
+The [probe generator](oracle/substitute.py) now checks 43 more entries
 in driver, scripts, properties, semantics, verification and commands.
 It wraps the same entry list used for early returns. The normal probe
 compares Rust with K. Poisoning the selected reply must break that
@@ -451,13 +458,13 @@ lines. These controls live only in the probe, outside the installed
 adapter. The verification input drawer uses the same fixed fixture
 as the two callers in its probe.
 
-For the other 57 entries see the [generator](generate/research.md)
+For the other 62 entries see the [generator](generate/research.md)
 and [comparison](compare/research.md) controls. They check the effect
 of each changed reply at the Rust operation that consumes it. Internal
 loan counts and offsets need not exist in Rust. For those helpers the
 control uses the corresponding Rust expressions or restores the enclosing
 operation's answer. The evidence counts selected entries. It does not
-count 113 independent implementations of the underlying ABI in Rust.
+count 126 independent implementations of the underlying ABI in Rust.
 
 ### Repeating the mutation checks
 
@@ -520,3 +527,80 @@ round trip preserved all 32 bits of a nested field. A borrowed
 arena reported lengths zero and one across a push. Both examples
 passed the native, sanitizer, Pilot and Wasm replays. The 42 existing
 record names and their 194 fields remain unchanged.
+
+## Driver integration at 9103dc16d5
+
+The [observation adapter](driver/oracle/observe.rs) now borrows nodes.
+See the [boundary experiments](driver/research.md) for the 64-bit
+cursor tests, the incomplete closing write and the equivalent high
+hex digit. The source hash resumes from the previous K state. The
+full integration requires a call to dt_observe_next in the unmodified
+default suite. Its adapter control changes the returned byte count
+and leaves the K job untouched.
+
+Core moved CoreDedupStamp and CoreTouchStamp from its type file into
+[the journal](vendor/engine/core/shared/journal.lsrk). Stage that
+file and style before types. The printer change added 30 approvals
+and three residual sites to each joined build. The new journal
+added another 57 approvals and three residual sites. The updated
+[assembler](oracle/assemble.py) is part of every lead sweep receipt.
+All four lead receipts were regenerated, along with the two
+samples whose inputs include the complete Base inventory.
+
+The new [provider check](oracle/contract_driver.py) uses unchanged
+Contract CLI, syntax and Core Plan sources. The staging step follows
+the upstream CLI driver's Wasm join. It makes the helper taking an
+arena private in the generated root. The stored owner files stay
+byte-identical. Directly importing the Core Plan run functions
+requires the same CpRunLink from run_types. Without it the compiler
+reported LSR0203. The data join also needs Base's UTF-8 validator.
+A retained history slice in the test blocked the next write with
+LSR1003. Lending a prefix at each call ends it before the edit.
+
+[Four CLI traces and three due probes](oracle/contract_driver_tests.lsrk)
+passed on four builds with 509 approved and 355 residual sites in
+Wasm. The probes cover text stages, mapped plan and map publication,
+refusal before publication, property and suggestion request order,
+signed-zero ordering, timer credit and dispatch. The replies and
+identifiers are test inputs. The producer still has to parse and
+lower source, obtain real candidate times, fire operations and
+commit the session. These probes receive no source-file coverage.
+
+## Command integration at 31a620780c
+
+The [eight additional parsers](commands/research.md) added 69
+production K lines. The default tests then called 83 distinct K bindings,
+including dt_cli_trial. Fourteen comparisons on the actual binary
+checked both streams and exits with only the recorded wall times
+separated. The new cases exercise all eight error paths and the source
+and event labels for a valid show invocation. The private probe also
+covers valid trial defaults, repetitions and expansion path order
+without starting the generators or changing the checkout.
+
+The full and portable checks passed all 15 stages with the same joined
+source hash. Their [command sample](commands/oracle/trials-stream.tsv)
+caught all 40 mutations after strengthening the narrow replay. At that revision there
+were 361 fixed fault witnesses and 121 selected adapter entries across
+the ten groups. The stock and adapted default suites both failed the
+same Caltrain assertion. Their opt-in suites also shared four opcode
+failures and the due-work failure. The [report](REPORT.md) lists the
+counts and remaining live providers.
+
+## Streaming digest integration at 31a620780c
+
+The [gate](compare/research.md) now passes file and replay bytes
+in bounded slices. The local companion uses the unchanged Base 007
+compression, initialization and final length functions. We still
+need a packed u32 path list for sorting and Rust for file I/O and
+JSON reading. The native oracle compared 4,295,032,832 bytes with
+Rust sha2. The ordinary suite called 85 distinct bindings. Both the
+ordinary and fresh Lean gate paths reached dt_gate_piece and
+dt_gate_header. The committed expectations and gate inputs are
+unchanged.
+
+Both full and portable checks passed 16 stages with identical joined
+source hashes. The five bounded samples and 19 sets of fixed changes
+are checked separately. There are now 371 fixed failures and 126
+selected adapter entries. The original Caltrain, opcode and due-work
+failures still occur in both implementations. The evidence records
+the failing suites alongside their successful comparison.

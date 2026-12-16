@@ -13,7 +13,11 @@ mod project {
 fn main() {
     let limit: u32 = std::env::args().nth(1).unwrap().parse().unwrap();
     let base = contract::compile("component App\n  view\n    text \"test\"\n").unwrap();
-    let names = Default::default();
+    let mut with_calls = 0;
+    let mut competing = 0;
+    let mut boundary = 0;
+    let mut op_calls = 0;
+    let mutation = contract::compile("type ResultRow = {\n  value: number,\n}\ncomponent App\n  mutation outcome as shape ResultRow\n  view\n    text \"hi\"\n").unwrap();
     let mut seed = 191u32;
     let mut dst = vec![0u8; 65536];
     let mut tape = Vec::new();
@@ -79,7 +83,16 @@ fn main() {
             4 => "myKey",
             _ => word.as_str(),
         };
-        let mut b = PlanBuilder::from_plan(base.clone());
+        let with_action = i % 17 == 0;
+        let mut b = PlanBuilder::from_plan(if with_action { mutation.clone() } else { base.clone() });
+        if with_action {
+            use exact_plan::{MutationsId, Stdlib, asm::Asm};
+            let mut asm = Asm::new();
+            asm.list(0).call(Stdlib::Length).send(MutationsId(0), b.str(&word), 1);
+            let body = b.code(asm);
+            b.action("run", &[], &[], body);
+            op_calls += 1;
+        }
         let mut ty = b.primitive(TypeKind::String);
         if i % 7 == 0 {
             ty = b.string_enum(&["A".into(), word.clone(), "B".into()]);
@@ -96,6 +109,9 @@ fn main() {
             2 => "dispatch_source",
             3 => "Sources",
             4 => "Dup",
+            5 => { boundary += 1; "__" },
+            6 => "_",
+            7 => "__x",
             _ => "Input",
         };
         let row = b.record(shape, &[(key, ty)]);
@@ -162,6 +178,19 @@ fn main() {
                 b.theme_entry(token, "", "#ffffff");
             }
         }
+        // Keep these shapes out of the source roots so the call set
+        // can remove a declaration. Vary indirect reach independently.
+        let opt = b.record("Opt", &[("field", ty)]);
+        if seed & 32 != 0 { b.record("Outer", &[("child", opt)]); }
+        let mut names = std::collections::BTreeSet::new();
+        if seed & 64 != 0 { names.insert("Opt".to_owned()); with_calls += 1; }
+        if seed & 128 != 0 { names.insert("Missing".to_owned()); }
+        if i % 41 == 0 || i % 41 == 3 {
+            b.record("ContractJson", &[("value", ty)]);
+            if shape == "Sources" { b.record("dispatch_source", &[("value", ty)]); }
+            competing += 1;
+        }
+        let calls: Vec<_> = names.iter().cloned().collect();
         let ready = b.finish().unwrap();
         let p = &ready;
         let extras = [word.clone()];
@@ -186,6 +215,8 @@ fn main() {
             };
             let input = if mode == 20 {
                 project::project(p, &extras, Some(&extras))
+            } else if mode < 16 || matches!(mode, 18 | 19) {
+                project::project(p, &calls, None)
             } else {
                 project::project(p, &[], None)
             };
@@ -220,7 +251,7 @@ fn main() {
                     .unwrap_or(want.len());
                 let begin = at.saturating_sub(40);
                 panic!(
-                    "iteration {i} mode {mode} seed {seed} key {key:?} substitute {value:?} offset {at} got {n:?} {:?}, expected {} {:?}",
+                    "iteration {i} mode {mode} calls {calls:?} shape {shape:?} seed {seed} key {key:?} substitute {value:?} offset {at} got {n:?} {:?}, expected {} {:?}",
                     String::from_utf8_lossy(&dst[1 + begin..1 + (at + 110).min(dst.len() - 1)]),
                     want.len(),
                     String::from_utf8_lossy(&want.as_bytes()[begin..(at + 110).min(want.len())])
@@ -234,6 +265,8 @@ fn main() {
         }
     }
     assert!(inputs < 1000 || anonymous_refusals > 0);
+    assert!(inputs < 1000 || [with_calls, competing, boundary, op_calls].into_iter().all(|n| n > 0));
+    println!("Opt hidden {with_calls} competing {competing} exact __ {boundary} opcode33 {op_calls}");
     println!("anonymous refusals {anonymous_refusals}");
     println!("refusals {refused:?}\nwriter calls {checks}\nplans {inputs}");
 }

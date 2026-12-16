@@ -1,0 +1,49 @@
+pub fn test_gv_commands_scopes_bounds() -> bool:
+	var a: FixedArray[u64,11]=fixed_new()
+	if gv_commands_scopes(edit q:a.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,82]=fixed_new()
+	q[0]=5
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=2: return false
+	q[0]=89
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=2: return false
+	q[0]=13
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=2: return false
+	q[0]=12
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=2: return false
+	q[0]=19
+	q[12]=14
+	q[14]=1
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=2: return false
+	q[0]=26
+	q[19]=42
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=2: return false
+	q[12]=15
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=2: return false
+	q[19]=23
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=0: return false
+	q[12]=1
+	q[15]=1
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=0 or q[1]!=8: return false
+	q[15]=0
+	return gv_commands_scopes(edit q:q.as_mut_slice())==3
+
+pub fn test_gv_commands_scopes_cursor() -> bool:
+	var q: FixedArray[u64,96]=fixed_new()
+	q[0]=12
+	q[1]=7
+	q[12]=23
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=2 or q[1]!=0 or q[2]!=0: return false
+	q[0]=33
+	q[12]=14
+	q[14]=1
+	q[19]=42
+	q[26]=23
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=2 or q[1]!=0: return false
+	q[0]=26
+	q[12]=1
+	q[14]=0
+	q[17]=77
+	q[18]=33
+	q[19]=23
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=0: return false
+	return q[47]==54 and q[51]==0 and q[52]==0

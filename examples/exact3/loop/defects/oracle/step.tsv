@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+step.lsrk	23	1	!=	==	refused	8	if state[15]!=0 or state[22]!=0:
+step.lsrk	25	1	state[22]!=0	true	refused	8	if state[22]!=0: return lo_defects_finish(edit state:,status:2)
+step.lsrk	27	1	and	or	refused	8	if last==0 and state[21]==1: return lo_defects_request(edit state:,op:18,flag:0)
+step.lsrk	52	1	>	>=	refused	8	if input.len!=16 or input.read_u64_le(0)>1 or input.read_u64_le(8)>0xffffffff: return lo_defects_finish(edit state:,status:1)
+step.lsrk	73	1	state[0]==9	true	refused	8	if state[0]==9: return 0
+step.lsrk	76	1	or	and	refused	8	if action!=1 or reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return 0
+step.lsrk	77	1	operation==2	true	refused	8	if operation==2: return lo_defects_phase(edit state:,failed:reply[2]!=0,result:reply[1])
+step.lsrk	87	1	cursor>=bytes.len	true	refused	8	if cursor>=bytes.len: return lo_defects_finish(edit state:,status:1)
+step.lsrk	113	1	state[15]!=0	true	refused	8	if state[15]!=0: return lo_defects_finish(edit state:,status:1)
+step.lsrk	118	1	!=	==	refused	8	if failed or state[22]!=0 or flag>=5 or (flag==4 and result!=0):

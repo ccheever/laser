@@ -16,7 +16,7 @@ fn selected_emit(p: &Plan, tag: u32) -> Result<String, String> {
     loop {
         let n = bridge::ffi::cl_terminal_module(links.as_bytes(), data, &mut dst).unwrap();
         if n == u32::MAX {
-            dst.resize(dst.len().checked_mul(2).unwrap(), 0);
+            dst.resize(crate::bridge::larger(dst.len()), 0);
             continue;
         }
         dst.truncate(n as usize);

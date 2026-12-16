@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+load.lsrk	9	1	x[0]==0	false	refused	5	if x[0]==0:
+load.lsrk	10	1	not	(removed)	refused	5	if not reload: return 3
+load.lsrk	12	1	!=	==	refused	5	let same=x[4]!=0 and x[5]==x[1]
+load.lsrk	13	1	==	!=	refused	5	let first=reload or (x[6]==1 and same)
+load.lsrk	13	1	or	and	refused	6	let first=reload or (x[6]==1 and same)
+load.lsrk	13	1	and	or	refused	8	let first=reload or (x[6]==1 and same)
+load.lsrk	14	1	==	!=	refused	7	let retry=x[2]==x[6] and (same or first)
+load.lsrk	14	1	or	and	refused	8	let retry=x[2]==x[6] and (same or first)
+load.lsrk	14	1	and	or	refused	9	let retry=x[2]==x[6] and (same or first)
+load.lsrk	15	1	retry	true	refused	8	if retry:
+load.lsrk	16	1	x[4]!=0 or x[3]!=x[7]	true	refused	5	if x[4]!=0 or x[3]!=x[7]:
+load.lsrk	16	1	or	and	refused	5	if x[4]!=0 or x[3]!=x[7]:
+load.lsrk	17	1	x[10]==0	false	refused	5	if x[10]==0: return 7
+load.lsrk	18	1	x[10]==3	true	refused	6	if x[10]==3: return 8
+load.lsrk	18	1	x[10]==3	false	refused	9	if x[10]==3: return 8
+load.lsrk	24	1	same or (x[9]!=0 and x[3]!=0)	false	refused	5	if same or (x[9]!=0 and x[3]!=0): return 4
+load.lsrk	24	1	!=	==	refused	5	if same or (x[9]!=0 and x[3]!=0): return 4
+load.lsrk	24	1	and	or	refused	10	if same or (x[9]!=0 and x[3]!=0): return 4
+load.lsrk	24	1	!=	==	refused	8	if same or (x[9]!=0 and x[3]!=0): return 4
+load.lsrk	26	1	==	!=	refused	4	if x[3]==0:
+load.lsrk	27	1	not	(removed)	refused	5	if not reload: return 3
+load.lsrk	27	1	not reload	true	refused	6	if not reload: return 3
+load.lsrk	28	1	==	!=	refused	5	if id==18446744073709551615: return 5
+load.lsrk	28	1	id==18446744073709551615	true	refused	9	if id==18446744073709551615: return 5
+load.lsrk	32	1	>	>=	refused	5	let staged=same and id>1 and x[6]<x[2]
+load.lsrk	32	1	<	<=	SURVIVED	5	let staged=same and id>1 and x[6]<x[2]
+load.lsrk	32	1	and	or	refused	9	let staged=same and id>1 and x[6]<x[2]
+load.lsrk	33	1	not ((first and x[9]==0) or (same and x[9]!=0 and follows) or staged)	false	refused	5	if not ((first and x[9]==0) or (same and x[9]!=0 and follows) or staged): return 3
+load.lsrk	33	1	not	(removed)	refused	5	if not ((first and x[9]==0) or (same and x[9]!=0 and follows) or staged): return 3
+load.lsrk	33	1	and	or	refused	9	if not ((first and x[9]==0) or (same and x[9]!=0 and follows) or staged): return 3
+load.lsrk	34	1	x[7]==x[8]	false	refused	8	if x[7]==x[8]: return 6
+load.lsrk	59	1	and	or	refused	6	if finish and prior==0: return pw_rows(wire:,digest:)
+load.lsrk	62	1	prior!=0	false	refused	10	if prior!=0:
+load.lsrk	63	1	<	<=	refused	0	for i in 0..<8: h[i]=as_u32(state[i+1])
+load.lsrk	73	1	not finish	false	refused	8	if not finish:
+load.lsrk	79	1	<	<=	refused	0	for i in used+1..<64: block[i]=0
+load.lsrk	80	1	used>=56	false	refused	5	if used>=56:
+load.lsrk	80	1	>=	>	refused	8	if used>=56:
+load.lsrk	80	1	used>=56	true	refused	9	if used>=56:
+load.lsrk	87	1	col_eq(a: digest,b: hash.as_slice())	false	refused	6	if col_eq(a: digest,b: hash.as_slice()): return 2

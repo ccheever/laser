@@ -202,3 +202,6 @@ decisions	code==3: requested=nodes	code==2: requested=nodes
 decisions	part: 128),facts:	part: 32),facts:
 queue	head=head+12+storage.read_u32_le(head)	head=head+11+storage.read_u32_le(head)
 queue	start: p+12,end: next	start: p+11,end: next
+parse	if b<32: return 9	if b<31: return 9
+queue	return size>65536	return size>=65536
+queue	if nodes[p]==1 and n==name.len:	if nodes[p]==2 and n==name.len:

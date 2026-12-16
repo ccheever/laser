@@ -8,7 +8,12 @@ from "gm_pacing.lsrk" import gm_pacing_step
 // The mutex protects this whole call. No loan survives a wait.
 @export_abi
 pub fn gm_link_slot(edit slot: GmPacingSlot, op: u32, arg, now: u64, flag: bool) -> u64:
-	if op==0: return gm_link_begin(edit slot:)
+	if op>10: return 6
+	if op==0:
+		if slot.begun==0xffffffffffffffff:
+			slot.begun=0
+			return slot.generation
+		return gm_link_begin(edit slot:)
 	if op==1:
 		return as_u64(gm_link_deliver(edit slot:,generation: arg,now:,incoming: 1,drops_paused: flag))
 	if op==6:
@@ -45,6 +50,35 @@ pub fn gm_link_slot(edit slot: GmPacingSlot, op: u32, arg, now: u64, flag: bool)
 	if action==4: slot.pending=1
 	if action==5: slot.pending=0
 	return as_u64(action)
+
+// Rust may check arithmetic even in optimized builds. Report the first
+// overflowing increment and the writes preceding it. The host applies
+// this snapshot before executing a native checked-or-wrapping increment.
+pub record GmPacingOverflow:
+	raised: u32
+	partial: GmPacingSlot
+
+@export_abi
+pub fn gm_link_slot_profile(edit slot: GmPacingSlot, op: u32, arg, now: u64, flag: bool, edit overflow: GmPacingOverflow) -> u64:
+	let prior=slot
+	let result=gm_link_slot(edit slot:,op:,arg:,now:,flag:)
+	overflow.raised=0
+	if op==1:
+		if result!=2 and result!=3: return result
+		if prior.delivered<=slot.delivered and (prior.pending==0 or prior.idle!=0xffffffff): return result
+		overflow.partial=prior
+		overflow.partial.awaiting_resize=0
+		if prior.delivered<=slot.delivered:
+			overflow.partial.delivered=slot.delivered
+			overflow.partial.last_update_ns=now
+	else:
+		if prior.begun<=slot.begun and prior.generation<=slot.generation: return result
+		overflow.partial=slot
+		overflow.partial.generation=prior.generation
+		overflow.partial.begun=prior.begun
+		overflow.partial.pending=prior.pending
+	overflow.raised=1
+	return result
 
 // Begin once under the lock. On a spurious wake poll the same deadline.
 // 0 timeout, 1 wait, 2 take, 3 fault, 4 post resume then poll again.

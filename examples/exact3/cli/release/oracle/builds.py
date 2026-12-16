@@ -4,6 +4,12 @@ def install(oracle,target):
     source=target.read_text()
     a=source.index('fn has_macos_sdk(')
     b=source.index('fn detect_host_env(',a)
+    begin=source.index('fn build_ios(',b)
+    end=source.index('fn sign_bundle(',begin)
+    source=source[:begin]+(oracle/'adapter/ios.rs').read_text()+'\n'+source[end:]
+    begin=source.index('fn build_macos(',b)
+    end=source.index('/// Validate a profile',begin)
+    source=source[:begin]+(oracle/'adapter/macos.rs').read_text()+'\n'+source[end:]
     c=source.index('fn profile_refusal(',b)
     e=source.index('fn build_android(',c)
     f=source.index('fn publish_web(',e)

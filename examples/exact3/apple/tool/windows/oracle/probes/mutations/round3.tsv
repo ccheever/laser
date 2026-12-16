@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+round3.lsrk	5	1	ends.len!=16	true	refused	5	if ends.len!=16: return -2
+round3.lsrk	5	1	ends.len!=16	false	refused	4	if ends.len!=16: return -2
+round3.lsrk	5	1	!=	==	refused	4	if ends.len!=16: return -2
+round3.lsrk	5	2	-	+	refused	1	if ends.len!=16: return -2
+round3.lsrk	5	3	2	1	refused	4	if ends.len!=16: return -2
+round3.lsrk	5	3	16	15	refused	4	if ends.len!=16: return -2
+round3.lsrk	5	3	16	17	refused	4	if ends.len!=16: return -2
+round3.lsrk	5	3	2	3	refused	4	if ends.len!=16: return -2

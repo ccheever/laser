@@ -25,6 +25,8 @@ pub fn test_scale_products() -> bool:
 	var amount: FixedArray[f64,1]=fixed_new()
 	if ks_scale_lookup(name: b"radius.full",column: 1,edit number: amount.as_mut_slice())!=2 or amount[0]!=9999.0: return false
 	if ks_scale_lookup(name: b"space.sm",column: 4,edit number: amount.as_mut_slice())!=1 or amount[0]!=1.0: return false
+	if ks_scale_lookup(name: b"radius.sm",column: 4,edit number: amount.as_mut_slice())!=1 or amount[0]!=0.0: return false
+	if ks_scale_lookup(name: b"radius.full",column: 4,edit number: amount.as_mut_slice())!=1 or amount[0]!=0.0: return false
 	return ks_scale_lookup(name: b"space.SM",column: 4,edit number: amount.as_mut_slice())==0xffffffff
 
 @export_abi
@@ -37,7 +39,11 @@ pub fn test_scale_errors() -> bool:
 	if ks_ct_calc(expr: b"space.lg",column: 4).status!=2: return false
 	if ks_ct_calc(expr: b"calc(2px)",column: 5).status!=1: return false
 	if ks_ct_calc(expr: b"calc(33554432px)",column: 3).status!=4: return false
-	if ks_ct_calc(expr: b"calc(2px",column: 0).status==0: return false
+	if ks_ct_calc(expr: b"calc(2px",column: 0).status!=2: return false
+	if ks_ct_calc(expr: b"calc(1px + 2px",column: 0).status!=2: return false
+	if ks_ct_calc(expr: b"calc(2)",column: 0).status!=2: return false
+	if ks_ct_calc(expr: b"calc(2px *",column: 0).status!=2: return false
+	if ks_ct_calc(expr: b"calc(2px * 3 ",column: 0).status!=2: return false
 	if ks_ct_calc(expr: b"calc(1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px)",column: 2).status!=3: return false
 	return ks_ct_calc(expr: b"calc(1px)",column: 1).status==0
 

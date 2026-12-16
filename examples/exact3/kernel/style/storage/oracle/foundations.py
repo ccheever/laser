@@ -9,10 +9,31 @@ from snapshot import validate
 from footprint import verify
 
 
+def whitespace_faults(body,fixture):
+    # The parent routes the attempts fixture to position_try. Also
+    # exercise its two whitespace operations in the separate words unit.
+    original=c.source(['words'])
+    unit=c.focus(body,original,fixture)
+    control=c.work/'words_control.lsrk'
+    control.write_text(unit+fixture)
+    ok=json.loads(c.run(c.laser,'test',control,'--json'))
+    assert ok['ok'] and ok['arms']==c.arms and ok['passed']>0
+    faults=[]
+    for name,before,after in [
+        ('audit_m3',' or c==12 or ',' or '),
+        ('audit_m8','if not base_whitespace(as_u32(step)):','if not ks_space(text[p]):'),
+    ]:
+        assert original.count(before)==1
+        path=c.work/(name+'.lsrk')
+        path.write_text(unit.replace(original,original.replace(before,after))+fixture)
+        faults.append(('words/'+name,path))
+    c.stage['refused']+=c.writers.refuse(faults,c.run,c.laser,c.arms)
+
+
 def foundations():
     start()
     c.stage["base"] = validate()
-    c.stage["sweep_inputs_sha256"] = verify()
+    c.stage["sweep_inputs_sha256"]=verify()
     table = c.work/'debug_data'
     c.run('rustc','--edition=2021','-O','oracle/debug_data.rs','-o',table)
     assert c.run(table).encode()==Path('debug_data.lsrk').read_bytes()
@@ -32,7 +53,7 @@ def foundations():
         build_validate build_codec debug_data debug build_defaults build_templates
         build_storage build_sections build_dynamic build_driver generated error_names
         error error_traits build_shape build_value build_skip build_input build_host
-        masks transfer blocks diff lib""".split())
+        masks transfer blocks diff lib shared/linked/relative""".split())
     c.declared(body)
     c.stage=c.report['rung1']
     c.stage['sha256']=hashlib.sha256(body.encode()).hexdigest()
@@ -41,6 +62,7 @@ def foundations():
     c.verify(src,'native64')
     print('native',c.stage['native64'],flush=True)
     c.replay(body,cases)
+    whitespace_faults(body,cases['attempts'])
     c.stage=c.report['wasm32']
     c.verify(src,'wasm32')
     wasm=c.work/'foundations.wasm'

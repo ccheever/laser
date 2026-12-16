@@ -32,15 +32,9 @@ are private to this group's adapter interface. Each is declared once in
 its owning K module. Use at_catalogue_walk for the borrowed Cargo graph
 and at_catalogue_scope for the primary and optional parent source owner.
 
-At aa4e82d684 the 424-source join fails with LSR0102 for NumDecimal,
-NumWidth and num_exact. The failure persists without catalogue_inputs.
-Please reconcile vendor/engine/core_plan/native/vendor/native0.lsrk
-and its num/records.lsrk with canvas/vendor/num/{records,decimal}.lsrk
-in the root join. The 409-source join excluding canvas passes. Both
-consumers now use the 16-word snapshot 007 reader. This group imports
-007/toml/reader.lsrk in cargo_config.lsrk so the join does not apply
-the old 13-word prefix. Please retire that exception when the old
-reader is gone everywhere.
+At 9103dc16d5 the join includes 503 files across 14 groups with
+16,710 Lean approvals. This supersedes the earlier numeric vendor
+collision. Keep the 16-word snapshot 007 reader for cargo_config.lsrk.
 
 ### Runner and publication
 
@@ -52,17 +46,32 @@ failed payload once. Ordered receipts feed per-worker outcome arenas.
 The verification decision precedes commit. Totals are private until
 every entry appears once and the expected count matches.
 
-The execute provider needs a way to represent the Rust single-group
-zero-job case. In run(&[entry], 0, execute), Rust invokes execute once
-with zero. The same holds for multiple entries sharing a directory.
-at_recipe_execute_begin returns status 4 without op 19. We respect
-that refusal and keep a serial host compatibility branch for those
-original cases. Empty and multigroup zero-job cases run no callbacks.
-The generated differential covers these cases. Scoped callback and
-opaque result lifetimes remain Rust responsibilities. Entry byte
-storage still needs a persistent loan across the producer and runner.
-At present the carrier retains the Rust arguments, path and key and
-lends the K entry table for scheduling and generation substitution.
+queue.lsrk now imports AtRecipeQueue and all four operations from
+shared/recipe_queue.lsrk. With the mutex held, K checks idle before
+taking a ticket, computes the share and offers the ticket. The worker
+can hold one outstanding request. A failed offer discards the private
+batch. The host runs the callback outside the lock. K consumes its
+completion and publishes the receipt under the same lock. Cancellation
+prevents new work and still permits outstanding replies.
+
+Two extensions would help. Please support a serial zero-share request
+and completion with no op 19. Rust calls execute with zero jobs when
+there is one entry or all entries share a directory. The provider
+refuses a zero share, so K uses at_recipe_execute_begin with status 4,
+checks the reply and closes the ticket locally. Empty and multigroup
+zero-job cases run no callbacks. Also please accept a mutable borrowed
+task slice and an issued count in idle, offer and finish. Rebuilding
+the arena from the dispatch log at each transition costs quadratic
+copying. The ABI refuses the bool in a queue slab (LSR1003). K uses
+three scalar words for generation, worker count and cancellation.
+
+The shared form cannot retain a scoped Rust closure or caller-defined
+result T. A complete host boundary needs a callback handle with a
+lifetime bounded by the worker join and a move-once payload handle
+whose owner drops every unpublished result on failure. Rust still
+owns those values, threads, synchronization and entry argument
+storage. The carrier lends the entry table for scheduling and
+generation substitution.
 
 ### Discovery jobs
 
@@ -120,23 +129,26 @@ loader and generation are checked at completion. The two digest maps
 are independent. Wrapped bytes, host text and the digest sequence
 have separate generations and release paths.
 
-Please supply the still-open locked_packages(projected_record) provider.
-at_lock_identity_new accepts an existing record ID. Neither it nor
-at_locked_digest removes dependencies or generates the bytes for that
-ID. We need canonical toml::to_string bytes for each package with
-dependencies removed and for the remaining table after removing
-package and patch.unused, dropping patch only if empty. Preserve
-other fields, table ordering, escaping, missing versus invalid fields
-and first-error order. A missing source matches the empty identity
-but must remain missing in the serialized record. The serialized
-bytes are hashed, so equivalent parsed values alone are insufficient.
+### Cargo.lock projection at 9103dc16d5
 
-The metadata callback returns a slot, with no raw Cargo JSON decoder
-for the nested objects or serializer for lock fields. Rust still
-chooses field and edge framing order, drives discovery and retains
-I/O, path conversion and backing storage. These responsibilities keep
-the 1,487-line row partial. The host and manifest test rows still need
-the providers described below. No shared declaration was changed.
+The published AtLockRecord and all three lock_projection.lsrk
+functions now run in locked_packages. projection.lsrk sorts once,
+detaches the package array, removes patch.unused and empty patch
+tables, and renders the remaining root. It walks package children
+in source order, removes dependencies and returns the canonical
+records and decoded identity spans. An invalid child retains the
+preceding records so the shared identity table can report an earlier
+duplicate. Absent and empty sources match as identities but render
+differently. No additional fields are needed for this provider.
+
+The 1,487-line row remains partial. The resolve callback publishes
+a slot but has no raw Cargo metadata decoder. The remaining boundary
+needs the packages, workspace_members and resolve.nodes object arrays,
+the nested target, feature, dependency and dependency-kind lists and
+the optional kind, target and source fields. Preserve missing-field
+diagnostics and the original order. Rust also still sequences field
+and edge hashing, source discovery and filesystem calls, processes
+target-specific linker settings and retains host buffers.
 
 stream.lsrk follows keys.lsrk in the join and uses the digest functions
 from the same source unit. at_catalogue_feed accepts raw or framed
@@ -155,9 +167,9 @@ finish and error. Each decoded object supplies its stream, reason,
 target name and all string paths in order. K chooses the first matching
 executable and the first archive in the last matching record per library.
 Rust materializes only the public PathBuf results from the stored paths.
-The lead still needs a raw line decoder that skips malformed JSON,
-distinguishes nonstrings, decodes escaped paths and retains all three
-streams through publication. No checkout target is consulted.
+The lead now publishes shared/host_streams.lsrk for catalogue.rs.
+The decoded-row overlay described here does not establish replay
+of all the device input cases.
 
 at_catalogue_launch uses catalogue/arguments.lsrk and the shared
 archive command row. The world renderer supplies both --config values.
@@ -170,10 +182,7 @@ HostInputs handles alive until their final consumer releases the job.
 
 ### Root manifest reader
 
-Please expose at_catalogue_manifest from the catalogue group for
-root_manifest_input. The caller needs the canonical workspace bytes
-after member, exclude and default-member projection, or the first
-error. Metadata tests call that provider directly. No shared record
-change is needed. The name at_catalogue_declared is already used here
-for declared_build_environment. Please choose a distinct symbol when
-implementing the catalogue declared entry reserved in your README.
+The lead now publishes at_catalogue_manifest in shared/root_manifest.lsrk.
+The lock projection uses the same reader and renderer. It does not
+exercise the workspace projection directly. Keep full-file metadata
+replay separate from the successful SDK integration.

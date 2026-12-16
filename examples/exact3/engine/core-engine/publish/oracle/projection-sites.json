@@ -1,8 +1,12 @@
 {
   "routing": [
     [
+      "ce_routes_visit_at",
+      "(publish_k::ce_routes_visit_at(&self.visits, visit).unwrap() as usize).checked_sub(1)"
+    ],
+    [
       "ce_routes_inspector",
-      "let at = publish_k::ce_routes_inspector( op, report.visit, report.detail, node, shown.unwrap_or_default(), shown.is_some(), attach, report.slot.slot, report.slot.generation, &mut self.visits, &mut self.state, )"
+      "let at = publish_k::ce_routes_inspector( op, report.visit, report.detail, node, shown.unwrap_or_default(), shown.is_some(), attach, report.slot.slot, report.slot.generation, &mut self.rows.visits, &mut self.state, )"
     ],
     [
       "ce_publish_visits",
@@ -10,15 +14,15 @@
     ],
     [
       "ce_projection_find_visit",
-      "publish_k::ce_projection_find_visit(&self.visits,*id).unwrap()>>32!=0"
+      "publish_k::ce_projection_find_visit(&self.rows.visits,*id).unwrap()>>32!=0"
     ],
     [
       "ce_projection_find_visit",
-      "let index=publish_k::ce_projection_find_visit(&self.visits,id).unwrap() as u32;"
+      "let index=publish_k::ce_projection_find_visit(&self.rows.visits,id).unwrap() as u32;"
     ],
     [
       "ce_projection_visits",
-      "assert!(publish_k::ce_projection_visits(&self.visits,&self.state,&self.lengths, self.pool.len() as u32,keys,&mut work,&mut out).unwrap());"
+      "assert!(publish_k::ce_projection_visits(&self.rows.visits,&self.state,&lengths, self.rows.text.len().try_into().unwrap(),keys,&mut work,&mut out).unwrap());"
     ]
   ]
 }

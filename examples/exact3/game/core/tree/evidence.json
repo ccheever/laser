@@ -8,7 +8,7 @@
     "LASER_PIN",
     "laser --version"
   ],
-  "joined_sha256": "d7f415e6de651bfcb0e4f9f92d8a484afd1933579b14abad040a1f7945172c0e",
+  "joined_sha256": "811851da9ea0aad75dc9d56425708b3251835e743c096019aeabfb942787d71c",
   "rung1": {
     "commands": [
       "laser verify tree.lsrk --target=native64 --lean --json",
@@ -18,12 +18,12 @@
     ],
     "sites": {
       "native64": {
-        "approved": 2031,
-        "residual": 1585
+        "approved": 2803,
+        "residual": 2559
       },
       "wasm32": {
-        "approved": 2031,
-        "residual": 1585
+        "approved": 2803,
+        "residual": 2559
       }
     }
   },
@@ -32,7 +32,7 @@
     "commands": [
       "rustc --version",
       "cargo build --offline --locked -p exact-game-core --message-format=json",
-      "rustc --edition=2021 ./generate.rs --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib -O -Lnative=. -lstatic=tree -o ./generate",
+      "rustc --edition=2021 ./generate.rs --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib -O -C debug-assertions=on -Lnative=. -lstatic=tree -o ./generate",
       "./generate",
       "cargo build --offline --locked -p exact-game-core --message-format=json",
       "rustc --edition=2021 ./record.rs --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib -o ./record",
@@ -52,6 +52,14 @@
       "relation": {
         "accepted": 413166,
         "refused": 586834
+      },
+      "codec": {
+        "accepted": 625801,
+        "refused": 374199
+      },
+      "matrix": {
+        "accepted": 803111,
+        "refused": 196889
       }
     },
     "wasm_cursors": 261,
@@ -66,6 +74,10 @@
     "encodings": 75,
     "query_loads": 14,
     "capacities": 84,
+    "codec_shapes": 2,
+    "codec_abouts": 2,
+    "codec_matrices": 4,
+    "codec_decodes": 2872,
     "mutants": [
       "dead",
       "loans",
@@ -232,11 +244,19 @@
       "sample521",
       "sample522",
       "sample576",
-      "sample591"
+      "sample591",
+      "sample617",
+      "sample622",
+      "sample623",
+      "sample625",
+      "sample630",
+      "sample638",
+      "sample639",
+      "sample651"
     ],
-    "tests": 252,
-    "vectors_sha256": "16a0d4ca3d5c4eeb819b0eeb55d9ebcffa74168292459dbe2f91c27ef3e4e7a6",
-    "test_join_sha256": "3458b10012a3892a57f7643375d89d9177ce6709279144e4c2cac851fda25433"
+    "tests": 302,
+    "vectors_sha256": "60350e8551819db5a94659015628bce9921bc20ecfd57437d085349997c83b8e",
+    "test_join_sha256": "89ed020c38fec07ccd3ff1c63b9d43e3ee1d3ec7186ccfe7df11789fbd39ef4b"
   },
   "rung3": {
     "wide": {
@@ -256,8 +276,8 @@
     },
     "matching_hierarchy_cases": 90,
     "public_reads": {
-      "lines": 1322,
-      "sha256": "fe77717caeb6db5d3f6119650e43612efcb40a8b1e815e25dce24e1b79c4b55e",
+      "lines": 1406,
+      "sha256": "2af366465c8db036fa216045dedba21abccbc4bee4a248fea4253ef8c99a9d8d",
       "commands": [
         "cargo build --offline --locked -p exact-game-core --message-format=json",
         "rustc --edition=2021 probe.rs --extern exact_game_core=<cargo-artifact>",
@@ -275,11 +295,16 @@
       "gc_tree_changed",
       "gc_tree_charge",
       "gc_tree_check",
+      "gc_tree_codec_about",
+      "gc_tree_codec_declare",
+      "gc_tree_codec_read",
+      "gc_tree_codec_shape",
+      "gc_tree_codec_what",
+      "gc_tree_codec_write",
       "gc_tree_compose",
       "gc_tree_decode",
       "gc_tree_dependency",
       "gc_tree_despawn",
-      "gc_tree_encode",
       "gc_tree_epoch",
       "gc_tree_epoch_slot",
       "gc_tree_fault",
@@ -288,6 +313,7 @@
       "gc_tree_inject",
       "gc_tree_keep",
       "gc_tree_links",
+      "gc_tree_links_planned",
       "gc_tree_message",
       "gc_tree_next",
       "gc_tree_next_back",
@@ -374,6 +400,42 @@
         "detected": "result"
       },
       {
+        "skipped": "gc_tree_codec_about",
+        "case": "adapted",
+        "command": "./adapted",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_codec_declare",
+        "case": "hier::history::a_save_keeps_the_hierarchy_and_its_poses_over_two_hundred_ticks",
+        "command": "suite hier::history::a_save_keeps_the_hierarchy_and_its_poses_over_two_hundred_ticks --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_codec_read",
+        "case": "hier::history::a_save_keeps_the_hierarchy_and_its_poses_over_two_hundred_ticks",
+        "command": "suite hier::history::a_save_keeps_the_hierarchy_and_its_poses_over_two_hundred_ticks --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_codec_shape",
+        "case": "adapted",
+        "command": "./adapted",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_codec_what",
+        "case": "adapted",
+        "command": "./adapted",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_codec_write",
+        "case": "hier::history::a_save_keeps_the_hierarchy_and_its_poses_over_two_hundred_ticks",
+        "command": "suite hier::history::a_save_keeps_the_hierarchy_and_its_poses_over_two_hundred_ticks --exact --include-ignored",
+        "detected": "result"
+      },
+      {
         "skipped": "gc_tree_compose",
         "case": "hier::compose::a_world_pose_is_its_chain_composed_and_a_shear_is_a_matrix",
         "command": "suite hier::compose::a_world_pose_is_its_chain_composed_and_a_shear_is_a_matrix --exact --include-ignored",
@@ -395,12 +457,6 @@
         "skipped": "gc_tree_despawn",
         "case": "hier::lists::a_despawn_takes_each_entity_after_its_descendants_the_last_attached_first",
         "command": "suite hier::lists::a_despawn_takes_each_entity_after_its_descendants_the_last_attached_first --exact --include-ignored",
-        "detected": "result"
-      },
-      {
-        "skipped": "gc_tree_encode",
-        "case": "hier::history::a_save_keeps_the_hierarchy_and_its_poses_over_two_hundred_ticks",
-        "command": "suite hier::history::a_save_keeps_the_hierarchy_and_its_poses_over_two_hundred_ticks --exact --include-ignored",
         "detected": "result"
       },
       {
@@ -449,6 +505,12 @@
         "skipped": "gc_tree_links",
         "case": "hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose",
         "command": "suite hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_links_planned",
+        "case": "adapted",
+        "command": "./adapted",
         "detected": "result"
       },
       {
@@ -620,7 +682,7 @@
         "detected": "result"
       }
     ],
-    "library_sha256": "c64fd2d04777b0e5b992ac251808135433a3309c50738d71712397a91783086a",
+    "library_sha256": "10429e3fb2111f260fad8648e06f6fda391dfec8f644be7105b59a83bf21e1f9",
     "driver": "python3 oracle/adapter/run.py"
   }
 }

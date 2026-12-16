@@ -15,7 +15,7 @@ def joined():
     return '\n'.join(chunks)
 
 def cases():
-    return '\n'.join(Path('oracle',p+'.lsrk').read_text() for p in ['vectors','cases','hold_cases'])
+    return '\n'.join(Path('oracle',p+'.lsrk').read_text() for p in ['vectors','cases','hold_cases','project_cases'])
 
 if __name__=='__main__':
     with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as directory:

@@ -1,6 +1,8 @@
 // Differential generator for the three byte-consuming entry points.
 use exact_session::request_json::{matches_request, parse_expected, Body, Error};
 mod pack;
+use serde_json::Value;
+mod encoded;
 mod k {
     include!(env!("SES_BINDINGS"));
 }
@@ -122,6 +124,62 @@ impl Rng {
     }
 }
 
+// Compare every returned field with the stock typed value, independently
+// of the canonical packet check. The caller validates sibling exhaustion.
+fn view(input: &str, t: &[u64], data: &[u8], pos: u64, key: &str, expected: &Body) -> u64 {
+    use serde_json::Value;
+    let mut row = k::SesBody::default();
+    let mut links = [0; 2];
+    assert!(
+        k::ses_checks_node(t, data, pos, &mut row, &mut links).unwrap(),
+        "{input:?}"
+    );
+    let [span, next] = links;
+    let k::SesBody {
+        tag,
+        first,
+        count,
+        scale,
+    } = row;
+    let (first, count) = (u64::from(first), u64::from(count));
+    let bytes = |a: u64, n: u64| &data[a as usize..(a + n) as usize];
+    assert_eq!(
+        bytes(span >> 32, span as u32 as u64),
+        key.as_bytes(),
+        "{input:?}"
+    );
+    match expected {
+        Body::Scalar(Value::Null) => assert_eq!(tag, 0, "{input:?}"),
+        Body::Scalar(Value::Bool(v)) => assert_eq!(tag, 1 + u32::from(*v), "{input:?}"),
+        Body::Scalar(Value::String(v)) => {
+            assert_eq!(tag, 3, "{input:?}");
+            assert_eq!(bytes(first, count), v.as_bytes(), "{input:?}");
+        }
+        Body::Number(v, e) => {
+            assert_eq!((tag, scale), (4, *e), "{input:?}");
+            assert_eq!(bytes(first, count), v.as_bytes(), "{input:?}");
+        }
+        Body::Array(items) => {
+            assert_eq!((tag, count as usize), (5, items.len()), "{input:?}");
+            let mut child = first;
+            for item in items {
+                child = view(input, t, data, child, "", item);
+            }
+            assert_eq!(child, 0, "{input:?}");
+        }
+        Body::Object(items) => {
+            assert_eq!((tag, count as usize), (6, items.len()), "{input:?}");
+            let mut child = first;
+            for (key, item) in items {
+                child = view(input, t, data, child, key, item);
+            }
+            assert_eq!(child, 0, "{input:?}");
+        }
+        _ => unreachable!(),
+    }
+    next
+}
+
 fn main() {
     // The pinned toolchain defines str::Debug, including the first
     // grapheme rule. Exercise the table through the public K formatter.
@@ -175,6 +233,36 @@ fn main() {
             (((tag as i64) << 32) + want.len() as i64, want.as_slice()),
             "parse {i}: {v:?}"
         );
+        if let Some(b) = &value {
+            assert_eq!(
+                encoded::pack(b),
+                want,
+                "numeric and structural packet {i}: {v:?}"
+            );
+            assert_eq!(view(&v, &t, &data, 7, "", b), 0, "{i}: {v:?}");
+        } else {
+            let mut message = [0; 4096];
+            let mut stored = k::SesBodyError::default();
+            assert!(k::ses_checks_error(got, &dst, &mut message, &mut stored).unwrap());
+            assert_eq!(stored.error.message, 1, "{i}: {v:?}");
+            assert_eq!(stored.size as usize, want.len(), "{i}: {v:?}");
+            let kind = stored.error.tag;
+            assert_eq!(kind as usize, tag, "error {i}: {v:?}");
+            dst[..want.len()].fill(0);
+            let chunk = k::ses_checks_chunk(kind, &message[..want.len()], &mut dst).unwrap();
+            assert_eq!(
+                (chunk, &dst[..want.len()]),
+                (want.len() as i64, want.as_slice()),
+                "chunk {i}: {v:?}"
+            );
+            dst[..want.len()].fill(0);
+            let n = k::ses_checks_display(kind, &message[..want.len()], &mut dst).unwrap();
+            assert_eq!(
+                (n, &dst[..want.len()]),
+                (want.len() as i64, want.as_slice()),
+                "display {i}: {v:?}"
+            );
+        }
         let text = (i % 59 != 0).then_some(v.as_str());
         other.clear();
         let status = match parse_expected(text) {

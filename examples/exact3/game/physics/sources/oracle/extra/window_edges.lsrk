@@ -1,0 +1,28 @@
+// Audit row 32868. The compiler target selects the tie rule, even in Wasm.
+pub fn test_ps_audit_32868() -> bool:
+	facets fuel
+	var a: FixedArray[u32, 12]=fixed_new()
+	var dst: FixedArray[u32, 12]=fixed_new()
+	for j in 0..<3: a[j]=0x80000000
+	a[9]=0x41200000
+	a[10]=0x41a00000
+	a[11]=0x41f00000
+	if ps_bounds(op: 2, a: a.as_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	var sign: u32=0x80000000
+	if GM_RIGHT_TIE: sign=0
+	for j in 0..<3:
+		if dst[j]!=sign or dst[j+3]!=a[j+9]: return false
+	return true
+
+// The first operand is a quiet NaN. Both extrema must select the number.
+pub fn test_ps_audit_w9() -> bool:
+	facets fuel
+	var a: FixedArray[u32, 12]=fixed_new()
+	var dst: FixedArray[u32, 12]=fixed_new()
+	for j in 0..<6:
+		a[j]=0x7fc00000
+		a[j+6]=0x3f800000
+	if ps_bounds(op: 2, a: a.as_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	for j in 0..<6:
+		if dst[j]!=a[j+6]: return false
+	return true

@@ -113,11 +113,11 @@ rechecks preserve those fixes. [Equivalent edits](mutation-survivors.tsv)
 are documented individually. A sampled sweep cannot rule out other
 misses.
 
-[Observed] The alternating [baseline](baseline.json) compares a million
+[Observed] The alternating benchmark compares a million
 one_handler calls per process, including construction of the owned error
 on both sides. The unchanged Rust method was compiled with rustc -O.
 The other arm used the generated binding and a release K archive.
-Median elapsed time was 6.39 ms for Rust and 11.13 ms for K. Median
+In the first audit pass, median elapsed time was 6.39 ms for Rust and 11.13 ms for K. Median
 process peaks were 2,532 and 2,340 KiB respectively. K samples ranged
 from 8.51 to 12.39 ms on the shared machine. These samples do not
 establish a speed advantage. Startup is excluded from elapsed
@@ -206,7 +206,7 @@ or encoded records beyond that binding still need a streaming interface.
 ## Independent audit follow-up
 
 [Observed] The [audit response](AUDIT-RESPONSE.md) describes the fault
-controls and the changes to settlement. The revised native64 and wasm32
+controls and the changes to settlement. The first revised native64 and wasm32
 builds each have 353 approvals and 168 residual checks. The additional
 sites include the span merge, the borrowed walk storage and overflow
 paths. The Rust oracle produced 386 vectors, including every reserved
@@ -221,6 +221,76 @@ passed the source budgets, 22 caps tests, issue format and reference
 validation. The latter found zero errors in 2,307 references and 61,800
 files. The Darwin SDK selection was exercised against simulated SDK paths
 on Linux, including an explicit override. A real macOS run is outstanding.
+
+## Cache snapshots and Debug strings
+
+[Observed] The first [census sweep](oracle/failures/census-first.txt)
+accepted changes to the event push and merge failure codes. Settlement
+now borrows separate arenas for events, scratch rows and aggregate rows.
+The new tests exhaust each one independently. They also require equal
+keys to keep their first observed class, even in descending class order.
+
+[Observed] The activation cache retains two ordered row lists in the
+scratch adapter. K emits the ordinals and marks group boundaries for
+both destinations. The adapter no longer builds a BTreeMap of BTreeSets.
+The first extra test used the reserved name out and immutable take
+on an editable slice. Renaming the output and using take_mut fixed
+the compilation errors. Scratch compilation also requires a versioned
+wasm-ld, which check.sh provides on this host.
+
+[Observed] The committed K Debug writer comes from kernel/style. Its
+Unicode table is checked against the owner's generator with rustc
+1.100.1. A separate comparison of every Unicode scalar against Rust
+Debug checked both isolated characters and a letter followed by the
+character and a control. All 1,112,064 comparisons agreed. The new
+formatter and grouping sweeps refused all 45 and 65 mutations.
+
+[Observed] On 3214567e both revised targets have 404 approvals and 199
+residual checks. All 450 tests passed on each of the three native arms
+and Wasm. The 38 explicit changes and 36 targeted repeats were refused.
+The release scale check compared every byte for one million ascending
+and descending keys and took 120 ms and 347 ms respectively on this
+shared host. The first cache revision at fd30d28f07 had median elapsed times
+of 6.56 ms for Rust and 12.18 ms for K per million one_handler calls,
+with median peak RSS of 2,460 KiB and 2,444 KiB. The earlier experiments
+are not measurements of this version.
+
+[Observed] The [revised repository gate](oracle/failures/repository-revised.txt)
+again timed out after the budgets passed. Its [four individual commands](oracle/failures/repository-revised-parts.txt)
+all exited zero, including 22 caps cases and 2,371 references in 66,351
+files with zero errors. The complete [repository check](oracle/repository-check.txt)
+then passed within the time limit in 31.66 seconds, including 2,371
+references in 66,354 files.
+
+[Observed] The [superseded assigned run](oracle/failures/first-assigned.txt)
+completed the library and three assigned targets. Its driver was stopped
+after the assigned batch and the failed mutation sweep. The revised full
+check uses its own scratch directory. The [joint build](oracle/joined-audit.json)
+with records, facts and modes resolved 88 sources in three modules.
+After the integration merge at 9d23ff93aa the [same check](oracle/joined-current.json)
+included file_map and resolved 91 sources in four modules. The staged
+production program, tests and the seven imported module files remained
+byte-identical. The records owner now consumes shared file and plan rows
+but still needs the node-to-source locations and typed selection program
+for provenance. The two census dependencies remain open in SEAMS.tsv.
+
+[Observed] The driver at 7fdb0114d5 recorded all 88 web targets and the
+dependent. It also marked five named targets missing because the checker
+guessed the source path from the Cargo name. Each has an explicit path
+under tests/support. The corrected checker compares each batch with the
+source paths from cargo metadata. In a scratch replay, removing one
+target at a time from the actual parsed target table detected all 89
+omissions. The earlier driver failure and its full output remain in
+7fdb0114d5. No test limit or expected target count changed.
+
+[Observed] An archived K-only build with no Rust files, no reference
+tree and fresh caches matched the production digest, 450 passes and 38
+seeded refusals. The [receipt](oracle/k-only.json) was produced by
+check.sh k. The main check compares the 386 saved answers with a fresh
+Rust harvest. The revised [baseline](baseline.json) measured 7.86 ms
+in Rust and 7.74 ms in K with median peak RSS of 2,448 KiB and 2,460
+KiB for one million calls. The change from the previous samples on the
+same sources illustrates the effect of shared machine load.
 
 ## Earlier integrated experiment on 335a4d45
 

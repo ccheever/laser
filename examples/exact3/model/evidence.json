@@ -10,7 +10,7 @@
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "source_sha256": "e91c97985daced741d4438757cf44982f2c70be69f037848a26789ec1736f490",
-  "vectors_sha256": "ee1ce683e46fcf494b2918fafbb3942e342659c05fb5b254e58591b0362cf9b0",
+  "vectors_sha256": "e0e06c7e8d4383ffdb271031c91cc4b6844f8aab963bb8d05e3699f5e5cb8160",
   "entry": "bash check.sh",
   "rungs": {
     "1": {
@@ -18,7 +18,7 @@
         "python3 oracle/identity.py",
         "bash oracle/join.sh",
         "laser verify model.lsrk --lean --target=native64 --json",
-        "bash oracle/native.sh vectors codec loans search cap protocol",
+        "bash oracle/native.sh vectors codec loans search cap protocol adapter/growth adapter/methods",
         "laser build model.lsrk --release --lean --target=wasm32 -o model.wasm"
       ],
       "lean_approved": 1189,
@@ -33,11 +33,16 @@
     },
     "2": {
       "commands": [
+        "python3 oracle/sweeps.py",
+        "rustc --edition=2024 -O oracle/whitespace.rs -o $S/whitespace",
+        "$S/whitespace",
+        "cmp oracle/whitespace.txt $S/whitespace.txt",
         "bash oracle/reference.sh",
         "python3 oracle/harvest.py",
         "bash oracle/json.sh",
         "bash oracle/generated.sh",
-        "TRIAL_DIR=$S/control bash oracle/mutation.sh",
+        "TRIAL_DIR=$S/control bash oracle/fast.sh",
+        "TRIAL_DIR=$S/control bash oracle/fast.sh replay",
         "python3 oracle/typed.py",
         "laser test repro/closed.lsrk --json",
         "bash oracle/slice.sh",
@@ -45,7 +50,7 @@
         "vectors",
         "codec",
         "loans",
-        "python3 oracle/cases.py turns json codec",
+        "python3 oracle/cases.py turns json codec audit",
         "node oracle/wasm.js",
         "laser test loans.lsrk --json",
         "laser test v{0,1,2}.lsrk --json (separately)",
@@ -58,19 +63,36 @@
       "three_arm_vectors": {
         "turns": 239,
         "json": 395,
-        "codec": 77
+        "codec": 77,
+        "audit": 35
       },
       "three_arm_groups": [
-        237,
-        237,
-        237
+        249,
+        249,
+        248
       ],
       "echo_app_vectors": 8,
-      "three_arm_total": 735,
-      "wasm_vectors": 719,
+      "three_arm_total": 771,
+      "wasm_vectors": 754,
       "incremental_sessions": 223,
       "incremental_steps": 2492,
       "native_codec_cases": 6697,
+      "mutation_samples": {
+        "equivalent": 0,
+        "initially_refused": 95,
+        "later_refused": 25,
+        "latest_files": [
+          "checkpoint.lsrk",
+          "serde.lsrk",
+          "text.lsrk"
+        ],
+        "manifest_sha256": "8a38e8b2a6fa2f6b1d6abf5fd2b89c1a4a81397243b744743fb8dbe3c8450e2f",
+        "retained_files": 18,
+        "seeded": 120,
+        "timed_out": 0
+      },
+      "unicode_scalars": 1112064,
+      "unicode_whitespace": 25,
       "generated_inputs": {
         "session2": {
           "accepted": 751971,
@@ -128,8 +150,8 @@
           "seed": "f46e17a325c0918d"
         },
         "16": {
-          "accepted": 451929,
-          "refused": 548071,
+          "accepted": 452036,
+          "refused": 547964,
           "seed": "f46e17a325c0918d"
         },
         "17": {
@@ -162,7 +184,7 @@
       "loan_checks": "33598 refusals and 16 exact-capacity retries matched",
       "explorer": "matched 7589 states 45652 transitions and 10 seeded 80-step walks twice",
       "refused_mutations": {
-        "wasm": 37,
+        "wasm": 41,
         "typed_wasm": 4,
         "verdict": 1,
         "explorer": 48
@@ -172,6 +194,8 @@
       "commands": [
         "cap",
         "protocol",
+        "adapter/growth",
+        "adapter/methods",
         "diff -u reference-protocol.log integrated-protocol.log",
         "python3 oracle/adapter/skip.py",
         "bash oracle/adapter/run.sh",
@@ -179,7 +203,55 @@
         "cargo test --release --offline --locked -p exact-model -- --test-threads=1 --nocapture",
         "cargo test --release --offline --locked -p exact-explore"
       ],
-      "protocol_comparisons": 1303,
+      "methods": [
+        "Fixture::from_id",
+        "Fixture::setup",
+        "Fixture::model",
+        "Fixture::initial",
+        "Fixture::durable_keys",
+        "Fixture::laws",
+        "Fixture::propose",
+        "Reads::get",
+        "Verdict::delivered",
+        "Verdict::fix",
+        "InstanceKey::child",
+        "InstanceKey::owner_key",
+        "InstanceKey::create_command",
+        "InstanceKey::reload_compatible",
+        "InstanceKey::reload_compatible_with_slots",
+        "Capability::class",
+        "CapabilityInfo::class",
+        "Model::new",
+        "Model::observe",
+        "Model::records",
+        "Model::state_key",
+        "Model::capability",
+        "Model::deliver",
+        "Model::step",
+        "Model::into_durable",
+        "Model::from_durable",
+        "Command::from_text",
+        "Command::to_text",
+        "Schedule::from_text",
+        "Schedule::to_text",
+        "DurableState::from_text",
+        "DurableState::to_text",
+        "trace_text",
+        "request_text",
+        "parse_trace",
+        "parse_requests"
+      ],
+      "method_skips_refused": 36,
+      "method_replays_refused": 36,
+      "original_bodies_refused": [
+        "AF1 Verdict::delivered",
+        "AF2 Fixture::from_id"
+      ],
+      "padded_session_loans": [
+        8388608,
+        16777216
+      ],
+      "protocol_comparisons": 1315,
       "skipped_operations_refused": [
         "model_delivered",
         "model_encode/1",

@@ -627,3 +627,24 @@ One more was distinguishable with two sparse native tables of up to
 requiring the whole mapping to be resident. The nine equivalent
 edits are explained in mutation-survivors.tsv. All 61 regression
 positions and twelve directed edits failed on changed answers.
+
+### Integration relative to stock Rust
+
+[observed] The full check exited zero. The three assigned suites and
+private tests passed. Of 90 assigned cases, 86 reach K in the adapter.
+The independent range case and three runner cases use the additional
+range and script replays. The two wider adapter runs exited 101.
+
+| Suite | Pass | Fail | Ignored | K returns | Failures reproduced on stock |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| exact-static-web | 1,038 | 46 | 250 | 3,829,065 | 46 |
+| exact-web-routes-check | 85 | 6 | 21 | 93,837 | 6 |
+
+[observed] The stock reruns selected the failing names only. The test
+targets, names and panic sites matched exactly. The earlier failure
+of every_mechanism_and_pair_publishes did not recur. Its cause remains
+unknown. The stock-relative integration gate supports rung 3 for the
+nine assigned rows. It cannot establish a clean run of all web tests,
+prove the failures have identical causes or measure the cost of the
+whole web port. The 42-group assembly still has the ten conflicts
+listed in NOTES.md even after removing controls.

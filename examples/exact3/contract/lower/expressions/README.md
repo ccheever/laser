@@ -40,7 +40,9 @@ nor an end-to-end K entry job is part of this group.
 The expression visitor calls K for command arguments, field overrides,
 operand and expansion limits, motion and sharing eligibility, loads,
 literals, binary steps, call and result selection, status, templates, sort
-direction and ternary control. Closed evaluator trees give the entire body
+direction and ternary control. Unary instructions, shared derives, local
+reads, field access, calls, status reads and templates use K fragments.
+Closed evaluator trees give the entire body
 to K, including patching, Return and admission. Open typed expressions,
 actions and static derives lend the unfinished writer. K resolves their
 patches and interns the result in the same projected builder pool. A failed K assembly never falls back to Rust. The remaining checked
@@ -102,9 +104,19 @@ Two further public runs replace the offset returned by each complete
 body path after the real K call. A missing trace alone cannot pass
 a negative check. See AUDIT-RESPONSE.md.
 
-The handwritten adapter is 2,162 lines under oracle/adapter. The check
-script and top-level oracle source and tests total 3,209 lines, excluding
-data and generated files. Neither count contributes ported lines.
+The per-input control records each binding's calls between public
+outputs. For each record and binding it replaces only those calls,
+then compares the output with stock Rust. The four columns of
+oracle/adapter/case-probes.tsv give the one-based record, binding, call
+count and observed change. A 1 means the first bypass changed an answer
+or failed. A 2 means the second substitution did. A 0 means neither had
+a visible effect. These rows verify routing only. The sequence and
+change results must match the committed matrix. An isolated faulty
+executable intentionally ignores K only on share and uses Rust for
+those answers. The check must distinguish it on each share record.
+
+The handwritten adapter and the Rust, Python, JavaScript and K test
+sources under oracle are excluded from the ported lines.
 
 ## Running the checks
 
@@ -126,15 +138,21 @@ and review its diff against `oracle/vectors.tsv` before updating the TSV.
 Run `./check.sh replay` for native, sanitizer and Pilot tests without Rust.
 Run `./check.sh k-only` to include the release library, Lean and Wasm with
 RUST_TREE unset. Both modes use the committed K and vectors directly.
-`./check.sh mutate` runs four edits with seed 1243 and 40 default edits
-on visits.lsrk with the native release library and the full service test list.
-In that scratch copy, four reserved test generations
-simulate a refused allocation, lookup miss, failed cleanup and incomplete
-cleanup. The ordinary build uses unmodified shared modules. The sweep
-checks hashes before retaining prior results for the
-eleven unchanged files from oracle/prior-mutations.json. Use the modes
-`shapes`, `static`, `assertions`, `statements` or `tagged` to rerun one
-of those focused samples. See mutation-survivors.tsv for the equivalent
-edits. `./check.sh core` omits integration and sampled mutations.
+The full check validates the mutation manifest and runs the twelve
+targeted faults. Run `./check.sh mutate` to refresh stale samples in
+`samples/prior-mutations.json`. Review the edits and equivalences, then
+copy the result to `oracle/prior-mutations.json`. A stale manifest fails
+the full check. The manifest pins the compiler, sources, shared modules,
+vendor copies, vectors and mutation scripts. Equal inputs reuse the
+stored samples. Each implementation has a four-edit seed 1243 sample
+and a 40-edit seed 1 sample. Two kmutate jobs run at most. A fast K
+runner executes each file's reachable tests. Survivors run the full
+K tests in the same mutated copy. For visits.lsrk the scratch service
+cases simulate a refused allocation, lookup miss, failed cleanup and
+incomplete cleanup. Ordinary builds use unmodified shared modules.
+See mutation-survivors.tsv for the equivalent edits. The modes
+`shapes`, `static`, `assertions`, `statements` and `tagged` restrict
+refresh to a single file. `./check.sh core` omits integration and
+sampled mutations.
 `./check.sh bench` prints seven alternating pairs for playSound.
 See research.md for interpretation and NOTES.md for remaining interfaces.

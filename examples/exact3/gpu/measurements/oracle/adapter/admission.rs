@@ -10,30 +10,84 @@ struct Output {
     reasons: Vec<u8>,
     report: String,
 }
-// Page boundaries may cut UTF-8 or a record name. K retains the necessary
-// lookahead and drops ignored rows before taking the random-access loan.
-fn record_bytes(record: &str) -> std::borrow::Cow<'_, [u8]> {
-    const PAGE: usize = 65536;
-    let mut bytes = record.as_bytes();
-    if bytes.len() <= PAGE {
+const PAGE: usize = 65536;
+fn line_bytes(line: &str) -> std::borrow::Cow<'_, [u8]> {
+    let bytes = line.as_bytes();
+    if u32::try_from(bytes.len()).is_ok() {
         return bytes.into();
     }
-    let mut kept = Vec::new();
-    let mut buf = vec![0; PAGE];
-    let mut state = 0;
-    while !bytes.is_empty() {
-        let n = bytes.len().min(PAGE);
-        let page = gm_page(&bytes[..n], state, n == bytes.len(), &mut buf[..n]).unwrap();
-        assert!(page.consumed > 0);
-        frame_bar::check_loan(kept.len(), page.written as usize, 0);
-        kept.extend_from_slice(&buf[..page.written as usize]);
-        bytes = &bytes[page.consumed as usize..];
-        state = page.state;
+    reduce_line(bytes)
+}
+fn reduce_line(bytes: &[u8]) -> std::borrow::Cow<'_, [u8]> {
+    match gm_route(&bytes[..PAGE.min(bytes.len())]).unwrap() {
+        1 => b"#".as_slice().into(),
+        2 => {
+            let mut compact = Vec::new();
+            let mut buf = vec![0; PAGE];
+            let mut state = 0;
+            for part in bytes.chunks(PAGE) {
+                let p = gm_decimal_page(part, state, &mut buf).unwrap();
+                state = p.state;
+                let next = compact.len().checked_add(p.written as usize).unwrap();
+                u32::try_from(next).expect("irreducible field exceeds a K slice");
+                compact.extend_from_slice(&buf[..p.written as usize]);
+            }
+            compact.into()
+        }
+        n if n >= 3 => bytes[..(n - 3) as usize].into(),
+        _ => bytes.into(),
     }
-    kept.into()
+}
+fn streamed(record: &str, mode: u32) -> Output {
+    let mut evidence = frame_bar::Evidence::default();
+    let mut v = [0; 102];
+    let mut rest = record;
+    while !rest.is_empty() {
+        let mut offset = 0;
+        let (end, next) = loop {
+            let bytes = rest.as_bytes();
+            let part = &bytes[offset..][..PAGE.min(bytes.len() - offset)];
+            let previous = if offset == 0 { 0 } else { bytes[offset - 1] };
+            let split = gm_break(part, previous).unwrap();
+            let n = usize::try_from(split & u64::from(u32::MAX)).unwrap();
+            offset += n;
+            if n < part.len() {
+                break (offset - usize::try_from(split >> 32).unwrap(), offset + 1);
+            }
+            if offset == bytes.len() {
+                break (offset, offset);
+            }
+        };
+        let bytes = line_bytes(&rest[..end]);
+        rest = &rest[next..];
+        if !evidence.ingest(&bytes) && gm_time_row(&bytes, &mut v).unwrap() != 0 {
+            panic!("{}", text(|d| gm_time_error(&bytes, cfg!(gm_checked), d)));
+        }
+    }
+    gm_time_pairs(&mut v).unwrap();
+    let mut words = [0; 36];
+    let mut reasons = Vec::new();
+    if mode == 2 || mode == 5 {
+        for (slot, entry) in words.chunks_exact_mut(6).enumerate() {
+            reasons.extend_from_slice(evidence.result(slot, entry).as_bytes());
+        }
+    }
+    let mut d = vec![0; 2048];
+    loop {
+        let mut answer = v;
+        let n = gm_publish(mode, &mut answer, &words, &reasons, &mut d).unwrap();
+        if n == u64::from(u32::MAX) {
+            grow(&mut d);
+            continue;
+        }
+        return output(n, d, answer, words, reasons);
+    }
 }
 fn admit(record: &str, mode: u32) -> Output {
-    let source = record_bytes(record);
+    if record.len() > PAGE {
+        return streamed(record, mode);
+    }
+    let source = record.as_bytes();
     let mut v = [0; 102];
     let mut words = [0; 36];
     let mut reasons = vec![0; 2048];
@@ -54,21 +108,24 @@ fn admit(record: &str, mode: u32) -> Output {
             grow(&mut reasons);
             continue;
         }
-        // gm_admit packs a one-bit panic flag above the report length.
-        let len = usize::try_from(n & u64::from(u32::MAX)).unwrap();
-        assert!(n >> 32 <= 1 && len <= d.len());
-        d.truncate(len);
-        let report = String::from_utf8(d).unwrap();
-        if n >> 32 != 0 {
-            panic!("{}", report)
-        }
-        return Output {
-            v,
-            words,
-            reasons,
-            report,
-        };
+        return output(n, d, v, words, reasons);
     }
+}
+fn output(n: u64, mut d: Vec<u8>, v: [u64; 102], words: [u64; 36], reasons: Vec<u8>) -> Output {
+    // gm_admit packs a one-bit panic flag above the report length.
+    let len = usize::try_from(n & u64::from(u32::MAX)).unwrap();
+    assert!(n >> 32 <= 1 && len <= d.len());
+    d.truncate(len);
+    let report = String::from_utf8(d).unwrap();
+    if n >> 32 != 0 {
+        panic!("{}", report)
+    }
+    return Output {
+        v,
+        words,
+        reasons,
+        report,
+    };
 }
 fn lines(s: &str) -> Vec<String> {
     s.lines().map(str::to_owned).collect()

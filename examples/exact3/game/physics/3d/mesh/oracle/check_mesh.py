@@ -146,9 +146,8 @@ def main():
         from mesh_bench import bench
         return bench()
     if sys.argv[1:]==["sweep"]:
-        from sweep import sweep,paths,record
-        for path in paths: sweep(path)
-        return record()
+        from audit import audit
+        return audit(update=True)
     body=library(groups=("mesh",))
     probes_body=library(extra=(oracle/"features.lsrk").read_text(),groups=("mesh",))
     if sys.argv[1:]==["cases"]:
@@ -183,18 +182,24 @@ def main():
     payload=codec_vectors(build,rust,run)
     assert payload==codec.read_text()
     evidence["codec_sha256"]=hashlib.sha256(payload.encode()).hexdigest()
+    Path("mesh/verification.json").write_text(json.dumps(dict(evidence,mode="verify"),indent=2)+"\n")
     if sys.argv[1:]==["verify"]:
-        evidence["mode"]="verify"
-        Path("mesh/verification.json").write_text(json.dumps(evidence,indent=2)+"\n")
         return
     mutations(probes_body,False)
     from contacts import parity
-    from full import execute,sha
+    from full import compile_join,compare,suites,sha
+    from transport import verify,generated as check_stream
+    from audit import audit
     from controls import compile_observers,check
+    verify()
     parity()
-    report=execute()
+    compile_join()
+    check_stream()
+    assert evidence["stream_generated"]==evidence["generated"]
+    report=compare(suites(False),suites(True))
     compile_observers()
     check()
+    audit()
     evidence["integration_sha256"]=sha(Path("mesh/integration.json"))
     evidence["integrated"]={name:row["totals"] for name,row in report["adapted"].items() if name!="recorded"}
     evidence["failures"]=[name for name,_ in report["adapted"]["3d"]["failures"]]
@@ -202,10 +207,11 @@ def main():
     for side,cmds in evidence["integration_commands"].items():
         for name,row in report[side].items():
             if name!="recorded":cmds.extend(row["commands"])
+    evidence["stock_failures"]=[name for name,_ in report["stock"]["3d"]["failures"]]
+    assert sorted(evidence["failures"])==sorted(evidence["stock_failures"])
     Path("mesh/evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     if evidence["failures"]:
-        print("Integration matches stock, but the full crate suite failed.", flush=True)
-        raise SystemExit(1)
+        print("Matched stock failures. No new failures.",evidence["failures"],flush=True)
 
 
 def mutations(probes_body,force):

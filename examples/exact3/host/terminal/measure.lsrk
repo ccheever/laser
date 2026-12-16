@@ -132,13 +132,23 @@ fn term_measure_break(prev,cls: u32,odd,linked,joined,consonant,pict,paragraph: 
 @export_abi
 pub fn term_measure_boundaries(text: Slice[u8],paragraph: bool,edit ends: Slice[u32]) -> u32:
 	facets fuel
+	var state: FixedArray[u32,6]=fixed_new()
+	return term_measure_scan(text:,paragraph:,finish: true,edit state: state.as_mut_slice(),edit ends:)
+
+// Each input ends on a UTF-8 boundary. A break at the first scalar
+// closes the cluster begun in an earlier loan, at local offset zero.
+@export_abi
+pub fn term_measure_scan(text: Slice[u8],paragraph,finish: bool,edit state: Slice[u32],edit ends: Slice[u32]) -> u32:
+	facets fuel
+	if state.len!=6: return 0xffffffff
 	var at: u32=0
 	var n: u32=0
-	var prev: u32=TT_GCB_Other
-	var odd=false
-	var linked=false
-	var emoji=false
-	var joined=false
+	var prev=state[0]
+	var odd=state[1]!=0
+	var linked=state[2]!=0
+	var emoji=state[3]!=0
+	var joined=state[4]!=0
+	var have=state[5]!=0
 	while at<text.len:
 		let scalar=base_scalar(s: text,at:)
 		let cp=as_u32(scalar)
@@ -146,7 +156,7 @@ pub fn term_measure_boundaries(text: Slice[u8],paragraph: bool,edit ends: Slice[
 		let cls=tt_grapheme_break_class(cp)
 		let indic=tt_indic_conjunct_break(cp)
 		let pict=tt_is_extended_pictographic(cp)
-		if at!=0 and term_measure_break(prev:,cls:,odd:,linked:,joined:,consonant: indic==TT_INCB_Consonant,pict:,paragraph:):
+		if have and term_measure_break(prev:,cls:,odd:,linked:,joined:,consonant: indic==TT_INCB_Consonant,pict:,paragraph:):
 			if n>=ends.len: return 0xfffffffe
 			ends[n]=at
 			n+=1
@@ -154,9 +164,21 @@ pub fn term_measure_boundaries(text: Slice[u8],paragraph: bool,edit ends: Slice[
 		linked=indic==TT_INCB_Linker or (linked and indic==TT_INCB_Extend)
 		joined=emoji and cls==TT_GCB_ZWJ
 		emoji=pict or (emoji and cls==TT_GCB_Extend)
+		have=true
 		prev=cls
 		at=as_u32(scalar>>32)
-	if at==0: return 0
+	state[0]=prev
+	state[1]=0
+	state[2]=0
+	state[3]=0
+	state[4]=0
+	state[5]=0
+	if odd: state[1]=1
+	if linked: state[2]=1
+	if emoji: state[3]=1
+	if joined: state[4]=1
+	if have: state[5]=1
+	if not finish or not have: return n
 	if n>=ends.len: return 0xfffffffe
 	ends[n]=at
 	return n+1
@@ -178,19 +200,36 @@ fn term_width_class(cp: u32) -> u32:
 @export_abi
 pub fn term_measure_natural(text: Slice[u8]) -> u64:
 	facets fuel
+	var carry: FixedArray[u64,4]=fixed_new()
+	return term_measure_part(text:,natural: true,edit carry: carry.as_mut_slice())
+
+// Fold scalar-aligned pieces of one cluster right to left. Preserve the
+// presentation state across every loan, including a split ZWJ sequence.
+@export_abi
+pub fn term_measure_part(text: Slice[u8],natural: bool,edit carry: Slice[u64]) -> u64:
+	facets fuel
+	if carry.len!=4 or carry[1]>=as_u64(TERM_WIDTH_COUNT): return 0xffffffffffffffff
 	var p=text.len
-	var state: u32=0
-	var total: u64=0
+	var state=as_u32(carry[1])
+	var total=carry[0]
 	while p>0:
 		let end=p
 		p=p-1
 		while p>0 and (text[p]&192)==128: p=p-1
 		let cp=base_scalar(s: text,at: p)
 		if as_u32(cp)==0xffffffff or as_u32(cp>>32)!=end: return 0xffffffffffffffff
+		if not natural:
+			if base_control(as_u32(cp)): carry[2]=1
+			if as_u32(cp)>=0x1f300: carry[3]=1
 		let group=term_width_class(as_u32(cp))
 		let at=(group*TERM_WIDTH_COUNT+state)*2
 		total=(total+%as_u64(TERM_WIDTH_STATES[at]))-%1
 		state=as_u32(TERM_WIDTH_STATES[at+1])
+	carry[0]=total
+	carry[1]=as_u64(state)
+	if natural: return total
+	if carry[2]!=0: return 0
+	if total>=2 or (total==0 and carry[3]!=0): return 2
 	return total
 
 // White space: normal, pre, pre-wrap, nowrap. Offer: max, min,
@@ -221,3 +260,101 @@ pub fn term_measure_glyph(text: Slice[u8]) -> u32:
 	facets fuel
 	if text.len==1 and text[0]==9: return 260
 	return term_measure_cluster_cols(text)
+
+// Input triples carry the absolute byte end, column width and first byte
+// of each cluster. A single batch can close two rows at one soft break.
+// State: start, ink end, ink columns, current columns, break position,
+// saved ink end, saved ink columns, columns at break, position, wrapped.
+@export_abi
+pub fn term_measure_flow(parts: Slice[u64],max_cols: u64,wrap,preserve,finish: bool,edit state: Slice[u64],edit dst: Slice[u64]) -> u32:
+	facets fuel
+	let bad: u32=0xffffffff
+	if state.len!=10 or parts.len%3!=0: return bad
+	var limit=max_cols
+	if limit==0: limit=1
+	if not wrap: limit=0xffffffffffffffff
+	let trim=wrap and not preserve
+	var n: u32=0
+	for i in 0..<(parts.len/3):
+		let pos=state[8]
+		let end=parts[3*i]
+		let size=parts[3*i+1]
+		let b=parts[3*i+2]
+		if end<=pos or size>4 or b>255: return bad
+		state[8]=end
+		if b==10:
+			if state[9]==0 or state[3]!=0:
+				if dst.len-n<3: return bad
+				for j in 0..<3: dst[n+j]=state[j]
+				n+=3
+			state[0]=end
+			state[1]=end
+			state[2]=0
+			state[3]=0
+			state[4]=0
+			state[9]=0
+			continue
+		if size==0: continue
+		let space=b==32 and end-pos==1
+		// Restore a word carried past the last saved space. The suffix
+		// has no further eligible breaks, so no rescan is necessary.
+		if state[4]!=0 and (state[3]>limit or size>limit-state[3]):
+			if dst.len-n<3 or state[7]>state[3]: return bad
+			dst[n]=state[0]
+			dst[n+1]=state[5]
+			dst[n+2]=state[6]
+			n+=3
+			state[0]=state[4]
+			state[3]-=state[7]
+			state[2]=state[3]
+			if state[3]==0: state[1]=state[0]
+			state[4]=0
+			state[9]=1
+		if state[3]>0 and (state[3]>limit or size>limit-state[3]):
+			if dst.len-n<3: return bad
+			for j in 0..<3: dst[n+j]=state[j]
+			n+=3
+			state[0]=pos
+			state[1]=pos
+			state[2]=0
+			state[3]=0
+			state[9]=1
+		if trim and state[9]!=0 and state[3]==0 and space:
+			state[0]=end
+			continue
+		state[3]+=size
+		if not trim or not space:
+			state[1]=end
+			state[2]=state[3]
+		if space and (not trim or state[3]>1):
+			state[4]=end
+			state[5]=state[1]
+			state[6]=state[2]
+			state[7]=state[3]
+	if finish and (state[9]==0 or state[3]!=0):
+		if dst.len-n<3: return bad
+		for j in 0..<3: dst[n+j]=state[j]
+		n+=3
+	return n/3
+
+// Preserve a sticky low bit before rounding very large counts to f32.
+fn term_count_float(x: u64) -> f32:
+	if x<0x20000000000000: return f64_to_f32(i64_to_f64(as_i64(x)))
+	var top=x>>12
+	if (x&4095)!=0: top=top|1
+	return f64_to_f32(i64_to_f64(as_i64(top))*4096.0)
+
+@export_abi
+pub fn term_measure_totals(widths: Slice[u64],edit totals: Slice[u64],edit dims: Slice[f32]) -> bool:
+	facets fuel
+	if totals.len!=2 or dims.len<3: return false
+	if totals[1]>0xffffffffffffffff-as_u64(widths.len): return false
+	for i in 0..<widths.len:
+		if widths[i]>totals[0]: totals[0]=widths[i]
+	totals[1]+=as_u64(widths.len)
+	let column: f32=TERM_COLUMN
+	let row: f32=TERM_ROW
+	dims[0]=term_count_float(totals[0])*column
+	dims[1]=term_count_float(totals[1])*row
+	dims[2]=row
+	return true

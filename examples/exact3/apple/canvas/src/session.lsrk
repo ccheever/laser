@@ -118,3 +118,25 @@ pub fn apple_canvas_field_edit_queued(node, generation: u32) -> u64:
 @export_abi
 pub fn apple_canvas_drawing_only(whole, only: bool) -> bool:
 	return not whole and only
+
+// The plan owns the surface names. Select only Canvas rows for a name
+// loan, stopping on the first rejected registration. A positive cursor
+// is one past the requested node. Zero starts the walk or completes it.
+@export_abi
+pub fn apple_canvas_surfaces(kinds: Slice[u8], canvas: u8, after: u32, names: Slice[AppleSpan], text, name: Slice[u8], has_undrawn: bool) -> i64:
+	facets fuel
+	if after>kinds.len: return -2
+	if after!=0:
+		if kinds[after-1]!=canvas: return -2
+		if not apple_canvas_registered(names:, text:, name:, has_undrawn:): return -1
+	for i in after..<kinds.len:
+		if kinds[i]==canvas: return as_i64(i)+1
+	return 0
+
+// DrawCarrier checks the complete batch before delivery. Keep the
+// staged commands private. No projected records cross this boundary.
+@export_abi
+pub fn apple_canvas_preflight(bytes: Slice[u8], lengths: Slice[u32], edit error: Slice[u8]) -> i64:
+	facets fuel
+	var commands: Arena[AppleDrawCommand]=arena_new(0)
+	return apple_canvas_stage(bytes:, lengths:, edit commands:, edit error:)

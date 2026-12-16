@@ -135,4 +135,72 @@ pub fn observe() {
             map.peak()
         );
     }
+    for peak in [0_u32, 1, 3, 4, 5, 8, 9, 16, 17, 32, 33, 64, 65] {
+        for held in 0..=peak {
+            for retain in [false, true] {
+                let mut map = PreparedMap::default();
+                for key in 0..peak {
+                    map.insert(1, key, key);
+                }
+                map.commit(1);
+                map.settle();
+                map.take_replayed();
+                for key in held..peak {
+                    map.remove(2, &key);
+                }
+                map.contract(2, retain);
+                assert_eq!(map.len(), peak as usize);
+                assert_eq!(map.planned_len(2), held as usize);
+                let changed = map.peak() != peak as usize;
+                println!("idxcontract,{peak},{held},{},{},{}", retain as u32, map.peak(), changed as u32);
+                map.commit(2);
+                map.settle();
+                assert!(map.keys().copied().eq(0..held));
+            }
+        }
+    }
+    // A failed removal counts as an edit. Starting a new epoch resets
+    // the arrival gate even after abandoning an unpublished batch.
+    for inserts in 0..=5_u32 {
+        for removes in 0..=5_u32 {
+            let mut map = Indexed::<u32, u32>::new();
+            map.prepare();
+            for id in 0..inserts {
+                assert_eq!(map.prepare_insert(id), id as usize);
+            }
+            for id in 0..removes {
+                assert_eq!(map.prepare_remove(&(100 + id)), None);
+            }
+            // This single-threaded observer records the refusal payload below.
+            // Keep the default hook's path and thread ID out of the CSV.
+            let hook = std::panic::take_hook();
+            std::panic::set_hook(Box::new(|_| {}));
+            let check = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                map.locate_arrivals(0, [].iter(), |_, _, _, _, _| unreachable!());
+            }));
+            std::panic::set_hook(hook);
+            if let Err(payload) = &check {
+                assert_eq!(payload.downcast_ref::<&str>().copied(),
+                           Some("locate arrivals before individual edits"));
+            }
+            map.settle();
+            assert_eq!(map.len(), 0);
+            map.prepare();
+            let mut rows = Vec::new();
+            let keys = [16, 17, 18];
+            map.locate_arrivals(keys.len(), keys.iter(), |k, slot, equal, _, _| {
+                assert!(!equal);
+                rows.push((slot, *k));
+            });
+            let next = map.prepare_insert(19);
+            for (slot, key) in rows {
+                map.publish_insert(slot, key);
+            }
+            map.publish_insert(next, 19);
+            map.publish();
+            map.settle();
+            assert!(map.keys().copied().eq(16..20));
+            println!("idxedits,{inserts},{removes},{},{next},{}", check.is_ok() as u32, map.len());
+        }
+    }
 }

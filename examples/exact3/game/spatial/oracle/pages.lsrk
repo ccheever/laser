@@ -1,0 +1,57 @@
+pub fn test_space_paged_graph() -> u32:
+	facets no_gc
+	let addr=game_space_page_address(id: 0xffffffff)
+	if addr.at!=65535 or addr.count!=65535: return 1
+	let split=game_space_page_address(id: 65536)
+	if split.at!=1 or split.count!=0: return 2
+	var rows: FixedArray[u32, 24]=fixed_new()
+	var hits: FixedArray[u64, 3]=fixed_new()
+	let z=game_space_zero()
+	let m=SpacePoint3(x: 1.0, y: 2.0, z: 3.0)
+	let p=SpaceBox3(lo: z, hi: z)
+	let edge=SpaceBox3(lo: m, hi: m)
+	let bad=SpaceBox3(lo: m, hi: z)
+	let inf=SpacePoint3(x: f32_from_bits(0x7f800000), y: 0.0, z: 0.0)
+	if game_space_page_set(edit row: rows.as_mut_slice(), generation: 5, b: p, margin: m, erase: false)!=1: return 3
+	let b=game_space_page_box(row: rows.as_slice())
+	if b.lo.x!=-1.0 or b.lo.y!=-2.0 or b.lo.z!=-3.0 or b.hi.x!=1.0 or b.hi.y!=2.0 or b.hi.z!=3.0: return 4
+	if game_space_page_set(edit row: rows.as_mut_slice(), generation: 5, b: edge, margin: inf, erase: false)!=0: return 5
+	if game_space_page_set(edit row: rows.as_mut_slice(), generation: 6, b: edge, margin: inf, erase: false)!=4: return 6
+	if game_space_page_set(edit row: rows.as_mut_slice(), generation: 6, b: bad, margin: z, erase: false)!=3: return 7
+	if game_space_page_set(edit row: rows.as_mut_slice(), generation: 5, b: p, margin: b.lo, erase: false)!=3: return 8
+	if game_space_page_set(edit row: rows.as_mut_slice().tail_mut(16), generation: 7, b: edge, margin: z, erase: false)!=1: return 9
+	if game_space_page_scan(rows: rows.as_slice(), page: 1, b: edge, except: 0x100000000, edit hits: hits.as_mut_slice())!=2: return 10
+	if hits[0]!=0x1000000000005 or hits[1]!=0x1000200000007: return 11
+	if game_space_page_scan(rows: rows.as_slice(), page: 1, b: edge, except: 65536, edit hits: hits.as_mut_slice())!=1 or hits[0]!=0x1000200000007: return 12
+	if game_space_page_set(edit row: rows.as_mut_slice(), generation: 6, b: edge, margin: z, erase: false)!=1: return 13
+	if game_space_page_scan(rows: rows.as_slice(), page: 0, b: p, except: 1, edit hits: hits.as_mut_slice())!=0: return 14
+	if game_space_page_set(edit row: rows.as_mut_slice(), generation: 0, b: p, margin: z, erase: true)!=0 or rows[0]!=0: return 15
+	var edges: FixedArray[u32, 3]=fixed_new()
+	edges[0]=4
+	edges[1]=2
+	if game_space_page_edge(edit edges: edges.as_mut_slice(), id: 7, add: true)!=3 or edges[2]!=7: return 16
+	if game_space_page_edge(edit edges: edges.as_mut_slice(), id: 2, add: false)!=2 or edges[0]!=4 or edges[1]!=7: return 17
+	var old: FixedArray[u32, 42]=fixed_new()
+	old[14]=1
+	old[25]=0xffffffff
+	let s=game_space_page_source(rows: old.as_slice(), first: 0)
+	if s.at!=1 or s.count!=0xffffffff or game_space_page_source(rows: old.as_slice(), first: 2).at!=3: return 18
+	return 0
+
+pub fn test_space_page_refit() -> bool:
+	facets no_gc
+	var row: FixedArray[u32, 8]=fixed_new()
+	let z=game_space_zero()
+	let p=SpaceBox3(lo: z, hi: z)
+	let x=SpacePoint3(x: -1.0, y: 0.0, z: 0.0)
+	let y=SpacePoint3(x: 0.0, y: -1.0, z: 0.0)
+	let w=SpacePoint3(x: 0.0, y: 0.0, z: -1.0)
+	if game_space_page_set(edit row: row.as_mut_slice(), generation: 1, b: p, margin: x, erase: false)!=3: return false
+	if game_space_page_set(edit row: row.as_mut_slice(), generation: 1, b: p, margin: y, erase: false)!=3: return false
+	if game_space_page_set(edit row: row.as_mut_slice(), generation: 1, b: p, margin: w, erase: false)!=3: return false
+	if game_space_page_set(edit row: row.as_mut_slice(), generation: 1, b: p, margin: z, erase: false)!=1: return false
+	let q=SpaceBox3(lo: x, hi: z)
+	if game_space_page_set(edit row: row.as_mut_slice(), generation: 1, b: q, margin: z, erase: false)!=1: return false
+	let huge=SpacePoint3(x: f32_from_bits(0x7f7fffff), y: 0.0, z: 0.0)
+	let overflow=SpaceBox3(lo: z, hi: huge)
+	return game_space_page_set(edit row: row.as_mut_slice(), generation: 1, b: overflow, margin: huge, erase: false)==4 and game_space_page_box(row: row.as_slice()).lo.x==-1.0

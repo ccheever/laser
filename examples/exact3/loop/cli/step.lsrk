@@ -1,0 +1,62 @@
+// No resource survives an individual request. The caller keeps completed
+// values (including paths) in its invocation table until status leaves 4.
+@export_abi
+pub fn lo_cli_step(action, operation: u32, input: Slice[u8], edit state: Slice[u64], edit bytes: Slice[u8], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len<16: return 0
+	if action==2: return lo_cli_stop(edit state:, status: 2, code: 0)
+	if action==0:
+		for i in 0..<state.len:
+			state[i]=0
+		state[14]=as_u64(bytes.len)
+	else:
+		if action!=1 or state[0]==0 or reply.len!=6: return 0
+		if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return 0
+		if reply[2]!=0: return lo_cli_stop(edit state:, status: 1, code: as_u32(reply[2]))
+	if operation==2:
+		if state.len<36: return lo_cli_stop(edit state:, status: 3, code: 0)
+		return lo_cli_measure(input:, edit state:, reply:)
+	if operation==3:
+		if input.len!=24 or state.len<17: return lo_cli_stop(edit state:, status: 1, code: 15)
+		if action==0:
+			let margin=lo_cli_margin(present: input.read_u64_le(0)!=0, requested: input.read_u64_le(8), configured: input.read_u64_le(16))
+			if margin==0: return lo_cli_stop(edit state:, status: 1, code: 20)
+			state[16]=margin
+			return lo_cli_request(edit state:, op: 20, tag: 26, span: 0)
+		return lo_cli_stop(edit state:, status: 0, code: 0)
+	if operation!=1 and operation!=5: return lo_cli_stop(edit state:, status: 1, code: 15)
+	if action==0:
+		var need: u64=42
+		for i in 0..<input.len:
+			if input[i]==0: need+=1
+		if need>as_u64(state.len):
+			state[6]=need
+			return lo_cli_stop(edit state:, status: 3, code: 0)
+		for i in 23..<34:
+			state[i]=LO_CLI_EMPTY
+		let code=lo_cli_start(input:, edit state:)
+		if code!=0: return lo_cli_stop(edit state:, status: 1, code:)
+		if operation==5:
+			state[16]=1
+			return lo_cli_request(edit state:, op: 17, tag: 0, span: 0)
+	else:
+		if state.len<42: return lo_cli_stop(edit state:, status: 1, code: 15)
+		if state[16]==4: return lo_cli_stop(edit state:, status: 0, code: 0)
+		if state[16]==3:
+			if reply[1]>2: return lo_cli_stop(edit state:, status: 1, code: 15)
+			if state[36]!=0: return lo_cli_stop(edit state:, status: 1, code: 11)
+			state[35]=reply[1]
+			state[36]=1
+	let result=lo_cli_options(input:, edit state:)
+	let value=state[41]
+	if result==32:
+		state[16]=2
+		return lo_cli_request(edit state:, op: 3, tag: 0, span: value)
+	if result==33:
+		state[16]=3
+		return lo_cli_request(edit state:, op: 20, tag: 12, span: value)
+	if result!=0: return lo_cli_stop(edit state:, status: 1, code: result)
+	if operation==1: return lo_cli_stop(edit state:, status: 0, code: 0)
+	state[16]=4
+	let tag=as_u32(state[17])
+	return lo_cli_request(edit state:, op: 20, tag:, span: 0)

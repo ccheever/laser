@@ -157,6 +157,13 @@ pub fn test_list_order() -> bool:
 	if gdr_component(rows: rows.as_slice(), at: 4).index!=1: return false
 	if gdr_component(rows: rows.as_slice(), at: 5).id!=8: return false
 	if gdr_component(rows: rows.as_slice(), at: 6).code!=1: return false
+	// Distinct earlier looks count once each, including the one also
+	// spelled in a lower section. A track for the first is a duplicate.
+	rows[0]=GdrEntry(path: 2, section: 0, short_id: 9, named_id: 8)
+	rows[1]=GdrEntry(path: 1, section: 4, short_id: 9, named_id: 8)
+	rows[2]=GdrEntry(path: 2, section: 4, short_id: 9, named_id: 8)
+	rows[3]=GdrEntry(path: 3, section: 4, short_id: 9, named_id: 8)
+	if gdr_component(rows: rows.as_slice(), at: 3).index!=2: return false
 	return true
 
 pub fn test_qualified_errors() -> bool:
@@ -165,3 +172,36 @@ pub fn test_qualified_errors() -> bool:
 	if gdr_qualified(prefix: b"a", name: b"\xff", edit dst: dst.as_mut_slice())!=0: return false
 	if gdr_qualified(prefix: b"a", name: b"b", edit dst: dst.as_mut_slice())!=4: return false
 	return dst[0]==0 and dst[1]==0 and dst[2]==0
+
+pub fn test_extremes() -> bool:
+	var ends: FixedArray[u64, 3]=fixed_new()
+	ends[0]=3
+	ends[1]=18446744073709551615
+	ends[2]=1
+	let r=gdr_extreme(ends: ends.as_slice(), finite: b"111", maximum: false)
+	if r.present!=1 or r.tick!=1: return false
+	if gdr_extreme(ends: ends.as_slice(), finite: b"1\x001", maximum: false).present!=0: return false
+	return gdr_deadline(ends: ends.as_slice(), finite: b"111").tick==18446744073709551615
+
+pub fn test_fragments() -> bool:
+	let old=GdrHash(whole: 1, picture: 2, suffix: 3, seen: 1)
+	let first=gdr_fragment(prior: old, bytes: b"a", first: true)
+	if first.whole!=gdr_id(b"a") or first.seen!=0 or first.picture!=0 or first.suffix!=0: return false
+	let row=gdr_asset(path: b"", kind: 3, generated: 1, line: 7, first: 0, count: 0, facts: 0)
+	if gdr_finish_asset(s: first, row:).code!=2: return false
+	let second=gdr_fragment(prior: first, bytes: b"#b#", first: false)
+	if second.picture!=gdr_id(b"a#b") or second.suffix!=gdr_id(b"") or second.seen!=1: return false
+	let s=gdr_fragment(prior: second, bytes: b"c", first: false)
+	if s.whole!=gdr_id(b"a#b#c") or s.suffix!=gdr_id(b"c"): return false
+	let got=gdr_finish_asset(s:, row:)
+	let want=gdr_asset(path: b"a#b#c", kind: 3, generated: 1, line: 7, first: 0, count: 0, facts: 0)
+	if got.code!=0 or got.handle!=want.handle or got.key!=want.key or got.line!=7 or got.generated!=1: return false
+	let pic=gdr_asset(path: b"", kind: 1, generated: 0, line: 0, first: 0, count: 0, facts: 0)
+	return gdr_finish_asset(s:, row: pic).handle==s.whole
+
+pub fn test_digits() -> bool:
+	let n=gdr_digits(prior: 1844674407370955161, digest: b"5")
+	if n.code!=0 or n.value!=18446744073709551615: return false
+	if gdr_digits(prior: 1844674407370955161, digest: b"6").code!=3: return false
+	if gdr_digits(prior: 3, digest: b"+4").code!=3: return false
+	return gdr_digits(prior: 3, digest: b"09").value==309

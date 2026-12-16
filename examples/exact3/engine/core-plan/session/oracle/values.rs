@@ -1,4 +1,10 @@
+mod receipts;
+mod pack_values;
 fn value_actions() {
+    receipts::cases();
+    pack_values::cases();
+    pack_values::repeated_reads();
+    pack_values::oversized_command();
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {eprintln!("K value start");}
     let mut serial=0;
     let mut run=|plan:&Plan, action:u32, params:&[Value]| {

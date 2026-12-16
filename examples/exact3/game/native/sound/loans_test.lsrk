@@ -1,0 +1,32 @@
+pub fn test_header_loans() -> bool:
+	var head:FixedArray[u8,32]=fixed_new()
+	for i in 28..<32:
+		head[i]=255
+	let s=head.as_slice()
+	if ns_header(head:s,size:31)!=0: return false
+	if ns_header(head:s.take(31),size:4294967327)!=0: return false
+	if ns_header(head:s,size:4294967326)!=0: return false
+	if ns_header(head:s,size:4294967327)!=4294967295: return false
+	return true
+
+pub fn test_plane_loans() -> bool:
+	var a:FixedArray[f32,4]=fixed_new()
+	var b:FixedArray[f32,4]=fixed_new()
+	var c:FixedArray[f32,4]=fixed_new()
+	a[0]=1.0
+	a[2]=2.0
+	b[0]=3.0
+	b[2]=4.0
+	if not ns_planes(left:a.as_slice(),right:b.as_slice(),offset:0,edit dst:c.as_mut_slice(),channels:2,stride:2,silent:false,swap:false): return false
+	if c[0]!=1.0 or c[1]!=3.0 or c[2]!=2.0 or c[3]!=4.0: return false
+	if ns_planes(left:a.as_slice(),right:b.as_slice(),offset:5,edit dst:c.as_mut_slice(),channels:2,stride:2,silent:false,swap:false): return false
+	if ns_planes(left:a.as_slice(),right:b.as_slice(),offset:1,edit dst:c.as_mut_slice(),channels:2,stride:2,silent:false,swap:false): return false
+	if ns_planes(left:a.as_slice().take(3),right:b.as_slice(),offset:0,edit dst:c.as_mut_slice(),channels:2,stride:2,silent:false,swap:false): return false
+	if ns_planes(left:a.as_slice(),right:b.as_slice(),offset:0,edit dst:c.as_mut_slice(),channels:0,stride:2,silent:false,swap:false): return false
+	if ns_planes(left:a.as_slice(),right:b.as_slice(),offset:0,edit dst:c.as_mut_slice(),channels:2,stride:0,silent:false,swap:false): return false
+	return ns_planes(left:a.as_slice(),right:b.as_slice(),offset:4,edit dst:c.as_mut_slice().take_mut(0),channels:2,stride:1,silent:false,swap:false)
+
+pub fn test_huge_stride() -> bool:
+	var a:FixedArray[f32,4]=fixed_new()
+	var b:FixedArray[f32,4]=fixed_new()
+	return not ns_mix(planar:a.as_slice(),edit dst:b.as_mut_slice(),channels:2,stride:2147483648,silent:false,swap:false,suspended:false)

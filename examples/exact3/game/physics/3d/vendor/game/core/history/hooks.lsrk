@@ -1,0 +1,22 @@
+// The registration arena and tick log belong to the live World.
+// A checkpoint restores the clock, never the hook's observation log.
+fn gc_history_hooks(sim: GcSim, edit rows: Arena[GcCapability], edit probe: GcProbeState, edit ticks: Arena[u64], edit frozen: bool) -> u32:
+	facets fuel
+	var mask: FixedArray[u8, 6]=fixed_new()
+	if rows.len>6: return 3
+	for i in 0..<rows.len:
+		if rows.at(i).body==4: mask[i]=1
+	var boundary=gc_world_boundary(tick: sim.state.clock.tick, frozen:)
+	while boundary.taken:
+		let slot=gc_world_next_hook(edit b: boundary, hooks: mask.as_slice().take(rows.len))
+		if slot==GD_NONE: break
+		let failure=gc_boundary_call(edit rows:, slot:, frozen: boundary.frozen, tick: boundary.tick, edit probe:, edit ticks:)
+		let done=gc_world_hook_result(edit b: boundary, failure:)
+	frozen=boundary.frozen
+	return boundary.failure
+
+fn gc_history_finish_hooks(edit sim: GcSim, edit rows: Arena[GcCapability], edit probe: GcProbeState, edit ticks: Arena[u64], edit frozen: bool) -> u32:
+	facets fuel
+	let status=gc_history_hooks(sim:, edit rows:, edit probe:, edit ticks:, edit frozen:)
+	let done=gc_history_boundary(edit s: sim, ok: status==0, fault: 0)
+	return status
