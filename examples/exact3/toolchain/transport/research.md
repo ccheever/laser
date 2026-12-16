@@ -354,3 +354,84 @@ for protocol, request, head and record are in sweeps.json.
 The three previous 40-fault samples keep their original manifest
 in sweeps-previous.json. The other five six-fault samples have source
 and compiler pins only.
+
+The first joined check after merging 31a620780c failed verification
+with unknown XtcStampNanos, XtcComplete and storage operations.
+The group assembly now uses storage/imports.lsrk and the published
+parent, complete and index modules in its scratch build. That passed
+Lean, then the shared instrumenter rejected the additional storage
+bindings with the following assertion.
+
+```
+AssertionError: (set(), {'xtc_cache_payload', 'xtc_cache_pack', 'xtc_place_chain'})
+```
+
+Those are the three additions already requested in storage/NOTES.md.
+The transport launch script extends the required set by exactly those
+names before running the shared driver. It keeps the entire original
+set, the per-entry omission controls and the stock failure comparison.
+The two runs above each passed the differential including all 210
+pinned edits. Their aggregate failures occurred before Cargo.
+
+### Timed archive case
+
+The [parallel run](evidence-parallel.json) at 5eb447c48c compiled
+all 210 independent Wasm edits and rejected them at the expected
+assertions. It ran the stock comparison concurrently with those
+workers. Stock passed all 96 toolchain tests. The overlay passed
+95. In seeded_optional_parts_share_the_origin_deadline the return
+code was the expected timeout but the first directory was absent.
+The inner panic in toolchain/tests/archive.rs was
+
+```
+archive.rs:638:5:
+assertion failed: fetch.cache.join(&parts[0].hash).is_dir()
+```
+
+The test gives both fetches one 800 ms budget and delays each
+response by 480 ms. The run logged 11,842 transport calls to 28
+bindings, with xtc_http_error also unreached. Both CLI runs passed
+166 tests and failed the same fixture. The independent call audit
+required 165 entries. It observed 139 in the toolchain tests.
+
+For a direct rerun the append-only audit files must already exist.
+The first launch attempts failed at xtc.rs:2485 on missing files.
+With the log destinations created as in the shared driver, the same
+instrumented archive executable passed the original test three times
+in isolation (1.09, 1.05 and 1.08 seconds). This establishes an
+intermittent failure. It does not establish its cause.
+
+### Final serial run at 5eb447c48c
+
+The default `./check.sh` on a clean local checkout exited 1 at the
+joined audit. The [serial evidence](evidence.json) records a passing
+rung 2 and the failed rung 3 separately. The vendor check matched 31
+files including snapshot 007. The six shared probes ran again.
+On compiler 3214567e and Rust source fa6a2bcc the results were
+
+| Check | Result |
+|---|---|
+| Lean transport | 2,753 approved, 1,354 residual |
+| Lean joined | 6,909 approved, 3,395 residual |
+| Rust comparisons | 876 fixed and 12,000,000 generated, including 9,601,329 in the refusal or alternate-route bins |
+| K replay | 876 fixed and one private suite on each of the three arms and Wasm |
+| Adapter controls | 32 skips, 32 changed answers, 32 probes and 32 stock substitutions detected |
+| Seeded edits | 210 verified refusals on 119 witnesses, reusing the matching parallel receipt |
+| Joined controls | 165 positives, 165 single omissions, all skipped and stale artifact detected |
+| Toolchain | 96 passed, zero failed and zero ignored on both sides |
+| CLI | 166 passed, one failed and zero ignored on both sides |
+
+All twelve toolchain and 21 CLI suites matched stock, including test
+names and failures. Stock logged zero K calls. The two overlays had
+the same artifact fingerprint. Toolchain reached 140 of 165 bindings,
+including 11,973 calls to 29 of 32 transport bindings. Missing in this
+group were xtc_release_decode, xtc_release_read_reason and xtc_roots_text.
+The original loopback case retained its five URLs, 42 transport steps
+and 15 remaining-time samples. The archive deadline case passed.
+
+The CLI reached xtc_release_time once. Both CLI runs exited 101 at
+cli/tests/fixtures.rs:237 with every_cli_id_is_produced_by_its_fixture.
+The fixture for push.evolution-refused expects “persisted-state
+compatibility check” and the command emits “compatibility check”.
+The aggregate audit still fails on uncalled bindings. No row advances
+beyond rung 2. No native Linux rerun was available.

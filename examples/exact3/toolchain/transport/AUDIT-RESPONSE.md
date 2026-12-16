@@ -77,3 +77,19 @@ reads as well as the resulting text. Rust still supplies the values.
 The other boundaries are listed in coverage.csv. Caller-owned body
 storage, arbitrary serde deserializers and captured worker closures
 remain outside K. The unmodified fetch test is replayed.
+
+## Verification boundary
+
+On macOS the serial run passed all 96 unmodified toolchain tests
+in both stock and overlay. The joined suite reached 29 of the 32
+transport bindings. The three entries xtc_release_decode,
+xtc_release_read_reason and xtc_roots_text still lack calls in
+that suite. The isolated controls exercise all 32. The corresponding
+test results and the previously observed parallel deadline failure
+are recorded separately in evidence.json and evidence-parallel.json.
+
+Both serial CLI runs passed 166 tests and failed the same fixture,
+every_cli_id_is_produced_by_its_fixture, on the wording of
+push.evolution-refused. The full command exits 1 at the joined audit.
+The 12 million Rust comparisons, 128 influence controls, 876 fixed
+cases plus the private suite, and 210 seeded refusals passed.
