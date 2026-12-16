@@ -28,3 +28,8 @@ Run `./check.sh` with the environment in [PORTING.md](../../../PORTING.md)
 and RUST_TREE pointing to the pinned checkout. Run `./check.sh bench` for
 paired measurements. Scaffolding starts at zero lines. No production
 fragments enter the combined join from this group.
+
+The first slice has 60 lines of Rust harness in oracle/division.rs and
+no local Rust adapter. The K test calls cp_session_derive_turn, the
+implementation of session operation 25. The session group owns the
+transaction and both root rows.
