@@ -162,9 +162,11 @@ and `web_files_*` from shared/file_map.lsrk (not copied) and inserts with
 BTreeMap::insert semantics. web_drawing_publish shares one bundle builder
 with web_drawing_emit (carrier.lsrk `web_draw_emit_bundle`).
 
-[observed] Evidence: 223 harvested vectors (185 manifest, 8 input, 6
-assets on native, plus the same on wasm32, where `wasm.mjs` makes 223
-manifest, 16 input and 12 assets calls with short-buffer retries); the
+[observed] Evidence: 199 harvested vectors (185 manifest, 8 input, 6
+assets; commit de6e57aa3f's message said 223, which counted the 24
+private tests of that replay) on the three native arms and on wasm32,
+where `wasm.mjs` makes 223 manifest, 16 input and 12 assets calls with
+short-buffer retries; the
 generators compared 1,000,000 manifests (2,353,036 rows), 1,000,000
 inserts and 1,000,000 publications with 0 differences (448 s, 3 MB, of
 which publications take 0.45 ms each, dominated by rebuilding the carrier
