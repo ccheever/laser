@@ -35,6 +35,14 @@ def patch(src, adapter, replace):
     s=replace(s,'        let cap = kinds','        if cap == 0 {','''        let cap=ash::ash_world_limit(kinds.len(env)? as u64,
             intensities.len(env)? as u64,sharpnesses.len(env)? as u64).unwrap() as usize;
 ''')
+    s=replace(s,'        if handle == 0 || kinds.is_null()', '        let cap=', """        let request=|step,n| ash::ash_haptics(handle,!kinds.is_null(),!intensities.is_null(),!sharpnesses.is_null(),step,n).unwrap();
+        if request(0,0)!=1 {return Ok(0)}
+""")
+    s=s.replace('if cap == 0 {','if request(1,cap as u32)!=2 {').replace('if n == 0 {','if request(2,n as u32)!=3 {')
+    for weak in ['host','host_shape','host_rast']:
+        old='let Some(host) = '+weak+'.upgrade_local(env)? else {'
+        s=s.replace(old,'let maybe='+weak+'.upgrade_local(env)?; let host=if ash::ash_event_object(true,maybe.is_some()).unwrap()==1 {maybe.unwrap()} else {')
+    s=s.replace('if obj.is_null() {','if ash::ash_event_object(true,!obj.is_null()).unwrap()==0 {')
     path.write_text(s.replace('handle == 0 || event.is_null()', '!ash::ash_world_event(handle,!event.is_null()).unwrap()'))
     path=src/'android/events.rs'
     s=path.read_text().replace('struct Event(NonNull<AInputEvent>);','struct Event(NonNull<AInputEvent>, [u32;1]);')

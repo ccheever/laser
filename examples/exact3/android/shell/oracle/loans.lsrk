@@ -173,3 +173,16 @@ pub fn test_ash_releases() -> bool:
 	if s[25]!=0 or s[29]!=0 or s[33]!=0: return false
 	if not ash_observe_end(edit s: s.as_mut_slice(), i: 1, present: true, at: 7, completed: false): return false
 	return s[22]==1 and s[26]==7 and s[30]==0
+
+pub fn test_ash_world() -> bool:
+	for mask in 0..<16:
+		var handle: i64=0
+		if (mask&8)!=0: handle=-1
+		for step in 0..<4:
+			for n in 0..<34:
+				let action=ash_haptics(handle:, kinds: (mask&1)!=0, intensity: (mask&2)!=0, sharpness: (mask&4)!=0, step:, count: n)
+				if mask==15 and step<3 and (step==0 or (n!=0 and n<=32)):
+					if action!=step+1: return false
+				else:
+					if action!=0: return false
+	return true
