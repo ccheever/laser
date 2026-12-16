@@ -134,6 +134,11 @@ Moving the stream to native.txt kept the group programs byte-identical
 and fixed the parent build. Both the joined verification and staged
 engine, balance and typeset runs passed on the next attempt.
 
+Both standalone builds passed. A supplementary cmp reported
+`te_direction.lsrk differ: char 740358, line 3713`. The standalone
+generator appended one extra newline before each owner. It now adds
+the final newline only to the portable file. All three comparisons pass.
+
 The repository gate printed `LLP references and metadata: spawnSync
 python3 ETIMEDOUT` and `Gate exceeded its 60-second budget.`
 The compiler notes prescribe running each part separately on this

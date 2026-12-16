@@ -138,3 +138,12 @@ mutant the size stays at one because the half-step is zero. The
 [bounded Wasm check](oracle/termination.mjs) checks the unmodified
 one-word result and requires an execution timeout specifically in the
 mutant. Compilation and module setup are outside the timer.
+
+## Reproduction
+
+Use the environment from PORTING.md. Run `env -u RUST_TREE ./check.sh k`
+for the standalone build and `./check.sh full` for all three rungs.
+The full check writes evidence under CARGO_TARGET_DIR/exact-text-bidi.
+The stock recordings, integration, negative build and capacity test
+all run in scratch. [REPORT.md](REPORT.md) gives the results, including
+the separate parent run, repository gate timeout and optional fixtures.
