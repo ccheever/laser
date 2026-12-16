@@ -1,0 +1,94 @@
+from "shared.lsrk" import GvRequest
+from "transient_image.lsrk" import GvTransientAllocation, gv_transient_image_take
+// provider objects.lsrk
+
+// One outstanding request. Reserve eight tickets at admission so that a
+// refusal can always return both native holdings, even near u64 exhaustion.
+fn gv_objects_request(edit q: Slice[u64], op: u32, target, first, second: u64) -> u32:
+	let r=GvRequest(generation: as_u32(q[1]), ticket: q[2]+1, operation: op, target:, first:, second:, start: as_u32(q[7]), count: as_u32(q[8]))
+	q[2]=r.ticket
+	q[3]=as_u64(r.operation)
+	q[4]=r.target
+	q[5]=r.first
+	q[6]=r.second
+	return 1
+
+fn gv_objects_cleanup(edit q: Slice[u64]) -> u32:
+	// On bind refusal Rust drops the newer, unbound allocation first.
+	// Once bound, destruction always runs before free.
+	if q[10]!=0 and (q[9]==0 or q[16]==0):
+		return gv_objects_request(edit q:, op: 1546, target: q[10], first: q[0], second: 0)
+	if q[9]!=0:
+		var op: u32=1544
+		if q[0]>=2: op=1545
+		return gv_objects_request(edit q:, op:, target: q[9], first: 0, second: 0)
+	q[3]=2
+	if q[15]!=0: return 2
+	return 0
+
+fn gv_objects_allocate(edit q: Slice[u64]) -> u32:
+	// first = byte count. Low bits encode location and linearity through
+	// the resource kind, bit 2 is dedicated, upper word is lazy heap.
+	let flags=q[0]|(q[12]<<2)|(q[13]<<32)
+	return gv_objects_request(edit q:, op: 1541, target: q[9], first: q[11], second: flags)
+
+@export_abi
+pub fn gv_objects_memory(edit q: Slice[u64]) -> u32:
+	if q.len<58: return 3
+	let op=q[3]
+	let kind=q[0]
+	if op==0:
+		if kind>3 or q[1]>4294967295 or q[7]>4294967295 or q[8]>4294967295: return 2
+		if q[2]>18446744073709551607: return 3
+		if q[9]!=0 or q[10]!=0: return 4
+		q[13]=0
+		q[15]=0
+		q[16]=0
+		if q[57]!=0: return gv_objects_cleanup(edit q:)
+		if kind<2: return gv_objects_request(edit q:, op: 1536, target: 0, first: q[11], second: q[12])
+		return gv_objects_request(edit q:, op: 1537, target: 0, first: 0, second: 0)
+	if op==1:
+		if q[57]==0: return 4
+		return gv_objects_cleanup(edit q:)
+	if op<1536 or op>1546 or q[17]!=q[1] or q[18]!=q[2]: return 4
+	if op>=1544:
+		if q[19]!=0: return 4
+		if kind==3 and q[16]!=0:
+			var row=GvTransientAllocation(identity: q[2], device: as_u32(q[1]), image: q[9], memory: q[10], size: q[11], memory_type: as_u32(q[13]), dedicated: as_u32(q[12]))
+			let taken=gv_transient_image_take(edit row:)
+			if taken!=q[4]: return 4
+			q[9]=row.image
+			q[10]=row.memory
+		else if op==1546: q[10]=0
+		else: q[9]=0
+		return gv_objects_cleanup(edit q:)
+	if q[19]!=0:
+		q[15]=q[19]
+		return gv_objects_cleanup(edit q:)
+	if op==1536 or op==1537:
+		q[9]=q[20]
+	else if op==1538 or op==1539:
+		q[11]=q[20]
+		q[12]=q[21]&1
+	else if op==1540:
+		let index=gv_objects_lazy(edit q: q.tail_mut(23))
+		if index==32: q[15]=4294967296
+		q[13]=as_u64(index)
+	else if op==1541:
+		q[10]=q[20]
+		q[14]=q[22]
+		if kind==3: q[14]=0
+		if kind==1 and (q[21]&4)==0: q[15]=4294967297
+	else:
+		q[16]=1
+	if q[57]!=0 or q[15]!=0: return gv_objects_cleanup(edit q:)
+	if op==1536: return gv_objects_request(edit q:, op: 1538, target: q[9], first: 0, second: 0)
+	if op==1537: return gv_objects_request(edit q:, op: 1539, target: q[9], first: 0, second: 0)
+	if op==1539 and kind==3: return gv_objects_request(edit q:, op: 1540, target: 0, first: 0, second: 0)
+	if op<=1540: return gv_objects_allocate(edit q:)
+	if op==1541:
+		var bind: u32=1542
+		if kind>=2: bind=1543
+		return gv_objects_request(edit q:, op: bind, target: q[9], first: q[10], second: q[14])
+	q[3]=1
+	return 0

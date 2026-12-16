@@ -26,3 +26,13 @@ include differing profile and extension availability. A first mutation
 survived subtraction of the resolve count from the required capacity.
 A two-reference loan with room for one now rejects it. All 40 seeds failed.
 The injected call and ownership of the returned native handle are separate.
+
+## Memory requests
+
+The reference buffer, image and transient constructors run on a recording
+device. The fixture replaces the allocator boundary and handle destruction
+with observation, including the actual Rust field and local variable drop
+order. It compares all four words of every dispatch on 28 cases. The
+first sweep missed acceptance at the largest u32 descriptor coordinates
+and overwriting a live handle. Added width and occupancy controls. The
+suballocation algorithm, host mappings and Vulkan loader remain external.
