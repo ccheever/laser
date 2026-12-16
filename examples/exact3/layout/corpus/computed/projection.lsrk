@@ -142,7 +142,10 @@ pub fn lc_computed_field(row: u32, f: Slice[u32], debug: Slice[u8], edit stack: 
 	if row==69: return lcm_choice(list: b"normal|break-all|keep-all|break-word", tag: x, edit dst:)
 	if row==70: return lcm_choice(list: b"normal|break-word|anywhere", tag: x, edit dst:)
 	if row==71:
-		if x==8: return lcm_length(field: f.tail(1), maximum: false, edit dst:)
+		if x==8:
+			let n=lcm_length(field: f.tail(1), maximum: false, edit dst:)
+			if n== -7: return -1001
+			return n
 		return lcm_choice(list: b"baseline|sub|super|top|text-top|middle|bottom|text-bottom", tag: x, edit dst:)
 	return -6
 
@@ -160,6 +163,9 @@ pub fn lc_computed_engine(boxes, text, data: Slice[u32], debug: Slice[u8], edit 
 		let p=ids[i]
 		if p>=data.len or data[p]>=data.len-p: return -6
 		let n=lc_computed_field(row: i, f: data.tail(p+1).take(data[p]), debug:, edit stack:, edit dst: dst.tail_mut(at))
+		// Encode the exact failing LengthValue word in the refusal itself.
+		if n== -7: return -1001-as_i64(p)
+		if n<= -1000: return n-1-as_i64(p)
 		if n<0: return n
 		at+=as_u32(n)
 		ends[i]=at

@@ -1,0 +1,86 @@
+// Root declaration is a borrowed opaque property. The sole child starts
+// with an empty property span, even when the parent explicitly sets a default.
+@export_abi
+pub fn lc_observe_declared(property: Slice[i32], edit dst: Slice[i32]) -> i64:
+	facets fuel
+	if property.len<5 or as_u32(property[4])!=property.len-5: return -2
+	if dst.len<12 or dst.len-12<property.len: return -1
+	for i in 0..<5: dst[i]=0
+	for i in 0..<property.len: dst[5+i]=property[i]
+	let at=5+property.len
+	dst[at]= -1
+	dst[at+1]=1
+	for i in 2..<6: dst[at+i]=0
+	dst[at+6]= -1
+	return as_i64(at+7)
+
+// Direction control orders overflow fastest, then wrap, flow and direction.
+// For thresholds the case index only selects the writing direction.
+@export_abi
+pub fn lc_observe_control(threshold: bool, index: u32, excess: i32, cross: bool, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	if index>=32 or (threshold and index>=2): return -2
+	var w: FixedArray[i32, 128]=fixed_new()
+	w[0]=16
+	var root: u32=0
+	var child: u32=0
+	if threshold:
+		root=lcg_box(edit w: w.as_mut_slice(), width: 100, height: 60)
+		let _=lcg_put(edit w: w.as_mut_slice(), id: root, key: 27, t: 4, a: 0)
+		let _=lcg_put(edit w: w.as_mut_slice(), id: root, key: 3, t: as_i32(index), a: 0)
+		let size=lc_observe_threshold(excess:, cross:)
+		child=lcg_node(edit w: w.as_mut_slice())
+		let _=lcg_put(edit w: w.as_mut_slice(), id: child, key: 5, t: 2, a: as_i32(size&65535))
+		let _=lcg_put(edit w: w.as_mut_slice(), id: child, key: 6, t: 2, a: as_i32(size>>16))
+	else:
+		root=lcg_box(edit w: w.as_mut_slice(), width: 100, height: 50)
+		let _=lcg_put(edit w: w.as_mut_slice(), id: root, key: 0, t: 5, a: 0)
+		let _=lcg_put(edit w: w.as_mut_slice(), id: root, key: 3, t: as_i32(index>>4), a: 0)
+		let _=lcg_put(edit w: w.as_mut_slice(), id: root, key: 32, t: as_i32((index>>2)&3), a: 0)
+		let _=lcg_put(edit w: w.as_mut_slice(), id: root, key: 33, t: as_i32(index&2), a: 0)
+		let _=lcg_put(edit w: w.as_mut_slice(), id: root, key: 27, t: as_i32(index&1), a: 0)
+		let _=lcg_put(edit w: w.as_mut_slice(), id: root, key: 14, t: 1, a: 200)
+		let _=lcg_put(edit w: w.as_mut_slice(), id: root, key: 11, t: 1, a: 200)
+		child=lcg_box(edit w: w.as_mut_slice(), width: 150, height: 80)
+		let _=lcg_put(edit w: w.as_mut_slice(), id: child, key: 35, t: 0, a: 0)
+	if not lcg_attach(edit w: w.as_mut_slice(), parent: root, child:): return -1
+	return lcg_publish(w: w.as_slice(), root:, edit dst:)
+
+fn lcm_extent(root, size, child, extent: i32, reverse: bool) -> i32:
+	if reverse:
+		var low=root
+		if child<root: low=child
+		return root+%size-%low
+	var high=root+%size
+	if child+%extent>high: high=child+%extent
+	return high-%root
+
+// Each capture lends root rect, child rect and root scroll. Mode 3
+// accepts a callback result for an arbitrary Rust test rule.
+@export_abi
+pub fn lc_observe_direction_control(frames: Slice[i32], mode: u32, rules: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if frames.len%10!=0 or mode>3: return -2
+	var count=frames.len/10
+	if count>32: count=32
+	if mode==3 and rules.len<count: return -2
+	if dst.len<2: return -1
+	var wrong: u32=0
+	var reversed: u32=0
+	for i in 0..<count:
+		let rtl=i>>4
+		var overflow=i&1
+		if mode==2: overflow=1
+		var bits=lc_engine_overflow_directions(rtl: rtl!=0, x: overflow, y: overflow, display: 5, direction: (i>>2)&3, wrap: i&2)
+		if mode==1: bits=rtl
+		if mode==3:
+			bits=rules[i]
+			if bits>3: return -2
+		let at=i*10
+		let x=lcm_extent(root: frames[at], size: frames[at+2], child: frames[at+4], extent: frames[at+6], reverse: (bits&1)!=0)
+		let y=lcm_extent(root: frames[at+1], size: frames[at+3], child: frames[at+5], extent: frames[at+7], reverse: (bits&2)!=0)
+		if bits!=rtl: reversed+=1
+		if frames[at+8]!=lc_engine_browser_pixels(x) or frames[at+9]!=lc_engine_browser_pixels(y): wrong+=1
+	dst[0]=wrong
+	dst[1]=reversed
+	return 2

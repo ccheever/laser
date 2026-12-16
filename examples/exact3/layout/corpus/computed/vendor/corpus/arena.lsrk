@@ -1,0 +1,173 @@
+// A generation owns one disposable arena. Zero is null. On exhaustion
+// mark the attempt failed. Slots 4..15 are scratch for a failed allocation.
+// Node: element, w, h, text, length, properties, child, tail, next, parent.
+// Property: next, kind, tag, a, b, payload offset and length.
+fn lcg_alloc(edit w: Slice[i32], n: u32) -> u32:
+	let at=as_u32(w[0])
+	if w[1]!=0 or n>w.len-at:
+		w[1]=1
+		return 4
+	w[0]=as_i32(at+n)
+	return at
+
+fn lcg_node(edit w: Slice[i32]) -> u32:
+	let id=lcg_alloc(edit w:, n: 10)
+	for i in 0..<10: w[id+i]=0
+	return id
+
+fn lcg_attach(edit w: Slice[i32], parent, child: u32) -> bool:
+	if w[1]!=0: return false
+	let prev=as_u32(w[parent+7])
+	if prev==0:
+		w[parent+6]=as_i32(child)
+	else:
+		w[prev+8]=as_i32(child)
+	w[parent+7]=as_i32(child)
+	w[child+9]=as_i32(parent)
+	w[child+8]=0
+	return true
+
+fn lcg_prop(edit w: Slice[i32], id: u32, key, t, a, b: i32) -> u32:
+	facets fuel
+	if w[1]!=0: return 4
+	var prev=id+5
+	var p=as_u32(w[prev])
+	while p!=0 and w[p+1]<key:
+		prev=p
+		p=as_u32(w[p])
+	if p==0 or w[p+1]!=key:
+		let fresh=lcg_alloc(edit w:, n: 7)
+		if w[1]!=0: return 4
+		w[prev]=as_i32(fresh)
+		w[fresh]=as_i32(p)
+		p=fresh
+	w[p+1]=key
+	w[p+2]=t
+	w[p+3]=a
+	w[p+4]=b
+	w[p+5]=0
+	w[p+6]=0
+	return p
+
+fn lcg_put(edit w: Slice[i32], id: u32, key, t, a: i32) -> u32:
+	facets fuel
+	return lcg_prop(edit w:, id:, key:, t:, a:, b: 0)
+
+fn lcg_text(edit w: Slice[i32], id: u32, s: Slice[u8], copies: i32) -> bool:
+	facets fuel
+	let n=as_u64(s.len)*as_u64(as_u32(copies))
+	if n>as_u64(w.len):
+		w[1]=1
+		return false
+	let at=lcg_alloc(edit w:, n: as_u32(n))
+	if w[1]!=0: return false
+	for j in 0..<as_u32(n): w[at+j]=as_i32(s[j%s.len])
+	w[id+3]=as_i32(at)
+	w[id+4]=as_i32(n)
+	return true
+
+fn lcg_string(edit w: Slice[i32], id: u32, key: i32, s: Slice[u8]) -> bool:
+	facets fuel
+	let p=lcg_put(edit w:, id:, key:, t: 0, a: 0)
+	let at=lcg_alloc(edit w:, n: s.len)
+	if w[1]!=0: return false
+	w[p+5]=as_i32(at)
+	w[p+6]=as_i32(s.len)
+	for j in 0..<s.len: w[at+j]=as_i32(s[j])
+	return true
+
+fn lcg_track(edit w: Slice[i32], p: u32, kind, tag, a, tag2, b: i32) -> bool:
+	let at=lcg_alloc(edit w:, n: 5)
+	if w[1]!=0: return false
+	if w[p+6]==0: w[p+5]=as_i32(at)
+	w[p+6]+=5
+	w[at]=kind
+	w[at+1]=tag
+	w[at+2]=a
+	w[at+3]=tag2
+	w[at+4]=b
+	return true
+
+fn lcg_box(edit w: Slice[i32], width, height: i32) -> u32:
+	facets fuel
+	let id=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id:, key: 5, t: 1, a: width)
+	let _=lcg_put(edit w:, id:, key: 6, t: 1, a: height)
+	return id
+
+fn lcg_mix(x: u64) -> u64:
+	let a=(x^(x>>30))*%0xbf58476d1ce4e5b9
+	let b=(a^(a>>27))*%0x94d049bb133111eb
+	return b^(b>>31)
+
+fn lcg_between(edit r: Slice[u64], low, high: i32) -> i32:
+	r[0]=r[0]+%0x9e3779b97f4a7c15
+	return low+as_i32(lcg_mix(r[0])%as_u64(high-low+1))
+
+fn lcg_chance(edit r: Slice[u64], n: i32) -> bool:
+	return lcg_between(edit r:, low: 1, high: n)==1
+
+fn lcg_pick(edit r: Slice[u64], list: Slice[u8]) -> i32:
+	let i=lcg_between(edit r:, low: 0, high: as_i32(list.len)-1)
+	return as_i32(list[as_u32(i)])
+
+fn lcg_publish_prop(w: Slice[i32], p, used: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	let n=as_u32(w[p+6])
+	if used>dst.len or dst.len-used<5 or n>dst.len-used-5: return -1
+	dst[used]=w[p+1]
+	dst[used+1]=w[p+2]
+	dst[used+2]=w[p+3]
+	dst[used+3]=w[p+4]
+	dst[used+4]=as_i32(n)
+	let payload=as_u32(w[p+5])
+	if payload>w.len or n>w.len-payload: return -1
+	for j in 0..<n: dst[used+5+j]=w[payload+j]
+	return as_i64(used+5+n)
+
+fn lcg_publish_node(w: Slice[i32], id: u32, depth: i32, start: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	var used=start
+	let size=as_u32(w[id+4])
+	if used>dst.len or dst.len-used<5 or size>dst.len-used-5: return -1
+	dst[used]=depth
+	dst[used+1]=w[id]
+	dst[used+2]=w[id+1]
+	dst[used+3]=w[id+2]
+	dst[used+4]=as_i32(size)
+	let text=as_u32(w[id+3])
+	for j in 0..<size: dst[used+5+j]=w[text+j]
+	used+=5+size
+	var p=as_u32(w[id+5])
+	while p!=0:
+		let result=lcg_publish_prop(w:, p:, used:, edit dst:)
+		if result<0: return -1
+		used=as_u32(result)
+		p=as_u32(w[p])
+	if used==dst.len: return -1
+	dst[used]=-1
+	used+=1
+	return as_i64(used)
+
+// Ordered, self-delimiting tree. Each node has depth, element, dimensions,
+// text byte count and bytes. Each property has kind, tag, a, b, payload
+// count and payload words. A -1 terminates the sorted property list.
+fn lcg_publish(w: Slice[i32], root: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	if w[1]!=0: return -1
+	var used: u32=0
+	var id=root
+	var depth: i32=0
+	while id!=0:
+		let result=lcg_publish_node(w:, id:, depth:, start: used, edit dst:)
+		if result<0: return -1
+		used=as_u32(result)
+		if w[id+6]!=0:
+			id=as_u32(w[id+6])
+			depth+=1
+		else:
+			while id!=0 and w[id+8]==0:
+				id=as_u32(w[id+9])
+				depth-=1
+			if id!=0: id=as_u32(w[id+8])
+	return as_i64(used)

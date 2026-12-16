@@ -5,11 +5,20 @@ def replace(s,name,body):
     i=s.index('{',s.index('fn '+name+'('))
     return s[:i+1]+'\n    '+body+s[s.index('\n}',i):]
 
+def adapter():
+    root=Path('computed/oracle')
+    pack=Path('styles/oracle/pack.rs').read_text().split('#[derive(Default)]')[0].replace('fn pack(', 'pub(super) fn pack(')
+    decode=Path('generator/oracle/adapter.rs').read_text().split('pub fn generate(')[0].replace('lc_gen as k,','').replace('fn read(', 'pub(super) fn read(')
+    # A declared fixture may lend a static string outside the generator's vocabulary.
+    decode=decode.replace('fn unpack(key:',"fn unpack(lent: Option<&'static str>, key:").replace('literal(x)', 'lent.unwrap_or_else(||literal(x))')
+    decode=decode.replace('fn read(row:',"fn read(lent: Option<&'static str>, row:").replace('unpack(v[0]', 'unpack(lent,v[0]').replace('read(row, at)', 'read(lent,row, at)')
+    body=''.join((root/f).read_text()+'\n' for f in ['fields.rs','adapter.rs','rows.rs'])
+    return body+'mod packed { use crate::property; '+pack+'}\nmod decode {'+decode+'}\n'
+
 def install(src,original):
     main=src/'main.rs'
     main.write_text(main.read_text()+'\n#[cfg(test)] mod lc_computed;\n')
-    root=Path('computed/oracle')
-    (src/'lc_computed.rs').write_text(''.join((root/f).read_text()+'\n' for f in ['fields.rs','adapter.rs']))
+    (src/'lc_computed.rs').write_text(adapter())
     s=(original/'computed.rs').read_text()
     readers=',\n'.join(f'(|b,t| crate::lc_computed::engine(b,t).swap_remove({i})) as Read' for i in range(72))
     s=s[:s.index('fn length(')]+'''
@@ -32,12 +41,18 @@ pub static ROWS: std::sync::LazyLock<Vec<(&'static str,Read)>> = std::sync::Lazy
         s=replace(s,name,body)
     (src/'computed.rs').write_text(s)
     s=(original/'observe.rs').read_text()
-    i=s.index('        for ((name, _)')
-    s=s[:i]+'''        for (row,(engine,browser)) in engine.iter().zip(&browser).enumerate() {
-            let d=crate::lc_computed::difference(label,index,row,engine,browser);
-            if !d.is_empty(){failures.push(d);}
-        }'''+s[s.index('\n    }',i):]
-    i=s.index('    let [width, height] = if cross')
-    (src/'observe.rs').write_text(s[:i]+'''    let pair=crate::lc::lc_observe_threshold(excess,cross).unwrap();
-    let (width,height)=(pair as u16,(pair>>16) as u16);
-'''+s[s.index('    document.children.push(',i):])
+    bodies={
+        'engine_rows':'crate::lc_computed::engine_rows(document)',
+        'declared':'crate::lc_computed::declared(property)',
+        'threshold':'crate::lc_computed::control(true,direction as u32,excess,cross)',
+        'direction_control':'''let docs:Vec<_>=(0..32).map(|i|crate::lc_computed::control(false,i,0,false)).collect();
+    let frames=browser.capture(&docs.iter().collect::<Vec<_>>()).unwrap();
+    crate::lc_computed::direction(&docs,&frames,rule)''',
+        'disagreements':'''let names=computed::names();
+    let observed=browser.computed(&[document],&names).unwrap().pop().unwrap();
+    let actual=engine_rows(document);
+    let values:Vec<_>=observed.iter().take(actual.len()).map(|v|computed::browser(v)).collect();
+    crate::lc_computed::compare(label,&actual,&values)''',
+    }
+    for name,body in bodies.items(): s=replace(s,name,body)
+    (src/'observe.rs').write_text(s)

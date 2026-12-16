@@ -4,7 +4,13 @@ from source import *
 def suite(data):
     src=[(folder/'replay.lsrk').read_text()]
     for i,(tag,*args) in enumerate(data):
-        if tag=='percent':
+        if tag in ['control','declared']:
+            threshold,index,excess,cross,expected=args if tag=='control' else [False,0,0,False,args[0]]
+            call=f'lcm_check_control(declared: {str(tag=="declared").lower()}, threshold: {str(threshold).lower()}, index: {index}, excess: {excess}, cross: {str(cross).lower()}, expected: {words(expected)})'
+        elif tag=='direction':
+            mode,tape,rules,(wrong,reversed)=args
+            call=f'lcm_check_direction(mode: {mode}, data: {words(tape)}, rules: {words(rules)}, wrong: {wrong}, reversed: {reversed})'
+        elif tag=='percent':
             p,binary,f,debug,read_value,browser,errors=args
             packed=words([x if x<2**31 else x-2**32 for x in f])
             call=f'lcm_check_percent(p: {p}, binary: {str(binary).lower()}, packed: {packed}, debug: {raw(debug)}, read: {raw(read_value)}, browser: {raw(browser)}, expected: {raw("".join(errors))}, count: {len(errors)}, first: {len(errors[0]) if errors else 0})'
@@ -46,27 +52,51 @@ def suite(data):
         src.append(f'pub fn test_lc_computed_{i}() -> bool:\n\tfacets fuel\n\treturn {call}\n')
     return '\n'.join(src)
 
-def extra():
-    adapter=read('fields')+read('adapter').replace('let result = k::lc_computed_agree','if std::env::args().len()>1{return false;}let result = k::lc_computed_agree')
-    assert 'args().len()' in adapter
-    exe=compile_oracle('computed_native','mod adapter {'+adapter+'}\n'+read('native'),{'computed.rs':read('grammar')},['computed'])
-    result=json.loads(run(exe))
-    assert b'agreement bypass' in run(exe,'skip',failure=True)
-    result['bypass_refused']=True
-    return result
+def challenge():
+    from faults import mutations
+    data=list(map(json.loads,lzma.decompress((folder/'cases.jsonl.xz').read_bytes()).splitlines()))
+    return mutations(production('computed'),suite(data),data)
 
-faults={
-    'precision':('exponent< -19','exponent< -18'),
-    'row order':('b"grid-auto-flow"','b"grid-auto-rows"'),
-    'units':('if base_compare(a: a.tail(i), b: b.tail(j))!=0','if base_compare(a: a.tail(i), b: b.tail(j))==0'),
-    'tolerance':('0.000005*scale','0.000004*scale'),
-    'threshold':('5568+%excess','5569+%excess'),
-    'label':('b" box "','b" boxes "'),
-    'balanced':('if depth!=0: return -2','if depth!=0: return -3'),
-    'repeat':('if count==0: return 0','if count==1: return 0'),
-    'missing':('if not defined: return','if defined: return'),
-    'flow':('index==53 and base_compare','index==52 and base_compare'),
-    'border':('72+(index-22)','72+(index-21)'),
-    'percent':('f32_from_bits(bits))*100.0','f32_from_bits(bits))*10.0'),
-}
-verify('computed',modules,suite,faults,extra)
+def vendor():
+    base=Path('../../base/snapshot')
+    latest=max(p for p in base.iterdir() if p.name.isdigit())
+    files={}
+    for path in sorted(Path('computed/vendor/base').rglob('*.lsrk')):
+        original=latest/path.relative_to('computed/vendor/base')
+        assert path.read_bytes()==original.read_bytes(),path
+        files[str(path)]=latest.name
+    for local,actual in [('keywords','styles/names'),('readers','shared/readers'),('engine','engine/engine'),('arena','generator/arena')]:
+        copy=Path('computed/vendor/corpus',local+'.lsrk')
+        assert copy.read_bytes()==Path(actual+'.lsrk').read_bytes(),copy
+        files[str(copy)]=actual
+    print('base snapshot',latest.name,files,flush=True)
+    return files
+
+def main():
+    if sys.argv[1:]==['faults']:
+        print(challenge()['stats'])
+        return
+    if sys.argv[1:]==['replay']:
+        verify('computed',modules,suite,{})
+        return
+    if sys.argv[1:] not in [[],['full']]:
+        raise SystemExit('expected full, replay, faults, probes, integration, harvest or bench')
+    from probes import differential
+    from integrate import integration
+    from collections import Counter
+    files=vendor()
+    verify('computed',modules,suite,{},differential)
+    path=folder.parent/'evidence.json'
+    report=json.loads(path.read_text())
+    report['commands']=COMMANDS
+    report['vendors']=files
+    data=lzma.decompress((folder/'cases.jsonl.xz').read_bytes())
+    report['vectors']=dict(Counter(json.loads(line)[0] for line in data.splitlines()))
+    report['vector_sha256']=hashlib.sha256(data).hexdigest()
+    report['mutations']=challenge()
+    report['rung3']=integration()
+    path.write_text(json.dumps(report,indent=2)+'\n')
+    print('Refused',report['mutations']['stats']['failed'],'seeded faults')
+    if not report['rung3']['passed']:
+        print('Rung 3 unavailable. The adapter matched the failing stock suite.')
+if __name__=='__main__': main()

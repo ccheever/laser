@@ -55,3 +55,107 @@ fn lcm_check_percent(p: u32, binary: bool, packed, debug, read, browser, expecte
 	if n!=as_i64(count) or not dst.as_slice().eq_at(0, expected): return false
 	if count==0: return true
 	return ends[0]==first and ends[count-1]==expected.len
+
+fn lcm_check_control(declared, threshold: bool, index: u32, excess: i32, cross: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[i32, 256]=fixed_new()
+	let n=expected.len/4
+	var result: i64=0
+	if declared:
+		var words: FixedArray[i32, 256]=fixed_new()
+		let size=n-12
+		for i in 0..<size: words[i]=as_i32(expected.read_u32_le(20+i*4))
+		result=lc_observe_declared(property: words.as_slice().take(size), edit dst: dst.as_mut_slice().take_mut(n))
+		if lc_observe_declared(property: words.as_slice().take(size), edit dst: dst.as_mut_slice().take_mut(n-1))!= -1: return false
+	else:
+		result=lc_observe_control(threshold:, index:, excess:, cross:, edit dst: dst.as_mut_slice().take_mut(n))
+	if result!=as_i64(n): return false
+	for i in 0..<n:
+		if dst[i]!=as_i32(expected.read_u32_le(i*4)): return false
+	return true
+
+fn lcm_check_direction(mode: u32, data, rules: Slice[u8], wrong, reversed: u32) -> bool:
+	facets fuel
+	var frames: FixedArray[i32, 320]=fixed_new()
+	var flags: FixedArray[u32, 32]=fixed_new()
+	var dst: FixedArray[u32, 2]=fixed_new()
+	for i in 0..<320: frames[i]=as_i32(data.read_u32_le(i*4))
+	for i in 0..<32: flags[i]=rules.read_u32_le(i*4)
+	for i in 0..<2:
+		var rule=mode
+		if i==1: rule=3
+		if lc_observe_direction_control(frames: frames.as_slice(), mode: rule, rules: flags.as_slice(), edit dst: dst.as_mut_slice())!=2: return false
+		if dst[0]!=wrong or dst[1]!=reversed: return false
+	return true
+
+pub fn test_lc_observe_order() -> bool:
+	facets fuel
+	var children: FixedArray[u32, 6]=fixed_new()
+	children[0]=2
+	children[1]=2
+	children[3]=1
+	var work: FixedArray[u32, 12]=fixed_new()
+	var order: FixedArray[u32, 12]=fixed_new()
+	if lc_observe_engine_rows(children: children.as_slice(), edit work: work.as_mut_slice(), edit order: order.as_mut_slice())!=6: return false
+	if order[0]!=0 or order[1]!=0xffffffff or order[2]!=1 or order[3]!=0 or order[4]!=3 or order[5]!=1: return false
+	if order[6]!=5 or order[7]!=3 or order[8]!=4 or order[9]!=1 or order[10]!=2 or order[11]!=0: return false
+	children[0]=0
+	return lc_observe_engine_rows(children: children.as_slice(), edit work: work.as_mut_slice(), edit order: order.as_mut_slice())== -2
+
+pub fn test_lc_observe_compare() -> bool:
+	facets fuel
+	var left: FixedArray[u32, 144]=fixed_new()
+	var right: FixedArray[u32, 144]=fixed_new()
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	for i in 8..<144:
+		left[i]=1
+		right[i]=1
+	for i in 79..<144:
+		left[i]=2
+		right[i]=2
+	let n=lc_observe_compare(label: b"T", engine: b"aa", browser: b"bb", left: left.as_slice(), right: right.as_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let first=b"T box 0 width: engine a, browser b"
+	let second=b"T box 1 clear: engine a, browser b"
+	if n!=2 or ends[0]!=first.len or ends[1]!=first.len+second.len: return false
+	if not dst.as_slice().eq_at(0, first) or not dst.as_slice().eq_at(ends[0], second): return false
+	return lc_observe_compare(label: b"T", engine: b"aa", browser: b"bb", left: left.as_slice(), right: right.as_slice().take(72), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())==1
+
+pub fn test_lc_observe_limits() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8, 8]=fixed_new()
+	if lc_computed_browser(index: 72, defined: true, raw: b"", style: b"", edit dst: bytes.as_mut_slice())!= -6: return false
+	if lc_computed_browser(index: 71, defined: true, raw: b"x", style: b"", edit dst: bytes.as_mut_slice())!=1: return false
+	if lc_computed_browser(index: 22, defined: false, raw: b"", style: b"none", edit dst: bytes.as_mut_slice())!=3: return false
+	if lc_computed_browser(index: 22, defined: true, raw: b"", style: b"\xff", edit dst: bytes.as_mut_slice())!= -5: return false
+	if lc_computed_browser(index: 22, defined: true, raw: b"\xff", style: b"", edit dst: bytes.as_mut_slice())!= -5: return false
+	if lc_observe_disagreements(label: b"T", index: 0, row: 71, a: b"x", b: b"y", edit dst: bytes.as_mut_slice())!= -1: return false
+	if lc_observe_disagreements(label: b"\xff", index: 0, row: 71, a: b"x", b: b"y", edit dst: bytes.as_mut_slice())!= -5: return false
+	if lc_observe_disagreements(label: b"T", index: 0, row: 72, a: b"x", b: b"y", edit dst: bytes.as_mut_slice())!= -2: return false
+	var fields: FixedArray[u32, 4]=fixed_new()
+	if lc_computed_percentage(p: 65536, binary: true, edit dst: fields.as_mut_slice())!= -6: return false
+	if lc_computed_percentage(p: 65535, binary: true, edit dst: fields.as_mut_slice().take_mut(3))!= -1: return false
+	var rows: FixedArray[i32, 72]=fixed_new()
+	var totals: FixedArray[u32, 2]=fixed_new()
+	if lc_observe_control(threshold: false, index: 32, excess: 0, cross: false, edit dst: rows.as_mut_slice())!= -2: return false
+	if lc_observe_control(threshold: true, index: 2, excess: 0, cross: false, edit dst: rows.as_mut_slice())!= -2: return false
+	if lc_observe_control(threshold: false, index: 31, excess: 0, cross: true, edit dst: rows.as_mut_slice().take_mut(71))!= -1: return false
+	fields[0]=4
+	if lc_observe_direction_control(frames: rows.as_slice().take(10), mode: 3, rules: fields.as_slice(), edit dst: totals.as_mut_slice())!= -2: return false
+	return true
+
+pub fn test_lc_computed_track_edges() -> bool:
+	facets fuel
+	var f: FixedArray[u32, 7]=fixed_new()
+	var stack: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 9]=fixed_new()
+	f[0]=1
+	f[4]=6
+	f[5]=4
+	if lc_computed_field(row: 49, f: f.as_slice().take(6), debug: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!= -6: return false
+	f[0]=2
+	f[4]=7
+	f[5]=0
+	if lc_computed_field(row: 49, f: f.as_slice(), debug: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))!= -1: return false
+	if lc_computed_field(row: 49, f: f.as_slice(), debug: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=9: return false
+	return dst.as_slice().eq_at(0,b"auto auto")

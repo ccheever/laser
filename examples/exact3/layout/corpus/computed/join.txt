@@ -13,3 +13,5 @@ vendor/corpus/engine.lsrk
 tracks.lsrk
 projection.lsrk
 percentage.lsrk
+vendor/corpus/arena.lsrk
+controls.lsrk

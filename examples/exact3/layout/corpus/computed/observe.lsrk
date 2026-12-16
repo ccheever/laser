@@ -28,3 +28,68 @@ pub fn lc_observe_threshold(excess: i32, cross: bool) -> u32:
 		width=5568+%excess
 		height=4160
 	return (as_u32(width)&65535)|(as_u32(height)<<16)
+
+// Breadth-first input lends a child count per node. K assigns parent IDs,
+// then schedules styles in preorder. Each pair is a node and its parent,
+// with the viewport as the parent of node zero.
+@export_abi
+pub fn lc_observe_engine_rows(children: Slice[u32], edit work: Slice[u32], edit order: Slice[u32]) -> i64:
+	facets fuel
+	let count=children.len
+	if count==0: return -2
+	if work.len/2<count or order.len/2<count: return -1
+	var next: u32=1
+	for i in 0..<count:
+		if i>=next or children[i]>count-next: return -2
+		work[i]=next
+		next+=children[i]
+	var top: u32=1
+	var used: u32=0
+	order[0]=0
+	order[1]=0xffffffff
+	while top>0:
+		top-=1
+		let id=order[top*2]
+		let parent=order[top*2+1]
+		work[count+used]=parent
+		// The first-child slot is dead once this node is visited.
+		let start=work[id]
+		work[id]=used
+		for j in 0..<children[id]:
+			order[top*2]=start+children[id]-1-j
+			order[top*2+1]=id
+			top+=1
+		used+=1
+	for i in 0..<count:
+		let p=work[i]*2
+		order[p]=i
+		order[p+1]=work[count+work[i]]
+	return as_i64(used)
+
+// End offsets describe one value per ROWS entry. As with zip, only the
+// common document prefix contributes diagnostics.
+@export_abi
+pub fn lc_observe_compare(label, engine, browser: Slice[u8], left, right: Slice[u32], edit ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if left.len%72!=0 or right.len%72!=0: return -2
+	if base_validate(label)!=as_u64(label.len): return -5
+	var count=left.len
+	if right.len<count: count=right.len
+	var a: u32=0
+	var b: u32=0
+	var used: u32=0
+	var n: u32=0
+	for i in 0..<count:
+		let e=left[i]
+		let f=right[i]
+		if e<a or e>engine.len or f<b or f>browser.len: return -2
+		let size=lc_observe_disagreements(label:, index: i/72, row: i%72, a: engine.tail(a).take(e-a), b: browser.tail(b).take(f-b), edit dst: dst.tail_mut(used))
+		if size<0: return size
+		if size>0:
+			if n>=ends.len: return -1
+			used+=as_u32(size)
+			ends[n]=used
+			n+=1
+		a=e
+		b=f
+	return as_i64(n)

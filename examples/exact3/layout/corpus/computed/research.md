@@ -55,3 +55,23 @@ All 893 checks passed on three arms. The shared reader selects the
 57 box and 15 text offsets into a length-prefixed word tape. The direct
 field tests alone do not verify their assembly. Use the complete style
 differential before relying on the adapter.
+
+## Observation work
+
+K builds the one-property controls and automatic-scroll thresholds,
+orders the 32 flex overflow controls, and reduces captured rectangles
+to disagreement and reversal counts. The ordered style walk takes
+breadth-first child counts and schedules parent reads iteratively.
+Diagnostics use a common prefix of the two lists. The deterministic
+capture stand-in checks observations and the seeded rules on the same
+rectangles without asserting anything about Chrome. The stock check
+reported eight RTL BreakSpaces rows in the paragraph-edge fixture.
+
+## Timing rule
+
+Use the seven word pairs in the computed agreement test after repeat
+expansion. Count 15,000 agreements in 35,000 calls after one equally
+sized warmup. Report the median of seven alternating pairs and process
+peak RSS for each. The process includes the Rust caller in both runs.
+Compiler flags follow the corpus recorder. This baseline does not
+estimate allocations in isolation or establish performance parity.

@@ -30,6 +30,7 @@ fn lcm_track(f: Slice[u32], edit cursor: u32, edit stack: Slice[u32], edit dst: 
 				if lcm_copy(s: b"min-length(", edit dst: dst.tail_mut(at))<0: return -1
 				at+=11
 			n=lcm_length(field: f.tail(cursor), maximum: false, edit dst: dst.tail_mut(at))
+			if n== -7: return -1000-as_i64(cursor)
 			if n<0: return n
 			cursor+=4
 			if tag==7:
@@ -37,6 +38,7 @@ fn lcm_track(f: Slice[u32], edit cursor: u32, edit stack: Slice[u32], edit dst: 
 				if lcm_copy(s: b", ", edit dst: dst.tail_mut(at))<0: return -1
 				at+=2
 				n=lcm_length(field: f.tail(cursor), maximum: false, edit dst: dst.tail_mut(at))
+				if n== -7: return -1000-as_i64(cursor)
 				if n<0: return n
 				cursor+=4
 			if tag==6 or tag==7: n=lcm_suffix(n:, suffix: b")", edit dst: dst.tail_mut(at))
