@@ -42,7 +42,13 @@ def record():
     cases=[name for path in tests.glob('*.rs') for name in re.findall(r'#\[test\]\s+fn (\w+)\(',path.read_text())]
     assert cases and sorted(row['fixture_frames'])==sorted(cases)
     row['observations']=data.count(': return false')
+    row,data_target=run(2,'cargo','run',*cargo,'-q','-p','exact-sdui-host','--example','sh_record','--','domains',cwd=work/'stock')
+    arch={'arm64':'aarch64','aarch64':'aarch64','x86_64':'x86_64'}[platform.machine()]
+    name=f'domains_{arch}.lsrk'
+    (work/name).write_text(data_target)
+    row.update(target=arch,domains=data_target.count('return sh_zero_domain('))
     if mode==['record']: return
+    assert row['domains']==8 and data_target==Path('oracle',name).read_text(),name
     if data!=Path('oracle/vectors.lsrk').read_text():
         sys.exit('Reference changed, inspect recorded.lsrk')
 if mode==['record'] or full or bench:
@@ -72,6 +78,8 @@ from join import joined
 code=joined(True)
 (work/'host.lsrk').write_text(code)
 tests=Path('oracle/stream.lsrk').read_text()+'\n'+Path('oracle/replay.lsrk').read_text()+'\n'+Path('oracle/vectors.lsrk').read_text()
+for arch in ('aarch64','x86_64'):
+    tests+='\n'+Path('oracle',f'domains_{arch}.lsrk').read_text()
 if mode in (['sample'],['replay']): tests+='\n'+Path('oracle/edges.lsrk').read_text()
 test_code=joined(True,tests)
 (work/'suite.lsrk').write_text(test_code+'\n'+tests)

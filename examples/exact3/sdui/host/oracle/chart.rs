@@ -20,6 +20,13 @@ fn chart() {
     }
     let err=lower_chart(ChartMark::Bar,0,"revenue",&[SeriesPoint{x:1.,y:f64::NAN}],NumFmt::Usd,300.,150.).unwrap_err();
     println!("\tpts[1]=0x7ff8000000000000\n\treturn sh_bad_chart(raw: pts.as_slice().take(2),w: 300.0,want: {})",literal(err.as_bytes()));
+    let overflow=[SeriesPoint{x:-f64::MAX,y:1.},SeriesPoint{x:f64::MAX,y:2.}];
+    let err=lower_chart(ChartMark::Scatter,0,"revenue",&overflow,NumFmt::Usd,300.,150.).unwrap_err();
+    println!("pub fn test_sh_scatter_overflow() -> bool:\n\tvar raw: FixedArray[u64,4]=fixed_new()");
+    for (i,p) in overflow.iter().enumerate() {
+        println!("\traw[{}]={}\n\traw[{}]={}",2*i,p.x.to_bits(),2*i+1,p.y.to_bits());
+    }
+    println!("\treturn sh_bad_chart_mark(mark: 3,raw: raw.as_slice(),w: 300.0,want: {})",literal(err.as_bytes()));
     println!("pub fn test_sh_scrub() -> bool:\n\tvar xs: FixedArray[f32,5]=fixed_new()");
     let pts:Vec<_>=[-5.,1.,1.,4.,9.].into_iter().enumerate().map(|(i,x)|{
         println!("\txs[{i}]={x:?}");
@@ -30,4 +37,32 @@ fn chart() {
         println!("\tif sh_scrub(xs: xs.as_slice(),pointer: f32_from_bits({}))!={index}: return false",x.to_bits());
     }
     println!("\treturn sh_scrub(xs: xs.as_slice().take(0), pointer: 0.0)==0xffffffff");
+}
+
+// Record the four public binary32 fields separately from the common wire
+// vectors. Rust's finite f64 min/max ties depend on the target.
+fn domains() {
+    use exact_sdui_wire::{NumFmt, SeriesPoint};
+    let arm = cfg!(target_arch="aarch64");
+    assert!(arm || cfg!(target_arch="x86_64"));
+    let arch = std::env::consts::ARCH;
+    for (id, tag, coords) in [
+        (1,0,&[(-0.,1.),(0.,2.)][..]),
+        (2,0,&[(0.,1.),(-0.,2.)]),
+        (3,1,&[(1.,-0.)]),
+        (4,2,&[(-0.,-0.)]),
+        (5,2,&[(1.,0.),(2.,-0.)]),
+        (6,3,&[(0.,0.),(-0.,-0.)]),
+        (7,5,&[(-0.,5.),(0.,5.)]),
+        (12,4,&[(1.,0.),(2.,-0.)]),
+    ] {
+        let points:Vec<_>=coords.iter().map(|&(x,y)| SeriesPoint{x,y}).collect();
+        let c=lower_chart(ChartMark::from_u8(tag).unwrap(),0,"revenue",&points,NumFmt::Usd,300.,150.).unwrap();
+        println!("pub fn test_sh_zero_a{id}_{arch}() -> bool:\n\tvar raw: FixedArray[u64,4]=fixed_new()");
+        for (i,p) in points.iter().enumerate() {
+            println!("\traw[{}]={}\n\traw[{}]={}",2*i,p.x.to_bits(),2*i+1,p.y.to_bits());
+        }
+        println!("\treturn sh_zero_domain(arm: {arm},mark: {tag},raw: raw.as_slice().take({}),xmin: {:#010x},xmax: {:#010x},ymin: {:#010x},ymax: {:#010x})",
+            points.len()*2,c.x_min.to_bits(),c.x_max.to_bits(),c.y_min.to_bits(),c.y_max.to_bits());
+    }
 }

@@ -54,11 +54,14 @@ fn sh_compare_chart(mark: u32, raw: Slice[u64], wire,hits: Slice[u8], flags: u32
 	return sw_eq(b: s.as_slice(),p: 0,text: base)
 
 fn sh_bad_chart(raw: Slice[u64], w: f32, want: Slice[u8]) -> bool:
+	return sh_bad_chart_mark(mark: 1,raw:,w:,want:)
+
+fn sh_bad_chart_mark(mark: u32,raw: Slice[u64], w: f32, want: Slice[u8]) -> bool:
 	var m: FixedArray[u64,18]=fixed_new()
 	var t: FixedArray[u64,840]=fixed_new()
 	var b: FixedArray[u8,16384]=fixed_new()
 	var v: FixedArray[u8,65536]=fixed_new()
-	let a=sh_lower_chart(mark: 1,series: 0,name: b"revenue",raw:,fmt: 4,vw: w,vh: 150.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: v.as_mut_slice())
+	let a=sh_lower_chart(mark:,series: 0,name: b"revenue",raw:,fmt: 4,vw: w,vh: 150.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: v.as_mut_slice())
 	if sh_chart_error(status: a,edit b: b.as_mut_slice())!=want.len: return false
 	return sw_eq(b: b.as_slice(),p: 0,text: want)
 
@@ -649,36 +652,25 @@ pub fn test_sh_chart_order() -> bool:
 	if sh_walk(done: 0,rc: 0,graph: true,visible: true,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())!=1: return false
 	return sh_walk(done: 1,rc: 0,graph: true,visible: true,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())==4
 
-// Audit C1 and C2. Compare the actual binary32 domain words returned by
-// lower_chart, since matching wire bytes alone misses the sign of zero.
-fn sh_zero_domain(mark,fmt: u32,raw: Slice[u64],axis: u32) -> bool:
+// The recording for each target checks all four public fields, including
+// the zero sign that the wire format alone does not distinguish.
+fn sh_zero_domain(arm: bool,mark: u32,raw: Slice[u64],xmin,xmax,ymin,ymax: u64) -> bool:
 	var m: FixedArray[u64,18]=fixed_new()
 	var t: FixedArray[u64,14]=fixed_new()
 	var b: FixedArray[u8,1024]=fixed_new()
 	var wire: FixedArray[u8,2048]=fixed_new()
-	let result=sh_lower_chart(mark:,series: 3,name: b"s",raw:,fmt:,vw: 300.0,vh: 150.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: wire.as_mut_slice())
-	return as_u32(result)==0 and m[axis]==0x80000000 and m[axis+1]==0
+	let result=sh_lower_chart(mark:,series: 0,name: b"revenue",raw:,fmt: 4,vw: 300.0,vh: 150.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: wire.as_mut_slice())
+	return as_u32(result)==0 and m[5]==xmin and m[6]==xmax and m[7]==ymin and m[8]==ymax
 
-pub fn test_sh_zero_line() -> bool:
-	var raw: FixedArray[u64,4]=fixed_new()
-	raw[1]=0x3ff0000000000000
-	raw[2]=0x8000000000000000
-	raw[3]=0x4000000000000000
-	return sh_zero_domain(mark: 0,fmt: 0,raw: raw.as_slice(),axis: 5)
-
-pub fn test_sh_zero_bar() -> bool:
-	var raw: FixedArray[u64,4]=fixed_new()
-	raw[0]=0x3ff0000000000000
-	raw[2]=0x4000000000000000
-	raw[3]=0x8000000000000000
-	return sh_zero_domain(mark: 1,fmt: 3,raw: raw.as_slice(),axis: 7)
-
-pub fn test_sh_zero_reverse() -> bool:
-	var raw: FixedArray[u64,4]=fixed_new()
-	raw[0]=0x8000000000000000
-	raw[1]=0x8000000000000000
-	if not sh_zero_domain(mark: 2,fmt: 0,raw: raw.as_slice(),axis: 5): return false
-	return sh_zero_domain(mark: 2,fmt: 0,raw: raw.as_slice(),axis: 7)
+fn sh_text_limit(n,expected: u32) -> bool:
+	var text: FixedArray[u8,65536]=fixed_new()
+	var b: FixedArray[u8,65537]=fixed_new()
+	for i in 0..<n:
+		text[i]=120
+	var c=sw_io()
+	sh_put_str(edit b: b.as_mut_slice(),edit c:,data: text.as_slice().take(n),s: sw_span(p: 0,n: n))
+	let output=b.as_slice()
+	return c.err==0 and c.p==expected+2 and output.read_u16_le(0)==expected and output.eq_at(2,text.as_slice().take(expected))
 
 pub fn test_sh_scrub_nan_neighbor() -> bool:
 	// Rust partition_point returns the very first equal value. Advancing
