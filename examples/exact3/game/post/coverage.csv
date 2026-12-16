@@ -13,10 +13,10 @@ game/post/src/scale.rs,111,src,partial,1,scale.lsrk types.lsrk owner.lsrk,"K own
 game/post/src/schedule.rs,308,src,partial,1,schedule.lsrk types.lsrk owner.lsrk,"Pass kinds, depth, targets, order, automatic tone and time policy. Rust materializes passes and holds views."
 game/post/src/steps.rs,267,src,partial,2,steps.lsrk effects.lsrk,"Declaration errors, fit, expansion and variants. Rust supplies names and renderer calls."
 game/post/src/tests.rs,240,test,untouched,0,,
-game/post/tests/bloom.rs,420,test,partial,1,values.lsrk shaders.lsrk steps.lsrk,"K values and shader literals. Rust still exposes Effect constants, component list and parameter dispatch."
+game/post/tests/bloom.rs,420,test,untouched,0,,
 game/post/tests/bloom/live.rs,130,test,untouched,0,,
 game/post/tests/cinematic_post.rs,550,test,untouched,0,,
-game/post/tests/contact_shadows.rs,516,test,partial,1,values.lsrk shaders.lsrk steps.lsrk,"K values and shader literals. Rust still exposes Effect constants, component list and parameter dispatch."
+game/post/tests/contact_shadows.rs,516,test,untouched,0,,
 game/post/tests/declaration.rs,132,test,replayed,2,steps.lsrk oracle/replay.py,Seven original declarations via include. Acceptance and first refusal code.
 game/post/tests/linear.rs,720,test,untouched,0,,
 game/post/tests/lit.rs,378,test,untouched,0,,
@@ -29,6 +29,6 @@ game/post/tests/multipass_depth.rs,738,test,untouched,0,,
 game/post/tests/no_naga_or_wgsl.rs,146,test,untouched,0,,
 game/post/tests/patch/mod.rs,228,test,untouched,0,,
 game/post/tests/pictures.rs,1452,test,untouched,0,,
-game/post/tests/scale.rs,317,test,partial,1,scale.lsrk,"Scale validation and size. Rust registration, cache, sync and pass submission."
+game/post/tests/scale.rs,317,test,untouched,0,,
 game/post/tests/scratch.rs,196,test,untouched,0,,
 game/post/tests/suite.rs,40,test,untouched,0,,
