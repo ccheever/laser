@@ -83,12 +83,14 @@ if [[ $# == 0 ]]; then
         # Different scratch workspaces instrument the same Rust package
         # with different capture formats. Cargo can reuse test executables
         # across them if they share a target directory.
+        # Keep package names out of this prefix. Migration attributes
+        # integration tests by their Cargo package directory.
         (
             # These two drivers explicitly pass -C lto=thin to rustc.
             if [[ $group == tree || $group == members ]]; then
                 export CARGO_PROFILE_RELEASE_LTO=thin
             fi
-            export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/contract-syntax/groups/$group"
+            export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/syntax-groups/$group"
             mkdir -p "$CARGO_TARGET_DIR" && cd "$here/workspace/contract/syntax/$group" && exec bash ./check.sh
         ) </dev/null > "$here/$group.log" 2>&1
         status=$?
@@ -104,7 +106,7 @@ if [[ $# == 0 ]]; then
         # Link the fresh, unmodified parser captured by the cursor group
         # and the joined production graph from this run.
         (
-            export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/contract-syntax/groups/cursor"
+            export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/syntax-groups/cursor"
             here=$(head -1 cursor.log)
             source "$src/oracle/compile.sh"
             K_ACTION_ABI="$PWD/graph_abi/graph.rs" rustc --edition 2024 -O -C panic=abort \
