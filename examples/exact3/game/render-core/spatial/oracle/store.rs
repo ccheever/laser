@@ -19,7 +19,7 @@
     fn reclassify(&mut self, id: u32, flags: &[u8], kind: u32) {
         let mut at = 0;
         loop {
-            let ids = &self.spatial().unwrap().ids;
+            let ids = &self.spatial().unwrap().ids[..self.rows.len()];
             let next = k::rc_spatial_observe(ids, at, id, kind, flags, false).unwrap();
             assert_ne!(next, 0);
             let i = next as u32;
