@@ -7,51 +7,198 @@
   "rungs": {
     "1": [
       {
-        "command": "$LASER verify compact.lsrk --lean",
+        "command": "$LASER verify plans.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 420,
-        "lean_residual": 622
+        "lean_approved": 801,
+        "lean_residual": 600
       },
       {
-        "command": "$LASER build compact.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o compact.wasm",
+        "command": "$LASER build plans.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o plans.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 420,
-        "lean_residual": 622
+        "lean_approved": 801,
+        "lean_residual": 600
+      },
+      {
+        "command": "$LASER verify windows.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 442,
+        "lean_residual": 626
+      },
+      {
+        "command": "$LASER build windows.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o windows.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 442,
+        "lean_residual": 626
       }
     ],
     "2": [
       {
-        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib --test hello -- --test-threads=1 --nocapture state::list::revealed_tests:: cp_window_cases_boundaries",
-        "cwd": "$BUILD/probe",
-        "exit": 0,
-        "configuration": "appkit",
-        "passed": 28,
-        "failed": 0,
-        "ignored": 0
-      },
-      {
-        "command": "$LASER test compact.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "command": "$LASER test plans.lsrk --json --pilot-fuel 4000000000 --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 0,
-        "queries": 233,
-        "passed": 4,
-        "tests": 4,
+        "plans": 162,
+        "eager_plans": 78,
+        "replies": 2835,
+        "passed": 162,
+        "tests": 162,
         "failed": 0
       },
       {
-        "command": "node $PORT/lists/oracle/wasm.js compact.wasm",
+        "command": "node $PORT/lists/oracle/wasm.js plans.wasm",
         "cwd": "$BUILD",
         "exit": 0,
         "target": "wasm32",
-        "passed": 4
+        "passed": 162
+      },
+      {
+        "command": "$LASER test windows.lsrk --json --pilot-fuel 4000000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "queries": 9907,
+        "distinct": 3084,
+        "largest": 1001000,
+        "passed": 16,
+        "tests": 16,
+        "failed": 0
+      },
+      {
+        "command": "node $PORT/lists/oracle/wasm.js windows.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "target": "wasm32",
+        "passed": 16
+      },
+      {
+        "command": "$LASER test fault_eager_refusal.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "eager_refusal",
+        "passed": 24,
+        "tests": 78,
+        "failed": 54
+      },
+      {
+        "command": "$LASER test fault_eager_acceptance.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "eager_acceptance",
+        "passed": 56,
+        "tests": 78,
+        "failed": 22
+      },
+      {
+        "command": "$LASER test fault_basis.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "basis",
+        "passed": 56,
+        "tests": 78,
+        "failed": 22
+      },
+      {
+        "command": "$LASER test fault_zero.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "zero",
+        "passed": 7,
+        "tests": 10,
+        "failed": 3
+      },
+      {
+        "command": "$LASER test fault_endpoint.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "endpoint",
+        "passed": 1,
+        "tests": 10,
+        "failed": 9
+      },
+      {
+        "command": "$LASER test fault_work.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "work",
+        "passed": 0,
+        "tests": 10,
+        "failed": 10
+      },
+      {
+        "command": "$LASER test fault_overscan.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "overscan",
+        "passed": 2,
+        "tests": 10,
+        "failed": 8
+      },
+      {
+        "command": "$LASER test fault_clamp.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "clamp",
+        "passed": 0,
+        "tests": 10,
+        "failed": 10
+      },
+      {
+        "command": "$LASER test fault_segment.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "segment",
+        "passed": 7,
+        "tests": 10,
+        "failed": 3
+      },
+      {
+        "command": "$LASER test fault_status.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "status",
+        "passed": 7,
+        "tests": 10,
+        "failed": 3
       }
     ],
     "3": []
   },
-  "compact.z": {
-    "sha256": "cf08df305f1665edee40b1cd45a0ad5b5e6872d0ac8b113c3b809aed658c0292",
-    "bytes": 101330
-  }
+  "cases.z": {
+    "sha256": "b2cd9d936fac78dbc4c1dc4655937fb567b4b8f5608980b711b519bef5d0c8ca",
+    "bytes": 2709834
+  },
+  "plans.z": {
+    "sha256": "8f6bdb8c46cdcb6003a0ed49bb7f702463211a4b97ab7a0b3d7ea26db30635ac",
+    "bytes": 257091
+  },
+  "corpus": {
+    "default": {
+      "tests": 79,
+      "plan_calls": 195,
+      "windows": 7844,
+      "events": {
+        "action": 312,
+        "feedback": 2569,
+        "position": 259,
+        "seek": 7,
+        "delivery": 85
+      }
+    },
+    "appkit": {
+      "tests": 28,
+      "plan_calls": 50,
+      "windows": 2063,
+      "events": {
+        "feedback": 592,
+        "action": 26,
+        "position": 38,
+        "seek": 7
+      }
+    }
+  },
+  "test_files": 6,
+  "rust_cases": 91,
+  "stage": "portable replay and mutations"
 }

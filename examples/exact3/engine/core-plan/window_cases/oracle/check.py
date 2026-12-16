@@ -41,7 +41,8 @@ def label(s):
     return s
 
 
-def run(rung, *cmd, cwd=WORK, env=None, log=None, expect=0, **info):
+def run(rung, *cmd, cwd=None, env=None, log=None, expect=0, **info):
+    if cwd is None: cwd = WORK
     command = label(shlex.join(list(map(str, cmd))))
     print(command, flush=True)
     proc = subprocess.run(cmd, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE,
@@ -89,7 +90,7 @@ def portable(name, code, **info):
     (WORK / path).write_text(code)
     verified = run(1, LASER, 'verify', path, '--lean')
     assert 'LEAN CHECKED' in verified
-    run(2, LASER, 'test', path, '--json', '--pilot-fuel', '200000000',
+    run(2, LASER, 'test', path, '--json', '--pilot-fuel', '4000000000',
         '--native-timeout-ms', '3600000', log=name+'.json', **info)
     total = rungs['2'][-1]['tests']
     run(1, LASER, 'build', path, '--release', '--lean', '--target=wasm32',
@@ -117,17 +118,47 @@ def compact(output):
     return rows
 
 
-def main():
-    shutil.copyfile('types.lsrk', WORK / 'types.lsrk')
+def harvest():
+    from corpus import FILTERS, collect
     install(RUST, WORK / 'probe')
-    result = probe('appkit', ['state::list::revealed_tests::', 'cp_window_cases_boundaries'])
-    cases = compact(result)
-    vectors('compact.z', json.dumps(cases).encode())
-    portable('compact', imported_owner(join()) + suite(batches(cases)), queries=len(cases))
+    logs = dict(appkit=probe('appkit', [FILTERS[0], 'cp_window_cases_boundaries']),
+                default=probe('default', FILTERS))
+    vectors('compact.z', json.dumps(compact(logs['appkit'])).encode())
+    collect(logs, WORK, RUST, evidence, vectors)
+
+
+def main():
+    import adapter
+    import corpus
+    import integration
+    import replays
+
+    if sys.argv[1:] not in ([], ['--record'], ['portable']):
+        raise SystemExit('usage: check.sh [portable|bench|--record]')
+    shutil.copyfile('types.lsrk', WORK / 'types.lsrk')
+    if 'portable' not in sys.argv:
+        harvest()
+    replays.replay(portable)
+    replays.mutations(WORK, run, LASER, rungs['2'])
+    if 'portable' in sys.argv:
+        return
+    cases, _, _ = corpus.inputs()
+    adapter.libraries(WORK, run, LASER)
+    ok = integration.check(WORK, RUST, TARGET, run, cargo, cases, rungs, appkit)
+    evidence['integrated'] = ok
+    if not ok:
+        raise SystemExit('Integration failed. See evidence.json and the complete logs in $CARGO_TARGET_DIR/window_cases.')
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['bench']:
+        from window_bench import bench
+        WORK = WORK / 'timing'
+        WORK.mkdir(exist_ok=True)
+        bench(WORK, GROUP, LASER, run, identity)
+        sys.exit()
     try:
         main()
     finally:
-        (GROUP / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
+        destination = WORK / 'portable.json' if 'portable' in sys.argv else GROUP / 'evidence.json'
+        destination.write_text(json.dumps(evidence, indent=2) + '\n')

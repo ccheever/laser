@@ -34,12 +34,56 @@ def encode(args, reply):
     return bytes(tree), frame
 
 
+def changes(old, new):
+    # Both RLE streams include padding. A move of the physical head
+    # consequently clears vacated leaves even for a shorter new tree.
+    i = j = first = 0
+    while i < len(old):
+        end = min(old[i][0], new[j][0])
+        if old[i][1:] != new[j][1:]:
+            yield first, end, *new[j][1:]
+        first = end
+        i += old[i][0] == end
+        j += new[j][0] == end
+    assert j == len(new)
+
+
+def physical(tree):
+    base, head, n = struct.unpack_from('<III', tree)
+    runs = [(head, 0, 2)] if head else []
+    runs.extend((head + stop, bits, measured) for stop, bits, measured
+                in struct.iter_unpack('<IQB', tree[36:]))
+    if head + n < base:
+        runs.append((base, 0, 2))
+    return runs
+
+
 def batches(cases):
     groups = collections.defaultdict(dict)
     for name, args, reply in cases:
         tree, frame = encode(args, reply)
         groups[tree][frame] = None
-    return [tree + b''.join(frames) for tree, frames in groups.items()]
+    # One physical allocation per capacity. Retain every distinct
+    # input/output pair, with the original call order in cases.z.
+    sizes = collections.defaultdict(list)
+    for tree in groups:
+        base, = struct.unpack_from('<I', tree)
+        sizes[base].append(tree)
+    blocks = []
+    for base, trees in sorted(sizes.items()):
+        block = bytearray(struct.pack('<I', base))
+        old = [(base, 0, 2)]
+        for tree in sorted(trees, key=physical):
+            runs = physical(tree)
+            edits = list(changes(old, runs))
+            block.extend(tree[4:36])
+            block.extend(struct.pack('<II', len(edits), len(groups[tree])))
+            for edit in edits:
+                block.extend(struct.pack('<IIQB', *edit))
+            block.extend(b''.join(groups[tree]))
+            old = runs
+        blocks.append(bytes(block))
+    return blocks
 
 
 def suite(blocks):

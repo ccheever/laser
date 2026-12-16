@@ -69,3 +69,10 @@ facts. This does not independently verify the host's bytecode scan,
 theme, guard or layout providers. The case retains mutations to plans
 and the integration run executes the original boot and rejection
 assertions.
+
+[observed] The expanded projection passed all 162 plan tests and 16
+geometry tests in optimized native, sanitizer, Pilot and wasm32. The
+largest input has 1,001,000 rows. The three list faults and seven index
+faults each produced a completed test report with at least one failed
+case. The corpus preserves 2,835 distinct-plan replies and 9,907 window
+calls including 56 seeded or boundary probes.
