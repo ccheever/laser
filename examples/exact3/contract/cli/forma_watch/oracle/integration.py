@@ -16,7 +16,7 @@ def splice(s,left,right,code):
 def install():
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=lambda p,n: ['target','.git'] if Path(p)==rust else [])
-    traced_bindings()
+    (src/'fw.rs').write_text(binding_source())
     checksum=hashlib.sha256((work/'libwatch.a').read_bytes()).hexdigest()
     (src/'main.rs').write_text((rust/'contract/cli/src/main.rs').read_text()+'\nmod fw; // '+checksum+'\n')
     assert not (rust/'contract/cli/build.rs').exists()
@@ -36,6 +36,8 @@ def install():
     (src/'forma_scrub.rs').write_text(scrub_port(original('scrub')))
     import edit
     edit.attach(src)
+    import controls
+    controls.check_entries(src)
 
 filters=['forma_'+x+'::' for x in ['limits','resolve_batch','scrub_fold','retention_reuse','walk_cache','serve::check','serve::walk','serve::scrub']]
 focus=['-p','contract','--test','it','--bin','contract','--']+filters
@@ -154,7 +156,7 @@ def retention_port(s):
     let value=|s:&str| names.key(s);''')
     return s+'\n'+(adapter/'retention.rs').read_text()
 
-def traced_bindings():
+def binding_source():
     # Only count a completed ABI crossing. Normal suite runs leave this off.
     code=(work/'abi/watch.rs').read_text()
     def inject(m):
@@ -167,7 +169,7 @@ def traced_bindings():
 '''
     code=re.sub(r'pub fn (cli_\w+)\([^\n]+\n[\s\S]*?LaserError::from_status\(st\)\?;',inject,code)
     assert code.count('FW_SUCCESS_LOG')==code.count('pub fn cli_')
-    (src/'fw.rs').write_text(code)
+    return code
 
 def trace():
     log=(work/'adapted-focus.log').read_text()

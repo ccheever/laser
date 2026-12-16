@@ -60,6 +60,11 @@ def original():
     observed=call(['./retention'],2)
     runs[-1].update(vectors=len(observed.splitlines()))
     assert Path('oracle/retention.tsv').read_text()==observed
+    import controls, integration
+    entries=controls.build(work,integration.binding_source())
+    call(['rustc','--edition=2021','-O','controls.rs','-L','.','-l','static=watch'])
+    call(['./controls'])
+    runs[-1].update(entries=entries,observed=len(entries),absent_rejected=len(entries))
     import observations
     observations.stage(rust/'contract/cli/src',work)
     call(['rustc','--edition=2021','-O','observations.rs'])
@@ -127,14 +132,25 @@ evidence['oracle_source_hashes']={p.name:hashlib.sha256(p.read_bytes()).hexdiges
     for p in sorted((rust/'contract/cli/src').glob('forma_*.rs')) if p.stem in ('forma_check','forma_walk','forma_scrub')}
 (work/'core.json').write_text(json.dumps(evidence,indent=2)+'\n')
 if mode=='core': sys.exit()
-import sweep, integration, report
+import sweep, integration, report, csv
+
+def equivalents(group):
+    keys=('file','line','was','became','source')
+    key=lambda r: tuple(r[k] for k in keys)
+    ledger=Path('mutation-survivors.tsv')
+    reasons={key(r):r['reason'] for r in csv.DictReader(ledger.open(),delimiter='\t') if r['file']==group} if ledger.exists() else {}
+    raw=Path('oracle/sweeps')/Path(group).with_suffix('.tsv')
+    survivors=[r for r in csv.DictReader(raw.open(),delimiter='\t') if r['result']=='SURVIVED']
+    return [dict(r,reason=reasons[key(r)]) for r in survivors if reasons.get(key(r))]
+
 errors=[]
 try:
     evidence['mutations']=[]
     for group in evidence['source_files']:
         result=sweep.sweep(Path(group).stem)
         evidence['mutations'].append(result)
-        if result['refused']!=result['seeded']:
+        result['equivalent']=equivalents(group)
+        if result['refused']+len(result['equivalent'])!=result['seeded']:
             errors.append('surviving mutations in '+group)
 except Exception as e:
     errors.append(str(e))

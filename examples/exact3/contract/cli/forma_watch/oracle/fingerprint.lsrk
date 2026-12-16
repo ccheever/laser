@@ -62,3 +62,12 @@ pub fn test_cli_fw_sorted() -> bool:
 	if cli_fingerprint_read(lines: b"ab",ends: ends.as_slice(),edit order: order.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
 	ends[0]=1
 	return cli_fingerprint_read(lines:,ends: ends.as_slice(),edit order: order.as_mut_slice(),edit dst: dst.as_mut_slice())== -2
+
+pub fn test_cli_fw_empty_entry() -> bool:
+	var ids: FixedArray[u32,2]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var bytes: FixedArray[u8,6]=fixed_new()
+	if cli_fingerprint(edit ids: ids.as_mut_slice().take_mut(0),id: 0,unique: false)!= -1: return false
+	if cli_fw_entry(kind: 0,path: b"p",target: b"",size: 0,seconds: 0,nanos: 0,edit dst: bytes.as_mut_slice())!= -1: return false
+	if cli_fingerprint_read(lines: b"",ends: ids.as_slice(),edit order: order.as_mut_slice(),edit dst: bytes.as_mut_slice())!=1: return false
+	return bytes[0]==10
