@@ -22,10 +22,13 @@
     "vendor/plan/shared/records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
     "inputs/roster.lsrk": "28316de5a533ad417226243d3f864d353d6a4dd185d4cda633c376ca1b28d1d8",
     "inputs/route_loan.lsrk": "0e2b03a4d095eddb8736e02e3d26b5cc86e87faeec52ba1539019cccaa861236",
-    "oracle/providers.py": "5117871c40daa7e6e94d20d3c2c4baf821bf64343b0d1633273e6fa4bad8c155",
+    "inputs/branches.lsrk": "1b8eff70a24a6a08b05d8add47b02468dba1aa63acc17dd0e93dc5cf6111591b",
+    "oracle/providers.py": "445e50bac44fe96858eee3c7955e96d3df661f60e930dc4f7734ae661fa630cb",
     "oracle/plan_provider.rs": "2206e3d7dc1846e8da4f5f8b7abe56f4e1e13d4dea6a6d9b2c087b828d3de824",
     "oracle/provider_exercise.rs": "c679ac03f2e9a3a4a61b7e06d9789cbb62d9859e28f21e3834795b0daf0de8d8",
-    "oracle/combined.py": "0dfa6cac974c2fdca43d3537e0ab66a80cf2c37c2577a8d6ece2ecb66d6fb843",
+    "oracle/branch_exercise.rs": "48fb5de1c7b12800aa6acd9bc949633bc5716b84ab9ca8059d4a811e1f1bbe25",
+    "oracle/branch_services.rs": "278de37d4dd7fdbffa44c2ec4171cdf8b6329393a2e205893f88169017b69b35",
+    "oracle/combined.py": "075895f1f24ce25baa0e4d23231500a4541e22b6aa171ee229685cf50d102da3",
     "oracle/assembly.py": "b1189988f175d48195856cb478e727911745b31792583b14dbbaa91ae594683d"
   },
   "joined": {
@@ -223,6 +226,7 @@
       "vendor/plan/shared/records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
       "inputs/roster.lsrk": "28316de5a533ad417226243d3f864d353d6a4dd185d4cda633c376ca1b28d1d8",
       "inputs/route_loan.lsrk": "0e2b03a4d095eddb8736e02e3d26b5cc86e87faeec52ba1539019cccaa861236",
+      "inputs/branches.lsrk": "1b8eff70a24a6a08b05d8add47b02468dba1aa63acc17dd0e93dc5cf6111591b",
       "vendor/plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6",
       "vendor/plan/texts/common.lsrk": "fc9383f22e35a0d79c2a234313871eab5d54001e06fa9c1bcb64a1641063700c",
       "vendor/plan/texts/hour.lsrk": "9da57b0892d4177fec63056c39fe2d0e1bb89507e2c2e1edeaf859e298494026",
@@ -273,12 +277,12 @@
       "driver"
     ],
     "native": {
-      "approved": 8813,
-      "residual": 7595
+      "approved": 8827,
+      "residual": 7597
     },
     "wasm32": {
-      "approved": 8813,
-      "residual": 7595
+      "approved": 8827,
+      "residual": 7597
     }
   },
   "joined_wasm_calls": {
@@ -623,6 +627,7 @@
       "CT_SUPPRESS=ct_admit_url_scheme ./candidate.bin",
       "CT_SUPPRESS=ct_allowed_schemes ./candidate.bin",
       "CT_SUPPRESS=ct_allowed_schemes_pattern ./candidate.bin",
+      "CT_SUPPRESS=ct_branch_step ./candidate.bin",
       "CT_SUPPRESS=ct_checker_begin ./candidate.bin",
       "CT_SUPPRESS=ct_checker_next ./candidate.bin",
       "CT_SUPPRESS=ct_component_begin ./candidate.bin",
@@ -723,6 +728,10 @@
       {
         "name": "ct_allowed_schemes_pattern",
         "exit": 0
+      },
+      {
+        "name": "ct_branch_step",
+        "exit": -6
       },
       {
         "name": "ct_checker_begin",

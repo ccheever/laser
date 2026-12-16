@@ -627,3 +627,14 @@ alone still trapped with `memory access out of bounds`. The Wasm
 test now receives 4,096 u64 words through an exclusive slice from
 the host. I would like a compile-time stack budget for a chain of
 direct calls, including the target ABI and a largest-frame trace.
+
+### Recording branches
+
+The service overlay initially reported `error: missing documentation
+for a function` on `infer_recording_ternaries`. A doc comment before
+the include did not document the item inside the included file.
+Moving it onto that item fixed the build. The rejection and retry
+are part of the provider experiment. The K stack now owns the
+traversal and memo decisions. Rust still owns the pointer map and
+recursive materialization. The [measurements](oracle/bench-branches-update7.txt)
+show a regression for both the section and the integrated workloads.

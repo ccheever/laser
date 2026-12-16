@@ -1,4 +1,5 @@
 """Use the same Rust vectors as check.sh inputs and check.sh expansion."""
+import csv
 import os
 import subprocess
 import shutil
@@ -31,7 +32,27 @@ def seed(name):
                       "--run",command,"--out",out],env=env,cwd=dst)
     if p.returncode not in (0,1) or not out.is_file():raise ValueError(name)
 
+def summarize(name,work):
+    with (work/(name+".tsv")).open() as f:
+        rows=list(csv.DictReader(f,delimiter="\t",quoting=csv.QUOTE_NONE))
+    assert len(rows)==(23 if name=="roster" else 40)
+    assert all(r["file"]==name+".lsrk" and r["result"] in {"refused","SURVIVED"} for r in rows)
+    def keys(records):
+        return {(r["line"],r["was"],r["became"]) for r in records}
+    with Path("inputs/mutation-survivors.tsv").open() as f:
+        accepted=[r for r in csv.DictReader(f,delimiter="\t",quoting=csv.QUOTE_NONE) if r["file"]==name+".lsrk"]
+    assert all(r["reason"] for r in accepted)
+    survivors=[r for r in rows if r["result"]=="SURVIVED"]
+    assert keys(survivors)==keys(accepted),(name,keys(survivors),keys(accepted))
+    bad=work/(name+"-invalid.log")
+    errors=bad.read_text().splitlines() if bad.exists() else []
+    assert all('"entry_errors":1' in line and '"status":"rejected"' in line for line in errors),errors
+    failed=len(rows)-len(survivors)-len(errors)
+    assert failed>0
+    return name,len(rows),failed,len(errors),len(survivors),run.sha(Path("inputs",name+".lsrk"))
+
 if __name__=="__main__":
     for name in (sys.argv[1:] or ("roster","route_loan","branches","expansion")):
         assert name in ("roster","route_loan","branches","expansion")
         seed(name)
+        print(*summarize(name,run.work),flush=True)

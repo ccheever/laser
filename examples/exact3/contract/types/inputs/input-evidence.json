@@ -31,25 +31,27 @@
     "vendor/plan/shared/records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
     "inputs/roster.lsrk": "28316de5a533ad417226243d3f864d353d6a4dd185d4cda633c376ca1b28d1d8",
     "inputs/route_loan.lsrk": "0e2b03a4d095eddb8736e02e3d26b5cc86e87faeec52ba1539019cccaa861236",
+    "inputs/branches.lsrk": "1b8eff70a24a6a08b05d8add47b02468dba1aa63acc17dd0e93dc5cf6111591b",
     "oracle/provider-vectors.txt": "a5a2a0de65f1669af2ace91cffea0646de0bfcb6bbb4af28e69230089881f031",
-    "oracle/provider_tests.lsrk": "b9bc1c2ddc947b496194f91fa73cfab673abad92a7eb3094343562ca378ebba8",
+    "oracle/provider_tests.lsrk": "47b52e6159e498a3ffa6a5957f5bcdb59327501acf2b50f0bfa9b7ec58ffd8a5",
+    "oracle/branch_tests.lsrk": "15eed2f25eddbd59e0b13c3c03896c52106b19c421150459a5c3b856f00a5f4f",
     "oracle/provider_vectors.rs": "fa79431f9c7fec0c2db2fe7248d832be8dffffbbf53192cc122c4968d50ca883",
     "oracle/provider_exercise.rs": "c679ac03f2e9a3a4a61b7e06d9789cbb62d9859e28f21e3834795b0daf0de8d8",
     "routes/oracle/table_input.rs": "06a14f09f7604b0e2b78449fef15d19821a658bc453327106892d2feba6ff622"
   },
-  "source": "c8c5e546d62058a1c5b8a38f4071b12bf74cd678830277e70178ae6ab5553568",
+  "source": "af3343f97245ceae75a00b63f3534ba38b9d91d83065b0ee4abe9a53e8669899",
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "passed": 67,
+  "passed": 68,
   "native": {
-    "approved": 1283,
-    "residual": 268
+    "approved": 1320,
+    "residual": 273
   },
   "wasm32": {
-    "approved": 1283,
-    "residual": 268
+    "approved": 1320,
+    "residual": 273
   }
 }

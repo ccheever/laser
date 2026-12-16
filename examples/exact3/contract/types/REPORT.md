@@ -2143,3 +2143,40 @@ This is supplemental evidence. The Rust checker still holds
 recursive objects, syntax and scope loans. General expansion,
 refusal recovery and hygiene remain open. The provider comparisons
 do not change the coverage totals or justify replacing Rust.
+
+### Checker continuation and input audit
+
+The provider experiment now includes the K stack for
+`infer_recording_ternaries`. On the stock and joined binaries all
+40 observations agreed, including entries left absent by a child
+error, an explicit failure on the current node, scope shadowing
+and a tree with 129 recorded results. The first build rejected the
+included public function for missing documentation. The follow-up
+attached the comment to the function.
+
+Of [143 seeded changes](inputs/audit.tsv), 127 failed completed
+test runs and 10 were rejected by the compiler before execution.
+Six [equivalent changes](inputs/mutation-survivors.tsv) survived.
+An earlier route test passed a route name to an invalid namespace.
+The mutation still missed that name. Using a declared parameter
+exposed the difference. The repeated route audit caught it. The
+separate lead and shared audit accounts for another 1,200 changes.
+
+The Rust-free [input build](inputs/build.json) matched the joined
+source, native archive, Wasm image and ABI bindings. The
+[paired comparison](oracle/bench-branches-update7.txt) regressed
+by 185.54% on 128 nested ternaries, 329.39% on checker actions
+and 331.53% on publication. The intervals, allocation costs and
+scope of the tests are in research.md. Retain Rust.
+
+The final [provider gate](inputs/providers-evidence.json) at
+04ec24d992 supersedes the earlier Plan and route run. It detected
+81 suppressed bindings and five substitutions, matched the same
+50,570 Wasm observations, 13 producer omissions and 18 refinement
+cases, and passed all 285 active Cargo cases with three ignored.
+Lean approved 8,827 sites per target and retained 7,597 checks.
+The [direct gate](inputs/input-evidence.json) at a6ccf95e96 now
+passes 68 tests per target, including private stack transitions,
+with 1,320 approved and 273 retained sites. The root check invokes
+these gates and expansion before the original full run. They were
+run separately here while the original group rerun was in flight.

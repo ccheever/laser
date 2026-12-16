@@ -1647,3 +1647,52 @@ pointer at entry and after growth. Include a short loan, repeated
 children and nested component uses. Reject a diagnostic that
 claims bounded depth through an unknown call. Keep checked indexing,
 exclusive loans and the existing runtime guard.
+
+### Iterative nested inference
+
+Rust recursively checks a condition, then both arms in order. A
+child error leaves a parent absent from the caller's memo. An
+invalid condition or failed unification records an explicit failure
+on that ternary. The K continuation distinguishes those outcomes
+and requests scope changes on just one option arm or the body of
+a let. On an exhausted parent stack it returns a growth request
+before committing the descent. The same type, scope and expression
+objects remain borrowed by the adapter. An explicit Rust stack
+holding those loans is still part of the measured cost.
+
+The [second comparison](oracle/bench-branches-update7.txt) includes
+the provider changes and nested inference together. The first two
+columns use the same optimized shipping Rust. Each measurement is
+a median per operation across 21 rotating sets of 64 calls after
+three warm-ups. Changes are paired within each set, with a 95%
+bootstrap interval from 10,000 resamples. Memory runs separately.
+
+| Workload | Rust ns | Repeat ns | Joined ns | Paired change, interval | Rust requests / bytes | Joined requests / bytes |
+|---|---:|---:|---:|---|---:|---:|
+| 32 states and 16 actions | 46,729 | 47,257 | 194,215 | +329.39% [+273.23%, +358.33%] | 1,732 / 166,300 | 7,662 / 687,559 |
+| 128 nested ternaries | 10,351 | 10,322 | 29,430 | +185.54% [+180.61%, +186.96%] | 11 / 21,156 | 1,307 / 88,748 |
+| 13 published expressions | 22,098 | 22,461 | 91,494 | +331.53% [+232.68%, +369.01%] | 709 / 44,230 | 2,558 / 208,505 |
+
+The nested comparison builds the input once, checks a fresh
+pointer-keyed memo and validates all 128 entries on every arm.
+The Rust repeat was +0.39% [−1.41%, +0.62%]. The larger checker
+controls have wider intervals, particularly for publication.
+Those two workloads are regression controls, with no claim that
+either exercises this particular branch path. The new walk still
+crosses the ABI for each service and materializes types for
+unification. Measure reusable type rows and batched inference
+separately before attributing this gap to the language. No primary
+workload establishes parity. Keep Rust.
+
+#### Proposed experiment on resumable stack storage
+
+The parser already uses caller loans. The iterative checker
+uses two header words and one word per waiting parent. Test
+whether a typed growable stack with a checked push can express
+the same retry semantics without positional indices. The API
+must preserve the previous pending request on exhaustion and
+exclude aliased edits across growth. Compare with the current
+implementation at depths 0, 14, 15 and 128 and on failed child
+inference. Require the exact same memo, including absent parents,
+on both targets. A stack abstraction alone cannot recover the
+allocation cost of repeated type materialization.
