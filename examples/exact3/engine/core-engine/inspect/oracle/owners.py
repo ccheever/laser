@@ -53,4 +53,11 @@ def owners(rust,work,run):
         run('rustc','--edition=2021','-O','images.rs','-L','abi','-lstatic=inspect',*flags,cwd=work)
         counts[mode+'_images']=int(run(work/'images',cwd=work))
         assert counts[mode+'_images']>=1000000
+    # R9: the adapter returns K's bytes. Alter each K answer and require the
+    # adapted image to change with it, and a call-K-return-Rust adapter to fail.
+    import canary, large
+    counts['altered_k_answers_followed']=canary.challenge(work,run)
+    # R12: images at and past 2^32 bytes, against the unmodified Rust.
+    counts['large_images']=large.large(work,run)
+    counts['work_count_wrap']=large.wrap(work,run)
     return counts

@@ -5,72 +5,102 @@ pub fn ce_inspect_plan_options(seeds: u32, opened: bool) -> u32:
 	if not opened: return 0
 	return 32|(seeds&1)|((seeds&60)>>1)
 
+// Rust counts the engine frame as one work item before the plan adds its
+// own. The plan counts on from this start in the host's own usize, so the
+// total wraps or traps exactly where Rust's does; K takes it back whole.
+@export_abi
+pub fn ce_inspect_work_start() -> u64:
+	return 1
+
 fn ce_inspect_le(edit dst: Slice[u8], pos: u32, value: u64, width: u32) -> u32:
 	facets no_gc, fuel
 	for i in 0..<width: dst[pos+i]=as_u8(value>>(i*8))
 	return pos+width
 
+// One piece of the image. Source 0 is the engine frame K writes, 1 the
+// URL and 2 the plan fragment, both still in their owners' buffers.
+pub record CeInspectPart:
+	source: u32
+	first: u64
+	count: u64
+
+// K writes every engine byte into a frame of at most 75 bytes and lays the
+// image out as five parts: frame head, URL, frame middle, plan fragment and
+// frame tail. result[0] is the whole length, which may exceed any one K
+// slice; nothing is narrowed. limit is the host's own Vec bound.
 // The plan's opaque and boundary entries precede these events. The ABI
 // returns their stable tags in emission order, low byte first.
 @export_abi
-pub fn ce_canonical(seeds, width, height, font: u32, url: Slice[u8], posture, cols, rows: u8, separating, present: bool, keyboard: u32, rooted, back, opened: bool, session: Slice[u8], work: u64, generation: u32, turn: u64, native, acked, flight, stamp: bool, queue, intents, messages: u64, edit dst: Slice[u8], edit result: Slice[u64]) -> u32:
+pub fn ce_canonical(seeds, width, height, font: u32, url: u64, posture, cols, rows: u8, separating, present: bool, keyboard: u32, rooted, back, opened: bool, plan, work: u64, generation: u32, turn: u64, native, acked, flight, stamp: bool, queue, intents, messages, limit: u64, edit frame: Slice[u8], edit result: Slice[u64], edit parts: Slice[CeInspectPart]) -> u32:
 	facets no_gc, fuel
-	if result.len<3: return 1
-	if base_validate(url)!=as_u64(url.len): return 2
-	if not opened and (session.len!=0 or work!=0): return 2
-	if work==18446744073709551615: return 2
+	if result.len<3 or parts.len<5: return 1
+	if not opened and (plan!=0 or work!=1): return 2
 	let options=CeCanonicalCoreOptions(seeds:)
-	var total: u64=60+as_u64(url.len)+as_u64(session.len)
-	if (options.seeds&1)!=0: total+=12
-	if (options.seeds&2)==0: total+=3
-	if total>as_u64(dst.len): return 1
-	var p=ce_inspect_le(edit dst:,pos:0,value:0x31435845,width:4)
-	p=ce_inspect_le(edit dst:,pos:p,value:as_u64(width),width:4)
-	p=ce_inspect_le(edit dst:,pos:p,value:as_u64(height),width:4)
-	p=ce_inspect_le(edit dst:,pos:p,value:as_u64(font),width:4)
-	p=ce_inspect_le(edit dst:,pos:p,value:as_u64(url.len),width:8)
-	for i in 0..<url.len: dst[p+i]=url[i]
-	p+=url.len
-	dst[p]=0
-	if cols>=2: dst[p]=1
-	dst[p+1]=posture
-	dst[p+2]=cols
-	dst[p+3]=rows
-	dst[p+4]=0
-	if separating: dst[p+4]=1
-	dst[p+5]=0
-	if present: dst[p+5]=1
-	p=ce_inspect_le(edit dst:,pos:p+6,value:as_u64(keyboard),width:4)
+	var n: u32=60
+	if (options.seeds&1)!=0: n+=12
+	if (options.seeds&2)==0: n+=3
+	if n>frame.len: return 1
+	if url>limit or plan>limit-url or as_u64(n)>limit-url-plan: return 3
+	var p=ce_inspect_le(edit dst:frame,pos:0,value:0x31435845,width:4)
+	p=ce_inspect_le(edit dst:frame,pos:p,value:as_u64(width),width:4)
+	p=ce_inspect_le(edit dst:frame,pos:p,value:as_u64(height),width:4)
+	p=ce_inspect_le(edit dst:frame,pos:p,value:as_u64(font),width:4)
+	p=ce_inspect_le(edit dst:frame,pos:p,value:url,width:8)
+	let middle=p
+	frame[p]=0
+	if cols>=2: frame[p]=1
+	frame[p+1]=posture
+	frame[p+2]=cols
+	frame[p+3]=rows
+	frame[p+4]=0
+	if separating: frame[p+4]=1
+	frame[p+5]=0
+	if present: frame[p+5]=1
+	p=ce_inspect_le(edit dst:frame,pos:p+6,value:as_u64(keyboard),width:4)
 	var flags: u8=0
 	if rooted: flags=1
 	if back: flags=flags|2
-	dst[p]=flags
-	dst[p+1]=0
-	if opened: dst[p+1]=1
+	frame[p]=flags
+	frame[p+1]=0
+	if opened: frame[p+1]=1
 	p+=2
-	for i in 0..<session.len: dst[p+i]=session[i]
-	p+=session.len
+	let tail=p
 	if (options.seeds&1)!=0:
-		p=ce_inspect_le(edit dst:,pos:p,value:as_u64(generation),width:4)
-		p=ce_inspect_le(edit dst:,pos:p,value:turn,width:8)
+		p=ce_inspect_le(edit dst:frame,pos:p,value:as_u64(generation),width:4)
+		p=ce_inspect_le(edit dst:frame,pos:p,value:turn,width:8)
 	var events: u64=0
 	if not native and flight: events=1
 	if (options.seeds&2)==0:
-		dst[p]=0
-		dst[p+1]=0
-		dst[p+2]=0
-		if not native and acked: dst[p]=1
-		if not native and flight: dst[p+1]=1
-		if not native and stamp: dst[p+2]=1
+		frame[p]=0
+		frame[p+1]=0
+		frame[p+2]=0
+		if not native and acked: frame[p]=1
+		if not native and flight: frame[p+1]=1
+		if not native and stamp: frame[p+2]=1
 		p+=3
-	p=ce_inspect_le(edit dst:,pos:p,value:queue,width:8)
+	p=ce_inspect_le(edit dst:frame,pos:p,value:queue,width:8)
 	if queue!=0:
 		if events==0: events=2
 		else: events=513
-	p=ce_inspect_le(edit dst:,pos:p,value:intents,width:8)
-	p=ce_inspect_le(edit dst:,pos:p,value:messages,width:8)
+	p=ce_inspect_le(edit dst:frame,pos:p,value:intents,width:8)
+	p=ce_inspect_le(edit dst:frame,pos:p,value:messages,width:8)
 	if native: events=events|196608
-	result[0]=as_u64(p)
-	result[1]=work+1
+	parts[0]=CeInspectPart(source:0,first:0,count:as_u64(middle))
+	parts[1]=CeInspectPart(source:1,first:0,count:url)
+	parts[2]=CeInspectPart(source:0,first:as_u64(middle),count:as_u64(tail-middle))
+	parts[3]=CeInspectPart(source:2,first:0,count:plan)
+	parts[4]=CeInspectPart(source:0,first:as_u64(tail),count:as_u64(p-tail))
+	result[0]=url+plan+as_u64(p)
+	result[1]=work
 	result[2]=events
 	return 0
+
+// Copy one piece of a part into the recipient's image. The URL is a Rust
+// str: a piece boundary may bisect a UTF-8 scalar, so bytes are copied
+// verbatim and the lengths must agree.
+@export_abi
+pub fn ce_inspect_chunk(src: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=src.len: return false
+	for i in 0..<src.len: dst[i]=src[i]
+	return true

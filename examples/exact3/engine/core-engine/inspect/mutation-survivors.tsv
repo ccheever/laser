@@ -18,3 +18,4 @@ subjects.lsrk	81	true	false	Only the edited slice is consumed. The caller ignore
 subjects.lsrk	85	true	false	Only the edited slice is consumed. The caller ignores the private helper's return value and the mutation leaves every write unchanged.
 subjects.lsrk	130	and	or	Weaker entry precondition. All valid calls still meet it. Invalid loan sizes are checked in the native driver and are outside the positive Wasm sweep.
 subjects.lsrk	130	and	or	Weaker entry precondition. All valid calls still meet it. Invalid loan sizes are checked in the native driver and are outside the positive Wasm sweep.
+canonical.lsrk	43	>	>=	When url equals limit the remaining room is zero. The plan guard then refuses a nonempty fragment, and the frame guard refuses an empty one because the frame is at least 60 bytes. Both programs return 3.

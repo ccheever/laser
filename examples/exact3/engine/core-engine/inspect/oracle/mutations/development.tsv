@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 development.lsrk	10	1	!=	==	refused	6	if kind>2 or base_validate(name)!=as_u64(name.len): return -2
-development.lsrk	19	1	true	false	refused	9	while true:
-development.lsrk	21	1	event>=16	false	refused	22	if event>=16: return -2
-development.lsrk	26	1	n<0	false	SURVIVED	5	if n<0: return -2
-development.lsrk	28	1	depth==1	false	refused	8	if depth==1:
-development.lsrk	31	1	section	false	refused	5	if section: path=json.len
-development.lsrk	32	1	and	or	refused	5	if depth==2 and section:
-development.lsrk	50	1	==	!=	refused	10	if depth==3 and entry:
+development.lsrk	19	1	true	false	refused	7	while true:
+development.lsrk	21	1	event>=16	false	refused	19	if event>=16: return -2
+development.lsrk	26	1	n<0	false	SURVIVED	8	if n<0: return -2
+development.lsrk	28	1	depth==1	false	refused	7	if depth==1:
+development.lsrk	31	1	section	false	refused	6	if section: path=json.len
+development.lsrk	32	1	and	or	refused	6	if depth==2 and section:
+development.lsrk	50	1	==	!=	refused	6	if depth==3 and entry:
 development.lsrk	51	1	and	or	refused	6	if field==1 and event==6: path=st[3]
-development.lsrk	51	1	==	!=	refused	7	if field==1 and event==6: path=st[3]
-development.lsrk	52	1	and	or	refused	8	if field==2 and event==9: line=st[5]
-development.lsrk	52	1	==	!=	refused	7	if field==2 and event==9: line=st[5]
-development.lsrk	52	1	==	!=	refused	5	if field==2 and event==9: line=st[5]
-development.lsrk	53	1	==	!=	refused	9	if field==3 and event==9: col=st[5]
-development.lsrk	55	1	path==json.len	true	refused	5	if path==json.len: return -2
+development.lsrk	51	1	==	!=	refused	6	if field==1 and event==6: path=st[3]
+development.lsrk	52	1	and	or	refused	6	if field==2 and event==9: line=st[5]
+development.lsrk	52	1	==	!=	refused	6	if field==2 and event==9: line=st[5]
+development.lsrk	52	1	==	!=	refused	6	if field==2 and event==9: line=st[5]
+development.lsrk	53	1	==	!=	refused	6	if field==3 and event==9: col=st[5]
+development.lsrk	55	1	path==json.len	true	refused	6	if path==json.len: return -2
 development.lsrk	63	1	start>text.len or base_validate(text)!=as_u64(text.len)	false	refused	6	if start>text.len or base_validate(text)!=as_u64(text.len): return 0
-development.lsrk	64	1	start<text.len and (text[start]&192)==128	false	refused	6	if start<text.len and (text[start]&192)==128: return 0
-development.lsrk	68	1	==	!=	refused	6	if text[i]==10:
-development.lsrk	76	1	==	!=	refused	5	return present and base_validate(current)==as_u64(current.len) and ce_inspect_eq(a:current,b:expected)
-development.lsrk	76	1	and	or	refused	7	return present and base_validate(current)==as_u64(current.len) and ce_inspect_eq(a:current,b:expected)
-development.lsrk	97	1	and	or	refused	10	if identity.len>1 and identity[0]==100:
+development.lsrk	64	1	start<text.len and (text[start]&192)==128	false	refused	7	if start<text.len and (text[start]&192)==128: return 0
+development.lsrk	68	1	==	!=	refused	7	if text[i]==10:
+development.lsrk	76	1	==	!=	refused	6	return present and base_validate(current)==as_u64(current.len) and ce_inspect_eq(a:current,b:expected)
+development.lsrk	76	1	and	or	refused	6	return present and base_validate(current)==as_u64(current.len) and ce_inspect_eq(a:current,b:expected)
+development.lsrk	97	1	and	or	refused	8	if identity.len>1 and identity[0]==100:
 development.lsrk	97	1	==	!=	refused	8	if identity.len>1 and identity[0]==100:
-development.lsrk	97	1	>	>=	SURVIVED	5	if identity.len>1 and identity[0]==100:
-development.lsrk	99	1	stop>1 and stop<identity.len and identity[stop]==58	false	refused	7	if stop>1 and stop<identity.len and identity[stop]==58: p=stop+1
-development.lsrk	100	1	identity.len-p>=2 and identity[p+1]==58	true	refused	5	if identity.len-p>=2 and identity[p+1]==58:
-development.lsrk	100	1	identity.len-p>=2 and identity[p+1]==58	false	refused	5	if identity.len-p>=2 and identity[p+1]==58:
-development.lsrk	103	1	tag==115	false	refused	7	if tag==115: return base_quote(s:payload,edit dst:)
-development.lsrk	103	1	==	!=	refused	7	if tag==115: return base_quote(s:payload,edit dst:)
-development.lsrk	112	1	tag==98 or tag==110	false	refused	5	if tag==98 or tag==110: p+=2
+development.lsrk	97	1	>	>=	SURVIVED	6	if identity.len>1 and identity[0]==100:
+development.lsrk	99	1	stop>1 and stop<identity.len and identity[stop]==58	false	refused	6	if stop>1 and stop<identity.len and identity[stop]==58: p=stop+1
+development.lsrk	100	1	identity.len-p>=2 and identity[p+1]==58	true	refused	7	if identity.len-p>=2 and identity[p+1]==58:
+development.lsrk	100	1	identity.len-p>=2 and identity[p+1]==58	false	refused	8	if identity.len-p>=2 and identity[p+1]==58:
+development.lsrk	103	1	tag==115	false	refused	6	if tag==115: return base_quote(s:payload,edit dst:)
+development.lsrk	103	1	==	!=	refused	6	if tag==115: return base_quote(s:payload,edit dst:)
+development.lsrk	112	1	tag==98 or tag==110	false	refused	6	if tag==98 or tag==110: p+=2
 development.lsrk	114	1	n>dst.len	false	refused	6	if n>dst.len: return -1
 development.lsrk	134	1	==	!=	refused	6	if stop==i: return -2
-development.lsrk	134	1	stop==i	true	refused	11	if stop==i: return -2
-development.lsrk	138	1	==	!=	refused	9	if i<address.len and address[i]==43: i+=1
-development.lsrk	140	1	==	!=	refused	6	if end==i or end==address.len or address[end]!=58: return -2
-development.lsrk	143	1	n>as_u64(address.len-i)	true	refused	10	if n>as_u64(address.len-i): return -2
-development.lsrk	146	1	and	or	refused	6	if i<address.len and (address[i]&192)==128: return -2
-development.lsrk	147	1	==	!=	refused	4	if id.len>1 and id[0]==117 and ce_inspect_digits(s:id,pos:1)==id.len:
-development.lsrk	152	1	==	!=	refused	9	if ce_inspect_digits(s:id,pos:0)==id.len: continue
+development.lsrk	134	1	stop==i	true	refused	8	if stop==i: return -2
+development.lsrk	138	1	==	!=	refused	7	if i<address.len and address[i]==43: i+=1
+development.lsrk	140	1	==	!=	refused	7	if end==i or end==address.len or address[end]!=58: return -2
+development.lsrk	143	1	n>as_u64(address.len-i)	true	refused	7	if n>as_u64(address.len-i): return -2
+development.lsrk	146	1	and	or	refused	7	if i<address.len and (address[i]&192)==128: return -2
+development.lsrk	147	1	==	!=	refused	6	if id.len>1 and id[0]==117 and ce_inspect_digits(s:id,pos:1)==id.len:
+development.lsrk	152	1	==	!=	refused	6	if ce_inspect_digits(s:id,pos:0)==id.len: continue
 development.lsrk	153	1	count==ends.len	false	refused	6	if count==ends.len: return -1
-development.lsrk	155	1	<	<=	refused	6	if size<0: return -1
+development.lsrk	155	1	<	<=	refused	9	if size<0: return -1

@@ -26,8 +26,27 @@ Synthetic readers expose the original canonical.rs to finite lengths, all
 stamp combinations, native and portable configurations and IEEE payloads.
 A session double records the exact option projection as its byte, and
 contributes a nonzero work delta. This isolates framing from the session
-algorithm. The outer K writer checks capacity before writing. It copies a
-borrowed session image into the result, incurring an extra copy in the ABI.
+algorithm.
+
+The first writer took the URL and the plan fragment as K slices and wrote
+the whole image into one destination slice. A K slice length is a u32, so
+the audit (F1) found the adapter panicking with OverflowTrap once URL plus
+fragment reached 2^32-75 bytes, where Rust returns the image. K now writes
+only the engine frame, at most 75 bytes, and returns the image as five
+parts (frame head, URL, frame middle, plan fragment, frame tail) with u64
+offsets and counts. The host allocates the exact length and K copies each
+part in 16 MiB pieces. The URL and the fragment are never copied into an
+intermediate buffer, so peak memory is the fragment plus the image, as
+before, and an image up to the host's own isize::MAX is laid out (refusal
+3 past it, where Rust's Vec panics with "capacity overflow"). The check
+compares six images from 2^32-6 to 2^32+66 bytes with Rust, the audit's
+4,294,967,226-byte fragment among them.
+
+Rust counts the frame as one work item before the plan adds its own. The
+first K version added that one after the plan, so a plan count of
+usize::MAX refused in K where release Rust wraps to zero. K now hands out
+the start and the plan counts on from it in the host's usize; the check
+compiles that comparison with overflow checks off and on.
 The descriptor's u32 work count cannot represent the quadratic seed in
 general. The ABI uses u64 throughout.
 
