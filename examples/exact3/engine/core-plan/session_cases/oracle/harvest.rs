@@ -27,6 +27,6 @@ fn main() {
     let mut seed = 0xc130_a82b_u32;
     for _ in 0..32 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
-        let _ = step(&mut s, (seed as i32) as f64 / 1024.);
+        let _ = step(&mut s, f64::from(i32::from_ne_bytes(seed.to_ne_bytes())) / 1024.);
     }
 }

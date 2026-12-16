@@ -44,7 +44,10 @@ def provider():
     text = (SESSION / 'dispatch.lsrk').read_text()
     start = text.index('\tif op==16:')
     assert text.count('if op==16:') == text.count('if op==17:') == 1
-    arms = text[start:]
+    guards = [line for line in text[:start].splitlines()
+              if line in ('\tif msg.len!=10: return 8', '\tif not s.ready: return 8')]
+    assert len(guards) == 2
+    arms = '\n'.join(guards) + '\n' + text[start:]
     assert arms.rstrip().endswith('return 8')
     return subset(names) + '''
 fn cp_session_cases_call(edit s: CpSessionMeta, op: u32, edit msg: Slice[u64]) -> u32:
@@ -59,8 +62,11 @@ def literal(raw):
 def row_source(op, values):
     if op == 'write':
         tag, status, *data = values
-        assert len(data) <= 128
-        return f'return cp_session_cases_write(tag: {tag}, data: {literal(data)})=={status}'
+        assert 0 < len(data) <= 0xffffffff
+        lines = [f'var value: FixedArray[u8,{len(data)}]=fixed_new()']
+        lines.extend(f'value[{j}]={v}' for j, v in enumerate(data))
+        lines.append(f'return cp_session_cases_write(tag: {tag}, edit value: value.as_mut_slice())=={status}')
+        return '\n\t\t'.join(lines)
     if op == 'parent':
         selection, parent, status, *facts = values
         if not selection:
@@ -83,6 +89,8 @@ def row_source(op, values):
             label = label[1:]
             value = ('false','true')[value]
         fields.append(f'{label}: {value}')
+    if op == 'sample':
+        fields.extend(['mounted: true', 'finish: 17'])
     call = f'cp_session_{fn}(' + ', '.join(fields) + ')'
     if op == 'region':
         call = f'({call}!=0)'
@@ -105,6 +113,15 @@ def tests(data):
     for (op, args), index in unique.items():
         lines.append(f'\tif i=={index}:\n\t\t' + row_source(op, args))
     lines.append('\treturn false')
+    lines.extend(['pub fn test_cp_session_cases_sample_mismatches() -> bool:', '\tfacets no_gc'])
+    args = next(args for op, args in unique if op == 'sample' and args[3] != args[0] and args[4])
+    call = row_source('sample', args).removeprefix('return ').removesuffix('==true')
+    for old, new in [('mounted: true', 'mounted: false'), ('finish: 17', 'finish: 16'),
+                     (f'tentative: {args[3]}', f'tentative: {args[0]}'),
+                     (f'after: {args[5]}', f'after: {args[0]}')]:
+        assert call.count(old) == 1
+        lines.append('\tif ' + call.replace(old, new) + ': return false')
+    lines.append('\treturn true')
     for name, seq in paths.items():
         lines += [f"pub fn test_cp_session_cases_{name.split('::')[-1]}() -> bool:",
                   '\tfacets no_gc, fuel', '\tlet sequence=' + literal(seq),

@@ -1,5 +1,4 @@
 """Compare the pinned stateless Session::advance with the borrowed K clock."""
-import json
 import os
 from pathlib import Path
 import platform
@@ -7,11 +6,9 @@ import re
 import shutil
 import statistics
 import subprocess
-import sys
 import tempfile
 
-sys.path.insert(0, str(Path('../oracle').resolve()))
-from pins import pins
+from identity import pins, save
 
 rust = Path(os.environ['RUST_TREE']).resolve()
 laser = os.environ['LASER']
@@ -23,11 +20,11 @@ report = pins(rust, laser)
 def sample(work, arm):
     darwin = platform.system() == 'Darwin'
     timing = ['-l'] if darwin else ['-f', '%M']
-    out = subprocess.run(['/usr/bin/time', *timing, './bench', arm], cwd=work,
+    out = subprocess.run(['time', *timing, './bench', arm], cwd=work,
                          text=True, capture_output=True, check=True)
-    ns, digest = map(int, out.stdout.split())
+    ns, digest, calls = map(int, out.stdout.split())
     rss = int(re.search(r'(\d+)\s+maximum resident set size', out.stderr)[1]) if darwin else int(out.stderr)*1024
-    return dict(ns=ns, checksum=digest, peak_bytes=rss)
+    return dict(ns=ns, checksum=digest, peak_bytes=rss, calls=calls)
 
 
 with tempfile.TemporaryDirectory(dir=target) as directory:
@@ -52,6 +49,7 @@ with tempfile.TemporaryDirectory(dir=target) as directory:
         if i:
             print(i, pair, flush=True)
             pairs.append(pair)
-    report.update(workload='stateless Session::advance', calls=700000, pairs=pairs,
+    calls, = {result['calls'] for pair in pairs for result in pair.values()}
+    report.update(workload='stateless Session::advance', calls=calls, pairs=pairs,
                   median_ratio=statistics.median(p['k']['ns']/p['rust']['ns'] for p in pairs))
-    Path('baseline.json').write_text(json.dumps(report, indent=2)+'\n')
+    save('baseline.json', report)

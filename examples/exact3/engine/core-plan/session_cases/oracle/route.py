@@ -64,7 +64,22 @@ def tests(data):
     text = match.replace('cr_matches', 'cp_session_cases_matches') + (HERE/'route.lsrk').read_text()
     for key, index in zip(['PLAN','LAUNCH','MISSING','ORIGINAL','DUPLICATE','UNMATCHED'], [0,1,2,3,5,7]):
         text = text.replace(key+'_DATA', literal(bytes.fromhex(args[index])))
-    return text
+    words, tail = divmod(len(bytes.fromhex(args[0])), 4)
+    assert tail == 0 and 0 < words <= 4096
+    actual = ['plan_ok', 'opened', 'roundtrip', 'repeated', 'unmatched']
+    validated = dict(zip(['valid', 'repeat_valid', 'missing_valid', 'unit_valid'],
+                         [args[i] == '1' for i in (4, 6, 8, 9)]))
+    expected = dict.fromkeys(actual, True)
+    expected.update(validated)
+    fields = re.findall(r'^  (\w+): bool$', text, re.M)
+    assert set(fields) == set(expected)
+    initial = ', '.join(f'{field}: {str(not expected[field]).lower()}' for field in fields)
+    checks = ['pub fn test_cp_session_cases_forged() -> bool:', '  facets no_gc, fuel',
+              f'  var seen=CpSessionCasesRouter({initial}, heap_error: 0xffffffff)',
+              '  if cp_session_cases_forged(edit seen:)!=0: return false']
+    checks.extend(f'  if seen.{k}!={str(v).lower()}: return false' for k, v in expected.items())
+    checks.append('  return seen.heap_error==0')
+    return text.replace('PLAN_WORDS', str(words)) + chr(10).join(checks) + chr(10)
 
 
 EDITS = [

@@ -13,18 +13,19 @@ import tempfile
 HERE = Path(__file__).resolve().parents[1]
 ROOT = HERE.parent
 sys.path[:0] = [str(ROOT / 'oracle'), str(ROOT)]
-from pins import pins
+from identity import pins, save
 import parity_report
 from session.oracle.inputs import dependencies
 
-REPLAY = sys.argv[1:] == ["replay"]
+PROBE = sys.argv[2] if len(sys.argv) == 3 and sys.argv[1] == "probe" else None
+REPLAY = sys.argv[1:] == ["replay"] or PROBE is not None
 RUST = None if REPLAY else Path(os.environ["RUST_TREE"]).resolve()
 TARGET = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 LASER = os.environ["LASER"]
 TARGET.mkdir(parents=True, exist_ok=True)
 WORK = Path(tempfile.mkdtemp(dir=TARGET, prefix="session_cases_"))
 os.environ["TMPDIR"] = str(WORK)
-report = dict(**({} if REPLAY else pins(RUST, LASER)), rungs={"1": [], "2": [], "3": []})
+report = dict(**pins(RUST, LASER), rungs={"1": [], "2": [], "3": []})
 
 
 def public(value):
@@ -105,17 +106,34 @@ def clock_tests(data):
             before, delta, status, after = args
             body.append(f'\tif not cp_session_cases_step(edit cell: cell.as_mut_slice(), before: {before}, '
                         f'delta: {delta}, status: {status}, after: {after}): return false')
+    body.extend(['\treturn true', 'pub fn test_cp_session_cases_clock_mismatches() -> bool:',
+                 '\tfacets no_gc', '\tvar cell: FixedArray[u64,1]=fixed_new()'])
+    # A wrong prior value, refusal or next value must never match.
+    first = data.splitlines()[1]
+    _, before, delta, status, after = first.split('\t')
+    for prior, result, final in [(after, status, after), (before, '4', after), (before, status, before)]:
+        body.append(f'\tcell[0]={before}')
+        body.append(f'\tif cp_session_cases_step(edit cell: cell.as_mut_slice(), before: {prior}, '
+                    f'delta: {delta}, status: {result}, after: {final}): return false')
     return '\n'.join([*body, '\treturn true', ''])
 
 
 def replay(stem, source, tests, mutations):
+    if PROBE and PROBE != stem:
+        return
     path = stem + '.lsrk'
     (WORK / path).write_text(source + '\n' + tests)
+    if PROBE:
+        run(2, *parity_report.command(LASER, path))
+        return
     run(1, LASER, 'verify', path, '--lean')
     run(2, *parity_report.command(LASER, path))
     n = report["rungs"]["2"][-1]["tests"]
     run(1, LASER, "build", path, "--release", "--lean", "--target=wasm32", "-o", stem + ".wasm")
-    run(2, "node", ROOT / "oracle/wasm.js", stem + ".wasm", "--suite", path, n, passed=n, tests=n)
+    out = run(2, "node", ROOT / "oracle/wasm.js", stem + ".wasm", "--suite", path, n)
+    checked, expected = map(int, re.fullmatch(r"wasm replay (\d+)/(\d+) passed", out.strip()).groups())
+    assert checked == expected == n
+    report['rungs']['2'][-1].update(passed=checked, tests=expected)
     for name, old, new in mutations:
         if source.count(old) != 1:
             raise ValueError(old)
@@ -135,10 +153,13 @@ def clock(data):
 
 
 def portable():
+    import bounds
     import route
     import suite
     read = lambda name: (HERE / 'oracle' / name).read_text()
     clock(read("clock.tsv"))
+    replay('bounds', suite.subset(['cp_session_preflight', 'cp_session_launchable', 'cp_session_boot_error', 'cp_session_advance']),
+           bounds.tests(read('bounds.tsv')), bounds.EDITS)
     replay('store', suite.subset(suite.SETTINGS), suite.setting_tests(read('settings.tsv')), suite.STORE_EDITS)
     replay('forged', route.provider(), route.tests(read('route.tsv')), route.EDITS)
     replay('turns', suite.provider(), suite.tests(suite.expand(read('calls.tsv'))), suite.TURN_EDITS)
@@ -160,21 +181,26 @@ def finish(stock, integrated):
     assert set(data) < set(tests) and forged in tests
     assert unresolved == ['route_font_size_checks_closed_alternatives_for_named_text_styles',
                           'state::work_tests::the_window_payload_keeps_the_region_and_prepared_sizes']
-    red = cases.compare(report, tests, stock, integrated)
-    if red:
-        report['failure'] = 'Package checks failed. See rung 3 for individual diagnostics.'
-    return int(red)
+    cases.compare(report, tests, stock, integrated)
+    print('Matched stock verdicts and census', report['integration'], flush=True)
+    return 0
 
 
 def main():
+    import bounds
     import cases
     import native
     import route
     import suite
     if REPLAY:
         portable()
+        if PROBE:
+            assert len(report['rungs']['2']) == 1
+        else:
+            native.build(WORK, run, LASER)
         return 0
     clock_vectors()
+    agree('bounds.tsv', bounds.harvest(run, RUST, WORK, dependencies(run, RUST, False)))
     agree('settings.tsv', suite.settings(run, RUST, WORK, dependencies(run, RUST, False)))
     agree('route.tsv', route.harvest(run, RUST, WORK, dependencies(run, RUST, False)))
     agree('font.tsv', route.pending(run, RUST, WORK, dependencies(run, RUST, False)))
@@ -190,7 +216,10 @@ if __name__ == '__main__':
     try:
         status = main()
     except Exception as error:
-        print('Retained', WORK)
+        if PROBE:
+            shutil.rmtree(WORK)
+        else:
+            print('Retained', WORK)
         report['failure'] = public(str(error))
         raise
     else:
@@ -198,6 +227,6 @@ if __name__ == '__main__':
             print(report['failure'])
         shutil.rmtree(WORK)
     finally:
-        if not REPLAY:
-            (HERE / 'evidence.json').write_text(json.dumps(report, indent=2) + '\n')
+        if not PROBE:
+            save('replay.json' if REPLAY else 'evidence.json', report)
     sys.exit(status)

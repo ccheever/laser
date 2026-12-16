@@ -54,7 +54,8 @@ fn session_cases_parent(plan: &Plan, id: exact_plan::NodesId, selection: u32, an
         for key in node.bindings.iter() {
             let binding = plan.binding(key);
             row.push(((binding.kind as u64) << 16) | u64::from(binding.id));
-            row.push(((pool.len() as u64) << 32) | u64::from(binding.expr.len));
+            let offset = u32::try_from(pool.len()).expect("binding pool exceeds u32");
+            row.push((u64::from(offset) << 32) | u64::from(binding.expr.len));
             pool.extend_from_slice(plan.code(binding.expr));
         }
         row.extend(pool.into_iter().map(u64::from));

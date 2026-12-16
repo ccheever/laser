@@ -11,6 +11,7 @@ import shutil
 import subprocess
 
 import observe
+import entries
 
 HERE = Path(__file__).resolve().parents[1]
 PLAN = Path("engine/core-plan")
@@ -27,7 +28,7 @@ def inventory(rust):
     for row in records:
         path = Path(row['rust_path'])
         content = (rust / path).read_text()
-        assert int(row['rust_lines']) == len(content.splitlines()) and row['kind'] == 'test'
+        assert int(row['rust_lines']) == content.count('\n') and row['kind'] == 'test'
         names = re.findall(r'^#\[test\]\n(?:#\[cfg\(target_pointer_width = "64"\)\]\n)?fn (\w+)\(', content, re.M)
         assert names and len(names) == content.count('#[test]'), path
         prefix = ''
@@ -118,8 +119,10 @@ def mounted(work, rust, target, report, public):
     private.mkdir()
     # A copy-on-write clone can reuse already built third-party dependencies.
     if platform.system() == 'Darwin' and (target / 'debug').is_dir():
-        subprocess.run(['cp', '-cR', target / 'debug', private / 'debug'], check=True)
-    env = dict(CARGO_TARGET_DIR=str(private))
+        clone = subprocess.run(['cp', '-cR', target/'debug', private/'debug'])
+        if clone.returncode and (private/'debug').exists():
+            shutil.rmtree(private/'debug')
+    env = dict(CARGO_TARGET_DIR=str(private), CP_CASE_SKIP='')
     abi = {n.upper()+'_ABI': str(work/(n+'_abi')) for n, _, _ in native.OWNERS}
     base = dest / PLAN
     data = {}
@@ -129,6 +132,8 @@ def mounted(work, rust, target, report, public):
             shutil.copytree(rust / PLAN, base)
             native.adapt(dest)
             env.update(abi)
+            if mode == 'mounted':
+                entries.install(base, work)
         if mode != 'integrated':
             observe.install(base, mode == 'mounted')
         for file in ('build.rs', 'src/lib.rs', 'src/state.rs'):
@@ -137,8 +142,10 @@ def mounted(work, rust, target, report, public):
         if mode != 'integrated':
             data[mode] = traces(work, dest, mode, tests, report['rungs']['2'], public, env)
             (work / (mode + '.txt')).write_text(vector_text(tests, data[mode]))
+            if mode == 'mounted':
+                entries.check(work, dest, data[mode], tests, report, public, env, execute)
             continue
-        for package in ['exact-core-plan', 'exact-core-cost']:
+        for package in PACKAGES:
             execute(work, dest, mode, package, ['--', '--test-threads=2'], report['rungs']['3'], public, env)
         # Exercise the lead's existing bypass seeds in the unchanged unit fixtures.
         for key, seed, test in [
@@ -178,6 +185,12 @@ def compare(report, tests, stock, integrated):
             verdicts = Counter(statuses(log))
             assert sum(verdicts.values()) == item['passed'] + item['ignored'] + item['failed']
             assert item['passed'] and len(item['failures']) == item['failed']
+            if item['exit'] != (101 if item['failed'] else 0):
+                raise RuntimeError(f'Abnormal {mode} package exit: {item}')
+            if item['failed'] and (package != 'exact-core-plan' or
+                                     item['failures'] != ['app_and_declared_fixture_plans'] or
+                                     'census differs at line 1;' not in item.get('diagnostic', '')):
+                raise RuntimeError(f'Unexpected {mode} failures: {item}')
             return verdicts
 
         reference = results(stock, 'stock')
@@ -193,4 +206,6 @@ def compare(report, tests, stock, integrated):
             checks['identical_census'] = (stock/'stock.tsv').read_bytes() == (integrated/'integrated.tsv').read_bytes()
             if not checks['identical_census']:
                 raise RuntimeError('The mounted census changed')
-    return any(entry['exit'] for entry in records)
+    checks['stock_failures'] = [name for item in records if item['mode'] == 'stock'
+                                for name in item['failures']]
+    checks['rung_3_passed'] = not any(entry['exit'] for entry in records)

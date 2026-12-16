@@ -22,12 +22,14 @@ fn main() {
     let k = std::env::args().nth(1).unwrap() == "k";
     let inputs = [1., 1., 0., -1., f64::NAN, f64::INFINITY, f64::MAX];
     let mut hash = 0u64;
+    let mut calls = 0u64;
     let start = Instant::now();
     for i in 0..100_000 {
         let initial = if i % 2 == 0 { MAX_CLOCK - 1. } else { 0. };
         let mut clock = [initial.to_bits()];
         let mut s = Session { now_ms: initial, state: None };
         for step in inputs {
+            calls += 1;
             let delta = black_box(step);
             let (status, bits) = if k {
                 let status = native::ffi::cp_session_advance(black_box(&mut clock), delta.to_bits()).unwrap();
@@ -43,5 +45,5 @@ fn main() {
             hash = hash.wrapping_mul(1000003) ^ bits ^ status as u64;
         }
     }
-    println!("{} {hash}", start.elapsed().as_nanos());
+    println!("{} {hash} {calls}", start.elapsed().as_nanos());
 }
