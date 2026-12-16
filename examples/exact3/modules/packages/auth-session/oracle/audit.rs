@@ -83,3 +83,31 @@ fn abi_extent_limits() {
     assert_eq!(abi_size(&[end], 6, 64), Some(end * 6 + 64));
     assert_eq!(abi_size(&[end + 1], 6, 64), None);
 }
+
+#[test]
+fn streamed_reply() {
+    let input = "x".repeat(65535) + "🦋" + &"\0\n\"".repeat(30000);
+    let reply = result(&input, true);
+    assert_eq!(reply["callbackUrl"], input);
+    assert_eq!(reply["ephemeral"], true);
+}
+
+#[test]
+fn streamed_message() {
+    use AuthSessionError::*;
+    let s = "z".repeat(65535) + "🦋" + &"\0\n\"".repeat(30000);
+    for error in [
+        StateMismatch {
+            expected: s.clone(),
+            actual: s.clone(),
+        },
+        CallbackMismatch {
+            expected: String::new(),
+            actual: s.clone(),
+        },
+        Unavailable(s.clone()),
+        Loopback(exact_pkg_local_server::LocalServerError::Io(s)),
+    ] {
+        assert_eq!(native::message(&error), format!("{error:?}"));
+    }
+}
