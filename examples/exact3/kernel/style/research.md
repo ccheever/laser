@@ -2276,3 +2276,21 @@ Retiring a live payload failed nine cases. Of six initial survivors,
 the added index checks caught three. The other three are equivalent
 under the documented exclusive index contract. See mutation-survivors.tsv
 under shared for each proof.
+
+## Typed comparison in the joined adapter
+
+The combined scratch overlay projects all twenty inherited child
+fields and calls ks_style_props_typed_equality. The schema template
+still transports changed bits to ks_storage_delta. The StyleProps
+patch path uses the same loan for 13 matching RowValue variants.
+Unsupported variants keep the previous Rust fallback. The standalone
+group and the frozen record declarations are unchanged.
+
+With bindings from the clean 78d85939e5 native build, the generator's
+80 child pairs reproduced the stock vector bytes through the adapter.
+The generated schema contained twenty child calls. Substituting the
+default answer for the K equality call aborted the example at its
+first disagreed row with an assertion failure. The full root gate
+also compares the bytes and includes that example in the skipped-call
+audit. The typed field buffers are temporary Rust transport. The
+source objects and their lifetimes remain the group's responsibility.

@@ -628,6 +628,20 @@ Keep strong holds on the actual payload owners and any FontMath
 comparisons throughout the loan. The group adapter still owns those
 references. Keep the schema facade for the owner requests in NEEDS.md.
 
+## Inherited rows in the combined overlay
+
+### storage
+
+In the disposable joined build the storage template now calls
+`typed_child::different` for every child instead of comparing the
+source fields in Rust. The [field projection](oracle/adapter/typed_child.rs)
+writes the active scalar words and borrows comparison IDs through
+the call to `ks_style_props_typed_equality`. Keep the existing
+`ks_storage_delta` for inline values. The 80 paired projections in
+`shared/oracle/equivalence.rs` must still match both changed masks.
+When the group adapter consumes the same loan protocol, remove the
+temporary template replacement from the root join.
+
 ## Rust overlay at 38c6a9cebf
 
 ### environment

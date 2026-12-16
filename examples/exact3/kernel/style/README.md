@@ -673,8 +673,13 @@ The replay carries binary32 storage words verbatim, including signed
 zero and a specified NaN payload. These are copies with no floating-point
 arithmetic. The [typed comparison](EXPORTS.md#typed-row-equality) tests the 20
 inherited child fields against Rust. It compares floating-point fields
-with numeric equality, including signed zeros and NaNs. The group
-adapter still holds the children and supplies its own comparison bits. Debug escaping uses the pinned Rust
+with numeric equality, including signed zeros and NaNs. The root
+overlay uses [typed child loans](oracle/adapter/typed_child.rs) for
+these comparisons. The group adapter in isolation still supplies
+its own comparison bits. Both retain the Rust objects. Other patch
+variants without a loan implementation still use Rust equality.
+
+Debug escaping uses the pinned Rust
 toolchain. Each full check regenerates the Unicode ranges and compares
 the complete table against debug_data.lsrk.
 
