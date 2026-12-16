@@ -119,7 +119,15 @@ pub fn verify_beta_roster(
     table: &HostSupportTable,
     e: &HourlyModuleEvidence,
 ) -> BetaRosterVerdict {
-    let bytes = crate::run(5, crate::packing::evidence(table, e, Some(shipped), &[]));
+    if crate::pages::need_pages(table, e, &[], Some(shipped)) {
+        return crate::pages::roster(shipped, table, e);
+    }
+    decode(&crate::run(
+        5,
+        crate::packing::evidence(table, e, Some(shipped), &[]),
+    ))
+}
+pub(crate) fn decode(bytes: &[u8]) -> BetaRosterVerdict {
     let mut result = BetaRosterVerdict {
         qualified: bytes[0] != 0,
         missing_packages: vec![],
@@ -142,6 +150,11 @@ pub fn verify_decentralized_digest_pin(
     pin: &ExternalPackagePin,
     actual: &str,
 ) -> Result<(), String> {
+    if crate::pages::large(
+        [pin.package_id.as_str(), pin.pinned_sha256.as_str(), actual].into_iter(),
+    ) {
+        return crate::pages::pin(pin, actual);
+    }
     let mut input = vec![];
     crate::packing::put(&mut input, &[&pin.package_id, &pin.pinned_sha256, actual]);
     let bytes = crate::run(0, input);

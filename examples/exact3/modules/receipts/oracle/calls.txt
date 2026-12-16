@@ -4,3 +4,16 @@ lib.rs run rc_run
 lib.rs satisfies_bar rc_run.1
 lib.rs scan_release_artifacts rc_run.7
 lib.rs verify_b1_promotion rc_run.2
+pages.rs compare rc_page_compare
+pages.rs insert rc_page_step
+pages.rs pin rc_run.0
+pages.rs promote rc_page_match
+pages.rs promote rc_page_match
+pages.rs promote rc_run.2
+pages.rs promote rc_run.2
+pages.rs roster rc_page_slot
+pages.rs roster rc_page_slot
+pages.rs roster rc_page_slot
+pages.rs roster rc_run.5
+pages.rs scan rc_page_mask
+pages.rs scan rc_page_text

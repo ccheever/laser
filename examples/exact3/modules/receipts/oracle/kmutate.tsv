@@ -39,46 +39,46 @@ api.lsrk	15	1	op==5	true	refused	if op==5: return rc_verify_beta_roster(s:, edit
 api.lsrk	15	3	5	6	refused	if op==5: return rc_verify_beta_roster(s:, edit dst:)
 api.lsrk	16	2	-	+	refused	return -2
 api.lsrk	16	3	2	3	refused	return -2
-beta_roster.lsrk	3	1	s.len!=64	true	refused	if s.len!=64: return false
-beta_roster.lsrk	4	1	<	<=	refused	for i in 0..<64:
+beta_roster.lsrk	3	1	false	true	refused	if s.len!=64: return false
+beta_roster.lsrk	6	1	and	or	refused	if (c<48 or c>57) and (c<97 or c>102): return false
 beta_roster.lsrk	6	1	>	>=	refused	if (c<48 or c>57) and (c<97 or c>102): return false
-beta_roster.lsrk	6	1	>	>=	refused	if (c<48 or c>57) and (c<97 or c>102): return false
-beta_roster.lsrk	6	1	(c<48 or c>57) and (c<97 or c>102)	false	refused	if (c<48 or c>57) and (c<97 or c>102): return false
 beta_roster.lsrk	14	1	!=	==	refused	if base_compare(a: pin, b: actual)!=0: return 2
+beta_roster.lsrk	21	1	>=	>	refused	if b>=s.len: return -2
+beta_roster.lsrk	23	1	code==0	false	refused	if code==0: return 0
 beta_roster.lsrk	23	1	code==0	true	refused	if code==0: return 0
-beta_roster.lsrk	25	1	code==1	false	refused	if code==1:
-beta_roster.lsrk	53	1	i<4 or i==8 or i==9	false	refused	if i<4 or i==8 or i==9: p=rc_put(edit dst:, p:, value: b"Attended")
-beta_roster.lsrk	55	1	or	and	refused	if i==3 or i==4 or i==6: p=rc_put(edit dst:, p:, value: b"SchemaDeclaredRefusal")
+beta_roster.lsrk	42	1	rc_is(s: table, at:, word: value)	false	refused	if rc_is(s: table, at:, word: value): return i
+beta_roster.lsrk	42	1	rc_is(s: table, at:, word: value)	true	refused	if rc_is(s: table, at:, word: value): return i
+beta_roster.lsrk	53	1	or	and	refused	if i<4 or i==8 or i==9: p=rc_put(edit dst:, p:, value: b"Attended")
+beta_roster.lsrk	53	1	or	and	refused	if i<4 or i==8 or i==9: p=rc_put(edit dst:, p:, value: b"Attended")
 beta_roster.lsrk	55	1	==	!=	refused	if i==3 or i==4 or i==6: p=rc_put(edit dst:, p:, value: b"SchemaDeclaredRefusal")
-beta_roster.lsrk	55	1	or	and	refused	if i==3 or i==4 or i==6: p=rc_put(edit dst:, p:, value: b"SchemaDeclaredRefusal")
+beta_roster.lsrk	55	1	i==3 or i==4 or i==6	true	refused	if i==3 or i==4 or i==6: p=rc_put(edit dst:, p:, value: b"SchemaDeclaredRefusal")
 beta_roster.lsrk	55	1	==	!=	refused	if i==3 or i==4 or i==6: p=rc_put(edit dst:, p:, value: b"SchemaDeclaredRefusal")
 beta_roster.lsrk	55	1	==	!=	refused	if i==3 or i==4 or i==6: p=rc_put(edit dst:, p:, value: b"SchemaDeclaredRefusal")
+beta_roster.lsrk	64	1	dst.len==0	true	refused	if dst.len==0: return -1
+beta_roster.lsrk	64	1	==	!=	refused	if dst.len==0: return -1
+beta_roster.lsrk	64	1	dst.len==0	false	refused	if dst.len==0: return -1
 beta_roster.lsrk	74	1	at<s.len	false	refused	while at<s.len:
 beta_roster.lsrk	76	1	>=	>	refused	if key>=s.len: return -2
-beta_roster.lsrk	76	1	key>=s.len	true	refused	if key>=s.len: return -2
-beta_roster.lsrk	79	1	i<13	false	refused	if i<13: shipped=shipped|(1<<i)
-beta_roster.lsrk	84	1	target>=s.len	false	refused	if target>=s.len: return -2
-beta_roster.lsrk	87	1	i<13 and j<3	false	refused	if i<13 and j<3:
-beta_roster.lsrk	87	1	<	<=	SURVIVED	if i<13 and j<3:
-beta_roster.lsrk	87	1	and	or	refused	if i<13 and j<3:
-beta_roster.lsrk	90	1	rc_is(s:, at:, word: b"S")	false	refused	if rc_is(s:, at:, word: b"S"):
-beta_roster.lsrk	94	1	rc_bar(s:, at: value)	true	refused	if rc_bar(s:, at: value): passed=passed|mask
-beta_roster.lsrk	95	1	rc_is(s:, at:, word: b"S")	true	refused	if rc_is(s:, at:, word: b"S"): at=rc_skip(s:, at: value, count: 1)
-beta_roster.lsrk	99	1	(shipped&(1<<i))==0	false	refused	if (shipped&(1<<i))==0:
-beta_roster.lsrk	99	1	(shipped&(1<<i))==0	true	refused	if (shipped&(1<<i))==0:
-beta_roster.lsrk	104	1	<	<=	refused	for i in 0..<count:
-beta_roster.lsrk	111	1	<	<=	refused	for i in 0..<13:
-beta_roster.lsrk	116	1	==	!=	refused	let refusal=j==2 and (i==3 or i==4 or i==6)
-beta_roster.lsrk	116	1	==	!=	refused	let refusal=j==2 and (i==3 or i==4 or i==6)
-beta_roster.lsrk	116	1	or	and	refused	let refusal=j==2 and (i==3 or i==4 or i==6)
-beta_roster.lsrk	116	1	==	!=	refused	let refusal=j==2 and (i==3 or i==4 or i==6)
-beta_roster.lsrk	117	1	(rows&mask)!=0	true	refused	if (rows&mask)!=0:
-beta_roster.lsrk	118	1	and	or	refused	if refusal and (supported&mask)==0: continue
-beta_roster.lsrk	122	1	(rows&mask)!=0 and refusal	true	refused	if (rows&mask)!=0 and refusal:
-beta_roster.lsrk	125	1	==	!=	refused	if (rows&mask)==0: end=rc_append(edit dst:, p: end, value: b" missing support row for ")
-beta_roster.lsrk	129	1	p!=1	false	refused	if p!=1: dst[0]=0
-beta_roster.lsrk	129	1	!=	==	refused	if p!=1: dst[0]=0
-beta_roster.lsrk	129	1	p!=1	true	refused	if p!=1: dst[0]=0
+beta_roster.lsrk	83	1	i<13	true	refused	if i<13: shipped=shipped|(1<<i)
+beta_roster.lsrk	84	1	not extras.push(RcIndex(key:, mask: 0))	false	refused	else if not extras.push(RcIndex(key:, mask: 0)): return -1
+beta_roster.lsrk	88	1	>=	>	refused	if target>=s.len: return -2
+beta_roster.lsrk	91	1	and	or	refused	if i<13 and j<3:
+beta_roster.lsrk	91	1	<	<=	SURVIVED	if i<13 and j<3:
+beta_roster.lsrk	94	1	rc_is(s:, at:, word: b"S")	true	refused	if rc_is(s:, at:, word: b"S"):
+beta_roster.lsrk	98	1	rc_bar(s:, at: value)	true	refused	if rc_bar(s:, at: value): passed=passed|mask
+beta_roster.lsrk	103	1	(shipped&(1<<i))==0	false	refused	if (shipped&(1<<i))==0:
+beta_roster.lsrk	108	1	<	<=	refused	for i in 0..<count:
+beta_roster.lsrk	117	1	<	<=	refused	for j in 0..<3:
+beta_roster.lsrk	120	1	==	!=	refused	let refusal=j==2 and (i==3 or i==4 or i==6)
+beta_roster.lsrk	120	1	==	!=	refused	let refusal=j==2 and (i==3 or i==4 or i==6)
+beta_roster.lsrk	121	1	(rows&mask)!=0	true	refused	if (rows&mask)!=0:
+beta_roster.lsrk	122	1	and	or	refused	if refusal and (supported&mask)==0: continue
+beta_roster.lsrk	123	1	and	or	refused	if not refusal and (passed&mask)!=0: continue
+beta_roster.lsrk	126	1	(rows&mask)!=0 and refusal	true	refused	if (rows&mask)!=0 and refusal:
+beta_roster.lsrk	129	1	(rows&mask)==0	true	refused	if (rows&mask)==0: end=rc_append(edit dst:, p: end, value: b" missing support row for ")
+beta_roster.lsrk	129	1	==	!=	refused	if (rows&mask)==0: end=rc_append(edit dst:, p: end, value: b" missing support row for ")
+beta_roster.lsrk	133	1	p!=1	false	refused	if p!=1: dst[0]=0
+beta_roster.lsrk	133	1	!=	==	refused	if p!=1: dst[0]=0
 lib.lsrk	4	1	not rc_is(s:, at:, word: b"\x1f")	true	refused	if not rc_is(s:, at:, word: b"\x1f"): return false
 lib.lsrk	4	1	not	(removed)	refused	if not rc_is(s:, at:, word: b"\x1f"): return false
 lib.lsrk	7	1	b>=s.len	false	refused	if b>=s.len: return false
@@ -159,6 +159,46 @@ order.lsrk	63	1	==	!=	refused	let seen=count>0 and rc_compare_key(s:, a: rows.at
 order.lsrk	64	1	not seen	true	refused	if not seen:
 order.lsrk	64	1	not seen	false	refused	if not seen:
 order.lsrk	64	1	not	(removed)	refused	if not seen:
+pages.lsrk	13	1	bounds.len<2	false	refused	if bounds.len<2: return 0
+pages.lsrk	13	1	bounds.len<2	true	refused	if bounds.len<2: return 0
+pages.lsrk	13	1	<	<=	refused	if bounds.len<2: return 0
+pages.lsrk	17	1	==	!=	refused	if order==0: return 0
+pages.lsrk	17	1	order==0	true	refused	if order==0: return 0
+pages.lsrk	18	1	order==-1	true	refused	if order==-1: bounds[1]=mid
+pages.lsrk	18	1	==	!=	refused	if order==-1: bounds[1]=mid
+pages.lsrk	19	1	==	!=	refused	if order==1: bounds[0]=mid+1
+pages.lsrk	19	1	order==1	false	refused	if order==1: bounds[0]=mid+1
+pages.lsrk	20	1	==	!=	refused	if bounds[0]==bounds[1]: return as_i64(bounds[0])+1
+pages.lsrk	20	1	bounds[0]==bounds[1]	true	refused	if bounds[0]==bounds[1]: return as_i64(bounds[0])+1
+pages.lsrk	20	1	bounds[0]==bounds[1]	false	refused	if bounds[0]==bounds[1]: return as_i64(bounds[0])+1
+pages.lsrk	28	1	<	<=	refused	for i in 0..<order.len:
+pages.lsrk	29	1	false	true	refused	if order[i]!=0: return false
+pages.lsrk	29	1	!=	==	refused	if order[i]!=0: return false
+pages.lsrk	29	1	order[i]!=0	true	refused	if order[i]!=0: return false
+pages.lsrk	30	1	order.len==4	false	refused	if order.len==4: return true
+pages.lsrk	30	1	order.len==4	true	refused	if order.len==4: return true
+pages.lsrk	30	1	true	false	refused	if order.len==4: return true
+pages.lsrk	31	1	!=	==	refused	if order.len!=6: return false
+pages.lsrk	31	1	order.len!=6	true	refused	if order.len!=6: return false
+pages.lsrk	31	1	false	true	refused	if order.len!=6: return false
+pages.lsrk	31	1	order.len!=6	false	refused	if order.len!=6: return false
+pages.lsrk	32	1	base_compare(a: expected,b: actual)!=0	false	refused	if base_compare(a: expected,b: actual)!=0: return false
+pages.lsrk	32	1	!=	==	refused	if base_compare(a: expected,b: actual)!=0: return false
+pages.lsrk	33	1	==	!=	refused	return (base_compare(a: expected,b: b"Unattended")==0)==(base_compare(a: pool,b: b"U")==0)
+pages.lsrk	42	1	kind==0	false	refused	if kind==0:
+pages.lsrk	42	1	kind==0	true	refused	if kind==0:
+pages.lsrk	43	1	i>=13	true	refused	if i>=13: return -2
+pages.lsrk	43	1	>=	>	SURVIVED	if i>=13: return -2
+pages.lsrk	43	1	i>=13	false	refused	if i>=13: return -2
+pages.lsrk	46	1	>=	>	SURVIVED	if i>=13 or j>=3: return -1
+pages.lsrk	46	1	or	and	refused	if i>=13 or j>=3: return -1
+pages.lsrk	48	1	flag	false	refused	if flag: n=n+1
+pages.lsrk	48	1	flag	true	refused	if flag: n=n+1
+pages.lsrk	49	1	==	!=	refused	if kind==2: n=n+78
+pages.lsrk	49	1	kind==2	false	refused	if kind==2: n=n+78
+pages.lsrk	65	1	<	<=	refused	for i in 0..<15:
+pages.lsrk	66	1	(mask&(1<<i))!=0	false	refused	if (mask&(1<<i))!=0:
+pages.lsrk	66	1	(mask&(1<<i))!=0	true	refused	if (mask&(1<<i))!=0:
 wire.lsrk	9	1	false	true	refused	if s.len-p<4: return false
 wire.lsrk	9	1	<	<=	refused	if s.len-p<4: return false
 wire.lsrk	9	1	s.len-p<4	false	refused	if s.len-p<4: return false

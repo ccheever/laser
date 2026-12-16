@@ -86,11 +86,19 @@ pub struct ReleaseLeak {
 }
 mod k;
 mod packing;
+mod pages;
 
 fn run(op: u32, bytes: impl AsRef<[u8]>) -> Vec<u8> {
     let input = bytes.as_ref();
     let limit = usize::try_from(u32::MAX - 1).unwrap();
-    let mut dst = vec![0; (input.len().min(65536) + 256).min(limit)];
+    // Every extra is at most its P record. Allow space for the fixed
+    // thirteen missing names, signer and thirty-nine support failures.
+    let initial = if op == 5 {
+        input.len().saturating_add(8192)
+    } else {
+        input.len().min(65536) + 256
+    };
+    let mut dst = vec![0; initial.min(limit)];
     loop {
         match k::rc_run(op, input, &mut dst).unwrap() {
             -1 if dst.len() < limit => dst.resize(dst.len().saturating_mul(2).min(limit), 0),
@@ -122,7 +130,7 @@ fn fields(mut src: &[u8]) -> impl Iterator<Item = &str> {
 impl SliceReceipt {
     pub fn satisfies_bar(&self) -> bool {
         let mut bytes = vec![];
-        packing::bar(&mut bytes, self);
+        packing::bar_page(&mut bytes, self);
         run(1, bytes) == [1]
     }
 }
@@ -131,7 +139,15 @@ pub fn verify_b1_promotion(
     cells: &[RequiredSliceCell],
     e: &HourlyModuleEvidence,
 ) -> PromotionVerdict {
-    let bytes = run(2, packing::evidence(table, e, None, cells));
+    if pages::need_pages(table, e, cells, None) {
+        return pages::promote(table, cells, e);
+    }
+    decode_promotion(
+        &run(2, packing::evidence(table, e, None, cells)),
+        str::to_owned,
+    )
+}
+fn decode_promotion(bytes: &[u8], text: impl Fn(&str) -> String) -> PromotionVerdict {
     let mut verdict = PromotionVerdict {
         admit_head_advance: bytes[0] != 0,
         statuses: BTreeMap::new(),
@@ -139,19 +155,15 @@ pub fn verify_b1_promotion(
     };
     let mut iter = fields(&bytes[1..]);
     while let Some(tag) = iter.next() {
-        let key = iter.next().unwrap().to_owned();
+        let key = text(iter.next().unwrap());
         if tag == "F" {
             verdict.failures.push(key);
             continue;
         }
         let data = iter.next().unwrap();
         let status = match tag {
-            "D" => SliceQualificationStatus::DeclaredOnly {
-                reason: data.into(),
-            },
-            "R" => SliceQualificationStatus::DeclaredRefusal {
-                reason: data.into(),
-            },
+            "D" => SliceQualificationStatus::DeclaredOnly { reason: text(data) },
+            "R" => SliceQualificationStatus::DeclaredRefusal { reason: text(data) },
             "Q" => SliceQualificationStatus::Qualified {
                 receipt_class: match data {
                     "Attended" => ReceiptClass::Attended,
@@ -167,6 +179,9 @@ pub fn verify_b1_promotion(
     verdict
 }
 pub fn scan_release_artifacts(symbols: &[&str], assets: &[&str]) -> Result<(), Vec<ReleaseLeak>> {
+    if pages::large(symbols.iter().chain(assets).copied()) {
+        return pages::scan(symbols, assets);
+    }
     let input = packing::scan(symbols, assets);
     let bytes = run(7, &input);
     if bytes.is_empty() {

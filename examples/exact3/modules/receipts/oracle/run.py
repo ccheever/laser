@@ -61,10 +61,13 @@ def identity():
 
 
 compiler=identity()
-report=dict(compiler,host=platform.platform())
+from inputs import verify_inputs
+report=dict(compiler,host=platform.platform(),replay_inputs_sha256=verify_inputs(compiler['compiler_pin']))
 
 
 def verify_identity():
+    if verify_inputs(compiler['compiler_pin']) != report['replay_inputs_sha256']:
+        raise RuntimeError('inputs changed during this run')
     if compiler!=identity():
         raise RuntimeError('compiler changed during this run')
 
@@ -85,6 +88,11 @@ def run(*args,cwd=d,mutant=False):
         assert len(entry['tests'])==count
         assert all(t['status'] in ('passed','failed') for t in entry['tests'])
         assert result['failed']==sum(t['status']=='failed' for t in entry['tests'])
+    if mutant and args[0]=='node':
+        failure=re.search(r'Error: laser_(test_\w+) status=\d+ result=\d+', p.stderr)
+        if p.returncode and failure and failure[1] in test_names:
+            return failure[1]
+        return None
     if mutant:
         if p.returncode==1 and not result['ok'] and result['failed']:
             return p.stdout
@@ -161,12 +169,24 @@ if not bench:
     assert set(verdict['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     two.update(arms=verdict['arms'],passed=count)
     print(name,'three arms',count,flush=True)
+    test_names={t['name'] for t in verdict['entries'][0]['tests']}
+    two['witnesses']=[]
+    def wasm_trial(path, fault):
+        run(laser,'build',path,'--target=wasm32','--release','-o','trial.wasm',
+            '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
+        return run('node',oracle/'wasm.js','trial.wasm',mutant=fault)
+    assert int(wasm_trial(test,False).split()[-1])==count
     for line in (oracle/'mutations').read_text().splitlines():
         old,new = line.split('|')
         assert old in body,old
         m=d/'mutant.lsrk'
         m.write_text(body.replace(old,new,1)+'\n'+vectors)
-        run(laser,'test',m,'--json',mutant=True)
+        witness=wasm_trial(m,True)
+        if witness:
+            two['witnesses'].append(['wasm32',witness])
+        else:
+            result=json.loads(run(laser,'test',m,'--json',mutant=True))
+            two['witnesses'].append(['laser test',next(t['name'] for t in result['entries'][0]['tests'] if t['status']=='failed')])
         two['refused'].append(line)
     assert two['refused']
     one = report['rung1'] = dict(commands=[])
