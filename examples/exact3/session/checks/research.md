@@ -19,3 +19,18 @@ lengths per vector agreed. Partial bytes after a refusal are scratch.
 The interface uses u32 indices and an i64 result so capacity and an
 unknown category have separate negative statuses. Rust still builds
 the typed reply and owns the table at this checkpoint.
+
+## Request projection
+
+[observed] The first portable pass through the shared body and error
+readers passed 290 tests per arm and on wasm32, including 276 saved Rust
+vectors. Lean approved 291 sites and retained 330 per target. The six
+output words keep key, sibling and scalar metadata in one read. Asking
+for every member by index would restart the shared reader at the first
+child each time. Only the first child needs that operation.
+
+[observed] The previous Rust overlay converted prefixed unsupported
+errors to the static unprefixed Error variant. A value such as
+`1e9223372036854775808` cannot match either static string after that
+prefix. The new bridge keeps the owned message for parse_expected.
+The differential probe compares this case and growth on a wide array.

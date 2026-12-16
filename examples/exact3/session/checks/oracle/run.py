@@ -25,8 +25,11 @@ os.environ.update(TMPDIR=str(dest), CARGO_PROFILE_DEV_DEBUG="0", CARGO_PROFILE_T
                   CARGO_NET_OFFLINE="true", RUST_TEST_THREADS="2")
 mode = sys.argv[1] if len(sys.argv)>1 else "all"
 frozen = Path("oracle/vectors.jsonl")
-report = dict(host=platform.platform(), rust_pin=os.environ["EXACT3_PIN"],
-              compiler_pin=os.environ["K_PIN"], rustc=subprocess.check_output(
+version=subprocess.check_output([laser,"--version"],text=True).strip()
+pin=re.search(r"git=([0-9a-f]{40})",version)[1]
+assert pin==os.environ["K_PIN"],version
+report = dict(compiler=version,host=platform.platform(), rust_pin=os.environ["EXACT3_PIN"],
+              compiler_pin=pin, rustc=subprocess.check_output(
                   ["rustc","--version"],text=True).strip())
 phase = "rung1"
 

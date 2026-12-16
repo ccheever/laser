@@ -21,5 +21,16 @@ def stage(dest,mode,report):
         contract+=f.read_text()+"\n"
     (dest/"cs.lsrk").write_text(contract+Path("debug.lsrk").read_text())
     source='from "number.lsrk" import base_digits, base_integer\nfrom "text.lsrk" import base_compare, base_validate\nfrom "cs.lsrk" import cs_failure_line, ses_debug_word, ses_debug_byte\nfrom "json.lsrk" import base_unquote\nfrom "pull.lsrk" import base_pull\n'
-    source+="\n".join(Path(f).read_text() for f in Path("sources.order").read_text().splitlines())
+    headers=[]
+    bodies=[]
+    for name in Path("sources.order").read_text().splitlines():
+        for line in Path(name).read_text().splitlines():
+            if line.startswith('from "'):
+                module=line.split('"')[1]
+                path=Path("../types.lsrk") if module=="types.lsrk" else Path("../shared",module)
+                shutil.copyfile(path,dest/module)
+                headers.append(line)
+            else:
+                bodies.append(line)
+    source+="\n".join(headers+bodies)+"\n"
     return source

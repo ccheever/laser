@@ -57,6 +57,7 @@ def overlays(tree):
         s[s.index('#[cfg(test)]\n#[path = "test_faults_tests.rs"]'):])
     path=session/"src/request_json.rs"
     s=path.read_text().replace("#[derive(Debug, PartialEq)]","#[derive(Debug)]")
+    s=s[:s.index("impl fmt::Display")]+s[s.index("#[derive(Debug)]\npub enum Body"):]
     packet=Path("oracle/pack.rs").read_text().replace("use exact_session::request_json::Body;","use super::Body;")
     packet=packet.replace('_ => unreachable!("scalar is null, boolean or string"),',
                           'Body::Scalar(v) => external(v, data),')

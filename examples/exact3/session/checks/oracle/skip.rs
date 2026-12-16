@@ -45,6 +45,22 @@ fn compare() {
         stock::matches_request("GET", "/z", Some(&stock), &issued),
         request_json::matches_request("GET", "/z", Some(&actual), &issued)
     );
+    let wide = format!("[{}0]", "-1.25,".repeat(200));
+    for text in [&wide[..], "1e9223372036854775808", r#"{"b":0,"a":-0.02}"#] {
+        assert_eq!(
+            format!("{:?}", stock::Body::parse(text)),
+            format!("{:?}", request_json::Body::parse(text))
+        );
+        assert_eq!(
+            stock::parse_expected(Some(text)).err(),
+            request_json::parse_expected(Some(text)).err()
+        );
+    }
+    let message = "x".repeat(65535) + "🎨";
+    assert_eq!(
+        request_json::Error::Invalid(message.clone()).to_string(),
+        message
+    );
     let values = [
         json!(null),
         json!(""),
