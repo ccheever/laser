@@ -38,7 +38,7 @@ def builder_sources(src, source):
     modules=[src/'vendor/plan/shared'/(key+'.lsrk') for key in ('records','builder')]
     text='\n'.join(joined(path).expandtabs(2) for path in modules)
     roots=[]
-    for module in ('admission','cli_result'):
+    for module in ('admission','cli_result','frame_names'):
         for line in (src/'shared'/(module+'.lsrk')).read_text().splitlines():
             if line.startswith('from "builder.lsrk" import '):
                 roots.extend(line.split(' import ')[1].split(', '))
@@ -63,6 +63,14 @@ def builder_sources(src, source):
 def service_source():
     from groups import assemble
     return import_records(assemble()[0])
+
+
+def stage_frame_names(work,source):
+    roots=['cl_token_pair','cl_text','cl_put','cl_svg_frame_duplicate','cl_graphics_frames']
+    body=reachable(source,roots).replace('@export_abi\n','')
+    for key in roots:
+        body=re.sub('^fn '+key+r'\(', 'pub fn '+key+'(', body, flags=re.M)
+    (work/'motion_name_ops.lsrk').write_text(body)
 
 
 def stage_scale_batch(work,source):
@@ -334,7 +342,7 @@ def verify_sweep_inputs(src, work):
         raise ValueError('duplicate mutation input')
     pending=['oracle/shared_wasm.js','oracle/service_faults.js','oracle/service_faults.py',
              'staged/fields.lsrk']
-    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows','origin_job','dataset_writer','hints','scale_batch'):
+    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows','origin_job','dataset_writer','hints','scale_batch','frame_names'):
         pending.extend((f'staged/{name}.lsrk',f'staged/{name}_test.lsrk',
                         f'oracle/{name}_faults.lsrk'))
     while pending:
@@ -379,6 +387,7 @@ def shared_checks(run, src, work, laser):
     stage_origin_job(work,source)
     stage_hints(work,source)
     stage_scale_batch(work,source)
+    stage_frame_names(work,source)
     stage_dataset_writer(src,work,source)
     stage_style_check(src,work)
     stage_anatomy(src,work)

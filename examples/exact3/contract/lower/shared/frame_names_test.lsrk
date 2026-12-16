@@ -1,0 +1,92 @@
+from "frame_names.lsrk" import ClMotionNames, cl_frame_names, cl_motion_load, cl_motion_find, cl_motion_reserve, cl_motion_admit
+from "folding.lsrk" import FormaFoldings, forma_folds_create, forma_folds_begin, forma_folds_value, forma_folds_finish, forma_folds_refuse
+from "records.lsrk" import PlanBytes, PlanBuilder, PlanHeader, PlanStrings, PlanTable, PlanText, PlanSession
+from "builder.lsrk" import plan_codec_empty_header, plan_builder_empty, plan_builder_new, plan_strings_new
+
+pub fn test_cl_motion_book() -> bool:
+  facets fuel
+  var book=forma_folds_create()
+  var data: FixedArray[u8,320]=fixed_new()
+  var tokens: FixedArray[u8,96]=fixed_new()
+  var job=cl_frame_names(generation: 17, builder: 6)
+  let h=forma_folds_begin(edit book:, design: 1, probe: 2, tuples: 2, edit dst: data.as_mut_slice())
+  if h==0: return false
+  if not forma_folds_value(edit book:, name: b"delay.s", css: b"150ms", kind: 5, tuple: 0, variant: 0, bits: 0, edit dst: data.as_mut_slice()): return false
+  if not forma_folds_value(edit book:, name: b"delay.s", css: b"2s", kind: 5, tuple: 1, variant: 0, bits: 0, edit dst: data.as_mut_slice()): return false
+  if not forma_folds_value(edit book:, name: b"width", css: b"4px", kind: 2, tuple: 0, variant: 0, bits: 0, edit dst: data.as_mut_slice()): return false
+  if not forma_folds_value(edit book:, name: b"ease.x", css: b"linear", kind: 6, tuple: 0, variant: 0, bits: 0, edit dst: data.as_mut_slice()): return false
+  if cl_motion_load(edit job:, generation: 17, book:, data: data.as_slice(), design: 1, probe: 2, edit tokens: tokens.as_mut_slice()): return false
+  if forma_folds_finish(edit book:, edit dst: data.as_mut_slice())!=h: return false
+  if cl_motion_load(edit job:, generation: 18, book:, data: data.as_slice(), design: 1, probe: 2, edit tokens: tokens.as_mut_slice()): return false
+  if cl_motion_load(edit job:, generation: 17, book:, data: data.as_slice(), design: 1, probe: 2, edit tokens: tokens.as_mut_slice().take_mut(39)): return false
+  if job.size!=0 or job.header!=0 or job.tokens!=0: return false
+  if not cl_motion_load(edit job:, generation: 17, book:, data: data.as_slice().take(book.end), design: 1, probe: 2, edit tokens: tokens.as_mut_slice().take_mut(40)): return false
+  if job.size!=40 or job.header!=h or job.tokens!=2: return false
+  if not tokens.as_slice().eq_at(0,b"\x07\x00\x00\x00\x05\x00\x00\x00delay.s150ms\x06\x00\x00\x00\x06\x00\x00\x00ease.xlinear"): return false
+  if cl_motion_load(edit job:, generation: 17, book:, data: data.as_slice(), design: 1, probe: 2, edit tokens: tokens.as_mut_slice()): return false
+  var bad=cl_frame_names(generation: 17, builder: 6)
+  if forma_folds_begin(edit book:, design: 2, probe: 2, tuples: 1, edit dst: data.as_mut_slice())==0: return false
+  if not forma_folds_refuse(edit book:, line: 1, col: 2, id: b"x", message: b"bad", edit dst: data.as_mut_slice()): return false
+  if forma_folds_finish(edit book:, edit dst: data.as_mut_slice())==0: return false
+  return not cl_motion_load(edit job: bad, generation: 17, book:, data: data.as_slice(), design: 2, probe: 2, edit tokens: tokens.as_mut_slice())
+
+fn cl_motion_fixture(mode: u32) -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  var header=plan_codec_empty_header()
+  var b=plan_builder_empty()
+  if not plan_builder_new(edit b:, edit header:, edit tables:, edit cells:, edit capacity:, kernel_schema_digest: 11, compiler_identity: 97): return false
+  var session=PlanSession(last: 0)
+  var pool=plan_strings_new(edit session:)
+  var spans: Arena[PlanText]=arena_new(0)
+  var text: Arena[u8]=arena_new(0)
+  var index: Arena[u32]=arena_new(0)
+  var job=cl_frame_names(generation: 11, builder: 9)
+  var names: FixedArray[u8,8]=fixed_new()
+  var decls: FixedArray[u32,6]=fixed_new()
+  var dst: FixedArray[u8,64]=fixed_new()
+  let keys=b"fadegrow"
+  let css=b"0%{opacity:1;}"
+  if mode==7: capacity.pop()
+  for i in 0..<2:
+    let name=keys.tail(i*4).take(4)
+    if cl_motion_reserve(edit job:, generation: 11, builder: 9, span: 5+i, name:, edit names: names.as_mut_slice(), decls: decls.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+    if job.span!=5+i or job.pending!=4+i*4: return false
+    if cl_motion_reserve(edit job:, generation: 11, builder: 9, span: 5+i, name:, edit names: names.as_mut_slice(), decls: decls.as_slice(), edit dst: dst.as_mut_slice())!=none: return false
+    if cl_motion_find(job:, generation: 11, builder: 9, names: names.as_slice(), decls: decls.as_slice(), name:)!=none: return false
+    var gen: u64=11
+    var builder: u32=9
+    var span=5+i
+    var result=(as_u64(1+i)<<32)|as_u64(css.len)
+    if mode==1: gen=10
+    if mode==2: builder=8
+    if mode==3: span=6
+    if mode==4: result+=1
+    if mode==5: result=0x8000000000000001
+    if mode==8: result=0xffffffffffffffff
+    let rc=cl_motion_admit(edit job:, generation: gen, builder:, span:, result:, cancel: mode==6, names: names.as_slice(), dst: css, edit decls: decls.as_mut_slice(), edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:)
+    if mode!=0:
+      if job.count!=0 or job.end!=0 or tables.at(34).rows!=0: return false
+      if mode==5 or mode==6: return rc==1 and job.span==none and job.pending==0
+      if mode==7: return rc==2
+      return rc==3 and job.span==5
+    if rc!=0 or job.span!=none or job.count!=i+1 or job.end!=4+i*4: return false
+    if cl_motion_find(job:, generation: 11, builder: 9, names: names.as_slice().take(job.end), decls: decls.as_slice().take(3*job.count), name:)!=1+i: return false
+  if tables.at(34).rows!=2 or pool.count!=3 or not names.as_slice().eq_at(0,keys): return false
+  if decls[0]!=0 or decls[1]!=4 or decls[2]!=1 or decls[3]!=4 or decls[4]!=4 or decls[5]!=2: return false
+  let expected=b"`keyframes fade` is declared twice"
+  let n=cl_motion_reserve(edit job:, generation: 11, builder: 9, span: 9, name: b"fade", edit names: names.as_mut_slice(), decls: decls.as_slice(), edit dst: dst.as_mut_slice())
+  return n==expected.len and dst.as_slice().eq_at(0,expected) and job.count==2 and job.span==none
+
+pub fn test_cl_motion_map() -> bool:
+  facets fuel
+  return cl_motion_fixture(mode: 0)
+
+pub fn test_cl_motion_invalid() -> bool:
+  facets fuel
+  for i in 1..<9:
+    if not cl_motion_fixture(mode: i): return false
+  return true

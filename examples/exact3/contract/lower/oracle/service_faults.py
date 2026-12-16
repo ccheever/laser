@@ -18,7 +18,7 @@ def check_faults(root, name):
                       'element_scope': ('element_scope', 1), 'host_rows': ('host_rows', 1),
                       'origin_job': ('origin_job', 3),
                       'dataset_writer': ('dataset_writer', 3),
-                      'hints': ('hints', 1), 'scale_batch': ('scale_batch', 2),
+                      'hints': ('hints', 1), 'scale_batch': ('scale_batch', 2), 'frame_names': ('frame_names', 2),
                       'collection_args': ('collection_args', 1), 'messages': ('messages', 1), 'font_store': ('font_store', 7), 'filters': ('filters', 2),
                       'checked_job': ('checked', 7), 'scans': ('scan', 3), 'style_check': ('style_check', 3),
                       'scope_walk': ('walk', 3), 'facts': ('facts', 10), 'syntax_index': ('syntax', 3),
@@ -42,7 +42,7 @@ def check_faults(root, name):
                      'component_names', 'component_name_ops', 'asset_windows', 'asset_catalog', 'asset_read', 'asset_ops',
                      'route_lower', 'route_ops', 'term_emit', 'term_emit_ops', 'param_ranges', 'cli_result', 'cli_result_test',
                      'collection_args', 'collection_ops', 'element_scope', 'element_ops', 'host_rows', 'host_ops', 'origin_job', 'origin_job_ops',
-                     'dataset_writer', 'dataset_ops', 'dataset_plan', 'hints', 'hint_ops', 'scale_batch', 'scale_ops',
+                     'dataset_writer', 'dataset_ops', 'dataset_plan', 'hints', 'hint_ops', 'scale_batch', 'scale_ops', 'motion_name_ops', 'frame_names',
                      'element_attrs', 'element_attrs_test', 'pool', 'param_visit', 'param_visit_test', 'rewrite_ops',
                      'file_tokens', 'token_ops', 'param_folded', 'folding', 'checksum', 'fold_ops', 'fold_sources', 'expanded', 'syntax_equality', 'thunk_ops', 'thunk_index', 'thunk_index_test'):
             path=root/(part+'.lsrk')
@@ -106,7 +106,7 @@ def check_faults(root, name):
                      ('  let m=cl_lint_unknown_attr(', '  var m=cl_lint_unknown_attr('),
                      ('      let count=as_u32(result)', '      var count=as_u32(result)\n      if dst.len==41: count=42'),
                      ('  let first=tag.take(n)', '  if span[0]==43: n=0\n  if span[0]==44: m=0\n  let first=tag.take(n)')]
-        elif service in ('equality','asset_windows','param_folded','host_rows','origin_job','dataset_writer'):
+        elif service in ('equality','asset_windows','param_folded','frame_names','host_rows','origin_job','dataset_writer'):
             changes=[]
         elif service=='row_check':
             changes=[('if not broken.push(', 'if state.error==42 or not broken.push(')]

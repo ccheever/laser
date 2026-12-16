@@ -2608,3 +2608,19 @@ invalid shadow text for the current design. Use one batch per token
 over all tuples. It uses the group's kernel and shadow providers.
 The owner still supplies the checked tuple inputs and any registered
 color profiles. No frozen declaration changed.
+
+## Motion names at 31a620780c
+
+### params, graphics, styles and theme
+
+Use ClMotionNames and cl_frame_names from shared/frame_names.lsrk
+for each private Plan. cl_motion_load walks the sealed Forma result
+for duration and easing values in tuple zero. Lend its pair table
+to cl_motion_text and cl_svg_frames. cl_motion_reserve checks a
+duplicate before the attribute work. Pass the declaration result
+and CSS from cl_svg_declare_keyframes to cl_motion_admit. A successful
+completion writes the real Plan table and the graphics name triples.
+This replaces the map reconstruction and string copies in
+graphics/oracle/adapter/frames.rs. See EXPORTS.md for cancellation
+and retries. The checked fold producer and per-parent expression
+projection are still outstanding.

@@ -1657,3 +1657,27 @@ oracle/shared.py. The main library already joins those definitions.
   text. The message ID is forma-kind for a length and
   forma-base-expression for a shadow. Zero bytes means no refusal.
   A query result of 4294967295 means invalid input or short storage.
+
+## Keyframe names and timing tokens
+
+Import shared/frame_names.lsrk with the unchanged Forma folding
+and Plan records and builder siblings. Generate motion_name_ops.lsrk
+with `stage_frame_names(work, service_source())` in oracle/shared.py.
+
+* Use one cl_frame_names per generation and private Plan builder.
+  Pass cl_motion_load the immutable Forma book, bytes, design and
+  probe of the checked motion input. Keep the token buffer through
+  substitution. Lend its first size bytes to the params and graphics
+  readers. A short buffer leaves the handle unpublished.
+* Use cl_motion_reserve before lowering each declaration. Retain the
+  same name storage and three words per declaration until the job
+  ends. Zero reserves the declaration. A positive diagnostic length
+  reports a duplicate. All ones refuses the request.
+* Pass cl_motion_admit the outstanding span, original generation and
+  builder, cl_svg_declare_keyframes result and rendered bytes. Cancel
+  after an earlier diagnostic. Status 1 drops that declaration, 2
+  requires discarding the private builder and 3 leaves a pending
+  request for a corrected reply. Status 0 commits the Plan row and
+  publishes the name and property mask. Keep names through end and
+  decls through three times count for cl_svg_motion. cl_motion_find
+  returns the property mask or all ones for an unknown name.
