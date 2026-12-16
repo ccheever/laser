@@ -38,3 +38,84 @@ pub fn test_verdict_edges() -> bool:
 	if t262_verdict(count:1,dropped:true,state:2)!=2: return false
 	if t262_verdict(count:1,dropped:true,state:0)!=1: return false
 	return t262_verdict(count:2,dropped:false,state:0)==0 and t262_passed(1) and not t262_passed(2)
+
+pub fn test_wire_commands() -> bool:
+	if t262_command(first:b"worker",second:b"dir",present:true)!=3: return false
+	if t262_command(first:b"sample",second:b"--jobs",present:true)!=5: return false
+	if t262_command(first:b"sample",second:b"out",present:true)!=4: return false
+	if t262_command(first:b"verify",second:b"",present:false)!=1: return false
+	if t262_command(first:b"run",second:b"",present:false)!=2: return false
+	return t262_command(first:b"",second:b"",present:false)==0
+
+pub fn test_engine_actions() -> bool:
+	if t262_unit(step:0,lockdown:true,harness:true,modu:true)!=1: return false
+	if t262_unit(step:1,lockdown:true,harness:true,modu:true)!=2: return false
+	if t262_unit(step:1,lockdown:false,harness:true,modu:true)!=3: return false
+	if t262_unit(step:2,lockdown:true,harness:false,modu:true)!=4: return false
+	if t262_unit(step:3,lockdown:true,harness:true,modu:true)!=4: return false
+	if t262_unit(step:4,lockdown:true,harness:true,modu:true)!=5: return false
+	if t262_unit(step:4,lockdown:true,harness:true,modu:false)!=0: return false
+	if t262_unit(step:5,lockdown:true,harness:true,modu:true)!=0: return false
+	if t262_limit(memory:true,fuel:true,error:2)!=1: return false
+	if t262_limit(memory:false,fuel:true,error:1)!=2: return false
+	if t262_limit(memory:false,fuel:false,error:1)!=1: return false
+	return t262_pending(before:1,after:1) and not t262_pending(before:0,after:1)
+
+pub fn test_engine_graph() -> bool:
+	if t262_on_graph(dynamic:true,entry:true,reachable:true): return false
+	if t262_on_graph(dynamic:false,entry:false,reachable:false): return false
+	if not t262_on_graph(dynamic:false,entry:false,reachable:true): return false
+	if not t262_on_graph(dynamic:false,entry:true,reachable:false): return false
+	if t262_format(asset:false,id:b"foo")!=0 or t262_format(asset:true,id:b".json")!=1: return false
+	if t262_format(asset:false,id:b"x.json")!=3 or t262_format(asset:true,id:b"x")!=2: return false
+	if t262_origin(id:b"x",message:b"xy: SyntaxError: ",json:true): return false
+	if not t262_origin(id:b"x",message:b"x: SyntaxError: ",json:false): return false
+	if t262_origin(id:b"x",message:b"x: unknown",json:false): return false
+	if t262_rejection(parse_error:true,request:false,unresolved:true,link:false)!=1: return false
+	if t262_rejection(parse_error:false,request:true,unresolved:true,link:false)!=2: return false
+	if t262_rejection(parse_error:false,request:true,unresolved:false,link:true)!=3: return false
+	return t262_rejection(parse_error:false,request:false,unresolved:false,link:true)==4
+
+pub fn test_limits_capacity() -> bool:
+	var w: FixedArray[u64,4]=fixed_new()
+	if t262_limits(runner:true,images:true,edit words:w.as_mut_slice().take_mut(3)): return false
+	if not t262_limits(runner:true,images:true,edit words:w.as_mut_slice()): return false
+	if w[3]!=w[0]: return false
+	var seed: FixedArray[u8,32]=fixed_new()
+	var lang: FixedArray[u8,2]=fixed_new()
+	var tz: FixedArray[u8,3]=fixed_new()
+	seed[31]=255
+	if not t262_session(edit seed:seed.as_mut_slice(),edit locale:lang.as_mut_slice(),edit zone:tz.as_mut_slice()): return false
+	return seed[31]==0 and lang.as_slice().eq_at(0,b"en") and tz.as_slice().eq_at(0,b"UTC")
+
+pub fn test_report_loans() -> bool:
+	var d: FixedArray[u8,16]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	var buf: FixedArray[u8,4]=fixed_new()
+	ends[1]=1
+	ends[2]=2
+	if t262_names_digest(data:b"ab",ends:ends.as_slice().take(0),edit ids:ids.as_mut_slice(),edit buf:buf.as_mut_slice(),edit dst:d.as_mut_slice()): return false
+	if t262_names_digest(data:b"ab",ends:ends.as_slice(),edit ids:ids.as_mut_slice(),edit buf:buf.as_mut_slice(),edit dst:d.as_mut_slice().take_mut(15)): return false
+	if t262_names_digest(data:b"ab",ends:ends.as_slice(),edit ids:ids.as_mut_slice().take_mut(1),edit buf:buf.as_mut_slice(),edit dst:d.as_mut_slice()): return false
+	if t262_names_digest(data:b"ab",ends:ends.as_slice(),edit ids:ids.as_mut_slice(),edit buf:buf.as_mut_slice().take_mut(3),edit dst:d.as_mut_slice()): return false
+	ends[0]=1
+	if t262_names_digest(data:b"ab",ends:ends.as_slice(),edit ids:ids.as_mut_slice(),edit buf:buf.as_mut_slice(),edit dst:d.as_mut_slice()): return false
+	ends[0]=0
+	ends[1]=3
+	if t262_names_digest(data:b"ab",ends:ends.as_slice(),edit ids:ids.as_mut_slice(),edit buf:buf.as_mut_slice(),edit dst:d.as_mut_slice()): return false
+	ends[1]=1
+	return t262_names_digest(data:b"ab",ends:ends.as_slice(),edit ids:ids.as_mut_slice(),edit buf:buf.as_mut_slice(),edit dst:d.as_mut_slice())
+
+pub fn test_report_counters() -> bool:
+	var c: FixedArray[u64,7]=fixed_new()
+	if t262_add(edit counts:c.as_mut_slice(),tag:7)!=3: return false
+	if t262_add(edit counts:c.as_mut_slice().take_mut(6),tag:0)!=3: return false
+	if t262_add(edit counts:c.as_mut_slice(),tag:0)!=0: return false
+	if t262_add(edit counts:c.as_mut_slice(),tag:1)!=1: return false
+	if t262_add(edit counts:c.as_mut_slice(),tag:2)!=2: return false
+	if t262_counted(c.as_slice())!=3: return false
+	var spans: FixedArray[u32,6]=fixed_new()
+	if t262_tokens(s:b"# ignore",edit spans:spans.as_mut_slice())!=0: return false
+	if t262_tokens(s:b" a b  c ",edit spans:spans.as_mut_slice())!=6: return false
+	return spans[0]==1 and spans[5]==7

@@ -1,3 +1,4 @@
+include!("engine_cases.rs");
 include!("wire.rs");
 include!("report.rs");
 include!("suite_cases.rs");
@@ -54,6 +55,7 @@ fn bytes(s:&str)->String {
 
 fn vectors(){
     judgments();
+    engine_cases();
     wire_cases();
     report_cases();
     suite_cases();

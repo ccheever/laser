@@ -5,17 +5,21 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build t262.lsrk --release --lean --emit-abi . --static-lib libt262.a",
-    "approved": 674,
-    "residual": 266
+    "approved": 701,
+    "residual": 272
   },
   "rung2": {
     "command": "laser test tests.lsrk --json",
-    "tests": 378,
+    "tests": 400,
     "paths": 611,
     "mutations_refused": 1,
     "generated_per_entry": 1000000
   },
   "rung3": "no dependent",
+  "wasm": {
+    "command": "laser build tests.lsrk --release --lean --target=wasm32 -o tests.wasm && node oracle/wasm.js tests.wasm",
+    "passed": 400
+  },
   "integration": {
     "command": "cargo test --release --offline --locked -- --test-threads=2",
     "passed": [

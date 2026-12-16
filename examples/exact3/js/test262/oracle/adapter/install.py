@@ -59,3 +59,54 @@ fn main() {
     path.write_text(s)
     replace('cli','Some("sample") =>','        _ => Err(','''4=>sample(Path::new(&args[1])),
         5=>run_sample(engine,&args[1..]),''')
+    replace('vm_api','        Self {\n            heap_bytes:', '    }\n}', '''        defaults(false,false)
+''')
+    with (src/'vm_api.rs').open('a') as f:
+        f.write('''
+pub(crate) fn defaults(runner:bool,images:bool)->Limits {
+    let mut w=[0;4];
+    assert!(crate::ffi::t262_limits(runner,images,&mut w).unwrap());
+    Limits{heap_bytes:w[0] as usize,call_fuel:w[1],task_fuel:w[2],snapshot_holder_bytes:w[3] as usize}
+}
+''')
+    replace('vm_api','        Self {\n            clock_ms:', '    }\n}', '''        let (mut random_seed,mut locale,mut zone)=([0;32],[0;2],[0;3]);
+        assert!(crate::ffi::t262_session(&mut random_seed,&mut locale,&mut zone).unwrap());
+        Self{clock_ms:0,random_seed,locale:String::from_utf8(locale.into()).unwrap(),
+            time_zone:String::from_utf8(zone.into()).unwrap(),time_zone_rules:vec![]}
+''')
+    replace('vm_api','self.text == other','\n    }','crate::ffi::t262_thrown_equal(self.text.as_bytes(),other.as_bytes()).unwrap()')
+    replace('run','let limits = if images', '        let mut realm =', 'let limits=crate::vm_api::defaults(true,images);')
+    replace('ibex3','fn one_line(', 'fn unsupported(',adapter('engine'))
+    replace('ibex3','const ES2024_UNSUPPORTED:', 'impl Engine for Ibex3Es2024','')
+    for key,flag in [('Ibex3','false'),('Ibex3Es2024','true')]:
+        start=f'impl Engine for {key} {{'
+        replace('ibex3',start,'    fn compile(',start+'''
+    type Realm=Realm;
+    type Unit=Unit;
+    fn name(&self)->&'static str {engine_name('''+flag+''')}
+    fn profile(&self)->Profile {profile_for('''+flag+''')}
+''')
+    replace('ibex3','        match thrown\n', '\n    }\n}', '''        let end=crate::ffi::t262_thrown(thrown.text.as_bytes()).unwrap() as usize;
+        match end {
+            0=>(None,thrown.text.clone()),
+            1=>(None,thrown.text[2..].into()),
+            _=>(Some(thrown.text[1..end].into()),thrown.text[end+1..].into())
+        }''')
+    replace('ibex3','    fn run(&mut self, unit:', '    fn settle(',adapter('unit'))
+    replace('ibex3','    let request = front_end(own', '\nimpl Engine for Ibex3',adapter('reject'))
+    replace('ibex3','        req.import_kind != ImportKind::DynamicImport','\n    }','''        crate::ffi::t262_on_graph(req.import_kind==ImportKind::DynamicImport,req.importer_id.is_none(),
+            req.importer_id.is_some_and(|id|self.reachable.contains(id))).unwrap()''')
+    replace('ibex3','        let format = match (asset,', '        let source = (program.fixture)', '''        let format=match crate::ffi::t262_format(asset,id.as_bytes()).unwrap(){
+            0=>ModuleFormat::Esm,
+            1=>ModuleFormat::Json,
+            2=>return Err(format!("{id}: an asset import names no JSON file")),
+            3=>return Err(format!("{id}: a JSON module is imported without type")),
+            _=>unreachable!(),
+        };''')
+    replace('ibex3','            let rest = message.strip_prefix', '\n        })','''            crate::ffi::t262_origin(id.as_bytes(),message.as_bytes(),*format==ModuleFormat::Json)
+                .unwrap().then(||Origin::Link(one_line(message)))''')
+    replace('ibex3','        let kind = if vm.memory_exhausted()', '        self.retired = true;', '''        let error=match error{Some(VmError::OutOfMemory)=>1,Some(VmError::BudgetExceeded)=>2,_=>0};
+        let kind=match crate::ffi::t262_limit(vm.memory_exhausted(),vm.budget_exhausted(),error).unwrap(){
+            1=>LimitKind::Heap,2=>LimitKind::Fuel,_=>return None
+        };''')
+    replace('ibex3','let queued = vm.roots.microtasks.len() > before;', '    if queued', '''let queued=!crate::ffi::t262_pending(before as u64,vm.roots.microtasks.len() as u64).unwrap();''')

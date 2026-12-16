@@ -20,7 +20,7 @@ def run(*args, cwd=work):
 
 def replay(code):
     focus=env.get('T262_FOCUS','')
-    cases=Path('oracle/vectors.txt').read_text()+Path('oracle/private.txt').read_text()
+    cases=Path('oracle/engine.txt').read_text()+Path('oracle/vectors.txt').read_text()+Path('oracle/private.txt').read_text()
     if focus:
         expr={'run':'judge|mask|verdict','meta':'meta|refuse','suite':'line|resolve|hash|sample','totals':'report','cli':'wire','ibex3':'engine','vm_api':'limits'}.get(focus,'.*')
         cases=''.join(t for t in re.split('(?=pub fn test_)',cases) if re.match('pub fn test_('+expr+')',t))
@@ -73,7 +73,12 @@ def main():
         print(run(sys.executable,Path('oracle/measure.py').resolve(),exe,'bench'))
         return
     cases=run(exe,'vectors')
-    if mode==['generate']: Path('oracle/vectors.txt').write_text(cases)
+    index=cases.index('pub fn test_wire_')
+    extra,cases=cases[:index],cases[index:]
+    if mode==['generate']:
+        Path('oracle/engine.txt').write_text(extra)
+        Path('oracle/vectors.txt').write_text(cases)
+    assert Path('oracle/engine.txt').read_text()==extra
     assert Path('oracle/vectors.txt').read_text()==cases
     vectors=run(exe)
     if mode==['generate']:

@@ -84,3 +84,15 @@ are regenerated from the pinned rustc Debug implementation over every
 scalar and checked before native comparison. The replay tests were
 also executed in Node on a freestanding Wasm build. Generated bindings
 are the only module that allows unsafe code in the scratch library.
+
+## Engine
+
+Both profiles come from K at runtime, including all 44 ES2024 exclusions.
+The Rust projection holds immutable text and static slices because the
+trait demands static lifetimes. K selects ESM versus JSON, graph membership,
+refusal category, limit precedence and unit order. The Rust host still
+contains real code for Oxc, ibex compilation, module graph storage, JS
+values, promise probes and exception introspection. These are partial rows.
+The existing Exact3 js/ibex carrier does not implement Oxc or ibex-vm.
+This runner passes Shape and Value through the trait and borrows the
+returned log. It makes no independent K claim on either dependency.
