@@ -231,3 +231,161 @@ pub fn test_at_devices_interactive_arguments() -> bool:
 	if at_inventory_args(edit d: d.as_mut_slice())!=b"list\x00devicetypes\x00runtimes\x00-j\x00".len: return false
 	let log=b"simctl\x00spawn\x00u\x00log\x00stream\x00--style\x00compact\x00--predicate\x00processID == 41 OR eventMessage BEGINSWITH \"Exact refused\"\x00"
 	return at_spawn_log_stream(id: b"u", present: true, pid: 41, edit d: d.as_mut_slice())==log.len and d.as_slice().eq_at(0,log)
+
+pub fn test_at_devices_owner_commit() -> bool:
+	facets fuel
+	var state: FixedArray[u32,6]=fixed_new()
+	var j: FixedArray[u64,27]=fixed_new()
+	if at_devices_lend(edit state: state.as_mut_slice().take_mut(5), edit job: j.as_mut_slice(), generation: 31, borrowed: 19, pids: 3, bundles: 7): return false
+	if not at_devices_lend(edit state: state.as_mut_slice(), edit job: j.as_mut_slice(), generation: 31, borrowed: 19, pids: 3, bundles: 7): return false
+	if j[18]!=19 or j[22]!=7 or j[24]!=3 or j[17]!=0 or j[0]!=31: return false
+	if state[0]!=1 or state[1]!=2 or state[2]!=3 or state[3]!=4 or state[4]!=19 or state[5]!=0: return false
+	if at_devices_commit(edit state: state.as_mut_slice(), job: j.as_slice(), generation: 31): return false
+	j[8]=1
+	j[4]=9
+	j[17]=1
+	j[18]=27
+	if at_devices_commit(edit state: state.as_mut_slice(), job: j.as_slice(), generation: 30): return false
+	if not at_devices_commit(edit state: state.as_mut_slice(), job: j.as_slice(), generation: 31): return false
+	if not at_devices_lend(edit state: state.as_mut_slice(), edit job: j.as_mut_slice(), generation: 32, borrowed: 0, pids: 0, bundles: 2): return false
+	return j[17]==1 and j[18]==27 and j[0]==32 and j[4]==0 and j[8]==0
+
+pub fn test_at_devices_command_transfer() -> bool:
+	facets fuel
+	var j: FixedArray[u64,27]=fixed_new()
+	var launch: FixedArray[u32,4]=fixed_new()
+	for i in 0..<4: launch[i]=10+i
+	for i in 0..<3:
+		if at_devices_spawn(edit job: j.as_mut_slice(), generation: 9, child: 7, until: 81, launch: launch.as_slice().take(3)): return false
+		if not at_devices_spawn(edit job: j.as_mut_slice(), generation: 9, child: 7, until: 81, launch: launch.as_slice()): return false
+		if j[0]!=9 or j[17]!=81 or j[12]!=7 or j[22]!=7 or j[23]!=1: return false
+		for k in 0..<4:
+			if j[18+k]!=as_u64(launch[k]): return false
+		if at_devices_capture(edit job: j.as_mut_slice(), generation: 9, status: 0, slot: 7)!=at_devices_bad: return false
+		j[8]=1
+		if at_devices_capture(edit job: j.as_mut_slice(), generation: 8, status: 0, slot: 7)!=at_devices_bad: return false
+		if at_devices_capture(edit job: j.as_mut_slice(), generation: 9, status: 0, slot: 6)!=at_devices_bad: return false
+		if i==2:
+			j[4]=4
+			if at_devices_capture(edit job: j.as_mut_slice(), generation: 9, status: -1, slot: 7)!=0 or j[12]!=4294967295: return false
+			continue
+		if at_devices_capture(edit job: j.as_mut_slice(), generation: 9, status: as_i32(i), slot: 7)!=2 or j[12]!=4294967295: return false
+		if at_devices_capture(edit job: j.as_mut_slice(), generation: 9, status: 0, slot: at_devices_bad)!=at_devices_bad: return false
+		let phase=at_devices_capture(edit job: j.as_mut_slice(), generation: 9, status: 0, slot: 11)
+		if i==0 and (phase!=5 or j[25]!=4294967295): return false
+		if i==1:
+			if phase!=3 or at_devices_capture(edit job: j.as_mut_slice(), generation: 9, status: 0, slot: 12)!=5 or j[25]!=12: return false
+		if j[24]!=11 or j[26]!=as_u64(i) or j[23]!=5: return false
+		if at_devices_capture(edit job: j.as_mut_slice(), generation: 9, status: 0, slot: 13)!=at_devices_bad: return false
+	return true
+
+pub fn test_at_devices_stream_handles() -> bool:
+	facets fuel
+	var j: FixedArray[u64,18]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	if at_devices_stream_open(edit job: j.as_mut_slice(), generation: 4, child: 11, lines: at_devices_bad): return false
+	if not at_devices_stream_open(edit job: j.as_mut_slice(), generation: 4, child: 11, lines: 17): return false
+	if at_devices_receiver(job: j.as_slice(), generation: 4)!=17 or at_devices_receiver(job: j.as_slice(), generation: 5)!=at_devices_bad: return false
+	if at_devices_stream_close(edit job: j.as_mut_slice(), done: r.as_slice().take(0), generation: 4)!=11 or j[3]!=23: return false
+	if at_devices_receiver(job: j.as_slice(), generation: 4)!=at_devices_bad: return false
+	for i in 0..<2:
+		for k in 0..<4: r[k]=j[k+9]
+		r[5]=1
+		let slot=at_devices_stream_close(edit job: j.as_mut_slice(), done: r.as_slice(), generation: 4)
+		if i==0 and (slot!=11 or j[3]!=22): return false
+		if i==1 and (slot!=17 or j[8]!=1): return false
+	return j[12]==4294967295 and j[17]==4294967295
+
+pub fn test_at_devices_lease_directory() -> bool:
+	facets fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var spans: FixedArray[u64,2]=fixed_new()
+	let raw=b"true{\"a\":1,\"a\":2}"
+	ends[0]=4
+	ends[1]=raw.len
+	if at_devices_lease_read(raw: raw.take(4), edit d: d.as_mut_slice())!=0: return false
+	if at_devices_lease_read(raw:, edit d: d.as_mut_slice())==0: return false
+	if at_devices_lease_list(raw:, ends: ends.as_slice(), edit spans: spans.as_mut_slice(), edit d: d.as_mut_slice().take_mut(1))!=0x300000000: return false
+	if at_devices_lease_list(raw:, ends: ends.as_slice(), edit spans: spans.as_mut_slice().take_mut(1), edit d: d.as_mut_slice())!=0xffffffffffffffff: return false
+	let n=at_devices_lease_list(raw:, ends: ends.as_slice(), edit spans: spans.as_mut_slice(), edit d: d.as_mut_slice())
+	if spans[0]!=4 or spans[1]!=0x40000000d or n!=14 or not d.as_slice().eq_at(0,b"[true,{\"a\":2}]"): return false
+	ends[1]=4
+	if at_devices_lease_list(raw:, ends: ends.as_slice(), edit spans: spans.as_mut_slice(), edit d: d.as_mut_slice())!=0xffffffffffffffff: return false
+	ends[1]=3
+	return at_devices_lease_list(raw:, ends: ends.as_slice(), edit spans: spans.as_mut_slice(), edit d: d.as_mut_slice())==0x200000000
+
+pub fn test_at_devices_invalid_loans() -> bool:
+	facets fuel
+	var job: FixedArray[u64,18]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	if at_claim_lease(edit job: job.as_mut_slice().take_mut(17), done: done.as_slice().take(0))!=1: return false
+	job[5]=1
+	if at_claim_lease(edit job: job.as_mut_slice(), done: done.as_slice().take(0))!=4 or job[8]!=1: return false
+	job[8]=0
+	job[5]=0
+	if at_leases(edit job: job.as_mut_slice(), done: done.as_slice().take(0))!=0 or job[2]!=1: return false
+	for i in 0..<4: done[i]=job[9+i]
+	if at_leases(edit job: job.as_mut_slice(), done: done.as_slice())!=0 or job[8]!=1: return false
+	if at_leases(edit job: job.as_mut_slice(), done: done.as_slice().take(0))!=2: return false
+	var rows: Arena[AtSimulatorPin]=arena_new(0)
+	var spans: FixedArray[AtSpan,2]=fixed_new()
+	var d: FixedArray[u8,256]=fixed_new()
+	if at_devices_session_operation(op: 1, id: b"", name: b"X", edit d: d.as_mut_slice())!=at_devices_runtime.len+at_devices_type.len+11: return false
+	return at_devices_pin_select(rows:, key: 9, spans: spans.as_slice(), data: b"", s: b"{}", id: b"", kind: 1, edit d: d.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_at_devices_shared_selection() -> bool:
+	facets fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	var indices: FixedArray[u32,2]=fixed_new()
+	let pair=b"\x01\x00\x00\x00a\x02\x00\x00\x00AB\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00b\x02\x00\x00\x00AC\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if at_rank_rows(s: pair, query: b"b", ids: b"", last: b"", present: false, sort_only: false, edit indices: indices.as_mut_slice(), edit d: d.as_mut_slice())!=1 or indices[0]!=1: return false
+	if at_rank_rows(s: pair, query: b"A", ids: b"", last: b"", present: false, sort_only: false, edit indices: indices.as_mut_slice(), edit d: d.as_mut_slice())!=0x100000002: return false
+	if indices[0]!=0 or indices[1]!=1: return false
+	if at_rank_rows(s: pair.take(23), query: b"A", ids: b"", last: b"", present: false, sort_only: false, edit indices: indices.as_mut_slice(), edit d: d.as_mut_slice())!=0x10000000001: return false
+	if at_rank_rows(s: pair, query: b"no", ids: b"", last: b"", present: false, sort_only: false, edit indices: indices.as_mut_slice().take_mut(1), edit d: d.as_mut_slice())!=0xffffffffffffffff: return false
+	if at_devices_choice(result: 0x200000005, indices: 0, diagnostic: 4)!=0xffffffffffffffff: return false
+	return at_devices_choice(result: 0x200000005, indices: 0, diagnostic: 5)==0x200000005
+
+pub fn test_at_devices_shared_installations() -> bool:
+	facets fuel
+	var hits: FixedArray[u32,3]=fixed_new()
+	hits[1]=2
+	hits[2]=3
+	var d: FixedArray[u8,16]=fixed_new()
+	let b=b"\x01\x00\x00\x00z\x01\x00\x00\x00q\x01\x00\x00\x00a\x01\x00\x00\x00z"
+	if at_devices_installed_set(b:, mac: false, hits: hits.as_slice(), edit d: d.as_mut_slice())!=0: return false
+	if at_devices_installed_set(b:, mac: true, hits: hits.as_slice(), edit d: d.as_mut_slice())!=10: return false
+	if not d.as_slice().eq_at(0,b"\x01\x00\x00\x00a\x01\x00\x00\x00z"): return false
+	if at_devices_installed_set(b:, mac: true, hits: hits.as_slice(), edit d: d.as_mut_slice().take_mut(9))!=at_devices_bad: return false
+	hits[1]=0
+	return at_devices_installed_set(b:, mac: true, hits: hits.as_slice(), edit d: d.as_mut_slice())==at_devices_bad
+
+pub fn test_at_devices_candidate_edges() -> bool:
+	facets fuel
+	var indices: FixedArray[u32,2]=fixed_new()
+	let pair=b"[{\"name\":\"a\",\"udid\":\"a\",\"runtime\":\"SimRuntime.iOS-18-1\",\"state\":\"\",\"device_type\":\"\"},{\"name\":\"z\",\"udid\":\"b\",\"runtime\":\"SimRuntime.iOS-18-2\",\"state\":\"\",\"device_type\":\"\"}]"
+	if at_sort_candidates(s: pair, last: b"", present: false, edit indices: indices.as_mut_slice())!=2 or indices[0]!=1: return false
+	let incomplete=b"[{\"name\":\"a\",\"udid\":\"a\",\"state\":\"\",\"device_type\":\"\"}]"
+	if at_sort_candidates(s: incomplete, last: b"", present: false, edit indices: indices.as_mut_slice())!=0xffffffffffffffff: return false
+	var d: FixedArray[u8,128]=fixed_new()
+	if at_available_rows(s: b"[", pool: b"", edit d: d.as_mut_slice().take_mut(37))!=0xffffffffffffffff: return false
+	let raw=b"{\"runtime\":\"SimRuntime.iOS-17-2\",\"name\":\"x\",\"udid\":\"u\",\"deviceTypeIdentifier\":12}"
+	var t: Arena[AtDevicesToken]=arena_new(0)
+	var rows: Arena[AtDevicesCandidate]=arena_new(0)
+	var cursor: u32=0
+	if at_devices_parse(s: raw, edit text: d.as_mut_slice(), edit t:, edit cursor:)!=0: return false
+	if not at_devices_add(b: d.as_slice(), t:, idx: 1, key: 3, inventory: true, ids: b"", last: b"", present: false, edit rows:): return false
+	return rows.len==1 and rows.at(0).sim.device_type==0
+
+pub fn test_at_devices_display_success() -> bool:
+	facets fuel
+	if at_devices_pool_error(code: 36)!=at_devices_bad or at_devices_pool_error(code: 21)!=0: return false
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	if at_boot_and_raise(edit job: job.as_mut_slice(), done: done.as_slice().take(0), booted: true, reply: b"")!=0: return false
+	for i in 0..<2:
+		if job[2]!=as_u64(i+3): return false
+		for k in 0..<4: done[k]=job[k+9]
+		if at_boot_and_raise(edit job: job.as_mut_slice(), done: done.as_slice(), booted: true, reply: b"")!=0: return false
+	return job[8]==1 and job[4]==0

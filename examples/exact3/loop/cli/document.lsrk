@@ -1,0 +1,176 @@
+from "reader.lsrk" import base_toml, base_toml_get
+
+// The TOML event tape retains key and value ranges. Keep the surrounding
+// bytes. For a unit table move the five budget fields to the front and
+// gather their leading comments onto the first field.
+fn lo_cli_table(events: Slice[u32], text, file, id: Slice[u8], edit missing: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var part: FixedArray[u64, 3]=fixed_new()
+	var pos: u32=0
+	var row: u32=0
+	while true:
+		pos=lo_cli_path(id:, file:, start: pos, edit part: part.as_mut_slice())
+		if pos==0: return row
+		if part[1]==1:
+			if events[row]!=5 and events[row]!=6: return 0xffffffff
+			if part[2]>=as_u64(events[row+8]): return 0xffffffff
+			row=events[row+10]
+			for i in 0..<as_u32(part[2]):
+				row=events[row+11]
+		else:
+			let key=id.tail(as_u32(part[0]>>32)).take(as_u32(part[0]))
+			let child=base_toml_get(events:, text:, parent: row, key:)
+			if child==0 and events[row]<=4:
+				missing[0]=as_u32(part[0]>>32)+1
+				return row
+			row=child
+		if row==0: return 0xffffffff
+	return 0xffffffff
+
+fn lo_cli_line(raw: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<raw.len:
+		i+=1
+		if raw[i-1]==10: break
+	return i
+
+fn lo_cli_raw(edit dst: Slice[u8], n: u32, raw: Slice[u8], start, end: u32) -> u32:
+	facets no_gc, fuel
+	return lo_cli_put(edit dst:, at: n, s: raw.tail(start).take(end-start))
+
+fn lo_cli_decimal(edit dst: Slice[u8], n: u32, value: u64) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 20]=fixed_new()
+	let len=base_digits(bits: value, is_signed: true, edit dst: buf.as_mut_slice())
+	return lo_cli_put(edit dst:, at: n, s: buf.as_slice().take(as_u32(len)))
+
+fn lo_cli_write_field(edit dst: Slice[u8], n: u32, raw: Slice[u8], events: Slice[u32], p, field: u32, values: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var at=n
+	if p!=0:
+		let key=events[p+2]
+		let end=events[p+6]
+		if field<2:
+			at=lo_cli_raw(edit dst:, n: at, raw:, start: key, end: lo_cli_line(raw:, start: end))
+			if raw[raw.len-1]!=10 and lo_cli_line(raw:, start: end)==raw.len: at=lo_cli_put(edit dst:, at:, s: b"\n")
+			return at
+		if field==4:
+			var eq=events[p+3]
+			while eq<events[p+5] and raw[eq]!=61:
+				eq+=1
+			at=lo_cli_raw(edit dst:, n: at, raw:, start: key, end: eq)
+			at=lo_cli_put(edit dst:, at:, s: b"= ")
+		else:
+			at=lo_cli_raw(edit dst:, n: at, raw:, start: key, end: events[p+5])
+	else if field==2: at=lo_cli_put(edit dst:, at:, s: b"measured_ms = ")
+	else if field==3: at=lo_cli_put(edit dst:, at:, s: b"budget_ms = ")
+	else: at=lo_cli_put(edit dst:, at:, s: b"readings_ms = ")
+	if field==4:
+		at=lo_cli_put(edit dst:, at:, s: b"[")
+		for i in 0..<5:
+			if i!=0: at=lo_cli_put(edit dst:, at:, s: b", ")
+			at=lo_cli_decimal(edit dst:, n: at, value: values[i])
+		return lo_cli_put(edit dst:, at:, s: b"]\n")
+	at=lo_cli_decimal(edit dst:, n: at, value: values[field+3])
+	if p!=0:
+		let end=lo_cli_line(raw:, start: events[p+6])
+		at=lo_cli_raw(edit dst:, n: at, raw:, start: events[p+6], end:)
+		if raw[end-1]==10: return at
+	return lo_cli_put(edit dst:, at:, s: b"\n")
+
+fn lo_cli_document_body(raw, file, id: Slice[u8], values: Slice[u64], e: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var missing: FixedArray[u32, 1]=fixed_new()
+	let row=lo_cli_table(events: e, text:, file:, id:, edit missing: missing.as_mut_slice())
+	if row==0xffffffff: return LO_CLI_EMPTY
+	var fields: FixedArray[u32, 5]=fixed_new()
+	var prefix: FixedArray[u32, 5]=fixed_new()
+	var start: u32=0
+	if row!=0: start=lo_cli_line(raw:, start: e[row+6])
+	var end=start
+	var p=e[row+10]
+	while p!=0:
+		if e[p]!=1 and e[p]!=2 and e[p]!=6:
+			let key=text.tail(e[p+2]).take(e[p+4])
+			let rank=lo_cli_field(key)
+			if rank<5:
+				fields[rank]=p
+				prefix[rank]=end
+			if e[p+6]>=end: end=lo_cli_line(raw:, start: e[p+6])
+		p=e[p+11]
+	var plan: FixedArray[u32, 4]=fixed_new()
+	let count=lo_cli_edit(file:, has_prepare: fields[0]!=0, edit plan: plan.as_mut_slice())
+	var n: u32=0
+	if missing[0]!=0:
+		if count!=2 or e[row]==4: return LO_CLI_EMPTY
+		n=lo_cli_raw(edit dst:, n:, raw:, start: 0, end:)
+		if end>0 and raw[end-1]!=10: n=lo_cli_put(edit dst:, at: n, s: b"\n")
+		var at=missing[0]-1
+		var parts: FixedArray[u64, 3]=fixed_new()
+		var depth: u32=0
+		while at<id.len:
+			at=lo_cli_path(id:, file:, start: at, edit part: parts.as_mut_slice())
+			if at==0: break
+			if parts[1]!=0: return LO_CLI_EMPTY
+			n=lo_cli_put(edit dst:, at: n, s: id.tail(as_u32(parts[0]>>32)).take(as_u32(parts[0])))
+			n=lo_cli_put(edit dst:, at: n, s: b" = { ")
+			depth+=1
+		n=lo_cli_put(edit dst:, at: n, s: b"measured_ms = ")
+		n=lo_cli_decimal(edit dst:, n:, value: values[5])
+		n=lo_cli_put(edit dst:, at: n, s: b", budget_ms = ")
+		n=lo_cli_decimal(edit dst:, n:, value: values[6])
+		for i in 0..<depth:
+			n=lo_cli_put(edit dst:, at: n, s: b" }")
+		n=lo_cli_put(edit dst:, at: n, s: b"\n")
+		n=lo_cli_raw(edit dst:, n:, raw:, start: end, end: raw.len)
+	else if count==2:
+		var cursor: u32=0
+		p=e[row+10]
+		while p!=0:
+			if p==fields[2] or p==fields[3]:
+				n=lo_cli_raw(edit dst:, n:, raw:, start: cursor, end: e[p+5])
+				var i: u32=5
+				if p==fields[3]: i=6
+				n=lo_cli_decimal(edit dst:, n:, value: values[i])
+				cursor=e[p+6]
+			p=e[p+11]
+		if fields[2]==0 or fields[3]==0:
+			if e[row]==4: return LO_CLI_EMPTY
+			n=lo_cli_raw(edit dst:, n:, raw:, start: cursor, end:)
+			cursor=end
+			if end>0 and raw[end-1]!=10: n=lo_cli_put(edit dst:, at: n, s: b"\n")
+			for i in 2..<4:
+				if fields[i]==0: n=lo_cli_write_field(edit dst:, n:, raw:, events: e, p: 0, field: i, values:)
+		n=lo_cli_raw(edit dst:, n:, raw:, start: cursor, end: raw.len)
+	else:
+		if fields[plan[3]]==0: return LO_CLI_EMPTY
+		n=lo_cli_raw(edit dst:, n:, raw:, start: 0, end: start)
+		for i in 0..<5:
+			if fields[i]==0: continue
+			let key=e[fields[i]+2]
+			if key<prefix[i]: return LO_CLI_EMPTY
+			let before=raw.tail(prefix[i]).take(key-prefix[i])
+			n=lo_cli_put(edit dst:, at: n, s: before.tail(lo_cli_prefix(before)))
+		for i in 0..<5:
+			if i<2 and fields[i]==0: continue
+			n=lo_cli_write_field(edit dst:, n:, raw:, events: e, p: fields[i], field: i, values:)
+		var cursor=start
+		p=e[row+10]
+		while p!=0:
+			let rank=lo_cli_field(text.tail(e[p+2]).take(e[p+4]))
+			if rank<5 and fields[rank]==p:
+				n=lo_cli_raw(edit dst:, n:, raw:, start: cursor, end: prefix[rank])
+				cursor=lo_cli_line(raw:, start: e[p+6])
+			p=e[p+11]
+		n=lo_cli_raw(edit dst:, n:, raw:, start: cursor, end: raw.len)
+	return as_u64(n)
+
+@export_abi
+pub fn lo_cli_document(raw, file, id: Slice[u8], values: Slice[u64], edit events: Slice[u32], edit text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if values.len!=7: return LO_CLI_EMPTY
+	let words=base_toml(s: raw, edit events:, edit text:)
+	if words== -4294967297: return 0xfffffffffffffffe
+	if words<=0: return LO_CLI_EMPTY
+	return lo_cli_document_body(raw:, file:, id:, values:, e: events, text:, edit dst:)

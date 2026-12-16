@@ -51,6 +51,7 @@ def install():
     orig=source.read_text()
     api=orig[orig.index("/// One structured"):orig.index("impl IosAdmissionRefusal")]
     tail=orig[orig.index("#[cfg(test)]"):]
+    shutil.copyfile("oracle/adapter/guidance_parts.rs",work/"guidance_parts.rs")
     loans=Path("oracle/adapter/loans.rs").read_text()
     (work/"loans.rs").write_text(loans.replace("plan.read_code(plan.code(b.expr)).0","provider.code(plan,&b)"))
     source.write_text("use exact_plan::{NodesId, Plan};\nuse std::{collections::BTreeSet,path::Path};\n"+

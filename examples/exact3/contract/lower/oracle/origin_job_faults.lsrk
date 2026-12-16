@@ -1,0 +1,68 @@
+from "types.lsrk" import ClCollectionOrigin, ClOriginState
+from "checked.lsrk" import CtFileLease
+from "origin_job.lsrk" import ClOriginJob, cl_origin_open, cl_origin_prepare, cl_origin_named, cl_origin_finalize, cl_origin_header
+
+fn cl_test_origin(builder, handle, declaration: u32) -> ClOriginJob:
+  let checked=CtFileLease(generation: 4, status: 2, file: 2, expanded: 3, types: 8, expressions: 0, refusals: 0)
+  return cl_origin_open(checked:, builder:, handle:, declaration:, partition: 9, callback: 10, reads: 11, writes: 12, drafts: 13)
+
+@export_abi
+pub fn cl_origin_job_guard(op, value: u32) -> bool:
+  var builder: u32=0
+  var handle: u32=0
+  var declaration: u32=0
+  if op==0: builder=value
+  if op==1: handle=value
+  if op==2: declaration=value
+  let job=cl_test_origin(builder:, handle:, declaration:)
+  return job.prepared==0 and job.phase==0
+
+@export_abi
+pub fn cl_origin_job_capacity() -> bool:
+  facets fuel
+  var job=cl_test_origin(builder: 1, handle: 2, declaration: 3)
+  let checked=job.checked
+  var input: FixedArray[u32,1]=fixed_new()
+  let empty=input.as_slice().take(0)
+  var index: FixedArray[u32,1]=fixed_new()
+  var stack: FixedArray[u32,1]=fixed_new()
+  var slots: FixedArray[u32,3]=fixed_new()
+  var drafts: FixedArray[u32,1]=fixed_new()
+  var buckets: FixedArray[u32,4]=fixed_new()
+  var work: FixedArray[u64,9]=fixed_new()
+  let result=cl_origin_prepare(edit job:, checked:, builder: 1, outcomes: 18, reads: empty, writes: empty, subjects: empty, events: empty, spans: empty, edit index: index.as_mut_slice(), edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit drafts: drafts.as_mut_slice(), edit buckets: buckets.as_mut_slice().take_mut(3), edit work: work.as_mut_slice())
+  if result!=2 or job.prepared!=0: return false
+  let none: u32=4294967295
+  let bad: u64=0xffffffffffffffff
+  var writes: FixedArray[u32,6]=fixed_new()
+  var names: FixedArray[u32,1]=fixed_new()
+  var plane: FixedArray[u32,6]=fixed_new()
+  var events: FixedArray[u32,18]=fixed_new()
+  for i in 0..<9:
+    events[2*i]=6
+  for i in 0..<7:
+    var trial=job
+    var outcomes: u32=18
+    var width: u32=2
+    writes[5]=1
+    if i==0: trial.state.reads=none
+    if i==1: trial.state.writes=none
+    if i==2: trial.state.drafts=none
+    if i==3: outcomes=none
+    if i==4: writes[5]=0
+    if i==5: width=18
+    let r=cl_origin_prepare(edit job: trial, checked:, builder: 1, outcomes:, reads: empty, writes: writes.as_slice(), subjects: names.as_slice(), events: events.as_slice().take(width), spans: writes.as_slice().take(4), edit index: index.as_mut_slice(), edit stack: stack.as_mut_slice(), edit slots: plane.as_mut_slice().take_mut(5), edit drafts: drafts.as_mut_slice(), edit buckets: buckets.as_mut_slice(), edit work: work.as_mut_slice())
+    if i<5 and (r!=5 or trial.prepared!=0): return false
+    if i==5 and (r!=1 or plane[0]!=0 or trial.prepared!=0): return false
+    if i==6:
+      if r!=0 or trial.named!=1: return false
+      if cl_origin_named(job: trial, checked:, builder: 1, ordinal: 0, subjects: names.as_slice(), slots: plane.as_slice())!=bad: return false
+      plane[2]=0
+      if cl_origin_named(job: trial, checked:, builder: 1, ordinal: 0, subjects: names.as_slice(), slots: plane.as_slice().take(5))!=bad: return false
+      if cl_origin_finalize(edit job: trial, generation: 4, builder: 1, serial: 40, cancel: false, completion: none)!=3: return false
+      if cl_origin_finalize(edit job: trial, generation: 4, builder: 1, serial: 40, cancel: false, completion: 0)!=0: return false
+      var buf: FixedArray[u8,7]=fixed_new()
+      writes[1]=1
+      if cl_origin_header(edit job: trial, generation: 4, builder: 1, window: writes.as_slice(), key: 1, field: 1, served: false, ordered: false, descending: false, edit dst: buf.as_mut_slice(), edit work: work.as_mut_slice())!=2: return false
+      if trial.phase!=2 or trial.state.region!=none: return false
+  return true

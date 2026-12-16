@@ -1,0 +1,112 @@
+from "sections.lsrk" import GcSectionCursor, GcSectionPart, gc_section_reader, gc_section_writer, gc_section_read, gc_section_write, gc_section_finished
+
+fn gc_section_case(src: Slice[u8], base: u64, step: u32, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=5 or step==0: return false
+	let end=base+as_u64(src.len)
+	var pos: u32=0
+	var hash: u64=0
+	var count: u64=0
+	var final_state=gc_section_reader(at: base, end:)
+	for i in 0..<6:
+		var s=gc_section_reader(at: base+as_u64(pos), end:)
+		while s.code==1:
+			var size=src.len-pos
+			if size>step: size=step
+			let loan=src.tail(pos).take(size)
+			let done=s.done
+			let part=gc_section_read(edit s:, origin: base+as_u64(pos), src: loan)
+			if part.code!=s.code or part.first!=done or part.walked==0 or part.walked>size: return false
+			if part.offset+part.count!=part.walked: return false
+			for j in 0..<part.count:
+				hash=hash*%65599+%as_u64(loan[part.offset+j])
+			pos+=part.walked
+		final_state=s
+		if s.code!=0: break
+		if gc_section_finished(s)!=(pos==src.len): return false
+		count+=1
+	dst[0]=as_u64(final_state.code)
+	dst[1]=final_state.error
+	dst[2]=count
+	dst[3]=final_state.position
+	dst[4]=hash
+	return true
+
+fn gc_section_encode(src: Slice[u8], edit dst: Slice[u8], step: u32) -> bool:
+	facets no_gc, fuel
+	let base: u64=4294967293
+	let end=base+as_u64(dst.len)
+	var pos: u32=0
+	for i in 0..<6:
+		let size=src.read_u32_le(pos)
+		let body=src.tail(pos+4).take(size)
+		var s=gc_section_writer(at: base+as_u64(pos), end:, size:)
+		while s.code==1:
+			var width=dst.len-pos
+			if width>step: width=step
+			var n=size-s.done
+			if n>11: n=11
+			let first=s.done
+			let part=gc_section_write(edit s:, origin: base+as_u64(pos), src: body.tail(first).take(n), edit dst: dst.tail_mut(pos).take_mut(width))
+			if part.code!=s.code or part.first!=first or part.count>n: return false
+			if part.walked==0 or part.walked>width or part.offset+part.count!=part.walked: return false
+			pos+=part.walked
+		if s.code!=0 or s.position!=base+as_u64(pos) or gc_section_finished(s)!=(i==5): return false
+	return pos==dst.len
+
+@export_abi
+pub fn gc_sections_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	if src.len!=1018 or dst.len!=1153: return false
+	var bytes: FixedArray[u8,928]=fixed_new()
+	var encoded: FixedArray[u8,928]=fixed_new()
+	for i in 0..<928: bytes[i]=as_u8(src[i])
+	for i in 0..<5:
+		let step=(1<<i)+i
+		if not gc_section_encode(src: bytes.as_slice(), edit dst: encoded.as_mut_slice(), step:): return false
+		for j in 0..<928:
+			if encoded[j]!=bytes[j]: return false
+			dst[j]=as_u64(encoded[j])
+	for i in 0..<45:
+		let base=src[928+i*2]
+		let n=as_u32(src[929+i*2])
+		if not gc_section_case(src: bytes.as_slice().take(n), base:, step: 1+i%19, edit dst: dst.tail_mut(928+i*5).take_mut(5)): return false
+	return true
+
+@export_abi
+pub fn test_gc_section_high() -> bool:
+	let end: u64=18446744073709551615
+	let start=end-4294967299
+	var s=gc_section_reader(at: start, end:)
+	let header: Slice[u8]=b"\xff\xff\xff\xff"
+	let part=gc_section_read(edit s:, origin: start, src: header)
+	if part.code!=1 or part.walked!=4 or s.size!=4294967295 or s.position!=start+4: return false
+	let another=gc_section_read(edit s:, origin: start+4, src: header)
+	if another.count!=4 or s.done!=4 or s.at!=start+8: return false
+	let short=gc_section_writer(at: start+1, end:, size: 4294967295)
+	return short.code==3 and short.error==start+1 and short.at==start+1 and short.writing
+
+@export_abi
+pub fn test_gc_section_loan() -> bool:
+	var a=gc_section_reader(at: 8, end: 14)
+	var b=gc_section_writer(at: 8, end: 14, size: 2)
+	let src: Slice[u8]=b"\x02\x00\x00\x00okmore"
+	var dst: FixedArray[u8,10]=fixed_new()
+	if gc_section_read(edit s: a, origin: 9, src:).code!=4 or a.at!=8: return false
+	if gc_section_read(edit s: b, origin: 8, src:).code!=4 or b.at!=8: return false
+	if gc_section_write(edit s: a, origin: 8, src:, edit dst: dst.as_mut_slice()).code!=4: return false
+	if gc_section_read(edit s: a, origin: 8, src: src.take(0)).code!=1 or a.at!=8: return false
+	let part=gc_section_read(edit s: a, origin: 8, src:)
+	if part.code!=0 or part.count!=2 or part.walked!=6: return false
+	if gc_section_read(edit s: a, origin: 14, src:).walked!=0: return false
+	let copy=gc_section_write(edit s: b, origin: 8, src: src.tail(4), edit dst: dst.as_mut_slice())
+	if copy.code!=0 or copy.walked!=6 or dst[5]!=107 or dst[6]!=0: return false
+	return gc_section_finished(a) and gc_section_finished(b)
+
+@export_abi
+pub fn test_gc_section_errors() -> bool:
+	if gc_section_reader(at: 9, end: 8).code!=4: return false
+	let w=gc_section_writer(at: 9, end: 12, size: 0)
+	if w.code!=2 or w.error!=12 or gc_section_finished(w): return false
+	var s=gc_section_reader(at: 9, end: 13)
+	let part=gc_section_read(edit s:, origin: 9, src: b"\x01\x00\x00\x00")
+	return part.code==3 and part.walked==4 and part.count==0 and s.error==9 and s.position==13 and not gc_section_finished(s)

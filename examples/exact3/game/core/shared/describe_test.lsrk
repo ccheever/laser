@@ -1,0 +1,192 @@
+from "describe_ops.lsrk" import GcAuthoringDescription
+from "describe.lsrk" import GcBuildDescription, GcBuildNode, GcBuildMember, GcBuildAsset, gc_build_description, gc_build_list, gc_build_column, gc_build_tool, gc_build_member, gc_build_node, gc_build_intern, gc_build_declare, gc_build_export
+
+fn gc_build_sample(i: u32, labels: Slice[u64]) -> GcBuildNode:
+	if i==0 or i==14: return gc_build_node(tag: 0, item: 9)
+	if i==1: return gc_build_node(tag: 1, item: 0)
+	if i==2 or i==3 or i==10:
+		var n=gc_build_node(tag: 2, item: 1)
+		n.size=4294967295
+		if i==3:
+			n.tag=3
+			n.item=0
+			n.size=31
+		if i==10:
+			n.tag=1
+			n.size=0
+		return n
+	if i==4: return gc_build_node(tag: 4, item: 3)
+	if i>=7 and i<=9:
+		var n=gc_build_node(tag: 5, item: 0)
+		n.id=111
+		n.names=8589934592
+		n.members=8589934592
+		if i==9:
+			n.tag=6
+			n.id=765
+			n.names=4294967298
+			n.members=4294967298
+		return n
+	var n=gc_build_node(tag: 7, item: 0)
+	if i==11: return n
+	n.extent=true
+	if i==5: n.low=0x8000000000000000
+	if i>=12: n.low=0x7ff8000000000000
+	n.high=0x4028800000000000
+	n.stepped=true
+	n.step=0x3fe0000000000000
+	n.group=labels[7]
+	n.kind=labels[8]
+	return n
+
+fn gc_build_fill(edit d: GcBuildDescription, edit lists, edit columns, edit tools, edit nodes, edit members: Slice[u64], names: Slice[u64], text: Slice[u8], edit ends: Slice[u32], edit scratch: Slice[u8], src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	if not gc_build_list(edit d:, edit lists: lists, id: 990, path: src[1]): return false
+	for i in 0..<15:
+		if i==7:
+			let m=GcBuildMember(tag: 73, name: src[4], node: 5, defaulted: true, bytes: 17179869300, unit: src[5])
+			if not gc_build_member(edit d:, edit members: members, m:): return false
+			let y=GcBuildMember(tag: 123, name: src[6], node: 4, defaulted: false, bytes: 0, unit: 0)
+			if not gc_build_member(edit d:, edit members: members, m: y): return false
+		if i==9:
+			let ready=GcBuildMember(tag: 4, name: src[16], node: 6, defaulted: false, bytes: 0, unit: 0)
+			if not gc_build_member(edit d:, edit members: members, m: ready): return false
+		let n=gc_build_sample(i:, labels: src)
+		let id=gc_build_intern(edit d:, edit nodes: nodes, members: members, names: names, text: text, edit ends: ends, edit scratch: scratch, n:)
+		dst[i+1]=as_u64(id)
+	for i in 0..<7:
+		var child: u64=6
+		if i>=2 and i<=4: child=18446744073709551615
+		if not gc_build_column(edit d:, edit columns: columns, id: as_u64(i)+100, list: 0, name: src[3], short: src[2], sort: i, node: child): return false
+		if not gc_build_tool(edit d:, edit tools: tools, role: i, node: i, path: src[9]): return false
+	if gc_build_tool(edit d:, edit tools: tools, role: 6, node: 0, path: src[9]): return false
+	return true
+
+fn gc_build_bytes(bytes: Slice[u8], edit dst: Slice[u64]) -> bool:
+	if bytes.len!=1075 or dst.len!=1095: return false
+	for i in 0..<1075: dst[20+i]=as_u64(bytes[i])
+	return true
+
+@export_abi
+pub fn gc_describe_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	if src.len!=138 or dst.len!=1095: return false
+	var text: FixedArray[u8,120]=fixed_new()
+	for i in 0..<120:
+		text[i]=as_u8(src[18+i])
+	var names: FixedArray[u64,5]=fixed_new()
+	names[0]=src[2]
+	names[1]=src[3]
+	names[2]=src[15]
+	names[3]=src[12]
+	names[4]=src[13]
+	var lists: FixedArray[u64,2]=fixed_new()
+	var columns: FixedArray[u64,42]=fixed_new()
+	var tools: FixedArray[u64,24]=fixed_new()
+	var nodes: FixedArray[u64,117]=fixed_new()
+	var members: FixedArray[u64,18]=fixed_new()
+	var assets: FixedArray[u64,21]=fixed_new()
+	var ends: FixedArray[u32,12]=fixed_new()
+	var scratch: FixedArray[u8,1100]=fixed_new()
+	var bytes: FixedArray[u8,1100]=fixed_new()
+	var d=gc_build_description(hz: 120, chance: 18446744073709551610)
+	for step in 0..<4:
+		if step==1:
+			if not gc_build_fill(edit d:, edit lists: lists.as_mut_slice(), edit columns: columns.as_mut_slice(), edit tools: tools.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit members: members.as_mut_slice(), names: names.as_slice(), text: text.as_slice(), edit ends: ends.as_mut_slice(), edit scratch: scratch.as_mut_slice(), src:, edit dst:): return false
+		let a=GcBuildAsset(name: src[10], kind: 255, code: true, path: src[11], facts: 8589934595, file: src[14], line: 33)
+		if step==2 and not gc_build_declare(edit d:, edit assets: assets.as_mut_slice(), asset: a): return false
+		if step==3:
+			let b=GcBuildAsset(name: src[17], kind: 0, code: false, path: 0, facts: 0, file: src[14], line: 4294967295)
+			if not gc_build_declare(edit d:, edit assets: assets.as_mut_slice(), asset: b): return false
+		var copy=d
+		let size=gc_build_export(edit d: copy, lists: lists.as_slice(), columns: columns.as_slice(), tools: tools.as_slice(), nodes: nodes.as_slice(), members: members.as_slice(), names: names.as_slice(), assets: assets.as_slice(), text: text.as_slice(), edit scratch: scratch.as_mut_slice(), edit dst: bytes.as_mut_slice())
+		if size<8 or not copy.finalized: return false
+		if gc_build_declare(edit d: copy, edit assets: assets.as_mut_slice(), asset: a): return false
+		let digest=bytes.as_slice().read_u64_le(size-8)
+		if step==0: dst[0]=digest
+		if step==1: dst[16]=digest
+		if step==2: dst[17]=digest
+		if step==3:
+			if size!=1075: return false
+			dst[18]=as_u64(size)
+			dst[19]=digest
+			return gc_build_bytes(bytes: bytes.as_slice().take(size), edit dst:)
+	return true
+
+@export_abi
+pub fn test_gc_build_bounds() -> bool:
+	var d=gc_build_description(hz: 60, chance: 12)
+	var data: FixedArray[u64,9]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var scratch: FixedArray[u8,12]=fixed_new()
+	var empty: FixedArray[u64,1]=fixed_new()
+	var text: FixedArray[u8,1]=fixed_new()
+	for i in 0..<9:
+		var n=gc_build_node(tag: i, item: 11)
+		if i==1: n.size=4294967296
+		if i==5: n.form=3
+		if i==6: n.members=4294967296
+		let id=gc_build_intern(edit d:, edit nodes: data.as_mut_slice(), members: empty.as_slice(), names: empty.as_slice(), text: text.as_slice(), edit ends: ends.as_mut_slice(), edit scratch: scratch.as_mut_slice(), n:)
+		if id!=4294967295 or d.nodes!=0: return false
+	if gc_build_tool(edit d:, edit tools: data.as_mut_slice(), role: 0, node: 0, path: 0): return false
+	if gc_build_column(edit d:, edit columns: data.as_mut_slice(), id: 1, list: 0, name: 0, short: 0, sort: 1, node: 0): return false
+	return d.tools==0 and d.columns==0 and not d.finalized
+
+@export_abi
+pub fn test_gc_build_final() -> bool:
+	var d=gc_build_description(hz: 60, chance: 12)
+	var bank: FixedArray[u64,21]=fixed_new()
+	var scratch: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	var text: FixedArray[u8,1]=fixed_new()
+	let words=bank.as_slice().take(0)
+	for i in 0..<6:
+		var big=d
+		if i==0: big.lists=1
+		if i==1: big.columns=1
+		if i==2: big.tools=1
+		if i==3: big.nodes=1
+		if i==4: big.members=1
+		if i==5: big.assets=1
+		if gc_build_export(edit d: big, lists: words, columns: words, tools: words, nodes: words, members: words, names: words, assets: words, text: text.as_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+		if big.finalized: return false
+	for i in 0..<3:
+		var n: u32=44
+		var m: u32=36
+		if i==0: n=43
+		if i==1: m=35
+		let size=gc_build_export(edit d:, lists: words, columns: words, tools: words, nodes: words, members: words, names: words, assets: words, text: text.as_slice(), edit scratch: scratch.as_mut_slice().take_mut(m), edit dst: dst.as_mut_slice().take_mut(n))
+		if i<2 and (size!=0 or d.finalized): return false
+		if i==2 and (size!=44 or not d.finalized): return false
+	var sink: FixedArray[u64,2]=fixed_new()
+	return not gc_build_list(edit d:, edit lists: sink.as_mut_slice(), id: 0, path: 0)
+@export_abi
+pub fn test_gc_build_limits() -> bool:
+	var d=gc_build_description(hz: 120, chance: 13)
+	var empty: FixedArray[u64,1]=fixed_new()
+	var bank: FixedArray[u64,18]=fixed_new()
+	var text: FixedArray[u8,1]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var scratch: FixedArray[u8,128]=fixed_new()
+	for i in 0..<2:
+		var n=gc_build_node(tag: 5, item: 0)
+		n.form=3-i
+		let id=gc_build_intern(edit d:, edit nodes: bank.as_mut_slice(), members: empty.as_slice(), names: empty.as_slice(), text: text.as_slice(), edit ends: ends.as_mut_slice(), edit scratch: scratch.as_mut_slice(), n:)
+		if i==0 and id!=4294967295: return false
+		if i==1 and id!=0: return false
+	if d.nodes!=1: return false
+	for i in 0..<3:
+		var room: u32=6
+		if i==1: room=5
+		let m=GcBuildMember(tag: 0, name: 0, node: as_u32(i==0), defaulted: false, bytes: 0, unit: 0)
+		if gc_build_member(edit d:, edit members: bank.as_mut_slice().take_mut(room), m:)!=(i==2): return false
+	if not gc_build_list(edit d:, edit lists: bank.as_mut_slice(), id: 8, path: 0): return false
+	for i in 0..<5:
+		var list: u32=0
+		var sort: u32=6
+		var room: u32=6
+		var node: u64=0
+		if i==0: list=1
+		if i==1: room=5
+		if i==2: sort=7
+		if i==3: node=1
+		if gc_build_column(edit d:, edit columns: bank.as_mut_slice().take_mut(room), id: 1, list:, name: 0, short: 0, sort:, node:)!=(i==4): return false
+	return d.columns==1 and d.members==1

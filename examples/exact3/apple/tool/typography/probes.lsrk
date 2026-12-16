@@ -1,0 +1,79 @@
+// Replace non-overlapping Swift source anchors. An empty pattern or
+// absent anchor refuses this seed. No bytes change on a short loan.
+@export_abi
+pub fn at_typography_edit(source, anchor, replacement: Slice[u8], first: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if anchor.len==0: return -1
+	var start: u32=0
+	var required=as_u64(source.len)
+	while true:
+		let found=base_find(s: source, needle: anchor, start:)
+		if found<0: break
+		required=required-as_u64(anchor.len)+as_u64(replacement.len)
+		start=as_u32(found)+anchor.len
+		if first: break
+	if start==0: return -1
+	if required>as_u64(dst.len): return -2
+	start=0
+	var n: u32=0
+	while true:
+		let found=base_find(s: source, needle: anchor, start:)
+		if found<0: break
+		let at=as_u32(found)
+		for j in start..<at:
+			dst[n]=source[j]
+			n+=1
+		for j in 0..<replacement.len:
+			dst[n]=replacement[j]
+			n+=1
+		start=at+anchor.len
+		if first: break
+	for j in start..<source.len:
+		dst[n]=source[j]
+		n+=1
+	return as_i64(n)
+
+// Probe ordinal follows multiline, selection and recycling source order.
+// Validate both the process outcome and the diagnostic. The old
+// measurement seed additionally pins the exit status in the diagnostic.
+@export_abi
+pub fn at_typography_probe(index: u32, success: bool, message: Slice[u8]) -> bool:
+	facets fuel
+	if success!=(index==0 or index==12 or index==17): return false
+	if index==0: return at_typography_matches(message:, required: b"MULTILINE_LINE_HEIGHT_MEASURE_PASSED")
+	if index==1: return at_typography_matches(message:, required: b"FAIL: extra height moved ink")
+	if index==2: return at_typography_matches(message:, required: b"FAIL: extra height moved caret")
+	if index==3: return at_typography_matches(message:, required: b"FAIL: trimmed height")
+	if index==4: return at_typography_matches(message:, required: b"FAIL: padded text needs the full last line")
+	if index==5: return at_typography_matches(message:, required: b"FAIL: baseline ink")
+	if index==6: return at_typography_matches(message:, required: b"FAIL: explicit line")
+	if index==7: return at_typography_matches(message:, required: b"FAIL: min-content")
+	if index==8: return at_typography_matches(message:, required: b"FAIL: fractional rows")
+	if index==9: return at_typography_matches(message:, required: b"FAIL: natural height")
+	if index==10: return at_typography_matches(message:, required: b"FAIL: native height")
+	if index==11:
+		return at_typography_matches(message:, required: b"exit status: 2") and at_typography_matches(message:, required: b"FAIL: height mismatch")
+	if index==12: return at_typography_matches(message:, required: b"SELECTION_BOUNDS_PASSED")
+	if index==13: return at_typography_matches(message:, required: b"bad selection bounds")
+	if index==14: return at_typography_matches(message:, required: b"bad custom break")
+	if index==15 or index==16: return at_typography_matches(message:, required: b"bad projected selection")
+	if index==17: return at_typography_matches(message:, required: b"RECYCLED_LABEL_PASSED")
+	if index==18: return at_typography_matches(message:, required: b"poolRemovedView must clear attributedText")
+	if index<=22: return at_typography_matches(message:, required: b"stale NSParagraphStyle lineHeight retained")
+	return false
+
+// The driver lends a NUL-terminated sequence of filenames and the output
+// filename. Keep the order intact when adding the conditional definitions.
+@export_abi
+pub fn at_typography_swift(index: u32, files, output: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if index>22: return 0xffffffff
+	var n: u32=0
+	if index<17:
+		n=at_devices_put(edit d: dst, p: 0, s: b"-D\x00TYPOGRAPHY\x00-D\x00NATIVE_HINTS\x00")
+	else:
+		n=at_devices_put(edit d: dst, p: 0, s: b"-D\x00TYPOGRAPHY\x00-D\x00TEXT_STYLES\x00-D\x00BUTTON\x00-D\x00NATIVE_HINTS\x00")
+	n=at_devices_put(edit d: dst, p: n, s: files)
+	n=at_devices_put(edit d: dst, p: n, s: b"-o\x00")
+	n=at_devices_put(edit d: dst, p: n, s: output)
+	return at_devices_put(edit d: dst, p: n, s: b"\x00")

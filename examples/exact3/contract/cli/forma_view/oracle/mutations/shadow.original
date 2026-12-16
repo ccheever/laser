@@ -1,0 +1,109 @@
+// A shadow row has inset, optional colour CSS and a count. Each
+// length has its spelling and two f64 words, absent for a residual.
+fn cli_fv_shadow_eval(s: Slice[u8], i,col: u32) -> KsScaleResult:
+	let text=s.tail(cli_fv_start(s:,i:)).take(cli_fv_word(s:,i:))
+	var expr: Arena[u8]=arena_new(0)
+	let head=b"calc("
+	for j in 0..<head.len:
+		if not expr.push(head[j]): return KsScaleResult(status: 6,column: col,at: 0,bits: 0)
+	for j in 0..<text.len:
+		if not expr.push(text[j]): return KsScaleResult(status: 6,column: col,at: 0,bits: 0)
+	if not expr.push(41): return KsScaleResult(status: 6,column: col,at: 0,bits: 0)
+	return ks_scale_evaluate(expr: expr.as_slice(),column: col)
+
+fn cli_fv_length_number(bits: u64, single: bool, edit dst: Slice[u8], edit p: i64) -> unit:
+	if p<0: return
+	let n=base_display(bits:,single:,json: true,edit dst: dst.tail_mut(as_u32(p)))
+	if n<0:
+		p=n
+	else:
+		p+=n
+	return
+
+// Compute a full column before publication. A missing fold omits
+// this column only. A short destination discards the whole answer.
+pub fn cli_fv_shadows(s: Slice[u8], one: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=cli_fv_size(s)
+	var rows: Arena[u32]=arena_new(0)
+	var k: u32=0
+	var over=false
+	while k<n:
+		if n-k<3: return -2
+		let count=cli_fv_word(s:,i: k+2)
+		if count>(n-k-3)/3: return -2
+		if not rows.push(k): return -3
+		k+=3
+		for j in 0..<count:
+			if cli_fv_start(s:,i: k)<2: return -2
+			if cli_fv_start(s:,i: k+1)==1: over=true
+			k+=3
+	if one and rows.len!=1: return -2
+	var p: i64=0
+	var any=false
+	var folded: Arena[u32]=arena_new(0)
+	if over:
+		for index in 0..<4:
+			let col=cli_fv_order(index)
+			let first=folded.len
+			var ok=true
+			for j in 0..<rows.len:
+				let a=rows.at(j)
+				for t in 0..<cli_fv_word(s:,i: a+2):
+					let i=a+3+t*3
+					if cli_fv_start(s:,i: i+1)!=1: continue
+					let v=cli_fv_shadow_eval(s:,i:,col:)
+					if v.status==6: return -3
+					if v.status!=0:
+						ok=false
+						break
+					var bits=v.bits
+					if f32_from_bits(bits)==0.0: bits=0
+					if not folded.push(bits): return -3
+			if not ok: continue
+			if any:
+				cli_fv_put(edit dst:,edit p:,v: b",")
+			else:
+				cli_fv_put(edit dst:,edit p:,v: b"{")
+			any=true
+			cli_fv_column(col:,edit dst:,edit p:)
+			cli_fv_put(edit dst:,edit p:,v: b":{")
+			var at=first
+			if one:
+				cli_fv_put(edit dst:,edit p:,v: b"\"lengths\":[")
+				for t in 0..<cli_fv_word(s:,i: 2):
+					let i=4+t*3
+					if t!=0: cli_fv_put(edit dst:,edit p:,v: b",")
+					if cli_fv_start(s:,i:)==1:
+						cli_fv_length_number(bits: as_u64(folded.at(at)),single: true,edit dst:,edit p:)
+						at+=1
+					else:
+						var bits=as_u64(cli_fv_word(s:,i:))|(as_u64(cli_fv_word(s:,i: i+1))<<32)
+						if f64_from_bits(bits)==0.0: bits=0
+						cli_fv_length_number(bits:,single: false,edit dst:,edit p:)
+				cli_fv_put(edit dst:,edit p:,v: b"],")
+			cli_fv_put(edit dst:,edit p:,v: b"\"value\":\"")
+			at=first
+			for j in 0..<rows.len:
+				let a=rows.at(j)
+				if j!=0: cli_fv_put(edit dst:,edit p:,v: b", ")
+				if cli_fv_word(s:,i: a)!=0: cli_fv_put(edit dst:,edit p:,v: b"inset ")
+				for t in 0..<cli_fv_word(s:,i: a+2):
+					let i=a+3+t*3
+					if cli_fv_start(s:,i: i+1)==1:
+						cli_fv_float(bits: as_u64(folded.at(at)),single: true,edit dst:,edit p:)
+						at+=1
+						cli_fv_put(edit dst:,edit p:,v: b"px")
+					else:
+						cli_fv_escape(edit dst:,edit p:,s:,i: i)
+					cli_fv_put(edit dst:,edit p:,v: b" ")
+				if cli_fv_start(s:,i: a+1)==1:
+					cli_fv_put(edit dst:,edit p:,v: b"currentcolor")
+				else:
+					cli_fv_escape(edit dst:,edit p:,s:,i: a+1)
+			cli_fv_put(edit dst:,edit p:,v: b"\"}")
+	if any:
+		cli_fv_put(edit dst:,edit p:,v: b"}")
+	else:
+		cli_fv_put(edit dst:,edit p:,v: b"null")
+	return p

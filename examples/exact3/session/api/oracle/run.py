@@ -1,10 +1,10 @@
 """Rebuild the library from K alone, harvest the pin in a scratch workspace."""
-from concurrent.futures import ThreadPoolExecutor
+from review import checked_sweeps
 import fcntl, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 from observe import observe, track, negative, entry_checks
 from basecheck import check_base
-from replay import checked_report, test_command
+from replay import checked_report, test_command, joined
 
 here = Path.cwd()
 api = here.name == "api"
@@ -156,31 +156,10 @@ def test():
     order=["vectors","probe",package,dep]
     negative(calls,section,{k:controls[k] for k in order if k in controls},workspace)
     section=differential
-    # Mutants and wasm use only package-local outputs. Release the Rust workspace.
+    # Sweep verification and wasm use only package-local outputs. Release the Rust workspace.
     clean()
     fcntl.flock(lock, fcntl.LOCK_UN)
-    def check_fault(item):
-        index,line=item
-        old,new,*occurrence=line.split("\t")
-        assert occurrence in ([],["last"])
-        # The second empty-digest guard and the hex digit range also
-        # occur earlier in the join. Keep each mutation at its own site.
-        before,match,after=raw.rpartition(old) if occurrence else raw.partition(old)
-        assert match and (not occurrence or old in before),old
-        mutant=work/f"mutant_{index:02}.lsrk"
-        mutant.write_text(before+new+after+vectors)
-        output=run(*test_command(laser,mutant),reject=True)
-        result=checked_report(mutant,output,section["vectors"],mutant=True)
-        return [old,new,result["failed"],*occurrence]
-    faults=Path("oracle/mutations.tsv").read_text().splitlines()
-    jobs=int(os.environ.get("SESSION_MUTATION_JOBS","1"))
-    assert jobs in (1,2)
-    with ThreadPoolExecutor(max_workers=jobs) as pool:
-        section["rejected"]=list(pool.map(check_fault,enumerate(faults)))
-    # Command starts can race. Keep the same order as the mutation table.
-    commands=section["commands"]
-    commands[-len(faults):]=sorted(commands[-len(faults):])
-    section["mutation_jobs"]=jobs
+    section.update(checked_sweeps(compiler,raw))
     section=report["wasm32"]={}
     wasm=work/"port.wasm"
     run(laser,"build",test,"--target=wasm32","--lean","--release","-o",wasm)
@@ -189,7 +168,7 @@ def test():
     section.update(passed=count)
 
 report["base_snapshot"]=check_base(here)
-raw="".join(re.sub(r"(?m)^from .*\n","",Path(f).read_text())+"\n" for f in Path("order").read_text().splitlines())
+raw=joined()
 names=re.findall(r"(?m)^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)",raw)
 assert len(names)==len(set(names)), "duplicate declaration"
 src.write_text(raw)

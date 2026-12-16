@@ -7,6 +7,18 @@ has a row. The brief counts 1,130 source lines and 65 test lines. The
 lead inventory counts each terminal empty field too, giving 1,132 and
 66 in coverage.csv.
 
+## Audit revision
+
+The [audit response](AUDIT-RESPONSE.md) describes the two wrong results,
+their failing fixtures and the repairs in c14470a882 and 380ffcffc0.
+The owner preserves the stored break bytes on clone. Compaction treats
+a reversed range as empty. Both errors reproduced before the changes.
+The generated test now includes one million additional cloned graphs.
+Changing only the second K call's output bytes or length must affect
+the public answer. Returning the Rust answer after the probe fails
+this control. The separate [2 GiB run](large.json) matched stock for
+both borrowed and owned results.
+
 ## What changed
 
 * In items.rs, TeItemsOwner owns box payloads, atomic alignment,
@@ -29,14 +41,13 @@ The [main evidence](evidence.json) records both pins, host, commands,
 vector hashes, Lean sites and linked results. The [additional guards](guards.json)
 cover page boundaries, private failure paths and Unicode transitions.
 The pre-edit differential passed 238 tests per arm and refused
-81 directed mutations. The final differential again passed 238 tests
-per arm and verified the 81 failure counts against the joined mutants
-and embedded tests. Wasm replay passed 34 exports. The extra guards
+81 directed mutations. The audit revision passed 260 tests per arm.
+All 89 directed mutations ran and failed comparisons with no reuse. Wasm replay passed 34 exports. The extra guards
 passed six tests per arm and six Wasm exports. Lean reported 150
 approved and 73 residual sites per portable target, 361 and 209 for
-the paragraph owner and 328 and 113 for the item owner. The native
+the paragraph owner and 340 and 113 for the item owner. The native
 checks include 9,668 byte queries, six retirement traces, eleven
-cancellations and 100 matching supplemental values. The default
+cancellations and 757 matching supplemental values. The default
 command includes the generated check and private guards. The release
 benchmark and joined check are separate commands.
 
@@ -57,28 +68,45 @@ buffers. The return audit separately refuses removal of each of
 the 31 portable records.
 
 The [combined check](joined.json) exercises the lead's integrated
-adapters. It built 1,431 symbols with 1,496 approved and 941 residual
-Lean sites per target. It matched 292 lead and 100 group probe values.
-The joint audit observed all 108 expected native returns and refused
+adapters. It built 1,485 symbols with 1,715 approved and 1,073 residual
+Lean sites per target. It matched 292 lead, 757 flow and 55 break cursor values.
+The joint audit observed all 135 expected native returns and refused
 each single-return omission. The engine suite includes 81 passed and 7 ignored. Balance
 passed 3 and typeset 12. Three ignored engine cases ran separately in
 release. Four full Unicode conformance cases require external data
 absent from the lane. No full Unicode claim is made.
 
 The ten [mutation samples](oracle/sweeps) cover 375 changes.
-Both changed owners refused all 40 sampled faults each in the fast
-stage with no timeouts. Eight retained samples were taken on the same
-compiler. Their hashes were recorded against the pre-edit rerun and
-the strengthened fixtures. In total kmutate classified 346 as refused
-and 29 as survivors. Two have [equivalence arguments](mutation-survivors.tsv).
-The other 27 received tests. The 37 nonzero follow-up results include
-ambiguous operators tried individually and a whitespace retry.
-Nonzero exits can include process failures. See [the study](research.md)
+The six fresh sweeps refused all 215 changes without timeouts.
+The four retained reports match the current inputs. In total kmutate
+classified 361 as refused and 14 as survivors. Two have
+[equivalence arguments](mutation-survivors.tsv). The other 12
+received tests. The 19 nonzero follow-up results for the retained
+reports include ambiguous operators tried individually and a
+whitespace retry. Nonzero exits can include process failures.
+See [the study](research.md)
 for limits and the measured timing regression. The [Cow benchmark](bench.json)
 showed the same requested peaks of 0 clean and 6,274 dirty bytes for
 both paths. These exclude the paragraph and item arenas.
 
 ## Failures and corrections
+
+This audit rerun first stopped the optional combined check at
+`AssertionError: .../text/engine/src/bidi.rs`. Bidi records physical
+lines for three files, and the lead counts an additional terminal
+field. The wrapper now verifies the declared values against the pinned
+Rust files and translates only this difference in a scratch copy.
+The original inventory and its validation code stay intact.
+The first K-only attempt built the modules, then stopped at
+`TypeError: run() got an unexpected keyword argument 'failure'`.
+The wrapper now accepts the test reporter's flag and rejects any
+requested failure. The rerun passed 15 tests per arm.
+
+After the line count correction, the combined suites passed but the
+return audit reported `missing native K return: te_break_allows,
+te_break_push, te_lb_unpack`. A scratch-only test now compares the
+token stream and break decisions of the two private cursors after
+the original suites finish.
 
 The first isolated audit lacked a witness for styles_valid. The first
 combined audit lacked one for ItemKind. The two reported diagnostics
@@ -181,9 +209,15 @@ Gate exceeded its 60-second budget.
 All four commands then passed individually. Reference validation
 checked 337 LLP documents and 2,371 references in 66,372 files with
 zero errors and zero unchecked references. A full retry of
-`npm run check` passed in 38.01 seconds. The current revision passed
+`npm run check` passed in 38.01 seconds. The previous revision passed
 in 39.37 seconds with 22 cap tests, 337 LLP documents, 2,371 references
 and 66,391 files. It reported zero errors and zero unchecked references.
+
+The first audit-revision wrapper run passed all seven budget categories,
+22 cap tests and issue format, then hit the same reference timeout at
+60.02 seconds. The independent `python3 ref-check` passed with 337 LLP
+documents, 2,475 references in 74,417 files, zero errors and zero
+unchecked references. The full `npm run check` retry passed in 28.02 seconds.
 
 ## Remaining requests
 
@@ -199,8 +233,8 @@ and 66,391 files. It reported zero errors and zero unchecked references.
 * Native loans stop at i32::MAX and shared byte indices at u32.
   Windowed normal collapse and wide source and style storage address
   part of this gap. Giant item arenas, paragraph publication, allocation
-  failure and panic parity across all paths remain open. No actual
-  multi-gigabyte allocation was tested.
+  failure and panic parity across all paths remain open. The multi-gigabyte test
+  covers only normal collapse.
 
 See the [lead requests](NOTES.md) and [compiler probes](BLOCKERS.md).
 The next step requires typed loans and a layout ownership interface.

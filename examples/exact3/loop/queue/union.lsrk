@@ -1,0 +1,124 @@
+// Use inclusive LF lines. An unterminated final line is distinct.
+fn lo_queue_line(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	for i in start..<s.len:
+		if s[i]==10: return i+1
+	return s.len
+
+fn lo_queue_missing(old, fresh, reason: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var i: u32=0
+	var j: u32=0
+	var index: u64=0
+	while i<old.len:
+		let end=lo_queue_line(s: old, start: i)
+		let line=old.tail(i).take(end-i)
+		index+=1
+		var found=false
+		while j<fresh.len:
+			let stop=lo_queue_line(s: fresh, start: j)
+			let same=stop-j==line.len and fresh.eq_at(j,line)
+			j=stop
+			if same:
+				found=true
+				break
+		if not found:
+			var n=lo_queue_put(edit dst:, at: 0, s: reason)
+			n=lo_queue_put(edit dst:, at: n, s: b": line ")
+			n=lo_queue_digits(edit dst:, at: n, value: index, radix: 10)
+			n=lo_queue_byte(edit dst:, at: n, c: 32)
+			return lo_queue_quote(edit dst:, at: n, s: line)
+		i=end
+	return 0
+
+// Open addressing over line spans. Empty slots have a zero length.
+// The diagnostic picks the lexicographically first unequal key.
+record LoQueueCount:
+	start: u32
+	count: u32
+	delta: i64
+
+fn lo_queue_capacity(size: u64) -> u32:
+	if size>0xffffffff: return 0
+	return as_u32(size)
+
+fn lo_queue_counts(pool: Slice[u8], a, b, c: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var slots: Arena[LoQueueCount]=arena_new(0)
+	var size: u64=9
+	for i in 0..<pool.len:
+		if pool[i]==10: size+=2
+	let cap=lo_queue_capacity(size)
+	if cap==0: return 0xffffffffffffffff
+	for i in 0..<cap:
+		if not slots.push(LoQueueCount(start: 0, count: 0, delta: 0)): return 0xffffffffffffffff
+	var at: u32=0
+	while at<pool.len:
+		var end=pool.len
+		var step: i64=-1
+		if at<a: end=a
+		else if at<b:
+			end=b
+			step=1
+		else if at<c:
+			end=c
+			step=1
+		let next=lo_queue_line(s: pool.take(end), start: at)
+		let line=pool.tail(at).take(next-at)
+		var hash: u32=2166136261
+		for i in 0..<line.len:
+			hash=(hash^as_u32(line[i]))*%16777619
+		var slot=hash%cap
+		for probe in 0..<cap:
+			var item=slots.at(slot)
+			if item.count==0:
+				slots[slot]=LoQueueCount(start: at, count: line.len, delta: step)
+				break
+			if item.count==line.len and pool.eq_at(item.start,line):
+				item.delta+=step
+				slots[slot]=item
+				break
+			slot+=1
+			if slot==cap: slot=0
+		at=next
+	var first=LoQueueCount(start: 0, count: 0, delta: 0)
+	for i in 0..<cap:
+		let row=slots.at(i)
+		if row.delta==0: continue
+		if first.count==0 or base_compare(a: pool.tail(row.start).take(row.count), b: pool.tail(first.start).take(first.count))<0:
+			first=row
+	if first.count==0: return 0
+	var n=lo_queue_put(edit dst:, at: 0, s: b"changes line counts by ")
+	var magnitude=first.delta
+	if magnitude<0:
+		n=lo_queue_byte(edit dst:, at: n, c: 45)
+		magnitude=0-magnitude
+	n=lo_queue_digits(edit dst:, at: n, value: as_u64(magnitude), radix: 10)
+	n=lo_queue_put(edit dst:, at: n, s: b" for ")
+	return lo_queue_quote(edit dst:, at: n, s: pool.tail(first.start).take(first.count))
+
+// Three exclusive ends in the concatenated base, main, submitted, output.
+// Zero passes. A positive length is the diagnostic size, retry if short.
+@export_abi
+pub fn lo_queue_union(pool: Slice[u8], a, b, c: u32, edit dst: Slice[u8]) -> u64:
+	if a>b or b>c or c>pool.len: return 0xffffffffffffffff
+	let original=pool.take(a)
+	let main=pool.tail(a).take(b-a)
+	let submitted=pool.tail(b).take(c-b)
+	let output=pool.tail(c)
+	if base_validate(original)!=as_u64(original.len) or base_validate(main)!=as_u64(main.len): return 0xffffffffffffffff
+	if base_validate(submitted)!=as_u64(submitted.len) or base_validate(output)!=as_u64(output.len): return 0xffffffffffffffff
+	let left=base_compare(a: original,b: main)!=0
+	let right=base_compare(a: original,b: submitted)!=0
+	if left and right:
+		let m=lo_queue_missing(old: original, fresh: main, reason: b"main changes base lines", edit dst:)
+		if m!=0: return m
+		let s=lo_queue_missing(old: original, fresh: submitted, reason: b"submission changes base lines", edit dst:)
+		if s!=0: return s
+	if left or not right:
+		let m=lo_queue_missing(old: main, fresh: output, reason: b"loses main lines", edit dst:)
+		if m!=0: return m
+	if right:
+		let s=lo_queue_missing(old: submitted, fresh: output, reason: b"loses submission lines", edit dst:)
+		if s!=0: return s
+	return lo_queue_counts(pool:, a:, b:, c:, edit dst:)

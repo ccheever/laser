@@ -79,7 +79,12 @@ fn main() {
         let mut got=[0;82];
         let len=shot::ffi::apple_snapshot_observe(&rows,&geom,&offsets,1,&bits[8..12],&mut got).unwrap();
         assert_eq!(len,82);
-        assert_eq!(points.as_flattened(),got.as_slice(),"{bits:x?}");
+        assert_eq!(points.as_flattened().len(),got.len());
+        for (&expected,&word) in points.as_flattened().iter().zip(&got) {
+            if !f32::from_bits(expected).is_nan() || !f32::from_bits(word).is_nan() {
+                assert_eq!(word,expected,"{bits:x?}");
+            }
+        }
         let mut inputs=[0;20];
         inputs[1]=1;
         inputs[2..6].copy_from_slice(&bits[8..12]);

@@ -1,0 +1,40 @@
+pub fn test_gv_commands_upload_limits() -> bool:
+	var a: FixedArray[u64,11]=fixed_new()
+	if gv_commands_upload(edit q:a.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,19]=fixed_new()
+	q[0]=2
+	if gv_commands_upload(edit q:q.as_mut_slice())!=2: return false
+	q[0]=1
+	q[1]=2
+	if gv_commands_upload(edit q:q.as_mut_slice())!=2: return false
+	q[1]=0
+	q[3]=16
+	q[4]=5
+	q[12]=10
+	q[15]=8
+	q[16]=9
+	if gv_commands_upload(edit q:q.as_mut_slice())!=2: return false
+	q[16]=17
+	q[15]=0
+	if gv_commands_upload(edit q:q.as_mut_slice())!=0: return false
+	q[15]=8
+	if gv_commands_upload(edit q:q.as_mut_slice())!=2: return false
+	q[16]=8
+	if gv_commands_upload(edit q:q.as_mut_slice())!=1: return false
+	if q[9]!=5 or q[10]!=8 or q[11]!=8: return false
+	q[1]=1
+	if gv_commands_upload(edit q:q.as_mut_slice())!=3: return false
+	q[12]=11
+	return gv_commands_upload(edit q:q.as_mut_slice())==0 and q[5]==0
+
+pub fn test_gv_commands_region_limit() -> bool:
+	var q: FixedArray[u64,3096]=fixed_new()
+	q[0]=257
+	q[1]=257
+	q[3]=4
+	for i in 0..<257:
+		q[12+5*i]=10
+		q[14+5*i]=as_u64(i)*4
+		q[15+5*i]=4
+	if gv_commands_upload(edit q:q.as_mut_slice())!=0: return false
+	return q[7]==2 and q[1811+255*5]==0 and q[1811+256*5]==1

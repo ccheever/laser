@@ -1,0 +1,110 @@
+from "types.lsrk" import KsEnv, KsRect, KsVec2, KsEnvTerm, KsDimension
+
+// Only this projection uses these rows. The caller lends five regions,
+// root and local, then three controls and the four optional buttons.
+pub record KsEnvInsets:
+	top: u32
+	right: u32
+	bottom: u32
+	left: u32
+
+pub record KsEnvFontSlot:
+	present: u32
+	sizeBits: u32
+
+fn ks_env_offset(present,at: u32) -> u32:
+	if present==0: return KS_ENV_MISSING
+	return at
+
+fn ks_env_store(edit e: KsEnv,insets: Slice[KsEnvInsets],fonts: Slice[KsEnvFontSlot],screen: KsVec2,title: KsRect,scale: u32,edit words: Slice[u32]) -> unit:
+	requires insets.len==7 and fonts.len==7 and words.len==43
+	for i in 0..<7:
+		let row=insets[i]
+		var at=i*4
+		if i>=5: at+=6
+		words[at]=row.top
+		words[at+1]=row.right
+		words[at+2]=row.bottom
+		words[at+3]=row.left
+		let font=fonts[i]
+		words[35+i]=font.sizeBits
+		if i>=3 and font.present!=0: words[42]=words[42]|(1<<(i-3))
+	words[20]=screen.xBits
+	words[21]=screen.yBits
+	words[22]=title.xBits
+	words[23]=title.yBits
+	words[24]=title.widthBits
+	words[25]=title.heightBits
+	words[34]=scale
+	e.segments=KS_ENV_HEAD
+	e.regions=ks_env_offset(present: e.regions,at: 0)
+	e.screen=ks_env_offset(present: e.screen,at: 20)
+	e.titlebarArea=ks_env_offset(present: e.titlebarArea,at: 22)
+	e.rootLocal=ks_env_offset(present: e.rootLocal,at: 26)
+	e.local=ks_env_offset(present: e.local,at: 30)
+	e.borderScale=ks_env_offset(present: e.borderScale,at: 34)
+	e.controlTextStyles=ks_env_offset(present: e.controlTextStyles,at: 35)
+	e.buttonFonts=ks_env_offset(present: e.buttonFonts,at: 38)
+
+// Option fields arrive as presence bits. Keep the segment span typed,
+// separate from the fixed payload. A rejected edit leaves all outputs
+// untouched. Op 0 replaces the span, 1..8 retain it, including clone.
+@export_abi
+fn ks_env_project(edit e: KsEnv,insets: Slice[KsEnvInsets],fonts: Slice[KsEnvFontSlot],screen: KsVec2,title: KsRect,scale,op,a,b: u32,v: Slice[u32],source: Slice[KsRect],edit arena: Slice[KsRect],edit dst: Slice[u32]) -> bool:
+	if insets.len!=7 or fonts.len!=7 or dst.len!=KS_ENV_HEAD or arena.len!=source.len: return false
+	var next=e
+	var words: FixedArray[u32,43]=fixed_new()
+	ks_env_store(edit e: next,insets:,fonts:,screen:,title:,scale:,edit words: words.as_mut_slice())
+	var change=op
+	if op==0:
+		if a>255 or b>255: return false
+		next.cols=a
+		next.rows=b
+		change=8
+	if ks_env_replace(edit e: next,old: words.as_slice(),op: change,a:,b:,v:,edit dst:)!=as_u64(KS_ENV_HEAD): return false
+	if ks_env_publish(edit e: next,source:,edit arena:)==0: return false
+	e=next
+	return true
+
+@export_abi
+fn ks_env_finite_rows(e: KsEnv,words: Slice[u32],grid: Slice[KsRect]) -> bool:
+	var packed=e
+	packed.segments=KS_ENV_HEAD
+	if not ks_env_is_finite(e: packed,words:): return false
+	for i in 0..<grid.len:
+		if not ks_rect_is_finite(grid[i]): return false
+	return true
+
+@export_abi
+fn ks_env_sample(e: KsEnv,words: Slice[u32],grid: Slice[KsRect],d: KsDimension,state: u32,wide,arm: bool,edit dst: Slice[u64]) -> u32:
+	let linked=ks_style_env_linked(state)
+	if d.tag!=7: return ks_env_measure(e:,words:,d:,linked:,wide:,edit dst:)
+	if dst.len==0 or d.kind>=6: return 3
+	if not linked: return 1
+	let index=ks_env_grid_slot(e:,arena: grid,x: d.x,y: d.y)
+	if index==KS_ENV_MISSING: return 1
+	let edge=ks_env_target_wide(v: d.kind,r: grid[index],arm:)
+	if wide: dst[0]=edge
+	else: dst[0]=as_u64(ks_env_points(base: edge,plus: d.aBits))
+	return 0
+
+@export_abi
+fn ks_env_parse_term(text: Slice[u8],state: u32,required: bool) -> KsEnvTerm:
+	let value=ks_style_env_parse(text:,linked: ks_style_env_linked(state))
+	return ks_env_term(value:,required:)
+
+@export_abi
+fn ks_env_named_term(name,x,y: Slice[u8],count,state: u32) -> KsEnvTerm:
+	let value=ks_env_named(name:,x:,y:,count:,linked: ks_style_env_linked(state))
+	return ks_env_term(value:,required: true)
+
+// Low word installs the next session. Bits 32..39 select the host
+// action and the top 24 bits report the diagnostic length.
+@export_abi
+fn ks_env_notify(state,edge: u32,testing,debug: bool,setting: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if edge>=4 or state>15: return 0xffffffffffffffff
+	let next=ks_env_session(state:,op: 3,testing:,debug:,setting:)
+	let action=next>>32
+	if action==0: return next
+	let n=ks_env_diagnostic(edge:,warn: action==1,edit dst:)
+	return next|(n<<40)

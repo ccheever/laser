@@ -1,0 +1,72 @@
+// Each pair carries two little endian byte lengths, then the two strings.
+// The checked iterator admits both ranges before lending either of them.
+record ClParamsPair:
+  key: u32
+  value: u32
+  end: u32
+
+fn cl_params_pair(data: Slice[u8], pos: u32) -> ClParamsPair:
+  facets no_gc, fuel
+  let bad=ClParamsPair(key: 0, value: 0, end: 0)
+  if pos>data.len or data.len-pos<8: return bad
+  let a=data.read_u32_le(pos)
+  let b=data.read_u32_le(pos+4)
+  let key=pos+8
+  if a>data.len-key: return bad
+  let value=key+a
+  if b>data.len-value: return bad
+  if not cl_text(data.tail(key).take(a)) or not cl_text(data.tail(value).take(b)): return bad
+  return ClParamsPair(key:, value:, end: value+b)
+
+fn cl_params_table(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var pos: u32=0
+  while pos<data.len:
+    let p=cl_params_pair(data:, pos:)
+    if p.end==0: return false
+    pos=p.end
+  return true
+
+fn cl_params_lookup(data, key: Slice[u8], prefix: bool) -> ClParamsPair:
+  facets no_gc, fuel
+  var best=ClParamsPair(key: 0, value: 0, end: 0)
+  var pos: u32=0
+  while pos<data.len:
+    let p=cl_params_pair(data:, pos:)
+    if p.end==0: break
+    let size=p.value-p.key
+    if size<=key.len and (prefix or size==key.len):
+      if key.eq_at(0, data.tail(p.key).take(size)):
+        if not prefix: return p
+        if size>best.value-best.key: best=p
+    pos=p.end
+  return best
+
+fn cl_params_ident(c: u8) -> bool:
+  return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==45 or c==95
+
+fn cl_params_word(c: u8) -> bool:
+  return c==46 or cl_params_ident(c)
+
+fn cl_params_skip(s: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  var i=pos
+  while i<s.len:
+    let x=base_scalar(s:, at: i)
+    if not base_whitespace(as_u32(x)): break
+    i=as_u32(x>>32)
+  return i
+
+fn cl_params_trim(s: Slice[u8]) -> ClRange:
+  facets no_gc, fuel
+  // Already validated. Non-space ASCII endpoints need no scalar scan.
+  if s.len!=0 and s[0]>32 and s[0]<128 and s[s.len-1]>32 and s[s.len-1]<128:
+    return ClRange(start: 0, length: s.len)
+  let start=cl_params_skip(s:, pos: 0)
+  var i=start
+  var end=start
+  while i<s.len:
+    let x=base_scalar(s:, at: i)
+    i=as_u32(x>>32)
+    if not base_whitespace(as_u32(x)): end=i
+  return ClRange(start:, length: end-start)

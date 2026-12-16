@@ -1,0 +1,49 @@
+// The motion service projects clauses into triples. Program kinds are
+// Single, TransformPair, Tap, LongPress, Pan, Other. A Single carries
+// its property (1 translate, 2 height) and release (1 positive, 2
+// negative, 3 either, 4 detents, 5 rest). A tap carries required taps.
+fn cl_elements_support(clauses: Slice[u32]) -> u32:
+  facets fuel
+  var bits: u32=0
+  for i in 0..<clauses.len/3:
+    let kind=clauses[3*i]
+    let property=clauses[3*i+1]
+    let release=clauses[3*i+2]
+    if kind==0:
+      if property==1:
+        if release<=3: bits=bits|release
+        if release==4: bits=bits|4
+      if property==2 and (release==4 or release==5): bits=bits|8
+    if kind==1: bits=bits|16
+    if kind==2 and property>=2: bits=bits|32
+    if kind==3: bits=bits|64
+    if kind==4: bits=bits|128
+  return bits
+
+// Bits 0..10 in diagnostic order. A transform pair can generate two
+// refusals. An unparsed literal only participates in the first check.
+@export_abi
+pub fn cl_elements_gestures(events,clauses: Slice[u32], parsed: bool) -> u32:
+  facets fuel
+  if clauses.len%3!=0: return 4294967295
+  let geometry=cl_elements_has(attrs: events,code: 15)
+  let release=cl_elements_has(attrs: events,code: 16)
+  var support: u32=0
+  if parsed: support=cl_elements_support(clauses)
+  var errors: u32=0
+  if geometry and not release: errors=1
+  if release and not geometry and (support&16)==0: errors=2
+  if not parsed: return errors
+  var asked: u32=0
+  if cl_elements_has(attrs: events,code: 11): asked=1
+  if cl_elements_has(attrs: events,code: 82): asked=asked|2
+  if cl_elements_has(attrs: events,code: 85): asked=asked|4
+  if cl_elements_has(attrs: events,code: 14): asked=asked|8
+  if release and not geometry: asked=asked|16
+  if cl_elements_has(attrs: events,code: 10): asked=asked|32
+  if cl_elements_has(attrs: events,code: 86): asked=asked|64
+  if cl_elements_has(attrs: events,code: 34):
+    if (support&4)!=0: errors=errors|1024
+  else if cl_elements_has(attrs: events,code: 39):
+    asked=asked|128
+  return errors|((asked&(~support))<<2)

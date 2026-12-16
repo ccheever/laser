@@ -1,0 +1,20 @@
+// Exercise the shipped arena before any constrained session. Publish
+// everything first so the final reservation crosses 1,024 live products.
+fn outstanding_products(s: &mut Session) {
+    let mut dst = [0; 2];
+    let mut loan = [0; 6];
+    for ticket in 1..=1025 {
+        let handle = ticket + (1 << 42);
+        assert_eq!(s.begin(0, 7, 0, 0).unwrap(), ticket);
+        assert_eq!(s.reply(0, ticket, handle, 0).unwrap(), 0);
+        assert!(s.finish(0, ticket, 0, 0, 0, 0, &mut dst).unwrap());
+        assert_eq!(dst, [handle, 0]);
+    }
+    let mut claimed = 0;
+    for ticket in (1..=1025).rev() {
+        assert_eq!(s.claim(0, ticket, &mut loan).unwrap(), ticket + (1 << 42));
+        assert_eq!(s.claim(0, ticket, &mut loan).unwrap(), 0);
+        claimed += 1;
+    }
+    println!("outstanding products {claimed}");
+}

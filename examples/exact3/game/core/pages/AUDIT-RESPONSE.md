@@ -75,6 +75,15 @@ changed map from affecting the stock operation. The controls test
 the operation boundary. They do not prove use of every bit returned
 by every helper. The previous trace omissions still run separately.
 
+I reproduced the reviewer's second fault in a separate scratch
+copy. The two Rust stream bodies called all five K methods once
+and discarded the replies. All 57 filtered tests still passed.
+probe.py rejected the run with
+`No stream feedback for gc_paged_map_sorted_reader`. Both marker
+lines appeared during the challenged test runs, but the range
+test still passed each time. That also fails the new gate, which
+requires the specific failure after each altered reply.
+
 The linked and stock suites now run in each profile. profiles.py
 compares individual names and outcomes, result totals and the exact
 failure multiset. A missing test, new failure, failed build or

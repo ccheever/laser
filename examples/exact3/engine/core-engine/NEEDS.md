@@ -117,3 +117,25 @@ The four web callers account for 2,295 lines outside this crate.
 * Contract should transfer compiled source locations and directory
   payloads together with the Plan. The live reader, token set and
   active regions must refer to the same epoch for inspection.
+
+## Additional requests at 9103dc16d5
+
+* For input's gesture_commit.rs, exact-core-plan must lend the session
+  reader at delivery. The core reader must expose the current carried
+  HeightDragFor type and bytes, parent, display, disabled flag, ID and
+  computed height at one generation. A release must recheck the branch.
+* For terminal_reload.rs, core-plan must transfer the result of
+  Session::extract_terminal_carry with its Value rows to
+  Admitted::boot_terminal_with_carry. Preserve the sibling plan,
+  host, window and projected route entries until success or disposal.
+* Inspection and origin require one retained API Turn loan with writes
+  in commit order, even when a slot repeats. Include arrival and work
+  events, and retain the payload through ce_inspect_patch. The journal
+  prefix and release count are shared independently of this payload.
+* Projection and publication need NodeNumbers to accept StagedNumbers
+  with PublishedRows, PendingChange, native tables and moved Sides at
+  the accepted epoch. Release the stage on rejection. Provide typed
+  Snapshot item, entry, apply, side comparison and removal, including
+  table 6. The current packet reports status 26 there. The engine API
+  also owns the typed host commands, ShareRequest and dialog payloads
+  for the receipt lifetime.

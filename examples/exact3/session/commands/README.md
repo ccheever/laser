@@ -1,144 +1,115 @@
 # Session commands
 
-A command owns its request, current client lease and unpublished
-outcome. Arguments, checkpoints, wire responses and diagnostics
-borrow the current request's storage until the caller consumes or
-copies them. Release the client on every terminal outcome. Only the
-OS host may spawn a process, acquire a socket or perform a file
-operation. The K handler chooses the next request or the refusal.
+This directory covers the commands row in [PLAN](../PLAN.md). The table
+gives the target interface. The live overlay implements parts of these
+commands. No row represents a standalone K handler for a Rust Request. [Coverage](coverage.csv) records actual evidence.
+The request supplies borrowed arguments. Command state is per invocation.
+No transient borrow may survive a client call. The resident alone owns the
+checkpoint. A pre-attachment refusal has none, a later refusal uses the
+last observed one. The caller releases the client on either return path.
 
-## Interface plan
-
-Each function in a row takes the stated prefix and the Rust name.
-The table covers the direct definitions in session/src/cli.rs.
-The coverage row tracks which paths are actually running in K.
-
-| Rust items | K name or prefix | Ownership |
+| Rust in session/src/cli.rs | K counterpart | Owner and lifetime |
 |---|---|---|
-| Done, run, acted, app, attach, attached, start, target, session_name | SesCliDone, ses_cli_ | Request owner resolves the app, attaches and saves the checkpoint on failure. |
-| record, explained, not_running, internal, refused, engine_refused, reply_owner_refused, other, unrouted, conflicting | ses_cli_ | Outcome owns the first refusal and its fix. |
-| authored_test | ses_cli_ | One temporary hostless run and its diagnostic output. |
-| Pick, ask, asked, on, host_op, hosted, HostEdit, listed, host_requests, step | SesCliPick, ses_cli_, SesCliHostEdit | Client holds one outstanding operation, its reply and optional edit. |
-| sync, find, turns, released, outstanding, verdict, settle, report_reply_refusal, settled, settled_at, input | ses_cli_ | Command saves the initial turn and pending work until settlement. |
-| open, open_host, press, type_text, scroll, clock, clock_time, back, show | ses_cli_ | The input owner holds turn time, target, URL and before and after tickets. |
-| requests, answer, wait, inspect, set_token, set_style, undo, reopen, style | ses_cli_ | Command retains the host and checkpoint up to the final view. |
-| close, not_saved, edits_not_saved | ses_cli_ | K builds ordered findings from one borrowed Ended. The outcome owns the text until copied. |
-| turns_recorded, why, leases | ses_cli_ | Read-only view of the session or process registry. |
-| VERIFY_WAIT_MS, verify, handle_outcome, wait_handle, handles | SES_CLI_VERIFY_WAIT_MS, ses_cli_ | Request keeps one verifier handle and deadline through delivery. |
-| lookup, provenance, deselect, select, checkpoint, studio, style_reader | Defining modules in inspect | These modules own their handlers and reexports share the same implementation. |
+| authored_test | ses_cli_authored_test | Command owns suite ordering, test names, rows and findings. Driver owns each temporary app. |
+| open | ses_cli_open | Request chooses engine or named handle before launch. |
+| press, type_text, back | ses_cli_input | Command resolves a node where needed and observes one input through settlement. |
+| scroll | ses_cli_scroll | Request decodes motion and reads the last turn's position. |
+| clock | ses_cli_clock | Request decodes a bounded seek or settle. |
+| clock_time | ses_cli_clock_time | One accumulator per read of borrowed ordered turns. |
+| show | ses_cli_show | Command holds texts and optional selection until publication. |
+| requests | ses_cli_requests | Command borrows work in release order and appends engine calls. |
+| answer | ses_cli_answer | Command chooses body or failure and selects the first matching capability. |
+| wait | ses_cli_wait | Request owns option choice. Waits owns compiled state and evaluation. |
+| inspect | ses_cli_inspect | Command checks the inspected range against a leased source. Inspect owns lookup and provenance. |
+| set_token | ses_cli_set_token | Command owns dial validation and diff presentation. |
+| set_style | ses_cli_set_style | Command selects set or remove. Host or resident applies the edit. |
+| undo | ses_cli_undo | Command selects the host and requires a place and inverse. |
+| reopen | ses_cli_reopen | Command publishes URL and optional text verification after acceptance. |
+| style | ses_style_read | Inspect owns the read through publication. |
+| close | ses_cli_close | Command aggregates closed hosts and ordered findings. |
+| not_saved | ses_cli_not_saved | Command splits counts and writes losses and warnings in order. |
+| turns_recorded | ses_cli_turns_recorded | Request chooses last, since or at. Record stays borrowed. |
+| why | ses_cli_why (planned) | Request routes a property to inspect or reads the journal. |
+| leases | ses_cli_leases | Request reads the machine registry without reclaiming a lease. |
+| verify | ses_cli_verify | Request owns wait budget and missed-handle fallback. |
+| handles | ses_cli_handles | Command borrows ordered handle rows for display. |
+| open_host | ses_cli_open_host | Worker owns before/after tickets and publishes a single checkpoint. |
+| lookup, provenance, select, deselect | ses_lookup, ses_provenance, ses_select, ses_deselect | Re-exports owned by inspect. |
+| checkpoint, studio | ses_inspect_checkpoint, ses_inspect_studio | Inspect owns the Studio projection. |
 
-notes_cli.rs and support/{interfaces,mod,walk-fixtures,walk}.rs stay
-Rust. Their fixture, command proxy, deliberate failures and walk
-assertions are the reference for integration. The five numeric inputs
-from origin_tests/closed.rs also exercise the close formatter.
+The five test paths stay Rust. Helpers supply the proxy, app copies,
+walks and envelope checks. They have no independent command implementation.
 
-## Close findings
+## Current ownership
 
-`ses_cli_edits_not_saved(unsaved, refused, unconfirmed, wait, edit dst)`
-takes four u64 counts including the wait in milliseconds. It writes the
-ordered error messages, separated by one newline, with no trailing
-newline. The return is the number of bytes, or zero for no loss.
+The five files in sources.order contain 414 lines of K. The implementation
+uses the shared SesRequest and SesCompletion records in the lead's types
+module and the byte-identical [base snapshot](../../base/snapshot/007).
+There are 33 generated calls. The adapter installs them in a scratch copy
+of `session/src/cli.rs`. Shipping Rust and its tests are unchanged.
 
-`ses_cli_not_saved(unsaved, refused, unconfirmed, wait, replies, closed,
-why, edit rows, edit dst)` also accepts the u64 number of unstored
-replies, a presence bit for the close error and its UTF-8 bytes.
-A present empty error still emits a warning. A successful result packs
-the number of findings above the low 32 bits of text length. The
-request lends space for up to five findings of nine u32 words each.
-The first three words are exact-diag class, severity and applicability.
-The other six are successive exclusive ends in dst for ID, message,
-loss, documentation, title and command arguments. Arguments have
-individual little-endian u32 byte counts. An empty title and no
-arguments indicate no fix. Other diagnostic fields are absent.
+* [Options](options.lsrk) owns the bounded clock and pixel conversions,
+  ticket parsing, Wait selection, answer validation, token dial and style
+  choices, handle selection, range and verification budget. The ready-line
+  parser returns a checked span after trimming Unicode whitespace.
+* [Clock](clock.lsrk) owns each accumulator update. Rust enumerates the
+  ordered turns and projects Cause, Verdict and milliseconds.
+* [Policy](policy.lsrk) decides admissible delivery verdicts, released
+  work membership, source boundaries, selection on a host, whether an
+  input ran, refusal classes, close flags, failed test counts and handle
+  fallback for a missing result. Rust retains the lists and result slots.
+* [Lifecycle](lifecycle.lsrk) sequences attachment, optional startup,
+  readiness, failed-child reap, initial URL call, the undo fallback and
+  host opening through checkpoint observation. A request borrows one
+  client slot. The synchronous caller drops the client, child handle,
+  errors and snapshots on return. The next step checks session, epoch,
+  serial, resource, count, operation and status before consuming a reply.
+* [Reporting](reporting.lsrk) writes the command conflicts, lost edits
+  and warnings, settlement, reopen, handles, leases, requests and reply
+  refusals into a caller loan. A short loan returns -1. The caller discards
+  partial bytes, grows its buffer and retries before publication.
 
-Both functions return -1 for short storage and -2 for inconsistent
-counts or a malformed error loan. Discard the unpublished prefix on
-failure. The adapter lends the complete error length plus 2,048 bytes
-for bounded text and decimal numbers. Each individual loan must fit
-in a u32. The decimal and UTF-8 helpers are from base snapshot 007.
-The diagnostic builder is the shared record from exact-diag.
+Rust still owns the public Request and Outcome and the `FnOnce` closures
+in run, acted and the authored suite. It classifies the app and Contract
+file, calls the driver, assembles rows and findings, maps named diagnostic
+IDs and fixes, and allocates String, Vec and serde_json values. Rust
+dispatches engine and host operations, chooses or resolves targets,
+decodes typed answers, handles edits and undo, obtains the Wait plan,
+reads inspection publications, routes why, and does the missed-handle
+lookup. This overlay uses the Rust implementations of the sibling
+commands in the table. The joined checks exercise the actual K interfaces
+of the other groups separately. [Blockers](BLOCKERS.md) describes the
+remaining boundaries and the observed failures.
 
-## Clock requests and observations
+## Reproduction
 
-The command calls ses_cli_clock on a borrowed target. It receives
-a nonnegative exact integer interval, -1 to seek the next deadline,
--2 for conflicting arguments or -3 for invalid UTF-8. Base 007 parses
-the unsigned suffix after the first plus. Rust accepts a second plus
-on an unsigned integer. The maximum interval is 9,007,199,254,740,991.
+Use the port environment with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+K_PIN, EXACT3_PIN, RUST_TREE, RUSTUP_TOOLCHAIN and CARGO_TARGET_DIR.
+Use a dedicated build directory. Cargo runs offline and locked. The test
+driver stages the pinned CLI in two scratch workspaces in succession and
+checks the test sources against the reference before running each.
 
-ses_cli_clock_time borrows three parallel slices. Cause tags are 0
-for other events, 1 for a firing, 2 for a clock without an interval
-and 3 for a clock with an interval. Each verdict is a separate 0 or 1
-acceptance field. Times are binary64 bits. K publishes one binary64
-word after the entire turn list validates. Firings set the time regardless
-of verdict. Only accepted seeks advance it. The adapter retains the
-original Turn objects until the call returns.
+| Command | Evidence |
+|---|---|
+| `./check.sh` | Reharvest the Rust vectors, verify and replay K, verify the mutation ledger, compare unmodified package tests, and check the recorded walks. Writes [evidence](evidence.json), [hourly hosts](hosts.json) and [the additional Notes actions](after.json). |
+| `./check.sh k-only` | Verify both targets and run all four K executions from the committed vectors without a Rust tree. |
+| `./check.sh portable` | Add Rust differential generation, binding controls and mutation checks to the K replay. |
+| `./check.sh joined` | Build and replay with five sibling groups from a full checkout using the lead assembler. Writes [joined results](joined.json). |
+| `SES_CLI_WEB=1 ./check.sh` | Also run the web consumers of the Notes and Feed fixtures. Requires the cached browser and browser dependencies. |
+| `./check.sh bench` | Alternate optimized Rust and K on the same captured clock walk. Print ten raw pairs with a Rust control and process peak memory, then write [bench.json](bench.json). |
 
-## Settled work
+The default exit status checks differential agreement. Inspect
+`rung3_passed` separately. The unmodified package fails at the reference
+pin. Those errors remain failures. Use `capture` only to regenerate
+the private vectors, and `record` only to regenerate the two walk files
+from an independent stock run. The ordinary check reads both frozen sets.
+Delete oracle/mutations.json to force a fresh seeded sweep. Otherwise the
+sweep checks hashes of the requested compiler, implementation, tests,
+vectors, vendors and recorded mutation results before reusing them.
 
-ses_cli_released captures the ticket, forced bit, method, URL, target
-and body of one Work. The caller lends a scratch buffer of at most
-three times the body length. K converts malformed UTF-8 by subsequence
-and uses the base JSON writer to quote the resulting string. A caller
-keeps the compact object bytes until settlement returns.
-
-ses_cli_settled_at borrows the final URL and checkpoint, concatenated
-released objects with exclusive ends, and cancellation tickets. Each
-object is a typed Value already produced by the work projection. This
-interface accepts trusted Values. It validates their byte boundaries
-and UTF-8. It preserves duplicates and array order. An absent delivery
-report has code 22. For a present report the code indexes the model
-verdict table and an independent bit says whether a cause was supplied.
-The first result size describes compact JSON, the second terminal text.
-The return is zero, -1 for short storage or -2 for malformed fields.
-Discard both outputs on either failure.
-
-## Refusals
-
-ses_cli_refused uses the session API Code ordering for tags 0 through
-8. Tags 9 through 13 select an engine rejection, reply ownership
-change, conflicting arguments, missing node or missing app. The number
-is a verdict ordinal for 9 and a ticket for 10. Only NoHost and owner
-changes use the optional host text. K writes a single diagnostic with
-the same nine leading words as the close projection, then exclusive
-ends for expected, actual, host and host fact. Their presence bits
-occupy the low four bits of the final word, in that order. The return
-is the total text length or -1 for short space or -2 for invalid input.
-
-The model tables are read from vendor/model/tags.lsrk. The stage copies
-the two original constant declarations into the command module because
-the model's private tag tables are not separate imports. Vendored files
-are checked against the local publications when present.
-
-## Engine settlement
-
-ses_cli_settle issues Turns, Record or Outstanding requests in job[0].
-An adapter starts with eight zero words. Pass the previous action back
-as step, retaining the job and all response loans. Actions 1, 2 and 3
-request a response. Action 4 publishes the last URL ordinal, retained
-work ordinals and cancellation count. Action 5 publishes the refused
-turn and last matching record. Both positions count from one, with
-zero for absence. Action 6 propagates the first failed call. Discard
-the result on -1 for short storage or -2 for malformed loans.
-
-Each turn contributes six words in index, verdict, delivery presence,
-ticket, cumulative release count and cumulative cancellation count
-order. Work ordinals preserve duplicates. The model determines whether
-a reply was delivered. ses_cli_turn_refusal formats the refused index
-and borrows a serialized session API Commit, empty when absent.
-
-## Host steps
-
-ses_cli_step requests the old work set, a host operation, the new work
-set, cancellations and the URL. Retain the six-word state across calls.
-The first word gives the next request or terminal action. The remaining
-words track reply ticket presence, settlement verdict, payload kind,
-the number of new work ordinals and whether the cancellation response
-had the requested type. Keep both work loans in observation order.
-
-An input refusal or owner change can stop the sequence at the host
-operation. When the cancellation response has the wrong type the URL
-is still requested. A failed URL request takes precedence in that case.
-ses_cli_step_fields writes the extra fields for a scroll, clock or
-input. The position and time arrive as typed JSON loans. A through
-value is either the platform name or the engine prefix plus the reason.
+The harness and adapter are scaffolding. Count physical lines in
+`oracle/*.{rs,py,js,lsrk}` and `oracle/adapter/*` separately. Exclude all
+generated bindings, vendored code, data files and reproducers.
+The harness has 1,484 lines and check.sh has 13. The adapter directory
+has 427 lines, including 113 for binding controls. None contributes to
+the Rust coverage totals.

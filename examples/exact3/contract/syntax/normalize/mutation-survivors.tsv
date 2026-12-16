@@ -1,3 +1,12 @@
 file	line	was	became	reason
 sections.lsrk	39	cs_norm_tag(a:, x: value)==0	true	Only Number has binary64 bits in expression cell zero. For every other Expr it holds a u32 handle, tag or boolean. None can match the positive integral binary64 bit patterns from 1 through 64, so the same columns error follows.
 sections.lsrk	41	1..<65	0..<65	Checking zero too leaves cols at zero when zero matches. The following cols==0 guard still rejects it. The separate lower-bound fault starts at two and must lose the valid one-column case.
+objects.lsrk	81	<	<=	The comparison executes only under l!=r, where strict and non-strict order agree.
+document.lsrk	11	<	<=	The committed CS_TREE_FIELDS table contains no kind 220. Its typed field classifier cannot encounter this value.
+document.lsrk	66	>	>=	The emit loop starts with a frame or a poisoned cursor. Finishing the last frame returns its id before the next iteration. All other continuations leave a frame or a poisoned cursor.
+outcome.lsrk	206	false	true	Only the presence of the gate name is tested. Looking up the first or the last matching derive gives the same nonzero test even with duplicates.
+entry.lsrk	13	a[0]==0	false	A zero cursor is sticky. Starting emit with it cannot push any frame, returns CS_NONE and immediately returns status 2 without publishing lengths.
+entry.lsrk	20	0	1	Emit returns CS_NONE whenever the cursor is poisoned. Otherwise it is at least 2 and a[1] holds the nonzero error pointer. Both changing the index to 1 and comparing the cursor to 1 preserve this check.
+component.lsrk	9	false	true	source_shapes is a BTreeMap. Marshalled keys are unique and cs_norm_vocabs inserts only missing keys. Either search order selects the same unique pair.
+component.lsrk	124	false	true	Action lookup is a membership test only. Searching from either end skips synthesis exactly when a matching action exists.
+style.lsrk	24	k==0	false	Style equality traverses schema values. Kind zero occurs there only for absent children. After the preceding kind and length comparison both are absent, their tags match and the zero-length field loop has no iterations.

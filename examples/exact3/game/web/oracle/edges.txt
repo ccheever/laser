@@ -1,3 +1,17 @@
+compact true 7964310066580410272
+compact false 12262250908032530966
+payload publications: "nested"; fix: use an enum for nested options because both absent cases decode as null
+large 6213 13305000672476315901
+bad 1 the bytes end at offset 0, inside a value; fix: encode game arguments
+reset None
+restart 1 None 14695981039346656037
+bad 1 the bytes end at offset 0, inside a value; fix: encode game arguments
+reset None
+restart 0 None 7189363095610713783
+flush [48, 9, 114, 105, 103, 104, 116, 10]
+clock [48, 9, 114, 105, 103, 104, 116, 10]
+long 0
+nested 1827 7703305144668223682
 name 65506 None
 name 65507 Some("publications: name is 65507 bytes; fix: shorten it to 65506 UTF-8 bytes")
 name 65507 Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"; fix: remove the leading byte order mark")
@@ -24,4 +38,6 @@ omit [1, 0, 0, 0, 255, 120] 1 "E0110" "offset 0 does not hold UTF-8; fix: encode
 omit [0, 0, 0, 0, 120] 1 "E0110" "offset 4 does not hold the end of the value; fix: encode one InputEvent"
 omit [0, 0, 0, 0] 0 "" ""
 omit [2, 0, 0, 0, 194, 128] 0 "" ""
+look 1 the bytes end at offset 0, inside a value
+look 1 look row 0x0000000000000000 at key 0x0000000000000000 is unlisted, out of order or not canonical; bake the look rows with this build's description
 print actions: duplicate "a"; fix: declare the name once in this table

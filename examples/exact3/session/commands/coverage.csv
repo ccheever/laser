@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/cli.rs,1453,src,partial,2,close.lsrk clock.lsrk settlement.lsrk refusal.lsrk engine.lsrk step.lsrk,K owns ordered close findings and fixes and warnings and clock argument parsing and the time fold and work release JSON and settlement and named refusals and engine and host turn settlement. Rust still runs remaining client calls and command handlers
-session/tests/notes_cli.rs,173,test,untouched,0,,Rust fixture or integration test awaiting K replay
-session/tests/support/interfaces.rs,418,test,untouched,0,,Rust fixture or integration test awaiting K replay
-session/tests/support/mod.rs,937,test,untouched,0,,Rust fixture or integration test awaiting K replay
-session/tests/support/walk-fixtures.rs,82,test,untouched,0,,Rust fixture or integration test awaiting K replay
-session/tests/support/walk.rs,816,test,untouched,0,,Rust fixture or integration test awaiting K replay
+session/src/cli.rs,1453,src,partial,2,options.lsrk clock.lsrk reporting.lsrk policy.lsrk lifecycle.lsrk,K owns connection and host open sequencing plus choices and reporting. Rust owns typed payloads and remaining dispatch.
+session/tests/notes_cli.rs,173,test,replayed,2,options.lsrk reporting.lsrk policy.lsrk lifecycle.lsrk,All 12 cases invoked the linked CLI. 253 observed actions. Both builds fail six at the unmounted lookup. Separate 36-action continuation in after.json.
+session/tests/support/interfaces.rs,418,test,replayed,2,options.lsrk reporting.lsrk policy.lsrk lifecycle.lsrk,Both specifications and all seeded engine walks reached the linked CLI. The web consumer also passed the 116 and 16 command walks. See web.json.
+session/tests/support/mod.rs,937,test,untouched,0,,Rust proxy and fixture utilities. Some users only test the Rust session transport. Ten isolated hourly host children in hosts.json.
+session/tests/support/walk-fixtures.rs,82,test,untouched,0,,Feed and Notes exercise K. The missing or repeated anchor tests panic in the Rust fixture builder before dispatch.
+session/tests/support/walk.rs,816,test,untouched,0,,The pinned lookup blocks later seeds. The separate engine continuation passed. Real iOS requires the simulator.

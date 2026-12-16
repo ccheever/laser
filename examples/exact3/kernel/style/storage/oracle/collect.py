@@ -1,10 +1,10 @@
 """Combine results only after every phase completes on the same tools."""
-import csv
 import json
 import hashlib
+import shutil
 import re
 from run import tests
-from driver import c,here
+from driver import c,here,cargo_bindings
 
 
 def joined_fixture():
@@ -22,6 +22,26 @@ def joined_fixture():
     return dict(passed=result['passed'],arms=result['arms'],names=sorted(expected))
 
 
+
+def resolve_rows():
+    logs=[]
+    for folder,env in [('stock',None),('integrated',cargo_bindings())]:
+        path=c.work/folder/'kernel/style/examples/resolve_rows.rs'
+        shutil.copy(here/'oracle/resolve_rows.rs',path)
+        try:
+            logs.append(c.cargo(folder,'run','-p','exact-kernel-style','--example',path.stem,env=env))
+        finally:
+            path.unlink()
+    stock,integrated=logs
+    rows=stock.splitlines()
+    assert len(rows)==7*256 and len(integrated.splitlines())==len(rows)
+    for expected,actual in zip(rows,integrated.splitlines()):
+        assert expected==actual,(expected,actual)
+    assert stock==integrated
+    return dict(calls=len(rows),changed=sum(line.split()[2]=='true' for line in rows),
+                sha256=hashlib.sha256(stock.encode()).hexdigest())
+
+
 def collect():
     pieces={name:json.loads((c.work/(name+'.json')).read_text())
             for name in ('foundations','combined','focused')}
@@ -35,6 +55,8 @@ def collect():
         assert item['wasm32']['tests']
         for key in ('setup','rung1','rung2','wasm32'):
             report[key][name]=item[key]
+    from footprint import verify
+    assert report['setup']['foundations']['sweep_inputs_sha256']==verify()
     r3=report['rung3']
     assert r3['stock']==r3['overlay'] and r3['skipped_calls'] and r3['regressions']
     assert r3['stock_storage']==r3['integrated_storage']
@@ -43,6 +65,11 @@ def collect():
     assert len(r3['regressions'])==6 and len(r3['dependent']['failed_without'])==5
     assert report['rung2']['generated_inputs']['per_entry']>=1_000_000
     assert sum(report['rung2']['generated_schemas'].values())>=1_000_000
+    c.stage=r3
+    r3['resolve_rows']=resolve_rows()
+    from zeros import compare
+    r3['signed_zero']=compare(c,here)
+    assert r3['signed_zero']['native']['rust']==report['setup']['foundations']['zero_pairs_min_max']
     c.stage=report['wasm32']
     wasm=c.work/'style.wasm'
     assert c.stage['bytes']==wasm.stat().st_size>0
@@ -54,7 +81,10 @@ def collect():
     assert exports=={'ks_'+name for name in c.stage['storage_calls']}
     assert exports<=r3['skipped_calls'].keys()
     r3['storage_exports']=sorted(exports)
-    assert len(r3['changed_answers'])==5
+    from answers import changes
+    assert set(r3['changed_answers'])==set(changes)
+    assert r3['adapter_replay']['relative_cases']==report['rung2']['foundations']['vectors']['relative']
+    assert report['rung2']['resolved_rounds']['rounds']>=1_000_000
     assert set(r3['changed_answers'])<=set(r3['skipped_calls'])
     assert report['rung2']['storage_rounds']['rounds']>=1_000_000
     assert report['setup']['focused']['facade']['predicates']==768
@@ -65,22 +95,9 @@ def collect():
     c.stage=report['rung2']
     c.stage['joined_fixture']=joined_fixture()
     report['profile']=dict(cargo='release',lto=False,offline=True,locked=True)
-    rows=list(csv.DictReader((here/'coverage.csv').open()))
-    assert len(rows)==len(set(r['rust_path'] for r in rows))==12
-    with open('GROUPS.tsv') as groups:
-        group,=[r for r in csv.DictReader(groups,delimiter='\t') if r['group']=='storage']
-        assert sorted(r['rust_path'] for r in rows)==sorted(group['paths'].split(','))
-    for row in rows:
-        assert row['rung']=='3'
-        assert all((here/k).exists() for k in row['k_paths'].split())
-        bucket=report.setdefault('coverage',{}).setdefault(row['status'],dict(files=0,lines=0))
-        bucket['files']+=1
-        bucket['lines']+=int(row['rust_lines'])
-        path=c.rust/row['rust_path']
-        assert path.read_bytes().count(b'\n')==int(row['rust_lines']),path
-        if row['kind']=='test': assert row['status']=='replayed'
+    import ledger
+    ledger.collect(c,here,report)
     report['group']='storage'
-    report['coverage_sha256']=hashlib.sha256((here/'coverage.csv').read_bytes()).hexdigest()
     report['scope']='Storage rows only. Other groups participate through the combined overlay.'
     (c.work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     print('passed',r3['overlay'],'bindings',len(r3['skipped_calls']))

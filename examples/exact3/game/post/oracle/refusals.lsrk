@@ -1,0 +1,55 @@
+// Exercise private ABI refusal and retry on the same destination.
+pub fn test_gp_pack_limits() -> bool:
+	var dst: FixedArray[u8,272]=fixed_new()
+	var modes: FixedArray[u32,9]=fixed_new()
+	var words: FixedArray[u32,32]=fixed_new()
+	let full=words.as_slice()
+	let fields=modes.as_slice().take(8)
+	dst[0]=42
+	if gp_pack(before: full,now: full,modes: modes.as_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	if gp_pack(before: full.take(31),now: full,modes: fields,edit dst: dst.as_mut_slice())!=2: return false
+	if gp_pack(before: full,now: full.take(31),modes: fields,edit dst: dst.as_mut_slice())!=3: return false
+	if gp_pack(before: full,now: full,modes: fields,edit dst: dst.as_mut_slice().take_mut(271))!=4: return false
+	if dst[0]!=42: return false
+	if gp_pack(before: full,now: full,modes: fields,edit dst: dst.as_mut_slice())!=0: return false
+	return dst[0]==0
+
+pub fn test_gp_preset_limits() -> bool:
+	var dst: FixedArray[u32,27]=fixed_new()
+	var v: FixedArray[u32,9]=fixed_new()
+	var ids: FixedArray[u32,6]=fixed_new()
+	dst[0]=42
+	if gp_preset(mode: 4,exposure: 0,edit dst: dst.as_mut_slice()): return false
+	if gp_preset(mode: 3,exposure: 0,edit dst: dst.as_mut_slice().take_mut(26)): return false
+	if gp_edit(effect: 8,value: v.as_slice().take(8),edit dst: dst.as_mut_slice()): return false
+	if gp_edit(effect: 1,value: v.as_slice(),edit dst: dst.as_mut_slice()): return false
+	if gp_contact(at: 1,value: v.as_slice(),edit dst: dst.as_mut_slice()): return false
+	if gp_contact(at: 9,value: v.as_slice().take(0),edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=42: return false
+	if not gp_preset(mode: 3,exposure: 0,edit dst: dst.as_mut_slice()): return false
+	if not gp_edit(effect: 8,value: v.as_slice(),edit dst: dst.as_mut_slice()): return false
+	if gp_apply(flags: dst[26],strength: 1.0,builtins: false,edit dst: ids.as_mut_slice().take_mut(5))!=0: return false
+	if gp_apply(flags: dst[26],strength: 1.0,builtins: false,edit dst: ids.as_mut_slice())!=6: return false
+	if ids[0]!=6 or ids[1]!=8 or ids[2]!=1 or ids[3]!=7 or ids[4]!=2 or ids[5]!=0: return false
+	return gp_apply(flags: 7,strength: 0.0,builtins: true,edit dst: ids.as_mut_slice())==2
+
+pub fn test_gp_step_limits() -> bool:
+	var dst: FixedArray[u32,10]=fixed_new()
+	if gp_step(effect: 7,index: 0,source: 3,edit dst: dst.as_mut_slice()): return false
+	if gp_step(effect: 7,index: 0,source: 2,edit dst: dst.as_mut_slice().take_mut(9)): return false
+	if not gp_step(effect: 7,index: 0,source: 2,edit dst: dst.as_mut_slice()): return false
+	if gp_expand(source: 3,width: 1,height: 1,level: 0,shift: 0,linear: true,scratch: false,edit plan: dst.as_mut_slice())!=3: return false
+	if gp_expand(source: 2,width: 1,height: 1,level: 0,shift: 32,linear: true,scratch: true,edit plan: dst.as_mut_slice())!=4: return false
+	return gp_expand(source: 2,width: 1,height: 1,level: 1,shift: 0,linear: true,scratch: true,edit plan: dst.as_mut_slice())==0
+
+pub fn test_gp_parameter_limits() -> bool:
+	var dst: FixedArray[u32,32]=fixed_new()
+	var words: FixedArray[u32,25]=fixed_new()
+	var rgb: FixedArray[f32,3]=fixed_new()
+	if gp_parameter(kind: 5,a: 0,b: 0,c: 0,d: 0,edit slot: dst.as_mut_slice()): return false
+	if gp_parameter(kind: 4,a: 0,b: 0,c: 0,d: 0,edit slot: dst.as_mut_slice().take_mut(3)): return false
+	if gp_encode(id: 4,words: words.as_slice().take(24),edit slots: dst.as_mut_slice())!=0: return false
+	if gp_encode(id: 4,words: words.as_slice(),edit slots: dst.as_mut_slice().take_mut(27))!=0: return false
+	if gp_encode(id: 9,words: words.as_slice(),edit slots: dst.as_mut_slice())!=0: return false
+	if gp_register(multi: false,lit: false,timed: true,seed: true,copied: true,edit r: dst.as_mut_slice().take_mut(4)): return false
+	return not gp_agx(exposure: 0.0,contrast: 1.0,saturation: 1.0,red: 0.0,green: 0.0,blue: 0.0,edit dst: rgb.as_mut_slice().take_mut(2))

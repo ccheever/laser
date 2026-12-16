@@ -76,22 +76,31 @@ fn cs_source_margins(src: Slice[u8], tokens, side: Slice[u32], edit lines: Slice
 
 // The side log uses token pairs. Emit sorted name keys and expression
 // extents in nonzero occurrence order, including an empty source entry.
-fn cs_source_maps(margins: u32, tokens: Slice[u32], side: Slice[u32], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit stack: Slice[u32], empty, source_id: u32) -> u32:
+fn cs_source_maps(vnext, margins: u32, tokens: Slice[u32], side: Slice[u32], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit stack: Slice[u32], empty, source_id: u32) -> u32:
   var payload: FixedArray[u64,7]=fixed_new()
   for i in 0..<4: payload[i]=as_u64(empty)
   if margins!=CS_NONE: payload[3]=as_u64(margins)
   payload[5]=4294967295
-  payload[6]=4294967295
+  payload[6]=as_u64(vnext)
   let logs=x.logs
   if logs>stack.len: return CS_NONE
-  var writes: u32=0
-  for i in 0..<logs:
-    if side[4*i]!=9: continue
-    stack[writes]=side[4*i+1]
-    writes+=1
-  if writes!=0:
-    let pairs=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(writes))
-    let tables=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 60, tag: 0, n: 3, a: empty, b: pairs, c: empty, d: 0, e: 0, g: 0)
+  var collections: FixedArray[u32,3]=fixed_new()
+  var present=false
+  for i in 0..<3:
+    var count: u32=0
+    var tag=10
+    if i==1: tag=9
+    if i==2: tag=11
+    for j in 0..<logs:
+      if side[4*j]!=tag: continue
+      stack[count]=side[4*j+1]
+      count+=1
+    collections[i]=empty
+    if count!=0:
+      present=true
+      collections[i]=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(count))
+  if present:
+    let tables=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 60, tag: 0, n: 3, a: collections[0], b: collections[1], c: collections[2], d: 0, e: 0, g: 0)
     if tables==CS_NONE: return CS_NONE
     payload[5]=as_u64(tables)
   for group in 0..<4:
@@ -124,9 +133,13 @@ fn cs_source_maps(margins: u32, tokens: Slice[u32], side: Slice[u32], edit x: Cs
   x.tree=t
   return result
 
-fn cs_source_seal(margins: u32, tokens: Slice[u32], side: Slice[u32], edit items: Arena[CsSourceItem], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit stack: Slice[u32], source_id: u32) -> u32:
+fn cs_source_seal(buf: Slice[u8], margins: u32, tokens: Slice[u32], side: Slice[u32], edit items: Arena[CsSourceItem], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit stack: Slice[u32], source_id: u32) -> u32:
   let empty=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(0))
-  let names=cs_source_maps(margins:, tokens:, side:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit stack:, empty:, source_id:)
+  if x.status!=0: return CS_NONE
+  if not cs_source_holes(tokens:, side:, edit items:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:): return cs_ex_full(edit x:)
+  let vnext=cs_source_vnext(buf:, edit items:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit stack:, empty:)
+  if x.status!=0: return CS_NONE
+  let names=cs_source_maps(vnext:, margins:, tokens:, side:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit stack:, empty:, source_id:)
   if names==CS_NONE or items.len>stack.len: return CS_NONE
   var fields: FixedArray[u64,29]=fixed_new()
   fields[0]=as_u64(names)
@@ -188,12 +201,30 @@ fn cs_source_resolve(src: Slice[u8], edit lines: Slice[u32], tokens, side: Slice
     if id==CS_NONE: return 2
     prior[count]=id
     count+=1
-  let errors=cs_source_calls(tokens:, text:, side:, keys: decl.take(size), methods: true, begin: count, edit x:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:)
+  var errors=cs_source_calls(tokens:, text:, side:, keys: decl.take(size), methods: true, begin: count, edit x:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:)
   if errors==CS_NONE: return 2
+  var components: u32=0
+  var properties: u32=0
+  for i in 0..<items.len:
+    let item=items.at(i)
+    if item.field==26: components+=1
+    if item.field==24: properties+=1
+  let check=cs_p_property_errors(components:, properties:, edit message: msg)
+  if check.status!=0: return 2
+  if check.value!=0:
+    for i in 0..<items.len:
+      let item=items.at(i)
+      if item.field!=24: continue
+      if errors==prior.len: return 2
+      let at=cs_ex_token_span(tokens:, i: item.head)
+      let id=cs_source_error(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, table: b"syntax-property-component\x00", code: 0, message: msg.take(check.value), at:)
+      if id==CS_NONE: return 2
+      prior[errors]=id
+      errors+=1
   if errors!=0: return cs_source_lengths(x:, edit lengths:, root: CS_NONE, errors:)
   let margins=cs_source_margins(src:, tokens:, side:, edit lines:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit msg:)
   if x.status!=0: return 2
-  let root=cs_source_seal(margins:, tokens:, side:, edit items:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit stack:, source_id:)
+  let root=cs_source_seal(buf:, margins:, tokens:, side:, edit items:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit stack:, source_id:)
   return cs_source_lengths(x:, edit lengths:, root:, errors: 0)
 
 const CS_SOURCE_EX: Slice[u8]=b"syntax-duplicate-declaration\x00syntax-expression-depth\x00syntax-id-carrier\x00syntax-enum-match\x00syntax-slashdash-placement\x00syntax-refused-idiom\x00syntax-expected-expression\x00syntax-legacy-boolean-op\x00syntax-keyword-as-value\x00syntax-method-call\x00syntax-callback-view\x00syntax-named-argument\x00syntax-record-field-colon\x00syntax-record-empty-update\x00syntax-empty-block\x00contract-match-arms\x00syntax-unterminated-template-expr\x00syntax-template-expr\x00syntax-unit-mismatch\x00syntax-enum-variant\x00syntax-enum-empty\x00syntax-media-unsupported\x00syntax-legacy-brace-block\x00syntax-nested-optional\x00syntax-refinement-range\x00syntax-enum\x00syntax-no-two-way-binding\x00syntax-no-out-member\x00syntax-duplicate-attr\x00"
@@ -233,6 +264,8 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
   var p=cs_p_init(count)
   p.source=src.len
   var timelines: u32=0
+  var theme=CS_NONE
+  var app=CS_NONE
   var routes=false
   var events: FixedArray[u32,1]=fixed_new()
   while p.pos<count:
@@ -279,11 +312,53 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
         if result==CS_NONE:
           return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
         if not discard: routes=true
-      else if op==CS_D_STYLE:
-        slot=7
-        result=cs_source_style(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
+      else if op==CS_D_COLLECTION:
+        result=cs_source_collection(edit p:, tokens:, text:, discard:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit a: decl, edit msg:)
         if result==CS_NONE:
           return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+      else if op==CS_D_ASSERT:
+        slot=CS_SOURCE_ASSERT
+        result=cs_source_assert(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
+        if result==CS_NONE:
+          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+      else if op==CS_D_API:
+        result=cs_source_api(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit lines:, edit msg:, edit items:, discard:)
+        if result==CS_NONE:
+          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+      else if op==CS_D_APP:
+        slot=CS_SOURCE_APP
+        result=cs_source_app(first: app, discard:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
+        if result==CS_NONE:
+          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+        if not discard: app=head
+      else if op==CS_D_PREVIEW:
+        slot=CS_SOURCE_PREVIEW
+        result=cs_source_preview(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
+        if result==CS_NONE:
+          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+      else if op==CS_D_DATA:
+        slot=CS_SOURCE_DATA
+        result=cs_source_data(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
+        if result==CS_NONE:
+          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+      else if op==CS_D_STYLE:
+        slot=7
+        result=cs_source_style(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:, edit q: lines)
+        if result==CS_NONE:
+          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+      else if op==CS_D_COLOR_PROFILE:
+        slot=14
+        result=cs_source_profile(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
+        if result==CS_NONE:
+          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+      else if op==CS_D_THEME:
+        slot=15
+        var first=theme
+        if discard: first=CS_NONE
+        result=cs_source_theme(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:, prior: first)
+        if result==CS_NONE:
+          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+        if not discard: theme=head
       else if op==CS_D_KEYFRAMES:
         slot=12
         result=cs_source_keyframes(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit values: lines, edit msg:)
@@ -315,11 +390,22 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
         result=cs_source_function(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:, edit decl:)
         if result==CS_NONE:
           return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
-      else if op==CS_D_COMPONENT:
-        slot=26
-        result=cs_source_component(edit decl:, edit q: lines, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:)
+      else if op==CS_D_PROPERTY:
+        slot=24
+        result=cs_source_property(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:, edit a: decl, edit q: lines)
         if result==CS_NONE:
           return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+      else if op==CS_D_COMPONENT:
+        slot=26
+        var chrome=CS_NONE
+        var slots=CS_NONE
+        result=cs_source_component(edit items:, disabled: discard, edit chrome:, edit slots:, edit decl:, edit q: lines, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:)
+        if result==CS_NONE:
+          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+        if not discard and slots!=CS_NONE:
+          if not items.push(CsSourceItem(field: CS_SOURCE_NAMED_SLOTS, row: slots, head:)): return 2
+        if not discard and chrome!=CS_NONE:
+          if not items.push(CsSourceItem(field: CS_SOURCE_CHROME, row: chrome, head:)): return 2
       else if op==CS_D_FONT or op==CS_D_SOUND or op==CS_D_TEST or op==CS_D_LAUNCH:
         var step: u32=1
         slot=23
@@ -340,7 +426,7 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
           child=CsResult(status: CS_P_DECLARATION, value: p.pos)
       else:
         return 4
-      if child.status==0 and not discard and (slot==12 or slot==21 or slot==25 or slot==26):
+      if child.status==0 and not discard and (slot==CS_SOURCE_DATA or slot==12 or slot==14 or slot==21 or slot==25 or slot==26):
         n=cs_source_repeated(edit items:, tokens:, rows:, cells:, ranges:, buf:, field: slot, result:, edit msg:)
         if n!=0: child=CsResult(status: CS_P_DUPLICATE, value: head)
     if child.status!=0:
@@ -365,7 +451,8 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
       p.pos=end
       x=cs_source_discard(before:, after: x, edit side:)
       continue
-    if slot==7 or slot==12 or slot==13 or (slot==2 and decl[2]!=0):
+    if op==CS_D_COLLECTION or op==CS_D_API: continue
+    if slot==CS_SOURCE_APP or slot==CS_SOURCE_DATA or slot==7 or slot==12 or slot==13 or (slot==2 and decl[2]!=0):
       var name=head+1
       if slot==2: name=decl[3]
       if not cs_ex_log(edit x:, edit side:, kind: 2, a: head, b: name, c: 0): return 2

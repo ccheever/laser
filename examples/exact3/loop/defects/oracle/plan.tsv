@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+plan.lsrk	14	1	not	(removed)	refused	8	if not lo_defects_valid(text:,span:args[i]): return LO_DEFECTS_ABSENT
+plan.lsrk	14	1	not lo_defects_valid(text:,span:args[i])	true	refused	8	if not lo_defects_valid(text:,span:args[i]): return LO_DEFECTS_ABSENT
+plan.lsrk	32	1	or	and	refused	8	if options[slot]!=LO_DEFECTS_NONE or lo_defects_starts(s:value,prefix:b"--"):
+plan.lsrk	58	1	j==6 and rows[at+j]==LO_DEFECTS_ABSENT	false	refused	8	if j==6 and rows[at+j]==LO_DEFECTS_ABSENT: continue
+plan.lsrk	62	1	not	(removed)	refused	8	if not lo_defects_same(text:,a:id,b:rows[at]): continue
+plan.lsrk	63	1	rows[at+6]!=LO_DEFECTS_ABSENT	true	refused	7	else if rows[at+6]!=LO_DEFECTS_ABSENT: continue
+plan.lsrk	74	1	first!=n	true	refused	8	if first!=n: continue
+plan.lsrk	77	1	!=	==	refused	9	if lo_catalog_compare(text:,a:lo_catalog_span(rows[prev*7+3]),b:lo_catalog_span(name))!=2: break
+plan.lsrk	114	1	candidates==0	true	refused	8	if candidates==0: return 0
+plan.lsrk	123	1	>=	>	refused	8	if limits[ix+1]>=1000000000: return 2

@@ -10,7 +10,7 @@ syntax_errors	payload	contract/syntax/src/parser.rs,contract/syntax/src/parser/b
 migration_edits	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs,contract/syntax/src/parser/migration.rs	2157	published
 child_results	payload	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	published
 block_item	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	published
-statement_parser	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	partial
+statement_parser	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	adopted
 discarding	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	published
 pending_calls	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	published
 hidden_declarations	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	published
@@ -35,3 +35,5 @@ types_expansion	callback	contract/types/src/lib.rs	1497	partial
 analyze_expanded	object	contract/analyze/src/rereads.rs,contract/analyze/src/suggestions.rs	900	partial
 analyze_module	payload	contract/analyze/src/suggestions.rs	232	published
 expansion_rows	payload	contract/syntax/src/inline.rs,contract/syntax/src/inline/owned.rs,contract/syntax/src/inline/routes.rs,contract/syntax/src/inline/use_node.rs,contract/syntax/src/inline/vnext.rs,contract/syntax/src/inline/tests.rs	5479	published
+lower_expand_calls	callback	contract/lower/src/anatomy.rs,contract/lower/src/anatomy/library.rs,contract/lower/src/anatomy/platform.rs,contract/lower/src/anatomy/slot.rs,contract/lower/src/components.rs,contract/lower/src/components_frames.rs,contract/lower/src/params/rewrite.rs,contract/lower/src/sharing.rs,contract/lower/src/theme/retained.rs,contract/lower/src/theme/scan.rs,contract/lower/src/var_tokens.rs	9563	partial
+lower_guard_root_resources	callback	contract/lower/src/routes.rs	1327	published

@@ -10,16 +10,16 @@
         "cwd": "$WORK",
         "name": "native",
         "exit": 0,
-        "approved": 759,
-        "residual": 478
+        "approved": 814,
+        "residual": 480
       },
       {
         "command": "$LASER build driver.lsrk --release --lean --target=wasm32 -o driver.wasm",
         "cwd": "$WORK",
         "name": "wasm",
         "exit": 0,
-        "approved": 759,
-        "residual": 478
+        "approved": 814,
+        "residual": 480
       }
     ],
     "2": [
@@ -46,7 +46,7 @@
         "cwd": "$WORK",
         "name": "test",
         "exit": 0,
-        "passed": 82,
+        "passed": 88,
         "vectors": 60,
         "arms": [
           "native-o3",
@@ -59,15 +59,15 @@
         "cwd": "$WORK",
         "name": "build_tests",
         "exit": 0,
-        "approved": 1544,
-        "residual": 561
+        "approved": 1788,
+        "residual": 572
       },
       {
         "command": "node $DRIVER/oracle/wasm.js",
         "cwd": "$WORK",
         "name": "wasm_tests",
         "exit": 0,
-        "passed": 82
+        "passed": 88
       },
       {
         "command": "rustc @generated.args",
@@ -155,7 +155,8 @@
             "source": "if end<0: return -1"
           }
         ],
-        "exit": 1
+        "exit": 1,
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "kmutate_sequence",
@@ -179,9 +180,11 @@
         "seeded": 40,
         "refused": 40,
         "survivors": [],
-        "exit": 0
+        "exit": 0,
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "name": "kmutate_testing",
         "command": [
           "kmutate",
@@ -194,18 +197,21 @@
           "2",
           "--seed",
           "1",
-          "--run",
+          "--fast",
           "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat pre testing.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat pre testing.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js && \"$LASER\" test replay.lsrk --native-timeout-ms 3600000",
           "--out",
           "$WORK/testing-mutations.tsv"
         ],
-        "sha256": "c24d6f05326f25b2bf560582aed1da4b4264864ab50fc73fda507bad1f1dcb54",
+        "sha256": "c7683d40b9f4485559ca2129457ef78b92f8c0cb1d43b7136e764695f019b669",
         "seeded": 40,
         "refused": 40,
         "survivors": [],
         "exit": 0
       },
       {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "name": "kmutate_properties",
         "command": [
           "kmutate",
@@ -218,18 +224,21 @@
           "2",
           "--seed",
           "1",
-          "--run",
+          "--fast",
           "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat pre properties.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat pre properties.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js && \"$LASER\" test replay.lsrk --native-timeout-ms 3600000",
           "--out",
           "$WORK/properties-mutations.tsv"
         ],
-        "sha256": "7785e6d7cd439c45a27aacf643b087c66dd7424dafcf76d432fbaacf33f8ad4f",
+        "sha256": "3f6aeb393462701b8c6f37e0de0a8ed81ff43473051b9f5d623eccda87485c2a",
         "seeded": 40,
         "refused": 40,
         "survivors": [],
         "exit": 0
       },
       {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "name": "kmutate_compile",
         "command": [
           "kmutate",
@@ -242,43 +251,25 @@
           "2",
           "--seed",
           "1",
-          "--run",
+          "--fast",
           "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat pre compile.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat pre compile.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js && \"$LASER\" test replay.lsrk --native-timeout-ms 3600000",
           "--out",
           "$WORK/compile-mutations.tsv"
         ],
-        "sha256": "020d3d39a1934331d2e21c2ee6d988d23f8d2472f44b405f8dfd4a65b44ef6c2",
+        "sha256": "423288a466675929b60f06d339f24a6694a1f1081cbfd7e8deac40c20c7404c7",
         "seeded": 40,
-        "refused": 37,
+        "refused": 39,
         "survivors": [
           {
             "file": "compile.lsrk",
-            "line": "7",
+            "line": "129",
             "class": "1",
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "0",
-            "source": "return cli_compile_begin(kind: 1, path:, source: 4294967295, mapped: false)"
-          },
-          {
-            "file": "compile.lsrk",
-            "line": "15",
-            "class": "1",
-            "was": "false",
-            "became": "true",
-            "result": "SURVIVED",
-            "seconds": "0",
-            "source": "return cli_compile_begin(kind: 2, path:, source:, mapped: false)"
-          },
-          {
-            "file": "compile.lsrk",
-            "line": "97",
-            "class": "1",
-            "was": "false",
-            "became": "true",
-            "result": "SURVIVED",
-            "seconds": "0",
+            "seconds": "3",
             "source": "var turn=cli_compile_path_all_warned(path: 0, mapped: false)"
           }
         ],
@@ -306,7 +297,8 @@
         "seeded": 40,
         "refused": 40,
         "survivors": [],
-        "exit": 0
+        "exit": 0,
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "kmutate_shape",
@@ -330,7 +322,8 @@
         "seeded": 40,
         "refused": 40,
         "survivors": [],
-        "exit": 0
+        "exit": 0,
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "kmutate_bake",
@@ -354,7 +347,8 @@
         "seeded": 40,
         "refused": 40,
         "survivors": [],
-        "exit": 0
+        "exit": 0,
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "kmutate_display",
@@ -378,7 +372,8 @@
         "seeded": 40,
         "refused": 40,
         "survivors": [],
-        "exit": 0
+        "exit": 0,
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "kmutate_profiles",
@@ -402,7 +397,8 @@
         "seeded": 40,
         "refused": 40,
         "survivors": [],
-        "exit": 0
+        "exit": 0,
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       }
     ],
     "3": [
@@ -535,7 +531,7 @@
         ],
         "stack_abort": true,
         "output": [
-          "contract/cli/tests/compile_cost.rs:87:23:\ncalled `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33887035 instructions exceed 33762858; reduce compile work\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "contract/cli/tests/compile_cost.rs:87:23:\ncalled `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33927804 instructions exceed 33762858; reduce compile work\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
           "contract/cli/tests/llp1248_wave1.rs:29:37:\nformat_slate failed on $WORK/tree/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline`, `color-profile`, `theme`, `fn`, `source`, `use`, `component`, or `members`, found `module`\nnote: run with `R",
           "contract/cli/tests/pages.rs:317:5:\nassertion `left == right` failed\n  left: \"5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a\"\n right: \"394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
           "contract/cli/tests/ported.rs:159:5:\n[\n    \"$WORK/tree/contract/cli/../../apps/forma-starter/app.contract: the omission records differ\",\n    \"$WORK/tree/contract/cli/../../apps/frame/app.contract: the plan bytes differ\",\n]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
@@ -683,7 +679,7 @@
         ],
         "stack_abort": true,
         "output": [
-          "contract/cli/tests/compile_cost.rs:87:23:\ncalled `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33878604 instructions exceed 33762858; reduce compile work\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "contract/cli/tests/compile_cost.rs:87:23:\ncalled `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33776036 instructions exceed 33762858; reduce compile work\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
           "contract/cli/tests/llp1248_wave1.rs:29:37:\nformat_slate failed on $WORK/tree/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline`, `color-profile`, `theme`, `fn`, `source`, `use`, `component`, or `members`, found `module`\nnote: run with `R",
           "contract/cli/tests/pages.rs:317:5:\nassertion `left == right` failed\n  left: \"5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a\"\n right: \"394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
           "contract/cli/tests/ported.rs:159:5:\n[\n    \"$WORK/tree/contract/cli/../../apps/forma-starter/app.contract: the omission records differ\",\n    \"$WORK/tree/contract/cli/../../apps/frame/app.contract: the plan bytes differ\",\n]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
@@ -720,7 +716,7 @@
         "cwd": "$WORK",
         "name": "controls",
         "exit": 0,
-        "returns": 35,
+        "returns": 36,
         "refused": [
           "cli_bake_with_warnings",
           "cli_check",
@@ -736,6 +732,7 @@
           "cli_compile_warned",
           "cli_driver_compile",
           "cli_driver_fix_pass",
+          "cli_driver_path",
           "cli_driver_shapes",
           "cli_driver_trap",
           "cli_driver_unresolved",
@@ -750,15 +747,57 @@
           "cli_properties",
           "cli_rerun_if_changed",
           "cli_root_props",
-          "cli_snapshot_diagnostic",
+          "cli_snapshot_batch",
           "cli_standalone_root",
-          "cli_tests",
+          "cli_tests_batch",
           "cli_warning_rank",
           "cli_web_only",
           "cli_web_only_line",
           "cli_web_only_said"
         ],
-        "missed": []
+        "missed": [],
+        "entries": 39,
+        "originals_refused": [
+          "lib.format_compile_errors",
+          "lib.compile",
+          "lib.compile_at_tier",
+          "lib.compile_inline",
+          "lib.compile_warned",
+          "lib.compile_terminal",
+          "lib.compile_path_in",
+          "lib.compile_path_mapped_in",
+          "lib.compile_path_for_verification_in",
+          "lib.compile_path_source",
+          "lib.compile_path_all_in",
+          "lib.compile_path_all_inline",
+          "lib.compile_path_source_all",
+          "lib.compile_path_source_mapped",
+          "lib.fix_uses",
+          "lib.rerun_if_changed",
+          "lib.compile_web_source_captured",
+          "lib.compile_path_all_warned_in",
+          "lib.warning_rank",
+          "lib.web_only",
+          "lib.information",
+          "lib.web_only_said",
+          "lib.web_only_line",
+          "lib.bake_with_warnings",
+          "lib.check",
+          "lib.first_frame",
+          "lib.check_plan_target",
+          "lib.is_warning",
+          "lib.fmt",
+          "testing.compile_snapshot",
+          "testing.compile_snapshot_at",
+          "properties.properties",
+          "properties.check_properties_path",
+          "properties.check_suggestions_path",
+          "properties.load_program",
+          "properties.load_program_for_verification",
+          "properties.tests",
+          "properties.standalone_root",
+          "properties.enclosing_app"
+        ]
       }
     ]
   },

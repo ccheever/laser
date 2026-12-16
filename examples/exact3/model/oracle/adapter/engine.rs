@@ -96,8 +96,7 @@ impl Model<Fixture> {
             };
             if code >> 32 == 1 {
                 let n = self.live.len();
-                assert!(n < 8_388_608, "session loan limit");
-                self.live.resize(n * 2, 0);
+                self.live.resize(grow_loan(n), 0);
                 continue;
             }
             assert_eq!(code >> 32, 0, "session mode {mode} {data}");

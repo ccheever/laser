@@ -1,0 +1,34 @@
+pub fn ks_diagnostic_arguments(kind: u32,text: Slice[u8],a,b: u32,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if not num_utf8(text): return 0xffffffffffffffff
+	if kind==0: return ks_roles_unbound_message(file: text,line: a,column: b,debug: false,edit dst:)
+	if kind==1:
+		var p=num_bytes(edit dst:,pos: 0,s: b"exact: the wide colour table is full (")
+		p=num_unsigned(edit dst:,pos: p,v: as_u64(KS_WIDE_CAP))
+		p=num_bytes(edit dst:,pos: p,s: b" colours held); ")
+		p=num_bytes(edit dst:,pos: p,s: text)
+		return num_bytes(edit dst:,pos: p,s: b" refused, and the row keeps its value (LLP 1121 stage 4)")
+	if kind==2 and a<=65535:
+		var p=num_bytes(edit dst:,pos: 0,s: b"exact: wide colour 0x")
+		for i in 0..<4:
+			p=num_byte(edit dst:,pos: p,c: ks_wire_hex((a>>(12-4*i))&15))
+		return num_bytes(edit dst:,pos: p,s: b" read after its slot was reclaimed: a holder its mark missed (LLP 1121 stage 4)")
+	if kind==3: return num_bytes(edit dst:,pos: 0,s: text)
+	return 0xffffffffffffffff
+
+pub fn ks_diagnostic_start() -> KsRequest:
+	return KsRequest(op: 0,key: 0,first: 0,count: 0)
+
+// The message has already been rendered into the caller's buffer.
+// Keep the lock from the first write through the newline. No host
+// callback makes a retry, abort or unlock decision.
+pub fn ks_diagnostic_stderr(text: Slice[u8],previous: KsRequest,completion,written: u32) -> KsRequest:
+	facets fuel
+	var req=ks_lib_diagnostic(text:,op: previous.op,offset: previous.first,completion:,written:)
+	if req.op==6:
+		req=ks_lib_diagnostic(text:,op: 7,offset: 0,completion: 0,written: 0)
+	if req.op==8 or req.op==9:
+		var status: u32=0
+		if req.op==9: status=2
+		return ks_lib_diagnostic(text:,op: 6,offset: 0,completion: status,written: 0)
+	return req

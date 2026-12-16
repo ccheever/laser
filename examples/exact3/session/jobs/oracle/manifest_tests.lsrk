@@ -1,0 +1,14 @@
+pub fn test_ses_jobs_manifest() -> bool:
+	var dst: FixedArray[u8,9]=fixed_new()
+	if ses_jobs_manifest(src: b"  \"abc\"",exists: false,edit dst: dst.as_mut_slice())!= -1: return false
+	if ses_jobs_manifest(src: b"",exists: false,edit dst: dst.as_mut_slice())!= -1: return false
+	if ses_jobs_manifest(src: b"{}",exists: true,edit dst: dst.as_mut_slice().take_mut(8))!= -2: return false
+	if ses_jobs_manifest(src: b"{\"forma\":\"x\"}!",exists: true,edit dst: dst.as_mut_slice())!=9 or not dst.as_slice().eq_at(0,b"app.forma"): return false
+	if ses_jobs_manifest(src: b"{\"forma\":\"x\",\"forma\":null}",exists: false,edit dst: dst.as_mut_slice())!= -1: return false
+	if ses_jobs_manifest(src: b"{\"forma\":{},\"fo\\u0072ma\":\"xy\",\"n\":{\"forma\":\"z\"}}",exists: false,edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"xy"): return false
+	if ses_jobs_manifest(src: b"{\"forma\":\"xy\"}",exists: true,edit dst: dst.as_mut_slice().take_mut(1))!= -2: return false
+	if ses_jobs_manifest(src: b"{\"forma\":\"\"}",exists: false,edit dst: dst.as_mut_slice())!=0: return false
+	if ses_jobs_manifest(src: b"{\"forma\":\"abc\",\"formaa\":\"b\"}",exists: false,edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,b"abc"): return false
+	if ses_jobs_manifest(src: b"{\"forma\":\"abc\",\"forma\":{}}",exists: true,edit dst: dst.as_mut_slice())!=9: return false
+	if ses_jobs_manifest(src: b"{\"forma\":\"abc\",\"x\":[",exists: false,edit dst: dst.as_mut_slice())!= -1: return false
+	return ses_jobs_manifest(src: b"{\"forma\":\"\\u03b2\"}",exists: false,edit dst: dst.as_mut_slice().take_mut(2))==2 and dst.as_slice().eq_at(0,b"\xce\xb2")

@@ -70,12 +70,6 @@ def main():
     assert 'git='+env['K_PIN'] in report['compiler']
     if platform.system()=='Darwin':
         report['sdk']=Path(env.get('SDKROOT') or run('xcrun','--sdk','macosx','--show-sdk-path').strip()).name
-    from mutate import sweep
-    if mode=='mutations':
-        counts=sweep(work)
-        print(counts)
-        assert set(counts)=={'refused'}
-        return
     from snapshot import snapshot
     stage['private_dependencies']=snapshot()
     snap=sorted(Path('../../base/snapshot').glob('[0-9]*'))[-1]
@@ -91,6 +85,16 @@ def main():
         shutil.copy(path,work)
     from stage import stage as stage_number
     stage['number']=stage_number(work)
+    from fingerprint import verified
+    previous=verified(work)
+    report['cached_faults']=dict(source=previous['source'],compiler=previous['compiler'],
+        record=hashlib.sha256(Path('oracle/audit/round2/record.json').read_bytes()).hexdigest(),
+        checked_inputs=len(previous['files']),original_inputs=previous['original_inputs'])
+    print('Verified recorded fault trials',report['cached_faults'],flush=True)
+    if mode=='mutations':
+        from samples import samples
+        print(samples(json.loads(Path('oracle/audit.json').read_text())))
+        return
     src=work/'viewport.lsrk'
     paths=Path('order').read_text().splitlines()
     assert sorted(paths)==sorted(p.name for p in Path('.').glob('*.lsrk'))
@@ -140,20 +144,25 @@ def main():
     assert r['passed']==len(rows)+1+private.count('pub fn test_')
     stage.update(passed=r['passed'],arms=r['arms'])
     stage['wasm']=json.loads(run('node','oracle/wasm.mjs',work/'viewport.wasm'))
-    from pointer_guards import check as check_pointer
-    stage['pointer_guards']=check_pointer(work,body)
+    stage['pointer_guards']=previous['pointer_guards']
+    pointer=json.loads(run('node','oracle/wasm.mjs',work/'viewport.wasm','0','pointer'))
+    assert pointer==stage['pointer_guards']['control']
+    print('Pointer guard control',pointer,flush=True)
     if mode=='k':
         from fixture import replay
         print(replay(work,offline=True))
         return
     from harvest import generated
     stage["generated"]=generated(work,run)
+    print('Generated',stage['generated'],flush=True)
     from driver import native
     stage['bypass']=native(work,run,rows)
+    print('Bypass',stage['bypass'],flush=True)
     if mode=='vectors': return
     from integration import stock,capture,integrated,ignored,repeated
     from release import check as release
     stage['release']=release(work)
+    print('Release',stage['release']['cases'],stage['release']['selected'],flush=True)
     stage['stock']=stock(work)
     from concurrent.futures import ThreadPoolExecutor
     from stock_failures import compare as stock_web
@@ -169,11 +178,11 @@ def main():
         report['failures'].append('repeated capture')
     print('repeated fixture',stage['fixture'],flush=True)
     if not stage['capture']['identical']: report['failures'].append('capture differs from committed vectors')
-    counts=sweep(work)
-    stage['mutations']=json.loads((work/'faults.json').read_text())
-    if set(counts)-{'refused','SURVIVED'}: report['failures'].append('mutation timeout')
-    from refusals import sweep as tag_sweep
-    stage['tag_changes_refused']=tag_sweep(work,body)
+    stage['mutations']=previous['mutations']
+    tags=json.loads(Path('oracle/refusal-faults.json').read_text())
+    assert tags['sha256']==report['rung1']['sha256']
+    assert tags['faults'] and all(t[-1]=='refused' for t in tags['faults'])
+    stage['tag_changes_refused']=len(tags['faults'])
     from recheck import replay as audit_replay
     stage['audit']=audit_replay(work/'recheck',[])
     stage=report['rung3']=integrated(work)

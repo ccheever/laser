@@ -1,5 +1,5 @@
 file	line	was	became	reason
-list.lsrk	53	section<6	section<=6	Only section 6 differs. gdr_class already returns 0 for section 6 on line 51.
-evolve.lsrk	79	w==GD_NONE	false	gd_evolved checks every saved enum variant against the current enum before gdr_walk starts. gd_variant selects a saved variant or exits. Thus gd_find_field must succeed at this point.
-evolve.lsrk	123	field!=GD_NONE	true	The extra write is a scratch offset for a retired field. Only fields found in the current record can issue a seek. No result or subsequent read depends on that scratch element.
-development.lsrk	56	n<0	n<=0	Only zero differs. A zero byte count skips the entire loop and returns the same zero without touching dst.
+development.lsrk	60	<	<=	Only n=0 differs. The loop has zero iterations and the function returns the same n with no stores.
+list.lsrk	59	<	<=	Section 6 already returned class zero on line 57.
+list.lsrk	97	<	<=	Section 4 takes the category-2 branch. For a section below 4 the earlier ordering guard skips any a.section of 4. Neither occurrence can affect the increment.
+evolve.lsrk	48	or	and	gd_evolved in vendor/shapes.lsrk already checks kind, identity and array length on every mapped node before gdr_walk. Retired subtrees are skipped, so neither OR can see a mismatch.

@@ -2,14 +2,16 @@
 
 The ledger imports the canonical shared owners directly. Please include
 shared/{frames,files,digests,readings,captures,summaries,nodes,visitors,
-clusters,witnesses,session,declarations,html}.lsrk in oracle/check.py
+clusters,witnesses,session,declarations,html,messages}.lsrk in oracle/check.py
 SOURCES next to shared/keys.lsrk. Collecting canonical paths from the
 import graph in integrated_code would also work. aggregate.py already
 collects them. The group cannot name ../shared in join.txt under the
 aggregate path check. Joining a copy from a vendor directory exports
 arena parameters and breaks Wasm. Both local drivers in oracle/inputs.py
 and oracle/connected.py load the missing canonical paths for their own
-builds. There are no private copies of these definitions.
+builds. The isolated join also loads captures/paths.lsrk before
+captures/captures.lsrk. The connected build needs shared/messages.lsrk
+for lc_message_box. There are no private copies of these definitions.
 
 In shared/captures.lsrk change the mode 1 count check from 64 to 32
 and change the 63 and 64 byte test boundaries to 31 and 32. The pinned

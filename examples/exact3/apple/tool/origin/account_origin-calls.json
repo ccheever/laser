@@ -1,0 +1,113 @@
+{
+  "build::account_origin::tests::a_malformed_app_json_reports_its_own_error": [
+    "at_origin_account_message",
+    "at_origin_select_in"
+  ],
+  "build::account_origin::tests::account_origin_refuses_client_id_newline_injection_and_bundled_ibc": [
+    "at_origin_account_message",
+    "at_origin_facts",
+    "at_origin_record",
+    "at_origin_select_in",
+    "at_origin_unsupported",
+    "at_selected",
+    "at_selection_alerts",
+    "at_selection_field_completion",
+    "at_selection_field_handles",
+    "at_selection_field_policy",
+    "at_selection_field_submit",
+    "at_selection_native",
+    "at_selection_separator_keys"
+  ],
+  "build::account_origin::tests::an_account_app_that_signs_in_selects_the_account_unit_with_its_record": [
+    "at_origin_facts",
+    "at_origin_record",
+    "at_origin_select_in",
+    "at_origin_startup",
+    "at_origin_unsupported",
+    "at_selection_alerts",
+    "at_selection_field_completion",
+    "at_selection_field_handles",
+    "at_selection_field_policy",
+    "at_selection_field_submit",
+    "at_selection_native",
+    "at_selection_separator_keys",
+    "at_selection_wire_origin_registry"
+  ],
+  "build::account_origin::tests::an_account_app_using_what_the_account_archive_lacks_is_refused_at_build": [
+    "at_admit_ios_collection",
+    "at_origin_account_message",
+    "at_origin_assets",
+    "at_origin_compile",
+    "at_origin_facts",
+    "at_origin_message",
+    "at_origin_range",
+    "at_origin_record",
+    "at_origin_select_in",
+    "at_origin_unsupported",
+    "at_selection_alerts",
+    "at_selection_field_completion",
+    "at_selection_field_handles",
+    "at_selection_field_policy",
+    "at_selection_field_submit",
+    "at_selection_native",
+    "at_selection_separator_keys"
+  ],
+  "build::account_origin::tests::an_account_app_with_delivery_names_the_account_scene": [],
+  "build::account_origin::tests::an_account_partition_without_a_sign_in_is_refused_at_build": [
+    "at_origin_account_message",
+    "at_origin_compile",
+    "at_origin_select_in"
+  ],
+  "build::account_origin::tests::an_account_product_links_its_own_archive_in_place_of_the_sign_in_archive": [
+    "at_admit_ios_collection",
+    "at_origin_auth_link",
+    "at_origin_compile",
+    "at_origin_facts",
+    "at_origin_publish",
+    "at_origin_range",
+    "at_origin_record",
+    "at_origin_select",
+    "at_origin_select_in",
+    "at_origin_transport",
+    "at_origin_unsupported",
+    "at_origin_view_prefix",
+    "at_selection_alerts",
+    "at_selection_app_drawers_requested",
+    "at_selection_field_completion",
+    "at_selection_field_handles",
+    "at_selection_field_policy",
+    "at_selection_field_submit",
+    "at_selection_native",
+    "at_selection_separator_keys",
+    "at_selection_wire_origin"
+  ],
+  "build::account_origin::tests::an_account_products_simulator_link_carries_its_keychain_entitlements": [
+    "at_origin_entitle",
+    "at_origin_entitlement"
+  ],
+  "build::account_origin::tests::an_identifier_that_is_not_a_bundle_identifier_is_refused_before_the_entitlements": [
+    "at_origin_entitle",
+    "at_origin_entitlement"
+  ],
+  "build::account_origin::tests::every_secret_the_app_keeps_is_granted_once": [
+    "at_origin_record"
+  ],
+  "build::account_origin::tests::hello_notes_and_notebook_carry_no_account_code": [
+    "at_origin_auth_link",
+    "at_origin_select_in",
+    "at_origin_startup"
+  ],
+  "build::account_origin::tests::seeded_account_selection_ignoring_the_archive_is_refused": [
+    "at_origin_facts",
+    "at_origin_lacking",
+    "at_origin_unsupported",
+    "at_selection_alerts",
+    "at_selection_field_completion",
+    "at_selection_field_handles",
+    "at_selection_field_policy",
+    "at_selection_field_submit",
+    "at_selection_native",
+    "at_selection_separator_keys"
+  ],
+  "build::account_origin::tests::seeded_missing_auth_manifest_for_account_origin_is_refused": []
+}

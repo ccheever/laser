@@ -1,3 +1,8 @@
+from "meter.lsrk" import GsWorkBank, GsPresentWork, gs_meter_open, gs_meter_add, gs_meter_reset, gs_meter_present
+from "versions.lsrk" import GsColumnPage, GsColumnValue
+from "fetch.lsrk" import GsFetchTerm, gs_fetch_collect
+from "loan.lsrk" import GsRowLoan, gs_loan_open, gs_loan_find
+from "effective.lsrk" import GsMarkWindow, GsMarkVisits, GsEffectiveWord, gs_marks_sparse, gs_marks_probe, gs_marks_merge, gs_marks_next
 // A group retains readers in (dependency, scope) order. The numeric
 // dependency is the stable resource slot for this schema. A resource
 // change appends its readers to the caller's existing target list.
@@ -43,3 +48,69 @@ pub fn gc_frames_users(rows: Arena[GcFramesReader], dep: u64, scan: bool, edit t
 		walk.appended+=1
 	walk.complete=true
 	return walk
+
+// Export a presentation snapshot or clear just the presentation cells.
+// The fifteen words are the wire representation in PresentWork order.
+@export_abi
+pub fn gc_frames_report(edit words: Slice[u64], counted, reset: bool) -> bool:
+	facets fuel
+	if words.len!=15: return false
+	var cells: Arena[u64]=arena_new(0)
+	let bank=gs_meter_open(edit cells:, counted:, limit: 54)
+	for i in 0..<15:
+		if not gs_meter_add(bank:, edit cells:, index: 39+i, n: words[i]): return false
+	if reset and not gs_meter_reset(bank:, edit cells:, presentation_only: true): return false
+	let work=gs_meter_present(bank:, edit cells:)
+	words[0]=work.gathered
+	words[1]=work.comparisons
+	words[2]=work.visited
+	words[3]=work.copied
+	words[4]=work.allocated
+	words[5]=work.membership
+	words[6]=work.scope_slots
+	words[7]=work.user_steps
+	words[8]=work.page_probes
+	words[9]=work.row_probes
+	words[10]=work.full_slots
+	words[11]=work.watermarks
+	words[12]=work.lookups
+	words[13]=work.judgments
+	words[14]=work.replayed
+	return true
+
+// Mark scan over one word of a selected page. The caller supplies
+// the sorted membership cursor and the two independently stamped sides.
+pub fn gc_frames_marks(edit visits: GsMarkVisits, primary, fallback: GsMarkWindow, a, b: Slice[u64], since: u64, base: u32, ids: Slice[u32], edit cursor: Slice[u32], walk, unrelated, present_only: bool, edit targets: Slice[u32]) -> u32:
+	facets fuel
+	requires a.len==64
+	requires b.len==64
+	requires cursor.len==1
+	requires targets.len>=64
+	requires base<=4294967232
+	let members=gs_marks_sparse(edit visits:, ids:, base:, edit cursor:)
+	let first=gs_marks_probe(edit visits:, window: primary, stamps: a, since:, every: walk)
+	let second=gs_marks_probe(edit visits:, window: fallback, stamps: b, since:, every: false)
+	var mask=members
+	if unrelated: mask=18446744073709551615
+	var word=gs_marks_merge(primary: first, fallback: second, primary_live: primary.presence, fallback_live: fallback.presence, members: mask)
+	var n: u32=0
+	while word.selected!=0:
+		let row=gs_marks_next(edit visits:, edit word:, present_only:)
+		if row==64: break
+		targets[n]=base+row
+		n+=1
+	return n
+
+// A read callback can only see the detached values after the query
+// stack has unwound. The mask first bounds the span on its own table.
+pub fn gc_frames_span(edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue], edit stack: Arena[GsFetchTerm], edit terms: Arena[GsFetchTerm], mask: Slice[u64], start, end, width: u32, edit observed: Slice[u64], edit dst: Arena[GsColumnValue]) -> u32:
+	facets fuel
+	requires width==64 or width==512
+	var loan=gs_loan_open(start:, len: end, rows: width)
+	if not gs_loan_find(edit loan:, mask:) and loan.count!=0: return loan.count
+	var selected: FixedArray[u64, 8]=fixed_new()
+	for i in 0..<loan.count:
+		let pos=loan.first+i
+		selected[pos/64]=selected[pos/64]|(as_u64(1)<<(pos&63))
+	if not gs_fetch_collect(edit pages:, edit values:, edit stack:, edit terms:, members: selected.as_slice().take(width/64), edit observed:, edit result: dst): return 4294967295
+	return loan.count

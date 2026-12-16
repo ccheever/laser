@@ -19,4 +19,7 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
         done
     fi
 fi
-exec python3 ../oracle/group.py "$@"
+if [[ ${1:-} == bench ]]; then exec python3 oracle/bench.py; fi
+python3 ../oracle/group.py "$@"
+python3 oracle/extra.py "$@"
+if [[ ${1:-} != test ]]; then python3 oracle/adapter/run.py; fi
