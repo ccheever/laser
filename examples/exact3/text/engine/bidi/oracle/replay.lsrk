@@ -182,3 +182,141 @@ fn te_check_paragraph(row: Slice[u8]) -> bool:
 	if left!=row.read_u32_le(meta+8) or (mask&1)==0 or row.read_u32_le(meta+12)!=0 or saved!=row.read_u32_le(meta+16): return false
 	let first=te_bidi_level(base: as_u8(j.base), empty: left==0, level: levels[0])
 	return as_u32(first)==row.read_u32_le(meta+20)
+
+fn te_check_tailor(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let config=te_css_policy(white: row.read_u32_le(0), line: row.read_u32_le(4), word: row.read_u32_le(8), overflow: row.read_u32_le(12), lang: 0)
+	let nw=row.read_u32_le(32)
+	let nc=row.read_u32_le(36)
+	let n=row.read_u32_le(40)
+	let at=52+4*(nw+nc)
+	let payload=row.tail(at+32*n)
+	let text=payload.take(row.read_u32_le(44))
+	if te_css_breaks(text)!=as_i32(row.read_u32_le(48)): return false
+	var visible: Arena[TeCssCell]=arena_new(0)
+	var map: Arena[TeProjectedByte]=arena_new(0)
+	if not te_css_text(text:, config:, edit visible:, edit map:): return false
+	var words: Arena[u64]=arena_new(0)
+	for i in 0..<nw:
+		if not words.push(as_u64(row.read_u32_le(52+i*4))): return false
+	var clusters: Arena[u32]=arena_new(0)
+	for i in 0..<nc:
+		if not clusters.push(row.read_u32_le(52+(nw+i)*4)): return false
+	var w=te_schedule(true)
+	w.steps=as_u8(row.read_u32_le(16))
+	var j=te_css_new()
+	j.phase=2
+	var state=te_break_new()
+	var states: Arena[TeBreakState]=arena_new(0)
+	var tokens: Arena[TeToken]=arena_new(0)
+	var found: Arena[TeBreakEntry]=arena_new(0)
+	var polls: u32=0
+	while true:
+		let status=te_tailored(edit j:, edit w:, visible:, map:, clusters:, words:, edit tokens:, edit state:, edit states:, edit found:, charges: row.read_u32_le(28))
+		if status==0: break
+		if status!=1 or w.pending!=1 or polls>=row.read_u32_le(20): return false
+		polls+=1
+	if polls!=row.read_u32_le(20) or as_u32(w.steps)!=row.read_u32_le(24) or n!=found.len: return false
+	var buf: FixedArray[u32,8]=fixed_new()
+	for i in 0..<n:
+		if not te_css_read(rows: found, states:, index: i, edit dst: buf.as_mut_slice()): return false
+		for k in 0..<8:
+			if buf[k]!=row.read_u32_le(at+i*32+k*4): return false
+	return true
+
+fn te_check_projection(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let flags=row.read_u32_le(0)
+	let white=row.read_u32_le(4)
+	let size=row.read_u32_le(8)
+	let n=row.read_u32_le(12)
+	let config=te_css_policy(white:, line: 0, word: 0, overflow: 0, lang: 0)
+	var m=te_css_map(flags)
+	var slots: Arena[TeFlowSlot]=arena_new(0)
+	var columns: Arena[TeCellColumn]=arena_new(0)
+	var edges: Arena[u32]=arena_new(0)
+	var visible: Arena[TeCssCell]=arena_new(0)
+	var map: Arena[TeProjectedByte]=arena_new(0)
+	var hanging: Arena[u32]=arena_new(0)
+	for i in 0..<n:
+		let at=40+i*8
+		var limit=size
+		if i+1<n: limit=row.read_u32_le(at+8)
+		let result=te_css_project(edit m:, edit slots:, edit columns:, edit edges:, edit visible:, edit map:, edit hanging:, byte: row.read_u32_le(at), limit:, packed: row.read_u32_le(at+4), edge: 0, white:, config:)
+		if result<0: return false
+	if not te_project_byte(edit rows: map, visible: m.size, original: size, mode: 0): return false
+	if slots.len!=n or m.size!=row.read_u32_le(16) or map.len!=row.read_u32_le(20) or hanging.len!=row.read_u32_le(24): return false
+	var offset=40+n*8
+	let count=map.len
+	for i in 0..<count:
+		if row.read_u32_le(offset)!=map.at(i).original: return false
+		offset+=4
+	let gaps=hanging.len
+	for i in 0..<gaps:
+		if row.read_u32_le(offset)!=hanging.at(i): return false
+		offset+=4
+	var found: Arena[TeBreakEntry]=arena_new(0)
+	let total=row.read_u32_le(28)
+	for i in 0..<total:
+		if not te_break_store(edit rows: found, byte: as_u64(row.read_u32_le(offset)), kind: row.read_u32_le(offset+4), lookahead: i, restart: i): return false
+		offset+=8
+	var dst: Arena[TeBreakEntry]=arena_new(0)
+	var w=te_schedule(true)
+	w.steps=as_u8(255-(n%8))
+	var r=te_css_reset()
+	while true:
+		let code=te_css_restore(edit r:, edit m:, edit work: w, slots:, columns:, edges:, visible:, map:, hanging:, found:, edit dst:)
+		if code==0: break
+		if code!=1 or w.pending!=1: return false
+	if dst.len!=row.read_u32_le(32) or m.reads!=row.read_u32_le(36): return false
+	let written=dst.len
+	for i in 0..<written:
+		let entry=dst.at(i)
+		if row.read_u32_le(offset)!=entry.byte or row.read_u32_le(offset+4)!=entry.kind: return false
+		offset+=8
+	return true
+
+@export_abi
+fn test_te_bidi_refusal() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,21]=fixed_new()
+	if te_visual_begin(edit q: q.as_mut_slice(), start: 0xffffffff, count: 1, base: 0, hyphen: 0, level: 0): return false
+	if not te_visual_begin(edit q: q.as_mut_slice(), start: 0xffffffff, count: 0, base: 0, hyphen: 0, level: 0): return false
+	let bad=te_resolve(text: b"x", requested: 2, restart: 255, want: true, compact: false)
+	if bad.phase!=0: return false
+	let seed=te_resolve(text: b"x", requested: 0, restart: 23, want: true, compact: false)
+	if seed.phase!=0: return false
+	var visible: Arena[TeCssCell]=arena_new(0)
+	var map: Arena[TeProjectedByte]=arena_new(0)
+	let c=te_css_policy(white: 0, line: 0, word: 0, overflow: 0, lang: 1)
+	if te_css_breaks(b"abc\xff")!=-1: return false
+	if te_css_text(text: b"\xed\xa0\x80", config: c, edit visible:, edit map:): return false
+	return te_css_config(white: 5, nowrap: true)==1 and te_css_config(white: 3, nowrap: false)==3
+
+@export_abi
+fn test_te_css_request() -> bool:
+	facets no_gc, fuel
+	var visible: Arena[TeCssCell]=arena_new(0)
+	var map: Arena[TeProjectedByte]=arena_new(0)
+	var j=te_css_new()
+	var w=te_schedule(true)
+	w.steps=254
+	var m=te_css_map(0)
+	m.ascii=0
+	var request: FixedArray[u32,4]=fixed_new()
+	let c=te_css_policy(white: 0, line: 0, word: 0, overflow: 0, lang: 92)
+	if not te_css_text(text: b"a\xe0\xb8\x81\xe0\xb8\x82z", config: c, edit visible:, edit map:): return false
+	var last=visible.at(3)
+	last.config=te_css_policy(white: 0, line: 0, word: 0, overflow: 0, lang: 93)
+	visible[3]=last
+	if te_for_flow(edit j:, edit w:, m:, visible:, map:, edit request: request.as_mut_slice())!=1: return false
+	if te_for_flow(edit j:, edit w:, m:, visible:, map:, edit request: request.as_mut_slice())!=2: return false
+	if request[0]!=0 or request[1]!=7 or request[2]!=92 or request[3]!=1: return false
+	if te_for_flow(edit j:, edit w:, m:, visible:, map:, edit request: request.as_mut_slice())!=-1: return false
+	if te_css_reply(edit j:, generation: 2) or not te_css_reply(edit j:, generation: 1): return false
+	if te_css_reply(edit j:, generation: 1): return false
+	if te_for_flow(edit j:, edit w:, m:, visible:, map:, edit request: request.as_mut_slice())!=0: return false
+	if w.steps!=4 or j.phase!=2: return false
+	var dst: Arena[TeBreakEntry]=arena_new(0)
+	if not te_css_end(edit dst:, size: 3) or not te_css_end(edit dst:, size: 3): return false
+	return dst.len==1 and dst.at(0).byte==3 and dst.at(0).kind==3

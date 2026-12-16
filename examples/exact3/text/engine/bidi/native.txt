@@ -1,3 +1,5 @@
 sequence.lsrk
 embedding.lsrk
 paragraph.lsrk
+project.lsrk
+tailor.lsrk

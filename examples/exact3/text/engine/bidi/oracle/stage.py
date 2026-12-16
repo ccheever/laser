@@ -2,7 +2,7 @@ from pathlib import Path
 folder=Path(__file__).parent
 support = ["vendor/tables/"+p+".lsrk" for p in ("gen_bidi","gen_lb","gen_script","gen_grapheme","trie","bidi","lb","script")]
 support = ["vendor/base/007/text.lsrk"] + support + ["vendor/tables/grapheme.lsrk","shared.lsrk",
-    "core/work.lsrk","core/grapheme.lsrk","core/linebreak.lsrk",
+    "flow/whitespace.lsrk","core/work.lsrk","core/grapheme.lsrk","core/linebreak.lsrk",
     *["shared/"+n+".lsrk" for n in ("flow","columns","levels","isolates","breaks","checkpoints","projection")],
     *["bidi/"+p for p in (folder.parent/"native.txt").read_text().splitlines()]]
 
@@ -13,6 +13,7 @@ def owners():
     source="\n".join(fragment(here/p) for p in support)+"\n"+"\n".join(fragment(p) for p in members("bidi"))
     build=runpy.run_path(str(folder/"build.py"))["build"]
     proof={"direction":build(run,scratch,source,"te_direction","TeDirectionOwner",folder.parent/"owner.lsrk")}
+    proof["css"]=build(run,scratch,source,"te_css","TeCssOwner",folder.parent/"css_owner.lsrk")
     (scratch/"bidi_owners.json").write_text(json.dumps(proof))
 
 probes = {"classes":"bidi.rs", "seq":"bidi/sequence.rs","css":"linebreak/css.rs"}
@@ -45,8 +46,22 @@ def stage(engine):
     path.write_text(raw)
     path=engine/"linebreak/css.rs"
     raw=path.read_text()
-    raw=raw[:raw.index("        let a = if before.is_ascii()")]+(adapter/"css.rs").read_text()+raw[raw.index("        let mut after_lookahead = state;"):]
-    path.write_text(raw[:raw.index("fn css_line_break_override(")])
+    items=engine/"items.rs"
+    items.write_text(items.read_text().replace("    ch_and_tag: u32,", "    pub(crate) ch_and_tag: u32,"))
+    history=(adapter/"history.rs").read_text()
+    if "inner: k::TeBreakState" in (engine/"linebreak.rs").read_text():
+        history="""fn pack(s:BreakState)->[u32;3] {
+    let mut row=[0;3];
+    assert!(engine_k::te_lb_write(&s.inner,&mut row,0).unwrap());
+    row
+}
+fn unpack(row:&[u32])->BreakState{ BreakState::restore(row) }
+"""
+    header=raw[:raw.index("pub fn css_breaks(")]
+    header=header[:header.index("white_space: if")]+"""white_space: [WhiteSpace::Normal,WhiteSpace::Nowrap,WhiteSpace::Pre,WhiteSpace::PreWrap,WhiteSpace::PreLine,WhiteSpace::BreakSpaces][engine_k::te_css_config(s.white_space as u32,s.text_wrap==exact_layout::TextWrap::Nowrap).unwrap() as usize],
+            """+header[header.index("line_break: s.line_break"):]
+    tests=raw[raw.index("#[cfg(test)]\n#[test]"):raw.index("async fn breaks_in_flow(")]
+    path.write_text(header+history+(adapter/"css.rs").read_text()+(adapter/"private.rs").read_text()+tests)
 
 mutations = [
     ("removed", "or c==TT_BC_BN","or c==TT_BC_B"),
@@ -100,6 +115,11 @@ def observe(engine):
         v.set(row)
     });
 """+point)
+    css=engine/"linebreak/css.rs"
+    tests=(engine.parent/"tests/css_text_and_shaping.rs").read_text()
+    marked=tests.split("for marked in [",1)[1].split("] {",1)[0]
+    pack=(folder/"adapter/history.rs").read_text().split("fn pack",1)[1].split("fn unpack",1)[0]
+    css.write_text(css.read_text()+"\nfn pack"+pack+"\nconst TE_MARKED:&[&str]=&["+marked+"];\n")
     fixture=(engine.parent/"tests/unicode_conformance.rs").read_text()
     s+=fixture[fixture.index("fn representative("):fixture.index("fn check_bidi_classes(")].replace("fn representative(","fn te_representative(")
     path.write_text(s+'\nstd::thread_local!{static TE_EMBED:std::cell::Cell<Vec<u32>>=Default::default();}\n')
@@ -116,3 +136,25 @@ mutations.append(("visual_init","q[13]=126","q[13]=0"))
 
 probes["paragraph"]="bidi.rs"
 bypassed.append("Whole paragraph and resume, fast LTR, X9 links, sequences, scatter and publication")
+
+probes.update(tailor="linebreak/css.rs",projection="linebreak/css.rs")
+bypassed.append("CSS tokenization, requests, word offsets, projection, restart snapshots and restoration")
+
+mutations += [
+    ("first_strong","if j.first==255:", "if j.first!=255:"),
+    ("pair","if runs.at(next).visited==0:","if false:"),
+    ("resume","q[2]=j.restart","q[2]=TT_BC_L"),
+    ("compact","if not keep: mask=3","if keep: mask=3"),
+    ("pure","phase==2 or c!=TT_BC_NSM","phase==2 or c==TT_BC_NSM"),
+    ("page_charges","3*te_bidi_parts(n))\n\t\t\t\t\tif j.ascii","2*te_bidi_parts(n))\n\t\t\t\t\tif j.ascii"),
+    ("projection","and te_slot_outside(slot)","and te_slot_place(slot)"),
+    ("hanging","prev.space==3\n", "prev.space==2\n"),
+    ("split","r.split=r.place","r.split=0"),
+    ("forced_map","r.tail=r.before","r.tail=0"),
+    ("history","lookahead: id+1, restart: id","lookahead: id, restart: id"),
+    ("words","words.at(base)==as_u64(byte)","words.at(base)!=as_u64(byte)"),
+    ("request","if j.sa!=0:","if j.sa==0:"),
+    ("generation","j.pending!=generation","j.pending==generation"),
+    ("cj","strict: te_project_strict(rows: map, index: j.pos)","strict: false"),
+    ("nowrap","if nowrap: return 1","if nowrap: return 2"),
+]

@@ -23,3 +23,25 @@ hold PDI links, level runs, sequence rows and output. Dropping the generated
 session cancels a pending job. In the Rust mirror a final conversion pass
 copies the rows into the public Vec fields. That pass does uncharged work
 proportional to the result. The K job preserves the original charge counts.
+
+The CSS session keeps its token, source, language and break tables across
+polls. The two projections use the lead’s FlowSlot, column, checkpoint,
+break and projected byte helpers, and the flow group’s wrapping predicate.
+No additional table or libm port was needed. A Rust Flow mirror supplies
+graphemes and the borrowed string for Shaper. The adapter retains returned
+provider and version strings. The group uses stock core and flow dependencies
+where the parent installs their K replacements.
+
+On 189 tailoring vectors the native, checked and Pilot builds agreed on
+both snapshots of every emitted break, order and scheduled work. Another
+644 vectors compare projected offsets, hanging positions, left-out cell
+reads and restoration under place policies. The 81 engine and three balance
+tests passed with both owners installed. A visual mutant that treated an
+absent level as present survived. Adding an explicit RTL embedding followed
+by a space and a removed soft hyphen exposed the lost trailing reset.
+All five sampled visual mutants then failed.
+
+The first nine-pair measurement in bench.json took a median 16.20 ms in
+Rust and 33.54 ms through K including ABI conversion, with maximum process
+RSS of 2,555,904 and 2,637,824 bytes. This measures whole processes on
+a shared machine. It cannot isolate allocator effects or show parity.

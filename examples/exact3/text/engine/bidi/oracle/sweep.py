@@ -7,7 +7,7 @@ root=folder.parent
 tmp=Path(os.environ["TMPDIR"])
 groups={"bidi":"classes paragraph","sequence":"seq paragraph","visual":"visual",
         "embedding":"embedding paragraph","paragraph":"paragraph","css":"css tailor",
-        "tailor":"tailor","projection":"projection"}
+        "tailor":"tailor","project":"projection"}
 
 def campaign(key,limit):
     base=tmp/"mutations"/key

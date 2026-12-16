@@ -21,7 +21,7 @@ def main(mode):
     pin=compiler_pin()
     version=run("rustc","--version").strip()
     assert version.startswith("rustc 1.100.1 ")
-    if mode in ("record","full","bench"): section.record(plan)
+    if mode in ("record","full"): section.record(plan)
     if mode=="record": return
     source="\n".join(fragment(here/p) for p in plan["support"])+"\n"
     source+="\n".join(fragment(p) for p in members("bidi"))+"\n"
@@ -33,7 +33,12 @@ def main(mode):
     for name,old,new in plan["mutations"]:
         assert source.count(old)==1,(name,source.count(old))
     if mode=="integrate":
+        section.build(source)
         print(section.integrate(plan))
+        return
+    from mutations import mutants
+    if mode=="mutations":
+        print(mutants(source,body,plan["mutations"]))
         return
     passed=test(source+body,"cases")
     if mode=="test": return
@@ -47,8 +52,7 @@ def main(mode):
     commands.clear()
     refused={}
     if mode=="full":
-        for name,old,new in plan["mutations"]:
-            refused[name]=test(source.replace(old,new)+body,name,True)
+        refused=mutants(source,body,plan["mutations"])
     differential=dict(commands=records+commands,passed_per_arm=passed,mutations_refused=refused,
                       vectors=counts,sha256=digests)
     commands.clear()
