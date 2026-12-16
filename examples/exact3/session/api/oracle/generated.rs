@@ -362,6 +362,24 @@ fn main() {
         assert_eq!(&dst[..n as usize], raw, "case {i} {source}");
         preserved += 1;
         let (kind, src) = positional(seed);
+        let name = match kind {
+            10 => std::any::type_name::<Request>(),
+            49 => std::any::type_name::<Ended>(),
+            77 => std::any::type_name::<Noded>(),
+            39 => std::any::type_name::<DeliveryReport>(),
+            75 => std::any::type_name::<ProvenanceExpired>(),
+            40 => std::any::type_name::<WorkHandle>(),
+            41 => std::any::type_name::<OpenVerdict>(),
+            _ => unreachable!(),
+        };
+        let mut plan = k::SaPlan {
+            kind: 0,
+            capacity: 0,
+            scratch: 0,
+        };
+        assert!(k::sa_plan(name.as_bytes(), i % 2 == 0, src.len() as u32, 0, &mut plan).unwrap());
+        assert_eq!(plan.kind, kind | if i % 2 == 0 { 1 << 31 } else { 0 });
+        assert_eq!(plan.capacity as usize, src.len() + 32);
         let expected = match kind {
             10 => typed::<Request>(&src),
             49 => typed::<Ended>(&src),

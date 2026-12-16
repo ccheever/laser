@@ -8,6 +8,16 @@ import subprocess
 # The successful binding is the only thing changed. Each challenge has a
 # separate process and a precise public answer, including the Option tag.
 CHALLENGES = {
+    "routing": ("sa_plan", {
+        "reroute": ("plan.kind=49;", '{"unsaved":1,"refused":2,"unconfirmed":3,"within_ms":4}'),
+    }),
+    "zero": ("sa_is_zero", {
+        "omit": ("out_ret=false;", '{"unsaved":1,"refused":2,"unconfirmed":3,"within_ms":4,"unstored_replies":0}'),
+    }),
+    "read_status": ("sa_receive", {"empty": ("out_ret=0;", "None")}),
+    "fill": ("sa_fill", {"fill_digit": ("if !dst.is_empty() {dst[0]=b'7';}", "Some(7)")}),
+    "write_status": ("sa_write", {"finish": ("out_ret=2<<32;", "false")}),
+    "limit": ("sa_problem", {"short": ("out_ret=4;", "Host")}),
     "display": ("sa_format", {
         "display_text": ("dst[6] = b'D';", "press Demo"),
     }),
@@ -218,12 +228,13 @@ def negative(root, section, commands, workspace):
 
 def entry_checks(exe, installed, work, run, section):
     """Compare each public operation separately with the Rust oracle."""
-    receive = ("sa_fill", "sa_receive", "sa_encode")
+    receive = ("sa_fill", "sa_receive", "sa_plan", "sa_encode")
     entries = {"receive": receive, "receive_handle": receive, "receive_deep": receive, "receive_record": receive,
-               "send": ("sa_encode", "sa_send", "sa_write")}
+               "send": ("sa_plan", "sa_encode", "sa_send", "sa_write")}
     for label in ("send_deep", "send_value", "send_record"):
         entries[label] = entries["send"]
     entries.update({key: (name,) for key, (name, _) in CHALLENGES.items()})
+    entries["display"] = ("sa_plan", "sa_format")
     results = {}
     if installed:
         section["entry_skip_rejected"] = {}

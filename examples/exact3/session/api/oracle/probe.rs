@@ -59,6 +59,21 @@ fn unknown_field() {
 // satisfy this one's native call requirements.
 fn entry(op: &str) {
     match op {
+        "routing" => emit(&serde_json::json!([1, 2, 3, 4])),
+        "zero" => {
+            let item: Ended = serde_json::from_str("[1,2,3,4]").unwrap();
+            println!("{}", serde_json::to_string(&item).unwrap());
+        }
+        "read_status" | "fill" => println!("{:?}", receive::<u64>(&mut &b"1"[..]).unwrap()),
+        "write_status" => {
+            let mut writer = ShortWriter::default();
+            send(&mut writer, &1).unwrap();
+            println!("{}", writer.flushed);
+        }
+        "limit" => {
+            let line = vec![b'a'; 16 * 1024 * 1024 + 1];
+            println!("{}", receive::<u64>(&mut &line[..]).unwrap_err());
+        }
         "checkpoint" => println!("{}", checkpoint(12, 0xdead)),
         "parse_checkpoint" => println!("{:?}", parse_checkpoint("+12.+DeAd")),
         "parse_reject" => println!("{:?}", parse_checkpoint("1.g")),
@@ -282,6 +297,28 @@ fn number_cases() {
 // parser on the same tokens. A float cannot be expected to round-trip
 // through a parser configured differently from the serializer.
 fn number_sweep() {
+    // JSON maps nonfinite floats to null. Compare the bytes before
+    // decoding, then compare any numeric answer by its bit pattern.
+    for value in [
+        -0.0,
+        0.0,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        f64::from_bits(1),
+        f64::MIN_POSITIVE,
+    ] {
+        let mut expected = serde_json::to_vec(&value).unwrap();
+        expected.push(b'\n');
+        let mut out = vec![];
+        send(&mut out, &value).unwrap();
+        assert_eq!(out, expected);
+        let reference: Option<f64> = serde_json::from_slice(&expected).unwrap();
+        let actual = receive::<Option<f64>>(&mut out.as_slice())
+            .unwrap()
+            .unwrap();
+        assert_eq!(actual.map(f64::to_bits), reference.map(f64::to_bits));
+    }
     let mut seed = 0x4e554d42_45525331u64;
     let mut count = 0usize;
     while count < 1_000_000 {

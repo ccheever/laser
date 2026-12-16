@@ -299,3 +299,59 @@ pub fn test_format_record() -> bool:
 	if sa_format_example(schema: 55, src: text, edit dst: dst.as_mut_slice().take_mut(9))!=-1: return false
 	if sa_format_example(schema: 55, src: text, edit dst: dst.as_mut_slice().take_mut(10))!=10: return false
 	return dst.as_slice().eq_at(0, b"press test")
+
+pub fn test_routing() -> bool:
+	if sa_kind(b"other::Ended")!=0 or sa_kind(b"exact_session_api::")!=0: return false
+	if sa_kind(b"exact_session_api::Other")!=0: return false
+	if sa_kind(b"exact_session_api::record::Request")!=10: return false
+	if sa_kind(b"exact_session_api::record::Op")!=11: return false
+	if sa_kind(b"exact_session_api::record::Until")!=31: return false
+	if sa_kind(b"exact_session_api::record::Code")!=33: return false
+	if sa_kind(b"exact_session_api::record::Range")!=34: return false
+	if sa_kind(b"exact_session_api::record::Reply")!=35: return false
+	if sa_kind(b"exact_session_api::record::Answer")!=37: return false
+	if sa_kind(b"exact_session_api::record::Refused")!=38: return false
+	if sa_kind(b"exact_session_api::record::DeliveryReport")!=39: return false
+	if sa_kind(b"exact_session_api::record::WorkHandle")!=40: return false
+	if sa_kind(b"exact_session_api::record::OpenVerdict")!=41: return false
+	if sa_kind(b"exact_session_api::record::Ended")!=49: return false
+	if sa_kind(b"exact_session_api::record::EditRefused")!=50: return false
+	if sa_kind(b"exact_session_api::record::EditedStyle")!=51: return false
+	if sa_kind(b"exact_session_api::record::EditPlace")!=52: return false
+	if sa_kind(b"exact_session_api::record::Called")!=53: return false
+	if sa_kind(b"exact_session_api::record::Recorded")!=54: return false
+	if sa_kind(b"exact_session_api::record::Input")!=55: return false
+	if sa_kind(b"exact_session_api::record::Handler")!=56: return false
+	if sa_kind(b"exact_session_api::record::Commit")!=57: return false
+	if sa_kind(b"exact_session_api::record::Revisions")!=58: return false
+	if sa_kind(b"exact_session_api::record::Written")!=59: return false
+	if sa_kind(b"exact_session_api::record::Issued")!=69: return false
+	if sa_kind(b"exact_session_api::record::Cited")!=70: return false
+	if sa_kind(b"exact_session_api::record::Settled")!=71: return false
+	if sa_kind(b"exact_session_api::record::How")!=72: return false
+	if sa_kind(b"exact_session_api::record::Requested")!=73: return false
+	if sa_kind(b"exact_session_api::record::Why")!=74: return false
+	if sa_kind(b"exact_session_api::record::ProvenanceExpired")!=75: return false
+	if sa_kind(b"exact_session_api::record::Stated")!=76: return false
+	if sa_kind(b"exact_session_api::record::Noded")!=77: return false
+	if sa_kind(b"exact_session_api::record::Absent")!=78: return false
+	if sa_kind(b"exact_session_api::record::Excluded")!=79: return false
+	var p=SaPlan(kind: 0, capacity: 0, scratch: 0)
+	let name=b"exact_session_api::Ended"
+	if sa_plan(name:, outbound: false, length: 0, status: -1, edit plan: p): return false
+	if sa_plan(name:, outbound: false, length: 4294967264, status: 0, edit plan: p): return false
+	if not sa_plan(name:, outbound: true, length: 4, status: 0, edit plan: p): return false
+	if p.kind!=2147483697 or p.capacity!=36 or p.scratch!=0: return false
+	if not sa_plan(name:, outbound: false, length: 0, status: -1, edit plan: p): return false
+	if p.capacity!=72: return false
+	if not sa_plan(name:, outbound: false, length: 0, status: -3, edit plan: p): return false
+	if p.scratch!=512: return false
+	if not sa_plan(name:, outbound: false, length: 0, status: -3, edit plan: p): return false
+	if p.scratch!=1024: return false
+	p.scratch=2147483648
+	p.capacity=p.scratch
+	if sa_plan(name:, outbound: false, length: 0, status: -3, edit plan: p): return false
+	if sa_plan(name:, outbound: false, length: 0, status: -1, edit plan: p): return false
+	if sa_plan(name:, outbound: false, length: 0, status: -2, edit plan: p): return false
+	if not sa_plan(name:, outbound: false, length: 0, status: 0, edit plan: p): return false
+	return p.kind==49 and p.scratch==0 and p.capacity==32
