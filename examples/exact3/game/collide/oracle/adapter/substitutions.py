@@ -11,7 +11,7 @@ import json, os, re
 from witness import CALL, verify
 
 s = Path(os.environ['S'])
-package = Path.cwd().name
+package = s.name
 reference = Path(os.environ['RUST_TREE']) / 'game' / package
 installed = s / 'overlay' / 'game' / package
 bindings = (s / 'abi/port.rs').read_text()
