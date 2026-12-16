@@ -109,3 +109,48 @@ AUDIT-RESPONSE.md for fixes and failure accounting. Mixed Cargo tests
 exercise a subset of K alongside Rust. The separate peer tests supply
 admitted rows and filesystem replies. Neither proves that a complete
 K publisher can accept an app or exercise every binding in every test.
+
+## Shared publication files
+
+[observed] Phase boundaries follow the mutable Rust calls in lib.rs.
+K batches emitted pages in producer order and resolves duplicate paths.
+Snapshot routes override routes.json before pages are inserted. The
+split stage may change document membership. A second K root uses the
+returned membership to choose tab scripts, append document endings and
+form the scripted set. The remaining roots implement the lazy 404 entry
+and development provenance. The provenance derive and serde_json in
+file_compare.py belong only to the Rust reference. The live path packs
+three field ends and four integers per location. K writes all JSON.
+
+[observed] The native generator checks the same forwarding code installed
+in the disposable Rust tree. One million deterministic sequences compare
+four successive results, including the two name sets, with BTreeMap and
+BTreeSet and the original tab, document and JSON helpers. Boundary cases
+include a missing-document panic, truncated lengths near u32::MAX,
+repeated one-MiB binary bodies, empty paths and long escaped strings.
+The shared arenas use u32 offsets and retain old body spans. A map or
+edit history near four GiB can therefore run out of representable space
+before a Rust map would. No result beyond the tested sizes is claimed.
+
+[observed] file-cost.json measures collecting 256-byte pages and document
+names from borrowed rows in fresh processes. Rust clones names and bodies
+into a BTreeMap and BTreeSet. K includes input framing and both conversions
+back to Rust types. Both sides check every byte and key after timing.
+Each workload has eleven alternating pairs with a Rust repeat. Peak RSS
+includes the source rows, process startup and result checks.
+
+| Pages and order | Rust ms | K ms | Paired K / Rust median [Q1, Q3] | Rust / K peak bytes |
+|---|---:|---:|---:|---:|
+| 128 sorted | 0.025 | 0.477 | 18.22 [15.64, 63.37] | 2,703,360 / 3,178,496 |
+| 128 reverse | 0.025 | 0.667 | 24.59 [14.83, 142.30] | 2,719,744 / 3,178,496 |
+| 1,024 sorted | 0.212 | 11.457 | 47.04 [13.85, 60.71] | 3,473,408 / 5,586,944 |
+| 1,024 reverse | 0.135 | 11.901 | 32.41 [27.48, 153.14] | 3,457,024 / 5,537,792 |
+| 4,096 sorted | 1.660 | 31.826 | 16.43 [11.17, 25.40] | 5,996,544 / 16,596,992 |
+| 4,096 reverse | 0.630 | 41.313 | 44.89 [8.67, 68.22] | 6,012,928 / 16,990,208 |
+
+The shared ordered index shifts rows on insertion. Reverse order requires
+quadratic row moves. Framing, duplicate buffers and result conversions
+also cost time and memory. These samples do not isolate each cost. The
+shipping path consumes owned pages and can move their bytes, which may
+improve its advantage further. Keep Rust. Profile an integrated K owner
+before measuring a bulk sort or changing the shared map representation.

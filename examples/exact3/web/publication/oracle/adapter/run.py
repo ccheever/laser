@@ -4,7 +4,7 @@ work=Path(os.environ['TMPDIR'])
 src=Path(os.environ['RUST_TREE'])
 here=Path(__file__).resolve().parent
 sys.path.insert(0,str(here.parent))
-import results
+import results, file_bridge
 os.environ.update(CARGO_NET_OFFLINE='true',RUST_TEST_THREADS='2')
 os.environ['NODE_OPTIONS']='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"'
 
@@ -88,7 +88,7 @@ s=s[:a]+"""    let baked_stack=flags&128!=0;
 a=s.index('        let route_css = if page.covered')
 b=s.index('        let editable_sheet =',a)
 s=s[:a]+(here/'sheet.rs').read_text()+s[b:]
-install('lib.rs',s)
+install('lib.rs',file_bridge.install(s))
 s=(src/'web/src/build_entry.rs').read_text()
 a=s.index('    if outcome\n')
 b=s.index('    let absent',a)

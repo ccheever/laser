@@ -26,6 +26,12 @@ if unit in ('script','fragment'):
         s+=subset(vectors.tests({}),'web_fragment_document')
     else:
         s+=subset(vectors.tests({}).split('pub fn test_web_publication_invalid')[0],'web_publication_script')+read('oracle/no_copy.lsrk')
+elif unit=='files':
+    s='from "number.lsrk" import base_digits\n'+read('files.lsrk')
+    s+=script[script.index('fn web_publication_push'):script.index('fn web_publication_trim')]
+    diagnostics=read('diagnostics.lsrk')
+    s+=diagnostics[diagnostics.index('fn web_publication_number'):diagnostics.index('@export_abi')]
+    s+=read('oracle/files.lsrk')
 elif unit=='sheet':
     s=read('sheet.lsrk')+helpers+read('oracle/sheet.lsrk')
 elif unit=='refusal':

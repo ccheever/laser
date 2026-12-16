@@ -57,14 +57,16 @@ This is the interface plan. A name in the table does not imply integrated covera
   differential replay, faults, bypass controls, the lead join and mixed
   integration. Cargo uses the lockfile in offline mode. Give each run
   a dedicated target outside the Rust source tree.
-* `./check.sh k` works with RUST_TREE unset. Both modes run 354 cases
-  on native-o3, native-asan-ubsan and Pilot and 174 plus 693 wasm calls.
+* `./check.sh k` works with RUST_TREE unset. Both modes run 360 cases
+  on native-o3, native-asan-ubsan and Pilot and 174 plus 700 wasm calls.
   See NOTES.md for three additional peer protocol tests.
 * `./check.sh bench` measures tag, script and diagnostic helpers.
   The paired samples include a Rust repeat. The footprint experiment
   measures fresh processes and compares script bytes on macOS or Linux.
   Run `python3 -B oracle/summary_rss.py` afterward with the same target
   to measure summary peaks separately and generate summary-rss.json.
+  Run `python3 -B oracle/file_cost.py` after the default check to compare
+  page collection time and peak memory in file-cost.json.
 * Run the individual commands in mutations.json for the sampled sweeps.
   Compare accepted edits with mutation-survivors.tsv. An injected
   nonadvancing loop can reach the mutation runner's timeout.
@@ -77,7 +79,7 @@ This is the interface plan. A name in the table does not imply integrated covera
 
 The lead join uses the original types, embed, history, pages, sanitize
 and output groups. History supplies routing_bytes. The isolated build
-selects the route window and CSS helper dependencies. The private
+stages the shared file map, tab emitter, route window and document helpers. The private
 Unicode escape predicate is the plan owner's implementation. The check
 regenerates its table with the pinned rustc and verifies it byte for byte.
 
@@ -116,17 +118,41 @@ error and Instant in a private synchronous frame. A request is consumed
 once. Diagnostic ordering uses a stable merge over three borrowed UTF-8
 fields, preserving None before Some("") and retaining the input order
 of equal keys. Rust moves the typed diagnostics by the returned indices.
-It still uses Rust for compilation, boot, projection, page and asset maps,
+It still uses Rust for compilation, boot, projection, sibling file transforms,
 recording, output, envelope construction, warning attachment and actual
 session storage. The integration fixtures exercise that mixed path.
 The standalone Rust bodies remain the authority. The K tests for private
 state include stale completion and cache restoration. Rust test counts
 in evidence.json describe which suites ran, independently of coverage.csv.
 
+## Publication files
+
+Each operation borrows flat input and returns a fresh ordered result.
+The shared file_map module owns the row definition and map functions.
+Each publication root owns its index and byte arenas until return.
+No loan survives a call. The host uses shared/adapter/file_map.rs for
+conversion at Rust boundaries. The mixed Prepared still holds the
+result between sibling calls. See NOTES.md for the remaining handoffs.
+
+| Rust operation in lib.rs | K export | Result |
+|---|---|---|
+| Insert assets, table, snapshot and emitted pages | web_publication_collect | Files and document names. Last value wins, snapshot keys use UTF-8 byte order. |
+| Finish split documents | web_publication_seal | Files and names that received a keyboard script. Fragments omit the HTML ending. |
+| Insert the missing page if vacant | web_publication_missing | Existing 404.html bytes are preserved. Edit-only and embedded builds skip insertion. |
+| Attach development provenance | web_publication_provenance | K forms URL and path keys, sorts and deduplicates ranges, encodes the versioned JSON and replaces provenance.json. |
+
+The two results of collect and seal are concatenated flat maps. The
+single u32 cut is written on success. The second map contains empty
+values. On any negative return discard both loans. Codes −1 through −5
+mean short output, bad text, rejected frame or row, storage failure and
+missing published document. The shared boolean load API combines malformed
+input and storage refusal. The last code reproduces the Rust invariant
+panic in the adapter. Paths are UTF-8 and file bodies may contain any byte.
+
 ## Scaffolding
 
-The oracle and check script contain 2388 lines of source. The adapter
-directory contains 361 lines, including the Rust forwarding code,
+The oracle and check script contain 2829 lines of source. The adapter
+directory contains 457 lines, including the Rust forwarding code,
 compiler wrapper, private module comparison and installation script.
 The three K probes in repro add 53 lines.
 These totals exclude data vectors, generated bindings and vendored code.
@@ -141,6 +167,6 @@ on routes, including counts and normalized per-test diagnostics. Only the
 five previously observed failures in oracle/routes-failures.txt can be
 matched. The actual failures remain in evidence.json. A successful check
 of this partial adapter conveys no rung 3 credit. See AUDIT-RESPONSE.md.
-The scale check skips each of 19 native bindings after a passing control
+The scale check skips each of 23 native bindings after a passing control
 and requires the comparison to fail. Evidence records the separate tag
 bypass. Empty trailing columns in TSV files are significant.
