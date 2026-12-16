@@ -9,8 +9,8 @@ fn post_code(value: Result<(),String>) -> u32 {
     if message.starts_with("expected status transition") {return 1}
     if message.starts_with("status receipts preceded") {return 2}
     let phase=message.split_once(" posted ").unwrap().0;
-    11+"initial mount unrelated change remove conceal hidden-mount hidden-change reveal"
-        .split_whitespace().position(|s|s==phase).unwrap() as u32
+    11+u32::try_from("initial mount unrelated change remove conceal hidden-mount hidden-change reveal"
+        .split_whitespace().position(|s|s==phase).unwrap()).unwrap()
 }
 fn work_code(value: Result<usize,String>) -> (u32,Vec<u64>) {
     let message=match value {Ok(n)=>return (0,vec![n as u64]),Err(m)=>m};
@@ -39,6 +39,9 @@ fn main() {
                "post First status","post Second status","post ","post 𝚤\0", "phase reveal",""];
     let mut count=0;
     let original=original_rows();
+    let anchor=DEDUP_SEED_ANCHOR;
+    let mut scratch=[0;1024];
+    let mut malformed=0;
     for i in 0..1_000_000 {
         let key=keys[next()%keys.len()];
         let pad=spaces[next()%spaces.len()];
@@ -67,16 +70,52 @@ fn main() {
         }
         let mut log=Vec::new();
         for s in &rows {
-            log.extend((s.len() as u32).to_le_bytes());
+            log.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
             log.extend(s.as_bytes());
         }
         let posted=k::at_access_posts(&log).unwrap();
         assert_eq!(posted,post_code(status_posts(&rows)),"{i} {rows:?}");
-        let work=k::at_access_work(&log,&mut dst).unwrap();
+        let work=k::at_access_work(&log,false,&mut dst).unwrap();
         let (code,words)=work_code(status_law(&rows));
         assert_eq!(work,code,"{i} {rows:?}");
         assert_eq!(dst[..words.len()],words,"{i} {rows:?}");
+        let fixture=format!("{key}{pad}{number}{i}");
+        let pid=u32::try_from(next()).unwrap();
+        let size=k::at_access_socket(fixture.as_bytes(),pid,&mut scratch).unwrap();
+        assert_eq!(&scratch[..usize::try_from(size).unwrap()],socket(&fixture,pid).as_bytes(),"{fixture:?} {pid}");
+        let partial=&anchor[..next()%anchor.len()];
+        let text=match i%6 {
+            0=>format!("{anchor}{pad}{fixture}{anchor}"),
+            1=>format!("{fixture}{partial}"),
+            2=>format!("{partial}{anchor}{fixture}"),
+            3=>format!("{fixture}{anchor}{partial}"),
+            4=>format!("{anchor}{fixture}\0"),
+            _=>format!("{fixture}{anchor}"),
+        };
+        let size=k::at_access_seed(text.as_bytes(),&mut scratch).unwrap();
+        if text.matches(anchor).count()==1 {
+            let rust=mutated_dialogs_seed(&text);
+            assert_eq!(&scratch[..usize::try_from(size).unwrap()],rust.as_bytes(),"{i} {text:?}");
+        } else {
+            assert_eq!(size,0,"{i} {text:?}");
+            if i<6 {
+                assert!(std::panic::catch_unwind(||mutated_dialogs_seed(&text)).is_err());
+                assert!(std::panic::catch_unwind(||assert!(size>0,"W1 seed anchor in Dialogs.swift must match uniquely")).is_err());
+            }
+        }
+        let mut raw=fixture.into_bytes();
+        raw.push(u8::try_from(i%256).unwrap());
+        if std::str::from_utf8(&raw).is_err() {
+            assert_eq!(k::at_access_socket(&raw,pid,&mut scratch).unwrap(),0,"{raw:?}");
+            assert_eq!(k::at_access_seed(&raw,&mut scratch).unwrap(),0,"{raw:?}");
+            assert_eq!(k::at_access_visits(&raw,key.as_bytes(),&mut dst).unwrap(),2,"{raw:?}");
+            let mut framed=u32::try_from(raw.len()).unwrap().to_le_bytes().to_vec();
+            framed.extend_from_slice(&raw);
+            assert_eq!(k::at_access_posts(&framed).unwrap(),255,"{raw:?}");
+            assert_eq!(k::at_access_work(&framed,false,&mut dst).unwrap(),255,"{raw:?}");
+            malformed+=1;
+        }
         count+=1;
     }
-    println!("{count}");
+    println!("COUNTS {count} {malformed}");
 }

@@ -72,7 +72,7 @@ fn at_access_counts(s: Slice[u8], edit counts: Slice[u64]) -> u32:
 // The caller adopts one cold count, or the first failure's numeric
 // operands. Compare by subtraction to preserve Rust's saturating bound.
 @export_abi
-pub fn at_access_work(log: Slice[u8], edit dst: Slice[u64]) -> u32:
+pub fn at_access_work(log: Slice[u8], checked: bool, edit dst: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if dst.len<3: return 255
 	var at: u32=0
@@ -105,7 +105,11 @@ pub fn at_access_work(log: Slice[u8], edit dst: Slice[u64]) -> u32:
 		attempts+=1
 		if phase==3 or phase==4:
 			let index=phase-3
-			ordinary[index]+=counts[2]+counts[4]
+			// Rust checks before + after before adding it to the running total.
+			let delta=counts[2]+%counts[4]
+			let total=ordinary[index]+%delta
+			if checked and (delta<counts[2] or total<delta): return 7
+			ordinary[index]=total
 	if attempts<9 or cold==0:
 		dst[0]=attempts
 		return 5

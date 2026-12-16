@@ -13,10 +13,10 @@ pub fn test_access_status_frames() -> bool:
 	let bad=b"\x01\x00\x00\x00\xff"
 	let over=b"\x02\x00\x00\x00a"
 	if at_access_posts(short)!=255 or at_access_posts(bad)!=255 or at_access_posts(over)!=255: return false
-	if at_access_work(log: b"", edit dst: d.as_mut_slice().take_mut(2))!=255: return false
-	if at_access_work(log: short, edit dst: d.as_mut_slice())!=255: return false
-	if at_access_work(log: bad, edit dst: d.as_mut_slice())!=255: return false
-	return at_access_work(log: over, edit dst: d.as_mut_slice())==255
+	if at_access_work(log: b"", checked: true, edit dst: d.as_mut_slice().take_mut(2))!=255: return false
+	if at_access_work(log: short, checked: true, edit dst: d.as_mut_slice())!=255: return false
+	if at_access_work(log: bad, checked: true, edit dst: d.as_mut_slice())!=255: return false
+	return at_access_work(log: over, checked: true, edit dst: d.as_mut_slice())==255
 
 pub fn test_access_visits_boundary() -> bool:
 	facets fuel
@@ -62,3 +62,59 @@ pub fn test_access_inert_absent() -> bool:
 	r[18]=131072
 	if at_access_inert(rows: r.as_slice(), id: 4)!=0: return false
 	return at_access_inert(rows: r.as_slice(), id: 3)==0
+
+pub fn test_access_socket_precedence() -> bool:
+	facets fuel
+	var d: FixedArray[u8,32]=fixed_new()
+	d[0]=77
+	if at_access_socket(fixture: b"\xc0\x80", pid: 0, edit dst: d.as_mut_slice().take_mut(0))!=0: return false
+	if at_access_socket(fixture: b"", pid: 0, edit dst: d.as_mut_slice().take_mut(0))!=-21: return false
+	if d[0]!=77: return false
+	d[21]=80
+	if at_access_socket(fixture: b"", pid: 0, edit dst: d.as_mut_slice())!=21: return false
+	return d[21]==80
+
+pub fn test_access_seed_precedence() -> bool:
+	facets fuel
+	var d: FixedArray[u8,1]=fixed_new()
+	d[0]=91
+	let bad=b"  @available(iOS 17.0, *)\n  static func deduplicateAlertActionViews(_ alert: UIAlertController) {\n    guard let root = alert.viewIfLoaded else { return }"
+	if at_access_seed(source: bad, edit dst: d.as_mut_slice())!=0: return false
+	let invalid=b"  @available(iOS 17.0, *)\n  static func deduplicateAlertActionViews(_ alert: UIAlertController) {\n    guard let root = alert.viewIfLoaded else { return }\n\xff"
+	if at_access_seed(source: invalid, edit dst: d.as_mut_slice())!=0: return false
+	return d[0]==91
+
+pub fn test_access_inert_last_parent() -> bool:
+	facets fuel
+	var r: FixedArray[u32,24]=fixed_new()
+	r[5]=2
+	r[8]=1
+	r[11]=0xffffffff
+	r[13]=1
+	r[16]=0xffffffff
+	r[18]=131072
+	if at_access_inert(rows: r.as_slice().take(23), id: 1)!=0: return false
+	if at_access_inert(rows: r.as_slice(), id: 1)!=3: return false
+	if at_access_inert(rows: r.as_slice(), id: 0xffffffff)!=1: return false
+	r[18]=131071
+	return at_access_inert(rows: r.as_slice(), id: 1)==0
+
+pub fn test_access_visits_loan() -> bool:
+	facets fuel
+	var d: FixedArray[u64,1]=fixed_new()
+	d[0]=77
+	let log=b"DUPLICATE_AUTOMATION_VISITS: a=0,a=18446744073709551616"
+	if at_access_visits(log:, key: b"\xff", edit dst: d.as_mut_slice())!=2 or d[0]!=77: return false
+	if at_access_visits(log:, key: b"b", edit dst: d.as_mut_slice())!=0 or d[0]!=77: return false
+	if at_access_visits(log:, key: b"a", edit dst: d.as_mut_slice())!=1 or d[0]!=0: return false
+	return at_access_visits(log: b"DUPLICATE_AUTOMATION_VISITS:", key: b"", edit dst: d.as_mut_slice())==0
+
+pub fn test_access_status_empty_frame() -> bool:
+	facets fuel
+	var d: FixedArray[u64,3]=fixed_new()
+	let frame=b"\x00\x00\x00\x00"
+	if at_access_posts(frame)!=1: return false
+	if at_access_work(log: frame, checked: true, edit dst: d.as_mut_slice())!=5 or d[0]!=0: return false
+	let over=b"\xff\xff\xff\xff"
+	if at_access_posts(over)!=255: return false
+	return at_access_work(log: over, checked: true, edit dst: d.as_mut_slice())==255

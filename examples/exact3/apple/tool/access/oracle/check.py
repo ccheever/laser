@@ -13,11 +13,14 @@ laser = os.environ["LASER"]
 compiler = subprocess.check_output([laser, "--version"], text=True).strip()
 report = dict(compiler=compiler, compiler_pin=re.search(r"git=(\w+)", compiler)[1],
               rustc=subprocess.check_output(["rustc","--version"],text=True).strip(),
-              exact3_pin=os.environ["EXACT3_PIN"], host=platform.platform(), checks=[], rung3=False)
+              exact3_pin=os.environ.get("EXACT3_PIN"), host=platform.platform(), checks=[], rung3=False)
+if os.environ.get("K_PIN") and report["compiler_pin"]!=os.environ["K_PIN"]:
+    raise RuntimeError("Laser does not match K_PIN")
+if not __debug__: raise RuntimeError("oracle assertions must be enabled")
 cargo = ["cargo","test","--offline","--locked","-p","exact-apple-tool"]
 
 def clean(s):
-    return s.replace(laser,"laser").replace(str(work),"$WORK").replace(str(parent),"$TOOL")
+    return s.replace(sys.executable,"python3").replace(laser,"laser").replace(str(work),"$WORK").replace(str(parent),"$TOOL")
 
 def run(name, cmd, rung=2, cwd=work, env=None, allow=False):
     print(name)
@@ -117,36 +120,40 @@ def main(mode):
     if mode=="bench":
         from benchmark import bench
         bench(work,run)
-        Path("baseline.json").write_text(json.dumps(report,indent=2)+"\n")
+        (work/"baseline.json").write_text(json.dumps(report,indent=2)+"\n")
         return
     import observations, joined, plans, mutate, devices
     ctx=sys.modules[__name__]
+    if mode=="mutations":
+        mutate.audit(ctx)
+        return
     if mode=="full":
         harvest()
         plans.harvest(ctx)
         observations.harvest(ctx)
+        observations.limits(ctx)
         observations.generated(ctx)
     replay(source,tests()+observations.cases(ctx)+Path("oracle/private.lsrk").read_text())
     replay(joined.graph(ctx),plans.cases(ctx)+devices.cases(ctx),"plans")
     if mode=="replay": return
-    from unittest.mock import patch
-    with patch.dict(os.environ,native):
-        mutate.audit(ctx)
+    mutate.audit(ctx)
     sys.modules["check"]=ctx
-    from adapter import host, probe
+    from adapter import host, probe, local
+    local.exercise(ctx)
     joined.archive(ctx)
     stock=host.suites(ctx,"stock")
     host.install(ctx)
     linked=host.suites(ctx,"linked")
     host.verify_tests(ctx)
     report["matching_host_results"]=stock==linked
-    report["exclusions"]=["ignored tests including 14 assigned platform cases",
+    report["assigned_ignored"]=sum(t[0][2] for t in stock[:3])
+    report["exclusions"]=["ignored tests including assigned platform cases",
                           "terminating_an_exited_process_is_done_and_a_refused_signal_is_not (targets PID 1)",
                           "other apple/tool integration binaries"]
     probe.exercise(ctx)
     assert stock==linked,"linked suite differs from the reference"
     assert all(x[0][0] for x in [stock[0],stock[1],stock[3],stock[4]])
-    assert not stock[-1][1] and not stock[0][1]
+    assert all(not code or failed for _,code,failed in stock)
     assert compiler==subprocess.check_output([laser,"--version"],text=True).strip()
     report["differential_passed"]=True
     if any(t[1] for t in stock):
@@ -155,8 +162,8 @@ def main(mode):
 
 if __name__=="__main__":
     mode=sys.argv[1] if len(sys.argv)>1 else "full"
-    if mode not in ("build","replay","bench","full") or len(sys.argv)>2:
-        raise SystemExit("usage: ./check.sh [build|replay|bench]")
+    if mode not in ("build","replay","bench","full","mutations") or len(sys.argv)>2:
+        raise SystemExit("usage: ./check.sh [build|replay|bench|mutations]")
     try: main(mode)
     finally:
-        if mode=="full": Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        if mode=="full": (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")

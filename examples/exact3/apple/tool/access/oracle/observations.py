@@ -69,17 +69,28 @@ def cases(ctx,only=None):
         body=f"""	let log={lit(payload)}
 	var dst: FixedArray[u64,3]=fixed_new()
 	if at_access_posts(log)!={phase_code(post)}: return false
-	if at_access_work(log:, edit dst: dst.as_mut_slice())!={code}: return false
+	if at_access_work(log:, checked: true, edit dst: dst.as_mut_slice())!={code}: return false
 """
         for j,v in enumerate(values): body+=f"\tif dst[{j}]!={v}: return false\n"
         emit("status",i,body+"\treturn true\n")
+    for i,(log,checked,code,words) in enumerate(ctx.rows("limits")):
+        payload=b"".join(len(x.encode()).to_bytes(4,"little")+x.encode() for x in log)
+        body=f"""	var dst: FixedArray[u64,3]=fixed_new()
+	for j in 0..<3: dst[j]=0xffffffffffffffff
+	if at_access_work(log: {lit(payload)}, checked: {str(checked).lower()}, edit dst: dst.as_mut_slice())!={code}: return false
+"""
+        for j,v in enumerate(words+[2**64-1]*(3-len(words))):
+            body+=f"\tif dst[{j}]!={v}: return false\n"
+        emit("status","limit_"+str(i),body+"\treturn true\n")
     for i,(log,keys,counts) in enumerate(ctx.rows("visits")):
         body=f"\tlet log={lit(log)}\n\tvar dst: FixedArray[u64,1]=fixed_new()\n"
         for key,count in zip(keys,counts):
             body+=f"\tif at_access_visits(log:, key: {lit(key)}, edit dst: dst.as_mut_slice())!={int(count is not None)}: return false\n"
             if count is not None: body+=f"\tif dst[0]!={count}: return false\n"
         emit("visits",i,body+"\treturn true\n")
-    for i,(s,value) in enumerate(ctx.rows("seed")):
+    # Test the anchor at offset zero before the large Swift source. A
+    # backwards cursor must fail immediately instead of revisiting a hit.
+    for i,(s,value) in enumerate(sorted(ctx.rows("seed"),key=lambda pair:len(pair[0]))):
         n=len(value.encode())
         emit("seed",i,f"""	let source={lit(s)}
 	var dst: FixedArray[u8,{n}]=fixed_new()
@@ -118,9 +129,38 @@ def generated(ctx):
     bodies+=between(status,"fn status_posts(","#[test]")
     sample=between(status[status.index("fn status_receipt_requires_real"):],"let rows = [","status_posts(&rows)")
     bodies+="fn original_rows()->Vec<&'static str>{"+sample+"rows.to_vec()}\n"
+    seed=(ctx.tool/"tests/alerts/action_duplicates.rs").read_text()
+    bodies+=between(seed,"const DEDUP_SEED_ANCHOR","const DIRECT_APP_HARNESS")
+    src=(ctx.tool/"tests/accessibility.rs").read_text()
+    start=src.index("format!(",src.index("fn socket_path("))
+    expr=src[start:src.index("))\n}",start)+1].replace("std::process::id()","pid")
+    bodies+="fn socket(fixture:&str,pid:u32)->String{"+expr+"}"
     (ctx.work/"readers.rs").write_text(bodies)
     (ctx.work/"generated.rs").write_text(Path("oracle/generated.rs").read_text())
     ctx.run("generated_build",["rustc","-O","--edition=2021","generated.rs","-L","native=.","-l","static=access","-o","generated"])
     log,row=ctx.run("generated",["./generated"])
-    row.update(seed=1267183,per_entry=int(log),entries=["visits","posts","work"])
+    total,malformed=map(int,log.split("COUNTS ")[1].split())
+    row.update(seed=1267183,per_entry=total,invalid_utf8_per_entry=malformed,
+               entries=["visits","posts","work","socket","seed"])
+    assert malformed>0
     assert row["per_entry"]==1000000
+
+def limits(ctx):
+    status=(ctx.tool/"tests/accessibility/status.rs").read_text()
+    reference=between(status,"fn status_law(","#[test]")
+    sample=between(status[status.index("fn status_receipt_requires_real"):],"let rows = [","status_posts(&rows)")
+    reference+="fn original_rows()->Vec<&'static str>{"+sample+"rows.to_vec()}\n"
+    reference+=between(Path("oracle/generated.rs").read_text(),"fn work_code(","fn main()")
+    (ctx.work/"status_reference.rs").write_text(reference)
+    (ctx.work/"limits.rs").write_text(Path("oracle/limits.rs").read_text())
+    rows=[]
+    for flag,debug,extra in [("on","off",["--cfg","checked_counts"]),("off","on",[])]:
+        ctx.run("limits_build_"+flag,["rustc","-O","--edition=2021","limits.rs","-L","native=.",
+                "-l","static=access","-C","overflow-checks="+flag,"-C","debug-assertions="+debug,*extra,"-o","limits"])
+        log,row=ctx.run("limits_"+flag,["./limits"])
+        vectors=[json.loads(x) for x in log.splitlines() if x.startswith("[[")]
+        assert vectors
+        row.update(vectors=len(vectors),panics=sum(v[2]==7 for v in vectors))
+        assert bool(row["panics"])==(flag=="on")
+        rows.extend(vectors)
+    ctx.check_vectors("limits",rows)
