@@ -87,3 +87,18 @@ pair failed two. Swapping the browser pair failed one. The fast stage
 also rejected all five possible kmutate changes without a fallback or
 timeout. The [record](oracle/selector.json) identifies both targets'
 inputs and the exact compiler. No other production K file changed.
+
+## Checking which result the adapter returns
+
+A successful K call alone says little about which output reaches the caller.
+The scratch binding marks the first name of a selected family, a span byte,
+the harness index or the digest bytes after the real K call. A separate
+test expects that marker at the Rust interface. The driver derives the
+15 producer tests from the overlay list and adds span, harness and both
+digest entry points. A second run of each test calls the same K code and
+returns the function body from the pinned Rust source. All 19 normal
+probes passed and all 19 substitutions failed specifically on the marker.
+The test binary and the temporary binding stay under the build directory.
+This is additional to the four original-test skip controls. It covers the
+listed value-producing entries. Browser and external job work remains
+outside this substitution check.

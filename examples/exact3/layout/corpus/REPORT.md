@@ -40,6 +40,8 @@ All 26 interfaces are published. [SEAMS.tsv](SEAMS.tsv) orders them by
 the remaining Rust lines that depend on each. The original inventory in
 508ab9185 covered 82 distinct waiting files and 25,792 lines. Three groups
 now use the shared storage in place of their Rust constructors.
+Inline also uses the shared digest selector for two partially ported files.
+The host lends the inputs. K chooses the page and key before hashing.
 
 | Completed source | Rust lines | K output | Evidence |
 |---|---:|---|---|
@@ -59,7 +61,8 @@ records and 81 public operations. [LEAD-NOTES.md](LEAD-NOTES.md) maps
 imports to each group's remaining Rust work. [NEEDS.md](NEEDS.md) lists
 the APIs required from other owners. The [publication log](shared/gates.tsv)
 records each module's sibling tests and both joined library builds.
-The [latest joined check](shared/joined.json) includes all four producers.
+The [latest joined check](shared/joined.json) includes all four producers
+and the inline digest selector.
 The paired Rust suites run separately as part of the full crate command.
 
 Two [layout API tests](providers.json) exercise acceptance and refusal
@@ -69,12 +72,19 @@ registration and exact raw fragment positions remain open in engine.rs.
 
 ### Final crate check
 
-On December 15 at 19:29 Pacific, `./check.sh` finished with exit 3 on
-compiler 3214567e. [All fifteen group scripts](combined.json) returned
-zero. The frames replay passed, including both native owner checks.
+On December 15 the 19:29 Pacific run ended with exit 3 on 3214567e.
+The paired gate compares the stock and K failure names, counts, exit codes
+and diagnostics. Strict mode preserves exit 3 for a matched stock failure.
+[All fifteen group scripts](combined.json) returned zero. The frames replay passed, including both native owner checks.
 The joined libraries and the two job protocol tests passed. The [paired Rust suites](evidence.json) reported identical
 failures in stock Rust and the K adapter. These also occurred in the
 first full property run on 33fccc41a4. No fixture was changed.
+
+One development run built both libraries and then failed in its launcher.
+I edited the script while Bash was reading it. At 20:00 Pacific it reported
+`./check.sh: line 31: on3: command not found` and exited 1. The evidence
+audit passed separately. The complete command was restarted with the
+scripts held fixed.
 
 | Suite | Stock passed / failed / ignored | K adapter passed / failed / ignored |
 |---|---:|---:|
@@ -82,19 +92,24 @@ first full property run on 33fccc41a4. No fixture was changed.
 | Release parity consumer | 161 / 0 / 39 | 161 / 0 / 39 |
 | Debug inline controls | 30 / 2 / 13 | 30 / 2 / 13 |
 
-On compiler 3214567e the joined library includes 152 distinct portable
-sources. Both targets verified 8,770 of 11,663 sites with Lean and kept
+On compiler 3214567e the joined library includes 153 distinct portable
+sources. Both targets verified 8,773 of 11,666 sites with Lean and kept
 2,893 runtime checks. The expanded import probe checks all 195 fields of
-34 records on both targets. All 24 vendored base files match snapshot
+34 records on both targets. The [native owner check](shared/owner-imports.json)
+reads 159 fields across all 28 frozen records on two independent owner
+instances. The six modules mixing records with operations still need a
+separate caller or a scratch join in native owners. All 24 vendored base files match snapshot
 007. The Exact3 oracle is fa6a2bcc.
 
 The failing tests and diagnostics agree across both columns. The K page
 writer ran 50 times in corpus and three times in parity. The debug
-measurement test passed all twelve work observations. Reproduce the
-counts below with `python3 -B oracle/results.py` after the root check.
+measurement test passed all twelve work observations. All four skip
+checks and 19 original-answer substitutions were detected. The latter
+cover the 15 case producers, span, harness and two digest entry points.
+Reproduce the counts below with `python3 -B oracle/results.py` after the root check.
 
 The repository check passed all 22 caps tests, issue validation and
-LLP validation. It checked 2,371 references in 66,333 files, with no
+LLP validation. It checked 2,371 references in 66,342 files, with no
 errors or unchecked references. The final evidence audit reproduced
 the table below. These checks do not override the suite failures.
 
@@ -104,9 +119,12 @@ The three K test arms are optimized native, native with sanitizers and
 Pilot. Each runs the same tests. The two private measurement tests use
 a native owner. The targeted fault column counts separate changes
 that each caused at least one test to fail. It excludes sweep and
-skip trials. The [supplementary sample](mutation-pins.tsv) covers 141
-production files. The population and margin producers rejected all ten
-sampled faults on 3214567e. The 26 shared modules and two prior producers
+skip trials. The [seeded index](oracle/seeded.json) binds 254 previous
+refusals to 3214567e and their exact programs and inputs. The new selector
+refused three more targeted substitutions and all five generated faults.
+The [supplementary sample](mutation-pins.tsv) covers 142 production files
+across multiple compiler revisions. Population and margin producers rejected
+ten sampled faults on 3214567e. The 26 shared modules and two prior producers
 account for 85 refusals in 87 trials on 335a4d45. The other 111 files retain
 their earlier samples. [Nine survivors](mutation-survivors.tsv) have
 equivalent results on the stated domains.
@@ -121,7 +139,7 @@ equivalent results on the stated domains.
 | computed | 644 | 644 | 11 | 11 | 12 |
 | ledger | 326 | 326 | 13 | 12 | 12 |
 | controls | 541 | 541 | 11 | 14 | 14 |
-| inline | 555 | 555 | 34 | 204 | 204 |
+| inline | 558 | 558 | 37 | 209 | 209 |
 | blocks | 452 | 452 | 47 | 31 | 31 |
 | columns | 368 | 368 | 10 | 16 | 16 |
 | grid | 490 | 490 | 9 | 15 | 16 |
@@ -131,7 +149,7 @@ equivalent results on the stated domains.
 | equivalence | 635 | 635 | 11 | 8 | 8 |
 | shared | 47 | 47 | 0 | 77 | 79 |
 | layout API borrower | 2 | 2 | 0 | 0 | 0 |
-| Total | 9,986 | 9,984 | 254 | 749 | 758 |
+| Total | 9,989 | 9,987 | 257 | 754 | 763 |
 
 ### Equivalence
 
@@ -331,8 +349,8 @@ then brought the separate suite to 556 passing tests and 11 faults refused.
   1,878 Lean approvals and 890 runtime checks. The standalone inline
   native library had 1,242 approvals and 488 runtime checks.
 
-The gate writes evidence.json and exits 3 to preserve the reference
-failure. The first stock run and the final isolated rerun agree. During
+At that checkpoint the gate wrote evidence.json and exited 3 to preserve
+the reference failure. The first stock run and the final isolated rerun agree. During
 development, sharing a Cargo target with the recorder caused 174 spurious
 failures. The gate now rejects the recorder in either suite. The corrected
 run is the one in evidence.json.

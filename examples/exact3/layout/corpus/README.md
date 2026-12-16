@@ -196,7 +196,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 
 | Group | Rust bridge | Rust oracle | K replay | Scripts |
 |---|---:|---:|---:|---:|
-| frames | 579 | 752 | 443 | 1,945 |
+| frames | 579 | 752 | 443 | 2,277 |
 | styles | 312 | 182 | 62 | 68 |
 | generator | 632 | 269 | 117 | 142 |
 | engine | 261 | 332 | 143 | 187 |
@@ -204,7 +204,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 | computed | 76 | 349 | 25 | 118 |
 | ledger | 154 | 521 | 113 | 216 |
 | controls | 178 | 330 | 71 | 189 |
-| inline | 652 | 286 | 263 | 570 |
+| inline | 648 | 286 | 263 | 753 |
 | blocks | 38 | 40 | 69 | 249 |
 | columns | 0 | 1 | 0 | 150 |
 | grid | 0 | 1 | 22 | 146 |
@@ -212,7 +212,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 | position | 12 | 29 | 29 | 156 |
 | replaced | 20 | 22 | 0 | 128 |
 | equivalence | 59 | 233 | 80 | 157 |
-| shared | 0 | 0 | 817 | 22 |
+| shared | 0 | 0 | 817 | 26 |
 
 The full command also runs the debug-only
 `scrollbar_measurement_observes_each_scroller_once_per_round` test after

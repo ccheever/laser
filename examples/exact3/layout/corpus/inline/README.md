@@ -34,9 +34,10 @@ possible index. Unknown families publish nothing.
 
 The parent check overlays the 15 original producer bodies in a separate
 workspace. It keeps the Rust tests, including their capture names,
-annotations, seeds and assertions. The host recorder has 305 Rust lines. The adapter has 549 Rust lines.
-The oracle has 263 K helper lines and 566 Python and shell lines at this
-checkpoint. None counts as implementation coverage.
+annotations, seeds and assertions. The parent [scaffolding table](../README.md#scaffolding)
+counts the adapter, replay helpers, recorders and scripts. None earns
+implementation coverage. The separate result probes check all 15 producer
+responses, the span and harness output and both digest return paths.
 
 ## Calls for other groups
 

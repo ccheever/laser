@@ -503,3 +503,43 @@ directly in both the caller and round-trip helper. All 34 records and
 195 fields arrived unchanged on native and Wasm. An import avoids a join
 for these types. The owner, private constant and path reproducers in
 BLOCKERS.md still describe the remaining build boundaries.
+
+## Owner qualification and returning the K answer on 3214567e
+
+The old owner result on 2f0700f0 no longer describes the frozen records.
+I compiled a native owner for each of the seven source modules that publish
+records. The 28 records in shared.lsrk imported directly. Three calls
+interleaved across two instances checked each field and independent state.
+The other six source modules contain operations. Each owner build refused
+the dependency even when the import named only the record. Adding an unused
+function to a declaration-only publisher reproduced this result. The
+[owner evidence](shared/owner-imports.json) records the split. The ordinary
+native and Wasm sibling probes still cover all 34 records and 195 fields.
+
+The digest choice in [inline](inline/research.md) is now a production
+caller of shared/digests.lsrk. The K function receives both page inputs
+and discards the unused pair. Three fixed K tests and the live adapter
+exercise it. The 19 scratch substitutions check that K output reaches the
+15 original case producers and four other return paths. Browser I/O,
+external style conversion, original solver handles and frame retrieval
+remain open in the inline group.
+
+## Replaying unchanged faults
+
+The last complete isolated run recorded the compiler pin, binary digest,
+the Exact3 pin and individual failing counts. The generated programs
+remained in the isolated build directory.
+I indexed the evidence at b3c13542cb against the retained translation units,
+verifying the original evidence bytes and the final changed unit for each
+group. The [index](oracle/seeded.json) covers 254 independent refusals on
+3214567e. The positive replays, Rust answers and integration checks always
+run. The fast selector test rejected five of five generated changes. It
+also rejected three explicit substitutions, including swapped source pairs.
+[The selector record](inline/oracle/selector.json) hashes both commands'
+inputs. Earlier supplementary samples retain their original compiler pins.
+They do not establish results on a different compiler.
+
+The paired gate compares named failures, totals, diagnostics and exits.
+An empty suite, missing test name, build error or different outcome is a
+failure. The stock paragraph discrepancy still blocks rung 3 even when
+the paired check passes. Strict mode additionally requires green suites.

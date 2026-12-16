@@ -66,6 +66,16 @@ def verify(lib, modules, suite, faults, extra=None, imports='', support='', wasm
         for key,value in report.items():
             if key!='commands':
                 assert cached[key]==value,(lib,key)
+        if mode==['full'] and 'offline' in cached:
+            # A second process records its own Cargo, compiler and executable
+            # invocations. Remove its earlier suffix before it appends again.
+            commands=cached['commands']
+            assert commands[-1]=='$TMPDIR/'+lib+'_offline'
+            assert commands[-2].startswith('rustc $TMPDIR/'+lib+'_offline-src/')
+            assert commands[-3].startswith('cargo test ')
+            cached['commands']=commands[:-3]
+            del cached['offline']
+            (folder/'evidence.json').write_text(json.dumps(cached,indent=2)+'\n')
         print(lib,report['replay'],flush=True)
         return
     refused={}

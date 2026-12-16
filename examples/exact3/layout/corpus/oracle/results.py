@@ -39,6 +39,10 @@ def report():
     root = json.loads(Path('evidence.json').read_text())
     assert owner['compiler_sha256']==root['compiler_sha256']
     stage = root['rung3']
+    replies = stage['inline_replies']
+    assert replies['entries']==len(replies['refused'])==len(replies['tags'])==stage['inline']['producers']+4
+    assert set(replies['refused'])==set(replies['tags'])
+    assert set(stage['debug_inline']['refused_bypasses'])=={'cases','digest','compare','layout'}
     assert stage['matched'] and stage['debug_inline']['stock']==stage['debug_inline']['adapter']
     for suite in ('corpus','parity','debug_inline'):
         stock, adapter = (stage[suite][k] for k in ('stock','adapter'))

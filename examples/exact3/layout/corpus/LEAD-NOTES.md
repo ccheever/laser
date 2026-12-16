@@ -20,7 +20,9 @@ suites give identical eight-row diagnostics. Do not refresh the fixture.
 
 Import public records from a byte-for-byte scratch sibling of shared.lsrk.
 The lead's native and Wasm probes round-trip all 34 records and check
-195 fields, including the 28 frozen records and their 159 fields. For native owners, import the 28 frozen records directly. The
+195 fields, including the 28 frozen records and their 159 fields.
+
+For native owners, import the 28 frozen records directly. The
 [owner experiment](shared/owner-imports.json) checked all 159 fields
 on two independent instances. The six other record publishers include
 functions, which owner imports reject on 3214567e. Keep those operations
