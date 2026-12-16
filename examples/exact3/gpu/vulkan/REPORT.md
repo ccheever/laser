@@ -4,21 +4,26 @@
 adapter is assigned to the lead, and 13 groups are open and ready](GROUPS.tsv).
 The handoff was committed on its own in e22d8b9ea3. All 15 directories
 already exist. No further open group meets the directory-free takeover
-condition. All 30 [shared interfaces](EXPORTS.md) were published before
-this handoff. [Lead notes](LEAD-NOTES.md) map imports to each group.
+condition. There are now 32 [shared interfaces](EXPORTS.md). [Lead notes](LEAD-NOTES.md) map imports to each group.
+
+The production build passes in a clean integration checkout after
+applying the lane commits. The full check fails in **access** on macOS
+and **admission** on native arm64. See [the latest integration](#expanded-owners).
+Rung totals reflect the writers' ledgers. They do not certify the failing
+checks or native driver execution.
 
 ## Coverage at Exact3 fa6a2bcc
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 72 | 29,345 | Untouched source and unreplayed suites |
+| 0 | 68 | 28,166 | Untouched source and unreplayed suites |
 | 1 only | 0 | 0 | No build-only claims |
-| 2 | 48 | 18,676 | 12 complete, 30 partial and 6 replayed |
+| 2 | 52 | 19,855 | 20 complete, 24 partial and 8 replayed |
 | 3 or 4 | 0 | 0 | No supported dependent execution or independent audit |
 | All | 120 | 48,021 | Every file is assigned exactly once |
 
-Complete source files total 2,528 lines and replayed tests total 1,431.
-The other 14,717 lines are the full sizes of partial files and include
+Complete source files total 4,174 lines and replayed tests total 2,492.
+The other 13,189 lines are the full sizes of partial files and include
 unported logic. The [aggregate](combined-evidence.json) reconciles
 the local ledgers. The [adapter ledger](adapter/coverage.csv) has five
 complete files (1,205 lines), two partial files (1,261 lines) and five
@@ -70,12 +75,11 @@ sentinel check guard the output end.
 
 ## Shared types and group results
 
-[SEAMS.tsv](SEAMS.tsv) ranks 30 modules across the original 34 partial
-files and 15,880 distinct lines. Waiting lists overlap. The original
-inventory is 2a09c6093. Each [checkpoint](shared/checkpoints.tsv) records
-one publication and a joined check. The modules expose 30 records and
-100 functions. The production build includes all 30 modules. Callers use
-native_result, provider, context and adapter. The first two have a complete consumer.
+[SEAMS.tsv](SEAMS.tsv) ranks 32 modules by the size of the affected files.
+Waiting lists overlap. The original inventory is 2a09c6093. [Checkpoints](shared/checkpoints.tsv)
+record publication and joined checks. These modules expose 39 records
+and 105 functions. Eleven have complete consumers. The new validation
+and flight side tables retain the original 64 record layouts.
 [NEEDS.md](NEEDS.md) tracks seven dependency areas. The device texture
 descriptors have landed. Handles, shader keys, command writing and binding
 rows now cover parts of three other requests. The new device tests check
@@ -84,9 +88,9 @@ publication, cancellation and stale handles. They leave file coverage unchanged.
 | Group | Files at rung 2 / assigned | K tests per build | Original archive calls | Remaining dependency or limitation |
 |---|---:|---:|---:|---|
 | [core](coverage.csv) | 5 / 5 | 185 | — | Live Vulkan and dependent execution |
-| [workers](workers/coverage.csv) | 7 / 9 | 119 | — | Driver compiler, probe timing and prepared object lifetime |
-| [access](access/coverage.csv) | 5 / 9 | 44 | 494 | Submission overlay, staging belt and native queries |
-| [admission](admission/coverage.csv) | 3 / 6 | 45 | 461 | ValidationView, shader reflection and format discovery |
+| [workers](workers/coverage.csv) | 7 / 9 | 173 | — | Driver compiler, probe timing and prepared object lifetime |
+| [access](access/coverage.csv) | 7 / 9 | 156 | 1,254 | Submission overlay, staging belt and native queries |
+| [admission](admission/coverage.csv) | 5 / 6 | 347 | 3,482 | ValidationView, shader reflection and format discovery |
 | [adapter](adapter/coverage.csv) | 7 / 12 | 955 | 620 | Instance and device integration, physical qualification |
 | [objects](objects/coverage.csv) | 3 / 7 | 29 | 256 | Object commit and release, allocation, rendering and repair |
 | [commands](commands/coverage.csv) | 3 / 11 | 40 | 382 | Native encoder, full render and compute passes, readbacks |
@@ -99,28 +103,28 @@ publication, cancellation and stale handles. They leave file coverage unchanged.
 | [processor](processor/coverage.csv) | 1 / 2 | 15 | 1134 | Host counters and the Rust record reader, writer and judge |
 | [readings](readings/coverage.csv) | 3 / 14 | 20 | 192 | Qualified live devices, fixtures and saved-record judge |
 
-The 653 original group tests, 67 [native result tests](adapter/native-evidence.json),
-829 new tests, 64 schema tests, 31 [shared tests](shared/evidence.json),
-94 [editable row tests](row-evidence.json) and two [device import tests](device-row-evidence.json)
-give **1,740 passing tests on each of native O3, native ASan/UBSan, Pilot
+The 1,121 group tests, 67 [native result tests](adapter/native-evidence.json),
+829 new tests, 64 schema tests, 35 [shared tests](shared/evidence.json),
+103 [editable row tests](row-evidence.json) and two [device import tests](device-row-evidence.json)
+give **2,221 passing fixed tests on each of native O3, native ASan/UBSan, Pilot
 and Wasm32**. The [original Wasm replays](wasm-evidence.json) include
 the schema. The additional reports above record the new Wasm tests.
-The walk reuses present. The shared consumer also rejected 34 invalid
+The walk reuses present. The shared consumer also rejected 37 invalid
 contract arguments. The native corpus comparison covered 128 generated
 sequences with 447 frames and 13,432 commands.
 
-The [uninstrumented archive check](linked-evidence.json) matched 12,009
-calls. Of 78 tests in those executables, 55 entered K and 23 ran as Rust
+The [uninstrumented archive check](linked-evidence.json) matched 15,790
+calls. Of 124 tests in those executables, 91 entered K and 33 ran as Rust
 controls. The table's archive column covers the original comparison
 and excludes the additional adapter suites. All seven portable presentation
 cases reached K. Only six of nine processor cases did, so that Rust test
 file stays untouched.
 
-The [original campaigns](oracle/previous-sweeps.json) rejected 833 of
+Before the expanded owners landed, the [original campaigns](oracle/previous-sweeps.json) rejected 833 of
 840 changes with seven equivalents on 2f0700f0. The [shared campaigns](shared/sweeps.json)
 rejected 843 of 844 with [one equivalent](shared/mutation-survivors.tsv)
 on 335a4d45. Those pins are retained for unchanged inputs. The 475 new
-rejections above bring the total to 2,151 of 2,164 with 13 equivalents.
+rejections above brought that total to 2,151 of 2,164 with 13 equivalents.
 All 54 targeted changes were detected, including [39 original group
 changes](targeted-evidence.json). All 64 original entry bypasses and
 the two native result controls were detected separately.
@@ -128,8 +132,8 @@ the two native result controls were detected separately.
 The [input ledger](oracle/sweep-history.json) keeps prior compiler pins,
 hashes of the exact staged K and vector inputs and the 54 hand-written
 fault results. The 52 campaigns on earlier pins are historical. The
-current pin accounts for 475 of 480 refusals across twelve files.
-Only dispatch.lsrk changed in the latest sweep. The new fast stage
+adapter reports on the current pin account for 475 of 480 refusals
+across twelve files. Only dispatch.lsrk changed in that adapter sweep. The new fast stage
 rejected all 40 after a missing boundary case was added. The original
 run rejected 39 before native fallback confirmed the gap. The fast
 stage and the full command passed their unchanged controls.
@@ -138,21 +142,21 @@ stage and the full command passed their unchanged controls.
 
 Compiler 3214567e corresponds to Update 7. Base 006's active radix
 formatter matches 007 byte for byte. The [core build](evidence.json)
-had 197 of 273 sites approved by Lean and the worker run had 622 of
-701. The joined library had 1,990 of 2,585 approved on both targets.
-That leaves 595 unapproved sites. The compiler separately reported 594
+had 197 of 273 sites approved by Lean and the worker run had 646 of
+728. Lean approved 3,121 of 4,758 joined sites on each target. That
+leaves 1,637 unapproved sites. The compiler separately reported 1,631
 emitted checks. The result renderer had 192 of 213 approved and the
-shared test consumer had 147 of 187 on Wasm. The separate imported
-array and device checks had 390 of 427 and 528 of 662 respectively on
+shared test consumer had 152 of 198 on Wasm. The separate imported
+array and device checks had 419 of 461 and 528 of 662 respectively on
 both targets.
 
 * All 64 original exchange records, including 407 fields, passed through two sibling
   consumers on native O3, native ASan/UBSan and Pilot. The explicit
   native64 build passed as well. Every group can use the same schema.
-* All 185 core tests and 119 worker tests passed on each of those three
+* All 185 core tests and 173 worker tests passed on each of those three
   builds. The 7,301 core vectors cover 6,362 conversions, 228 timing
   operations, 218 slot operations and 493 profiles. Workers cover 387
-  batch steps, 16 join schedules, 437 cache cases, 196 launch observations
+  batch steps, 16 join schedules, 437 cache cases, 212 launch observations
   and 159 pipeline and cache-read observations.
 * The 59 original host tests passed on both workspaces. Four timing tests
   actually called K. The overlapping 20-test supplement passed on both
@@ -165,8 +169,8 @@ both targets.
   generator compared one million paired seal and open cases. A further
   78 scripted reads compared errors, bytes and unread tails. Launch and
   pipeline methods ran with a scripted host. A separate uninstrumented
-  joined-archive run matched all 792 cache, launch and pipeline rows.
-* The core and worker runners detected all 25 early returns across both sets of bindings.
+  joined-archive run on the earlier integration matched all 792 cache, launch and pipeline rows.
+* The earlier core and worker runners detected all 25 early returns across both sets of bindings.
   They refused all 15 targeted changes and 397 of 400 kmutate changes.
   One [core](mutation-survivors.tsv) and two [worker](workers/mutation-survivors.tsv)
   changes were equivalent. No mutation timed out.
@@ -253,7 +257,7 @@ both targets.
 Earlier checks passed at 03cc742837 in 11 minutes 36 seconds and after
 merging aa4e82d684 in 15 minutes 57 seconds. The schema import change
 is 6a38752f64, the device refresh is ff1d4722ea and the instance and
-allocation work is 2fc72d82cd. The latest merge was already up to date
+allocation work is 2fc72d82cd. That merge was already up to date
 at aa4e82d684. No group had a pending request or a visible running lane.
 
 The bounded mutation runner is cbc813bafe. The first combined run stopped
@@ -355,3 +359,82 @@ No K or vector changes required fresh mutation sweeps. The repository
 gate passed in 18.84 seconds with 22 of 22 cap cases, valid issues and
 2,371 references across 337 LLP documents and 66,393 files. There were
 no reference errors or unchecked references.
+
+## Expanded owners
+
+Merged 9103dc16d5 and then 31a620780c. The latter brought no further
+Vulkan changes. The lane's commits are local. Coordinator integration
+is still required. A clean clone of 31a620780c alone exited 1 with
+
+    workers/join.txt omits ['workers/compiler.lsrk', 'workers/compiler_owner.lsrk', 'workers/handoff.lsrk', 'workers/warm_queue.lsrk']
+
+After fast-forwarding that disposable clone to 33cc6dee81, the same
+command passed in 9.60 seconds with a fresh cache. It compiled all 60
+production units from 15 groups, 32 shared modules, the original schema
+and selected vendor providers. Both targets approved 3,121 of 4,758
+sites with Lean. The Wasm image was 242,343 bytes. Only the two release
+K builds ran. Neither the Rust tree nor test tools were available to
+the command. The earlier cold run at 450c658d90 took 10.13 seconds.
+All six negative controls failed as intended with stale artifacts on
+disk. Compiler refusal, missing output and missing Lean counts on each
+target left no success report.
+
+The first version at f109b6ffd8 attempted a separate owner build. A
+guard detected a rustc metadata invocation and reported
+“native K build: Rust binding failed to compile”. Commit 450c658d90
+moved it to integration. A checker already running the old recipe
+then stopped at “expected two production targets and the native worker
+session”. The new checker requires exactly two fleet commands. Owner
+mode rejects an explicit target on this compiler. Native execution
+uses the separate session ABI. Wasm checks the declarations and the
+portable logic. No persistent Wasm session is claimed.
+
+All three requests were answered in [LEAD-NOTES.md](LEAD-NOTES.md).
+The combined check copies the pinned GPU workspace for Darwin fixtures
+and exposes existing target-specific test dependencies there. Earlier
+runs stopped on the workers registration assertion for missing rustix,
+access E0433 for exact_gpu_web_fixture with two E0614 errors, and
+eleven admission import errors for exact_gpu_manifest. The test copies
+resolved these. No group's tracked files changed.
+
+* **Workers** passed after the fixture change. The 125 portable tests,
+  46 meter tests and two handoff and queue tests ran on each build.
+  The archive replay passed 12 thread tests. The Android metadata
+  overlay uses kept, thread_join, cache, ffi/pipelines and resources/warm.
+  Four historical campaigns and six published worker keys matched.
+* **Access** exits 1 at oracle/check.py:207, asserting the full linked
+  symbol set. The pinned library excludes Darwin. Stock and overlay
+  each passed 59 tests with no access tests or Vulkan symbols. The
+  dependent passed 33 with 15 ignored. Frames passed one with no Vulkan
+  symbols, both surface runs executed zero, and the indirect build
+  exited 101 requesting EXACT_SPIRV_VAL. The four host-only support
+  tests passed with 7,168 trace cases and one million periods. The
+  joined image matched 1,254 fixed rows on each target.
+* **Admission** exits 101 at generated.rs:106 on viewport 3900.
+  The 3,482 fixed rows matched on both targets. The generated case
+  differs in the group and joined native archives. Rust returned 22
+  with first word 0. K returned 0 with first word 1. A minimal
+  native/Wasm difference and the four-million-comparison scratch trial
+  are described in [research.md](research.md#native-viewport-mismatch).
+  These trial results earn no coverage.
+
+The new validation module refused 32 of 32 seeded changes. Flight loans
+refused 39 of 40. The one [equivalent comparison](shared/mutation-survivors.tsv)
+at the end of an empty span cannot reach a read. Both campaigns used
+the fast stage with a 40-fault cap and two jobs. The archived shared
+results including the earlier native renderer now total 914 refusals
+out of 916. No unchanged K file was swept again.
+
+The independent `./check.sh joined` run passed with 64 schema tests,
+103 mutable row tests, two device imports, 35 shared tests and 37
+Wasm contract refusals. A Vulkan-only sparse checkout initially lacked
+the published base snapshots required by the test inventory. Adding
+base, device and manifest to the test checkout resolved it. Build mode
+passed in the Vulkan-only checkout. The cold and warm K roots, build
+reports, native archives and Wasm images matched byte for byte. The
+generated C and Rust declarations matched after normalizing the output
+directory in the command comment.
+
+The repository gate passed in 36.46 seconds. It ran 22 cap tests,
+validated issues and checked 2,475 references in 337 LLP documents
+and 74,413 files, with zero errors or unchecked references.

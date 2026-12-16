@@ -126,6 +126,15 @@ SDK 26 when SDKROOT is unset. Run the commands sequentially in this directory.
 | ./check.sh bench | Print seven alternating pairs of elapsed nanoseconds, checksums and peak process RSS for mixed image usage. |
 | ./check.sh record | Deliberately refresh oracle/vectors from the Rust reference. Review any change before committing. |
 
+The full checker retains each writer's exit status. If access or
+admission fails after a complete native replay, the root verifies
+the fresh replay logs and continues with the independent target and
+archive checks. The final status still fails. On Darwin the disposable
+Rust copies expose the pin's existing rustix, web fixture and manifest
+dependencies to the three host-independent harnesses. The worker
+checker verifies committed sweep keys when its private cache is absent.
+See [the current failures](LEAD-NOTES.md) before interpreting totals.
+
 Linux additionally runs the gpu-census workspace tests and requires a
 completed K selection call. This needs the qualification driver, validator
 and the dependent's build prerequisites. The Rust library is absent on

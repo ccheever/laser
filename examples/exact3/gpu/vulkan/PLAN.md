@@ -292,7 +292,8 @@ The remaining two groups, walk and corpus, are test drivers. They use the
 present and commands implementations respectively and supply no duplicate
 production code. Admission uses vendor/device/types.lsrk unchanged in the
 standalone and combined builds. The root stages a single copy in the
-combined archive. No new shared record or private type fork was added.
+combined archive. The validation and flight companions use separate
+modules. Neither copies an upstream declaration.
 
 
 ## Adapter calls on Update 7

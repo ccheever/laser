@@ -50,7 +50,7 @@ See the [tested consumer](oracle/device_rows.lsrk) and [remaining requests](NEED
   verified shader words still need their own backing storage.
 
 The integrations at 03cc742837 and aa4e82d684 found no pending `## For the lead` requests.
-All 94 original and added records passed [the array trial](row-evidence.json).
+All 103 original and added records passed [the array trial](row-evidence.json).
 For ordinary modules, import the same type on both sides of a mutable
 slice call and pass `edit rows: rows.as_mut_slice()`. For a standalone
 owner, import the schema and join its executable helpers. The compiler
@@ -394,6 +394,7 @@ In gv_admission_viewport replace the final negated disjunction with
 four independent early returns for x<low, y<low, x+w>high and y+h>high,
 then return true. A disposable build with just this edit passed all
 four million generated comparisons, including 942,776 viewport refusals.
+The reduced six-scalar function returns true on native and false on Wasm.
 Please add the case to the permanent vectors, repeat the file's sweep
 and publish the fix. The production join still uses your original code.
 
