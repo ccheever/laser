@@ -255,6 +255,14 @@ comparison completed. No file reached rung 3.
 
 ### Group reproductions
 
+* The [current archive run](oracle/runs/archive.json) passed 137 cases
+  per arm including wasm32, with 96 Rust vectors. It detected 65
+  targeted changes, 33 omitted calls and 32 substituted answers.
+  The lookup test masked a substituted ses_archive_get_ram result.
+  Stock and linked exact-session each passed 432 cases, failed 11 and
+  ignored 73. Both passed all 14 host-engine cases. The comparison
+  found no change in outcomes. The session failures keep rung 3 open.
+
 * The preceding archive comparison passed all 122 cases on each arm. Its check caught 39
   targeted faults and 24 skipped calls. Both oversized routing cases
   passed. Omitting close left a directory even though the test
@@ -266,7 +274,6 @@ comparison completed. No file reached rung 3.
   Session totals and failing names matched the lead controls below.
   The status helper was missing from the first isolated archive
   run. I verified the actual browser link and corrected the staging.
-  See [the archive run](oracle/runs/archive.json).
 
 * Waits passed all 143 portable cases. Its native comparison matched
   14 Plan images and rejected eight omitted calls and nine Rust
