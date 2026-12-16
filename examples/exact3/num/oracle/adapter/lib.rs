@@ -202,20 +202,19 @@ pub fn fill(template: &str, args: &[&dyn Piece]) -> String {
     out
 }
 pub fn fill_into(out: &mut String, template: &str, args: &[&dyn Piece]) {
-    let mut buf = vec![0; template.len()];
-    let mut start = 0;
-    let mut pending = args.iter();
-    loop {
-        let part = k::num_segment(&mut buf, template.as_bytes(), start).unwrap();
-        assert_eq!(part.status, 0);
-        out.push_str(std::str::from_utf8(&buf[..part.pos as usize]).unwrap());
-        if !part.hole {
-            return;
+    let count = u32::try_from(args.len()).unwrap();
+    let mut rows = vec![k::NumAction::default(); 8];
+    let mut plan = k::num_plan(template.as_bytes(), count, &mut rows).unwrap();
+    if plan.status == 1 {
+        rows.resize(plan.needed as usize, k::NumAction::default());
+        plan = k::num_plan(template.as_bytes(), count, &mut rows).unwrap();
+    }
+    assert_eq!(plan.status, 0);
+    for row in &rows[..plan.end as usize] {
+        out.push_str(&template[row.start as usize..row.end as usize]);
+        if row.slot != u32::MAX {
+            args[row.slot as usize].push_to(out);
         }
-        if let Some(piece) = pending.next() {
-            piece.push_to(out);
-        }
-        start = part.next;
     }
 }
 #[macro_export]

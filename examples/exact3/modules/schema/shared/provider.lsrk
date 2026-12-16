@@ -1,0 +1,342 @@
+// v1. Offsets refer to the same immutable loan as MsSchemaLease.
+// u32::MAX means missing. A row includes its little-endian size and tag.
+from "module_schema.lsrk" import MsSchemaLease, schema_lease_field
+
+pub record MsTarget:
+	ordinal: u32
+
+pub record MsProvider:
+	provider: u32
+	support: u32
+	slice: u32
+	status: u32
+
+pub record MsBundleContribution:
+	row: u32
+	kind: u32
+	first: u32
+	second: u32
+	third: u32
+
+pub record MsReleaseLoan:
+	target: u32
+	surface: u32
+	grants: u32
+	implementations: u32
+	swift_pins: u32
+	protocol_routes: u32
+
+pub record MsStreamContract:
+	kind: u32
+	amount: u32
+	item: u32
+
+pub record MsFieldDecl:
+	name: u32
+	ty: u32
+	optional: u32
+	doc: u32
+
+pub record MsTypeRef:
+	kind: u32
+	first: u32
+	second: u32
+
+const SCHEMA_MISS: u32=4294967295
+
+pub fn schema_target(ordinal: u32) -> MsTarget:
+	if ordinal>6: return MsTarget(ordinal: SCHEMA_MISS)
+	return MsTarget(ordinal:)
+
+pub fn schema_target_named(name: Slice[u8]) -> MsTarget:
+	if name.len==3 and name.eq_at(0,b"ios"): return schema_target(0)
+	if name.len==5 and name.eq_at(0,b"macos"): return schema_target(1)
+	if name.len==4 and name.eq_at(0,b"tvos"): return schema_target(2)
+	if name.len==7 and name.eq_at(0,b"android"): return schema_target(3)
+	if name.len==3 and name.eq_at(0,b"web"): return schema_target(4)
+	if name.len==5 and name.eq_at(0,b"linux"): return schema_target(5)
+	if name.len==7 and name.eq_at(0,b"windows"): return schema_target(6)
+	return schema_target(SCHEMA_MISS)
+
+pub fn schema_target_apple(target: MsTarget) -> bool:
+	return target.ordinal<=2
+
+pub fn schema_row_stop(s: Slice[u8], row: u32) -> u32:
+	if row>s.len or s.len-row<5: return 0
+	let n=s.read_u32_le(row)
+	if n<1 or n>s.len-row-4: return 0
+	return row+4+n
+
+pub fn schema_row_tag(s: Slice[u8], row: u32) -> u32:
+	if schema_row_stop(s:, row:)==0: return SCHEMA_MISS
+	return as_u32(s[row+4])
+
+pub fn schema_child(s: Slice[u8], row, index: u32) -> u32:
+	facets no_gc, fuel
+	let end=schema_row_stop(s:, row:)
+	if end==0 or s[row+4]<6 or s[row+4]>=99: return SCHEMA_MISS
+	var p=row+5
+	var i: u32=0
+	while p<end:
+		let stop=schema_row_stop(s:, row: p)
+		if stop==0 or stop>end: return SCHEMA_MISS
+		if i==index: return p
+		p=stop
+		i+=1
+	return SCHEMA_MISS
+
+fn schema_word(s: Slice[u8], row, tag: u32) -> u32:
+	if schema_row_tag(s:, row:)!=tag: return SCHEMA_MISS
+	if s.read_u32_le(row)!=9 or s.read_u32_le(row+9)!=0: return SCHEMA_MISS
+	return s.read_u32_le(row+5)
+
+pub fn schema_target_row(s: Slice[u8], row: u32) -> MsTarget:
+	return schema_target(schema_word(s:, row:, tag: 101))
+
+pub fn schema_text_is(s: Slice[u8], row: u32, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if schema_row_tag(s:, row:)!=1 or s.read_u32_le(row)-1!=name.len: return false
+	for i in 0..<name.len:
+		if s[row+5+i]!=name[i]: return false
+	return true
+
+pub fn schema_module(s: Slice[u8], lease: MsSchemaLease, id: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let key=schema_lease_field(s:, lease:, index: 0)
+	if schema_text_is(s:, row: key, name: id): return lease.schema
+	return SCHEMA_MISS
+
+// A list of records with name in column zero, or a list of text rows.
+pub fn schema_find(s: Slice[u8], list: u32, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if schema_row_tag(s:, row: list)!=6: return SCHEMA_MISS
+	let end=schema_row_stop(s:, row: list)
+	var p=list+5
+	while p<end:
+		let next=schema_row_stop(s:, row: p)
+		if next==0 or next>end: return SCHEMA_MISS
+		var key=p
+		if s[p+4]!=1: key=schema_child(s:, row: p, index: 0)
+		if schema_text_is(s:, row: key, name:): return p
+		p=next
+	return SCHEMA_MISS
+
+pub fn schema_lookup(s: Slice[u8], lease: MsSchemaLease, column: u32, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return schema_find(s:, list: schema_lease_field(s:, lease:, index: column), name:)
+
+pub fn schema_operation(s: Slice[u8], lease: MsSchemaLease, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return schema_lookup(s:, lease:, column: 10, name:)
+
+pub fn schema_view(s: Slice[u8], lease: MsSchemaLease, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return schema_lookup(s:, lease:, column: 13, name:)
+
+pub fn schema_binding(s: Slice[u8], lease: MsSchemaLease, name: Slice[u8], live: bool) -> u32:
+	facets no_gc, fuel
+	let stream=schema_lookup(s:, lease:, column: 12, name:)
+	if live: return stream
+	if stream!=SCHEMA_MISS: return SCHEMA_MISS
+	for i in 0..<name.len:
+		if name[i]!=46: continue
+		let view=schema_view(s:, lease:, name: name.take(i))
+		return schema_find(s:, list: schema_child(s:, row: view, index: 3), name: name.tail(i+1))
+	let op=schema_operation(s:, lease:, name:)
+	if op!=SCHEMA_MISS: return op
+	return schema_lookup(s:, lease:, column: 11, name:)
+
+fn schema_by_target(s: Slice[u8], list: u32, target: MsTarget) -> u32:
+	facets no_gc, fuel
+	if target.ordinal>6 or schema_row_tag(s:, row: list)!=6: return SCHEMA_MISS
+	let end=schema_row_stop(s:, row: list)
+	var p=list+5
+	while p<end:
+		let next=schema_row_stop(s:, row: p)
+		if next==0 or next>end: return SCHEMA_MISS
+		var key=p
+		if s[p+4]==23: key=schema_child(s:, row: p, index: 0)
+		if schema_word(s:, row: key, tag: 101)==target.ordinal: return p
+		p=next
+	return SCHEMA_MISS
+
+fn schema_default_row(s: Slice[u8], list: u32, target: MsTarget) -> u32:
+	facets no_gc, fuel
+	let first=schema_child(s:, row: list, index: 0)
+	let end=schema_row_stop(s:, row: list)
+	var p=first
+	while p<end:
+		let next=schema_row_stop(s:, row: p)
+		if next==0 or next>end or s[p+4]!=26: return SCHEMA_MISS
+		let choices=schema_child(s:, row: p, index: 1)
+		if schema_by_target(s:, list: choices, target:)!=SCHEMA_MISS: return p
+		p=next
+	return first
+
+fn schema_boolean(s: Slice[u8], row: u32) -> u32:
+	if schema_row_tag(s:, row:)!=3 or s.read_u32_le(row)!=2 or s[row+5]>1: return SCHEMA_MISS
+	return as_u32(s[row+5])
+
+fn schema_serves(s: Slice[u8], support: u32, slice: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if schema_boolean(s:, row: schema_child(s:, row: support, index: 1))!=1: return false
+	let preds=schema_child(s:, row: support, index: 5)
+	if schema_row_tag(s:, row: preds)!=6: return false
+	let end=schema_row_stop(s:, row: preds)
+	var p=preds+5
+	while p<end:
+		let next=schema_row_stop(s:, row: p)
+		if next==0 or next>end or s[p+4]!=22: return false
+		if schema_text_is(s:, row: schema_child(s:, row: p, index: 0), name: b"slice"):
+			if schema_find(s:, list: schema_child(s:, row: p, index: 1), name: slice)==SCHEMA_MISS: return false
+		p=next
+	return true
+
+// Empty provider name selects the declared default or the first provider.
+// status 0 ready, 1 absent/invalid, 2 refused (support field 3 is the reason).
+pub fn schema_provider(s: Slice[u8], lease: MsSchemaLease, target: MsTarget, name, slice: Slice[u8]) -> MsProvider:
+	facets no_gc, fuel
+	let miss=MsProvider(provider: SCHEMA_MISS, support: SCHEMA_MISS, slice: SCHEMA_MISS, status: 1)
+	if target.ordinal>6: return miss
+	let part=schema_lookup(s:, lease:, column: 8, name: slice)
+	if schema_row_tag(s:, row: part)!=25: return miss
+	let list=schema_lease_field(s:, lease:, index: 9)
+	var provider=SCHEMA_MISS
+	if name.len==0:
+		provider=schema_default_row(s:, list:, target:)
+	else:
+		provider=schema_find(s:, list:, name:)
+	if schema_row_tag(s:, row: provider)!=26: return miss
+	let support=schema_by_target(s:, list: schema_child(s:, row: provider, index: 2), target:)
+	if schema_row_tag(s:, row: support)!=23: return miss
+	var status: u32=2
+	if schema_serves(s:, support:, slice:): status=0
+	return MsProvider(provider:, support:, slice: part, status:)
+
+pub fn schema_local_provider(s: Slice[u8], lease: MsSchemaLease, id: Slice[u8], target: MsTarget) -> MsProvider:
+	facets no_gc, fuel
+	let kind=schema_lease_field(s:, lease:, index: 1)
+	if lease.shape==41 or id.len<=6 or not id.eq_at(0,b"local/") or schema_module(s:, lease:, id:)==SCHEMA_MISS or schema_word(s:, row: kind, tag: 100)!=1:
+		return MsProvider(provider: SCHEMA_MISS, support: SCHEMA_MISS, slice: SCHEMA_MISS, status: 1)
+	return schema_provider(s:, lease:, target:, name: b"", slice: b"core")
+
+// Contributions live on both SliceDecl and ProviderDecl. Payload offsets
+// are in declaration order, even for the non-Apple variants.
+pub fn schema_contribution(s: Slice[u8], owner, index: u32) -> MsBundleContribution:
+	facets no_gc, fuel
+	let bad=MsBundleContribution(row: SCHEMA_MISS, kind: SCHEMA_MISS, first: SCHEMA_MISS, second: SCHEMA_MISS, third: SCHEMA_MISS)
+	let tag=schema_row_tag(s:, row: owner)
+	var col: u32=5
+	if tag==26:
+		col=3
+	else if tag!=25: return bad
+	let list=schema_child(s:, row: owner, index: col)
+	if schema_row_tag(s:, row: list)!=6: return bad
+	let row=schema_child(s:, row: list, index:)
+	if schema_row_tag(s:, row:)!=53: return bad
+	let kind=schema_word(s:, row: schema_child(s:, row:, index: 0), tag: 2)
+	if kind>13: return bad
+	let first=schema_child(s:, row:, index: 1)
+	let second=schema_child(s:, row:, index: 2)
+	let third=schema_child(s:, row:, index: 3)
+	let arity=b"\x03\x02\x02\x02\x03\x01\x01\x01\x01\x01\x02\x01\x02\x02"
+	if first==SCHEMA_MISS or (arity[kind]>=2)!=(second!=SCHEMA_MISS) or (arity[kind]==3)!=(third!=SCHEMA_MISS): return bad
+	if schema_row_stop(s:, row: first)==0 or schema_child(s:, row:, index: 4)!=SCHEMA_MISS: return bad
+	return MsBundleContribution(row:, kind:, first:, second:, third:)
+
+pub fn schema_adapter_paths(s: Slice[u8], owner, index: u32, target: MsTarget) -> u32:
+	facets no_gc, fuel
+	let v=schema_contribution(s:, owner:, index:)
+	if v.kind!=12 or target.ordinal>6: return SCHEMA_MISS
+	if schema_word(s:, row: v.first, tag: 101)!=target.ordinal or schema_row_tag(s:, row: v.second)!=6: return SCHEMA_MISS
+	return v.second
+
+// Open the shape 32 output from ms_materialize. Map entries are pairs.
+pub fn schema_receipt(s: Slice[u8]) -> MsReleaseLoan:
+	facets no_gc, fuel
+	let bad=MsReleaseLoan(target: SCHEMA_MISS, surface: SCHEMA_MISS, grants: SCHEMA_MISS, implementations: SCHEMA_MISS, swift_pins: SCHEMA_MISS, protocol_routes: SCHEMA_MISS)
+	if schema_row_tag(s:, row: 0)!=32 or schema_row_stop(s:, row: 0)!=s.len: return bad
+	let target=schema_word(s:, row: 5, tag: 101)
+	let surface=schema_child(s:, row: 0, index: 1)
+	if target>6 or schema_row_tag(s:, row: surface)!=31: return bad
+	for i in 2..<6:
+		if schema_row_tag(s:, row: schema_child(s:, row: 0, index: i))!=6: return bad
+	let routes=schema_child(s:, row: 0, index: 5)
+	if schema_row_stop(s:, row: routes)!=s.len: return bad
+	return MsReleaseLoan(target:, surface:, grants: schema_child(s:, row: 0, index: 2), implementations: schema_child(s:, row: 0, index: 3), swift_pins: schema_child(s:, row: 0, index: 4), protocol_routes: routes)
+
+pub fn schema_stream_contract(s: Slice[u8], stream: u32) -> MsStreamContract:
+	facets no_gc, fuel
+	let bad=MsStreamContract(kind: SCHEMA_MISS, amount: 0, item: SCHEMA_MISS)
+	if schema_row_tag(s:, row: stream)!=17: return bad
+	let item=schema_child(s:, row: stream, index: 2)
+	let contract=schema_child(s:, row: stream, index: 3)
+	if schema_row_tag(s:, row: item)!=50 or schema_row_tag(s:, row: contract)!=51: return bad
+	let kind=schema_word(s:, row: schema_child(s:, row: contract, index: 0), tag: 2)
+	let amount=schema_child(s:, row: contract, index: 1)
+	if kind>2 or schema_row_tag(s:, row: amount)!=2 or s.read_u32_le(amount)!=9 or s.read_u32_le(amount+9)!=0: return bad
+	if schema_row_stop(s:, row: amount)!=schema_row_stop(s:, row: contract): return bad
+	return MsStreamContract(kind:, amount: s.read_u32_le(amount+5), item:)
+
+pub fn schema_needs_latest(s: Slice[u8], lease: MsSchemaLease) -> bool:
+	facets no_gc, fuel
+	let list=schema_lease_field(s:, lease:, index: 12)
+	let end=schema_row_stop(s:, row: list)
+	if end==0: return false
+	var p=list+5
+	while p<end:
+		let next=schema_row_stop(s:, row: p)
+		if next==0 or next>end: return false
+		let contract=schema_stream_contract(s:, stream: p)
+		if contract.kind==0: return true
+		p=next
+	return false
+
+pub fn schema_field_decl(s: Slice[u8], fields, index: u32) -> MsFieldDecl:
+	facets no_gc, fuel
+	let bad=MsFieldDecl(name: SCHEMA_MISS, ty: SCHEMA_MISS, optional: SCHEMA_MISS, doc: SCHEMA_MISS)
+	if schema_row_tag(s:, row: fields)!=6: return bad
+	let row=schema_child(s:, row: fields, index:)
+	if schema_row_tag(s:, row:)!=11: return bad
+	let name=schema_child(s:, row:, index: 0)
+	let ty=schema_child(s:, row:, index: 1)
+	let optional=schema_boolean(s:, row: schema_child(s:, row:, index: 2))
+	let doc=schema_child(s:, row:, index: 3)
+	if schema_row_tag(s:, row: name)!=1 or schema_row_tag(s:, row: ty)!=50 or optional>1 or schema_row_tag(s:, row: doc)!=1: return bad
+	if schema_row_stop(s:, row: doc)!=schema_row_stop(s:, row: row): return bad
+	return MsFieldDecl(name:, ty:, optional:, doc:)
+
+pub fn schema_type_ref(s: Slice[u8], row: u32) -> MsTypeRef:
+	facets no_gc, fuel
+	let bad=MsTypeRef(kind: SCHEMA_MISS, first: SCHEMA_MISS, second: SCHEMA_MISS)
+	if schema_row_tag(s:, row:)!=50: return bad
+	let kind=schema_word(s:, row: schema_child(s:, row:, index: 0), tag: 2)
+	if kind>9: return bad
+	let first=schema_child(s:, row:, index: 1)
+	let second=schema_child(s:, row:, index: 2)
+	let arity=b"\x00\x00\x02\x02\x01\x01\x01\x02\x02\x01"
+	if (arity[kind]>=1)!=(first!=SCHEMA_MISS) or (arity[kind]==2)!=(second!=SCHEMA_MISS): return bad
+	if (kind==6 or kind==7) and schema_row_tag(s:, row: first)!=50: return bad
+	if kind==9 and schema_row_tag(s:, row: first)!=1: return bad
+	let last=schema_child(s:, row:, index: as_u32(arity[kind]))
+	if schema_row_stop(s:, row: last)!=schema_row_stop(s:, row: row): return bad
+	return MsTypeRef(kind:, first:, second:)
+
+// For a Named type return the shape's FieldDecl list. Enums have none.
+// A walker must cap named expansions at the number of declared shapes.
+pub fn schema_shape_fields(s: Slice[u8], lease: MsSchemaLease, row: u32) -> u32:
+	facets no_gc, fuel
+	let ty=schema_type_ref(s:, row:)
+	if ty.kind!=9: return SCHEMA_MISS
+	let name=s.tail(ty.first+5).take(s.read_u32_le(ty.first)-1)
+	let shape=schema_lookup(s:, lease:, column: 6, name:)
+	return schema_child(s:, row: shape, index: 1)
+
+pub fn schema_raw_string(s: Slice[u8], row: u32) -> bool:
+	facets no_gc, fuel
+	var p=row
+	while p<s.len:
+		let ty=schema_type_ref(s:, row: p)
+		if ty.kind!=6: return ty.kind==4 or ty.kind==5
+		p=ty.first
+	return false

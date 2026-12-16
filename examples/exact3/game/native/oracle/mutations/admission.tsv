@@ -1,0 +1,15 @@
+file	line	class	was	became	result	seconds	source
+admission.lsrk	7	1	at==0	false	refused	81	if at==0: return gn_message(a: b"malformed shader key table; fix: rebuild the game's shader bundle",b: b"",c: b"",d: b"",e: b"",edit dst:)
+admission.lsrk	7	1	at==0	true	refused	85	if at==0: return gn_message(a: b"malformed shader key table; fix: rebuild the game's shader bundle",b: b"",c: b"",d: b"",e: b"",edit dst:)
+admission.lsrk	7	1	==	!=	refused	106	if at==0: return gn_message(a: b"malformed shader key table; fix: rebuild the game's shader bundle",b: b"",c: b"",d: b"",e: b"",edit dst:)
+admission.lsrk	7	3	0	1	refused	142	if at==0: return gn_message(a: b"malformed shader key table; fix: rebuild the game's shader bundle",b: b"",c: b"",d: b"",e: b"",edit dst:)
+admission.lsrk	9	1	status==0	true	refused	97	if status==0: return 0
+admission.lsrk	9	1	status==0	false	refused	108	if status==0: return 0
+admission.lsrk	9	1	==	!=	refused	114	if status==0: return 0
+admission.lsrk	9	3	0	1	refused	154	if status==0: return 0
+admission.lsrk	9	3	0	1	refused	140	if status==0: return 0
+admission.lsrk	10	1	status==1	true	refused	100	if status==1: return gn_message(a: b"Wharf has no Metal manifest pin; fix: build with EXACT_WHARF_METAL_MANIFEST_SHA256 from the validated Wharf bake",b: b"",c: b"",d: b"",e: b"",edit dst:)
+admission.lsrk	10	1	status==1	false	refused	105	if status==1: return gn_message(a: b"Wharf has no Metal manifest pin; fix: build with EXACT_WHARF_METAL_MANIFEST_SHA256 from the validated Wharf bake",b: b"",c: b"",d: b"",e: b"",edit dst:)
+admission.lsrk	10	1	==	!=	refused	98	if status==1: return gn_message(a: b"Wharf has no Metal manifest pin; fix: build with EXACT_WHARF_METAL_MANIFEST_SHA256 from the validated Wharf bake",b: b"",c: b"",d: b"",e: b"",edit dst:)
+admission.lsrk	10	3	1	2	refused	103	if status==1: return gn_message(a: b"Wharf has no Metal manifest pin; fix: build with EXACT_WHARF_METAL_MANIFEST_SHA256 from the validated Wharf bake",b: b"",c: b"",d: b"",e: b"",edit dst:)
+admission.lsrk	10	3	1	0	refused	131	if status==1: return gn_message(a: b"Wharf has no Metal manifest pin; fix: build with EXACT_WHARF_METAL_MANIFEST_SHA256 from the validated Wharf bake",b: b"",c: b"",d: b"",e: b"",edit dst:)

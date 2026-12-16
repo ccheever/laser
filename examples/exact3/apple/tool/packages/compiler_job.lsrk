@@ -1,0 +1,32 @@
+// Native effects are synchronous. A failed effect aborts the private
+// sequence at that action. 0 cache, 1 SDK, 2 clock, 3 host command,
+// 4 host compile. 5 and 6 resume after the import rewrite.
+pub record AtPackagesCompiler:
+	kind: u8
+	phase: u8
+
+fn at_packages_driver_plan(job: AtPackagesCompiler, cached: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if job.phase==1:
+		if job.kind==3:
+			if cached: return 0
+			return at_packages_parts(a: b"\x08", b: b"", c: b"", edit dst:)
+		if cached: return at_packages_parts(a: b"\x09", b: b"", c: b"", edit dst:)
+		return at_packages_parts(a: b"\x08\x09", b: b"", c: b"", edit dst:)
+	// 1 probe Swift, 2 probe Clang, 3 create SDK, 4 add import,
+	// 5 compile clock, 6 copy interfaces, 7 form the host command.
+	if job.kind==0: return at_packages_parts(a: b"\x01", b: b"", c: b"", edit dst:)
+	if job.kind==1: return at_packages_parts(a: b"\x03\x04", b: b"", c: b"", edit dst:)
+	if job.kind==2: return at_packages_parts(a: b"\x02\x05", b: b"", c: b"", edit dst:)
+	return at_packages_parts(a: b"\x06\x07", b: b"", c: b"", edit dst:)
+
+@export_abi
+pub fn at_packages_reuse(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode>6: return AT_PACKAGES_INVALID
+	if mode<5:
+		if s.len!=0: return AT_PACKAGES_INVALID
+		return at_packages_driver_plan(job: AtPackagesCompiler(kind: mode, phase: 0), cached: false, edit dst:)
+	if at_packages_fields(s:, start: 0)==MS_NONE: return AT_PACKAGES_INVALID
+	let job=AtPackagesCompiler(kind: as_u8(as_u32(mode)-2), phase: 1)
+	return at_packages_driver_plan(job:, cached: at_packages_cached(s:), edit dst:)

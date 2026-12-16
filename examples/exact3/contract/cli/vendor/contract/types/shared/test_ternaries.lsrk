@@ -43,3 +43,30 @@ pub fn test_ct_ternary_success() -> bool:
 	let b=ct_ternary_at(memo: m.as_slice(), generation: 0, slot: 1)
 	let missing=ct_ternary_at(memo: m.as_slice(), generation: 0, slot: 2)
 	return a.status==2 and a.ty==11 and b.status==2 and b.ty==5 and missing.status==0
+
+pub fn test_ct_ternary_one_visit() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32, 7]=fixed_new()
+	if ct_ternary_create(edit memo: m.as_mut_slice(), generation: 4294967295, occurrence: 5, scope: 8): return false
+	if ct_ternary_create(edit memo: m.as_mut_slice(), generation: 0, occurrence: 4294967295, scope: 8): return false
+	if ct_ternary_create(edit memo: m.as_mut_slice(), generation: 0, occurrence: 5, scope: 4294967295): return false
+	if not ct_ternary_create(edit memo: m.as_mut_slice(), generation: 0, occurrence: 5, scope: 8): return false
+	if ct_ternary_visit(edit memo: m.as_mut_slice(), generation: 0, parent: 0, occurrence: 6, scope: 8)!=4294967295: return false
+	if ct_ternary_edit(edit memo: m.as_mut_slice(), generation: 0, slot: 0, ty: 1): return false
+	if ct_infer_recording_ternaries(edit memo: m.as_mut_slice(), generation: 0, ty: 4294967295)!=0: return false
+	if ct_infer_recording_ternaries(edit memo: m.as_mut_slice(), generation: 0, ty: 4294967293)!=0: return false
+	if ct_infer_recording_ternaries(edit memo: m.as_mut_slice(), generation: 0, ty: 0)!=1: return false
+	let only=ct_ternary_find(memo: m.as_slice(), generation: 0, occurrence: 5, scope: 8)
+	if only.status!=2 or only.ty!=0: return false
+	m[2]=0
+	let bad=ct_ternary_at(memo: m.as_slice(), generation: 0, slot: 0)
+	return bad.status==3
+
+pub fn test_ct_ternary_reused_slot() -> bool:
+	var m: FixedArray[u32, 11]=fixed_new()
+	if not ct_ternary_create(edit memo: m.as_mut_slice(), generation: 1, occurrence: 0, scope: 1): return false
+	if ct_ternary_visit(edit memo: m.as_mut_slice(), generation: 1, parent: 0, occurrence: 8, scope: 1)!=1: return false
+	if not ct_ternary_create(edit memo: m.as_mut_slice(), generation: 2, occurrence: 0, scope: 1): return false
+	if ct_ternary_visit(edit memo: m.as_mut_slice(), generation: 2, parent: 1, occurrence: 8, scope: 1)!=4294967293: return false
+	if ct_ternary_visit(edit memo: m.as_mut_slice(), generation: 2, parent: 0, occurrence: 8, scope: 4294967295)!=4294967293: return false
+	return ct_ternary_visit(edit memo: m.as_mut_slice(), generation: 2, parent: 0, occurrence: 4294967295, scope: 1)==4294967293

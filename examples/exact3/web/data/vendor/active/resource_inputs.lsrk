@@ -1,0 +1,23 @@
+// A resource row is the name ID and three start/count pairs for arguments,
+// gate and each. A page has name ID, query expression and next expression.
+@export_abi
+pub fn web_active_resource_inputs(row: Slice[u32], args, pages: Slice[u64], edit dst: Slice[u64]) -> i64:
+	facets fuel
+	if row.len!=7 or pages.len%3!=0: return -3
+	var n: u32=0
+	for i in 0..<3:
+		let start=row[1+2*i]
+		let len=row[2+2*i]
+		if len==0: continue
+		if start>args.len or len>args.len-start: return -3
+		if len>dst.len-n: return -1
+		for j in 0..<len: dst[n+j]=args[start+j]
+		n+=len
+	for i in 0..<pages.len/3:
+		if pages[i*3]!=as_u64(row[0]): continue
+		if dst.len-n<2: return -1
+		dst[n]=pages[i*3+1]
+		dst[n+1]=pages[i*3+2]
+		n+=2
+		break
+	return as_i64(n)

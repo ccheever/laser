@@ -13,7 +13,9 @@
         };
         let mut tables = [None,None];
         self.refusals.iter().map(|((site,_,command), diagnostic)| {
-            let mut d = diagnostic.clone();
+            let d = crate::census_issue::decode(diagnostic);
+            let mut label = None;
+            let mut hint = false;
             let mut index = [0u64];
             let kind = k::web_census_site(site.as_bytes(),&mut index).unwrap();
             let id = index[0] as usize;
@@ -47,16 +49,10 @@
                 if let Some(name) = name {
                     let mut dst = vec![0; name.len()+site.len()+16];
                     let n = k::web_census_label(style,name.as_bytes(),site.as_bytes(),&mut dst).unwrap();
-                    d.actual = Some(String::from_utf8(dst[..usize::try_from(n).unwrap()].to_vec()).unwrap());
+                    label = Some(String::from_utf8(dst[..usize::try_from(n).unwrap()].to_vec()).unwrap());
                 }
                 let resource = style && active::walk(plan,vec![b.expr]).iter().any(|i| i.op==exact_plan::Opcode::LoadResource);
-                if k::web_census_hint(style,resource,d.message.as_bytes()).unwrap() {
-                    d.fixes.push(exact_diag::Fix::command(
-                        "Move style values out of `app.ts`/resources into a Contract `derive` with literal arms or theme tokens",
-                        exact_diag::Applicability::None,
-                        ["exact","--static-web","build","APP","--out","DIRECTORY"],
-                    ));
-                }
+                hint = k::web_census_hint(style,resource,d.message.as_bytes()).unwrap();
             }
             let prior = d.range.is_some() || command_range.is_some() || binding_range.is_some();
             let node_range = node.filter(|_| !prior).and_then(|n| crate::provenance::range(map,n,app).ok());
@@ -66,15 +62,16 @@
                 5 => Some(plan.slots[id].name),
                 _ => None,
             }.and_then(|name| crate::provenance::declared(map,plan.str(name),app).ok().flatten());
-            d.range = match k::web_census_diagnostics(d.range.is_some(),command_range.is_some(),
+            let location = match k::web_census_diagnostics(d.range.is_some(),command_range.is_some(),
                 binding_range.is_some(),node_range.is_some(),declaration.is_some()).unwrap() {
                 0 => None,
-                1 => d.range,
+                1 => None,
                 2 => command_range,
                 3 => binding_range,
                 4 => node_range,
                 5 => declaration,
                 _ => unreachable!(),
             };
-            d
+            crate::census_issue::decode(&crate::census_issue::update(
+                diagnostic.clone(),label.as_deref(),location.as_ref(),hint))
         }).collect()

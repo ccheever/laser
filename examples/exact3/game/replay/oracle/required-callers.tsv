@@ -28,7 +28,9 @@ codec.rs	decode_with	gr_header_at	1
 codec.rs	decode_with	gr_part	1
 codec.rs	decode_with	gr_parts	1
 codec.rs	decode_with	gr_wire_end	1
+codec.rs	decoded_frame	gr_frame_open	1
 codec.rs	encode	gr_encode	1
+codec.rs	frame_body	gr_payload	1
 codec.rs	frame_data	gr_frame_open	1
 codec.rs	parts	gr_emit_next	1
 codec.rs	parts	gr_emit_start	1

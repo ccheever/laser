@@ -78,7 +78,7 @@ def withhold(work,exe,observed):
 
 
 def rust_fallbacks(work, args, more):
-    """Compile the two audit substitutions separately, keeping every sibling intact."""
+    """Compile the audit substitutions separately, keeping every sibling intact."""
     import shutil
     original=Path(os.environ['RUST_TREE'])/'apple/stamp/src'
     target=work/'fallback'
@@ -86,6 +86,7 @@ def rust_fallbacks(work, args, more):
         shutil.rmtree(target)
     shutil.copytree(work/'overlay/apple/stamp/src',target)
     cases=[
+        ('fs_confined.rs','pub fn dir_bytes','ast_sort_paths'),
         ('gesture.rs','pub fn needs_gesture_bridge','ast_bridge'),
         ('manifest_impact.rs','pub fn top_level','ast_impact/root'),
     ]
@@ -94,7 +95,14 @@ def rust_fallbacks(work, args, more):
         path=target/filename
         before=path.read_text()
         source=(original/filename).read_text()
-        if filename=='gesture.rs':
+        if filename=='fs_confined.rs':
+            # The reviewer's replacement still uses K for the directory
+            # walk, raw entry order, slash conversion and total.
+            body=before[before.index(start):].split('    let rows = ordered_with(')[0]
+            sort=source[source.index('    files.sort_by('):source.index('    Ok((files.iter()')]
+            body+='    let mut files = walk(dir, None, false)?;\n'+sort+'    let rows = files;\n'
+            body+=before[before.index('    Ok((',before.index(start)):].rstrip()
+        elif filename=='gesture.rs':
             body='use exact_plan::{BindingKind,EventKind};\n'+source[source.index(start):source.index('/// Gesture nodes')]
         else:
             # Avoid a name clash with the shared K lookup used by app and host.

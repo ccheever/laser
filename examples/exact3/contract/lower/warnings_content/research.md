@@ -521,3 +521,92 @@ The [repeat](oracle/paths-visits-repeat.txt) measured −38.74%
 (−44.14% to −27.18%) with [combined peak RSS](oracle/paths-visits-rss.txt)
 of 2,670,592 bytes. The wide intervals reflect the observed paired
 ranges on a shared machine. No integrated speedup is established.
+
+## Typed count scope walk on 3214567e
+
+[observed] At 03cc742837 the lead published lexical, local, checked
+and syntax services. The standalone driver stages eleven unchanged
+siblings plus types.lsrk. Their hashes accompany the joined source
+digest. The K walk consumes plan events in order. It owns the checked
+frame directory and a separate local cursor for each active frame.
+It gives arrows two slots even with no parameters. Functions have
+empty lexical parents, actions inherit the component and the action
+flag survives the parameter pop until the leave operation. Each
+bindings use the list element and a Number index. Match binding
+types come from Option. Failed inference falls back to Unknown for
+a binding. A failed hole stays distinct from an unanswered hole.
+
+[observed] The native driver still needs the provider's actual Expr,
+Scope, Ty and Shapes values. It converts the K-selected chain to a
+fresh argument for each miss. The Rust bridge no longer owns a
+mutable stack that interprets enter and leave events. K interns
+types, validates sealed checked replies against visit and scope,
+compares resolved names and decides the numeric predicate.
+A local hit cannot replace inference in general. Rust checks a
+private windowed collection read set before returning the type
+of even a resolved identifier. The K lexical table cannot answer
+that question. The full-document K path tests a File containing a
+component, action, conditional, assignment, template and number.
+The Rust caller lends original spans and numeric expression rows.
+It has no expanded CsFile lease to lend the complete document.
+
+[observed] The first static build required the ClLocalScope import
+for the result of cl_locals_cursor. The large loop then failed the
+Lean cutpoint check. Moving parameter handling alone did not fix it.
+One helper for an event and a separate driver loop passed. The
+K document consumer took responsibility for cs_file_publish after
+the static compiler diagnosed the unused import. The focused suite
+passed all 47 groups on native, sanitizers and Pilot. The live
+comparison matched 1,000,000 jobs and 679,719 ordered diagnostics.
+It caught skipped type, syntax and walk calls, a Rust substitute
+and a discarded K reply. The ABI probes also exercised exact and
+short scope and fact buffers with 65,536 bindings and 32,769 nested
+arrow frames. Counts need no VM emission, so when the VM cursor can
+no longer represent a frame, checked lexical resolution continues
+until that subtree closes.
+
+[inferred] Rebuilding the prefix after each provider request is a
+performance liability. Each replay creates private arenas, rebuilds
+the checked answer table and performs linear lookups. With many
+holes, repeated scans of prior answers can grow cubically. The
+native scope conversion also traverses its parent chain per miss.
+A sealed checked job supplied with the expanded document could
+serve those facts in one walk. Profile that integrated path before
+deciding on a persistent index. There is no evidence for adopting
+this bridge as the shipping implementation.
+
+[observed] The final full and K-only checks passed 381 groups on
+all three arms, 379 Wasm tests and 3,884 native comparisons. Lean
+approved 2,762 sites and retained 1,864 runtime checks. The parent
+assembly checked 555 inputs in two modules with zero diagnostics.
+The earlier controls alias failure is resolved. Both fresh seed 813
+samples were rejected. The 32 existing samples retain their original
+pins. The repository wrapper exceeded its minute during reference
+validation. Seven budget categories, 22 cap tests and issues passed.
+The standalone validation checked 2,305 references across 337 LLP
+documents with zero errors and zero unchecked references.
+
+[observed] The 205 lower and 177 origin tests made 8,309 K calls.
+The count trace includes 186 syntax projections, 186 plans, 372 type
+intern calls and 186 walks. Each count invocation starts with Unknown
+and Number. The stock trace therefore shows no subsequent misses.
+The generated jobs cover replay after a missing answer. One extra
+test brought the combined trace to 30 entries.
+
+[observed] Across [11 pairs](oracle/count-scopes.txt), each arm ran
+16,384 identical prepared jobs and returned 11,160 diagnostics.
+The median paired time change for K with the bridge was +507.62%
+(range +364.57% to +812.46%). Rust repeat changed +17.85% (−15.78%
+to +205.23%). [Peak RSS](oracle/count-scopes-rss.txt) including the
+jobs was 61,915,136 bytes for Rust and 62,898,176 bytes for K.
+The K path was slower in every pair. The wide repeat range prevents
+attributing a precise cost to any one module. Preserve the regression
+for an integrated profile and leave Rust in production.
+
+[observed] The [prepared matcher](oracle/paths-scopes.txt) measured
+−38.24% (−45.04% to −33.26%) with 106,000 hits in 344,000 calls
+per arm. Rust repeat measured +0.19% (−9.72% to +7.77%). The
+[second run](oracle/paths-scopes-repeat.txt) measured −33.02%
+(−43.71% to −11.48%) and [peaked](oracle/paths-scopes-rss.txt)
+at 2,670,592 bytes for both arms combined. These are observed ranges
+on a shared host. Neither test times integrated lowering.

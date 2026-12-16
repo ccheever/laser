@@ -1,0 +1,52 @@
+from "classes.lsrk" import ClClassSource, cl_classes_add, cl_classes_span, cl_classes_attr
+from "expansion.lsrk" import ClExpansionOwner, cl_expansion_add, cl_expansion_sole
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find
+
+// Declaration triples are (name, span, end of raw attributes). The
+// owner map keys are local to this file. Preserve earlier declarations
+// even when the current style provider would shadow one of them.
+@export_abi
+pub fn cl_params_styles(decls, raw, uses, queries: Slice[u32], edit buckets: Slice[u64], edit owners: Slice[u32], edit attrs: Slice[u32], edit matches: Slice[u32]) -> u32:
+  facets fuel
+  if decls.len%3!=0 or uses.len%2!=0: return 0
+  let count=decls.len/3
+  if owners.len<count or attrs.len<raw.len or matches.len<queries.len: return 0
+  var index: Arena[ClExpansionOwner]=arena_new(0)
+  var sources: Arena[ClClassSource]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  for i in 0..<buckets.len: buckets[i]=0
+  let pairs=uses.len/2
+  for i in 0..<pairs:
+    let name=uses[i*2]
+    let component=uses[i*2+1]
+    if name==CL_NONE or component==CL_NONE: return 0
+    let link=cl_expansion_add(edit rows: index, edit slots: buckets, generation: 0, context: 0, subject: name, owner_id: component, expression: CL_NONE, original: i)
+    if link==CL_NONE: return 0
+  var start: u32=0
+  for i in 0..<count:
+    let name=decls[3*i]
+    let span=decls[3*i+1]
+    let end=decls[3*i+2]
+    if name==CL_NONE or span==CL_NONE or end<start or end>raw.len: return 0
+    let owner=cl_expansion_sole(rows: index, edit slots: buckets, generation: 0, context: 0, subject: name)
+    owners[i]=owner
+    let empty=raw.take(0)
+    let id=cl_classes_add(edit sources:, edit attrs: values, generation: 0, declaration: i, span:, raw: raw.tail(start).take(end-start), kept: empty, omitted: empty)
+    if id==CL_NONE: return 0
+    var scope=owner
+    if scope==CL_NONE: scope=0
+    for j in start..<end:
+      let node=cl_classes_attr(sources:, attrs: values, generation: 0, id:, part: 0, ordinal: j-start)
+      if node==CL_NONE: return 0
+      let v=cl_occ_add(edit rows: visits, generation: 0, node:, parent: CL_NONE, scope:)
+      let checked=cl_occ_find(rows: visits, generation: 0, scope:, id: v)
+      if checked==CL_NONE: return 0
+      attrs[j]=visits.at(checked).node
+      if owner!=CL_NONE: owners[i]=visits.at(checked).scope
+    start=end
+  if start!=raw.len: return 0
+  for i in 0..<queries.len:
+    if queries[i]==CL_NONE: return 0
+    matches[i]=cl_classes_span(sources:, generation: 0, span: queries[i])
+  return 1

@@ -177,6 +177,64 @@ fn main() {
                 String::from_utf8_lossy(&warnings[j..warnings.len().min(j + 250)])
             );
         }
+        // A compiled contract: the compiler's own termination warnings,
+        // mapped through the checked root's spans as well.
+        if let Some(field) = it.next() {
+            let checked = words(&bytes(field));
+            let compiled = bytes(it.next().unwrap());
+            let mut scratch = vec![0; m.len() + compiled.len() + 1024];
+            let mut out = vec![0; compiled.len() * 2 + 256];
+            loop {
+                let status = cl_termination_append_warnings(
+                    &mut scratch,
+                    &mut out,
+                    &p,
+                    &text,
+                    &code,
+                    &checked,
+                    true,
+                )
+                .unwrap();
+                if status == 0 {
+                    break;
+                }
+                assert_eq!(status, 2, "{name}");
+                scratch = vec![0; scratch.len() * 2];
+                out = vec![0; out.len() * 2];
+            }
+            let mut got = Vec::from(u32::try_from(scratch[55]).unwrap().to_le_bytes());
+            let mut s = scratch[53] as usize;
+            while s != 0 {
+                let span = scratch[s + 3] as usize;
+                let id = if scratch[s + 2] == 0 {
+                    "lower-termination-bound"
+                } else {
+                    "unbounded-render-rows"
+                };
+                for i in 0..4 {
+                    got.extend(if span == 0 { 0 } else { checked[span + i] }.to_le_bytes())
+                }
+                let msg = scratch[s + 4];
+                got.extend(u32::try_from(id.len()).unwrap().to_le_bytes());
+                got.extend((msg as u32).to_le_bytes());
+                got.extend(id.as_bytes());
+                let start = (msg >> 32) as usize;
+                got.extend(&out[start..start + (msg as u32) as usize]);
+                s = scratch[s] as usize;
+            }
+            if got != compiled {
+                let j = got
+                    .iter()
+                    .zip(&compiled)
+                    .position(|(a, b)| a != b)
+                    .unwrap_or(got.len().min(compiled.len()));
+                panic!(
+                    "{name} compiled warnings {j} K {:?} Rust {:?}",
+                    String::from_utf8_lossy(&got[j..got.len().min(j + 250)]),
+                    String::from_utf8_lossy(&compiled[j..compiled.len().min(j + 250)])
+                );
+            }
+        }
         println!(
             "{name} {} {} {} {} {}",
             m[33],

@@ -21,12 +21,10 @@ fn cl_styles_type_size(word: Slice[u8]) -> bool:
   var bits: FixedArray[u64,1]=fixed_new()
   return base_float(s: word.take(n), single: false, edit dst: bits.as_mut_slice())==0
 
-// Ordered style bytes. A missing size has no rows. A malformed input or
-// insufficient byte sink returns CL_NONE without publishing a row.
-@export_abi
-pub fn cl_styles_type_longhands(value: Slice[u8], edit dst: Slice[u8]) -> u32:
+// On success publish weight, style presence and the family byte range.
+fn cl_styles_type_parts(value: Slice[u8], edit dst: Slice[u8], edit info: Slice[u32]) -> u32:
   facets no_gc, fuel
-  if not cl_text(value): return CL_NONE
+  if info.len<4 or not cl_text(value): return CL_NONE
   let limits=cl_tags_trim(value)
   let end=as_u32(limits)
   var i=as_u32(limits>>32)
@@ -46,6 +44,15 @@ pub fn cl_styles_type_longhands(value: Slice[u8], edit dst: Slice[u8]) -> u32:
     var stop=i
     if slash!=CL_NONE: stop=slash
     if cl_styles_type_size(word.take(stop-start)):
+      info[0]=CL_NONE
+      if weight: info[0]=as_u32(number[0])
+      info[1]=0
+      if style: info[1]=1
+      info[2]=end
+      info[3]=end
+      if end>i:
+        let range=cl_tags_trim(value.tail(i))
+        info[2]=i+as_u32(range>>32)
       var n: u32=0
       if style: n=cl_put(edit dst:, pos: n, part: b"\x42")
       if weight: n=cl_put(edit dst:, pos: n, part: b"\x41")
@@ -65,3 +72,12 @@ pub fn cl_styles_type_longhands(value: Slice[u8], edit dst: Slice[u8]) -> u32:
       if not base_whitespace(as_u32(next)): break
       i=as_u32(next>>32)
   return 0
+
+
+// Ordered style bytes. A missing size has no rows. A malformed input or
+// insufficient byte sink returns CL_NONE without publishing a row.
+@export_abi
+pub fn cl_styles_type_longhands(value: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var info: FixedArray[u32,4]=fixed_new()
+  return cl_styles_type_parts(value:, edit dst:, edit info: info.as_mut_slice())

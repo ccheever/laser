@@ -14,9 +14,17 @@
 }
 
 fn component_error<T>(code:u32,name:&str,prop:&str,span:Span)->Result<T,LowerError>{
-    let id=["lower-uninlined-use","lower-uninlined-use","lower-missing-prop","lower-missing-prop","lower-action-prop","lower-unknown-action"][code as usize];
+
     let mut dst=vec![0;name.len()+prop.len()+128];
     let n=cl_ffi::ffi::cl_components_failure(code,name.as_bytes(),prop.as_bytes(),&mut dst).unwrap();
-    err(id,std::str::from_utf8(&dst[..n as usize]).unwrap(),span)
+    let mut bytes=vec![0;dst.len()+24];
+    let mut words=[0;9];
+    let origins=[span];
+    let coords=[span.source_id,span.line,span.col,span.end_col,u32::MAX];
+    let source=cl_ffi::ffi::cl_components_diagnostic(1,0,code,&coords,&dst[..n as usize],&mut words,&mut bytes).unwrap();
+    let string=|a:usize,b:usize|std::str::from_utf8(&bytes[words[a] as usize..words[b] as usize]).unwrap();
+    let id=["lower-uninlined-use","lower-missing-prop","lower-action-prop","lower-unknown-action"]
+        .into_iter().find(|id|*id==string(0,1)).unwrap();
+    err(id,string(2,3),origins[source as usize])
 }
 

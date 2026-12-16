@@ -1,8 +1,8 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "Darwin 27.0.0 arm64",
   "rungs": {
     "1": {
@@ -14,20 +14,20 @@
       "modules": {
         "op": {
           "native64": {
-            "approved": 434,
-            "residual": 253
+            "approved": 607,
+            "residual": 295
           },
           "wasm32": {
-            "approved": 434,
-            "residual": 253
+            "approved": 607,
+            "residual": 295
           },
-          "tests": 16,
+          "tests": 21,
           "arms": [
             "native-o3",
             "native-asan-ubsan",
             "pilot"
           ],
-          "wasm_tests": 16
+          "wasm_tests": 21
         }
       }
     },
@@ -39,10 +39,11 @@
         "bash $driver/compare.sh op",
         "python3 $driver/mutate.py op"
       ],
-      "vectors": 66,
-      "sha256": "0711ab968638bea4b685c115df2095f03e9ebf3968b31da06085c6a712b8a799",
-      "mutations": 39,
+      "vectors": 76,
+      "sha256": "115718d3db03e66646823566152d8edb8551abe453466e710d84eaeefc98b3ef",
+      "mutations": 42,
       "native": [
+        "1000000 typed path selections and lossy displays matched",
         "6000 seeded envelope, text, request, integer and OS path results matched"
       ]
     }
@@ -53,7 +54,7 @@
       "$driver/integrate.sh",
       "op"
     ],
-    "output": ".00s\n\n   Doc-tests exact_op\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n    Blocking waiting for file lock on build directory\n   Compiling exact-op v0.1.0 ($CARGO_TARGET_DIR/exact3-check/op/original/cli/op)\n   Compiling exact-governs v0.1.0 ($CARGO_TARGET_DIR/exact3-check/op/original/cli/governs)\n    Finished `release` profile [optimized] target(s) in 25.17s\nRust control exit 1, adapter exit 1\ncontrol\nRunning governs exact_governs\ntest result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s\nRunning op exact_op\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\nRunning governs k_op\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nRunning governs pieces\ntest result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.63s\nRunning governs record\ntest result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.41s\nFailed tests: record::a_check_that_names_nothing_is_refused record::every_header_parses record::every_tracked_path_is_governed\nadapter\nRunning governs exact_governs\ntest result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s\nRunning op exact_op\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nRunning governs k_op\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nRunning governs pieces\ntest result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.27s\nRunning governs record\ntest result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.81s\nFailed tests: record::a_check_that_names_nothing_is_refused record::every_tracked_path_is_governed record::every_header_parses\n",
+    "output": "; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_op\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Compiling exact-op v0.1.0 ($CARGO_TARGET_DIR/exact3-check/op/original/cli/op)\n   Compiling exact-governs v0.1.0 ($CARGO_TARGET_DIR/exact3-check/op/original/cli/governs)\n    Finished `release` profile [optimized] target(s) in 12.04s\nRust control exit 1, adapter exit 1\ncontrol\nRunning governs exact_governs\ntest result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\nRunning op exact_op\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nRunning governs k_op\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nRunning governs pieces\ntest result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s\nRunning governs record\ntest result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.50s\nFailed tests: record::a_check_that_names_nothing_is_refused record::every_header_parses record::every_tracked_path_is_governed\nadapter\nRunning governs exact_governs\ntest result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\nRunning op exact_op\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nRunning governs k_op\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nRunning governs pieces\ntest result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.37s\nRunning governs record\ntest result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.57s\nFailed tests: record::a_check_that_names_nothing_is_refused record::every_tracked_path_is_governed record::every_header_parses\n",
     "adapter": [
       "Running governs exact_governs",
       "test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
@@ -80,5 +81,12 @@
       "test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out",
       "Failed tests: record::a_check_that_names_nothing_is_refused record::every_header_parses record::every_tracked_path_is_governed"
     ]
-  }
+  },
+  "rejected_bypasses": [
+    "op_select",
+    "op_run",
+    "op_word",
+    "op_exit",
+    "op_path"
+  ]
 }

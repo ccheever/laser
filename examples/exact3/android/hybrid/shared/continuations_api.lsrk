@@ -1,0 +1,10 @@
+from "continuations.lsrk" import AhContinuation, ah_continuation_create, ah_continuation_take
+
+@export_abi
+pub fn ah_local_resume(released: Slice[u64],data: bool,edit dst: Slice[u64]) -> u32:
+	if released.len<3 or dst.len<2: return 0
+	var s: AhContinuation=ah_continuation_create(script:released[1],request:released[2])
+	let route=ah_continuation_take(edit s:,data:)
+	dst[0]=s.script
+	dst[1]=s.request
+	return route
