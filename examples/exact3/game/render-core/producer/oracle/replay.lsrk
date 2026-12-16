@@ -324,6 +324,35 @@ fn rc_case_changes(v: Slice[u8]) -> bool:
 	if rc_changes_of(look: 7,wanted: 7,gone:)!=1+((i>>3)&1): return false
 	return rc_ordered_change_pair(gone:,known: held)==((i&12)==0)
 
+// Additional producer traces
+fn rc_case_uploads(v: Slice[u8]) -> bool:
+	let i=v.read_u32_le(0)
+	let w=v.read_u32_le(4)
+	let h=v.read_u32_le(8)
+	let levels=v.read_u32_le(12)
+	var binding: u32=0
+	var bytes: u64=0
+	if (i&8)!=0:
+		binding=i
+		bytes=0xffffffffffffffff
+	var p=RcPixelDeclaration(integer_scale: 8,snapping: 9,binding: 10,bytes: 11)
+	let ok=rc_producer_pixel(edit row: p,width: w,height: h,integer: (i&16)!=0,snap: (i&32)!=0,binding:,bytes:)
+	if ok!=(v.read_u32_le(16)!=0): return false
+	if ok:
+		if p.integer_scale!=v.read_u32_le(20) or p.snapping!=v.read_u32_le(24): return false
+		if p.binding!=v.read_u32_le(28) or p.bytes!=v.read_u64_le(32): return false
+	else:
+		if p.integer_scale!=8 or p.snapping!=9 or p.binding!=10 or p.bytes!=11: return false
+	let mip=(i&4)!=0
+	let upload=rc_producer_upload(binding: i,width: w,height: h,levels:,mip:)
+	let img=upload.image
+	if img.binding!=v.read_u32_le(40) or img.rgba!=0: return false
+	if img.width!=v.read_u32_le(44) or img.height!=v.read_u32_le(48): return false
+	if img.levels!=v.read_u32_le(52) or upload.mips!=v.read_u32_le(56): return false
+	let rule=rc_array_measure(width: w,height: h,levels:,mip:)
+	if mip: return rule.end_level==levels and rule.stride==0 and rule.pixels==0
+	return rule.end_level==0 and rule.stride==4 and rule.pixels*as_u64(rule.stride)==as_u64(v.read_u32_le(60))
+
 fn rc_case_subscriptions(v: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var row=RcDrawSubscription(told: 0,counted: 0,install: 0,count: 0)

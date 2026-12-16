@@ -1,0 +1,36 @@
+file	line	class	was	became	result	seconds	source
+uploads.lsrk	18	3	1	0	refused	0	var mode: u32=1
+uploads.lsrk	18	3	1	2	refused	0	var mode: u32=1
+uploads.lsrk	19	1	not mip	true	refused	0	if not mip:
+uploads.lsrk	19	1	not	(removed)	refused	0	if not mip:
+uploads.lsrk	19	1	not mip	false	refused	0	if not mip:
+uploads.lsrk	20	3	1	2	refused	0	n=1
+uploads.lsrk	20	3	1	0	refused	0	n=1
+uploads.lsrk	21	3	0	1	refused	0	mode=0
+uploads.lsrk	22	3	0	1	refused	0	return RcProducerUpload(image: RcImage(binding:,width:,height:,rgba: 0,levels: n),mips: mode)
+uploads.lsrk	26	1	or	and	refused	0	if width==0 or height==0: return false
+uploads.lsrk	26	1	==	!=	refused	0	if width==0 or height==0: return false
+uploads.lsrk	26	1	false	true	refused	0	if width==0 or height==0: return false
+uploads.lsrk	26	1	width==0 or height==0	true	refused	0	if width==0 or height==0: return false
+uploads.lsrk	26	1	==	!=	refused	0	if width==0 or height==0: return false
+uploads.lsrk	26	1	width==0 or height==0	false	refused	0	if width==0 or height==0: return false
+uploads.lsrk	26	3	0	1	refused	0	if width==0 or height==0: return false
+uploads.lsrk	26	3	0	1	refused	0	if width==0 or height==0: return false
+uploads.lsrk	27	3	0	1	refused	0	var integer_scale: u32=0
+uploads.lsrk	28	3	0	1	refused	0	var snapping: u32=0
+uploads.lsrk	29	1	integer	true	refused	0	if integer: integer_scale=1
+uploads.lsrk	29	1	integer	false	refused	0	if integer: integer_scale=1
+uploads.lsrk	29	3	1	2	refused	0	if integer: integer_scale=1
+uploads.lsrk	29	3	1	0	refused	0	if integer: integer_scale=1
+uploads.lsrk	30	1	snap	true	refused	0	if snap: snapping=1
+uploads.lsrk	30	1	snap	false	refused	0	if snap: snapping=1
+uploads.lsrk	30	3	1	0	refused	0	if snap: snapping=1
+uploads.lsrk	30	3	1	2	refused	0	if snap: snapping=1
+uploads.lsrk	32	1	true	false	refused	0	return true
+uploads.lsrk	43	1	mip	true	refused	0	if mip: return RcArrayMeasure(end_level: levels,pixels: 0,stride: 0)
+uploads.lsrk	43	1	mip	false	refused	0	if mip: return RcArrayMeasure(end_level: levels,pixels: 0,stride: 0)
+uploads.lsrk	43	3	0	1	refused	0	if mip: return RcArrayMeasure(end_level: levels,pixels: 0,stride: 0)
+uploads.lsrk	43	3	0	1	refused	0	if mip: return RcArrayMeasure(end_level: levels,pixels: 0,stride: 0)
+uploads.lsrk	44	3	4	5	refused	0	return RcArrayMeasure(end_level: 0,pixels: as_u64(width)*as_u64(height),stride: 4)
+uploads.lsrk	44	3	0	1	refused	0	return RcArrayMeasure(end_level: 0,pixels: as_u64(width)*as_u64(height),stride: 4)
+uploads.lsrk	44	3	4	3	refused	0	return RcArrayMeasure(end_level: 0,pixels: as_u64(width)*as_u64(height),stride: 4)

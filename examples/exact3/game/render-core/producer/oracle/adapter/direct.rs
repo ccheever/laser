@@ -32,4 +32,13 @@
     assert_eq!(k::rc_scene_linear(book,&pairs,1).unwrap(),1u64<<32);
     assert_eq!(k::rc_next_mip(9).unwrap(),4);
 }
+{
+    let mut row=k::RcPixelDeclaration::default();
+    assert!(k::rc_producer_pixel(&mut row,2,9,true,false,3,8).unwrap());
+    assert_eq!((row.integer_scale,row.snapping,row.binding,row.bytes),(1,0,3,8));
+    let p=k::rc_producer_upload(3,8,4,1,true).unwrap();
+    assert_eq!((p.image.binding,p.mips),(3,1));
+    let a=k::rc_array_measure(3,8,1,false).unwrap();
+    assert_eq!((a.end_level,a.pixels,a.stride),(0,24,4));
+}
 }

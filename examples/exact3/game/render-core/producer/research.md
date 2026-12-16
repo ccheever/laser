@@ -172,3 +172,17 @@ original post lookup and next_mip and varies declaration gaps across
 64 masks. The two surviving edits have the same returned id for every
 sorted input. Dropping the increment can make a miss cost the whole
 table. Retain the increment. No lookup speed measurement was made.
+
+## Registrar image and pixel declarations
+
+The byte vector and the supplied uniform writer remain foreign.
+RcProducerUpload contains the shared RcImage with an offset of zero
+into its own buffer. A one-level mip texture must still select the
+mip path, so the level count alone cannot replace the upload function.
+K publishes the mode, binding, dimensions and level count. A plain
+array uses an RGBA pixel count and stride. A mip array uses the K
+offset at the end level. The host converts to its usize byte count.
+The renderer now uses a K pixel declaration and the borrowed writer
+to install the sole pixel runtime, without storing an initializer.
+The independent replay checks 64 declarations and the unchanged
+layer and pixel tests exercise the actual consumers.

@@ -57,3 +57,4 @@ def install(src):
     import runpy
     runpy.run_path(str(Path(__file__).parent/'adapter/subscriptions.py'))['install'](src)
     runpy.run_path(str(Path(__file__).parent/'adapter/variants.py'))['install'](src)
+    runpy.run_path(str(Path(__file__).parent/'adapter/uploads.py'))['install'](src)

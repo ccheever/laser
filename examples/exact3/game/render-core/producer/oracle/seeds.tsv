@@ -41,3 +41,5 @@ subscription	row.counted=1	row.counted=0
 subscribe	row.install=1	row.install=0
 pair	RcScenePair(encoded:,linear:)	RcScenePair(encoded:,linear: encoded)
 mip-side	let half=side/2	let half=side/3
+pixel	if integer: integer_scale=1	if integer: integer_scale=0
+upload	levels: n),mips: mode	levels: n),mips: 0

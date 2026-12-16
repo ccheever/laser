@@ -10,6 +10,7 @@ import sweep
 # Modules added after the initial independent suite. No earlier module
 # depends on them. List transitive inputs of each replay in build order.
 CASES = {
+    'uploads': (('types.lsrk',), ('uploads',)),
     'variants': ((), ('variants','variant_limits')),
     'subscriptions': ((), ('subscriptions',)),
 }
@@ -25,7 +26,7 @@ def run(group,work,staged,refresh):
     tags={tag for _,names in CASES.values() for tag in names}
     assert set(content.split())=={name+'.lsrk' for name in (*sweep.CASES,*CASES)}
     try:
-        replay.write_text(tests.split('\nfn rc_case_subscriptions(')[0])
+        replay.write_text(tests.split('\n// Additional producer traces')[0])
         order.write_text(''.join(line for line in content.splitlines(True) if Path(line.strip()).stem in sweep.CASES))
         vectors.write_text(''.join(row for row in trace.splitlines(True) if row.split()[0] not in tags))
         # Validate the original nine modules with their unchanged joined

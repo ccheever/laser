@@ -184,6 +184,7 @@ fn main() {
     }
     subscriptions();
     variants();
+    uploads();
 }
 
 // Exercise the public Adding loan repeatedly with the depth-only setup from
@@ -337,5 +338,29 @@ fn variants() {
         let side=[0,1,2,3,4,9,1<<31,u32::MAX][mask as usize%8];
         data.extend([side,next_mip([side,1])[0]]);
         row("variants",data);
+    }
+}
+
+fn uploads() {
+    for i in 0..64u32 {
+        let size=[if i&1==0 {0} else {8},if i&2==0 {0} else {4}];
+        let mip=i&4!=0;
+        let levels=if i&8==0 {1} else {3};
+        let uniform=(i&8!=0).then_some((i,usize::MAX,()));
+        let mut reg=PixelRegistration {registered:PixelSettings {pixel:None}};
+        reg.pixel_view(size,i&16!=0,i&32!=0,uniform);
+        let mut words=vec![i,size[0],size[1],levels];
+        if let Some((_,c))=reg.registered.pixel {
+            let (binding,n,_)=c.uniform.unwrap_or_default();
+            words.extend([1,c.allow_integer_scale as u32,c.allow_snapping as u32,binding,n as u32,(n>>32) as u32]);
+        } else {
+            words.extend([0;6]);
+        }
+        let image=stock_image(i,size,levels,mip);
+        words.extend([image.binding,image.size[0],image.size[1],image.levels,(image.make)() as u32]);
+        let a=Array{binding:i,name:"x",size,layers:3,format:Format::Rgba8Unorm,levels,
+            length:if mip {array_size::<true>()} else {array_size::<false>()}};
+        words.push((a.length)(&a) as u32);
+        row("uploads",words);
     }
 }

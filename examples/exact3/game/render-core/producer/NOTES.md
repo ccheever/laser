@@ -17,3 +17,10 @@ Include the producer/oracle/adapter/direct.rs block inside the shared
 direct.rs main function. The ordinary positive trace misses
 rc_pipeline_bias and rc_post_multi. The local driver adds the include
 to the scratch copy, with no edits to the Rust tests.
+
+The producer overlay uses the shared RcImage inside RcProducerUpload.
+It removes the MakeImage and PixelInit fields and replaces Array.length
+with RcArrayMeasure. The device upload methods, pixel runtime and
+external uniform writer remain with their owners. The records consumer
+takes the RcDrawSubscription bits and post queries RcSceneBook.
+Keep the producer callback_adapter after the passes and frame adapters.

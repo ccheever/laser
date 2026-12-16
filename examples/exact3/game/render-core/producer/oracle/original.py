@@ -138,3 +138,23 @@ mod stock_draw {
         post=(src/'post.rs').read_text()
         find=cut(post,'registered\n        .variants','\n    {').replace('registered\n        .variants','pairs')
         f.write("fn stock_variant(pairs:&[(u32,u32)],id:u32)->Option<u32>{"+find+".map(|pair|pair.1)}\n")
+        f.write("""
+type UniformWrite=();
+struct PixelConfig {allow_integer_scale:bool,allow_snapping:bool,uniform:Option<(u32,usize,UniformWrite)>}
+struct PixelSettings {pixel:Option<(fn(),PixelConfig)>}
+fn install_pixel(){}
+struct PixelRegistration {registered:PixelSettings}
+impl PixelRegistration {
+""")
+        pixel=cut(r,'    pub fn pixel_view(', '\n    }')
+        f.write(pixel.replace('crate::refusal::pixel_virtual(virtual_size[0], virtual_size[1]);','return;')+'\n}}\n')
+        f.write("""
+struct LoanImage {binding:u32,size:[u32;2],levels:u32,rgba:(),make:fn()->bool}
+struct Gpu;
+impl Gpu {fn immutable<const M:bool>()->bool{M}}
+fn stock_image(binding:u32,size:[u32;2],count:u32,mip:bool)->LoanImage {
+    let rgba=();
+""")
+        plain,chain=r.split('self.registered.textures.push(Image {')[1:]
+        f.write("if mip {LoanImage {"+chain.split('});')[0]+"}} else {LoanImage {"+plain.split('});')[0]+"}}}\n")
+        f.write('fn array_size<const MIPS:bool>()->fn(&Array)->usize{'+cut(r,'length: if MIPS {','\n        });')[8:].rstrip(',')+'}\n')

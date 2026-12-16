@@ -89,3 +89,4 @@ from the baseline commands with the actual binding identity.
 |---|---:|---:|---:|---:|---:|---:|---|
 | sync subscriptions | 76 | 99 / 181 | 2,019 | 33 | 41 | 323 / 326 | 312 / 14 / 31 |
 | producer scene pairs | 77 | 103 / 191 | 2,083 | 35 | 43 | 361 / 366 | 315 / 14 / 34 |
+| registrar uploads | 79 | 103 / 192 | 2,147 | 36 | 45 | 396 / 401 | 318 / 14 / 37 |
