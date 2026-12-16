@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
-export TMPDIR="$CARGO_TARGET_DIR/census/tmp"
+export TMPDIR="${WEB_CENSUS_WORK:-$CARGO_TARGET_DIR/census}/tmp"
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_NET_OFFLINE=true RUST_TEST_THREADS=2 CARGO_PROFILE_RELEASE_LTO=false
 # Older LLVM linkers cannot parse SDK 27's arm64e.x1 TAPI entries.

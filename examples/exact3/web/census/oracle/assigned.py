@@ -105,7 +105,7 @@ def run_opt_in(work,tree,binaries,stage,trace,clean):
 
 if __name__ == '__main__':
     from controls import scrub
-    work = Path(os.environ['CARGO_TARGET_DIR'])/'census'
+    work = Path(os.environ['TMPDIR']).resolve().parent
     binary, = (work/'hourly/tests').glob('duo_lab_publication-*')
     stage = dict(commands=[])
     run_opt_in(work,work/'reference',{'duo_lab_publication':binary},stage,work/'calls.tsv',

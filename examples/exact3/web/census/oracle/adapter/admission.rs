@@ -131,3 +131,20 @@ pub(crate) fn omit_native_hatch_props(plan: &mut exact_plan::Plan) {
         }
     }
 }
+
+fn census_quoted<'a>(words: impl IntoIterator<Item=&'a str>) -> String {
+    let mut store=Vec::new();
+    let mut spans=Vec::new();
+    for word in words {
+        spans.extend([u32::try_from(store.len()).unwrap(),u32::try_from(word.len()).unwrap()]);
+        store.extend_from_slice(word.as_bytes());
+    }
+    let mut dst=vec![0;store.len()+2*spans.len()];
+    loop {
+        let n=k::web_census_quoted(&store,&spans,&mut dst).unwrap();
+        if n!= -1 { return census_text(&dst,n); }
+        let next=dst.len().saturating_mul(2).min(u32::MAX as usize);
+        assert!(next>dst.len());
+        dst.resize(next,0);
+    }
+}

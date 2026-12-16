@@ -20,4 +20,4 @@ def check(work):
 
 
 if __name__=='__main__':
-    check(Path(os.environ['CARGO_TARGET_DIR'])/'census')
+    check(Path(os.environ.get('WEB_CENSUS_WORK',Path(os.environ['CARGO_TARGET_DIR'])/'census')))

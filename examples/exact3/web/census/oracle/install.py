@@ -51,7 +51,7 @@ def install(admission, census):
                 (2,Some(word)) => {
 ''')
     src = splice(src,'                    (\n                        format!("Hatch ', '            census.refusals.insert(',
-                 '''                    let name=format!("{word:?}");
+                 '''                    let name=census_quoted([word]);
                     let mut buf=vec![0;name.len()+hosts.len()+128];
                     let n=k::web_census_hatch_message(name.as_bytes(),hosts.as_bytes(),&mut buf).unwrap();
                     (7,census_text(&buf,n))

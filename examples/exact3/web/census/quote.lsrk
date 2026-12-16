@@ -1,0 +1,18 @@
+from "text.lsrk" import base_scalar
+// Apply Rust string Debug formatting to a list of WebSpan pairs. The
+// snapshot diagnostic uses the joined list. A route or hatch uses one row.
+@export_abi
+pub fn web_census_quoted(store: Slice[u8], spans: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if spans.len%2!=0: return -3
+	var pos: u64=0
+	for i in 0..<spans.len/2:
+		let start=spans[i*2]
+		let size=spans[i*2+1]
+		if start>store.len or size>store.len-start: return -3
+		let word=store.tail(start).take(size)
+		if base_validate(word)!=as_u64(size): return -2
+		if i!=0: pos=ks_append(edit dst:,pos:,word: b", ")
+		pos=ks_debug_str(edit dst:,pos:,value: word)
+		if pos>as_u64(dst.len): return -1
+	return as_i64(pos)

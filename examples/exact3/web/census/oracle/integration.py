@@ -30,6 +30,13 @@ def overlay(work, tree, rust, run):
     if Path('oracle/adapter/admission.rs').exists():
         from install import install
         install(admission, census)
+        cache=web/'src/activation_cache.rs'
+        before=cache.read_text()
+        for field in ['emitted','document_handlers']:
+            old=f"{field}: BTreeMap<String, BTreeSet<&'static str>>,"
+            assert before.count(old)==1
+            before=before.replace(old,f"{field}: Vec<(String, Vec<&'static str>)>,")
+        cache.write_text(before)
     trace = work/'calls.tsv'
     trace.write_text('')
     bindings = (work/'webcensus.rs').read_text()
@@ -146,7 +153,7 @@ def finish(stage):
                     ('admit','claims','finish','handler_count','record','plan','repeated','static','surface')}
         if name == 'exact-static-web':
             required.update('web_census_'+suffix for suffix in
-                            ('issue','apply','change','site','owner','refuse','hint','diagnostics','replacements','data','events','entries','delta'))
+                            ('issue','apply','change','site','owner','refuse','hint','diagnostics','replacements','data','events','entries','delta','heads'))
         suite['missing_bindings'] = sorted(required-set(suite['observed']))
         comparison=suite['stock_comparison']
         if (suite['missing_bindings'] or suite.get('incomplete') or not suite['passed']

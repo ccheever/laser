@@ -22,6 +22,7 @@ root = work/'inputs'
 root.mkdir(parents=True,exist_ok=True)
 sources = Path('order').read_text().split()
 for name in sources:
+    (root/name).parent.mkdir(exist_ok=True)
     shutil.copyfile(name,root/name)
 env = dict(os.environ, WEB_FILES=' '.join(sources), WEB_MUTATE=str(Path('oracle/mutate.py').resolve()))
 cache = work/'trials'
@@ -31,6 +32,8 @@ results = {}
 previous = json.loads(Path('oracle/prior-mutations.json').read_text())
 (work/'counts.json').unlink(missing_ok=True)
 for name in sources:
+    if name.startswith('vendor/'):
+        continue
     if sys.argv[1:] and name not in sys.argv[1:]:
         continue
     digest = hashlib.sha256(Path(name).read_bytes()).hexdigest()
@@ -38,7 +41,7 @@ for name in sources:
     from replay import tests
     code=subset('\n'.join(Path(p).read_text() for p in sources),tests(),name,Path(name).read_text())
     identity = hashlib.sha256(os.environ['K_PIN'].encode()+code.encode())
-    for vendor in sorted(Path('vendor').rglob('*.lsrk')):
+    for vendor in sorted(Path('vendor/base').rglob('*.lsrk')):
         identity.update(vendor.read_bytes())
     prior=previous.get(name,{})
     if (not sys.argv[1:] and prior.get('sha256')==digest and prior.get('pin')==os.environ['K_PIN']
@@ -47,7 +50,7 @@ for name in sources:
         continue
     output = work/(name+'.tsv')
     env['WEB_FILE']=name
-    limit = 10000 if name in ['census.lsrk','admission.lsrk','common.lsrk'] else 45
+    limit = 10000 if name in ['census.lsrk','admission.lsrk','common.lsrk','quote.lsrk','groups.lsrk'] else 45
     command = 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$WEB_MUTATE"'
     cmd = ['kmutate',str(root/name),'--root',str(root),'--run',command,'--max',str(limit),
            '--jobs',os.environ.get('WEB_MUTATION_JOBS','2'),'--seed','7','--timeout','600','--out',str(output)]

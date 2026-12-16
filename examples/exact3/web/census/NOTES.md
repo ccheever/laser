@@ -41,8 +41,12 @@ and 6 let the cache replay destinations separately. The three views
 return first-occurrence ordinals sorted by key then class. This avoids
 loss of arbitrary classes when another group needs the publication map.
 The scratch adapter now intercepts clear and extend on both live
-logs. K recomputes both views. The unmodified cache still requires
-concrete Rust maps on capture, and the publisher requires a JSON view.
+logs. K recomputes both views. The original cache requires
+concrete Rust maps on capture. The scratch adapter uses row lists for
+both fields. Supply ordered key spans from web_census_entries to
+web_census_heads. Each one byte starts a key, and a zero continues its
+class list. Cache replay and serialization use this order. A shared K
+cache should retain rows by handle for the publication lifetime.
 For direct K use, web_census_events(data, destination, edit dst) projects
 the document or publication class rows to the record stream used by
 handler_count and finish. A buffer as long as the input log suffices.

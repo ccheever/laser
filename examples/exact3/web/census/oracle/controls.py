@@ -53,4 +53,4 @@ def compare(work):
 
 
 if __name__=='__main__':
-    compare(Path(os.environ['CARGO_TARGET_DIR'])/'census')
+    compare(Path(os.environ['TMPDIR']).resolve().parent)

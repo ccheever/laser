@@ -86,11 +86,11 @@ fn web_census_class(item: WebCensusItem, data: Slice[u8], label: WebSpan) -> Web
 // [tag, key byte length LE32, class byte length LE32, key, class].
 // Tags 0 want, 1 record, 2 constant binding, 3 dependent binding.
 // A binding ordinal is one-based so zero can mean no pending settlement.
-fn web_census_read(data: Slice[u8], edit rows: Arena[WebCensusItem]) -> i64:
+fn web_census_collect(data: Slice[u8], edit rows: Arena[WebCensusItem], edit events: Arena[WebCensusEntry], edit scratch: Arena[WebCensusEntry]) -> i64:
 	facets no_gc, fuel
 	var pos: u32=0
 	var ordinal: u32=0
-	var events: Arena[WebCensusEntry]=arena_new(0)
+	// All three arenas belong to this settlement attempt.
 	while pos<data.len:
 		if data.len-pos<9: return -3
 		let tag=data[pos]
@@ -108,7 +108,7 @@ fn web_census_read(data: Slice[u8], edit rows: Arena[WebCensusItem]) -> i64:
 		pos+=m
 		if tag>=2: ordinal+=1
 		if not events.push(WebCensusEntry(start:,middle:,end: pos,ordinal:)): return -1
-	if not web_census_sort(data:,mode: 0,edit rows: events): return -1
+	if not web_census_merge(data:,mode: 0,edit rows: events,edit scratch:): return -1
 	for i in 0..<events.len:
 		let event=events.at(i)
 		let tag=data[event.start-9]
@@ -182,3 +182,9 @@ pub fn web_census_handler_count(data,dead: Slice[u8], count,total,selected: u32,
 	let size=base_digits(bits: planned,is_signed: false,edit dst: digits.as_mut_slice())
 	pos=web_census_put(edit dst:,pos:,s: digits.as_slice().take(as_u32(size)))
 	return web_census_put(edit dst:,pos:,s: b" planned")
+
+fn web_census_read(data: Slice[u8], edit rows: Arena[WebCensusItem]) -> i64:
+	facets no_gc, fuel
+	var events: Arena[WebCensusEntry]=arena_new(0)
+	var scratch: Arena[WebCensusEntry]=arena_new(0)
+	return web_census_collect(data:,edit rows:,edit events:,edit scratch:)

@@ -19,9 +19,9 @@ fn web_census_order(data: Slice[u8], a,b: WebCensusEntry, mode: u32) -> i32:
 
 // Bottom-up stable merge. Skip ordered runs and copy only the left half.
 // Width is bounded by the number of wire headers, at most data.len/9.
-fn web_census_sort(data: Slice[u8], mode: u32, edit rows: Arena[WebCensusEntry]) -> bool:
+fn web_census_merge(data: Slice[u8], mode: u32, edit rows: Arena[WebCensusEntry], edit scratch: Arena[WebCensusEntry]) -> bool:
 	facets no_gc, fuel
-	var scratch: Arena[WebCensusEntry]=arena_new(0)
+	// A caller may bound the temporary left run independently.
 	var width: u32=1
 	while width<rows.len:
 		var start: u32=0
@@ -146,3 +146,8 @@ pub fn web_census_events(data: Slice[u8], destination: u32, edit dst: Slice[u8])
 			dst[pos+k]=data[start+k]
 		pos+=n
 	return as_i64(pos)
+
+fn web_census_sort(data: Slice[u8], mode: u32, edit rows: Arena[WebCensusEntry]) -> bool:
+	facets no_gc, fuel
+	var scratch: Arena[WebCensusEntry]=arena_new(0)
+	return web_census_merge(data:,mode:,edit rows:,edit scratch:)

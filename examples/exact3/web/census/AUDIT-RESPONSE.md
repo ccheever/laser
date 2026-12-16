@@ -37,7 +37,7 @@ lane tested Linux. Actual Darwin linking remains unverified here.
 ## 3. Independent comparisons and binding controls
 
 The Rust test increments a separate counter in each successful checked
-comparison. It reports 18 counters, including the three live streams,
+comparison. It reports 20 counters, including the three live streams,
 and the driver requires at least a million comparisons for each one.
 The old loop-wide count and synthetic zero-argument bypass program are
 gone. The test runs the generated wrappers inside the Cargo harvest.
@@ -103,8 +103,14 @@ limit. This is a constraint on both partial rows.
 
 K now constructs the refusal, repeated-site, node-owner and hatch
 messages and uses the diagnostic owner's full tree interface for repeated
-fixes. Rust still supplies Debug quoting, source provenance, typed JSON
-conversion, cache maps, manifest traversal, the mapped compiler and
-publication context. The cache adapter checks K ordering before building
-the ordered Rust snapshot. The missing interfaces and the two executable
+fixes. The [K formatter](quote.lsrk) receives raw word and route bytes.
+Every Unicode scalar is compared against Rust Debug both alone and
+inside a longer string. The [grouping function](groups.lsrk) marks the
+first class of each key. The scratch overlay replaces both sorted cache
+maps with lists and serializes them in K order. The Rust test checks
+duplicates and prefix keys against the original Census maps.
+
+Rust still supplies source provenance, typed JSON conversion, cache
+storage, manifest traversal, the mapped compiler and publication
+context. The missing interfaces and the two executable
 examples are described in [NOTES.md](NOTES.md).

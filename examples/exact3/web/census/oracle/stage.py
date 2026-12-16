@@ -67,6 +67,10 @@ def stage_records(work,program):
 
 def program_text():
     source = '\n'.join(Path(name).read_text() for name in Path('order').read_text().split())
+    # The web join coalesces imports before declarations. Keep that order
+    # in the isolated build when a new source adds an import.
+    imports=re.findall(r'(?m)^from .+? import .+$',source)
+    source='\n'.join(imports)+'\n'+re.sub(r'(?m)^from .+? import .+$','',source)
     bridge = Path('oracle/adapter/transport.lsrk').read_text()
     return 'from "dg_owner.lsrk" import dg_run\n'+source+'\n'+bridge
 
