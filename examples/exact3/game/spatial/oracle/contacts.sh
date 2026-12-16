@@ -30,7 +30,7 @@ PY
 cat "$dir/spatial.lsrk" oracle/live_test.lsrk >"$dir/live_check.lsrk"
 sed '/^from /d' "$work/order_test.lsrk" >>"$dir/live_check.lsrk"
 "$LASER" test "$dir/live_check.lsrk" 2>&1 | tee "$dir/live.log"
-for change in 's/return a.id<b.id/return a.id>b.id/' 's/and not arrival/and arrival/' 's/if neg!=flipped:/if neg==flipped:/' 's/if old>1:/if old>2:/'; do
+for change in 's/return a.id<b.id/return a.id>b.id/' 's/and not arrival/and arrival/' 's/if neg!=flipped:/if neg==flipped:/' 's/if old>1:/if old>2:/' 's/if held: return 3/if held: return 4/'; do
   sed "$change" "$dir/live_check.lsrk" >"$dir/live_mutant.lsrk"
   if "$LASER" test "$dir/live_mutant.lsrk" >"$dir/live_mutant.log" 2>&1; then exit 1; fi
   grep -m1 'FAIL test_space_\(contact\|impact\|axis\|capability\)' "$dir/live_mutant.log"

@@ -6,7 +6,7 @@ game/spatial/examples/spatial_digest_wasm.rs,11,example,partial,2,digest.lsrk,Wa
 game/spatial/examples/spatial_entries.rs,251,example,partial,2,examples.lsrk,Regular and clustered placements. K formats the rows. Host times and reports the campaign in Rust
 game/spatial/src/cells.rs,348,src,complete,3,table.lsrk cells.lsrk shape.lsrk,Live open addressing with gap closing and dense relaying. Separate batch has chained storage
 game/spatial/src/index.rs,684,src,partial,3,index.lsrk policy.lsrk world.lsrk components.lsrk axis.lsrk,K maintains sorted axis counts and bounds and writes reverse moves. Rust supplies world revision marks and loans entry and spot storage and drives cell edits.
-game/spatial/src/lib.rs,627,src,partial,2,world.lsrk types.lsrk components.lsrk batch.lsrk,Typed components and configuration. Engine capability and Reader remain Rust
+game/spatial/src/lib.rs,627,src,partial,2,world.lsrk types.lsrk components.lsrk batch.lsrk capability.lsrk,K selects refresh and checkpoint and restore and save actions and injects seeds. Engine registration and generic Reader resources and history storage still belong to World.
 game/spatial/src/members.rs,212,src,complete,3,member_ops.lsrk runs.lsrk members.lsrk,Live mask decisions and costs in K. Adapter lends the run storage and invokes movement callbacks
 game/spatial/src/members_tests.rs,66,test,replayed,3,runs.lsrk oracle/run_trace.lsrk,All three private traces. Grouped parity and individual native replay
 game/spatial/src/near.rs,439,src,complete,3,front.lsrk near.lsrk rounds.lsrk,Live nearest frontiers and pruning. K groups matching keys and controls picks and heap credit. Rust lends slices and forwards index and work-counter callbacks.

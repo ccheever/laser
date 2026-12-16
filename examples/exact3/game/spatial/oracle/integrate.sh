@@ -22,6 +22,7 @@ printf '\npub(crate) use refuse;\n' >>spatial/src/query.rs
 patch -s -p1 < "$here/oracle/adapter/live.patch"
 patch -s -p1 < "$here/oracle/adapter/query.patch"
 patch -s -p1 < "$here/oracle/adapter/axis.patch"
+patch -s -p1 < "$here/oracle/adapter/capability.patch"
 cp "$here/oracle/adapter/readings.rs" spatial/examples/kept/readings.rs
 cp "$here/oracle/check_readings.rs" spatial/examples/check_readings.rs
 diff -r "$RUST_TREE/game/physics/2d" physics/2d

@@ -6,6 +6,7 @@ from shlex import quote
 os.environ.setdefault('HOST_CLANG', shutil.which('clang') or 'clang')
 out = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'spatial-run'
 cases = {
+    'capability': 'live_check',
     'axis': 'live_check',
     'contacts': 'live_check',
     'vendor/data/text': 'examples', 'vendor/data/digest': 'swarm_check',

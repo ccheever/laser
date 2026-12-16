@@ -55,3 +55,25 @@ pub fn test_space_axis_reverse() -> bool:
 	let beyond=SpaceGridKey(x: 1, y: 1, z: 7)
 	if game_space_relocate(edit spots: slots.as_mut_slice(), key: beyond, lo:, hi:, at: 8, place: 1, spread: true, forget: false)!=0x100000000: return false
 	return slots[7]==6
+fn game_space_cap(op: u32, ticked: bool, prior: u64, held, reset: bool) -> u32:
+	facets no_gc
+	return game_space_capability(op:, once: true, ticked:, tick: 0x100000000, prior:, keep: true, held:, reset:, save: true)
+
+pub fn test_space_capability() -> bool:
+	facets no_gc
+	if game_space_cap(op: 0, ticked: true, prior: 0x100000000, held: false, reset: false)!=0: return false
+	if game_space_cap(op: 0, ticked: true, prior: 0, held: false, reset: false)!=1: return false
+	if game_space_cap(op: 0, ticked: false, prior: 0x100000000, held: false, reset: false)!=1: return false
+	if game_space_cap(op: 1, ticked: false, prior: 0, held: false, reset: false)!=2: return false
+	if game_space_cap(op: 2, ticked: false, prior: 0, held: true, reset: true)!=3: return false
+	if game_space_cap(op: 2, ticked: false, prior: 0, held: false, reset: true)!=4: return false
+	if game_space_cap(op: 2, ticked: false, prior: 0, held: false, reset: false)!=0: return false
+	if game_space_cap(op: 3, ticked: false, prior: 0, held: true, reset: true)!=5: return false
+	if game_space_cap(op: 4, ticked: false, prior: 0, held: false, reset: false)!=4: return false
+	for op in 0..<5:
+		let action=game_space_capability(op:, once: false, ticked: true, tick: 0, prior: 0, keep: false, held: false, reset: false, save: false)
+		if op==0 and action!=1: return false
+		if op>0 and op<4 and action!=0: return false
+		if op==4 and action!=4: return false
+	if game_space_inject(seeds: 9, bit: 63)!=0x8000000000000009: return false
+	return game_space_inject(seeds: 9, bit: 64)==9
