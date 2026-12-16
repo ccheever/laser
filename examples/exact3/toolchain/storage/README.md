@@ -287,3 +287,38 @@ For long confined reads, word 7 selects the base of the current window
 into the growing buffer. Word 8 remains an absolute u64 offset. The
 host passes the suffix starting at word 7 on every call. A private
 test crosses the u32 boundary without allocating a four GiB file.
+
+## Reproduction and scope
+
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, K_PIN, EXACT3_PIN,
+RUST_TREE and CARGO_TARGET_DIR from the pinned environment. Use a short
+XTC_SESSION_TMP beneath scratch on Darwin. The lane environment can
+supply RUST_TREE through its LANE_ROOT. Run the following here.
+
+```sh
+./check.sh
+./check.sh bench
+./oracle/sweep.sh
+```
+
+The check compiles without the Rust tree in build mode. Full mode
+harvests the original inputs, compares committed vectors, runs the
+three K builds and Wasm, seeds changes and runs both stock and adapted
+Cargo suites in an indexed scratch copy. The separate boundary suite
+tests exact-fit buffers and the link limit. The mutation sweep tries
+six additional seeded edits per implementation file using kmutate.
+It omits the unchanged shared module in vendor. Explanations of
+equivalent edits belong in mutation-survivors.tsv.
+
+The Unix adapter replaces storage bodies only. Fingerprinted logs come
+from generated bindings after successful K calls. The single-omission
+controls exercise each binding independently and the all-skipped
+control suppresses all 33. The test audit reports uncalled entries
+explicitly. A stock test failure with the same name in both legs is
+recorded as a blocker. The differential can pass while the integrated
+suites are unqualified. See rungs.3.qualified in evidence.json.
+
+The parent oracle/lines.py convention counts 1,446 handwritten adapter
+lines and 3,410 harness lines under storage/oracle. These include the
+K protocol tests and Python orchestration. No generated bindings,
+vectors, lock files or oracle code earn source credit.
