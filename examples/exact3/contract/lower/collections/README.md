@@ -82,12 +82,16 @@ against the live index, checks a binding batch against the byte pool,
 and reads the admitted range through Plan's table codec. The linked
 kernel style module supplies host names, scale values, the math
 evaluator and the StyleValue point codec. K selects whole scale names,
-groups substituted products and rejects unresolved names.
+groups substituted products and rejects unresolved names. K decides
+every window margin outcome after the style projection. Raw numbers
+keep their f64 bits through the sign test. A negative subnormal can
+round to negative zero in f32 and still needs a refusal.
 
 The adapter interns each attribute name and its query together. The
 K selector finds the first matching attribute for collection checks
 and the final estimate for origin pitch. The document reader supplies
-the literal bits, including nested negation. An absent estimate and
+the literal bits, including nested negation. The bridge projects
+nested expressions iteratively. An absent estimate and
 a final nonliteral estimate both leave the window without a pitch.
 
 The hosted adapter allocates typed Rust storage, projects syntax, lexical
@@ -121,18 +125,26 @@ three-arm parity and seeded mutations, runs the Wasm tests and builds
 a scratch Exact3 tree against the generated static ABI. The original
 Rust test files stay unchanged. Eight work cases are also run against
 the alternate K helpers. Binding tests are counted separately from
-the Cargo suites. Each binding in oracle/adapter/entries.txt must
+the Cargo suites. Each of the 89 bindings in oracle/adapter/entries.txt
+and the 14 additional entries in oracle/providers.py must
 return from K in a positive run. A second run of a selected case
 bypasses that binding. The selected test must fail and its trace must
 show the skip. The per-binding outcome is in evidence.json, written
 after the checks pass. The directory printed on the first line holds
-evidence.json, theme-evidence.json, the build tree and diagnostics.
+evidence.json, theme-evidence.json, providers.json, the build tree and diagnostics.
 The check leaves tracked files alone. In a staged group with no
 evidence.json it also provides a copy for the parent driver.
 
 * `./check.sh build` verifies and builds the K static library without
   a Rust tree. The driver stages the shared records and services in
   scratch for the native, parity and Wasm builds.
+* `mkdir -p "$TMPDIR/services" && python3 -B oracle/providers.py "$TMPDIR/services"`
+  builds the extra pre-lowering library without Rust. The hosted
+  overlay uses it to drive the K statement cursor, expansion, formatter
+  and served collection checks. Rust projects tokens, parses children,
+  supplies name membership and carries diagnostics back to the caller.
+  [providers.json](oracle/providers.json) records the source and input
+  hashes and the separate Lean count.
 * `./check.sh replay` needs no Rust checkout. It tests committed vectors.
 * `./check.sh record` regenerates the JSON lines from the reference.
   Compare vectors.jsonl in the printed directory with oracle/vectors.jsonl
@@ -145,8 +157,10 @@ evidence.json it also provides a copy for the parent driver.
   Compare its output with [the trace table](oracle/reach.tsv). A dash
   means no traced stage. A trace proves that stage ran at least once
   in that test. It does not imply every input reached every stage.
-  Names starting with ct_ record upstream checks. The group join for
-  standalone testing adds these definitions from contract-types. Only
+  Names starting with ct_ and cs_ trace upstream type and syntax
+  checks. Of 51 cases, 40 reach lowering and 11 finish upstream.
+  The syntax_services test also compares 169 parse or format calls
+  with the reference, including diagnostics and spans. Only
   the nineteen production files listed in sources.txt go to the parent.
   Stage the kernel sibling and Plan operations using the parent helper
   described in [NOTES.md](NOTES.md).
@@ -166,7 +180,8 @@ theme expressions and aliases with the private Rust function. It uses
 the build's Cargo JSON, K archive and generated binding. The results
 are in [theme-evidence.json](oracle/theme-evidence.json). This also
 checks all five host columns, numeric narrowing, including the zero
-sign after rounding, and point margins against StyleProps. The grouped
+sign after rounding, point margins against StyleProps and the full
+window_margin result against the unmodified private implementation. The grouped
 sum probe bypasses the six linked entries one by one. It verifies the
 point result before the host can retry via the original codec.
 Compare NaN results by class. Here a NaN input narrows to positive zero,
@@ -178,38 +193,41 @@ vectors use the original predicates under catch_unwind. A native test
 also checks the successful maximum visit count and its first overflow
 with one more distinct argument offset.
 
-To repeat the mutation sample, provide a writable TMPDIR and run
+To sample a changed implementation file, set TMPDIR to writable scratch
+and CL_MODULE to its basename without the .lsrk extension. For example,
 
 ```sh
-export CL_LOWER="$(cd .. && pwd)"
-while read -r file; do
-  export CL_MODULE="${file%.lsrk}"
-  kmutate "$file" --root . --seed 13 --max 40 --timeout 180 \
-    --run './check.sh probe' --out "$TMPDIR/$CL_MODULE.tsv"
-done < sources.txt
+export CL_LOWER="$(cd .. && pwd)" CL_MODULE=assembly
+kmutate "$CL_MODULE.lsrk" --root . --fast './check.sh fast' \
+  --run './check.sh probe' --max 40 --jobs 2 --seed 13 --timeout 45 \
+  --out "$TMPDIR/$CL_MODULE.tsv"
 ```
 
-The default check also runs `python3 -B oracle/refused.py`. It replays
-field and document boundaries and then forces the first occurrence
-append to fail in a scratch copy of the shared service. Margin lookup,
-an empty write and function selection must each reject. Removing a
-guard must fail the corresponding test. These fault injections run
-separately from parity with the unmodified provider.
+The fast stage runs the selected native K vectors and private tests.
+The three-arm probe handles faults that pass that stage. Both stages
+use the mutated copy. The regular check uses the complete join. It also
+runs oracle/refused.py with malformed loans, an empty search and a
+failing occurrence provider. Each injected fault must fail its own test.
 
-The compiler and source hash of each recorded sample are in
-[mutation-pins.tsv](oracle/mutation-pins.tsv). The focused probe retains the functions reached by the selected vectors
-and private tests. For Plan probes the same rule applies to the
-builder and table siblings. Production builds and the ordinary parity
-test include the whole join. The survivor table covers every current
-sample accepted by its initial probe. It also retains seven equivalence
-notes from older samples of port, work, actions and served.
+[mutation-pins.tsv](oracle/mutation-pins.tsv) records the sample origin,
+compiler, source and row hashes and the replay inputs checked by
+oracle/pins.py. A bundle hashes sorted relative POSIX paths, each
+followed by NUL, the lowercase hex SHA-256 of its bytes and LF.
+The retained samples preserve the earlier rows and compiler. Their
+extra hashes describe the current replay inputs. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the distinction and
+[mutation-survivors.tsv](mutation-survivors.tsv) for equivalences and
+later refusals.
 
 ## Size
 
-The nineteen production K files total 2,332 physical lines. The adapter,
+The 19 production K files total 2,338 physical lines. The adapter,
 including its installer, wrapper, work replay and binding audits,
-contains 3,092 lines. The remaining oracle programs and check scripts
-total 4,389 lines including 1,993 in the K tests. The reproducers add
-75 lines. Counts exclude data, generated bindings, reports and unchanged
-vendor files. Only production K counts toward the port. The four Rust
-integration files and the original work test module run from the reference tree.
+contains 3,253 lines. Other oracle programs and check scripts total
+4,830 lines including 2,009 in the K tests. The reproducers add
+71 lines. Counts exclude data, generated bindings, reports and unchanged
+vendor files. The hosted pre-lowering dependencies under oracle/vendor
+add 9,300 lines of upstream K and 1,411 lines of upstream scaffolding.
+Only the 19 production files count toward this group's port. The four
+Rust integration files and the original work test module run from the
+reference tree.
