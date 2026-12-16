@@ -10,6 +10,8 @@ def faults(group):
         ("fx_targets_at", "replace", "out_ret.size = 0;"),
         ("fx_targets_finish", "skip", "return Ok(true);"),
         ("fx_run", "replace", "out_ret = 2;"),
+        ("fx_pending_push", "skip", "return Ok(0);"),
+        ("fx_pending_pop", "replace", "out_ret = false;"),
     ]
 
 

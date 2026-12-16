@@ -1,0 +1,71 @@
+from "types.lsrk" import TuiRequest
+from "timer_hooks.lsrk" import TuiTimerHooksRow, tui_timer_hooks_request
+
+// Low word is the host operation. The high word is the byte count.
+// A short destination returns a refusal without a partial name.
+fn tui_boot_emit(op: u32,s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if dst.len<s.len: return 0xffffffff
+	for i in 0..<s.len: dst[i]=s[i]
+	return (as_u64(s.len)<<32)|as_u64(op)
+
+// 1 install, 2 wrap timers, 3 stage, 4 activate, 5 set visible, 6 clear.
+// Host calls complete synchronously. An absent timer is optional.
+@export_abi
+pub fn tui_boot(task,last: u32,ready: bool,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if last==0:
+		if task==1: return tui_boot_emit(op: 1,s: b"exact-tui-stub/hot",edit dst:)
+		if task==2: return tui_boot_emit(op: 21,s: b"setTimeout",edit dst:)
+		if task==3: return 31
+		if task==4: return 32
+		if task==5: return 33
+		if task==6: return 36
+		return 0
+	if last==1: return 2
+	if last==2:
+		if not ready: return tui_boot_emit(op: 99,s: b"OOM allocating tui.hot state bag",edit dst:)
+		return 3
+	if last==3:
+		if not ready: return tui_boot_emit(op: 99,s: b"OOM allocating tui.hot status listeners",edit dst:)
+		return tui_boot_emit(op: 4,s: b"__tuiHotUnsub",edit dst:)
+	if last==4:
+		if not ready: return tui_boot_emit(op: 99,s: b"OOM allocating __tuiHotUnsub",edit dst:)
+		return 5
+	if last==5:
+		if not ready: return tui_boot_emit(op: 99,s: b"OOM allocating tui.hot",edit dst:)
+		return 6
+	if last==6: return tui_boot_emit(op: 7,s: b"tui",edit dst:)
+	if last==7:
+		if ready: return 8
+		return 9
+	if last==9:
+		if not ready: return tui_boot_emit(op: 99,s: b"OOM allocating globalThis.tui",edit dst:)
+		return tui_boot_emit(op: 10,s: b"tui",edit dst:)
+	if last==8 or last==10:
+		if not ready: return tui_boot_emit(op: 99,s: b"OOM assigning globalThis.tui",edit dst:)
+		return tui_boot_emit(op: 11,s: b"hot",edit dst:)
+	if last==11:
+		if not ready: return tui_boot_emit(op: 99,s: b"failed setting tui.hot",edit dst:)
+		return 12
+	if last==21: return tui_boot_emit(op: 22,s: b"setInterval",edit dst:)
+	if last==22: return tui_boot_emit(op: 23,s: b"clearTimeout",edit dst:)
+	if last==23: return tui_boot_emit(op: 24,s: b"clearInterval",edit dst:)
+	if last==24: return tui_boot_emit(op: 25,s: b"exact-tui-stub/hot-timer",edit dst:)
+	if last==25: return 26
+	if last==26 or last==27:
+		var target: u32=0xffffffff
+		if ready: target=0
+		let item=TuiTimerHooksRow(owner: 1,token: 0,hook: last-25,target:,native: last-16,timer: 0,generation: 0,staging: 0)
+		let req=tui_timer_hooks_request(item:,owner: 1,start: 0,count: 0)
+		if req.op==1: return tui_boot_emit(op: 28,s: b"setTimeout",edit dst:)
+		if req.op==2: return tui_boot_emit(op: 29,s: b"setInterval",edit dst:)
+		if last==26: return 27
+		return 30
+	if last==28: return 27
+	if last==29: return 30
+	if last==32 or last==33:
+		if ready: return tui_boot_emit(op: 34,s: b"generation",edit dst:)
+	if last==31 or last==32 or last==34:
+		if task!=5: return tui_boot_emit(op: 35,s: b"__ibex_tui_staging",edit dst:)
+	return 0

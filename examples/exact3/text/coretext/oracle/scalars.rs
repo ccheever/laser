@@ -110,7 +110,12 @@ fn foreign_strings() {
     for x in 0..=65535u32 {
         buf[0] = (x >> 8) as u8;
         buf[1] = x as u8;
-        for tail in [[0, 0, 0], [0x80, 0x80, 0], [0xff, 0x80, b'a']] {
+        for tail in [
+            [0, 0, 0], [0x80, 0x80, 0], [0xff, 0x80, b'a'], [0x80, 0, 0],
+            [0x80, 0xbf, 0], [0xbf, 0xbf, 0], [0xbf, 0, 1], [0xc2, 0x80, 0],
+            [0xdf, 0xbf, 0], [0xe0, 0xa0, 0x80], [0xed, 0xa0, 0x80], [0xf0, 0x90, 0x80],
+            [0x80, 0x80, 1], [0x80, 0x7f, 0], [0x7f, 0x80, 0], [0xf4, 0x90, 0],
+        ] {
             buf[2..].copy_from_slice(&tail);
             for path in [false, true] {
                 let end =
@@ -127,7 +132,7 @@ fn foreign_strings() {
                 let len = ct_c_string(&buf, path, &mut dst).unwrap();
                 assert_eq!(
                     expected.as_deref().map(str::as_bytes),
-                    (len != u32::MAX).then(|| &dst[..len as usize])
+                    (len != u32::MAX).then(|| &dst[..len as usize]), "path={path} buffer={buf:?}"
                 );
                 n += 1;
             }

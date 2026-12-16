@@ -1,0 +1,287 @@
+{
+  "ok": true,
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rung1": {
+    "commands": [
+      "laser verify android.lsrk --lean --json",
+      "laser build android.lsrk --release --lean --emit-abi . --static-lib libandroid.a",
+      "laser verify owned.lsrk --lean --json",
+      "laser build owned.lsrk --owner TaSession --release --lean --emit-abi . --static-lib libowned.a",
+      "laser build android.lsrk --release --lean --target=wasm32 -o android.wasm",
+      "laser build jni_owner.lsrk --owner TaJni --release --lean --emit-abi . --static-lib libjni_owner.a",
+      "laser verify jni_owner.lsrk --lean --json",
+      "laser build trace.lsrk --target=wasm32 --lean --release -o trace.wasm"
+    ],
+    "approved": 90,
+    "residual": 58,
+    "owner": {
+      "approved": 413,
+      "residual": 406
+    },
+    "jni": {
+      "approved": 125,
+      "residual": 111
+    },
+    "wasm": {
+      "approved": 553,
+      "residual": 468
+    }
+  },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vendor": {
+    "snapshot": "007",
+    "files": {
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/layout/paragraph.lsrk": "33059e77510a4b88718e3af2f06f8a2f6af8384cd55a4557e8fcffd75ee49699",
+      "vendor/layout/shaper.lsrk": "93f2f3deaa3e678497ab0793c59c5c10c682b71340f02aa445110aff18dd937e",
+      "vendor/layout/shared.lsrk": "5bd3c2c521bab84278117ee6e4be8b5cfd1cd1d2c3b00f0ce844068b05243941",
+      "vendor/tables/gen_grapheme.lsrk": "e93b9d4c22074f9b853be8c8b229688990524437becd3ed6fae4ee1d1f8a3f07",
+      "vendor/tables/grapheme.lsrk": "bce3f051db8309811d954719e746ef5892ac0cd9d14adaeebd499c7f0dcf1008",
+      "vendor/tables/trie.lsrk": "3695fd08f4f70dfd0df19925780f47a52cca83b6c99626a31a7f1b706efce1ec"
+    }
+  },
+  "sha256": {
+    "cache.lsrk": "25b1932db9f13e1f1bc19026d909f29d6b0e6a1a45eb4266e7f5e739f1e73df6",
+    "clusters.lsrk": "310f7bc08fe403d40199330df9db51c5c2d038a3f4e6d26e4ec3bddbed40efff",
+    "codec.lsrk": "f90368a4e16d4ea9d1903488585569ccdb9dd638280f93f40bf5c4146741976e",
+    "fonts.lsrk": "fd0643f0c5ef7a51ca40028cfc15f6203c492b7dc478d0aafdbe7c578bf50318",
+    "grapheme.lsrk": "bcbc0ae57f76ba65624947da8701aaf401d881ef3fe3e1f4a38ac67738f691f0",
+    "session.lsrk": "bd4fa1e7403e39e139db1ce7c3a59bed0cf19c03a6957a56df7c89875b518110",
+    "shape.lsrk": "8391f2c2af8c1b2a65c828d2db7bb2a8ddd2a65ab6dc158d204075dfa8354354",
+    "jni/bridge.lsrk": "3ac7e1084324542c0a184427d2af36bfa2d45cedb22da98ee446afb6b69dabe9"
+  },
+  "harvested": [
+    "packed_wire_round_trip_and_utf16_surrogate_mapping",
+    "android_shaper_prepares_and_lays_out_multilingual_bidi_bold_and_thai",
+    "fallback_snaps_mid_grapheme_host_transitions_to_grapheme_boundaries",
+    "seeded_surrogate_and_rtl_cluster_order_hazards_are_caught",
+    "decode_packed_run_rejects_unbounded_counts_and_truncated_buffers_without_allocating"
+  ],
+  "rung2": {
+    "commands": [
+      "cargo build --release --offline --locked -p exact-text-android -p exact-text",
+      "rustc -O oracle/make.rs && ./make",
+      "laser test replay.lsrk --pilot-fuel 200000000 --json",
+      "node oracle/portable.mjs android.wasm",
+      "rustc -O oracle/fixtures.rs && ./fixtures",
+      "laser test mut.lsrk --json",
+      "rustc -O oracle/generated.rs && ./generated",
+      "rustc -O oracle/fixtures.rs against adapter and bypass builds",
+      "laser test replay.lsrk --pilot-fuel 200000000 --json (JNI traces)",
+      "rustc -O oracle/jni.rs with stock jni.rs and --cfg compare, jni_compare 1000000",
+      "oracle/jni.py mutations (laser test on JNI controls)",
+      "node oracle/wasm.mjs . stream*",
+      "oracle/mutations.py semantic (Lean Wasm builds and Node)",
+      "oracle/mutations.py sweep (rerun the non-equivalent survivors of the recorded kmutate samples)"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 143,
+    "failed": 0,
+    "rejected": [
+      "reverse direction",
+      "surrogate",
+      "face count",
+      "JNI method name",
+      "JNI version",
+      "provider sign",
+      "surrogate pair",
+      "shape length",
+      "metric scale",
+      "descent sign",
+      "negative boundary",
+      "array minimum",
+      "global release",
+      "exception clear",
+      "single-cache eviction",
+      "word-cache eviction",
+      "window consumption",
+      "reset words",
+      "custom weight",
+      "grapheme links",
+      "word boundaries",
+      "metrics size",
+      "capabilities",
+      "fallback size"
+    ],
+    "events": 1072,
+    "vectors": {
+      "fixtures.jsonl": "2a894d54bbd07d09763a16df70155088f1b76c453d497b72272414341189445b",
+      "clusters.jsonl": "26901fed3987137cb2808e066e939880e1da42f218f5bbde0ee97483e127f052",
+      "sessions.txt": "af4f778ac6876457998957492184dbdce65fb032021b9bc3c57744b3afafa9ad",
+      "jni.jsonl": "cd2b50df0332061ddcc4318ebadfdad9c7fc4a1c8da4025365c9ed406fe30ce4"
+    },
+    "wasm_portable": {
+      "clusters": 24,
+      "wires": 92
+    },
+    "native": {
+      "maps": 1000000,
+      "valid_wires": 410246,
+      "rejected_wires": 589754,
+      "bypasses_refused": [
+        "step",
+        "fill",
+        "offset",
+        "monotone",
+        "decode",
+        "transfer"
+      ]
+    },
+    "jni": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 72,
+      "failed": 0,
+      "vectors": 70,
+      "generated_sessions": 1000000,
+      "table_calls_including_vectors": 47728274,
+      "bypasses_refused": [
+        "new",
+        "drop",
+        "version",
+        "shape",
+        "metrics",
+        "words",
+        "finish",
+        "read",
+        "turn",
+        "method",
+        "units"
+      ],
+      "platform": "host JNI tables, no ART"
+    },
+    "combined_passed_per_arm": 215,
+    "wasm_sessions": 11,
+    "kmutate": {
+      "recorded_and_retested": {
+        "cache": {
+          "seeded": 40,
+          "refused": 35,
+          "additional": 5,
+          "equivalent": 0
+        },
+        "clusters": {
+          "seeded": 17,
+          "refused": 16,
+          "additional": 0,
+          "equivalent": 1
+        },
+        "codec": {
+          "seeded": 40,
+          "refused": 38,
+          "additional": 0,
+          "equivalent": 2
+        },
+        "fonts": {
+          "seeded": 40,
+          "refused": 33,
+          "additional": 7,
+          "equivalent": 0
+        },
+        "grapheme": {
+          "seeded": 40,
+          "refused": 33,
+          "additional": 6,
+          "equivalent": 1
+        },
+        "session": {
+          "seeded": 40,
+          "refused": 29,
+          "additional": 11,
+          "equivalent": 0
+        },
+        "shape": {
+          "seeded": 40,
+          "refused": 33,
+          "additional": 7,
+          "equivalent": 0
+        },
+        "jni/bridge": {
+          "seeded": 40,
+          "refused": 40,
+          "additional": 0,
+          "equivalent": 0
+        }
+      },
+      "receipts": {
+        "cache.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "source": "25b1932db9f13e1f1bc19026d909f29d6b0e6a1a45eb4266e7f5e739f1e73df6",
+          "sample": "oracle/mutations/cache.tsv",
+          "sha256": "8789f9457655e294daa2300f3ca20d246b166c5a663ce271c794d622b5bdbcb1"
+        },
+        "clusters.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "source": "310f7bc08fe403d40199330df9db51c5c2d038a3f4e6d26e4ec3bddbed40efff",
+          "sample": "oracle/mutations/clusters.tsv",
+          "sha256": "aed54c094c0e80fbc471f8b2c2a80ab15c1dc2e75b9ebf0b700e5d3ce444884b"
+        },
+        "codec.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "source": "f90368a4e16d4ea9d1903488585569ccdb9dd638280f93f40bf5c4146741976e",
+          "sample": "oracle/mutations/codec.tsv",
+          "sha256": "a66247af472e63db5f435fe9b95272ee21ce64e9454b90b7c1e9ae210b65c78f"
+        },
+        "fonts.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "source": "fd0643f0c5ef7a51ca40028cfc15f6203c492b7dc478d0aafdbe7c578bf50318",
+          "sample": "oracle/mutations/fonts.tsv",
+          "sha256": "11b40223fa22c89dac8dda9bd71f493ca878146f46782e4fa085819f925b1ed5"
+        },
+        "grapheme.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "source": "bcbc0ae57f76ba65624947da8701aaf401d881ef3fe3e1f4a38ac67738f691f0",
+          "sample": "oracle/mutations/grapheme.tsv",
+          "sha256": "feec77aaba1eebe4e98ee70d70e763a4997453fd8265c1e3eebce5fcd7c1f0fc"
+        },
+        "session.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "source": "bd4fa1e7403e39e139db1ce7c3a59bed0cf19c03a6957a56df7c89875b518110",
+          "sample": "oracle/mutations/session.tsv",
+          "sha256": "b7accfc43b885a36bc0478f4a0309abfbea3eb9a85e9947e109aaf5aa92d24f6"
+        },
+        "shape.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "source": "8391f2c2af8c1b2a65c828d2db7bb2a8ddd2a65ab6dc158d204075dfa8354354",
+          "sample": "oracle/mutations/shape.tsv",
+          "sha256": "4c9d8036b2654b7ef36962abcd782bb33dfe527bfd3665dd2dc9fa9270a0d4f6"
+        },
+        "jni/bridge.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "source": "3ac7e1084324542c0a184427d2af36bfa2d45cedb22da98ee446afb6b69dabe9",
+          "sample": "oracle/mutations/jni.tsv",
+          "sha256": "e3e23558bef8064ea57d8caf1361e42091b45078eac77672b64fb09d44f62d80"
+        }
+      },
+      "jni_sampling": "kmutate jni/bridge.lsrk --root . --timeout 45 --jobs 2 --run 'TA_SUFFIX=jm$$ ./check.sh jni-replay' --out jni.tsv",
+      "sampling": "kmutate FILE.lsrk --root . --timeout 45 --run ./check.sh <codec for clusters and codec, wasm for other files> --out FILE.tsv",
+      "details": "Raw sweep results in oracle/mutations. Rebuild every non-equivalent survivor with added witnesses."
+    }
+  },
+  "rung3": {
+    "exact-text-android": {
+      "passed": 5,
+      "ignored": 0,
+      "command": "RUSTFLAGS=\"--cfg exact_tier2_text --cfg exact_typography\" cargo test --offline --locked -p exact-text-android"
+    },
+    "exact-android": {
+      "passed": 104,
+      "ignored": 11,
+      "command": "RUSTFLAGS=\"--cfg exact_tier2_text --cfg exact_typography\" cargo test --offline --locked -p exact-android --features tier2-text"
+    },
+    "jni_table": {
+      "command": "RUSTFLAGS=\"--cfg exact_tier2_text --cfg exact_typography\" cargo run --offline --locked -p exact-text-android --example jni_table",
+      "host_sessions": 70
+    }
+  }
+}

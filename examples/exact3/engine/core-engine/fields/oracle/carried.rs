@@ -124,6 +124,8 @@ fn carried() {
         ("bad", "5"),
         ("1e4", "1000"),
         ("0.9999995", "1"),
+        ("1e39", "2"),
+        ("1", "1e39"),
     ] {
         let row = node(&[(StringProperty::Value, v)], &[(PropId::Max, max)]);
         println!(
@@ -139,6 +141,7 @@ fn carried() {
         ("2", "1", "0", 9.),
         ("-2", "3", "Any", -5.),
         ("0", "1", ".6", 1.),
+        ("0", "1", "1e-10", 0.123456789012),
         ("-3.5", "1.4", " .2 ", -2.6),
         ("NaN", "7", "-3", 6.6),
         ("1e-6", "1", "0.00000001", 0.12345678901),
@@ -200,6 +203,13 @@ fn carried() {
                 hex(text.as_bytes())
             }
         );
+    }
+    for key in ["row", "row/", "row/x"] {
+        match window(key) {
+            Some((node, list, Ok(s))) => println!("window\t{key}\t{node}\t{list}\t{}", key.len()-s.len()),
+            None => println!("window\t{key}\t-"),
+            _ => unreachable!(),
+        }
     }
     for key in [
         "gap/18446744073709551615",

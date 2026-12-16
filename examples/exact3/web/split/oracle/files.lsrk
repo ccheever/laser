@@ -1,0 +1,48 @@
+pub fn test_web_split_file_limits() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,100]=fixed_new()
+	var zero: FixedArray[u32,1]=fixed_new()
+	let none=zero.as_slice().take(0)
+	let one=zero.as_slice()
+	let flat=b"\x01\x00\x00\x00a\x0e\x00\x00\x00<script>(()=>{"
+	if web_split_files(flat: b"", store: b"", edits: none, assets: none, edit dst: dst.as_mut_slice())!=0: return false
+	if web_split_files(flat: b"!", store: b"", edits: none, assets: none, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_split_files(flat: b"\x01\x00\x00\x00\xff\x00\x00\x00\x00", store: b"", edits: none, assets: none, edit dst: dst.as_mut_slice())!=-2: return false
+	if web_split_files(flat:, store: b"", edits: one, assets: none, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_split_files(flat:, store: b"", edits: none, assets: one, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_split_files(flat:, store: b"", edits: rows.as_slice(), assets: none, edit dst: dst.as_mut_slice())!=-4: return false
+	rows[1]=1
+	rows[3]=14
+	if web_split_files(flat:, store: b"", edits: rows.as_slice(), assets: none, edit dst: dst.as_mut_slice())!=-2: return false
+	rows[5]=2
+	if web_split_files(flat:, store: b"a", edits: rows.as_slice(), assets: none, edit dst: dst.as_mut_slice())!=-2: return false
+	rows[5]=1
+	rows[7]=2
+	if web_split_files(flat:, store: b"a", edits: rows.as_slice(), assets: none, edit dst: dst.as_mut_slice())!=-2: return false
+	rows[7]=1
+	if web_split_files(flat:, store: b"a", edits: rows.as_slice(), assets: rows.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	rows[3]=15
+	if web_split_files(flat:, store: b"a", edits: rows.as_slice(), assets: none, edit dst: dst.as_mut_slice())!=-3: return false
+	rows[3]=14
+	if web_split_files(flat:, store: b"a", edits: rows.as_slice(), assets: none, edit dst: dst.as_mut_slice().take_mut(1))!=-1: return false
+	return web_split_files(flat:, store: b"a", edits: rows.as_slice(), assets: none, edit dst: dst.as_mut_slice())==11
+
+pub fn test_web_split_activation_limits() -> bool:
+	facets fuel
+	var request: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,2]=fixed_new()
+	let flat=b"\x01\x00\x00\x00a\x02\x00\x00\x00xy"
+	if web_split_activations(flat:, names: b"", requests: request.as_slice().take(1), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_split_activations(flat: b"!", names: b"", requests: request.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	request[1]=1
+	if web_split_activations(flat:, names: b"", requests: request.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if web_split_activations(flat:, names: b"b", requests: request.as_slice(), edit dst: dst.as_mut_slice())!=-4: return false
+	request[2]=1
+	if web_split_activations(flat:, names: b"a", requests: request.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	request[3]=3
+	if web_split_activations(flat:, names: b"a", requests: request.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	request[3]=1
+	if web_split_activations(flat:, names: b"a", requests: request.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	request[3]=2
+	return web_split_activations(flat:, names: b"a", requests: request.as_slice(), edit dst: dst.as_mut_slice())==1 and dst[0]==121

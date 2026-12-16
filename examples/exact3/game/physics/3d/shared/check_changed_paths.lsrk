@@ -1,0 +1,67 @@
+from "changed_paths.lsrk" import P3ChangedPath, p3_path_create, p3_path_append, p3_path_find, p3_path_write, p3_path_clear
+
+fn path(id: u32) -> P3ChangedPath:
+	return P3ChangedPath(id:, lo_x: -1.0, lo_y: -2.0, lo_z: -3.0, hi_x: 2.0, hi_y: 3.0, hi_z: 4.0)
+
+pub fn test_path_decode() -> bool:
+	var s: FixedArray[u32, 8]=fixed_new()
+	s[1]=0xffffffff
+	s[2]=0x80000000
+	s[3]=0xbf800000
+	s[4]=0xc0000000
+	s[5]=0x3f800000
+	s[6]=0x40000000
+	s[7]=0x40800000
+	let p=p3_path_create(words: s.as_slice(), at: 1)
+	if p.id!=0xffffffff or f32_to_bits(p.lo_x)!=0x80000000: return false
+	return p.lo_y== -1.0 and p.lo_z== -2.0 and p.hi_x==1.0 and p.hi_y==2.0 and p.hi_z==4.0
+
+pub fn test_path_order() -> bool:
+	facets fuel
+	var rows: Arena[P3ChangedPath]=arena_new(0)
+	if not p3_path_append(edit rows:, path: path(4)): return false
+	if not p3_path_append(edit rows:, path: path(6)): return false
+	if not p3_path_append(edit rows:, path: path(4)): return false
+	if p3_path_find(rows:, start: 0, id: 4)!=0: return false
+	if p3_path_find(rows:, start: 1, id: 4)!=2: return false
+	if p3_path_find(rows:, start: 2, id: 6)!=3: return false
+	if p3_path_find(rows:, start: 3, id: 4)!=3: return false
+	if p3_path_write(edit rows:, slot: 1, path: path(4)): return false
+	var right=path(4)
+	right.hi_z=11.0
+	if not p3_path_write(edit rows:, slot: 2, path: right): return false
+	if rows.at(2).hi_z!=11.0 or rows.at(0).hi_z!=4.0 or rows.at(1).id!=6: return false
+	return p3_path_clear(edit rows:)==3 and rows.len==0
+
+pub fn test_path_refusal() -> bool:
+	facets fuel
+	var rows: Arena[P3ChangedPath]=arena_new(1)
+	if p3_path_append(edit rows:, path: path(1)): return false
+	return rows.len==0 and p3_path_clear(edit rows:)==0
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_path_decode(): return 1
+	if not test_path_order(): return 2
+	if not test_path_refusal(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_path_window(at: u32) -> u32:
+	var words: FixedArray[u32, 8]=fixed_new()
+	return p3_path_create(words: words.as_slice(), at:).id
+
+@export_abi
+pub fn p3_guard_path_start(start: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3ChangedPath]=arena_new(0)
+	return p3_path_find(rows:, start:, id: 1)
+
+@export_abi
+pub fn p3_guard_path_slot(slot: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3ChangedPath]=arena_new(0)
+	if not p3_path_append(edit rows:, path: path(0)): return 1
+	if not p3_path_write(edit rows:, slot:, path: path(0)): return 2
+	return 0

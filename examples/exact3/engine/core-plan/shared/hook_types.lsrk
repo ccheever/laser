@@ -1,0 +1,10 @@
+// One notification per settlement, independent of marker lookup.
+pub record CpHookCommit:
+	provider: u32
+	closed: bool
+
+// Keep the marker loan until the selected evaluation finishes.
+pub record CpHookAction:
+	provider: u32
+	action: u32
+	phase: u32

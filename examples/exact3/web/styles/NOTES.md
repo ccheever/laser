@@ -16,22 +16,33 @@ the group are selected whole from vendor by oracle/dependencies.py into
 support/printer.lsrk. The joined text module is base/006. The unrelated
 number implementation has the basename num_text.lsrk to avoid shadowing it.
 
-The hold at integration revision 7ed7c602af is addressed in b5d4773ae7.
-Please include styles again in the lead join. The dependency selector
-now qualifies every private motion, number and kernel environment
-declaration. The copies under vendor are unchanged. Calling the lead
-assembler on the 39 unheld groups plus styles originally reported nine
-conflicts with edits. The same 40-group assembly now has none.
+Please include styles again in the lead join. The earlier conflict
+between styles and edits was resolved in b5d4773ae7 by qualifying every
+private motion, number and kernel environment declaration. The copies
+under vendor are unchanged. The text in base/006 matches snapshot 007.
 
-The native and Wasm join passed with 40 of 42 landed groups. It
-includes styles and omits the independently held windows and modules.
-Both artifacts export all 40 styles functions. The lead Wasm harness
-passed 189 embed calls. The held list is unchanged for the lead to
-update. The counts, source hashes and exact group order are in
-`oracle/lead-join.json`.
+On 3214567e the first ten groups in GROUPS.tsv, including styles and
+edits, verify and build in native64 and wasm32. Both export all 40
+styles functions. The lead Wasm harness passed 189 embed calls.
+The file `oracle/lead-join.json` records the group order and hashes.
 
-Reproduce from the web root using the lead harness at 7ed7c602af with
-the styles fix b5d4773ae7 and its vendored sources.
+The larger join at 50af3e9cf5 includes all landed groups except windows,
+modules and history. These 39 groups assemble without declaration
+conflicts but native verification fails with LSR0203 on line 3 of
+webjoined.lsrk. The import of web_assets_url_for in nodes/bytes.lsrk
+selects images/vendor/contract/lower/assets/images.lsrk. That module
+defines cl_images_hint and does not export web_assets_url_for. The
+actual function in images/paths.lsrk is already in the joined unit.
+The assembled source without styles contains the same import and
+the same images.lsrk bytes. The lead can resolve the import against
+the joined definitions or give the private vendor file a distinct
+basename. The lead also needs to recheck the hooks and rt cutpoints
+after resolving imports. No changes were made to another group.
+
+`oracle/failures/join39.json` records the diagnostic and hashes.
+To reproduce the failure use its groups with join.assemble and run
+the native Lean verifier on the returned file. To reproduce the passing
+ten-group build use the following from the web root at 50af3e9cf5.
 
 ```bash
 python3 -B - <<'PYTHON'

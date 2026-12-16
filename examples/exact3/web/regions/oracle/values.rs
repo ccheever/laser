@@ -15,6 +15,17 @@ fn web_regions_value_stream() {
         if i%8191==0 {s=s.repeat(1024);}
         if i%4096==0 {s.clear();}
         let number=f64::from_bits(seed);
+        {
+            use exact_plan::Value as PlanValue;
+            let value=PlanValue::list(vec![
+                PlanValue::Number(number),PlanValue::from(s.as_str()),
+                PlanValue::record(vec![PlanValue::Unit,PlanValue::Option(None),
+                    PlanValue::Option(Some(PlanValue::Bool(i%2==0).into()))]),
+            ]);
+            let mut expected=String::new();
+            exact_data_seam::encoding::value_json(&value,&mut expected);
+            assert_eq!(super::region_settled(&value).unwrap(),expected,"stack {i}");
+        }
         let mut node=match (seed>>33)%8 {
             0=>Value::Null,1=>json!(true),2=>json!(false),3=>json!(s),
             4=>json!(seed),5=>json!(seed as i64),6 if number.is_finite()=>json!(number),

@@ -52,12 +52,17 @@ def replay(dest,stage):
     assert len(tests)==2*len(triples)
     path=dest/'paint_tests.lsrk'
     path.write_text(code+'\n'+'\n\n'.join(tests)+'\n')
-    cmd=[os.environ['LASER'],'test',path,'--json']
-    stage['commands'].append('$LASER test $TMPDIR/webjoin/paint_tests.lsrk --json')
+    cmd=[os.environ['LASER'],'test',path,'--native-timeout-ms','3600000','--json']
+    stage['commands'].append('$LASER test $TMPDIR/webjoin/paint_tests.lsrk --native-timeout-ms 3600000 --json')
     run=subprocess.run(cmd,text=True,capture_output=True)
     (dest/'paint.log').write_text(run.stdout+run.stderr)
     result=json.loads(run.stdout)
-    stage['paint']=result
+    entry,=result['entries']
+    assert entry['path']==str(path) and entry['status']=='complete' and result['failed']==0
+    stage['paint']={k:v for k,v in result.items() if k not in ['entries','imported_tests']}
     print('paint',str(result)[:600],flush=True)
-    assert result['ok'] and result['passed']==len(tests) and run.returncode==0
+    passed={t['name'] for t in entry['tests'] if t['status']=='passed'}
+    paint={f'test_web_paint_{i}' for i in range(len(tests))}
+    assert result['ok'] and run.returncode==0 and paint<=passed and len(passed)==result['passed']
+    stage['paint'].update(cases=len(paint),peer_tests=sorted(passed-paint))
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']

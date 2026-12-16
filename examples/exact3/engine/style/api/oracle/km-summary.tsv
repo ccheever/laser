@@ -1,4 +1,6 @@
-file	seeded	refused	survived
-json.lsrk	40	40	0
-records.lsrk	40	31	9
-style.lsrk	40	38	2
+file	seeded	refused	survived	compiler_pin
+json.lsrk	40	40	0	3214567e49a7c269f30b969994aa3e2fde1541a2
+pack.lsrk	40	40	0	3214567e49a7c269f30b969994aa3e2fde1541a2
+records.lsrk	40	31	9	3214567e49a7c269f30b969994aa3e2fde1541a2
+style.lsrk	40	38	2	378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe
+unpack.lsrk	40	39	1	3214567e49a7c269f30b969994aa3e2fde1541a2
