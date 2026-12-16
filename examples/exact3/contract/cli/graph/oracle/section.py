@@ -4,7 +4,7 @@ import shutil
 import sys
 from group_runner import evidence, laser, oracle, repo, run, rust, work, wasm_replay
 
-sections = dict(media='sources.rs', bindings='sources/data.rs', tables='sources/tail.rs', ledger='sources/static_data.rs')
+sections = dict(media='sources.rs', bindings='sources/data.rs', tables='sources/tail.rs', ledger='sources/static_data.rs', redact='sources/load.rs')
 size = 1_000_000
 
 
@@ -23,6 +23,8 @@ def stage(name):
         assert 'cache.get(&key)' in src and 'cache.insert(key, loaded.clone())' in src
         src=('if let Some(&id)=cache.get(&key) {id} else if insert {'
              'let id=cache.len() as i64+1; cache.insert(key,id); id} else {0}')
+    if name == 'redact':
+        src=next(line for line in src.splitlines() if line.strip().startswith('message.replace('))
     (work/(name+'_pin.in')).write_text('{\n'+src+'\n}\n')
     shutil.copyfile(oracle/(name+'_tests.lsrk'),work/(name+'_test.lsrk'))
     shutil.copyfile(oracle/(name+'_oracle.rs'),work/(name+'_oracle.rs'))

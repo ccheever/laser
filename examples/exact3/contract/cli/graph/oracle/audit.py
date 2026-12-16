@@ -30,7 +30,9 @@ def section_sample(module):
     directory = work/('sweep-'+module)
     directory.mkdir(exist_ok=True)
     files = [module+'.lsrk',module+'_test.lsrk',module+'_pin.in',module+'_oracle.rs']
-    if module != 'media':
+    if module=='redact':
+        files.append('text.lsrk')
+    elif module != 'media':
         files.append('media.lsrk')
     if module=='bindings':
         files.extend(['data.lsrk','text.lsrk'])

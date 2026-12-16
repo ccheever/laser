@@ -313,3 +313,13 @@ key and a copy of its bytes replace the Rust HashMap in the adapter.
 The caller supplies capacity and retains the Arc and display path in
 issuance order. The syntax lease, live read policy and diagnostic
 formatter remain Rust. Byte equality here requires canonical OS paths.
+
+[observed] load.rs now delegates the declaration path substitution
+to K. The first writer had a u32 output limit. Its guard survived
+a flip on the boundary. The new writer accepts a u64 window start
+and counts the complete output without allocating it. A 65536-byte
+input and 65536-byte replacement produce a 4294967296-byte result.
+The comparison checks its last byte through a two-byte window. Input
+slices still have u32 lengths. The host lends initialized output
+chunks and converts the completed UTF-8 to String. The public home
+selection is still supplied by the origin provider.

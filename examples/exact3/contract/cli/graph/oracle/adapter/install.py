@@ -105,3 +105,4 @@ def install(modules):
 ''')
     with (src/path).open('a') as out:
         out.write('\n'+(adapter/'ledger.rs').read_text())
+    replace('sources/load.rs','    message.replace(', '\n}', (adapter/'redact.rs').read_text())

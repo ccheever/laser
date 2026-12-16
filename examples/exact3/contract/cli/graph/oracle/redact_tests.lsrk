@@ -1,0 +1,28 @@
+from "redact.lsrk" import cli_graph_redact, cli_graph_text_size
+
+fn cli_graph_replace_case(text, path, name, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	for i in 0..<expected.len+1:
+		let n=cli_graph_redact(text:,path:,public_name: name,skip: 0,edit dst: dst.as_mut_slice().take_mut(i))
+		if n!=as_i64(expected.len): return false
+		for j in 0..<i:
+			if dst[j]!=expected[j]: return false
+		var tail: FixedArray[u8,64]=fixed_new()
+		if cli_graph_redact(text:,path:,public_name: name,skip: as_u64(i),edit dst: tail.as_mut_slice())!=n: return false
+		for j in i..<expected.len:
+			if tail[j-i]!=expected[j]: return false
+	return dst.as_slice().eq_at(0,expected)
+
+pub fn test_cli_graph_redact() -> bool:
+	if cli_graph_text_size(9223372036854775807)!=9223372036854775807: return false
+	if cli_graph_text_size(9223372036854775808)!= -3: return false
+	if not cli_graph_replace_case(text: b"aaaaa",path: b"aa",name: b"x",expected: b"xxa"): return false
+	if not cli_graph_replace_case(text: b"/A/f,/A",path: b"/A",name: b"pkg",expected: b"pkg/f,pkg"): return false
+	if not cli_graph_replace_case(text: b"abc",path: b"b",name: b"",expected: b"ac"): return false
+	if not cli_graph_replace_case(text: b"",path: b"",name: b"p",expected: b"p"): return false
+	if not cli_graph_replace_case(text: b"A\xc3\xa9!",path: b"",name: b"/",expected: b"/A/\xc3\xa9/!/"): return false
+	if not cli_graph_replace_case(text: b"\xc2\x80",path: b"",name: b"/",expected: b"/\xc2\x80/"): return false
+	var dst: FixedArray[u8,3]=fixed_new()
+	if cli_graph_redact(text: b"\xff",path: b"",public_name: b"",skip: 0,edit dst: dst.as_mut_slice())!= -2: return false
+	if cli_graph_redact(text: b"",path: b"\xff",public_name: b"",skip: 0,edit dst: dst.as_mut_slice())!= -2: return false
+	return cli_graph_redact(text: b"",path: b"",public_name: b"\xff",skip: 0,edit dst: dst.as_mut_slice())== -2

@@ -1,0 +1,48 @@
+from "text.lsrk" import base_validate
+
+// Project only the intersection with this output loan. A replacement
+// may straddle two windows or begin past the first four GiB.
+fn cli_graph_write_window(text: Slice[u8], at, skip: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let end=at+as_u64(text.len)
+	if end<=skip: return end
+	var first: u32=0
+	if skip>at: first=as_u32(skip-at)
+	for j in first..<text.len:
+		let pos=at+as_u64(j)-skip
+		if pos>=as_u64(dst.len): break
+		dst[as_u32(pos)]=text[j]
+	return end
+
+// Nonoverlapping str::replace. An empty pattern matches at every
+// Unicode scalar boundary, including both ends. Return total bytes.
+@export_abi
+pub fn cli_graph_redact(text, path, public_name: Slice[u8], skip: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(text)!=as_u64(text.len): return -2
+	if base_validate(path)!=as_u64(path.len): return -2
+	if base_validate(public_name)!=as_u64(public_name.len): return -2
+	var next: u32=0
+	var n: u64=0
+	for i in 0..<text.len:
+		if i<next: continue
+		var emit=false
+		if path.len==0:
+			emit=(text[i]&192)!=128
+		else:
+			if path.len<=text.len-i and text.eq_at(i,path):
+				emit=true
+				next=i+path.len
+		if emit:
+			n=cli_graph_write_window(text: public_name,at: n,skip:,edit dst:)
+			if path.len!=0: continue
+		if n>=skip and n-skip<as_u64(dst.len): dst[as_u32(n-skip)]=text[i]
+		n+=1
+	if path.len==0:
+		n=cli_graph_write_window(text: public_name,at: n,skip:,edit dst:)
+	return cli_graph_text_size(n)
+
+// Rust String cannot exceed isize::MAX bytes on the reference target.
+pub fn cli_graph_text_size(n: u64) -> i64:
+	if n>9223372036854775807: return -3
+	return as_i64(n)
