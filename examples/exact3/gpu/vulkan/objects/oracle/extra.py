@@ -85,6 +85,15 @@ def unit(name):
     group.commands.clear()
     lean, entries = build(work,body)
     native = group.native(entries)
+    if name=="reflection":
+        count=4096 if mode in ("test","record") else 1_000_000
+        artifacts=[json.loads(line) for line in (work/"cargo.log").read_text().splitlines() if line.startswith("{")]
+        exe=next(a["executable"] for a in artifacts if a.get("executable") and a["target"]["name"]=="gv_objects")
+        log=group.run([exe,"--ignored","--exact","generated","--nocapture"],"generated",
+                      env={"GV_GENERATED":str(count)})
+        observed,matched,missed=map(int,re.search(r"compared (\d+) matched (\d+) missed (\d+)",log).groups())
+        assert matched and missed and matched+missed==observed==count
+        native["generated"]=dict(inputs=observed,matched=matched,missed=missed)
     replay = group.replay(entries)
     if mode=="record": shutil.copyfile(oracle/"vectors",vectors)
     os.chdir(root)

@@ -30,7 +30,7 @@ impl Default for Feedback {
 #[test]
 fn pipeline_records() {
     use BlendFactor::*;
-    for i in 0..48usize {
+    for i in 0..64usize {
         let n = [0, 1, 2, 3][i % 4];
         let k = (i / 3) % 3;
         let mut q = vec![0u64; 40];
@@ -115,7 +115,16 @@ fn pipeline_records() {
             Compare::GreaterEqual
         };
         let bias_constant = [0, -3, 16777217, 0][(i / 2) % 4];
-        let slope = [0.0f32, -0.0, 1.25][(i / 5) % 3];
+        let slope = [
+            0.0f32,
+            -0.0,
+            1.25,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            f32::from_bits(0x7fc01234),
+            f32::from_bits(1),
+            f32::from_bits(0x80000001),
+        ][(i / 2) % 8];
         let depth = has_depth.then(|| DepthState {
             format: Format::Depth32Float,
             write,

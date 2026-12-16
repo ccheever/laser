@@ -3,7 +3,7 @@
   "files": {
     "pipeline.lsrk": "a82a0bfe445de05f133171df6564373cf20dbad74d59789b05f0e7e17fbfd327",
     "prefix": "38c3169606af30fdc3f72e4691ce958bc5a5d5236d094accb0f2d635e6980d5c",
-    "tests": "d9f17fbfd14f26262600ae9fbba4ec6a5220c52453402324368ffb7aca606411",
+    "tests": "b777d10ed18e83d1db97c7254e2c0688a141fe261fcc1580ab088f50e391ab8e",
     "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
   },
   "command": [
@@ -26,7 +26,7 @@
     "--out",
     "../mutants.tsv"
   ],
-  "inputs_sha256": "4d0118c7a92925c080b0e74df7998e3a9dd0cfdb52168b5a7349dd4a4e0f5155",
+  "inputs_sha256": "c8be126a6c9f9093ce2ecc715ddbcba2165ceca2d5e8720e1653c2a178a46cfa",
   "seeded": 40,
   "refused": 40,
   "fast_refused": 40,

@@ -32,4 +32,10 @@ def stage(crate):
     record = res[res.index("    fn with_record<T>"):res.index("/// A pipeline or the failure")]
     record += res[res.index("struct Feedback {"):res.index("impl<M: Mode> GraphicsQueue")]
     source = source.replace("// pipeline record","impl Prepared {\n"+record)
+    pos = res.index("let index = reflected",res.index("impl Prepared {"))+len("let index = ")
+    source = source.replace("stock_entry_position()",res[pos:res.index(".expect(",pos)].strip())
+    legacy = (crate/"src/legacy.rs").read_text()
+    eviction = legacy[legacy.index("pub(super) const BOUND"):legacy.index("/// A cached object")]
+    eviction += legacy[legacy.index("fn evict<"):legacy.index("impl Cache {")]
+    source = source.replace("// stock eviction",eviction)
     return source
