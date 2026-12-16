@@ -8,27 +8,15 @@ let invalidated = loop {
         input.kind = 6;
         (shared.updated(), end.saturating_duration_since(Instant::now()).as_nanos() as u64)
     } else {
-        input.kind = match jobs.try_recv() {
-            Ok(Job::Pause) => 0,
-            Ok(Job::Resume) => 1,
-            Ok(Job::Rate(rate, sender)) => {
-                input.present = rate.is_some().into();
-                input.value_bits = rate.map_or(0, f32::to_bits);
-                reply = Some(sender);
-                2
+        match jobs.try_recv() {
+            Ok(job) => {
+                input = job.row;
+                reply = job.reply;
             }
-            Ok(Job::Latency(latency, sender)) => {
-                input.present = 1;
-                input.value_bits = latency.to_bits();
-                reply = Some(sender);
-                3
-            }
-            Ok(Job::Stop) => 4,
-            Err(_) => 5,
-        };
+            Err(_) => input.kind = 5,
+        }
         (false, 0)
     };
-    input.reply = reply.is_some().into();
     assert_eq!(gm_pacing_jobs::gm_link_step(&mut request, &input, updated, left).unwrap(), 1);
     let result = match request.operation {
         1280 => native("pause display link", || link.set_paused(true)),

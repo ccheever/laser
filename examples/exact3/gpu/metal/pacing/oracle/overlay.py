@@ -79,6 +79,18 @@ def overlay(tree):
 }
 """)
     p=p.parent/"ffi/link.rs"
+    replace(p, "mpsc::Sender<Job>", "mpsc::Sender<Envelope>")
+    replace(p, "mpsc::Receiver<Job>", "mpsc::Receiver<Envelope>")
+    replace(p, "            .send(job)", "            .send(wire(job))")
+    replace(p, "enum Job {",read("mail")+"\nenum Job {")
+    replace(p, "    config: LinkConfig,\n) -> Result<ActiveLink", "    config: Scheduled,\n) -> Result<ActiveLink")
+    replace(p, "    config: LinkConfig,\n    jobs:", "    config: Scheduled,\n    jobs:")
+    replace(p, "        let (started, receive)", "        let config = plan(config);\n        let (started, receive)")
+    section(p,"    let LinkConfig {", "    #[cfg(any(target_os", """
+    let rate = (config.has_rate != 0).then(|| f32::from_bits(config.rate_bits));
+    let latency = (config.has_latency != 0).then(|| f32::from_bits(config.latency_bits));
+    let use_ca_link = config.ca_link != 0;
+    let paused = config.paused != 0;""")
     section(p, "    'run: loop {", "    drop(link);", read("jobs"))
     replace(p, "impl LinkControl {", binding("pacing_jobs")+"""impl LinkControl {
     fn command(&self, kind: u32, job: Job) -> Result<Duration, String> {

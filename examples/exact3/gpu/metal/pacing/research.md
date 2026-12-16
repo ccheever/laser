@@ -125,7 +125,7 @@ kept polling. The probe now returns the invalid tag 5 and the adapter
 rejects it immediately. The timeout limit is unchanged. All 17 controls
 ran to completion.
 
-## Final integrated check
+## Integrated check before the shared storage update
 
 The final joined library passed the full window command with zero failures
 on a 120 Hz display. The output in evidence.json includes 200 cycles per
@@ -191,3 +191,128 @@ the early reply remains open. The pending-row checkpoint combines the
 differential logs with the resumed integration log.
 
 The pending-row window instrument passed. Its output is in oracle/window-pending.txt.
+
+## Shared link configurations and jobs
+
+The old sandbox overlay unpacked a Rust Job only after dequeue. K now
+constructs and validates the row before enqueue. The Rust enum exists
+only while converting the caller's command. The mpsc message consists of
+the generated GmLinkJob plus the native reply loan. The spawned closure
+also receives a GmLinkConfig prepared by K. Core Animation ignores
+latency and Metal receives its original binary32 payload. The scheduling
+fixture compiles the original schedule body, including its target guards,
+with observing stand-ins for the SDK. Of one million generated plans,
+500,000 exercised the original Metal scheduling path. The other half
+compared the projection for CA using the original range and typed input.
+They do not validate iOS or tvOS scheduling. For each plan the driver
+also checked a rate message and a latency message.
+
+The first attempt at perturbing a queued command flipped its low bit.
+This made Stop into a poll. The deliberately broken control gave
+`subprocess.TimeoutExpired` after 30 seconds. Using the invalid external
+operation 7 now makes the consumer refuse it immediately. The timeout
+was unchanged. The final audit includes a separate build restoring the
+original Option for the cell only. The other controls keep the K cell.
+It compares all 20 binding entries with and without their result changes.
+
+The unmodified Rust cases now yield 543 observations, plus seven private
+tests in 62 batches. Two of the private tests exercise arena exchanges
+through the lead's types in one invocation. They do not count as live
+callbacks. All 62 passed native O3, ASan with UBSan, Pilot and Node Wasm.
+The independent library approved 195 of 239 sites. The Wasm replay
+approved 520 of 564. No other group's implementation is credited here.
+
+Both changed production modules refused 40 kmutate edits apiece.
+oracle/sweeps/inputs.tsv records the compiler and a digest of the
+implementation, generated test entry with the selected original vectors,
+and its imported providers. The focused commands print the same digest.
+No vendored file enters these two graphs. Results for the other three
+implementation modules are the historical samples from the same compiler,
+not a second measurement. The group link hook contains no adapter entry.
+
+## Repository checks at the shared row revision
+
+The combined npm run check reached its budget. The exact errors are in
+oracle/repository-timeout.txt. Per COMPILER.md, I ran the four parts in
+sequence. All seven budget categories passed, the budget tests passed
+22 of 22, issue format passed and ref-check checked 2,371 references in
+337 LLP documents with zero errors and zero unchecked references.
+
+## Final link results
+
+Rung 3 covers 5 files (2,160 lines). One replayed instrument (535 lines) remains at rung 0. No files are at rungs 1, 2 or 4.
+
+The final group check rejected 37 seeded mutations. The
+38-module join passed 247 Metal tests (5 ignored)
+and 60 painter tests (7 ignored), including 26 named pacing, fault
+and compatibility cases. Lean approved 629 sites
+and retained 482 checks in the joined archive. The
+joined Wasm run also verified 17 thread products.
+
+The separate full window instrument failed. The group command exited nonzero. The final output follows.
+
+```text
+host layer lifecycle: passed
+window on a screen of Some(120) frames a second
+live resize: 1/61 pictures skipped
+pacing fallback at the Full cadence of a 120 Hz display: 600 frames over 5.048 s, period 8.33 ms: missed 0, doubled 1, late 455
+pacing display link at the Full cadence of a 120 Hz display: 600 frames over 5.000 s, period 8.33 ms: missed 1, doubled 2, late 0
+pacing seed swap of two valid updates at the Full cadence of a 120 Hz display: refused: ["frame 10 presented drawable 1274; its update handed 1273", "frame 11 presented drawable 1273; its update handed 1274"]
+pacing seed dropped presented handler at the Full cadence of a 120 Hz display: refused: ["frame 20: no presented handler ran"]
+pacing fallback at the Half cadence of a 120 Hz display: 600 frames over 9.989 s, period 16.67 ms: missed 0, doubled 4, late 0
+pacing display link at the Half cadence of a 120 Hz display: 600 frames over 9.983 s, period 16.67 ms: missed 0, doubled 0, late 0
+pacing seed swap of two valid updates at the Half cadence of a 120 Hz display: refused: ["frame 10 presented drawable 2479; its update handed 2478", "frame 11 presented drawable 2478; its update handed 2479"]
+pacing seed dropped presented handler at the Half cadence of a 120 Hz display: refused: ["frame 20: no presented handler ran"]
+power: paused true after 200 ms idle; updates in the next second 0; process CPU 0:03.82 -> 0:03.82
+cycles resize away and back: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2768896
+cycles rate change: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2506752
+cycles occlusion: 200; threads 9 after the first, 10 at the end; device bytes 2768896, 3031040
+cycles suspension and return: 200; threads 11 after the first, 10 at the end; device bytes 3031040, 2768896
+cycles lost device: 200; threads 10 after the first, 16 at the end; device bytes 2768896, 2768896
+cycles seeded rate setter that sets nothing: 4; threads 17 after the first, 16 at the end; device bytes 2768896, 2768896
+cycles seeded resize that skips every present: 4; threads 11 after the first, 8 at the end; device bytes 2211840, 1982464
+cycles seed rate setter: refused: seeded rate setter that sets nothing cycle 0: updates at 120.0 Hz after setting 30
+cycles seed resize: refused: seeded resize that skips every present cycle 0: drawableSize changed outside the executor; fix: disable automatic drawable resizing and reattach the layer
+FAIL events: lost device: 6 threads outlived their cycles
+teardown first update after the stop: 200 cycles; threads back to the first cycle's 7 after 7.911542ms
+teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 7 after 5.6294185s
+teardown a device lost at once: 200 cycles; threads back to the first cycle's 6 after 5.666961708s
+pacing: 1 failures
+```
+
+## Matched events check
+
+I ran the unchanged events subset on the joined archive and then on
+the stock tree. Both commands exited 1. See oracle/events-comparison.json,
+oracle/events-joined.txt and oracle/events-stock.txt. The command was
+`cargo test --offline --locked -p exact-gpu-metal --test pacing -- --ignored --only events`.
+
+| Event | Full joined run | Events only, joined | Events only, stock |
+|---|---|---|---|
+| Lost device | 10 to 16 threads | 10 to 15 | 10 to 32 |
+| Occlusion | 9 to 10 threads | 8 to 25 | 9 to 11 |
+| Rate change | Passed | Three misses | Passed |
+
+The full run and both controls passed the per-cycle pacing-object and
+device-byte checks. In the full run all three teardown probes returned
+to their first-cycle thread counts. The event limit counts every thread
+in the process with ps. It does not identify the owners of those threads.
+The paired stock failure makes device-loss attribution uncertain. The
+additional joined failures on rate and occlusion remain unexplained.
+No repeat supersedes the failed full run.
+
+The events-only failures follow, joined first and stock second.
+
+```text
+FAIL events: rate change cycle 15: updates at 11.8 Hz after setting 60
+FAIL events: rate change cycle 16: updates at 4.3 Hz after setting 30
+FAIL events: rate change cycle 17: updates at 31.5 Hz after setting 60
+FAIL events: occlusion: 17 threads outlived their cycles
+FAIL events: lost device: 5 threads outlived their cycles
+pacing: 5 failures
+FAIL events: lost device: 22 threads outlived their cycles
+pacing: 1 failures
+```
+
+After staging the final evidence files, npm run check passed all four parts
+in 49.58 seconds. The earlier timeout output remains recorded.

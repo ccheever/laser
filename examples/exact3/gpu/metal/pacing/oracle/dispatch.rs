@@ -49,7 +49,7 @@ mod dispatch {
             Self(self.0 + d)
         }
     }
-    struct LinkConfig;
+
     struct Started {
         run_loop: SendRunLoop,
         #[cfg(debug_assertions)]
@@ -63,7 +63,7 @@ mod dispatch {
         }
     }
     struct Active;
-    fn schedule(_: &Layer, _: &Arc<Shared>, _: LinkConfig) -> Result<Active, String> {
+    fn schedule(_: &Layer, _: &Arc<Shared>, _: Scheduled) -> Result<Active, String> {
         Ok(Active)
     }
     struct CAMetalLayer;
@@ -110,7 +110,23 @@ mod dispatch {
             Ok(value)
         }
     }
+    #[cfg(generated)]
+    mod scheduled {include!("scheduled.rs");}
+    #[cfg(generated)]
+    pub fn original_config(rate:Option<f32>,latency:Option<f32>,use_ca_link:bool,paused:bool) -> (u32,u32,u32,u32,u32,u32) {
+        scheduled::observe(LinkConfig{rate,latency,use_ca_link,paused})
+    }
     pub fn run() {
+        for mask in 0..16 {
+            let ca=mask&1!=0;
+            let paused=mask&2!=0;
+            let rate=(mask&4!=0).then_some(-0.0);
+            let latency=(mask&8!=0).then_some(1.5);
+            let c=unpack(plan(LinkConfig {rate,latency,use_ca_link:ca,paused}));
+            let a=c.rate.map_or(0,f32::to_bits);
+            let b=if c.use_ca_link {0} else {c.latency.map_or(0,f32::to_bits)};
+            println!("gm_test_plan(rate: {},latency: {},ca: {ca},paused: {paused},a: {a},b: {b},target: {},suspended: {})",rate.is_some(),latency.is_some(),c.use_ca_link,c.paused);
+        }
         for sent in [false, true] {
             let control = LinkControl(sent);
             for (kind, r) in [
@@ -161,9 +177,9 @@ mod dispatch {
                     3 => Job::Latency(1.5, reply),
                     _ => Job::Stop,
                 };
-                send.send(job).unwrap();
-                send.send(Job::Stop).unwrap();
-                pacing_thread(Layer, shared.clone(), LinkConfig, take, start);
+                send.send(wire(job)).unwrap();
+                send.send(wire(Job::Stop)).unwrap();
+                pacing_thread(Layer, shared.clone(), plan(LinkConfig {rate:None, latency:None, use_ca_link:false, paused:false}), take, start);
                 assert!(receive.recv().unwrap().is_ok());
                 let s = shared.slot();
                 let outcome = if s.detached.as_ref().unwrap().is_ok() {

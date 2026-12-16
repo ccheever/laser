@@ -54,3 +54,37 @@ fn payloads(limit: usize) -> usize {
     }
     count
 }
+
+mod mail {
+    include!("abi/gm_pacing_jobs.rs");
+}
+// Job carries the original raw binary32 values. Both SDK branches
+// receive a rate, and only the Metal branch receives latency.
+fn messages(limit: usize) -> usize {
+    let special=[0u32,1<<31,1,0x7f800000,0xff800000,0x7fc01234,0xffc05678];
+    let mut rng=0xb39a98ecu32;
+    let mut count=0;
+    for i in 0..limit {
+        rng=rng.wrapping_mul(1103515245).wrapping_add(12345);
+        let word=|i:usize,r:u32| special.get(i/16).copied().unwrap_or(r);
+        let rate=f32::from_bits(word(i,rng));
+        let latency=f32::from_bits(word(i,rng.rotate_left(17)));
+        let has_rate=i&1!=0;
+        let has_latency=i&2!=0;
+        let ca=i&4!=0;
+        let paused=i&8!=0;
+        let mut row=mail::GmLinkConfig::default();
+        let action=mail::gm_link_plan(&mut row,has_rate,rate.to_bits(),has_latency,latency.to_bits(),ca,paused).unwrap();
+        let actual=dispatch::original_config(has_rate.then_some(rate),has_latency.then_some(latency),ca,paused);
+        assert_eq!((row.rate_bits,row.has_rate,row.latency_bits,row.has_latency,action,row.paused),actual,"plan {i}");
+        for (kind,present,bits) in [(2,has_rate,rate.to_bits()), (3,true,latency.to_bits())] {
+            let mut packet=mail::GmLinkJob::default();
+            let status=mail::gm_link_post(&mut packet,kind,present,bits,true).unwrap();
+            assert_eq!(status,0);
+            assert_eq!((packet.kind,packet.present,packet.value_bits,packet.reply),
+                       (kind,present.into(),if present {bits} else {0},1),"packet {i}");
+        }
+        count+=1;
+    }
+    count
+}

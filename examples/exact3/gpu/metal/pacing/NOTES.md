@@ -55,7 +55,24 @@ The following interfaces still need changes from their owners.
   wait for join before returning the claim and preserve failed detach.
   A short-lived arena cannot keep this reference between callbacks.
 
+* GmLinkControl.jobs is an index. Supply a cross-thread owner for it
+  with a wake operation on the current CFRunLoop, a close result and
+  one-shot reply loans. GmLinkThread.thread needs a consumable join
+  handle and a weak_link upgrade while the delegate remains alive.
+  The arena operations can move the tokens but cannot keep a receiver
+  or a weak native reference alive after the calling function returns.
+
 ## Link jobs
+
+The public LinkConfig and Job values are short-lived Rust arguments.
+gm_link_plan builds the generated scheduling row before spawn. It
+retains the optional rate bit pattern and omits latency for a CA link.
+gm_link_post builds the GmLinkJob before the message enters mpsc. The
+receiver gives it directly to gm_link_step. A rate or latency message
+travels with the actual private reply sender. K requires that loan and
+rejects malformed tags, missing latency and unexpected payloads before
+editing the record. No Rust job enum is stored in the channel.
+
 
 Each pacing thread owns an independent request and channel pair. The
 generation is local to that pair. Each request increments its ticket
@@ -91,3 +108,23 @@ window instrument is separate from cargo test's default ignore policy.
 The independent differential fixture uses extracted original bodies
 and deterministic host loans. It cannot validate Objective-C ownership
 or scheduler timing by itself.
+
+## Evidence for the shared interfaces
+
+oracle/seams_replay.lsrk exercises the published append, get and exchange
+operations for shared state, slots, source and executor handles, paced
+state, presentation headers, controls, threads, jobs and configurations.
+It follows a delivery into a held update and a negative-zero rate into
+an SDK request. This is an in-call protocol test. It does not establish
+cross-thread object lifetime. The joined Rust tests exercise the live
+row transfers described above. The host keeps the SDK objects,
+synchronization primitives and error storage.
+
+## Evidence still needed
+
+The final full display run failed the process thread limit during
+lost-device cycles. The paired stock control also failed that limit.
+Rate and occlusion failed only on the joined side of the paired run.
+Keep the window row out of the passed total. The comparison in
+evidence.json is against the earlier full stock run. The subsequent
+paired subset is recorded separately in oracle/events-comparison.json.

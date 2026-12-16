@@ -25,6 +25,10 @@ def source(root):
     ])
 
 faults = [
+    ("if kind>4: return 2","if kind>=4: return 2"),
+    ("if reply!=setter","if reply==setter"),
+    ("row.rate_bits=rate","row.rate_bits=0"),
+    ("if has_latency:","if not has_latency:"),
     ("if op==2: loan.serial=serial","if op==1: loan.serial=serial"),
     ("if old.run==0: return 0","if old.run==0: return 1"),
     ("if retained: next.drawable=1","if retained: next.drawable=0"),
@@ -63,5 +67,16 @@ def thread(root):
     header=link[link.index("impl LinkControl {"):link.index("    fn send(&self")]
     control=link[link.index("    /// A link whose thread has ended"):link.index("/// A weak reference to the link")]
     binding=link[link.index("#[allow(unsafe_code"):link.index("impl LinkControl {")] if "mod gm_pacing_jobs" in link else ""
-    return (binding+header+control+link[link.index("enum Job {"):link.index("define_class!(")] +
+    config=link[link.index("#[derive(Clone, Copy, Debug)]\npub(crate) struct LinkConfig"):link.index("define_class!(")]
+    if binding:
+        from pathlib import Path
+        config+=Path("oracle/mail-fixture.rs").read_text()
+    else:
+        config+="""
+type Scheduled=LinkConfig;
+fn wire(job:Job)->Job {job}
+fn plan(c:LinkConfig)->LinkConfig {c}
+fn unpack(c:LinkConfig)->LinkConfig {c}
+"""
+    return (binding+header+control+config +
             link[link.index("fn pacing_thread("):link.index("impl LinkThread {")])

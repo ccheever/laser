@@ -20,8 +20,8 @@ claim under the lock before publishing detach.
 | Shared::detached, await_detached, Claim, Pacer::stop, orphan, detached, wait_detached | gm_link_detached, gm_link_retire, gm_pacing_wait | K chooses claim transfer, join and bounded waits. Host joins once and retains the outcome. |
 | Pacer::start, control, next, seed | GmPacingSlot, gm_link_take, native control | Host creates the run, locks its slot and provides test hooks. K decides when to resume. |
 | PacingProbe, MetalDevice::pacing_probe, created_on_pacing_thread, alive | gm_pacing_access, gm_pacing_alive | Host loads weak references and compares opaque thread identities. K counts the live loans. |
-| SendDrawable, LinkConfig (rate, latency, use_ca_link, paused), delegate, frame_rate | GmPending, GmLinkConfig, gm_link_begin, gm_link_deliver, gm_pacing_rate | Host owns the Objective-C boundary. K supplies the range, publication and pause decision. |
-| LinkControl::pause, resume, retarget, set_latency, stop | GmLinkJob, gm_pacing_control, gm_link_step | K controls send failure and reply policy. The host posts and wakes the run loop. |
+| SendDrawable, LinkConfig (rate, latency, use_ca_link, paused), delegate, frame_rate | GmPending, GmLinkConfig, gm_link_plan, gm_link_begin, gm_link_deliver, gm_pacing_rate | Host owns the Objective-C boundary. K builds the scheduling record before spawn, supplies the range and decides publication and pause. |
+| LinkControl::pause, resume, retarget, set_latency, stop | GmLinkJob, gm_link_post, gm_pacing_control, gm_link_step | K constructs and validates the queued message and controls send failure and reply policy. The host posts and wakes the run loop. |
 | LinkThread::start, control, resume, retarget, set_latency, stop, finished, join, thread_id, probe, Drop | GmRequest, GmCompletion, gm_link_step, gm_link_done, gm_link_retire | K controls job and shutdown decisions. Host owns spawn, SDK calls, reply transport and thread lifetime. |
 
 ## Checks
@@ -37,15 +37,16 @@ console session. The lead's build reads join.txt and link.lsrk. See
 
 * `./check.sh build` builds the group without Rust.
 * `./check.sh replay` runs the committed vectors and private checks.
-* `./check.sh audit` compares the binding results and their bypass controls.
+* `./check.sh audit` compares the binding results and their bypass controls
+  with 1,024 generated cases per stream. The full run uses one million.
 * `./check.sh differential` writes a separate scratch result without Cargo.
 * `./check.sh integrate` runs the live overlay against the joined archive.
 * `./check.sh bench` times alternating optimized latency-validation pairs.
 * `./oracle/sweep.sh gm_pacing gm_pacing_owner gm_pacing_jobs gm_pacing_device gm_pacing_store`
   runs the extra kmutate sweep. The raw samples are in oracle/sweeps.
 
-The differential harness includes 938 Rust lines and 200 K replay
-lines. The Rust adapter fragments total 312 lines. The 131-line Python
+The differential harness includes 1,083 Rust lines and 295 K replay
+lines. The Rust adapter fragments total 332 lines. The 143-line Python
 overlay also inserts binding calls in the scratch copy. The benchmark adds
 29 Rust lines. These files and all generated bindings are scaffolding.
 

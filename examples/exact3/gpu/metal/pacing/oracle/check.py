@@ -103,6 +103,8 @@ def main():
         return
     (work/"original.rs").write_text(spec.source(root))
     (work/"thread.rs").write_text(spec.thread(root))
+    sdk=(root/"src/ffi/link.rs").read_text()
+    (work/"schedule.rs").write_text(sdk[sdk.index("fn schedule("):sdk.index("/// The pacing thread: it makes")])
     for path in Path("oracle").glob("*.rs"):
         shutil.copyfile(path,work/path.name)
     run(["rustc","--edition=2024","-O",*spec.flags,work/"reference.rs","-o",work/"reference"],"rustc.log")
@@ -122,7 +124,7 @@ def main():
          "-L",work,"-lstatic=candidate","-o",work/"generated"],"generated-build.log")
     generated=json.loads(run([work/"generated","generated",("1024" if mode=="audit" else "1000000")],"generated.log"))
     assert generated["cases"]>=(1024 if mode=="audit" else 1000000) and 0<generated["quarantined"]<generated["cases"]
-    assert generated["payloads"]==generated["cases"]
+    assert generated["plans"]==generated["payloads"]==generated["cases"]
     print("Startup diagnostics",generated,flush=True)
     entries=audit(work,root,run,observed)
     print("Verified binding results and refused correct-answer bypass:",len(entries),flush=True)
@@ -142,6 +144,9 @@ def main():
                 commands=commands,rung1=dict(approved=approved,residual=total-approved),
                 rung2=dict(generated=generated,wasm32=portable,bypass_rejected=entries,vectors={"pacing":n},refused=refused,**tests))
     if not mac: report["rung2"]["skipped"]=["macOS ResumeKeepsGeneration Rust seed (K replayed)"]
+    # Keep the verified differential results if a later OS test fails.
+    # The final report still requires the unmodified integration run.
+    (work/"differential.json").write_text(json.dumps(report,indent=2)+"\n")
     if mode in ("check","record"):
         if mac:
             from live import integrate

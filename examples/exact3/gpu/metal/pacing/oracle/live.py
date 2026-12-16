@@ -48,13 +48,7 @@ def integrate(work,root,run):
         code,out=run(cargo(tree,"--test","pacing","--","--ignored"),"window.log",window=True)
         result["window"]=window_result(code,out)
         stock=(own/"oracle/window-stock.txt").read_text().splitlines()
-        def failures(lines):
-            return sorted({line[5:].split(" cycle ")[0] if line.startswith("FAIL events: ") else line[5:].split(":")[0]
-                           for line in lines if line.startswith("FAIL ")})
-        current=failures(result["window"]["output"])
-        previous=failures(stock)
-        result["window"]["comparison"]=dict(stock=previous,joined=current,
-                                             new=sorted(set(current)-set(previous)))
+        result["window"]["comparison"]=compare_cases(stock,result["window"]["output"])
         print("Window",result["window"]["status"],result["window"]["comparison"],flush=True)
         return result
     finally:
@@ -69,3 +63,18 @@ def window_result(code,out):
     elif code==0 and "pacing: 0 failures" in lines and not any(s.startswith("FAIL ") for s in lines):
         status="passed"
     return dict(status=status,output=lines)
+
+def compare_cases(stock,joined):
+    # The thread count and cycle number vary. Compare the event names
+    # and preserve all values in the complete instrument output.
+    def failures(lines):
+        names=set()
+        for line in lines:
+            if not line.startswith("FAIL "): continue
+            name,_,detail=line[5:].partition(": ")
+            if name=="events":
+                name+=": "+detail.split(" cycle ")[0].split(": ")[0]
+            names.add(name)
+        return sorted(names)
+    previous,current=failures(stock),failures(joined)
+    return dict(stock=previous,joined=current,new=sorted(set(current)-set(previous)))

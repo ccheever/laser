@@ -33,6 +33,8 @@ methods = {
     "gm_pacing_state":["pacing"],
     "gm_pacing_capacity":["record_presentations"],
     "gm_pacing_alive":["alive"],
+    "gm_link_post":[],
+    "gm_link_plan":[],
     "gm_link_step":["pacing_thread"],
     "gm_link_done":["pacing_thread"],
     "gm_pacing_control":["pause","resume","retarget","set_latency","stop"],
@@ -58,7 +60,8 @@ def perturb(text):
             depth+=(text[end]=="(")-(text[end]==")")
             end+=1
         # Keep the real call. Change only the returned word or output.
-        value={"gm_pacing_rate":"{fields[2]^=1; v}",
+        value={"gm_link_post":"{row.kind=7; v}","gm_link_plan":"{row.paused^=1; v}",
+               "gm_pacing_rate":"{fields[2]^=1; v}",
                "gm_pacing_quarantine":"!v","gm_pacing_matches":"!v","gm_pacing_latency":"!v",
                "gm_pacing_control":"1","gm_link_done":"4","gm_link_take":"5"}.get(name,"v^1")
         text=text[:end]+f'.map(|v| if crate::fault("{name}") {{ {value} }} else {{v}})'+text[end:]
@@ -70,7 +73,14 @@ def control(text,stock,thread):
         for label in labels:
             a,b=body(stock,label)
             i,j=body(text,label)
-            text=text[:i+1]+f'if crate::skip("{name}") {{ return '+stock[a:b]+'; }'+text[i+1:]
+            pre="let jobs=Decoded(jobs);" if label=="pacing_thread" else ""
+            text=text[:i+1]+f'if crate::skip("{name}") {{ '+pre+'return '+stock[a:b]+'; }'+text[i+1:]
+    if thread:
+        text+=Path("oracle/mail-control.rs").read_text()
+        text=text.replace("let mut row = gm_pacing_jobs::GmLinkJob::default();",
+                          'if crate::skip("gm_link_post") {return original_job(kind,value,reply);} let mut row = gm_pacing_jobs::GmLinkJob::default();')
+        text=text.replace("let mut row = Scheduled::default();",
+                          'if crate::skip("gm_link_plan") {return original_plan(config);} let mut row = Scheduled::default();')
     return text
 
 def audit(work,root,run,expected):
@@ -100,11 +110,12 @@ fn fault(n:&str)->bool {std::env::var("GM_FAULT").as_deref()==Ok(n)}
 fn skip(n:&str)->bool {std::env::var("GM_SKIP").as_deref()==Ok(n)}
 """)
     env=dict(os.environ,GM_WORK=str(work),GM_SKIP="",GM_FAULT="")
-    for bypass in (False,True):
+    for variant in ("live","control","stock-cell"):
+        bypass=variant!="live"
         for name,extract in [("original.rs",spec.source),("thread.rs",spec.thread)]:
             source=extract(tree/"metal")
             if name=="original.rs":
-                if bypass:
+                if variant=="stock-cell":
                     # Remove K storage entirely for this build. The unmodified
                     # methods now read and replace the original Option<Pending>.
                     source=source.replace(Path("oracle/adapter/cell.rs").read_text(),
@@ -113,13 +124,16 @@ fn skip(n:&str)->bool {std::env::var("GM_SKIP").as_deref()==Ok(n)}
                 else:
                     source+=Path("oracle/cell-fixture.rs").read_text()
             code=perturb(source)
-            if bypass: code=control(code,extract(root),name=="thread.rs")
+            if variant=="control":
+                stock=extract(root).replace("slot.pending = Some(pending);","slot.pending = Some(pending).into();")
+                code=control(code,stock,name=="thread.rs")
             (target/name).write_text(code)
-        exe=target/("control" if bypass else "live")
+        exe=target/variant
         run(["rustc","--edition=2024",*spec.flags,target/"reference.rs","-L",work,
              "-lstatic=candidate","-o",exe],exe.name+"-build.log",env=env)
         assert run([exe],exe.name+"-baseline.log",env=env)==expected
         for name in sorted(names):
+            if bypass and (variant=="stock-cell")!=(name=="gm_pacing_exchange"): continue
             args=dict(env,GM_FAULT=name,GM_SKIP=name if bypass else "")
             output=run([exe],exe.name+"-"+name+".log",env=args,probe=True,timeout=30)
             assert (output==expected)==bypass,(name,bypass)

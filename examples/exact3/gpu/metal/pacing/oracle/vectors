@@ -92,6 +92,22 @@ gm_pacing_start(kind: 3, metal: false, ca: false)==4
 gm_pacing_start(kind: 3, metal: false, ca: true)==4
 gm_pacing_start(kind: 3, metal: true, ca: false)==4
 gm_pacing_start(kind: 3, metal: true, ca: true)==4
+gm_test_plan(rate: false,latency: false,ca: false,paused: false,a: 0,b: 0,target: false,suspended: false)
+gm_test_plan(rate: false,latency: false,ca: true,paused: false,a: 0,b: 0,target: true,suspended: false)
+gm_test_plan(rate: false,latency: false,ca: false,paused: true,a: 0,b: 0,target: false,suspended: true)
+gm_test_plan(rate: false,latency: false,ca: true,paused: true,a: 0,b: 0,target: true,suspended: true)
+gm_test_plan(rate: true,latency: false,ca: false,paused: false,a: 2147483648,b: 0,target: false,suspended: false)
+gm_test_plan(rate: true,latency: false,ca: true,paused: false,a: 2147483648,b: 0,target: true,suspended: false)
+gm_test_plan(rate: true,latency: false,ca: false,paused: true,a: 2147483648,b: 0,target: false,suspended: true)
+gm_test_plan(rate: true,latency: false,ca: true,paused: true,a: 2147483648,b: 0,target: true,suspended: true)
+gm_test_plan(rate: false,latency: true,ca: false,paused: false,a: 0,b: 1069547520,target: false,suspended: false)
+gm_test_plan(rate: false,latency: true,ca: true,paused: false,a: 0,b: 0,target: true,suspended: false)
+gm_test_plan(rate: false,latency: true,ca: false,paused: true,a: 0,b: 1069547520,target: false,suspended: true)
+gm_test_plan(rate: false,latency: true,ca: true,paused: true,a: 0,b: 0,target: true,suspended: true)
+gm_test_plan(rate: true,latency: true,ca: false,paused: false,a: 2147483648,b: 1069547520,target: false,suspended: false)
+gm_test_plan(rate: true,latency: true,ca: true,paused: false,a: 2147483648,b: 0,target: true,suspended: false)
+gm_test_plan(rate: true,latency: true,ca: false,paused: true,a: 2147483648,b: 1069547520,target: false,suspended: true)
+gm_test_plan(rate: true,latency: true,ca: true,paused: true,a: 2147483648,b: 0,target: true,suspended: true)
 gm_pacing_control(kind: 0, sent: false)==0
 gm_pacing_control(kind: 1, sent: false)==1
 gm_pacing_control(kind: 2, sent: false)==1

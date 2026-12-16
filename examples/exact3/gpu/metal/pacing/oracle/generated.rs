@@ -45,5 +45,6 @@ fn generated() {
         d.layers.get_mut(&5).unwrap().pacing = Paced::Off("old");
     }
     let payloads=payloads(limit);
-    println!("{{\"payloads\":{payloads},\"cases\":{cases},\"quarantined\":{refused}}}");
+    let plans=messages(limit);
+    println!("{{\"plans\":{plans},\"payloads\":{payloads},\"cases\":{cases},\"quarantined\":{refused}}}");
 }
