@@ -96,7 +96,7 @@ Rust signatures. It preserves the test modules and test dependencies.
 The compiled Rust oracle uses the unmodified pin.
 The default check first adds oracle/stock_rows.rs inside the stock
 material test module in scratch. It uses the original boot fixture,
-session, plan, scene and private Rust bodies to record 42 more answers.
+session, plan, scene and private Rust bodies to record 53 more answers.
 These rows include shadow and animation wires, press activity, retained
 strings, command actions and site facts. They also run in the K-only
 replay. The probes in oracle/probes.rs check navigation edits and compare
@@ -215,12 +215,12 @@ the reader's u32 workspace or on allocation failure. See oracle/markdown_limits.
 
 ## Storage and source counts
 
-The nine implementation files contain 1,791 lines of K. The
+The nine implementation files contain 1,805 lines of K. The
 Markdown table is part of the vendored reader. Vendor code, tests and
 bindings are excluded from the implementation count.
 
-* The oracle has 3,850 lines (1,888 Rust, 1,135 Python, 812 K, 15 JS).
-* The adapter has 1,613 lines (809 Rust, 804 Python).
+* The oracle has 4,104 lines (1,963 Rust, 1,286 Python, 840 K, 15 JS).
+* The adapter has 1,640 lines (836 Rust, 804 Python).
 * The shell check driver has 25 lines.
 
 See research.md for working storage and REPORT.md for measured results.
