@@ -130,5 +130,7 @@ join.list of relative K paths in dependency order. Use imports to list
 one provider filename followed by its imported symbols per line. Direct
 imports in K also work for the staged shared and base modules. Absent
 a manifest, the driver tries the top-level K implementation files in
-name order. Keep independent providers in their own modules. The full
+name order. Include every top-level group file that declares
+`@export_abi`. The driver rejects missing exports even when the only
+caller is the host. Keep independent providers in their own modules. The full
 check records source paths and group results in joined.json.

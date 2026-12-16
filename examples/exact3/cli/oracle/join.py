@@ -163,6 +163,14 @@ def build(work,rows,source=root):
     files, pending = stitch(work,rows,source)
     if pending or not files:
         raise RuntimeError('incomplete CLI join, missing sources for ' + ', '.join(pending or ['all groups']))
+    # An export used only by the host can disappear without a linker error.
+    # Group manifests must include every CLI entry point in their directory.
+    included = set(files)
+    for row in rows:
+        for path in sorted((source / row['group']).glob('*.lsrk')):
+            relative = str(path.relative_to(source))
+            if relative not in included and re.search(r'^@export_abi\b', path.read_text(), re.M):
+                raise RuntimeError('CLI export missing from join: ' + relative)
     result = dict(sources=files, pending=pending)
     for target, flags in [('native',['--emit-abi','abi','--static-lib','libjoined.a']),
                           ('wasm32',['--target=wasm32','--wasm-export','laser_xcli_word',
