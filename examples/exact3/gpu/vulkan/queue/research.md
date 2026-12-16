@@ -269,3 +269,16 @@ publication. It exercises actual shared helpers, with no Rust substitute
 for their decisions. A complete reader still needs the device data and
 a completed command loan. This code adds per-call reconstruction and
 lookup work. No integrated cost or performance win is established.
+
+## Candidate recovery
+
+Compare recover_device with unsorted view input including 0 and u32::MAX.
+The oracle lends different chain identities to the initial and recovered
+surface stand-ins. K visits the smallest remaining key, stops on the same
+failed view, observes candidate loss and commits only after all views
+succeed. This selection and keyed insertion are quadratic in surface
+count. The oracle checks identity and order, with no evidence yet for a
+large-window workload. The timeout test distinguishes eligibility to
+release from delivery of faults. A successful callback post still needs
+a host to execute it. The staged loader and actual window owner remain
+outside this experiment.

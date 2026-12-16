@@ -107,6 +107,112 @@
     }
   ],
   "owners": {
+    "renew": {
+      "lean": {
+        "approved": 49,
+        "total": 90,
+        "residual": 41,
+        "sha256": "8cccaf4ba98b225d062e9576a8a34089ef13faa86f4e8d5b18634d103a8c2db5"
+      },
+      "commands": [
+        {
+          "command": "$LASER build $S/unit.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libunit.a",
+          "exit": 0
+        },
+        {
+          "command": "rustc -O --edition=2024 --crate-type=rlib --crate-name bridge $S/bridge.rs -L native=$S -lstatic=unit -o $S/libbridge.rlib",
+          "exit": 0
+        },
+        {
+          "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_queue_renew --message-format=json -- --extern bridge=$S/libbridge.rlib",
+          "exit": 0
+        },
+        {
+          "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/calls $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d2c189328c9321eb/out/gv_queue_renew-d2c189328c9321eb --test-threads=1 --nocapture",
+          "exit": 0
+        },
+        {
+          "command": "GV_BYPASS=gv_queue_renew $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d2c189328c9321eb/out/gv_queue_renew-d2c189328c9321eb --test-threads=1 --nocapture",
+          "exit": 101
+        },
+        {
+          "command": "GV_CHALLENGE=gv_queue_renew $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d2c189328c9321eb/out/gv_queue_renew-d2c189328c9321eb --test-threads=1 --nocapture",
+          "exit": 101
+        },
+        {
+          "command": "GV_CHALLENGE=gv_queue_renew GV_SUBSTITUTE=gv_queue_renew $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d2c189328c9321eb/out/gv_queue_renew-d2c189328c9321eb --test-threads=1 --nocapture",
+          "exit": 101
+        },
+        {
+          "command": "$LASER test $S/replay.lsrk --json",
+          "exit": 0
+        }
+      ],
+      "native_cases": 1,
+      "bypasses_refused": [
+        "gv_queue_renew"
+      ],
+      "substitutions_refused": [
+        "gv_queue_renew"
+      ],
+      "generated_per_entry": [
+        1000000
+      ],
+      "replay": {
+        "vectors": 25,
+        "tests": 5,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      "sha256": "957e74d3d8e772c8d2e319c3cddba6b09abe2200793413fb4693ceb2f463d6ed",
+      "mutations": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": {
+          "context.lsrk": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
+          "device_fault.lsrk": "33cccb475c3834388f7cf38d1d2e578b14f078465537ac5c50b019097fb4fad1",
+          "flight.lsrk": "d2e7cde9492882689c3f9e25aacf6932ab0225486949e4adce37c5e6fe0cf4e5",
+          "generation.lsrk": "4da7a187cd89197e1a41c29f7bd859a3b70c2781926607d3b6f6e2f3ddcc38b2",
+          "native_result.lsrk": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
+          "offscreen.lsrk": "93e5b9846b0ddb6217ae66de4119e8099bcd58c3488cd41381360c2f3041fbee",
+          "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "renew.lsrk": "4faf2d1403995510244a3ce046aeeaa02b3dbc6e569d7012991066e73fe1c6f3",
+          "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+          "surface.lsrk": "b3d1a6e2d56bfdbb60474c5d0fe0ccb3d89f0e8aa4a913313e620dfff8f547e6",
+          "tests": "7015b32ea792a74dfdb2b1fdc150d0b6c02f0fd3dea72439bfb207e21c1c3ae2",
+          "update_source.lsrk": "0da0c071356195be3e764335269235d04e494abaaca1cc0d0797c5707d1a4215",
+          "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+        },
+        "command": [
+          "kmutate",
+          "renew.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--timeout",
+          "60",
+          "--fast",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix renew.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+          "--run",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix renew.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+          "--out",
+          "../mutants.tsv"
+        ],
+        "inputs_sha256": "5206934641b194ba983b97647ad4589704b08e444ed3c83e242cbaa742c4f0e7",
+        "seeded": 40,
+        "refused": 40,
+        "fast_refused": 40,
+        "full_runs": 0,
+        "equivalent": []
+      }
+    },
     "turn": {
       "lean": {
         "approved": 35,

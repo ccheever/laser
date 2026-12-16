@@ -186,6 +186,14 @@ def prepare_poll(crate):
     methods+=host[host.index("    pub fn awaits_present_fault"):host.rindex("\n}")]
     return Path("../oracle/compare.in").read_text()+"mod journal {\n"+pre+Path("oracle/poll.in").read_text().replace("// METHODS",methods)+"\n}\n"
 
+def prepare_renew(crate):
+    src=prepare_generation(crate)
+    src=src[:src.index("mod bridge {")]+src[src.index("const LOST:"):]
+    src=src[:src.index("struct Queue {")]+src[src.index("#[derive(Default)]\nstruct Table"):]
+    # The surface stand-in lends distinct old/new chain identities.
+    src=src.replace("Ok(Self(self.0,false,0,None))","Ok(Self(self.0,false,self.2+1,None))")
+    return src[:src.index("#[test]\nfn replacements()")]+Path("oracle/renew.in").read_text().replace("GENERATED",str(trials))+"\n}\n"
+
 def prepare_generation(crate):
     original=(crate/"src/generation.rs").read_text()
     close=original[original.index("    pub(super) fn close_generation"):original.index("    pub(super) fn reply")]
@@ -348,7 +356,7 @@ def owner(unit,source,prefix,prepare):
     assert saved.read_bytes()==capture.read_bytes()
     rows=[json.loads(line) for line in saved.read_text().splitlines()]
     generated=list(map(int,re.findall(r"generated (\d+)",log)))
-    if unit in ("projection","drain","turn"):assert generated==[trials]
+    if unit in ("projection","drain","turn","renew"):assert generated==[trials]
     if unit in ("bundle","projection") or unit in binary:
         if unit in binary:
             assert len(generated)==len(entries) and all(n==trials for n in generated)
@@ -398,14 +406,17 @@ fn {call}_trace(edit q: Slice[u64]) -> u32:
 imports={"drain":["../shared.lsrk","../shared/flight.lsrk","../shared/device_fault.lsrk"]}
 helpers=Path("../vendor/manifest/bytes.lsrk").read_text().split("fn gm_eq")[0]
 binary={"journal","targets","catalog"}
+imports["renew"]=["../shared.lsrk"]+[f"../shared/{m}.lsrk" for m in
+    "generation native_result context surface offscreen flight device_fault update_source".split()]
+owner("renew",Path("owner/renew.lsrk"),"",prepare_renew)
 imports["turn"]=[f"../shared/{m}.lsrk" for m in ("flight","flight_loans","encoder")]
 owner("turn",Path("owner/turn.lsrk"),"",prepare_turn)
 imports["catalog"]=["../shared.lsrk","../vendor/device/shared/handle.lsrk","../vendor/device/shared/shader_key.lsrk"]
-owner("catalog",Path("owner/catalog.lsrk"),"",prepare_catalog)
+owner("catalog",Path("bundle/catalog.lsrk"),"",prepare_catalog)
 imports["targets"]=["../shared/offscreen.lsrk","../shared/surface.lsrk"]
-owner("targets",Path("owner/targets.lsrk"),"",prepare_targets)
+owner("targets",Path("bundle/targets.lsrk"),"",prepare_targets)
 imports["journal"]=["../shared.lsrk","../shared/device_fault.lsrk"]
-owner("journal",Path("owner/journal.lsrk"),"",prepare_journal)
+owner("journal",Path("bundle/journal.lsrk"),"",prepare_journal)
 owner("drain",Path("owner/drain.lsrk"),"",prepare_drain)
 owner("projection",Path("bundle/projection.lsrk"),bundle_prefix(),prepare_projection)
 owner("register",Path("register.lsrk"),Path("generation.lsrk").read_text().split("// Recover drains")[0],prepare_register)

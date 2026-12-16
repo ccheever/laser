@@ -151,7 +151,7 @@ fn gv_queue_overlay(edit live: Arena[GvHazardEntry], changes: Arena[GvHazardEntr
 	if item.undefined>1: return false
 	return gv_hazards_store(edit rows: live, item:)
 
-fn gv_queue_cache(edit rows: Arena[GvPassCacheRow], item: GvPassCacheRow, loan: GvFlightLoan, completed: u64, limit: u32) -> u32:
+fn gv_queue_accept_pass(edit rows: Arena[GvPassCacheRow], item: GvPassCacheRow, loan: GvFlightLoan, completed: u64, limit: u32) -> u32:
 	facets fuel
 	if loan.accepted!=1 or item.pending!=1: return 4
 	var row=item

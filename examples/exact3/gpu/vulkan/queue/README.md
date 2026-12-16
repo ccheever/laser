@@ -7,16 +7,16 @@ vectors, runs the three K test builds and records [evidence](evidence.json).
 It checks seeded fault evidence against input hashes. Run
 `./check.sh bench` separately to reproduce the [baseline](baseline.json).
 
-The [six joined files](join.txt) cover session state, submit scheduling,
+The [ten joined files](join.txt) cover session state, submit scheduling,
 ordered completion and loss, recovery, offscreen targets and registration.
 The bundle and projection files use the separate manifest graph with
-a verified copy of the current base text provider. The standalone
+a verified copy of the current base text provider. The joined
 [drain](owner/drain.lsrk) joins retirement and delivery. The
-[journal](owner/journal.lsrk) owns loss replies and their reasons.
-[Targets](owner/targets.lsrk) maintains ordered extents, publishes
+[journal](bundle/journal.lsrk) owns loss replies and their reasons.
+[Targets](bundle/targets.lsrk) maintains ordered extents, publishes
 attachment events and gates the validation log on teardown. The
-[catalog](owner/catalog.lsrk) interns full artifact bytes and keys.
-The [commit trial](owner/commit.lsrk) exercises shared device handles,
+[catalog](bundle/catalog.lsrk) interns full artifact bytes and keys.
+The [commit trial](device/commit.lsrk) exercises shared device handles,
 staged objects and flight ownership with the command and present providers.
 See [the contracts](NOTES.md) for required inputs and loan lifetimes.
 
@@ -32,8 +32,12 @@ accepted front and carries the readback range to its submission. The
 validation, staging, query, callback and publication APIs with private
 scratch tables. These have typed K tests without a driver adapter.
 
-Local scaffolding comprises 1,565 Rust template lines, 51 Rust benchmark
-lines, 637 Python lines, 848 K test lines, 74 lines of boundary examples
+[Replacement tables](owner/renew.lsrk) hold a separate generation
+while surfaces rebuild in ascending view order. The old chains and
+offscreen map survive any refusal. Only closure evidence permits release.
+
+Local scaffolding comprises 1,629 Rust template lines, 51 Rust benchmark
+lines, 648 Python lines, 917 K test lines, 74 lines of boundary examples
 and a 27-line shell runner. This excludes generated
 bindings, staged Rust sources, the lead's runner and data. There are zero
 shipping Rust adapter lines. No scaffolding contributes to coverage.

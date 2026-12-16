@@ -50,6 +50,14 @@ Neither record owns mapped memory. The queue still needs the native
 command, presentation, allocation and release executor to acknowledge
 those transitions and preserve uncertain submissions through closure.
 
+For generation.rs the old and new chain rows can now be kept apart.
+We still need the replacement provider to bind each actual recovered
+window, format, extent and swapchain to the private context and signal
+release completion on the retiring one. The context idle and lost flags
+cannot acknowledge worker join or keep a loader mapping alive after an
+abandoned call. Supply those effect owners plus the callbacks carrying
+the original deadline. Offscreen ownership transfers only on success.
+
 No frozen schema change requested. Keep bundle/host.lsrk on the separate
 manifest graph after vendor/manifest/order, as in oracle/extend.py. The
 joined graph already supplies a subset of the same symbols. A successful
@@ -58,7 +66,7 @@ word 1 publishes error text, 2 discards a short loan. Lower word is byte
 count. Set pinned independently of the pin's length. The baked census is
 constant K data. The checker compares it with the Rust fixture.
 
-Keep owner/commit.lsrk on the separate record graph in oracle/owner.py.
+Keep device/commit.lsrk on the separate record graph in oracle/owner.py.
 The consumer imports the device handles and shared object records.
 Before submission lend a matching queue generation, handle table, staged
 objects, flights and retirement storage. The eight state words carry
@@ -70,15 +78,14 @@ Discard private storage on ordinary rollback. Retain the uncertainty
 list until closure. The trial assumes validated table rows, separate
 candidate roots and a stable generation. It does not parse commands.
 
-The root build stopped repeatedly with the following diagnostic.
+The current root ./check.sh build stopped at the manifest check.
 
-    workers/join.txt omits ['workers/compiler.lsrk', 'workers/compiler_owner.lsrk', 'workers/handoff.lsrk', 'workers/warm_queue.lsrk']
+    workers/join.txt omits ['workers/owner/compiler.lsrk', 'workers/owner/compiler_owner.lsrk', 'workers/owner/handoff.lsrk', 'workers/owner/warm_queue.lsrk']
 
-Please coordinate the workers manifest with its owner. Also check the
-admission manifest for image, maps, property, select and stream before
-rebuilding. A scratch copy containing only the 50 declared sources and
-the fixed providers built on both targets. This leaves the live build
-open. No extra schema edits are needed for these tests.
+Please coordinate the manifest search with the workers owner. These
+four graphs now live under workers/owner. The queue lists all sources from its own
+root and owner directories in join.txt. The separately qualified bundle
+and device graphs require the manifest and handle providers.
 
 ## Ordered delivery
 
@@ -188,7 +195,7 @@ an increment has already taken effect.
 
 ## Loss journal
 
-Stage owner/journal.lsrk with shared.lsrk, shared/device_fault.lsrk and
+Stage bundle/journal.lsrk with shared.lsrk, shared/device_fault.lsrk and
 the byte functions from vendor/manifest/bytes.lsrk as in oracle/extend.py.
 Pass generation, oldest-present flag, oldest submission, loss byte count,
 then submission, command and reason length per fault. Use 2^32 for
@@ -203,7 +210,7 @@ unpublished bytes. Retain the loss input with the generation.
 
 ## Host-owned data in K
 
-Use owner/targets.lsrk with the surface and offscreen shared modules.
+Use bundle/targets.lsrk with the surface and offscreen shared modules.
 The target call accepts limit, native view count, first lost operation
 (u64::MAX when live), native IDs and view, width and height triples.
 Supply the retained loss text separately. Successful operations emit a
@@ -219,7 +226,7 @@ frozen byte loan. The published bytes hold a zero and length-prefixed
 messages, or one followed by abandonment text. Clear the native log
 only on successful handoff while the caller still has exclusive access.
 
-Use owner/catalog.lsrk with shared.lsrk and the device handle and
+Use bundle/catalog.lsrk with shared.lsrk and the device handle and
 shader_key siblings. Supply the exact packed records from provenance
 verification in append order and one byte length per record. The first
 32 bytes hold the seal. The next 32 hold the complete key. For each
@@ -238,8 +245,8 @@ validation callbacks and immutable frame reads are still required.
 
 ## Queue imports after the registry update
 
-The additional graphs live under owner because their storage imports
-conflict with the scalar join. oracle/owner.py stages frame.lsrk with
+The join includes the flight, frame, drain and replacement graphs.
+The device handle and manifest graphs need separate provider imports. oracle/owner.py stages frame.lsrk with
 its typed providers. Hold the backing slices immutable for the whole
 descriptor call. An invalid generation, index or span returns 4 and a
 failed read propagates its own code. Dispatch completions spend a ticket
@@ -259,3 +266,30 @@ readback IDs and space for submission/ID pairs. The encoder index is
 local to this queue snapshot. Only the acknowledged front prefix can
 publish. Rebuild a fresh snapshot for the remaining suffix. A capacity or
 identity failure leaves the caller's buffer unchanged.
+
+## Replacement tables
+
+Use owner/renew.lsrk after collecting closure, opening and rebuild
+results. The ten-word header holds generation, loss, close, open, native
+and offscreen counts, refusal class, rebuild count, candidate native loss
+and attached count. Each native entry carries view, result, old chain,
+proposed chain and output chain. Append the offscreen view IDs and one
+output slot per native view. K emits the attempted views in order,
+including a failing view. A failed attempt leaves every old chain in
+the result. A malformed loan leaves every output unchanged. The typed
+end helper publishes remaining faults once even after a timeout and
+reports the completed prefix separately from permission to release.
+
+### Production manifest diagnostics for the lead
+
+The worker source list in oracle/combined.py should resolve compiler,
+handoff, warm_queue and compiler_owner under workers/owner. The current
+access/join.txt already lists all six owner files and access/owner/order.txt
+does not exist. windows/live.lsrk imports surface_entry.lsrk for
+GvSurfaceEntry and gv_surface_install. This combined graph stages
+surface.lsrk instead. In scratch I applied those three path adjustments
+during assembly and checked that every group root and owner file was
+included exactly once. All 113 production sources from 15 manifests
+with 32 shared modules built on native64 and wasm32. Both reported
+Lean 5506/8605. The official build remains blocked at workers. No
+lead, workers, access or windows sources were edited.

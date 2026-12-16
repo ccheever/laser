@@ -4,3 +4,7 @@ poll.lsrk
 submit.lsrk
 session.lsrk
 register.lsrk
+owner/drain.lsrk
+owner/turn.lsrk
+owner/frame.lsrk
+owner/renew.lsrk

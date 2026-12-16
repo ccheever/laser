@@ -17,7 +17,7 @@ def provider(path):
 
 def sources():
     files={p.name:p.read_bytes() for p in map(Path,["../shared.lsrk","../shared/objects.lsrk",
-        "../vendor/device/shared/handle.lsrk","owner/commit.lsrk"])}
+        "../vendor/device/shared/handle.lsrk","device/commit.lsrk"])}
     files["imports"]=b'from "handle.lsrk" import GdHandle, gd_handles_new, gd_handle_new, gd_handle_create, gd_handle_value\n'
     files["providers"]=b"\n".join(map(provider,["../commands/commands.lsrk","../present/present.lsrk",
                                         "generation.lsrk","submit.lsrk"]))
