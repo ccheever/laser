@@ -3169,3 +3169,20 @@ Pass the argument type token from registration, keep the setup
 word immutable across later argument edits, and reuse sealed
 claims on checkpoint open. Run gc_maker_check with request=true
 to reject computed edits before changing the queue.
+
+### Tree
+
+At 390cfb8a83, tree/oracle/run.py line 29 fails its missing-function
+assertion before compilation. I reproduced it on the current checkout.
+The missing set is exactly gc_buffer_find, gc_buffer_release and
+gc_buffer_stage, used in world/dense/ordinary.lsrk. Add the private
+projection of shared/look_buffer.lsrk with oracle/shared.py internal
+before the World manifest. With this addition the undefined and
+duplicate name sets are both empty. Keep both assertions.
+
+The next vendor comparison also differs in
+tree/vendor/game/math/shaders/definitions.lsrk against
+game/math/shaders/definitions.lsrk at byte 82, line 2. Please
+refresh it from the Math owner and rerun the replay and its
+directional checks on 3214567e. All other vendored Math K files
+in Tree match the current checkout.
