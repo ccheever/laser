@@ -12,5 +12,11 @@ def stage(crate):
     body+=Path("oracle/config.in").read_text().replace("// CONFIG",config)
     body=body.replace("// ACCESSORS",swap[swap.index("impl Configuration {"):swap.index("impl Context {")])
     if Path("oracle/measure.in").exists(): body+=Path("oracle/measure.in").read_text()
+    prefix=""
+    if "// ORIGINAL CHAIN" in body:
+        bound=next(l.split("const ",1)[1] for l in (src.parent/"present.rs").read_text().splitlines() if "const BOUND:" in l)
+        prefix="trait Mode {const PACED:bool;} mod present {use std::time::Duration; pub const "+bound+"}\n"
+        methods=chain[chain.index("    pub fn acquire("):chain.index("    pub fn past_timing(")].rsplit("#[cfg",1)[0]
+        body=body.replace("// ORIGINAL CHAIN",methods)
     (crate/"src/gv_windows.rs").write_text(body)
-    return '#[path="../src/native_result.rs"] mod native_result;\n#[path="../src/convert.rs"] mod convert;\n#[path="../src/gv_windows.rs"] mod windows;\n'
+    return prefix+'#[path="../src/native_result.rs"] mod native_result;\n#[path="../src/convert.rs"] mod convert;\n#[path="../src/gv_windows.rs"] mod windows;\n'

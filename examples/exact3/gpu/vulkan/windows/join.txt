@@ -1,3 +1,4 @@
 windows.lsrk
 rotation.lsrk
 surface.lsrk
+effects.lsrk

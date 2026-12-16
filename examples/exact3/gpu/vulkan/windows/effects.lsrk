@@ -1,0 +1,78 @@
+from "shared.lsrk" import GvRequest, GvCompletion
+
+// Generation, last ticket and operation occupy 0..2. Echo and raw answer
+// occupy 3..8. Payload 9..13 remains valid until a matching completion.
+// Operation zero is idle. A nonzero echo with no operation is a duplicate.
+fn gv_windows_ready(q: Slice[u64]) -> bool:
+	if q[0]>4294967295: return false
+	if q[2]==0: return q[4]==0
+	return q[0]==q[3] and q[1]==q[4] and q[1]!=0
+
+fn gv_windows_request(edit q: Slice[u64], op: u32, target, a, b: u64, start, count: u32) -> u32:
+	if q[1]==18446744073709551615: return 3
+	let r=GvRequest(generation: as_u32(q[0]), ticket: q[1]+1, operation: 2048+op, target:, first: a, second: b, start:, count:)
+	q[1]=r.ticket
+	q[2]=as_u64(r.operation)
+	q[9]=r.target
+	q[10]=r.first
+	q[11]=r.second
+	q[12]=as_u64(r.start)
+	q[13]=as_u64(r.count)
+	return 1
+
+fn gv_windows_completion(q: Slice[u64]) -> GvCompletion:
+	return GvCompletion(generation: as_u32(q[3]), ticket: q[4], native: as_i32(as_u32(q[5])), status: as_u32(q[8]), value: q[6], count: as_u32(q[7]))
+
+// 1 acquire, 2 present, 3 timing, 4 destroy, 5 binary, 6 fence,
+// 7 wait, 8 reset. Injected VkResults are separate from the driver.
+// A script can require the driver enqueue even when reporting an error.
+@export_abi
+pub fn gv_chain_step(edit q: Slice[u64]) -> u32:
+	if q.len<30: return 3
+	if not gv_windows_ready(q): return 4
+	let op=q[15]
+	if op==0 or op>8: return 4
+	let scripted=as_i32(as_u32(q[17]))
+	if q[2]==0:
+		if q[1]==18446744073709551615: return 3
+		if scripted!=0:
+			var send=(op==1 or op==2) and scripted==1000001003
+			if op==2 and (scripted==-1000001004 or scripted==-1000000000 or scripted==-1000255000 or scripted==-1000208000): send=true
+			if not send:
+				q[14]=q[17]
+				return 2
+		var a: u64=0
+		var b: u64=0
+		var start: u32=0
+		var count: u32=0
+		if op==1:
+			a=q[18]
+			b=q[19]
+			q[25]=1000000000
+		else if op==2:
+			a=q[18]
+			if q[20]!=0: b=q[19]
+			start=as_u32(q[21])
+			if q[22]!=0 and q[23]!=0: count=as_u32(q[24])
+		else if op==3: count=10
+		else if op==7: a=q[25]
+		return gv_windows_request(edit q:, op: as_u32(op), target: q[16], a:, b:, start:, count:)
+	if q[2]!=2048+op: return 4
+	let c=gv_windows_completion(q)
+	q[2]=0
+	let sub=c.native==1000001003 and (op==1 or op==2)
+	if c.native!=0 and not sub and not (op==3 and c.native==5):
+		q[14]=q[5]
+		return 2
+	if op==2 and scripted!=0 and scripted!=1000001003:
+		q[14]=q[17]
+		return 2
+	if op==1 or op==2:
+		q[26]=0
+		if sub or scripted==1000001003:
+			q[26]=1
+			if q[27]!=0: q[28]=q[27]
+	if op==1 or op==5 or op==6: q[29]=c.value
+	if op==3: q[29]=as_u64(c.count)
+	q[14]=0
+	return 0

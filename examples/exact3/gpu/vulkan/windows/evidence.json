@@ -73,14 +73,15 @@
   ],
   "extended": {
     "lean": {
-      "approved": 98,
-      "total": 106,
-      "residual": 8,
-      "sha256": "eb0bd4ac3cc8a5e5814602889a4077ed2e67edfc762d6d20a3774df85968f35e"
+      "approved": 142,
+      "total": 172,
+      "residual": 30,
+      "sha256": "66ff66371bc82bf7fdfcdb06e83cac6d3b5a233bcb4ec218ca2ebb900162708b"
     },
     "native": {
       "cases": [
         "windows::configurations",
+        "windows::operations::enqueue",
         "windows::rotations",
         "windows::selection",
         "windows::sticky_turn"
@@ -90,20 +91,21 @@
         "gv_windows_config",
         "gv_windows_answer",
         "gv_windows_rotation",
-        "gv_windows_select"
+        "gv_windows_select",
+        "gv_chain_step"
       ],
-      "sha256": "01928d7af98b330a5b5e63200833203b214707f55f94d17fed792b6b8752da19"
+      "sha256": "a08f2590b046d73a69715c26eb70efc713394a5ca7ba99226b4e7c4ae4ae0384"
     },
     "replay": {
-      "vectors": 325,
-      "tests": 34,
+      "vectors": 445,
+      "tests": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ]
     },
-    "wasm": 34,
+    "wasm": 46,
     "mutations": {
       "rotation.lsrk": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -144,7 +146,7 @@
         "files": {
           "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
           "surface.lsrk": "f108fc2e6e9d16996fd1fac5729d8852bfd4b3b31e62134559d0b1cd5060153a",
-          "tests": "3483d82f6d764aec7bf5213269c6447ef3faa111d6b1d740cce420aef2a6da3b",
+          "tests": "e67ec0ccc2e27a20b14c570b62ddd27130b453d0d1ed05202e6d0064042b7ee9",
           "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3",
           "windows.lsrk": "99fe3505a16b12c63209865ac27844023e07a9dbb131ca4a12077788d7adbb3c"
         },
@@ -168,7 +170,42 @@
           "--out",
           "../mutants.tsv"
         ],
-        "inputs_sha256": "e55845fa525aa6caebcb8e47d2fa6e0a122cebaad571a437abe265643761f7ca",
+        "inputs_sha256": "93059f26f264504cf961709de31705a60cfb77a98181afb84282aa0720f967bd",
+        "seeded": 40,
+        "refused": 40,
+        "fast_refused": 40,
+        "full_runs": 0,
+        "equivalent": []
+      },
+      "effects.lsrk": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": {
+          "effects.lsrk": "937590f712401a10b25b58eaa36705ec5783ba28390e4754f4c4ab893c418514",
+          "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+          "tests": "e64f11d11d6bad9b524e583ea3305facac341f2e8c1c4c8ec10bf7a0988da098",
+          "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+        },
+        "command": [
+          "kmutate",
+          "effects.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--timeout",
+          "60",
+          "--fast",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat effects.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+          "--run",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat effects.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+          "--out",
+          "../mutants.tsv"
+        ],
+        "inputs_sha256": "03e387e5091a01af2d7d13b3f33ba61c2f0cc9e78255e22a62e015c403f7ccd6",
         "seeded": 40,
         "refused": 40,
         "fast_refused": 40,
@@ -207,6 +244,10 @@
       },
       {
         "command": "GV_BYPASS=gv_windows_select $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_chain_step $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
         "exit": 101
       },
       {

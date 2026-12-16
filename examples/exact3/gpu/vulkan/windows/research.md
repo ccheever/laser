@@ -37,3 +37,13 @@ guards distinguish the smallest legal loan from a missing entry and a
 malformed requested format. The second sweep refused 40/40. The immutable
 capability inputs and one temporary 24-word array need no heap. The test
 bypasses physical enumeration and compares result classes, not refusal text.
+
+## Enqueue
+
+A recording ash endpoint inspects the actual pointer chain within the
+synchronous call. This let the oracle keep acquire, answered, present and
+queue_present from the pin. Script and driver failures differ, including
+the queued errors which invoke the driver. Host time, destruction, waits
+and timing operations have protocol tests only. One mutant passed a wait
+timeout to other operations and survived until the unused payload was
+checked. Fresh and stale completion tests include the last u64 ticket.

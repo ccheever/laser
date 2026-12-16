@@ -18,3 +18,53 @@ pub fn test_gv_windows_empty_and_invalid_format() -> bool:
 	if gv_windows_select(edit q: q.as_mut_slice())!=3: return false
 	q[11]=4294967295
 	return gv_windows_select(edit q: q.as_mut_slice())==3
+
+pub fn test_gv_windows_stale_chain() -> bool:
+	var short: FixedArray[u64,29]=fixed_new()
+	if gv_chain_step(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,30]=fixed_new()
+	q[0]=4294967295
+	if gv_chain_step(edit q: q.as_mut_slice())!=4: return false
+	q[15]=9
+	if gv_chain_step(edit q: q.as_mut_slice())!=4: return false
+	q[15]=8
+	q[1]=18446744073709551615
+	if gv_chain_step(edit q: q.as_mut_slice())!=3: return false
+	q[1]=18446744073709551614
+	if gv_chain_step(edit q: q.as_mut_slice())!=1: return false
+	if q[2]!=2056 or q[1]!=18446744073709551615: return false
+	q[3]=q[0]
+	if gv_chain_step(edit q: q.as_mut_slice())!=4: return false
+	q[3]=1
+	q[4]=q[1]
+	if gv_chain_step(edit q: q.as_mut_slice())!=4: return false
+	q[3]=q[0]
+	q[15]=7
+	if gv_chain_step(edit q: q.as_mut_slice())!=4: return false
+	q[15]=8
+	if gv_chain_step(edit q: q.as_mut_slice())!=0: return false
+	return gv_chain_step(edit q: q.as_mut_slice())==4
+
+pub fn test_gv_windows_timing_and_sync() -> bool:
+	for op in 3..<9:
+		var q: FixedArray[u64,30]=fixed_new()
+		q[0]=5
+		q[15]=as_u64(op)
+		q[16]=100
+		q[25]=77
+		if gv_chain_step(edit q: q.as_mut_slice())!=1: return false
+		if q[9]!=100 or q[2]!=2048+as_u64(op): return false
+		if op==7 and q[10]!=77: return false
+		if op!=7 and q[10]!=0: return false
+		if op==3:
+			if q[13]!=10: return false
+			q[5]=5
+		q[3]=5
+		q[4]=1
+		q[6]=12345
+		q[7]=8
+		if gv_chain_step(edit q: q.as_mut_slice())!=0: return false
+		if op==3 and q[29]!=8: return false
+		if (op==5 or op==6) and q[29]!=12345: return false
+		if (op==4 or op>=7) and q[29]!=0: return false
+	return true
