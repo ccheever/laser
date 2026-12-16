@@ -142,5 +142,83 @@
         "sha256": "a83444fa1e6306ea4f648263e05b4e8a06898a5b2e8c5539406e2ca0c9328c5d"
       }
     }
+  },
+  "checked_expansion": {
+    "source": "dbec54172a15bcb7fa4676880cc2849762001c62",
+    "entry": "./check.sh build",
+    "fresh_cache": true,
+    "exit": 0,
+    "checkout": "git archive of the crate",
+    "start": "Tue Dec 15 21:44:16 PST 2026",
+    "end": "Tue Dec 15 21:47:19 PST 2026",
+    "elapsed_seconds": 181.99,
+    "maximum_resident_bytes": 415825920,
+    "groups": [
+      "algebra",
+      "lead",
+      "events",
+      "routes",
+      "collections",
+      "data",
+      "checks",
+      "calls",
+      "patterns",
+      "components",
+      "facts",
+      "holes",
+      "driver"
+    ],
+    "native_provider_builds": 9,
+    "joined": {
+      "native": {
+        "approved": 8828,
+        "residual": 7597
+      },
+      "wasm32": {
+        "approved": 8828,
+        "residual": 7597
+      }
+    },
+    "scripts": {
+      "check.sh": "4e2b076ddcf979c4d56e2ed5194c602cdebbd008beeb3beafe65a8fb554b0a1a",
+      "oracle/run.py": "a4d2c42cacf0bcb7f1054bfbd9f3be3d4e03e2022bec8599c24030fd9deee770",
+      "oracle/assembly.py": "e91fe08aafac7d18da19e48357b242fab35b683c55c423899c3841e252221fec",
+      "GROUPS.tsv": "c5065c8d068790bcc0291ab4d32aa9e173bb5291ea177b41885e443171007b44"
+    },
+    "artifacts": {
+      "ct.lsrk": {
+        "bytes": 1207211,
+        "sha256": "2ad89ffd7714aa78c4c76b6d304d8e427ab59668c7b8868d958b33cc368b111e"
+      },
+      "libjoined.a": {
+        "bytes": 1323808,
+        "sha256": "da544d3c667ccef6eba42ed4c0213c0a9ff0d17c509208f8269873436dd7f6c7"
+      },
+      "ct.wasm": {
+        "bytes": 964759,
+        "sha256": "9c0a3a0b8072cb77769de454b16ecd59783c2eb08d9d5085c573715c83116507"
+      },
+      "combined/ct.rs": {
+        "bytes": 389203,
+        "sha256": "da3c362770421b6bc179b431352b4ba583fecd824492160f7abfd85f5980ba25"
+      },
+      "document.lsrk": {
+        "bytes": 44337,
+        "sha256": "00f9375012ef1a83c41e407cf6505fc6f161a21d39be2c83d1653f663cfdf7e4"
+      },
+      "calls.lsrk": {
+        "bytes": 5078,
+        "sha256": "1f3d9822e84d7fff6cc8e715bc731395b6e3ec4646a1f9e398edcbd118ac3fdf"
+      },
+      "expand_views.lsrk": {
+        "bytes": 42046,
+        "sha256": "acc63e0f20b2a2198eeb88346a5d8dd9d24316acadfb9b10bfe3a6d5d8e91503"
+      },
+      "expanded.lsrk": {
+        "bytes": 14678,
+        "sha256": "a83444fa1e6306ea4f648263e05b4e8a06898a5b2e8c5539406e2ca0c9328c5d"
+      }
+    },
+    "load": "168.47 139.80 102.68"
   }
 }

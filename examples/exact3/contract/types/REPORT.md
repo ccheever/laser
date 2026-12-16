@@ -2396,3 +2396,14 @@ two source expansion cases by 300.81% and 282.24%. The action
 checker with only the driver was inconclusive. The full joined
 checker regressed on every measured workload. [Research](research.md)
 records method, memory, noise and adoption limits. Keep shipping Rust.
+
+### Clean build with checked expansion
+
+A clean archive of dbec54172a passed `./check.sh build` in 181.99
+seconds with peak RSS of 415,825,920 bytes. It built nine providers
+and joined all 13 groups using empty caches without the Rust tree.
+Native and Wasm each approved 8,828 sites and retained 7,597 checks.
+The [build record](oracle/fleet-build.json) includes the artifact
+hashes under `checked_expansion`. The assembled source matched the
+earlier staged build byte for byte. The archive index was readable
+and Node validated the Wasm module.
