@@ -1159,3 +1159,13 @@ providers remain public in their own module. The inlined copy is
 private to the session root. The test which lends a work arena stays
 in the same module as its callee so that the archive replay can keep
 the larger wasm32 stack.
+
+For the test executable, the native linker also loads the independent
+base objects. Its symbol table included 38 names defined in both the
+replay root and transitive imports. The assembler now qualifies just
+those definitions and their local uses in the scratch program, skipping
+comments and byte literals. Undoing that change reproduced the input
+of all 5,668 group cases byte for byte. The [comparison
+record](oracle/history/commands-merge.json) contains the input digest,
+the native link diagnostics and the stock and linked library failures.
+The separate 55-case consumer uses the original public names.

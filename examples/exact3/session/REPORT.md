@@ -1,21 +1,27 @@
 # Session lead report
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
-Editing is done at rung 2. Commands is the only lead group. The other 16 groups are open and ready.
-The build through 31a620780c now includes K from all 18 groups.
-Commands publishes the close findings requested by origin.
+Editing is done at rung 2. The other 17 groups are open, ready and staffed.
+The combined build stages K from all 18 groups at 2eb275736a.
+The lead command comparison publishes the close findings requested by origin.
 The adjacent api, host, ios, verify and web crates are separate assignments.
 
 | Rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| 0 | 29 | 14,798 | 25 untouched, three partial tests and one test listed as replayed at rung zero |
-| 1 | 21 | 6,695 | Three partial sources and 18 tests listed as replayed |
-| 2 | 59 | 25,083 | 30 partial sources, five complete sources and 24 replayed tests |
+| 0 | 23 | 12,310 | 19 untouched, three partial tests and one test listed as replayed at rung zero |
+| 1 | 22 | 6,832 | Three partial sources and 19 tests listed as replayed |
+| 2 | 64 | 27,434 | 30 partial sources, five complete sources and 29 replayed tests |
 | 3 or 4 | 0 | 0 | Full integration is blocked |
 
-These counts summarize the published coverage.csv files and charge absent rows at rung zero. Independent reruns of newly merged groups are still pending. GROUPS.tsv is the writer inventory.
-The root checks audit the partition, join the K implementations and
-run the group checks in dependency order. The last aggregate in evidence.json predates this merge. The build in joined.json and the replay in suite.json each identify their own inputs. checks/evidence.json retains unfiltered Cargo failure output.
+The [aggregate](evidence.json) covers all 18 published coverage tables
+and charges absent rows at rung zero. GROUPS.tsv lists the writers.
+After the merge, `./check.sh --collect` validated the combined build,
+shared consumer and replay. It read every group report without an
+inventory error and exited 1. None of the 18 reports had a matching
+saved exit status for an independent lead rerun. Collection runs no
+tests. The individual group checks still need a fresh run in scratch.
+[checks/evidence.json](checks/evidence.json) retains unfiltered Cargo
+failure output from the previous comparison.
 
 ## Shared K interfaces
 
@@ -81,7 +87,56 @@ The eighth header word cannot form an update pair by itself.
 
 ## Integration status
 
-The [seven-adapter comparison](oracle/history/commands-cargo.json)
+The commands lane supplied a parallel port while the lead was working
+on the same group. The merge at 4f63ea503a keeps the integration tree's
+commands directory intact, including its evidence. Only that directory
+contributes the six command coverage rows. The lead's earlier tests and
+K code live in cli/. The combined command replay includes 760 writer
+tests and 337 lead tests. The writer recorded 648 Rust vectors,
+94 rejected changes, 33 early returns and 33 result substitutions.
+Its unfiltered [Cargo results](commands/REPORT.md) retain the reference
+failures. Rung 3 remains open.
+
+The initial join rejected duplicate FormaScan declarations. The next
+verification found duplicate exports and shadowed imports for hit
+tracking, revision readers and base helpers. Replay also diagnosed
+a duplicate ses_engine_registry import on line 35. The lead assembler
+now checks that the imported and embedded readers agree, gives the
+inlined base implementation private visibility and deduplicates the
+registry imports. The original source trees of the group writers
+remain unchanged.
+
+The [rebuilt library](joined.json) passed native64 and wasm32
+verification, with 9,855 Lean approvals and 5,729 residual checks on
+each width. All 49 shared record round trips passed. The [adapter
+build](oracle/history/commands-merge.json) ran Cargo offline with a
+locked dependency graph and one job. All seven adapters compiled,
+including 17 lead replacements in the writer's CLI dispatch. The
+library build reported 22 warnings, including unused imports and
+functions. The original origin_tests::closed test for each unsaved
+edit sentence passed with this archive.
+
+The first native replay link after import resolution failed with
+duplicate laser_base_char_case and other base symbols. The test linker
+loads every module's object code. The library archive exposes a smaller
+set of symbols. The replay now qualifies 38 functions shared across
+module scopes. Removing the qualifiers restored the entire 5,668-test
+program byte for byte. The [combined replay](suite.json) passed
+all 5,668 group cases and 55 shared consumer cases, 5,723 in total
+on each of native O3, ASan/UBSan, Pilot and wasm32.
+
+The first unfiltered Rust library run exceeded the Unix socket path
+limit. I stopped that process with SIGTERM and reran the same binary
+using a short, resolved temporary path. [Linked and stock
+results](oracle/history/commands-merge.json) agreed on all 290 named
+cases. Each run passed 270, failed three and ignored 17, exiting 101.
+The same three cases failed when run alone on stock. Two ambiguous
+selection cases fail to find the expected badges or calls. The Notes
+driver expects three tests and reports four. The assertion output
+matches after removing thread IDs and the optional backtrace hint.
+These results cover the library tests only.
+
+The earlier [seven-adapter comparison](oracle/history/commands-cargo.json)
 ran against the 4,769-case library plus the separately compiled
 transport owner. It installed 12 command replacements. Both runs
 used a single test thread and one Cargo job. Exact-session passed
@@ -107,7 +162,7 @@ comparison completed. No file reached rung 3.
   and wasm32. Lean approved 288 sites with 90 residual checks per
   target. The tests detected 130 targeted changes, 11 omitted calls
   and 11 substituted answers. The [first step
-  sample](commands/oracle/history/step.tsv) detected 39 of 40 changes.
+  sample](cli/oracle/history/step.tsv) detected 39 of 40 changes.
   The survivor treated a successful filter retaining zero rows as
   a storage failure. I added a transition with no free ordinal slots
   and identical work before and after the operation. It checks the next
@@ -141,7 +196,7 @@ comparison completed. No file reached rung 3.
   `AssertionError: ('skip:ses_cli_settle', ... invalid K settlement request)`.
   Returning -1 for the omitted call makes it stop at the action assertion.
   The three surviving changes among 40 sampled faults have equivalent
-  bounds checks documented in commands/mutation-survivors.tsv.
+  bounds checks documented in cli/mutation-survivors.tsv.
 * The eighteen-group build including settlement and refusals passed
   4,769 tests each on native O3, ASan/UBSan, Pilot and wasm32. The
   library has 9,116 Lean approvals and 5,481 residual checks per width.
@@ -154,7 +209,7 @@ comparison completed. No file reached rung 3.
   had 38 demonstrated refusals, one hung process I stopped and one
   survivor at line 108 (`end<=prev` changed to `end<prev`). The
   corrected tests reject both including a direct rerun of the truncation
-  change. See commands/oracle/history and research.md. I interrupted
+  change. See cli/oracle/history and research.md. I interrupted
   the earlier 156-answer run during mutation checks to add refusal cases.
   The command handlers, client sequencing and host routing still run
   in Rust. Five command test and support files await replay.
@@ -521,8 +576,8 @@ from the earlier control. No package was installed.
 BLOCKERS.md lists the failing areas, the remaining Rust ownership,
 the ABI size limit and a reduced compiler example. The comparison
 cannot establish whole-crate equivalence while these suites are red.
-The next integration work is to connect the remaining ten
-groups through the frozen records, remove the local digest stand-in
+The next integration work is to extend the seven Rust adapters to
+the remaining groups, remove the local digest stand-in
 once launch publishes it and repeat the resident tests through K.
 Only the worker host predicate was faster in these paired samples. No shipping change is
 recommended.

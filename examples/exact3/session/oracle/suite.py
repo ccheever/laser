@@ -3,6 +3,7 @@ import hashlib
 import json
 from replay_result import complete
 import os
+import re
 from pathlib import Path
 import runpy
 import shlex
@@ -64,6 +65,34 @@ def replay_source(dest):
                 providers.append(line.removeprefix("pub ") if line.startswith("pub fn ses_") else line)
         staged.add(name+".lsrk")
     return "".join(imports+providers+[line for line in rows if not line.startswith("from ")])
+
+
+def qualify_replay(dest,program):
+    """The test driver links every object, including private helpers.
+
+    Keep the library sources and imports intact. Give each repeated
+    function in the replay root a distinct native name, with the same
+    spelling at its local calls. Ignore byte strings and comments.
+    """
+    visited=set()
+    functions=set()
+    def visit(text):
+        for name in re.findall(r'^from "([^"]+)" import ',text,re.M):
+            if name in visited:
+                continue
+            visited.add(name)
+            child=(dest/name).read_text()
+            functions.update(re.findall(r"^(?:pub )?fn (\w+)\(",child,re.M))
+            visit(child)
+    visit(program)
+    local=set(re.findall(r"^(?:pub )?fn (\w+)\(",program,re.M))
+    aliases={key:"ses_replay_"+key for key in functions & local}
+    if not aliases:
+        return program
+    assert not set(aliases.values()) & (functions | local)
+    assert not any(name.startswith("test_") for name in aliases)
+    pattern=r'(?m)b?"(?:\\.|[^"\\])*"|//[^\n]*|\b[A-Za-z_]\w*'
+    return re.sub(pattern,lambda m:aliases.get(m[0],m[0]),program)
 
 
 def cases(group):
@@ -158,6 +187,7 @@ def replay(groups,full,incremental=False):
                 report["cases"][name]=tests.count("pub fn test_")
                 assert report["cases"][name]>0,name
                 out.write("\n"+tests+"\n")
+        suite.write_text(qualify_replay(dest,suite.read_text()))
         print("Joined replay",report["cases"],flush=True)
         report["replay_sha256"]=hashlib.sha256(suite.read_bytes()).hexdigest()
         previous=Path("suite.json")

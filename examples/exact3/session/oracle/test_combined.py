@@ -8,6 +8,31 @@ import tempfile
 from combined import assemble, namespaced, share_reader
 
 
+def native_names():
+    from suite import qualify_replay
+    provider=Path("repeated.lsrk")
+    provider.write_text("fn match_id() -> u32:\n\treturn 11\n")
+    middle=Path("middle.lsrk")
+    middle.write_text('from "repeated.lsrk" import other\n')
+    src=('from "middle.lsrk" import value\nfn match_id() -> u32:\n\treturn 7\n'
+         '// match_id()\npub fn test_read() -> bool:\n'
+         '\treturn match_id()==7 and b"match_id".len==8\n')
+    transformed=qualify_replay(Path("."),src)
+    assert transformed.count("ses_replay_match_id")==2
+    assert transformed.replace("ses_replay_match_id","match_id")==src
+    assert 'b"match_id"' in transformed and '// match_id()' in transformed
+    assert qualify_replay(Path("."),transformed)==transformed
+    Path("helper.lsrk").write_text('@export_abi\npub fn increment(n: u32) -> u32:\n\treturn n+1\n')
+    Path("reader.lsrk").write_text('from "helper.lsrk" import increment\npub fn read(n: u32) -> u32:\n\treturn increment(n:)\n')
+    program=('from "reader.lsrk" import read\nfn increment(n: u32) -> u32:\n\treturn n+1\n'
+             'pub fn test_increment() -> bool:\n\treturn read(n: 4)==increment(n: 4)\n')
+    Path("qualified.lsrk").write_text(qualify_replay(Path("."),program))
+    result=subprocess.check_output([os.environ["LASER"],"test","qualified.lsrk","--json"],text=True)
+    stats=complete(json.loads(result),"qualified.lsrk")
+    assert stats["passed"]==1 and stats["ok"] and not stats["fuel_exhausted"]
+    print("Nested private function isolated, byte strings and comments preserved")
+
+
 def embedded_readers():
     provider=Path("reader.lsrk")
     source="pub record Item:\n\tid: u32\n\npub fn key(row: Item) -> u32:\n\treturn row.id\n"
@@ -127,6 +152,7 @@ if __name__=="__main__":
         try:
             Path("types.lsrk").write_bytes((root/"types.lsrk").read_bytes())
             driver_arena(root)
+            native_names()
             embedded_readers()
             shared_reader()
             exercise()

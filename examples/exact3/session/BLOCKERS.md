@@ -19,6 +19,12 @@ The group target now sits directly below the resolved Cargo root.
 The original diagnostic came from close_tests.rs at 82 and the
 host-engine reader_sequences_tests.rs at 29. No test was filtered.
 
+The [18-group comparison](oracle/history/commands-merge.json) exposed
+the same limit when TMPDIR contained a literal `target/..`. Resolving
+the directory before creating the socket allowed all 290 library cases
+to finish or report their ignored status. The linked and stock runs
+still fail the same two compiled-argument cases and the Notes count.
+
 ### Session and verifier failures at the pin
 
 The K run has exactly the same top-level failures as the control.
@@ -104,6 +110,49 @@ projection to u32::MAX elements. The host cannot split a larger image
 across calls without retaining offsets and syntax leases across pages.
 
 ## Friction
+
+### Combined replay with repeated private helpers
+
+At compiler 3214567e, `laser build --static-lib` accepted the joined
+module with private inlined base helpers and independent imports from
+the text and radix providers. In `laser test`, ld.lld reported duplicate
+laser_base_char_case, laser_base_nibble and related symbols at the
+native O3 link. [The failing output](oracle/history/commands-merge.json)
+lists both object files. I qualified repeated helpers and their local
+calls only in the scratch replay. I would like an unexported
+`fn base_nibble` to keep module scope at the native test link as well.
+
+This three-file example produces `ld.lld: error: duplicate symbol:
+laser_increment` with `$LASER test duplicate.lsrk --json`. Giving the
+local function and its call a unique name passes all three arms.
+
+In `helper.lsrk`
+
+```text
+@export_abi
+pub fn increment(n: u32) -> u32:
+	return n+1
+```
+
+In `reader.lsrk`
+
+```text
+from "helper.lsrk" import increment
+pub fn read(n: u32) -> u32:
+	return increment(n:)
+```
+
+In `duplicate.lsrk`
+
+```text
+from "reader.lsrk" import read
+fn increment(n: u32) -> u32:
+	return n+1
+pub fn test_increment() -> bool:
+	return read(n: 4)==increment(n: 4)
+```
+
+### Earlier compiler issues
 
 * The shared registry constructor originally required generation!=0
   with generation typed u64. Importing it in a separate consumer
