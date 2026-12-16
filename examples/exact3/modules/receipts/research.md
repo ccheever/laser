@@ -25,8 +25,16 @@ K allocates an arena of offset and mask records for matching artifacts and anoth
 
 The large scan now emits input references and shared descriptions. This removes a repeated copy across the ABI and a u32 overflow on output growth. oracle/large.rs checks the complete result against Rust. See AUDIT-RESPONSE.md for the measured size, runtimes and remaining input and output limits.
 
-## Update 7
+## Third audit
 
-No receipt implementation changed. The full size comparison again covered all 4,561,666,650 output bytes. The narrower input and inline output limits from round two still apply.
+The reviewer confirmed both implementation rows and reported no public discrepancy. N1 concerned the recorder. I added the repeated cell before changing it and saw test_rc_2_60 fail on all three arms. The recorder now asks stock Rust for each occurrence separately and takes admission and failure order from the whole call. It asserts that folding the stream with last-write-wins reproduces the final map. Vectors exercise both overwrite orders and four consecutive occurrences.
 
-The runner compares the 6 expected adapter call sites with oracle/calls.txt before building. Deleting each site separately in a scratch copy triggered the inventory check. The live bypass trial also forces a default return at each selected ABI entry or dispatch code. Directed mutations require a failed test in a complete compiler report. An entry error cannot count as a refusal.
+A single call now crosses the ABI in parts when the input estimate exceeds 64 MiB. K compares equally sized windows, drives binary search over borrowed strings, matches support and receipt columns, and assigns roster slots. Rust retains the strings, follows the cursor and materializes the public fields. Each promotion page contains a single cell, the first matching support row and at most one matching receipt. The signer check runs once on a header page. K decides each cell and emits the reason and failure templates. The adapter expands loan IDs once and folds the pages in request order. Full digests are compared before their prefixes are projected. The bar only needs to distinguish a 64-byte digest from longer input.
+
+The scan uses 1 MiB windows overlapping by 19 bytes. K unions the masks and replays matched needles through the same declaration-order selection. Duplicate items are indexed separately for symbols and assets. The roster skips thirteen probes for names outside @exact/ and reserves output space for the input and fixed failures. The initial optimization trapped on short names in test_rc_5_60. Checking length before eq_at fixed it. test_rc_empty_roster_destination now catches deletion of the zero-capacity guard.
+
+The full differential compared a 4,294,967,296-byte clean asset, a 4,298,154,061-byte logical roster, a 4,294,967,396-byte pin error and 4,350 leaks totaling 4,561,666,650 bytes. The scan took 1,472 ms in Rust and 2,733 ms through the adapter. A second scratch build lowered the transfer threshold to 128 bytes and compared 20,000 cases per operation. These 100,000 additional checks are separate from the main generated count. Public calls still need enough address space for the Rust results. Direct rc_run calls, including inline test operation 3, retain the single-buffer contract.
+
+For N2 I refreshed schema/validate and compared the vendored files to their upstream sources. These unused copies are outside oracle/order. The base refresh reported snapshot 007.
+
+The inventory checks 19 adapter call sites. In scratch, deleting each call separately failed the inventory. Keeping the call and substituting a default answer failed the input hash check before compilation. The live bypass trial separately forces an early default return at each K binding or dispatch code. Each directed K fault failed a named Wasm test. The full control still runs all three laser test arms, both Lean targets and Wasm.
