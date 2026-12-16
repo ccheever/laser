@@ -62,7 +62,7 @@ def style(s):
 ''')
     s=s.replace("        let in_place = matches!(self.host, Launched::InPlace(_));","")
     s=s.replace("let edit = if in_place {","let edit = if mode==2 {")
-    s=s.replace("let sent = if in_place || selected.is_some() {","let sent = if matches!(mode,2|3|4) {")
+    s=s.replace("let sent = if in_place || selected.is_some() {","let sent = if offer.journal==1 {")
     s=s.replace("if exact_session_host::revision(dir).map_err(malformed)? != carrier.about().design {",
         """let revision=exact_session_host::revision(dir).map_err(malformed)?;
             let check=k::ses_host_revision(revision.as_bytes(),carrier.about().design.as_bytes(),
@@ -131,19 +131,42 @@ def style(s):
         "if !k::ses_host_shift(prior as u64,self.journal.len() as u64,true,true).unwrap() {")
     s=s.replace("if next.as_ref() != Some(identity) {",
         "if k::ses_host_shift(prior as u64,self.journal.len() as u64,true,next.as_ref()!=Some(identity)).unwrap() {")
-    s=replace(s,"        let host = self\n            .held","        let read = host",'''        let host=self.held.get_mut(name);
-        let refuses=host.as_ref().is_some_and(|h|h.host.about().refuses.iter().any(|verb|verb=="select"));
-        let identity=host.as_ref().and_then(|h|h.selection.last()).and_then(|(_,id)|id.as_ref());
-        match k::ses_host_select(false,host.is_some(),refuses,identity.is_some()).unwrap() {
-            2 => return Err(no_selection("No node is selected")),
-            3 => return Err(host.unwrap().host.about().refusal("select")),
-            4 => (),
+    s=replace(s,"        let (test_id, selected) = match test_id","        self.sent += 1;",'''        let host=self.held.get(name);
+        let refuses=host.is_some_and(|h|h.host.about().refuses.iter().any(|verb|verb=="select"));
+        let identity=host.and_then(|h|h.selection.last()).and_then(|(_,id)|id.as_ref());
+        let target=match k::ses_host_select(test_id.is_some(),host.is_some(),refuses,identity.is_some()).unwrap() {
+            1 => Ok((test_id.unwrap(),None)),
+            2 => Err(crate::edit::no_selection("No node is selected")),
+            3 => Err(host.unwrap().host.about().refusal("select")),
+            4 => self.style_selection(name,app.as_deref()).map(|(label,site)|(label,Some(site))),
             _ => unreachable!(),
-        }
-        let identity=identity.unwrap().clone();
-        let host=host.unwrap();
+        };
+        let (test_id,selected)=match target {
+            Ok(target) => target,
+            Err(diagnostic) => return edit_refused(self.held.get(name)
+                .map_or_else(Revisions::default,|held|held.at),diagnostic),
+        };
 ''')
-    s=s.replace("Some(identity))\n    }\n}","Some(&identity))\n    }\n}")
+    s=replace(s,"        let host = self\n            .held","        let selected = held(current)",'''        let host=self.held.get_mut(name).unwrap();
+        let identity=host.selection.last().unwrap().1.as_ref().unwrap();
+        let read=host.host.send(Record::SelectNode(Candidate::Site(identity.clone())));
+        let current=match (read_tag(&read.result,false),read.result) {
+            (1,Ok(Answered::SelectionRead(found))) =>
+                Selection::from_read(found,read.at.presented).map_err(protocol_error)?,
+            (2,Ok(Answered::SelectionStale(stale))) => Selection::Stale(stale),
+            (4,Ok(other)) => return Err(protocol_refusal("select",&other)),
+            (0,Err(diagnostic)) => return Err(*diagnostic),
+            _ => unreachable!(),
+        };
+''')
+    s=replace(s,"        let (file, site) = match host.host.send","        selected_site(app",'''        let reply=host.host.send(record).result;
+        let (file,site)=match (read_tag(&reply,true),reply) {
+            (3,Ok(Answered::Inspected{file,site})) => (file,site),
+            (0,Err(diagnostic)) => return Err(*diagnostic),
+            (4,Ok(other)) => return Err(protocol_refusal("inspect",&other)),
+            _ => unreachable!(),
+        };
+''')
     return replace(s,"    protocol_error(format!","\n}","    protocol_error(message(5,verb,&format!(\"{answer:?}\"),None,0,0))")
 
 

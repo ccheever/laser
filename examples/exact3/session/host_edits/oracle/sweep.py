@@ -23,4 +23,4 @@ for file,tests in [("lookup",lookup()),("undo",undo()),("style",flow()),("messag
     (dest/"jobs.lsrk").write_text(paint[paint.index("@export_abi"):paint.index("fn ses_jobs_copy")])
     shutil.copyfile(file+".lsrk",dest/(file+".lsrk"))
     (dest/"tests").write_text("\n"+tests)
-    sweep(file,dest,wasm=file=='messages')
+    sweep(file,dest,wasm=file in ('messages','style','lookup'))

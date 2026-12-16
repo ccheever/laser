@@ -1,6 +1,7 @@
 """Select an omitted or replaced generated call only in the probe build."""
 import json
 from pathlib import Path
+from .original import controls
 import re
 import subprocess
 
@@ -12,8 +13,8 @@ def faultable(text):
         if name=="ses_host_reply":
             return m[0]  # internal to the K continuation
         symbols.append(name)
-        if ty=="SesRequest":
-            changed="{ out_ret.op=99; out_ret }"
+        if ty=="SesHostOffer":
+            changed="{ out_ret.request.op=99; out_ret }"
         elif ty=="bool":
             changed="!out_ret"
         elif ty=="i64":
@@ -37,7 +38,7 @@ def fault_checks(tree,dest,run):
     checks=[]
     try:
         binding.write_text(source)
-        with with_probes(tree,dest) as env:
+        with controls(tree,names) as bodies, with_probes(tree,dest) as env:
             from relink import link
             binary=link(tree,dest,run,env)
             if not binary:
@@ -58,25 +59,45 @@ def fault_checks(tree,dest,run):
                 trace[test]=sorted(set(re.findall(r"K_RETURN (ses_host_\w+)",p.stderr)))
             assert len(trace)==16,trace
             assert sum(bool(v) for k,v in trace.items() if k.startswith("hosts::style::"))==14,trace
+            def exercise(case,settings):
+                for file in ("style","undo"):
+                    (dest/(file+".json")).unlink(missing_ok=True)
+                cmd=[binary,case,"--nocapture","--test-threads=1"]
+                p=subprocess.run(cmd,cwd=root,env={**env,"SES_TRACE":"1",**settings},
+                                 capture_output=True,text=True)
+                called=re.findall(r"K_RETURN (ses_host_\w+)",p.stderr)
+                if p.returncode:
+                    assert p.returncode==101 and "1 failed;" in p.stdout,p.stderr[-800:]
+                    return False,called
+                assert "1 passed;" in p.stdout,p.stdout[-800:]
+                if case.startswith("measure"):
+                    file=case.removeprefix("measure_host_")+".json"
+                    return json.loads((dest/file).read_text())==json.loads(Path("oracle",file).read_text()),called
+                return True,called
+
+            positive={}
             for name in names:
                 case="measure_host_undo"
-                if name=="ses_host_select":
+                if name in ("ses_host_select","ses_host_read"):
                     case="measure_host_style"
                 if name=="ses_host_argument":
                     case="style::tests::two_held_argument_edits"
-                for key in ("SES_SKIP","SES_REPLACE"):
-                    for file in ("style","undo"):
-                        (dest/(file+".json")).unlink(missing_ok=True)
-                    cmd=[binary,case,"--test-threads=1"]
-                    p=subprocess.run(cmd,cwd=root,env={**env,key:name},capture_output=True,text=True)
-                    changed=False
-                    if not p.returncode and case.startswith("measure"):
-                        file=case.removeprefix("measure_host_")+".json"
-                        changed=json.loads((dest/file).read_text())!=json.loads(Path("oracle",file).read_text())
-                    refused=changed or (p.returncode==101 and "1 failed;" in p.stdout)
+                if case not in positive:
+                    correct,positive[case]=exercise(case,{})
+                    assert correct,case
+                assert name in positive[case],(name,case)
+                for key in ("SES_SKIP","SES_REPLACE","SES_ORIGINAL"):
+                    same,called=exercise(case,{key:name})
+                    if key=="SES_ORIGINAL":
+                        # Stock must still answer correctly. Reject it because
+                        # this binding no longer appears in the call trace.
+                        assert same,(key,name,case)
+                        refused=name not in called
+                    else:
+                        refused=not same
                     checks.append([key,name,case,refused])
                     if not refused:
-                        print("survived",checks[-1],p.stdout[-300:],flush=True)
+                        print("survived",checks[-1],flush=True)
     finally:
         binding.write_text(original)
-    return checks,trace
+    return checks,trace,bodies

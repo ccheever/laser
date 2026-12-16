@@ -60,9 +60,12 @@ def live(target,dest,run,report,save,steps):
             packages(tree,result,save)
             save()
         if "faults" in steps and method=="linked":
-            report["bypass"],report["trace"]=fault_checks(tree,dest,run)
+            report["bypass"],report["trace"],report["original_methods"]=fault_checks(tree,dest,run)
+            report["binding_entries"]=len(report["original_methods"])
+            report["refused"]={key:sum(row[0]==key and row[-1] for row in report["bypass"])
+                               for key in ("SES_SKIP","SES_REPLACE","SES_ORIGINAL")}
             report["trace_command"]="$TARGET/host_k/unit --exact <test> --nocapture with SES_TRACE=1"
-            report["fault_command"]="$TARGET/host_k/unit <case> --test-threads=1 with the indicated binding override"
+            report["fault_command"]="$TARGET/host_k/unit <case> --nocapture --test-threads=1 with SES_TRACE=1 and the indicated override"
             save()
     if all("session" in report.get(name,{}) for name in ("stock","linked")) and "packages" in steps:
         assess(report)

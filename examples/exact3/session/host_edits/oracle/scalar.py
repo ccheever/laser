@@ -33,7 +33,7 @@ fn main() { original::probe(); }
     return run(dest/"lookup")
 
 
-def generated(dest,run):
+def generated(dest,run,rounds=1000000):
     for path in (Path(os.environ["RUST_TREE"])/"session/host/src").rglob("*.rs"):
         src=path.read_text()
         if "pub fn splice_range(" in src:
@@ -47,6 +47,6 @@ def generated(dest,run):
         dest/"session.rs","-o",dest/"libses_bindings.rlib")
     run("rustc","--edition=2021","-O","--extern",f"ses_bindings={dest}/libses_bindings.rlib",
         "-L",dest,"-lstatic=session",driver,"-o",dest/"generated")
-    cases,bad=map(int,run(dest/"generated").split())
-    assert cases>=1000000 and bad>0
-    return {"each_of_design_undo_expect":cases,"invalid_utf8":bad}
+    cases,bad=map(int,run(dest/"generated",str(rounds)).split())
+    assert cases==rounds and bad>0
+    return {"each_of_design_undo_expect_revision_refusal":cases,"invalid_utf8":bad}

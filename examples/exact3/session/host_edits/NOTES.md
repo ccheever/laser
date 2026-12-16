@@ -31,3 +31,9 @@ suite only, follow archive/NOTES.md for the page provider and refresh
 the JavaScript result view on each call. See oracle/join_replay.py.
 All 1,085 cases passed on all four runs. The default linker worked
 for the combined production library with the original imports.
+
+For style.rs please publish a held carrier request with a checked
+compilation handle, selected identity, lease, staged writer, permit
+and generation, plus completion and cancellation for a submitted
+commit. The current local SesHostOffer carries the mode, journal tag
+and SesRequest only. It does not own a cross-call captured callback.

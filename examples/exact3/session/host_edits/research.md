@@ -226,3 +226,27 @@ design and edits before staging and commit. Both earlier-history
 lengths and both extra-visit seeds run. The regular cargo tests
 continue to use the real Web import. The probe cannot test a browser,
 so these results carry no extra coverage credit.
+
+### Style offer and substitution controls
+
+SesHostOffer now holds the request, mode and Sent choice together.
+A matched completion edits only that record, so the former Rust
+wrapper cannot substitute a different mode on a later step. K chooses
+the named or held route before the send and dispatches both selection
+and inspection replies. Rust supplies the actual enum payloads.
+A serial at u64::MAX cannot be advanced. Live requests start at one
+and have at most a handful of synchronous steps.
+
+The new style sweep first missed a moved file at the stage step and
+an invalid request operation. Tests now supply status 2 for all four
+staging modes and an unknown operation. All forty changes were caught
+on the repeat. The scoped comparison passed fourteen original style
+tests and all the controlled fixtures.
+
+For each generated binding used by the adapter, the instrumented build
+can restore the corresponding original Rust method bodies verbatim.
+The original must produce the recorded observations or pass the same
+Rust test. The control then checks that the binding disappears from
+the trace. A separate corrupt-return injection detects a caller that
+calls K and ignores its result. The shipping-shaped scratch build has
+neither the injected branches nor the original alternatives.

@@ -1,5 +1,5 @@
 use ses_bindings as k;
-use style::{Offer,message};
+use style::{Offer,OfferEvents,message};
 
 impl SavedSplice {
     fn image(file: String, before: &str, after: &str, start: usize, end: usize) -> Self {

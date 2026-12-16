@@ -10,27 +10,30 @@ pub(super) fn message(kind: u32, a: &str, b: &str, detail: Option<&str>, start: 
 
 // One synchronous call owns the only host and offer slots. No request
 // escapes this driver. Every new invocation gets a fresh local namespace.
-pub(super) struct Offer {
-    request: k::SesRequest,
-    mode: u32,
+pub(super) use k::SesHostOffer as Offer;
+
+pub(super) trait OfferEvents {
+    fn new(mode: u32) -> Self;
+    fn op(&self) -> u32;
+    fn finish(&mut self, status: u32, count: u64) -> u32;
+    fn answer(&mut self, taken: &Answer) -> u32;
 }
 
-impl Offer {
-    pub(super) fn new(mode: u32) -> Self {
-        let request = k::ses_host_offer(1,1,1,1,1,mode).unwrap();
-        Self { request, mode }
+impl OfferEvents for Offer {
+    fn new(mode: u32) -> Self {
+        k::ses_host_offer(1,1,1,1,1,mode).unwrap()
     }
 
-    pub(super) fn op(&self) -> u32 { self.request.op }
+    fn op(&self) -> u32 { self.request.op }
 
-    pub(super) fn finish(&mut self, status: u32, count: u64) -> u32 {
+    fn finish(&mut self, status: u32, count: u64) -> u32 {
         let q = &self.request;
         let done = k::SesCompletion { session:q.session,epoch:q.epoch,serial:q.serial,
             resource:q.resource,payload:q.payload,status,count };
-        k::ses_host_complete(&mut self.request,self.mode,&done).unwrap()
+        k::ses_host_complete(self,&done).unwrap()
     }
 
-    pub(super) fn answer(&mut self, taken: &Answer) -> u32 {
+    fn answer(&mut self, taken: &Answer) -> u32 {
         let tag = match &taken.result {
             Err(_) => 0,
             Ok(Answered::StyleSet(_)) => 1,
@@ -40,4 +43,15 @@ impl Offer {
         };
         self.finish(0,tag)
     }
+}
+
+fn read_tag(result: &Result<Answered, Box<Diagnostic>>, inspect: bool) -> u32 {
+    let tag=match result {
+        Err(_) => 0,
+        Ok(Answered::SelectionRead(_)) => 1,
+        Ok(Answered::SelectionStale(_)) => 2,
+        Ok(Answered::Inspected {..}) => 3,
+        Ok(_) => 4,
+    };
+    k::ses_host_read(inspect,tag).unwrap()
 }
