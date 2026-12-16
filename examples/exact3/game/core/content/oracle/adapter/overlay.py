@@ -23,8 +23,6 @@ mod content_k {
     extern "C" {}
     include!(env!("CONTENT_ABI"));
 }
-#[doc(hidden)]
-pub use content_k::gc_content_ordinary;
 """)
 def replace(file,start,end,body):
     p=src/file

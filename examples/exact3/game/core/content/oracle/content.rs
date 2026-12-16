@@ -140,7 +140,7 @@ fn ordinary() {
         }
         #[cfg(content_adapter)]
         assert_eq!(
-            exact_game_core::gc_content_ordinary(&first, &next, &mut blob, &mut trace).unwrap(),
+            crate::closed_game::gc_content_ordinary(&first, &next, &mut blob, &mut trace).unwrap(),
             1
         );
         print!("ordinary {} {} {}", crate::hex(&first), crate::hex(&next), crate::hex(&blob));
