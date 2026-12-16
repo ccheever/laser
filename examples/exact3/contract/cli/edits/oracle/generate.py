@@ -2,7 +2,8 @@ import shutil, re
 from group_runner import work,oracle,run,rustc,evidence
 
 def check():
-    for name in ('span','sha','css'):
+    shutil.copyfile(oracle/'css_adapter.rs',work/'css_adapter.rs')
+    for name in ('span','sha'):
         shutil.copyfile(oracle/'adapter'/(name+'.rs'),work/(name+'_adapter.rs'))
     (work/'reference.rs').write_text((oracle/'css.rs').read_text().split('fn emit(')[0])
     shutil.copyfile(oracle/'generated.rs',work/'generated.rs')

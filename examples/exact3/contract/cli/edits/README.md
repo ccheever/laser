@@ -28,7 +28,7 @@ synchronous operation. Scratch and unpublished output die with the attempt.
 | check_path | cli_check_path | Read request and report |
 | check_path_source_with_policy | cli_check_path_source_with_policy | Session supplies active policy and credits |
 | check_path_source | cli_check_path_source | Session overlays held through driver completion |
-| check_path_source_in | cli_check_path_source_in | Borrowed context, check restores both overlays |
+| check_path_source_in | cli_report_request, cli_report | K orders shared diagnostic handles. The session lends its live context and overlays |
 | apply_machine_fixes | cli_apply_machine_fixes | K groups by file and checks revisions before each write |
 | apply_replacements | cli_apply_replacements | K sorts, deduplicates and publishes one edited prefix |
 | check_and_fix_path | cli_check_and_fix_path | K counts passes and committed changes |
@@ -37,8 +37,8 @@ synchronous operation. Scratch and unpublished output die with the attempt.
 | record_copy_replacement | cli_record_copy_replacement | K scanner and rewrite scratch |
 | format_source_at | cli_format_source_at | K fallback protocol, formatter owns returned text, driver owns loaded files |
 | migrate::run | cli_migrate_run | K argv, effects, output and exit choice, host holds file handles |
-| migrate_source | cli_migrate_source | K migration attempt, syntax owns parsed documents |
-| CompileSession::migrate_path_source | cli_crate_compile_session_migrate_path_source | Session lends context, K owns retries and edits |
+| migrate_source | cli_migrate_source, cli_edits_inline, cli_editor_remap | K migration attempt, syntax owns parsed documents |
+| CompileSession::migrate_path_source | cli_crate_compile_session_migrate_path_source, cli_editor_checked | Session lends context, K owns retries and edits |
 | css::Scope, Value, MAX_SUBSTITUTION_BYTES, resolve | CliEditsScope, CliEditsValue, CLI_EDITS_LIMIT, cli_edits_resolve | Local declaration scopes and one shared byte budget |
 
 Run `./check.sh` with the environment in [PORTING.md](../../../PORTING.md).
@@ -48,8 +48,8 @@ raw times and peak process memory. These samples establish a baseline only.
 
 ## Implemented boundary
 
-The six source rows have runnable K. The two partial rows retain these
-provider dependencies.
+The six source rows have runnable K. These boundaries separate local work
+from the providers required to run the CLI.
 
 * In edits.rs K owns span clamping, revision hashing, replacement planning
   and application, the two-pass counter, severity counts and spelling.
@@ -62,14 +62,13 @@ provider dependencies.
   minimal UTF-8 diffs. K filters the syntax provider's retired edits.
   Rust lends compiler and parser payloads, manages workspace overlays and
   policy access, calls the filesystem and converts diagnostic JSON values.
-* In migrate_styles.rs K decides the parse gate, classifies attributes,
-  orders declarations, computes comment-safe removals and original
-  source locations, quotes CSS strings and drives session retries. Rust
-  owns parse trees, expression and node traversal, scope construction,
-  conversion of numbers, final splicing, reparsing and the compiler
-  providers. Rust calls the K CSS resolver, including for declaration
-  dependencies. The tokenizer implements the distinctions this resolver
-  observes. It returns an end offset only for valid tokens.
+* In migrate_styles.rs the parser lends its nodes and expression values as
+  prefix rows with exclusive child ends. The K visitor owns the active
+  scopes, declaration order, CSS read sets, budget, f64 spelling, errors,
+  source locations and stable splices. cli_editor_checked consumes the
+  checker reply, selects local record copies and publishes the batch or
+  requests strings once. The syntax library provides migration, parsing
+  and validation. The session provides the checked file and tables.
 * The complete command and formatter rows own dispatch and completion
   decisions. Operations such as reading files, formatting syntax and
   checking a source still need their providers. The Slate scanner uses
@@ -81,7 +80,8 @@ provider dependencies.
 
 Stage the frozen CLI declarations, the vendored base snapshot, raw lexer,
 position scanner, method predicate and lower tag vocabulary as specified
-by oracle/scan.py. The driver in oracle/check.py supplies the module
+by oracle/scan.py. The report, sibling and editor generators stage the
+remaining private predicates and the diagnostic records. The driver in oracle/check.py supplies the module
 order, compiler checks, native archive and Wasm exports. No Rust tables
 are generated during a K build. The harness and adapter use the lead's
 group runner, scratch-tree installer and compiler wrapper.
@@ -100,6 +100,6 @@ The integrity gate checks installed source hashes and builds a pair of negative
 probes per replaced entry. That gate detects changed bridge text. It
 does not establish that an individual integration case reached a bridge.
 
-There are 2,007 lines of differential scaffolding in oracle/*.py, *.rs
-and *.in, and 1,074 adapter lines in oracle/adapter/*.py and *.rs. These
+There are 2,352 lines of differential scaffolding in oracle/*.py, *.rs
+and *.in, and 1,054 adapter lines in oracle/adapter/*.py and *.rs. These
 counts exclude data, generated bindings and shared lead utilities.

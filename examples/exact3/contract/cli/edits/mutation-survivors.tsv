@@ -18,3 +18,6 @@ report.lsrk	160	false	true	The line count is a zero-extended u32. Its u64 sign b
 report.lsrk	161	<	<=	base_digits returns -1 or at least one decimal digit even for zero.
 sibling.lsrk	20	<	<=	Assigning the identical end offset on equality preserves the token.
 sibling.lsrk	34	kind==0	false	Every prefix branch returns kind and the fallback returns zero. With kind zero the span is unspecified scratch and is never read.
+editor.lsrk	47	false	true	An unbounded local arena gets one splice per declaration or literal at most. Nine input words per row bound the count below u32 exhaustion, so no representable input exhausts its slot indices.
+editor.lsrk	70	<	<=	Reads contain validated custom identifiers beginning with two hyphens. Successful CSS decoding always writes at least two bytes.
+editor.lsrk	390	false	true	Stage 7 consults only changes. It ignores all boolean parameters.

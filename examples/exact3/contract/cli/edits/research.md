@@ -197,9 +197,9 @@ The next build reached the missing_docs lint. Both public to_json_value
 methods now carry documentation in the installed Rust tree. The entry
 probe is a source-integrity test and does not replace Cargo compilation.
 
-## Final run
+## Pre-steer integration run
 
-The final comparison found exactly the same 118 failed Contract test
+The earlier comparison found exactly the same 118 failed Contract test
 names in both configurations. Both passed 2,273 and ignored two.
 Both Cargo processes exited 101. The exact-agent-mcp suites both passed
 19 of 19. The assigned slice passed 30 of 31 on each side. The only
@@ -261,3 +261,80 @@ Stock returned 2,272 passes and 119 failures. The timing case
 composed_stateful_uses_scale_linearly_curve_b2 passed only in the
 adapted run, which returned 2,273 passes and 118 failures. Each ignored
 two cases. Both passed 19 dependent cases and 30 of 31 assigned cases.
+
+## Update 7 style traversal
+
+The editor consumes an immutable prefix projection of contract_syntax
+nodes, spans, attributes and expression payloads. Subtree ends let K
+skip an irrelevant expression and restore the enclosing scope before
+the next sibling. The AST loan has no lookup table or computed values.
+Each declaration owns a row in a K arena. Pending reads are decoded into
+a byte table, ordered using the existing order module and computed
+against the current scope. The K editor tracks the remaining 16 MiB
+substitution credit across all branches. The splice arena keeps stable
+source order. A short destination discards the attempt. No partial
+text is passed to the validation parser.
+
+The live Rust installation no longer includes the private CSS module,
+Editor implementation, order builder or quote helper. css_adapter.rs
+in oracle/ only projects inputs and outputs for the independent CSS
+differential. cli_editor_checked uses the error ID, source and span to
+plan and publish copies in the same call. It retains a two-word state
+over string-table requests. The loader and checker receive the live
+policy context through provider calls.
+
+The editor comparator extracts the original Rust visitor unchanged,
+lends it the same parsed file and compares the output before reparse.
+Four successful migration inputs and nine refusal inputs come from
+tests/it/migrate.rs. The remaining inputs include sibling scopes, mixed
+template parts, missing and overlapping extents, reused styles and raw
+IEEE 754 binary64 payloads. The number operation returns text, compared
+byte for byte. Fixed cases include both zeros, both infinities, NaN,
+positive and negative subnormals and the largest finite positive value.
+Generated inputs also substitute values directly into the parsed tree,
+so the numeric domain is independent of parser spelling.
+
+The first editor mutation sample left eleven changes. Added malformed
+indices and coordinates, exact table and dependency capacities, short
+meta, temporary and order loans and two adjacent scoped siblings. One
+test generator initially passed the full order loan despite requesting
+a zero capacity. The corrected call exposes the actual limited slice.
+The final sample rejected 37 of 40. The remaining three are described
+in mutation-survivors.tsv. No sweep is credited for a different compiler
+or for a different replay program.
+
+The native ABI lengths and the active byte table use u32. A large raw
+literal, its computed value and the other active values can require more
+than one window even if no one literal exhausts the address space.
+A public record with a borrowed slice as a field fails on this compiler.
+A multi-call alternative would need stable range handles for literals,
+read keys, computed values and splices between calls. The current visitor
+operates within a single invocation. This leaves the file partial for R12.
+
+The first full editor run stopped during the adapted build. Replacing
+the old module dropped the outer documentation on migrate_source.
+The compiler returned "error: missing documentation for a function"
+at migrate_styles.rs:2 under deny(missing_docs). Restored the public
+function's documentation in the bridge and regenerated the installed
+source hashes. No lint or runtime comparison was disabled.
+
+## Final comparison on 3214567e
+
+The corrected full run verified 18 modules with 1,037 approved and
+821 residual standalone sites. All 1,391 tests from 1,430 vector lines
+passed on native optimized, ASan/UBSan, Pilot and Wasm. The new
+Rust drivers compared one million each for report assembly, use ranges,
+sibling selection, editor values, numeric formatting and typed copies.
+The original generated comparisons also passed. Of 720 seeded faults,
+698 were refused and 22 have equivalence notes. No timeouts.
+
+The installed adapter has 22 replaced entries after removal of the Rust
+node and expression visitors, declaration builder, removal helper and
+CSS resolver. All 44 restoration and discard controls failed as expected.
+Stock and adapted Contract had the same 118 failures by name, 2,273
+passes and two ignored cases. Each passed all 19 exact-agent-mcp cases
+and 30 of 31 assigned cases, including all 13 migration cases. The
+button sweep still rejects two declarations in terminal.contract.
+The comparison passed. Both Cargo suites returned 101, leaving rung 3
+open. The retained re-export and Rust binding for record_copy_replacement
+are now unused because the K session calls the K function directly.

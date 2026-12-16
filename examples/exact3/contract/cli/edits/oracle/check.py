@@ -79,7 +79,8 @@ def main():
     migration.prepare(rust,work)
     migration.prepare_order(rust,work)
     location.prepare(rust,work)
-    import report,sibling
+    import report,sibling,editor
+    editor.prepare(repo,work,rust)
     sibling.prepare(repo,work,rust)
     report.prepare(repo,work,rust)
     evidence['rustc_version']=run(2,'rustc',['rustc','--version'],cwd=rust).strip()
@@ -96,6 +97,7 @@ def main():
     modules["machine"]=lambda:machine.tests(answers,lit)
     modules["sibling"]=lambda:sibling.tests(answers,lit)
     modules["report"]=lambda:report.tests(answers,lit)
+    modules["editor"]=lambda:editor.tests(answers,lit)
     if sys.argv[1:]==['bench']: modules={'span':spans}
     for name,generate in modules.items():
         run(1,'verify_'+name,[laser,'verify',name+'.lsrk','--lean'])
@@ -132,6 +134,7 @@ def main():
         generate.check()
         report.generated()
         sibling.generated()
+        editor.generated()
         for name in modules: sweep(name)
         if not sys.argv[1:]: suite.compare(modules)
 

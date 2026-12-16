@@ -1,0 +1,396 @@
+from "replacements.lsrk" import cli_apply_replacements
+from "slate.lsrk" import cli_record_copy_replacement
+from "editor_styles.lsrk" import cli_edits_attr, cli_edits_remove, cli_edits_migration_error, cli_crate_compile_session_migrate_path_source
+from "css.lsrk" import cli_edits_resolve
+from "css_tokens.lsrk" import cli_css_decode
+from "order.lsrk" import cli_edits_order
+from "slate.lsrk" import cli_edits_append
+from "text.lsrk" import base_compare
+from "json.lsrk" import base_quote
+from "number.lsrk" import base_display
+
+record CliEditsDeclaration:
+	attr: u32
+	begin: u32
+	size: u32
+
+record CliEditsScope:
+	end: u32
+	values: u32
+	bytes: u32
+
+record CliEditsSplice:
+	start: u32
+	end: u32
+	first: u32
+	size: u32
+
+const CLI_NO_ROW: u32=4294967295
+
+fn cli_editor_error(rows: Slice[u32], i: u32, reason: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	requires meta.len>=4
+	if reason.len>dst.len: return -1
+	meta[0]=2
+	if i==CLI_NO_ROW:
+		meta[1]=1
+		meta[2]=1
+		meta[3]=1
+	else:
+		meta[1]=rows[i*9+3]
+		meta[2]=rows[i*9+4]
+		meta[3]=rows[i*9+5]
+	for j in 0..<reason.len:
+		dst[j]=reason[j]
+	return as_i64(reason.len)
+
+fn cli_editor_put(item: CliEditsSplice, edit changes: Arena[CliEditsSplice]) -> bool:
+	if not changes.push(item): return false
+	var j=changes.len-1
+	while j!=0:
+		let prev=changes.at(j-1)
+		if prev.start<=item.start: break
+		changes[j]=prev
+		j-=1
+	changes[j]=item
+	return true
+
+fn cli_editor_position(lines: Arena[u32], line,col: u32) -> u32:
+	if line==0 or line>lines.len or col==0: return CLI_NO_ROW
+	let base=lines.at(line-1)
+	if col-1>CLI_NO_ROW-base: return CLI_NO_ROW
+	return base+(col-1)
+
+fn cli_editor_reads_from(item: CliEditsDeclaration, count: u32, reads: Slice[u32], edit size,edit tail: u32, edit table,edit tmp: Slice[u8], edit deps,edit meta: Slice[u32]) -> i64:
+	requires meta.len>=4
+	for r in 0..<count:
+		if deps.len-tail<2: return -1
+		let a=reads[r*2]
+		let b=reads[r*2+1]
+		let k=cli_css_decode(s: table.tail(item.begin+a).take(b-a),edit dst: tmp)
+		if k<0: return k
+		deps[tail]=size
+		deps[tail+1]=as_u32(k)
+		tail+=2
+		size=cli_edits_append(pos: size,s: tmp.take(as_u32(k)),edit dst: table)
+		if size==CLI_NO_ROW: return -1
+	return -3
+
+fn cli_editor_pending(buf: Slice[u8], rows: Slice[u32], first,total: u32, edit decls: Arena[CliEditsDeclaration], edit tail,edit size,edit budget: u32, edit meta: Slice[u32], edit table,edit tmp,edit dst: Slice[u8], edit reads,edit deps: Slice[u32]) -> i64:
+	requires meta.len>=4
+	var css: FixedArray[u32,6]=fixed_new()
+	for j in 0..<total:
+		var item=decls.at(first+j)
+		let q=item.attr*9
+		let key=buf.tail(rows[q+1]).take(rows[q+2])
+		deps[j*4]=size
+		deps[j*4+1]=key.len
+		size=cli_edits_append(pos: size,s: key,edit dst: table)
+		if size==CLI_NO_ROW: return -1
+		item.begin=size
+		let x=q+9
+		let kind=rows[x]
+		if kind==9:
+			let bits=as_u64(rows[x+1])|(as_u64(rows[x+2])<<32)
+			let n=base_display(bits:,single: false,json: false,edit dst: table.tail_mut(size))
+			if n<0: return -1
+			size+=as_u32(n)
+		else if kind==6 or (kind==7 and rows[x+6]==item.attr+3 and rows[x+9]==8):
+			var text=x
+			if kind==7: text+=9
+			size=cli_edits_append(pos: size,s: buf.tail(rows[text+1]).take(rows[text+2]),edit dst: table)
+			if size==CLI_NO_ROW: return -1
+		else if kind!=7 or rows[x+6]!=item.attr+2:
+			var n=cli_edits_append(pos: 0,s: b"pass the computed value of ",edit dst: tmp)
+			n=cli_edits_append(pos: n,s: key,edit dst: tmp)
+			n=cli_edits_append(pos: n,s: b" explicitly",edit dst: tmp)
+			if n==CLI_NO_ROW: return -1
+			return cli_editor_error(rows:,i: item.attr,reason: tmp.take(n),edit meta:,edit dst:)
+		item.size=size-item.begin
+		decls[first+j]=item
+		let n=cli_edits_resolve(s: table.tail(item.begin).take(item.size),table: b"",rows: rows.take(0),declaration: false,remaining: budget,edit meta: css.as_mut_slice(),edit reads:,edit dst: tmp)
+		if n<0: return n
+		if css[0]!=0: return cli_editor_error(rows:,i: item.attr,reason: tmp.take(as_u32(n)),edit meta:,edit dst:)
+		budget=css[1]
+		deps[j*4+2]=tail
+		deps[j*4+3]=css[5]
+		let reads_from=cli_editor_reads_from(item:,count: css[5],reads:,edit size:,edit tail:,edit table:,edit tmp:,edit deps:,edit meta:)
+		if reads_from!=-3: return reads_from
+	return -3
+
+fn cli_editor_compute(rows: Slice[u32], first: u32, result: i64, decls: Arena[CliEditsDeclaration], edit used,edit size,edit budget: u32, edit meta: Slice[u32], edit table,edit tmp,edit dst: Slice[u8], edit values,edit reads: Slice[u32], deps,order: Slice[u32]) -> i64:
+	requires meta.len>=4
+	var css: FixedArray[u32,6]=fixed_new()
+	for j in 0..<as_u32(result):
+		let index=order[j]
+		let item=decls.at(first+index)
+		let n=cli_edits_resolve(s: table.tail(item.begin).take(item.size),table: table.take(size),rows: values.take(used),declaration: true,remaining: budget,edit meta: css.as_mut_slice(),edit reads:,edit dst: tmp)
+		if n<0: return n
+		if css[0]!=0: return cli_editor_error(rows:,i: item.attr,reason: tmp.take(as_u32(n)),edit meta:,edit dst:)
+		budget=css[1]
+		if values.len-used<6: return -1
+		values[used]=deps[index*4]
+		values[used+1]=deps[index*4+1]
+		values[used+2]=size
+		values[used+3]=as_u32(n)
+		values[used+4]=css[3]
+		values[used+5]=css[4]
+		used+=6
+		size=cli_edits_append(pos: size,s: tmp.take(as_u32(n)),edit dst: table)
+		if size==CLI_NO_ROW: return -1
+	return -3
+
+fn cli_editor_define(buf: Slice[u8], rows: Slice[u32], first,total: u32, edit decls: Arena[CliEditsDeclaration], edit used,edit size,edit budget: u32, edit meta: Slice[u32], edit table,edit tmp,edit dst: Slice[u8], edit values,edit reads,edit deps,edit sorted,edit left,edit ready,edit order: Slice[u32]) -> i64:
+	requires meta.len>=4
+	var cycle: FixedArray[u32,1]=fixed_new()
+	if total>deps.len/4: return -1
+	var tail=total*4
+	let pending=cli_editor_pending(buf:,rows:,first:,total:,edit decls:,edit tail:,edit size:,edit budget:,edit meta:,edit table:,edit tmp:,edit dst:,edit reads:,edit deps:)
+	if pending!=-3: return pending
+	let result=cli_edits_order(buf: table.take(size),rows: deps.take(tail),count: total,edit sorted:,edit left:,edit ready:,edit order:,edit cycle: cycle.as_mut_slice())
+	if result<0: return result
+	let compute=cli_editor_compute(rows:,first:,result:,decls:,edit used:,edit size:,edit budget:,edit meta:,edit table:,edit tmp:,edit dst:,edit values:,edit reads:,deps:,order:)
+	if compute!=-3: return compute
+	if cycle[0]!=CLI_NO_ROW:
+		let index=cycle[0]
+		let name=table.tail(deps[index*4]).take(deps[index*4+1])
+		var n=cli_edits_append(pos: 0,s: name,edit dst: tmp)
+		n=cli_edits_append(pos: n,s: b" depends on a property cycle; resolve its value before migration",edit dst: tmp)
+		if n==CLI_NO_ROW: return -1
+		return cli_editor_error(rows:,i: decls.at(first+index).attr,reason: tmp.take(n),edit meta:,edit dst:)
+	return -3
+
+fn cli_editor_remove(src: Slice[u8], rows: Slice[u32], lines: Arena[u32], first,total: u32, decls: Arena[CliEditsDeclaration], edit changes: Arena[CliEditsSplice], edit meta,edit stack: Slice[u32], edit dst: Slice[u8]) -> i64:
+	requires meta.len>=4
+	var pair: FixedArray[u32,2]=fixed_new()
+	for j in 0..<total:
+		let attr=decls.at(first+j).attr
+		let q=attr*9
+		if rows[q+7]==0: return cli_editor_error(rows:,i: attr,reason: b"move this declaration onto its element",edit meta:,edit dst:)
+		let a=cli_editor_position(lines:,line: rows[q+3],col: rows[q+4])
+		let b=cli_editor_position(lines:,line: rows[q+7],col: rows[q+8])
+		let status=cli_edits_remove(src:,start: a,end: b,edit stack:,edit pair: pair.as_mut_slice())
+		if status<0: return as_i64(status)
+		if status==1: return cli_editor_error(rows:,i: attr,reason: b"move the comment outside the declaration before inlining its value",edit meta:,edit dst:)
+		if not cli_editor_put(item: CliEditsSplice(start: pair[0],end: pair[1],first: 0,size: 0),edit changes:): return -1
+	return -3
+
+fn cli_editor_expressions(buf: Slice[u8], rows: Slice[u32], lines: Arena[u32], attr,next: u32, table: Slice[u8], values: Slice[u32], used,size: u32, edit rep,edit budget: u32, edit changes: Arena[CliEditsSplice], edit meta,edit reads: Slice[u32], edit tmp,edit replacements,edit dst: Slice[u8]) -> i64:
+	requires meta.len>=4
+	var css: FixedArray[u32,6]=fixed_new()
+	var expr=attr+1
+	while expr<next:
+		let x=expr*9
+		let kind=rows[x]
+		let limit=rows[x+6]
+		if limit>next: return -2
+		if kind==11:
+			expr+=1
+			continue
+		if kind==6 or (kind==7 and (limit==expr+1 or (limit==expr+2 and rows[x+9]==8))):
+			var text=x
+			if kind==7 and limit==expr+2: text+=9
+			let value=buf.tail(rows[text+1]).take(rows[text+2])
+			let n=cli_edits_resolve(s: value,table: table.take(size),rows: values.take(used),declaration: false,remaining: budget,edit meta: css.as_mut_slice(),edit reads:,edit dst: tmp)
+			if n<0: return n
+			if css[0]!=0: return cli_editor_error(rows:,i: expr,reason: tmp.take(as_u32(n)),edit meta:,edit dst:)
+			budget=css[1]
+			if css[2]!=0:
+				let a=cli_editor_position(lines:,line: rows[x+3],col: rows[x+4])
+				let b=cli_editor_position(lines:,line: rows[x+3],col: rows[x+5])
+				let k=base_quote(s: tmp.take(as_u32(n)),edit dst: replacements.tail_mut(rep))
+				if k<0: return k
+				if not cli_editor_put(item: CliEditsSplice(start: a,end: b,first: rep,size: as_u32(k)),edit changes:): return -1
+				rep+=as_u32(k)
+		else if kind!=9 and kind!=10:
+			return cli_editor_error(rows:,i: expr,reason: b"make the computed style's possible CSS values explicit before replacing inherited properties",edit meta:,edit dst:)
+		expr=limit
+	return -3
+
+fn cli_editor_attributes(buf: Slice[u8], rows: Slice[u32], lines: Arena[u32], i,child: u32, table: Slice[u8], values: Slice[u32], used,size: u32, edit rep,edit budget: u32, edit changes: Arena[CliEditsSplice], edit meta,edit reads: Slice[u32], edit tmp,edit replacements,edit dst: Slice[u8]) -> i64:
+	requires meta.len>=4
+	var attr=i+1
+	while attr<child:
+		let q=attr*9
+		let flags=cli_edits_attr(buf.tail(rows[q+1]).take(rows[q+2]))
+		if (flags&4)!=0: return cli_editor_error(rows:,i: attr,reason: b"make the referenced style's inherited values explicit before migrating this element",edit meta:,edit dst:)
+		let next=rows[q+6]
+		if (flags&8)!=0:
+			let expressions=cli_editor_expressions(buf:,rows:,lines:,attr:,next:,table:,values:,used:,size:,edit rep:,edit budget:,edit changes:,edit meta:,edit reads:,edit tmp:,edit replacements:,edit dst:)
+			if expressions!=-3: return expressions
+		attr=next
+	return -3
+
+fn cli_editor_children(buf: Slice[u8], rows: Slice[u32], end: u32, edit child: u32, edit decls: Arena[CliEditsDeclaration], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	requires meta.len>=4
+	while child<end and rows[child*9]==5:
+		let q=child*9
+		let flags=cli_edits_attr(buf.tail(rows[q+1]).take(rows[q+2]))
+		if (flags&2)!=0: return cli_editor_error(rows:,i: child,reason: b"make the state-dependent declaration explicit in each affected style",edit meta:,edit dst:)
+		if rows[q+6]<=child+1 or rows[q+6]>end: return -2
+		if (flags&1)!=0:
+			if not decls.push(CliEditsDeclaration(attr: child,begin: 0,size: 0)): return -1
+		child=rows[q+6]
+	return -3
+
+fn cli_editor_validate(buf: Slice[u8], rows: Slice[u32], count: u32, edit meta: Slice[u32]) -> i64:
+	requires meta.len>=4
+	for i in 0..<count:
+		let p=i*9
+		if rows[p]>12 or rows[p+6]<=i or rows[p+6]>count: return -2
+		if rows[p]!=9 and (rows[p+1]>buf.len or rows[p+2]>buf.len-rows[p+1]): return -2
+	return -3
+
+fn cli_editor_lines(src: Slice[u8], edit lines: Arena[u32], edit meta: Slice[u32]) -> i64:
+	requires meta.len>=4
+	if not lines.push(0): return -1
+	for j in 0..<src.len:
+		if src[j]==10:
+			if not lines.push(j+1): return -1
+	return -3
+
+fn cli_editor_pop(scopes: Arena[CliEditsScope], i: u32, edit depth,edit used,edit size: u32) -> unit:
+	while depth>0:
+		let scope=scopes.at(depth-1)
+		if i<scope.end: break
+		used=scope.values
+		size=scope.bytes
+		depth-=1
+
+fn cli_editor_apply(src: Slice[u8], rows: Slice[u32], changes: Arena[CliEditsSplice], replacements: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	requires meta.len>=4
+	meta[0]=0
+	if changes.len==0: return 0
+	var copied: u32=0
+	var pos: u32=0
+	for j in 0..<changes.len:
+		let item=changes.at(j)
+		if item.start<copied or item.start>src.len or item.end>src.len:
+			return cli_editor_error(rows:,i: CLI_NO_ROW,reason: b"overlapping property edits need an explicit source edit",edit meta:,edit dst:)
+		pos=cli_edits_append(pos:,s: src.tail(copied).take(item.start-copied),edit dst:)
+		pos=cli_edits_append(pos:,s: replacements.tail(item.first).take(item.size),edit dst:)
+		copied=item.end
+	pos=cli_edits_append(pos:,s: src.tail(copied),edit dst:)
+	if pos==CLI_NO_ROW: return -1
+	meta[0]=1
+	return as_i64(pos)
+
+fn cli_editor_visit(src,buf: Slice[u8], rows: Slice[u32], edit meta: Slice[u32], edit table,edit tmp,edit replacements,edit dst: Slice[u8], edit values,edit reads,edit deps,edit stack,edit sorted,edit left,edit ready,edit order: Slice[u32], lines: Arena[u32], edit changes: Arena[CliEditsSplice], edit decls: Arena[CliEditsDeclaration], edit scopes: Arena[CliEditsScope], edit i,edit depth,edit size,edit used,edit rep,edit budget: u32) -> i64:
+	requires meta.len>=4
+	cli_editor_pop(scopes:,i:,edit depth:,edit used:,edit size:)
+	let p=i*9
+	let tag=rows[p]
+	let end=rows[p+6]
+	if tag==0:
+		let flags=cli_edits_attr(buf.tail(rows[p+1]).take(rows[p+2]))
+		if (flags&3)!=0: return cli_editor_error(rows:,i:,reason: b"move the declaration from the reusable style to its owning element or app design",edit meta:,edit dst:)
+		i=end
+		return -3
+	if tag>4: return -2
+	if tag==3 and depth!=0: return cli_editor_error(rows:,i:,reason: b"pass the inherited value to this component or slot explicitly",edit meta:,edit dst:)
+	let first=decls.len
+	var child=i+1
+	let children=cli_editor_children(buf:,rows:,end:,edit child:,edit decls:,edit meta:,edit dst:)
+	if children!=-3: return children
+	let total=decls.len-first
+	if total!=0:
+		if tag!=1: return cli_editor_error(rows:,i: decls.at(first).attr,reason: b"declare the property on its owning element",edit meta:,edit dst:)
+		let scope=CliEditsScope(end:,values: used,bytes: size)
+		if depth==scopes.len:
+			if not scopes.push(scope): return -1
+		else: scopes[depth]=scope
+		depth+=1
+		let defined=cli_editor_define(buf:,rows:,first:,total:,edit decls:,edit used:,edit size:,edit budget:,edit meta:,edit table:,edit tmp:,edit dst:,edit values:,edit reads:,edit deps:,edit sorted:,edit left:,edit ready:,edit order:)
+		if defined!=-3: return defined
+		let removed=cli_editor_remove(src:,rows:,lines:,first:,total:,decls:,edit changes:,edit meta:,edit stack:,edit dst:)
+		if removed!=-3: return removed
+	if depth!=0:
+		if tag==1 and base_compare(a: buf.tail(rows[p+1]).take(rows[p+2]),b: b"outlet")==0: return cli_editor_error(rows:,i:,reason: b"pass the inherited value into the routed component at this outlet",edit meta:,edit dst:)
+		let attributes=cli_editor_attributes(buf:,rows:,lines:,i:,child:,table:,values:,used:,size:,edit rep:,edit budget:,edit changes:,edit meta:,edit reads:,edit tmp:,edit replacements:,edit dst:)
+		if attributes!=-3: return attributes
+	i=child
+	return -3
+
+// Prefix tree, with exclusive subtree ends. Rows carry tag, byte pair
+// (or IEEE low/high words), span, end index and optional extent line/col.
+// 0 reusable property, 1 element, 2 section/with-style, 3 slot/use,
+// 4 other node, 5 attribute, 6 string, 7 template, 8 text part,
+// 9 number, 10 bool/none, 11 branching value, 12 computed expression.
+@export_abi
+pub fn cli_edits_inline(src,buf: Slice[u8], rows: Slice[u32], edit meta: Slice[u32], edit table,edit tmp,edit replacements,edit dst: Slice[u8], edit values,edit reads,edit deps,edit stack,edit sorted,edit left,edit ready,edit order: Slice[u32]) -> i64:
+	if rows.len%9!=0: return -2
+	if meta.len<4: return -1
+	let count=rows.len/9
+	let validate=cli_editor_validate(buf:,rows:,count:,edit meta:)
+	if validate!=-3: return validate
+	var lines: Arena[u32]=arena_new(0)
+	let indexed=cli_editor_lines(src:,edit lines:,edit meta:)
+	if indexed!=-3: return indexed
+	var scopes: Arena[CliEditsScope]=arena_new(0)
+	var changes: Arena[CliEditsSplice]=arena_new(0)
+	var decls: Arena[CliEditsDeclaration]=arena_new(0)
+	var depth: u32=0
+	var used: u32=0
+	var size: u32=0
+	var rep: u32=0
+	var budget: u32=16777216
+	var i: u32=0
+	while i<count:
+		let visit=cli_editor_visit(src:,buf:,rows:,edit meta:,edit table:,edit tmp:,edit replacements:,edit dst:,edit values:,edit reads:,edit deps:,edit stack:,edit sorted:,edit left:,edit ready:,edit order:,lines:,edit changes:,edit decls:,edit scopes:,edit i:,edit depth:,edit size:,edit used:,edit rep:,edit budget:)
+		if visit!=-3: return visit
+	return cli_editor_apply(src:,rows:,changes:,replacements:,edit meta:,edit dst:)
+
+fn cli_editor_missing(ids: Slice[u8], errors: Slice[u32]) -> i32:
+	var missing=false
+	for i in 0..<errors.len/6:
+		let p=i*6
+		let a=errors[p]
+		let n=errors[p+1]
+		if a>ids.len or n>ids.len-a: return -2
+		let kind=cli_edits_migration_error(id: ids.tail(a).take(n),source: errors[p+2])
+		if kind<0: return -2
+		if kind==1: missing=true
+	if missing: return 1
+	return 0
+
+// The checker lends ID ranges and spans. Keep retry state in two words
+// across calls. Word zero counts the one permitted table lookup. Word
+// one requests 0 stop, 3 reload, or 5 resolve the strings tables.
+@export_abi
+pub fn cli_editor_checked(src,ids: Slice[u8], errors: Slice[u32], edit state,edit stack,edit edits,edit order: Slice[u32], edit bytes,edit dst: Slice[u8]) -> i64:
+	if errors.len%6!=0: return -2
+	if state.len<2: return -1
+	if state[0]>1: return -2
+	let status=cli_editor_missing(ids:,errors:)
+	if status<0: return -2
+	let missing=status==1
+	let step=cli_crate_compile_session_migrate_path_source(stage: 4,src: b"",ok: false,outside: false,missing:,tried: state[0]==1,changes: 0)
+	if step==5:
+		state[0]=1
+		state[1]=5
+		return 0
+	var pair: FixedArray[u32,3]=fixed_new()
+	var size: u32=0
+	var used: u32=0
+	for i in 0..<errors.len/6:
+		let p=i*6
+		let id=ids.tail(errors[p]).take(errors[p+1])
+		if cli_edits_migration_error(id:,source: errors[p+2])!=2: continue
+		let n=cli_record_copy_replacement(src:,line: errors[p+3],col: errors[p+4],end_col: errors[p+5],edit stack:,edit meta: pair.as_mut_slice(),edit dst: bytes.tail_mut(size))
+		if n<0: return n
+		if n==0: continue
+		if edits.len-used<4: return -1
+		edits[used]=pair[0]
+		edits[used+1]=pair[1]
+		edits[used+2]=size
+		edits[used+3]=as_u32(n)
+		used+=4
+		size+=as_u32(n)
+	let result=cli_apply_replacements(src:,bytes: bytes.take(size),rows: edits.take(used),edit order:,edit count: pair.as_mut_slice(),edit dst:)
+	if result<0: return result
+	state[1]=as_u32(cli_crate_compile_session_migrate_path_source(stage: 7,src: b"",ok: false,outside: false,missing: false,tried: false,changes: pair[0]))
+	return result
+
+// The syntax parser's validation error belongs to converted bytes.
+@export_abi
+pub fn cli_editor_remap(source,migrated: Slice[u8]) -> bool:
+	return base_compare(a: source,b: migrated)!=0

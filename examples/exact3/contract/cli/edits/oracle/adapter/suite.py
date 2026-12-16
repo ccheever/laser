@@ -72,11 +72,13 @@ def install(modules):
         replace('edits.rs','    if compiled.is_ok()', '    if let Some(prev) = prev_canon', 'assemble.rs')
         p=src/'edits.rs'
         p.write_text(p.read_text().replace('    let mut files = BTreeMap::new();\n    files.insert(display.clone(), src.to_string());',''))
-    if 'styles' in modules:
-        from adapter import styles
-        styles.install(src,replace,modules,adapter)
-    if 'css' in modules:
-        shutil.copyfile(adapter/'css.rs',src/'migrate_styles/css.rs')
+    if 'editor' in modules:
+        assert {'styles','order','css','location','wire'}<=set(modules)
+        imports='use contract_syntax::{Attr,Expr,File,Node,Span,SyntaxError,TemplatePart};\n'
+        (src/'migrate_styles.rs').write_text(imports+'\n'.join((adapter/x).read_text()
+            for x in ('styles.rs','inline.rs','location.rs')))
+        # No Rust CSS module is reachable from the installed editor.
+        (src/'migrate_styles/css.rs').write_text('// Inlined by K editor.lsrk.\n')
     if 'replacements' in modules:
         p=src/'edits.rs'
         p.write_text(p.read_text().replace('use sha2::{Digest, Sha256};',''))
