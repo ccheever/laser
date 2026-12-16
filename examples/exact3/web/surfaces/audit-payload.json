@@ -39,5 +39,8 @@
       "seconds": "991",
       "source": "if diff<0: lo=mid+1"
     }
-  ]
+  ],
+  "file_inputs": {
+    "payload.lsrk": "162c0248b7d6b465335a4735ae4f6a38adbc3b853483830665bc09e25c2296e4"
+  }
 }
