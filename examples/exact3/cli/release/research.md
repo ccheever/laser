@@ -196,8 +196,9 @@ on a recovery failure. It emits the first error and makes no later
 requests. On success it checks the typed pair before looking at
 the check flag. This preserves refusal precedence. Both dispatches
 use existing K providers. The temporary join selects the transitive
-dependencies of del_evolution and ms_release_check. Packing and
-serde receipt decoding remain in Rust. The 313-line typed loan
+dependencies of del_evolution and ms_release_check. At this stage packing and
+serde receipt decoding remained in Rust. The receipt study below
+replaces the untagged enum and paired packet assembly. The 313-line typed loan
 helper is vendored unchanged. The harness adjusts its crate import
 when relocating it into the private adapter.
 
@@ -357,3 +358,194 @@ count before changing K syntax. Ask the toolchain provider for its
 table count alongside emission if the scan matters. Compare a
 single cursor for both checklist forms with the current framed row
 buffer. Keep ordered errors and retry behavior in both trials.
+
+## Typed receipt storage
+
+[observed] The [focused comparison](receipt-comparison.json) on 335a4d45
+matched all 196 shipping push results and their traces, 25 document
+cases, and 1,000,000 generated requests. Skipping either the selection
+or the packet call, or replacing either answer after the call with a
+different valid typed sample, changed 48 public results apiece.
+The receipt replay matched 29 distinct pairs on optimized native,
+sanitized native and Pilot. The Wasm driver also retries short loans.
+The new independent client checks both bounds on either side of a
+full header and first payload. A first attempt passed a read-only
+slice to edit and failed with LSR0105. Separate fixed buffers passed.
+An early archive build lost two cache entries during assembly. The
+unchanged retry succeeded. A missing import of the document operation
+in the private test was added before the final run.
+
+[correctness] Input 4, `[]!`, originally produced “trailing characters
+at line 1 column 3” instead of “data did not match any variant of
+untagged enum Receipt”. The shipping decoder tests the first value
+before checking EOF. Passing these as two separate completions lets K
+preserve both errors in the correct order. The Rust conversion still
+uses serde and the foreign delivery and native release decoders.
+The CLI receipt record, tag selection, refusal precedence and packet
+assembly are K. Keep release.rs partial.
+
+[ergonomics] A single flat imported record and explicit mutable
+destination worked for native and Wasm. The two payloads need different
+length prefixes. K checks both extents before the first write. Allocation
+and decoding of provider loans still cost three traversals of the JSON.
+Avoid assuming parity until an integrated profile measures this cost.
+
+[performance] The [paired rerun](oracle/receipt-timing.json) used 18
+balanced triples of 1,664 receipt-bearing push requests. Median batches
+were 161.015 ms for shipping Rust and 163.702 ms through K. The median
+paired difference was +2.36% with a bootstrap 95% interval from
+−10.11% to +15.94%. The repeated Rust control was −6.64% with an
+interval from −11.55% to +12.54%. Peak RSS was 10,403,840 bytes
+for Rust and 9,977,856 for the adapter. The earlier +19.47% result
+predates the document error fix. Both comparisons are unresolved.
+Keep shipping Rust.
+
+## Host selection and provider effects
+
+[observed] On 335a4d45 the original Rust selection functions and the
+K consumer agreed on 128 cases with 600 steps covering all 18 tags.
+The adapter only receives one request at a time. It preserves the
+opaque metadata, core, install result and pin. Both bypassing K
+and substituting another response changed every public answer
+and every effect trace. See [the comparison](host-comparison.json).
+These tests use mocked providers. They do not time a download.
+
+[correctness] Explicit metadata skips the root probe. A stamp with
+an explicit directory can still depend on the root commit. Failure
+of a requested load propagates instead of choosing a default. The
+initial sweep missed two false initial values. Testing the entire
+start record caught all 40 changes. The wrapper refused 36 of 40.
+The four surviving checks guard fixed positive lengths from Apple
+stamp. The import failure on the earlier receipt test was corrected
+before checking the combined shared clients.
+
+[ergonomics] A single editable record lets the caller inspect a
+terminal selection without passing a list of boolean results. The
+FFI driver still reconstructs the short prefix on each call.
+Compare retaining a typed row across requests during profiling.
+
+[performance] The [host run](oracle/host-timing.json) used 18
+balanced triples of 4,096 selections. Median Rust and adapter times
+were 6.935 and 4.741 ms. The median paired change was −10.30%,
+with a 95% bootstrap interval from −49.98% to +25.27%. The second
+Rust arm varied by −3.95% (−61.66% to +67.80%). Peak RSS was
+3,309,568 and 3,293,184 bytes. The measurements predate the unrelated
+receipt correction. They do not establish parity. Keep shipping Rust.
+
+## Build options and publication
+
+[correctness] The [comparison](build-comparison.json) on 335a4d45
+matched 266 inputs against the original build controller with
+deterministic platform completions. It also called the real shipping
+handler on the safe subset and on 1,000,000 generated web or Windows
+plans. Of these 242,710 had no findings. The two original Rust
+test bodies ran on the same SDK directory and web scenarios with
+both implementations. The focused replay passed 379 per arm.
+Counting lines with Python splitlines initially counted embedded
+Unicode separators as records. Counting newline bytes gives 266.
+The shared sweep refused all 40 changes. The client refused 38.
+Escaping is immaterial for every fixed name used by these two calls.
+
+[ownership] CLI K checks flag combinations, trims the identity,
+decides platform and profile routing, requests the web publication,
+handles completion phases and chooses measurement and SDK probes.
+Rust continues to supply native packaging, toolchain and publication
+services and typed envelopes. This advances the 30-line test file.
+The 1,156-line implementation stays partial.
+
+[ergonomics] A requires clause reading flags[9] gave LSR0107
+because a contract cannot discard a checked read. Keep the length
+precondition on the shared constructor. Validate the phase on the
+public boundary and use the typed record for subsequent dispatch.
+
+[performance] The [build run](oracle/build-timing.json) alternated
+18 balanced triples. For 448 web plans, median batches took 0.332 ms
+in Rust and 0.746 ms through K. Median paired overhead was +126.42%
+with a 95% bootstrap interval of +104.32% to +163.54%. Peak RSS
+was 8,814,592 and 9,011,200 bytes. For the 3,808 other requests,
+medians were 2.676 and 8.450 ms, up 203.18% (+122.61% to +360.42%).
+Peak RSS was 9,158,656 and 9,256,960 bytes. Repeated Rust controls
+changed −6.09% and −13.97%. The deterministic services omit real
+packaging time. Profile the scratch allocations and repeated profile
+parsing on the integrated path. Keep shipping Rust.
+
+## Step output
+
+[ownership] K selects each field, quotes strings, writes an unsigned
+duration, terminates the line and orders write and flush. The private
+selector takes a named predicate. The caller lends a writable buffer
+and the Apple stamp event fields. Retrying capacity issues no host
+call. The adapter locks stderr, writes the requested line and flushes
+even when the write fails.
+
+[observed] The [comparison](step-comparison.json) matched all 51
+events on normal and failing writers, including arbitrary optional
+field combinations, control bytes, Unicode, long strings and the
+largest unsigned duration. Skipping or replacing the K line changed
+51 outputs each. The [combined check](../k-only.json) added three
+boundary tests. The first scratch archive lost a cache blob and
+passed unchanged on retry. The generated calls first failed with
+LSR0108 for unnamed arguments. A manually written test for exact
+capacity omitted the final newline. Splitting its probes isolated
+the expected length error. The corrected tests passed.
+
+[mutation] Of 38 shared changes, 30 were rejected by the tests.
+After 134 seconds I stopped the isolated driver and executable for
+the change from i+=1 to i+=0 on line 27. The predicate rejects
+field 4 without a status. With a zero increment that loop repeats
+forever. The tool classified the termination as a refusal. Count it
+as a manual timeout. See scratch/events/m19-timeout.log. For the
+seven surviving changes and the one live change out of 40 in the
+consumer see ../mutation-survivors.tsv.
+
+[performance] The [writer comparison](oracle/step-timing.json)
+on 3214567e used 18 balanced triples of 13,056 writes to memory.
+It excludes terminal latency. Median Rust and adapter batches took
+3.681 and 54.733 ms. Median paired overhead was +1,418.40% with a
+95% bootstrap interval from +345.36% to +4,036.32%. The Rust control
+changed +0.16% (−66.24% to +304.01%). Maximum RSS was 2,703,360
+and 2,752,512 bytes. The machine was heavily loaded. Recheck buffer
+reuse, serialization and the three transitions across the ABI in the
+integrated profile. Keep shipping Rust.
+
+## Sign bundle
+
+[observed] On 3214567e, [32 comparisons](sign-comparison.json)
+of the original closure and K agreed on the command, ordered path
+arguments and reply. These include non-UTF-8 path components, spaces,
+arguments starting with a dash, signals, failed exits and launch
+errors. The recorder only constructs a Command. Skipping or replacing
+the request changed all 32 traces. Skipping or replacing the reply
+changed 28 errors each. The four original successes stayed successful.
+The shared sweep rejected 40 of 40 changes.
+
+[correctness] The first client sweep missed the packet length guard,
+its equality and an early update to a length field in private storage.
+A scalar check now covers both sides of the maximum. A short buffer
+check compares the unfilled length field. One early version read that
+field in a destination one byte too short to contain it. The unchanged
+copy failed. Guarding the test read fixed that case. The second sweep
+caught 39 of 40. The remaining change disabled the length check at
+the actual call. A native probe now supplies valid read-only anonymous
+loans of lengths 4,294,967,199, 4,294,967,200, 4,294,967,201 and
+4,294,967,295. Request zero does not read the loan. The four results
+distinguish the boundary without copying four GiB.
+
+[ergonomics] The caller keeps two path loans in native representation.
+Only their indices cross the boundary. The private status predicates
+dispatch typed completions. Inspect the two buffer conversions during
+the integrated performance pass.
+
+[performance] The [rerun](oracle/sign-timing.json) covers 18 balanced
+triples of 4,096 recorded callbacks each. Median Rust and adapter
+batches took 6.994 and 4.159 ms. The median of paired differences
+was +29.10% (95% bootstrap interval −54.02% to +56.73%). These
+statistics can have different signs on a loaded machine. The Rust
+control moved −2.60% (−59.51% to +47.84%). Peak RSS was 2,916,352
+and 3,014,656 bytes. This excludes process and signing time.
+The result cannot establish parity. Keep Rust.
+
+With the native boundary probe in the check, the final client sweep
+rejected 40 of 40 mutations. The shared sweep also rejected 40 of 40.
+The first joined check preceded the new length helper. The retained
+run covers the revised implementation and the Update 7 entry checks.

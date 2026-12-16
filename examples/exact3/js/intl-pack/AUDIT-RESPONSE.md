@@ -1,5 +1,17 @@
 # Packer audit response
 
+## Round 3
+
+**H1. Extension identities.** The bit mask for a folded ASCII singleton aliased each digit with a letter. Before editing K, 26 of 39 new vectors failed, including en-3-jM-s-h4 and the diagnostic for zh-9-2Qg-Y. The parser now maps digits to bits 0 through 9 and letters to 10 through 35. The K replay puts the old mask back as a negative control. The native harness checks both public pack functions on the reported tags byte for byte.
+
+**n2. Other extensions.** The portable replay also changes the malformed-part branch so it clears the pending singleton. The refusal cases require a valid part.
+
+**G2. Adapter controls.** Thirteen traces now include all ten former collisions. The driver alters a successful catalogue byte for each function and the rejection text supplied by K. It also checks that skipping each entry removes a call to K. This remains a sample of the adapter paths. The offline provider export remains partial.
+
+**BCP 47 grammar.** The extra million seeded cases start with every ordered pair of the 36 singletons. The rest compose languages, extended languages, scripts, regions, variants, extension sequences, transformed and Unicode fields, private use and malformed parts. The grammar generates inputs only. The pinned Rust implementation decides acceptance, order and error text. Both consumers share the seed. The old validator differed on 33,780 of these inputs in a direct parse comparison. The corrected validator agreed on all one million, with 404,783 accepted.
+
+The full check compares the base files with snapshot 007. The earlier sections below describe the preceding audit rounds.
+
 ## Round 2
 
 **G0. Other extensions.** The new Rust vectors were added before the parser change. Seven failed on all three K arms. The pinned ICU parser consumes an invalid part of two to eight bytes in an extension other than t, u or x. It still requires a valid part in that extension. The parser now skips exactly those malformed parts without clearing the pending flag. This covers invalid parts before and after a valid one, embedded NUL, multibyte text, singleton boundaries and trailing separators. The check compares both pack functions on the reported tags. The first million generated tags retain their original seed. A second million mix extension types, byte lengths and malformed text. Successful tags are also packed in batches.

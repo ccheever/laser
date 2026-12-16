@@ -10,3 +10,15 @@ motion.lsrk	7	>= -> >	At length ten an exact transition already returned true. E
 index.lsrk	73	at==CL_NONE or slots[at]==0 -> true	After a full-name miss this routes every short query through cl_params_resolve. For admitted bindings it returns the same status, ordinal, name flag and diagnostic, with a linear scan.
 columns.lsrk	64	n==CL_NONE -> false	Once n is CL_NONE all subsequent cl_put calls propagate it. A new tuple stops the scan and the final append still returns CL_NONE.
 literals.lsrk	41	>= -> >	At byte length four, start already equals four. Skipping whitespace from the end also returns four, producing the same empty range.
+probe.lsrk	22	<= -> <	An eleven-byte prefix without digits still fails the i==11 test.
+probe.lsrk	29	>= -> >	At the exact bound the digit loop breaks without advancing i. That digit is neither a dot nor the end and cannot mark a bucket.
+probe.lsrk	47	true -> false	The merged handle is present in either case. Probe cloning reads only that handle and generation, never the motion reuse bit.
+cache.lsrk	47	id==CL_NONE -> false	A successful publish just inserted this exact cache row in the same generation and set phase three. The lookup cannot miss.
+carried.lsrk	40	visit==CL_NONE -> false	The expanded visit has a valid root parent, one fixed generation and room for the bounded count of visits. A failed allocation is outside this input equivalence and is left guarded.
+class_sources.lsrk	36	id==CL_NONE -> false	An invalid raw attribute makes add fail. Its nonempty range enters the loop where cl_classes_attr rejects the missing ID. Empty valid declarations succeed with available memory.
+class_sources.lsrk	41	node==CL_NONE -> false	The class source admitted all handles as present. The ordinal stays inside the raw range in the same generation.
+class_sources.lsrk	44	checked==CL_NONE -> false	With space for the bounded raw visits the immediately preceding root insertion uses the same scope and generation and returns an existing ID.
+class_sources.lsrk	46	owner!=CL_NONE -> false	Line 33 already stored the unique owner. For an owned style the checked visit's scope equals this ID. For an unowned style neither program changes it.
+motion_job.lsrk	32	success -> true	The extra local row on refusal has no published handle. cl_params_present(false) still sends CL_NONE and the motion service cannot reuse it.
+motion_job.lsrk	57	found==CL_NONE -> false	The current occurrence was inserted under precisely this scope and generation and no operation removes rows.
+motion_job.lsrk	68	current==CL_NONE -> false	Generation and scope are valid and the parent is on the active chain. Tree length bounds the number of admitted records. With space for those records the insertion succeeds.

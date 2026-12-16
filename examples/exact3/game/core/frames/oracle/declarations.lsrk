@@ -1,3 +1,7 @@
+from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_new, gc_buffer_find
+from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_life
+from "equality.lsrk" import GcLookRule, gc_look_rule
+from "declaration.lsrk" import GcDeclaration, GcResolved, GcLookSlot, GcDeclProbe, gc_decl_new, gc_decl_probe, gc_decl_prepare, gc_decl_publish, gc_decl_clear
 from "declarations.lsrk" import gc_frames_index_init, gc_frames_index_size, GcFramesDeclaration, GcFramesIndex, gc_frames_declarations
 
 fn gc_frames_decl_rounds(seed: bool, trace: Slice[u8]) -> bool:
@@ -6,6 +10,13 @@ fn gc_frames_decl_rounds(seed: bool, trace: Slice[u8]) -> bool:
 	var rows: Arena[GcFramesDeclaration]=arena_new(0)
 	var input: Arena[GcFramesDeclaration]=arena_new(0)
 	var slots: Arena[u32]=arena_new(0)
+	var pool=gc_buffer_new(252)
+	var buffers: Arena[GcLookBuffer]=arena_new(0)
+	var table: Arena[GcLookSlot]=arena_new(0)
+	var pending: Arena[GcDeclaration]=arena_new(0)
+	var trash: Arena[u64]=arena_new(0)
+	var life=gc_box_life(0)
+	var rule=gc_look_rule(kind: 0, armed: false)
 	var pos: u32=0
 	for turn in 0..<5:
 		let n=as_u32(trace[pos])
@@ -24,6 +35,32 @@ fn gc_frames_decl_rounds(seed: bool, trace: Slice[u8]) -> bool:
 			let row=rows.at(i)
 			if row.key!=as_u32(trace[pos]) or row.value!=as_u32(trace[pos+1]): return false
 			pos+=2
+			let owner=as_u64(row.key)
+			if pending.len<=row.key:
+				let end=row.key+1
+				for k in pending.len..<end:
+					if not pending.push(gc_decl_new(owner: as_u64(k), look: 42)): return false
+			var item=pending.at(row.key)
+			let epoch=as_u64(turn)+1
+			if gc_decl_prepare(edit pool:, edit rows: buffers, edit slots: table, edit rule:, edit life:, edit decl: item, epoch:, value: as_u64(row.value))!=1: return false
+			pending[row.key]=item
+			var other=gc_decl_new(owner:, look: 42)
+			if gc_decl_prepare(edit pool:, edit rows: buffers, edit slots: table, edit rule:, edit life:, edit decl: other, epoch:, value: 99)!=3: return false
+			if other.prepared or other.value.token!=0: return false
+		for i in 0..<n:
+			var item=pending.at(i)
+			if not gc_decl_publish(edit slots: table, edit decl: item, serial: as_u64(turn)+1): return false
+			pending[i]=item
+		for i in 0..<n:
+			var item=pending.at(i)
+			if gc_decl_clear(edit pool:, edit rows: buffers, edit slots: table, edit life:, edit decl: item, edit trace: trash)!=1: return false
+			let check=gc_decl_probe(edit slots: table, decl: item)
+			if not check.retained or check.reads!=1: return false
+			let held=table.at(check.slot)
+			var want=as_u64(i)
+			if not seed: want+=10
+			if held.owner!=as_u64(i) or gc_buffer_find(edit rows: buffers, token: held.current.token).value!=want: return false
+			pending[i]=item
 	return pos==trace.len
 
 fn gc_frames_decl_work(n: u32, holds: bool) -> bool:

@@ -149,3 +149,48 @@ pub(crate) fn checked(
         }
     }
 }
+
+pub(crate) fn key_ranks(ids: &[String], last: bool) -> (usize, Vec<u32>) {
+    let mut order = vec![0; ids.len()];
+    let mut ranks = vec![0; ids.len()];
+    let count = xtc::xtc_catalog_keys(ids.concat().as_bytes(), last, &mut order, &mut ranks).unwrap();
+    assert_ne!(count, u32::MAX);
+    (count as usize, ranks)
+}
+
+pub(crate) fn verified(
+    pages: &[crate::catalog::CatalogPage],
+    root: u64,
+    head: u64,
+    hash: String,
+) -> VerifiedCatalog {
+    let mut rows = Vec::new();
+    let mut ends = Vec::new();
+    let mut older = Vec::new();
+    for page in pages {
+        rows.extend(&page.rows);
+        ends.push(rows.len().try_into().unwrap());
+        older.push(u8::from(page.prev_page_sha256.is_some()));
+    }
+    let seq: Vec<_> = rows.iter().map(|r| r.sequence).collect();
+    let mut order = vec![0; rows.len()];
+    let mut tmp = vec![0; rows.len()];
+    let first = &pages[0];
+    let mut meta = [root, head, first.issued_at, first.expires_at, 0, 0];
+    assert!(xtc::xtc_catalog_verified(
+        &older, &ends, &seq, &mut order, &mut tmp, &mut meta,
+    ).unwrap());
+    VerifiedCatalog {
+        domain: first.domain.clone(),
+        channel: first.channel.clone(),
+        target: first.target.clone(),
+        root_version: meta[0],
+        head_sequence: meta[1],
+        head_targets_sha256: hash,
+        issued_at: meta[2],
+        expires_at: meta[3],
+        pages_fetched: meta[4].try_into().unwrap(),
+        has_more_pages: meta[5] != 0,
+        releases: order.into_iter().map(|i| rows[i as usize].clone()).collect(),
+    }
+}

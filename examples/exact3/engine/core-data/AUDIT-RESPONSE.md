@@ -1,3 +1,26 @@
+# Third independent audit
+
+The reviewer found no wrong answers in 3,000,120 generated and 46 directed
+reader cases. The local clean build reproduced the two stale-tree failures,
+first at digest.lsrk and then at engine/core/types.lsrk. Both comparisons
+remain mandatory in the full checkout.
+
+| Finding | Change and check |
+|---|---|
+| F1 | Republished the seven byte-identical files under base/007 and regenerated the manifest. The gate verifies the pinned inventory and hashes and compares every file to the newest snapshot present, even when an older snapshot has been removed. |
+| F2 | Copied the 14 changed Plan files and Core types from the integration branch. The full checkout checks every vendored K file. None of those 15 changes alters the joined library. |
+| F3 | On Darwin, native test invocations use xcrun's clang with its SDK linker, including the sanitizer runtime. This avoids the lld 21 SDK stub error. The pilot, optimized and ASan/UBSan arms are all required. The audit machine and its sanitizer stall were unavailable for retesting. |
+| A, C, D | Reject a lone low surrogate and raw byte 31, accept the scalar before the surrogate range and raw space, and check both extremes of paired decoding and consumed lengths. |
+| B, F | Accept CR and 1.0, reject FF and 1. at the scanner and object boundary. |
+| E | Compare distinct deadlines and ties where the later operand wins on kind. |
+| G, H | Compare a full triple with one extra word and a full destination with one missing slot. Check refusal before writes. |
+
+The auditor could not execute A–H. In local focused replay before the new
+tests, C, F and G survived and the other five failed. All eight failed
+assertions with [the new tests](oracle/third.lsrk). They also run as
+permanent seeds in [the gate](oracle/mutations.tsv). Long common prefixes
+still make the object key check expensive. Keep Rust for shipping.
+
 # Core data response to the second independent audit
 
 The second audit examined f871cbfb9. The current coverage remains 14 partial

@@ -1,0 +1,89 @@
+from "api.lsrk" import KsShadowList, ks_shadow_new, ks_shadow_link, ks_shadow_find, ks_shadow_css, ks_shadow_reason
+
+fn ks_ct_shadow(kind: u32,s,t: Slice[u8],count: u32) -> bool:
+	var rows: FixedArray[u32,80]=fixed_new()
+	var dst: FixedArray[u8,160]=fixed_new()
+	let list=ks_shadow_link(kind:,text: s,edit rows: rows.as_mut_slice())
+	if list.status!=0 or list.count!=count: return false
+	if ks_shadow_find(list:,rows: rows.as_slice(),index: count)!=0xffffffff: return false
+	for i in 0..<count:
+		if ks_shadow_find(list:,rows: rows.as_slice(),index: i)!=10*i: return false
+	let need=ks_shadow_css(list:,rows: rows.as_slice(),text: s,edit dst: dst.as_mut_slice().take_mut(1))
+	if need!=as_u64(t.len): return false
+	return ks_shadow_css(list:,rows: rows.as_slice(),text: s,edit dst: dst.as_mut_slice())==need and dst.as_slice().eq_at(0,t)
+
+@export_abi
+pub fn test_shadow_rows() -> bool:
+	facets fuel
+	if not ks_ct_shadow(kind: 1,s: b"none",t: b"none",count: 0): return false
+	if not ks_ct_shadow(kind: 1,s: b"inset 0 2px red, #0000 2px 3px 4px -1px",t: b"inset 0px 2px 0px 0px #ff0000ff, 2px 3px 4px -1px #00000000",count: 2): return false
+	if not ks_ct_shadow(kind: 2,s: b"1px 0",t: b"1px 0px 0px currentcolor",count: 1): return false
+	return ks_ct_shadow(kind: 2,s: b"0 0 light-dark(red, blue)",t: b"0px 0px 0px light-dark(#ff0000ff, #0000ffff)",count: 1)
+
+@export_abi
+pub fn test_shadow_errors() -> bool:
+	var rows: FixedArray[u32,10]=fixed_new()
+	var text: FixedArray[u8,40]=fixed_new()
+	if ks_shadow_new(0).status!=19: return false
+	if ks_shadow_link(kind: 2,text: b"0 0,0 0",edit rows: rows.as_mut_slice()).status!=11: return false
+	if ks_shadow_link(kind: 1,text: b"0 0",edit rows: rows.as_mut_slice()).status!=10: return false
+	if ks_shadow_link(kind: 2,text: b"0 0 #bad!",edit rows: rows.as_mut_slice()).status!=7: return false
+	if ks_shadow_link(kind: 1,text: b"0 0 red, 0 0 red",edit rows: rows.as_mut_slice()).status!=21: return false
+	let bad=ks_shadow_link(kind: 1,text: b"0 0 -1px red",edit rows: rows.as_mut_slice())
+	let reason=b"a blur radius is never negative"
+	return bad.status==9 and ks_shadow_reason(code: bad.status,edit dst: text.as_mut_slice())==as_u64(reason.len) and text.as_slice().eq_at(0,reason)
+
+fn ks_ct_reason(code: u32,s: Slice[u8]) -> bool:
+	var text: FixedArray[u8,128]=fixed_new()
+	let n=ks_shadow_reason(code:,edit dst: text.as_mut_slice())
+	return n==as_u64(s.len) and text.as_slice().eq_at(0,s)
+
+@export_abi
+pub fn test_shadow_reason() -> bool:
+	if not ks_ct_reason(code: 3,s: b"at most 8 shadows in one box-shadow"): return false
+	if not ks_ct_reason(code: 4,s: b"`inset` once per shadow"): return false
+	if not ks_ct_reason(code: 5,s: b"the lengths are written together: <offset-x> <offset-y> [<blur> [<spread>]]"): return false
+	if not ks_ct_reason(code: 6,s: b"one colour, and lengths in px (unitless zero)"): return false
+	if not ks_ct_reason(code: 7,s: b"a word is neither a length in px (unitless zero) nor a colour"): return false
+	if not ks_ct_reason(code: 8,s: b"two to four lengths: <offset-x> <offset-y> [<blur> [<spread>]]"): return false
+	if not ks_ct_reason(code: 10,s: b"write the colour: CSS's default, currentcolor, is not one a shadow row holds"): return false
+	if not ks_ct_reason(code: 11,s: b"one shadow: CSS's comma-separated list is not implemented"): return false
+	if not ks_ct_reason(code: 12,s: b"a text shadow has no spread: <offset-x> <offset-y> [<blur>]"): return false
+	if not ks_ct_reason(code: 13,s: b"two or three lengths: <offset-x> <offset-y> [<blur>]"): return false
+	return ks_ct_reason(code: 0,s: b"")
+
+@export_abi
+pub fn test_shadow_storage() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,80]=fixed_new()
+	var dst: FixedArray[u8,20]=fixed_new()
+	let bad=ks_shadow_link(kind: 3,text: b"none",edit rows: rows.as_mut_slice())
+	if bad.status!=19 or bad.kind!=3 or bad.count!=0 or bad.at!=0: return false
+	let text=b"0 0 AccentColorText"
+	let list=ks_shadow_link(kind: 1,text:,edit rows: rows.as_mut_slice())
+	if list.status!=0 or list.count!=1 or list.kind!=1 or list.at!=0: return false
+	if rows[5]!=4 or rows[6]!=15 or rows[7]!=2: return false
+	if ks_shadow_find(list:,rows: rows.as_slice().take(9),index: 0)!=0xffffffff: return false
+	if ks_shadow_css(list: bad,rows: rows.as_slice(),text:,edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if ks_shadow_css(list:,rows: rows.as_slice().take(9),text:,edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if ks_shadow_css(list:,rows: rows.as_slice(),text: text.take(3),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if ks_shadow_css(list:,rows: rows.as_slice(),text: text.take(18),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if not ks_ct_shadow(kind: 1,s: text,t: b"0px 0px 0px 0px AccentColorText",count: 1): return false
+	if not ks_ct_shadow(kind: 2,s: b"0 0 color(display-p3 1 0 0)",t: b"0px 0px 0px color(display-p3 1 0 0)",count: 1): return false
+	let full=b"0 0 red,0 0 red,0 0 red,0 0 red,0 0 red,0 0 red,0 0 red,0 0 red"
+	let eight=ks_shadow_link(kind: 1,text: full,edit rows: rows.as_mut_slice())
+	if eight.status!=0 or eight.count!=8 or ks_shadow_find(list: eight,rows: rows.as_slice(),index: 7)!=70: return false
+	return ks_shadow_link(kind: 1,text: full,edit rows: rows.as_mut_slice().take_mut(79)).status==21
+
+@export_abi
+pub fn test_shadow_late_failure() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,20]=fixed_new()
+	var dst: FixedArray[u8,80]=fixed_new()
+	let text=b"0 0 red, 0 0 AccentColorText"
+	let list=ks_shadow_link(kind: 1,text:,edit rows: rows.as_mut_slice())
+	if list.status!=0 or list.count!=2: return false
+	let written=ks_shadow_css(list:,rows: rows.as_slice(),text:,edit dst: dst.as_mut_slice())
+	let css=b"0px 0px 0px 0px #ff0000ff, 0px 0px 0px 0px AccentColorText"
+	if written!=as_u64(css.len) or not dst.as_slice().eq_at(0,css): return false
+	return ks_shadow_css(list:,rows: rows.as_slice(),text: text.take(10),edit dst: dst.as_mut_slice())==0xffffffffffffffff

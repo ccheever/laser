@@ -1,0 +1,39 @@
+pub fn test_ce_routes_stack_selection() -> bool:
+	var names: FixedArray[u32,3]=fixed_new()
+	var counts: FixedArray[u32,3]=fixed_new()
+	var tabs: FixedArray[u32,3]=fixed_new()
+	var matches: FixedArray[u32,3]=fixed_new()
+	names[0]=4
+	names[1]=7
+	names[2]=7
+	counts[0]=3
+	counts[2]=8
+	tabs[0]=1
+	if ce_routes_selected_stack(active: 7, names: names.as_slice(), counts: counts.as_slice())!=0: return false
+	counts[1]=2
+	if ce_routes_selected_stack(active: 9, names: names.as_slice(), counts: counts.as_slice())!=0: return false
+	if ce_routes_selected_stack(active: 4, names: names.as_slice(), counts: counts.as_slice().take(2))!=0: return false
+	if ce_routes_selected_stack(active: 4, names: names.as_slice(), counts: counts.as_slice())!=4294967299: return false
+	if ce_routes_selected_stack(active: 7, names: names.as_slice(), counts: counts.as_slice())!=8589934594: return false
+	for i in 0..<5:
+		if i==1: tabs[1]=1
+		var n: u32=3
+		var c: u32=3
+		var m: u32=3
+		if i==2: n=2
+		if i==3: c=2
+		if i==4: m=2
+		let pair=ce_routes_orders(active: 7, routes: names.as_slice(), tabs: tabs.as_slice().take(n), names: names.as_slice(), counts: counts.as_slice().take(c), edit matches: matches.as_mut_slice().take_mut(m))
+		if i==1 and pair!=12884901893: return false
+		if i!=1 and pair!=0: return false
+		if matches[0]!=0 or matches[1]!=1 or matches[2]!=1: return false
+	return true
+
+pub fn test_ce_routes_number_priority() -> bool:
+	for i in 0..<4:
+		let value=ce_routes_dialog_number(held: i>=2, assigned: i%2==1, staged: 0, current: 13)
+		if i==0 and value!=0: return false
+		if i==1 and value!=274877906957: return false
+		if i>=2 and value!=274877906944: return false
+	if ce_routes_dialog_number(held: true, assigned: true, staged: 19, current: 2)!=274877906963: return false
+	return ce_routes_back_label(handle: 7, bytes: 0)==0 and ce_routes_back_label(handle: 7, bytes: 1)==7

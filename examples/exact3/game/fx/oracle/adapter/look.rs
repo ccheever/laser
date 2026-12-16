@@ -39,9 +39,7 @@ impl Generation {
         }
     }
     pub fn deadline(&self, table: &Table) -> Result<Tick, Refusal> {
-        Ok(Tick(
-            abi::fx_deadline(&generation(self, None), table.effect(self.effect)?.longest).unwrap(),
-        ))
+        table.generation_deadline(&generation(self, None))
     }
 }
 /// One emitter and at most one complete earlier generation. No particle is simulation state.

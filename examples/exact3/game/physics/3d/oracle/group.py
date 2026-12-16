@@ -108,6 +108,9 @@ def sample(adapter=None,skip=False):
         lane.write_text(lane.read_text().replace("#[cfg(any(test, physics_lanes_check))]","")+"\n"+(harness/"inspect.rs").read_text())
         with (src/"solver/lanes/check.rs").open("a") as f:
             f.write("\n"+(harness/"shadow.rs").read_text())
+    if name=="broad":
+        phase=src/"broadphase.rs"
+        phase.write_text(phase.read_text().replace("    fn read(", "    pub(super) fn read(",1))
     cmd=rust(True)
     if adapter: cmd+=["-Ldependency=.","--extern","group_bridge=libgroup_bridge.rlib"]
     run("env","CARGO_PKG_NAME=exact-game-physics-3d",*cmd,"-Copt-level=0","-Cdebug-assertions=no","--crate-name=observed","--crate-type=rlib",src/"lib.rs","-o","libobserved.rlib")

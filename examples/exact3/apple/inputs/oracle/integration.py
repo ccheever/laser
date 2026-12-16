@@ -189,7 +189,7 @@ def integrated(run,tree,root):
     seen=set().union(*(set(names) for group in [*hits.values(),identity['calls']]
                        for names in group.values()))
     entries={p.name:sorted(re.findall(r'^pub fn (ai_\w+)',p.read_text(),re.M))
-             for p in sorted(Path('.').glob('*.lsrk'))}
+             for p in sorted([*Path('.').glob('*.lsrk'),*Path('state').glob('*.lsrk')])}
     observed={name:sorted(seen.intersection(names)) for name,names in entries.items()}
     outside={name:sorted(set(names)-seen) for name,names in entries.items()}
     for file in ['worker_commands.lsrk','worker_haptics.lsrk','worker_lock.lsrk']:
