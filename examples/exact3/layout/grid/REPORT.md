@@ -95,6 +95,26 @@ It stops at the initialize action. The full provider still needs the
 caller's actual storage for the resulting work. The integrated
 grid and block runs use the typed Rust job carrier.
 
+## Compile-only build
+
+The [build capture](oracle/build.json) records exactly two calls to
+Laser. Both compile the same production K source with Lean. A clean
+local clone of port/exact3 at aa4e82d684, fast-forwarded locally to
+a294c7b232, ran `./check.sh build` in 10 seconds. Cargo, rustc and
+Node were unavailable and the Rust tree was absent. A cold run of
+the driver took 12 seconds. The shared integration ref remains under
+the coordinator's control.
+
+The native archive and wasm32 module expose the same 210 functions.
+Each target reported 4,107 approved and 2,200 residual sites across
+the join including seven owners. The first Wasm build failed at
+gd_baseline_store because an arena cannot cross that ABI. The join
+keeps both arena operations internal. A later attempt still invoked
+rustc from the native binding generator and failed when it was
+blocked. The [current recipe](PLAN.md) leaves session binding generation,
+job tests and record round trips in the full check. The [study](research.md)
+records 16 negative controls and the two compiler diagnostics.
+
 ## Verification
 
 The earlier combined check ran from a clean archive of
@@ -111,7 +131,8 @@ hashes, geometry capture and name stress data matched the committed
 capture. Only the placement fixture duration and temporary command
 paths changed. The archive and the source checkout each kept all 466
 group files unchanged. The additional job checks landed during this
-run. They passed separately and in the updated Rust-free build.
+run. They passed separately and in the earlier build mode, which
+needed no Rust checkout but still checked generated bindings with rustc.
 
 The [committed combined run](evidence.json) used an archive of d95723054c
 with the lead's fixed result checks staged before commit 733998ebfe.
@@ -153,7 +174,7 @@ the run stops before sweeping unchanged files. The provider needs
 matching evidence or the coordinated freeze. All 585 faults map to
 68 files. The highest count on one file was 27. The eight driver
 tests passed. Five sets of unchanged witnesses passed the new native
-probe. These tests added no refusal claims. The Rust-free build on
+probe. These tests added no refusal claims. The old build mode on
 c13671638f passed with the same 30 imports and 16 job cases.
 
 The repeat from a clean archive of 3ac7c20ba1 passed in about

@@ -927,3 +927,17 @@ The old sample recipe requests 100,000 edits and four workers. Use the
 limits above and select a saved axis or fraction case for the fast
 command. In a combined run the lead gives the disposable sizing runner
 one fault worker so the two group workers stay within the budget.
+
+## Combined production build after aa4e82d684
+
+### All groups
+
+The root `./check.sh build` compiles one production source for native
+and wasm32. Keep group functions in SOURCES and standalone sessions
+in owner.lsrk. The lead adds the owner declarations after resolving
+dependencies and checks that all production files occur once.
+The full `./check.sh` still builds session bindings and runs the
+unchanged record, job, provider and stock checks. The compile-only
+path cannot use `--owner` because Laser invokes rustc to validate
+the binding. Keep the two baseline arena operations public in their
+source. Only the combined build makes them private for Wasm.

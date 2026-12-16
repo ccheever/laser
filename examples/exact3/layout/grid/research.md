@@ -2367,3 +2367,51 @@ drivers produced identical hashes for 287 provider source and runner
 files and the same named-line results. This comparison used the
 combined check's ordinary path. It did not exercise a new fixed pass
 or the coordinator's full freeze.
+
+## Whole production build on aa4e82d684
+
+[observed] The earlier build compiled the joined native library,
+then tested record imports and the job loan examples. The Wasm
+commands covered those examples. They never compiled the whole
+production source for that target. The first full Wasm attempt
+stopped at gd_baseline_store with `Wasm Arena, Pool and Handle
+values must stay inside a call`. Removing public visibility on that
+operation and gd_baseline_find in scratch fixed the boundary. The
+group files and the importable declarations remain unchanged.
+
+[observed] The first candidate also called the native owner builder.
+Denying access to rustc exposed `native K build: Rust binding failed
+to compile:`. The compiler checks generated Rust binding metadata
+before it publishes a session. Its owner mode also rejected a
+wasm32 target. The ordinary source build accepts all seven owner
+declarations in a single module. Native binding generation now
+belongs to the comparison path. The lane's BLOCKERS.md includes
+both short reproductions.
+
+[observed] The [build capture](oracle/build.json) identifies one
+12,735-line K source with 77 production files, the shared declarations
+and the required vendor code. All 49 owner methods enter the same
+join. Native and Wasm each reported 4,107 approvals out of 6,307
+sites. The earlier 3,970 out of 6,110 describes the core without
+the seven owners. Runtime checks remain on the residual sites.
+Inspecting the artifacts separately with nm and WebAssembly.Module
+found the same 210 function names, including all 205 explicit ABI
+exports. The Wasm binary had no imports. This does not expose a
+persistent owner session to a Wasm host.
+
+[observed] A clean local clone of port/exact3 at aa4e82d684 was
+fast-forwarded locally to the candidate. The checkout remained clean.
+With Cargo, rustc and Node unavailable and no Rust tree, the shell
+entry completed in 10 seconds on d229550d73 and again in 10 seconds
+on a294c7b232. An independent run of the Python build driver with
+empty target and compiler caches took 12 seconds. The joined source
+and Wasm bytes matched. These are individual wall times on the shared
+machine. They measure the compile command only.
+
+[observed] In scratch, simulated tool failures, negative JSON status,
+missing Lean verification, invalid site totals, absent files and
+bad headers each stopped both targets. The Wasm branch also rejected
+a different target and an incorrect byte count. The driver wrote no
+success report in any of the 14 cases. Two further controls caught
+a missing frame source and a duplicated names source. The ordinary
+combined path still runs the 30 record checks and 16 layout job cases.

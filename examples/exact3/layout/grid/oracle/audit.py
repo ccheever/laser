@@ -390,6 +390,24 @@ def supplemental(data):
             assert failures == 0
 
 
+def build_checks(landed, names, data):
+    capture = json.loads(Path('oracle/build.json').read_text())
+    for pin in ('compiler', 'base'):
+        assert capture[pin] == data[pin], pin
+    commands = [
+        '$LASER build $WORK/grid.lsrk --release --lean --json --static-lib $WORK/libgrid.a',
+        '$LASER build $WORK/grid.lsrk --release --lean --json --target=wasm32 -o $WORK/grid.wasm',
+    ]
+    assert capture['commands'] == commands and capture['rung3'] is None
+    text, owners = groups.target_source(landed, names)
+    measured = capture['build_targets']
+    assert measured['sha256'] == digest(text) and measured['owners'] == owners
+    for target in ('native', 'wasm32'):
+        report = measured[target]
+        assert report['bytes'] > 8 and report['approved'] > 0 and report['residual'] >= 0
+    print('Joined native and wasm32 builds with Lean, owners', len(owners))
+
+
 def validate(rust, names, base):
     landed = groups.inventory(rust)
     data = json.loads(Path('evidence.json').read_text())
@@ -398,6 +416,7 @@ def validate(rust, names, base):
     fixed.verify(data)
     fresh = sweep.verify()
     assert data['base'] == base
+    build_checks(landed, names, data)
     assert data['schema']['sha256'] == hashlib.sha256(groups.schema.read_bytes()).hexdigest()
     assert data['groups'] == {p.name: 0 for p in landed}
     assert data['joined']['sources'] == list(map(str, groups.sources(landed)))

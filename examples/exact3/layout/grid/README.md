@@ -51,8 +51,10 @@ internal Rust glue. The [report](REPORT.md) summarizes the latest run.
 
 ## Reproduce
 
-From this directory set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
-`CARGO_TARGET_DIR` and `RUST_TREE` to the tool and absolute tree paths.
+For `./check.sh build` set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`
+and `CARGO_TARGET_DIR`. The last directory holds the build output.
+For the comparison commands also set `RUST_TREE` to the absolute Rust
+checkout path.
 The lane environment supplies defaults. GRID_CHECK_JOBS defaults to
 one. Use two to run independent group replays concurrently after the
 ordered build. The combined check runs group scripts in scratch.
@@ -63,8 +65,16 @@ standalone group commands below. For an in-progress compiler
 rollout whose K_PIN is stale, set GRID_COMPILER_COMMIT to the full
 revision resolved by git rev-parse for the deployed compiler. Use the compiler and Exact3
 revisions in [evidence.json](evidence.json). The Rust tree selects its
-own toolchain. The checks need Python 3, Node, Clang, ar, nm and an
-offline Cargo cache.
+own toolchain. The build uses Python 3, the pinned Laser and Lean tools and the
+native and Wasm toolchains. The full check also uses Node, nm, Rust
+and an offline Cargo cache.
+
+The [compile-only capture](oracle/build.json) lists both compiler
+commands. They consume the same grid.lsrk and write libgrid.a and
+grid.wasm under the printed scratch directory. Its build.json records
+the source hash, owners and Lean counts. The join includes the seven
+owner declarations. Host session bindings need rustc, so the full
+check generates them when building the Rust overlay.
 
 The [base check](oracle/base_snapshot.py) verifies all three files in
 `vendor/base/007` against the published SHA-256 values. In a full checkout
@@ -74,10 +84,10 @@ tree. The names unit uses the same UTF-8 and integer functions in both.
 
 | Command | Work |
 |---|---|
-| `./check.sh build` | Build the native library with Lean, round-trip the shared records on native and Wasm and build the joined archive with vendored layout API and units. No Rust checkout required. |
-| `./check.sh` | Run the production join and each landed group, harvest, replay, test allocation and ownership failures, verify fixed fault evidence, run Wasm identifiers and exercise the original grid and block tests in a disposable overlay. Write evidence.json. |
+| `./check.sh build` | Compile all grid production K together for native and wasm32 with Lean. No tests or Rust compilation. |
+| `./check.sh` | Build both targets, round-trip all 30 records and run the layout job tests and each landed group. Harvest, replay, test allocation and ownership failures, verify fixed fault evidence, run Wasm identifiers and exercise the original grid and block tests in a disposable overlay. Write evidence.json. |
 | `./check.sh seams` | Build the joined archive, run the shared native and Wasm tests, compare each new interface with Rust, exercise skipped calls and wrong answers, then run the grid and block suites. Write seams.json under the printed scratch path. |
-| `./check.sh job-loans` | Run the [six layout API modules](NEEDS.md) against grid's frozen types, with 14 supplied tests, the grid selector, the frame stack and eight negative controls. Write [the capture](oracle/job-loans.json). This also runs in the combined check and the Rust-free build. |
+| `./check.sh job-loans` | Run the [six layout API modules](NEEDS.md) against grid's frozen types, with 14 supplied tests, the grid selector, the frame stack and eight negative controls. Write [the capture](oracle/job-loans.json). This also runs in the full combined check. |
 | `./check.sh name-controls` | Discover the public functions in the named-lines adapter, check their replies and observable writes, then rebuild one at a time to return the Rust answer after calling the adapter. Record [each rejection](oracle/name-controls.json). |
 | `./check.sh arithmetic` | Compare the published tracks and sizing adapters and two scratch variants against Rust with overflow checks and debug assertions set independently. Writes [the results](oracle/arithmetic.json) before exiting 1 on published differences. |
 | `./check.sh audit` | Compare recorded evidence, source hashes, fixed assignments, toolchain revisions, coverage paths and sampled mutations with the checkout. Check the active pins against the root and separate comparison results. Print the recorded arithmetic differences separately. |
@@ -203,7 +213,7 @@ seven lines of C and the owner probes add 30. No scaffolding counts as ported co
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 1353 | 3794 | 271 | 41 | 335 |
+| oracle | 1353 | 3882 | 271 | 41 | 335 |
 | geometry/oracle | 1911 | 582 | 783 | 71 | 1295 |
 | tracks/oracle | 1330 | 679 | 543 | 15 | 455 |
 | place/oracle | 2193 | 866 | 394 | 59 | 470 |
