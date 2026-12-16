@@ -746,3 +746,18 @@ dialog owner after advancing the snapshot.
 Hold the queue with DialogHostState in lib.rs. Keep imperative
 close suppression independent of queue storage. Multiple
 commands for a target must survive until the flush.
+
+## JNI measurer lifetime
+
+### JNI
+
+Import `shared/measurer_api.lsrk`. In jni.rs use `ah_jm_admit` for the
+VM status and handle check. In jni/window.rs keep the measurer global
+reference alive for the lifetime selected by `ah_jm_begin` and
+`ah_jm_complete`. The VM performs exactly the requested table calls.
+
+### Text
+
+The host invokes the transfer in jni_measure.rs with the existing run
+loan. Supply run presence independently of whether inline text is
+compiled in.

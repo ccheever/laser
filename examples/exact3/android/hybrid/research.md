@@ -1355,3 +1355,17 @@ targets and 91 growth requests. The dialog adapter passed 51
 tests with one ignored and rejected skipping each of the
 three queue operations. Scene and engine actions remain loans.
 The wasm32 mutation sweep refused 86 of 87 edits.
+
+## Isolated trial for measurer — JNI measurer lifetime
+
+The bridge now asks K for both setup and cleanup, including failed
+method lookup and inline transfer. The host still passes actual VM
+objects. The fixture initially returned the integer from event(900)
+where Rust expected unit (E0308). Discarding that result fixed the
+fixture. The original host passed 59 tests with three ignored. Its 87
+vectors include one new UTF conversion.
+
+The jni adapter passed 58 tests with 3 ignored. It rejected bypasses of
+`ah_jm_admit`, `ah_jm_begin`, `ah_jm_complete`. All 3 K tests passed on
+three arms and wasm32. A million native comparisons covered 24,913
+successful creations, 25,179 failures and 200,600 cleanup actions.

@@ -415,3 +415,14 @@ Defer returns zero or a required word count. View returns the
 used word count. Detach returns that same count and clears the
 queue before any delivery. All ones indicates invalid input.
 Keep the detached words alive until all callbacks return.
+
+## JNI measurer lifetime
+
+[shared/measurer.lsrk](shared/measurer.lsrk) defines `AhMeasurer(op:
+u32, inline_runs: bool)`. Its operations are `ah_measurer_create`,
+`ah_measurer_find`, `ah_measurer_reply`.
+
+[shared/measurer_api.lsrk](shared/measurer_api.lsrk) exposes
+`ah_jm_begin`, `ah_jm_complete`, `ah_jm_admit`. Mode 1 constructs the
+bridge, mode 2 releases it and mode 3 transfers a measurement. Keep the
+inline flag unchanged across replies. Operation zero ends the request.
