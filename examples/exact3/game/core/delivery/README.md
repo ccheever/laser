@@ -13,9 +13,9 @@ Append the files in [join](join) once, in order.
 | chance::CHANCE_ID, RollKey::words (Entity, u64, &str, custom), roll | GC_CHANCE_ID, GcRollKey, gc_roll_key_words_entity, gc_roll_key_words_u64, gc_roll_key_words_str, gc_roll_key_words, gc_roll | Pure address fold. World lends seed and tick. |
 | save::lz::MIN_BYTES, compress, decompress | GC_LZ_MIN_BYTES, gc_lz_compress, gc_lz_decompress, gc_delivery_loan | K caps the first decode loan at 1 MiB and validates before authorizing a larger retry. |
 | tests/roll_at Garden, Drawn, drawn and both laws | base/roll_at.lsrk | Garden owns draw rows until comparison. |
-| Message { tick, topic, payload }, Message::value | GcMessage, gc_message_value, gc_message_read | Outbox stores canonical bytes. The caller supplies a declaration or requests fields while decoding. |
+| Message { tick, topic, payload }, Message::value | GcMessage, gc_registered_write, gc_registered_read, gc_message_value, gc_message_read | Outbox stores canonical bytes. The caller supplies a declaration or requests fields while decoding. |
 | CueKind { id, name }, CueKind::named | GcCueKind, gc_cue_kind_named | The list retains name bytes. K admits UTF-8 and computes FNV-1a. |
-| CueKey { tick, kind, source, n }, Cue { key, payload }, Cue::value | GcCueKey, GcCue, gc_cue_value, gc_cue_read | Outbox assigns a per-tick, kind and optional entity ordinal. Payload lives with its key. |
+| CueKey { tick, kind, source, n }, Cue { key, payload }, Cue::value | GcCueKey, GcCue, gc_registered_write, gc_registered_read, gc_cue_value, gc_cue_read | Outbox assigns a per-tick, kind and optional entity ordinal. Payload lives with its key. |
 | Outbound::{Message,Cue,Replayed}, Policy::{Live,Staged,Replay} | GcOutbound, GcEmission, GcPolicy | History chooses policy and confirmation. The recipient owns transferred rows. |
 | Delivery::new, lifetime, through | GcDelivery, gc_delivery_new | Host holds the cursor. History issues lifetime stamps. |
 | Outbox::{default,message,cue,take,discard}, messages, cues, digest | GcPending, GcOutbox, gc_outbox_new, gc_outbox_message, gc_outbox_cue, gc_outbox_take, gc_outbox_discard | Session owns two pending streams and one independent rolling digest. |
@@ -61,7 +61,7 @@ Checkpoints retain both streams and the digest.
 The scratch adapter supplies temporary buffers for snapshot, equality,
 policy, loading and handoff. It copies the live prefixes for these
 operations. The surrounding simulation and public Rust types stay in
-the host. Rust calls T::decode with a reader
+the host. For open decoders Rust calls T::decode with a reader
 that gets its scalar bits, ranges, progress and errors from K. Rust
 chooses the field sequence and constructs the concrete T. K decodes
 list headers and projects admitted rows through gc_delivery_row. Rust
@@ -166,6 +166,10 @@ by path. All scratch trees are created under CARGO_TARGET_DIR.
   The large vectors are rebuilt from the pin and identified by SHA-256.
 * `./check.sh bench` prints seven optimized pairs and a second Rust
   sample per pair. The runner records peak RSS from wait4 in KiB.
+* `bash oracle/record_bench.sh "$out"` takes a fresh output directory
+  from `./check.sh build` and compares public Message and Cue round
+  trips with and without the integrated adapter. See the [raw
+  pairs](oracle/record-bench.csv) and [assessment](research.md).
 * `bash oracle/sweep.sh "$CARGO_TARGET_DIR/sweep"` runs kmutate with
   its default 40-fault budget per implementation. It uses Lean Wasm
   for the portable tests and laser test for the Garden Arena.
@@ -194,6 +198,6 @@ feature settings. No tests or reference files are edited.
 
 The group has 1,074 lines of production K, including the native owner,
 registered entry and two record projections. This excludes vendored sources and the
-lead base. The oracle has 3,105 lines outside the 1,419-line adapter.
+lead base. The oracle has 3,105 lines outside the 1,420-line adapter.
 check.sh adds 74. These counts exclude generated bindings, CSV and JSON
 data and scratch copies. No scaffolding earns coverage.

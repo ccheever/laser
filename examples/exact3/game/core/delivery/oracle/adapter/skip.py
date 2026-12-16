@@ -133,7 +133,8 @@ def substitutions(out, binary):
     for name, _, _ in registered_faults():
         p = subprocess.run([binary], env=dict(os.environ, GC_SKIP='replace_' + name),
                            capture_output=True, text=True, timeout=45)
-        if not p.returncode or 'replaced ' + name not in p.stderr.splitlines() or 'panicked at' not in p.stderr:
+        if (not p.returncode or 'replaced ' + name not in p.stderr.splitlines()
+                or 'assertion `left == right` failed' not in p.stderr):
             raise SystemExit(f'{name}: substituted answer escaped or unrelated failure {p.stderr}')
         results.append(name)
     (out / 'substitutions.json').write_text(json.dumps(results))
