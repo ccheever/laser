@@ -107,3 +107,29 @@ The extra query corpus covers the other three and two overlapping
 cases. The session gate and image paint projection are other groups'
 K providers. The complete system still uses the original Rust front
 end, engine and surrounding adapters.
+
+## Joined release
+
+A separate integration run used the lead's harness with all 14 groups.
+Its [receipt](oracle/joined.json) records the inputs, group order, build
+counts and cargo commands. The lead's standard check runs this stage.
+To reproduce just the integration experiment from the hybrid directory
+with the same lane environment and RUST_TREE set, use the following
+driver. It leaves sibling evidence untouched.
+
+```bash
+export TMPDIR="$CARGO_TARGET_DIR/android_hybrid"
+export PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_TEST_DEBUG=0
+mkdir -p "$TMPDIR"
+PYTHONPATH="$PWD/oracle" python3 - <<'PY'
+import check as c
+import integration
+tree = c.workspace()
+paths = c.modules()
+print(c.run(["cargo", "tree", "--offline", "--locked", "--workspace",
+             "-i", "exact-android", "--depth", "1"], tree))
+print(len(paths), c.build())
+print(integration.integration(c.ROOT, c.WORK, c.FLAGS, c.FEATURES, c.LOG))
+c.release_workspace()
+PY
+```

@@ -49,6 +49,16 @@ toolchain, commands, results, flags and per-case calls.
 * Repository checks passed the budget checks, all 22 caps tests,
   issue formatting and the LLP reference and metadata scan.
 
+## Additional integration check
+
+The [lead harness receipt](oracle/joined.json) covers the 149-input
+release with all 14 landed groups. On native and Wasm it approved
+4,049 sites and kept 3,113 residual checks. The unmodified suite
+passed 178 tests with 12 ignored. The lead also refused 15 fields
+and navigation bypasses and passed 12 predictive-back tests with
+one ignored in the back-to-first-tab configuration. These counts
+are separate from the media bypasses and give no dependent credit.
+
 ## Performance
 
 For 100,000 owned EXVC decodes the Rust median was 10.413 ms, the
