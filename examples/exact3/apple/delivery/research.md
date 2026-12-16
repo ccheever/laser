@@ -6,7 +6,7 @@ The portable replay compares byte diagnostics from stock calls and private state
 
 The benchmark measures 20,000 valid lower-case digest checks including UTF-8 validation and output, with two optimized Rust runs around a K adapter run in rotating order. Require the entire observed paired ratio range below one for further adoption work. Both sides use a 32-byte output. The K entry takes a second 32-byte scratch loan. No heap allocation is required for the digest. The integrated workload remains untimed. See evidence.json for raw times and dispersion. The additional ABI and validation costs merit separate profiling. No language change is proposed.
 
-ad_file_error computes the diagnostic length before any write. The probe compares the OS error bytes returned by the stock host for absent, Unicode and embedded-NUL paths. The K test covers an exactly sized output and a one-byte shortage. The driver still owns the allocation. The port uses unchanged delivery/host and delivery/wire plus base 006 radix and text. No local substitute for signed store operations was added.
+ad_file_error computes the diagnostic length before any write. The probe compares the OS error bytes returned by the stock host for absent, Unicode and embedded-NUL paths. The K test covers an exactly sized output and a one-byte shortage. The driver still owns the allocation. The port uses unchanged delivery/host and delivery/wire plus base 007 radix and text. No local substitute for signed store operations was added.
 
 The mixed host now records completed K calls. The macOS Swift coverage is conditional and the evidence identifies each target-specific test. See [the audit response](AUDIT-RESPONSE.md) for the controls.
 
@@ -20,6 +20,6 @@ AdPublication is a K record with a generated Rust layout. K updates both visible
 
 ## Measured baseline
 
-With Laser 3214567e on macOS arm64, 51 cases passed per execution on O3, sanitizer, Pilot and Wasm. In 15 paired samples the median K/Rust ratio was 3.15, ranging from 0.90 to 5.11. The Rust repeat divided by the first Rust sample ranged from 0.17 to 1.47. These are observed extrema on a shared machine. Parity remains unproven. Keep shipping Rust.
+With Laser 3214567e on macOS arm64, 51 cases passed per execution on O3, sanitizer, Pilot and Wasm. In 15 paired samples the median K/Rust ratio was 1.92, ranging from 0.18 to 27.29. The Rust repeat divided by the first Rust sample ranged from 0.52 to 9.47. These are observed extrema on a shared machine. Parity remains unproven. Keep shipping Rust.
 
-Peak test process RSS in MiB was 181.56 stock and 182.34 mixed for delivery including Swift. This includes fixtures and linked code. Mixed binaries include observation code. Integrated latency and marginal allocation costs remain unmeasured.
+Peak test process RSS in MiB was 182.48 stock and 182.77 mixed for delivery including Swift. This includes fixtures and linked code. Mixed binaries include observation code. Integrated latency and marginal allocation costs remain unmeasured.

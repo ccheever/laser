@@ -240,7 +240,7 @@
     "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "vendor/delivery/host.lsrk": "6d2623a34b2fb5bb987f89bcecc5f0175965f730e062ebd58ad934f3d1d17aaa",
-    "vendor/delivery/wire.lsrk": "c1130a716934d2da862d9cf1e2e5c642d7d6070e3544960a224a5f22229b39b3",
+    "vendor/delivery/wire.lsrk": "6fbe4a213108cf6a8616535cff2d584da6b1bf53c4413e75565d285f56d4f437",
     "file.lsrk": "389e7862b3e82a96dd2eed6e0f3a4ea75297a04a7a069025c13c0eb93cd2d6d3",
     "host.lsrk": "da40ad3a4d68b52242905bb45f479cd4fdfeaed795cd0c44af26d722ada98162",
     "publication.lsrk": "9d9b743c83c79bc2296295375eea49cabe0a5aee4666fde6e685a82e703c9fe8"
@@ -248,10 +248,10 @@
   "base": "007",
   "vectors": 42,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "lean": "133/237 CheckIr sites approved by Lean, 104 residual",
+  "lean": "135/251 CheckIr sites approved by Lean, 116 residual",
   "wasm": {
     "tests": 51,
-    "lean": "231/337"
+    "lean": "233/351"
   },
   "laser_test": {
     "ok": true,
@@ -265,7 +265,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 1952.397,
+    "elapsed_ms": 3772.724,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -492,12 +492,12 @@
     },
     {
       "binary": "delivery_host-8c0c60a501f544ea",
-      "peak_rss_bytes": 190382080,
+      "peak_rss_bytes": 191348736,
       "ignored": 0
     },
     {
       "binary": "mixed_test",
-      "peak_rss_bytes": 191201280,
+      "peak_rss_bytes": 191643648,
       "ignored": 0
     }
   ],
@@ -517,85 +517,85 @@
     ],
     "pairs": [
       [
-        1207292,
-        4157625,
-        1420584
+        4168000,
+        4115166,
+        2168291
       ],
       [
-        1205458,
-        6165875,
-        1221833
+        2168958,
+        59198708,
+        2163125
       ],
       [
-        1200166,
-        5876583,
-        1200334
+        2174083,
+        4105709,
+        2168500
       ],
       [
-        2168875,
-        5527833,
-        1209458
+        2028791,
+        4125042,
+        1203291
       ],
       [
-        1196625,
-        4170417,
-        1198416
+        23362750,
+        4119625,
+        24839833
       ],
       [
-        1680209,
-        5285416,
-        1196209
+        2172042,
+        4177917,
+        20575250
       ],
       [
-        2169042,
-        4566291,
-        1209542
+        2170416,
+        4111125,
+        2171875
       ],
       [
-        3785250,
-        4135292,
-        1208791
+        2171833,
+        4116584,
+        2171375
       ],
       [
-        2172250,
-        4112333,
-        2171542
+        2928125,
+        5362292,
+        2171666
       ],
       [
-        7078792,
-        6761500,
-        1207583
+        2172834,
+        6583500,
+        2171750
       ],
       [
-        2168750,
-        10928959,
-        2168375
+        1204583,
+        12523083,
+        1209583
       ],
       [
-        1215917,
-        4256833,
-        1791542
+        1198750,
+        5867084,
+        1204667
       ],
       [
-        1211541,
-        4806083,
-        1213833
+        2171208,
+        4107375,
+        2171250
       ],
       [
-        4575500,
-        4132333,
-        1209625
+        2075459,
+        4115375,
+        2171916
       ],
       [
-        2145000,
-        4214875,
-        3047625
+        1207958,
+        4194375,
+        1206250
       ]
     ],
-    "median_ratio": 3.1456896136135444,
+    "median_ratio": 1.923497335686879,
     "range": [
-      0.9031434815867119,
-      5.114964602665543
+      0.17633305154572984,
+      27.29361656611147
     ]
   },
   "skips_refused": [
@@ -713,6 +713,6 @@
     "vendor/base/radix.lsrk": 58,
     "vendor/base/text.lsrk": 229,
     "vendor/delivery/host.lsrk": 139,
-    "vendor/delivery/wire.lsrk": 51
+    "vendor/delivery/wire.lsrk": 63
   }
 }
