@@ -694,3 +694,70 @@ oracle/groups.py at evidence.read_bytes(). Please run the parity
 and mutation stages and generate the report there with both pins,
 including the parity.log and seed.log consumed by oracle/evidence.py.
 No earlier report is copied into the check.
+
+## All sixteen manifests at aa4e82d684
+
+The earlier decisions for members, walk, expr, decl, view and steps
+still apply. No path moves. Only normalize advances to done.
+
+### normalize
+
+The earlier evidence request is resolved in the merged check script.
+Keep the separate raw entry and the once-only cs_normalize_merged
+call. Keep cs_norm_splits as the sole route split operation.
+
+### inline
+
+Approved. Use the root oracle/join.py with tree and inline in the group
+list. It now appends the expansion shapes to the tree tables during
+assembly. Use cs_tree_put for types 115 through 119 in shared.lsrk
+order. Owner tags 0 and 1 are empty. Tag 2 carries a u32 and a u8.
+A present Instance.parent uses type 199. The early set holds type 180
+rows. Use 203 for (String, Vec<Instance>), 204 for (String, row 205),
+205 for (Expr, Owner), 206 for (String, row 207) and 207 for
+(Owner, u32). Keep the existing type 176 for region entries.
+Build children first. Use shared/document.lsrk to read the same rows
+by cs_ast_child and cs_ast_field. This replaces private expansion
+payload copies. Share cs_norm_splits with normalize.
+
+### tree
+
+Keep tree/schema.lsrk as the AST prefix. ID 202 remains absent.
+The shared extension lives in shared/expansion_schema.py and is
+checked against the published K document reader. No tree edits
+are needed. The standalone tree boundary case still applies.
+
+### scope
+
+Keep the motion subset in slots.lsrk. Publish appended text ranges
+with kind zero for clock, rescope and screen generation.
+
+### substitute
+
+Keep the manifest and existing field shapes. The aggregate resolves
+claims by path and preserves the brief's per-file counts.
+
+### format
+
+Keep parser replies as caller loans. For supported raw and normalized
+files use cs_source_read and cs_source_normalize from shared/source.lsrk.
+Keep explicit refusal for unsupported productions. No schema change.
+
+### migrate
+
+Keep cursor and shared/edits.lsrk in the join. Keep formatter requests
+distinct from parser replies until the formatter can complete them.
+The evidence collector now checks the Rust revision in the rust field.
+
+### parse_cases
+
+The root stages the harness in its own workspace with RUST_TREE set.
+Keep the harness out of the production join. No schema change.
+
+### cursor
+
+Use shared/writes.lsrk with shared/document.lsrk and shared/locations.lsrk
+for CollectionSyntax.writes. Call cs_writes_begin once per lease revision
+with an empty CsSpanEntry arena. Use cs_writes_set or cs_writes_read
+from tuple 186 and cs_writes_get with a Span row. Replacement retains
+the original key and the last CollectionWrite. Drop the arena on release.

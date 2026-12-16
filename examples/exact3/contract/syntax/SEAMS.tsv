@@ -22,7 +22,7 @@ source_lines	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/mi
 declaration_children	callback	contract/syntax/src/parser.rs	1430	partial
 view_children	callback	contract/syntax/src/parser.rs	1430	partial
 normalize_merged	callback	contract/syntax/src/parser.rs	1430	adopted
-collection_writes	map	contract/syntax/src/parser.rs	1430	open
+collection_writes	map	contract/syntax/src/parser.rs	1430	published
 span_constructor	object	contract/syntax/src/lib.rs	369	open
 debug_formatter	callback	contract/syntax/src/lib.rs	369	open
 coordinate_hasher	callback	contract/syntax/src/lib.rs	369	open
@@ -34,3 +34,4 @@ cli_span	payload	cli/src/check_admit.rs,cli/src/check.rs,cli/src/release.rs	1999
 types_expansion	callback	contract/types/src/lib.rs	1497	partial
 analyze_expanded	object	contract/analyze/src/rereads.rs,contract/analyze/src/suggestions.rs	900	partial
 analyze_module	payload	contract/analyze/src/suggestions.rs	232	published
+expansion_rows	payload	contract/syntax/src/inline.rs,contract/syntax/src/inline/owned.rs,contract/syntax/src/inline/routes.rs,contract/syntax/src/inline/use_node.rs,contract/syntax/src/inline/vnext.rs,contract/syntax/src/inline/tests.rs	5479	published

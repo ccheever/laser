@@ -210,8 +210,8 @@ def combined():
     assert native==115+sum(branches)+sum(matches)
     doc_tests,doc_total=numbers("document.log",r"(\d+)/(\d+) passed")
     probes={kind:numbers("document.log",r"(\d+) Wasm "+kind+" leases matched")[0]
-            for kind in ("expression","attribute","file")}
-    assert doc_tests==doc_total and doc_tests>=4
+            for kind in ("expression","attribute","file","expansion and write")}
+    assert doc_tests==doc_total and doc_tests>=5 and probes["expansion and write"]==8
     assert probes["expression"]>=5 and probes["attribute"]>=4 and probes["file"]>=10
     assert graph["sha256"]["document.lsrk"]==digest(src/"shared/document.lsrk")
     assert "document.lsrk" in graph["modules"]

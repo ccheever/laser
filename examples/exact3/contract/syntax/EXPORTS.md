@@ -464,3 +464,20 @@ input. Status 4 covers branched actions, nested local calls, cycles,
 mismatched arity and previously expanded calls. Full call-graph
 expansion, lifted actions, captures and hygiene across branch
 binders remain open.
+
+### Expansion rows and collection writes
+
+For a syntax join including inline use cs_tree_put with 115 to 119
+and the additional tuple kinds 203 to 207 in [PLAN.md](PLAN.md).
+The public reader shared/document.lsrk accepts them in the same
+generation as their root Component. Traverse single fields with
+cs_ast_child at index zero and list fields at each ordered index.
+Read primitive cells with cs_ast_field. A published Expanded row
+is a separate result handle. cs_tree_publish still takes a File.
+
+Copy shared/writes.lsrk with document.lsrk and locations.lsrk.
+Use cs_writes_begin on a live lease and keep one empty
+Arena[CsSpanEntry] for that revision. cs_writes_read imports a
+(Span, CollectionWrite) pair. cs_writes_set takes the two row IDs
+directly. cs_writes_get returns the write row or 4294967295. Read
+the arena in coordinate order. Drop it before changing revisions.
