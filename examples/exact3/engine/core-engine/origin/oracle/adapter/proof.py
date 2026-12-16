@@ -8,7 +8,7 @@ from pathlib import Path as P
 import re, os
 
 loans={"turn_loans":["origin_store","origin_append","origin_discard"],
-       "harvest":["shell_new","shell_open","data_turn_index"]}
+       "harvest":["shell_new","shell_open","data_turn_index","origin_command_queues","origin_reader"]}
 def guard(sources, tree, pkg, rust, modules):
     names=[]
     for module in modules:

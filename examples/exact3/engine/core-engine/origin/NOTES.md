@@ -93,3 +93,13 @@ Still needed for origin_hooks.rs are the exact_engine_api::Turn payload
 loan including writes, arrivals and work events, a retained Session
 provider with Value and reader epochs, and lifetime-bearing ActionHook
 and clock registration. CeTurnStore deliberately contains none of those.
+
+### Companion after shell integration
+
+The terminal companion reads CeEngine.session, view and window on the
+same loan used by the engine shell. SELECT is passed unchanged for
+command queue selection. Still needed for terminal_companion.rs are
+a typed core-plan paint reader, a Tables epoch with numbered TextNode
+rows and the retained Snapshot columns. The API map returned to the
+host owns strings beyond the lifetime of those rows. The shell's view
+handle alone cannot grant that lifetime.

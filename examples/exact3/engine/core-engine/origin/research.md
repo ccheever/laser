@@ -358,3 +358,11 @@ on both copies. The first access sweep found duplicate capacity and
 overflow guards, an unused identity lookup and an early-exit change.
 The new append reports distinct capacity and index exhaustion statuses.
 A malformed handle probe checks the integrity of the borrowed suffix.
+
+The companion now receives CeEngine directly. It selects a live reader
+and determines which queues may drain before the adapter borrows them.
+The window is independent of the open session. The K bit mask for
+HOST_COMMANDS follows engine/core-plan/src/links.rs bit 22. Tests cover a
+missing window and view, an unopened engine, a live engine and a detached
+session. The bridge still converts the selected window and session
+payloads. It also still needs the provider's paint and scene rows.

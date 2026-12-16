@@ -126,6 +126,7 @@ def replay():
                  ("dst[end+i]=suffix[i]","dst[end+i]=0"),("ce_origin_literal(name:b\"hideWindow\"","ce_origin_literal(name:b\"hideWinDow\""),
                  ("handles[i]=rows.at(i)-drop","handles[i]=rows.at(i)"),
                  ("let handle=store.count+1","let handle=store.count+2"),
+                 ("queues+=2","queues+=1"),("engine.view!=0 and available","engine.view==0 and available"),
                  ("visits=0","visits=1"),("candidate.eq_at(0,sought)","not candidate.eq_at(0,sought)")]:
         assert source.count(a)==1,a
         mutant=work/"mutant.lsrk"
