@@ -186,3 +186,20 @@ pub fn test_ash_world() -> bool:
 				else:
 					if action!=0: return false
 	return true
+
+pub fn test_ash_surfaces() -> bool:
+	var s=AshSurface(width: 4, height: 5, observed: true)
+	if ash_surface(edit s:, step: 0, width: 7, height: 10): return false
+	if s.width!=1 or s.height!=1 or s.observed: return false
+	if ash_surface(edit s:, step: 1, width: 10, height: 21): return false
+	if not ash_surface(edit s:, step: 2, width: 0, height: 0): return false
+	if s.width!=10 or s.height!=21 or not s.observed: return false
+	if not ash_surface(edit s:, step: 1, width: 1, height: 4): return false
+	if s.width!=1 or s.height!=4: return false
+	if ash_visit(start: 0, staged: true, live: true)!=1: return false
+	if ash_visit(start: 1, staged: true, live: true)!=2: return false
+	if ash_visit(start: 2, staged: true, live: true)!=0: return false
+	if ash_visit(start: 0, staged: false, live: true)!=2: return false
+	if ash_visit(start: 0, staged: true, live: false)!=1: return false
+	if ash_visit(start: 1, staged: true, live: false)!=0: return false
+	return ash_visit(start: 0, staged: false, live: false)==0

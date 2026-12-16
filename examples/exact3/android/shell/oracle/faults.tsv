@@ -170,3 +170,5 @@ notices	if n==0: return 0xffffffff	if n!=0: return 0xffffffff
 releases	receipt: as_u32(h[2+n-i])	receipt: as_u32(h[3+i])
 releases	if completed: s[29+i]=1	if completed: s[29+i]=0
 world	if step==1: return 2	if step==1: return 3
+surfaces	s.height=height	s.height=width
+surfaces	start<2 and live	start<1 and live

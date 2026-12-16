@@ -113,6 +113,7 @@ ash_spare
 ash_staged_slot
 ash_stamp
 ash_status
+ash_surface
 ash_take_lifecycle
 ash_teardown
 ash_text_store
@@ -122,6 +123,7 @@ ash_transition
 ash_union
 ash_update
 ash_view_reason
+ash_visit
 ash_wait
 ash_wait_ns
 ash_wall

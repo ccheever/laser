@@ -29,3 +29,8 @@ pub record AshTransfer:
 pub record AshRelease:
 	owner: u32
 	receipt: u32
+
+pub record AshSurface:
+	width: u32
+	height: u32
+	observed: bool
