@@ -124,7 +124,7 @@ the gap to any one of them.
 The separate group join verified 677 sites on both targets and retained
 506 runtime checks on each. Reusing the lead's source order and shared
 module import step in scratch, the complete 97-source join verified
-on native64 with 4,571 of 7,172 sites approved across 748 functions.
+on both native64 and wasm32 with 4,571 of 7,172 sites approved across 748 functions.
 The parent coverage reader accepted all 97 Rust rows and 44,322 fields
 counted as lines by that inventory. Only three of those rows belong to
 this study. No other group or shared declaration was edited.
@@ -135,3 +135,10 @@ uses the tool's default seed and prioritizes conditions. This is a
 sample of 725 and 501 possible faults respectively. The Wasm runner
 uses the API byte functions and the three record declarations reachable
 from B. The regular builds exercise the complete provider join.
+
+The final standalone check rebuilt the oracle with Rust 1.100.1.
+All 35 generated cases and seven private tests passed on optimized
+native, ASan/UBSan, Pilot and freestanding Wasm. All 34 directed K
+faults and 22 separate binding bypasses failed their controls. See
+[evidence.json](evidence.json) for the exact pins, commands, matched
+test names and source hashes.

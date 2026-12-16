@@ -5,32 +5,214 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "commands": [
+      "$LASER build $TMPDIR/rows.lsrk --target=native64 --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/librows.a",
       "$LASER verify $TMPDIR/rows.lsrk --lean --target=native64 --json",
       "$LASER verify $TMPDIR/rows.lsrk --lean --target=wasm32 --json"
     ],
     "native64": {
-      "approved": 666,
-      "residual": 500
+      "approved": 677,
+      "residual": 506
     },
     "wasm32": {
-      "approved": 666,
-      "residual": 500
+      "approved": 677,
+      "residual": 506
     }
   },
   "rung2": {
     "commands": [
-      "cargo run --release --offline --locked --manifest-path $TMPDIR/harness/Cargo.toml",
-      "$LASER test $TMPDIR/replay.lsrk --json"
+      "cargo rustc --release --offline --locked --manifest-path $TMPDIR/harness/Cargo.toml --bin rows-vectors -- --cfg test",
+      "$CARGO_TARGET_DIR/release/rows-vectors",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER build $TMPDIR/replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/replay.wasm",
+      "node oracle/wasm.js $TMPDIR/replay.wasm",
+      "cd $RUST_TREE && cargo test --offline --locked --release -p exact-store-web --lib -- --include-ignored --test-threads=1 --nocapture checks::rows:: checks::replay_law::",
+      "python3 -B oracle/seeds.py",
+      "./check.sh sweep"
     ],
-    "tests": 21,
+    "tests": 42,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
-    ]
+    ],
+    "wasm32_passed": 42,
+    "vectors": 35,
+    "replay_sha256": "453f35e9f313b280de3adb916047e6dcc91d8a4ec6ebbd6c361297dbc80887ac",
+    "history": {
+      "cases": 10,
+      "lines": 55
+    },
+    "seeds_refused": [
+      "room_floor",
+      "room_own",
+      "room_keep",
+      "put_bytes",
+      "put_key",
+      "max_key",
+      "seek",
+      "match_key",
+      "split_leaf",
+      "insert_at",
+      "front",
+      "back",
+      "apply_key",
+      "handle_offset",
+      "gather_prefix",
+      "run_order",
+      "newer",
+      "tie_key",
+      "put_histogram",
+      "ordered_charge",
+      "count",
+      "bound",
+      "size",
+      "view",
+      "stage",
+      "leaf_count",
+      "probe_count",
+      "split_seed",
+      "run_moves",
+      "put_tombstone",
+      "own_exact",
+      "malformed_handle",
+      "whole_handle",
+      "one_run"
+    ],
+    "kmutate": {
+      "sha256": "4eee08c6cfc7ccfc19489e38c41516b49a457219f84886f447d69078cf1fab26",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "results": {
+        "rows": {
+          "refused": 40,
+          "tsv": "a4f9072afc28092658d0be23b9f93f4b2c63878b3a224de5544e2d1794530cd8"
+        },
+        "order": {
+          "refused": 40,
+          "tsv": "9c3eb9031a0c54afba54da3852731f9fd0740b5f08ae64e2a3a3076add732abd"
+        }
+      }
+    }
   },
   "rung3": {
-    "commands": []
+    "commands": [
+      "cd $TMPDIR/workspace && cargo test --offline --locked --release -p exact-store-web -p exact-store-web-host -- --test-threads=2",
+      "cd $TMPDIR/workspace && cargo test --offline --locked --release -p exact-store-web -p exact-store-web-host -- --ignored --exact checks::replay_law::hourly_replay_stage_table",
+      "cd $TMPDIR/workspace && cargo test --offline --locked --release -p exact-store-web --lib -- --include-ignored --test-threads=1 --nocapture checks::rows:: checks::replay_law::",
+      "rustc --edition=2021 --test oracle/adapter/control.rs -Lnative=$TMPDIR -lstatic=rows -o $TMPDIR/control",
+      "$TMPDIR/control"
+    ],
+    "adapter": "oracle/adapter/rows.rs",
+    "overlay": "only store/web/src/rows.rs plus binding and link glue",
+    "targets": {
+      "store": {
+        "passed": 347,
+        "ignored": 100
+      },
+      "allocations": {
+        "passed": 3,
+        "ignored": 0
+      },
+      "web_host": {
+        "passed": 106,
+        "ignored": 41
+      },
+      "docs": {
+        "passed": 0,
+        "ignored": 0
+      }
+    },
+    "cases": [
+      "checks::replay_law::hourly_replay_stage_table",
+      "checks::replay_law::ordering_holds_the_gathered_handles_and_one_merge_of_them",
+      "checks::replay_law::seeded_ordering_copies_its_handles",
+      "checks::replay_law::seeded_replay_checksums_and_copies_twice",
+      "checks::replay_law::seeded_replay_copies_its_handles",
+      "checks::replay_law::seeded_replay_inserts_each_entry",
+      "checks::replay_law::web_replay_law",
+      "checks::rows::memtable_agrees_with_an_ordered_map",
+      "checks::rows::seeded_memtable_merge_keeps_the_older_edit",
+      "checks::rows::seeded_memtable_split_loses_a_key"
+    ],
+    "bypasses_refused": [
+      "sw_rows_count",
+      "sw_rows_bound",
+      "sw_rows_size",
+      "sw_rows_room",
+      "sw_rows_apply",
+      "sw_rows_handle",
+      "sw_rows_view",
+      "sw_rows_gather",
+      "sw_rows_put_bytes",
+      "sw_rows_puts",
+      "sw_rows_at",
+      "sw_rows_seek",
+      "sw_rows_get",
+      "sw_rows_next",
+      "sw_rows_plan",
+      "sw_rows_link",
+      "sw_rows_stage",
+      "sw_rows_leaf_count",
+      "sw_rows_max_key",
+      "sw_rows_merge",
+      "sw_rows_order",
+      "sw_rows_histogram"
+    ]
   },
-  "sha256": "2f3b3dd700176149e1a3aafb782493512b57676d9f3ad3ad34510befc336f442"
+  "sha256": "d95c74c2844ddedbfa6d56533d937331df1559868b9467414a5533e7b4f7e695",
+  "group": "B",
+  "sources": [
+    "../vendor/api/utf8.lsrk",
+    "../vendor/api/bytes.lsrk",
+    "../vendor/api/api.lsrk",
+    "../vendor/api/batch.lsrk",
+    "../vendor/files/utf8.lsrk",
+    "../vendor/files/files.lsrk",
+    "../types.lsrk",
+    "../A/crc.lsrk",
+    "../A/eight.lsrk",
+    "../A/format.lsrk",
+    "../A/header.lsrk",
+    "../A/manifest.lsrk",
+    "../A/layout.lsrk",
+    "../A/slot.lsrk",
+    "../A/heads.lsrk",
+    "../A/work.lsrk",
+    "rows.lsrk",
+    "order.lsrk"
+  ],
+  "rows": [
+    {
+      "rust_path": "store/web/src/rows.rs",
+      "rust_lines": "393",
+      "kind": "src",
+      "status": "complete",
+      "rung": "3",
+      "k_paths": "rows.lsrk order.lsrk",
+      "notes": "392 physical lines. K controls buffers, handle pages, replay, accounting and readers. Rust lends storage and releases it on drop.",
+      "physical_lines": 392,
+      "sha256": "7bc3a8f94874996637255c6b697d1c3d44cd9bd0ec54e14404bcdc32dd85fe32"
+    },
+    {
+      "rust_path": "store/web/tests/checks/replay_law.rs",
+      "rust_lines": "453",
+      "kind": "test",
+      "status": "replayed",
+      "rung": "3",
+      "k_paths": "rows.lsrk order.lsrk",
+      "notes": "452 physical lines. All seven cases including the hourly table. Rust owns the enclosing log and store in this overlay.",
+      "physical_lines": 452,
+      "sha256": "0e0926ae91bedfafc0f7b2896c29c8abe611ec6d93e84f1c66f92cf03a4eadec"
+    },
+    {
+      "rust_path": "store/web/tests/checks/rows.rs",
+      "rust_lines": "176",
+      "kind": "test",
+      "status": "replayed",
+      "rung": "3",
+      "k_paths": "rows.lsrk order.lsrk",
+      "notes": "175 physical lines. All three ordered-map cases including both seeded refusals.",
+      "physical_lines": 175,
+      "sha256": "9e60df4659b04cf65e3fd6e306c057b67a26362e6c31d7a94a7d170def5c17e7"
+    }
+  ]
 }
