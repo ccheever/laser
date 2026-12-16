@@ -12,19 +12,22 @@ cleanup. The Rust package remains the reference.
 
 ## Checks
 
-* The independent check verified 19 provider files. Lean approved 966
-  sites and retained 431 runtime checks. All 32 tests passed on each
-  native arm and Wasm. Rust matched 251 vector assertions and seven
-  million generated comparisons. All 38 targeted mutations were refused.
-* The unchanged default suite passed the same 15 tests on stock and
-  adapted crates. The tests reached 15 K exports. The VM harness reached
-  16, matched stock output and refused all 16 bypass controls.
-* The final kmutate samples refused 237 of 240 changes. Three equivalent
-  boundary changes are documented in mutation-survivors.tsv.
-* npm run check passed, including 22 caps regressions, issue formatting
-  and LLP validation.
-* The parent replay passed 82 tests per arm. The seven-group archive
-  passed 78 joint probes per native arm and 78 on Wasm.
+* The independent check verified 19 provider files. Lean approved
+  966 of 1,397 sites in the scalar archive and 90 of 125 in the
+  registry. All 38 cases passed per arm on O3, ASan/UBSan, Pilot and
+  Wasm. Rust matched 251 vector assertions and 13 million generated
+  comparisons. All 43 targeted faults were refused.
+* Stock and adapted Cargo runs passed the same 15 tests. The default
+  tests reached 30 bindings. The harness reached all 32 and rejected
+  all 32 omissions, 32 discarded returns and 10 substitutions with
+  the Rust public entry.
+* The recorded samples rejected 271 of 280 edits including the two
+  bounded registry challenges. See mutation-survivors.tsv for nine
+  equivalent changes. Six unchanged K files retain prior results.
+* The surface row now uses eight published types. K owns the context,
+  listener and text arenas, callback root stack, wake and property
+  requests, log entry construction and frame snapshot before terminal
+  transfer. Rust still owns the live Ibex and terminal operations.
 * Nine rotating benchmark triplets gave median times of 30.14 ms for
   Rust and 243.69 ms through K per 200,000 signature queries. Median
   paired ratio was 8.22. Both had median peak RSS of 36,175,872 bytes.
@@ -35,11 +38,6 @@ There is no reverse Cargo dependency, so rung 3 is unavailable.
 Ibex VM operations, the live terminal store, thread-local context,
 some native method logic, diagnostics and buffer allocation still
 require Rust. The single-loan ABI needs segmentation beyond u32
-lengths. The lead must refresh the joint terminal dependencies and
-make the published row siblings available to the first build.
-The standalone group check includes refreshed providers.
-
-The initial provider mismatch, precedence error, looping mutant and
-static registration lifetime failure were corrected and rerun. See
-research.md and BLOCKERS.md for the diagnostics and remaining gaps.
-No shipping replacement is recommended.
+lengths. The shared terminal provider now matches the group dependencies.
+See research.md and BLOCKERS.md for the missing interfaces and
+observed defects. No shipping replacement is recommended.

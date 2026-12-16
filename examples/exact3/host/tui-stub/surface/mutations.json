@@ -31,6 +31,16 @@
       "input_sha256": "652fa670092d10c278a9f456d8bedcb65316839d6055f678a954e48904a92bfb",
       "sampled": 40,
       "refused": 40
+    },
+    "registry": {
+      "input_sha256": "abbf46b24255489bbf25d2618915126d4a867785fbd4b8e5ca28d23d0e7ac63a",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sampled": 40,
+      "refused": 34,
+      "bounded_refusals": [
+        "90",
+        "128"
+      ]
     }
   }
 }

@@ -16,7 +16,7 @@ fn surface_accept(vm: &mut Vm, state: &mut [u64; 2], op: u16, x: u64) -> Result<
     Ok(code)
 }
 
-#[derive(Default)]
+// Temporary VM deletion batch. No rows survive a call.
 struct Listeners {
     descriptors: Vec<u64>,
     spans: Vec<u64>,
@@ -58,40 +58,103 @@ impl Listeners {
     }
 }
 
+fn surface_session() -> registry::host::Session {
+    let mut r = registry::host::Session::new(1).unwrap();
+    r.create(0).unwrap();
+    r
+}
+fn new_registry(listeners: usize, methods: usize, unsub: usize) -> registry::host::Session {
+    let mut r = surface_session();
+    assert!(
+        r.install(
+            0,
+            listeners.try_into().unwrap(),
+            methods.try_into().unwrap(),
+            unsub.try_into().unwrap()
+        )
+        .unwrap()
+    );
+    r
+}
+
 impl SurfaceJsContext {
+    fn snapshot(&mut self) -> [u64; 7] {
+        let mut result = [0; 7];
+        assert!(self.registry.snapshot(0, &mut result).unwrap());
+        result
+    }
     fn remember(&mut self, op: u16, id: &str, idx: usize) {
-        self.keys.push(0);
+        let mut key = [0];
         let slot = ffi::tui_surface_add(
-            &self.session,
-            u32::from(op),
+            &self.snapshot(),
+            op.into(),
             idx.try_into().unwrap(),
-            &mut self.keys,
+            &mut key,
         )
         .unwrap();
         assert_ne!(slot, u32::MAX);
-        let rows = &mut self.entries;
-        rows.descriptors.push(0);
-        rows.spans.push(0);
-        rows.names.resize(rows.names.len() + id.len(), 0);
+        let (mut desc, mut span, mut bytes) = ([0], [0], vec![0; id.len()]);
         assert!(
             ffi::tui_surface_store(
-                u32::from(op),
+                op.into(),
                 slot,
                 id.as_bytes(),
-                &mut rows.descriptors,
-                &mut rows.spans,
-                &mut rows.names
+                &mut desc,
+                &mut span,
+                &mut bytes
             )
             .unwrap()
         );
+        assert!(
+            self.registry
+                .append(0, key[0], desc[0], span[0], &bytes)
+                .unwrap()
+        );
     }
     fn detach(&mut self, target: u64) -> Listeners {
-        let mut order = vec![0; self.keys.len()];
-        let n = ffi::tui_surface_take(&mut self.keys, target, &mut order).unwrap() as usize;
-        let (retired, live) = order.split_at(n);
-        let doomed = self.entries.select(retired);
-        self.entries = self.entries.select(live);
-        self.keys.truncate(live.len());
+        let state = self.snapshot();
+        let n = state[5] as usize;
+        let mut order = vec![0; n];
+        let mut keys = vec![0; n];
+        let mut batch = Listeners {
+            descriptors: vec![0; n],
+            spans: vec![0; n],
+            names: vec![0; state[6] as usize],
+        };
+        assert!(
+            self.registry
+                .project(
+                    0,
+                    &mut keys,
+                    &mut batch.descriptors,
+                    &mut batch.spans,
+                    &mut batch.names
+                )
+                .unwrap()
+        );
+        let cut = ffi::tui_surface_take(&mut keys, target, &mut order).unwrap() as usize;
+        let (retired, live) = order.split_at(cut);
+        let doomed = batch.select(retired);
+        assert!(self.registry.retain(0, live).unwrap());
         doomed
     }
+}
+
+fn surface_wake(action: u32) -> bool {
+    SURFACE_CTX.with(|c| {
+        c.borrow_mut()
+            .as_mut()
+            .is_some_and(|ctx| ctx.registry.wake(0, action).unwrap() == 2)
+    })
+}
+
+fn surface_property(group: u32, slot: u16, target: usize) -> u32 {
+    SURFACE_CTX.with(|c| {
+        c.borrow_mut()
+            .as_mut()
+            .unwrap()
+            .registry
+            .property(0, group, slot.into(), target.try_into().unwrap())
+            .unwrap()
+    })
 }

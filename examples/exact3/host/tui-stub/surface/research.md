@@ -297,3 +297,42 @@ The network feature tests were outside the offline default run.
 Both rows remain partial at rung 2. See [blockers](BLOCKERS.md).
 The absence of a reverse dependency was checked with locked offline
 Cargo metadata. No other crate's test suite can count at this pin.
+
+## Shared surface rows
+
+The baseline on compiler 3214567e49 passed 32 cases per arm, 251
+assertions, seven million generated comparisons, 38 seeded faults and
+15 tests on both Cargo packages. The first owner draft passed the
+reduced stock comparison. A control-generator error omitted the logs
+argument after tuple types. Rust reported E0061 for both mapped event
+functions. Matching the entire argument list fixed that error. The
+first allocation test starved both the text and row arenas. A mutant
+ignoring the failed text insertion could still fail the subsequent
+row append. Giving one arena spare room at a time detected that fault.
+
+The final surface session stores numeric roots, listener rows, names
+and generations. A reentrant native call receives a snapshot. Retirement
+selects a deletion batch with the existing partition operations and
+compacts live rows and byte ranges before any VM deletion. JS arrays
+stay live so an unsubscribe during the first callback affects a later
+slot. The exposed callback tags select a capability, geometry or
+acknowledgment projection. The same generated session type handles
+call-local frames, text and log records and the pre-coercion snapshot
+of a live typed array. An external callback is represented as one
+channel to the host. See NOTES.md for the missing lifetime operations.
+
+Each of the ten public entries can be switched independently to the
+unchanged Rust module after a real K mount call. The control checks the
+binding trace for that entry. A separate control replaces each generated
+return after successful execution, and requires a changed observation or
+process failure. The omitted-call check also runs for every binding.
+The control binary is separate from the stock and adapted default suites.
+
+The registry sample refused 32 of 40 edits in the initial sweep.
+Two more were rejected when replayed with a two-byte ID arena and a
+retire-before-install case. Six edits leave all reachable observations
+unchanged. In particular stride metadata is discarded after copying
+the validated bytes, so it has no independent behavioral claim. The
+other six modules retain their recorded hashes and pin. The frame
+sample predates the lead's terminal refresh. The refreshed providers
+match the previously vendored group copies byte for byte.

@@ -12,6 +12,18 @@
       "exit": 0
     },
     {
+      "command": "laser test $TMPDIR/registry-tests/suite.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "laser build $TMPDIR/registry-tests/suite.lsrk --target=wasm32 --release --lean -o $TMPDIR/registry-tests/suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.js $TMPDIR/registry-tests/suite.wasm",
+      "exit": 0
+    },
+    {
       "command": "laser test $TMPDIR/replay.lsrk --json",
       "exit": 0
     },
@@ -45,6 +57,10 @@
     },
     {
       "command": "cargo test --offline --locked -p exact-tui-stub --tests -- --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-tui-stub --quiet --example harvest",
       "exit": 0
     },
     {
@@ -392,6 +408,51 @@
         "w[at+1]=root",
         "w[at+1]=0"
       ]
+    },
+    {
+      "command": "laser test $TMPDIR/registry-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "registry",
+        "if slot!=0xffffffff:",
+        "if true:"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/registry-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "registry",
+        "ctx.generation=generation",
+        "ctx.generation=0"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/registry-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "registry",
+        "item.surface=i",
+        "item.surface=order[i]"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/registry-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "registry",
+        "hook: tui_listener_hook(event)",
+        "hook: 0"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/registry-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "registry",
+        "dst[end]=10",
+        "dst[end]=0"
+      ]
     }
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -400,6 +461,15 @@
     "residual": 431,
     "base": "007",
     "checked_vendors": 19
+  },
+  "registry_replay": {
+    "per_arm": 6,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 6
   },
   "rung2": {
     "per_arm": 32,
@@ -429,7 +499,13 @@
       "fit": 1000000,
       "wire_string": 1000000,
       "listener_id": 1000000,
-      "call_args": 1000000
+      "call_args": 1000000,
+      "mount": 1000000,
+      "pixel_width": 1000000,
+      "pixel_height": 1000000,
+      "cell_cols": 1000000,
+      "cell_rows": 1000000,
+      "number_reply": 1000000
     },
     "mutations_refused": {
       "signature": 3,
@@ -437,10 +513,104 @@
       "session": 8,
       "conversion": 10,
       "properties": 6,
-      "args": 5
+      "args": 5,
+      "registry": 5
+    }
+  },
+  "registry": {
+    "module": "registry",
+    "owner": "TuiRegistry",
+    "paged": false,
+    "verification_mode": "lean4",
+    "assembly": null,
+    "lean_ir": {
+      "approved": 90,
+      "total": 125
+    },
+    "checks_emitted": 34,
+    "checks_elided": 62,
+    "backend_guarded_loops": 0,
+    "backend_guarded_checks": 0,
+    "backend_bounded_remainders": 0,
+    "backend_guarded_sums": 0,
+    "trusted_opt": {
+      "validated_pair_sites": [],
+      "new_alias_assumptions": 0
     }
   },
   "rung3": {
+    "public_controls": {
+      "entries": 10,
+      "refused": 10,
+      "required": {
+        "clear_surface_tui_api": [
+          "registry_close"
+        ],
+        "decode_call_args_to_js": [
+          "tui_args",
+          "tui_wire_action",
+          "tui_wire_walk"
+        ],
+        "dispatch_capabilities_changed": [
+          "registry_pin",
+          "registry_property",
+          "registry_release",
+          "registry_route",
+          "registry_snapshot",
+          "tui_surface_dispatch",
+          "tui_surface_field",
+          "tui_surface_label"
+        ],
+        "dispatch_surfaces_changed": [
+          "registry_append",
+          "registry_describe",
+          "registry_pin",
+          "registry_property",
+          "registry_release",
+          "registry_route",
+          "registry_snapshot",
+          "tui_surface_add",
+          "tui_surface_dispatch",
+          "tui_surface_field",
+          "tui_surface_label",
+          "tui_surface_step",
+          "tui_surface_store"
+        ],
+        "dispatch_surfaces_presented": [
+          "registry_pin",
+          "registry_property",
+          "registry_release",
+          "registry_route",
+          "registry_snapshot",
+          "tui_surface_dispatch",
+          "tui_surface_field",
+          "tui_surface_label"
+        ],
+        "dispose_surface_listeners_for_gen": [
+          "registry_project",
+          "registry_retain",
+          "registry_snapshot",
+          "tui_surface_label",
+          "tui_surface_select",
+          "tui_surface_take"
+        ],
+        "encode_js_result_to_plan_bytes": [
+          "tui_wire_action",
+          "tui_wire_emit",
+          "tui_wire_walk"
+        ],
+        "install_surface_tui_api": [
+          "registry_install",
+          "tui_surface_setup"
+        ],
+        "set_surface_reload_state": [
+          "registry_publish"
+        ],
+        "source_signature": [
+          "tui_signature"
+        ]
+      }
+    },
     "claimed": false,
     "dependents": [],
     "stock": 15,
@@ -464,6 +634,21 @@
     ],
     "calls": {
       "integration_tests": [
+        "registry_append",
+        "registry_capture",
+        "registry_close",
+        "registry_extent",
+        "registry_install",
+        "registry_pin",
+        "registry_project",
+        "registry_property",
+        "registry_publish",
+        "registry_release",
+        "registry_retain",
+        "registry_route",
+        "registry_snapshot",
+        "registry_transfer",
+        "registry_wake",
         "tui_args",
         "tui_frame",
         "tui_signature",
@@ -481,6 +666,22 @@
         "tui_wire_walk"
       ],
       "probe_calls": [
+        "registry_append",
+        "registry_capture",
+        "registry_close",
+        "registry_describe",
+        "registry_extent",
+        "registry_install",
+        "registry_pin",
+        "registry_project",
+        "registry_property",
+        "registry_publish",
+        "registry_release",
+        "registry_retain",
+        "registry_route",
+        "registry_snapshot",
+        "registry_transfer",
+        "registry_wake",
         "tui_args",
         "tui_frame",
         "tui_signature",
@@ -502,8 +703,61 @@
     },
     "bypass": {
       "command": "TUI_BYPASS=<entry> $CARGO_TARGET_DIR/debug/examples/harvest",
-      "refused": 16,
+      "refused": 32,
       "results": {
+        "registry_append": "process failure",
+        "registry_capture": "process failure",
+        "registry_close": "process failure",
+        "registry_describe": "process failure",
+        "registry_extent": "process failure",
+        "registry_install": "process failure",
+        "registry_pin": "process failure",
+        "registry_project": "process failure",
+        "registry_property": "process failure",
+        "registry_publish": "process failure",
+        "registry_release": "process failure",
+        "registry_retain": "process failure",
+        "registry_route": "process failure",
+        "registry_snapshot": "process failure",
+        "registry_transfer": "process failure",
+        "registry_wake": "answer mismatch",
+        "tui_args": "process failure",
+        "tui_frame": "process failure",
+        "tui_signature": "answer mismatch",
+        "tui_surface_add": "process failure",
+        "tui_surface_dispatch": "answer mismatch",
+        "tui_surface_field": "process failure",
+        "tui_surface_label": "process failure",
+        "tui_surface_mount": "answer mismatch",
+        "tui_surface_select": "process failure",
+        "tui_surface_setup": "process failure",
+        "tui_surface_step": "process failure",
+        "tui_surface_store": "process failure",
+        "tui_surface_take": "process failure",
+        "tui_wire_action": "process failure",
+        "tui_wire_emit": "process failure",
+        "tui_wire_walk": "process failure"
+      }
+    },
+    "substitution": {
+      "refused": 32,
+      "results": {
+        "registry_append": "process failure",
+        "registry_capture": "process failure",
+        "registry_close": "process failure",
+        "registry_describe": "process failure",
+        "registry_extent": "process failure",
+        "registry_install": "process failure",
+        "registry_pin": "process failure",
+        "registry_project": "process failure",
+        "registry_property": "process failure",
+        "registry_publish": "process failure",
+        "registry_release": "process failure",
+        "registry_retain": "process failure",
+        "registry_route": "process failure",
+        "registry_snapshot": "process failure",
+        "registry_transfer": "process failure",
+        "registry_wake": "answer mismatch",
         "tui_args": "process failure",
         "tui_frame": "process failure",
         "tui_signature": "answer mismatch",
@@ -516,7 +770,7 @@
         "tui_surface_setup": "process failure",
         "tui_surface_step": "process failure",
         "tui_surface_store": "process failure",
-        "tui_surface_take": "answer mismatch",
+        "tui_surface_take": "process failure",
         "tui_wire_action": "process failure",
         "tui_wire_emit": "process failure",
         "tui_wire_walk": "process failure"

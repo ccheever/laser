@@ -2,23 +2,28 @@
 
 ## Ibex and terminal providers
 
-At the compiler pin in surface/evidence.json, a one-line extern.lsrk
+The missing capability for each row is a live host import that
+preserves the VM's root stack across allocation and reentry. K can
+issue requests for the host to perform. A K native owner can retain
+numeric root IDs but cannot call the VM itself.
 
-    extern fn vm_push(value: u64) -> u64
+| Row | Direct host lines held back | Minimal import | Required host effects |
+| --- | ---: | --- | --- |
+| surface_js.rs | 127 of 766 | [surface_js.lsrk](repro/surface_js.lsrk) | Ibex call_value, typed array borrowing, external native registration, terminal SurfaceStore publication and wake |
+| wire.rs | 38 of 276 | [wire.lsrk](repro/wire.lsrk) | Ibex push_root, root_at, array operations and heap_string_to_rust |
 
-gives this diagnostic from laser check
+These conservative counts include each source line containing a
+direct VM or store member access, wake invocation or array operation
+once. They exclude indirect helpers and surrounding unported glue.
+Reproduce with the following expression on each source file.
 
-    extern.lsrk: K line 1: expected fn or pub fn
+    grep -Ec '\bvm\.|\bstore\.|\bwake\(|\barray_(push|get|len|delete)\('
 
-wire.rs uses vm.push_root, vm.root_at, array_get, heap_string_to_rust
-and property operations. surface_js.rs also requires external native
-registration, live typed array loans, callback calls, exception stacks
-and a shared SurfaceStore. There is no K Ibex VM or compatible live
-terminal store in this checkout. We need live rooted handles across
-collector calls and a frame owner that can outlive a call. Following
-workaround 17, use synchronous K requests and return VM completions by
-value. Leave actual VM and store operations in the host and report both
-rows partial. No external Rust types are counted as ported.
+Running laser check on either minimal import reports
+`K line 1: expected fn or pub fn`. A terminal frame also needs its
+backing store to remain valid for the last reader. SurfaceStore
+retains an Arc to that storage. The group keeps the host operations
+and reports both rows partial.
 
 ## Dependent
 
@@ -33,9 +38,10 @@ a foreign call use a numeric slice with a documented field order.
 Prefer an imported ValueTraversal row array as a foreign edit loan.
 See surface/NOTES.md for the request to the lead.
 
-A single ID arena or Plan projection above the u32 slice bound still
-needs chunking. This is a remaining adapter limitation. The largest
-ordinary VM loan tested is much smaller. An example in wide.lsrk
+The generated native owner methods check slice length against
+i32::MAX. An aggregate listener ID loan above that limit, or a
+Plan projection above the scalar ABI limit, still needs chunking. This is a remaining adapter limitation. The largest
+ordinary VM loan tested is much smaller. See [wide.lsrk](repro/wide.lsrk).
 
     pub fn byte_at(raw: Slice[u8], i: u64) -> u8:
         return raw[i]
@@ -56,22 +62,11 @@ Passing a short loan built from K's property buffer produced
 uses the exact static name after asserting equality with K. A generated
 Rust constant for exported K literals would eliminate that duplication.
 
-## Joint provider refresh
+## Native owner imports
 
-The lead's image.lsrk and surface.lsrk copies differ from the current
-terminal port. The lead also needs the TermKey sibling and table.lsrk.
-The standalone archive uses the updated files. The parent replay and
-joint archive passed with its existing dependency set. Its full vendor
-gate remains outside the group's write scope.
-
-## Residual Rust ownership
-
-The public wire error spelling still uses Rust Debug on Plan values,
-including exact-num rendering. Adding plan/values/format.lsrk requires
-the numeric and escape helpers in the production and focused join.
-The lead controls both lists. The adapter still owns scratch Vec sizes,
-Plan table projection, JS-to-native tag conversion, VM failures, roots
-and heap operations. The native method switch, frame extraction, bind,
-unsubscribe and thread-local context lifetime remain host code. Root
-indices and names are session-local. The checks do not establish parity
-under allocation failure, GC at every effect or arbitrary reentrancy.
+The direct sibling test rejected unused imported operations with
+LSR0202. Import only the operations used by that consumer. A native
+owner can import declaration-only siblings. The native driver joins
+the executable shared modules in scratch and the sibling tests keep
+the original imports. The lead has refreshed the terminal vendors.
+The outstanding requests for shared lifetimes are in NOTES.md.

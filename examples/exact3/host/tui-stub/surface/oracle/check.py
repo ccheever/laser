@@ -11,6 +11,8 @@ import sys
 
 sys.path.insert(0, str(Path("oracle").resolve()))
 import audit
+import controls
+import registry
 from faults import FAULTS
 from groups import combine
 from sources import SURFACE, PLAN, TERMINAL, VALUES, focused, implementation, read, test_file
@@ -22,17 +24,14 @@ laser = env["LASER"]
 here = Path("surface")
 oracle = here / "oracle"
 mode = sys.argv[1] if len(sys.argv) > 1 else "check"
-if mode not in ("check", "bench", "replay", "k", "mutate"):
-    sys.exit("usage: ./check.sh [check|bench|replay|k|mutate]")
+if mode not in ("check", "quick", "bench", "replay", "k", "mutate"):
+    sys.exit("usage: ./check.sh [check|quick|bench|replay|k|mutate]")
 data = dict(compiler=env["K_PIN"], rust=env["EXACT3_PIN"], host=platform.platform(), commands=[])
 shutil.copyfile("types.lsrk", tmp / "types.lsrk")
 vectors = read(oracle / "vectors.txt")
 modules = [implementation(k) for k in SURFACE]
 assert read(here / "order").split() == [p.name for p in modules]
-terminal = here / "vendor/host/terminal"
-shutil.copyfile(terminal / "shared.lsrk", tmp / "shared.lsrk")
-vendors = ["vendor/base/text.lsrk", *TERMINAL[:3], here / "vendor/base/table.lsrk",
-           terminal / "image.lsrk", terminal / "surface.lsrk", *PLAN, *VALUES]
+vendors = ["vendor/base/text.lsrk", *TERMINAL, *PLAN, *VALUES]
 production = combine([read(*vendors), *(read(p) for p in modules)])
 suite = read(*(test_file(k) for k in SURFACE)) + vectors
 
@@ -67,9 +66,25 @@ def replay():
                 vector_sha256=hashlib.sha256(vectors.encode()).hexdigest())
 
 
+def registry_tests():
+    folder = tmp/"registry-tests"
+    registry.stage(folder)
+    entry = folder/"suite.lsrk"
+    entry.write_text(read(here/"storage/registry.lsrk",oracle/"registry.lsrk"))
+    result = json.loads(run(laser,"test",entry,"--json"))
+    assert result["ok"] and [e["status"] for e in result["entries"]] == ["complete"]
+    assert result["passed"] == entry.read_text().count("pub fn test_tui_") > 0
+    assert set(result["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
+    wasm = folder/"suite.wasm"
+    run(laser,"build",entry,"--target=wasm32","--release","--lean","-o",wasm)
+    count = int(run("node","oracle/wasm.js",wasm))
+    assert count == result["passed"]
+    return dict(per_arm=result["passed"],arms=result["arms"],wasm=count)
+
+
 def archive():
     snapshot = max(p for p in Path("../../base/snapshot").iterdir() if p.name.isdigit())
-    for name in [*vendors, terminal / "shared.lsrk"]:
+    for name in vendors:
         src = Path(name).relative_to(here / "vendor" if isinstance(name, Path) else "vendor")
         path = Path("../..") / src
         if src.parts[0] == "base":
@@ -84,7 +99,7 @@ def archive():
     approved = report["lean_approved"]
     env["TUI_ABI"] = str(tmp / "joined.rs")
     return dict(approved=approved, residual=report["lean_total"]-approved,
-                base=snapshot.name, checked_vendors=len(vendors)+1)
+                base=snapshot.name, checked_vendors=len(vendors))
 
 
 def challenge():
@@ -104,14 +119,25 @@ def challenge():
     ]
     for key, old, new in faults:
         prior, tests = focused(key, vectors)
-        if key == "frames":
-            prior = combine([read("types.lsrk"), read(*vendors[:7])])
         code = read(implementation(key))
         assert code.count(old) == 1, old
         entry = tmp / "fault.lsrk"
         entry.write_text(prior+code.replace(old, new)+tests)
         run(laser, "test", entry, fault=[key, old, new])
         counts[key] += 1
+    folder = tmp/"registry-tests"
+    counts["registry"] = 0
+    code = read(here/"storage/registry.lsrk")
+    for old,new in [("if slot!=0xffffffff:", "if true:"),
+                    ("ctx.generation=generation","ctx.generation=0"),
+                    ("item.surface=i","item.surface=order[i]"),
+                    ("hook: tui_listener_hook(event)","hook: 0"),
+                    ("dst[end]=10","dst[end]=0")]:
+        assert code.count(old) == 1
+        entry = folder/"fault.lsrk"
+        entry.write_text(code.replace(old,new)+read(oracle/"registry.lsrk"))
+        run(laser,"test",entry,fault=["registry",old,new])
+        counts["registry"] += 1
     assert all(counts.values())
     return counts
 
@@ -131,12 +157,14 @@ def tests():
 def generated():
     path = sandbox.crate / "examples/generated.rs"
     path.write_text('include!(env!("TUI_ABI"));\n' + read(oracle / "generated.rs", oracle / "args.rs")
-                    + '\nfn main(){println!("{} {}",surface_generated(),args_generated());}\n')
+                    + '\nfn main(){println!("{} {} {}",surface_generated(),args_generated(),float_inputs());}\n')
+    if mode == "quick":
+        path.write_text(path.read_text().replace("1_000_000", "4096"))
     cargo("rustc", "--example", "generated", "--", "-Copt-level=3", "-L", tmp, "-lstatic=joined")
-    n, m = map(int, run(target / "debug/examples/generated").split())
-    assert min(n, m) >= 1_000_000
+    n, m, f = map(int, run(target / "debug/examples/generated").split())
+    assert min(n, m, f) >= (4096 if mode == "quick" else 1_000_000)
     path.unlink()
-    return dict(signature=n, format=n, raster=n, fit=n, wire_string=n, listener_id=n, call_args=m)
+    return dict(signature=n, format=n, raster=n, fit=n, wire_string=n, listener_id=n, call_args=m, mount=f, pixel_width=f, pixel_height=f, cell_cols=f, cell_rows=f, number_reply=f)
 
 
 def integrate():
@@ -147,9 +175,12 @@ def integrate():
     deps = [p["name"] for p in graph["packages"]
             if any(d["name"] == "exact-tui-stub" for d in p["dependencies"])]
     audit.start(tmp)
-    stock = tests()
+    stock = [] if mode == "quick" else tests()
     negative = audit.observe(tmp)
     expected = audit.instrument(tmp, "joined.rs")
+    data["registry"] = registry.build(tmp)
+    env["TUI_REGISTRY_READY"]="1"
+    expected.update(controls.owner(tmp, "registry"))
     src = sandbox.crate / "src"
     install = run_path(str(oracle / "adapter/install.py"))
     install["install_wire"](src)
@@ -165,16 +196,26 @@ fn main() {
     println!("cargo:rerun-if-changed={}/libjoined.a",dir.display());
 }
 """)
-    adapted = tests()
+    adapted = [] if mode == "quick" else tests()
     assert adapted == stock
     seen = audit.observe(tmp)
     audit.start(tmp)
     answers = cargo("run", "--quiet", "--example", "harvest")
     assert answers == original, "adapted VM observations changed"
+    if mode == "quick":
+        assert expected == audit.observe(tmp), expected - audit.observe(tmp)
+        entries = controls.public_entries(src,tmp)
+        print(controls.public_controls(tmp, entries, original, cargo),flush=True)
+        print("Reduced differential passed", info["generated"], flush=True)
+        sys.exit()
     calls = audit.verify(expected, negative, seen, audit.observe(tmp))
     bypass = audit.bypass(tmp, expected, original)
-    return dict(claimed=False, dependents=deps, stock=len(stock), adapted=len(adapted),
-                names=stock, calls=calls, bypass=bypass)
+    substitution = controls.substitute(tmp, expected, original)
+    entries = controls.public_entries(src, tmp)
+    public = controls.public_controls(tmp, entries, original, cargo)
+    return dict(public_controls=public, claimed=False, dependents=deps, stock=len(stock), adapted=len(adapted),
+                names=stock, calls=calls, bypass=bypass,
+                substitution=substitution)
 
 
 def benchmark():
@@ -206,8 +247,11 @@ if mode == "replay":
     sys.exit()
 if mode == "mutate":
     from mutate import mutate
-    from mutations import report
-    names = sys.argv[2:] or list(SURFACE)
+    from mutations import report, storage_run
+    names = sys.argv[2:] or [*SURFACE,"registry"]
+    if "registry" in names:
+        storage_run("registry", tmp, registry.files())
+        names.remove("registry")
     for name in names:
         assert name in SURFACE
         mutate(name, tmp)
@@ -218,6 +262,9 @@ data["rustc"] = run("rustc", "--version").strip()
 assert data["rustc"].startswith("rustc 1.100.1 ")
 data["rung1"] = archive()
 if mode != "bench":
+    data["registry_replay"] = registry_tests()
+info = {}
+if mode not in ("bench","quick"):
     info = replay()
     wasm = tmp / "surface.wasm"
     run(laser, "build", tmp / "replay.lsrk", "--target=wasm32", "--release", "--lean", "-o", wasm)
