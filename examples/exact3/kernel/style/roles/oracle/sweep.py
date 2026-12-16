@@ -34,10 +34,11 @@ def sweep():
     for name in sys.argv[1:] or files:
         assert name in files
         out=scratch/(name+".tsv")
+        out.unlink(missing_ok=True)
         args=["kmutate",str(group/name),"--root","roles","--max","40","--jobs","2","--run",cmd,"--out",str(out)]
         print(name,flush=True)
         result=subprocess.run(args,env=env)
-        assert result.returncode in (0,1) and out.exists()
+        assert result.returncode in (0,1) and out.exists() and identity()==stamp
         (scratch/(name+".json")).write_text(json.dumps(stamp,indent=2))
         print(out.read_text()[:350],flush=True)
 

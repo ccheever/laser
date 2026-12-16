@@ -1,38 +1,59 @@
-# For the lead
+# Role integration
 
-The flat build reads the unchanged schema ROM and its row helpers.
-The input is the validated colors group. Each role has four UTF-8
-names and two pairs of hex strings. K reads those strings in place.
+## For the lead
+
+No changes to frozen records are required. Include shared/color.lsrk
+and the schema and shapes providers once, before the files named in
+SOURCES.txt. The focused script removes resolved imports like the
+combined driver. The shared ColorValue payload is KsPackedColor, tags
+0 through 6. An optional color uses tag 7 for absence. The Rust overlay
+now replaces the roles module except public types, the process column,
+reexports and the original tests. It replaces the entire session body.
+
+## Lookup and publication
 
 * ks_role accepts UTF-8 and returns 256 for no role. ks_role_flags
-  consumes name, iOS and macOS. The low five bits denote CSS system,
-  web accent, iOS accent, macOS accent and any tint prefix.
-* ks_role_pair packs light in the low word and dark in the high
-  word. An absent row has zero bits and maps to Fixed transparent.
-  ks_theme_property writes UTF-8 and returns the required size.
-* ks_native_name_ok is case sensitive. ks_platform_literal takes
-  the original bytes and a cursor initially zero. Resume at the high
-  32 bits of the previous answer, the exclusive end. Low bits give
-  the start. Zero stops the scan.
-* ks_parse_platform gives three optional (offset,length) ranges in
-  iOS, macOS, web order, followed by a pair flag and two RGBA words.
-  Source ranges refer to the untrimmed input. The output text is
-  canonical CSS for the wire. Minus one refuses. Below minus one
-  retry with -2 minus the result bytes. ks_platform_slot takes the
-  count and first equal index or count. An index equal to the count
-  requests publication. UINT32_MAX requests the concrete fallback.
-* ks_roles_table consumes (target << 8) | role. A non-role payload
-  has target 256. Creation uses the full input as initial entries.
-  An edit appends changes to the published entries. Supply one
-  output index per input. Read only the returned prefix. UINT32_MAX
-  reports malformed buffer lengths. ks_roles_override takes the
-  resulting table, returning an index or its length on a miss.
-  ks_roles_generation combines report and session counters modulo
-  2^64. Keep all selected wide payloads before releasing prior ones.
-* ks_reports consumes the old table in key order and incoming reports
-  in arrival order. Each u64 packs a reference (role id, or platform
-  id plus 256) above bit 32, dark in bit 32 and RGBA below it. Use
-  UINT64_MAX for rejected references including absent platforms.
-  Return low word gives required output words in key order, bit 32
-  requests publication and a generation advance under the write lock.
-  The full key space is two appearances times (256 + 1024).
+  consumes name, iOS and macOS. Its five low bits denote CSS system,
+  web accent, iOS accent, macOS accent and any tint prefix. The row
+  offset from ks_style_roles_role_of is private to the schema ROM.
+* ks_role_pair packs light low and dark high. Use
+  ks_style_roles_role_pair for a tagged value. ks_theme_property gives
+  required bytes. The other CSS writers return -1 for invalid data or
+  -2 minus required bytes for a short loan. Retry on fresh storage.
+* ks_platform_literal takes validated input and a cursor initially
+  zero. Low and high words give start and exclusive end. Zero stops.
+  ks_parse_platform returns three optional (offset,length) pairs in
+  iOS, macOS, web order relative to the original bytes, followed by
+  the pair bit and two RGBA words. The other output is canonical CSS.
+  ks_platform_probe takes the locked length column. On bit 31, lend
+  the indicated text and resume at its index plus one. UINT32_MAX
+  chooses fallback. A slot equal to the live count requests append.
+* ks_roles_set consumes old entries followed by changes and a split.
+  For creation pass the input length. Lend one slot per input in each
+  staging buffer. A first field of UINT32_MAX refuses the batch.
+  Each published key packs (target << 8) | id, with target 256 for
+  non-role values. A key's index selects the color table entry.
+  Acquire the first kept wide IDs, reserve the atomic ticket, then
+  publish ks_roles_new and release the displaced snapshot. A new
+  binding guard holds the displaced strong reference. Installation
+  takes identities and liveness borrowed from the thread, and returns
+  a permutation. The incoming reference has index equal to input length.
+  A live result from ks_style_roles_session_bound is one-based. Bit 32
+  selects the strong binding and bit 33 requests a diagnostic.
+* ks_role_report_word admits a locked platform count, then packs
+  reference above bit 32, dark in bit 32 and RGBA below it. A platform
+  reference starts at 256. UINT64_MAX drops a report.
+  ks_style_roles_set_reported borrows the current key and color
+  columns plus old and new scratch words. The result has count low
+  and status high. Zero means unchanged, one requests replacement
+  and an atomic advance under the lock, two requests more space.
+  UINT64_MAX rejects inconsistent loans. The old state remains live
+  until a complete replacement.
+* For reference text, ks_role_reference_plan returns the terminal
+  color and an optional one-based live property ID. Lend its external
+  gradient text or platform fields to ks_style_roles_reference_css.
+  For a theme, start ks_role_theme_next at zero and return its low
+  word as the next cursor. The high word indexes the color for
+  gradient::color_css. Pass its output to ks_style_roles_theme_css.
+  Cursor zero finishes the sheet. Class indices are one-based,
+  with zero reserved for writing the suffix.

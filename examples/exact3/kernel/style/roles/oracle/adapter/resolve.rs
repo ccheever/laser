@@ -18,8 +18,7 @@ thread_local! {
 }
 pub struct AccentScope(Packed, std::marker::PhantomData<std::rc::Rc<()>>);
 fn exchange_accent(next: Packed, restore: bool) -> Packed {
-    AUTHORED
-        .with(|a| a.replace(k::ks_style_roles_authored_accent(a.get(), next, restore).unwrap()))
+    AUTHORED.with(|a| a.replace(k::ks_style_roles_authored_accent(a.get(), next, restore).unwrap()))
 }
 pub fn authored_accent(accent: Option<ColorValue>) -> AccentScope {
     AccentScope(
@@ -57,9 +56,7 @@ pub fn painted_override(c: ColorValue) -> Option<ColorValue> {
         ColorValue::Role(_) => overridden(accent()),
         _ => None,
     };
-    unpack(
-        k::ks_style_roles_painted_override(pack(Some(c)), replacement(c), pack(design)).unwrap(),
-    )
+    unpack(k::ks_style_roles_painted_override(pack(Some(c)), replacement(c), pack(design)).unwrap())
 }
 impl ColorValue {
     #[track_caller]

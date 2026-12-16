@@ -113,7 +113,7 @@ pub fn scheme_classes(classes: &[String]) -> String {
 #[track_caller]
 pub fn overridden_canvas_text() -> bool {
     let owner = bound();
-    let snapshot=owner.0.borrow();
+    let snapshot = owner.0.borrow();
     k::ks_style_roles_overridden_canvas_text(&snapshot.keys).unwrap()
 }
 #[track_caller]

@@ -54,16 +54,26 @@ pub fn parse_platform(text: &str) -> Option<ColorValue> {
         1 => ColorValue::LightDark(Color(v[7]), Color(v[8])),
         _ => unreachable!(),
     };
-    let mut table = PLATFORM.lock().ok()?;
-    let found = table
-        .iter()
-        .position(|p| k::ks_platform_equal(p.text.as_bytes(), canonical.as_bytes()).unwrap())
-        .unwrap_or(table.len());
-    let slot = k::ks_platform_slot(table.len() as u32, found as u32).unwrap();
-    if slot == u32::MAX {
-        return Some(fallback);
-    }
+    let mut registry = PLATFORM.lock().ok()?;
+    let (table, lengths) = &mut *registry;
+    let mut cursor = 0;
+    let mut previous = "";
+    let slot = loop {
+        let answer =
+            k::ks_platform_probe(lengths, canonical.as_bytes(), cursor, previous.as_bytes())
+                .unwrap();
+        if answer == u32::MAX {
+            return Some(fallback);
+        }
+        if answer >> 31 == 0 {
+            break answer;
+        }
+        let i = answer & 0x7fffffff;
+        previous = &table[i as usize].text;
+        cursor = i + 1;
+    };
     if slot as usize == table.len() {
+        lengths.push(canonical.len().try_into().unwrap());
         table.push(Arc::new(PlatformColor {
             ios: name(0),
             macos: name(2),

@@ -121,3 +121,21 @@ registry response to K after the K dispatch. CSS asks the gradient
 provider for external color text. The group uses the lead's shared
 schema, num, base, color and SVG sources, including the colors group's
 linear-sRGB conversion. No local vendored fork is needed.
+
+## Registry ownership
+
+A K probe selects potentially equal platforms by length, borrows one
+canonical text at a time, checks byte equality and chooses publication
+or fallback. The overlay retains the public Arc objects. Reports use a
+key column plus a shared color table. The bounded report domain covers
+both appearances of all 256 role and 1,024 platform slots. Short staging
+space returns the required prefix without changing the published table.
+Two local report buffers exceeded the default Wasm stack. Borrowing both
+fixed the build and the Node replay without changing stack settings.
+
+The first 240-fault sweep exposed inadequate tests of scope restoration,
+tag discrimination, malformed inputs and repeated diagnostics. In the
+first cycle test the third role was LinkText. The test failed because
+a tint terminates lookup. IDs 3, 4 and 5 form the intended non-tint
+cycle. A separate malformed diagnostic log case distinguishes a bad
+intermediate end followed by a plausible final end.

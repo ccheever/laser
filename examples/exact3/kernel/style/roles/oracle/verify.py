@@ -8,7 +8,7 @@ assert mode in ([], ["build"], ["bench"], ["harvest"], ["slice"])
 sys.argv[1:] = []
 sys.path.insert(0, str(Path("oracle").resolve()))
 import check as c
-import bypass, snapshot, writers
+import bypass, snapshot
 
 c.work = c.target / "roles"
 work = c.work
@@ -65,12 +65,12 @@ def production(body):
 def replay(body):
     c.stage=report["rung2"]
     src=work/"replay.lsrk"
-    src.write_text(body+"\n"+runner["tests"]())
+    src.write_text(body+"\n"+runner["tests"]()+"\n"+(here/"extra/boundaries.lsrk").read_text())
     result=json.loads(run(laser,"test",src,"--json"))
     assert result["arms"]==c.arms
     c.stage.update(arms=c.arms,passed=result["passed"])
     c.stage=report["wasm32"]
-    run(laser,"build",src,"--release","--lean","--target=wasm32","-o",work/"replay.wasm","--json")
+    run(laser,"build",src,"--release","--lean","--target=wasm32","--wasm-ld-arg=-zstack-size=262144","-o",work/"replay.wasm","--json")
     c.stage["tests"]=json.loads(run("node","oracle/wasm.mjs",work/"replay.wasm"))
     assert len(c.stage["tests"])==result["passed"]
     print(result["passed"],"replays on three arms and Wasm",flush=True)
@@ -127,7 +127,8 @@ def check():
     assert suites("stock")==suites("integrated",env)
     c.stage=report["rung2"]
     runpy.run_path(str(here/"generated.py"))["generated"](cargo,ex,c.stage,env)
-    c.stage["mutations"]=writers.mutation_pass(here,body,runner["tests"](),run,laser,c.arms,work)
+    c.stage["mutations"]=runpy.run_path(str(here/"faults.py"))["named"]()
+    c.stage["sweep"]=runpy.run_path(str(here/"audit.py"))["audit"](c,body)
 
 if __name__=="__main__":
     try:

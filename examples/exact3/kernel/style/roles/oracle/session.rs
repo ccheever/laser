@@ -208,3 +208,40 @@ pub fn set_overrides(next: Vec<(u8, ColorValue)>) -> bool {
     HELD.with_borrow_mut(|h| *h = roles);
     replaced
 }
+
+fn unbound(at: &'static std::panic::Location<'static>) {
+    static SEEN: std::sync::Mutex<(Vec<u64>, Vec<u8>)> =
+        std::sync::Mutex::new((Vec::new(), Vec::new()));
+    let file = at.file().as_bytes();
+    let request = |sites: &[u64], files: &[u8], available| {
+        k::ks_roles_unbound(
+            sites,
+            files,
+            file,
+            at.line(),
+            available,
+            cfg!(debug_assertions),
+        )
+        .unwrap()
+    };
+    let action = match SEEN.lock() {
+        Ok(mut log) => {
+            let (sites, files) = &mut *log;
+            let answer = request(sites, files, true);
+            if answer & 1 != 0 {
+                files.extend_from_slice(file);
+                sites.push(((files.len() as u64) << 32) | u64::from(at.line()));
+            }
+            answer
+        }
+        Err(_) => request(&[], &[], false),
+    };
+    assert_ne!(action, 0);
+    if action & 1 != 0 {
+        crate::diagnostic(format_args!("exact: a role resolved at {at} with no session bound while several live on this thread: the newest installed one's (LLP 1121 stage 5)"));
+    }
+    assert!(
+        action & 2 == 0,
+        "a role resolved at {at} with no session bound while several live on this thread"
+    );
+}

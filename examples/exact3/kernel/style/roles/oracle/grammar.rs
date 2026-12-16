@@ -63,7 +63,9 @@ fn candidate(s: &[u8]) -> Option<([u32; 9], String)> {
 fn main() {
     let mut g = Gen(46213);
     let n = 1_000_000;
-    let mut good = [0; 6];
+    let mut good = [0; 7];
+    let theme = r::Roles::new(vec![(r::role("CanvasText").unwrap(), V::Fixed(Color(0)))]);
+    let _guard = r::bind(&theme);
     let whitespace = ["", " ", "\n", "\t", "\u{2003}", "\r\n", "\0"];
     let upper = ["A", "Z", "é", "a", "0", "9", "z", "_", "-", "", "冬", "."];
     for i in 0..n {
@@ -202,6 +204,32 @@ fn main() {
                 text.insert(j, tag);
             }
         }
+        let selector = [
+            "color-scheme:light",
+            "color-scheme:dark",
+            "color-scheme:ligh",
+            "Color-Scheme:dark",
+            "",
+        ][i % 5];
+        let mut class = format!("{ws}{name}{selector}{e}").into_bytes();
+        if i % 16 == 1 {
+            class.insert(i % (class.len() + 1), tag);
+        }
+        let mut css = [0u8; 128];
+        let count = k::ks_style_roles_scheme_classes(&class, 1, true, false, &mut css).unwrap();
+        if let Ok(text) = std::str::from_utf8(&class) {
+            let want = r::scheme_classes(&[text.to_string()]);
+            let at = usize::try_from(count).unwrap();
+            let end =
+                k::ks_style_roles_scheme_classes(&[], 0, true, at > 0, &mut css[at..]).unwrap();
+            assert_eq!(
+                &css[..at + end as usize],
+                want.as_bytes(),
+                "class {i} {class:?}"
+            );
+        } else {
+            assert_eq!(count, -1, "class {i} {class:?}");
+        }
         let expected = std::str::from_utf8(&role).ok().and_then(r::role);
         let actual = k::ks_role(&role).unwrap();
         assert_eq!(actual, expected.map_or(256, u32::from), "role {i} {role:?}");
@@ -237,6 +265,7 @@ fn main() {
             matched,
             r::web_accent(&row),
             r::is_css_system(&row),
+            count > 0,
         ]) {
             *v += b as usize
         }

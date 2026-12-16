@@ -153,3 +153,17 @@ fn ks_style_roles_references(cursor: u32,macos: bool,ios,mac: Slice[u8],edit dst
 	let name=sc_child(p: ks_style_roles_role_of(cursor),i: col)
 	let n=sc_len(name)
 	return ks_shape_size(p: num_bytes(edit dst:,pos: 0,s: SC_ROM.tail(name+5).take(n)),cap: dst.len)
+
+// Each immutable entry holds a separate Arc. Probe by byte length,
+// then borrow exactly one candidate for byte equality. A request has
+// bit 31 set. An answer is a slot or UINT32_MAX for saturation.
+@export_abi
+fn ks_platform_probe(lengths: Slice[u32],candidate: Slice[u8],cursor: u32,previous: Slice[u8]) -> u32:
+	if lengths.len>1024 or cursor>lengths.len: return 0xffffffff
+	if cursor==0:
+		if not num_utf8(candidate): return 0xffffffff
+	else if ks_platform_equal(saved: previous,candidate: candidate):
+		return ks_platform_slot(count: lengths.len,found: cursor-1)
+	for i in cursor..<lengths.len:
+		if lengths[i]==candidate.len: return i|0x80000000
+	return ks_platform_slot(count: lengths.len,found: lengths.len)

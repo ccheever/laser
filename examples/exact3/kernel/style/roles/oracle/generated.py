@@ -16,7 +16,7 @@ def generated(cargo,ex,stage,env):
     count,counts=data.split(' ',1)
     n=int(count)
     good=json.loads(counts)
-    names=["role","native_name","platform","literal","web_accent","system"]
+    names=["role","native_name","platform","literal","web_accent","system","scheme_classes"]
     assert n>=1000000 and len(good)==len(names) and all(0<a<n for a in good)
     stage["roles_generated"]=dict(per_entry=n,seed="46213",accepted=dict(zip(names,good)),theme_property=n)
     print('roles',n,good,flush=True)

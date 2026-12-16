@@ -56,7 +56,7 @@ nativeChoice	if macos: col=3	if macos: col=2
 exactBytes	return sc_eq(a: saved,b: candidate)	return not sc_eq(a: saved,b: candidate)
 absentPlatform	c.bits<as_u64(platforms)	c.bits<=as_u64(platforms)
 referenceKey	if c.tag==3: id+=256	if c.tag==3: id+=255
-reportedKey	(table[i]>>32)==key	(table[i]>>32)!=key
+reportedKey	as_u64(keys[i])==key	as_u64(keys[i])!=key
 property	if live and not wire: property[0]=id+1	if live and wire: property[0]=id+1
 cssInk	if not wire and sc_is(p: name,s: b"AccentColorText")	if wire and sc_is(p: name,s: b"AccentColorText")
 webAccent	let named=not sc_is	let named=sc_is
@@ -68,3 +68,5 @@ classes	text.len-i>=18 and text.eq_at	text.len-i>18 and text.eq_at
 accentDesign	s: b"--exact-accent-design:var(--exact-accent);	s: b"--exact-accent-design:var(--exact-ink);
 selection	if ks_role_said(keys:,name: b"Highlight") or	if ks_role_said(keys:,name: b"Highlight") and
 root	if not started: p=num_bytes(edit dst:,pos: p,s: b":root{")	if started: p=num_bytes(edit dst:,pos: p,s: b":root{")
+unboundSite	as_u32(sites[i])==line	as_u32(sites[i])!=line
+probe	lengths[i]==candidate.len	lengths[i]!=candidate.len

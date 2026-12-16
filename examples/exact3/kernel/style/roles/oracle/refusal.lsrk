@@ -13,10 +13,20 @@ fn test_ks_roles_report_admission() -> bool:
 	table[1]=ks_role_report_word(c: role,platforms: 0,dark: true,rgba: 37)
 	table[2]=ks_role_report_word(c: platform,platforms: 1024,dark: true,rgba: 0xffffffff)
 	if table[0]!=0x5600000000 or table[1]!=0x5700000025 or table[2]!=0x9ffffffffff: return false
-	if ks_style_roles_reported(table: table.as_slice(),c: role,dark: true)!=0x100000025: return false
-	if ks_style_roles_reported(table: table.as_slice(),c: role,dark: false)!=0x100000000: return false
-	if ks_style_roles_reported(table: table.as_slice(),c: platform,dark: false)!=0: return false
-	return ks_style_roles_reported(table: table.as_slice(),c: platform,dark: true)==0x1ffffffff
+	var ids: FixedArray[u32,3]=fixed_new()
+	var tags: FixedArray[u32,3]=fixed_new()
+	var bits: FixedArray[u64,3]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	var before: FixedArray[u64,3]=fixed_new()
+	var scratch: FixedArray[u64,3]=fixed_new()
+	let short=ks_style_roles_set_reported(keys: empty.as_slice().take(0),tags: empty.as_slice().take(0),bits: table.as_slice().take(0),changes: table.as_slice(),edit old: before.as_mut_slice(),edit next: scratch.as_mut_slice(),edit ids: ids.as_mut_slice().take_mut(2),edit kinds: tags.as_mut_slice().take_mut(2),edit values: bits.as_mut_slice().take_mut(2))
+	if short!=0x200000003: return false
+	let status=ks_style_roles_set_reported(keys: empty.as_slice().take(0),tags: empty.as_slice().take(0),bits: table.as_slice().take(0),changes: table.as_slice(),edit old: before.as_mut_slice(),edit next: scratch.as_mut_slice(),edit ids: ids.as_mut_slice(),edit kinds: tags.as_mut_slice(),edit values: bits.as_mut_slice())
+	if status!=0x100000003: return false
+	if ks_style_roles_reported(keys: ids.as_slice(),tags: tags.as_slice(),bits: bits.as_slice(),c: role,dark: true)!=0x100000025: return false
+	if ks_style_roles_reported(keys: ids.as_slice(),tags: tags.as_slice(),bits: bits.as_slice(),c: role,dark: false)!=0x100000000: return false
+	if ks_style_roles_reported(keys: ids.as_slice(),tags: tags.as_slice(),bits: bits.as_slice(),c: platform,dark: false)!=0: return false
+	return ks_style_roles_reported(keys: ids.as_slice(),tags: tags.as_slice(),bits: bits.as_slice(),c: platform,dark: true)==0x1ffffffff
 
 @export_abi
 fn test_ks_roles_css_ranges() -> bool:
@@ -110,3 +120,113 @@ fn test_ks_roles_scope_actions() -> bool:
 	if not ks_roles_same(a: ks_color_value_fallback(c: role,replacement: wide,neutral: false,ready: false,registry: none),b: wide): return false
 	if not ks_roles_same(a: ks_color_value_fallback(c: wide,replacement: none,neutral: false,ready: true,registry: pair),b: pair): return false
 	return ks_color_value_fallback(c: wide,replacement: none,neutral: false,ready: true,registry: none).tag==0
+
+@export_abi
+fn test_ks_roles_tag_domains() -> bool:
+	let ink=KsPackedColor(tag: 2,bits: as_u64(ks_role(b"CanvasText")))
+	let accent=KsPackedColor(tag: 2,bits: as_u64(ks_style_roles_accent()))
+	let small=KsPackedColor(tag: 0,bits: accent.bits)
+	let other=KsPackedColor(tag: 3,bits: as_u64(ks_role(b"-exact-fill")))
+	let last=KsPackedColor(tag: 2,bits: 255)
+	let none=ks_role_absent()
+	if ks_color_value_system_name(other)!=0: return false
+	if ks_style_roles_painted_accent(c: small,scoped: ink).tag!=7: return false
+	if not ks_roles_same(a: ks_style_roles_painted_override(c: last,replacement: small,design: none),b: small): return false
+	if not ks_roles_same(a: ks_style_roles_painted_override(c: ink,replacement: accent,design: small),b: small): return false
+	let design=KsPackedColor(tag: 2,bits: as_u64(ks_role(b"Canvas")))
+	return ks_roles_same(a: ks_style_roles_painted_override(c: ink,replacement: accent,design:),b: design)
+
+@export_abi
+fn test_ks_role_collision() -> bool:
+	var lengths: FixedArray[u32,3]=fixed_new()
+	lengths[0]=1
+	lengths[1]=2
+	lengths[2]=2
+	let word=b"ab"
+	if ks_platform_probe(lengths: lengths.as_slice(),candidate: word,cursor: 0,previous: b"")!=0x80000001: return false
+	if ks_platform_probe(lengths: lengths.as_slice(),candidate: word,cursor: 2,previous: b"ba")!=0x80000002: return false
+	if ks_platform_probe(lengths: lengths.as_slice(),candidate: word,cursor: 3,previous: b"ab")!=2: return false
+	if ks_platform_probe(lengths: lengths.as_slice(),candidate: word,cursor: 3,previous: b"ba")!=3: return false
+	if ks_platform_probe(lengths: lengths.as_slice(),candidate: word,cursor: 4,previous: b"ba")!=0xffffffff: return false
+	if ks_platform_probe(lengths: lengths.as_slice(),candidate: b"\xff",cursor: 0,previous: b"")!=0xffffffff: return false
+	var cap: FixedArray[u32,1025]=fixed_new()
+	cap[1023]=2
+	if ks_platform_probe(lengths: cap.as_slice(),candidate: word,cursor: 0,previous: b"")!=0xffffffff: return false
+	if ks_platform_probe(lengths: cap.as_slice().take(1024),candidate: word,cursor: 0,previous: b"")!=0x800003ff: return false
+	return ks_platform_probe(lengths: cap.as_slice().take(1024),candidate: word,cursor: 1024,previous: word)==1023
+
+@export_abi
+fn test_ks_roles_unbound_site() -> bool:
+	var sites: FixedArray[u64,2]=fixed_new()
+	sites[0]=0x100000003
+	sites[1]=0x300000004
+	let both=b"abc"
+	if ks_roles_unbound(sites: sites.as_slice(),files: both,file: b"a",line: 3,available: true,debug: false)!=4: return false
+	if ks_roles_unbound(sites: sites.as_slice(),files: both,file: b"bc",line: 4,available: true,debug: true)!=6: return false
+	if ks_roles_unbound(sites: sites.as_slice(),files: both,file: b"bc",line: 3,available: true,debug: false)!=5: return false
+	if ks_roles_unbound(sites: sites.as_slice(),files: both,file: b"b",line: 4,available: true,debug: true)!=7: return false
+	if ks_roles_unbound(sites: sites.as_slice(),files: both,file: b"ba",line: 4,available: true,debug: false)!=5: return false
+	if ks_roles_unbound(sites: sites.as_slice(),files: both,file: b"c",line: 5,available: false,debug: true)!=6: return false
+	if ks_roles_unbound(sites: sites.as_slice(),files: both,file: b"\xff",line: 3,available: true,debug: false)!=0: return false
+	if ks_roles_unbound(sites: sites.as_slice(),files: b"a",file: b"",line: 0,available: true,debug: false)!=0: return false
+	if ks_roles_unbound(sites: sites.as_slice().take(1),files: both,file: b"c",line: 5,available: true,debug: false)!=0: return false
+	sites[1]=0
+	return ks_roles_unbound(sites: sites.as_slice(),files: both,file: b"",line: 5,available: true,debug: false)==0
+
+@export_abi
+fn test_ks_roles_reference_cycle() -> bool:
+	var keys: FixedArray[u32,3]=fixed_new()
+	var tags: FixedArray[u32,3]=fixed_new()
+	var bits: FixedArray[u64,3]=fixed_new()
+	var prop: FixedArray[u32,1]=fixed_new()
+	let solid=KsPackedColor(tag: 0,bits: 0xffffffff)
+	let plain=ks_role_reference_plan(keys: keys.as_slice(),tags: tags.as_slice(),bits: bits.as_slice(),c: solid,wire: false,live: true,edit property: prop.as_mut_slice())
+	if not ks_roles_same(a: plain,b: solid): return false
+	for i in 0..<3:
+		tags[i]=2
+		let target=3+((i+1)%3)
+		bits[i]=as_u64(target)
+		keys[i]=(i+3)|(target<<8)
+	let role=KsPackedColor(tag: 2,bits: 3)
+	let cycle=ks_role_reference_plan(keys: keys.as_slice(),tags: tags.as_slice(),bits: bits.as_slice(),c: role,wire: true,live: false,edit property: prop.as_mut_slice())
+	return cycle.tag==7
+
+@export_abi
+fn test_ks_roles_reject_reports() -> bool:
+	var keys: FixedArray[u32,2561]=fixed_new()
+	var tags: FixedArray[u32,1]=fixed_new()
+	var bits: FixedArray[u64,1]=fixed_new()
+	var a: FixedArray[u64,1]=fixed_new()
+	var b: FixedArray[u64,1]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var kinds: FixedArray[u32,1]=fixed_new()
+	var values: FixedArray[u64,1]=fixed_new()
+	let color=KsPackedColor(tag: 2,bits: 0)
+	for fault in 0..<11:
+		var keyCount: u32=1
+		var tagCount: u32=1
+		var bitCount: u32=1
+		var before: u32=1
+		var after: u32=1
+		var idCount: u32=1
+		var kindCount: u32=1
+		var valueCount: u32=1
+		tags[0]=0
+		bits[0]=0
+		if fault==0: keyCount=2561
+		if fault==1: tagCount=0
+		if fault==2: bitCount=0
+		if fault==3: before=0
+		if fault==4: valueCount=0
+		if fault==5: idCount=0
+		if fault==6: kindCount=0
+		if fault==7: tags[0]=1
+		if fault==8: bits[0]=0x100000000
+		if fault==9: after=0
+		let status=ks_style_roles_set_reported(keys: keys.as_slice().take(keyCount),tags: tags.as_slice().take(tagCount),bits: bits.as_slice().take(bitCount),changes: bits.as_slice(),edit old: a.as_mut_slice().take_mut(before),edit next: b.as_mut_slice().take_mut(after),edit ids: ids.as_mut_slice().take_mut(idCount),edit kinds: kinds.as_mut_slice().take_mut(kindCount),edit values: values.as_mut_slice().take_mut(valueCount))
+		if fault<9 and status!=0xffffffffffffffff: return false
+		if fault==9 and status!=0x200000001: return false
+		if fault==10 and status!=1: return false
+		if fault==1 or fault==2 or fault==7 or fault==8:
+			if ks_style_roles_reported(keys: keys.as_slice().take(1),tags: tags.as_slice().take(tagCount),bits: bits.as_slice().take(bitCount),c: color,dark: false)!=0: return false
+	return true

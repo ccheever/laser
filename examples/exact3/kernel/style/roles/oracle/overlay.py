@@ -26,6 +26,4 @@ def apply(dest):
     chunks.append(original[original.index('#[cfg(test)]'):])
     p.write_text('\n'.join(chunks))
     p=root/'roles/session.rs'
-    original=p.read_text()
-    start=original.index("fn unbound(")
-    p.write_text((here/"session.rs").read_text()+original[start:original.index("\n}",start)+2]+"\n")
+    p.write_text((here/"session.rs").read_text())

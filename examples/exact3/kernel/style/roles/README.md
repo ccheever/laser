@@ -1,76 +1,82 @@
 # Roles and platform colors
 
-Run ./check.sh in this directory in the parent environment.
-See [the ABI](NOTES.md) and [the public inventory](../README.md).
-For a focused mutation pass, run the following from the parent for
-each source in SOURCES.txt.
+Run `./check.sh` with the environment in the [style README](../README.md).
+It builds a focused closure of the shared providers and the files in
+[SOURCES.txt](SOURCES.txt). The stock example must reproduce [the fixed
+vectors](oracle/vectors.txt). K must agree on the three Laser arms and
+in Node on Wasm. A second disposable workspace replaces only the roles
+bodies and runs the original style and exact-svg-file tests. The
+[results](evidence.json) cover these two files. The lead checks the
+joined crate.
 
-```
-kmutate roles/role.lsrk --root . --run 'python3 -B roles/oracle/run.py'
-```
+`./check.sh build` needs no Rust sources. `./check.sh bench` writes
+[paired samples](baseline.json). Regenerate vectors deliberately with
+`./check.sh harvest` after reviewing the reference. The normal check
+compares without updating them. Native libraries, Wasm and overlays
+go under `$CARGO_TARGET_DIR/roles`.
 
-K owns name lookup and the variable exceptions, fallback selection,
-theme property spelling, validation of native assets and selectors,
-literal scanning, platform parsing and serialization, intern capacity,
-report merging and change detection, override table edits, two-hop
-lookups and generation arithmetic. The schema ROM supplies the original
-names, aliases, platform bindings and two RGBA pairs. A session edit
-replaces only the first matching entry. Unknown ids and self references
-are removed after applying the complete edit batch.
+The [call contract](NOTES.md) describes the buffer layouts. The lead's
+[interface inventory](../README.md) gives the planned shared names.
+The tables below give the actual entry points including short names used
+by existing clients. Each key in a session or report addresses the same
+index in the shared color table. A request to acquire the new wide set
+precedes a ticket and a snapshot swap. K uses the pinned schema ROM,
+the shared color table and the colors group's parser and conversion.
+The resolver asks the owning registry for external color values.
 
-Rust stores and synchronizes the platform and report maps and compares
-canonical strings to find a previous platform slot. It owns the atomic
-counters, TLS and scope restoration, Rc and Weak registrations, retained
-wide payloads, reference and theme CSS composition, accent substitution,
-public references, diagnostics and the final concrete fallback dispatch.
-Both Rust files have partial coverage.
+## Role interface
 
-The fixed oracle compares bytes and ranges, both fallback columns,
-table order and publication after each update. The generated oracle
-uses one million inputs each for role, native name, platform parser,
-literal scanner, CSS system and web accent classifications and property
-spelling. It captures the unchanged scanner's calls separately from
-the end-to-end test that checks actual interned colors. The comparison
-includes invalid bytes, Unicode spaces and 8,192 nested parentheses.
-The Rust example, helper and generated comparison occupy 669 lines
-and the adapter 150. Neither count contributes to K coverage.
+| Rust | K entry or data | Owner |
+|---|---|---|
+| Column, set_column, column | Apple 0, Neutral 1, neutral argument to ks_style_roles_role_pair | Host atomic |
+| role, role_of | ks_role, ks_style_roles_role_of | Immutable schema |
+| is_css_system, web_accent, follows_accent, is_tint_role | ks_role_flags | Schema |
+| is_known_reference | ks_style_roles_is_known_reference | Registry |
+| role_pair, role_fallback | ks_style_roles_role_pair and ks_role_pair | Schema and supplied column |
+| PlatformColor, platform | ks_style_roles_platform, source ranges and canonical bytes from ks_parse_platform | Host owns immutable Arc objects |
+| native_name_ok, intern_literals, parse_platform | ks_native_name_ok, ks_platform_literal, ks_parse_platform, ks_platform_probe, ks_platform_slot | K probe and locked registry |
+| references | ks_style_roles_references | Registry snapshot |
+| set_reported, reported, reported_generation | ks_role_report_word, ks_style_roles_set_reported, ks_reports, ks_style_roles_reported and atomic completion | Report owner |
+| accent, tint | ks_style_roles_accent, ks_style_roles_tint | Schema |
+| overridden | ks_style_roles_overridden, ks_roles_override | Bound session |
+| AccentScope, authored_accent, scoped_accent, drop | ks_style_roles_authored_accent with saved packed color and restore bit | Painting thread |
+| accented, painted_accent, painted_override | ks_style_roles_accented, ks_style_roles_painted_accent, ks_style_roles_painted_override | Session and painting thread |
+| ColorValue::themed, fallback, system_name | ks_color_value_themed, ks_color_value_fallback, ks_color_value_system_name | Resolver and child registry |
+| theme_css, theme_property | ks_role_theme_next, ks_style_roles_theme_css, ks_theme_property | CSS call |
+| SCHEME_COLOR, scheme_classes, scheme_color | KS_STYLE_ROLES_SCHEME_COLOR, ks_style_roles_scheme_classes, ks_style_roles_scheme_color | CSS call |
+| overridden_canvas_text | ks_style_roles_overridden_canvas_text | Session |
+| LiveProperties, live_properties, drop | ks_style_roles_live_properties | Thread, saved bit |
+| reference_css | ks_role_reference_plan, ks_style_roles_reference_css | CSS call and external gradient writer |
+| session reexports | Defining entries below | Session |
 
-## Interface and ownership plan
+## Session interface
 
-The shared names below describe the public API. The focused ABI also
-retains the short entry points in NOTES.md for existing consumers.
-The registry owns immutable platform entries and the report generation.
-A session owns its ordered keys, packed color columns and wide keep.
-The per-thread context owns installation order, binding, accent and
-property visibility. The caller supplies exclusive storage and transports
-thread-local and synchronized operations. K chooses the transitions and
-the prefix to commit. CSS calls own their cursors and borrow their inputs.
+| Rust | K entry or data | Owner |
+|---|---|---|
+| Roles, default, new, set | KsRoles, empty snapshot, ks_roles_set, ks_roles_table, ks_roles_new | Session |
+| Roles::overrides, Roles::generation | ks_roles_overrides, KsRoles.generation | Session |
+| bound, installed | ks_style_roles_session_bound with and without the strong binding, ks_roles_unbound | Thread and synchronized diagnostic log |
+| RolesScope, bind, drop | ks_style_roles_session_bind with save and restore actions | Thread |
+| Installed, new, roles | Strong Rc behind the supplied opaque identity | Host holder |
+| install, Installed::install, uninstall, drop | ks_style_roles_session_install with add or remove action | Thread |
+| overrides, generation, set_overrides | ks_roles_overrides, ks_roles_generation, ks_style_roles_session_set_overrides | Active session and thread hold |
 
-| Rust module | Rust items | K counterparts | Authority |
-|---|---|---|---|
-| style/roles | `session::{bind, bound, generation, install, installed, overrides, set_overrides, Installed, Roles, RolesScope}` | alias of defining row | provider |
-| style/roles | `Column` (`Apple`, `Neutral`) | `u32 tag` | role session |
-| style/roles | `PlatformColor` (`ios`, `macos`, `web`, `fallback`, `text`) | `KsPlatformColor` | role session |
-| style/roles | `LiveProperties` | `KsEntryRef` | role session |
-| style/roles | `AccentScope` | `KsAccentScope` | role session |
-| style/roles | `role`, `role_of`, `is_known_reference`, `is_css_system`, `set_column` | `ks_style_roles_role`, `ks_style_roles_role_of`, `ks_style_roles_is_known_reference`, `ks_style_roles_is_css_system`, `ks_style_roles_set_column` | role session |
-| style/roles | `column`, `role_pair`, `role_fallback`, `reported`, `reported_generation` | `ks_style_roles_column`, `ks_style_roles_role_pair`, `ks_style_roles_role_fallback`, `ks_style_roles_reported`, `ks_style_roles_reported_generation` | role session |
-| style/roles | `follows_accent`, `web_accent`, `is_tint_role`, `set_reported`, `references` | `ks_style_roles_follows_accent`, `ks_style_roles_web_accent`, `ks_style_roles_is_tint_role`, `ks_style_roles_set_reported`, `ks_style_roles_references` | role session |
-| style/roles | `theme_css`, `SCHEME_COLOR`, `scheme_classes`, `theme_property`, `live_properties` | `ks_style_roles_theme_css`, `KS_STYLE_ROLES_SCHEME_COLOR`, `ks_style_roles_scheme_classes`, `ks_style_roles_theme_property`, `ks_style_roles_live_properties` | role session |
-| style/roles | `scheme_color`, `overridden_canvas_text`, `tint`, `authored_accent`, `scoped_accent` | `ks_style_roles_scheme_color`, `ks_style_roles_overridden_canvas_text`, `ks_style_roles_tint`, `ks_style_roles_authored_accent`, `ks_style_roles_scoped_accent` | role session |
-| style/roles | `accented`, `painted_accent`, `painted_override`, `accent`, `overridden` | `ks_style_roles_accented`, `ks_style_roles_painted_accent`, `ks_style_roles_painted_override`, `ks_style_roles_accent`, `ks_style_roles_overridden` | role session |
-| style/roles | `platform`, `native_name_ok`, `intern_literals`, `parse_platform`, `reference_css` | `ks_style_roles_platform`, `ks_style_roles_native_name_ok`, `ks_style_roles_intern_literals`, `ks_style_roles_parse_platform`, `ks_style_roles_reference_css` | role session |
-| style/roles | `ColorValue::themed`, `ColorValue::fallback`, `ColorValue::system_name` | `ks_color_value_themed`, `ks_color_value_fallback`, `ks_color_value_system_name` | role session |
-| style/roles/session | `Roles` | `KsRoles` | role session |
-| style/roles/session | `RolesScope` | `KsRolesScope` | role session |
-| style/roles/session | `Installed` | `KsInstalled` | role session |
-| style/roles/session | `Roles::new`, `Roles::overrides`, `Roles::generation`, `Roles::set` | `ks_roles_new`, `ks_roles_overrides`, `ks_roles_generation`, `ks_roles_set` | role session |
-| style/roles/session | `bound`, `installed`, `bind`, `install`, `overrides` | `ks_style_roles_session_bound`, `ks_style_roles_session_installed`, `ks_style_roles_session_bind`, `ks_style_roles_session_install`, `ks_style_roles_session_overrides` | role session |
-| style/roles/session | `generation`, `set_overrides` | `ks_style_roles_session_generation`, `ks_style_roles_session_set_overrides` | role session |
-| style/roles/session | `Installed::new`, `Installed::roles`, `Installed::install`, `Installed::uninstall` | `ks_installed_new`, `ks_installed_roles`, `ks_installed_install`, `ks_installed_uninstall` | role session |
-| style/roles | LiveProperties::drop, AccentScope::drop | ks_style_roles_live_properties, ks_style_roles_authored_accent (restore) | thread |
-| style/roles/session | RolesScope::drop, Installed::drop | ks_style_roles_session_bind (restore), ks_installed_uninstall | thread |
-| style/roles/session | Roles::default | zero KsRoles with no keep | session |
+## Limits and checks
 
-The coverage ledger records which parts have passed through K. No
-claim about the rest of the style crate follows from this group.
+Both rows remain partial. Rust supplies backing allocations, atomic
+reservations, mutexes, lock poisoning, TLS, drop callbacks, reference
+counts and Weak upgrades. It executes wide keep operations, performs
+the requested caller diagnostic and debug panic, lends static names
+and returns public Rust values. The overlay preserves the atomic column
+switch. Packed lengths have the u32 ABI limit. See [research](research.md)
+for coverage gaps and malformed cycles.
+
+The Rust harness including its reference helpers and generated comparison
+has 1,108 lines, the benchmark 27 and the adapters 692. These counts
+exclude the Python drivers and generated bindings. None earns port credit.
+[Named faults](oracle/named.json) and [sweeps](oracle/sweeps.tsv)
+are bound to hashes of the K closure, compiler pin, tests and inputs.
+A mismatch reruns the affected check. From the parent directory,
+`python3 -B roles/oracle/sweep.py` runs kmutate on all six sources.
+`python3 -B roles/oracle/audit.py` collects that run. The ordinary
+check also retests the survivors without a recorded equivalence.

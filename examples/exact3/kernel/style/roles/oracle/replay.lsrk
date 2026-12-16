@@ -103,6 +103,7 @@ fn ks_replay_reports(v,s,t: Slice[u8]) -> bool:
 		before[i]=s.read_u64_le(i*8)
 	for i in n..<total:
 		changes[i-n]=s.read_u64_le(i*8)
+	if not ks_replay_report_table(old: before.as_slice().take(n),changes: changes.as_slice().take(total-n),expected: t,changed: v.read_u64_le(8)): return false
 	let count=ks_reports(old: before.as_slice().take(n),changes: changes.as_slice().take(total-n),edit dst: result.as_mut_slice())
 	if as_u32(count)!=t.len/8 or (count>>32)!=v.read_u64_le(8): return false
 	for i in 0..<as_u32(count):
@@ -143,3 +144,22 @@ fn test_ks_report_short_output() -> bool:
 	if short!=0x100000001 or dst[0]!=456: return false
 	let exact=ks_reports(old: old.as_slice(),changes: entry.as_slice(),edit dst: dst.as_mut_slice())
 	return exact==short and dst[0]==entry[0]
+
+fn ks_replay_report_table(old,changes: Slice[u64],expected: Slice[u8],changed: u64) -> bool:
+	var keys: FixedArray[u32,32]=fixed_new()
+	var tags: FixedArray[u32,32]=fixed_new()
+	var bits: FixedArray[u64,32]=fixed_new()
+	var a: FixedArray[u64,32]=fixed_new()
+	var b: FixedArray[u64,32]=fixed_new()
+	var ids: FixedArray[u32,32]=fixed_new()
+	var kinds: FixedArray[u32,32]=fixed_new()
+	var values: FixedArray[u64,32]=fixed_new()
+	for i in 0..<old.len:
+		keys[i]=as_u32(old[i]>>32)
+		bits[i]=old[i]&0xffffffff
+	let n=expected.len/8
+	let status=ks_style_roles_set_reported(keys: keys.as_slice().take(old.len),tags: tags.as_slice().take(old.len),bits: bits.as_slice().take(old.len),changes:,edit old: a.as_mut_slice().take_mut(old.len),edit next: b.as_mut_slice().take_mut(n),edit ids: ids.as_mut_slice().take_mut(n),edit kinds: kinds.as_mut_slice().take_mut(n),edit values: values.as_mut_slice().take_mut(n))
+	if (status>>32)!=changed or as_u32(status)!=n: return false
+	for i in 0..<n:
+		if ids[i]!=expected.read_u32_le(i*8+4) or kinds[i]!=0 or values[i]!=as_u64(expected.read_u32_le(i*8)): return false
+	return true
