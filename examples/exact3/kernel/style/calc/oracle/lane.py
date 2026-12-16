@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path("oracle").resolve()))
 mode = sys.argv[1:]
 sys.argv = sys.argv[:1]
 import check as c
-import writers, bypass
+import bypass
 
 calc = runpy.run_path(str(here/"run.py"))
 work = c.work
@@ -163,6 +163,9 @@ def main():
     report["compiler_pin"]=run("git","rev-parse","--verify",os.environ["K_PIN"]+"^{commit}").strip()
     report["rustc"]=run("rustc","--version").strip()
     assert report["rust_pin"] and report["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"]
+    if not mode:
+        global faults
+        faults=subprocess.Popen([sys.executable,"-B",here/"faults.py"])
     env=bindings()
     if mode==["build"]:
         wasm(work/"style.lsrk")
@@ -184,17 +187,25 @@ def main():
     skips()
     c.stage=report["rung2"]
     runpy.run_path(str(here/"generated.py"))["generated"](c.cargo,stock,c.stage,env)
-    result=writers.mutation_pass(here,calc["code"](),calc["tests"](),run,las,c.arms,work)
+    assert faults.wait()==0, "negative controls failed"
+    result=json.loads((work/"calc-faults/results.json").read_text())
+    c.stage["commands"].extend(result.pop("commands"))
+    assert result["source"]==hashlib.sha256((work/"replay.lsrk").read_bytes()).hexdigest()
+    assert result["tests"]==c.stage["passed"]
+    c.stage["mutations"]=result
     c.stage["refused"]=result["refused"]
+    assert all(result["mismatches"].values()),[n for n,count in result["mismatches"].items() if not count]
     print(len(result["refused"]),"seeded changes refused",flush=True)
 
 
+faults=None
 try:
     main()
 except Exception as error:
     report["failures"].append(str(error))
     raise
 finally:
+    if faults is not None: faults.wait()
     if mode!=["build"]:
         dest=here.parent/("baseline.json" if bench else "evidence.json")
         dest.write_text(json.dumps(report,indent=2)+"\n")
