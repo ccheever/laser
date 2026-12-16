@@ -1,0 +1,232 @@
+from "types.lsrk" import SesCapability, SesAsked, SesProgress
+
+// Private storage for the actor. All external values are immutable loans.
+// A release outlives its outstanding bit so replay can recover its generation.
+pub record SesResidentRelease:
+	cap: SesCapability
+	work: u32
+	source: u32
+	args: u32
+	call: u32
+	live: u32
+	retired: u32
+	dispatched: u32
+	saved: u32
+	reoffered: u32
+	offer: u32
+
+pub record SesResidentQueue:
+	ticket: u64
+	work: u32
+	route: u32
+
+pub record SesResidentBook:
+	count: u32
+	queued: u32
+	intercept: u32
+
+pub fn ses_resident_book() -> SesResidentBook:
+	return SesResidentBook(count: 0, queued: 0, intercept: 0)
+
+fn ses_resident_find(edit rows: Slice[SesResidentRelease], n: u32, ticket: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let mid=lo+((hi-lo)>>1)
+		let row=rows[mid]
+		let cap=row.cap
+		if cap.ticket<ticket: lo=mid+1
+		else: hi=mid
+	return lo
+
+pub fn ses_resident_live(edit rows: Slice[SesResidentRelease], n: u32, ticket: u64) -> bool:
+	if n>rows.len: return false
+	let i=ses_resident_find(edit rows:, n:, ticket:)
+	if i>=n: return false
+	let r=rows[i]
+	let c=r.cap
+	return c.ticket==ticket and r.live!=0
+
+// Routes are 0 normal work, 1 intercepted work, 2 call, 3 cancellation.
+// Reserve both stores before the sorted insertion can relocate a row.
+pub fn ses_resident_release(edit book: SesResidentBook, edit rows: Slice[SesResidentRelease], edit queue: Slice[SesResidentQueue], cap: SesCapability, work, source, args: u32, call: bool) -> u32:
+	facets fuel
+	let n=book.count
+	let q=book.queued
+	if n>rows.len or q>queue.len or work==0 or cap.kind>3: return 2
+	if q==queue.len: return 1
+	let i=ses_resident_find(edit rows:, n:, ticket: cap.ticket)
+	var route=book.intercept
+	var fresh=SesResidentRelease(cap:, work:, source:, args:, call: 0, live: 1, retired: 0, dispatched: 0, saved: 0, reoffered: 0, offer: 0)
+	if call:
+		route=2
+		fresh.call=1
+	var insert=true
+	if i<n:
+		let old=rows[i]
+		let prior=old.cap
+		if prior.ticket==cap.ticket:
+			insert=false
+			fresh.retired=old.retired
+			fresh.dispatched=old.dispatched
+			fresh.saved=old.saved
+			fresh.reoffered=old.reoffered
+			fresh.offer=old.offer
+	if insert:
+		if n==rows.len: return 1
+		var at=n
+		while at>i:
+			rows[at]=rows[at-1]
+			at-=1
+		book.count=n+1
+	rows[i]=fresh
+	queue[q]=SesResidentQueue(ticket: cap.ticket, work:, route:)
+	book.queued=q+1
+	return 0
+
+pub fn ses_resident_cancel(edit book: SesResidentBook, edit rows: Slice[SesResidentRelease], edit queue: Slice[SesResidentQueue], ticket: u64) -> u32:
+	let n=book.count
+	let q=book.queued
+	if n>rows.len or q>queue.len: return 2
+	if q==queue.len: return 1
+	if ses_resident_live(edit rows:, n:, ticket:):
+		let i=ses_resident_find(edit rows:, n:, ticket:)
+		rows[i].live=0
+		rows[i].retired=1
+	queue[q]=SesResidentQueue(ticket:, work: 0, route: 3)
+	book.queued=q+1
+	return 0
+
+pub fn ses_resident_enable_test(edit book: SesResidentBook, edit queue: Slice[SesResidentQueue]) -> bool:
+	if book.queued>queue.len: return false
+	var put: u32=0
+	for i in 0..<book.queued:
+		var r=queue[i]
+		if r.route==1: continue
+		if r.route==0: r.route=1
+		queue[put]=r
+		put+=1
+	book.queued=put
+	book.intercept=1
+	return true
+
+pub fn ses_resident_release_test(edit book: SesResidentBook, edit queue: Slice[SesResidentQueue], ticket: u64, work: u32) -> bool:
+	let q=book.queued
+	if q>=queue.len or work==0: return false
+	queue[q]=SesResidentQueue(ticket:, work:, route: 0)
+	book.queued=q+1
+	return true
+
+pub fn ses_resident_calling(rows: Slice[SesResidentRelease], n: u32) -> bool:
+	if n>rows.len: return false
+	for i in 0..<n:
+		let r=rows[i]
+		if r.live!=0 and r.call!=0: return true
+	return false
+
+// A late retired outcome is saved once. Only a live dispatched call can
+// reach the engine. The delivery completion, not this offer, spends it.
+@export_abi
+pub fn ses_called(epoch, ticket: u64, generation, released: u64, call, dispatched, live, retired, saved: bool) -> u32:
+	if epoch!=generation or ticket!=released or not call or not dispatched: return 0
+	if live: return 1
+	if retired and not saved: return 2
+	return 0
+
+@export_abi
+pub fn ses_resident_dispatch(live, dispatched, saved: bool) -> u32:
+	if not live: return 0
+	if saved: return 2
+	if dispatched: return 0
+	return 1
+
+pub fn ses_take_asked(edit book: SesResidentBook, edit rows: Slice[SesResidentRelease], edit queue: Slice[SesResidentQueue], edit dst: Slice[SesAsked]) -> SesProgress:
+	let n=book.count
+	let q=book.queued
+	var p=SesProgress(status: 0, detail: 0, attempts: 0, remaining: as_u64(dst.len), published: 0)
+	if n>rows.len or q>queue.len:
+		p.status=2
+		return p
+	var put: u32=0
+	var written: u32=0
+	for j in 0..<q:
+		let item=queue[j]
+		if item.route!=2 or p.status!=0:
+			queue[put]=item
+			put+=1
+			continue
+		p.attempts+=1
+		if not ses_resident_live(edit rows:, n:, ticket: item.ticket): continue
+		let i=ses_resident_find(edit rows:, n:, ticket: item.ticket)
+		var r=rows[i]
+		let action=ses_resident_dispatch(live: true, dispatched: r.dispatched!=0, saved: r.saved!=0)
+		if action==0: continue
+		if written>=dst.len:
+			p.status=1
+			queue[put]=item
+			put+=1
+			continue
+		let cap=r.cap
+		dst[written]=SesAsked(epoch: cap.generation, ticket: cap.ticket, source: r.source, args: r.args, saved: r.saved)
+		if action==1: r.dispatched=1
+		r.saved=0
+		rows[i]=r
+		written+=1
+	book.queued=put
+	p.published=written
+	p.remaining=as_u64(dst.len-written)
+	return p
+
+// Work already queued wins over a legacy offer. The sorted suffix
+// contains only still-live releases and is resumed after any short loan.
+pub fn ses_resident_take_work(edit book: SesResidentBook, edit rows: Slice[SesResidentRelease], edit queue: Slice[SesResidentQueue], route: u32, edit dst: Slice[SesResidentQueue]) -> SesProgress:
+	let n=book.count
+	let q=book.queued
+	var p=SesProgress(status: 0, detail: 0, attempts: 0, remaining: as_u64(dst.len), published: 0)
+	if n>rows.len or q>queue.len or route>3 or route==2 or (route==1 and book.intercept==0):
+		p.status=2
+		return p
+	var put: u32=0
+	var written: u32=0
+	for j in 0..<q:
+		let item=queue[j]
+		if item.route!=route or written==dst.len:
+			if item.route==route: p.status=1
+			queue[put]=item
+			put+=1
+			continue
+		if route==0:
+			let i=ses_resident_find(edit rows:, n:, ticket: item.ticket)
+			if i<n:
+				let row=rows[i]
+				let cap=row.cap
+				if cap.ticket==item.ticket: rows[i].offer=0
+		dst[written]=item
+		written+=1
+		p.attempts+=1
+	book.queued=put
+	if route==0 and p.status==0:
+		for i in 0..<n:
+			let r=rows[i]
+			if r.offer==0: continue
+			p.attempts+=1
+			if r.live!=0:
+				if written==dst.len:
+					p.status=1
+					break
+				let cap=r.cap
+				dst[written]=SesResidentQueue(ticket: cap.ticket, work: r.work, route: 0)
+				written+=1
+			rows[i].offer=0
+	p.published=written
+	p.remaining=as_u64(dst.len-written)
+	return p
+
+@export_abi
+pub fn ses_resident_settlement(live, delivered, turn_present, accepted, failed: bool) -> u32:
+	if live: return 0
+	if not delivered: return 1
+	if turn_present and not accepted: return 2
+	if failed: return 3
+	return 4

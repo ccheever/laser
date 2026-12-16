@@ -1,4 +1,5 @@
 use exact_store_api::{validate_key, Bound, Epoch, Range, Refusal, RESERVED_PREFIX};
+use exact_store_api::{Batch, Operation};
 use sq_k::*;
 use std::io::Read;
 
@@ -241,9 +242,44 @@ fn main() {
             sq_range(lo, hi, a, d, r.limit > 0).unwrap(),
             status(r.has_entries())
         );
+        // Compare the same sorted, deduplicated batch seen by SQLite.
+        // Include deletes, overwritten keys, zero values and each limit.
+        let n = match i % 128 {
+            0 => 32,
+            1 => 33,
+            _ => x % 6,
+        };
+        let batch = Batch::new((0..n).map(|k| {
+            let key = if n < 32 && x & 256 != 0 { k / 2 } else { k };
+            let key = vec![key as u8 + 1];
+            if x.wrapping_add(k) % 4 == 0 && n < 32 {
+                Operation::Delete(key)
+            } else {
+                let size = match (n, k) {
+                    (32, 31) => 2046 + (x % 3),
+                    (32, _) => 2047,
+                    (_, 0) if i % 127 == 0 => 65534 + (x % 3),
+                    _ => (x >> 12) % 64,
+                };
+                Operation::Put(key, vec![tag; size])
+            }
+        }))
+        .unwrap();
+        let rows: Vec<_> = batch
+            .entries()
+            .map(|(k, v)| SqEdit {
+                key: k.len() as u32,
+                value: v.map_or(0, |v| v.len() as u32),
+            })
+            .collect();
+        compare!(
+            &rows,
+            sq_credit(2, 1, 2, true, &rows).unwrap(),
+            if small_edit(&batch) { 0 } else { 2 }
+        );
         count += 1;
     }
     println!(
-        r#"{{"seed":{seed},"cases_per_entry":{count},"entries":["marker","log","version","selector","header","staging","journal","epoch","key","range"]}}"#
+        r#"{{"seed":{seed},"cases_per_entry":{count},"entries":["marker","log","version","selector","header","staging","journal","epoch","key","range","small_edit"]}}"#
     );
 }

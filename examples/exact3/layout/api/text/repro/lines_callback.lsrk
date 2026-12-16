@@ -1,0 +1,3 @@
+@export_abi
+pub fn la_text_visit(handle: u32, op: fn(u32) -> bool) -> bool:
+	return op(handle)

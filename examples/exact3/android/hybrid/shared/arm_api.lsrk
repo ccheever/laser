@@ -1,0 +1,48 @@
+from "arm.lsrk" import AhArmSlot, ah_arm_create, ah_arm_install, ah_arm_take
+
+// Keep the incoming words verbatim. Floating-point conversion may
+// canonicalize a NaN and the engine needs its original token back.
+fn ah_arm_save(edit bank: Slice[u64],s: AhArmSlot,now,due,tolerance: u64) -> unit:
+	requires bank.len>=5
+	bank[0]=0
+	if s.occupied: bank[0]=1
+	bank[1]=s.owner
+	bank[2]=now
+	bank[3]=due
+	bank[4]=tolerance
+
+@export_abi
+pub fn ah_alarm_stage(edit bank: Slice[u64],present: bool,owner,now,due,tolerance: u64) -> bool:
+	if bank.len<5: return false
+	var s=ah_arm_create()
+	if present: ah_arm_install(edit s:,owner:)
+	ah_arm_save(edit bank:,s:,now:,due:,tolerance:)
+	return true
+
+@export_abi
+pub fn ah_alarm_read(bank: Slice[u64],edit dst: Slice[u64]) -> bool:
+	if bank.len<5 or dst.len<3 or bank[0]!=1: return false
+	// Only the scheduling projection is numeric. Posting takes the
+	// unaltered time words from the retained bank.
+	let time=EaDeadline(at_ms:f64_from_bits(bank[3]),now_ms:f64_from_bits(bank[2]),tolerance_ms:f64_from_bits(bank[4]))
+	dst[0]=bank[1]
+	dst[1]=f64_to_bits(time.now_ms)
+	dst[2]=f64_to_bits(time.at_ms)
+	return true
+
+@export_abi
+pub fn ah_alarm_post(edit bank: Slice[u64],token: u64,edit dst: Slice[u64]) -> bool:
+	if bank.len<5 or dst.len<4: return false
+	var s=AhArmSlot(occupied:bank[0]==1,owner:bank[1])
+	if not ah_arm_take(edit s:,token:): return false
+	for i in 0..<4: dst[i]=bank[i+1]
+	bank[0]=0
+	bank[1]=s.owner
+	return true
+
+@export_abi
+pub fn ah_alarm_release(edit bank: Slice[u64],scheduled: u64) -> bool:
+	if bank.len<5 or scheduled!=0: return false
+	bank[0]=0
+	bank[1]=0
+	return true

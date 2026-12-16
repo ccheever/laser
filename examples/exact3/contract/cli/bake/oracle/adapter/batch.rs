@@ -3,8 +3,9 @@
 fn materialize(
     builder: &mut tree::TreeBuilder<'_>,
 ) -> Result<Vec<exact_kernel_style::style_tree::StyleOp>, String> {
+    use crate::batch_loan::Payload;
     use exact_kernel_style::{NodeType, style_tree::StyleOp as Op};
-    let loan = crate::batch_loan::pack(&builder.ops);
+    let loan = builder.ops.finish();
     let out = invoke(cli_k::cli_bake_batch, &loan, loan.len() + 64);
     if word(&out, 0) != 0 {
         return Err(String::from_utf8(out[4..].to_vec()).unwrap());
@@ -26,11 +27,10 @@ fn materialize(
     }
     while let Some(i) = data.next() {
         let id = data.next().unwrap();
-        let payload = std::mem::replace(&mut builder.ops[i as usize], Op::AttachRoot { id });
+        let payload = builder.ops.payloads[i as usize].take().unwrap();
         typed.push(match payload {
-            Op::SetProp { prop, value, .. } => Op::SetProp { id, prop, value },
-            Op::SetStyle { patch, .. } => Op::SetStyle { id, patch },
-            _ => panic!("invalid K payload handle"),
+            Payload::Property(prop, value) => Op::SetProp { id, prop, value },
+            Payload::Patch(patch) => Op::SetStyle { id, patch },
         })
     }
     typed.extend(links);

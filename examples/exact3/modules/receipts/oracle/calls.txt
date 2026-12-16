@@ -1,0 +1,6 @@
+beta_roster.rs verify_beta_roster rc_run.5
+beta_roster.rs verify_decentralized_digest_pin rc_run.0
+lib.rs run rc_run
+lib.rs satisfies_bar rc_run.1
+lib.rs scan_release_artifacts rc_run.7
+lib.rs verify_b1_promotion rc_run.2

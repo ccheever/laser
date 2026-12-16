@@ -1,0 +1,89 @@
+// Compare the packed, unpublished slot store with the public Rust map.
+// Each patch is an ordered sequence, including repeat writes to one key.
+fn check_slot_storage() {
+    use exact_sdui_wire::ScalarValue;
+    use std::collections::BTreeMap;
+    let mut seed = 0x50175eed;
+    let mut held = bridge::Slots::default();
+    let mut expected = BTreeMap::new();
+    let mut slots = 0;
+    let mut changes = 0;
+    let mut events = 0;
+    let mut sizes = [0u32; 2];
+    let mut bytes = [0u8; 128];
+    let mut queued = None;
+    for i in 0..1_000_000 {
+        let start = seed;
+        let mut batch = Vec::new();
+        if i % 32 == 0 {
+            held = bridge::Slots::default();
+            expected.clear();
+        }
+        let old = (held.rows.len() / 3) as u32;
+        let mut dirty = false;
+        let mut values = Vec::new();
+        for j in 0..sample(&mut seed) % 5 {
+            let r = sample(&mut seed);
+            let key = (r % 8) as u16;
+            let v = match (r >> 8) % 7 {
+                0 => ScalarValue::Number(f64::from_bits(r as u64)),
+                1 => ScalarValue::Number(if j == 0 { -0. } else { 0. }),
+                2 => ScalarValue::Number(f64::NAN),
+                3 => ScalarValue::Bool(r & 32 != 0),
+                4 => ScalarValue::Str("π".into()),
+                5 => ScalarValue::Str(String::new()),
+                _ => ScalarValue::Str(format!("s{r}")),
+            };
+            held.push(key.into(), &v).unwrap();
+            dirty |= expected.get(&key) != Some(&v);
+            batch.push((key, v.clone()));
+            values.push(v.clone());
+            expected.insert(key, v);
+        }
+        let mut idx = [0; 8];
+        let status = k::sh_patches(&held.rows, old, &[4; 8], &held.data, &mut idx).unwrap();
+        assert_eq!(status, (dirty as u32) << 8, "patch {i} seed {start:#x} {batch:?}");
+        let mut out = bridge::Slots { rows: vec![0; held.rows.len()], data: vec![0; held.data.len()] };
+        let size = k::sh_stage_slots(&held.rows, old, &idx, &held.data, &mut out.rows, &mut out.data).unwrap();
+        assert_ne!(size, u64::MAX, "store {i} seed {start:#x} {batch:?}");
+        out.rows.truncate(size as u32 as usize);
+        out.data.truncate((size >> 32) as usize);
+        assert_eq!(out.rows.len(), expected.len() * 3);
+        assert_eq!(out.clone().into_map(), expected, "store {i} seed {start:#x} {batch:?}");
+        let live: usize = expected.values().map(|v| match v { ScalarValue::Str(s) => s.len(), _ => 0 }).sum();
+        assert_eq!(out.data.len(), live);
+        held = out;
+        slots += 1;
+
+        let mut after = values.clone();
+        if i % 3 == 1 { after.reverse(); }
+        if i % 3 == 2 { after.pop(); }
+        let mut pair = bridge::Slots::default();
+        for v in values.iter().chain(&after) { pair.push(0, v).unwrap(); }
+        assert_eq!(k::sh_cells_changed(&pair.rows, values.len() as u32, &pair.data).unwrap(),
+                   values != after, "cells {i} seed {start:#x} {values:?} {after:?}");
+        changes += 1;
+
+        let r = sample(&mut seed);
+        let op = [1, 1, 2, 2, 2, 0][r % 6];
+        let cap = ((r >> 9) % 45) as u64;
+        let null = r & 256 != 0;
+        let payload = format!("{r}");
+        let status = k::sh_pending(op, b"evt", payload.as_bytes(), cap, null, &mut sizes, &mut bytes).unwrap();
+        let mut rc = 0;
+        let mut needed = 0;
+        match op {
+            0 => queued = None,
+            1 => queued = Some(exact_sdui_wire::encode_length_prefixed_event("evt", &payload).unwrap()),
+            _ => if let Some(v) = queued.as_ref() {
+                needed = v.len();
+                if null || cap < needed as u64 { rc = -5; } else { queued = None; }
+            },
+        }
+        assert_eq!((status, sizes[0] as usize, sizes[1] as usize),
+                   (rc, queued.as_ref().map_or(0, Vec::len), needed), "event {i} seed {start:#x} op {op} {cap} {null}");
+        if let Some(v) = queued.as_ref() { assert_eq!(&bytes[..v.len()], v); }
+        events += 1;
+    }
+    println!("staged slot batches {slots}, cell comparisons {changes}, event operations {events} seed 0x50175eed");
+}

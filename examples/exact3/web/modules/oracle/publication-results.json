@@ -1,0 +1,22 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "seed": 1241,
+  "cases_per_root": 1000000,
+  "refused": {
+    "MODULES_SKIP": [
+      "web_modules_publish",
+      "web_world_files",
+      "web_modules_local_files",
+      "web_world_bundle_files",
+      "web_preview_files"
+    ],
+    "MODULES_REPLACE": [
+      "web_modules_publish",
+      "web_world_files",
+      "web_modules_local_files",
+      "web_world_bundle_files",
+      "web_preview_files"
+    ]
+  }
+}

@@ -21,8 +21,8 @@ ID sequence for direct op 28 replay. The 18 cases use 1, 2, 3, 4, 5,
 8, 9, 16 and 17 strings. A descending pool makes the last item move
 to the front. In the duplicate variant, only the later copy of an
 equal name is read. K must return the earlier index. The generated
-comparison also exercises powers of two from 2 to 16 and each successor on the
-linked archive. The A11 edit shortens the loop to `width<n-1`.
+comparison on the linked archive also exercises powers of two
+from 2 to 16 and each successor. The A11 edit shortens the loop to `width<n-1`.
 
 ### G2. Per-function Rust fallback
 
@@ -58,6 +58,31 @@ therefore cover the behavior independently of random generation.
 seed-73 samples for the two files with changed vectors. The other
 eight files retain the samples under 91ed8193 in
 [the prior sweep](oracle/audit-sweep.tsv).
+
+### Clean check at 4f0036e740
+
+The Update 7 compiler at 3214567e49 reproduced 3,416 Rust results.
+All 495 main and 499 extended cases passed across native, sanitizer,
+Pilot and wasm32. The exact wasm32 rechecks gave the following counts.
+
+| Change | Passed | Failed |
+|---|---:|---:|
+| Unchanged | 499 | 0 |
+| A11, omit final merge | 494 | 5 |
+| A1, overwrite reaching depth | 497 | 2 |
+| A12, mask high bit | 498 | 1 |
+
+All 42 entries matched Rust and reached their expected K operation.
+The gate rejected each of 42 individual stock substitutions, the
+compiled needs_dialogs fallback and all six ABI bypasses. The two
+fresh kmutate samples rejected 24/24 changes. The full check refused
+29/29 main, 7/7 supplemental and 119/119 exact edits. The generated
+comparison passed one million inputs per family for 14 families.
+
+The default run recorded rung2_exit 0 and exited 1. Both Cargo
+runs failed only at the pinned census assertion. Every test outcome
+and all 16,499 census bytes matched. The stock and overlay results
+appear under rung 3 in [evidence.json](evidence.json).
 
 ## Earlier findings F1 through F6
 

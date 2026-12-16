@@ -26,7 +26,7 @@ struct BakeEval {
     now_ms: f64,
     derives: Vec<Option<Rc<[Step]>>>,
     state: RefCell<Vec<u8>>,
-    payloads: RefCell<Vec<Value>>,
+    memo: RefCell<Vec<u8>>,
     answers: Vec<Value>,
     failures: Vec<(String, String, String)>,
 }
@@ -60,10 +60,11 @@ impl BakeEval {
             now_ms: 0.,
             derives,
             state: RefCell::new(data),
-            payloads: RefCell::new(vec![]),
+            memo: RefCell::new(vec![]),
             answers: vec![Value::Unit; n],
             failures: vec![],
         };
+        eval.clear_memo();
         eval.change([4, 0, 0, 0, 0]);
         eval
     }
@@ -79,7 +80,7 @@ impl BakeEval {
     }
     fn reset(&self) {
         self.change([9, 0, 0, 0, 0]);
-        self.payloads.borrow_mut().clear();
+        self.clear_memo();
     }
     fn handle(&mut self, i: usize, value: Option<Value>) -> u32 {
         value.map_or(!0, |v| {
@@ -127,15 +128,14 @@ impl BakeEval {
         if word(&self.request([11, i as u32, 0, 0, 0]), 0) != 0 {
             return;
         }
-        let mut values = self.payloads.borrow_mut();
-        values.resize(self.derives.len(), Value::Unit);
-        values[i] = v.clone();
+        let data = self.lease(2, i, &v.to_bytes());
+        self.memo.replace(data);
     }
     fn eval_derive(&self, plan: &Plan, index: usize) -> Result<Value, Trap> {
         let reply = self.request([11, index as u32, 0, 0, 0]);
         let id = word(&reply, 4) as usize;
         match word(&reply, 0) {
-            0 => Ok(self.payloads.borrow()[id - self.slots.len()].clone()),
+            0 => Ok(self.cached(id - self.slots.len())),
             4 => {
                 let mut scope = BakeScope {
                     plan,
@@ -218,7 +218,7 @@ impl BakeScope<'_> {
                 Ok(Some(if id < n {
                     self.state.slots[id].clone()
                 } else if id < base {
-                    self.state.payloads.borrow()[id - n].clone()
+                    self.state.cached(id - n)
                 } else {
                     self.frames.values[id - base].clone()
                 }))

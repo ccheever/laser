@@ -24,9 +24,13 @@
                 }).flatten();
                 if let Some((key,row))=entry{
                     let mask=ce_bindings::ce_released_http(forced,current,declared,cond,row.etag.is_some(),row.last_modified.is_some()).unwrap();
+                    let original=headers.len();
                     if mask&1!=0 {headers.push(("If-None-Match".into(),row.etag.clone().unwrap()));}
                     if mask&2!=0 {headers.push(("If-Modified-Since".into(),row.last_modified.clone().unwrap()));}
-                    if mask!=0{store.conditional.insert(cap.ticket(),(i,key));}
+                    if mask!=0 && !store.conditional.insert(cap.ticket(),(i,key)){
+                        // Never publish validators without their ticket binding.
+                        headers.truncate(original);
+                    }
                 }
             }
             out.push(Work{capability:cap,target:issued.work.target,method:issued.work.request.method,url:issued.work.request.url,headers:issued.work.request.headers,body:issued.work.request.body,forced,cacheable:issued.work.cacheable});

@@ -20,7 +20,6 @@ impl Web {
         let mut error = None;
         let mut slot = None;
         let mut candidate = None;
-        let mut ready = None;
         let mut port = None;
         loop {
             op = k::sw_replay(op, error.is_none()).unwrap();
@@ -49,9 +48,9 @@ impl Web {
                         sw_line(3,false,0,slot.as_ref().unwrap().0,self.launched_sources.revision(),None),
                         "replayReady",
                     )
-                    .map(|v| ready = Some(v)),
+                    .map(drop),
                 6 => self
-                    .claim_port(ready.as_ref().unwrap()["candidate_port"].as_u64())
+                    .claim_port(sw_value(self.payload.candidate))
                     .map(|v| port = Some(v)),
                 7 => {
                     let (design, key) = candidate.take().unwrap();

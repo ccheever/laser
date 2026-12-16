@@ -175,9 +175,15 @@ s=method(p.read_text(),"Admission","pub fn count(","""let mut pair=[self.used.ge
         if pair[1]!=0 {self.missing.insert(key.clone(),pair[1] as usize);}
         if pair[0]!=0 {self.used.insert(key,pair[0] as usize);}""")
 p.write_text(s)
+# BoxStyle's style is a K row (box_style.rs): K applies the declarations and
+# derives the facts; `style` holds K's answer for the crate's own tests.
 p=src/"layout_seam/eligibility.rs"
-s=section(p.read_text(),"        let mut result = Self {","        if kind.metadata {",(here/"inspect.rs").read_text())
-p.write_text(s)
+values=(here.parents[2]/"style/oracle/values.rs").read_text().replace("use super::{","use crate::style_ir::{")
+body=(here/"box_style.rs").read_text().replace("    /* VALUES */\n",values).replace("/* INSPECT */\n",(here/"inspect.rs").read_text())
+s=section(p.read_text(),"impl BoxStyle {","fn k_rows(",body)
+old="    style: ComputedStyle,\n"
+assert s.count(old)==1
+p.write_text(s.replace(old,old+"    k: KBox,\n"))
 p=src/"vm/layout.rs"
 s=p.read_text().replace("constants: alloc::collections::BTreeMap<&'a str, usize>,",
     "pool:Vec<u8>, spans:Vec<u64>, table:Vec<u32>,").replace("constants: Default::default(),",

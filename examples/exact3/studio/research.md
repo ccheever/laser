@@ -21,15 +21,16 @@ callbacks and a disconnected worker that never sends Done are untested.
 
 ## Dependencies and friction
 
-[observed] The vendored K files come from base snapshot 006, Engine API,
+[observed] The vendored K files come from base snapshot 007, Engine API,
 Studio API, Session Host and the shared Contract CLI declaration. The
 build uses the host's manifest reader, digest, comparison, UTF-8 writer,
 decimal writer and engine verdict and failure declarations. The adapter
 speaks typed Studio values so it never needs to parse or emit their JSON.
-The API codec has a different private base_string signature. Joining
-the reachable definitions avoids changing either snapshot. A direct
-record import would still leave private enums and HostWriter, which
-has a bool field, outside the supported graph. The generated Rust slot
+Earlier API and base snapshots disagreed on the base_string signature.
+The current copies agree. Joining reachable definitions keeps the host
+and Studio declarations unchanged and excludes the unused codec.
+Update 7 still excludes bool fields from cross-file row slices.
+The generated Rust slot
 constants come from the same K declarations used by the state machines.
 
 [observed] The Contract lane still lists forma_params.rs as untouched.

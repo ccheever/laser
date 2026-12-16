@@ -72,3 +72,15 @@ if code>8 or message.len	if code>7 or message.len
 if digest>0xfffffffffffffff: return false	if false: return false
 if length>1431655743: return 0	if length>=1431655743: return 0
 if tape.len==0 and nodes.len==0 and text.len==0:	if false:
+if schema==54: return 4	if schema==54: return 5
+if kind==SA_FAIL: return -2	if kind!=SA_FAIL: return -2
+sa_render(kind:, s: canonical.as_slice().take(as_u32(n))	sa_render(kind:, s: src
+if name[i]==58: start=i+1	if name[i]==59: start=i+1
+if outbound: plan.kind=plan.kind|SA_OUTBOUND	if not outbound: plan.kind=plan.kind|SA_OUTBOUND
+if old<256: old=256	if old<256: old=255
+if used: return 100+slot	if used: return slot
+if event==3 and not used and row[end-3]!=63	if event==3 and not used
+if event==4: return slot	if event==4: return slot+1
+if tag==59: return sa_select	if false: return sa_select
+if tag==10: return sa_select	if false: return sa_select
+if depth!=0:	if false:	last

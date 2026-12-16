@@ -1,0 +1,33 @@
+// One word at a time, in increasing row order. The owner commits mask
+// after writing a clone, or before invoking a destructor. State 0 is end,
+// 1 is a row and 2 is a bad width, index or predecessor.
+pub record GsRowStep:
+	row: u32
+	state: u32
+	mask: u64
+
+fn gs_life_step(rows, word: u32, available, before: u64) -> GsRowStep:
+	if (rows!=64 and rows!=512) or word>=(rows>>6):
+		return GsRowStep(row: 0, state: 2, mask: before)
+	if available==0: return GsRowStep(row: rows, state: 0, mask: before)
+	let bit=ctz64(available)
+	return GsRowStep(row: (word<<6)+bit, state: 1, mask: before^(as_u64(1)<<bit))
+
+// The prefix is already initialized. A failed clone leaves it unchanged.
+pub fn gs_copy_page(rows, word: u32, source, copied: u64) -> GsRowStep:
+	let rest=source&~copied
+	if (copied&~source)!=0 or (rest!=0 and (copied>>ctz64(rest))!=0):
+		return GsRowStep(row: 0, state: 2, mask: copied)
+	return gs_life_step(rows:, word:, available: rest, before: copied)
+
+// Detached last-reference page. Remove the row from the live set before
+// calling drop. A caller that unwinds must never recycle the page.
+pub fn gs_drop_row(rows, word: u32, live: u64) -> GsRowStep:
+	return gs_life_step(rows:, word:, available: live, before: live)
+
+// Only when the entire allocation, including padding, is initialized.
+// Native Copy pages with uninitialized gaps use a raw allocation copy.
+pub fn gs_copy_initialized(source: Slice[u8], edit target: Slice[u8]) -> bool:
+	if target.len!=source.len: return false
+	for i in 0..<source.len: target[i]=source[i]
+	return true
