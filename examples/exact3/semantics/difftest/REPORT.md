@@ -76,6 +76,26 @@ All nine unfinished groups were already in the lead's assignment.
 The group-specific blockers and reproduction commands remain in
 the lane's BLOCKERS.md.
 
+## Lowering category boundaries
+
+After merging aa4e82d684 the only differing vendor file was the Exact
+Num record file. The refreshed copy includes NumAction. The first
+joined checks used the prior lowering code. I stopped both before
+validation and restarted them after changing the K implementation.
+
+The [new category parser](validation/verdict.lsrk) processes long
+inputs in two passes over bounded chunks. K retains 64-bit offsets,
+quoted regions and partial opcode pairs. It preserves the first
+separator even when it crosses a chunk boundary. Both input paths
+matched the pinned Rust function on a million generated lines.
+The replay uses one-byte loans and a simulated offset crossing
+4 GiB. The initial mutation sample rejected 36 of 40 changes.
+Two additional vectors and a Wasm check for each loan raised that
+to [39 of 40](validation/oracle/category-mutations.tsv) with no timeouts.
+The remaining change retains a seventh tag byte. Only exact lengths
+of four or six can affect the result. See [the boundary tests and
+survivor analysis](validation/research.md).
+
 ## Direct checks
 
 Run `./check.sh` after sourcing the port environment. The check regenerates
@@ -94,14 +114,20 @@ Wasm build. Faults and skipped adapter calls count expected failures.
 | [Properties](properties/evidence.json) | 32 | 11 | 6 |
 | [Semantics](semantics/evidence.json) | 37 | 14 | 10 |
 | [Compare](compare/evidence.json) | 465 | 122 | 45 |
-| [Validation](validation/evidence.json) | 45 | 14 | 3 |
+| [Validation](validation/evidence.json) | 46 | 20 | 5 |
 | [Verification](verification/evidence.json) | 83 | 14 | 6 |
 | [Commands](commands/evidence.json) | 43 | 21 | 4 |
-| **Total** | **1,025** | **297** | **111** |
+| **Total** | **1,026** | **303** | **113** |
+
+The [fixed sweeps](oracle/seeded) record the first failed Wasm test
+for each of the 303 faults. Each ordinary run verifies the inputs
+and results by hash and executes the original tests again. The
+[negative controls](oracle/test_sweeps.py) cover changed code,
+imports, scripts, vectors, pins, fault order and results.
 
 The separate record probe exercises all 42 layouts and 194 fields on
 four builds. Four RNG guard checks also passed. The joined native and
-Wasm libraries each have 2,155 sites approved by Lean and 1,610 residual
+Wasm libraries each have 2,156 sites approved by Lean and 1,632 residual
 checks. All vendored base files match snapshot 007. The Plan, Core,
 Contract, Origin State and Exact Num sources match the integration
 tree byte for byte. Core now publishes the style operand separately.
@@ -112,14 +138,19 @@ residual sites. The live checked-document producer remains in Rust.
 The toolchain is identified by the pin printed in the evidence.
 No recorded group or provider approval count decreased from Update 6.
 
-The harness rejected 111 skipped calls and detected 111 altered replies,
+The harness rejected 113 skipped calls and detected 113 altered replies,
 including one changed projection of a property step.
-All 16 lead controls also test a real Rust answer returned after a
-completed K operation. The other groups check for use of the reply
-without an independent stock replacement at every entry. The Lean
-writer and hex adapter split large inputs. Packed fields, table sizes
-and the fivefold lowering category scratch buffer remain constrained
-by the ABI. See [the limits](research.md) before increasing input sizes.
+The substitution checks cover all 113 selected entries. For groups
+with a direct Rust counterpart, the probe substitutes the stock
+result after K finishes. The [12 generator](generate/research.md)
+and [45 comparison](compare/research.md) entries include internal
+helpers. Where Rust has no such entry the control replaces the
+enclosing operation’s answer or uses its original Rust expression.
+Those tests observe the caller’s result.
+
+The Lean writer, lowering categories and hex adapter split large inputs.
+The gate's packed input and observation offsets remain constrained by
+the ABI. See [the limits](research.md) before increasing input sizes.
 
 Million-input comparisons run on the native ABI. For example, the
 generation harness checked 3,213,761 choices across 5,668 programs
@@ -143,16 +174,33 @@ Both peaked at 1,536 KiB. The measurement includes one ABI call per draw.
 checks gave 4.83 ms in Rust and 6.42 ms in K, with the same checksums
 and peak memory. The ranges overlap on this shared machine.
 
-The [portable check](portable.json) passed the joined build and all ten
-groups with RUST_TREE, EXACT3_BASE and LANE_ROOT unset. Its joined
+Both complete runs verified all 19 fixed sweep records. The
+[portable check](portable.json) passed the joined build, the category
+sample and all ten groups with RUST_TREE, EXACT3_BASE and LANE_ROOT
+unset. Its joined
 source hash, test arms and proof counts match the standalone run.
-The portable generator stage ran before the last short-buffer test.
-With the same three variables unset, a separate portable rerun passed
-all 78 generator tests and rejected all 28 fixed faults.
 The repository check passed 22 tests, issue formatting and reference
 validation.
 
 ## Environment and test harness
+
+The earlier portable run stopped after one corpus mutation produced
+`native-asan-ubsan: missing native test row`. The report marked the
+entry invalidated with zero passed or failed tests. It earned no
+refusal. The full retry completed the native mutation run for all 29
+corpus changes. The new Wasm sweep also caught all 29. The initial
+generator sweep stopped at ambiguous matches for `length > 40` and
+`dot]!=46`. Each now names enough source to leave the tests unchanged.
+
+The first substitution run for the batch worker failed at
+`assertion failed: ok` because its alteration stayed active during
+the replacement range call. The control now ends that scope before
+it executes Rust tickets. The original alteration still fails.
+
+The validation control for streaming hex initially reported
+`left: "ff"` and `right: "0a3ac0ff"`. The control had retained
+only the final part of the input. It now saves the incoming slice
+before invoking the adapter.
 
 An initial Update 7 run failed the new controls. Action extraction
 reported `start byte index 4294967295 is out of bounds` and literal

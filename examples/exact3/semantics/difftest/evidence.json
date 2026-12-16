@@ -19,67 +19,21 @@
     "$LASER test $BUILD/rng_test.lsrk --json",
     "$LASER build $BUILD/rng_test.lsrk --target=wasm32 --release --lean -o $BUILD/rng_test.wasm --json",
     "node oracle/wasm.js $BUILD/rng_test.wasm",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
     "$LASER build $BUILD/state_path.lsrk --lean --release --emit-abi $BUILD/abi_state_path --static-lib $BUILD/libstate_path.a --json",
     "python3 -B oracle/replay.py state_path $BUILD",
     "$LASER test $BUILD/state_path_test.lsrk --json",
     "$LASER build $BUILD/state_path_test.lsrk --target=wasm32 --release --lean -o $BUILD/state_path_test.wasm --json",
     "node oracle/wasm.js $BUILD/state_path_test.wasm",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
     "$LASER build $BUILD/census.lsrk --lean --release --emit-abi $BUILD/abi_census --static-lib $BUILD/libcensus.a --json",
     "python3 -B oracle/replay.py census $BUILD",
     "$LASER test $BUILD/census_test.lsrk --json",
     "$LASER build $BUILD/census_test.lsrk --target=wasm32 --release --lean -o $BUILD/census_test.wasm --json",
     "node oracle/wasm.js $BUILD/census_test.wasm",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
     "$LASER build $BUILD/mirror.lsrk --lean --release --emit-abi $BUILD/abi_mirror --static-lib $BUILD/libmirror.a --json",
     "python3 -B oracle/replay.py mirror $BUILD",
     "$LASER test $BUILD/mirror_test.lsrk --json",
     "$LASER build $BUILD/mirror_test.lsrk --target=wasm32 --release --lean -o $BUILD/mirror_test.wasm --json",
     "node oracle/wasm.js $BUILD/mirror_test.wasm",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
     "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast",
     "cargo test --offline --locked --profile host-dev -p exact-core-difftest --no-fail-fast",
     "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast --lib -- --ignored --exact observe_tests::state_paths_match_on_runner_and_lean_observations",
@@ -377,8 +331,8 @@
     ]
   },
   "library": {
-    "approved": 2155,
-    "residual": 1610
+    "approved": 2156,
+    "residual": 1632
   },
   "oracle": {
     "lean_strings": 1000000,
@@ -781,7 +735,7 @@
           "dt_state_value"
         ],
         "output": [
-          "thread 'lowering::tests::executable_rows_are_checked_against_their_substituted_source' panicked at semantics/difftest/dt_impl/lowering.rs:521:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- lowering::tests::landings_check_the_configuration_after_queued_continuations stdout ----\n\nthread 'lowering::tests::landings_check_the_configuration_after_queued_continuations' panicked at semantics/difftest/dt_impl/lowering.rs:557:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- lowering::tests::payload_enum_and_id_match_between_lean_and_vm stdout ----\n\nthread 'lowering::tests::payload_enum_and_id_match_between_lean_and_vm' panicked at semantics/difftest/dt_impl/lowering.rs:657:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations stdout ----\n\nthread 'lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations' panicked at semantics/difftest/dt_impl/lowering.rs:608:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals stdout ----\n\nthread 'observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals' panicked at semantics/difftest/dt_impl/observe_tests.rs:722:5:\nassertion `left == right` failed\n  left: 2\n right: 0"
+          "thread 'lowering::tests::executable_rows_are_checked_against_their_substituted_source' panicked at semantics/difftest/dt_impl/lowering.rs:539:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- lowering::tests::landings_check_the_configuration_after_queued_continuations stdout ----\n\nthread 'lowering::tests::landings_check_the_configuration_after_queued_continuations' panicked at semantics/difftest/dt_impl/lowering.rs:575:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- lowering::tests::payload_enum_and_id_match_between_lean_and_vm stdout ----\n\nthread 'lowering::tests::payload_enum_and_id_match_between_lean_and_vm' panicked at semantics/difftest/dt_impl/lowering.rs:675:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations stdout ----\n\nthread 'lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations' panicked at semantics/difftest/dt_impl/lowering.rs:626:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals stdout ----\n\nthread 'observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals' panicked at semantics/difftest/dt_impl/observe_tests.rs:722:5:\nassertion `left == right` failed\n  left: 2\n right: 0"
         ]
       }
     },
@@ -984,10 +938,10 @@
           }
         ],
         "elapsed": [
-          "0.031s",
-          "0.031s",
+          "0.014s",
+          "0.014s",
           "0.000s",
-          "0.000761s"
+          "0.000338s"
         ],
         "calls": [
           "dt_census_capacity",
@@ -1084,10 +1038,10 @@
           }
         ],
         "elapsed": [
-          "0.025s",
-          "0.025s",
+          "0.014s",
+          "0.014s",
           "0.000s",
-          "0.000292s"
+          "0.000324s"
         ],
         "calls": []
       }
