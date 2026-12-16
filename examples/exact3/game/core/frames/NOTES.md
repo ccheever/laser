@@ -64,6 +64,14 @@ index still needs a stable ordered projection for every dependency and
 a lower-bound range over that index. The recording cursor enumerates
 one bank and cannot seek the readers of an observed change.
 
+For src/present/publish.rs the projection now reserves once, resolves
+full-width slots and retains withdrawals and logged births in emission
+order. A bad second slot discards the private prefix. Please expose the
+live Looks projection with the immutable Publish value table, slot-to-
+value lookup after commit and a common publication point with the typed
+deadline keepers and owner maps. A slot alone gives no access to the
+erased bytes or their lifetime.
+
 ### Joined provider check
 
 At aa4e82d684 the Rust-free Core check stops at shared/records.lsrk.
