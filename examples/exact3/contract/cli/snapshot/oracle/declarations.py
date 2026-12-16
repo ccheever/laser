@@ -58,4 +58,12 @@ pub fn test_cli_declaration_bad_plan() -> bool:
     body+=f'\tif cli_activity_type({args})!=17: return false\n'
     for i,x in [(0,7),(1,7),(1,21),(2,23),(3,23),(7,21),(8,2),(9,2),(10,7),(12,2),(13,2),(20,1),(21,2),(21,0)]:
         body+=f'\tplan[{i}]={x}\n\tif cli_activity_type({args})!=-2: return false\n\tplan[{i}]={init[i]}\n'
-    return body+'\treturn true\n'
+    # If name ID equals the number of names, a faulty lookup reads the
+    # first two type words as offsets. Make those offsets a valid range.
+    body+='\tplan[11]=6\n\tplan[20]=1\n'
+    body+='\tif cli_activity_type('+args.replace('b"a"','b"abcdef"')+')!=-2: return false\n'
+    # One scalar with no strings, fields or auxiliary tables.
+    for i,x in enumerate([8,8,13,13,13,13,13,13,0,0,0,0,0]):
+        body+=f'\tplan[{i}]={x}\n'
+    short=args.replace('plan.as_slice()','plan.as_slice().take(13)')
+    return body+f'\treturn cli_activity_type({short})==6\n'

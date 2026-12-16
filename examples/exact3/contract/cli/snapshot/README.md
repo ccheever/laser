@@ -89,6 +89,6 @@ This independently checks use of the returned value even for a function
 that also edits a destination. The dependent runs with the regular library.
 
 Scaffolding counts exclude generated code, shared runners and vector data.
-There are 1,092 lines of group Rust and Python oracle code, 107 lines of
+There are 1,100 lines of group Rust and Python oracle code, 107 lines of
 private K tests and 388 lines under oracle/adapter (236 Rust and 152
 Python). None of these lines count toward the Rust coverage total.
