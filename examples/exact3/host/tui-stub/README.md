@@ -57,17 +57,17 @@ during staging.
 
 | Files | Lines |
 | --- | ---: |
-| Reload and both surface implementations | 2,367 |
+| Reload and both surface implementations | 2,453 |
 | Serve, kernel, build, worker and driver K | 753 |
 | Shared K implementations | 2,197 |
 | types.lsrk | 179 |
-| Vendor K | 5,399 |
-| Rust adapters | 4,300 |
-| Python adapter installation | 661 |
-| Rust probes and benchmarks | 4,314 |
-| K replay helpers and tests | 4,162 |
+| Vendor K | 5,259 |
+| Rust adapters | 4,612 |
+| Python adapter installation | 669 |
+| Rust probes and benchmarks | 4,498 |
+| K replay helpers and tests | 4,221 |
 | K reproducers | 4 |
-| Other Python, JavaScript and shell harness | 3,311 |
+| Other Python, JavaScript and shell harness | 3,480 |
 | Generated oracle/vectors.txt files | 3,618 |
 
 ## Public interface
