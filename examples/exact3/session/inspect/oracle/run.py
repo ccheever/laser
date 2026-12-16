@@ -27,6 +27,8 @@ def run(*args,cwd=dest,data=None,negative=False):
 
 
 def stage():
+    rows=Path("vendor/contract/development.lsrk").read_text()
+    assert rows.replace("pub fn ","fn ").replace('"shared.lsrk"','"contract/shared.lsrk"')==Path("table_rows.lsrk").read_text()
     shutil.copyfile(env.get("SES_TYPES","../types.lsrk"),dest/"types.lsrk")
     shutil.copyfile("inspect_model.lsrk",dest/"inspect_model.lsrk")
     imports={}
@@ -175,6 +177,8 @@ def main():
     if mode not in ("replay","k-only","bench"):
         from reference import linked
         linked(run,tree,dest,report[phase],mode)
+    from fingerprint import counts
+    report[phase]["sweeps"]=counts()
     evidence=Path("evidence.json")
     evidence.write_text(json.dumps(report,indent=2)+"\n")
     if mode=="all":

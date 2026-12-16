@@ -76,6 +76,9 @@ def integrate(run, tree, dest, section):
                       "ses_inspect_property", "ses_style_read", "ses_inspect_studio"):
             assert ("laser_"+entry in symbols) != control, entry
         if not control:
+            from controls import controls
+            section["controls"] = {}
+            controls(tree, dest, section["controls"])
             from live import exercise
             section["live"] = exercise(exe, tree, temp)
             print("Shared badge CLI", len(section["live"]), flush=True)

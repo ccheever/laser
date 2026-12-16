@@ -6,7 +6,7 @@ vendor/base/pull.lsrk
 vendor/base/json.lsrk
 vendor/base/digest.lsrk
 contract/shared.lsrk
-contract/development.lsrk
+table_rows.lsrk
 contract/digest.lsrk
 contract/revision.lsrk
 contract/encode.lsrk

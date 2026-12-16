@@ -3,6 +3,8 @@ pub fn test_ses_inspect_reply() -> bool:
 	var buf: FixedArray[u8, 32]=fixed_new()
 	if ses_inspect_board_id(code: 6, edit dst: buf.as_mut_slice())!=-2: return false
 	if ses_inspect_board_id(code: 5, edit dst: buf.as_mut_slice())!=11: return false
+	if ses_inspect_pretty(src: b"\x22a,:b\x22", newline: false, edit dst: buf.as_mut_slice())!=6: return false
+	if not buf.as_slice().eq_at(0,b"\x22a,:b\x22"): return false
 	if ses_inspect_pretty(src: b"{", newline: false, edit dst: buf.as_mut_slice())!=-2: return false
 	if ses_inspect_pretty(src: b"]", newline: false, edit dst: buf.as_mut_slice())!=-2: return false
 	if ses_inspect_pretty(src: b"[]", newline: true, edit dst: buf.as_mut_slice().take_mut(2))!=-1: return false

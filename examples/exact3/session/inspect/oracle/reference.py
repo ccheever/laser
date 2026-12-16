@@ -53,9 +53,12 @@ def linked(run,tree,dest,report,mode):
         args+=["--extern",lib+"="+libs[lib]]
     args.append("-Ldependency=rustlib")
     shutil.copyfile("oracle/property.rs",dest/"property.rs")
-    props=run("rustc","--edition=2021","-O","property.rs","-Ldependency=rustlib",
+    props=run("rustc","--edition=2021","-O","property.rs","-Ldependency=rustlib","-L",".","-lstatic=inspect",
               "--extern","serde_json="+libs["serde_json"],"--extern","exact_style="+libs["exact_style"])
     data=run("./property")
+    generated=int(run("./property","1000000"))
+    assert generated>=1000000
+    report["generated_properties"]=generated
     names=Path("oracle/properties.jsonl")
     if mode=="capture": names.write_text(data)
     assert data==names.read_text()
