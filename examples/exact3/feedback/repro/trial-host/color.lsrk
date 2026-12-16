@@ -1,0 +1,4 @@
+// Reduce Option<ColorValue> to presence alone. Keep the borrowed text.
+extern fn parse_light_dark(text: Slice[u8]) -> bool
+pub fn parses() -> bool:
+	return parse_light_dark(b"CanvasText")
