@@ -911,3 +911,16 @@ commands separately from the repository root. All returned zero.
 The budget scan passed, the caps tests passed 22/22, issue format passed
 and ref-check reported 337 LLP docs, 2,308 references in 60,960 files,
 zero errors and zero unchecked. The time limit was unchanged.
+
+## Ownership pass after integration aa4e82d684
+
+Before any edits I ran the source-only build, default check and benchmark
+at fcae7958eb with fresh targets on compiler 3214567e. The only changed
+field in the complete evidence was feedback_scaling. The vectors were
+byte-identical. Both targets approved 1,412 sites and retained 651
+checks. Each path passed 117 tests. The 151 early returns, 188 manual
+mutations, 98 test, 17 CLI and 13 feedback bypasses all failed as
+expected. Scenario passed 68 tests, playtest 19, the harvest 75. All
+three million generated cases agreed, including 663,210 drive, 855,862
+history and 794,455 command refusals. The peer refresh brought the
+vendor inventory to 490 files. Their bytes match the merged sources.

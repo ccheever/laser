@@ -1,0 +1,118 @@
+from "payload.lsrk" import GcPayload, GcPayloadCell
+from "instance.lsrk" import GcInstanceKey
+from "owner.lsrk" import GcRenderOwner, gc_owner_empty, gc_owner_live, gc_owner_equal
+from "simread.lsrk" import GcRenderClock, GcRenderRead, GcSimLoan, gc_simread_live, gc_simread_cursor
+from "look_buffer.lsrk" import GcLookBuffer
+from "boxes.lsrk" import GcLookBox
+from "typed.lsrk" import GcTypedLook, gc_look_typed
+
+// Owner and box claims stay pinned by the publication for this read.
+// A birth is nonzero and is never reused in the same slot.
+pub record GcRenderLookRow:
+	owner: GcRenderOwner
+	born: u64
+	changed: u64
+	current: GcLookBox
+	before: GcLookBox
+
+pub record GcLookNotice:
+	owner: GcRenderOwner
+	look: u64
+	kind: u32
+
+pub record GcChangeEntry:
+	notice: GcLookNotice
+	slot: u32
+	born: u64
+
+pub record GcChangeBatch:
+	loan: GcSimLoan
+	view: bool
+	serial: u64
+	whole: bool
+	restart: u32
+	tick: u64
+	count: u32
+	sealed: bool
+
+// Expose the event ordinal, never a row hint. Every projection loads
+// its key, slot and birth together from the same immutable log.
+pub record GcChangeLoan:
+	read: GcSimLoan
+	view: bool
+	event: u32
+
+pub fn gc_change_begin(source: GcRenderRead, loan: GcSimLoan, view: bool, restart: u32, tick: u64) -> GcChangeBatch:
+	let cursor=gc_simread_cursor(source:, loan:, view:)
+	var serial=source.current.serial
+	if view: serial=source.current.overlay
+	var reason=restart
+	if cursor==0 or restart>2: reason=3
+	var restore: u64=0
+	if reason==1: restore=tick
+	return GcChangeBatch(loan:, view:, serial:, whole: cursor==2, restart: reason, tick: restore, count: 0, sealed: false)
+
+pub fn gc_change_push(source: GcRenderRead, edit batch: GcChangeBatch, edit entries: Arena[GcChangeEntry], edit cells: Arena[GcPayloadCell], row: GcRenderLookRow, slot, kind: u32) -> bool:
+	facets no_gc, fuel
+	if batch.sealed or batch.restart==3 or not gc_simread_live(source:, loan: batch.loan): return false
+	if row.born==0 or kind==0 or kind>3 or not gc_owner_live(edit cells:, owner: row.owner): return false
+	if batch.whole and kind!=1: return false
+	let notice=GcLookNotice(owner: row.owner, look: row.current.look, kind:)
+	let entry=GcChangeEntry(notice:, slot:, born: row.born)
+	if batch.count<entries.len:
+		entries[batch.count]=entry
+	else:
+		if not entries.push(entry): return false
+	batch.count+=1
+	return true
+
+pub fn gc_change_seal(source: GcRenderRead, edit batch: GcChangeBatch) -> bool:
+	if batch.sealed or batch.restart==3 or not gc_simread_live(source:, loan: batch.loan): return false
+	batch.sealed=true
+	return true
+
+pub fn gc_change_at(batch: GcChangeBatch, index: u32) -> GcChangeLoan:
+	return GcChangeLoan(read: batch.loan, view: batch.view, event: index)
+
+fn gc_change_valid(source: GcRenderRead, batch: GcChangeBatch, change: GcChangeLoan) -> bool:
+	if not batch.sealed or not gc_simread_live(source:, loan: change.read): return false
+	if change.read.ticket!=batch.loan.ticket or change.read.identity!=batch.loan.identity: return false
+	return change.view==batch.view and change.event<batch.count
+
+pub fn gc_change_notice(source: GcRenderRead, batch: GcChangeBatch, change: GcChangeLoan, edit entries: Arena[GcChangeEntry], edit cells: Arena[GcPayloadCell]) -> GcLookNotice:
+	if gc_change_valid(source:, batch:, change:):
+		let notice=entries.at(change.event).notice
+		if gc_owner_live(edit cells:, owner: notice.owner): return notice
+	return GcLookNotice(owner: gc_owner_empty(), look: 0, kind: 0)
+
+fn gc_change_absent(status: u32) -> GcTypedLook:
+	return GcTypedLook(status:, value: 0, has_before: false, before: 0)
+
+fn gc_change_project(edit values: Arena[GcLookBuffer], row: GcRenderLookRow, wanted, serial: u64) -> GcTypedLook:
+	let visible=row.changed==serial and row.before.token!=0
+	return gc_look_typed(edit rows: values, current: row.current, prior: row.before, visible:, wanted:)
+
+// Direct path. A newer removal leaves the earlier event in the log.
+// Never search on a stale birth or silently read a replacement owner.
+pub fn gc_change_value(source: GcRenderRead, batch: GcChangeBatch, change: GcChangeLoan, edit entries: Arena[GcChangeEntry], edit cells: Arena[GcPayloadCell], edit slots: Arena[GcRenderLookRow], edit values: Arena[GcLookBuffer], wanted: u64) -> GcTypedLook:
+	if not gc_change_valid(source:, batch:, change:): return gc_change_absent(3)
+	let entry=entries.at(change.event)
+	let notice=entry.notice
+	if not gc_owner_live(edit cells:, owner: notice.owner): return gc_change_absent(3)
+	if notice.look!=wanted or notice.kind==3 or entry.slot>=slots.len: return gc_change_absent(0)
+	let row=slots.at(entry.slot)
+	if row.born!=entry.born or row.current.look!=wanted: return gc_change_absent(0)
+	if not gc_owner_equal(edit cells:, left: row.owner, right: notice.owner): return gc_change_absent(0)
+	return gc_change_project(edit values:, row:, wanted:, serial: batch.serial)
+
+// Independent Looks::row control. This path has no log or slot hint.
+pub fn gc_change_search(source: GcRenderRead, batch: GcChangeBatch, owner: GcRenderOwner, wanted: u64, edit cells: Arena[GcPayloadCell], edit slots: Arena[GcRenderLookRow], edit values: Arena[GcLookBuffer]) -> GcTypedLook:
+	facets no_gc, fuel
+	if not batch.sealed or not gc_simread_live(source:, loan: batch.loan): return gc_change_absent(3)
+	if not gc_owner_live(edit cells:, owner:): return gc_change_absent(3)
+	for i in 0..<slots.len:
+		let row=slots.at(i)
+		if row.born==0 or row.current.look!=wanted: continue
+		if gc_owner_equal(edit cells:, left: row.owner, right: owner):
+			return gc_change_project(edit values:, row:, wanted:, serial: batch.serial)
+	return gc_change_absent(0)
