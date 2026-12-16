@@ -322,6 +322,30 @@ def adapter_reports(folder):
     return counts
 
 
+def replay_logs(group):
+    # The expanded writers run extra native qualification after replay.
+    # Preserve a fresh portable result even when a later stage fails.
+    if group=="access":
+        folder=S.parent/"vulkan_access"
+        return {"tests":(folder/"arms.log",folder/"replay.lsrk"),
+                "leases":(folder/"lease-tests.log",folder/"leases/test.lsrk")}
+    if group=="admission":
+        folder=S.parent/"vulkan_admission_wide"
+        return {"tests":(folder/"arms.log",folder/"replay.lsrk")}
+    return {}
+
+
+def completed_replays(group):
+    counts={}
+    for key,(report,source) in replay_logs(group).items():
+        if not report.is_file() or not source.is_file():
+            return {}
+        result=laser_report.check(json.loads(report.read_text()),source)
+        assert result["passed"]==source.read_text().count("pub fn test_")>0
+        counts[key]=result["passed"]
+    return counts
+
+
 def main():
     with open("GROUPS.tsv") as f:
         rows = list(csv.DictReader(f,delimiter="\t"))
@@ -343,6 +367,10 @@ def main():
         if not full:
             checks[group]="joined only"
             continue
+        for report,source in replay_logs(group).values():
+            report.unlink(missing_ok=True)
+            source.unlink(missing_ok=True)
+        (S/"reports"/(group+".json")).unlink(missing_ok=True)
         try:
             if group=="core":
                 run(["python3","oracle/check.py","check"],"core")
@@ -390,11 +418,12 @@ def main():
                 copy.write_bytes(raw)
         except (AssertionError,SystemExit,OSError) as err:
             failures.append(f"{group}: {err}")
-            checks[group]=dict(error=str(err))
+            checks[group]=dict(error=str(err),exit=err.code if isinstance(err,SystemExit) else 1,
+                               **completed_replays(group))
     combined = combine(rows)
     if not full:
         print(json.dumps(combined_coverage(rows,checks)))
-    if failures:
+    if any("error" in result and "tests" not in result for result in checks.values()):
         sys.exit("\n".join(failures))
     if full:
         totals = checks["adapter"]["additional"]
@@ -406,7 +435,15 @@ def main():
             combined["archive_tests"]=exercise_archive(checks)
         data = dict(exact3=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],
                     groups=checks,coverage=combined_coverage(rows,checks),joined=combined,commands=commands)
+        data["failures"]=failures
         Path("combined-evidence.json").write_text(json.dumps(data,indent=2)+"\n")
+        # A driver's late failure must still fail the root check. Run the
+        # independent archive checks first, without reusing a stale report.
+        for script in (["wasm_replay.py"], ["seams.py"], ["row_arrays.py"],
+                       ["targeted.py", "--staged"], ["linked.py"]):
+            subprocess.run([sys.executable, "oracle/"+script[0], *script[1:]], check=True)
+        if failures:
+            sys.exit("\n".join(failures))
 
 
 if __name__=="__main__":
