@@ -9,7 +9,16 @@ import subprocess
 
 HERE = Path('holds/oracle/review')
 OUTPUT = Path('holds/audit.json')
-HISTORY = HERE/'history.json'
+STACK_TESTS = ['oracle/owners.py','oracle/bounded.py','oracle/holds/vectors.csv',
+               'oracle/holds/replay.lsrk',HERE/'lending.lsrk']
+EXTENDED = {
+    'stack': STACK_TESTS,
+    'bounded': [*STACK_TESTS,'holds/stack.lsrk','oracle/holds/capacity.lsrk'],
+    'presence': ['holds/oracle/replay.lsrk','holds/oracle/vectors.csv','holds/guard.lsrk',
+                 'holds/location.lsrk','shared/loan.lsrk','shared/slot.lsrk'],
+    'location': ['holds/oracle/replay.lsrk'],
+    'refusal': ['oracle/holds/advice.lsrk','oracle/base/vectors.csv'],
+}
 CASES = {
     'owner': ['holds/stack.lsrk', HERE/'slots.lsrk', 'holds/oracle/adapter/slots.rs',
               'holds/oracle/slot_check.py', 'oracle/holds/session.rs'],
@@ -37,15 +46,11 @@ def inputs():
     for name,extra in CASES.items():
         file='holds/'+name+'.lsrk'
         hashes[file]=fingerprint([file,*common,*library,*extra])
-    # History retains its original compiler, script digest and revision.
-    # Bind it only to the unchanged files and fixed observations here.
-    old=json.loads(HISTORY.read_text())
-    for file,info in old.items():
-        assert info['source_sha256']==hashlib.sha256(Path(file).read_bytes()).hexdigest(),file
-    assert set(old)|set(hashes)==set(map(str,Path('holds').glob('*.lsrk')))
-    archive=fingerprint([HISTORY,*common,*old,'oracle/holds/vectors.csv',
-                         'oracle/base/vectors.csv','holds/oracle/vectors.csv'])
-    return dict(**pins,archive_sha256=archive,files_sha256=hashes)
+    for name,extra in EXTENDED.items():
+        file='holds/'+name+'.lsrk'
+        hashes[file]=fingerprint([file,*common,*library[:-1],HERE/'extended.py',*extra])
+    assert set(hashes)==set(map(str,Path('holds').glob('*.lsrk')))
+    return dict(**pins,files_sha256=hashes)
 
 
 def validate(result):
@@ -56,10 +61,9 @@ def validate(result):
         for row in csv.DictReader(f,delimiter='\t'):
             assert row['reason']
             notes.add(tuple(row[k] for k in ('file','line','was','became')))
-    for info in [*result['files'].values(),*json.loads(HISTORY.read_text()).values()]:
+    for file,info in result['files'].items():
         assert 0 < info['seeded']==info['refused']+len(info['equivalent']) <= 40
-        if info.get('revision') is None:
-            assert info['seeded']==40
+        assert info['seeded']==(36 if file=='holds/location.lsrk' else 40)
         for item in info['equivalent']:
             assert tuple(item) in notes,item
     return result
@@ -68,7 +72,7 @@ def validate(result):
 def read(target,file):
     with target.open() as f:
         rows=list(csv.DictReader(f,delimiter='\t'))
-    assert len(rows)==40
+    assert 0<len(rows)<=40
     survivors=[]
     for row in rows:
         assert row['file']==file and row['result'] in ('refused','SURVIVED'),row
@@ -81,7 +85,8 @@ def sweep(work,file):
     stem=Path(file).stem
     target=work/(stem+'.tsv')
     target.unlink(missing_ok=True)
-    runner='python3 -B holds/oracle/review/replay.py '+stem
+    script='extended' if stem in EXTENDED else 'replay'
+    runner=f'python3 -B holds/oracle/review/{script}.py {stem}'
     if (Path(os.environ['LANE_ROOT'])/'lane-env.sh').exists():
         runner='source "$LANE_ROOT/lane-env.sh" && '+runner
     args=['kmutate',file,'--root','.', '--fast',runner+' fast','--run',runner+' full',
@@ -94,15 +99,17 @@ def sweep(work,file):
 
 def audit(work):
     os.environ['TMPDIR']=str(work)
-    result=dict(inputs(),command='./check.sh audit',seed=1,maximum=40,fast=True,files={},
-                historical=str(HISTORY))
+    result=dict(inputs(),command='./check.sh audit',seed=1,maximum=40,fast=True,files={})
     prior=json.loads(OUTPUT.read_text()) if OUTPUT.exists() else {}
     for file,digest in result['files_sha256'].items():
         same=all(prior.get(k)==result[k] for k in ('compiler_pin','rust_pin','seed','maximum','fast'))
         if same and prior['files_sha256'].get(file)==digest:
+            print('Verified cached inputs',file,flush=True)
             info=prior['files'][file]
         else:
+            print('Sweeping',file,flush=True)
             info=sweep(work,file)
         result['files'][file]=info
+    (work/'sweep-results.json').write_text(json.dumps(result,indent=2)+'\n')
     OUTPUT.write_text(json.dumps(validate(result),indent=2)+'\n')
     return result

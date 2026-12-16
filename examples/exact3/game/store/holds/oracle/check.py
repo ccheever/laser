@@ -9,9 +9,10 @@ import sys
 
 root = Path('holds')
 here = root/'oracle'
-rust = Path(os.environ['RUST_TREE']).resolve()
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
 mode = next(iter(sys.argv[1:]), '')
+if mode not in ('audit','join'):
+    rust = Path(os.environ['RUST_TREE']).resolve()
 folders = {'audit':'holds-audit','bench':'holds-benchmark', 'delivery':'holds-delivery', 'join':'holds-join'}
 work = target.parent/folders.get(mode, 'holds-check')
 work.mkdir(parents=True, exist_ok=True)
