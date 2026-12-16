@@ -275,7 +275,9 @@ impl Host for Interim {
         let mut d = 0;
         let mut result = self.act(&r, &mut d);
         let v = result.as_ref().ok().and_then(Answered::reply_verdict);
-        let moved = before.is_none_or(|b| b != self.client.checkpoint());
+        let moved = before.is_none_or(|b| {
+            k::se_changed(b.as_bytes(), self.client.checkpoint().as_bytes()).unwrap()
+        });
         let opened = !matches!(&result, Ok(Answered::Opened(Err(_))));
         let action = k::se_finish(
             &mut self.state,

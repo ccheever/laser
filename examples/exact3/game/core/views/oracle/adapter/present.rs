@@ -66,3 +66,11 @@
         self.views_run(settings,true)
     }
 
+    // Scene's present callback has no declarations. Pass this same
+    // callback to the active and detached presentation drivers.
+    pub(super) fn views_scene_present(_: &Read, _: &mut Present, _: &Settings) {
+        let mut scene = crate::scene::host::Session::new(1).unwrap();
+        scene.create(0).unwrap();
+        assert_eq!(scene.present(0).unwrap(),1,"resize Scene presentation refused");
+    }
+

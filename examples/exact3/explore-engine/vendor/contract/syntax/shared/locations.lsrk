@@ -1,0 +1,53 @@
+// Coordinate identity deliberately excludes the expression occurrence.
+// A replacement retains the original key handle and changes the value.
+pub record CsSpanEntry:
+  line: u32
+  col: u32
+  end_col: u32
+  source_id: u32
+  key: u32
+  value: u32
+
+fn cs_span_less(a, b: CsSpanEntry) -> bool:
+  if a.line!=b.line: return a.line<b.line
+  if a.col!=b.col: return a.col<b.col
+  if a.end_col!=b.end_col: return a.end_col<b.end_col
+  return a.source_id<b.source_id
+
+// Lower bound includes the insertion point after the final row.
+pub fn cs_span_lower(edit rows: Arena[CsSpanEntry], item: CsSpanEntry) -> u32:
+  requires item.key!=4294967295
+  var lo: u32=0
+  var hi=rows.len
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    if cs_span_less(a: rows.at(mid), b: item):
+      lo=mid+1
+    else:
+      hi=mid
+  return lo
+
+pub fn cs_span_find(edit rows: Arena[CsSpanEntry], item: CsSpanEntry) -> u32:
+  requires item.key!=4294967295
+  let i=cs_span_lower(edit rows:, item:)
+  if i==rows.len or cs_span_less(a: item, b: rows.at(i)): return 4294967295
+  let entry=rows.at(i)
+  return entry.value
+
+pub fn cs_span_set(edit rows: Arena[CsSpanEntry], item: CsSpanEntry) -> bool:
+  requires item.key!=4294967295 and item.value!=4294967295
+  let i=cs_span_lower(edit rows:, item:)
+  if i<rows.len:
+    var old=rows.at(i)
+    if not cs_span_less(a: item, b: old):
+      old.value=item.value
+      rows[i]=old
+      return true
+  var j=rows.len
+  if not rows.push(item): return false
+  while j>i:
+    let prev=rows.at(j-1)
+    rows[j]=prev
+    j-=1
+  rows[i]=item
+  return true

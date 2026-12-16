@@ -1,0 +1,55 @@
+from "data_codec.lsrk" import GDReader
+from "argwire.lsrk" import gc_wire_decode, gc_wire_encode, gc_wire_reason
+
+@export_abi
+pub fn gc_wire_trace(tag: u32, src: Slice[u8], edit dst: Slice[u8], edit info: Slice[u32]) -> u64:
+	requires tag<=5
+	requires dst.len>=64
+	requires info.len>=3
+	let answer=gc_wire_decode(tag:, src:)
+	info[0]=answer.code
+	info[1]=answer.at
+	if answer.code!=0:
+		info[2]=gc_wire_reason(error: answer, edit dst:)
+		return 0
+	info[2]=gc_wire_encode(tag:, bits: answer.ty, edit dst:, at: 0)
+	return answer.ty
+
+pub fn test_gc_wire_errors() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let ok=gc_wire_decode(tag: 0, src: b"")
+	if ok.code!=0 or gc_wire_reason(error: ok, edit dst: dst.as_mut_slice())!=0: return false
+	let extra=gc_wire_decode(tag: 0, src: b"x")
+	if extra.code!=2 or extra.why!=5 or extra.at!=0: return false
+	let bad=gc_wire_decode(tag: 1, src: b"\x02")
+	if bad.code!=2 or bad.why!=1 or bad.at!=0: return false
+	if gc_wire_reason(error: bad, edit dst: dst.as_mut_slice())!=29: return false
+	if dst[23]!=97 or dst[25]!=98: return false
+	let short=gc_wire_decode(tag: 3, src: b"abc")
+	if short.code!=1 or short.at!=3: return false
+	if gc_wire_reason(error: short, edit dst: dst.as_mut_slice())!=41: return false
+	let wide=gc_wire_decode(tag: 2, src: b"abcde")
+	if wide.code!=2 or wide.at!=4 or wide.why!=5: return false
+	return gc_wire_reason(error: wide, edit dst: dst.as_mut_slice())==43
+
+pub fn test_gc_wire_bits() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if gc_wire_encode(tag: 0, bits: 0, edit dst: dst.as_mut_slice(), at: 8)!=8: return false
+	if gc_wire_encode(tag: 0, bits: 1, edit dst: dst.as_mut_slice(), at: 0)!=4294967295: return false
+	if gc_wire_encode(tag: 0, bits: 0, edit dst: dst.as_mut_slice(), at: 9)!=4294967295: return false
+	if gc_wire_encode(tag: 1, bits: 2, edit dst: dst.as_mut_slice(), at: 0)!=4294967295: return false
+	if gc_wire_encode(tag: 1, bits: 1, edit dst: dst.as_mut_slice(), at: 7)!=8: return false
+	if gc_wire_decode(tag: 1, src: dst.as_slice().tail(7)).ty!=1: return false
+	if gc_wire_encode(tag: 2, bits: 4294967296, edit dst: dst.as_mut_slice(), at: 0)!=4294967295: return false
+	if gc_wire_encode(tag: 2, bits: 4294967295, edit dst: dst.as_mut_slice(), at: 1)!=5: return false
+	if gc_wire_decode(tag: 2, src: dst.as_slice().tail(1).take(4)).ty!=4294967295: return false
+	if gc_wire_encode(tag: 3, bits: 18446744073709551615, edit dst: dst.as_mut_slice(), at: 0)!=8: return false
+	if gc_wire_decode(tag: 3, src: dst.as_slice()).ty!=18446744073709551615: return false
+	if gc_wire_encode(tag: 4, bits: 4294967296, edit dst: dst.as_mut_slice(), at: 0)!=4294967295: return false
+	if gc_wire_encode(tag: 4, bits: 4294967295, edit dst: dst.as_mut_slice(), at: 4)!=8: return false
+	if gc_wire_decode(tag: 4, src: dst.as_slice().tail(4)).ty!=2143289344: return false
+	if gc_wire_encode(tag: 5, bits: 18446744073709551615, edit dst: dst.as_mut_slice(), at: 0)!=8: return false
+	if gc_wire_decode(tag: 5, src: dst.as_slice()).ty!=9221120237041090560: return false
+	return gc_wire_encode(tag: 6, bits: 0, edit dst: dst.as_mut_slice(), at: 0)==4294967295

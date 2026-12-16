@@ -1,0 +1,47 @@
+// Preserve the traversal orientation, including pairs that were
+// discovered in reverse index order during an incremental repair.
+pub record P3Overlap:
+	first: u32
+	second: u32
+
+pub fn p3_overlap(first, second: u32) -> P3Overlap:
+	return P3Overlap(first:, second:)
+
+pub fn p3_overlap_find(rows: Arena[P3Overlap], start, first, second: u32) -> u32:
+	facets fuel
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.first==first and row.second==second: return i
+	return rows.len
+
+// The first pair past the bound invalidates the cache. Enumeration
+// of the other pairs continues even after the cache stops growing.
+pub fn p3_overlap_cache(edit rows: Arena[P3Overlap], row: P3Overlap, bound: u32) -> bool:
+	if rows.len>bound: return true
+	return rows.push(row)
+
+pub fn p3_overlap_finish(edit rows: Arena[P3Overlap], bound: u32) -> bool:
+	if rows.len<=bound: return true
+	rows.clear()
+	return false
+
+fn p3_overlap_all(left, right: bool) -> bool:
+	return true
+
+fn p3_overlap_frontier(left, right: bool) -> bool:
+	return left or right
+
+fn p3_overlap_visit(first, second: u32, left, right: bool, kept: u32, edit dst: Slice[u32], hit: fn(left: bool, right: bool) -> bool) -> u32:
+	requires kept<=dst.len/2
+	if not hit(left:, right:): return kept
+	if kept>=dst.len/2: return 0xffffffff
+	dst[2*kept]=first
+	dst[2*kept+1]=second
+	return kept+1
+
+pub fn p3_overlap_emit(row: P3Overlap, kept: u32, edit dst: Slice[u32]) -> u32:
+	return p3_overlap_visit(first: row.first, second: row.second, left: false, right: false, kept:, edit dst:, hit: p3_overlap_all)
+
+pub fn p3_overlap_marked(row: P3Overlap, left, right: bool, kept: u32, edit dst: Slice[u32]) -> u32:
+	return p3_overlap_visit(first: row.first, second: row.second, left:, right:, kept:, edit dst:, hit: p3_overlap_frontier)

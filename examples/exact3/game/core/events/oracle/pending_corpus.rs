@@ -262,6 +262,10 @@ mod pending_corpus {
             event(1, 1, InputKind::Contact(ContactSlot::First, pointer(2, PointerPhase::Down))),
             pressed(1, 1, "late"),
         ]);
+        // Primary anchors then an explicit empty slot list, which the
+        // canonical form omits.
+        #[cfg(exact_game_two_contacts)]
+        case(&mut t, &save(&contacts, &moves, &[three.as_slice(), &[0; 4]].concat()), 5, 5);
         emit(&format!("limits{suffix}"), &t);
     }
 }

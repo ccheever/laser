@@ -1,0 +1,9 @@
+pub record CeDrawPart:
+	slot: u32
+	kind: u32
+	first: u32
+	size: u32
+
+pub record CeDrawGradient:
+	slot: u32
+	id: u32

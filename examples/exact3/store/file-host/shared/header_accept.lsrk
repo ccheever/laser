@@ -1,0 +1,19 @@
+// A decoded u16 version is widened to u32. The absent header sentinel
+// is outside that domain. The owner supplies only slots it actually read.
+fn first_header(versions: Slice[u32], accept: fn(u32) -> bool) -> u32:
+	facets fuel
+	for i in 0..<versions.len:
+		let version=versions[i]
+		if version<=65535 and accept(version): return i
+	return versions.len
+
+fn any_header(v: u32) -> bool:
+	return true
+
+fn native_header(v: u32) -> bool:
+	return v>=2 and v<=4
+
+pub fn header_accept(versions: Slice[u32], native: bool) -> u32:
+	facets fuel
+	if native: return first_header(versions,native_header)
+	return first_header(versions,any_header)

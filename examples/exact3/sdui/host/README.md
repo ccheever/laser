@@ -30,7 +30,7 @@ below. The remaining Rust is detailed after the table.
 
 | Rust module and public items | K counterpart | State and publication |
 |---|---|---|
-| lib.rs modules chart, leaf_scene, scene_project, runtime, remote_runtime, ffi, jni and reexports | joined host entry points below | Defining module owns each item. JNI is platform glue. |
+| lib.rs modules chart, leaf_scene, scene_project, runtime, remote_runtime, ffi, jni and reexports | joined host entry points below | Defining module owns each item. Rust retains the module and reexport surface. |
 | chart FLAG_NON_SCALING_STROKE, FLAG_LINEAR_GRADIENT, FLAG_SCRUBBABLE, ChartMark and from_u8 | flags, mark | K constants and checked tag, Line through Sparkline |
 | ChartHitTarget, ChartVectorLowering, lower_chart | seven-word target, ShDomain, lower_chart | Chart owns record bytes, domains, paints, sorted targets, tick and legend strings until output transfer |
 | ChartVectorLowering::scrub_lookup, scrub_nearest | scrub | Borrow target abscissas for one query, return index or absent |
@@ -44,43 +44,49 @@ below. The remaining Rust is detailed after the table.
 | PRJ1_MAGIC, PRJ1_VERSION, PRJ1_KIND_FULL, PRJ1_KIND_DELTA, PRJ1_PROFILE_FIRST_PARTY, PRJ1_PROFILE_SANDBOXED, PRJ1_MAX_NODES, PRJ1_MAX_NODES_SANDBOXED, PRJ1_MAX_NODES_FIRST_PARTY, prj1_max_nodes_for_profile | PRJ1 constants, limit | K selects ceiling before allocation |
 | build_widget_nodes, build_remote_nodes, commit_projected_scene | parent, fallback, read, show, node, find, series, commit, id, assign, arena | K stages visibility, attributes, removals and slot updates. Core owns the transaction and slot generations |
 | runtime WidgetRenderState, WidgetStepOutcome, WidgetRegion::new | render, mount and edit commands, Rust typed constructor | Region owns skeleton, graph, quota, slots and last projection |
-| WidgetRegion::mount_skeleton_frame, remount_preserving, set_cell, set_bool_cell, set_string_cell, press_node, lower_charts, evict_saving_snapshot | mount, edit_guard, edit, node, walk, lower_chart, release | Region publishes after commit. Failed edits restore graph state, unchanged values retain revision |
+| WidgetRegion::mount_skeleton_frame, remount_preserving, set_cell, set_bool_cell, set_string_cell, press_node, lower_charts, evict_saving_snapshot | mount, edit_guard, edit, cells_changed, node, walk, lower_chart, release | Region publishes after commit. Failed edits restore graph state, unchanged values retain revision |
 | FilePoisonLedger::new, path, PoisonLedger::load, save | load, ledger_read, ledger_write, ledger_step, temp | Rust stores the path and sequence. K advances the sequence. Platform performs requested open, read, write, sync, rename and cleanup |
 | WidgetHost::new, with_poison_ledger, with_quarantine_path, next_revision, acknowledge_committed_revision, acknowledge_and_bless | host, revision, ack | Host owns session, poison ledger, arena table and revision clock. Only acknowledged turns release settled outcomes |
 | remote_runtime ClientIslandInstance, KeepSnapshot, DispatchedServerAction, RemoteRegion::new, with_canonical_url | find, island, children, child, cursor, snapshot, dispatch, Rust constructor and URL storage | Region owns registrations, actions, canonical URL, slot map, live and staged skeletons, islands and decoder |
 | RemoteRegion::resume_cursor, begin_push_connection, reset_push_stream, cancel_stream | cursor, stream and frame | K owns generation floor, pending epoch, cancellation and resume sequence |
-| deliver_frame, deliver_frame_with_rev, feed_stream_bytes, feed_stream_bytes_with_rev, feed_push_chunk, feed_push_chunk_detailed | frame, stream, advance, patches | One commit per finite stream, per live delta or cold Done. Revision provider runs only on demand |
+| deliver_frame, deliver_frame_with_rev, feed_stream_bytes, feed_stream_bytes_with_rev, feed_push_chunk, feed_push_chunk_detailed | frame, stream, advance, patches, stage_slots | One commit per finite stream, per live delta or cold Done. Revision provider runs only on demand |
 | set_island_local_state, invoke_server_action, save_keep_snapshot, restore_keep_snapshot, visible_texts | find, island, dispatch, cursor, snapshot, restore, visible | Preserve local state by component and slot, verify envelope before action and restore |
 | ffi SDUI_OK, SDUI_ERR_INVALID_ARG, SDUI_ERR_PROFILE_MISMATCH, SDUI_ERR_BUDGET_EXCEEDED, SDUI_ERR_INVALID_DATA, SDUI_ERR_BUFFER_TOO_SMALL, SDUI_ERR_QUARANTINED | status constants, wire_error | K chooses status, platform checks foreign pointers |
 | ExactSduiHost, set_quarantine_path, exact_sdui_host_create, exact_sdui_host_destroy, exact_sdui_set_quarantine_path | host, index, lookup, viewport and Rust handle storage | One serial handle per session owns all regions, pending events and last two scenes per arena |
 | exact_sdui_register_component, register_action, mount_x3wd_widget, unmount_arena (same exact_sdui_ prefix throughout) | register, broadcast, profile, install, mount, unmount | Host propagates registrations and releases arena data |
-| widget_set_number_cell, widget_set_bool_cell, widget_set_string_cell, widget_press_node, widget_take_event, widget_lower_chart | edit, changed, copy, lower_chart | One pending event per arena survives size probes |
+| widget_set_number_cell, widget_set_bool_cell, widget_set_string_cell, widget_press_node, widget_take_event, widget_lower_chart | edit, changed, cells_changed, pending, copy, lower_chart | The widget event loan survives probes and clears on consumption |
 | deliver_x3rs_frame, deliver_x3rs_stream, remote_push_begin, remote_push_feed, remote_resume_cursor, remote_invoke_server_action, remote_set_island_number, remote_get_island_number | frame, stream, advance, tally, dispatch, find, Rust dictionary storage | Host routes to the region and publishes changed revisions |
 | open_artifact_sheet, dismiss_artifact_sheet | sheet | Session-owned webview controller |
 | copy_last_texts_json, copy_projected_scene_json, copy_arena_projected_scene_json, copy_arena_projected_scene_bin, copy_arena_leaf_scene | history, copy, select | Host retains history. Caller owns copy destination |
 | jni Result, ThrowRuntimeExAndDefault, JByteArray, JClass, JIntArray, JLongArray, JString, jboolean, jbyteArray, jdouble, jfloat, jint, jlong, Env, EnvUnowned, android_sdui_jni!, optional_byte_array, handle_from_jlong, examples/sdui_android.rs | platform ABI | JVM owns local references, Rust owns raw conversions and exports |
-| jni create_host, destroy_host, set_quarantine_path, register_component, register_action, mount_x3wd_widget, unmount_arena, set_number_cell, set_bool_cell, set_string_cell, press_node, take_widget_event_framed, invoke_server_action_framed | platform calls corresponding FFI above | JVM owns arrays and framing |
-| jni deliver_x3rs_frame, deliver_x3rs_stream, remote_push_begin, remote_push_feed, remote_resume_cursor, set_remote_island_number, get_remote_island_number, lower_chart_bytes, open_artifact_sheet, dismiss_artifact_sheet, copy_last_texts_bytes, copy_projected_scene_bytes, copy_arena_projected_scene_bytes, copy_arena_projected_scene_bin_bytes, copy_arena_leaf_scene_bytes | platform calls corresponding FFI above | JVM owns arrays and handles |
+| jni handle_from_jlong, create_host, destroy_host, set_quarantine_path, register_component, register_action, mount_x3wd_widget, unmount_arena, set_number_cell, set_bool_cell, set_string_cell, press_node, take_widget_event_framed, invoke_server_action_framed | jni_handle, jni_index and the corresponding FFI | Rust owns JVM arrays and framing |
+| jni deliver_x3rs_frame, deliver_x3rs_stream, remote_push_begin, remote_push_feed, remote_resume_cursor, set_remote_island_number, get_remote_island_number, lower_chart_bytes, open_artifact_sheet, dismiss_artifact_sheet, copy_last_texts_bytes, copy_projected_scene_bytes, copy_arena_projected_scene_bytes, copy_arena_projected_scene_bin_bytes, copy_arena_leaf_scene_bytes | jni_handle, jni_index, jni_copy and the corresponding FFI | Rust owns JVM arrays and pointers |
 
 ## Remaining ownership
 
-* K indexes registration bytes, issues propagation requests, stages
-  mounts, selects the leaf source and rotates the scene history. Rust
-  holds the backing arrays and typed payloads. The platform still owns
-  paths, file descriptors, raw pointers, session lifetimes and some
-  entry routing. K pauses chart traversal for each expression and lowering.
-* K plans slot reuse and changed property writes. Core owns the rollback
-  boundary, scope and quota verdicts, poison entries and revisions awaiting
-  acknowledgment. The core lane currently exports sub-arena identity only.
-  The adapter calls the real Rust core. K emits property IDs and resolves duplicated node indices after the turn.
-* The wire graph, budget, framing and evaluator use the vendored K wire
-  adapter. Rust converts attribute variants and graph requests. Public
-  island and slot collections, kept payloads and graph snapshots remain
-  typed Rust allocations. The K frame controller decides which staged
-  generation and sequence may be published.
-* JNI and the Android example retain their platform implementations.
-  The handle checks are exercised on macOS through Rust tests. No Android
-  installation, simulator or device run is included.
+* K controls registration, mount requests, history rotation and leaf
+  selection. The FFI session lends each mounted widget a byte buffer
+  and two size words. `sh_pending` writes the frame, publishes its
+  length and decides whether a take consumes it. Dropping the widget
+  also drops its event. Rust holds raw pointers, typed regions, scenes
+  and the lifetime of the boxed session. Some FFI routing stays Rust.
+* During a remote update, K validates each patch and compares successive
+  writes. It merges the last write per key with the old sorted rows.
+  Only live strings enter the next byte buffer. The adapter holds
+  the physical buffers between calls. At publication it materializes
+  the public Rust map. Live maps, islands, skeletons, keep snapshots and
+  the caller's revision callback are still Rust values.
+* Widget presses compare cell snapshots with K wire equality. The
+  vendored wire library handles the graph and evaluator. Rust retains
+  the public graph and typed snapshots, lends buffers and executes the
+  requested operations on file paths and core handles. The direct quota
+  replay uses the merged K core accounting functions. The host integration
+  issues K-planned turns to the pinned Rust core.
+* JNI helper tests call K for tagged handle alignment, signed index
+  bounds and the probe and completion phases of sized copies. Rust
+  performs the FFI calls and keeps Java array conversion, action and
+  event wrappers and exports. The Android example only expands the
+  export macro on Android. No simulator or device run is included.
 
 ## Verification
 
@@ -128,7 +134,11 @@ byte for byte.
 The [writer comparisons](oracle/writers.rs) exercise a million inputs
 each for JSON output, PRJ1 encoding, hit strings and chart lowering.
 They compare all six marks, including the sign bits of domain extrema.
-The [audit response](AUDIT-RESPONSE.md) describes the inputs and the
+A second million PRJ1 histories
+vary the previous revision, profile, arena and topology. All byte tags
+are checked against the wire vocabulary. [Storage checks](oracle/storage.rs)
+compare one million slot batches, cell snapshots and event operations
+each. The [audit response](AUDIT-RESPONSE.md) describes the inputs and the
 named regression tests.
 
 The recorder taps a copy of the fixture constructors in an example linked
@@ -140,18 +150,20 @@ mutation sampling. The full run separates the private boundary checks
 into a second unit. Use `kmutate json.lsrk --root . --run
 './check.sh sample'` with an isolated scratch target. The benchmark runs
 the same twenty kinds in alternating order with one million lookups per
-sample. [Raw samples](bench.json) include call overhead.
+sample. [The mutation inventory](oracle/mutation-round2.tsv) records
+the pin for each sampled edit. [Survivor notes](mutation-survivors.tsv)
+give the equivalence arguments. [Raw samples](bench.json) include call overhead.
 
 ## Physical size
 
-The local implementation has 1936 K lines. The unchanged vendors contain
-8650 K lines. Generated bindings and the original Rust library are excluded.
+The local implementation has 2023 K lines. The unchanged vendors contain
+8971 K lines. Generated bindings and the original Rust library are excluded.
 The counts below describe scaffolding only.
 
 | Area | Rust | Python | K | Other |
 |---|---:|---:|---:|---|
-| Host adapter including call audit | 1060 | 276 | 0 | Python includes inline Rust snippets |
-| Host recorder, replay, checks and benchmark | 1054 | 378 | 1576 | 18 JavaScript and 13 shell lines |
+| Host adapter including call audit | 1118 | 333 | 0 | Python includes inline Rust snippets |
+| Host recorder, replay, checks and benchmark | 1239 | 379 | 1742 | 18 JavaScript and 13 shell lines |
 | Vendored wire adapter | 1422 | 56 | 0 | Copied unchanged before scratch installation |
 
 The K harness count includes 509 vector lines. Mutation data, lockfiles,

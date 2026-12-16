@@ -1,0 +1,86 @@
+// Map groups have a sentinel pair at the end. Equal output positions
+// arise on deletion. The last such boundary owns the next output byte.
+@export_abi
+pub fn cs_fmt_mark(edit marks: Slice[u32], n, offset, old: u32) -> u32:
+  if n>=marks.len/2: return CS_NONE
+  marks[2*n]=offset
+  marks[2*n+1]=old
+  return n+1
+
+fn cs_fmt_byte(src, dst: Slice[u8], marks: Slice[u32], n, at: u32) -> CsRange:
+  facets no_gc, fuel
+  if at==dst.len: return CsRange(start: src.len, end: src.len)
+  var lo: u32=0
+  var hi=n-1
+  while hi-lo>1:
+    let mid=lo+(hi-lo)/2
+    if marks[2*mid]<=at: lo=mid
+    else: hi=mid
+  var a=marks[lo*2+1]
+  var b=marks[hi*2+1]
+  var x=marks[lo*2]
+  var y=marks[hi*2]
+  while a<b and x<y and src[a]==dst[x]:
+    if x==at: return CsRange(start: a, end: a+1)
+    x+=1
+    a+=1
+  while a<b and x<y and src[b-1]==dst[y-1]:
+    b-=1
+    y-=1
+    if y==at: return CsRange(start: b, end: b+1)
+  return CsRange(start: a, end: b)
+
+fn cs_fmt_offset(line, col, limit: u32) -> u32:
+  if col==0: return line
+  if col-1>limit-line: return limit
+  return line+(col-1)
+
+fn cs_fmt_continuation(src: Slice[u8], i: u32) -> bool:
+  return i<src.len and (src[i]&192)==128
+
+// Errors are five-word CsSpan loans. No message or source ID is moved.
+@export_abi
+pub fn cs_fmt_restore(src, dst: Slice[u8], marks: Slice[u32], n: u32, edit spans: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if cs_invalid_utf8(src)!=CS_NONE or cs_invalid_utf8(dst)!=CS_NONE: return false
+  if spans.len%5!=0 or n==0 or n>marks.len/2: return false
+  if marks[0]!=0 or marks[2*n-2]!=dst.len or marks[2*n-1]!=src.len: return false
+  for i in 1..<n:
+    if marks[2*i]<marks[2*i-2] or marks[2*i+1]<marks[2*i-1]: return false
+  let count=spans.len/5
+  for j in 0..<count:
+    let p=j*5
+    var line: u32=1
+    var start: u32=0
+    while line<spans[p] and start<dst.len:
+      if dst[start]==10: line+=1
+      start+=1
+    let x=cs_fmt_offset(line: start, col: spans[p+1], limit: dst.len)
+    let y=cs_fmt_offset(line: start, col: spans[p+2], limit: dst.len)
+    let first=cs_fmt_byte(src:, dst:, marks:, n:, at: x)
+    var a=first.start
+    var b=a
+    if x<y:
+      let last=cs_fmt_byte(src:, dst:, marks:, n:, at: y-1)
+      b=last.end
+    start=0
+    line=1
+    for k in 0..<a:
+      if src[k]==10:
+        start=k+1
+        line+=1
+    var end=a
+    while end<src.len and src[end]!=10:
+      end+=1
+    if end>start and src[end-1]==13: end-=1
+    while a>0 and cs_fmt_continuation(src:, i: a):
+      a-=1
+    while cs_fmt_continuation(src:, i: b):
+      b+=1
+    if a>end: a=end
+    if b>end: b=end
+    spans[p]=line
+    spans[p+1]=a-start+1
+    spans[p+2]=b-start+1
+    spans[p+4]=0
+  return true

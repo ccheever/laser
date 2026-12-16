@@ -1,0 +1,120 @@
+file	line	class	was	became	result	seconds	source
+shared/names.lsrk	11	1	>	>=	SURVIVED	1	requires dir.len>0
+shared/names.lsrk	11	3	0	1	refused	1	requires dir.len>0
+shared/names.lsrk	18	1	<	<=	SURVIVED	2	requires s.count<dir.len
+shared/names.lsrk	19	1	s.count>locations.len/2	true	refused	1	if s.count>locations.len/2: return 0xffffffffffffffff
+shared/names.lsrk	19	1	>	>=	refused	1	if s.count>locations.len/2: return 0xffffffffffffffff
+shared/names.lsrk	19	1	s.count>locations.len/2	false	refused	2	if s.count>locations.len/2: return 0xffffffffffffffff
+shared/names.lsrk	19	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if s.count>locations.len/2: return 0xffffffffffffffff
+shared/names.lsrk	19	3	0xffffffffffffffff	0x10000000000000000	refused	0	if s.count>locations.len/2: return 0xffffffffffffffff
+shared/names.lsrk	19	3	2	3	refused	2	if s.count>locations.len/2: return 0xffffffffffffffff
+shared/names.lsrk	19	3	2	1	refused	1	if s.count>locations.len/2: return 0xffffffffffffffff
+shared/names.lsrk	20	3	2	1	refused	1	let rows=AhNodeRows(count:s.count,used:s.count*2)
+shared/names.lsrk	20	3	2	3	refused	2	let rows=AhNodeRows(count:s.count,used:s.count*2)
+shared/names.lsrk	22	1	>	>=	SURVIVED	1	if not r.found or r.first>rows.used or rows.used-r.first<2: return 0xffffffffffffffff
+shared/names.lsrk	22	1	or	and	refused	2	if not r.found or r.first>rows.used or rows.used-r.first<2: return 0xffffffffffffffff
+shared/names.lsrk	22	1	not	(removed)	refused	2	if not r.found or r.first>rows.used or rows.used-r.first<2: return 0xffffffffffffffff
+shared/names.lsrk	22	1	not r.found or r.first>rows.used or rows.used-r.first<2	false	refused	2	if not r.found or r.first>rows.used or rows.used-r.first<2: return 0xffffffffffffffff
+shared/names.lsrk	22	1	not r.found or r.first>rows.used or rows.used-r.first<2	true	refused	2	if not r.found or r.first>rows.used or rows.used-r.first<2: return 0xffffffffffffffff
+shared/names.lsrk	22	1	or	and	refused	2	if not r.found or r.first>rows.used or rows.used-r.first<2: return 0xffffffffffffffff
+shared/names.lsrk	22	1	<	<=	refused	2	if not r.found or r.first>rows.used or rows.used-r.first<2: return 0xffffffffffffffff
+shared/names.lsrk	22	2	-	+	refused	3	if not r.found or r.first>rows.used or rows.used-r.first<2: return 0xffffffffffffffff
+shared/names.lsrk	22	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if not r.found or r.first>rows.used or rows.used-r.first<2: return 0xffffffffffffffff
+shared/names.lsrk	22	3	2	1	refused	1	if not r.found or r.first>rows.used or rows.used-r.first<2: return 0xffffffffffffffff
+shared/names.lsrk	22	3	0xffffffffffffffff	0x10000000000000000	refused	0	if not r.found or r.first>rows.used or rows.used-r.first<2: return 0xffffffffffffffff
+shared/names.lsrk	22	3	2	3	refused	1	if not r.found or r.first>rows.used or rows.used-r.first<2: return 0xffffffffffffffff
+shared/names.lsrk	24	2	+	-	refused	1	let len=locations[r.first+1]
+shared/names.lsrk	24	3	1	2	refused	1	let len=locations[r.first+1]
+shared/names.lsrk	24	3	1	0	refused	2	let len=locations[r.first+1]
+shared/names.lsrk	25	3	0	1	SURVIVED	1	let pool=AhFrameStore(used:s.bytes,limit:s.bytes,pending:0)
+shared/names.lsrk	26	1	not	(removed)	refused	1	if not ah_frame_find(s:pool,start:,len:): return 0xffffffffffffffff
+shared/names.lsrk	26	1	not ah_frame_find(s:pool,start:,len:)	true	refused	0	if not ah_frame_find(s:pool,start:,len:): return 0xffffffffffffffff
+shared/names.lsrk	26	1	not ah_frame_find(s:pool,start:,len:)	false	refused	0	if not ah_frame_find(s:pool,start:,len:): return 0xffffffffffffffff
+shared/names.lsrk	26	3	0xffffffffffffffff	0x10000000000000000	refused	0	if not ah_frame_find(s:pool,start:,len:): return 0xffffffffffffffff
+shared/names.lsrk	26	3	0xffffffffffffffff	0xfffffffffffffffe	refused	3	if not ah_frame_find(s:pool,start:,len:): return 0xffffffffffffffff
+shared/names.lsrk	27	2	|	&	refused	2	return (as_u64(start)<<32)|as_u64(len)
+shared/names.lsrk	27	2	<<	>>	refused	1	return (as_u64(start)<<32)|as_u64(len)
+shared/names.lsrk	27	3	32	31	refused	2	return (as_u64(start)<<32)|as_u64(len)
+shared/names.lsrk	27	3	32	33	refused	1	return (as_u64(start)<<32)|as_u64(len)
+shared/names.lsrk	32	1	need==0xffffffffffffffff or at==0xffffffffffffffff	false	refused	2	if need==0xffffffffffffffff or at==0xffffffffffffffff: return 0
+shared/names.lsrk	32	1	or	and	refused	2	if need==0xffffffffffffffff or at==0xffffffffffffffff: return 0
+shared/names.lsrk	32	1	==	!=	refused	2	if need==0xffffffffffffffff or at==0xffffffffffffffff: return 0
+shared/names.lsrk	32	1	need==0xffffffffffffffff or at==0xffffffffffffffff	true	refused	2	if need==0xffffffffffffffff or at==0xffffffffffffffff: return 0
+shared/names.lsrk	32	1	==	!=	refused	2	if need==0xffffffffffffffff or at==0xffffffffffffffff: return 0
+shared/names.lsrk	32	3	0xffffffffffffffff	0x10000000000000000	refused	0	if need==0xffffffffffffffff or at==0xffffffffffffffff: return 0
+shared/names.lsrk	32	3	0	1	refused	2	if need==0xffffffffffffffff or at==0xffffffffffffffff: return 0
+shared/names.lsrk	32	3	0xffffffffffffffff	0x10000000000000000	refused	0	if need==0xffffffffffffffff or at==0xffffffffffffffff: return 0
+shared/names.lsrk	32	3	0xffffffffffffffff	0xfffffffffffffffe	refused	2	if need==0xffffffffffffffff or at==0xffffffffffffffff: return 0
+shared/names.lsrk	32	3	0xffffffffffffffff	0xfffffffffffffffe	refused	2	if need==0xffffffffffffffff or at==0xffffffffffffffff: return 0
+shared/names.lsrk	33	1	!=	==	refused	1	if not ah_rows_fits(lengths:need,directory:d,words:w) or (at>>32)!=0: return 2
+shared/names.lsrk	33	1	not ah_rows_fits(lengths:need,directory:d,words:w) or (at>>32)!=0	false	refused	0	if not ah_rows_fits(lengths:need,directory:d,words:w) or (at>>32)!=0: return 2
+shared/names.lsrk	33	1	not ah_rows_fits(lengths:need,directory:d,words:w) or (at>>32)!=0	true	refused	0	if not ah_rows_fits(lengths:need,directory:d,words:w) or (at>>32)!=0: return 2
+shared/names.lsrk	33	1	or	and	refused	2	if not ah_rows_fits(lengths:need,directory:d,words:w) or (at>>32)!=0: return 2
+shared/names.lsrk	33	1	not	(removed)	refused	2	if not ah_rows_fits(lengths:need,directory:d,words:w) or (at>>32)!=0: return 2
+shared/names.lsrk	33	2	>>	<<	refused	2	if not ah_rows_fits(lengths:need,directory:d,words:w) or (at>>32)!=0: return 2
+shared/names.lsrk	33	3	32	31	refused	1	if not ah_rows_fits(lengths:need,directory:d,words:w) or (at>>32)!=0: return 2
+shared/names.lsrk	33	3	2	3	refused	1	if not ah_rows_fits(lengths:need,directory:d,words:w) or (at>>32)!=0: return 2
+shared/names.lsrk	33	3	0	1	refused	1	if not ah_rows_fits(lengths:need,directory:d,words:w) or (at>>32)!=0: return 2
+shared/names.lsrk	33	3	2	1	refused	2	if not ah_rows_fits(lengths:need,directory:d,words:w) or (at>>32)!=0: return 2
+shared/names.lsrk	33	3	32	33	refused	1	if not ah_rows_fits(lengths:need,directory:d,words:w) or (at>>32)!=0: return 2
+shared/names.lsrk	34	3	1	0	refused	2	return 1
+shared/names.lsrk	34	3	1	2	refused	2	return 1
+shared/names.lsrk	38	1	<	<=	SURVIVED	1	requires s.count<dir.len
+shared/names.lsrk	39	1	<=	<	refused	1	requires s.bytes<=pool.len
+shared/names.lsrk	40	1	>=	>	refused	2	requires sizes.len>=3
+shared/names.lsrk	40	3	3	4	refused	2	requires sizes.len>=3
+shared/names.lsrk	40	3	3	2	SURVIVED	3	requires sizes.len>=3
+shared/names.lsrk	41	1	>	>=	refused	1	if s.count>locations.len/2 or s.count>(dir.len-1)/2: return 0
+shared/names.lsrk	41	1	or	and	refused	2	if s.count>locations.len/2 or s.count>(dir.len-1)/2: return 0
+shared/names.lsrk	41	1	s.count>locations.len/2 or s.count>(dir.len-1)/2	false	refused	1	if s.count>locations.len/2 or s.count>(dir.len-1)/2: return 0
+shared/names.lsrk	41	1	>	>=	refused	2	if s.count>locations.len/2 or s.count>(dir.len-1)/2: return 0
+shared/names.lsrk	41	1	s.count>locations.len/2 or s.count>(dir.len-1)/2	true	refused	1	if s.count>locations.len/2 or s.count>(dir.len-1)/2: return 0
+shared/names.lsrk	41	2	-	+	refused	2	if s.count>locations.len/2 or s.count>(dir.len-1)/2: return 0
+shared/names.lsrk	41	3	2	1	refused	2	if s.count>locations.len/2 or s.count>(dir.len-1)/2: return 0
+shared/names.lsrk	41	3	2	3	refused	1	if s.count>locations.len/2 or s.count>(dir.len-1)/2: return 0
+shared/names.lsrk	41	3	0	1	refused	1	if s.count>locations.len/2 or s.count>(dir.len-1)/2: return 0
+shared/names.lsrk	41	3	1	2	refused	1	if s.count>locations.len/2 or s.count>(dir.len-1)/2: return 0
+shared/names.lsrk	41	3	1	0	refused	1	if s.count>locations.len/2 or s.count>(dir.len-1)/2: return 0
+shared/names.lsrk	41	3	2	3	refused	2	if s.count>locations.len/2 or s.count>(dir.len-1)/2: return 0
+shared/names.lsrk	41	3	2	1	refused	1	if s.count>locations.len/2 or s.count>(dir.len-1)/2: return 0
+shared/names.lsrk	42	3	2	1	refused	1	var rows=AhNodeRows(count:s.count,used:s.count*2)
+shared/names.lsrk	42	3	2	3	refused	2	var rows=AhNodeRows(count:s.count,used:s.count*2)
+shared/names.lsrk	45	1	not r.found	false	refused	1	if not r.found: count+=1
+shared/names.lsrk	45	1	not r.found	true	refused	2	if not r.found: count+=1
+shared/names.lsrk	45	1	not	(removed)	refused	2	if not r.found: count+=1
+shared/names.lsrk	45	3	1	2	refused	1	if not r.found: count+=1
+shared/names.lsrk	45	3	1	0	refused	2	if not r.found: count+=1
+shared/names.lsrk	47	3	0	1	refused	1	var frame=AhFrameStore(used:s.bytes,limit:s.bytes,pending:0)
+shared/names.lsrk	50	1	!=	==	refused	1	if action!=1:
+shared/names.lsrk	50	1	action!=1	false	refused	2	if action!=1:
+shared/names.lsrk	50	1	action!=1	true	refused	3	if action!=1:
+shared/names.lsrk	50	3	1	2	refused	2	if action!=1:
+shared/names.lsrk	50	3	1	0	refused	2	if action!=1:
+shared/names.lsrk	51	2	>>	<<	refused	2	sizes[0]=as_u32(need>>32)
+shared/names.lsrk	51	3	32	31	refused	2	sizes[0]=as_u32(need>>32)
+shared/names.lsrk	51	3	0	1	refused	2	sizes[0]=as_u32(need>>32)
+shared/names.lsrk	51	3	32	33	refused	1	sizes[0]=as_u32(need>>32)
+shared/names.lsrk	52	3	1	0	refused	1	sizes[1]=as_u32(need)
+shared/names.lsrk	52	3	1	2	refused	1	sizes[1]=as_u32(need)
+shared/names.lsrk	53	2	>>	<<	refused	2	sizes[2]=as_u32(at>>32)
+shared/names.lsrk	53	3	2	1	refused	1	sizes[2]=as_u32(at>>32)
+shared/names.lsrk	53	3	2	3	refused	1	sizes[2]=as_u32(at>>32)
+shared/names.lsrk	53	3	32	31	refused	1	sizes[2]=as_u32(at>>32)
+shared/names.lsrk	53	3	32	33	refused	2	sizes[2]=as_u32(at>>32)
+shared/names.lsrk	55	3	2	3	refused	2	var loc: FixedArray[u32,2]=fixed_new()
+shared/names.lsrk	55	3	2	1	refused	2	var loc: FixedArray[u32,2]=fixed_new()
+shared/names.lsrk	56	3	0	1	refused	1	loc[0]=as_u32(at)
+shared/names.lsrk	57	3	1	2	refused	1	loc[1]=name.len
+shared/names.lsrk	57	3	1	0	refused	2	loc[1]=name.len
+shared/names.lsrk	58	1	ah_rows_edit(edit s:rows,edit dir:,edit data:locations,id:,src:loc.as_slice(),erase:false)!=0	false	refused	0	if ah_rows_edit(edit s:rows,edit dir:,edit data:locations,id:,src:loc.as_slice(),erase:false)!=0: return 0
+shared/names.lsrk	58	1	false	true	refused	2	if ah_rows_edit(edit s:rows,edit dir:,edit data:locations,id:,src:loc.as_slice(),erase:false)!=0: return 0
+shared/names.lsrk	58	1	ah_rows_edit(edit s:rows,edit dir:,edit data:locations,id:,src:loc.as_slice(),erase:false)!=0	true	refused	0	if ah_rows_edit(edit s:rows,edit dir:,edit data:locations,id:,src:loc.as_slice(),erase:false)!=0: return 0
+shared/names.lsrk	58	1	!=	==	refused	2	if ah_rows_edit(edit s:rows,edit dir:,edit data:locations,id:,src:loc.as_slice(),erase:false)!=0: return 0
+shared/names.lsrk	58	3	0	1	refused	1	if ah_rows_edit(edit s:rows,edit dir:,edit data:locations,id:,src:loc.as_slice(),erase:false)!=0: return 0
+shared/names.lsrk	58	3	0	1	SURVIVED	1	if ah_rows_edit(edit s:rows,edit dir:,edit data:locations,id:,src:loc.as_slice(),erase:false)!=0: return 0
+shared/names.lsrk	59	1	not ah_frame_copy(edit s:frame,edit dst:pool,src:name)	true	refused	0	if not ah_frame_copy(edit s:frame,edit dst:pool,src:name): return 0
+shared/names.lsrk	59	1	not ah_frame_copy(edit s:frame,edit dst:pool,src:name)	false	refused	0	if not ah_frame_copy(edit s:frame,edit dst:pool,src:name): return 0
+shared/names.lsrk	59	1	not	(removed)	refused	2	if not ah_frame_copy(edit s:frame,edit dst:pool,src:name): return 0
+shared/names.lsrk	59	3	0	1	SURVIVED	1	if not ah_frame_copy(edit s:frame,edit dst:pool,src:name): return 0
+shared/names.lsrk	62	3	1	0	refused	1	return 1
+shared/names.lsrk	62	3	1	2	refused	2	return 1

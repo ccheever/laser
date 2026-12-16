@@ -27,7 +27,7 @@ for g in [*groups, {'group': 'shared'}]:
         continue
     counts=Counter()
     for source in sources:
-        if source.suffix not in ['.sh','.js','.py','.rs','.lsrk']: continue
+        if source.suffix not in ['.sh','.js','.mjs','.py','.rs','.lsrk']: continue
         cat='scripts'
         if source.suffix=='.lsrk': cat='replay'
         if source.suffix=='.rs':

@@ -5,6 +5,33 @@ file unchanged beside its consumers. Import each record directly from
 its defining file. Keep the layout of a published record fixed. The
 older declarations in types.lsrk remain frozen.
 
+## Frozen records and environment
+
+[shared/types.lsrk](shared/types.lsrk) is the sibling import of the
+frozen types.lsrk. Both files have the same Git blob. The build and
+the importing layout test check equality. Copy one beside a consumer.
+When linking groups include these declarations only once.
+
+Use [environment.lsrk](shared/environment.lsrk) beside types.lsrk.
+The [client](shared/environment_tests.lsrk) shows calls with typed
+rectangle slices. ks_environment_new takes four u32 float bit patterns
+in top, right, bottom, left order. It returns a KsEnv with one viewport,
+16 px root text, no linked tables and both cell rules off. Each optional
+field holds a zero-based table index or all ones. borderScale indexes
+a raw float pool. screen indexes a KsVec2. titlebarArea indexes a KsRect.
+regions points to five groups of four inset words. rootLocal and local
+point to four words each. Font references index the host font snapshots.
+
+ks_environment_required takes the columns, rows and available source
+rectangles. It returns the exact reservation count or zero on refusal.
+ks_environment_grid copies a complete multi-segment grid to a reserved,
+disjoint range of a KsRect arena before publishing it. False leaves
+both arguments untouched. ks_environment_single drops the grid reference.
+ks_environment_index returns an absolute row-major index or all ones.
+Retain each arena until its last snapshot is released. Copy live ranges
+before reusing storage. This interface checks dimensions and bounds.
+The environment writer validates finiteness and owns host diagnostics.
+
 ## Comparison expressions
 
 Import KsComparisonPool and KsComparisonView from shared/records.lsrk
@@ -84,8 +111,8 @@ file sizes at the time of those requests.
 
 | Importer | Command |
 |---|---|
-| contract/lower | `python3 -B shared/vendor.py /path/to/api.lsrk value scale shadows` |
-| contract/cli | `python3 -B shared/vendor.py /path/to/api.lsrk tree mono theme` |
+| contract/lower | `python3 -B shared/vendor.py /path/to/api.lsrk value resolve scale shadows` |
+| contract/cli | `python3 -B shared/vendor.py /path/to/api.lsrk tree computed mono theme` |
 
 Run `python3 -B shared/oracle/bundles.py` in this directory with
 the [compiler environment](README.md) to compile the examples for
@@ -143,7 +170,59 @@ StyleProps setter. Status 9 still needs the indicated grammar, including
 composite CSS and unresolved calculation text. Registry-backed colors
 must already have their theme or profile resolved. The consumer
 supplies the original byte span until the last read. The request
-accounts for 4,099 consumer lines.
+accounts for 5,254 consumer lines across eight files.
+
+### Theme role or color conversion for contract/lower
+
+Vendor entry `resolve` from [resolve.lsrk](shared/linked/resolve.lsrk).
+The command includes `theme` for the scope operations. The
+[importer](shared/oracle/resolve_tests.lsrk) uses KsThemeTable,
+KsThemeColor, ks_theme_table, ks_theme_put, ks_theme_role_named,
+ks_theme_color and ks_theme_color_reason. This is `theme::resolved`
+in the ledger, covering 2,989 lines.
+
+A table has a u32 handle and count. Use a distinct live handle for
+each immutable generation. All ones denotes no handle. Reserve six
+u32 words per entry. Call ks_theme_put to append at count or replace
+a live entry before binding. The fields are the name byte offset
+and size, value offset and length, kind and flags. Both spans borrow
+the same UTF-8 pool. Kinds 0 through 6 are color, length, number,
+box shadow, text shadow, type and family. Bit 0 marks a role and bit
+1 a varying value. A failed edit changes nothing. Keep the table,
+rows and pool through the final color read, then release them together.
+
+ks_theme_role_named takes a bare theme key or a style role spelling.
+It writes the canonical row name. The high u32 is the ID, the low
+u32 the byte count required. All ones means absent. Ordinary role
+spellings and aliases take precedence over bare keys.
+
+ks_theme_color takes the emitter context, its thread ID, the table
+and storage, the query, declared profile names, property ID and
+scratch bytes. The raw color query uses property 0xffffffff.
+Prefix each profile name with its little-endian u32 byte length.
+An empty slice admits only built-in profiles. Give scratch at least
+as many bytes as the selected color. A call enters the table,
+selects the first matching color, parses its replacement without
+recursively substituting, then restores the parent even on refusal.
+Only role names ignore ASCII case. Synthetic tokens containing an
+opening parenthesis match exactly.
+
+KsThemeColor has u32 status, entry, first, count and tag followed
+by u64 bits and named. Entry 0xffffffff addresses the query.
+Otherwise first and count select bytes in the retained pool for
+that declaration. Named is the read-filter bit of the selected token
+or zero. On success, tags 0 and 1 carry fixed and light/dark RGBA
+words, with light low. Tag 2 carries a role ID. Tags 3, 4 and 6
+borrow validated platform, wide and profile source spans. Tag 6
+also gives the one-based source index with declared profiles starting
+at 13. The emitter retains any native registry entries separately.
+
+On failure tag 7 carries no color. Report the first failure using
+ks_theme_color_reason. Status 1 means a scope error, 2 a malformed
+table or entry, 3 invalid UTF-8, 4 a bad color, 5 short scratch
+(required size in bits) and 6 a property that cannot take color.
+The returned span identifies the failing query or replacement.
+A malformed row carries its index and an empty span.
 
 ### StyleTree for contract/cli
 
@@ -151,7 +230,7 @@ Vendor entry `tree` from [tree.lsrk](shared/linked/tree.lsrk).
 Import KsStyleOp, KsTreeBatch, ks_style_tree_new, ks_style_op_set,
 ks_style_tree_apply, ks_style_tree_find, ks_style_tree_root and
 ks_style_tree_error. The [consumer](shared/oracle/tree_tests.lsrk)
-shows the buffer and argument order. The request covers 1,842 lines.
+shows the buffer and argument order. The earlier request covered 1,842 lines.
 
 Start with ks_style_tree_new. Each operation occupies eight u32s
 corresponding to the fields of KsStyleOp. Use ks_style_op_set to
@@ -208,12 +287,57 @@ names are supported. A standalone base name goes through lookup.
 This reader does not resolve arbitrary CSS variables, relative
 fonts, container or environmental units.
 
+### StyleNodeRef::computed_row for contract/cli
+
+Vendor entry `computed` from [computed.lsrk](shared/linked/computed.lsrk).
+It includes the `tree` entry. The [example](shared/oracle/computed_tests.lsrk)
+uses KsTreeBatch, ks_style_node_ref_value, ks_style_node_ref_set,
+ks_style_node_ref_find, ks_style_node_ref_lend,
+ks_style_node_ref_computed_row and ks_style_node_ref_layout.
+The request covers 632 lines in bake/layout.rs.
+
+Allocate four u32 words per tree slot. Slots start at one. The CLI
+owns this buffer alongside the matching published graph and its
+payloads. Populate each slot with ks_style_node_ref_set. For each
+mask, bit 0 means Direction and bit 1 FontSize. Supply the own mask,
+written mask, first matching platform start mask and bare text start
+mask. The setter puts those masks at shifts 0, 2, 4 and 6 in word
+zero. Words 1 through 3 hold local, platform and bare text pairs.
+Each pair comes from ks_style_node_ref_value with direction 0 for
+Ltr or 1 for Rtl and raw finite nonnegative f32 font size bits.
+The direction occupies bit 31. Negative zero uses magnitude 0x7f800000.
+Use a valid pair, such as zero, for inactive providers.
+
+Pass the graph, its two-word node column, the projection, one-based
+slot and the document mask and pair to ks_style_node_ref_lend.
+To look up a wire ID directly, pass the graph index too and use
+ks_style_node_ref_find. K walks the parent slots independently for
+the two properties, respecting written rows and starts. Only after
+that walk misses does it check bare text, document and local defaults.
+A missing slot, failed graph, exhausted traversal or invalid pair
+returns 0xffffffff. Reacquire the loan after changing any input.
+
+The u32 returned by lend or find is a self-contained pair. Use it
+as `node` below. The two adjacent u32 arguments require labels.
+
+```
+let direction=ks_style_node_ref_computed_row(node:,property: 42)
+let emBits=ks_style_node_ref_computed_row(node:,property: 64)
+```
+
+Both getters return 0xffffffff for a bad loan or unknown property.
+Alternatively, ks_style_node_ref_layout returns the direction and
+writes just the font size at bytes 12 through 15 of the existing
+48-byte cli_layout_text header. Short storage or an invalid loan
+leaves it unchanged. The caller still supplies resolved local
+values and applicable platform and text-style candidates.
+
 ### Monospace for contract/cli
 
 Vendor entry `mono` from [mono.lsrk](shared/linked/mono.lsrk).
 Import KsMonospace, ks_monospace_new, ks_monospace_run,
 ks_monospace_find and ks_monospace_measure. See the
-[three offers](shared/oracle/mono_tests.lsrk). This covers the
+[three offers](shared/oracle/mono_tests.lsrk). This remains available for the
 632-line layout consumer. New supplies the Rust defaults. The
 three fields are raw f32 advance, line height and baseline factors.
 
@@ -335,3 +459,137 @@ to find. Set validates the active variant and the byte widths
 before replacing an entry. Read returns tag 10 outside capacity.
 Find requires an exact field match and returns the row count
 when absent. Initialize unused fields to zero for canonical keys.
+
+## Group type index
+
+These entries follow SEAMS.tsv in descending order of waiting lines
+at handoff. A file may wait on several types. Each link names the
+defining sibling file. Use the frozen types once and import supplemental
+owner records from records.lsrk as needed. The five-module layout test
+passes each record through a separate module and reads back every field.
+
+For an unqualified row use the field meanings and owner in PLAN.md and
+README.md. All ranges are zero-based and half-open. A table holds its
+referenced values through the last reader. Grow or detach by copying
+live rows to a disjoint allocation, then publish the new handle. A plain
+record copy does not acquire a reference. The owning writer must do that
+before publication. Reject malformed references before traversing them.
+
+Published here means a group can import a concrete type for the
+listed data. Callbacks, storage algorithms, diagnostics and the point
+where a client adopts the type are tracked separately. See NEEDS.md
+for types that belong to other providers.
+
+| Rust data | K declarations | Use | Lines waiting |
+|---|---|---|---:|
+| `StyleValue` | [KsStyleValue](shared/types.lsrk) | See value for retained text and the packed writer. | 13,410 |
+| `ColorValue` | [KsColorValue](shared/types.lsrk) | Use the authored color table to pack a value for transfer. | 9,037 |
+| `StyleProps` | [KsStyleProps](shared/types.lsrk), [KsRows](shared/types.lsrk) | See the projected snapshot interface above. | 9,000 |
+| `Comparison` | [KsComparison](shared/types.lsrk), [KsComparisonPool](shared/records.lsrk), [KsComparisonView](shared/records.lsrk) | Retain the generation with the entry. The comparison pool stores the resolved preorder view. | 8,576 |
+| `Dimension` | [KsDimension](shared/types.lsrk) | See the dimension import and its checked value tags above. | 8,087 |
+| `Env` | [KsEnv](shared/types.lsrk) | The constructor and checked grid edits are above. | 6,090 |
+| `LineHeight` | [KsLineHeight](shared/types.lsrk) | Tags 0 normal, 1 number and 2 length. Zero with either numeric tag stays present. | 5,162 |
+| `metrics::Column` | [KsMetricColumn](shared/records.lsrk) | Stored order is Web, Ios, Mac, Neutral, Material, Terminal. Apply the neutral role fallback to Web before use. | 4,943 |
+| `OrdinaryRows` | [KsRows](shared/types.lsrk) | Reference-counted ordinary block of row values, in schema order. | 4,926 |
+| `GridTracks` | [KsGridTracks](shared/types.lsrk), [KsGridTrackComponent](shared/types.lsrk) | Retain ordered components, line names and authored CSS together. | 4,793 |
+| `ColdRows` | [KsRows](shared/types.lsrk) | A separate held range for cold values. Detach before writing shared data. | 4,389 |
+| `RareRows` | [KsRows](shared/types.lsrk) | A separate held range for rare values. Detach before writing shared data. | 4,389 |
+| `RowValue` | [KsRowValue](shared/types.lsrk) | The tag selects the payload pool or the inline numeric bits. | 4,321 |
+| `Relative` | [KsRelative](shared/types.lsrk), [KsRelativeEntry](shared/types.lsrk) | Keep entries ordered and retain referenced comparisons. | 4,306 |
+| `Reader` | [KsReader](shared/types.lsrk) | Point pos and limit into the borrowed input. | 3,973 |
+| `Writer` | [KsWriter](shared/types.lsrk) | Keep the output limit separate from the full required size. | 3,973 |
+| `wide::WideValue` | [KsWideValue](shared/types.lsrk) | Keep both authored colors, modern representations and canonical text live. | 3,905 |
+| `roles::PlatformColor` | [KsPlatformColor](shared/types.lsrk) | Retain platform choices, fallback and CSS together. | 3,808 |
+| `StyleValueError` | [KsError](shared/types.lsrk) | Domain 3. See the shared error mapping in LEAD-NOTES.md. | 3,770 |
+| `relative::Unit` | [KsRelativeEntry](shared/types.lsrk) | Read unit and argument together. The unit is in Rust declaration order. FontMath references the held comparison. | 3,505 |
+| `GridPlacement` | [KsGridPlacement](shared/types.lsrk) | Keep the two grid lines and canonical CSS live. | 3,390 |
+| `calc::EnvTerm` | [KsEnvTerm](shared/types.lsrk) | Use the term tag to select region, edge or segment variable and coordinates. | 3,192 |
+| `theme::Table` | [KsSpan](shared/types.lsrk), [KsThemeEntry](shared/types.lsrk) | Retain the immutable ordered entry span. Use the resolve module for packed lookup. | 3,027 |
+| `Env::Rect` | [KsRect](shared/types.lsrk) | Preserve the four raw words even for signed zero. | 2,758 |
+| `roles::AccentScope` | [KsAccentScope](shared/types.lsrk) | Restore the previous accent on the owner thread. | 2,532 |
+| `calc::Node` | [KsCalcNode](shared/types.lsrk) | Address the child run in the node arena. Keep the numeric payload as raw f64 bits. | 2,472 |
+| `roles::Roles` | [KsRoles](shared/types.lsrk) | Retain the color mark with the role entries for this generation. | 2,177 |
+| `relative::PreparedLength` | [KsPreparedLength](shared/records.lsrk) | The two optional indices address relative entries and style values independently. | 2,083 |
+| `roles::REPORTED` | [KsReportedTable](shared/records.lsrk), [KsReportedColor](shared/records.lsrk) | Ordered key is kind, id, dark. The payload is packed RGBA. | 1,920 |
+| `roles::RolesScope` | [KsRolesScope](shared/types.lsrk) | Restore the previous session on the installing thread. | 1,701 |
+| `roles::generation` | [KsReportedTable](shared/records.lsrk) | Use the generation field of the reported table, distinct from the session generation. | 1,701 |
+| `PropList` | [KsPropList](shared/types.lsrk), [KsPropEntry](shared/types.lsrk) | Each property ID indexes a value in the retained value pool. | 1,670 |
+| `PropValue` | [KsPropValue](shared/types.lsrk) | Tags are Str, Bool, Int and Float. Use a text index for Str and raw bits for the other cases. | 1,670 |
+| `wide::Values` | [KsValues](shared/types.lsrk) | Keep the settled ID and value pairs in one ordered range. | 1,543 |
+| `Gradient` | [KsGradient](shared/types.lsrk), [KsGradientKind](shared/types.lsrk) | Retain the geometry kind, stop list and interpolation reference. | 1,523 |
+| `roles::LiveProperties` | [KsLiveProperties](shared/records.lsrk) | Restore the previous switch on the same thread. | 1,444 |
+| `roles::PLATFORM` | [KsSpan](shared/types.lsrk), [KsPlatformColor](shared/types.lsrk) | Interned platform rows in ID order. | 1,444 |
+| `GridRepeat` | [KsGridRepeat](shared/types.lsrk) | Retain the repeat count, tracks and the line name lists. | 1,442 |
+| `GridTrackComponent` | [KsGridTrackComponent](shared/types.lsrk) | The tag selects a single track or a repeat. | 1,442 |
+| `BackgroundImage` | [KsBackgroundImage](shared/types.lsrk) | Hold the ordered image layers until the last reader releases the image. | 1,377 |
+| `gradient::Stop` | [KsStop](shared/types.lsrk) | Units are Percent, Px and Auto in that order. | 1,326 |
+| `control::Choice` | [KsChoice](shared/types.lsrk) | Hold value and label strings while a control reads them. | 1,232 |
+| `GridLine` | [KsGridLine](shared/types.lsrk) | Preserve signed line numbers and the optional identifier. | 1,222 |
+| `calc::Entry` | [KsCalcEntry](shared/types.lsrk) | A tree owns a node reference. A text entry keeps the spelling and style ID. | 1,143 |
+| `AnimationDeclaration` | [KsRows](shared/types.lsrk) | Retain the animation block independently of ordinary rows. | 1,120 |
+| `InheritedStyle` | [KsInheritedStyle](shared/types.lsrk) | Borrow the ordered inherited row span from its snapshot. | 1,084 |
+| `StyleNodeRef` | [KsStyleNodeRef](shared/types.lsrk) | Pin the tree, property and style snapshots while reading. | 1,052 |
+| `StyleNodeRef::child_nodes` | [KsChildCursor](shared/records.lsrk) | Borrow the child ID range of a stable tree until the iterator expires. | 1,052 |
+| `StyleOp` | [KsStyleOp](shared/types.lsrk) | Ordered declaration tags. Only SetChildren uses the child range. | 1,052 |
+| `StyleTree` | [KsStyleTree](shared/types.lsrk), [KsStyleNode](shared/types.lsrk) | Keep node, lookup and root tables at the same revision. | 1,052 |
+| `StyleTree::initial_styles` | [KsInitialStyles](shared/records.lsrk) | All handles address style snapshots or runs of snapshots in column order. | 1,052 |
+| `wide::WideMark` | [KsWideMark](shared/types.lsrk) | Retain the mark range through the next published sweep. | 977 |
+| `Env::local_inset_diagnostic` | [KsInsetDiagnostic](shared/records.lsrk) | Store strict and warned once per process. | 937 |
+| `calc::Calc` | [KsCalcState](shared/types.lsrk) | Count open comparisons separately from the value limit. | 934 |
+| `calc::Mode` | [KsCalcState](shared/types.lsrk) | Use mode in Length, Grid, Font, Owner, WithoutKeyboard order. | 934 |
+| `ThemeScope` | [KsThemeScope](shared/types.lsrk), [KsThemeEntry](shared/types.lsrk) | Save the previous binding until the thread restores it. | 915 |
+| `intern::Table` | [KsInternTable](shared/records.lsrk), [KsInternIndex](shared/types.lsrk) | Both weak indexes address the same entry pool. | 906 |
+| `intern::Value` | [KsInternEntry](shared/types.lsrk) | Use the full u64 identity and a strong reference count. | 906 |
+| `BoxShadows` | [KsBoxShadows](shared/types.lsrk), [KsBoxShadow](shared/types.lsrk) | Keep the ordered shadows and their color and offset references live. | 802 |
+| `TextShadow` | [KsTextShadow](shared/types.lsrk) | Hold a glyph-shadow reference. | 802 |
+| `scale::source` | [KsScaleOrigin](shared/records.lsrk) | Formatter input uses Metric, Stretch, Measured, Guideline, Full and Terminal order. The provider owns schema cells. | 796 |
+| `wide::Holder` | [KsHolder](shared/types.lsrk) | Retain the mark and thread identity until the holder is removed. | 780 |
+| `wide::Keep` | [KsKeep](shared/types.lsrk) | Retain the holder through the last use of its colors. | 780 |
+| `theme::Entry` | [KsThemeEntry](shared/types.lsrk) | Name and value index the retained text pool. | 757 |
+| `wide::Table` | [KsWideTable](shared/records.lsrk) | Keep live slots, free list, text index, holders and open batches under one writer. | 740 |
+| `BasicShape` | [KsBasicShape](shared/types.lsrk) | The kind controls the coordinate list, radii, center and fill rule. | 651 |
+| `GlyphShadow` | [KsGlyphShadow](shared/types.lsrk) | Keep the color and offset references with the raw blur bits. | 593 |
+| `effects::Effects` | [KsGrammar](shared/types.lsrk) | The effects grammar link flag controls both filter and clip. | 541 |
+| `Monospace` | [KsMonospace](shared/types.lsrk) | Use raw f32 words for the advance, line height and baseline factors. | 537 |
+| `mono_text::ParagraphRows` | [KsParagraphRows](shared/types.lsrk) | Retain paragraph row projections for the entire measurement. | 537 |
+| `mono_text::TextRows` | [KsTextRows](shared/types.lsrk) | Retain text row projections for the entire run. | 537 |
+| `mono_text::run_offsets` | [KsSpan](shared/types.lsrk) | One byte span in the retained UTF-8 pool per run. | 537 |
+| `wide::Batch` | [KsBatch](shared/types.lsrk) | Release by token. The start is the full intern counter. | 523 |
+| `wide::Slot` | [KsWideSlot](shared/types.lsrk) | Preserve the slot generation even when the value is released. | 523 |
+| `wide::thread_registry` | [KsWideThread](shared/records.lsrk) | Use the thread identity as key. A zero start is valid when hasBatch is set. | 523 |
+| `svg::Paint` | [KsPaint](shared/types.lsrk) | Tags are None, CurrentColor, Color and Url. Retain the URL fallback. | 501 |
+| `svg::PaintFallback` | [KsPaintFallback](shared/types.lsrk) | Tags are Default, None, CurrentColor and Color. | 501 |
+| `AnimationTimeline` | [KsAnimationTimeline](shared/types.lsrk) | Retain the timeline text. | 481 |
+| `DragTimeline` | [KsDragTimeline](shared/types.lsrk) | Resolve the timeline name in the same snapshot as its axis. | 481 |
+| `TimelineScope` | [KsTimelineScope](shared/types.lsrk) | The tag selects the meaning of the name list. | 481 |
+| `profiled::ProfiledValue` | [KsProfiledValue](shared/types.lsrk) | Hold the source, component range and text together. | 473 |
+| `svg::FilterList` | [KsFilterList](shared/types.lsrk) | Keep the filter functions in declaration order. | 471 |
+| `svg::DashArray` | [KsDashArray](shared/types.lsrk) | Retain the complete ordered dash range. | 354 |
+| `svg::Viewport` | [KsViewport](shared/types.lsrk) | Keep the environment alive while lengths use the raw viewport dimensions. | 353 |
+| `AnimationRange` | [KsAnimationRange](shared/types.lsrk) | The two handles point into the range edge table. | 338 |
+| `RotateAxis` | [KsRotateAxis](shared/types.lsrk) | Pass raw x, y and z float words. | 333 |
+| `CornerShape` | [KsCornerShape](shared/types.lsrk), [KsCorner](shared/types.lsrk) | Use top left, top right, bottom right and bottom left order. | 325 |
+| `corner::KEYWORDS` | [KsCornerKeyword](shared/records.lsrk) | Store the seven name, corner and origin triples in source order. | 325 |
+| `SymbolPalette` | [KsSymbolPalette](shared/types.lsrk) | Retain the ordered color entries. | 305 |
+| `svg::MarkerRef` | [KsMarkerRef](shared/types.lsrk) | Keep the referenced marker text live. | 304 |
+| `RangeEdge` | [KsRangeEdge](shared/types.lsrk) | The offset addresses a pixel or percentage value. | 288 |
+| `RangeName::name` | [KsRangeEdge](shared/types.lsrk) | Use name in Cover, Contain, Entry, Exit, EntryCrossing, ExitCrossing order. | 288 |
+| `svg::FilterFn` | [KsFilterFn](shared/types.lsrk) | The tag selects URL, numeric arguments and color. | 274 |
+| `BackdropFilter` | [KsBackdropFilter](shared/types.lsrk) | Use an ordered range of operations. | 265 |
+| `ViewTimelineInset` | [KsViewTimelineInset](shared/types.lsrk) | Retain both edge offsets. | 264 |
+| `typeface::TypeParts` | [KsTypeParts](shared/types.lsrk) | Hold all component text references until the last longhand is read. | 262 |
+| `decorations::Decorations` | [KsDecorations](shared/types.lsrk) | Keep the exact source string and ordered named spans. | 260 |
+| `decorations::Resolved` | [KsResolved](shared/types.lsrk) | Preserve span order and the provisional flag. | 260 |
+| `decorations::Span` | [KsDecorationSpan](shared/types.lsrk) | Use the name reference and UTF-16 start and end offsets. | 260 |
+| `roles::Installed` | [KsInstalled](shared/types.lsrk) | Retain the installed roles on their owner thread. | 257 |
+| `ClipPath` | [KsClipPath](shared/types.lsrk) | The tag selects the URL, path commands or shape. | 219 |
+| `ClipPath::commands` | [KsSpan](shared/types.lsrk), [KsClipCommand](shared/records.lsrk) | Letter is the ASCII byte. The operand range holds raw f32 words. | 219 |
+| `TimelineName` | [KsTimelineName](shared/types.lsrk) | Keep the name in the text pool. | 214 |
+| `svg::TransformOrigin` | [KsTransformOrigin](shared/types.lsrk) | Retain the x and y length references. | 187 |
+| `control::Range` | [KsRange](shared/types.lsrk) | Preserve all f64 bits. hasStep distinguishes absence from a numeric step. | 180 |
+| `control::limit_text_borrow` | [KsSpan](shared/types.lsrk) | Return a byte range into the input, ending on a scalar boundary. | 180 |
+| `svg::polyline` | [KsSpan](shared/types.lsrk), [KsVec2](shared/types.lsrk) | Retain the ordered point range until path construction finishes. | 177 |
+| `svg::AttributeLength` | [KsAttributeLength](shared/types.lsrk) | Use the list flag and range of SVG lengths. | 176 |
+| `profiled::DeclarationScope` | [KsDeclarationScope](shared/types.lsrk) | Restore the previous declarations on the owner thread. | 129 |
+| `profiled::PROFILED` | [KsSpan](shared/types.lsrk), [KsProfiledValue](shared/types.lsrk) | Store up to 1,024 interned rows in ID order. | 129 |
+| `profiled::Source` | [KsSource](shared/types.lsrk) | Select a named color space or an ICC source with its rendering intent. | 129 |

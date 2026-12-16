@@ -1,0 +1,10 @@
+// A nested region holds its parent's scope while entering a child.
+fn within(frame: u32, visit: fn(u32) -> bool) -> bool:
+	return visit(frame)
+
+fn child(depth: u32) -> bool:
+	if depth==0: return true
+	return within(depth-1,child)
+
+pub fn enter(depth: u32) -> bool:
+	return child(depth)

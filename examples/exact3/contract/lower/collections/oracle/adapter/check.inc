@@ -34,14 +34,14 @@
                 let item=match contract_types::infer(list,scope,shapes){Ok(Ty::List(t)|Ty::BoundedList(t,_))=>*t,_=>Ty::Unknown};
                 let mut inner=scope.clone();
                 inner.push_each(var,index.as_deref(),item);
-                key_ty=contract_types::infer(key,&inner,shapes).ok();
+                key_ty=collection_row_key(self.collection_generation,key,&inner,shapes);
                 key_span=key.span();
                 if let Some(a)=literal(attrs,"keep-mounted"){
-                    keep=contract_types::infer(&a.value,scope,shapes).ok().as_ref().map_or(0,list_kind);
+                    keep=contract_types::infer(&a.value,scope,shapes).ok().as_ref().map_or(0,|t|collection_key(self.collection_generation,t,true));
                 }
             }
         }
-        let keyed=key_ty.as_ref().map_or(0,key_kind);
+        let keyed=key_ty.as_ref().map_or(0,|t|collection_key(self.collection_generation,t,false));
         let complete=key_ty.as_ref().is_some_and(Ty::is_complete);
         let result=k::cl_check_collection(tag=="list",&data,reach,keep,keyed,complete).unwrap();
         if virtualized {super::origin::trace("flow")}

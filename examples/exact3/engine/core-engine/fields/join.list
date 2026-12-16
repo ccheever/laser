@@ -1,7 +1,7 @@
 # The lead provides base 006 text, fields and number, and kernel schema.
 # oracle/dependencies.py selects the scene, markdown, stdlib, image and
 # integral dependencies via fields/oracle/join.py and state support.
-vendor/base/006/digest.lsrk
+vendor/base/007/digest.lsrk
 vendor/engine/core-plan/sites/clock.lsrk
 vendor/engine/core-plan/native/words.lsrk
 video.lsrk

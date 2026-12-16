@@ -38,3 +38,7 @@ if n<0: return 0 => if n<0: return 1
 if tag==1: return au_copy(src: b"Destroyed" => if tag==2: return au_copy(src: b"Destroyed"
 if x==10: c=110 => if x==10: c=111
 if has_code: ends[4]=1 => if has_code: ends[4]=0
+i+=next => i+=1
+x>=127 and x<=159 => x>127 and x<=159
+op!=6 and op!=3 and s[2]!=id => op!=6 and s[2]!=id
+while pos<url.len and url[pos]!=35 and url[pos]!=38: => while pos<url.len and url[pos]!=35 and url[pos]!=38 and url[pos]!=61:
