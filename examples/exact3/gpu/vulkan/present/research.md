@@ -22,3 +22,15 @@ run in the Rust control. The remaining loader and validation cases need
 a platform build. The K byte writer uses a fixed 197-word loan to match
 the common vector transport. It performs no heap allocation. This costs
 more space than a direct byte view. No local Exact3 dependency was copied.
+
+## Baseline
+
+[Raw samples](oracle/bench.txt) from `./check.sh bench` give medians of
+1,804,833 ns in Rust and 1,947,833 ns in K for 500,000 operations. Both
+use one 128-byte loan and allocate zero heap bytes in the loop. The Rust
+fixture has a 96-byte inline chain, subject to scalar replacement. This
+excludes allocator traffic in actual Vulkan and the clock. The harness
+uses the original acquire method with a fixed successful native answer
+and the K request plus completion path. Checksums cover selected slot,
+image, suboptimal and retained flags. Timing includes ABI cost and is
+inconclusive for a real frame.
