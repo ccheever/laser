@@ -1,22 +1,22 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/session/src/boot.rs,158,src,untouched,0,,Pending
-android/session/src/catalogue.rs,14,src,untouched,0,,Pending
-android/session/src/delivery.rs,432,src,untouched,0,,Pending
-android/session/src/gestures.rs,481,src,untouched,0,,Pending
-android/session/src/handles.rs,129,src,untouched,0,,Pending
+android/session/src/boot.rs,158,src,partial,1,boot.lsrk,"Capability admission, report-once policy and text measurement. Rust core engine and dispatch remain."
+android/session/src/catalogue.rs,14,src,untouched,0,,Android-only JNI fingerprint symbol
+android/session/src/delivery.rs,432,src,partial,1,delivery.lsrk,"Batch, digest, time and channel decisions. Host retains typed commands and HostSession."
+android/session/src/gestures.rs,481,src,partial,1,gestures.lsrk,"Slop, mask, observation, queue slots and samples. Rust runtime and motion engine remain."
+android/session/src/handles.rs,129,src,partial,1,handles.lsrk,"Kind, borrow and thread decisions. Host owns pointer and lock lifetime."
 android/session/src/ibex_carrier.rs,42,src,untouched,0,,Pending
-android/session/src/jni.rs,654,src,untouched,0,,Pending
-android/session/src/jni/delivery_entries.rs,238,src,untouched,0,,Pending
-android/session/src/jni/tests.rs,469,test,untouched,0,,Pending
+android/session/src/jni.rs,654,src,partial,1,jni.lsrk,"Scalar bounds, axes, phase and event priority. Host owns Java calls and exported macros."
+android/session/src/jni/delivery_entries.rs,238,src,partial,1,jni.lsrk,Signed argument admission. JNI conversions and exact-delivery remain Rust.
+android/session/src/jni/tests.rs,469,test,partial,1,control.lsrk handles.lsrk,Ignored JVM test unavailable. Control fixtures differential and handles integrated.
 android/session/src/lib.rs,72,src,untouched,0,,Pending
-android/session/src/ranges.rs,67,src,untouched,0,,Pending
-android/session/src/runtime_vector.rs,118,src,partial,1,scrub.lsrk,Chart partition and ties only
-android/session/src/session.rs,346,src,untouched,0,,Pending
-android/session/src/session/tests.rs,572,test,untouched,0,,Pending
+android/session/src/ranges.rs,67,src,complete,1,ranges.lsrk,K owns every table extent and header limit. Host projects the live native address.
+android/session/src/runtime_vector.rs,118,src,partial,1,targets.lsrk scrub.lsrk vendor/vector,K decodes and sorts targets and lowers draw ops. Host materializes strings and typed output vectors.
+android/session/src/session.rs,346,src,partial,1,session.lsrk control.lsrk,"K owns input decoding, recovery, ticket and settlement checks, viewport and control bytes. Host retains worker, scene and notification objects."
+android/session/src/session/tests.rs,572,test,partial,1,ranges.lsrk session.lsrk,Native sides and gate decisions exercised. Rust engine retained.
 android/session/tests/app.rs,67,test,untouched,0,,Pending
 android/session/tests/delivery.rs,601,test,untouched,0,,Pending
 android/session/tests/delivery_ibex.rs,426,test,untouched,0,,Pending
-android/session/tests/fixtures/hello_android.rs,7,test,untouched,0,,Pending
+android/session/tests/fixtures/hello_android.rs,7,test,untouched,0,,Android-only cdylib export fixture
 android/session/tests/ibex_carrier.rs,52,test,untouched,0,,Pending
-android/session/tests/runtime_vector.rs,85,test,partial,1,scrub.lsrk,Chart probes only
-android/session/tests/session.rs,425,test,untouched,0,,Pending
+android/session/tests/runtime_vector.rs,85,test,replayed,1,targets.lsrk scrub.lsrk vendor/vector,Both original fixtures and probes plus malformed targets.
+android/session/tests/session.rs,425,test,partial,1,session.lsrk ranges.lsrk,Inputs reach K in integrated tests. Engine and worker are Rust.

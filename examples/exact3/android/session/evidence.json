@@ -4,18 +4,55 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
-    "cargo run --offline --locked -p exact-android-session --all-features --example harvest",
-    "$LASER test $BUILD/android_session.lsrk --json",
-    "$LASER verify scrub.lsrk --lean --json",
+    "$LASER verify $BUILD/android_session.lsrk --target=native64 --lean --json",
+    "$LASER verify $BUILD/android_session.lsrk --target=wasm32 --lean --json",
+    "$LASER build $BUILD/android_session.lsrk --release --lean --emit-abi $BUILD/abi --static-lib $BUILD/libandroid_session.a",
+    "$LASER test $BUILD/replay.lsrk --json",
+    "$LASER build $BUILD/replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=1048576 -o $BUILD/replay.wasm",
+    "node oracle/wasm.js $BUILD/replay.wasm",
     "$LASER --version",
-    "rustc --version"
+    "rustc --version",
+    "cargo test --offline --locked -p exact-android-session --all-features",
+    "cargo test --offline --locked -p exact-sdui-server"
   ],
+  "snapshot": "007",
   "rung1": {
-    "approved": 9,
-    "residual": 6
+    "native64": {
+      "approved": 635,
+      "residual": 402
+    },
+    "wasm32": {
+      "approved": 635,
+      "residual": 402
+    }
   },
   "differential": {
-    "tests": 60,
-    "vectors": 60
+    "tests": 147,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 147,
+    "vectors": {
+      "range": 47,
+      "control": 4,
+      "targets": 8,
+      "slop": 7,
+      "haptic": 4,
+      "hex": 6,
+      "wire": 3,
+      "scrub": 60
+    }
+  },
+  "integration": {
+    "exact-android-session": {
+      "passed": 43,
+      "ignored": 1
+    },
+    "exact-sdui-server": {
+      "passed": 40,
+      "ignored": 0
+    }
   }
 }

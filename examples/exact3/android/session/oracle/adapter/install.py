@@ -1,0 +1,75 @@
+from pathlib import Path
+import os, shutil,re
+def install(crate,work):
+    src=crate/'src'
+    (crate/"examples/harvest.rs").unlink(missing_ok=True)
+    abi=work/'abi/android_session.rs'
+    os.environ['ANDROID_BINDINGS']=str(abi)
+    os.environ['ANDROID_LIB']=str(work)
+    (crate/'build.rs').write_text("""fn main() {
+    println!("cargo:rustc-link-search=native={}",std::env::var("ANDROID_LIB").unwrap());
+    println!("cargo:rustc-link-lib=static=android_session");
+    println!("cargo:rerun-if-env-changed=ANDROID_LIB");
+    println!("cargo:rerun-if-changed={}/libandroid_session.a",std::env::var("ANDROID_LIB").unwrap());
+}""")
+    def read(file):return (src/file).read_text()
+    def save(file,body):(src/file).write_text(body)
+    def chunk(s,a,b,body):
+        start=s.index(a)
+        return s[:start]+body+s[s.index(b,start+len(a)):]
+    save('lib.rs',read('lib.rs')+'\ninclude!(env!("ANDROID_BINDINGS"));\n')
+    ranges=read('ranges.rs')
+    ranges=ranges.replace('Header::LENT_EXTENT','crate::ffi::and_range(u32::MAX, 1).unwrap() as usize')
+    ranges=chunk(ranges,'        let byte_len = match array','        BorrowedRange {',
+                 '        let byte_len = crate::ffi::and_range(array as u32, count as u64).unwrap() as usize;\n')
+    save('ranges.rs',ranges.split('// The generated')[0].replace('each_side, Array, Header, Revision, Side, Visit','Array, Revision'))
+    adapter=Path('oracle/adapter')
+    def code(name):return (adapter/name).read_text()
+    runtime=read('runtime_vector.rs').split('fn resolve_paint')[0]
+    save('runtime_vector.rs',runtime.replace('use exact_vector::record::{decode_runtime, Geometry, Paint, Record};','')+code('tape.rs')+code('runtime.rs'))
+    s='use crate::ffi;\n'+read('session.rs')
+    s=chunk(s,'    ticket_key:','    snapshot:', '    k: [u64;3],\n')
+    s=chunk(s,'                ticket_key:','                snapshot:','                k,\n')
+    s=s.replace('let worker = Worker::start(INPUT_CAPACITY + 1,','let mut k=[0;3];\n        let cap=ffi::and_start(&key,&mut k).unwrap();\n        let worker = Worker::start(cap as usize,')
+    s=s.replace('(thread::current().id() == self.owner)','(ffi::and_gate(thread::current().id() == self.owner,self.state.is_some()).unwrap()==0)')
+    s=chunk(s,'        (ffi::and_gate','    fn open(','''        match ffi::and_gate(thread::current().id()==self.owner,self.state.is_some()).unwrap() {
+            0 => Ok(()),
+            1 => Err("use the session on its creating thread".into()),
+            _ => Err(closed()),
+        }
+    }
+
+''')
+    s=chunk(s,'    let viewport = Viewport {','    let app = app.clone();','''    let mut v=[0;3];
+    if !ffi::and_viewport(width,height,density,font_scale,&mut v).unwrap() {
+        return Err("supply positive finite viewport, density and font scale".into());
+    }
+    let [width,height,font]=v.map(f32::from_bits);
+    let viewport=Viewport{width,height,font};
+''')
+    s=s.replace('!published.work.is_empty() || !published.cancelled.is_empty()', '!ffi::and_receive(!published.work.is_empty(),!published.cancelled.is_empty()).unwrap()')
+    s=s.replace('if self.live.is_some() {','if ffi::and_present(self.live.is_some(),0).unwrap()==1 {')
+    s=s.replace('if let Err(why) = self.snapshot.apply(&revision) {','''let applied=self.snapshot.apply(&revision);
+        if ffi::and_present(false,if applied.is_ok(){1}else{2}).unwrap()==4 {
+            let why=applied.unwrap_err();''')
+    s=chunk(s,'        let sequence = posted.map_err','    fn revision(','''        let committed=ffi::and_posted(&mut self.k,posted.is_ok(),ok,header.whole!=0).unwrap();
+        if !committed {return Err(post_error(posted.unwrap_err()))}
+        Ok(posted.unwrap())
+    }
+
+    fn ticket(&self,revision:u64)->u128 {
+        (u128::from(self.k[1])<<64)|u128::from(ffi::and_ticket(&self.k,revision).unwrap())
+    }
+
+''')
+    s=s.replace('self.ticket(r.header.revision) == ticket','ffi::and_revision(&self.k,true,r.header.revision,ticket as u64,(ticket>>64) as u64).unwrap()')
+    s=s.replace('if (header.revision, header.generation) != (revision, generation) {','let action=ffi::and_settle(header.revision,header.generation,revision,generation,ok).unwrap();\n    if action==0 {')
+    s=s.replace('state.post_settlement(header, ok)?','state.post_settlement(header, action==1)?')
+    s=chunk(s,'    pub fn control_record','/// One kind byte',code('control.rs'))
+    s=chunk(s,'    let input = match bytes','            let shown =','''    let request=ffi::and_input(bytes,&state.k).unwrap();
+    let input = match request>>32 {
+        0 => {
+            let node=request as u32;
+''')
+    s=s.replace('[1] => Event::Back,','1 => Event::Back,\n        2 => return Err("acknowledge the recovery whole before pressing a node".into()),').replace('[0 | 1, ..] =>','3 =>')
+    save('session.rs',s)

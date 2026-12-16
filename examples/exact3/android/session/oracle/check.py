@@ -1,5 +1,9 @@
-import os,sys,platform,subprocess,json,shutil,re
+import os,sys,platform,subprocess,json,shutil,re,collections,tempfile
 from pathlib import Path
+from join import join,audit
+from replay import tests
+from prepare import prepare
+from adapter.install import install
 env=os.environ
 work=Path(env['TMPDIR'])
 laser=env['LASER']
@@ -13,10 +17,11 @@ def run(*args,cwd=None):
     cmd=list(map(str,args))
     name=' '.join(cmd).replace(laser,'$LASER').replace(str(work),'$BUILD')
     commands.append(name)
-    print(name,flush=True)
+    print(name[:190],flush=True)
     p=subprocess.run(cmd,cwd=cwd,text=True,capture_output=True)
     if p.returncode:
-        print(p.stdout[-4000:],p.stderr[-4000:])
+        (work/'failed.log').write_text(p.stdout+p.stderr)
+        print((p.stdout+p.stderr)[-3000:])
         p.check_returncode()
     return p.stdout
 
@@ -24,47 +29,67 @@ def setup():
     rust=Path(env['RUST_TREE']).resolve()
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
-    shutil.copytree(rust/'android/session',crate,dirs_exist_ok=True)
-    examples=crate/'examples'
-    examples.mkdir(exist_ok=True)
-    text=(crate/'tests/runtime_vector.rs').read_text()
-    chart=text[text.index('    let valid'):text.index('    assert_eq!(scene.ops')]
-    (examples/'chart.inc').write_text('{\n'+chart+'    scene\n}\n')
-    shutil.copyfile('oracle/harvest.rs',examples/'harvest.rs')
+    prepare(crate,rust)
     data=run('cargo','run','--offline','--locked','-p','exact-android-session','--all-features','--example','harvest',cwd=tree)
     if mode=='harvest': vectors.write_text(data)
     if not data or data!=vectors.read_text(): raise ValueError('Rust vectors changed')
 
-def tests():
-    for i,row in enumerate(vectors.read_text().splitlines()):
-        kind,xs,p,want=row.split('\t')
-        assert kind=='scrub'
-        values=xs.split(',') if xs else []
-        yield f'@export_abi\nfn test_chart_{i}() -> bool:\n\tfacets no_gc, fuel'
-        yield f'\tvar a:FixedArray[u32,{max(len(values),1)}]=fixed_new()'
-        for j,x in enumerate(values): yield f'\ta[{j}]={x}'
-        yield f'\treturn and_scrub(xs:a.as_slice().take({len(values)}),pointer:f32_from_bits({p}))=={want}\n'
+def suite(package):
+    flags=['--all-features'] if package=='exact-android-session' else []
+    output=run('cargo','test','--offline','--locked','-p',package,*flags,cwd=tree)
+    (work/(package+'.log')).write_text(output)
+    counts=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',output)
+    assert counts and sum(int(a) for a,b in counts)>0
+    return dict(passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
 
 def check():
     if mode=="bench":
         from bench import bench
         return bench(run,work,laser)
-    if mode!='replay': setup()
+    if mode=='replay':
+        # kmutate supplies an isolated tree. Never read an unmutated join.
+        with tempfile.TemporaryDirectory(dir=work) as folder:
+            return replay(Path(folder)/'replay.lsrk')
+    snapshot=audit()
     k=work/'android_session.lsrk'
-    k.write_text(Path('scrub.lsrk').read_text()+'\n'+'\n'.join(tests()))
-    replay=json.loads(run(laser,'test',k,'--json'))
-    assert replay['ok'] and replay['passed']>0
-    if mode=='replay':return
-    proof=json.loads(run(laser,'verify','scrub.lsrk','--lean','--json'))
-    assert proof['ok']
-    approved=proof['lean_approved_sites']
+    k.write_text(join())
+    proofs={}
+    for target in ['native64','wasm32']:
+        proof=json.loads(run(laser,'verify',k,'--target='+target,'--lean','--json'))
+        assert proof['ok'] and proof['certify_ok']
+        a=proof['lean_approved_sites']
+        proofs[target]=dict(approved=a,residual=proof['lean_total_sites']-a)
+    run(laser,'build',k,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'libandroid_session.a')
+    if mode not in ('k','integrate'): setup()
+    program=work/'replay.lsrk'
+    report=replay(program)
+    wasm=work/'replay.wasm'
+    run(laser,'build',program,'--target=wasm32','--release','--lean','--wasm-ld-arg=-zstack-size=1048576','-o',wasm)
+    n=int(run('node','oracle/wasm.js',wasm))
+    assert n==report['passed']
+    if mode=='k':return
     pin=run(laser,'--version').strip()
     assert env['K_PIN'] in pin
     result=dict(exact3=env['EXACT3_PIN'],compiler=pin,rustc=run('rustc','--version').strip(),
-        host=platform.platform(),commands=commands,
-        rung1=dict(approved=approved,residual=proof['lean_total_sites']-approved),
-        differential=dict(tests=replay['passed'],vectors=len(vectors.read_text().splitlines())))
+        host=platform.platform(),commands=commands,snapshot=snapshot,rung1=proofs,
+        differential=dict(tests=report['passed'],arms=report['arms'],wasm=n,
+            vectors=collections.Counter(r.split('\t')[0] for r in vectors.read_text().splitlines())))
+    if mode!='harvest':
+        rust=Path(env['RUST_TREE']).resolve()
+        shutil.copytree(rust/'android/session',crate,dirs_exist_ok=True)
+        install(crate,work)
+        for root in ['android/session/tests','sdui/server/tests','android/session/src/session/tests.rs','android/session/src/jni/tests.rs']:
+            files=[rust/root] if root.endswith('.rs') else (rust/root).rglob('*.rs')
+            for f in files: assert f.read_bytes()==(tree/f.relative_to(rust)).read_bytes()
+        result['integration']={p:suite(p) for p in ['exact-android-session','exact-sdui-server']}
     Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
-    print(result)
+    print(result.get('integration'))
+
+def replay(k):
+    k.write_text(join()+'\n'+('\n'.join(tests())+'\n'+Path('oracle/probes.lsrk').read_text()).expandtabs(2))
+    data=json.loads(run(laser,'test',k,'--json'))
+    assert data['ok'] and data['passed']>=len(vectors.read_text().splitlines()) and not data['fuel_exhausted']
+    print(data['passed'],'passed',flush=True)
+    return data
 
 check()
