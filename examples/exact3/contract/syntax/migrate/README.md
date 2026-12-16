@@ -83,3 +83,12 @@ the join. Wasm runs these and the imported graph separately. The adapter
 replaces both Rust source files only in scratch. All Cargo tests stay
 unchanged. Bypass faults exist only in a separate binding for negative
 controls. The benchmark has no fault injection.
+
+The 756 production K lines depend on the shared declarations and the
+lead's existing base snapshot. Scaffolding is excluded from coverage.
+The adapter has 237 Rust lines and seven shell lines. The rest of
+oracle/ has 770 lines of harness and replay code, excluding the three
+vector files. The check.sh driver has 58 lines. Inputs and public results are in calls and ids. Observed
+private frames are in observed.jsonl. These come from a second scratch
+build that adds observation points. All fields are compared byte for
+byte before replay.

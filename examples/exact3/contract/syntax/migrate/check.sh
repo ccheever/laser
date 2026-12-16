@@ -47,6 +47,12 @@ python3 "$dir/oracle/replay.py"
 "$LASER" test replay.lsrk --json --pilot-fuel 200000000 >test.json
 node "$dir/oracle/wasm.js" migration.wasm | tee wasm.count
 node "$dir/oracle/wasm.js" graph.wasm | tee graph.count
-source "$dir/oracle/adapter/run.sh"
-source "$dir/oracle/mutate.sh"
+(source "$dir/oracle/adapter/run.sh") &
+integration=$!
+(source "$dir/oracle/mutate.sh") &
+mutations=$!
+rc=0
+wait "$integration" || rc=1
+wait "$mutations" || rc=1
+if [[ $rc != 0 ]]; then exit "$rc"; fi
 python3 "$dir/oracle/evidence.py" "$dir"

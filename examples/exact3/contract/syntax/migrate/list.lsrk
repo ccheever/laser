@@ -127,4 +127,3 @@ fn cs_mg_list(src: Slice[u8], t, a: Slice[u32], text: Slice[u8], begin, end: u32
   if cs_p_exact_id(id: name, word: b"plain") or cs_p_exact_id(id: name, word: b"grouped") or cs_p_exact_id(id: name, word: b"inset-grouped"):
     return cs_mg_remove_appearance(src:, t:, a:, old:, lines:, edit rows:, edit buf:)
   return true
-

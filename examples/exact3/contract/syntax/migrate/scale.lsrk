@@ -117,4 +117,3 @@ fn cs_mg_product(held, rest, factor: f64) -> f64:
   let down=f64_from_bits(bits-1)
   if down>0.0 and f64_to_f32(down/rest)==want: return down
   return held
-

@@ -88,3 +88,17 @@ An isolated Cargo workspace ran the unchanged 167 syntax tests and
 205 contract-lower tests with the migration files replaced. In
 particular the latter's attr_cuts suite invokes migration directly.
 The three source-row claims in coverage.csv apply only to this group.
+
+The combined repository gate reached the machine time limit during
+the caps regression tests. The initial output was
+
+```text
+caps tests: spawnSync /opt/homebrew/Cellar/node/26.15.0/bin/node ETIMEDOUT
+issues: spawnSync /opt/homebrew/Cellar/node/26.15.0/bin/node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.18s.
+```
+
+The compiler instructions permit running the same four commands
+individually on this host. The migration checks use separate budgets.
