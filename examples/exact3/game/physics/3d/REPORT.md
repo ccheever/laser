@@ -1249,3 +1249,25 @@ ledger. The subtraction changed to addition can overflow for a
 very large loan, even though all ordinary call sites have six
 words available. Two other survivors change the sentinel on
 allocation failure. These three remain open for direct tests.
+
+The shared overlap sweep refused 40 of 43 edits. An exact lookup
+must reject a match on only one endpoint. The new one-sided cases
+reject the changed conjunction. Two unused mark values on the
+all-pairs callback are equivalent. All three tests passed, with
+12 approved and no residual sites on both targets.
+
+The shared pack store sweep refused 55 of 67 edits. The new
+four-lane test refuses all twelve remaining changes. It checks
+both orientations of a missing endpoint, refresh on prepare,
+retained slop on the other passes and four independent normal
+visits. The four direct tests passed on all arms and Wasm. Both
+Lean checks approved 738 sites with 143 residual. The shared events
+sweep refused all 41 edits. None of the three sweeps timed out.
+
+A replay of joint marks with four loops in one function failed
+the Wasm Lean gate (4,003 of 5,776 sites certified). The diagnostic
+was `replay.p3_tb_marked (function 735), declared on K line 10104:
+Lean cutpoint check failed. Function not proved. See loops on K
+lines 10116, 10120, 10134, 10136.` Loading a sample array and
+checking a returned prefix in separate helpers resolved this.
+The 833-case replay passed Wasm and all three test builds.
