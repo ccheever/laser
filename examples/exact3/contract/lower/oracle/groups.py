@@ -1,7 +1,7 @@
 """Discover group checks and join production files in the published order."""
 from pathlib import Path
 from contextlib import contextmanager
-import csv,fcntl,hashlib,json,os,re,runpy,shutil
+import csv,fcntl,hashlib,json,os,re,runpy,shlex,shutil
 from parity_report import parity_report
 from join import import_records,joined,parts,src,syntax_parts
 from records import portable,probe
@@ -456,9 +456,21 @@ def release_commands(laser, *, emit_abi):
     return native,wasm
 
 
+def record_commands(run, laser, commands):
+    """Keep the executed order, including the complete record export list."""
+    def recorded(*args, **kwargs):
+        result=run(*args, **kwargs)
+        argv=['laser' if arg==laser else str(arg).removeprefix(str(src)+'/') for arg in args]
+        commands.append(shlex.join(argv))
+        return result
+    return recorded
+
+
 def build_join(run,work,laser,source,paths):
     """Check record imports and compile the exact same joined library in both runs."""
     services=shared_checks(run,src,work,laser)
+    commands=[]
+    run=record_commands(run,laser,commands)
     records,fields=probe(src,work)
     run(laser,'build','records.lsrk','--release','--lean','--static-lib','librecords.a',log='records_build')
     names=re.findall(r'^pub fn (test_cl_import_\w+)\(', (work/'records.lsrk').read_text(), re.M)
@@ -487,13 +499,6 @@ def build_join(run,work,laser,source,paths):
     return dict(paths=paths,records=records,fields=fields,shared=services,
                 wasm_approved=wa,wasm_residual=wt-wa,wasm_probe=smoke,motion_probe=motion,
                 types_sha256=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest(),
-                commands=['laser build combined.lsrk --release --lean --target=wasm32 --wasm-export laser_cl_styles_fold_next --wasm-export laser_cl_styles_fold',
-                          ' '.join(client), './dataset_motion',
-                          'laser build records.lsrk --release --lean --static-lib librecords.a',
-                          'laser test records.lsrk',
-                          ' '.join(client), './dataset_motion',
-                          'laser build records.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_import_* (per record)',
-                          'node oracle/records.js '+str(records), 'laser verify combined.lsrk --lean',
-                          'laser build combined.lsrk --release --lean --static-lib libcombined.a --emit-abi combined_abi'],
+                commands=commands,
                 source_sha256=hashlib.sha256(source.encode()).hexdigest(),
                 approved=approved,residual=sites-approved)

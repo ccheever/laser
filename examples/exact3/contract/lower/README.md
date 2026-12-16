@@ -561,12 +561,12 @@ lines contributes to the Rust coverage totals.
 
 | Scope | Rust | Python | K | JavaScript | Shell | C |
 |---|---:|---:|---:|---:|---:|---:|
-| Lead harness | 987 | 2,490 | 3,295 | 109 | 59 | 0 |
+| Lead harness | 987 | 2,495 | 3,295 | 109 | 59 | 0 |
 | Lead adapter | 267 | 692 | 0 | 0 | 0 | 0 |
 | Group harnesses | 49,094 | 18,179 | 21,543 | 501 | 440 | 8 |
 | Group adapters | 37,168 | 5,574 | 0 | 0 | 0 | 0 |
 | Shared K tests | 0 | 0 | 6,097 | 0 | 0 | 0 |
-| Total | 87,516 | 26,935 | 30,935 | 610 | 499 | 8 |
+| Total | 87,516 | 26,940 | 30,935 | 610 | 499 | 8 |
 
 For mixed Rust modules, exercising a subset of the behavior through K
 does not establish replay of the entire test file. The inventory
