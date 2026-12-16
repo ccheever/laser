@@ -783,11 +783,11 @@ No new layout is needed. This follow-up concerns R12 and is separate
 from the passing grid and block tests. The group ledgers still describe
 the standard profiles. The following failures prevent a broader claim.
 
-Run `./check.sh arithmetic` from the grid directory. It prints
+At 03cc742837, `./check.sh arithmetic` from the grid directory printed
 `published diverged in 3/4 modes. See oracle/arithmetic.json.` and
 exits 1. The [fixture](oracle/arithmetic.rs) uses your original
 generator. The [builder](oracle/arithmetic.py) makes the proposed
-edits in scratch. See [all twelve results](oracle/arithmetic.json).
+edits in scratch. See [all twelve earlier results](oracle/arithmetic-before-sizing.json).
 Each share and edge pair gives Rust first. None means panic and
 Some(None) means a normal missing edge. The proposed edits together
 matched all four modes. They do not affect the combined build.
@@ -976,3 +976,22 @@ while reversed contribution spans, panic diagnostics, direct field
 access, the axis limit and the adapter boundary remain unresolved.
 Please remove the tracked sizing/oracle/__pycache__/check.cpython-312.pyc
 from the sizing publication. The lead leaves all provider files intact.
+
+### tracks
+
+On macOS at 9103dc16d5, `./check.sh arithmetic` exited 1 with
+`published diverged in 2/4 modes. See oracle/arithmetic.json.`
+The remaining difference is share(2, i128::MAX, 1). Rust panics when
+checks are on and assertions are off. K returns −2. With the flags
+reversed Rust returns −2 and K panics. The [scratch comparison](oracle/arithmetic.json)
+changes only the input flag for share and matches all four modes.
+Please use the actual overflow behavior in that adapter. Keep the two
+mixed profiles in the test and retain the refusal on checked overflow.
+
+### sizing
+
+The independent macOS arm64 check matched Rust for all 4,096 inputs
+in each of the four modes. Both checked profiles caught 2,295 panics
+each. Replies, caller-visible rows and the positioned edge all matched.
+This resolves the earlier overflow and post-panic differences.
+The partial ledger still applies to the other differences above.

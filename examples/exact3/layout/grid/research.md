@@ -2198,7 +2198,7 @@ original bytes and modification times through the checks.
 
 ## Caller-visible arithmetic on 3214567e
 
-[observed] The [additional comparison](oracle/arithmetic.json) builds
+[observed] The [earlier comparison](oracle/arithmetic-before-sizing.json) builds
 the original grid source and the published adapters side by side.
 The [probe](oracle/arithmetic.rs) fixes seed 6a09e667f3bcc909 and
 retains the caller's two slices across catch_unwind. The driver sets
@@ -2443,3 +2443,20 @@ entry separately under these restrictions. It checks for attempted
 calls even if a parent ignores their exit status. It also checks both
 compiler commands, both artifact sizes and the absence of generated
 Rust files. No test runs inside the compile-only command.
+
+## Independent arithmetic after 9103dc16d5
+
+[observed] The [new run](oracle/arithmetic.json) compares the published
+adapters and one change to the tracks arithmetic switch. The published
+pair differs in two of four modes. Only the direct share probe differs.
+Sizing matches all 16,384 generated comparisons including 4,590 caught
+panics and every post-call row. The positioned edge matches in every
+mode. See the [earlier run](oracle/arithmetic-before-sizing.json) for
+the original three failures and the two stages of the proposed fix.
+
+[observed] The checked stop and wrapping retry preserve the distinctions
+between a returned result, an overflow during an edit and the state of
+the caller's slice after unwinding. Neither a successful default build
+nor a comparison of panics alone caught the earlier row differences.
+The [sizing ledger](sizing/coverage.csv) keeps the remaining ordering,
+diagnostic, API and capacity limits separate from this result.

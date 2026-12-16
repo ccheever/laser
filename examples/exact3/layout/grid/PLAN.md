@@ -27,6 +27,18 @@ wide rows, cursor slots and two key lists to the arena at retirement.
 An outstanding published item stays with its consumer. The session
 cannot retire twice.
 
+### Placement and sizing at 9103dc16d5
+
+The lead installs both adapters unchanged at the coverage handoff.
+The placement session owns endpoints. The host currently converts a
+coverage reply into an Option and reconstructs its tag for sizing.
+Pass the raw pair once place publishes the accessor in the
+[lead notes](LEAD-NOTES.md). Only K interprets an absent line.
+Sizing writes six result words. It tries checked arithmetic first,
+saves the partially updated rows before a panic and retries in
+wrapping mode when the host operation wraps. Retain the separate
+owner lifetimes and the partial status in the sizing ledger.
+
 ## Frozen values and linking
 
 `shared.lsrk` remains frozen at SHA-256
