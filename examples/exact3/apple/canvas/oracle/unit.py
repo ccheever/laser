@@ -30,7 +30,7 @@ fn segment(segment:&str,preserve:bool,force:bool,more:bool)->[u32;3]{
 }
 '''+portion(s,'pub extern "C" fn exact_canvas_backing_limit','\n}')+'''
 }
-#[derive(Clone,Copy,Debug)]enum Verdict{Dropped,Queued,WrongSession,StaleGeneration,Accepted}
+#[derive(Clone,Copy,Debug,PartialEq)]enum Verdict{Dropped,Queued,WrongSession,StaleGeneration,Accepted,Idle,CommitRefused}
 fn post(v:Verdict)->u32{
     let mut q=false;
     let queued=&mut q;
@@ -39,6 +39,15 @@ fn post(v:Verdict)->u32{
         _=>false,
     };
     if q{2}else{yes as u32}
+}
+fn turn(verdict:Verdict)->u32{
+    let ran=verdict==Verdict::Accepted;
+    let settle=ran||verdict==Verdict::CommitRefused;
+    let result:Result<Verdict,()>=Ok(verdict);
+    let policy='''+portion(s,'match result {\n            Ok(Verdict::Dropped','            Ok(verdict)') .replace('=> true,','=> 1,').replace('session.record(Ok(()))','9')+'''
+        _=>8,
+    };
+    policy|(ran as u32)<<1|(settle as u32)<<2
 }
 '''
 def oracle(tree):
@@ -81,6 +90,7 @@ fn main(){
     use WhiteSpace::*;
     for ws in [Normal,Nowrap,Pre,PreLine,PreWrap]{case!(apple_canvas_wrap,wraps(ws),ws as u32);}
     use Verdict::*;
+    for v in [Dropped,Queued,WrongSession,StaleGeneration,Accepted,Idle,CommitRefused]{case!(apple_canvas_run_native,turn(v),v as u32);}
     for v in [Dropped,Queued,WrongSession,StaleGeneration,Accepted]{case!(apple_canvas_post,post(v),v as u32);}
 }
 '''
@@ -106,12 +116,13 @@ fn main(){
 }
 '''
 faults=[
+    ('return 15','return 13','apple_canvas_run_native'),
     ('channel>255.0','channel>=255.0','apple_canvas_validate'),
     ('alpha>1.0','alpha>=1.0','apple_canvas_validate'),
     ('det==0.0 or not','det==1.0 or not','apple_canvas_validate'),
     ('area>67108864','area>=67108864','apple_canvas_backing'),
     ('if not preserve','if preserve','apple_canvas_segment'),
-    ('verdict==3','verdict==4','apple_canvas_post'),
+    ('if verdict==2 or verdict==3','if verdict==2 or verdict==4','apple_canvas_post'),
     ('mode!=2','mode!=3','apple_canvas_wrap')]
 
 def install(tree):
