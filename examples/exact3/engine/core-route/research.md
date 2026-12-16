@@ -266,3 +266,14 @@ values 40/40 refused. The routes survivor (`routes.lsrk:88`) is equivalent
 because upstream `rtParent` already maps every out-of-range parent to the
 row count. The full check passed again with 249 of 249 tests on three arms
 and wasm32, 244 vectors and the same Lean, capture and rung 3 numbers.
+
+[observed] Second merge (31a62078). Location `model`, `restore`, `table` and
+`url` changed again: absent parents are now 0, framed empty parents are
+present, there is a lossy UTF-8 helper, and typed restore limits are checked
+in preorder. They were re-vendored unchanged. No core-route K change was
+needed. The full check passed 249 of 249 tests on three arms and wasm32.
+Lean approved 4,213 sites with 779 → 781 residual per target. All 752,686
+captured calls agreed, rung 3 held at 22 and 25 tests, and 24 of 43 entries
+refused corrupted K. The four K files were swept again on these vendors
+with the same results (159 of 160). The check verifies the recorded sweep
+hashes.
