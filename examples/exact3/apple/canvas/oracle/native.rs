@@ -5,13 +5,32 @@ use crate::k_canvas::{apple_canvas_lower,AppleDrawCommand};
 
 fn compare(lists:&[Vec<u8>]) {
     let sizes=lists.iter().map(|x|x.len() as u32).collect::<Vec<_>>();
-    let mut dst=[AppleDrawCommand::default();8];
+    let mut dst=vec![AppleDrawCommand::default();lists.iter().map(|x|x.len()/8).sum()];
     let mut error=[0;256];
+    for bytes in lists {
+        let mut offsets=vec![0u32;bytes.len()/8];
+        let n=k_canvas::apple_canvas_records(bytes,&mut offsets,&mut error).unwrap();
+        match commands::records(bytes) {
+            Ok(records)=>{
+                assert_eq!(n,records.len() as i64,"records {bytes:?}");
+                let mut at=8;
+                for (offset,record) in offsets.iter().zip(records) {
+                    assert_eq!(*offset as usize,at,"records {bytes:?}");
+                    at+=8+record.len()*8;
+                }
+                assert_eq!(at,bytes.len());
+            }
+            Err(message)=>{
+                assert_eq!(n,-(message.len() as i64),"records {bytes:?}");
+                assert_eq!(&error[..message.len()],message.as_bytes(),"records {bytes:?}");
+            }
+        }
+    }
     let n=apple_canvas_lower(&lists.concat(),&sizes,&mut dst,&mut error).unwrap();
     // Compare the same row at the frame boundary. The surface prefix
     // belongs to session.rs and is absent from commands::lower.
     use k_canvas::{AppleRowInfo, AppleCanvasView, AppleCanvasLoan, apple_canvas_publish};
-    let mut frame=[AppleDrawCommand::default();8];
+    let mut frame=vec![AppleDrawCommand::default();dst.len()];
     let mut views=[AppleCanvasView::default()];
     let mut messages=[0;264];
     let mut slab=b"tile".to_vec();
@@ -38,19 +57,33 @@ fn compare(lists:&[Vec<u8>]) {
             assert_eq!(&messages[..view.len as usize],format!("tile: {message}").as_bytes());
             assert_eq!(n,-(message.len() as i64));
             assert_eq!(&error[..message.len()],message.as_bytes());
-            assert_eq!(dst,[AppleDrawCommand::default();8]);
+            assert!(dst.iter().all(|c|*c==AppleDrawCommand::default()));
         }
     }
 }
 
 fn main(){
+    let mut compared=0;
+    let mut check=|bytes:Vec<u8>| {
+        let input=[bytes];
+        if let Err(e)=std::panic::catch_unwind(||compare(&input)) {
+            eprintln!("case {compared}, bytes {input:?}");
+            std::panic::resume_unwind(e);
+        }
+        compared+=1;
+    };
+    let mut many=Writer::new();
+    for _ in 1..(1<<17) {many.op(Op::BeginPath,&[]);}
+    let bytes=many.finish();
+    assert_eq!(bytes.len(),1<<20);
+    check(bytes);
     let mut seed=20261215u64;
     let mut exact=Writer::new();
     exact.op(Op::LineDash,&vec![0.;(1<<17)-2]);
     let mut limit=exact.finish();
-    compare(&[limit.clone()]);
+    check(limit.clone());
     limit.push(0);
-    compare(&[limit]);
+    check(limit);
     for i in 0..1000000 {
         let mut next=||{seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);seed};
         let mut w=Writer::new();
@@ -64,7 +97,8 @@ fn main(){
         let p=next() as usize%bytes.len();
         if i%4==0 {bytes.truncate(p);}
         if i%4==1 {bytes[p]^=next() as u8;}
-        compare(&[bytes]);
+        if i<256 {bytes.resize(16,0);bytes[8]=i as u8;}
+        check(bytes);
     }
-    println!("1000002");
+    println!("{compared}");
 }

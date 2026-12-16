@@ -22,7 +22,10 @@ fn check(n:i64, error:&[u8]) -> Result<usize,String> {
 }
 
 pub fn records(bytes:&[u8]) -> Result<Vec<Record<'_>>,String> {
-    let mut offsets=vec![0;bytes.len().min(1<<20)/8];
+    // Any longer list has the same over-seal witness. Preserve that
+    // witness across the u32 binding even for a larger host allocation.
+    let bytes=&bytes[..bytes.len().min(exact_canvas::list::SEAL_BYTES+1)];
+    let mut offsets=vec![0;bytes.len()/8];
     let mut error=[0;256];
     let n=check(k::apple_canvas_records(bytes,&mut offsets,&mut error).unwrap(),&error)?;
     Ok(offsets[..n].iter().enumerate().map(|(i,&start)| {
@@ -43,11 +46,25 @@ pub fn validate(record:&Record<'_>) -> Result<(),String> {
 }
 
 pub fn lower(lists:&[Vec<u8>]) -> Result<Vec<Command>,String> {
-    let lengths:Vec<_>=lists.iter().map(|b|u32::try_from(b.len()).unwrap()).collect();
-    let bytes=lists.concat();
+    let mut lengths=Vec::new();
+    let mut bytes=Vec::new();
+    for (i,list) in lists.iter().enumerate() {
+        let size=list.len().min(exact_canvas::list::SEAL_BYTES+1);
+        if size>u32::MAX as usize-bytes.len() || lengths.len()==u32::MAX as usize {
+            let mut result=loan(&lengths,&bytes)?;
+            result.extend(lower(&lists[i..])?);
+            return Ok(result);
+        }
+        lengths.push(size as u32);
+        bytes.extend_from_slice(&list[..size]);
+    }
+    loan(&lengths,&bytes)
+}
+
+fn loan(lengths:&[u32],bytes:&[u8])->Result<Vec<Command>,String> {
     let mut dst=vec![Command::default();bytes.len()/8];
     let mut error=[0;256];
-    let n=check(k::apple_canvas_lower(&bytes,&lengths,&mut dst,&mut error).unwrap(),&error)?;
+    let n=check(k::apple_canvas_lower(bytes,lengths,&mut dst,&mut error).unwrap(),&error)?;
     dst.truncate(n);
     Ok(dst)
 }
