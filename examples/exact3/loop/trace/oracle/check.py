@@ -7,6 +7,7 @@ import sys
 import subprocess
 import controls
 import integration
+import reservations
 import sweep
 from replay import stage,build,harvest,evidence,tree,work,run,replay
 
@@ -63,6 +64,7 @@ def main():
     for name in ['audit.jsonl','capture.json']:
         assert (work/name).read_bytes()==Path('oracle',name).read_bytes(),name
     integration.install(tree,work)
+    evidence['schedule']=reservations.install(work)
     adapter=integration.test(tree,work,'adapter')
     evidence['rung3']=dict(claimed=False,adapter=adapter,reason='Group overlay only. No dependent at the workspace pin.')
     for field in ['passed','failed']:

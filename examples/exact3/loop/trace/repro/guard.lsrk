@@ -1,0 +1,10 @@
+// Proposed operations for the missing artifacts owner. Use with the
+// joined artifacts.lsrk when that group publishes the Guard interface.
+from "artifacts.lsrk" import lo_artifacts_remove_env, lo_artifacts_simctl
+
+pub fn test_lo_trace_guard() -> bool:
+	facets no_gc, fuel
+	if not lo_artifacts_remove_env(b"EXACT_TEST_BOOTED_SIMULATOR"): return false
+	if lo_artifacts_simctl(b"create",false)!=125: return false
+	if lo_artifacts_simctl(b"boot",false)!=125: return false
+	return lo_artifacts_simctl(b"boot",true)==0 and lo_artifacts_simctl(b"list",false)==0

@@ -155,6 +155,7 @@
   },
   "stock": {
     "command": "cargo test --offline --locked -p exact-loop --no-fail-fast --lib --test apple_trace_refresh -- apple_trace recorded_apple_writers apple_simulator_calls a_daily_run_advertises_the_trace_of_the_hourly_publisher_it_pulls --test-threads=1",
+    "reservation": null,
     "passed": [
       "checks::tests::apple_trace::a_changed_copy_row_names_its_full_id_and_runnable_refresh",
       "checks::tests::apple_trace::an_unrelated_landing_skips_even_a_malformed_trace",
@@ -186,10 +187,25 @@
     "audits": 21,
     "captures": 8
   },
+  "schedule": {
+    "command": "laser build admission.lsrk --release --lean --emit-abi abi --static-lib libschedule.a --json",
+    "approved": 77,
+    "residual": 40
+  },
   "rung3": {
     "claimed": false,
     "adapter": {
       "command": "cargo test --offline --locked -p exact-loop --no-fail-fast --lib --test apple_trace_refresh -- apple_trace recorded_apple_writers apple_simulator_calls a_daily_run_advertises_the_trace_of_the_hourly_publisher_it_pulls --test-threads=1",
+      "reservation": {
+        "case": "hourly::apple_trace_tests::an_already_booted_simulator_still_needs_a_reservation",
+        "calls": [
+          "defaults",
+          "reserved",
+          "reserved"
+        ],
+        "command": "LOOP_BYPASS=reserved_simulator_slots exact_loop_tests --exact hourly::apple_trace_tests::an_already_booted_simulator_still_needs_a_reservation --test-threads=1",
+        "refused": true
+      },
       "passed": [
         "checks::tests::apple_trace::a_changed_copy_row_names_its_full_id_and_runnable_refresh",
         "checks::tests::apple_trace::an_unrelated_landing_skips_even_a_malformed_trace",

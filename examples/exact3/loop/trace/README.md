@@ -52,9 +52,11 @@ u32 windows. Inputs and outputs beyond those windows remain unproved.
 The checks tests all run through the K overlay and their captured audits
 run independently under laser test. The macOS binary case exercises
 the native overlay, including interruption. In hourly/apple_trace_tests.rs
-the two Guard tests and the undersized reservation fixture exercise
-other owners directly. The provisional table case and the two table
-helper callers use K. See coverage.csv for conservative row claims.
+the reservation fixture calls the lead's scheduler on both sides of
+the exclusive resource guard. The check verifies those calls and runs
+the same test with the reservation entry bypassed. The two Guard tests
+still call the Rust artifacts owner directly. The provisional table
+case and the two table helper callers use K. See coverage.csv for conservative row claims.
 
 ## Reproduction
 
@@ -93,7 +95,7 @@ possible at this pin.
 ## Scaffolding
 
 The Rust oracle and fixture sources have 691 lines. The two adapter
-files add 784 handwritten Rust lines. The runner has 827 lines of Python,
+files add 784 handwritten Rust lines. The runner has 866 lines of Python,
 14 of JavaScript and 14 of shell. The test fragments add 673 K lines.
 These counts exclude vectors, generated bindings and temporary code
 assembled in the build directory. None count as ported Rust.

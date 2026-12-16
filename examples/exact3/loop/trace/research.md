@@ -201,3 +201,23 @@ now distinguish bad optional spans, failed arena pushes, empty terminal
 pages, short result headers and a masked failure in the reason writer.
 The first projection sweep also missed a changed boolean between two
 bounds checks. Short headers and an invalid capture origin cover it.
+
+## Hourly reservation fixture
+
+The disposable adapter workspace now installs the lead's schedule
+adapter over the trace adapter. It builds schedule/admission.lsrk and
+uses the lead's own packer, constants and installer unchanged. The
+original reservation fixture calls defaults once, then reserved twice.
+It first checks the job with its exclusive simulator resource and
+then clears that list. The test-only reservation bypass returns None
+for both calls. It fails the original first assertion at
+apple_trace_tests.rs:119 with
+`assertion failed: undersized_slots(&jobs, &observed).is_empty()`.
+The six-case focused run passed with the real schedule operations.
+
+The remaining two direct Guard tests depend on the artifacts group.
+One checks admission of simctl create and boot, the other removes the
+caller's simulator from child environments. Both run in the Rust
+control and overlay. Neither counts as a replay through a K Guard.
+The proposed interface in repro/guard.lsrk records these requirements
+for the lead. The group has no published Guard module yet.

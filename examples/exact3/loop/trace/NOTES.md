@@ -8,6 +8,13 @@ place of the host's pair of backing vectors. The trace owner is built
 separately from order with `--owner TraceStore`. The combined host
 must link both libraries. See repro/capture.lsrk and repro/row.lsrk.
 
+The reservation fixture uses the lead's admission module and unchanged
+schedule installer. Please publish the artifacts Guard entry that removes
+EXACT_TEST_BOOTED_SIMULATOR from child environments, checks simulator
+reservation before create and boot, and passes permitted invocations
+to the process owner. See repro/guard.lsrk for a proposed environment
+query. The name is provisional.
+
 Remove the four assigned placeholders
 from loop/coverage.csv on merge. The combined inventory currently rejects
 the duplicate rows.
