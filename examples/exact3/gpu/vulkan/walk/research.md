@@ -1,45 +1,107 @@
-# Walk evidence limits
+# Vulkan walk findings
 
-All direct tests in presentation.rs run with the present group K classification and extent entries. The check compares the names parsed from the pinned source to the actual calling threads. It repeats the same native comparisons, three-arm replay and mutation campaign as present. Count this campaign once in crate totals.
+## What ran
 
-The physical walk compares rendered images and synchronization against native WSI. It requires the platform surface-tests configuration and a real driver. The standalone in-memory sample does not cover the walk alphabet, physical witness sequences or the driver's direct idle-only guard.
+The four model profiles below use the pinned Rust alphabet, transition
+model, visit and count_states. For each prefix visit starts again at the
+root. The count and set of reached states agree with the independent
+recursive enumeration before adding continuations. State counts in the
+table include continuations. Abandonments count paths, including those
+with an unarmed fence. The five witness paths per profile run separately.
 
-The host check is reproducible from the Rust workspace with the command in
-README.md. Only the rows with measured K comparisons receive rung 2.
+| Fenced | Images | Order | Depth | First events | Prefixes | Compound calls | States | Abandonments |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| yes | 3 | 0,1,2 | 2 | 280 | 70,154 | 512 | 699 | 1,090 |
+| no | 3 | 0,1,2 | 2 | 266 | 60,760 | 418 | 707 | 414 |
+| yes | 2 | 1,1,0 | 2 | 275 | 65,452 | 483 | 752 | 1,046 |
+| yes | 64 | 63,0,63 | 1 | 1,012 | 1,012 | 0 | 48 | 5 |
 
-An initial bypass of the classifier triggered the intended mismatch and
-a second panic while unwinding a live fence. The negative child now exits
-at the mismatch with code 85 and the actual entry name. The parent requires
-both observations. A second run showed the sample's valid extents could
-not distinguish a zero success tag from a skipped call. The K predicate
-now returns one for a valid extent. Both faults must fail the original
-blocking sample, in addition to the separate rejection tests.
+The two three-image profiles exercise the fenced and busy starts. The
+two-image order forces immediate reuse. The one-step 64-image run checks
+the high fence bit and the larger creation alphabet. None is a device
+probe. The [model](oracle/model.rs) compares only the available K operations.
+It evaluates recovery admission and idle release against the pre-call state
+and records each typed result in order. Successful reconstruction must
+use the proposed generation. Changes of a used current chain within one
+generation must retain that revision in the retired slot. On a present,
+the pending bit of the affected image and the held acquisition come from
+the Rust state. The boundary supplies the queue class independently.
+Held, completed and failed flight queries use the original Rust reap
+method with the queue owner's scripted context. They are separate loans
+derived from the busy flag and dealt result. The remaining Rust state
+in the digest is a future comparison target.
 
-## Driver differential
+In total, 883,076 comparisons ran natively. The 437 distinct calls plus
+guards and the pending worker trace passed 41 tests per Laser arm and
+41 Wasm tests. The worker uses the pinned thread, deadline and receiver
+against scripted ash. Its seven operations include timeout, retention,
+late delivery and collection. The Rust simulated-signal guard also ran
+in isolation. Its rejection belongs to the Rust lifetime checker.
 
-The standalone checker initially failed with FileNotFoundError for
-vulkan_present/prefix. The lead's history API accepts the actual scratch
-directory. The local check now passes its own generated inputs. An early
-driver overlay inherited compare! calls without the macro and failed
-to compile. Restoring the original present.rs isolated the driver.
-An injected wrong pending bit then gave “driver differential” followed
-by “panic in a destructor during cleanup”. The probe saves its observation
-across the original wait and makes the comparison after cleanup.
+## Ownership and omissions
 
-## Model and portable production overlay
+The [portable production overlay](oracle/integrate.py) replaces acquisition,
+enqueue classification and fence/retention outputs, extent validation,
+the generation admission and increment, and the fault publication prefix.
+The original blocking sample checks each answer, native return, surviving
+handle, generation, window size, fence mask and idle coverage. Its 171
+sequences and the 978 image-order sequences passed. Corrupting any one
+of the five K results failed the original blocking sample. The idle-only
+driver probe captures the pending bit after idle, lets Rust refuse early
+destruction and compares after the real wait in the double.
 
-The Rust walker can supply visit and count_states independently of a
-Vulkan installation. The model harness keeps those functions intact.
-It compares all calls to the available K row methods in order, plus the
-actual rendered image's pending bit where the model presents. The vector
-file collapses identical calls only after each has passed natively.
-The trace digest covers events, answers, both windows and the intervening
-comparisons. No K code computes the full model answer.
+The walk group publishes no production implementation. No vendor snapshot
+or local replacement for an Exact3 dependency is needed. K imports the
+lead's rows unchanged and joins present, queue and the submit operation
+in scratch. Rust retains the oracle, windows and ledger, acquisition
+resources and host effects, physical diagnostics and full closure/recovery.
+The temporary fault loan in the overlay copies serials into a Rust vector
+on each call. It cannot establish allocation behavior of a final K queue.
 
-The original twelve portable tests also pass against five K calls in a
-scratch overlay. The Rust test bodies are byte-identical. The production
-queue remains Rust outside these calls. Initial staging identified two
-differences from a single-module build. The K constructor requires fields
-in the published order and the graph build reports LEAN totals in its
-summary. The local benchmark module was renamed to avoid shadowing by
-the lead's bench.py.
+The macOS crate gate lists zero physical tests. Native image order,
+rendering, waits, validation, actual releases, real idle-worker teardown
+and the missed-settle panic remain unverified. The model inputs for
+credit, stale resize, use after timeout and retained-window seeds do not
+exercise their physical executor mutations. The physical tests and the
+Linux gpu-census dependent need the lead's integrated queue. No rung 3
+claim follows from the portable overlay.
+
+## Timing and memory
+
+[First run](oracle/bench.csv) and [repeat](oracle/bench-repeat.csv) each
+exclude one warm pair. Seven alternating pairs each classify one million
+results, with ten result cases and both fence flags. Each uses optimized
+Rust and K in separate executions of one binary. All checksums agree.
+Median elapsed times in the first run were 1,581,291 ns Rust and 2,118,583
+ns K. The repeat gave 953,208 ns Rust and 2,088,417 ns K. Median peak RSS
+was 2,162,688 bytes for both arms in both runs. RSS includes the process
+and harness. The benchmark includes the K loan and generated binding.
+The reference classifier can inline. The first run has substantial
+variation, and neither run establishes a performance win for K.
+
+## Negative controls and friction
+
+The original check failed with FileNotFoundError for vulkan_present/prefix.
+The lead's history API takes a scratch path, so this check supplies its
+own. The archived present sweep retains its original compiler identity.
+One driver overlay inherited compare! calls without the macro. Restoring
+the original present.rs isolated the probe. A failed negative comparison
+triggered “panic in a destructor during cleanup” on the live fence.
+Recording before the wait and asserting afterwards removed the second
+panic. Staging the queue excerpt required importing std::io::Write in
+the nested module for the trace. The local benchmark module was renamed
+after Python found the lead's bench.py first.
+
+K required the published record field order and rejected an unused import.
+The graph build prints a different Lean summary than the single-module
+build. The first Wasm invocation left probe.wasm in the working directory
+and the Node reader reported ENOENT. The build now runs in scratch.
+
+The first 40-change sweep refused 33. A pending index mutation survived
+because two output sentinels both held 77. Distinct 77 and 88 sentinels
+exposed the fault. The final sweep refused 34 and the six remaining
+[changes](mutation-survivors.tsv) affect unused metadata. Four edits
+on the context constructor have identical reports because kmutate gives
+the source line and no column. Nine separate owner mutations each
+failed a named Wasm assertion. See [evidence](evidence.json) for commands,
+pins, observed counts and the fixed comparison digest.

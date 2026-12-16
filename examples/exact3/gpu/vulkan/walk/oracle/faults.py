@@ -52,11 +52,26 @@ def wasm(g, replay):
         "present": ("tail", "q[3]=q[2]", "q[3]=0"),
         "idle": ("tail", "if status==2 or status==3:", "if status==3:"),
     }
+    # Cache the nine explicit controls together. Keep the clean Wasm
+    # comparison live even when all mutated inputs match their hashes.
+    path = Path("oracle/owner-faults.json")
+    spec = dict(compiler=os.environ["K_PIN"], files=fault.inputs(files),
+                runner=fault.digest(Path(__file__).read_bytes()), edits=fault.fingerprint(edits))
+    saved = json.loads(path.read_text()) if path.exists() else {}
+    checksum = saved.pop("sha256", None)
+    reuse = saved.get("inputs") == spec
+    if reuse:
+        assert fault.fingerprint(saved) == checksum and set(saved["refused"]) == set(edits)
     cases = {"clean": files}
+    if not reuse:
+        cases["control"] = files
     for label,(name, old, new) in edits.items():
         assert files[name].count(old.encode()) == 1
+        if reuse:
+            continue
         cases[label] = {**files, name:files[name].replace(old.encode(),new.encode())}
-    rejected = {}
+    rejected = saved["refused"] if reuse else {}
+    start = len(g.commands)
     for label, inputs in cases.items():
         work = g.S / "fault" / label
         work.mkdir(parents=True, exist_ok=True)
@@ -72,8 +87,10 @@ def wasm(g, replay):
         finally:
             os.chdir(here)
         result = g.run(["node", work/"wasm.cjs", work/"probe.wasm"], "probe-"+label,
-                       (0,) if label=="clean" else (1,))
-        if label=="clean":
+                       (1,) if label in edits else (0,))
+        if label=="control":
+            assert int(result) == count
+        elif label=="clean":
             loans = int(g.run(["node", "oracle/loans.cjs", work/"probe.wasm"], "loans"))
             count = int(result)
             assert count == replay["tests"]
@@ -83,4 +100,8 @@ def wasm(g, replay):
             msg = (g.S / ("probe-"+label+".log")).read_text()
             assert "ERR_ASSERTION" in msg, msg
             rejected[label] = re.search(r"laser_test_\w+", msg)[0]
-    return dict(tests=count, loans=loans, lean=dict(approved=yes,total=total,residual=total-yes), refused=rejected)
+    if not reuse:
+        report = dict(inputs=spec, refused=rejected, commands=g.commands[start:])
+        report["sha256"] = fault.fingerprint(report)
+        path.write_text(json.dumps(report, indent=2)+"\n")
+    return dict(tests=count, loans=loans, controls="oracle/owner-faults.json", lean=dict(approved=yes,total=total,residual=total-yes), refused=rejected)

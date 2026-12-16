@@ -192,6 +192,7 @@
   "wasm": {
     "tests": 41,
     "loans": 14,
+    "controls": "oracle/owner-faults.json",
     "lean": {
       "approved": 314,
       "total": 392,
@@ -384,78 +385,6 @@
     {
       "command": "node oracle/loans.cjs $S/fault/clean/probe.wasm",
       "exit": 0
-    },
-    {
-      "command": "$LASER build $S/fault/generation/probe.lsrk --target=wasm32 --dev --lean",
-      "exit": 0
-    },
-    {
-      "command": "node $S/fault/generation/wasm.cjs $S/fault/generation/probe.wasm",
-      "exit": 1
-    },
-    {
-      "command": "$LASER build $S/fault/context/probe.lsrk --target=wasm32 --dev --lean",
-      "exit": 0
-    },
-    {
-      "command": "node $S/fault/context/wasm.cjs $S/fault/context/probe.wasm",
-      "exit": 1
-    },
-    {
-      "command": "$LASER build $S/fault/loss/probe.lsrk --target=wasm32 --dev --lean",
-      "exit": 0
-    },
-    {
-      "command": "node $S/fault/loss/wasm.cjs $S/fault/loss/probe.wasm",
-      "exit": 1
-    },
-    {
-      "command": "$LASER build $S/fault/native/probe.lsrk --target=wasm32 --dev --lean",
-      "exit": 0
-    },
-    {
-      "command": "node $S/fault/native/wasm.cjs $S/fault/native/probe.wasm",
-      "exit": 1
-    },
-    {
-      "command": "$LASER build $S/fault/surface/probe.lsrk --target=wasm32 --dev --lean",
-      "exit": 0
-    },
-    {
-      "command": "node $S/fault/surface/wasm.cjs $S/fault/surface/probe.wasm",
-      "exit": 1
-    },
-    {
-      "command": "$LASER build $S/fault/queue_reap/probe.lsrk --target=wasm32 --dev --lean",
-      "exit": 0
-    },
-    {
-      "command": "node $S/fault/queue_reap/wasm.cjs $S/fault/queue_reap/probe.wasm",
-      "exit": 1
-    },
-    {
-      "command": "$LASER build $S/fault/queue_faults/probe.lsrk --target=wasm32 --dev --lean",
-      "exit": 0
-    },
-    {
-      "command": "node $S/fault/queue_faults/wasm.cjs $S/fault/queue_faults/probe.wasm",
-      "exit": 1
-    },
-    {
-      "command": "$LASER build $S/fault/present/probe.lsrk --target=wasm32 --dev --lean",
-      "exit": 0
-    },
-    {
-      "command": "node $S/fault/present/wasm.cjs $S/fault/present/probe.wasm",
-      "exit": 1
-    },
-    {
-      "command": "$LASER build $S/fault/idle/probe.lsrk --target=wasm32 --dev --lean",
-      "exit": 0
-    },
-    {
-      "command": "node $S/fault/idle/wasm.cjs $S/fault/idle/probe.wasm",
-      "exit": 1
     }
   ]
 }

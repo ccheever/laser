@@ -1,7 +1,6 @@
 """Harvest real State::events, visit, count_states and the five named paths."""
 import hashlib
 import json
-import os
 import re
 import shutil
 from pathlib import Path
@@ -86,7 +85,6 @@ def build(g, here):
 
 
 def run(g, here, record):
-    os.chdir(here)
     lean = build(g, here)
     binary = stage(g, here)
     args = [binary, "--exact", "walk_model::prefixes", "--nocapture", "--test-threads=1"]
@@ -115,7 +113,7 @@ def run(g, here, record):
     assert fingerprint.read_text().strip() == digest.hexdigest()
     entries = sorted({json.loads(line)[0] for line in rows.read_text().splitlines()})
     for name in entries:
-        log_skip = g.run(args, "skip-model-" + name, (101,), {**env, "GV_BYPASS":name, "GV_TRACE":str(g.S/"skip-trace")})
+        g.run(args, "skip-model-" + name, (101,), {**env, "GV_BYPASS":name, "GV_TRACE":str(g.S/"skip-trace")})
         assert "walk " + name in (g.S / ("skip-model-" + name + ".log")).read_text()
     result = g.replay(entries)
     return dict(lean=lean, rust_control=control, profiles=profiles, checks=int(re.search("walk-checks (\\d+)",log)[1]),

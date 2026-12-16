@@ -1,0 +1,124 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "files": {
+      "context.lsrk": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
+      "generation.lsrk": "4da7a187cd89197e1a41c29f7bd859a3b70c2781926607d3b6f6e2f3ddcc38b2",
+      "native_result.lsrk": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
+      "rows.lsrk": "a6ab5ef20578a9d3891b28c791cf219c798389fe2b3535a33428023385fda990",
+      "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+      "surface.lsrk": "b3d1a6e2d56bfdbb60474c5d0fe0ccb3d89f0e8aa4a913313e620dfff8f547e6",
+      "tail": "40840bc7bbd3879250c4a48067a26730a7dd28d0bd1c26f2037fa9f39927521f",
+      "tests": "87b11a264adfa9fdba40835bc149be56f65e3d987942369d4a5d0388e5a0efd3",
+      "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+    },
+    "runner": "c75bad3d6a6de28e883855956b4efa9fb79ecb5a6b21c815bb9292618ee17678",
+    "edits": "13f8b6f047ece8c9ba8b381a6e0a5a9d9b955d4dbba6709d287213daee13c7a8"
+  },
+  "refused": {
+    "generation": "laser_test_gv_walk_gate_5_0",
+    "context": "laser_test_gv_walk_gate_5_0",
+    "loss": "laser_test_gv_walk_result_6_0",
+    "native": "laser_test_gv_walk_result_6_24",
+    "surface": "laser_test_gv_walk_install_5_0",
+    "queue_reap": "laser_test_gv_queue_reap_14_0",
+    "queue_faults": "laser_test_gv_queue_faults_6_0",
+    "present": "laser_test_gv_present_queued_5_0",
+    "idle": "laser_test_gv_walk_idle"
+  },
+  "commands": [
+    {
+      "command": "$LASER build $S/fault/clean/probe.lsrk --target=wasm32 --release --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/clean/wasm.cjs $S/fault/clean/probe.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/loans.cjs $S/fault/clean/probe.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/fault/control/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/control/wasm.cjs $S/fault/control/probe.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/fault/generation/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/generation/wasm.cjs $S/fault/generation/probe.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $S/fault/context/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/context/wasm.cjs $S/fault/context/probe.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $S/fault/loss/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/loss/wasm.cjs $S/fault/loss/probe.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $S/fault/native/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/native/wasm.cjs $S/fault/native/probe.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $S/fault/surface/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/surface/wasm.cjs $S/fault/surface/probe.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $S/fault/queue_reap/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/queue_reap/wasm.cjs $S/fault/queue_reap/probe.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $S/fault/queue_faults/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/queue_faults/wasm.cjs $S/fault/queue_faults/probe.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $S/fault/present/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/present/wasm.cjs $S/fault/present/probe.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $S/fault/idle/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/idle/wasm.cjs $S/fault/idle/probe.wasm",
+      "exit": 1
+    }
+  ],
+  "sha256": "cce7af35cf1a9aaf98333651c1d9354805a61ddc6ba9e7faca752398110f1514"
+}

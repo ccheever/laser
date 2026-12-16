@@ -29,3 +29,46 @@ pinned Exact3 checkout. Use `./check.sh bench` for paired samples of
 present-result classification on the same result stream. Measure elapsed
 nanoseconds per batch in alternating order and report memory separately.
 Count the present owner's overlapping checks only once in Vulkan totals.
+
+## What the checker runs
+
+* The shared present harness rebuilds its 85 vectors and compares the
+  calling threads with the direct test names. A second copy of the
+  driver's idle-only case captures the actual present result and ledger
+  between queue idle and the attempted destroy. Its pending and held bits
+  must agree with K. The original case runs unchanged as well.
+* The model harness uses the pinned event generator, visit, count_states
+  and directed witness lists. It compares typed errors, loss, recovery
+  admission, installation, per-image pending and retained flags, held
+  completions and fault order where the published operations apply.
+  The trace in scratch records every event, answer, resulting Rust state
+  and loan. [Its digest](oracle/order.sha256) fixes order and repetition.
+  [Distinct loans](oracle/vectors) run through Laser's three native arms.
+  Set GV_RECORD=1 only for intentional regeneration after reviewing a
+  changed oracle. The check compares against committed answers by default.
+* The model reads synthetic image orders. A real Rust worker against
+  scripted ash withholds its return at the timeout and completes on the
+  second call. The seven K request and reply steps match the final two
+  traces of the [submit oracle](../adapter/oracle/submit-vectors).
+* A second scratch overlay leaves the six source tests untouched and
+  removes selected production bodies. K supplies slot requests, extent
+  validation, enqueue classification, recovery admission and the ordered
+  fault prefix. The overlay compares the stock test names and corrupts
+  each K result in turn. Rust still dispatches the requested effects,
+  owns resources, builds replies and runs closure and reconstruction.
+* The Wasm comparison executes the same 41 walk tests, checks the ABI
+  lengths and injection site bounds, and verifies nine owner mutations.
+  [Owner controls](oracle/owner-faults.json) and the [row adapter
+  campaign](oracle/rows-sweep.json) retain fixed input hashes. The
+  historical present sweep keeps its original compiler identity.
+
+## Scaffolding
+
+Local handwritten Rust totals 426 lines of probes and benchmark plus 73
+lines of production adapter fragments. Other local scaffolding comprises
+480 Python lines, 27 JavaScript lines, 44 K adapter lines and 30 K test
+lines. This excludes generated bindings, the shared checker and the
+original Rust files and excerpts. None counts as ported production code.
+See [research](research.md) for the limitations and [evidence](evidence.json)
+for commands, pins and observed counts. The lead owns the final linked
+suite and Linux gpu-census run.
