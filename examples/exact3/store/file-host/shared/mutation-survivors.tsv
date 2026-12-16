@@ -1,3 +1,4 @@
 file	line	was	became	equivalence
 handles/directory.lsrk	13	false	true	The initial same flag is overwritten on event 4. No other event reads it.
 handles/directory.lsrk	14	event==4	true	Event 4 still compares the actual paths. Other events pass two empty loans and never inspect same.
+shared/entry_map.lsrk	23	<	<=	entry_find handles every equal number before sorted insertion. Only distinct numbers reach the shift loop.

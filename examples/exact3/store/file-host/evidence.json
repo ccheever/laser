@@ -1,7 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "commands": [
@@ -739,20 +739,23 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 22,
-        "sha256": "e234db2ea76c430fb8453ac10c93bd5df90e8af906e2ff1332f90e40fdf62005",
+        "passed": 24,
+        "sha256": "59c9aa72fdbc62685f1c124198fafd627ec8ecb22a8bf25d5e8832d59fe1b000",
         "modules": [
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
+          "types.lsrk",
+          "shared/entry_map.lsrk",
           "shared/failure_text.lsrk",
           "shared/lease_owner.lsrk",
-          "types.lsrk",
           "shared/name_session.lsrk",
           "shared/volume_owner.lsrk"
-        ]
+        ],
+        "report_version": 2,
+        "completed": "seams.lsrk"
       },
       "fixtures": {
-        "approved": 84,
+        "approved": 85,
         "residual": 73,
         "counterexamples": 12,
         "unsupported_cross_module_probes": [
@@ -771,6 +774,10 @@
         ]
       },
       "modules": {
+        "entry_map.lsrk": {
+          "approved": 9,
+          "residual": 7
+        },
         "failure_text.lsrk": {
           "approved": 5,
           "residual": 11
@@ -796,13 +803,7 @@
           "residual": 0
         }
       },
-      "reused_proofs": [
-        "lease_owner.lsrk",
-        "name_journal.lsrk",
-        "name_ops.lsrk",
-        "name_session.lsrk",
-        "volume_owner.lsrk"
-      ],
+      "reused_proofs": [],
       "retirement": {
         "snapshots": 525,
         "generated_paths": 1000000,
@@ -825,14 +826,15 @@
         "if false:"
       ],
       "wasm32": {
-        "passed": 1538,
+        "passed": 1540,
         "node": "v24.20.0",
         "contracts": 9,
-        "sha256": "ca25c250ee82687034b1be3648d41af8b4cf4bcddb03242292bdf92001d061fd",
+        "sha256": "c4b8df2e1f06cdbca1dd65ed713abe2c686e3a287be363d87487de623a4a1ddb",
         "modules": [
           "types.lsrk",
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
+          "shared/entry_map.lsrk",
           "shared/failure_text.lsrk",
           "shared/lease_owner.lsrk",
           "shared/name_session.lsrk",
@@ -858,18 +860,18 @@
       "probes"
     ],
     "group_evidence": {
-      "core": "7727e7d44295e76b6043829d6146216cfdbc10b9c9c0158a2d7b6c90951edd23",
-      "identity": "730bdb20f3a5a842dfa1f515a408d2474bedd5a96f8554806e091f6d73234ef2",
-      "disk": "c6d761bcd005a7ad3dced49d8145970bc2c39a4e0c459e669292723c3a58e609",
-      "handles": "1b688fdbbefddc7e2e52af78368ef7f010f97c1e7ded818105b301ae89824a54",
-      "log": "89a64b91156b55ede859565d694b30ef3ab41fa7f6666b4fddaee673dca6f088",
-      "segments": "40a100493d5032bf5bbe877c5777d2b10efbcedc6e1efa38cc8757549aacd80b",
-      "recovery": "20bc60a25ed8ef134e1c39abc4e03e8358a09dceda0c9bb340e81d186e45ab77",
-      "fill": "f2596404d305fea436309c67c53f4f14e0249e9cfc1e5b7bae59779e0bbe9bcc",
-      "volume": "5b6b66ece803642fdecf3816bb11d5a548aebd185e55efd8987fd37604f20923",
-      "native": "f6e418f554fde2d2bbff3a7e5996c4131b0b44a601ede655101dcc264841952a",
-      "store": "6d42a1ea7c55bcd6120d610d34e0623e8e8b72b35bc5123516fcbc0345aab388",
-      "probes": "fef0584f23c9b136edd775a82752cece5fb2fa89db2b1b55f8a5e02f7fcbfaf9"
+      "core": "5a133b754bd4aa2e18f40d6058ea05103feab3f7464894cb83d5f5618afb8af8",
+      "identity": "444521a2138ea3f8a55d8fbcc947df939f15432659e3ed7a940b9e4eac674ef4",
+      "disk": "dba493313e87e76ad30a5164c55f3f6ff4962cf3f93a7ea08ffd508d97289773",
+      "handles": "ddf6516094b353570ad43fce9838d2a29ddaf07f02f2500e5959483df2232b9c",
+      "log": "f18eafc56c01c2d8aee2b501f13b2f50d0e2e07aaa81d13c1604a9b41548da88",
+      "segments": "65f764e778a976ef1ba3ddfd790a8c40a8a657629f41e1a281665da86484f482",
+      "recovery": "1e454135e3ca11c61f760d22c00595d85b15912eb5fdaccd77cf36482f37707a",
+      "fill": "0b5fd01dbebcccd0c31ffa818ec2594e71509e88e8e6decec33c96955239a2b2",
+      "volume": "90c2629fb2e997c17c8ad13a76640cb515a72ed12bf945bd84b51f0ed789b9d7",
+      "native": "3b6600daae0eb501b159b5a8f0bfe6d6f846222ed4e2a64cc34293a96b6d459e",
+      "store": "eb39e8a5163ff2cb7dd480fe809b7a91ada4b1f133be6453e1353d422e8e3a37",
+      "probes": "28d53924ddb96bcf4a9e9e973ffa78482fe259500c4d055c24aeecde354ecb21"
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",

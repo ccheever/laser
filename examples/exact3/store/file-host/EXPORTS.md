@@ -58,3 +58,9 @@ Use lease_start and lease_advance for the selector and symlink probes, blocking 
 [`shared/failure_text.lsrk`](shared/failure_text.lsrk) exports `FailureText`, `failure_empty`, `failure_save`, `failure_reset`.
 
 Use failure_save for Names::fail with the two save bits from fh_names_state. Keep separate byte loans for the first error and the stop message. Only failure_reset clears the call error.
+
+### Volume.files (Entry and Contents)
+
+[`shared/entry_map.lsrk`](shared/entry_map.lsrk) exports `entry_find`, `entry_put`, `entry_forget`, `entry_truncated`.
+
+Replace files.get, insert and remove with entry_find, entry_put and entry_forget over FhEntry. Use entry_truncated after a successful length change. Contents tokens index the run or log owner.
