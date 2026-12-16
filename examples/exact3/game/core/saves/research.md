@@ -768,3 +768,64 @@ target and compiler caches. The receipt matched byte for byte and all
 68,735 archived regular file hashes remained unchanged. Both ledger
 modes agreed on ownership and status for all seven rows. The group's
 newline count is 3,250 and the assignment inventory counts 3,257.
+
+## December 16 published save providers
+
+The group join uses the lead's original definitions and the content
+slices from the lead's maker and seal generators. Integrated Core already
+owns those dependencies. The group adds only its own sources to that join.
+
+### Frame and registered values
+
+[Catalog](catalog.lsrk) admits one pinned frame, constructs its typed
+directory, finds the registered content slots and reads each compact
+section independently. The adapter retries a short directory with the
+returned count. Inspect validates the pending section before publishing
+the directory. Events supplies the decoded contact fields. The shared
+anchor writer emits primary and held rows, including the empty primary
+prefix on a slots-only tail. The scalar column journal obtains the
+page layout from the same kind registration as the shared provider.
+
+[Roots](roots.lsrk) stages the three registered bodies, releases the
+source claim before encoding the clone and checks that every successful
+operation empties the private pool. The game still owns its typed
+object. A supplied Blob uses the matching immutable bytes only after
+the existing resolver and budget checks succeed. The capture remains
+readable after releasing the live claim. The closed tests pass setup
+and current arguments separately to the computed maker. A registration
+closure has no extractor for the constant fill, so a live computed
+maker still runs through the game. A save body above half the slice
+range retains the original writer because two copies cannot share
+the same byte arena.
+
+A first integration run requested a resource shape before checking
+for a supplied source. The stock content mutation test reported
+“header mutation 56 allocated 129 times, past the fixed bound of 128”.
+Moving the request after those gates restored the original bound.
+All 10,000 mutations passed, with no edits to the tests.
+
+### Routes and adoption
+
+[Continuation](continuation.lsrk) consumes the registration, flattened
+identity pairs and header. It distinguishes ordinary, reported and
+work-only loads. A path with zero steps still changes identity. The
+prepared reply selects the outgoing identity including the seeded fault.
+The registration supplies the resource key. A 128-word declaration
+buffer failed the first graph test. The three closed shape declarations
+fit in 256 words, with the original 19-byte maximum output. Tests cover
+each key, an unknown key and short output names.
+
+[Candidate](candidate.lsrk) uses the parsed identity returned alongside
+the inspected header through success and refusal. The generator runs
+the original Sim::adopt_save for a game with no routes against a
+million frames varying both identity halves, tick rate and truncation.
+It checks outcome, known identity and change flag. The fixed transcripts
+also cover changed descriptions, continued games and report deltas.
+The registration fixture checks all three concrete resource bodies and
+a live primary contact. Each of five individual output substitutions
+changes its matching stock transcript. The paired game independently
+checks the selection error and both directory consumers.
+
+The remaining host ownership and requested interfaces are in
+[the lead notes](NOTES.md). None of the three source rows meets the
+ownership requirements for complete.
