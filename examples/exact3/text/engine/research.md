@@ -1343,7 +1343,7 @@ last offset of the 257-byte CRLF input. The Vec grew again for that
 offset. Reserving once after ASCII classification, lending 264 words
 and grouping CR-free bytes by eight reduced the peak to 2,064 bytes,
 equal to shipping Rust. The [first repeat](ascii-bench.json) measured
-2,702,250 ns. The [final repeat](bench.json) includes the bounded drain
+2,702,250 ns. The [final repeat](pre-inline-bench.json) includes the bounded drain
 and page visit changes. Phase one, preparation and all 2,194 lines of
 layout retain the same output digests in all four runs.
 
@@ -1379,7 +1379,7 @@ The mixed grapheme peak increased by 768 bytes. The K line path uses
 less temporary heap than shipping Rust, but equivalent Rust with a
 sliding window remains faster at the median. The corpus comparison
 cannot establish parity. The final layout peak is 30,872 bytes higher.
-A separate [copy profile](cow-profile.json) measured no allocation
+A separate [copy profile](pre-inline-cow-profile.json) measured no allocation
 for clean borrowed text and 6,274 bytes with an eager copy. On dirty
 text both allocate 6,274 bytes. Keep the borrowing contract. The wide
 control ranges and regressions rule out adoption. Keep shipping Rust.

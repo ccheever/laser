@@ -1,6 +1,8 @@
 //! The metered build runs separately, with the same call paths.
 #[cfg(meter)]
 mod memory;
+mod inline_bench;
+mod inline_stack;
 #[allow(dead_code)]
 #[path = "adapter/scan.rs"]
 mod scan;
@@ -93,6 +95,7 @@ fn samples(name: &str, mut f: impl FnMut(bool) -> usize) {
 }
 
 fn main() {
+    inline_stack::cases();
     work_cases();
     retirement_cases();
     let corpus =

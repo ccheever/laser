@@ -12,7 +12,7 @@ def layout(run, stock_release, stock_deps):
     flags = (f"--extern engine_k={scratch}/libengine_k.rlib --extern release_k={scratch}/librelease_k.rlib --extern scan_k={scratch}/libscan_bench.rlib --extern paragraph_k={scratch}/libparagraph_k.rlib"
              f" -L native={scratch} -L dependency={scratch}")
     hybrid_deps = dependency_paths(run, dest, dict(os.environ, CARGO_TARGET_DIR=str(target), RUSTFLAGS=flags))
-    result = {name:{} for name in ("layout", "cancel_2048", "cancel_8192", "cancel_65536", "phase_one", "normal_cow", "collect_items", "bidi", "itemize", "prepare", "paint_lines", "min_content", "walk", "edit_32", "paint_512_places")}
+    result = {name:{} for name in ("layout", "cancel_2048", "cancel_8192", "cancel_65536", "phase_one", "normal_cow", "collect_items", "bidi", "itemize", "prepare", "paint_lines", "min_content", "walk", "edit_32", "paint_512_places", "nested_items")}
     for kind in ("ns", "peak_bytes"):
         for name, lib in (("stock", stock_release), ("hybrid", target / "release")):
             deps = stock_deps if name == "stock" else hybrid_deps
@@ -38,6 +38,9 @@ def layout(run, stock_release, stock_deps):
         detail = (scratch / "stock.out.detail").read_bytes()
         assert detail and detail == (scratch / "hybrid.out.detail").read_bytes()
         result["prepare"]["sha256"] = hashlib.sha256(detail).hexdigest()
+        nested = (scratch / "stock.out.nested").read_bytes()
+        assert nested and nested == (scratch / "hybrid.out.nested").read_bytes()
+        result["nested_items"]["sha256"] = hashlib.sha256(nested).hexdigest()
         print(kind, "case,i,rust,k,control")
         for values in result.values():
             values[kind] = []
