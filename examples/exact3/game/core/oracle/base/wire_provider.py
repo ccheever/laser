@@ -18,5 +18,5 @@ if __name__ == '__main__':
     import sys
     g = Path(sys.argv[1])
     text = ''.join((g/f).read_text() for f in (g / 'base/join').read_text().splitlines()
-                   if f == 'base/data_text.lsrk' or f.startswith('vendor/game/data/current/'))
+                   if f.startswith('vendor/game/data/current/'))
     Path('data_codec.lsrk').write_text(text + source(g, True))

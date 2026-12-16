@@ -79,14 +79,13 @@ Retain typed pages, stream runs, compare live versions and restore a detached ca
 
 Connect base/present_work.lsrk to per-store allocation, lookup, mark visit and copy counters. Retain all fault controls.
 
-2,162 lines across the following rows.
+2,034 lines across the following rows.
 
 - `game/core/src/present.rs` (785)
 - `game/core/src/present/targets.rs` (219)
 - `game/core/src/tests/present_table.rs` (133)
 - `game/core/tests/cow_paging_020.rs` (303)
 - `game/core/tests/gather.rs` (594)
-- `game/core/tests/present_cost.rs` (128)
 
 ## game/data · `Shape / About / Wire`
 

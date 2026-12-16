@@ -400,3 +400,43 @@ their owners.
 
 Use the key for lookup. Sort by optional view, then gc_owner_order, then
 part. Tokens survive compaction but their numeric order has no meaning.
+
+## Sim read transaction for game/render-core
+
+Vendor [simread.lsrk](shared/simread.lsrk). This module has no imports.
+[simread_test.lsrk](shared/simread_test.lsrk) exercises a four-frame
+reader and a failed producer before each successful commit.
+
+| Public record | Role and fixed representation |
+|---|---|
+| `GcRenderClock` | Five u64 fields lifetime, revision, tick, world serial and reset, then generation (u64), view (u32), overlay serial and cleared serial (u64), presented (bool). Generation zero means no attached view. |
+| `GcRenderRead` | Unique identity and ticket (u64), active and ready flags, width and page count (u32), current and committed clocks. |
+| `GcSimLoan` | Identity and ticket (u64). Zero ticket is refused. |
+| `GcRenderPage` | Page number (u32), floor revision (u64), first arena offset (u32). |
+| `GcPoseSample` | Last mark (u64), presence flag, then ten u32 pose bits in translation xyz, rotation xyzw and scale xyz order. |
+| `GcPoseRange` | Status, physical page number, first and exclusive end (u32), whole flag. |
+
+1. Keep one gc_simread_new(nonzero identity) per live producer stream.
+   Pair it with dedicated GcRenderPage and GcPoseSample arenas. Allocate
+   a fresh identity on replacement. Never use an old copy of the root.
+2. Start from gc_simread_empty and fill the clock from the publication.
+   Call gc_simread_stage for pages of 64 or 512 rows, then gc_simread_append
+   in increasing page number order. Use gc_simread_put with the appended
+   page's zero-based ordinal. Keep removals with their mark. Merge marks
+   and floors by maximum across primary and fallback, preferring the
+   primary pose. A failed stage or fill requires restaging before begin.
+3. gc_simread_begin seals a presented image. Pass the loan to jobs and
+   the same live root to gc_simread_live, gc_simread_clock and
+   gc_simread_prior. The prior clock is empty on a lifetime change.
+   gc_simread_cursor returns 0 for expired or unavailable, 1 for the
+   retained delta window and 2 for a full read. World and overlay have
+   independent cursors. Use the committed clock's serial or overlay.
+4. gc_simread_page takes a page ordinal and two eight-word outputs
+   for changed and present bits. Status 0 refuses, 1 means unchanged,
+   2 supplies a span. gc_simread_range returns 1 for one absence or 2
+   for a contiguous present run in the requested interval.
+   gc_simread_pose copies ten exact words for one present index.
+5. Call gc_simread_finish once after all jobs join. Success advances
+   both cursors. Failure expires the ticket and leaves committed state
+   untouched. Retry with begin on the same sealed image or restage.
+   The owner must mediate every arena edit and serialize transitions.

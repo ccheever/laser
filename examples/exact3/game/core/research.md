@@ -2390,3 +2390,26 @@ view zero have direct tests. Both bypass controls were refused.
 The joined build in core.kxX8taLz passed on both targets with
 7,400/13,280 checks approved and 5,880 residual checks per target.
 The production Wasm module occupies 572,078 bytes.
+
+### Follow the Schema fixture owner after integration
+
+The isolated check at d4b296be60 passed 199 native replay tests, the
+generated suites, the original Core suite (887 passed, 19 ignored) and
+16 Drift tests. The coordinator's next Schema update pins the fixture
+revision and checks prelude names itself. Retire the temporary staging
+tree and scoped prelude. Keep both new scalar tests and the ten upstream
+text tests in the base harness. Delivery keeps the original reader.
+
+### Sim publication and read lifetime
+
+Use the original Field game in present_reads.rs with six Transforms.
+Two edits each change indices 2 and 4. Collect clocks, pose bits, the
+changed page, marks and first/last interval on four presents, including
+an unchanged frame. K consumes the corresponding publication records,
+retains and filters marks, and retries each read with a fresh ticket.
+The 64 observations matched on native and Wasm. Both controls failed
+as intended. Direct tests include an absent marked pose, width 64,
+the highest 512-row page, sparse runs and a replaced lifetime.
+The joined build in core.rlD5bni5 passed on both targets with
+7,553/13,545 checks approved and 5,992 residual checks per target.
+The production Wasm module occupies 592,820 bytes.

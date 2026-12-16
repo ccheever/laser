@@ -261,3 +261,17 @@ if (name === 'owner') {
   assert.deepEqual([...new Uint32Array(k.memory.buffer, ret + 16, 256)], values)
   console.log('Wasm matched', values.length, 'Rust render owner comparisons')
 }
+
+if (name === 'simread') {
+  const values = readFileSync(new URL('../oracle/base/simread.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 64)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 16, true)
+  view.setUint32(ret + 12, 64, true)
+  new Uint8Array(k.memory.buffer, ret + 16, 64 * 8).fill(0xff)
+  assert.equal(k.laser_gc_simread_trace(ret + 8, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 64)], values)
+  console.log('Wasm matched', values.length, 'Rust simulation observations')
+}

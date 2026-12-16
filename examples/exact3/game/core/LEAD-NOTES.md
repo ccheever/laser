@@ -2505,15 +2505,10 @@ retry observes the same retained declaration.
 
 ### Schema and Delivery
 
-The joined check supplies Schema with base/schema.join as its private
-base/data.join. Its extra fixtures read game/data/slots.lsrk and need
-the same revision of GDReader and gd_reader. To run that setup in isolation
-use `python3 oracle/schema.py "$out"` from Core with a fresh absolute
-scratch directory, then run `bash check.sh` in
-`$out/schema-tree/game/core/schema`. For standalone Schema use base/schema.join
-in audit.join instead of base/data.join. The public Delivery reader and
-the production manifest keep their existing layouts. The two Base names
-that the extra fixtures define are scoped in base/data_text.lsrk.
+The updated Schema audit pins its own private fixtures and discovers
+the Base text symbols from the shared prelude. Run its normal check
+directly. The lead removed the temporary private manifest and kept
+Delivery's original GDReader and the shared validated prelude.
 
 ### game/render-core · Owner
 
@@ -2523,3 +2518,35 @@ through producer jobs. Clone when records, spatial entries or pose maps
 retain it, and release after the last dependent job. Use gc_owner_key
 for view-scoped lookup, gc_owner_order in order.rs and gc_owner_equal
 for duplicate checks. Key tokens are local to the shared instance pool.
+
+### Frames and Views
+
+Use gc_owner_instance and gc_owner_clone for retained instance keys.
+Resolve deadlines with shared/until.lsrk and read the closed current
+and previous boxes with gc_look_typed from shared/typed.lsrk.
+Keep gc_decl_prepare as the only acquisition. The live snapshot still
+needs the physical slot, birth and spare ownership. Per-object failure
+latches and arbitrary captured payloads require distinct game rules.
+The reclassification of present_cost.rs to replayed removes its 128
+assigned lines from the partial inventory.
+
+### Events, History, Saves, Schema and Content
+
+Keep event payloads as canonical bytes in shared/pending.lsrk with
+the queue's admission order. Retain one immutable payload claim for
+each live or checkpoint slot. Use shared/capability.lsrk for detached
+restore. Retire held claims only after the commit of every replacement.
+The shared scalar codecs and closed setup/tick functions cover their
+listed registrations. Typed evolution, argument payloads larger than
+a word, a detached World slot directory and open resource entry points
+remain separate work. Keep resource ID zero legal. Keep file and line
+through declaration deduplication for diagnostics.
+
+### game/render-core · Sim
+
+Import shared/simread.lsrk. Keep the read root in renderer/sync.rs
+and hand GcSimLoan to frame, report and producer jobs. In renderer/world.rs
+use gc_simread_page, gc_simread_range and gc_simread_pose. Include absent
+marked rows on staging. Finish with false on producer failure before
+retry. The clock comes from the current Core publication. The module
+owns its read image and cursors. The original Store remains the producer.
