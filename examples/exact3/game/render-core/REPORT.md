@@ -1020,3 +1020,27 @@ that reversed all hints also enabled an unrelated producer. It
 failed first at lazy_pipelines.rs line 78. The revised probe only
 reverses a nonempty request. The two source rows remain partial
 pending integrated verification.
+
+## Combined handoff checks
+
+The first combined attempt passed 26 values tests and 25 keys
+tests on each target. The keys audit then reported
+
+```
+AssertionError: review mutation receipts for ../oracle/join.py
+```
+
+I stopped that failed attempt during the storage replay. A diff
+against the pinned join showed two changes, one to accept both
+line conventions and one to collect the nested evidence path.
+Both now live in oracle/aggregate.py. The pinned group and join
+drivers match their original hashes. A new run started from the
+merged sources in a fresh build directory.
+
+The isolated keys rerun passed all 25 tests per target, two
+additional boundary tests per target and the sibling import check.
+All 41 directed faults were caught. The 40 pinned inputs match,
+including both shared drivers. The fresh receipt records 453 refused
+mutations in 460 and the ten files total 2,403 physical lines.
+The combined source, native archive and Wasm binary are byte-for-byte
+identical to those used in the paired measurements.

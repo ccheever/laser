@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import sys
 
-from join import manifest
+from aggregate import manifest
 import subprocess
 from adapter.routes import check, direct
 

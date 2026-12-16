@@ -17,7 +17,7 @@ mode=${1:-check}
 case "$mode" in
     profile|bench)
         python3 oracle/imports.py "$work" "$mode"
-        python3 oracle/join.py "$work" build
+        python3 oracle/aggregate.py "$work" build
         python3 oracle/schedule/check.py "$work" "$mode"
         if [[ "$mode" == bench ]]; then
             python3 oracle/uniform_bench.py "$work"
@@ -34,7 +34,7 @@ if [[ "$mode" == check ]]; then
     python3 oracle/contracts.py "$work"
 fi
 failed=0
-python3 oracle/join.py "$work" "$mode" || failed=1
+python3 oracle/aggregate.py "$work" "$mode" || failed=1
 if [[ "$mode" == check && -d "$work/examples/exact3/game/render-core" ]]; then
     (cd "$work/examples/exact3/game/render-core" && python3 oracle/schedule/check.py "$work" "$mode") || failed=1
 else

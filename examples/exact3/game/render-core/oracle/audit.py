@@ -6,7 +6,7 @@ import hashlib
 import re
 from pathlib import Path
 
-from join import manifest
+from aggregate import manifest
 
 
 def audit_seams(rows, combined, joined):

@@ -539,10 +539,20 @@ stages every group check under the build target. Root evidence
 carries the new archive and reruns. The lead does not publish into
 another writer's directory.
 
-The keys mutation receipt pins oracle/group.py. The shared file
-matches the receipt. Device-specific test assembly and the two
+The keys mutation receipt pins oracle/group.py and oracle/join.py.
+Both match the receipt. Use oracle/aggregate.py for the combined
+manifest. It calls the pinned validator over a disposable copy of
+the ledgers and uses the original production files for the build. Device-specific test assembly and the two
 multiline edits live in oracle/device_group.py. The keys run supplies
 its own checked evidence path. The root reads that fresh file.
 The values numeric formatters are compared byte for byte with
 the latest base snapshot before staging the join. The aggregate
 survivor list includes both handoffs.
+
+The combined entry point is the root check.sh. Use
+`from aggregate import manifest` from a lead script under oracle/
+to validate both line conventions. The pinned join.manifest on
+its own expects every group ledger in inventory units. A group script
+staging just its own ledger can still encounter a physical count in
+the other group. Use the combined entry point for that integration
+until both group scripts can adopt the aggregate manifest.
