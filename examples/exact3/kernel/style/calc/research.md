@@ -414,3 +414,19 @@ with simplify.rs and text.rs this gives 566 lines in three files.
 The remaining 2,059 lines have integrated evidence for their K
 portions. The five partial rows and the exact missing interfaces
 are listed in NOTES.md and the lane BLOCKERS.md.
+
+[observed] The final Update 7 benchmark supersedes the preliminary
+51.007% slowdown measured before the last growth change. Nine rounds
+rotated stock, integrated and a second stock control. Each process
+warmed up for 7,000 calls and timed 140,000 parses, canonical prints
+and drops. All seven outputs and the 1,680,000 checksum agreed.
+Median times were 252.778 ms for stock, 391.756 ms for integrated
+and 260.636 ms for control. The median of the nine paired slowdowns
+was 54.980%. All three median peak RSS values were 20,680,704 bytes.
+Linux wait4 can include the forked driver's high water mark, so this
+measurement cannot establish equality of allocation costs. The
+production SHA-256 values in baseline.json match evidence.json.
+
+[observed] The offline repository check passed 22 of 22 tests,
+issue formatting and 2,371 references in 337 LLP documents with
+zero errors and zero unchecked references.
