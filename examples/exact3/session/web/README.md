@@ -12,7 +12,7 @@ has exclusive use of its storage. Independent sessions share no mutable state.
 | Web::launch_at | sw_launch_at | Check parent and UTF-8 name before looking up the helper. |
 | Web::launch | sw_lookup, sw_start | Resolve the installed pin or checkout helper. Acquire directory before publish, then child and listener. Unwind failed launch in order. |
 | Host::about | sw_about | Borrow session identity, source digest and unsupported verbs. |
-| Host::send | sw_send, sw_transport, sw_locate | Dispatch read, refusal, local build or wire request. Caller takes the answer. |
+| Host::send | sw_send, sw_transport, sw_locate, sw_payload | Dispatch read, refusal, local build or wire request. Caller takes the answer. |
 | Host::send_journaled | sw_capture, sw_journal | Per-call disposition survives later failure. Keep accepted secure input out of plain replay. |
 | InPlaceStyle::edit_holder | sw_holder | Borrow the directory lease holder. |
 | InPlaceStyle::send_style | sw_style | Validate imports and source preimage, retain the checked candidate until settlement. |
@@ -45,7 +45,12 @@ revisions, opened state and replay checkpoint. Rust reads these fields
 when it constructs host objects. The original twelve-word sw_session
 interface converts to the same record and calls the same transition.
 The driver supplies a separate 15-word
-reply buffer, cleared by sw_fields on every parse. An offer ID is spent
+reply buffer, cleared by sw_fields on every parse. sw_payload also
+fills the 112-byte generated SwPayload record and decodes the URL,
+refusal and error into a byte loan the length of the line. K distinguishes
+absent numbers from zero and projects closed, revisions and relaunched
+answers only when their two revision numbers are present. Rust reads
+the generated fields and handles the remaining typed messages. An offer ID is spent
 before claiming a write. Only the matching offer can publish the parked
 revisions. The driver holds the corresponding source, token or replacement
 in a single typed slot. sw_adopt orders the transfers from that slot.
@@ -87,8 +92,12 @@ registry, Python 3, Node, Bun and kmutate on PATH.
 The check verifies vendored sources, runs Lean, builds the Rust harness
 and adapter, compares the native traces and committed vectors, and tests
 K on native O3, ASan/UBSan, Pilot and Wasm. It runs both named faults
-and a fresh sample of 40 mutations per implementation file. The native
-trace must change when any of eleven operations or values is bypassed
+and by default a fresh sample of 40 mutations per implementation file.
+To reproduce the selective Update 7 sweep set SW_PRIOR_SAMPLES to a copy
+of this evidence.json. The runner checks the ten historical sample records,
+the old generated tests and vectors, and each implementation digest before
+reuse. Only the new files use the added replay groups. The native
+trace must change when any of twelve operations or values is bypassed
 or when the returned receipt bytes change. The record probes also
 perturb each key and status independently. Separate negative controls
 call K and then substitute Rust receipts, key rotation or step statuses. See [the audit response](AUDIT-RESPONSE.md).

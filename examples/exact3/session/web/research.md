@@ -453,3 +453,37 @@ The tested implementation and harness bytes match the handoff checkout.
   69 and 69 bytes for each arm, plus the 96-byte K staging array. The
   raw samples in bench.json show substantial variation on this shared
   host. They measure neither browser throughput nor peak resident memory.
+
+## Update 7 baseline and wire ownership
+
+The first merged baseline stopped with `AssertionError: vendor/host/lib.lsrk`.
+The session source adapter's index.rs and install.py were also stale.
+Before editing the implementation I checked out the previous complete
+handoff 9dd00c5d4 in a lane-local scratch clone. With K 3214567e,
+the same joined source went from 1,077 approved and 767 residual to
+1,079 approved and 765 residual. All 392 vectors, 294 trace rows,
+33 tests on each of four execution modes, 76 named faults, two
+equivalence controls and six linked tests passed. Three deliberate
+unit bypasses failed as expected. This baseline retained the ten
+335a4d45 samples under their original compiler pin. I then refreshed
+the host and source adapters, paths.lsrk and the session lead's
+source path and index definitions from the merged tree.
+
+SwPayload keeps all five optional u64 values, three UTF-8 byte spans
+and the unit answer discriminant in a single 112-byte generated record.
+The pull reader validates the line and K decodes strings at their
+original offsets in a second loan. A repeated key replaces even an
+earlier well-typed value. An extra Result key cancels the unit case.
+The driver still constructs a serde_json Value for messages whose other
+fields are needed and uses the host decoder for non-unit answers.
+The million-case differential compares both metadata and the typed
+unit result. Changing the applied revision in the adapter must change
+the trace. The old control-only example in repro/lib.lsrk now has a
+positive counterpart in oracle/payload.lsrk. repro/complex.lsrk shows
+why this still leaves src/lib.rs partial.
+
+The initial sample refused 35/40 payload changes. Two survivors accepted
+unknown unit answers. Added the strings "port" and "other" to exercise
+root-key shadowing and an unknown short variant. Three equivalent changes
+are documented in mutation-survivors.tsv, including the extra EOF pulls
+that cost time without changing an answer.

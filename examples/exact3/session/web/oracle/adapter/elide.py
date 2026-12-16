@@ -11,6 +11,7 @@ def elide(overlay,work,args,run,expected):
     assert code.count(binding)==1
     trace.write_text(code.replace(binding,Path('oracle/adapter/receipt_probe.rs').read_text()))
     changes=[
+        ('trace.rs','typed_answer','payload.applied.value','0u64'),
         ('trace.rs','session_revision','self.session.applied','0u64'),
         ('restore_cases.rs','restored_value','undo::restore(text,name)','None'),
         ('build.rs','changed','k::sw_changed(before.as_bytes(), after.as_bytes(), &mut span).unwrap()','0u32'),
