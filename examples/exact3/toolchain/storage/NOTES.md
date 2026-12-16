@@ -12,9 +12,18 @@ shared/complete/xtc_complete.lsrk to work/xtc_complete.lsrk for storage.
 Use the direct imports in storage/imports.lsrk. No types.lsrk edits
 are required.
 
-The frozen parent audit allows exactly 33 storage bindings. New lease,
-path and marker binding calls run inside the existing K entries. No
-additional Rust entry is needed for the Unix adapter.
+Add xtc_place_chain, xtc_cache_pack and xtc_cache_payload to CONTRACT
+in oracle/adapter/audit.py. These three scalar and slice calls bring
+the Unix storage list from 33 to 36. The storage audit checks every
+one and requires all except xtc_admit_step in the stock corpus.
+
+For admission please publish XtcManifest from types.lsrk with count,
+version, component and target IDs and the commit span. The decoder
+needs to return validated file rows with UTF-8 key ends, SHA-256 pins,
+u64 sizes and executable bits. The lifetime must cover the last
+xtc_admit_step request. Keep the existing shared owner for XtcFile.
+The current xtc_archive_manifest takes already decoded arrays.
+Transport should accept the selected file span for a release read.
 
 The isolated storage check runs shared/places/check.sh --mutate to
 execute the complete probe without writing shared files. Before the
