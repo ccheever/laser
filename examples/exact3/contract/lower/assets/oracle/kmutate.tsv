@@ -107,9 +107,9 @@ asset_document.lsrk	18	1	and	or	refused	8	if field!=3 and field!=4 and field!=14
 asset_document.lsrk	18	1	field!=3 and field!=4 and field!=14	true	refused	7	if field!=3 and field!=4 and field!=14: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
 asset_document.lsrk	61	1	==	!=	refused	9	if parent==CL_NONE: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
 asset_document.lsrk	67	1	n>=sites.len/2 or n>=attrs.len/3	true	refused	9	if n>=sites.len/2 or n>=attrs.len/3: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
-image_page.lsrk	16	1	i<uses.len	false	refused	7	while i<uses.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
-image_page.lsrk	29	1	count!=0 or n>=expr.len	false	refused	7	if count!=0 or n>=expr.len: return CL_ASSETS_ABSENT	3214567e49a7c269f30b969994aa3e2fde1541a2
-image_page.lsrk	29	1	!=	==	refused	5	if count!=0 or n>=expr.len: return CL_ASSETS_ABSENT	3214567e49a7c269f30b969994aa3e2fde1541a2
-image_page.lsrk	39	1	e.tag==14 or e.tag==15 or e.tag==22	false	refused	7	if e.tag==14 or e.tag==15 or e.tag==22:	3214567e49a7c269f30b969994aa3e2fde1541a2
-image_page.lsrk	42	1	==	!=	refused	6	if e.tag==14: op=1	3214567e49a7c269f30b969994aa3e2fde1541a2
-image_page.lsrk	44	1	e.tag==22	false	refused	5	if e.tag==22: op=4	3214567e49a7c269f30b969994aa3e2fde1541a2
+image_page.lsrk	16	1	i<uses.len	false	refused	3	while i<uses.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+image_page.lsrk	29	1	count!=0 or n>=expr.len	false	refused	4	if count!=0 or n>=expr.len: return CL_ASSETS_ABSENT	3214567e49a7c269f30b969994aa3e2fde1541a2
+image_page.lsrk	29	1	!=	==	refused	4	if count!=0 or n>=expr.len: return CL_ASSETS_ABSENT	3214567e49a7c269f30b969994aa3e2fde1541a2
+image_page.lsrk	39	1	e.tag==14 or e.tag==15 or e.tag==22	false	refused	3	if e.tag==14 or e.tag==15 or e.tag==22:	3214567e49a7c269f30b969994aa3e2fde1541a2
+image_page.lsrk	42	1	==	!=	refused	3	if e.tag==14: op=1	3214567e49a7c269f30b969994aa3e2fde1541a2
+image_page.lsrk	44	1	e.tag==22	false	refused	4	if e.tag==22: op=4	3214567e49a7c269f30b969994aa3e2fde1541a2

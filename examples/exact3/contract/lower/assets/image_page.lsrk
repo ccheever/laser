@@ -49,4 +49,3 @@ pub fn cl_assets_image_page(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u
     expr[n]=op
     n+=1
   return cl_assets_span(a: count,b: n)
-
