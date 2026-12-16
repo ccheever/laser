@@ -47,3 +47,11 @@ def install(src,work):
     let v=loan.write(13,0);
     (!v.is_null()).then_some(v)''')
     path.write_text(s)
+    s=body(s,'fn branch_of(','''crate::fv::branch_loan(t,axes).write(15,tuple as u64).as_u64().map(|i|i as usize)''')
+    s=body(s,'fn bases_of(','''let names=crate::fv::base_reads(folding,name,None).write(16,0);
+    names.as_array().unwrap().iter().map(|n|n.as_str().unwrap().to_owned()).collect()''')
+    s=body(s,'fn bases_by_tuple(','''(0..folding.tuples).map(|i|{
+        let names=crate::fv::base_reads(folding,name,Some(i)).write(16,0);
+        json!({"light":names,"dark":names,"modes":modes_of(&folding.design.axes,i)})
+    }).collect()''')
+    path.write_text(s)

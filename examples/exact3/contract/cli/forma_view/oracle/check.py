@@ -88,7 +88,8 @@ def compile_oracle():
     header+=f'#[path="{src}/forma_explain.rs"] mod explain;\n'
     base=(src/'forma_base.rs').read_text()
     header+=base[base.index('use exact_kernel_style'):base.index('use serde_json')]+ 'use serde_json::Value;\n'
-    for name in ['row','columns_of','value','source']:
+    header+='use answers::modes_of;\n'
+    for name in ['row','columns_of','value','source','branch_of','bases_of','bases_by_tuple']:
         start=base.index('fn '+name+'(')
         header+=base[start:base.index('\n}',start)+2]+'\n'
     (work/'main.rs').write_text(header+P('oracle/main.rs').read_text())

@@ -44,3 +44,10 @@ failed for radius.sm. The provider returns the terminal radius as
 zero px, while a row prints 0. Looking at the terminal column itself
 restored the Rust spelling. Rust still supplies the metric, guideline
 and measurement metadata, which the style lookup does not expose.
+
+The token graph has a union walk and tuple-specific walks. K keeps
+the stack, visited keys and output IDs in three arenas and publishes
+unique bases in traversal order. Rust lends the fold and selects the
+trace row of each token for a requested tuple. The walk uses names
+to join those rows. This costs linear lookups per edge. A separate
+K selector handles the first matching line of maximum specificity.

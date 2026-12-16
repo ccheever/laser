@@ -156,3 +156,29 @@ pub(crate) fn base_loan(name:&str,file:&str,design:&exact_forma::Design)->Loan{
     }
     loan
 }
+pub(crate) fn branch_loan(t:&exact_forma::Token,axes:&[Axis])->Loan{
+    let mut loan=Loan::default();
+    loan.num(axes.len().try_into().unwrap());
+    loan.axes(axes);
+    loan.whens(t);
+    loan
+}
+pub(crate) fn base_reads(f:&exact_forma::Folding,name:&str,tuple:Option<usize>)->Loan{
+    let mut loan=Loan::default();
+    loan.text(name);
+    for t in &f.tokens{
+        loan.text(&t.name);
+        if let Some(index)=tuple{
+            let by=&t.by_tuple;
+            if let Some((edges,bases))=by.at.get(index).and_then(|&i|by.reads.get(i as usize)){
+                loan.num(bases.len().try_into().unwrap());loan.num(edges.len().try_into().unwrap());
+                for b in bases{loan.text(b)}
+                for &id in edges{loan.text(&f.tokens[id as usize].name)}
+            }else{loan.num(0);loan.num(0)}
+        }else{
+            loan.num(t.bases.len().try_into().unwrap());loan.num(t.names.len().try_into().unwrap());
+            for b in t.bases.iter().chain(&t.names){loan.text(b)}
+        }
+    }
+    loan
+}

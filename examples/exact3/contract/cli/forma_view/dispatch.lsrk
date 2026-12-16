@@ -15,4 +15,6 @@ pub fn cli_fv_write(op: u32, arg: u64, s: Slice[u8], edit dst: Slice[u8]) -> i64
 	if op==12: return cli_fv_draws(s:,edit dst:)
 	if op==13: return cli_fv_columns_of(s:,edit dst:)
 	if op==14: return cli_fv_row(s:,edit dst:)
+	if op==15: return cli_fv_branch_of(s:,tuple: arg,edit dst:)
+	if op==16: return cli_fv_bases(s:,edit dst:)
 	return -2

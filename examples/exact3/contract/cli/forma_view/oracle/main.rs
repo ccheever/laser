@@ -44,6 +44,7 @@ fn main(){
             package_vectors();
             explain_vectors();
             base_vectors();
+            reach_vectors();
             for s in &names {
                 println!("{}",json!(["temp",s,answers::temp_name(s)]));
             }
@@ -168,7 +169,27 @@ fn base_vectors(){
     let fixture=include_str!(concat!(env!("RUST_TREE"),"/contract/cli/tests/it/forma_base_expression.rs"));
     for text in scale::names().chain(["", "16px","unknown","xspace.md","calc(space.md * -0)","calc(space.md + 2px)","calc(2 * space.md)","calc(space.md / 0)","clamp(1px, space.md, 10px)","calc(space.md / 3)","max(radius.sm, 2px)"]).chain(fixture.split('"').filter(|s|s.starts_with("calc(")&&s.ends_with(')'))){
         let mut loan=Loan::default();loan.text(text);
-        eprintln!("column comparison {text}");
+
         vector(13,0,loan,json!(columns_of(text)));
+    }
+}
+
+fn reach_vectors(){
+    let fixture=include_str!(concat!(env!("RUST_TREE"),"/contract/cli/tests/it/forma_base_expression.rs"));
+    let design=fixture.split('"').find(|s|s.contains("pad.h: length")).unwrap().replace("\\n","\n");
+    let named="forma x\n\naxes\n  size = a | b\n  type = x | y\n\ntheme\n  space.md = 3px\n  gap = space.md\n    when size=b: space.lg\n    when size=b type=y: space.sm\n  pad = calc(gap + space.md)\n";
+    for d in [design.as_str(),named]{
+        let f=exact_forma::traced(||exact_forma::check(d,&contract_lower::forma_vocab())).unwrap();
+        for token in &f.design.tokens{
+            for tuple in 0..f.tuples{
+                vector(15,tuple as u64,fv::branch_loan(token,&f.design.axes),json!(branch_of(token,&f.design.axes,tuple)));
+            }
+        }
+        for name in ["missing","pad.h","pad","gap","pad.b"]{
+            vector(16,0,fv::base_reads(&f,name,None),json!(bases_of(&f,name)));
+            for (i,entry) in bases_by_tuple(&f,name).iter().enumerate(){
+                vector(16,0,fv::base_reads(&f,name,Some(i)),entry["light"].clone());
+            }
+        }
     }
 }
