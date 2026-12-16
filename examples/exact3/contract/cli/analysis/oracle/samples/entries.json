@@ -1,0 +1,29 @@
+{
+  "inputs": {
+    "entries_test.lsrk": "8231680cef4deeae35bf723a3aee45e564547bc630372fc920bdefa41e28f03a",
+    "entries.lsrk": "f81eafb155aa73d1eedf308135f761aa16f5cdf96d7e0b86b3f9ffa7a7bda03a",
+    "cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+    "entries/fixtures.tsv": "a9a832aee1b70be8815609ad7b5a961b954a37ad5a7fb8b6388552c3e65cbabd",
+    "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c"
+  },
+  "table": "8da6b1fddad8d7b40b7018dede8e16e0b40a7d231c123e5ca99a2f7de75bd1c2",
+  "fast": true,
+  "step": {
+    "name": "audit_entries",
+    "cwd": "$WORK/sample-entries",
+    "command": "kmutate entries.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/entries-new.tsv --fast 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build entries_test.lsrk --release --target=wasm32 --wasm-export laser_test_cli_entry_table --wasm-export laser_test_cli_entry_invalid --wasm-export laser_test_cli_entries_rust_0 --wasm-export laser_test_cli_entries_rust_1 --wasm-export laser_test_cli_entries_rust_2 --wasm-export laser_test_cli_entries_rust_3 --wasm-export laser_test_cli_entries_rust_4 -o test.wasm && node wasm.js test.wasm test_cli_entry_table test_cli_entry_invalid test_cli_entries_rust_0 test_cli_entries_rust_1 test_cli_entries_rust_2 test_cli_entries_rust_3 test_cli_entries_rust_4' --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test entries_test.lsrk'",
+    "exit": 0,
+    "possible": 166,
+    "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "seeded": 40,
+    "refused": 40,
+    "survivors": [],
+    "timeouts": []
+  }
+}

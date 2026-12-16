@@ -5,6 +5,9 @@ mod k {
 }
 use core::ptr;
 use k::*;
+fn clock_time(now: f64, clock: f64, runtime: bool) -> f64 {
+    apple_gesture_clock(now, clock, cfg!(target_arch = "aarch64"), runtime).unwrap()
+}
 const PROPS: [Property; 5] = [
     Property::Translate,
     Property::Scale,
@@ -26,7 +29,8 @@ pub struct AppleGestureSession {
     header: [u64; 5],
     request: [u64; 6],
     pending_commits: MotionStore,
-    last_events: Vec<GestureProgramEvent>,
+    // Provider loan required by the public Rust slice until the next publication.
+    provider: Vec<GestureProgramEvent>,
 }
 impl Drop for AppleGestureSession {
     fn drop(&mut self) {
@@ -54,20 +58,13 @@ impl AppleGestureSession {
             header,
             request: [1, 1, 0, 0, 0, 0],
             pending_commits: MotionStore(std::cell::RefCell::new(store)),
-            last_events: vec![],
+            provider: Vec::new(),
         }
     }
     fn publish(&mut self, events: Vec<GestureProgramEvent>, detach: Option<u64>) -> u32 {
-        use GestureProgramEvent::*;
-        let (tags, nodes): (Vec<u32>, Vec<u64>) = events
-            .iter()
-            .map(|e| match e {
-                Lifecycle { kind, node, .. } => (*kind as u32, *node),
-                Present { node, .. } => (4, *node),
-                Haptic(c) => (5, c.node),
-                Commit(c) => (6, c.node),
-            })
-            .unzip();
+        let owner = self.pending_commits.0.get_mut();
+        owner.begin_events(0).unwrap();
+        let (tags, nodes): (Vec<_>, Vec<_>) = events.iter().map(|e| stage_event(owner, e)).unzip();
         let (purge, node) = (detach.is_some(), detach.unwrap_or_default());
         let (mut cue_rows, old, mut commit_rows) = self.project_rows();
         let space = |rows: &[u64], kind| {
@@ -78,61 +75,34 @@ impl AppleGestureSession {
         cue_rows.resize(a.len().max(cue_rows.len()), 0);
         commit_rows.resize(b.len().max(commit_rows.len()), 0);
         let mut grant = self.header;
-        let state = apple_gesture_record(
-            &mut grant,
-            &mut cue_rows,
-            &mut commit_rows,
-            &mut a,
-            &mut b,
-            &tags,
-            &nodes,
-            purge,
-            node,
-        )
-        .unwrap();
-        assert!(state >= 0);
-        let incoming: Vec<_> = events
-            .iter()
-            .map(|e| match e {
-                Haptic(c) => c.kind as u64,
-                _ => u64::MAX,
-            })
-            .collect();
         let mut kinds = vec![0; a.len()];
-        assert!(apple_gesture_cues(&a, &old, &incoming, &mut kinds).unwrap());
-        let keep = self
-            .pending_commits
-            .0
-            .get_mut()
-            .transfer(0, &commit_rows, &b)
+        let owner = self.pending_commits.0.get_mut();
+        let state = owner
+            .plan_batch(
+                0,
+                &tags,
+                &nodes,
+                purge,
+                node,
+                &mut grant,
+                &mut cue_rows,
+                &mut commit_rows,
+                &mut a,
+                &mut b,
+                &old,
+                &mut vec![0; tags.len()],
+                &mut kinds,
+            )
             .unwrap();
-        assert!(keep >= 0);
-        for &op in &b[keep as usize..] {
-            let Commit(c) = &events[op as u32 as usize] else {
-                unreachable!()
-            };
-            let row = CommitStorage::from_motion(c, c.node);
-            assert!(self
-                .pending_commits
-                .0
-                .get_mut()
-                .append_commit(0, c.node, u32::MAX, &row.words, &row.pool)
-                .unwrap());
-        }
-        assert!(self
-            .pending_commits
-            .0
-            .get_mut()
+        assert!(state >= 0);
+        assert!(owner.transfer(0, &commit_rows, &b).unwrap() >= 0);
+        assert!(owner.append_batch(0, &b, u32::MAX).unwrap());
+        assert!(owner
             .save_cues(0, &cue_rows, &kinds, grant[3] as u32)
             .unwrap());
-        assert!(self
-            .pending_commits
-            .0
-            .get_mut()
-            .publish_loans(0, &tags, &nodes, purge, node)
-            .unwrap());
+        assert!(owner.publish_loans(0, &tags, &nodes, purge, node).unwrap());
         self.header = grant;
-        self.last_events = events;
+        self.provider = events;
         state as u32
     }
     fn record_events(&mut self, e: Vec<GestureProgramEvent>) -> u32 {
@@ -140,8 +110,18 @@ impl AppleGestureSession {
     }
     pub fn last_events(&self) -> &[GestureProgramEvent] {
         let count = apple_gesture_last_events(&self.header).unwrap();
-        let end = self.pending_commits.end(count);
-        &self.last_events[..end]
+        let end = if count == 0 {
+            0
+        } else {
+            let id = self
+                .pending_commits
+                .0
+                .borrow_mut()
+                .loan_id(0, count - 1)
+                .unwrap();
+            usize::try_from(id).unwrap().checked_add(1).unwrap()
+        };
+        &self.provider[..end]
     }
     fn cues(&mut self, cap: u32) -> Vec<HapticCue> {
         let (mut cue_rows, mut retained, _) = self.project_rows();
@@ -230,7 +210,7 @@ impl AppleGestureSession {
                 1 => {
                     ok = self
                         .engine
-                        .advance(apple_gesture_observe(time_s, self.engine.now()).unwrap())
+                        .advance(clock_time(time_s, self.engine.now(), false))
                         .is_ok()
                 }
                 2 => {
@@ -326,7 +306,7 @@ impl AppleGestureSession {
                 306 => {
                     let _ = self
                         .engine
-                        .advance(apple_gesture_observe(t, self.engine.now()).unwrap());
+                        .advance(clock_time(t, self.engine.now(), false));
                 }
                 307 => {
                     let _ = self.engine.frame();
@@ -401,7 +381,7 @@ impl AppleGestureSession {
         let res = match op {
             301 => r.step_down(sample.unwrap(), hits, e),
             302 => r.step(sample.unwrap(), e),
-            303 => r.advance(t, e),
+            303 => r.advance(clock_time(t, e.now(), true), e),
             304 => Ok(r.unregister(ProgramId(node as u32), e)),
             305 => Ok(r.detach_node(node, e)),
             321 => Ok(r.reorder_mut().reject_hold(t, e)),

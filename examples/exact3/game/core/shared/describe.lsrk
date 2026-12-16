@@ -1,0 +1,157 @@
+from "describe_ops.lsrk" import GcAuthoringDescription, gc_authoring_description_unchecked, gc_authoring_description_export, gc_content_node_index
+
+// The build owns all seven word banks and the byte pool until the exported bytes have
+// been consumed. Counts denote committed rows, never spare words.
+pub record GcBuildDescription:
+	header: GcAuthoringDescription
+	lists: u32
+	columns: u32
+	tools: u32
+	nodes: u32
+	members: u32
+	assets: u32
+	commands: bool
+	finalized: bool
+
+pub record GcBuildMember:
+	tag: u32
+	name: u64
+	node: u32
+	defaulted: bool
+	bytes: u64
+	unit: u64
+
+pub record GcBuildNode:
+	tag: u32
+	id: u64
+	item: u32
+	size: u64
+	names: u64
+	form: u32
+	members: u64
+	extent: bool
+	low: u64
+	high: u64
+	stepped: bool
+	step: u64
+	group: u64
+	kind: u64
+
+pub record GcBuildAsset:
+	name: u64
+	kind: u8
+	code: bool
+	path: u64
+	facts: u64
+	file: u64
+	line: u32
+
+pub fn gc_build_description(hz: u32, chance: u64) -> GcBuildDescription:
+	let header=GcAuthoringDescription(format: 2, hz:, chance:)
+	return GcBuildDescription(header:, lists: 0, columns: 0, tools: 0, nodes: 0, members: 0, assets: 0, commands: false, finalized: false)
+
+pub fn gc_build_list(edit d: GcBuildDescription, edit lists: Slice[u64], id, path: u64) -> bool:
+	if d.finalized or d.lists>=lists.len/2: return false
+	let at=d.lists*2
+	lists[at]=id
+	lists[at+1]=path
+	d.lists+=1
+	return true
+
+pub fn gc_build_column(edit d: GcBuildDescription, edit columns: Slice[u64], id: u64, list: u32, name, short: u64, sort: u32, node: u64) -> bool:
+	if d.finalized or d.columns>=columns.len/6 or list>=d.lists or sort>6: return false
+	if node!=18446744073709551615 and node>=as_u64(d.nodes): return false
+	let at=d.columns*6
+	columns[at]=id
+	columns[at+1]=as_u64(list)
+	columns[at+2]=name
+	columns[at+3]=short
+	columns[at+4]=as_u64(sort)
+	columns[at+5]=node
+	d.columns+=1
+	return true
+
+pub fn gc_build_tool(edit d: GcBuildDescription, edit tools: Slice[u64], role, node: u32, path: u64) -> bool:
+	if d.finalized or d.tools>=tools.len/3 or node>=d.nodes or role>6: return false
+	if role==6:
+		if d.commands: return false
+		d.commands=true
+	let at=d.tools*3
+	tools[at]=as_u64(role)
+	tools[at+1]=as_u64(node)
+	tools[at+2]=path
+	d.tools+=1
+	return true
+
+pub fn gc_build_member(edit d: GcBuildDescription, edit members: Slice[u64], m: GcBuildMember) -> bool:
+	if d.finalized or d.members>=members.len/6 or m.node>=d.nodes: return false
+	let at=d.members*6
+	members[at]=as_u64(m.tag)
+	members[at+1]=m.name
+	members[at+2]=as_u64(m.node)
+	members[at+3]=as_u64(m.defaulted)
+	members[at+4]=m.bytes
+	members[at+5]=m.unit
+	d.members+=1
+	return true
+
+pub fn gc_build_node(tag, item: u32) -> GcBuildNode:
+	return GcBuildNode(tag:, id: 0, item:, size: 18446744073709551615, names: 0, form: 0, members: 0, extent: false, low: 0, high: 0, stepped: false, step: 0, group: 0, kind: 0)
+
+// Node children precede parents. The uncommitted last slot is
+// scratch for Content's exact structural comparator. A refusal or
+// a duplicate leaves every prior index stable.
+pub fn gc_build_intern(edit d: GcBuildDescription, edit nodes: Slice[u64], members, names: Slice[u64], text: Slice[u8], edit ends: Slice[u32], edit scratch: Slice[u8], n: GcBuildNode) -> u32:
+	let bad: u32=4294967295
+	if d.finalized or d.nodes>=nodes.len/9 or d.members>members.len/6 or n.tag>7: return bad
+	if n.tag==0 and n.item>10: return bad
+	if ((n.tag>=2 and n.tag<=4) or n.tag==7) and n.item>=d.nodes: return bad
+	if n.tag==5 and n.form>2: return bad
+	let at=d.nodes*9
+	for i in 0..<9:
+		nodes[at+i]=0
+	nodes[at]=as_u64(n.tag)
+	nodes[at+1]=as_u64(n.item)
+	if n.tag==1: nodes[at+1]=n.size
+	if n.tag==2 or n.tag==3: nodes[at+2]=n.size
+	if n.tag==5 or n.tag==6:
+		nodes[at+1]=n.id
+		nodes[at+2]=n.names
+		nodes[at+3]=as_u64(n.form)
+		nodes[at+4]=n.members
+	if n.tag==7:
+		nodes[at+2]=as_u64(n.extent)
+		nodes[at+3]=n.low
+		nodes[at+4]=n.high
+		nodes[at+5]=as_u64(n.stepped)
+		nodes[at+6]=n.step
+		nodes[at+7]=n.group
+		nodes[at+8]=n.kind
+	let found=gc_content_node_index(nodes: nodes.take(at+9), names:, members: members.take(d.members*6), text:, edit ends:, edit dst: scratch)
+	if found==d.nodes: d.nodes+=1
+	return found
+
+pub fn gc_build_declare(edit d: GcBuildDescription, edit assets: Slice[u64], asset: GcBuildAsset) -> bool:
+	if d.finalized or d.assets>=assets.len/7: return false
+	let at=d.assets*7
+	assets[at]=asset.name
+	assets[at+1]=as_u64(asset.kind)
+	assets[at+2]=as_u64(asset.code)
+	assets[at+3]=asset.path
+	assets[at+4]=asset.facts
+	assets[at+5]=asset.file
+	assets[at+6]=as_u64(asset.line)
+	d.assets+=1
+	return true
+
+// Export the authoring schema with names and trailing digest.
+// Paths and facts are spans in the build's immutable UTF-8 loan.
+// Raw defaults can contain arbitrary bytes in the same loan.
+pub fn gc_build_export(edit d: GcBuildDescription, lists, columns, tools, nodes, members, names, assets: Slice[u64], text: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if d.lists>lists.len/2 or d.columns>columns.len/6 or d.tools>tools.len/3: return 0
+	if d.nodes>nodes.len/9 or d.members>members.len/6 or d.assets>assets.len/7: return 0
+	let n=gc_authoring_description_unchecked(header: d.header, lists: lists.take(d.lists*2), columns: columns.take(d.columns*6), tools: tools.take(d.tools*3), nodes: nodes.take(d.nodes*9), members: members.take(d.members*6), names:, assets: assets.take(d.assets*7), text:, keep_names: true, edit dst: scratch)
+	if n==0: return 0
+	let count=gc_authoring_description_export(encoded: scratch.take(n), edit dst:)
+	if count!=0: d.finalized=true
+	return count

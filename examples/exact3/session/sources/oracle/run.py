@@ -1,10 +1,11 @@
 """Rebuild stock vectors in an offline disposable workspace and replay K."""
-from concurrent.futures import ThreadPoolExecutor
+import csv
 import hashlib
 import json
 import os
 from pathlib import Path
 import platform
+import re
 import shlex
 import shutil
 import subprocess
@@ -18,8 +19,14 @@ from stage import stage
 laser=os.environ["LASER"]
 target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 mode=sys.argv[1] if len(sys.argv)>1 else "all"
+if mode not in ("all","bench","compare","integrate","k-only","replay","sweep","portable"):
+    sys.exit("use ./check.sh [bench|compare|integrate|k-only|replay|sweep|portable]")
 vectors=Path("oracle/vectors.jsonl")
-report=dict(host=platform.platform(),compiler_pin=os.environ["K_PIN"],rust_pin=os.environ["EXACT3_PIN"],
+version=subprocess.check_output([laser,"--version"],text=True).strip()
+pin=re.search(r"git=([a-f0-9]+)",version)[1]
+assert pin==os.environ.get("K_PIN",pin)
+target.mkdir(parents=True,exist_ok=True)
+report=dict(host=platform.platform(),compiler_pin=pin,laser=version,rust_pin=os.environ["EXACT3_PIN"],
             rustc=subprocess.check_output(["rustc","--version"],text=True).strip())
 phase="rung1"
 
@@ -58,6 +65,10 @@ def reference():
 
 def main():
     global phase
+    if mode=="sweep":
+        from units import sweep
+        sweep()
+        return
     source=stage(dest,mode,report)
     impl=dest/"sources.lsrk"
     impl.write_text(source)
@@ -70,7 +81,14 @@ def main():
         run(laser,"build",impl,"--lean","--release","--emit-abi",dest,"--static-lib",dest/"libsources.a")
         run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",dest/"sources.wasm")
     phase="rung2"
-    if mode in ("all","bench"):
+    if mode=="integrate":
+        from integration import integration
+        phase="rung3"
+        integration(run,target,dest,report.setdefault(phase,{}))
+        (target/"integration.json").write_text(json.dumps(report,indent=2)+"\n")
+        assert report[phase]["matched"]
+        return
+    if mode in ("all","bench","compare","portable"):
         tree=reference()
     if mode=="bench":
         phase="bench"
@@ -82,11 +100,13 @@ def main():
         report[phase].update(result)
         Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
         return
-    if mode=="all":
+    if mode in ("all","compare","portable"):
         from paths import sample
         report.setdefault(phase,{})["path_operations"]=sample(dest,run)
-        from differential import compare
+        from differential import compare, overflow
+        report[phase]["range_overflow"]=overflow(run,tree,dest)
         report.setdefault(phase,{}).update(compare(run,tree,target,dest))
+    if mode=="compare": return
     tests=replay()
     suite=dest/"replay.lsrk"
     suite.write_text(source+"\n"+tests)
@@ -103,26 +123,37 @@ def main():
                          sha256=hashlib.sha256(vectors.read_bytes()).hexdigest())
     if mode=="k-only":
         return
-    rejected=[]
-    mutants=[]
-    for i,seed in enumerate(Path("oracle/seeds.tsv").read_text().splitlines()):
-        old,new=seed.split("\t")
-        assert old in source,old
-        path=dest/f"mutant_{i}.lsrk"
-        path.write_text(source.replace(old,new,1)+"\n"+tests)
-        mutants.append((path,seed))
-    def reject(item):
-        path,seed=item
-        return run(laser,"test",path,"--json",reject=True),seed
-    # Cargo and the baseline replay have finished. Keep the report in
-    # seed order even if the second isolated test finishes first.
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        for i,(command,seed) in enumerate(pool.map(reject,mutants)):
-            report[phase]["commands"].append(command)
-            rejected.append(seed)
-            print("refused",i+1,seed.split("\t")[0],flush=True)
-    report[phase]["rejected"]=rejected
+    from units import digest, evidence
+    report[phase]["unit_sweeps"]=evidence()
+    rows=list(csv.DictReader(Path("oracle/sweep.tsv").read_text().splitlines(),delimiter="\t"))
+    survivors=[r for r in rows if r["result"]!="refused"]
+    assert [(r["file"],r["line"],r["was"],r["became"],r["result"]) for r in survivors]==[
+        ("sources/query.lsrk","24","false","true","SURVIVED")]
+    report[phase]["sweep"]=dict(command="./check.sh sweep",snapshot="oracle/sweep.json",
+                               seeded=len(rows),refused=len(rows)-len(survivors),survivors=survivors)
+    # The unchanged base implementation and frozen vectors were swept
+    # before extending sources.order. units.evidence verifies their closure.
+    record=Path("oracle/manual.json")
+    saved=json.loads(record.read_text())
+    assert saved["compiler"]==version
+    assert all(digest(f)==value for f,value in saved["inputs"].items())
+    assert saved["rejected"]==Path("oracle/seeds.tsv").read_text().splitlines()
+    assert len(saved["witnesses"])==len(saved["rejected"])
+    assert all(w.removeprefix("laser_")+"(" in tests for w in saved["witnesses"])
+    report[phase].update(rejected=saved["rejected"],witnesses=saved["witnesses"],
+                         recorded_seeds=dict(file=str(record),sha256=digest(record),commit=saved["revision"]))
+    print("Verified recorded mutation inputs and results",report[phase]["unit_sweeps"],flush=True)
+    if mode in ("portable","all"):
+        (target/"portable.json").write_text(json.dumps(report,indent=2)+"\n")
+    if mode=="portable":
+        return
+    if mode=="all":
+        from integration import integration
+        phase="rung3"
+        integration(run,target,dest,report.setdefault(phase,{}))
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    if mode=="all":
+        assert report["rung3"]["matched"],"stock and linked packages differ"
 
 
 with tempfile.TemporaryDirectory(prefix="src_",dir=target) as scratch:

@@ -1,0 +1,25 @@
+from "cli_transfers.lsrk" import XcliFormatCompletion
+from "text.lsrk" import base_validate
+
+// Resume only a pending format operation. The provider span is a loan of
+// line, col, end_col, source_id in declaration order. A missing path is
+// distinct from the empty path. Never change the state on refusal.
+@export_abi
+pub fn xcli_format_completion(row: XcliFormatCompletion, b: Slice[u8], edit info: Slice[u32]) -> bool:
+	facets fuel
+	if info.len<9 or info[0]!=1: return false
+	if row.formatted!=0:
+		if row.diagnostic!=0 or row.source!=0 or row.span!=0: return false
+		if not xcli_loan_text(b:,at: row.formatted): return false
+		info[0]=2
+		for i in 5..<9: info[i]=0
+		return true
+	if row.diagnostic!=1 or not xcli_loan_has(b:,at: row.span,n: 16): return false
+	if row.source!=0 and not xcli_loan_text(b:,at: row.source): return false
+	info[0]=3
+	info[5]=0
+	if row.source!=0: info[5]=1
+	info[6]=b.read_u32_le(row.span)
+	info[7]=b.read_u32_le(row.span+4)
+	info[8]=b.read_u32_le(row.span+8)
+	return true

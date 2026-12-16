@@ -311,3 +311,84 @@ of 90. Sixty results were retained from unchanged files.
 The unfiltered historical failures above are separate from this run.
 The combined lead check still fails at duplicate policy rows. The
 scratch-only import correction and record results are in NOTES.md.
+
+## Independent audit on 3214567e
+
+The Linux audit checkpoint ran 360 replays on the three test arms
+and Wasm, 126 indexed batches, both production targets, 12 million
+comparisons and both sets of eleven controls. Stock and adapter
+passed all 34 selected cases, capture passed 38. The synthetic gate
+exercise refused six inconsistent results. A separate transition
+fragment test added during that run passed focused Wasm and the
+second transition sweep. The next group run includes that test on
+all arms. See AUDIT-RESPONSE.md for the findings and outstanding
+macOS rerun.
+
+## Paged lookup and read error loans
+
+A frozen owner path has at least one fewer byte than the retained pool
+because every row has a nonempty owner. The first page need not fit the
+longest prefix. A separate head loan, bounded by the pool, supplies every
+candidate and its boundary byte. A successful lookup needs no later
+pages. On a miss K streams the diagnostic and the host collects the bytes
+for the Rust String. Coverage no longer copies the entire iterator into
+a Vec of packed spans. The cost is one K call per short path. The earlier
+benchmark measures lookup alone.
+
+The read cursor already stops at the first unreadable target, so the
+adapter can retain a single returned String. The address never crosses
+the ABI. K publishes its ID for the failed original file. The unchanged
+packed-error interface remains available for vector replay.
+
+The reduced release run compared 2000 cases in each of seven families,
+27 paging cases and a successful 4294967312-byte lookup and coverage.
+The same Rust process reported 5888 KiB maximum resident memory under
+GNU time on Linux x86-64. The large path has a valid prefix and a
+demand-zero tail. It exercises input narrowing, with no huge diagnostic
+allocation. The test does not measure storage for a randomly populated
+4 GiB path. The largest separate read error held 262146 bytes.
+
+The initial isolated wide sweep failed to link lo_policy_view because
+the focused join excludes unrelated extensions. The new entry calls
+the common lo_policy_row scan and projects just the three fields.
+A mutation treating the minimal two-word empty owner table as invalid
+survived. The new empty-table test checks the complete diagnostic. The
+repeat refused all ten seeds.
+
+The current lead script first stops on duplicate inventory rows.
+In a disposable copy I invoked joined.combined with launch set to
+False, leaving the join logic unchanged. All 19 policy fragments
+matched the staged hashes. The six-group graph passed both production
+builds with 6596 Lean approvals and 6240 residual checks each. The
+89-record, 503-field probe passed native O3, sanitizers, Pilot and
+Node. The Wasm checks covered 978 scheduler and 4897 unit observations,
+286 process cases and 17 process text cases. The earlier BaseJsonStep
+workaround is no longer needed. This run isolates the graph and does
+not certify each group's check.
+
+## Clean Linux check after paging
+
+The staged checkout used the Exact3 pin via EXACT3_BASE and rebuilt
+its selected workspace from scratch. Cargo and Laser caches were warm.
+Stock and adapter each passed 34 cases, capture passed 38, and all
+142 distinct calls were recaptured. The adapter traced 934 calls.
+The independent test and the original cases each refused all eleven
+disabled entries. The binding probes refused thirteen post-call
+substitutions. A synthetic trace with both audited gate cases absent
+still found eleven original witnesses.
+
+Both production targets gave 2156 Lean approvals and 1796 residual
+checks. All 363 replays passed the three arms and Wasm. All 126 indexed
+batches agreed on 16067 names. Five million generated and seven million
+paired comparisons passed, along with 1112064 path scalars, 287 boundary
+documents, 35 reviewer vectors and the window cases above. The seed 41
+samples retained 90 refusals and added ten for wide.lsrk. Seed 73
+reported 37 refusals, one timeout and two explained equivalents.
+
+The checked driver now lives unchanged in oracle/run.sh behind a
+temporary-cache launcher. With neither cache variable nor Rust tree
+set, both release builds and all 363 Wasm tests passed from another
+clean staged copy. The review and wide manifests check the original
+driver bytes and separately verify the launcher. Five tampered inputs
+were refused in a disposable copy using the host-independent manifest
+branch. A real macOS rerun remains outstanding.

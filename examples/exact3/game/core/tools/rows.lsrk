@@ -1,0 +1,139 @@
+// A span cursor avoids expanding a run of empty components. Runs
+// can be split differently on the two sides of the comparison.
+record GcToolsRuns:
+	code: u32
+	why: u32
+	at: u32
+	next: u32
+	head: u32
+	pos: u32
+	first: u32
+	end: u32
+
+fn gc_tools_runs(data: Slice[u8], allocator: bool) -> GcToolsRuns:
+	var r=gd_reader()
+	let n=gd_length(edit r:, src: data, count: true)
+	var runs=GcToolsRuns(code: r.code, why: r.why, at: r.at, next: 4, head: 0, pos: 0, first: 0, end: 0)
+	if r.code!=0: return runs
+	if n>(data.len-4)/8:
+		runs.code=1
+		runs.at=data.len
+		return runs
+	runs.head=4+8*n
+	runs.pos=runs.head
+	if allocator:
+		for i in 0..<n:
+			let len=data.read_u32_le(8+i*8)
+			if len>(data.len-runs.pos)/4:
+				runs.code=1
+				runs.at=data.len+4
+				return runs
+			runs.pos+=4*len
+	return runs
+
+fn gc_tools_advance(edit runs: GcToolsRuns, data: Slice[u8], empty: bool) -> bool:
+	if runs.first<runs.end: return true
+	while runs.next<runs.head:
+		let start=data.read_u32_le(runs.next)
+		let len=data.read_u32_le(runs.next+4)
+		runs.next+=8
+		if len==0: continue
+		runs.first=start
+		runs.end=GD_NONE
+		if len<=GD_NONE-start: runs.end=start+len
+		if empty or runs.first<runs.end: return true
+	return false
+
+fn gc_tools_run_error(runs: GcToolsRuns) -> GcToolsValue:
+	var bad=gd_reader()
+	bad.code=runs.code
+	bad.at=runs.at
+	bad.why=runs.why
+	return gc_tools_value_result(a: bad, b: bad, depth: 0)
+
+fn gc_tools_generation(allocator: Slice[u8], index: u32, result: GcToolsValue) -> GcToolsValue:
+	var found=result
+	found.entity=true
+	found.index=index
+	if allocator.len<4:
+		found.code=1
+		found.at=allocator.len
+		return found
+	let data=allocator.tail(4)
+	var r=gc_tools_runs(data:, allocator: true)
+	if r.code!=0: return gc_tools_run_error(runs: r)
+	var at=r.head
+	while gc_tools_advance(edit runs: r, data:, empty: false):
+		if index>=r.first and index<r.end:
+			found.generation=data.read_u32_le(at+4*(index-r.first))
+			return found
+		at+=4*(r.end-r.first)
+		r.first=r.end
+	return found
+
+fn gc_tools_rows(x, y, allocator: Slice[u8], nodes: Slice[u64], edit left, edit right: Slice[u8], edit path: Slice[u32]) -> GcToolsValue:
+	var ia=gc_tools_runs(data: x, allocator: false)
+	if ia.code!=0: return gc_tools_run_error(runs: ia)
+	var ib=gc_tools_runs(data: y, allocator: false)
+	if ib.code!=0: return gc_tools_run_error(runs: ib)
+	var a=gd_reader()
+	var b=gd_reader()
+	a.pos=ia.head
+	b.pos=ib.head
+	let empty=nodes[5]==0
+	while true:
+		let ha=gc_tools_advance(edit runs: ia, data: x, empty:)
+		let hb=gc_tools_advance(edit runs: ib, data: y, empty:)
+		if not ha and not hb: break
+		if not ha or not hb or ia.first!=ib.first:
+			let in_a=ha and (not hb or ia.first<ib.first)
+			var index=ib.first
+			if in_a: index=ia.first
+			a.written=0
+			b.written=0
+			let l=gc_tools_show(edit r: a, edit dst: left, present: in_a)
+			let r=gc_tools_show(edit r: b, edit dst: right, present: not in_a)
+			return gc_tools_generation(allocator:, index:, result: gc_tools_value_result(a:, b:, depth: 0))
+		if empty:
+			var end=ia.end
+			if ib.end<end: end=ib.end
+			ia.first=end
+			ib.first=end
+			continue
+		let n=gc_tools_gd_view(nodes:, names: b"", x:, y:, edit a:, edit b:, edit left:, edit right:, edit path:, diff: true, root: 0)
+		if a.code!=0 or b.code!=0: return gc_tools_value_result(a:, b:, depth: n)
+		if n!=GD_NONE: return gc_tools_generation(allocator:, index: ia.first, result: gc_tools_value_result(a:, b:, depth: n))
+		ia.first+=1
+		ib.first+=1
+	return gc_tools_value_result(a:, b:, depth: GD_NONE)
+
+@export_abi
+pub fn gc_tools_column(shape, x, y, allocator: Slice[u8], edit nodes: Slice[u64], edit left, edit right: Slice[u8], edit path: Slice[u32]) -> GcToolsValue:
+	let schema=gd_shape_decode(src: shape, edit nodes:)
+	if schema.code!=0: return gc_tools_value_result(a: schema, b: schema, depth: 0)
+	return gc_tools_rows(x:, y:, allocator:, nodes:, edit left:, edit right:, edit path:)
+
+@export_abi
+pub fn gc_tools_allocator(x, y: Slice[u8], deep: bool, edit left, edit right: Slice[u8], edit path: Slice[u32]) -> GcToolsValue:
+	var a=gd_reader()
+	var b=gd_reader()
+	let nx=gd_read(edit r: a, src: x, kind: 3)
+	let ny=gd_read(edit r: b, src: y, kind: 3)
+	if a.code!=0 or b.code!=0: return gc_tools_value_result(a:, b:, depth: 0)
+	if nx!=ny or not deep:
+		a.written=gc_tools_decimal(edit dst: left, at: 0, x: nx)
+		b.written=gc_tools_decimal(edit dst: right, at: 0, x: ny)
+		if a.written==GD_NONE or b.written==GD_NONE: a.code=8
+		return gc_tools_value_result(a:, b:, depth: 0)
+	let rx=x.tail(4)
+	let ry=y.tail(4)
+	let ax=gc_tools_runs(data: rx, allocator: true)
+	if ax.code!=0: return gc_tools_run_error(runs: ax)
+	let ay=gc_tools_runs(data: ry, allocator: true)
+	if ay.code!=0: return gc_tools_run_error(runs: ay)
+	var node: FixedArray[u64,8]=fixed_new()
+	if not gc_tools_eq(a: rx.take(ax.pos), b: ry.take(ay.pos)):
+		node[0]=3
+		node[5]=1
+		return gc_tools_rows(x: rx.take(ax.pos), y: ry.take(ay.pos), allocator: x, nodes: node.as_slice(), edit left:, edit right:, edit path:)
+	return gc_tools_rows(x: rx.tail(ax.pos), y: ry.tail(ay.pos), allocator: x, nodes: node.as_slice(), edit left:, edit right:, edit path:)

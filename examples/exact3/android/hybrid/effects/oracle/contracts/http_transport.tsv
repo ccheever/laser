@@ -1,0 +1,22 @@
+lines	app/src/main/java/exact/android/ExactActivity.kt	1470	-
+lines	app/src/main/java/exact/android/HttpTransport.kt	713	-
+lines	app/src/main/java/exact/android/PlatformHttpEngineBackend.kt	412	-
+find	app/src/main/java/exact/android/ExactActivity.kt	8740	httpCoordinator = OwnerHttpCoordinator(
+find	app/src/main/java/exact/android/ExactActivity.kt	46885	httpCoordinator.abortOnOwner(abuf.long)
+find	app/src/main/java/exact/android/ExactActivity.kt	48753	httpCoordinator.tracker.isSettled(hasNewRequests = reqs != null)
+find	app/src/main/java/exact/android/ExactActivity.kt	57640	httpCoordinator.dispatch(
+find	app/src/main/java/exact/android/ExactActivity.kt	57216	httpCoordinator.dispatchPreloaded(
+find	app/src/main/java/exact/android/ExactActivity.kt	4294967295	pendingHttp.incrementAndGet()
+find	app/src/main/java/exact/android/ExactActivity.kt	4294967295	http fail id=$id url=$url
+find	app/src/main/java/exact/android/PlatformHttpEngineBackend.kt	4294967295	error.message ?: "http engine error"
+find	app/src/main/java/exact/android/HttpTransport.kt	4294967295	t.message ?: "timeout"
+find	app/src/main/java/exact/android/HttpTransport.kt	4294967295	t.message ?: t.javaClass.simpleName
+find	app/src/main/java/exact/android/HttpTransport.kt	3263	fun formatHttpFailureLog(id: Long, reply: HttpReply): String
+find	app/src/main/java/exact/android/HttpTransport.kt	3426	http fail id=$id kind=${reply.failureKind} category=$category
+find	app/src/main/java/exact/android/HttpTransport.kt	1610	classifyHttpFailureCategory(
+find	app/src/main/java/exact/android/PlatformHttpEngineBackend.kt	10503	classifyHttpEngineError(error)
+find	app/src/main/java/exact/android/HttpTransport.kt	20339	active.put(id, slot)
+find	app/src/main/java/exact/android/HttpTransport.kt	20480	backend().execute(method, url, headers, body, maxBytes, priority)
+find	app/src/main/java/exact/android/HttpTransport.kt	20665	active.remove(id, entry)
+find	app/src/main/java/exact/android/HttpTransport.kt	20993	if (entry != null && !entry.install(handle))
+file	tests/jvm/HttpTransportTest.kt	1	-

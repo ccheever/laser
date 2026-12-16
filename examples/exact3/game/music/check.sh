@@ -11,6 +11,12 @@ cd "$(dirname "$0")"
 export here="$PWD" dir="$CARGO_TARGET_DIR/music-run"
 mkdir -p "$dir"
 export TMPDIR="$dir" PATH="$PWD/oracle:$PATH" LASER_WASM_CC="$PWD/oracle/clang"
+# rustup carries an lld driver on hosts with no standalone wasm-ld.
+if ! command -v wasm-ld >/dev/null; then
+  ld_dir="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | awk '/^host:/ {print $2}')/bin/gcc-ld"
+  test -x "$ld_dir/wasm-ld" || { echo "Missing wasm-ld including Rust toolchain fallback" >&2; exit 1; }
+  export PATH="$PATH:$ld_dir"
+fi
 export K_BINDINGS="$dir/abi/music.rs"
 if [[ ${1:-} == k-only ]]; then
   mkdir -p "$dir/standalone"
@@ -58,4 +64,5 @@ cat types.lsrk tick.lsrk exm1.lsrk stream.lsrk schedule.lsrk track.lsrk layers.l
 "$LASER" test "$dir/boundaries.lsrk" --target=native64 2>&1 | tee "$dir/boundaries.log"
 python3 oracle/audit.py "$dir" boundaries
 python3 oracle/audit_mutations.py "$dir" | tee "$dir/audit-mutants.log"
+python3 oracle/sweep_record.py
 python3 oracle/evidence.py "$dir"

@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/guide/src/lending_tests.rs,18,test,replayed,3,guide.lsrk,Velocity lending through the K actor update.
-game/guide/src/lib.rs,1082,src,partial,3,guide.lsrk chapters.lsrk,"Chapter search and selected setup, velocity, tick and output operations. Typed World and builders remain Rust."
-game/guide/src/physics.rs,191,src,partial,3,physics.lsrk,"Body rows, motion and contact count. World, solver, save and inspection remain Rust."
+game/guide/src/lib.rs,1082,src,partial,3,guide.lsrk chapters.lsrk fields.lsrk scene.lsrk,"K lays out dots, captions, numbers, pixels, tiles, chapter diagnostics and tick order. Rust retains World queries, registration, rendering and simulation calls."
+game/guide/src/physics.rs,191,src,partial,3,physics.lsrk shelf_types.lsrk shelf.lsrk,"K owns body layout, motion, short-circuit flags and checked contacts. Rust loans World, calls physics and drives Sim."
 game/guide/tests/content_save.rs,40,test,replayed,3,guide.lsrk,Both save cases run the adapted GuideGame.
-game/guide/tests/source_cap.rs,51,test,untouched,0,,Both source budget checks pass on original Rust files. No K operation.
+game/guide/tests/source_cap.rs,51,test,replayed,2,budget.lsrk,All chapters and three omissions compared with original walker. Rust supplies directory reads.

@@ -1,0 +1,30 @@
+// One immutable schedule per family. The caller advances only on an
+// observed reply. Five little-endian bytes identify dark, large-type,
+// seed, stage and row. All ones marks exhaustion or an unknown family.
+@export_abi
+pub fn at_typography_presented(family, ordinal: u32) -> u64:
+	let count=at_typography_count(family)
+	if count==0: return 0xffffffffffffffff
+	var seeds: u32=4
+	if family==0: seeds=3
+	if family==2: seeds=2
+	let turn=ordinal/count
+	let launch=turn/3
+	let scheme=launch/seeds
+	if scheme>=4: return 0xffffffffffffffff
+	return as_u64(scheme%2)|(as_u64(scheme/2)<<8)|(as_u64(launch%seeds)<<16)|(as_u64(turn%3)<<24)|(as_u64(ordinal%count)<<32)
+
+// One whole failure string, including the stage and identifier.
+// Empty required text matches any error, as in the line-height test.
+@export_abi
+pub fn at_typography_matches(message, required: Slice[u8]) -> bool:
+	facets fuel
+	if base_validate(message)!=as_u64(message.len) or base_validate(required)!=as_u64(required.len): return false
+	return base_find(s: message, needle: required, start: 0)>=0
+
+// Each seed has a specific failure expectation. Check only after the
+// host has stopped the child and released its socket.
+@export_abi
+pub fn at_typography_accept(seed, failures: u32, matched: bool) -> bool:
+	if seed==0: return failures==0
+	return failures!=0 and matched

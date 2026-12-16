@@ -13,6 +13,8 @@ def install(lower,capture=False,probes=False):
         end=s.index('\n'+indent+'}',start)
         path.write_text(s[:start]+'\n'+body.replace('ORIGINAL_BODY',s[start:end]) +s[end:])
     def wrap(m,name,op,setup,expect='vec![]',decode='p.call(OP).map(|_|())',plain=False):
+        if op in (2,3,26):
+            setup=setup.replace('Packet::new(',f'Packet::project({op},')
         if capture:
             expr='Ok('+expect+')' if plain else 'answer.as_ref().map(|value|'+expect+').map_err(Clone::clone)'
             body='let answer=(||{ORIGINAL_BODY})();\np.record(OP,'+expr+');\nanswer'
@@ -165,7 +167,7 @@ def install(lower,capture=False,probes=False):
         let expr = self.expr_code(&weight,''')
         file.write_text(s)
         replace('headings','heading_style','''let mut tape=vec![];
-          let mut p=crate::controls_wire::Packet::new(tag,0,"",attrs,Default::default());
+          let mut p=crate::controls_wire::Packet::project(27,tag,0,"",attrs,Default::default());
           let answer=(||{ORIGINAL_BODY})();
           if answer.is_ok(){p.record(27,Ok(tape));}answer''')
         wrap('menus','check_menu_shapes',28,packet('tag',span='span')+'''

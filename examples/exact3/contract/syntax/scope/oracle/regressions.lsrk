@@ -1,0 +1,58 @@
+// The public ABI can be called directly with mixed-owner rows. The
+// paged adapter normally removes the current owner before this call.
+pub fn test_cs_foreign_owner() -> bool:
+  var ranges: FixedArray[u32,2]=fixed_new()
+  var raw: FixedArray[u32,8]=fixed_new()
+  ranges[1]=1
+  raw[0]=14
+  raw[3]=1
+  raw[4]=14
+  if cs_scope_foreign_shape(key:0,unit:0,table:raw.as_slice(),ranges:ranges.as_slice(),buf:b"x")!=0: return false
+  return cs_scope_foreign_shape(key:0,unit:1,table:raw.as_slice(),ranges:ranges.as_slice(),buf:b"x")==1
+
+// Only the declared name, not the alias, is known as a data binding.
+pub fn test_cs_data_declared() -> bool:
+  var ranges: FixedArray[u32,4]=fixed_new()
+  var raw: FixedArray[u32,8]=fixed_new()
+  var log: FixedArray[u32,4]=fixed_new()
+  var table: Arena[CsScopeSlot]=arena_new(0)
+  var bound: Arena[u64]=arena_new(0)
+  ranges[1]=1
+  ranges[2]=1
+  ranges[3]=2
+  raw[0]=8
+  raw[2]=1
+  raw[3]=1
+  raw[4]=18
+  raw[5]=1
+  raw[6]=1
+  if not cs_sc_index(raw:raw.as_slice(),edit table:,ranges:ranges.as_slice(),buf:b"xy"): return false
+  if not cs_sc_open_index(edit bound:,n:1): return false
+  var p=cs_sc_begin(meta:log.as_slice(),mode:2)
+  let result=cs_sc_data(key:0,span:3,bound:,table:,ranges:ranges.as_slice(),buf:b"xy",edit p:,edit log:log.as_mut_slice())
+  return result==CS_NONE and p.count==1 and log[0]==6 and log[1]==1 and log[2]==0 and log[3]==3
+
+// A long unknown property overflows the first fragment while the
+// shorter second fragment would fit. Stop before indexing its head.
+pub fn test_cs_clock_partial_message() -> bool:
+  var rows: FixedArray[u32,8]=fixed_new()
+  var cells: FixedArray[u64,5]=fixed_new()
+  var ranges: FixedArray[u32,10]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  var log: FixedArray[u32,4]=fixed_new()
+  var bytes: FixedArray[u8,144]=fixed_new()
+  for i in 0..<80: bytes[i]=120
+  var bound: Arena[u64]=arena_new(0)
+  var table: Arena[CsScopeSlot]=arena_new(0)
+  if not cs_sc_open_index(edit bound:,n:1): return false
+  ranges[1]=80
+  ranges[3]=1
+  ranges[5]=1
+  cells[1]=1
+  cells[3]=1
+  rows[5]=7
+  rows[6]=3
+  var p=cs_sc_begin(meta:log.as_slice(),mode:0)
+  p.texts=3
+  p.bytes=80
+  return not cs_clock_attrs(list:2,style:1,file:0,own:false,table:,bound:,edit rows:rows.as_mut_slice(),edit cells:cells.as_mut_slice(),edit ranges:ranges.as_mut_slice(),edges:edges.as_slice(),edit buf:bytes.as_mut_slice(),edit p:,edit log:log.as_mut_slice())

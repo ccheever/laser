@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+refusal.lsrk	4	1	reason.len>=13 and reason.eq_at(0,b"check-failed:")	false	refused	1	if reason.len>=13 and reason.eq_at(0,b"check-failed:"): return 1
+refusal.lsrk	4	1	and	or	refused	1	if reason.len>=13 and reason.eq_at(0,b"check-failed:"): return 1
+refusal.lsrk	6	1	reason.len>=15 and reason.eq_at(0,b"merge-conflict:")	false	refused	1	if reason.len>=15 and reason.eq_at(0,b"merge-conflict:"): return 4
+refusal.lsrk	8	1	>=	>	refused	1	if reason.len>=10 and reason.eq_at(0,b"ownership:"): return 16
+refusal.lsrk	16	1	>	>=	refused	1	if mask>63: return 0xffffffffffffffff
+refusal.lsrk	21	1	comma	false	refused	1	if comma: n=lo_queue_put(edit dst:, at: n, s: b", ")
+refusal.lsrk	24	1	i==1	false	refused	1	if i==1: n=lo_queue_put(edit dst:, at: n, s: b"interrupted")
+refusal.lsrk	28	1	i==5	false	refused	1	if i==5: n=lo_queue_put(edit dst:, at: n, s: b"table-schema")
+refusal.lsrk	36	1	passed and not checks	false	refused	1	if passed and not checks: return 70
+refusal.lsrk	36	1	not	(removed)	refused	1	if passed and not checks: return 70
+refusal.lsrk	38	1	not passed	true	refused	1	if not passed:
+refusal.lsrk	55	1	base_compare(a: s.tail(at).take(end-at), b: b"branch refs/heads/main")==0	false	refused	1	if base_compare(a: s.tail(at).take(end-at), b: b"branch refs/heads/main")==0: return true

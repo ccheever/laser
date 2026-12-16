@@ -19,7 +19,7 @@ fn generated_names(){
     let control=Frame{bytes:vec![],commands:vec![
         Command::CreatePipelineLayout(layout,vec![]),
         Command::CreateBuffer(Handle::new(1,1),BufferDesc{size:256,usage:BufferUsage::UNIFORM})]};
-    let mut seed=0x5ca11e5u32;
+    let mut seed=std::env::var("GV_SEED").map_or(0x5ca11e5u32,|s|s.parse().unwrap());
     let mut next=||{seed^=seed<<13;seed^=seed>>17;seed^=seed<<5;seed};
     let mut frame=Frame{bytes:vec![],commands:vec![]};
     let mut negative=0;

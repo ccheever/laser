@@ -62,27 +62,83 @@ pub fn test_cl_design_rows_measure() -> bool:
   input[5]=3
   return cl_rows_measure(input: input.as_slice(), css: css.as_slice(), key: 3, edit dst: dst.as_mut_slice())==CL_NONE
 
-@export_abi
-pub fn test_cl_design_rows_declared() -> bool:
-  var input: FixedArray[u32,9]=fixed_new()
+fn cl_dr_family_test(mode: u32) -> bool:
+  var ends: FixedArray[u32,6]=fixed_new()
   var pairs: FixedArray[u32,4]=fixed_new()
+  var text: FixedArray[u8,7]=fixed_new()
+  var exact: FixedArray[u32,3]=fixed_new()
+  var names: FixedArray[u64,28]=fixed_new()
+  var slots: FixedArray[u64,40]=fixed_new()
+  var book: FixedArray[u64,3]=fixed_new()
   for i in 0..<3:
-    input[3*i]=i
-    input[3*i+1]=i/2
-    input[3*i+2]=i*2
-  pairs[0]=800
+    ends[2*i]=i+1
+    ends[2*i+1]=i*2
+  text[0]=65
+  text[1]=97
+  text[2]=90
+  pairs[0]=65535
   pairs[2]=700
   pairs[3]=1
-  if cl_rows_declared(input: input.as_slice(),pairs: pairs.as_slice(),key: 0)!=2: return false
-  if cl_rows_declared(input: input.as_slice(),pairs: pairs.as_slice(),key: 1)!=4: return false
-  if cl_rows_declared(input: input.as_slice(),pairs: pairs.as_slice(),key: 2)!=1: return false
-  for i in 0..<9:
-    let old=input[i]
-    input[i]=CL_NONE
-    if cl_rows_declared(input: input.as_slice(),pairs: pairs.as_slice(),key: 2)!=CL_NONE: return false
-    input[i]=old
-  pairs[3]=2
-  return cl_rows_declared(input: input.as_slice(),pairs: pairs.as_slice(),key: 1)==CL_NONE
+  var nc: u32=28
+  var sc: u32=40
+  var n: u32=6
+  var count: u32=3
+  var length: u32=6
+  if mode==1: pairs[3]=2
+  if mode==2: pairs[0]=65536
+  if mode==3: ends[3]=3
+  if mode==4: ends[2]=0
+  if mode==5: ends[4]=4
+  if mode==6: ends[5]=6
+  if mode==7: ends[5]=0
+  if mode==8: ends[5]=2
+  if mode==9: ends[4]=2
+  if mode==10: nc=2
+  if mode==11: sc=2
+  if mode==12: n=5
+  if mode==13: count=2
+  if mode==14: length=5
+  var generation: u64=5
+  var header: u32=3
+  if mode==15: generation=0
+  if mode==16: header=2
+  if mode==17:
+    n=5
+    count=2
+  book[0]=42
+  let result=cl_rows_catalog(generation:,ends: ends.as_slice().take(n),pairs: pairs.as_slice(),edit text: text.as_mut_slice().take_mut(length),edit names: names.as_mut_slice().take_mut(nc),edit slots: slots.as_mut_slice().take_mut(sc),edit book: book.as_mut_slice().take_mut(header),edit exact: exact.as_mut_slice().take_mut(count))
+  if mode>=12: return result==CL_NONE and book[0]==42
+  if mode>0: return result==CL_NONE and book[0]==0
+  if result!=4 or text[3]!=97 or text[4]!=97 or text[5]!=122: return false
+  if book[0]!=5 or book[1]!=3 or book[2]!=6: return false
+  for i in 0..<7:
+    text[6]=97
+    var g: u64=5
+    var want: u32=2
+    if i==1: text[6]=65
+    if i==2:
+      text[6]=90
+      want=4
+    if i==3:
+      text[6]=64
+      want=1
+    if i==4:
+      text[6]=91
+      want=1
+    if i==5:
+      g=6
+      want=CL_NONE
+    if i==6:
+      exact[0]=exact[1]
+      want=CL_NONE
+    if cl_rows_declared(generation: g,book: book.as_slice(),exact: exact.as_slice(),edit text: text.as_mut_slice(),edit names: names.as_mut_slice(),edit slots: slots.as_mut_slice())!=want: return false
+  return true
+
+@export_abi
+pub fn test_cl_design_rows_declared() -> bool:
+  for i in 0..<18:
+    if not cl_dr_family_test(mode: i): return false
+  return true
 
 @export_abi
 pub fn test_cl_design_rows_style() -> bool:

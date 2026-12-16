@@ -134,7 +134,7 @@ impl Loan {
                 d.truncate(n as usize);
                 return d;
             }
-            d.resize(d.len().checked_mul(2).unwrap(), 0);
+            d.resize(grow(d.len()), 0);
         }
     }
     fn call(&self, mode: u32) -> Value {

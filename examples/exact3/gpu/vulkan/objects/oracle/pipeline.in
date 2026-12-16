@@ -1,0 +1,307 @@
+use ash::vk::{self, Handle as VkHandle, PipelineCreationFeedbackFlags as FeedbackFlags};
+use exact_gpu_device::*;
+use std::ffi::CString;
+#[path = "../src/convert.rs"]
+mod cv;
+struct Probe {
+    states: bool,
+}
+impl Probe {
+    fn log(&self, _: impl FnOnce() -> String) {}
+}
+struct Prepared {
+    desc: PipelineDesc,
+    stages: Vec<(vk::ShaderStageFlags, vk::ShaderModule, CString)>,
+    layout: vk::PipelineLayout,
+    pass: Option<vk::RenderPass>,
+    feedback: bool,
+    matched: Probe,
+}
+// pipeline record
+impl Default for Feedback {
+    fn default() -> Self {
+        Self {
+            reported: false,
+            whole: false,
+            stages: false,
+        }
+    }
+}
+#[test]
+fn pipeline_records() {
+    use BlendFactor::*;
+    for i in 0..64usize {
+        let n = [0, 1, 2, 3][i % 4];
+        let k = (i / 3) % 3;
+        let mut q = vec![0u64; 40];
+        let mut vertices = vec![];
+        let mut attributes = vec![];
+        let mut attr_count = 0;
+        for slot in 0..k {
+            let count = if slot == 0 { 2 } else { 1 };
+            let step = if slot == 0 {
+                VertexStep::Vertex
+            } else {
+                VertexStep::Instance
+            };
+            q.extend([32, step as u64, count]);
+            let mut list = vec![];
+            for j in 0..count {
+                let format = [
+                    VertexFormat::Float32x2,
+                    VertexFormat::Unorm8x4,
+                    VertexFormat::Uint32,
+                ][attr_count];
+                list.push(VertexAttribute {
+                    format,
+                    offset: 8 * j,
+                    location: attr_count as u32,
+                });
+                attributes.extend([attr_count as u64, u64::MAX, format as u64, 8 * j]);
+                attr_count += 1;
+            }
+            vertices.push(VertexLayout {
+                stride: 32,
+                step,
+                attributes: list,
+            });
+        }
+        q.extend(attributes);
+        let mut targets = vec![];
+        for j in 0..n {
+            let format = if j == 0 {
+                Format::Rgba8Unorm
+            } else {
+                Format::Rgba16Float
+            };
+            let factors = [SrcAlpha, Dst, Constant, OneMinusConstant];
+            let src = factors[(i / 4 + j) % 4];
+            let dst = factors[(i / 8 + j) % 4];
+            let enabled = (i + j) % 5 != 1;
+            let blend = enabled.then(|| BlendState {
+                color: BlendComponent {
+                    src,
+                    dst: One,
+                    operation: BlendOp::Max,
+                },
+                alpha: BlendComponent {
+                    src: Zero,
+                    dst,
+                    operation: BlendOp::ReverseSubtract,
+                },
+            });
+            q.extend([
+                format as u64,
+                13,
+                enabled as u64,
+                src as u64,
+                1,
+                4,
+                0,
+                dst as u64,
+                2,
+            ]);
+            targets.push(ColorTarget {
+                format,
+                blend,
+                write_mask: 13,
+            });
+        }
+        let has_depth = i % 3 != 1;
+        let write = i % 2 == 1;
+        let compare = if i % 4 == 0 {
+            Compare::Always
+        } else {
+            Compare::GreaterEqual
+        };
+        let bias_constant = [0, -3, 16777217, 0][(i / 2) % 4];
+        let slope = [
+            0.0f32,
+            -0.0,
+            1.25,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            f32::from_bits(0x7fc01234),
+            f32::from_bits(1),
+            f32::from_bits(0x80000001),
+        ][(i / 2) % 8];
+        let depth = has_depth.then(|| DepthState {
+            format: Format::Depth32Float,
+            write,
+            compare,
+            stencil: StencilState::default(),
+            bias_constant,
+            bias_slope: Scalar::new(slope),
+        });
+        let topology = if i % 2 == 0 {
+            Topology::TriangleList
+        } else {
+            Topology::TriangleStrip
+        };
+        let strip_index = (i % 2 != 0).then_some(IndexFormat::Uint16);
+        let cull = [Cull::Back, Cull::Front, Cull::None][i % 3];
+        let front = if i % 3 == 0 {
+            FrontFace::Cw
+        } else {
+            FrontFace::Ccw
+        };
+        let samples = if i % 2 == 0 {
+            SampleCount::One
+        } else {
+            SampleCount::Four
+        };
+        let pass = (i % 5 == 1).then(|| vk::RenderPass::from_raw(4294967301));
+        let feedback = i % 3 == 2;
+        let states = i % 7 == 2;
+        let mut stages = vec![(
+            vk::ShaderStageFlags::VERTEX,
+            vk::ShaderModule::from_raw(11),
+            CString::new("v").unwrap(),
+        )];
+        if n > 0 {
+            stages.push((
+                vk::ShaderStageFlags::FRAGMENT,
+                vk::ShaderModule::from_raw(12),
+                CString::new("f").unwrap(),
+            ));
+        }
+        q[..17].copy_from_slice(&[
+            k as u64,
+            attr_count as u64,
+            n as u64,
+            has_depth as u64,
+            write as u64,
+            compare as u64,
+            bias_constant as u32 as u64,
+            slope.to_bits().into(),
+            topology as u64,
+            strip_index.is_some() as u64,
+            cull as u64,
+            front as u64,
+            if i % 2 == 0 { 1 } else { 4 },
+            pass.unwrap_or_default().as_raw(),
+            feedback as u64,
+            stages.len() as u64,
+            states as u64,
+        ]);
+        q[17..40].fill(u64::MAX);
+        let desc = PipelineDesc {
+            layout: Handle::new(0, 1),
+            shader: Handle::new(1, 1),
+            vertex_entry: ByteRange {
+                offset: 0,
+                length: 1,
+            },
+            fragment_entry: None,
+            vertices,
+            targets,
+            depth,
+            topology,
+            strip_index,
+            samples,
+            cull,
+            front,
+        };
+        let job = Prepared {
+            desc,
+            stages,
+            layout: vk::PipelineLayout::from_raw(14),
+            pass,
+            feedback,
+            matched: Probe { states },
+        };
+        let mut out = q[..17].to_vec();
+        // SAFETY: with_record keeps each pointed-to array live through this callback.
+        job.with_record(|info, formats| unsafe {
+            let a = &*info.p_input_assembly_state;
+            let v = &*info.p_viewport_state;
+            let r = &*info.p_rasterization_state;
+            let d = &*info.p_depth_stencil_state;
+            let m = &*info.p_multisample_state;
+            let dy = &*info.p_dynamic_state;
+            let mut chain = info.p_next;
+            let mut parts = 0;
+            if feedback {
+                let f = &*chain.cast::<vk::PipelineCreationFeedbackCreateInfo>();
+                assert_eq!(
+                    f.s_type,
+                    vk::StructureType::PIPELINE_CREATION_FEEDBACK_CREATE_INFO
+                );
+                parts = f.pipeline_stage_creation_feedback_count;
+                chain = f.p_next;
+            }
+            let mut depth_format = 0;
+            if !chain.is_null() {
+                let render = &*chain.cast::<vk::PipelineRenderingCreateInfo>();
+                assert_eq!(
+                    render.s_type,
+                    vk::StructureType::PIPELINE_RENDERING_CREATE_INFO
+                );
+                depth_format = render.depth_attachment_format.as_raw();
+            }
+            out.extend([
+                a.topology.as_raw() as u64,
+                a.primitive_restart_enable.into(),
+                v.viewport_count.into(),
+                v.scissor_count.into(),
+                r.cull_mode.as_raw().into(),
+                r.front_face.as_raw() as u64,
+                r.line_width.to_bits().into(),
+                r.depth_bias_enable.into(),
+                r.depth_bias_constant_factor.to_bits().into(),
+                r.depth_bias_slope_factor.to_bits().into(),
+                d.depth_test_enable.into(),
+                d.depth_write_enable.into(),
+                d.depth_compare_op.as_raw() as u64,
+                m.rasterization_samples.as_raw().into(),
+                if m.p_sample_mask.is_null() {
+                    0
+                } else {
+                    *m.p_sample_mask as u64
+                },
+                dy.dynamic_state_count.into(),
+            ]);
+            for j in 0..4 {
+                out.push(if j < dy.dynamic_state_count {
+                    (*dy.p_dynamic_states.add(j as usize)).as_raw() as u64
+                } else {
+                    0
+                });
+            }
+            out.extend([depth_format as u64, parts as u64, info.render_pass.as_raw()]);
+            let vi = &*info.p_vertex_input_state;
+            for j in 0..vi.vertex_binding_description_count {
+                let b = &*vi.p_vertex_binding_descriptions.add(j as usize);
+                out.extend([
+                    b.binding as u64,
+                    b.stride as u64,
+                    b.input_rate.as_raw() as u64,
+                ]);
+            }
+            for j in 0..vi.vertex_attribute_description_count {
+                let a = &*vi.p_vertex_attribute_descriptions.add(j as usize);
+                out.extend([
+                    a.location as u64,
+                    a.binding as u64,
+                    a.format.as_raw() as u64,
+                    a.offset as u64,
+                ]);
+            }
+            for (j, fmt) in formats.iter().enumerate() {
+                let b = &*(*info.p_color_blend_state).p_attachments.add(j);
+                out.extend([
+                    fmt.as_raw() as u64,
+                    b.color_write_mask.as_raw().into(),
+                    b.blend_enable.into(),
+                    b.src_color_blend_factor.as_raw() as u64,
+                    b.dst_color_blend_factor.as_raw() as u64,
+                    b.color_blend_op.as_raw() as u64,
+                    b.src_alpha_blend_factor.as_raw() as u64,
+                    b.dst_alpha_blend_factor.as_raw() as u64,
+                    b.alpha_blend_op.as_raw() as u64,
+                ]);
+            }
+        });
+        compare!(gv_objects_pipeline, q, out, 0);
+    }
+}

@@ -50,7 +50,8 @@ def install(modules):
     };
     let ts = dir.join("app.ts").is_file();
     let cargo = !ts && dir.join("data/Cargo.toml").is_file();
-    cli_k::sources::cli_code_beside(ts,cargo,count("modules").try_into().unwrap(),count("hatches").try_into().unwrap()).unwrap()''')
+    cli_k::sources::cli_code_beside(ts,cargo,u32::from(count("modules")!=0),u32::from(count("hatches")!=0)).unwrap()''')
+    replace('sources.rs','        let faces = |font:', '        macro_rules! all', (adapter/'media.rs').read_text())
     with (src/'sources.rs').open('a') as out:
         out.write(f'\n// K archive {digest}\n')
     path = 'sources/static_data.rs'
@@ -88,8 +89,20 @@ def install(modules):
         if path.is_file() {return Some(path)}
     }
     unreachable!()''')
-    replace('sources/data.rs','            if linked || !name.starts_with("local/")','\n        }\n        Ok(())', '''
-            let flags=cli_k::data::cli_graph_binding_flags(module.imported,module.view_only,linked,
-                name.starts_with("local/"),module.declared.contains('.'), all,names.contains(&module.declared),view_only).unwrap();
-            module.imported = flags & 1 != 0;
-            module.view_only = flags & 2 != 0;''')
+    replace('sources/data.rs','        if name.starts_with("local/") {', '        Ok(())', (adapter/'bindings.rs').read_text())
+    replace('sources/tail.rs','        let mut tables: Vec<PathBuf>', '        sources.extend(tables.into_iter()', (adapter/'tables.rs').read_text())
+    replace(path,'        let mut loaded_cache:', '        for index in 0..unit_count',
+            '        let mut loaded_cache = GraphDataLeases::default();\n')
+    replace(path,'        cache: &mut std::collections::HashMap', '\n    ) -> Result<LoadedDataFile',
+            '        cache: &mut GraphDataLeases,')
+    replace(path,'        if let Some(existing) = cache.get(&key)', '            if existing.format', '''
+        if let Some(id) = cache.slot(&key,false) {
+            let existing=&cache.payloads[id];
+''')
+    replace(path,'        cache.insert(key, loaded.clone());', '        Ok(loaded)', '''
+        assert_eq!(cache.slot(&key,true),Some(cache.payloads.len()));
+        cache.payloads.push(loaded.clone());
+''')
+    with (src/path).open('a') as out:
+        out.write('\n'+(adapter/'ledger.rs').read_text())
+    replace('sources/load.rs','    message.replace(', '\n}', (adapter/'redact.rs').read_text())

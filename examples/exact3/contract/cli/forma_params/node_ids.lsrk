@@ -1,0 +1,20 @@
+// One typed row per node with all three source keys. The ordinal is
+// retained even when preceding nodes have no span. Repeated locations
+// are distinct instances, emitted in map order.
+pub record CliFpNode:
+	file: u32
+	line: u64
+	col: u64
+	ordinal: u32
+
+pub fn cli_fp_pick(nodes: Arena[CliFpNode], b: Slice[u8], path: Slice[u8], line, col: u32, edit ids: Slice[u32]) -> i64:
+	facets fuel
+	var n: u32=0
+	for i in 0..<nodes.len:
+		let node=nodes.at(i)
+		if node.line!=as_u64(line) or node.col!=as_u64(col): continue
+		if b.read_u32_le(node.file)!=path.len or not b.eq_at(node.file+4,path): continue
+		if n==ids.len: return -1
+		ids[n]=node.ordinal
+		n+=1
+	return as_i64(n)

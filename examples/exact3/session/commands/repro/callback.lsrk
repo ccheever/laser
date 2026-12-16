@@ -1,0 +1,2 @@
+record SesCliRun:
+	action: fn(u32) -> u32

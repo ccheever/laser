@@ -1,0 +1,38 @@
+from "records.lsrk" import PlanRange, PlanTable
+from "bindings.lsrk" import ClBindingBatch
+from "admission.lsrk" import cl_admit_bindings
+
+// Complete the node's ordered batch in its own builder. On failure
+// discard both private stores. A successful range is attached once.
+fn cl_dataset_commit(edit batch: ClBindingBatch, edit source: Arena[u64], generation: u64, offset, length, written, limit: u32, code: Arena[u8], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32]) -> PlanRange:
+  facets fuel
+  let bad=PlanRange(start: CL_NONE, len: 0)
+  if written>1: return bad
+  if not cl_dataset_attach(edit batch:, edit cells: source, generation:, offset:, length:, written: written==1, limit:): return bad
+  return cl_admit_bindings(batch:, source:, generation:, code:, edit tables:, edit cells:, edit capacity:)
+
+// Only numeric attributes have a slot. Preserve binary64 payloads
+// through the foreign call, including both zeros and NaNs.
+@export_abi
+pub fn cl_dataset_numbers(bits: Slice[u64], first: u32, edit ids: Slice[u32], edit text: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if ids.len%3!=0: return CL_NONE
+  var cursor: u32=0
+  var index: u32=0
+  var buf: FixedArray[u8,350]=fixed_new()
+  for i in 0..<ids.len/3:
+    let p=i*3+1
+    if ids[p]==0: continue
+    if index>=bits.len: return CL_NONE
+    let size=base_display(bits: bits[index], single: false, json: false, edit dst: buf.as_mut_slice())
+    if size<0: return CL_NONE
+    let n=as_u32(size)
+    if n>text.len-cursor or n>CL_NONE-first-cursor: return CL_NONE
+    ids[p]=first+cursor
+    for j in 0..<n:
+      text[cursor+j]=buf[j]
+    cursor+=n
+    ids[p+1]=first+cursor
+    index+=1
+  if index!=bits.len: return CL_NONE
+  return cursor

@@ -1,0 +1,124 @@
+@export_abi
+pub fn test_at_ios_order() -> bool:
+	facets fuel
+	if not at_windows_remove_order(apply: b"func remove(_ id: UInt32)prepareExitMotionHook(cancelImage()retireNavigationView(retireMotionHook(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)prepareExitMotionHook(cancelImage()retireMotionHook(retireNavigationView(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if not at_windows_remove_order(apply: b"func remove(_ id: UInt32)prepareExitMotionHook(retireNavigationView(cancelImage()retireMotionHook(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if not at_windows_remove_order(apply: b"func remove(_ id: UInt32)prepareExitMotionHook(retireNavigationView(retireMotionHook(cancelImage()func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)prepareExitMotionHook(retireMotionHook(cancelImage()retireNavigationView(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)prepareExitMotionHook(retireMotionHook(retireNavigationView(cancelImage()func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)cancelImage()prepareExitMotionHook(retireNavigationView(retireMotionHook(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)cancelImage()prepareExitMotionHook(retireMotionHook(retireNavigationView(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)cancelImage()retireNavigationView(prepareExitMotionHook(retireMotionHook(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)cancelImage()retireNavigationView(retireMotionHook(prepareExitMotionHook(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)cancelImage()retireMotionHook(prepareExitMotionHook(retireNavigationView(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)cancelImage()retireMotionHook(retireNavigationView(prepareExitMotionHook(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)retireNavigationView(prepareExitMotionHook(cancelImage()retireMotionHook(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)retireNavigationView(prepareExitMotionHook(retireMotionHook(cancelImage()func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)retireNavigationView(cancelImage()prepareExitMotionHook(retireMotionHook(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)retireNavigationView(cancelImage()retireMotionHook(prepareExitMotionHook(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)retireNavigationView(retireMotionHook(prepareExitMotionHook(cancelImage()func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)retireNavigationView(retireMotionHook(cancelImage()prepareExitMotionHook(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)retireMotionHook(prepareExitMotionHook(cancelImage()retireNavigationView(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)retireMotionHook(prepareExitMotionHook(retireNavigationView(cancelImage()func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)retireMotionHook(cancelImage()prepareExitMotionHook(retireNavigationView(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)retireMotionHook(cancelImage()retireNavigationView(prepareExitMotionHook(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)retireMotionHook(retireNavigationView(prepareExitMotionHook(cancelImage()func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)retireMotionHook(retireNavigationView(cancelImage()prepareExitMotionHook(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"prepareExitMotionHook(cancelImage()retireNavigationView(retireMotionHook(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)cancelImage()retireNavigationView(retireMotionHook(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)prepareExitMotionHook(retireNavigationView(retireMotionHook(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)prepareExitMotionHook(cancelImage()retireMotionHook(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)prepareExitMotionHook(cancelImage()retireNavigationView(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	if not at_windows_remove_order(apply: b"func remove(_ id: UInt32)prepareExitMotionHook(cancelImage()retireNavigationView(retireMotionHook(", recycle: b"resetPooledLayerMotion("): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)prepareExitMotionHook(cancelImage()retireNavigationView(retireMotionHook(func platformFont(", recycle: b""): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)prepareExitMotionHook(cancelImage()retireNavigationView(retireMotionHook(func platformFont(", recycle: b"resetPooledLayerMotion(layer.removeAllAnimations()"): return false
+	if at_windows_remove_order(apply: b"func remove(_ id: UInt32)func platformFont(func remove(_ id: UInt32)prepareExitMotionHook(cancelImage()retireNavigationView(retireMotionHook(func platformFont(", recycle: b"resetPooledLayerMotion("): return false
+	return true
+
+@export_abi
+pub fn test_at_ios_symbols() -> bool:
+	facets fuel
+	if at_windows_motion_symbols(kind: 0, enabled: true, s: b"MotionHost"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: false, s: b"MotionHost"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: true, s: b"MotionWire"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: false, s: b"MotionWire"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: true, s: b"syncMotionApplyHook"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: false, s: b"syncMotionApplyHook"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: true, s: b"reapplyMotionTransformsHook"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: false, s: b"reapplyMotionTransformsHook"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: true, s: b"prepareExitMotionHook"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: false, s: b"prepareExitMotionHook"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: true, s: b"retireMotionHook"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: false, s: b"retireMotionHook"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: true, s: b"resetPooledLayerMotion"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: false, s: b"resetPooledLayerMotion"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: true, s: b"MotionAnimSpec"): return false
+	if not at_windows_motion_symbols(kind: 0, enabled: false, s: b"MotionAnimSpec"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: true, s: b"CAKeyframeAnimation"): return false
+	if not at_windows_motion_symbols(kind: 0, enabled: false, s: b"CAKeyframeAnimation"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: true, s: b"UIAccessibilityIsReduceMotionEnabled"): return false
+	if not at_windows_motion_symbols(kind: 0, enabled: false, s: b"UIAccessibilityIsReduceMotionEnabled"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: true, s: b""): return false
+	if not at_windows_motion_symbols(kind: 0, enabled: false, s: b""): return false
+	if not at_windows_motion_symbols(kind: 0, enabled: true, s: b"MotionHostMotionWire"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: false, s: b"MotionHostMotionWire"): return false
+	if at_windows_motion_symbols(kind: 0, enabled: true, s: b"CAKeyframeAnimationUIAccessibilityIsReduceMotionEnabled"): return false
+	if not at_windows_motion_symbols(kind: 0, enabled: false, s: b"CAKeyframeAnimationUIAccessibilityIsReduceMotionEnabled"): return false
+	if at_windows_motion_symbols(kind: 1, enabled: true, s: b"MotionHost"): return false
+	if at_windows_motion_symbols(kind: 1, enabled: false, s: b"MotionHost"): return false
+	if at_windows_motion_symbols(kind: 1, enabled: true, s: b"MotionWire"): return false
+	if at_windows_motion_symbols(kind: 1, enabled: false, s: b"MotionWire"): return false
+	if at_windows_motion_symbols(kind: 1, enabled: true, s: b"syncMotionApplyHook"): return false
+	if not at_windows_motion_symbols(kind: 1, enabled: false, s: b"syncMotionApplyHook"): return false
+	if at_windows_motion_symbols(kind: 1, enabled: true, s: b"reapplyMotionTransformsHook"): return false
+	if not at_windows_motion_symbols(kind: 1, enabled: false, s: b"reapplyMotionTransformsHook"): return false
+	if at_windows_motion_symbols(kind: 1, enabled: true, s: b"prepareExitMotionHook"): return false
+	if not at_windows_motion_symbols(kind: 1, enabled: false, s: b"prepareExitMotionHook"): return false
+	if at_windows_motion_symbols(kind: 1, enabled: true, s: b"retireMotionHook"): return false
+	if not at_windows_motion_symbols(kind: 1, enabled: false, s: b"retireMotionHook"): return false
+	if at_windows_motion_symbols(kind: 1, enabled: true, s: b"resetPooledLayerMotion"): return false
+	if not at_windows_motion_symbols(kind: 1, enabled: false, s: b"resetPooledLayerMotion"): return false
+	if at_windows_motion_symbols(kind: 1, enabled: true, s: b"MotionAnimSpec"): return false
+	if at_windows_motion_symbols(kind: 1, enabled: false, s: b"MotionAnimSpec"): return false
+	if at_windows_motion_symbols(kind: 1, enabled: true, s: b"CAKeyframeAnimation"): return false
+	if at_windows_motion_symbols(kind: 1, enabled: false, s: b"CAKeyframeAnimation"): return false
+	if at_windows_motion_symbols(kind: 1, enabled: true, s: b"UIAccessibilityIsReduceMotionEnabled"): return false
+	if at_windows_motion_symbols(kind: 1, enabled: false, s: b"UIAccessibilityIsReduceMotionEnabled"): return false
+	if at_windows_motion_symbols(kind: 1, enabled: true, s: b""): return false
+	if not at_windows_motion_symbols(kind: 1, enabled: false, s: b""): return false
+	if at_windows_motion_symbols(kind: 1, enabled: true, s: b"MotionHostMotionWire"): return false
+	if at_windows_motion_symbols(kind: 1, enabled: false, s: b"MotionHostMotionWire"): return false
+	if not at_windows_motion_symbols(kind: 1, enabled: true, s: b"CAKeyframeAnimationUIAccessibilityIsReduceMotionEnabled"): return false
+	if at_windows_motion_symbols(kind: 1, enabled: false, s: b"CAKeyframeAnimationUIAccessibilityIsReduceMotionEnabled"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: true, s: b"MotionHost"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: false, s: b"MotionHost"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: true, s: b"MotionWire"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: false, s: b"MotionWire"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: true, s: b"syncMotionApplyHook"): return false
+	if not at_windows_motion_symbols(kind: 2, enabled: false, s: b"syncMotionApplyHook"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: true, s: b"reapplyMotionTransformsHook"): return false
+	if not at_windows_motion_symbols(kind: 2, enabled: false, s: b"reapplyMotionTransformsHook"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: true, s: b"prepareExitMotionHook"): return false
+	if not at_windows_motion_symbols(kind: 2, enabled: false, s: b"prepareExitMotionHook"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: true, s: b"retireMotionHook"): return false
+	if not at_windows_motion_symbols(kind: 2, enabled: false, s: b"retireMotionHook"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: true, s: b"resetPooledLayerMotion"): return false
+	if not at_windows_motion_symbols(kind: 2, enabled: false, s: b"resetPooledLayerMotion"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: true, s: b"MotionAnimSpec"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: false, s: b"MotionAnimSpec"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: true, s: b"CAKeyframeAnimation"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: false, s: b"CAKeyframeAnimation"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: true, s: b"UIAccessibilityIsReduceMotionEnabled"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: false, s: b"UIAccessibilityIsReduceMotionEnabled"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: true, s: b""): return false
+	if not at_windows_motion_symbols(kind: 2, enabled: false, s: b""): return false
+	if not at_windows_motion_symbols(kind: 2, enabled: true, s: b"MotionHostMotionWire"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: false, s: b"MotionHostMotionWire"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: true, s: b"CAKeyframeAnimationUIAccessibilityIsReduceMotionEnabled"): return false
+	if at_windows_motion_symbols(kind: 2, enabled: false, s: b"CAKeyframeAnimationUIAccessibilityIsReduceMotionEnabled"): return false
+	if at_windows_motion_verdict(ok: true, stdout: b""): return false
+	if not at_windows_motion_verdict(ok: true, stdout: b"MOTION_PROBE_OK"): return false
+	if at_windows_motion_verdict(ok: false, stdout: b""): return false
+	if at_windows_motion_verdict(ok: false, stdout: b"MOTION_PROBE_OK"): return false
+	return true

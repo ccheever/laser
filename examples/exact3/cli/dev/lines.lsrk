@@ -1,0 +1,276 @@
+@export_abi
+pub fn xcli_dev_line(tag: u32,x: u64,a,b,c: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	if tag==1:
+		if not xd_put(edit d:,edit p:,s: b"app.contract"): return -1
+		return as_i64(p)
+	if tag==2:
+		if not xd_put(edit d:,edit p:,s: b"--sim <udid|name>"): return -1
+		return as_i64(p)
+	if tag==3:
+		if not xd_put(edit d:,edit p:,s: b".exact/dev-macos"): return -1
+		return as_i64(p)
+	if tag==4:
+		if not xd_put(edit d:,edit p:,s: b".exact/dev-web"): return -1
+		return as_i64(p)
+	if tag==5:
+		if not xd_put(edit d:,edit p:,s: b"once-"): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		return as_i64(p)
+	if tag==6:
+		if not xd_put(edit d:,edit p:,s: b"exact"): return -1
+		return as_i64(p)
+	if tag==7:
+		if not xd_put(edit d:,edit p:,s: b"help"): return -1
+		return as_i64(p)
+	if tag==8:
+		if not xd_put(edit d:,edit p:,s: b"dev"): return -1
+		return as_i64(p)
+	if tag==9:
+		if not xd_put(edit d:,edit p:,s: b"See `exact dev` options"): return -1
+		return as_i64(p)
+	if tag==10:
+		if not xd_put(edit d:,edit p:,s: b"no `app.contract` in the current directory"): return -1
+		return as_i64(p)
+	if tag==11:
+		if not xd_put(edit d:,edit p:,s: b"`--pick` selects an iOS Simulator and cannot be combined with host `web`"): return -1
+		return as_i64(p)
+	if tag==12:
+		if not xd_put(edit d:,edit p:,s: b"`--pick` selects an iOS Simulator and cannot be combined with host `macos`"): return -1
+		return as_i64(p)
+	if tag==13:
+		if not xd_put(edit d:,edit p:,s: b"`--pick` requires an interactive terminal (cannot be used with `--once`, `--json`, `--no-interactive`, or non-TTY stdio)"): return -1
+		return as_i64(p)
+	if tag==14:
+		if not xd_put(edit d:,edit p:,s: b"The development launcher did not start."): return -1
+		return as_i64(p)
+	if tag==15:
+		if not xd_put(edit d:,edit p:,s: b"a directory containing `app.contract`"): return -1
+		return as_i64(p)
+	if tag==16:
+		if not xd_put(edit d:,edit p:,s: b"See `exact dev` usage"): return -1
+		return as_i64(p)
+	if tag==17:
+		if not xd_put(edit d:,edit p:,s: b"The development launcher did not complete."): return -1
+		return as_i64(p)
+	if tag==18:
+		if not xd_put(edit d:,edit p:,s: b"exact dev --once: macOS dev host build passed\n"): return -1
+		return as_i64(p)
+	if tag==19:
+		if not xd_put(edit d:,edit p:,s: b"exact dev --once: web build passed\n"): return -1
+		return as_i64(p)
+	if tag==20:
+		if not xd_put(edit d:,edit p:,s: b"exact dev --once: web build passed; target simulator "): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		if not xd_put(edit d:,edit p:,s: b" ("): return -1
+		if not xd_put(edit d:,edit p:,s: b): return -1
+		if not xd_put(edit d:,edit p:,s: b", "): return -1
+		if not xd_put(edit d:,edit p:,s: c): return -1
+		if not xd_put(edit d:,edit p:,s: b")\n"): return -1
+		return as_i64(p)
+	if tag==21:
+		if not xd_put(edit d:,edit p:,s: b"exact dev: stopped after "): return -1
+		if not xds_unsigned(edit d:,edit p:,x:): return -1
+		if not xd_put(edit d:,edit p:,s: b" build(s)\n"): return -1
+		return as_i64(p)
+	if tag==22:
+		if not xd_put(edit d:,edit p:,s: b"exact dev: stopped after "): return -1
+		if not xds_unsigned(edit d:,edit p:,x:): return -1
+		if not xd_put(edit d:,edit p:,s: b" build(s) ("): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		if not xd_put(edit d:,edit p:,s: b")\n"): return -1
+		return as_i64(p)
+	if tag==23:
+		if not xd_put(edit d:,edit p:,s: b"exact dev: serving "): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		return as_i64(p)
+	if tag==24:
+		if not xd_put(edit d:,edit p:,s: b"exact dev: interactive keys unavailable ("): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		if not xd_put(edit d:,edit p:,s: b")"): return -1
+		return as_i64(p)
+	if tag==25:
+		if not xd_put(edit d:,edit p:,s: b"keys: w web \xc2\xb7 i iOS \xc2\xb7 I pick sim \xc2\xb7 m macOS \xc2\xb7 r reload \xc2\xb7 l logs \xc2\xb7 ? keys \xc2\xb7 q quit"): return -1
+		return as_i64(p)
+	if tag==26:
+		if not xd_put(edit d:,edit p:,s: b"exact dev (web): "): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		return as_i64(p)
+	if tag==27:
+		if not xd_put(edit d:,edit p:,s: b"exact dev: opening "): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		return as_i64(p)
+	if tag==28:
+		if not xd_put(edit d:,edit p:,s: b"exact dev (macOS): "): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		return as_i64(p)
+	if tag==29:
+		if not xd_put(edit d:,edit p:,s: b"exact dev (iOS): "): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		return as_i64(p)
+	if tag==30:
+		if not xd_put(edit d:,edit p:,s: b"exact dev (logs): "): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		return as_i64(p)
+	if tag==31:
+		if not xd_put(edit d:,edit p:,s: b"exact dev: rebuilding..."): return -1
+		return as_i64(p)
+	if tag==32:
+		if not xd_put(edit d:,edit p:,s: b"exact dev: built ("): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		if not xd_put(edit d:,edit p:,s: b")"): return -1
+		return as_i64(p)
+	if tag==33:
+		if not xd_put(edit d:,edit p:,s: b"exact dev: build failed ("): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		if not xd_put(edit d:,edit p:,s: b"):\n"): return -1
+		if not xd_put(edit d:,edit p:,s: b): return -1
+		return as_i64(p)
+	if tag==34:
+		if not xd_put(edit d:,edit p:,s: b"open"): return -1
+		return as_i64(p)
+	if tag==35:
+		if not xd_put(edit d:,edit p:,s: b"xdg-open"): return -1
+		return as_i64(p)
+	if tag==36:
+		if not xd_put(edit d:,edit p:,s: b"explorer.exe"): return -1
+		return as_i64(p)
+	if tag==37:
+		if not xd_put(edit d:,edit p:,s: b"\n"): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		return as_i64(p)
+	if tag==38:
+		if not xd_put(edit d:,edit p:,s: b"EXACT_SIM"): return -1
+		return as_i64(p)
+	if tag==39:
+		if not xd_put(edit d:,edit p:,s: b"app.json"): return -1
+		return as_i64(p)
+	if tag==40:
+		if not xd_put(edit d:,edit p:,s: b"org.exact.skeleton."): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		if not xd_put(edit d:,edit p:,s: b".development.dev-interactive"): return -1
+		return as_i64(p)
+	if tag==41:
+		if not xd_put(edit d:,edit p:,s: b"multiple iOS Simulators match; pass `--sim <udid|name>` or use `--pick` on a TTY:\n"): return -1
+		return as_i64(p)
+	if tag==42:
+		if not xd_put(edit d:,edit p:,s: b"  - "): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		if not xd_put(edit d:,edit p:,s: b" ("): return -1
+		if not xd_put(edit d:,edit p:,s: b): return -1
+		if not xd_put(edit d:,edit p:,s: b", "): return -1
+		if not xd_put(edit d:,edit p:,s: c): return -1
+		if not xd_put(edit d:,edit p:,s: b")"): return -1
+		return as_i64(p)
+	if tag==43:
+		if not xd_put(edit d:,edit p:,s: b"no available iOS 16+ simulator was found; install an iOS simulator runtime in Xcode"): return -1
+		return as_i64(p)
+	if tag==44:
+		if not xd_put(edit d:,edit p:,s: b"\nSelect an iOS Simulator:"): return -1
+		return as_i64(p)
+	if tag==45:
+		if not xd_put(edit d:,edit p:,s: b"  "): return -1
+		if not xds_unsigned(edit d:,edit p:,x:): return -1
+		if not xd_put(edit d:,edit p:,s: b") "): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		if not xd_put(edit d:,edit p:,s: b" ("): return -1
+		if not xd_put(edit d:,edit p:,s: b): return -1
+		if not xd_put(edit d:,edit p:,s: b")"): return -1
+		if not xd_put(edit d:,edit p:,s: c): return -1
+		return as_i64(p)
+	if tag==46:
+		if not xd_put(edit d:,edit p:,s: b" [booted]"): return -1
+		return as_i64(p)
+	if tag==47:
+		if not xd_put(edit d:,edit p:,s: b" [last]"): return -1
+		return as_i64(p)
+	if tag==48:
+		if not xd_put(edit d:,edit p:,s: b" [booted, last]"): return -1
+		return as_i64(p)
+	if tag==49:
+		if not xd_put(edit d:,edit p:,s: b"Enter 1-"): return -1
+		if not xds_unsigned(edit d:,edit p:,x:): return -1
+		if not xd_put(edit d:,edit p:,s: b" (default 1, q to cancel): "): return -1
+		return as_i64(p)
+	if tag==50:
+		if not xd_put(edit d:,edit p:,s: b"invalid selection `"): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		if not xd_put(edit d:,edit p:,s: b"`"): return -1
+		return as_i64(p)
+	if tag==51:
+		if not xd_put(edit d:,edit p:,s: b"selection "): return -1
+		if not xds_unsigned(edit d:,edit p:,x:): return -1
+		if not xd_put(edit d:,edit p:,s: b" is out of range 1..="): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		return as_i64(p)
+	if tag==52:
+		if not xd_put(edit d:,edit p:,s: b"interactive iOS mode does not yet host app-source carriers; run `exact open ios /` for a deterministic carrier session"): return -1
+		return as_i64(p)
+	if tag==53:
+		if not xd_put(edit d:,edit p:,s: b"exact dev: simulator selection cancelled"): return -1
+		return as_i64(p)
+	if tag==54:
+		if not xd_put(edit d:,edit p:,s: b"no iOS Simulator selected"): return -1
+		return as_i64(p)
+	if tag==55:
+		if not xd_put(edit d:,edit p:,s: b"exact dev (iOS): stamping and launching on "): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		if not xd_put(edit d:,edit p:,s: b" ("): return -1
+		if not xd_put(edit d:,edit p:,s: b): return -1
+		if not xd_put(edit d:,edit p:,s: b")..."): return -1
+		return as_i64(p)
+	if tag==56:
+		if not xd_put(edit d:,edit p:,s: b"exact dev (iOS): running on "): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		if not xd_put(edit d:,edit p:,s: b" ("): return -1
+		if not xd_put(edit d:,edit p:,s: b): return -1
+		if not xd_put(edit d:,edit p:,s: b")"): return -1
+		if not xd_put(edit d:,edit p:,s: c): return -1
+		return as_i64(p)
+	if tag==57:
+		if not xd_put(edit d:,edit p:,s: b" [pid "): return -1
+		if not xds_unsigned(edit d:,edit p:,x:): return -1
+		if not xd_put(edit d:,edit p:,s: b"]"): return -1
+		return as_i64(p)
+	if tag==58:
+		if not xd_put(edit d:,edit p:,s: b"exact dev: iOS logs off"): return -1
+		return as_i64(p)
+	if tag==59:
+		if not xd_put(edit d:,edit p:,s: b"launch iOS first with `i` before streaming logs"): return -1
+		return as_i64(p)
+	if tag==60:
+		if not xd_put(edit d:,edit p:,s: b"exact dev: iOS logs on"): return -1
+		return as_i64(p)
+	if tag==61:
+		if not xd_put(edit d:,edit p:,s: b"exact dev (macOS): stamping and launching native AppKit host..."): return -1
+		return as_i64(p)
+	if tag==62:
+		if not xd_put(edit d:,edit p:,s: b"launch "): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		if not xd_put(edit d:,edit p:,s: b": "): return -1
+		if not xd_put(edit d:,edit p:,s: b): return -1
+		return as_i64(p)
+	if tag==63:
+		if not xd_put(edit d:,edit p:,s: b"exact dev (macOS): running "): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		if not xd_put(edit d:,edit p:,s: b" [pid "): return -1
+		if not xds_unsigned(edit d:,edit p:,x:): return -1
+		if not xd_put(edit d:,edit p:,s: b"]"): return -1
+		return as_i64(p)
+	if tag==64:
+		if not xd_put(edit d:,edit p:,s: b"dev-interactive"): return -1
+		return as_i64(p)
+	if tag==65:
+		if not xd_put(edit d:,edit p:,s: b"exact3:///"): return -1
+		return as_i64(p)
+	if tag==66:
+		if not xd_put(edit d:,edit p:,s: b".exact/dev-ios"): return -1
+		return as_i64(p)
+	if tag==67:
+		if not xd_put(edit d:,edit p:,s: b"create "): return -1
+		if not xd_put(edit d:,edit p:,s: a): return -1
+		if not xd_put(edit d:,edit p:,s: b": "): return -1
+		if not xd_put(edit d:,edit p:,s: b): return -1
+		return as_i64(p)
+	return -2

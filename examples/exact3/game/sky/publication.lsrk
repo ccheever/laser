@@ -1,0 +1,28 @@
+from "rows.lsrk" import EffectRow
+
+fn effect_message(s:Slice[u8],edit error:Slice[u8]) -> u32:
+	requires s.len<=error.len
+	for i in 0..<s.len: error[i]=s[i]
+	return s.len
+
+@export_abi
+pub fn effect_refusal(code:u32,edit error:Slice[u8]) -> u32:
+	requires error.len>=64
+	if code==1: return effect_message(s:b"VolumetricVortex contains non-finite parameters",edit error:)
+	if code==2: return effect_message(s:b"VolumetricVortex base_radius_m must be positive",edit error:)
+	if code==3: return effect_message(s:b"VolumetricVortex top_radius_m and height_m must be positive",edit error:)
+	if code==4: return effect_message(s:b"VolumetricVortex density must be positive when enabled",edit error:)
+	return 0
+
+// Do not publish earlier vectors if any later one fails validation.
+@export_abi
+pub fn effect_rows(v:Slice[f32],edit rows:Slice[EffectRow],edit error:Slice[u8]) -> u32:
+	requires v.len==32
+	requires rows.len==8
+	requires error.len>=64
+	let code=sky_vortex_validate(v)
+	if code!=0: return effect_refusal(code:,edit error:)
+	for i in 0..<8:
+		let j=i*4
+		rows[i]=EffectRow(x:v[j],y:v[j+1],z:v[j+2],w:v[j+3])
+	return 0

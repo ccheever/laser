@@ -44,6 +44,10 @@ def inspect(dest):
                           requested_by='nodes/bytes.lsrk',defined_in='images/paths.lsrk',
                           symbol_in_staged='web_assets_url_for' in target.read_text(),
                           symbol_in_join=any(line.startswith('pub fn web_assets_url_for(') for line in lines))
+    if not resolved and any('assembly_error' in row for row in result.values()):
+        result['isolated']=dict(compiler_pin=os.environ['K_PIN'],exit=1,
+                                status='blocked before import comparison')
+        return result
     if resolved:
         assert set(resolved)=={n for n in result if 'assembly_error' not in result[n]}
         result['isolated']=dict(compiler_pin=os.environ['K_PIN'],exit=0,resolved=resolved)

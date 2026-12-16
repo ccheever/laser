@@ -3,6 +3,7 @@ pub(crate) fn event_vectors(rows: &mut Vec<serde_json::Value>) {
     use crate::control_emission::RowHooks;
     use serde_json::json;
     use EventKind as E;
+    let audit = option_env!("EXACT_CONTROL_AUDIT").is_some() as u32;
     for wire in 0..92 {
         let k = E::from_wire(wire).unwrap();
         rows.push(json!(["extended", [wire], extended(k)]));
@@ -59,13 +60,13 @@ pub(crate) fn event_vectors(rows: &mut Vec<serde_json::Value>) {
                         for i in 0..=n {
                             rows.push(json!([
                                 "argument",
-                                [index, n, i, window as u32, 0],
+                                [index, n, i, window as u32, audit],
                                 args.get(i).copied().unwrap_or("")
                             ]));
                         }
                     }
                     Err(_) => {
-                        rows.push(json!(["argument", [index, n, 0, window as u32, 0], -3]));
+                        rows.push(json!(["argument", [index, n, 0, window as u32, audit], -3]));
                         break;
                     }
                 }
@@ -127,6 +128,17 @@ pub(crate) fn event_vectors(rows: &mut Vec<serde_json::Value>) {
     let fixture = kinds(&plan);
     for (ks, flags) in [
         (vec![], 0u32),
+        (vec![E::Blur], 0),
+        (vec![E::Submit], 16384),
+        (vec![E::Submit], 8),
+        (vec![E::Submit], 8 + 16384),
+        (vec![E::Contextmenu], 0),
+        (vec![E::Message], 65536),
+        (vec![E::Heightrelease], 0),
+        (vec![E::Input], 1 + 2 + 2048 + 4096),
+        (vec![E::Press], 1),
+        (vec![E::Press], 129),
+        (vec![E::Press], 65537),
         (vec![E::Press], 0),
         (vec![E::Press], 65536),
         (vec![E::Keyup], 4),
@@ -154,6 +166,7 @@ pub(crate) fn event_vectors(rows: &mut Vec<serde_json::Value>) {
         (vec![E::Input, E::Change], 256),
         (vec![E::Input, E::Change], 512 + 8192 + 1),
     ] {
+        let flags = flags | (audit << 17);
         let bit = |i: u32| flags & (1 << i) != 0;
         let hooks = RowHooks {
             retired_events: bit(4),
@@ -192,6 +205,17 @@ pub(crate) fn event_vectors(rows: &mut Vec<serde_json::Value>) {
         };
         let codes: Vec<u8> = ks.iter().map(|k| *k as u8).collect();
         rows.push(json!(["runtime", [codes, flags, edge], result]));
+        // Recover the exact click inserted by Rust, including the attachment
+        // wrapper, without reimplementing the row_wire condition.
+        let template = hooks.runtime("", "EVENT_CLICK_PROBE", "").unwrap();
+        let (prefix, suffix) = template.split_once("EVENT_CLICK_PROBE").unwrap();
+        let (_, page) = row_wire(&ks, bit(2), bit(0), bit(1), &hooks, "", bit(3)).unwrap();
+        let click = page
+            .strip_prefix(prefix)
+            .unwrap()
+            .strip_suffix(suffix)
+            .unwrap();
+        rows.push(json!(["click", [codes, flags, hooks.click, 1], click]));
         if !ks.is_empty() {
             rows.push(json!([
                 "click",

@@ -1,4 +1,5 @@
 from pathlib import Path
+import hashlib
 import shutil
 
 def production(unit,build):
@@ -16,7 +17,14 @@ def production(unit,build):
     if unit=='batch':
         shutil.copyfile('../vendor/base/radix.lsrk',build/'radix.lsrk')
     if unit=='gate':
-        for name in ['text.lsrk','digest.lsrk','codec.lsrk']:
+        # Base exports the whole-message API. Join its private compression
+        # and padding functions unchanged for the incremental gate.
+        stream=Path('stream.lsrk').read_text()
+        source=source.replace('import base_sha256','import base_sha256, dt_gate_sha')
+        source+='\n'+stream.replace('from "digest.lsrk" import dt_gate_sha\n','')
+        (build/'digest.lsrk').write_bytes(Path('../vendor/base/digest.lsrk').read_bytes()+b'\n'+Path('digest_piece.lsrk').read_bytes())
+        source+='\n// digest.lsrk '+hashlib.sha256((build/'digest.lsrk').read_bytes()).hexdigest()+'\n'
+        for name in ['text.lsrk','codec.lsrk']:
             shutil.copyfile(Path('../vendor/base')/name,build/name)
     if unit in ('compare','property_corpus'):
         shutil.copyfile('../vendor/base/text.lsrk',build/'text.lsrk')

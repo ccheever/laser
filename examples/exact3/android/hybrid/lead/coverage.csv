@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+android/hybrid/src/fields.rs,336,src,complete,2,traits.lsrk utf16.lsrk hints.lsrk reconcile.lsrk storage/windows.lsrk,K owns traits and frame projection and strict decoding and editor state. Adapter handles Rust storage and panic delivery. No workspace dependent.
+android/hybrid/tests/fields_1246.rs,512,test,replayed,2,oracle/contracts.lsrk oracle/hints_test.lsrk oracle/traits_test.lsrk,All six cases including source predicates and the rejected partial node replayed against K. No device claim.

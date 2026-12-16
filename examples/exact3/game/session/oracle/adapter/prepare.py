@@ -364,3 +364,18 @@ section('live.rs','            if let Some(slots) = s\n', '            let bytes
 ''')
 replace('live.rs','if !(0.0..=1.0).contains(&phase) {','if crate::ffi::gs_draw_request(true,phase,false,false,false).unwrap()==5 {')
 replace('live.rs','now.map_or(0, |t| t.subsec_nanos()) as f32 / 1e9','crate::ffi::gs_wall_phase(now.map_or(0, |t| t.subsec_nanos())).unwrap()')
+# K writes the content trailer. Core lends each content row; Rust gathers
+# the rows into slices and allocates the size K states.
+section('lib.rs','        let mut with = data::Writer::new();','\n    }\n','''        let source = self.sim().and_then(Sim::content).unwrap_or_default();
+        let (mut digests, mut ends, mut payload) = (Vec::new(), Vec::new(), Vec::new());
+        source.each(|digest, bytes| {
+            digests.push(digest);
+            payload.extend_from_slice(bytes);
+            ends.push(u32::try_from(payload.len()).expect("a length fits in 32 bits"));
+        });
+        let width = |n: usize| u32::try_from(n).expect("a length fits in 32 bits");
+        let need = ffi::gs_with_content_size(width(save.len()), width(digests.len()), width(payload.len())).unwrap();
+        assert!(need != 0, "a length fits in 32 bits");
+        let mut with = vec![0; need as usize];
+        assert!(ffi::gs_with_content(save, &digests, &ends, &payload, &mut with).unwrap());
+        with''')

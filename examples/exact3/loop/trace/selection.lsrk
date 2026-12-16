@@ -1,0 +1,104 @@
+from "unit_catalog.lsrk" import lo_catalog_equal
+
+fn lo_trace_valid_spans(text:Slice[u8], spans:Slice[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<spans.len:
+		let s=lo_catalog_span(spans[i])
+		if not lo_trace_fits(s:,size:text.len): return false
+		if base_validate(text.tail(s.start).take(s.count))!=as_u64(s.count): return false
+	return true
+
+fn lo_trace_position(text:Slice[u8], spans:Slice[u64], id:LoSpan) -> u32:
+	facets no_gc, fuel
+	for i in 0..<spans.len:
+		if lo_catalog_compare(text:,a:lo_catalog_span(spans[i]),b:id)==1: return i
+	return LO_TRACE_NONE
+
+// Unit triples contain the name, the exclusive range and the include
+// result. The caller invokes the predicate only after lo_trace_mac.
+@export_abi
+pub fn lo_trace_coverage(text:Slice[u8], units,exclusive,ids:Slice[u64], provisional:Slice[u8], edit result:Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if units.len%3!=0 or ids.len!=provisional.len or result.len<2 or units.len/3>result.len-2: return false
+	if not lo_trace_valid_spans(text:,spans:ids) or not lo_trace_valid_spans(text:,spans:exclusive): return false
+	var count:u32=0
+	var missing:u32=0
+	for i in 0..<units.len/3:
+		let id=lo_catalog_span(units[3*i])
+		let resources=lo_catalog_span(units[3*i+1])
+		if not lo_trace_fits(s:id,size:text.len) or not lo_trace_fits(s:resources,size:exclusive.len): return false
+		if units[3*i+2]>1: return false
+		if units[3*i+2]==0: continue
+		let row=lo_trace_position(text:,spans:ids,id:)
+		if row==LO_TRACE_NONE:
+			for k in 0..<resources.count:
+				if lo_catalog_equal(text:,s:lo_catalog_span(exclusive[resources.start+k]),word:b"simulator"):
+					missing+=1
+					break
+		else:
+			if provisional[row]>1: return false
+			if provisional[row]==1:
+				result[2+count]=i
+				count+=1
+	result[0]=count
+	result[1]=missing
+	return true
+
+// Publish each edit in order, including the replacement just before
+// a repeated-command refusal. The caller applies this prefix verbatim.
+@export_abi
+pub fn lo_trace_request(text:Slice[u8], ids,mac,names,commands:Slice[u64], marked:Slice[u8], edit result:Slice[u32], edit err:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if result.len==0 or ids.len>result.len-1 or marked.len!=commands.len: return LO_TRACE_NONE
+	if not lo_trace_valid_spans(text:,spans:ids) or not lo_trace_valid_spans(text:,spans:mac) or not lo_trace_valid_spans(text:,spans:names): return LO_TRACE_NONE
+	result[0]=0
+	for i in 0..<ids.len:
+		let id=lo_catalog_span(ids[i])
+		var found=LO_TRACE_NONE
+		if lo_trace_position(text:,spans:mac,id:)!=LO_TRACE_NONE:
+			for j in 0..<commands.len:
+				let range=lo_catalog_span(commands[j])
+				if not lo_trace_fits(s:range,size:names.len): return LO_TRACE_NONE
+				for k in 0..<range.count:
+					if lo_catalog_compare(text:,a:id,b:lo_catalog_span(names[range.start+k]))==1:
+						found=j
+						break
+				if found!=LO_TRACE_NONE: break
+		if found==LO_TRACE_NONE:
+			let p=lo_trace_put(edit dst:err,at:0,data:text.tail(id.start).take(id.count))
+			return lo_trace_put(edit dst:err,at:p,data:b": name an existing macOS hourly unit")
+		result[i+1]=found
+		result[0]=i+1
+		if marked[found]>1: return LO_TRACE_NONE
+		var duplicate=marked[found]==1
+		for j in 0..<i:
+			if result[j+1]==found: duplicate=true
+		if duplicate:
+			let p=lo_trace_put(edit dst:err,at:0,data:text.tail(id.start).take(id.count))
+			return lo_trace_put(edit dst:err,at:p,data:b": request each hourly command once")
+	return 0
+
+fn lo_trace_walk(budget:u32, requested:Slice[u32], edges:Slice[u64], parents:Slice[u32], edit selected:Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if selected.len!=edges.len: return false
+	var pending:Arena[u32]=arena_new(budget)
+	for i in 0..<selected.len:
+		selected[i]=0
+	for i in 0..<requested.len:
+		if not pending.push(requested[i]): return false
+	while pending.len>0:
+		let id=pending.at(pending.len-1)
+		pending.pop()
+		if id>=selected.len: return false
+		if selected[id]!=0: continue
+		selected[id]=1
+		let s=lo_catalog_span(edges[id])
+		if not lo_trace_fits(s:,size:parents.len): return false
+		for i in 0..<s.count:
+			if not pending.push(parents[s.start+i]): return false
+	return true
+
+@export_abi
+pub fn lo_trace_needed(requested:Slice[u32], edges:Slice[u64], parents:Slice[u32], edit selected:Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return lo_trace_walk(budget:0,requested:,edges:,parents:,edit selected:)

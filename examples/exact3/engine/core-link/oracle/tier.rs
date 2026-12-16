@@ -62,6 +62,13 @@ fn tier(p: &Plan, skip: Option<BTreeSet<u32>>) {
 }
 
 pub fn cases() {
+    for n in [1,2,3,5] {
+        let p = super::shared_bindings::plan(n);
+        assert_eq!(link::plan_tier2_text_promotions(&p).len(),n);
+        assert!(link::plan_needs_tier2_text(&p));
+        tier(&p,None);
+        tier(&p,Some(BTreeSet::from([0])));
+    }
     for source in [
         "component App\n  view\n    text \"Balanced headline\" text-wrap=\"balance\"\n",
         "component App\n  view\n    view display=\"grid\" grid-template-columns=\"120px 1fr\"\n      text \"Left\" text-wrap=\"balance\"\n      text \"Right\"\n",

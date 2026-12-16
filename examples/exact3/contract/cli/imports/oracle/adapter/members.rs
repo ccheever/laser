@@ -1,18 +1,18 @@
-        let mut pool = std::collections::HashMap::<String,u32>::new();
-        let mut id = |s:&str| {
-            let next = pool.len() as u32;
-            *pool.entry(s.into()).or_insert(next)
-        };
-        let blocks:Vec<_>=self.units.iter().map(|u|u.file.members.as_ref()
-            .map(|b|id(&b.name)).unwrap_or(u32::MAX)).collect();
-        let mut rows=Vec::new();
         let mut parts=Vec::new();
         for ((host,component),group) in self.hosts() {
             let owner=&self.units[host].file.components[component];
             for part in group {
-                rows.extend([part.unit as u32,id(&owner.name)]);
                 parts.push((owner,part,owner.members.lines[part.line].span));
             }
+        }
+        let spellings=self.units.iter().map(|u|u.file.members.as_ref()
+            .map(|b|b.name.as_bytes()).unwrap_or_default());
+        let (ids,_)=key_rows(false,spellings.chain(parts.iter().map(|p|p.0.name.as_bytes())));
+        let blocks:Vec<_>=self.units.iter().enumerate().map(|(i,u)|u.file.members.as_ref()
+            .map(|_|ids[i]).unwrap_or(u32::MAX)).collect();
+        let mut rows=Vec::new();
+        for (i,(_,part,_)) in parts.iter().enumerate() {
+            rows.extend([u32::try_from(part.unit).unwrap(),ids[blocks.len()+i]]);
         }
         let mut result=vec![0;3*(parts.len()+blocks.len())];
         let n=cli_k::cli_prepare_members(&blocks,&rows,&mut result).unwrap();

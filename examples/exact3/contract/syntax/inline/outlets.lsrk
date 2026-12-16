@@ -172,7 +172,7 @@ fn cs_in_outlet(edit a: Slice[u64], file, routes, sp: u32) -> u32:
   var list: u32=0
   if tabs: list=cs_in_member(edit a:, base: tab, key: b"stack", sp:)
   else: list=cs_in_stack(edit a:, slot:, sp:)
-  var body=cs_norm_ls1(edit a:, f0: cs_norm_row7(edit a:, k: 54, t: 4, f0: 0, f1: cs_norm_text(edit a:, s: CS_ROUTE_ENTRY_VAR), f2: 0, f3: list, f4: key, f5: arms, f6: sp))
+  var body=cs_norm_ls1(edit a:, f0: cs_in_row7(edit a:, k: 54, t: 4, f0: 0, f1: cs_norm_text(edit a:, s: CS_ROUTE_ENTRY_VAR), f2: 0, f3: list, f4: key, f5: arms, f6: sp))
   for i in 0..<cs_norm_len(a:, x: rows):
     let row=cs_norm_get(a:, x: rows, i:)
     if cs_norm_get(a:, x: row, i: 5)==0: continue
@@ -190,7 +190,7 @@ fn cs_in_outlet(edit a: Slice[u64], file, routes, sp: u32) -> u32:
     cs_norm_push(edit a:, x: attrs, value: cs_in_attr(edit a:, key: b"position", value: cs_in_string(edit a:, value: b"absolute", sp:), sp:))
     cs_norm_push(edit a:, x: attrs, value: cs_in_attr(edit a:, key: b"inset", value: cs_norm_row2(edit a:, k: 58, t: 0, f0: 0, f1: sp), sp:))
     let panel=cs_norm_ls1(edit a:, f0: cs_in_column(edit a:, attrs:, children: body, sp:))
-    body=cs_norm_ls1(edit a:, f0: cs_norm_row7(edit a:, k: 54, t: 4, f0: 0, f1: cs_norm_text(edit a:, s: CS_ROUTE_TAB_VAR), f2: 0, f3: cs_in_member(edit a:, base: nav, key: b"tabs", sp:), f4: tab_name, f5: panel, f6: sp))
+    body=cs_norm_ls1(edit a:, f0: cs_in_row7(edit a:, k: 54, t: 4, f0: 0, f1: cs_norm_text(edit a:, s: CS_ROUTE_TAB_VAR), f2: 0, f3: cs_in_member(edit a:, base: nav, key: b"tabs", sp:), f4: tab_name, f5: panel, f6: sp))
   if settled: cs_norm_push(edit a:, x: body, value: cs_in_pending(edit a:, routes:, sp:))
   let shell=cs_in_second(a:, x: cs_norm_named(a:, xs: cs_in_second(a:, x: routes), name: b"shell"))
   if cs_norm_tag(a:, x: shell)==7: return cs_norm_ls1(edit a:, f0: cs_in_use(edit a:, name: cs_in_first(a:, x: shell), args: cs_norm_ls0(edit a:), children: body, sp:))

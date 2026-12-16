@@ -15,6 +15,18 @@ lib.write_text(adapter+"""
 #[doc(hidden)]
 pub mod views_word;
 #[allow(unsafe_code, unused_imports, dead_code)]
+mod pending {
+    #[link(name = "pending", kind = "static")]
+    extern "C" {}
+    include!(concat!(env!("TMPDIR"), "/pending-tracked.rs"));
+}
+#[allow(unsafe_code, unused_imports, dead_code)]
+mod directory {
+    #[link(name = "directory", kind = "static")]
+    extern "C" {}
+    include!(concat!(env!("TMPDIR"), "/directory-tracked.rs"));
+}
+#[allow(unsafe_code, unused_imports, dead_code)]
 mod layer {
     #[link(name = "layer", kind = "static")]
     extern "C" {}
@@ -235,6 +247,8 @@ s=sub(s,'{Delta, Looks, Owner, RowKey}', '{Looks, Owner, RowKey}')
 s=sub(s,'{Lifetime, Read, Revision, Settings, Sim, Tick}', '{Lifetime, Read, Settings, Sim, Tick}')
 assert s.split('mod reframing_tests {')[1]==p.read_text().split('mod reframing_tests {')[1]
 p.write_text(s+'\n'+(here/'scene.rs').read_text())
+import held
+held.install(src,here,sub,replace)
 for file in (dest/'game').rglob('*.rs'):
     if 'tests' in file.parts or file.name.endswith('_tests.rs'):
         assert file.read_bytes()==(reference/file.relative_to(dest)).read_bytes()

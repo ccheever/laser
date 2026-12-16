@@ -32,3 +32,8 @@ publication.lsrk
 plan_fonts.lsrk
 plan_sounds.lsrk
 plan_profiles.lsrk
+windows.lsrk
+read_pages.lsrk
+font_requests.lsrk
+icon_catalog.lsrk
+sound_pages.lsrk

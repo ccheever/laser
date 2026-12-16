@@ -31,11 +31,11 @@ pub fn pc_grant(clock, elapsed, endpoint: f32) -> f32:
 	let dt=endpoint-(clock+elapsed)
 	let zero: f32=0.0
 	if clock+(elapsed+dt)<=endpoint:
-		if dt>=zero: return dt
+		if dt>zero: return dt
 		return zero
 	let end=pc_lower(f32_to_f64(endpoint)-f32_to_f64(clock))
 	let left=pc_lower(f32_to_f64(end)-f32_to_f64(elapsed))
-	if left>=zero: return left
+	if left>zero: return left
 	return zero
 
 pub fn pc_sweep_domain(coordinate, support, speed, h, radius: f32, edit value: Slice[u64]) -> u32:
@@ -194,3 +194,75 @@ pub fn pc_path_refusal(a, b, first, second: u64) -> PcStepError:
 		r.left_source=second
 		r.right_source=first
 	return r
+
+// Attachment is a three-row reduction. The proxy supplies authored
+// support from the private tier. Retain the earliest normal on a tie.
+fn pc_attachment_row(edit rows: Slice[PcPoint], dir, principal, axis: PcPoint, heights: Slice[f64]) -> u32:
+	requires rows.len==3 and heights.len==6
+	rows[0]=dir
+	rows[1]=principal
+	rows[2]=axis
+	var best: u32=0
+	var high=heights[0]+heights[1]
+	for i in 1..<3:
+		let h=heights[2*i]+heights[2*i+1]
+		if h>high:
+			high=h
+			best=i
+	return best
+
+pub fn pc_attachment(edit anchor: PcAnchor, dir, principal, axis: PcPoint, heights: Slice[f64], slop: f32) -> u32:
+	requires heights.len==6
+	var rows: FixedArray[PcPoint, 3]=fixed_new()
+	let best=pc_attachment_row(edit rows: rows.as_mut_slice(), dir:, principal:, axis:, heights:)
+	anchor.normal=rows[best]
+	anchor.gap=heights[best*2]+heights[best*2+1]
+	let scale: f32=0.875
+	anchor.depth=slop*scale
+	return best
+
+// 0 skip, 1 use cached placement, 2 place the current body.
+pub fn pc_path_stage(same: bool, travel: GMV3, angle, radius: f32, edit margin: Slice[f32]) -> u32:
+	requires margin.len==1
+	let zero: f32=0.0
+	let two: f32=2.0
+	if same and travel.x==zero and travel.y==zero and travel.z==zero and angle==zero: return 0
+	var turn=two
+	if (f32_to_bits(angle)&0x7fffffff)<=0x7f800000 and angle<two: turn=angle
+	margin[0]=radius*turn
+	if same: return 1
+	return 2
+
+fn pc_travel_low(d: f32, ieee: bool) -> f32:
+	let zero: f32=0.0
+	let bits=f32_to_bits(d)
+	if bits>0xff800000 or bits<0x80000000: return zero
+	if bits>0x80000000 or ieee: return d
+	return zero
+
+fn pc_travel_high(d: f32) -> f32:
+	let zero: f32=0.0
+	// A floating max instruction can quiet a signalling NaN instead of
+	// selecting zero. Test the positive magnitude including infinity.
+	if f32_to_bits(d)<=0x7f800000: return d
+	return zero
+
+fn pc_path_le(a, b: GMV3) -> bool:
+	return a.x<=b.x and a.y<=b.y and a.z<=b.z
+
+pub fn pc_path_bounds(travel, outer_lo, outer_hi: GMV3, edit lo: GMV3, edit hi: GMV3) -> bool:
+	lo.x+=pc_travel_low(d: travel.x, ieee: PC_IEEE_ZERO)
+	lo.y+=pc_travel_low(d: travel.y, ieee: PC_IEEE_ZERO)
+	lo.z+=pc_travel_low(d: travel.z, ieee: PC_IEEE_ZERO)
+	hi.x+=pc_travel_high(travel.x)
+	hi.y+=pc_travel_high(travel.y)
+	hi.z+=pc_travel_high(travel.z)
+	return not (pc_path_le(a: outer_lo, b: lo) and pc_path_le(a: hi, b: outer_hi))
+
+// Changed-path pairs use closed boxes. Stop only beyond the right face.
+pub fn pc_path_pair(lo, hi, other_lo, other_hi: GMV3, same: bool, layers, touches, other_layers, other_touches, mode, other_mode: u32) -> u32:
+	if other_lo.x>hi.x: return 2
+	if same or (layers&other_touches)==0 or (other_layers&touches)==0: return 0
+	if not pc_path_le(a: lo, b: other_hi) or not pc_path_le(a: other_lo, b: hi): return 0
+	if pc_swept(a: mode, b: other_mode): return 1
+	return 0

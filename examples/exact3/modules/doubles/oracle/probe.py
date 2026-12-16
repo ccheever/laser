@@ -61,6 +61,21 @@ def bypass(crate, work, name, files, cargo, info):
         if extra.exists():
             lib=crate/'src/lib.rs'
             lib.write_text(lib.read_text().replace('mod tests;', 'mod tests { include!("tests.rs");\n'+extra.read_text()+'\n}'))
+        mixed=[]
+        for checks,debug in [('true','false'),('false','true')]:
+            profile=f'profile.test.package.{name}'
+            build=cargo('test','--no-run','--message-format=json','--lib','-p',name,
+                        '--config',profile+'.overflow-checks='+checks,
+                        '--config',profile+'.debug-assertions='+debug)
+            binary=next(o['executable'] for o in map(json.loads,build.splitlines()) if o.get('executable'))
+            result=subprocess.run([binary,'--test-threads=1'],cwd=crate,env=dict(os.environ,
+                EXACT_EXPECT_CHECKS='on' if checks=='true' else 'off'),capture_output=True,text=True)
+            assert not result.returncode,result.stdout[-1400:]+result.stderr[-900:]
+            passed=re.findall(r'test (\S+) \.\.\. ok',result.stdout)
+            assert any(t.endswith('arithmetic_build_policy') for t in passed)
+            mixed.append(dict(overflow_checks=checks,debug_assertions=debug,passed=len(passed)))
+        print('Independent arithmetic profiles',mixed,flush=True)
+        info['arithmetic_profiles']=mixed
         messages=cargo('test','--no-run','--message-format=json','--lib','-p',name)
         exe=next(o['executable'] for o in map(json.loads,messages.splitlines()) if o.get('executable'))
         def trial(entry):

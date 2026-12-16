@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+pair.lsrk	23	1	==	!=	refused	5	if pair.wait_info==0 and pair.wait_net==0: return 0
+pair.lsrk	23	1	and	or	refused	5	if pair.wait_info==0 and pair.wait_net==0: return 0
+pair.lsrk	23	1	pair.wait_info==0 and pair.wait_net==0	true	refused	3	if pair.wait_info==0 and pair.wait_net==0: return 0
+pair.lsrk	23	1	pair.wait_info==0 and pair.wait_net==0	false	refused	4	if pair.wait_info==0 and pair.wait_net==0: return 0
+pair.lsrk	23	1	==	!=	refused	2	if pair.wait_info==0 and pair.wait_net==0: return 0
+pair.lsrk	25	1	not os and first	false	refused	4	if not os and first:
+pair.lsrk	25	1	and	or	refused	3	if not os and first:
+pair.lsrk	25	1	not	(removed)	refused	2	if not os and first:
+pair.lsrk	25	1	not os and first	true	refused	5	if not os and first:
+pair.lsrk	27	1	==	!=	refused	6	if pair.wait_info==1: n=dev_waiter(id: pair.info, at: n, edit dst:)
+pair.lsrk	27	1	pair.wait_info==1	true	refused	2	if pair.wait_info==1: n=dev_waiter(id: pair.info, at: n, edit dst:)
+pair.lsrk	27	1	pair.wait_info==1	false	refused	4	if pair.wait_info==1: n=dev_waiter(id: pair.info, at: n, edit dst:)
+pair.lsrk	29	1	pair.wait_info==0	true	refused	3	if pair.wait_info==0:
+pair.lsrk	29	1	==	!=	refused	2	if pair.wait_info==0:
+pair.lsrk	29	1	pair.wait_info==0	false	refused	4	if pair.wait_info==0:
+pair.lsrk	30	1	and	or	refused	6	if os and first:
+pair.lsrk	30	1	os and first	true	refused	4	if os and first:
+pair.lsrk	30	1	os and first	false	refused	2	if os and first:
+pair.lsrk	35	1	n>dst.len	true	refused	3	if n>dst.len: return n
+pair.lsrk	35	1	n>dst.len	false	refused	3	if n>dst.len: return n
+pair.lsrk	36	1	os and last	true	refused	2	if os and last: n=dev_put(edit dst:, at: n, v: b"\")})")
+pair.lsrk	36	1	and	or	refused	3	if os and last: n=dev_put(edit dst:, at: n, v: b"\")})")
+pair.lsrk	36	1	os and last	false	refused	2	if os and last: n=dev_put(edit dst:, at: n, v: b"\")})")
+pair.lsrk	37	1	not os or not last	false	refused	6	if not os or not last: return n
+pair.lsrk	37	1	not	(removed)	refused	2	if not os or not last: return n
+pair.lsrk	37	1	or	and	refused	2	if not os or not last: return n
+pair.lsrk	37	1	not os or not last	true	refused	1	if not os or not last: return n
+pair.lsrk	37	1	not	(removed)	refused	1	if not os or not last: return n
+pair.lsrk	39	1	pair.wait_net==1	true	refused	1	if pair.wait_net==1: n=dev_waiter(id: pair.net, at: n, edit dst:)
+pair.lsrk	39	1	pair.wait_net==1	false	refused	4	if pair.wait_net==1: n=dev_waiter(id: pair.net, at: n, edit dst:)
+pair.lsrk	39	1	==	!=	refused	2	if pair.wait_net==1: n=dev_waiter(id: pair.net, at: n, edit dst:)
+pair.lsrk	44	1	==	!=	refused	5	if pair.reachable==0: n=dev_put(edit dst:, at: n, v: b"Null")
+pair.lsrk	44	1	pair.reachable==0	true	refused	5	if pair.reachable==0: n=dev_put(edit dst:, at: n, v: b"Null")
+pair.lsrk	44	1	pair.reachable==0	false	refused	1	if pair.reachable==0: n=dev_put(edit dst:, at: n, v: b"Null")
+pair.lsrk	45	1	pair.reachable==1	false	refused	3	else if pair.reachable==1: n=dev_put(edit dst:, at: n, v: b"Bool(false)")
+pair.lsrk	45	1	==	!=	refused	4	else if pair.reachable==1: n=dev_put(edit dst:, at: n, v: b"Bool(false)")
+pair.lsrk	45	1	pair.reachable==1	true	refused	2	else if pair.reachable==1: n=dev_put(edit dst:, at: n, v: b"Bool(false)")
+pair.lsrk	47	1	pair.save==0	true	refused	3	if pair.save==0: n=dev_put(edit dst:, at: n, v: b", \"saveData\": Bool(false)})")
+pair.lsrk	47	1	pair.save==0	false	refused	2	if pair.save==0: n=dev_put(edit dst:, at: n, v: b", \"saveData\": Bool(false)})")
+pair.lsrk	47	1	==	!=	refused	1	if pair.save==0: n=dev_put(edit dst:, at: n, v: b", \"saveData\": Bool(false)})")

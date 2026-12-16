@@ -1,0 +1,159 @@
+from "radix.lsrk" import base_hex_digit
+
+// Count past the end of a short loan. Only the final successful length
+// publishes bytes, and a caller may retry against the same input lease.
+fn cli_fp_put(edit dst: Slice[u8], edit n: u64, s: Slice[u8]) -> unit:
+	facets fuel
+	for i in 0..<s.len:
+		if n<as_u64(dst.len): dst[as_u32(n)]=s[i]
+		n+=1
+
+fn cli_fp_byte(edit dst: Slice[u8], edit n: u64, c: u8) -> unit:
+	if n<as_u64(dst.len): dst[as_u32(n)]=c
+	n+=1
+
+fn cli_fp_number(edit dst: Slice[u8], edit n: u64, number: u32) -> unit:
+	facets fuel
+	var d: u32=1000000000
+	while d>1 and d>number: d=d/10
+	while d!=0:
+		cli_fp_byte(edit dst:,edit n:,c: as_u8(48+number/d%10))
+		d=d/10
+
+fn cli_fp_quote(edit dst: Slice[u8], edit n: u64, text: Slice[u8]) -> unit:
+	facets fuel
+	cli_fp_byte(edit dst:,edit n:,c: 34)
+	for i in 0..<text.len:
+		let c=text[i]
+		if c<32:
+			if c==8: cli_fp_put(edit dst:,edit n:,s: b"\\b")
+			else if c==9: cli_fp_put(edit dst:,edit n:,s: b"\\t")
+			else if c==10: cli_fp_put(edit dst:,edit n:,s: b"\\n")
+			else if c==12: cli_fp_put(edit dst:,edit n:,s: b"\\f")
+			else if c==13: cli_fp_put(edit dst:,edit n:,s: b"\\r")
+			else:
+				cli_fp_put(edit dst:,edit n:,s: b"\\u00")
+				cli_fp_byte(edit dst:,edit n:,c: base_hex_digit(n: as_u32(c)/16,upper: false))
+				cli_fp_byte(edit dst:,edit n:,c: base_hex_digit(n: as_u32(c)%16,upper: false))
+		else:
+			if c==34 or c==92: cli_fp_byte(edit dst:,edit n:,c: 92)
+			cli_fp_byte(edit dst:,edit n:,c:)
+	cli_fp_byte(edit dst:,edit n:,c: 34)
+
+fn cli_fp_str(edit dst: Slice[u8], edit n: u64, b: Slice[u8], id: u32, trim: bool) -> unit:
+	facets fuel
+	if id==CLI_FP_NONE:
+		cli_fp_put(edit dst:,edit n:,s: b"null")
+	else:
+		var r=cli_fp_text(b:,id:)
+		if trim: r=cli_fp_trim(b:,id:)
+		cli_fp_quote(edit dst:,edit n:,text: b.tail(r.start).take(r.size))
+
+fn cli_fp_kind(edit dst: Slice[u8], edit n: u64, level: u32) -> unit:
+	facets fuel
+	if level==0: cli_fp_put(edit dst:,edit n:,s: b"\"default\"")
+	else if level==1: cli_fp_put(edit dst:,edit n:,s: b"\"app-param\"")
+	else if level==2: cli_fp_put(edit dst:,edit n:,s: b"\"app-token\"")
+	else if level==3: cli_fp_put(edit dst:,edit n:,s: b"\"package\"")
+	else if level==4: cli_fp_put(edit dst:,edit n:,s: b"\"base\"")
+	else: cli_fp_put(edit dst:,edit n:,s: b"\"role\"")
+
+fn cli_fp_row(edit dst: Slice[u8], edit n: u64, b: Slice[u8], line, name, source: u32) -> unit:
+	facets fuel
+	if line==CLI_FP_NONE:
+		cli_fp_put(edit dst:,edit n:,s: b"null")
+	else:
+		var file=b.read_u32_le(0)
+		var pkg=CLI_FP_NONE
+		if source!=CLI_FP_NONE:
+			file=b.read_u32_le(source)
+			pkg=b.read_u32_le(source+4)
+		cli_fp_put(edit dst:,edit n:,s: b"{\"file\":")
+		cli_fp_str(edit dst:,edit n:,b:,id: file,trim: false)
+		cli_fp_put(edit dst:,edit n:,s: b",\"line\":")
+		cli_fp_number(edit dst:,edit n:,number: b.read_u32_le(line+8))
+		if name!=CLI_FP_NONE:
+			cli_fp_put(edit dst:,edit n:,s: b",\"name\":")
+			cli_fp_str(edit dst:,edit n:,b:,id: name,trim: false)
+		if pkg!=CLI_FP_NONE:
+			cli_fp_put(edit dst:,edit n:,s: b",\"package\":")
+			cli_fp_str(edit dst:,edit n:,b:,id: pkg,trim: false)
+		cli_fp_put(edit dst:,edit n:,s: b",\"value\":")
+		cli_fp_str(edit dst:,edit n:,b:,id: b.read_u32_le(line+4),trim: false)
+		cli_fp_byte(edit dst:,edit n:,c: 125)
+
+fn cli_fp_details(edit dst: Slice[u8], edit n: u64, b: Slice[u8], x: CliFpLevels) -> unit:
+	facets fuel
+	if not x.present:
+		cli_fp_put(edit dst:,edit n:,s: b"null")
+	else:
+		cli_fp_put(edit dst:,edit n:,s: b"{\"app\":")
+		cli_fp_row(edit dst:,edit n:,b:,line: x.app,name: CLI_FP_NONE,source: CLI_FP_NONE)
+		cli_fp_put(edit dst:,edit n:,s: b",\"base\":")
+		cli_fp_str(edit dst:,edit n:,b:,id: x.base,trim: true)
+		cli_fp_put(edit dst:,edit n:,s: b",\"param\":")
+		cli_fp_row(edit dst:,edit n:,b:,line: x.param,name: CLI_FP_NONE,source: CLI_FP_NONE)
+		cli_fp_put(edit dst:,edit n:,s: b",\"token\":")
+		cli_fp_row(edit dst:,edit n:,b:,line: x.line,name: x.name,source: x.source)
+		cli_fp_byte(edit dst:,edit n:,c: 125)
+
+fn cli_designs_reaches(edit dst: Slice[u8], edit n: u64, b: Slice[u8], x: CliFpLevels) -> unit:
+	facets fuel
+	if not x.present:
+		cli_fp_put(edit dst:,edit n:,s: b"null")
+	else:
+		cli_fp_put(edit dst:,edit n:,s: b"{\"app_set\":")
+		if x.app==CLI_FP_NONE: cli_fp_put(edit dst:,edit n:,s: b"false")
+		else: cli_fp_put(edit dst:,edit n:,s: b"true")
+		cli_fp_put(edit dst:,edit n:,s: b",\"base\":")
+		cli_fp_str(edit dst:,edit n:,b:,id: x.base,trim: true)
+		cli_fp_put(edit dst:,edit n:,s: b",\"token\":")
+		cli_fp_str(edit dst:,edit n:,b:,id: x.name,trim: false)
+		cli_fp_byte(edit dst:,edit n:,c: 125)
+
+fn cli_designs_annotate(edit dst: Slice[u8], edit n: u64, b: Slice[u8], p, count: u32, x: CliFpLevels) -> unit:
+	facets fuel
+	cli_fp_put(edit dst:,edit n:,s: b"{\"levels\":")
+	cli_fp_details(edit dst:,edit n:,b:,x:)
+	cli_fp_put(edit dst:,edit n:,s: b",\"tuples\":[")
+	for i in 0..<count:
+		if i!=0: cli_fp_byte(edit dst:,edit n:,c: 44)
+		let light=cli_designs_walk(b:,p:,tuple: i,dark: false)
+		let dark=cli_designs_walk(b:,p:,tuple: i,dark: true)
+		cli_fp_put(edit dst:,edit n:,s: b"{\"level\":{\"dark\":")
+		cli_fp_kind(edit dst:,edit n:,level: dark.level)
+		cli_fp_put(edit dst:,edit n:,s: b",\"light\":")
+		cli_fp_kind(edit dst:,edit n:,level: light.level)
+		cli_fp_put(edit dst:,edit n:,s: b"},\"name\":{\"dark\":")
+		cli_fp_str(edit dst:,edit n:,b:,id: dark.name,trim: dark.level==4)
+		cli_fp_put(edit dst:,edit n:,s: b",\"light\":")
+		cli_fp_str(edit dst:,edit n:,b:,id: light.name,trim: light.level==4)
+		cli_fp_put(edit dst:,edit n:,s: b"}}")
+	cli_fp_put(edit dst:,edit n:,s: b"]}")
+
+fn cli_fp_finish(n: u64, capacity: u32) -> i64:
+	if n>4294967295: return -3
+	if n>as_u64(capacity): return -1
+	return as_i64(n)
+
+// Scalar ABI for a typed application loan. The parameter may be external
+// to the token list. Views expire on return.
+@export_abi
+pub fn cli_fp_answer(b: Slice[u8], p, op, count: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if b.len<24 or p>=b.len: return -2
+	var n: u64=0
+	if op==3 or op==4:
+		let step=cli_designs_walk(b:,p:,tuple: count,dark: op==4)
+		cli_fp_byte(edit dst:,edit n:,c: 91)
+		cli_fp_kind(edit dst:,edit n:,level: step.level)
+		cli_fp_byte(edit dst:,edit n:,c: 44)
+		cli_fp_str(edit dst:,edit n:,b:,id: step.name,trim: step.level==4)
+		cli_fp_byte(edit dst:,edit n:,c: 93)
+	else:
+		if op>2: return -2
+		let x=cli_designs_levels(b:,p:)
+		if op==0: cli_designs_annotate(edit dst:,edit n:,b:,p:,count:,x:)
+		if op==1: cli_designs_reaches(edit dst:,edit n:,b:,x:)
+		if op==2: cli_fp_details(edit dst:,edit n:,b:,x:)
+	return cli_fp_finish(n:,capacity: dst.len)

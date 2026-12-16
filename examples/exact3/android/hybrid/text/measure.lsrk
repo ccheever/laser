@@ -14,8 +14,16 @@ fn ah_text_units(text: Slice[u8], utf16: bool) -> u32:
 		if utf16 and code>0xffff: count+=1
 	return count
 
+// Ties of two zeros in Rust's optimized min and max. Only the sign
+// matters. x86 selects the right operand, arm64 combines both signs.
 @export_abi
-pub fn ah_measure_fixed(text: Slice[u8],size,line,width: u32,edit output: Slice[u32]) -> bool:
+pub fn ah_measure_zero(left,right: u32,minimum,arm64: bool) -> u32:
+	if not arm64: return right
+	if minimum: return left|right
+	return left&right
+
+@export_abi
+pub fn ah_measure_fixed(text: Slice[u8],size,line,width: u32,arm64: bool,edit output: Slice[u32]) -> bool:
 	facets fuel
 	if output.len<3: return false
 	let count=ah_text_units(text:,utf16: false)
@@ -35,8 +43,12 @@ pub fn ah_measure_fixed(text: Slice[u8],size,line,width: u32,edit output: Slice[
 			height=lines*height
 		else:
 			var bound=limit
-			if limit<=zero: bound=zero
+			if limit<zero: bound=zero
+			if limit==zero:
+				bound=f32_from_bits(ah_measure_zero(left:width,right:0,minimum:false,arm64:))
 			if not (natural<bound): measured=bound
+			if natural==zero and bound==zero:
+				measured=f32_from_bits(ah_measure_zero(left:f32_to_bits(natural),right:f32_to_bits(bound),minimum:true,arm64:))
 	output[0]=f32_to_bits(measured)
 	output[1]=f32_to_bits(height)
 	output[2]=size

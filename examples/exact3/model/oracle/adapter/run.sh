@@ -28,4 +28,5 @@ cargo test --release --offline --locked -p exact-explore >"$S/dependent.log" 2>&
 CARGO_ENCODED_RUSTFLAGS="$CARGO_ENCODED_RUSTFLAGS"$'\x1f'"-Clink-arg=$S/faults.o" cargo test --release --offline --locked -p exact-model -- --test-threads=1 --nocapture >"$S/integrated.log" 2>&1
 grep -h 'test result:' "$S/integrated.log" "$S/dependent.log"
 cd "$crate"
+export PYTHONDONTWRITEBYTECODE=1
 python3 oracle/adapter/skip.py > "$S/skip.log"

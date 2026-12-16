@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+declarations.lsrk	5	3	1	0	refused	3	var tmp: FixedArray[u32,1]=fixed_new()
+declarations.lsrk	6	3	0	1	SURVIVED	4	return forma_lines(src:,edit rows: tmp.as_mut_slice().take_mut(0))
+declarations.lsrk	20	1	heads.len==0 or span.len<3	false	refused	4	if heads.len==0 or span.len<3: return false
+declarations.lsrk	20	1	==	!=	refused	4	if heads.len==0 or span.len<3: return false
+declarations.lsrk	20	1	false	true	refused	4	if heads.len==0 or span.len<3: return false
+declarations.lsrk	20	1	or	and	refused	5	if heads.len==0 or span.len<3: return false
+declarations.lsrk	20	1	heads.len==0 or span.len<3	true	refused	3	if heads.len==0 or span.len<3: return false
+declarations.lsrk	20	1	<	<=	refused	5	if heads.len==0 or span.len<3: return false
+declarations.lsrk	20	3	3	4	refused	6	if heads.len==0 or span.len<3: return false
+declarations.lsrk	20	3	3	2	refused	6	if heads.len==0 or span.len<3: return false
+declarations.lsrk	20	3	0	1	refused	4	if heads.len==0 or span.len<3: return false
+declarations.lsrk	21	3	2048	2049	SURVIVED	5	var err: FixedArray[u8,2048]=fixed_new()
+declarations.lsrk	21	3	2048	2047	SURVIVED	4	var err: FixedArray[u8,2048]=fixed_new()
+declarations.lsrk	23	1	false	true	refused	4	if result>=as_u64(rows.len/8): return false
+declarations.lsrk	23	1	result>=as_u64(rows.len/8)	true	refused	4	if result>=as_u64(rows.len/8): return false
+declarations.lsrk	23	1	>=	>	SURVIVED	4	if result>=as_u64(rows.len/8): return false
+declarations.lsrk	23	1	result>=as_u64(rows.len/8)	false	refused	3	if result>=as_u64(rows.len/8): return false
+declarations.lsrk	23	3	8	7	SURVIVED	6	if result>=as_u64(rows.len/8): return false
+declarations.lsrk	23	3	8	9	refused	4	if result>=as_u64(rows.len/8): return false
+declarations.lsrk	24	3	8	7	refused	6	let at=as_u32(result)*8
+declarations.lsrk	24	3	8	9	refused	4	let at=as_u32(result)*8
+declarations.lsrk	25	2	+	-	refused	4	let col=rows[at+2]
+declarations.lsrk	25	3	2	3	refused	6	let col=rows[at+2]
+declarations.lsrk	25	3	2	1	refused	5	let col=rows[at+2]
+declarations.lsrk	27	1	size>4294967295-col	false	refused	5	if size>4294967295-col: return false
+declarations.lsrk	27	1	size>4294967295-col	true	refused	4	if size>4294967295-col: return false
+declarations.lsrk	27	1	>	>=	refused	4	if size>4294967295-col: return false
+declarations.lsrk	27	1	false	true	refused	4	if size>4294967295-col: return false
+declarations.lsrk	27	2	-	+	refused	5	if size>4294967295-col: return false
+declarations.lsrk	27	3	4294967295	4294967294	refused	4	if size>4294967295-col: return false
+declarations.lsrk	27	3	4294967295	4294967296	refused	1	if size>4294967295-col: return false
+declarations.lsrk	28	2	+	-	refused	4	span[0]=rows[at+1]
+declarations.lsrk	28	3	1	0	refused	4	span[0]=rows[at+1]
+declarations.lsrk	28	3	1	2	refused	5	span[0]=rows[at+1]
+declarations.lsrk	28	3	0	1	refused	4	span[0]=rows[at+1]
+declarations.lsrk	29	3	1	0	refused	4	span[1]=col
+declarations.lsrk	30	2	+	-	refused	4	span[2]=col+size
+declarations.lsrk	30	3	2	1	refused	5	span[2]=col+size
+declarations.lsrk	30	3	2	3	refused	4	span[2]=col+size
+declarations.lsrk	31	1	true	false	refused	4	return true

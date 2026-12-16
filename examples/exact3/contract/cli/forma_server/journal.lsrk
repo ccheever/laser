@@ -1,0 +1,156 @@
+// The first three words identify the pending effect. The remaining words
+// are op, row, count, first failure and its row. Op 0 starts a new write.
+// The host must return the same ticket. Failed cleanup never replaces the
+// first error. The journal becomes the recovery authority at publication.
+@export_abi
+pub fn cli_fs_commit(edit state: Slice[u32], session, generation, sequence, result: u32) -> u32:
+	if state.len!=8: return 7
+	if state[0]!=session or state[1]!=generation or state[2]!=sequence: return 6
+	let op=state[3]
+	var row=state[4]
+	let n=state[5]
+	if row>=n or sequence==0xffffffff or op==1 or op>22: return 7
+	var next: u32=0
+	let failed=result!=0
+	if op==0:
+		if row!=0 or sequence!=0: return 7
+		next=2
+	else if op==2 or op==3:
+		// Same locked directory, then absence of an older journal.
+		if failed: return 1
+		next=op+1
+	else if op==4:
+		// Write and sync the next temporary file.
+		if failed:
+			next=17
+		else if row+1<n:
+			row+=1
+			next=4
+		else:
+			next=5
+	else if op==5:
+		next=6
+		if failed: next=17
+	else if op==6:
+		// Publish staged intent. A failed rename can leave visible intent.
+		next=7
+		if failed: next=18
+	else if op==7:
+		if failed: return 3
+		row=0
+		next=8
+	else if op==8:
+		// Check every expected digest before moving the first file.
+		if failed: next=14
+		else if row+1<n:
+			row+=1
+			next=8
+		else:
+			row=0
+			next=9
+	else if op==9:
+		if failed: next=20
+		else if row==0: next=22
+		else if row+1<n:
+			row+=1
+			next=9
+		else: next=10
+	else if op==22:
+		if failed: return 9
+		if n==1: next=10
+		else:
+			row=1
+			next=9
+	else if op==10 or op==11:
+		if failed: next=20
+		else: next=op+1
+	else if op==12 or op==13:
+		if not failed: return 0
+		if op==13: return 3
+		next=13
+	else if op==14:
+		if failed: return 3
+		next=15
+	else if op==15:
+		if failed: return 3
+		row=n-1
+		next=17
+	else if op==16:
+		return 2
+	else if op==17:
+		if row>0:
+			row-=1
+			next=17
+		else if state[6]==8: next=16
+		else: return 1
+	else if op==18:
+		next=19
+	else if op==19:
+		if failed: return 3
+		next=17
+	else if op==20:
+		if failed: return 3
+		row=0
+		next=21
+	else if op==21:
+		if failed: return 3
+		if row+1==n: return 0
+		row+=1
+		next=21
+	if failed and state[6]==0:
+		state[6]=op
+		state[7]=state[4]
+	state[2]=sequence+1
+	state[3]=next
+	state[4]=row
+	return 4
+
+// Each row has one temporary and one destination observation. Do not
+// authorize any move until the entire set has been classified.
+// Temporary 0 missing, 1 matches, 2 wrong. Target 0 moved, 1 old, 2 new.
+// Return 0 complete pending moves, 1 withdraw, 2 keep partial,
+// 3 corrupt temporary, 4 missing committed bytes.
+@export_abi
+pub fn cli_fs_recover(tmp, target: Slice[u8], edit actions: Slice[u8]) -> u32:
+	if tmp.len!=target.len or actions.len<tmp.len: return 5
+	var landed=false
+	var moved=false
+	for i in 0..<tmp.len:
+		if tmp[i]==0:
+			if target[i]!=2: return 4
+			landed=true
+			actions[i]=0
+		else if tmp[i]==1:
+			if target[i]==0:
+				moved=true
+				actions[i]=2
+			else: actions[i]=1
+		else: return 3
+	if moved:
+		if landed: return 2
+		return 1
+	return 0
+
+// Rows follow the pinned JSON object's lexical field order. Keep the
+// staged bytes private if any quoted field runs out of space.
+@export_abi
+pub fn cli_fs_journal(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fe_valid(s): return -2
+	let n=s.read_u32_le(0)
+	if n%4!=0: return -2
+	var p=cli_fe_put(edit dst:,p: 0,s: b"{\"renames\":[")
+	var i: u32=0
+	while i<n:
+		if i!=0: p=cli_fe_put(edit dst:,p:,s: b",")
+		p=cli_fe_put(edit dst:,p:,s: b"{\"before\":")
+		p=cli_fe_write(edit dst:,p:,s:,i:,quote: true)
+		p=cli_fe_put(edit dst:,p:,s: b",\"digest\":")
+		p=cli_fe_write(edit dst:,p:,s:,i: i+1,quote: true)
+		p=cli_fe_put(edit dst:,p:,s: b",\"file\":")
+		p=cli_fe_write(edit dst:,p:,s:,i: i+2,quote: true)
+		p=cli_fe_put(edit dst:,p:,s: b",\"tmp\":")
+		p=cli_fe_write(edit dst:,p:,s:,i: i+3,quote: true)
+		p=cli_fe_put(edit dst:,p:,s: b"}")
+		i+=4
+	return cli_fe_put(edit dst:,p:,s: b"]}")

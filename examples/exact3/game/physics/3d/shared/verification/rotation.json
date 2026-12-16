@@ -17,6 +17,14 @@
       "exit": 0
     },
     {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
       "command": "cargo build --offline --locked --release --message-format=json -p exact-game-physics-3d -p exact-game-math -p exact-game-physics-core",
       "exit": 0
     },
@@ -185,7 +193,7 @@
       "exit": 1
     }
   ],
-  "sha256": "c3f503fa32be362b57d8e427382f7c4f76a8ca4bdb419acd5ab8cb28dfcb050e",
+  "sha256": "2e2de0f92dc2658518ad0a7268459fbd1bc85662e9c23c0019cc1df9490d4068",
   "native64": {
     "approved": 241,
     "residual": 0
@@ -195,7 +203,7 @@
     "residual": 0
   },
   "bridge_files": {
-    "p3.o": "62b154d2dd3155c673df61180081a9f7b57d2b044f45352b2d91d7df2cfb2d98",
+    "p3.o": "50773094ff616c2d13064baaa7ea6c733b0cebe0d552ea2191297d2a6f027d69",
     "abi/p3.rs": "d48de6ca7244ee07dd1b212d8b9c6e00eaa5117ae4737cd191e49a5100ac83e3",
     "abi/p3.h": "383f05485b6745144f097097d320780fc610d5e10aad0a359517f34900678da1"
   },
@@ -354,59 +362,5 @@
       "after": "false",
       "failed": 1
     }
-  ],
-  "kmutate": [
-    {
-      "command": [
-        "kmutate",
-        "rotation/friction.lsrk",
-        "--root",
-        ".",
-        "--run",
-        "./check.sh audit",
-        "--max",
-        "150"
-      ],
-      "exit": 1,
-      "tried": 25,
-      "refused": 23,
-      "survived": 2,
-      "source_sha256": "755c24835b80270314b9bec779a04f03b17a756c9b42df982d4f8d73b2adc7b3"
-    },
-    {
-      "command": [
-        "kmutate",
-        "rotation/spatial_math.lsrk",
-        "--root",
-        ".",
-        "--run",
-        "./check.sh audit",
-        "--max",
-        "150"
-      ],
-      "exit": 0,
-      "tried": 22,
-      "refused": 22,
-      "survived": 0,
-      "source_sha256": "930014c00d1754baf7a7f035ce34b5188c12e5338e0574068e472f1763289aa7"
-    },
-    {
-      "command": [
-        "kmutate",
-        "rotation/tumble.lsrk",
-        "--root",
-        ".",
-        "--run",
-        "./check.sh audit",
-        "--max",
-        "150"
-      ],
-      "exit": 1,
-      "tried": 115,
-      "refused": 114,
-      "survived": 1,
-      "source_sha256": "3b5ff4a23029f8459fb4bc09dc0359768df46e29d0aa65fe79f50a4300953bc3"
-    }
-  ],
-  "sweep_compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be"
+  ]
 }

@@ -64,6 +64,11 @@ fn stream(i: usize, seed: &mut Seed) -> Vec<u8> {
     if (512..544).contains(&i) {
         buf = format!("\x1b[1;{}R", i - 512).into_bytes();
     }
+    if (544..576).contains(&i) {
+        let code = [32, 55295, 55296, 57343, 57344, 32, 32, 32][i % 8];
+        let mods = [65, 5, 5, 5, 5, 66, 129, 193][i % 8];
+        buf = format!("\x1b[{code};{mods}u").into_bytes();
+    }
     if i % 8192 == 0 {
         buf.extend_from_slice(
             b"\x1b[1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1A",
@@ -630,7 +635,7 @@ fn environment(count: usize) {
             seed.pick(&["", "kitty", "256color", "direct", "extra", "色"])
         );
         let disabled = seed.next() % 5 == 0;
-        let hint = *seed.pick(&["", "truecolor", "24bit", "yes", "TRUECOLOR"]);
+        let hint = *seed.pick(&["", "truecolor", "24bit", "yes", "TRUECOLOR", "1", "x"]);
         let req = *seed.pick(&["kitty", "iterm", "blocks", "auto", ""]);
         let program = *seed.pick(&["", "ghostty", "WezTerm", "iTerm.app", "x"]);
         let mux = seed.next() % 2 == 0;
@@ -678,6 +683,7 @@ fn scalars() {
     println!("scalar {tried}\nblit {tried}");
 }
 fn main() {
+    streaming(1_000_000);
     palette_cases();
     more_cases(1_000_000);
     scalars();
@@ -1159,4 +1165,87 @@ mod blit {
             );
         }
     }
+}
+
+include!("clusters.inc");
+
+fn streaming(n: usize) {
+    use unicode_segmentation::UnicodeSegmentation;
+    let mut seed = Seed(0x3cb8662e1);
+    let units = [
+        " ",
+        " ",
+        "  ",
+        "a",
+        "b",
+        "\r",
+        "\r\n",
+        "\n",
+        "ab ",
+        "\t",
+        "\0",
+        "🇬",
+        "🇧",
+        "界",
+        "x\u{301}",
+        "\u{301}",
+        "👩\u{200d}",
+        "💻",
+        "क्",
+        "क",
+        "\u{600}",
+        "ᄀ",
+        "ᅡ",
+        "ᆨ",
+        "🌟",
+    ];
+    let mut compared = 0;
+    let mut check = |text: &str, limit: Option<usize>, pre: bool, window: usize, batch: usize| {
+        assert!(
+            term_chunks(text, false, window).eq(text.grapheme_indices(true)),
+            "{text:?}"
+        );
+        let want = measure::rows(text, limit, pre).collect::<Vec<_>>();
+        let got = term_long_rows(text, limit, pre, window, batch).collect::<Vec<_>>();
+        assert_eq!(got, want, "{text:?} {limit:?} {pre} {window} {batch}");
+        let dims = term_dimensions(got.iter().map(|r| r.2), batch);
+        let w = want.iter().map(|r| r.2).max().unwrap_or(0);
+        assert_eq!(dims, [w as f32 * COLUMN, want.len() as f32 * ROW, ROW]);
+        compared += 1;
+    };
+    check(
+        &format!(
+            "a{} \r\n{}",
+            "\u{301}".repeat(100_000),
+            "abc \t界".repeat(125_000)
+        ),
+        Some(23),
+        false,
+        TERM_WINDOW,
+        TERM_BATCH,
+    );
+    for i in 0..n {
+        let mut text = String::new();
+        for _ in 0..seed.next() % 23 {
+            text.push_str(seed.pick(&units));
+        }
+        let limit = match i % 12 {
+            0 => None,
+            1 => Some(usize::MAX),
+            c => Some(c - 2),
+        };
+        check(
+            &text,
+            limit,
+            seed.next() % 2 == 1,
+            4 + (seed.next() % 10) as usize,
+            1 + (seed.next() % 8) as usize,
+        );
+        let x = ((seed.next() as u64) << 32) | seed.next() as u64;
+        let mut totals = [0, x - 1];
+        let mut dims = [0.; 3];
+        assert!(k::term_measure_totals(&[x], &mut totals, &mut dims).unwrap());
+        assert_eq!(dims, [x as f32 * COLUMN, x as f32 * ROW, ROW]);
+    }
+    println!("stream {compared}");
 }
