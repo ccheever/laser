@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,813 production K lines. The index handoff preserves 1,770
+with 4,819 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -2193,3 +2193,20 @@ run passed, including 1,000,000 call bodies, 1,024,308 fresh results,
 25,692 invalid path cases and 3,179,046 agenda calls. The portable
 Node check also passed. See session/replay-evidence.json. This
 snapshot predates mutation effects and the numerical call expansion.
+
+## Deterministic math and ranges
+
+The first added Rust fixture had two adjacent blocks and failed
+with "include macro expected single expression in source".
+Combining them fixed the fixture. The first dependency selector
+had an overescaped boundary and returned "not enough values to
+unpack". The corrected selection builds on both targets.
+The 33 additional actions raised the harvest to 33,706 ordinary
+and 90 AppKit observations. Both native and wasm32 passed 700/700
+with 9,479/13,194 LEAN approvals. The focused case detected all
+six numerical changes. The overlay metadata check passed with
+15 warnings. The native generated call comparison passed 800,000
+numerical cases, 175,000 constructed ranges and 25,000 invalid
+range cases, plus the prior 2,050,000 text, list and scalar cases.
+The general evaluator and identity-bearing list operations remain
+provider loans.

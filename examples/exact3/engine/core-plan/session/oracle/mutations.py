@@ -1124,3 +1124,12 @@ EDITS.update({
     "mutation_step_map": ("for i in prior..<keys.len: tags[i]=4", "for i in prior..<keys.len: tags[i]=3"),
     "mutation_step_order": ("i>0 and keys[i-1]>=keys[i]", "i>0 and keys[i-1]>keys[i]"),
 })
+
+EDITS.update({
+    "math_call_max": ("return id==6 or id==7 or id==52", "return id==7 or id==52"),
+    "math_call_min": ("return id==6 or id==7 or id==52", "return id==6 or id==52"),
+    "math_call_sin": ("id==7 or id==52 or id==53 or id==57", "id==7 or id==53 or id==57"),
+    "math_call_cos": ("id==7 or id==52 or id==53 or id==57", "id==7 or id==52 or id==57"),
+    "math_call_range": ("id==7 or id==52 or id==53 or id==57", "id==7 or id==52 or id==53"),
+    "math_call_offset": ("ce_math(edit f: frame, id:, s: args, b:,", "ce_math(edit f: frame, id:, s: args, b: 5,"),
+})

@@ -2266,3 +2266,14 @@ all other tags in the vendored evaluator, so appending refresh rows
 and calling the shared stable merge gives the same result. The
 scratch destination must have space for every input pair even
 when duplicate collapse leaves only three output pairs.
+
+## Numerical calls in value actions
+
+The motion provider and core-eval both use libm 0.2.16. Including
+the base angle reduction, scaling and trigonometric kernels with
+ce_math gives byte agreement even at the largest finite binary64
+arguments. Choosing nonzero initial graph values makes the sign
+of a stored zero observable. The bounded range writer uses the
+same charge and error path as the provider. The integration check
+now requires 201 value calls and 365 stores, up by 33 calls and
+61 stores. The six command observations remain mandatory.

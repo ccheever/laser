@@ -4,7 +4,7 @@ fn cp_session_call(edit frame: CeFrame, edit mem: Slice[u32], edit h: Slice[u8],
 	facets no_gc, fuel
 	if n<1 or n>3 or n!=ce_roster(id) or n>frame.sp-frame.base: return CE_BAD
 	let first=h[mem[frame.sp-n]]
-	if (first==14 and (id==22 or id==40 or id==28 or id==54)) or (first==2 and cp_session_string_result(id:)):
+	if (first==14 and (id==22 or id==40 or id==28 or id==54)) or (first==2 and cp_session_string_result(id:)) or (first==0 and cp_session_math_result(id:)):
 		return cp_session_leaf(edit frame:, edit mem:, edit h:, edit w:, id:, n:, list: first==14)
 	frame.sp-=n
 	let p=mem[frame.sp]
@@ -47,6 +47,10 @@ fn cp_session_string_result(id: u32) -> bool:
 	facets no_gc
 	return id==20 or id==21 or id==23 or id==36 or id==37 or id==38 or id==41 or id==45 or id==56 or id==62
 
+fn cp_session_math_result(id: u32) -> bool:
+	facets no_gc
+	return id==6 or id==7 or id==52 or id==53 or id==57
+
 fn cp_session_leaf(edit frame: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, id, n: u32, list: bool) -> u32:
 	facets no_gc, fuel
 	let mark=w.pos
@@ -62,7 +66,9 @@ fn cp_session_leaf(edit frame: CeFrame, edit mem: Slice[u32], edit h: Slice[u8],
 		let b=ce_end(s: args, at: 5)
 		var c=b
 		if b<args.len: c=ce_end(s: args, at: b)
-		if list:
+		if cp_session_math_result(id:):
+			size=ce_math(edit f: frame, id:, s: args, b:, edit dst: result.as_mut_slice())
+		else if list:
 			size=ce_items(edit f: frame, id:, s: args, b:, c:, edit dst: result.as_mut_slice(), edit aux: ends.as_mut_slice())
 		else:
 			size=ce_call_text(edit f: frame, id:, s: args, b:, c:, edit dst: result.as_mut_slice(), edit aux: ends.as_mut_slice())

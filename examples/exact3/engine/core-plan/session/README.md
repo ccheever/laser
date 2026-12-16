@@ -1445,3 +1445,15 @@ the map back. A type fault retains the exact position and cause.
 Only the successful terminal state permits the subsequent fold.
 The book still owns the prepared mutations. The bridge lends the
 typed values and projects the merged demands back to Rust.
+
+## Deterministic action math
+
+The value evaluator routes min, max, sin, cos and range to the
+vendored core-eval ce_math. Its angle reduction and sine and cosine
+kernels come from base snapshot 007. The range path charges the
+evaluator and returns a fresh list. If the result cannot fit in
+the bounded heap, the typed evaluator handles the original action.
+Invalid counts leave no staged store. Op 112 includes public stored
+bytes as well as loan order and write sites. The independent
+generator compares the lowered evaluator with the native K ABI
+on signed zero, finite random bits and arguments near quadrants.

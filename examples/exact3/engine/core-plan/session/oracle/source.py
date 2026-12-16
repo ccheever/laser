@@ -11,7 +11,7 @@ def evaluator():
         "types": "CeWriter CeSize CeFrame CeSpan",
         "strings": "CE_BAD CE_LONG CE_SPACE CE_UNCHANGED ce_width ce_scalar ce_valid ce_rank "
                    "ce_writer ce_byte ce_copy ce_put ce_match ce_length ce_index_of",
-        "calls": "ce_round_op",
+        "calls": "ce_round_op ce_math",
         "numbers": "CE_NAN CE_INF CE_ABS ce_uint",
         "value": "ce_end ce_value_len ce_valid_value ce_word ce_value_number ce_text_cmp ce_checked_length ce_check_value",
         "locale": "ce_is ce_part ce_piece",
@@ -45,7 +45,24 @@ def evaluator():
         "ce_flat ce_flat_len ce_sum")
     selections["numbers"] += (
         " ce_number ce_places ce_digit ce_shortest ce_round_digits ce_roundtrip ce_exact_digits")
+    # Select only the dependencies of the two deterministic kernels.
+    # Preserve the upstream copyright notices in generated K units.
+    base = root.parents[1] / "base/libm"
     chunks = []
+    for module, names in [
+        ("cube", "base_m_abs"),
+        ("power", "base_m_ldexp"),
+        ("trig", "BaseMathReduced BaseMathAnglePart BaseMathTriple BASE_M_TWO_OVER_PI "
+                 "base_m_chunk base_m_distill base_m_leading base_m_angle_term base_m_compress "
+                 "base_m_large_angle base_m_reduce base_m_sincos"),
+        ("elementary", "base_sin base_cos"),
+    ]:
+        source = (base / (module + ".lsrk")).read_text()
+        chunks.append(re.match(r"(?://[^\n]*\n)*", source)[0])
+        for name in names.split():
+            block, = re.findall(r"^(?:pub )?(?:fn|const|record) " + name +
+                                r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+            chunks.append(block.removeprefix("pub "))
     for module, names in selections.items():
         source = (root / (module + ".lsrk")).read_text()
         blocks = re.split(r"(?=^(?:pub )?(?:fn|record|const) )", source, flags=re.M)
