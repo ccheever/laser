@@ -1,0 +1,5 @@
+pub fn test_bad_message() -> bool:
+	var b:FixedArray[u8,64]=fixed_new()
+	if as_error(tag:0,rc:1,edit dst:b.as_mut_slice())!=GD_NONE: return false
+	if as_error(tag:7,rc:1,edit dst:b.as_mut_slice())!=GD_NONE: return false
+	return as_error(tag:6,rc:0,edit dst:b.as_mut_slice().take_mut(4))==GD_NONE

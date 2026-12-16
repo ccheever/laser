@@ -375,6 +375,8 @@ fn refusal_test(k: &mut String) {
         k,
         "\tlet data={data}
 \tvar r=plan_reader_new()
+\t// A fresh reader: no error, and its error names no table, row or field.
+\tif r.pos!=0 or r.sticky or r.error.tag!=0 or r.error.table!=4294967295 or r.error.row!=4294967295 or r.error.field!=4294967295 or r.error.x!=0 or r.error.y!=0 or r.error.code.tag!=0: return false
 \tlet bad=plan_value_from_bytes(edit slots:, edit cells:, edit r:, data: data.take(data.len-1))
 \tif plan_value_tag(bad)<8 or r.error.tag!={truncated}: return false
 \tvar budget=plan_values_budget(nodes: {nodes}, text: {text})

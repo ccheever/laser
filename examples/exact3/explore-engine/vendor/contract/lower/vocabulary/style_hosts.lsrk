@@ -1,0 +1,189 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find
+
+// Targets are ranges of original names and descriptions. Keep the first
+// name from each host column, including the iOS and tvOS collision.
+fn cl_style_hosts_column(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: name, b: b"ios") or cl_same(a: name, b: b"tvos"): return 1
+  if cl_same(a: name, b: b"macos"): return 2
+  if cl_same(a: name, b: b"linux"): return 3
+  if cl_same(a: name, b: b"windows"): return 4
+  if cl_same(a: name, b: b"android"): return 5
+  return 0
+
+fn cl_style_hosts_sets(row: u32, text: Slice[u8], expr: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if expr[0]==0: return false
+  if expr[0]!=1: return true
+  let literal=text.tail(expr[1]).take(expr[2]-expr[1])
+  let bounds=cl_tags_trim(literal)
+  let v=literal.take(as_u32(bounds)).tail(as_u32(bounds>>32))
+  if sc_ci(a: v, b: b"none") or sc_ci(a: v, b: b"normal"): return false
+  var buf: FixedArray[u8,256]=fixed_new()
+  let size=cl_vocab_default(row:, edit dst: buf.as_mut_slice())
+  return size==CL_NONE or not sc_ci(a: v, b: buf.as_slice().take(size))
+
+fn cl_style_hosts_rows(name, text: Slice[u8], expr: Slice[u32], edit ids: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let offset=cl_tags_state_offset(name)
+  if offset==0: return cl_tags_rows(name:, text:, nodes: expr, edit dst: ids)
+  let descriptor=cl_tags_attr(name.tail(offset))
+  if cl_tags_kind(descriptor)!=0: return 0
+  var bytes: FixedArray[u8,256]=fixed_new()
+  let n=cl_tags_entry(ordinal: descriptor, edit dst: bytes.as_mut_slice())
+  if n==0 or n==CL_NONE: return CL_NONE
+  return cl_put(edit dst: ids, pos: 0, part: bytes.as_slice().take(n).tail(1))
+
+// With a projected Span table, compare source, line, start and end.
+// Callers with canonical span IDs need no extra coordinate table.
+fn cl_style_hosts_same_span(spans: Slice[u32], a, b: u32) -> bool:
+  if a==b: return true
+  if spans.len==0: return false
+  for i in 0..<4:
+    if spans[a*4+i]!=spans[b*4+i]: return false
+  return true
+
+// Each group has row, scope, reason, first attribute, occurrence count,
+// target count and five target offsets. Only the first span is special.
+fn cl_style_hosts_record(row, attr: u32, attrs, spans: Slice[u32], entry: ClStyleHost, target, count: u32, edit found: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<count:
+    let b=i*11
+    if found[b]!=row or not sc_same(a: found[b+1], b: entry.on) or not sc_same(a: found[b+2], b: entry.why): continue
+    if not cl_style_hosts_same_span(spans:, a: attrs[found[b+3]+4], b: attrs[attr+4]): found[b+4]+=1
+    let n=found[b+5]
+    for j in 0..<n:
+      if found[b+6+j]==target: return count
+    if n>=5: return CL_NONE
+    found[b+6+n]=target
+    found[b+5]=n+1
+    return count
+  if count>=found.len/11: return CL_NONE
+  let base=count*11
+  found[base]=row
+  found[base+1]=entry.on
+  found[base+2]=entry.why
+  found[base+3]=attr
+  found[base+4]=1
+  found[base+5]=1
+  found[base+6]=target
+  return count+1
+
+fn cl_style_hosts_visit(text: Slice[u8], attrs, exprs, spans: Slice[u32], a, start: u32, svg: bool, columns: Slice[u32], count: u32, edit found: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if attrs[a+6]==0: return count
+  let first=attrs[a]
+  let end=attrs[a+1]
+  let limit=attrs[a+3]
+  if first>end or end>text.len or start>=limit or limit>exprs.len: return CL_NONE
+  let name=text.take(end).tail(first)
+  let expr=exprs.take(limit).tail(start)
+  if not cl_text(name) or cl_tags_expression(text:, nodes: expr)==CL_NONE: return CL_NONE
+  var ids: FixedArray[u8,256]=fixed_new()
+  let n=cl_style_hosts_rows(name:, text:, expr:, edit ids: ids.as_mut_slice())
+  if n==CL_NONE: return CL_NONE
+  var used=count
+  for r in 0..<n:
+    let row=as_u32(ids[r])
+    if not cl_style_hosts_sets(row:, text:, expr:): continue
+    let style=sc_row(key: b"styles", i: row)
+    let bound=sc_len(sc_field(p: style, key: b"hosts"))*3
+    for i in 0..<bound:
+      let entry=cl_vocab_host_row(style:, index: i)
+      if entry.host==0: break
+      if entry.none==0 or columns[entry.host]==CL_NONE: continue
+      if entry.on!=0 and sc_len(entry.on)>0:
+        if svg and not sc_is(p: entry.on, s: b"svg"): continue
+        if not svg and not sc_is(p: entry.on, s: b"box"): continue
+      used=cl_style_hosts_record(row:, attr: a, attrs:, spans:, entry:, target: columns[entry.host], count: used, edit found:)
+      if used==CL_NONE: return CL_NONE
+  return used
+
+fn cl_style_hosts_message(text: Slice[u8], targets, attrs, group: Slice[u32], at: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let a=group[3]
+  let name=text.take(attrs[a+1]).tail(attrs[a])
+  var p=cl_vocab_char(edit dst:, p: at, c: 96)
+  p=cl_put(edit dst:, pos: p, part: name)
+  p=cl_put(edit dst:, pos: p, part: b"\x60 is not drawn on ")
+  let size=group[5]
+  for i in 0..<size:
+    let t=group[6+i]
+    if i>0: p=cl_put(edit dst:, pos: p, part: b" and ")
+    p=cl_put(edit dst:, pos: p, part: text.take(targets[t+3]).tail(targets[t+2]))
+  p=cl_put(edit dst:, pos: p, part: b": ")
+  p=cl_vocab_schema_string(field: group[2], p:, edit dst:)
+  p=cl_put(edit dst:, pos: p, part: b". The node draws there as if it were unset (set ")
+  if group[4]!=1:
+    p=cl_decimal(edit dst:, pos: p, value: group[4])
+    p=cl_put(edit dst:, pos: p, part: b" times, the first ")
+  p=cl_put(edit dst:, pos: p, part: b"at line ")
+  p=cl_decimal(edit dst:, pos: p, value: attrs[a+5])
+  p=cl_put(edit dst:, pos: p, part: b"; LLP 1159.000). \x60contract vocab ")
+  p=cl_put(edit dst:, pos: p, part: name)
+  return cl_put(edit dst:, pos: p, part: b"\x60 says what each host does")
+
+fn cl_style_hosts_tree(text: Slice[u8], nodes, attrs, exprs, spans, columns: Slice[u32], edit scopes: Slice[u8], edit found: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var count: u32=0
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  let generation=as_u64(nodes.len)<<32|as_u64(exprs.len)
+  let size=nodes.len/5
+  for i in 0..<size:
+    let p=i*5
+    let parent=nodes[p]
+    if parent!=CL_NONE and parent>=i: return CL_NONE
+    if nodes[p+1]>nodes[p+2] or nodes[p+2]>text.len: return CL_NONE
+    let tag=text.take(nodes[p+2]).tail(nodes[p+1])
+    if not cl_text(tag): return CL_NONE
+    let svg=cl_same(a: tag, b: b"svg") or (parent!=CL_NONE and scopes[parent]!=0)
+    scopes[i]=0
+    if svg: scopes[i]=1
+    if tag.len==0: continue
+    let first=nodes[p+3]
+    let n=nodes[p+4]
+    if first>attrs.len/7 or n>(attrs.len/7)-first: return CL_NONE
+    for j in 0..<n:
+      let a=(first+j)*7
+      if attrs[a+2]==CL_NONE or (spans.len!=0 and attrs[a+4]>=spans.len/4): return CL_NONE
+      let visit=cl_occ_add(edit rows: visits, generation:, node: attrs[a+2], parent: CL_NONE, scope: i)
+      let current=cl_occ_find(rows: visits, generation:, scope: i, id: visit)
+      if current==CL_NONE: return CL_NONE
+      count=cl_style_hosts_visit(text:, attrs:, exprs:, spans:, a:, start: visits.at(current).node, svg:, columns:, count:, edit found:)
+      if count==CL_NONE: return CL_NONE
+  return count
+
+// The preorder includes non-element branches as empty-tag nodes.
+// Node words are parent, tag bounds, first attribute and attribute count.
+// The caller lends the ordered class and own attributes for each node.
+@export_abi
+pub fn cl_style_hosts_undrawn(text: Slice[u8], targets, nodes, attrs, exprs, spans: Slice[u32], edit scopes: Slice[u8], edit found: Slice[u32], edit warnings: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if spans.len%4!=0 or targets.len%4!=0 or not cl_text(text): return CL_NONE
+  var columns: FixedArray[u32,6]=fixed_new()
+  for i in 0..<6:
+    columns[i]=CL_NONE
+  var any=false
+  for i in 0..<targets.len/4:
+    let p=i*4
+    if targets[p]>targets[p+1] or targets[p+1]>text.len: return CL_NONE
+    if targets[p+2]>targets[p+3] or targets[p+3]>text.len: return CL_NONE
+    let name=text.take(targets[p+1]).tail(targets[p])
+    if not cl_text(name) or not cl_text(text.take(targets[p+3]).tail(targets[p+2])): return CL_NONE
+    let col=cl_style_hosts_column(name)
+    if col>0 and columns[col]==CL_NONE:
+      columns[col]=p
+      any=true
+  if not any: return 0
+  if nodes.len%5!=0 or attrs.len%7!=0 or scopes.len<nodes.len/5: return CL_NONE
+  let count=cl_style_hosts_tree(text:, nodes:, attrs:, exprs:, spans:, columns: columns.as_slice(), edit scopes:, edit found:)
+  if count>warnings.len/3: return CL_NONE
+  var cursor: u32=0
+  for i in 0..<count:
+    let b=i*11
+    warnings[i*3]=attrs[found[b+3]+4]
+    warnings[i*3+1]=cursor
+    cursor=cl_style_hosts_message(text:, targets:, attrs:, group: found.tail(b).take(11), at: cursor, edit dst:)
+    if cursor==CL_NONE: return CL_NONE
+    warnings[i*3+2]=cursor
+  return count

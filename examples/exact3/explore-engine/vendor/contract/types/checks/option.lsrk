@@ -1,0 +1,14 @@
+@export_abi
+pub fn ct_checks_option(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==0:
+		if p[1]==10 and ct_ck_contains(ends: p.tail(2),pool: c,key: b,start: 0,end: p.len-2):
+			return ct_ag_msg(code: 0,fmt: b"`$a` has no fields; unwrap the optional value first with `match <expr>:` / `case some(v): v.$b` / `case none:` (or `match` on a mutation reply)",a:,b:,c:,d:,edit dst:)
+		return ct_ag_msg(code: 0,fmt: b"`$a` has no fields",a:,b:,c:,d:,edit dst:)
+	let base=ct_ag_msg(code: 0,fmt: b"cannot compare `$a` with `$b`",a:,b:,c:,d:,edit dst:)
+	if base==0xffffffffffffffff or h.len<p.len: return 0xffffffffffffffff
+	let pos=as_u32(base)
+	if p[1]==7 and ct_ag_unify(p: p.take(p[4]).tail(6),split: p[3]-6,names: c,edit z: h)!=0:
+		return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos:,s: b"; compare as options (`opt == some(val)`) or handle absence explicitly with `match opt:` / `case some(v): ...` / `case none: ...`"))
+	if p[2]==7 and ct_ag_unify(p: p.tail(p[4]),split: p[5]-p[4],names: c,edit z: h)!=0:
+		return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos:,s: b"; compare as options (`some(val) == opt`) or handle absence explicitly with `match opt:` / `case some(v): ...` / `case none: ...`"))
+	return base

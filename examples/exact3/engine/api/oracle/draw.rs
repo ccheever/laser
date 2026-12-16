@@ -1,4 +1,6 @@
 fn draw_wires() {
+    let missing=serde_json::from_str::<exact_engine_api::DrawBox>(r#"{"x":0}"#).err().unwrap();
+    assert!(missing.to_string().starts_with("missing field `y`"));
     use exact_engine_api::{DrawFailure,DrawList,DrawBox};
     for (tag,v) in [
         DrawFailure::UnknownSurface("bad key".into()),DrawFailure::Drawer("🍎\n\t".into()),

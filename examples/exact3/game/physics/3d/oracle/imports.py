@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 
+from laser_tests import complete
 from join import schema, headers
 
 
@@ -65,7 +66,7 @@ def experiment(work):
     (work/"consumer.lsrk").write_text("\n".join([header,imports,*tests])+"\n")
     def invoke(*args):
         return json.loads(subprocess.check_output([os.environ["LASER"],*args],cwd=work,text=True))
-    result=invoke("test","consumer.lsrk","--json")
+    result=complete(invoke("test","consumer.lsrk","--native-timeout-ms","3600000","--json"),"consumer.lsrk")
     assert result["ok"] and result["passed"]==len(public)
     proofs={}
     for arch in ("native64","wasm32"):

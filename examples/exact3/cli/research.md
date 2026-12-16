@@ -679,3 +679,56 @@ counts and a successful verdict on positive runs. The replay driver
 allows one hour per native suite. Every replay entry in the completed
 Update 7 combined logs was complete. No Lean approval count fell when
 the same session tree was rebuilt.
+
+## Android staging
+
+See [release/research.md](release/research.md) for the packet and
+effect comparisons, request controls, survivor analysis and paired
+timing. The release row stays partial while other providers still
+retain typed data. No Android installation was required to exercise
+the request protocol. The diagnostic tail is a separate seam.
+
+## Builder diagnostics
+
+[Release results](release/research.md) compare the exact Rust suffix
+expression, two controls and the staged packet integration. The
+switch to a borrowed byte interval avoids building a vector of lines.
+
+The next payload in SEAMS.tsv is owned by exact-delivery. The checked
+faults.lsrk and oracle/adapter/fault_packet.rs copies still match
+their owner byte for byte. Its README retains payloads in Rust slots.
+Keep that seam open in NEEDS.md and use the unchanged provider for
+table selection and resolution until the decoded rows are available.
+
+## Migration list
+
+See [release/research.md](release/research.md) for all 48 commands,
+the controls and mutation rerun. The new storage interval belongs
+to the command. WorkspacePolicy and CompileSession remain with
+contract. The inventory regression persists outside the file walk.
+
+## Admission site map
+
+See [the admission study](admission/research.md) for the map controls,
+generated collections, retained precondition checks and the two
+regressions. The 16:25 Pacific sync found the same compiler, host
+protocols and group assignments. No new shared request was present.
+
+## Guidance selection
+
+See [the admission study](admission/research.md) for the complete
+host table, order checks and regressions. No table copy is maintained
+by hand in the CLI. The native implementation comes from host/macos.
+
+## Fix file storage
+
+The [fix study](fix/research.md) compares both the row projections
+and the complete handler. The copied name survives canonicalization
+and remains distinct from the identity used for grouping. A 16 MiB
+Wasm case now checks a byte that ordinary path lengths never set.
+
+## Requested edits
+
+K retains the original edit ordinals and binds each path once.
+The [paired measurements](fix/research.md) show a scheduling
+regression. The other three comparisons remain unresolved.

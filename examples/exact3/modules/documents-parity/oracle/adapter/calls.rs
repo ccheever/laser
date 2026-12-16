@@ -132,3 +132,74 @@ check!(
     "doc_protection_tag",
     serde_json::from_str::<FileProtectionClass>(r#""complete""#).unwrap()
 );
+
+check!(
+    identity_input,
+    "doc_key",
+    serde_json::from_str::<KeptDocumentIdentity>(r#"{"Posix":{"device":3,"inode":7}}"#).is_ok()
+);
+check!(
+    identity_output,
+    "doc_variant",
+    serde_json::to_vec(&KeptDocumentIdentity::Posix {
+        device: 3,
+        inode: 7
+    })
+    .unwrap()
+);
+check!(
+    policy_fields,
+    "doc_fields",
+    serde_json::from_str::<FileStoragePolicy>(
+        r#"{"ios_protection":"none","exclude_from_icloud_backup":true}"#
+    )
+    .is_ok()
+);
+check!(entry_fields,"doc_fields",
+    serde_json::from_str::<KeptDocumentEntry>(r#"{"doc_number":1,"display_name":"n","read_write":false,"identity":{"LinuxXdgPortal":{"portal_doc_id":"d"}}}"#).is_ok());
+check!(
+    entry_error,
+    "doc_serde_expect",
+    serde_json::from_str::<KeptDocumentEntry>("[]")
+        .unwrap_err()
+        .to_string()
+);
+check!(
+    protection_output,
+    "doc_variant",
+    serde_json::to_vec(&FileProtectionClass::Complete).unwrap()
+);
+
+#[test]
+fn frame_selection() {
+    probe("doc_frame", |arm| {
+        let mut s = StreamingMultipartReader::new(
+            "b",
+            vec![MultipartPart::Text {
+                name: "n".into(),
+                value: "x".into(),
+            }],
+        )
+        .unwrap();
+        arm();
+        std::io::Read::read(&mut s, &mut [0; 128]).unwrap()
+    })
+}
+#[test]
+fn retain_view() {
+    probe("doc_view_change", |arm| {
+        let p = path("retain");
+        let mut s = CrossPlatformKeptStore::open(&p).unwrap();
+        let id = KeptDocumentIdentity::Posix {
+            device: 2,
+            inode: 1,
+        };
+        s.keep("a", true, id.clone()).unwrap();
+        assert_eq!(s.get(1).unwrap().display_name, "a");
+        arm();
+        s.keep("b", true, id).unwrap();
+        let name = s.get(2).unwrap().display_name.clone();
+        std::fs::remove_file(p).unwrap();
+        name
+    })
+}

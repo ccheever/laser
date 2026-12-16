@@ -6,6 +6,7 @@ from pathlib import Path
 import check as c
 from vendor import stage
 import handoff
+import transfers
 
 def probe(src):
     test = json.loads(c.run(c.laser,"test",src,"--json"))
@@ -38,7 +39,11 @@ def verify():
     packets=handoff.materialized(c)
     consumer["probe_bytes"]=[len(s) for s in packets]
     consumer["probe_sha256"]=[hashlib.sha256(s).hexdigest() for s in packets]
-    c.stage["shared"] = dict(modules=modules,audit=audit,consumer=consumer)
+    program=transfers.program()
+    example=dst/"test_providers.lsrk"
+    c.write(example,program)
+    providers=dict(**probe(example),sha256=hashlib.sha256(program.encode()).hexdigest())
+    c.stage["shared"] = dict(modules=modules,audit=audit,consumer=consumer,transfers=providers)
 
 if __name__=="__main__":
     c.work=c.target_dir/"forma-shared"

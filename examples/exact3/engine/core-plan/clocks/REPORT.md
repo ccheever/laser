@@ -1,47 +1,51 @@
-# Clocks audit repair
+# Clocks after shared provider adoption
 
-Both assigned files are **partial at rung 2**, covering 1,073 Rust
-source lines. No files are at rung 0, 1, 3 or 4. The group has no
-assigned Rust test files. See [the audit response](AUDIT-RESPONSE.md)
-for each finding, the failing inputs and the checks added.
+Both assigned files remain **partial at rung 2**. The two rows cover
+1,073 Rust source lines. No rows were raised. Rungs 0, 1, 3 and 4
+contain zero assigned lines. The group has no Rust test file rows.
 
-| Source | Lines | Remaining Rust work |
-| --- | ---: | --- |
-| src/live_time.rs | 558 | Public context carrier traits, backing storage, Turn and Names callbacks. A combined context must fit a u32 byte loan. |
-| src/state/timers.rs | 515 | Boot diagnostic formatting from ActionError, storage and evaluator and session calls. A stalled beat is refused where the Rust loop never returns. |
+| Rust source | Lines | Moved into K | Still provided by Rust |
+| --- | ---: | --- | --- |
+| src/live_time.rs | 558 | Immutable snapshot, sorted rows, text, deadline and chunk comparison for long names | Public context traits, page handle list, Turn and Names calls |
+| src/state/timers.rs | 515 | Timer table, staged changes, publish and discard, Image selection and read ordering, RunLink site 4 selection and boot message assembly | Typed evaluator steps, Scope read loan, action invocation, hook projections and ActionError Debug detail |
+
+The exact missing interfaces and the integration step for long names
+are in [NOTES.md](NOTES.md). See the [audit response](AUDIT-RESPONSE.md)
+for each finding and the regressions added.
 
 ## Checks
 
 The [main run](evidence.json) used Linux x86-64, rustc 1.100.1,
-Exact3 fa6a2bcc and Laser 91ed8193. The library verified with Lean,
-645 sites approved and 575 runtime checks retained. The standalone
-schema test passed 1/1 and the loan tests passed 2/2.
+Exact3 fa6a2bcc and Laser 3214567e. Lean approved 670 of 1,250
+entry sites and 683 of 1,272 across the five-module static build.
+The two owner builds succeeded. The schema passed 1/1, the shared
+modules passed 14/14 and the private loan and guard tests passed 5/5.
 
-- All 12 Rust harness tests passed. The 409 committed vectors matched
-  the harvest. Native optimized, ASan/UBSan, Pilot and Wasm32 in Node
-  passed all 70 replay tests. An optimized Rust driver also matched
-  45 extreme formatting cases.
-- Generated comparisons passed on 1,500,000 each of text, keys and
-  arithmetic and 1,048,576 mixed slot updates. The text and key streams
-  included 186,628 and 285,988 malformed inputs. The arithmetic
-  comparison found no differences for floor, ceil, round or Euclidean
-  remainder against libm 0.2.16 or the host library.
-- All 27 targeted mutations and 16 adapter skips were refused.
-  The probe recorded 12 live and 14 timer binding returns by distinct
-  name. A pure Rust live implementation gave identical answers and
-  failed the K call check as required.
-- The [Unicode run](unicode.json) matched all 2,224,128 scalar case
-  mappings. The [benchmark](baseline.txt) passed checksum and order
-  checks through 65,536 slots. See [research](research.md) for timings
-  and memory limits.
+- The 12 Rust harness tests reproduced all 411 committed vectors.
+  Native optimized, ASan/UBSan, Pilot and Wasm32 in Node passed all
+  80 replay tests. An optimized Rust driver matched 45 extreme cases.
+- Generated comparisons covered 1,500,000 inputs each for text,
+  keys and arithmetic plus 1,048,576 mixed slot updates. Text included
+  186,628 malformed inputs and keys included 285,988. The same text
+  stream tests split byte loans, suffixes, re-evaluation effects and
+  diagnostic bytes. Arithmetic matched both libm 0.2.16 and the host.
+- The check rejected 16 early returns and 11 injected provider faults,
+  covering skipped calls and altered results. A Rust-only live control
+  matched the answers and failed the K call check. The probes observed
+  17 distinct live returns and 27 distinct timer returns.
+- The [seed 41 sweep](mutations.json) rejected 40/40 changes in each
+  edited K file, with zero timeouts. The unchanged formatter retains
+  its prior 40/40 result on 91ed8193. The main run separately rejected
+  33 targeted changes.
+- The [Unicode run](unicode.json) matched all 2,224,128 case mappings.
+  The [benchmark](baseline.txt) checked frame checksums and slot order
+  through 65,536 entries. The repository check passed, including 22
+  budget tests and the LLP reference check.
 
-The [seed-41 rerun](mutations.json) passed 5/5 private tests and
-refused all 120 sampled mutations, 40 per implementation file with
-no timeout or survivor. I also built the same K library from a clean
-archive of just the group and shared schema with RUST_TREE and
-EXACT3_BASE unset. The joined K matched the integrated build byte
-for byte. The repository gate `npm run check` passed, including
-22/22 budget tests and the LLP reference check.
+K refuses a non-progressing beat where the original Rust loops.
+Multi-gigabyte inputs, allocator exhaustion and no-std were not tested.
+The owner bridge limits each timer string loan to i32::MAX. See
+[research.md](research.md) for storage, limits and timing.
 
 ## Integration blocker
 
@@ -60,5 +64,5 @@ census outputs are byte-identical with SHA-256
 They report 83 apps and 103 plans against 81 and 101 in the pinned
 ledger. The extra apps are frame and web-fixture/routes/appearance.
 The test, ledger and app fixtures are outside the assigned clock files.
-No test or ledger was changed. Rung 3 requires the upstream census to
+The upstream test and ledger are unchanged. Rung 3 requires the upstream census to
 pass. Independent confirmation is reserved for the coordinator.

@@ -17,8 +17,13 @@ retain result handles through the check and release them together.
 [The test ledger](oracle/test-replay.json) records all 29 scope
 tests and the three page cases. The driver and joined gates check
 file bytes and each outcome against the unmodified Cargo run.
-These are replay claims. The driver still uses Rust to populate
-shapes and to infer and publish expression types.
+The parent joined run also installs [component_scope.rs](../oracle/component_scope.rs)
+in place of the checker's declaration-frame builder. The K directory
+assigns reference kinds, indices, synthetic bindings and the original
+declaration type IDs. The adapter projects rows into the mixed
+checker's frame. The standalone driver run covers the earlier
+scope and stack operations. Shape construction, expansion and
+general expression inference still require Rust.
 
 Run `./check.sh bench` for a cloned branch with outer and inner
 writes, local and region lookups and an action. The same invocation

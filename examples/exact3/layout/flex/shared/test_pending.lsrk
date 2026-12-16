@@ -1,0 +1,78 @@
+from "pending.lsrk" import FxPending, fx_pending_new, fx_pending_need, fx_pending_push, fx_pending_at, fx_pending_pop
+
+fn check_entry(edit entry: Slice[u64], tag: u64) -> void:
+	facets no_gc, fuel
+	requires entry.len==17
+	for i in 0..<17:
+		entry[i]=(tag<<32)|as_u64(i+1)
+
+fn check_returned(dst: Slice[u64], tag: u64) -> bool:
+	facets no_gc, fuel
+	requires dst.len==17
+	for i in 0..<17:
+		if dst[i]!=((tag<<32)|as_u64(i+1)): return false
+	return true
+
+@export_abi
+fn fx_check_pending() -> u32:
+	facets no_gc, fuel
+	var slots: FixedArray[u64, 68]=fixed_new()
+	var entry: FixedArray[u64, 17]=fixed_new()
+	var dst: FixedArray[u64, 17]=fixed_new()
+	var q=fx_pending_new()
+	if q.head!=0 or q.count!=0: return 1
+	if fx_pending_need(q:, words: 0)!=34: return 2
+	if fx_pending_need(q:, words: 16)!=34: return 3
+	if fx_pending_need(q:, words: 17)!=0: return 4
+	check_entry(edit entry: entry.as_mut_slice(), tag: 1)
+	check_entry(edit entry: dst.as_mut_slice(), tag: 9)
+	if fx_pending_pop(edit q:, slots: slots.as_slice(), edit dst: dst.as_mut_slice()): return 5
+	if not check_returned(dst: dst.as_slice(), tag: 9): return 6
+	for i in 0..<4:
+		check_entry(edit entry: entry.as_mut_slice(), tag: as_u64(i+1))
+		if fx_pending_push(edit q:, edit slots: slots.as_mut_slice(), entry: entry.as_slice())!=0: return 7
+		if q.head!=0 or q.count!=i+1: return 8
+	if fx_pending_push(edit q:, edit slots: slots.as_mut_slice(), entry: entry.as_slice())!=136: return 9
+	if q.head!=0 or q.count!=4: return 10
+	for i in 0..<4:
+		fx_pending_at(q:, slots: slots.as_slice(), index: i, edit dst: dst.as_mut_slice())
+		if not check_returned(dst: dst.as_slice(), tag: as_u64(i+1)): return 11
+	for i in 0..<2:
+		if not fx_pending_pop(edit q:, slots: slots.as_slice(), edit dst: dst.as_mut_slice()): return 12
+		if not check_returned(dst: dst.as_slice(), tag: as_u64(i+1)): return 13
+		if q.head!=i+1 or q.count!=3-i: return 14
+		if i==0 and fx_pending_need(q:, words: 68)!=136: return 15
+	check_entry(edit entry: entry.as_mut_slice(), tag: 5)
+	if fx_pending_push(edit q:, edit slots: slots.as_mut_slice(), entry: entry.as_slice())!=0: return 16
+	if q.head!=0 or q.count!=3: return 17
+	for i in 0..<3:
+		if not fx_pending_pop(edit q:, slots: slots.as_slice(), edit dst: dst.as_mut_slice()): return 18
+		if not check_returned(dst: dst.as_slice(), tag: as_u64(i+3)): return 19
+	if q.head!=0 or q.count!=0: return 20
+	if fx_pending_need(q: FxPending(head: 0, count: 252645135), words: 4294967295)!=1: return 21
+	if fx_pending_need(q: FxPending(head: 1, count: 252645134), words: 4294967295)!=0: return 22
+	if fx_pending_need(q: FxPending(head: 0, count: 126322568), words: 2147483656)!=4294967295: return 23
+	if fx_pending_need(q: FxPending(head: 0, count: 126322567), words: 2147483639)!=4294967278: return 24
+	// A tail slot remains free. Do not move the live row to the front.
+	q=FxPending(head: 1, count: 1)
+	let saved=slots[0]
+	if fx_pending_push(edit q:, edit slots: slots.as_mut_slice(), entry: entry.as_slice())!=0: return 25
+	if q.head!=1 or q.count!=2 or slots[0]!=saved: return 26
+	return 0
+
+fn test_pending() -> u32:
+	facets no_gc, fuel
+	return fx_check_pending()
+
+@export_abi
+fn fx_pending_guard(edit slots: Slice[u64], head, count, op, index: u32) -> u32:
+	facets no_gc, fuel
+	var q=FxPending(head:, count:)
+	var row: FixedArray[u64, 18]=fixed_new()
+	if op==0: return fx_pending_need(q:, words: slots.len)
+	if op==1: return fx_pending_push(edit q:, edit slots:, entry: row.as_slice().take(index))
+	if op==2:
+		fx_pending_at(q:, slots: row.as_slice(), index:, edit dst: slots)
+		return 0
+	if fx_pending_pop(edit q:, slots: row.as_slice(), edit dst: slots): return 1
+	return 0

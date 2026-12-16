@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/build_entry.rs,402,src,partial,2,entry.lsrk diagnostics.lsrk effects.lsrk,K owns clock and path requests and findings. Rust owns compiler cache objects and envelopes
+web/src/build_entry.rs,402,src,partial,2,entry.lsrk diagnostics.lsrk effects.lsrk,K requests clock and path effects and sorts and counts findings. Rust runs effects and owns compiler caches and envelopes
 web/src/embed_build.rs,378,src,partial,2,tag.lsrk script.lsrk fragment.lsrk bundle.lsrk admission.lsrk entry.lsrk,K starts the embed census and writes module and fragment bytes. Rust retains typed dispatch and publication
-web/src/lib.rs,1463,src,partial,2,preparation.lsrk entry.lsrk identity.lsrk effects.lsrk refusal.lsrk,Input digests and region and route policy and fallback and stable refusal ordering. Rust owns plan settlement and file maps
+web/src/lib.rs,1463,src,partial,2,preparation.lsrk entry.lsrk identity.lsrk effects.lsrk refusal.lsrk sheet.lsrk files.lsrk,K owns publication map edits and sets and snapshot and provenance JSON plus sheets and region and retry policy and digests and refusal order. Rust still compiles and settles plans and supplies projected pages and sibling transforms and holds Prepared for emission
 web/src/tests.rs,182,test,untouched,0,,Six mixed library cases passed. Full app and provenance inputs still require Rust
 web/tests/caltrain-home.rs,1469,test,untouched,0,,Mixed suite only. Trace requires exact-web-bake and site. Browser cases ignored
 web/tests/caltrain-home/home_oracle.rs,50,test,untouched,0,,Contract snapshot and RustBakeEntry folding unavailable in the K path

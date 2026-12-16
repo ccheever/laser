@@ -107,8 +107,8 @@ def audit(stage,base,tests,only=None):
     prior=os.environ.get("CSS_PREVIOUS_SWEEP")
     if prior:
         previous=P(prior)
-        old=json.loads((previous/"evidence.json").read_text())
-        assert old["rust_pin"]==os.environ["EXACT3_PIN"]
+        report=json.loads((previous/"evidence.json").read_text())
+        assert report["rust_pin"]==os.environ["EXACT3_PIN"]
         assert (previous/"cases.txt").read_text()==tests
         assert (previous/"audit.mjs").read_bytes()==(ROOT/"oracle/audit.mjs").read_bytes()
     for name in GROUPS:
@@ -120,11 +120,11 @@ def audit(stage,base,tests,only=None):
         # the whole file and the exact executable test closure are unchanged.
         if prior and (previous/"production"/filename).read_text()==raw and (
                 previous/(name+".closure")).read_text()==closure(folder,name,work):
-            earlier=old["rung2"]
+            earlier=report["rung2"]
             assert [tuple(r) for r in earlier["refused"] if r[0]==name]==[r for r in FAULTS if r[0]==name]
             prior_rows=earlier["kmutate"][name]
             assert all(r["result"] in ("refused","syntax") for r in prior_rows)
-            pins[name]=earlier.get("mutation_compilers",{}).get(name,old["compiler_pin"])
+            pins[name]=earlier.get("mutation_compilers",{}).get(name,report["compiler_pin"])
             counts[name]=prior_rows
             refused.extend(r for r in earlier["refused"] if r[0]==name)
             stage["commands"].extend(cmd for cmd in earlier["commands"] if cmd.startswith("kmutate "+filename+" "))

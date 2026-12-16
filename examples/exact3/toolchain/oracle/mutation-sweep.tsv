@@ -11,12 +11,12 @@ payload/macho.lsrk	31	1	==	!=	refused	6	if kind==9:
 payload/macho.lsrk	34	1	!=	==	refused	6	if platform!=2: return 10
 payload/macho.lsrk	37	1	not found	false	refused	5	if not found: return 12
 payload/macho.lsrk	37	1	not	(removed)	refused	6	if not found: return 12
-payload/apple.lsrk	33	1	xtc_same(s: name, t: b"/") or xtc_same(s: name, t: b"/SYM64/")	true	refused	6	if xtc_same(s: name, t: b"/") or xtc_same(s: name, t: b"/SYM64/"): return true
-payload/apple.lsrk	51	1	!=	==	refused	6	if base_validate(field)!=10: return 21
-payload/apple.lsrk	54	1	base_integer(s: digits, is_signed: false, edit dst: number.as_mut_slice())!=0	true	refused	6	if base_integer(s: digits, is_signed: false, edit dst: number.as_mut_slice())!=0:
-payload/apple.lsrk	78	1	b[pos]!=10	true	refused	6	if b[pos]!=10: return 27
-payload/apple.lsrk	92	1	not	(removed)	refused	5	if not xtc_fat_magic(magic): return xtc_thin(b:, kind:, edit detail:)
-payload/apple.lsrk	126	1	!=	==	refused	6	if problem!=0: return problem
+payload/apple.lsrk	33	1	xtc_same(s: name, t: b"/") or xtc_same(s: name, t: b"/SYM64/")	true	refused	11	if xtc_same(s: name, t: b"/") or xtc_same(s: name, t: b"/SYM64/"): return true
+payload/apple.lsrk	51	1	!=	==	refused	12	if base_validate(field)!=10: return 21
+payload/apple.lsrk	54	1	base_integer(s: digits, is_signed: false, edit dst: number.as_mut_slice())!=0	true	refused	9	if base_integer(s: digits, is_signed: false, edit dst: number.as_mut_slice())!=0:
+payload/apple.lsrk	78	1	b[pos]!=10	true	refused	8	if b[pos]!=10: return 27
+payload/apple.lsrk	92	1	not	(removed)	refused	8	if not xtc_fat_magic(magic): return xtc_thin(b:, kind:, edit detail:)
+payload/apple.lsrk	126	1	!=	==	refused	9	if problem!=0: return problem
 payload/pe.lsrk	6	1	<	<=	SURVIVED	5	if b.len<64: return 31
 payload/pe.lsrk	18	1	>	>=	refused	6	if n<112 or n>pe.len-24: return 34
 payload/pe.lsrk	21	1	>	>=	refused	5	if header.read_u32_le(108)>(n-112)/8: return 35
@@ -47,12 +47,12 @@ payload/message.lsrk	96	1	tag==16	false	refused	5	if tag==16:
 payload/message.lsrk	116	1	tag==28	true	refused	5	if tag==28: return xtc_put(edit dst:, at:, s: b"static archive contains no object members")
 payload/message.lsrk	123	1	tag==33	false	refused	5	if tag==33: return xtc_put(edit dst:, at:, s: b"PE image characteristics disagree with the staged file's executable or library role")
 payload/message.lsrk	156	1	==	!=	refused	5	if tag==45: return xtc_put(edit dst:, at:, s: b"relink with -Wl,-z,max-page-size=16384")
-payload/walk.lsrk	42	1	job[22]>0x7fffffff	true	refused	5	if job[22]>0x7fffffff:
-payload/walk.lsrk	52	1	<=	<	refused	5	if job[18]>=5 and job[18]<=8 and job[21]==0: return xtc_done(edit job:, tag: 70, id: 0)
-payload/walk.lsrk	62	1	or	and	refused	5	if name[i]==92 or name[i]==58 or name[i]==0: return xtc_done(edit job:, tag: 75, id: 0)
-payload/walk.lsrk	67	1	==	!=	refused	5	if job[18]==6 or job[18]==7:
-payload/walk.lsrk	129	1	(failed or op==8 or (op==12 and reply[1]!=0)) and not xtc_slot(b: bytes, id:)	false	refused	5	if (failed or op==8 or (op==12 and reply[1]!=0)) and not xtc_slot(b: bytes, id:): return 255
-payload/walk.lsrk	129	1	==	!=	refused	5	if (failed or op==8 or (op==12 and reply[1]!=0)) and not xtc_slot(b: bytes, id:): return 255
+payload/walk.lsrk	53	1	(raw&0x10)!=0	false	refused	9	if (raw&0x10)!=0: return 0x4000
+payload/walk.lsrk	84	1	!=	==	refused	10	let kind=xtc_file(component: comp, host: as_u32(job[19]), strict: job[20]!=0, executable: (job[6]&0x49)!=0, target:, path: name, b: data)
+payload/walk.lsrk	89	1	problem!=0	true	refused	10	if problem!=0:
+payload/walk.lsrk	108	1	<	<=	refused	9	if job.len<32 or input.len<2 or bytes.len<4: return 255
+payload/walk.lsrk	110	1	job[1]!=0 or job[0]!=0 or job[10]!=0 or bytes.read_u32_le(0)!=0	true	refused	9	if job[1]!=0 or job[0]!=0 or job[10]!=0 or bytes.read_u32_le(0)!=0: return 255
+payload/walk.lsrk	110	1	!=	==	refused	10	if job[1]!=0 or job[0]!=0 or job[10]!=0 or bytes.read_u32_le(0)!=0: return 255
 payload/diagnostic.lsrk	3	1	tag==70	true	refused	6	if tag==70: return xtc_put(edit dst:, at:, s: b"mobile archive contains no verified native binary payload")
 payload/diagnostic.lsrk	7	1	==	!=	refused	6	if tag==77: return xtc_put(edit dst:, at:, s: b"prebuilt iOS host payload must not contain _CodeSignature")
 payload/diagnostic.lsrk	10	1	tag==82	true	refused	6	if tag==82: return xtc_put(edit dst:, at:, s: b"prebuilt iOS host payload must not contain _CodeSignature")

@@ -1,0 +1,27 @@
+// One hit is a leaf id. Callers choose the sink at the call site.
+// The accumulator counts ids for collect, pairs for relist. The cache
+// reserves one pair beyond its bound to distinguish a full cache
+// from an overflow that must restart uncached.
+fn p3_hit_collect(id, other: u32, moved: bool, slot: u32, edit dst: Slice[u32]) -> u32:
+	if slot>=dst.len: return 0xffffffff
+	dst[slot]=other
+	return slot+1
+
+fn p3_hit_relist(id, other: u32, moved: bool, slot: u32, edit dst: Slice[u32]) -> u32:
+	if other==id or (other<id and moved): return slot
+	if slot>=dst.len/2: return 0xffffffff
+	dst[2*slot]=id
+	dst[2*slot+1]=other
+	return slot+1
+
+fn p3_hit_apply(id, other: u32, moved: bool, slot: u32, edit dst: Slice[u32], visit: fn(id: u32, other: u32, moved: bool, slot: u32, edit dst: Slice[u32]) -> u32) -> u32:
+	return visit(id:, other:, moved:, slot:, edit dst:)
+
+pub fn p3_hit_id(other, slot: u32, edit ids: Slice[u32]) -> u32:
+	requires slot<=ids.len
+	return p3_hit_apply(id: 0, other:, moved: false, slot:, edit dst: ids, visit: p3_hit_collect)
+
+pub fn p3_hit_pair(id, other: u32, moved: bool, kept, bound: u32, edit pairs: Slice[u32]) -> u32:
+	requires kept<=pairs.len/2
+	if kept>bound: return kept
+	return p3_hit_apply(id:, other:, moved:, slot: kept, edit dst: pairs, visit: p3_hit_relist)
