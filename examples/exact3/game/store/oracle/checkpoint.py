@@ -74,7 +74,11 @@ def check():
             keys[group] = key
             if saved.get(group, {}).get('key') == key:
                 reusable[group] = saved[group]['result']
-    fresh.write_text(json.dumps(dict(report, verified_cases=reusable)))
+    # A clean run supplies the group reports before recording the group
+    # invocations. Retain that boundary so the same inputs write the same
+    # evidence. The root report retains the complete section command log.
+    commands = {k:v for k,v in report['commands'].items() if k != 'sections'}
+    fresh.write_text(json.dumps(dict(report, commands=commands, verified_cases=reusable)))
     for group in writers:
         subprocess.run(['./check.sh','--joined',fresh], cwd=Path(group).resolve(),check=True)
     passed = {}
