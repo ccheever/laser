@@ -2070,3 +2070,31 @@ is 10,240 batches, with a ticket released after freezing admissions.
 Another 64 batches reassembled a binary HTTP body and lengths,
 replaced an occupied exchange, retired both matching packets by ID
 and drained the other packet. This test now runs in the shared check.
+
+## Paint and feature selection in the delta encoder
+
+The Rust capture of the selected host configuration recorded
+17,346 observations and 3,271 unique vectors. The previous 3,212
+remain byte for byte. The new vectors cover nineteen paint rows,
+36 ink decisions and four section sequences. K now chooses the
+background, edge colours, text and image tint, symbol fallback,
+hidden entries, guard placement and feature order. It retains
+original float words and distinguishes authored transparent black
+from absence. All 256 feature masks were exercised in K for each
+combination of whole and incremental frames, with and without
+entries. The full Rust fixture only exercises its compiled features.
+
+The original delta run passed 54 tests with one ignored and the
+adapter passed 56 with one ignored. All 24 three-arm tests and 3,271
+Wasm replays passed along with four million native comparisons. Both
+targets approved 427 sites and kept 491 checks. The group refused 51
+adapter bypasses and 52 directed edits. Its 290 mechanical trials
+refused 287 with three documented equivalences. The four refreshed
+40-edit samples shared 75 verified inputs. The new projection refused
+all 40. Two equivalent retained-directory comparisons were unchanged.
+
+The scene still supplies the live parent and child walks, typed
+row loans and invalidation events. The engine enumerates test IDs
+and reports quiet bands. Rust invokes each requested feature writer
+and still retains host resources between publication and settlement.
+The source stays partial pending those providers.

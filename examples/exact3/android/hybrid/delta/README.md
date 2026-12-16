@@ -80,6 +80,22 @@ generation. The output follows the input order, including duplicates.
 The Rust fixture records each original loop's output before comparing
 the combined reparenting list in the integration tests.
 
+## Paint, ink and feature order
+
+The paint projection accepts zero or eighteen source words. K selects
+the active background and four border colours. Widths and radii keep
+their original bits. Text colour presence is independent of the ARGB
+value. A raster image skips authored text colour. A symbol can use
+that colour, an explicit image tint or a later surface fallback.
+The caller applies dynamic roles before the fallback check.
+
+K also chooses which tail writers to call and in which order. The
+feature word names motion, navigation, Tier-2 text, video, vectors,
+transforms, dialogs and native views. Gestures and valued entries
+are unconditional. A whole frame requests the motion snapshot.
+The entry controller removes hidden rows from back targeting and
+applies the guard to the first surviving top.
+
 ## Boundaries
 
 Rust still gathers IDs from the snapshot, reads the engine test-ID
@@ -102,11 +118,11 @@ tests. Add `audit` for fresh mechanical edits, or `bench` for nine
 paired timings of 200,000 length-prefixed UTF-8 writes. Use the root
 `./check.sh jvm` for the opt-in Android canvas and host suites.
 
-The implementation spans 579 K lines in nine files. Replay and
-boundary checks use 640 K lines. The temporary adapter has 689 Rust
-lines. Observers, boundaries and seeded generators add 539 Rust
+The implementation spans 659 K lines in ten files. Replay and
+boundary checks use 734 K lines. The temporary adapter has 743 Rust
+lines. Observers, boundaries and seeded generators add 555 Rust
 lines. Setup, scratch-package substitutions and input checks use
-452 Python lines. The launcher uses ten shell lines. The common
+569 Python lines. The launcher uses ten shell lines. The common
 driver and generated bindings are separate.
 
 The group checks retain all 2,579 previous observations and cover
@@ -127,5 +143,11 @@ a separate million generated streams, a Rust set model compares
 the marks and the untouched output suffix. This model supplements
 the original encoder observations.
 
-The three new K files have separate samples of 40 edits.
+The 59 additional observations cover 19 paint projections, 36 ink
+decisions and four feature sequences. The K boundary cases also
+check all 256 feature masks with and without entries on both whole
+and incremental frames. This exercises the planner independently of
+the host build flags.
+
+The four new K files have separate samples of 40 edits.
 The input digests are in [oracle/sweep.json](oracle/sweep.json).

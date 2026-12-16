@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+delta/project.lsrk	5	1	!=	==	refused	4	if row.len<13 or (paint.len!=0 and paint.len!=18): return false
+delta/project.lsrk	5	1	!=	==	refused	4	if row.len<13 or (paint.len!=0 and paint.len!=18): return false
+delta/project.lsrk	5	1	false	true	refused	3	if row.len<13 or (paint.len!=0 and paint.len!=18): return false
+delta/project.lsrk	5	1	row.len<13 or (paint.len!=0 and paint.len!=18)	false	refused	4	if row.len<13 or (paint.len!=0 and paint.len!=18): return false
+delta/project.lsrk	5	1	<	<=	refused	4	if row.len<13 or (paint.len!=0 and paint.len!=18): return false
+delta/project.lsrk	5	1	row.len<13 or (paint.len!=0 and paint.len!=18)	true	refused	4	if row.len<13 or (paint.len!=0 and paint.len!=18): return false
+delta/project.lsrk	6	1	paint.len==0	true	refused	5	if paint.len==0:
+delta/project.lsrk	7	1	<	<=	refused	0	for i in 0..<13: row[i]=0
+delta/project.lsrk	10	1	dark	false	refused	4	if dark: side=1
+delta/project.lsrk	23	1	x.len!=10	true	refused	4	if x.len!=10: return 0xffffffffffffffff
+delta/project.lsrk	25	1	==	!=	refused	4	let symbol=image and x[2]==2
+delta/project.lsrk	25	1	and	or	refused	4	let symbol=image and x[2]==2
+delta/project.lsrk	27	1	symbol	false	refused	4	if symbol: result=0x200000000
+delta/project.lsrk	27	1	symbol	true	refused	3	if symbol: result=0x200000000
+delta/project.lsrk	29	1	x[3]!=0	false	refused	4	if x[3]!=0: side=1
+delta/project.lsrk	30	1	x[7]!=0	true	refused	5	if x[7]!=0:
+delta/project.lsrk	30	1	x[7]!=0	false	refused	4	if x[7]!=0:
+delta/project.lsrk	32	1	!=	==	refused	3	if x[4]!=0 and (symbol or not image):
+delta/project.lsrk	32	1	and	or	refused	4	if x[4]!=0 and (symbol or not image):
+delta/project.lsrk	32	1	not	(removed)	refused	4	if x[4]!=0 and (symbol or not image):
+delta/project.lsrk	32	1	x[4]!=0 and (symbol or not image)	false	refused	4	if x[4]!=0 and (symbol or not image):
+delta/project.lsrk	38	1	and	or	refused	4	return symbol and not present
+delta/project.lsrk	42	1	!=	==	refused	3	return (mask&134)!=0
+delta/project.lsrk	46	1	==	!=	refused	4	return kind==2
+delta/project.lsrk	52	1	!=	==	refused	5	if id!=0 and hidden: return 1
+delta/project.lsrk	52	1	id!=0 and hidden	false	refused	3	if id!=0 and hidden: return 1
+delta/project.lsrk	53	1	and	or	refused	3	if top and first:
+delta/project.lsrk	53	1	top and first	true	refused	4	if top and first:
+delta/project.lsrk	54	1	guarded	true	refused	5	if guarded: return 6
+delta/project.lsrk	54	1	guarded	false	refused	4	if guarded: return 6
+delta/project.lsrk	63	1	<	<=	refused	4	if dst.len<10: return 0xffffffff
+delta/project.lsrk	63	1	dst.len<10	false	refused	3	if dst.len<10: return 0xffffffff
+delta/project.lsrk	65	1	(features&1)!=0	true	refused	4	if (features&1)!=0:
+delta/project.lsrk	65	1	!=	==	refused	3	if (features&1)!=0:
+delta/project.lsrk	67	1	whole	true	refused	4	if whole: dst[n]=11
+delta/project.lsrk	71	1	and	or	refused	4	if (features&2)!=0 and entries:
+delta/project.lsrk	71	1	(features&2)!=0 and entries	false	refused	4	if (features&2)!=0 and entries:
+delta/project.lsrk	71	1	(features&2)!=0 and entries	true	refused	4	if (features&2)!=0 and entries:
+delta/project.lsrk	76	1	<	<=	refused	0	for i in 0..<6:
+delta/project.lsrk	77	1	(features&(4<<i))!=0	true	refused	3	if (features&(4<<i))!=0:

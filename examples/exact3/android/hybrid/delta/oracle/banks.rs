@@ -65,6 +65,22 @@ fn ah_delta_merge() {
 
 #[test]
 fn ah_delta_walk_and_events() {
+    let mut dst = [1u32; 13];
+    assert!(k::ah_delta_channels(&[], true, &mut dst).unwrap());
+    assert_eq!(dst, [0; 13]);
+    assert_eq!(
+        k::ah_delta_ink(&[5, 5, 2, 0, 1, 7, 0, 0, 0, 0]).unwrap(),
+        0x307000000
+    );
+    assert!(k::ah_delta_scheme(128).unwrap());
+    assert!(k::ah_delta_symbol_fallback(true, false).unwrap());
+    assert!(k::ah_delta_image(2).unwrap());
+    assert_eq!(
+        k::ah_delta_entry_flags(2, false, true, true, true).unwrap(),
+        6
+    );
+    assert_eq!(k::ah_delta_sections(255, true, true, &mut dst).unwrap(), 10);
+    assert_eq!(&dst[..10], &[11, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     let mut walk = Walk::default();
     assert!(walk.pop().is_none());
     walk.push(0, true);

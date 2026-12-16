@@ -113,6 +113,7 @@ let whole=data[0]!=0;let removed=data[2..len].to_vec();
         s=s.replace("s.fit.saturating_sub(1) as u8","0u8")
     s=retained_source(pkg,oracle,s,capture)
     s=updates(pkg,oracle,s,capture)
+    s=project(s,oracle,capture)
     loan=(oracle/"adapter/loan.rs").read_text()
     if not capture:
         loan=loan.replace("entries: &BTreeSet<u32>", "entries: &Rows")
@@ -149,6 +150,13 @@ def install(pkg,oracle):
     moved=("exact_android","ah_delta_move_loan")
     events=("exact_android","ah_delta_walk_and_events")
     controls={
+        "ah_delta_channels":("false",*events),
+        "ah_delta_ink":("0",*events),
+        "ah_delta_scheme":("false",*events),
+        "ah_delta_symbol_fallback":("false",*events),
+        "ah_delta_image":("false",*events),
+        "ah_delta_entry_flags":("0",*events),
+        "ah_delta_sections":("0",*events),
         "ah_walk_append":("0",*events),
         "ah_walk_next":("0",*events),
         "ah_delta_gesture_plan":("false",*events),
@@ -414,4 +422,113 @@ CHANGES.extend([
     ("if present: return 1\n\treturn 3","if present: return 3\n\treturn 3"),
     ("if not was: return 3","if not was: return 1"),
     ("if present: return colour","if present: return 0"),
+])
+
+def project(src,oracle,capture):
+    src+="\n"+(oracle/"projection.rs").read_text()
+    def sub(a,b):
+        nonlocal src
+        assert src.count(a)==1,(a,src.count(a))
+        src=src.replace(a,b)
+    def replace(first,after,body):
+        a=src.index(first)
+        sub(src[a:src.index(after,a)],body)
+    paint="                #[cfg(exact_dynamic_colours)]\n                {\n                    let mut channels"
+    ink="                #[cfg(exact_dynamic_colours)]\n                dynamic_colours::apply_text_roles("
+    if capture:
+        sub(paint,"""                trace(27,&delta_channels(&self.snapshot,id,dark),&words(&[bg,top.to_bits(),right.to_bits(),bottom.to_bits(),left.to_bits(),bt,br,bb,bl,tl_x.to_bits(),tr_x.to_bits(),br_x.to_bits(),bl_x.to_bits()]));
+"""+paint)
+        sub(ink,"""                trace(28,&delta_ink(&self.snapshot,id,dark,n.kind),&words(&[text_color_opt.unwrap_or_default(),text_color_opt.is_some() as u32 + 2 * is_symbol as u32]));
+"""+ink)
+    else:
+        replace("                #[allow(unused_mut)]\n                let (\n                    mut bg,",paint,"""                let p=delta_channels(&self.snapshot,id,dark);
+                let mut row=[0;13];
+                assert!(k::ah_delta_channels(&p[1..],dark,&mut row).unwrap());
+                let [mut bg,top,right,bottom,left,mut bt,mut br,mut bb,mut bl,tl_x,tr_x,br_x,bl_x]=row;
+                let [mut top,mut right,mut bottom,mut left]=[top,right,bottom,left].map(f32::from_bits);
+                let [tl_x,tr_x,br_x,bl_x]=[tl_x,tr_x,br_x,bl_x].map(f32::from_bits);
+""")
+        replace("                #[cfg(exact_canvas_images)]\n                let (is_symbol, is_raster_image)",ink,"""                let intent=k::ah_delta_ink(&delta_ink(&self.snapshot,id,dark,n.kind)).unwrap();
+                assert_ne!(intent,u64::MAX);
+                let is_symbol=intent & (1<<33)!=0;
+                let mut text_color_opt=(intent&(1<<32)!=0).then_some(intent as u32);
+""")
+        sub("if text_color_opt.is_none() && is_symbol {","if k::ah_delta_symbol_fallback(is_symbol,text_color_opt.is_some()).unwrap() {")
+        sub("if mask & (MASK_PAINT | MASK_TEXT_STYLE | MASK_META_STR) != 0 {","if k::ah_delta_scheme(mask as u32).unwrap() {")
+        sub("if src.kind == 2 {","if k::ah_delta_image(src.kind).unwrap() {")
+    left=src.index("        #[cfg(exact_native)]\n        encode_motion(")
+    right=src.index("        self.delta_buf = buf;",left)
+    body=src[left:right]
+    import re
+    # Keep each original build selection on its own callback arm.
+    marks=[0,body.index("        crate::gestures::" if capture else "        buf.section(|draft| crate::gestures::"),
+           body.index("        #[cfg(any(exact_back_fence"), body.index("let args=valued_entries.iter()")]
+    marks.extend(m.start() for m in re.finditer(r"^        #\[cfg\(",body,re.M) if m.start()>marks[3])
+    assert len(marks)==10 and sorted(marks)==marks
+    parts=[]
+    for op,(a,b) in enumerate(zip(marks,marks[1:]+[len(body)]),1):
+        block=body[a:b].strip()
+        cfg=""
+        if block.startswith("#[cfg"):
+            cfg,block=block.split("\n",1)
+        if capture:
+            note="if whole {11} else {1}" if op==1 else str(op)
+            if op==3:
+                block=block.replace("if !self.snapshot.entries().is_empty() {","if !self.snapshot.entries().is_empty() {observed.push(3);")
+            else:
+                block="{ observed.push("+note+");\n"+block+"\n}"
+            parts.append(cfg+"\n"+block)
+        else:
+            parts.append(tail_arm(op,cfg,block))
+    if capture:
+        result="let mut observed:Vec<u32>=Vec::new();\n"+"\n".join(parts)+"\ntrace(29,&[delta_features(),whole as u32,(!self.snapshot.entries().is_empty()) as u32],&words(&observed));\n"
+    else:
+        result="""let mut actions=[0;10];
+        let count=k::ah_delta_sections(delta_features(),whole,!self.snapshot.entries().is_empty(),&mut actions).unwrap();
+        for &op in &actions[..count as usize] {
+            match op {
+"""+'\n'.join(parts)+"""
+                _=>unreachable!(),
+            }
+        }
+"""
+    return src[:left]+result+src[right:]
+
+def tail_arm(op,cfg,block):
+    tag=str(op)
+    if op==1:
+        tag="1 | 11"
+        block=block.replace("if whole { None } else { _rev }","if op==11 { None } else { _rev }")
+    if op==3:
+        block=block.strip().removeprefix("if !self.snapshot.entries().is_empty()")
+        a=block.index("            #[cfg(all(exact_native, exact_dialogs))]")
+        b=block.index("            #[cfg(exact_native)]\n            let tabbed",a)
+        block=block[:a]+"""            let mut first=true;
+            for r in &mut entry_rows {
+                let action=k::ah_delta_entry_flags(r.node_id,self.dialogs.hidden_roots.contains(&r.node_id),r.is_back_top,first,self.snapshot_back_guarded).unwrap();
+                if action&1!=0 {r.is_back_top=false;}
+                if action&2!=0 {
+                    r.back_guarded=action&4!=0;
+                    first=false;
+                }
+            }
+"""+block[b:]
+        block=block.replace("r.node_id != 0 && self.dialogs.hidden_roots.contains(&r.node_id)",
+          "k::ah_delta_entry_flags(r.node_id,self.dialogs.hidden_roots.contains(&r.node_id),false,false,false).unwrap()&1!=0")
+    return f"{cfg}\n{tag}=>{{\n{block}\n}},"
+
+CHANGES.extend([
+    ("row[5+i]=paint[6+2*i+side]","row[5+i]=paint[6+2*i]"),
+    ("row[9+i]=paint[14+i]","row[9+i]=paint[13+i]"),
+    ("let symbol=image and x[2]==2","let symbol=image and x[2]!=2"),
+    ("if x[7]!=0:\n\t\treturn result|","if x[7]==0:\n\t\treturn result|"),
+    ("if x[4]!=0 and (symbol or not image)","if x[4]!=0 and symbol"),
+    ("return symbol and not present","return symbol and present"),
+    ("return (mask&134)!=0","return (mask&6)!=0"),
+    ("return kind==2","return kind==1"),
+    ("if id!=0 and hidden: return 1","if id==0 and hidden: return 1"),
+    ("if top and first:","if top or first:"),
+    ("if whole: dst[n]=11","if whole: dst[n]=1"),
+    ("if (features&2)!=0 and entries","if (features&2)!=0 or entries"),
+    ("dst[n]=5+i","dst[n]=4+i"),
 ])

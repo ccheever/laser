@@ -27,7 +27,7 @@ def verify(root):
         changed = [p for p, h in observed["inputs"].items() if data["inputs"].get(p) != h]
         raise RuntimeError(f"delta mutation inputs changed. Check compiler pin and {changed}")
     return dict(sha256=hashlib.sha256(stamp.read_bytes()).hexdigest(),
-                files=["delta/retained.lsrk","delta/sets.lsrk","delta/updates.lsrk"], inputs=len(data["inputs"]),
+                files=["delta/retained.lsrk","delta/sets.lsrk","delta/updates.lsrk","delta/project.lsrk"], inputs=len(data["inputs"]),
                 fast="./delta/check.sh mutant", run="./delta/check.sh replay", jobs=2, maximum=40)
 
 

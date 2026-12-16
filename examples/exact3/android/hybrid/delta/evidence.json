@@ -4,6 +4,13 @@
     "failed": 0,
     "ignored": 1,
     "bypass_refused": [
+      "ah_delta_channels",
+      "ah_delta_ink",
+      "ah_delta_scheme",
+      "ah_delta_symbol_fallback",
+      "ah_delta_image",
+      "ah_delta_entry_flags",
+      "ah_delta_sections",
       "ah_walk_append",
       "ah_walk_next",
       "ah_delta_gesture_plan",
@@ -61,6 +68,11 @@
         "tried": 25,
         "refused": 24,
         "equivalent": 1
+      },
+      "delta/project.lsrk": {
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
       },
       "delta/retained.lsrk": {
         "tried": 40,
@@ -257,6 +269,58 @@
     [
       "if present: return colour",
       "if present: return 0"
+    ],
+    [
+      "row[5+i]=paint[6+2*i+side]",
+      "row[5+i]=paint[6+2*i]"
+    ],
+    [
+      "row[9+i]=paint[14+i]",
+      "row[9+i]=paint[13+i]"
+    ],
+    [
+      "let symbol=image and x[2]==2",
+      "let symbol=image and x[2]!=2"
+    ],
+    [
+      "if x[7]!=0:\n\t\treturn result|",
+      "if x[7]==0:\n\t\treturn result|"
+    ],
+    [
+      "if x[4]!=0 and (symbol or not image)",
+      "if x[4]!=0 and symbol"
+    ],
+    [
+      "return symbol and not present",
+      "return symbol and present"
+    ],
+    [
+      "return (mask&134)!=0",
+      "return (mask&6)!=0"
+    ],
+    [
+      "return kind==2",
+      "return kind==1"
+    ],
+    [
+      "if id!=0 and hidden: return 1",
+      "if id==0 and hidden: return 1"
+    ],
+    [
+      "if top and first:",
+      "if top or first:"
+    ],
+    [
+      "if whole: dst[n]=11",
+      "if whole: dst[n]=1"
+    ],
+    [
+      "if (features&2)!=0 and entries",
+      "if (features&2)!=0 or entries"
+    ],
+    [
+      "dst[n]=5+i",
+      "dst[n]=4+i"
     ]
   ],
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -268,8 +332,8 @@
     "failed": 0,
     "ignored": 1,
     "detail": {
-      "observed": 15905,
-      "unique": 3212
+      "observed": 17346,
+      "unique": 3271
     }
   },
   "native": {
@@ -313,20 +377,21 @@
     "delta/tree.lsrk",
     "delta/retained.lsrk",
     "delta/sets.lsrk",
-    "delta/updates.lsrk"
+    "delta/updates.lsrk",
+    "delta/project.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 393,
-      "residual": 484
+      "approved": 427,
+      "residual": 491
     },
     "wasm32": {
-      "approved": 393,
-      "residual": 484
+      "approved": 427,
+      "residual": 491
     }
   },
   "replay": {
-    "vectors": 3212,
+    "vectors": 3271,
     "cases": {
       "1": 20,
       "10": 561,
@@ -347,6 +412,9 @@
       "24": 516,
       "25": 17,
       "26": 65,
+      "27": 19,
+      "28": 36,
+      "29": 4,
       "3": 6,
       "4": 6,
       "5": 220,
@@ -355,10 +423,10 @@
       "8": 63,
       "9": 79
     },
-    "tests": 21,
+    "tests": 24,
     "arms": 3
   },
-  "wasm": 3212,
+  "wasm": 3271,
   "commands": [
     "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
     "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
@@ -368,6 +436,13 @@
     "node $ROOT/oracle/group.js delta",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test regressions_1241 --test defect_pointer_occlusion --no-run --message-format=json",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test regressions_1241 --test defect_pointer_occlusion",
+    "AH_SKIP=ah_delta_channels exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_delta_ink exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_delta_scheme exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_delta_symbol_fallback exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_delta_image exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_delta_entry_flags exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_delta_sections exact_android ah_delta_walk_and_events",
     "AH_SKIP=ah_walk_append exact_android ah_delta_walk_and_events",
     "AH_SKIP=ah_walk_next exact_android ah_delta_walk_and_events",
     "AH_SKIP=ah_delta_gesture_plan exact_android ah_delta_walk_and_events",
@@ -417,13 +492,14 @@
   ],
   "provider": {
     "sweeps": {
-      "sha256": "41c60fd3e4935ec3279ca9c7885f54a64d18b1fe49dbe81e37ce136910a60b6f",
+      "sha256": "d5613355192cc456a1ab5be7e866f72ed4fb90791b85609364b17bb1e939e57e",
       "files": [
         "delta/retained.lsrk",
         "delta/sets.lsrk",
-        "delta/updates.lsrk"
+        "delta/updates.lsrk",
+        "delta/project.lsrk"
       ],
-      "inputs": 74,
+      "inputs": 75,
       "fast": "./delta/check.sh mutant",
       "run": "./delta/check.sh replay",
       "jobs": 2,

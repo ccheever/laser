@@ -20,6 +20,20 @@ fn ah_dl_tree_case(tag: u32,x: Slice[u32],want: Slice[u8],edit store: Slice[u8])
 
 fn ah_dl_small(tag: u32,x: Slice[u32],want: Slice[u8],edit store: Slice[u8]) -> bool:
 	facets fuel
+	if tag==27:
+		var row: FixedArray[u32,13]=fixed_new()
+		if want.len!=52 or not ah_delta_channels(paint:x.tail(1),dark:x[0]!=0,edit row:row.as_mut_slice()): return false
+		for i in 0..<13:
+			if row[i]!=want.read_u32_le(i*4): return false
+		return true
+	if tag==28: return want.len==8 and ah_delta_ink(x:)==scene_wide(b:want,i:0)
+	if tag==29:
+		var ops: FixedArray[u32,10]=fixed_new()
+		let count=ah_delta_sections(features:x[0],whole:x[1]!=0,entries:x[2]!=0,edit dst:ops.as_mut_slice())
+		if count>10 or want.len!=4*count: return false
+		for i in 0..<count:
+			if ops[i]!=want.read_u32_le(i*4): return false
+		return true
 	if tag==26: return ah_dl_gesture_case(x:,want:)
 	if tag==25: return ah_delta_touch(stream:x[0])==want[0]
 	if tag==24: return ah_dl_set_case(x:,want:)
@@ -637,4 +651,84 @@ pub fn test_ah_delta_gesture_limits() -> bool:
 		if marks[0]!=want: return false
 		if duplicate and want==1 and not whole: want=0
 		if marks[1]!=want: return false
+	return true
+
+@export_abi
+pub fn test_ah_delta_channels() -> bool:
+	var paint: FixedArray[u32,18]=fixed_new()
+	var row: FixedArray[u32,13]=fixed_new()
+	var small: FixedArray[u32,12]=fixed_new()
+	for i in 0..<18: paint[i]=0x80000000+i
+	if ah_delta_channels(paint:paint.as_slice(),dark:true,edit row:small.as_mut_slice()): return false
+	if ah_delta_channels(paint:paint.as_slice().take(17),dark:false,edit row:row.as_mut_slice()): return false
+	for side in 0..<2:
+		if not ah_delta_channels(paint:paint.as_slice(),dark:side!=0,edit row:row.as_mut_slice()): return false
+		if row[0]!=paint[side]: return false
+		for i in 0..<4:
+			if row[i+1]!=paint[i+2] or row[i+5]!=paint[6+i*2+side] or row[i+9]!=paint[i+14]: return false
+	if not ah_delta_channels(paint:paint.as_slice().take(0),dark:true,edit row:row.as_mut_slice()): return false
+	for i in 0..<13:
+		if row[i]!=0: return false
+	return true
+
+@export_abi
+pub fn test_ah_delta_ink() -> bool:
+	var x: FixedArray[u32,10]=fixed_new()
+	if ah_delta_ink(x:x.as_slice().take(9))!=0xffffffffffffffff: return false
+	x[0]=6
+	x[1]=6
+	x[2]=1
+	x[4]=1
+	x[5]=0x11223344
+	x[6]=0x55667788
+	if ah_delta_ink(x:x.as_slice())!=0: return false
+	x[0]=7
+	if ah_delta_ink(x:x.as_slice())!=0x144112233: return false
+	x[0]=6
+	x[2]=2
+	x[4]=0
+	if ah_delta_ink(x:x.as_slice())!=0x200000000: return false
+	x[4]=1
+	x[3]=1
+	if ah_delta_ink(x:x.as_slice())!=0x388556677: return false
+	x[7]=1
+	x[8]=0xff
+	if ah_delta_ink(x:x.as_slice())!=0x300000000: return false
+	x[2]=1
+	x[3]=0
+	if ah_delta_ink(x:x.as_slice())!=0x1ff000000: return false
+	if ah_delta_symbol_fallback(symbol:true,present:true) or ah_delta_symbol_fallback(symbol:false,present:false): return false
+	if not ah_delta_symbol_fallback(symbol:true,present:false) or ah_delta_symbol_fallback(symbol:false,present:true): return false
+	return ah_delta_image(kind:2) and not ah_delta_image(kind:1) and not ah_delta_image(kind:3)
+
+@export_abi
+pub fn test_ah_delta_sections() -> bool:
+	var ops: FixedArray[u32,10]=fixed_new()
+	var small: FixedArray[u32,9]=fixed_new()
+	if ah_delta_sections(features:0,whole:true,entries:false,edit dst:small.as_mut_slice())!=0xffffffff: return false
+	for flags in 0..<256:
+		if ah_delta_scheme(mask:flags)!=((flags&2)!=0 or (flags&4)!=0 or flags>=128): return false
+		for variant in 0..<4:
+			let entries=(variant&2)!=0
+			let whole=(variant&1)!=0
+			let count=ah_delta_sections(features:flags,whole:,entries:,edit dst:ops.as_mut_slice())
+			var at: u32=0
+			for i in 1..<11:
+				if i==1 and (flags&1)==0: continue
+				if i==3 and ((flags&2)==0 or not entries): continue
+				if i>=5 and (flags&(1<<(i-3)))==0: continue
+				var code=i
+				if i==1 and whole: code=11
+				if at>=count or ops[at]!=code: return false
+				at+=1
+			if at!=count: return false
+	for bits in 0..<32:
+		let id=bits&1
+		var expect: u32=0
+		if (bits&12)==12:
+			expect=2
+			if (bits&16)!=0: expect=6
+		if (bits&3)==3: expect=1
+		let got=ah_delta_entry_flags(id:,hidden:(bits&2)!=0,top:(bits&4)!=0,first:(bits&8)!=0,guarded:(bits&16)!=0)
+		if got!=expect: return false
 	return true
