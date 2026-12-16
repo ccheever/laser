@@ -295,7 +295,7 @@ so this proposal does not block a source file.
 
 ## Assembly and linked controls
 
-The [joined build](combined.json) at 03cc742837 includes all 42 groups
+The earlier joined build at 03cc742837 includes all 42 groups
 and 688 source paths. It passed with 43,848 approved sites and 19,129
 retained on each target. The export check found 42 bindings functions.
 The 5,091,671-byte Wasm passed 189 embed calls. Running the bindings

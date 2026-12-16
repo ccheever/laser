@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/binding-constants.rs,129,src,complete,2,constants.lsrk queries.lsrk vendor/engine/core-eval,DFS with active Code pairs and slot and derive caches. K evaluates bytecode in ConstantScope
+web/src/binding-constants.rs,129,src,complete,2,constants.lsrk queries.lsrk vendor/engine/core-eval,DFS with active Code pairs and slot and derive caches. K evaluates bytecode and selects arm64 or x86-64 NaN rules in ConstantScope. Native differential on arm64 only. Both policies replayed
 web/src/binding-members.rs,329,src,partial,2,queries.lsrk visits.lsrk answer.lsrk membership.lsrk observe.lsrk,K closes membership roots through the shared active walk and partitions owned reads and groups code runs and renders all three region kinds. Rust constructs scopes and walks the routed tree
 web/src/binding-stops.rs,361,src,partial,2,queries.lsrk stops.lsrk print.lsrk writers.lsrk symbols.lsrk,K indexes writers and proofs and decodes symbol JSON and resolves function references and renders branches. Rust still parses source and opens the overlay session and supplies mapping callbacks
 web/src/binding-styles.rs,306,src,partial,2,queries.lsrk style.lsrk parts.lsrk,K chooses static and live parts and shadow and paint writes and formats CSS and SVG and link ink. Rust still lowers finite leaves and publishes census effects
