@@ -497,7 +497,7 @@ def check():
         if label=="publish before sync":
             selected+=re.search(r"(?m)^pub fn test_efs_private_cleanup.*\n(?:  .*\n)+",helpers)[0]
         # Pin the function when several declarations contain a snippet.
-        scope = {"N5 Unix inode guard":"efs_located", "C zero timeout":"efs_timeout", "A skipped escape cost":"efs_quote_size", "grant spelling":"efs_grant_components","m8 dot separator":"efs_anchor","doc pair":"efs_dispatch_error","unknown app":"efs_app_error","publish before sync":"efs_atomic","atomic rollback":"efs_atomic",
+        scope = {"stream chunk":"efs_stream","N5 Unix inode guard":"efs_located", "C zero timeout":"efs_timeout", "A skipped escape cost":"efs_quote_size", "grant spelling":"efs_grant_components","m8 dot separator":"efs_anchor","doc pair":"efs_dispatch_error","unknown app":"efs_app_error","publish before sync":"efs_atomic","atomic rollback":"efs_atomic",
                  "regular source":"efs_create_step","guest redaction":"efs_guest",
                  "IO context":"efs_from_io","extension":"efs_extend","grant diagnostic":"efs_line_error","document atomic":"efs_doc_atomic"}
         if label in scope:
