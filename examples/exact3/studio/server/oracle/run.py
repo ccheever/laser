@@ -75,6 +75,15 @@ def bench():
     samples=run(work/'bench')
     print(samples)
     Path('bench.csv').write_text(samples)
+    rss={'host':platform.platform(),'peak_rss_bytes':{},'compiler_pin':report['compiler_pin'],
+         'rustc':report['rustc'],'workload':'segment validation, 1200000 names'}
+    for variant in ('rust','k'):
+        pid=os.posix_spawn(str(work/'bench'),['bench',variant],dict(env))
+        _,status,usage=os.wait4(pid,0)
+        assert status==0
+        rss['peak_rss_bytes'][variant]=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024)
+    print(rss)
+    Path('memory.json').write_text(json.dumps(rss,indent=2)+'\n')
 
 def wasm(suite):
     version=run('clang','-dumpversion').split('.')[0]
