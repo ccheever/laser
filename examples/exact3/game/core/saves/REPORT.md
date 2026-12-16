@@ -5,28 +5,34 @@ complete. Three source files remain partial (2,007 lines). Four test files
 are replayed (1,243 lines). No file has a highest rung of 0, 1, 2 or 4.
 The two reviews and earlier fixes are in the [audit response](AUDIT-RESPONSE.md).
 
-## Shared providers in save.rs
+## Shared providers in save.rs and save/migration.rs
 
-[Staging](staging.lsrk) uses the lead's argument and payload modules.
-The [standalone consumer](oracle/imports.lsrk) imports the original
-records and functions. The combined build includes each provider once.
+- [Registration](active.lsrk) checks the active game's tick rate, page
+  size, list count, IDs and member counts before emitting a matching
+  closed argument shape. Save writes those bytes. Load and migration
+  consume the expected shape. Historical shapes and steps remain
+  separate. The migration probe checks that skipping this call fails
+  and changing its answer refuses only the reported load.
+- [Scalar encoding and decoding](scalar.lsrk) now use the registered
+  game type for unit, bool, u32, u64, f32 and f64. Typed doors forward
+  exact spans, diagnostic labels and float bits. A custom type that
+  advertises the same shape retains its own game decoder.
+- [Pending events](directories.lsrk) use separate queue and held
+  directories. K copies each live prefix into a detached candidate and
+  resolves the payload spans within the originating batch. Events
+  handles save framing. No directory token goes on the wire.
+- [Membership rebuild](active.lsrk) borrows the detached world's
+  Links pass. K selects the parented entities. Rust installs only the
+  committed InHierarchy cells and aborts on refusal. Tree's private
+  frames still supply pose and matrix callbacks.
+- [Earlier staging](staging.lsrk) separates current and setup words,
+  stages queued arguments and owns ordinary resource byte claims,
+  including live empty values.
 
-- For fixed integer and boolean arguments up to eight bytes, K encodes current and setup
-  separately, checks insertion order, extracts the pause flag and
-  reads the initialized queue prefix into the detached load candidate.
-- For ordinary fixed records and byte sequences, K stages the claim,
-  distinguishes absence from a live empty value, and encodes presence
-  and sequence length. Content retains the separate digest path.
-- The [public API probe](oracle/closed.rs) includes both argument
-  versions, equal-tick pause and resume, an absent resource, a live
-  empty record, a byte vector and a computed resource. It compares all
-  bytes before load, after load and after one tick. Changing a returned
-  queued word alters exactly one bit in the last frame. All four new
-  output changes produced the expected bit differences.
-
-Rust still provides the registration, game codecs and live simulation.
-[Research](research.md) records the limits, failed attempts, prior
-performance baseline and compiler change during this round.
+Both source rows remain partial. [Research](research.md) records the
+test history, the earlier normalized-pause fix, the performance baseline
+and provider limits. [Notes for the lead](NOTES.md) specify the missing
+interfaces.
 
 ## Results
 
@@ -35,47 +41,42 @@ on Linux x86-64. All 20 assigned Rust tests ran unchanged.
 
 | Check | Result |
 | --- | --- |
-| Native64 and wasm32 Lean | 1,546 of 2,679 approved, 1,133 residual per target |
-| Combined 230-source Core library | 7,252 of 13,036 approved, 5,784 residual per target |
-| Standalone shared imports | Five tests passed under native optimization, sanitizers, Pilot and Wasm |
+| Native64 and wasm32 Lean | 1,632 of 2,839 approved, 1,207 residual per target |
+| Combined 246-source Core library | 7,447 of 13,401 approved, 5,954 residual per target |
+| Standalone shared imports | Eleven tests passed under native optimization, sanitizers, Pilot and Wasm |
 | Stock Rust | 17 fixture tests and seven matching tables |
-| Generated comparisons | 24,935,988 across 15 entries, including 1,000,000 each for words, queue, value and unpack |
-| Three-arm replay | 231 main and 26 diagnostic tests passed |
-| Wasm | 2,090 comparisons passed in addition to the five import tests |
+| Generated comparisons | 29,935,988 across 20 entries, including 1,000,000 each for registration, membership, scalar encoding, scalar decoding and events |
+| Three-arm replay | 237 main and 26 diagnostic tests passed |
+| Wasm | 2,090 comparisons passed in addition to the eleven import tests |
 | Integrated Core and Drift | Core 887 passed, 19 ignored. Drift 16 passed |
 | Additional save-check tests | 45 passed across eleven files |
-| Stock and integrated traces | 122 registration and adoption rows, six candidate traces, 25 diagnostics, 21 large-frame rows and three shared-provider frames matched |
-| Adapter controls | 46 of 46 bypasses refused. Nine successful-result edits detected. Changing each of three header fields reached all eight valid rows among 70 inputs |
-| Named mutations | All 39 rejected |
-| Changed K file on 3214567e | [40 edits](mutation-shared.tsv), 39 refused and one equivalent |
+| Stock and integrated traces | 122 registration and adoption rows, six candidate traces, 25 diagnostics, 21 large-frame rows, three earlier shared-provider frames and six registration and rebuild observations matched |
+| Adapter controls | 51 of 51 bypasses refused. Fourteen successful-result edits detected, plus two migration-specific controls. Changing each of three header fields reached all eight valid rows among 70 inputs |
+| Named mutations | All 44 rejected |
+| Three changed K files on 3214567e | [96 edits](mutation-providers.tsv), 91 refused and five equivalent |
+| Earlier staging on 3214567e | [40 edits](mutation-shared.tsv), 39 refused and one equivalent |
 | Unchanged files on 335a4d45 | [120 edits](mutation-update6.tsv), 118 refused and two equivalent |
 | Unchanged files on 91ed8193 | [440 edits](mutation-audit.tsv), 434 refused and six equivalent |
 
-The [equivalence table](mutation-survivors.tsv) records why the nine
+The [equivalence table](mutation-survivors.tsv) records why the fourteen
 survivors do not affect a reachable result. No mutation timed out.
-Only staging.lsrk was swept again. A build with both Rust source variables
-unset reproduced the source, archive, bindings and Wasm byte for byte.
+Only active.lsrk, scalar.lsrk and directories.lsrk were swept again.
+A build with both Rust source variables unset reproduced the source, archive, bindings and Wasm byte for byte.
 
-The default check ran from a clean archive of ef203cdaad with fresh
-build and compiler caches. Its receipt was byte-identical to the
-committed receipt. All 60,606 regular file hashes matched afterward.
-Both group ledger modes agreed on the seven paths and their statuses.
-The report counts newlines, while the lead's inventory adds one
-terminal line per file.
-
-The initial Core run failed the normalized pause case at
-`input_current.rs:158`. The loader now passes the game's decoded,
-canonical value to K for pause extraction and keeps the original
-pending bytes intact. The test passed both alone in its eight-test
-file and in the full rerun. [Research](research.md) records the
-original mismatched hashes.
+The default check from a clean archive of eb74a39aed used fresh build
+and compiler caches. The new receipt was byte-identical to the committed
+one. All 63,237 regular file hashes matched afterward. Both group ledger
+modes agreed on ownership, status and rung for every assigned path.
+These totals count newlines. The lead's inventory adds one terminal
+line per file.
 
 ## Remaining work
 
 - **Save.** Registered games need K resource codecs, capability owners
-  and a live World provider. Rust constructs the simulation, settles
-  wider or evolving queued values and rebuilds derived state. Affected regions span
-  417 of 956 lines. The segmented Rust reader handles another 140 lines
+  and a live World provider. The remaining interfaces include typed
+  pending state, open registration and ordered Tree frames. Rust constructs
+  the simulation, settles wider or evolving queued values and runs other
+  derived callbacks. Affected regions span 417 of 956 lines. The segmented Rust reader handles another 140 lines
   for saves over u32::MAX bytes after K reads the header. Moving those
   reads and supporting large writes need separate section loans with
   a 64-bit cursor. The current writer requires each buffer to fit one
