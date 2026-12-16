@@ -34,6 +34,7 @@ def run(cmd,name,env=None,allowed=(0,)):
 
 
 ENTRIES = [
+        ("resources","pub(super) type Objects =","storage"),
         ("resources","crate::preflight::minimums(","minimums"),
         ("ffi/transient","pub(crate) fn select_lazily_allocated_type","lazy"),
         ("ffi/resources","pub fn set_layout(","layout"),
@@ -52,6 +53,10 @@ def install(src):
         path = src/(file+".rs")
         body = path.read_text()
         start = body.index(marker)
+        if name=="storage":
+            end=body.index("macro_rules! resources",start)
+            path.write_text(body[:start]+(here/"storage.in").read_text()+"\n"+body[end:])
+            continue
         if name=="live":
             begin=body[body.index("    pub fn begin("):body.index("    fn framebuffer(")]
             fragment=(here/"live.in").read_text().replace("    // borrowed begin",begin)
@@ -90,7 +95,7 @@ def install(src):
 
 
 def build():
-    parts = [Path(x+".lsrk").read_text() for x in ["objects","hash","trim","memory","create","refusal","render_pass","minimums","cache","live"]]
+    parts = [Path(x+".lsrk").read_text() for x in ["objects","hash","trim","memory","create","refusal","render_pass","minimums","cache","live","storage"]]
     owner=Path("ownership.lsrk").read_text()
     a=owner.index("fn gv_objects_observe(")
     parts.append(owner[a:owner.index("\n\n",a)])

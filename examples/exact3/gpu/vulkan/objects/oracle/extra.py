@@ -157,10 +157,16 @@ def main():
     data["replay"]["wasm"] = observed
     data["commands"].extend(group.commands)
     data["units"] = {}
-    for filename in (root/"join.txt").read_text().splitlines()[1:]:
-        name = Path(filename).stem
+    compare_units(data, [Path(f).stem for f in (root/"join.txt").read_text().splitlines()[1:]])
+
+
+def compare_units(data, names):
+    """Run each requested comparison, then check the complete manifest."""
+    for name in names:
         print("Checking", name,flush=True)
         data["units"][name] = unit(name)
+    manifest = (root/"join.txt").read_text().splitlines()
+    assert manifest == ["objects.lsrk", *(name+".lsrk" for name in data["units"])]
     reports = [data, *data["units"].values()]
     data["totals"] = totals = {
         "vectors": sum(r["replay"]["vectors"] for r in reports),
