@@ -312,7 +312,8 @@ the lexer, expression, declaration, steps and normalize groups with
 shared/source_calls.lsrk, shared/source_duplicates.lsrk,
 shared/source_functions.lsrk, shared/source_slate.lsrk,
 shared/source_members.lsrk, shared/source_nodes.lsrk, shared/source_routes.lsrk,
-shared/source_resources.lsrk, shared/source_endpoints.lsrk and
+shared/source_resources.lsrk, shared/source_endpoints.lsrk,
+shared/attribute.lsrk, shared/source_keyframes.lsrk and
 shared/source_kernel.lsrk. No Rust
 adapter, fixture or host parsing callback enters the module.
 
@@ -334,11 +335,15 @@ adapter, fixture or host parsing callback enters the module.
   Status 4 is an unfinished declaration at token pos, with production
   from cursor/declarations.lsrk. It leaves the lease empty. The
   current reader handles separators, disabled declarations, use
-  (including groups), routes, timeline, sound, font, test, launch lines,
+  (including groups), routes, keyframes, timeline, sound, font, test, launch lines,
   Slate record types, payload enums, typed functions, source declarations
   with typed parameters, shape or remote profile and word lines, and components
   with inline parameters, props, inject, provide,
   state, derive, resource, mutation, action and view members.
+  File field 12 holds type 30 keyframes declarations. Each type 32
+  frame stores a list of type 179 percentage rows, a list of written
+  attributes and its selector span. Read a percentage as the full
+  f64 bits in field zero. Selector and attribute order is preserved.
   Resource rows include source links, arguments, identity boundaries,
   placeholder calls, keyed requests, pagination and gates. Multiline
   ternary page expressions still need a child reply.

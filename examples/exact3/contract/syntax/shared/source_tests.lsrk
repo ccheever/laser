@@ -144,6 +144,7 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
   if status!=0: return status
   summary[28]=cs_probe_lines(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), types: types.as_slice(), bytes: bytes.as_slice(), edit output:)
   if summary[28]>output.len-512: return 41
+  summary[21]=cs_probe_keyframes(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice())
   summary[32]=cs_probe_resources(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice())
   summary[34]=cs_probe_fields(lease: b, edit entries: right, edit links: lb, cells: payload, ranges: spans.as_slice(), field: 5, count: summary[9])
   summary[35]=cs_probe_fields(lease: b, edit entries: right, edit links: lb, cells: payload, ranges: spans.as_slice(), field: 6, count: summary[10])
@@ -474,3 +475,44 @@ fn cs_probe_lines(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u
         if count>output.len-size: return 4294967295
         size+=count
   return size-512
+
+fn cs_probe_keyframes(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32]) -> u32:
+  let list=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 12))
+  var result: u32=0
+  for i in spans[2*list]..<spans[2*list+1]:
+    let group=right.at(items[i])
+    let frames=as_u32(payload[group.start+1])
+    result=result*%257+%(spans[2*frames+1]-spans[2*frames])
+    for j in spans[2*frames]..<spans[2*frames+1]:
+      let frame=right.at(items[j])
+      let offsets=as_u32(payload[frame.start])
+      let attrs=as_u32(payload[frame.start+1])
+      result=result*%257+%(spans[2*offsets+1]-spans[2*offsets])
+      for k in spans[2*offsets]..<spans[2*offsets+1]:
+        let selector=right.at(items[k])
+        let bits=payload[selector.start]
+        result=result*%257+%as_u32(bits)
+        result=result*%257+%as_u32(bits>>32)
+      result=result*%257+%(spans[2*attrs+1]-spans[2*attrs])
+      for k in spans[2*attrs]..<spans[2*attrs+1]:
+        let attr=right.at(items[k])
+        let name=as_u32(payload[attr.start])
+        let value=right.at(as_u32(payload[attr.start+1]))
+        result=result*%257+%(spans[2*name+1]-spans[2*name])
+        result=result*%257+%value.tag
+        if value.tag==0:
+          let bits=payload[value.start]
+          result=result*%257+%as_u32(bits)
+          result=result*%257+%as_u32(bits>>32)
+  return result
+
+fn test_cs_read_keyframes() -> bool:
+  var scratch: FixedArray[u64,2048]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"keyframes A:\n  from x=-0.5\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=0 or s[16]!=1 or s[21]!=538580484: return false
+  let bad=b"keyframes A:\n  101% x=1\n"
+  if cs_probe_small(src: bad, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=1: return false
+  return s[0]==2 and s[1]==3 and s[3]==47 and sink.as_slice().eq_at(0,b"syntax-keyframe-selector")

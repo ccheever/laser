@@ -138,8 +138,8 @@ def shared_consumers():
         ("equality",1,{"comparisons":(19,r"(\d+) Wasm cleared-file and expression comparisons matched")}),
         ("expanded",1,{"handles":(5,r"(\d+) Wasm expansion handle, scope and ambiguous call checks matched")}),
         ("parser",7,{"requests":(15,r"(\d+) Wasm parser and child requests matched")}),
-        ("source",7,{
-            "parsed":(345,r"(\d+) Wasm source projections matched pinned Rust"),
+        ("source",8,{
+            "parsed":(361,r"(\d+) Wasm source projections matched pinned Rust"),
             "limits":(6,r"(\d+) refusal and component checks passed"),
             "views":(6,r"(\d+) source-to-expansion checks passed"),
             "operands":(14,r"(\d+) expanded operand paths, spellings and spans matched Rust"),
@@ -251,7 +251,7 @@ def combined():
     assert tests==total_tests and tests>=24
     mutations=get("assembly.negative.log").splitlines()
     assert len(mutations)>=73 and all(s.endswith(" rejected") for s in mutations)
-    graph["assembly"]=dict(commands=["laser test assembled.lsrk","python3 oracle/assembly.py"],
+    graph["assembly"]=dict(commands=["laser test assembled.lsrk --native-timeout-ms 3600000","python3 oracle/assembly.py"],
                            sha256=digest("assembled.lsrk"),tests=tests,mutations_rejected=len(mutations))
     groups = {}
     for group in get("groups.txt").splitlines():

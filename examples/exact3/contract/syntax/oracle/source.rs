@@ -192,7 +192,7 @@ fn main() {
                 );
             }
             Ok(f) => println!(
-                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
+                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
                 f.names.extents.len(),
                 f.names.names.len(),
                 f.names.sources.len(),
@@ -204,6 +204,37 @@ fn main() {
                 f.enums.len(),
                 f.shapes.iter().map(|s| s.fields.len()).sum::<usize>(),
                 f.enums.iter().map(|e| e.variants.len()).sum::<usize>(),
+                f.keyframes.len(),
+                {
+                    let mut hash = 0u32;
+                    let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
+                    for group in &f.keyframes {
+                        add(group.frames.len() as u32);
+                        for frame in &group.frames {
+                            add(frame.selectors.len() as u32);
+                            for offset in &frame.selectors {
+                                add(offset.to_bits() as u32);
+                                add((offset.to_bits() >> 32) as u32);
+                            }
+                            add(frame.attrs.len() as u32);
+                            for attr in &frame.attrs {
+                                add(attr.name.len() as u32);
+                                use contract_syntax::Expr;
+                                match &attr.value {
+                                    Expr::Number(n, _) => {
+                                        add(0);
+                                        add(n.to_bits() as u32);
+                                        add((n.to_bits() >> 32) as u32);
+                                    }
+                                    Expr::Str(..) => add(1),
+                                    Expr::Call(..) => add(10),
+                                    _ => unreachable!(),
+                                }
+                            }
+                        }
+                    }
+                    hash
+                },
                 f.timelines.len(),
                 f.fns.len(),
                 f.tests.len(),

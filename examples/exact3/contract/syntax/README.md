@@ -981,13 +981,19 @@ filenames and require failure in the selected test family.
 
 ## Current inventory on base 007
 
-The 152-source join covers the groups through scope and normalize.
-The inventory has 93 Rust files and 41,181 lines. It includes 58
-complete files at rung 3 (18,239 lines), three complete at rung 2
-(2,189), two partial at rung 3 (781), four partial at rung 1
-(4,365) and 26 untouched (15,607). The combined evidence section
-above describes the older seven-group run. This inventory does
-not certify a fresh combined pass.
+The 168-source join at aa4e82d684 includes all 16 groups. The
+combined ledger uses all 93 paths and the 41,181 lines in the brief.
+The earlier combined evidence covers seven groups. The table below
+reports the strongest claim of each path's writer.
+
+| Claim | Files | Rust lines |
+| --- | ---: | ---: |
+| Complete at rung 3 | 61 | 21,174 |
+| Complete at rung 2 | 3 | 2,189 |
+| Partial at rung 3 | 2 | 781 |
+| Partial at rung 2 | 6 | 3,544 |
+| Partial at rung 1 | 3 | 2,828 |
+| Untouched | 18 | 10,665 |
 
 ## File, expression and attribute consumers
 

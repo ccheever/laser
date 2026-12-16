@@ -828,3 +828,23 @@ qualified fallback with a real declaration suspension.
 Use cs_steps_parse from parser.lsrk with the existing steps loan
 layout. No operation numbers changed. The shared source entry
 continues to call the internal production directly.
+
+## File keyframes
+
+### view
+
+The shared source reader now uses cs_p_keyframes_decl directly.
+Keep selector triples and attribute token order. CS_VIEW_VALUE calls
+the expression parser and numeric folding before the physical unit
+check. The parent records the resolved tag in frame word 5. The
+declaration name is recorded only after the block succeeds.
+
+### normalize
+
+Keyframes arrive in File field 12 with type 179 selector rows.
+Use the same merged entry for these documents.
+
+### parse_cases
+
+Use shared/source-vendor.py for keyframe source tests. The release
+suite compares the numeric payloads, ordering and refusal locations.

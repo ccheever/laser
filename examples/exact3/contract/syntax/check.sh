@@ -66,7 +66,7 @@ if [[ $# == 0 ]]; then
     failed=()
     python3 -B "$src/oracle/assembly.py" --prepare
     echo "Checking cursor, tree and expression integration"
-    if "$LASER" test assembled.lsrk 2>&1 | tee assembled.log; then
+    if "$LASER" test assembled.lsrk --native-timeout-ms 3600000 2>&1 | tee assembled.log; then
         python3 -B "$src/oracle/assembly.py" | tee assembly.negative.log || failed+=(assembly_mutations)
     else
         failed+=(assembly)

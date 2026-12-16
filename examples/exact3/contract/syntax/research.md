@@ -2297,3 +2297,28 @@ constructs the fallback spelling. The test lends two child handles
 and checks the resulting private declaration row. A deliberately stale
 child reply returns 403. A short view output returns the next required
 capacity and the untouched checkpoint can be used to retry.
+
+## File keyframes on the shared source path
+
+The first production reader stopped at keyframes. The view owner already
+accepts the header, selector triples and ordered names. The file reader
+now supplies CS_VIEW_VALUE through the expression builder, including
+signed numbers, physical units and unquoted-unit diagnostics. Store
+each completed attribute in a disjoint loan. Once the view parser has
+accepted the block, emit type 179 float rows, type 32 frame rows and
+a type 30 declaration. The File uses field 12. Duplicate names are
+checked against earlier live declarations. A disabled declaration
+leaves no names or occurrences behind.
+
+The Wasm comparison added sixteen inputs, including duplicate attributes
+and declarations, fractional and grouped selectors, negative zero in
+the earlier attribute fixtures, an unknown unit, a function, invalid
+names, nonconstant values and an empty body. The Rust probe calculates
+a rolling checksum over frame, selector and attribute counts, the low
+and high halves of every selector, property name lengths, expression
+tags and the low and high halves of numeric values. Both probes still
+compare declaration counts, raw versus normalized equality, diagnostic
+location, ID and complete message. All 361 projections matched. The
+first focused rustc invocation omitted one Cargo build-output dependency
+directory and returned E0463 for contract_syntax. Supplying the full
+dependency list from shared/source-check.sh fixed the link.
