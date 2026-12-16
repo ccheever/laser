@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 3,977 production K lines. The index handoff preserves 1,770
+with 4,009 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,574 production lines.
 Ten collaborator directories have landed through 03cc742837. The
@@ -1755,8 +1755,8 @@ type-checked with rustc. The first fixture build missed the new
 door.rs copy and failed with `couldn't find file`. Adding the file
 to the fixture list fixed the build. The new 972 traces use the
 pin's control flow with recording providers. The data book, turn
-and settlement staging remain partial. The integration and seven
-new mutation checks are pending.
+and settlement staging remain partial. All seven new mutations failed
+their native tests. Integration is pending.
 
 ## Integration at 176a9e0db2
 
@@ -1776,3 +1776,16 @@ Native three-arm and wasm32 passed 442/442 on 18,930 vectors.
 Wasm32 LEAN certified 7,959/10,869 sites. The updated adapter
 type-checked with rustc. Full integration and the seven new
 mutation checks are running. No coverage promotion.
+
+## Scope callbacks
+
+The 224 new observations cover 32 marked calls. Stock Rust
+preserves the full usize pc in the packed site. The previous
+adapter attempted a u32 conversion and could panic. The corrected
+adapter passed the metadata check. Native three-arm and wasm32
+passed 444/444 on 19,154 vectors. Wasm32 LEAN certified
+7,990/10,925 sites. The initial build found a duplicate
+`cp_session_argument` declaration (LSR0102) and the first test
+used the reserved binding `out` (LSR0002). Distinct names fixed
+both errors. The five mutation checks and mounted comparison for
+this stage remain pending.

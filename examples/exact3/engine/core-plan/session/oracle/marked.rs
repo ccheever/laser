@@ -159,3 +159,65 @@ fn mixed_turns() {
         }
     }
 }
+
+// A hook can supply a site outside the plan bytecode. The packed
+// last-write tag is the bitwise union of that site and the action.
+fn scope_turns() {
+    use exact_core_eval::{Scope, Step, Trap};
+    use std::{cell::RefCell,rc::Rc};
+    struct Capture { pc:usize, intent:&'static str, message:&'static str }
+    impl exact_core_plan::ActionHook for Capture {
+        fn markers(&self, _:ActionsId) -> Option<&[u32]> { Some(&[]) }
+        fn eval_marked(
+            &mut self, _: &Plan, id: ActionsId, _: &[Step], scope: &mut dyn Scope,
+            _: &[Value], _: &mut Vec<(SlotsId,Value)>, _: &mut Vec<String>,
+        ) -> Result<(), Trap> {
+            for index in [0,1,2,3,u16::MAX] {
+                let loan=match scope.param(index,self.pc) {
+                    Ok(Value::Number(v))=>v as u64,
+                    Err(Trap::BadParam{pc,index:i}) if pc==self.pc && i==index=>0,
+                    _=>panic!("invalid parameter reply"),
+                };
+                record("hook_scope",157,"",&[],&[index.into(),id.0.into()],0,&[loan]);
+            }
+            scope.store(SlotsId(0),Value::Number(12.),self.pc)?;
+            scope.refuse(self.intent,self.message);
+            Ok(())
+        }
+        fn commit_concluded(&mut self, refused:bool) { assert!(!refused); }
+    }
+    let p=contract::compile(r#"component App
+  state n = 0
+  action zero
+    n = 1
+  action one(a: number)
+    n = a
+  action two(a: number, b: number)
+    n = a + b
+  action three(a: number, b: number, c: number)
+    n = a + b + c
+  view
+    text "mark"
+"#).unwrap();
+    let args=[Value::Number(1.),Value::Number(2.),Value::Number(3.)];
+    for id in 0..4 {
+        for (site,intent,message) in [
+            (0u64,"",""),(18,"go","blocked"),(0xffffffff,"\0","nul\0"),
+            (0x100000000,"link","⛵"),(0x200000007,"reset","é\n二"),
+            (0x8000000000000010,"escape","\\\""),(0x10000000c,"Δ",""),
+            (u64::MAX,"⏱","end"),
+        ] {
+            let links=exact_core_link::dynamic(StyleColumn::Web);
+            let mut session:Session=exact_core_plan::boot_selected(&p,1,Default::default(),"/",0.,links).unwrap();
+            let pc=site as usize;
+            session.set_action_hook(Some(Rc::new(RefCell::new(Capture{pc,intent,message}))));
+            session.action(ActionsId(id),&args[..id as usize]).unwrap();
+            let packed=session.last_write_pc(SlotsId(0)).expect("missing hook pc");
+            record("hook_scope",155,"",&[],&[id.into(),pc as u64],0,&[packed]);
+            let [line]=session.journal_lines() else { panic!("missing scope refusal") };
+            let bytes=[intent.as_bytes(),message.as_bytes(),line.as_bytes()].concat();
+            record_bytes("hook_scope",156,&bytes,&[],&[intent.len() as u64,message.len() as u64],
+                         0,&[line.len() as u64]);
+        }
+    }
+}

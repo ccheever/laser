@@ -768,7 +768,7 @@ def project(run, rust, work, appkit):
     normal = run(2, "./harvest")
     if appkit:
         return normal
-    return normal + run(2, "./harvest", "--mixed-check")
+    return normal + run(2, "./harvest", "--mixed-check") + run(2, "./harvest", "--scope-check")
 
 
 def generated(run, rust, work):

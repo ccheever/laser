@@ -304,3 +304,13 @@ def finish_faults(work, dest, env, records):
     exercise(work, dest, env, records,
              "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
              "CP_FINISH_FAULT", dict(skip="Err` value: MissingRouter", reply="left: []"))
+
+
+def check_scope(log, expected, item):
+    """Match the actual mounted call sites, including usize::MAX."""
+    calls = re.findall(r"^K active 114 0 (\d+) 1 (\d+)$", log, re.M)
+    rows = [line.split("\t") for line in expected.splitlines() if line.startswith("hook_scope\t155\t")]
+    wanted = [(row[4].split(",")[1], row[6]) for row in rows]
+    if len(calls) != 32 or calls != wanted:
+        raise RuntimeError(f"mounted scope attribution differs {calls}")
+    item.update(hook_positions=len(calls), largest_hook_position=max(int(pc) for pc, _ in calls))

@@ -51,6 +51,21 @@ def install_image(state, directory, replace):
             19 => Err(Trap::BadScope { pc, depth: 0 }),
             code => panic!("read status {code}"),
         }""")
+    replace(state, "        self.journal\n            .push(format!(\"router ", "\n    }", """
+        let mut bytes = Vec::new();
+        loop {
+            let width = port::native::ffi::cp_session_refusal_text(
+                intent.as_bytes(), message.as_bytes(), &mut bytes,
+            ).unwrap() as usize;
+            if width == bytes.len() { break; }
+            bytes.resize(width, 0);
+        }
+        self.journal.push(String::from_utf8(bytes).unwrap());""")
+    replace(state, "        self.params\n            .get(index as usize)", "\n    }", """
+        match port::native::ffi::cp_session_param_loan(index.into(), self.params.len() as u64).unwrap() {
+            0 => Err(Trap::BadParam { pc, index }),
+            loan => Ok(self.params[loan as usize - 1].clone()),
+        }""")
     for filename, field, count in [
         ("mount.rs", "image.reads", 3),
         ("settlement.rs", "scope.reads", 3),

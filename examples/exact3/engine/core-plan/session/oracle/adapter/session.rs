@@ -224,9 +224,9 @@ impl Port {
         }
     }
 
-    pub(super) fn store_pc(&self, slot: super::SlotsId, pc: u32) {
+    pub(super) fn store_pc(&self, slot: super::SlotsId, pc: u64) {
         let mut msg = [0; 10];
-        msg[..2].copy_from_slice(&[slot.0.into(), pc.into()]);
+        msg[..2].copy_from_slice(&[slot.0.into(), pc]);
         assert_eq!(self.call(114, &mut msg), 0);
         if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
             std::eprintln!("K active 114 {} {pc} {} {}",slot.0,msg[0],msg[1]);

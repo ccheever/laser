@@ -216,3 +216,44 @@ pub fn test_cp_conclude_no_space() -> bool:
 	ops[0]=99
 	let n=cp_session_conclude(selection: CP_LINKS_ROOT_FONT, host: true, failed: false, pane: true, hook: true, specific: false, font: true, size: true, account: true, book: true, reset: true, store: true, edit dst: ops.as_mut_slice())
 	return n==0 and ops[0]==99
+
+fn cp_scope_trace(op: u32, key: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if op==157:
+		msg[0]=as_u64(cp_session_param_loan(index: as_u32(msg[0]), count: msg[1]))
+		return 0
+	if op==156:
+		let n=as_u32(msg[0])
+		let m=as_u32(msg[1])
+		if n>key.len or m>key.len-n: return 8
+		let intent=key.take(n)
+		let message=key.tail(n).take(m)
+		let expected=key.tail(n+m)
+		var rendered: FixedArray[u8,255]=fixed_new()
+		if expected.len==0 or expected.len>255: return 8
+		rendered[0]=0xff
+		let size=cp_session_refusal_text(intent:, message:, edit dst: rendered.as_mut_slice().take_mut(expected.len-1))
+		if size!=as_u64(expected.len) or rendered[0]!=0xff: return 8
+		msg[0]=cp_session_refusal_text(intent:, message:, edit dst: rendered.as_mut_slice().take_mut(expected.len))
+		if not rendered.as_slice().eq_at(0,expected): return 8
+		return 0
+	var meta=cp_session_empty()
+	meta.mounted=true
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	let pc=msg[1]
+	if cp_session_active(edit s: meta, edit roots:, op: 113, edit msg:)!=0: return 8
+	msg[0]=0
+	msg[1]=pc
+	if cp_session_active(edit s: meta, edit roots:, op: 114, edit msg:)!=0 or msg[0]!=1: return 8
+	let tag=msg[1]
+	if cp_session_active(edit s: meta, edit roots:, op: 115, edit msg:)!=0: return 8
+	msg[0]=0
+	if cp_session_direct(edit roots:, op: 40, edit msg:)!=0 or msg[0]!=1 or msg[1]!=tag: return 8
+	msg[0]=tag
+	return 0
+
+pub fn test_cp_scope_index() -> bool:
+	facets no_gc
+	if cp_session_param_loan(index: 0xffff, count: 65536)!=65536: return false
+	if cp_session_param_loan(index: 0x10000, count: 65537)!=0: return false
+	return cp_session_param_loan(index: 0xffff, count: 65535)==0

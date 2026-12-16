@@ -84,6 +84,8 @@ def adapted_session(work, dest, env, records):
         filename = "adapted-styles.log" if cmd[-1] == "--style-check" else "adapted-session.log"
         if cmd[-1] == "--mixed-check":
             filename = "adapted-mixed.log"
+        if cmd[-1] == "--scope-check":
+            filename = "adapted-scope.log"
         with (work / filename).open("a") as log:
             log.write(label + "\n" + proc.stderr)
         if proc.returncode:
@@ -100,6 +102,8 @@ def adapted_session(work, dest, env, records):
     check_runs((work / "adapted-session.log").read_text(), item)
     from faults import check_mixed
     check_mixed((work / "adapted-mixed.log").read_text(), expected, item)
+    from faults import check_scope
+    check_scope((work / "adapted-scope.log").read_text(), expected, item)
     check_write_calls((work / "adapted-session.log").read_text(), item)
     check_boot((work / "adapted-session.log").read_text(), expected, item)
     calls = re.findall(r"^K action (\d+) stores (\d+)$", (work / "adapted-session.log").read_text(), re.M)

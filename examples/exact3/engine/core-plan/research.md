@@ -2000,3 +2000,16 @@ published before installation. The settings cursor runs after the
 typed products have been installed. The oracle keeps the pin's
 branches and substitutes recording steps for assignments and
 provider calls, with separate flags for the font and staged size.
+
+## Wide hook sites and refusal text
+
+The direct interpreters use offsets into plan bytecode. The public
+marked provider also receives a Scope and can supply arbitrary
+usize positions. Converting its pc with u32::try_from lost that
+domain. The mounted reference confirms that upper bits participate
+in the OR with the action id, including when both bits are set.
+The active writer now splits the packed result for storage. The
+private pair of u32 inputs for explicit write attribution keeps its
+original range check. The new provider also exercises every available
+action parameter and misses at arity and u16::MAX. K now formats
+the router refusal before the borrowed journal line is published.

@@ -61,3 +61,33 @@ pub fn cp_session_slot_source(local, owned, readable, changed, pending: bool) ->
 pub fn cp_session_alias(id, deriving, alias: u32, linked: bool) -> u32:
 	facets no_gc
 	return cp_derived_flags(id:, deriving:, alias:, linked:)
+
+// Image.param lends the supplied parameter at its exact index. A
+// zero loan keeps both the requested index and pc for BadParam.
+pub fn cp_session_param_loan(index: u32, count: u64) -> u32:
+	facets no_gc
+	if index>0xffff or as_u64(index)>=count: return 0
+	return index+1
+
+// Scope.refuse records both strings verbatim, including NULs.
+// Return the required byte length without writing a partial line.
+pub fn cp_session_refusal_text(intent, message: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let prefix=b"router "
+	let middle=b" refused: "
+	let total=as_u64(prefix.len)+as_u64(intent.len)+as_u64(middle.len)+as_u64(message.len)
+	if total>as_u64(dst.len): return total
+	var at: u32=0
+	for i in 0..<prefix.len:
+		dst[at]=prefix[i]
+		at+=1
+	for i in 0..<intent.len:
+		dst[at]=intent[i]
+		at+=1
+	for i in 0..<middle.len:
+		dst[at]=middle[i]
+		at+=1
+	for i in 0..<message.len:
+		dst[at]=message[i]
+		at+=1
+	return total

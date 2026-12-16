@@ -72,7 +72,7 @@ pub(super) fn scalar_action(
             t => panic!("scalar tag {t}"),
         };
         writes.push((slot, value));
-        port.store_pc(slot, row[2] as u32);
+        port.store_pc(slot, row[2]);
     }
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
         if mixed {
@@ -342,7 +342,7 @@ pub(super) fn value_action(
                 assert_eq!(items.len(),entry[0] as u16 as usize);
                 emitted.push((plan.strings[name as usize].to_string(),items.iter().cloned().collect()));
             } else {
-                staged.push((SlotsId(entry[0] as u32),value,entry[2] as u32));
+                staged.push((SlotsId(entry[0] as u32),value,entry[2]));
             }
             begin=end;
         }

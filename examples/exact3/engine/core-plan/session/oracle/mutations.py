@@ -939,3 +939,11 @@ EDITS.update({
     'finish_install': ('dst[n+1]=11\n\tdst[n+2]=12', 'dst[n+1]=12\n\tdst[n+2]=11'),
     'finish_store': ('if host and store:', 'if store:'),
 })
+
+EDITS.update({
+    'scope_pc': ('msg[1]=id|(pc>>32)', 'msg[1]=id'),
+    'scope_union': ('msg[1]=id|(pc>>32)', 'msg[1]=id^(pc>>32)'),
+    'scope_param': ('index>0xffff or as_u64(index)>=count', 'index>0xffff or as_u64(index)>count'),
+    'scope_middle': ('let middle=b" refused: "', 'let middle=b" refused! "'),
+    'scope_size': ('if total>as_u64(dst.len): return total', 'if total>=as_u64(dst.len): return total'),
+})

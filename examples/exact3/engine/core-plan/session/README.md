@@ -1188,3 +1188,17 @@ selection on and off.
 | 11, 12 | Publish guard resources and install the prepared turn |
 | 13 | Save changed persistent roots |
 | 14 | Rest and return the changed slots |
+
+## Scope loans
+
+Operation 155 reads back the packed last-write site after a hook
+returns. Its pc is a full target-sized integer. On a 64-bit target
+a provider can pass high bits that overlap the action id. K uses
+the bitwise union from Image.store. The explicit two-part input
+for operation 39 still accepts only two u32 words.
+
+Operation 156 compares a router refusal line byte for byte, including
+NULs, line breaks and Unicode. The first call supplies one byte too
+little and leaves the buffer intact. Operation 157 returns the
+one-based argument loan, or zero to return BadParam with the
+original index and pc.

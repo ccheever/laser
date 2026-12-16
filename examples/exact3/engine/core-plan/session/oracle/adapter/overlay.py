@@ -257,7 +257,7 @@ impl Session {
             f"                    {handle}.set_change(old_key);")
     replace(state, "    #[cfg(not(exact_core_no_std))]\n    running_action:", "\n}", "")
     replace(state, "        if let Some(action) = self.state.running_action.get()", "\n        self.writes.push",
-            f"        self.{handle}.store_pc(slot, u32::try_from(pc).unwrap());")
+            f"        self.{handle}.store_pc(slot, pc as u64);")
     replace(hooks, "        self.state\n            .as_ref()?\n            .last_write_pcs",
             "\n    }", "        self.port.last_pc(slot)")
     replace(hooks, "            state.last_write_pcs.borrow_mut().clear();", "\n",
