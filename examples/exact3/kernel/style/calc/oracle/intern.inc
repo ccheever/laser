@@ -119,7 +119,7 @@ impl<K: Clone + Eq + Hash, V> Drop for Value<K, V> {
             );
             t.keys[self.slot as usize] = None;
         }
-        if t.ids[1] == 0 {
+        if k::ks_calc_index(&mut t.ids, 5, 0, 0, 0).unwrap()==1 {
             t.keys.clear();
             t.ids.clear();
         }

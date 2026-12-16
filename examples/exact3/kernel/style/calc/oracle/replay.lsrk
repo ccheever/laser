@@ -356,6 +356,7 @@ fn test_ks_calc_index() -> bool:
 	if ks_calc_index(edit a: a.as_mut_slice().take_mut(18),op: 0,key: 0,id: 0,cursor: 0)!=2: return false
 	let one=ks_calc_index(edit a: a.as_mut_slice().take_mut(18),op: 3,key: 7,id: 1,cursor: 0)
 	let two=ks_calc_index(edit a: a.as_mut_slice().take_mut(18),op: 3,key: 7,id: 3,cursor: 0)
+	if ks_calc_index(edit a: a.as_mut_slice().take_mut(18),op: 5,key: 0,id: 0,cursor: 0)!=0: return false
 	if one==0 or two==0 or one==two: return false
 	if ks_calc_index(edit a: a.as_mut_slice().take_mut(18),op: 3,key: 8,id: 4,cursor: 0)!=0: return false
 	if ks_calc_lookup(a: a.as_slice().take(18),key: 7,id: 0,cursor: 0)!=two: return false
@@ -374,6 +375,7 @@ fn test_ks_calc_index() -> bool:
 	if ks_calc_index(edit a: a.as_mut_slice(),op: 4,key: 0,id: 1,cursor: one)!=0: return false
 	if ks_calc_index(edit a: a.as_mut_slice(),op: 4,key: 0,id: 4,cursor: one)!=one: return false
 	if ks_calc_index(edit a: a.as_mut_slice(),op: 4,key: 0,id: 3,cursor: two)!=two: return false
+	if ks_calc_index(edit a: a.as_mut_slice(),op: 5,key: 0,id: 0,cursor: 0)!=1: return false
 	return a[1]==0 and ks_calc_lookup(a: a.as_slice(),key: 7,id: 0,cursor: 0)==0
 
 fn ks_ct_locals(w: Slice[u8]) -> bool:
@@ -597,3 +599,13 @@ fn test_ks_calc_substitute_retry() -> bool:
 	if ks_calc_substitute(s: bytes.as_slice(),linked: false,ctx: ctx.as_slice(),edit frames: frames.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(159))!=0x200000000: return false
 	let n=ks_calc_substitute(s: bytes.as_slice(),linked: false,ctx: ctx.as_slice(),edit frames: frames.as_mut_slice(),edit dst: dst.as_mut_slice())
 	return n==0x1000000a0 and dst.as_slice().eq_at(0,bytes.as_slice())
+
+@export_abi
+fn test_ks_calc_minimal_environment() -> bool:
+	var tree: FixedArray[u64,2]=fixed_new()
+	tree[0]=513
+	var fields: FixedArray[u32,36]=fixed_new()
+	fields[2]=0x40400000
+	if ks_calc_resolve(edit tree: tree.as_mut_slice(),fields: fields.as_slice().take(35))!=0: return false
+	if ks_calc_resolve(edit tree: tree.as_mut_slice(),fields: fields.as_slice())!=1: return false
+	return tree[1]==0x4008000000000000

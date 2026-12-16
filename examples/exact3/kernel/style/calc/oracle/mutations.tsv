@@ -67,9 +67,9 @@ ownerRegion	t>=40: p=ks_calc_region	t>40: p=ks_calc_region
 oddTree	if tree.len==0 or (tree.len&1)!=0 or frames.len==0:	if false:
 badOperation	if tag>8 or (tag==8 and arg>7):	if false:
 rowSign	row==223 or row==225	row==222 or row==225
-slotIdentity	if a[pos]!=id: return 0	if a[pos]==id: return 0
-slotReuse	id<=a[3]	id<a[3]
-slotLookup	if a[pos]==value:	if a[pos]!=value:
+slotIdentity	if item.id!=id: return 0	if item.id==id: return 0
+slotReuse	id<=table.nextId	id<table.nextId
+slotLookup	if chain.hash==value:	if chain.hash!=value:
 localPoints	let edge=as_u32(code>>8)-4	let edge=as_u32(code>>8)-3
 fullIndex	a[1]>a[0] or cursor>size	a[1]>=a[0] or cursor>size
 invalidIndex	a[0]!=as_u64(size) or a[1]>a[0]	a[0]!=as_u64(size) and a[1]>a[0]
@@ -106,3 +106,6 @@ fontContainer	if node.unit>=13 and node.unit<=18:	if false:
 projectSegment	v: term.variable,r: rect	v: 0,r: rect
 projectRegion	env.regions=12	env.regions=8
 relativeRow	stored.tag==28 and relative.count==0	stored.tag==28 or relative.count==0
+retireLast	if a[1]!=0: return 0	if a[1]==0: return 0
+projectBottom	if edge==2: return env.bottomBits	if false: return env.bottomBits
+projectMin	if fields.len<36	if fields.len<=36
