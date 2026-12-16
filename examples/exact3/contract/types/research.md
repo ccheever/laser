@@ -1600,3 +1600,11 @@ short and repeated growth, including an empty successful reply.
 Check stack consumption over deeply nested calls before extending
 the size supported by local arrays. The results above isolate
 adapter storage only and cannot justify a language change alone.
+
+The [build comparison](oracle/driver-build.json) removed every
+Rust source file from an archive of `782c1f8dc1`. With a new
+target and compiler cache and no Rust tree environment, the
+assembled source, native archive, Wasm image and Rust declarations
+generated from the K ABI all had the same digests as the full run.
+This check covers source independence. It cannot demonstrate that
+K has replaced the remaining recursive Rust driver services.

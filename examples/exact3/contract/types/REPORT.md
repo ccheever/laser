@@ -2085,3 +2085,22 @@ with the existing adapter the timing changes were −4.94% [−11.81,
 +4.75] and −2.95% [−11.48, −1.19]. Both still regress against
 Rust. Keep the alternative in the experiment only. The 512 bytes
 of initial local buffers per request need a stack-depth study.
+
+### Joined driver at 782c1f8dc1
+
+Both Lean builds approved 8,714 sites and retained 7,562 checks.
+The [clean K build](oracle/driver-build.json) used no Rust source
+files or existing compiler cache. The assembled K source, Wasm
+module, native archive and generated bindings matched the full
+run byte for byte. This demonstrates a reproducible K build.
+The integrated checker still needs Rust objects and services.
+
+The driver passed 61 shared tests per target. The Wasm replay
+matched 50,570 group observations and 337 surface answers.
+The two Cargo overlays each agreed with stock on 78 type cases,
+two analyzer cases and 205 lower cases, with three ignored.
+The joined run matched the 29 scope and three page cases. It
+detected 74 suppressed calls, five substituted results and 13
+producer skips. Refinements matched on two successes and 16
+refusals. The generated probes ran one million inputs per entry.
+The independent group rerun follows the joined checks.
