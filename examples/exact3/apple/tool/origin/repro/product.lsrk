@@ -1,0 +1,7 @@
+// Separate the host command result from the artifact lookup. A zero exit
+// from Cargo still requires the wrapper's matching archive and registry.
+pub fn at_origin_repro_product(exit_code: i32, archive, registry: u32) -> u32:
+	if exit_code!=0: return 9
+	if archive==0xffffffff: return 10
+	if registry==0xffffffff: return 7
+	return 0

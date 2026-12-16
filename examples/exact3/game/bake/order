@@ -1,5 +1,4 @@
 catalog.lsrk
-vendor/base/text.lsrk
 vendor/manifest/bytes.lsrk
 vendor/manifest/hash.lsrk
 vendor/device/schema.lsrk
@@ -9,8 +8,16 @@ verify.lsrk
 private.lsrk
 pipeline.lsrk
 storage.lsrk
+vendor/base/text.lsrk
+vendor/base/number.lsrk
+vendor/data/types.lsrk
 vendor/data/text.lsrk
 vendor/data/digest.lsrk
 vendor/data/codec.lsrk
 vendor/render-core/keys.lsrk
 catalog_test.lsrk
+growth.lsrk
+growth_test.lsrk
+counts_test.lsrk
+chunks.lsrk
+chunks_test.lsrk

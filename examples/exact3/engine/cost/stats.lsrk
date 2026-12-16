@@ -96,3 +96,39 @@ pub fn ec_same(frames: bool, a, b: Slice[u8]) -> u32:
 	facets fuel
 	if not frames or base_compare(a:, b:)!=0: return 8
 	return 0
+
+// Upper median when a vector spans multiple ABI loans. Each pass
+// selects another byte of the answer from its most significant end.
+// State holds prefix, remaining rank, shift, pass length and 256 bins.
+@export_abi
+pub fn ec_select_part(xs: Slice[u64], total: u64, first: bool, edit state: Slice[u64]) -> u32:
+	facets fuel
+	requires state.len==260
+	if first:
+		state[0]=0
+		state[1]=total/2
+		state[2]=56
+		state[3]=0
+	if total==0 or state[3]>total or as_u64(xs.len)>total-state[3] or state[2]>56: return 2
+	let shift=as_u32(state[2])
+	if state[3]==0:
+		for i in 4..<260: state[i]=0
+	var mask: u64=0
+	if shift<56: mask=0xffffffffffffffff<<(shift+8)
+	for i in 0..<xs.len:
+		let x=xs[i]
+		if (x&mask)==state[0]:
+			let bin=as_u32((x>>shift)&255)
+			state[4+bin]+=1
+	state[3]+=as_u64(xs.len)
+	if state[3]<total: return 1
+	for i in 0..<256:
+		let n=state[i+4]
+		if state[1]<n:
+			state[0]=state[0]|(as_u64(i)<<shift)
+			state[3]=0
+			if shift==0: return 0
+			state[2]-=8
+			return 1
+		state[1]-=n
+	return 2

@@ -16,7 +16,7 @@ claim under the lock before publishing detach.
 | LINK_ABSENT, link_class_available, pace_metal_layer, pace_metal_layer_inner, pace_metal_layer_with_latency | gm_pacing_start, gm_pacing_quarantine, gm_pacing_latency | Host reads weak classes and resolves the surface. K chooses the source and recovery after startup. |
 | validate_latency, MetalDevice::pacer, set_metal_frame_rate, set_metal_frame_latency | gm_pacing_access, gm_pacing_latency, gm_link_step, gm_pacing_rate | K validates the raw word and controls jobs. Rust lends the layer and reply channel. |
 | MetalDevice::next_display_update, display_link_updates | gm_pacing_handoff, gm_link_take, GmPacingSlot | K chooses fault, handoff, wait or timeout. The host releases the previous handoff and projects counters. |
-| Slot, Shared::slot, seeded, begin_update, updated, deliver, fault, put_back, pause, resume, retire, IDLE_UPDATES | GmPacingSlot, gm_link_begin, gm_link_deliver, gm_pacing_step, gm_link_retire | K stores generation, clocks and counters in the generated row and controls pending ownership, first fault and idle threshold. Rust synchronizes and applies wake and release requests. Seeds stay in tests. |
+| Slot, Shared::slot, seeded, begin_update, updated, deliver, fault, put_back, pause, resume, retire, IDLE_UPDATES | GmPacingSlot, gm_link_slot_profile, gm_link_begin, gm_link_deliver, gm_pacing_step, gm_link_retire | K stores generation, clocks and counters in the generated row and controls pending ownership, first fault and idle threshold. Rust synchronizes and applies wake and release requests. Seeds stay in tests. |
 | Shared::detached, await_detached, Claim, Pacer::stop, orphan, detached, wait_detached | gm_link_detached, gm_link_retire, gm_pacing_wait | K chooses claim transfer, join and bounded waits. Host joins once and retains the outcome. |
 | Pacer::start, control, next, seed | GmPacingSlot, gm_link_take, native control | Host creates the run, locks its slot and provides test hooks. K decides when to resume. |
 | PacingProbe, MetalDevice::pacing_probe, created_on_pacing_thread, alive | gm_pacing_access, gm_pacing_alive | Host loads weak references and compares opaque thread identities. K counts the live loans. |
@@ -42,10 +42,21 @@ instrument. Apple effects require macOS and the window needs an awake
 console session. The lead's build reads join.txt and link.lsrk. See
 [NOTES.md](NOTES.md) for the job protocol and the remaining host state.
 
+The default check updates evidence.json for the Metal driver. Use
+`./check.sh verify` for the same run without changing tracked files.
+Its report goes to `$CARGO_TARGET_DIR/metal_pacing/evidence.json`.
+On Linux the two Apple-only Rust seeds are replayed from saved answers.
+A missing wasm-ld is recorded after the native fault checks.
+On a window failure the driver runs stock Rust in an isolated Cargo
+target directory. Set PACING_COMPARE_STOCK=1 to run that control
+even on success. The driver checks each binary's linked slot symbol
+and records its SHA-256 digest. A matching stock failure stays marked
+failed and earns no additional window coverage.
+
 * `./check.sh build` builds the group without Rust.
 * `./check.sh replay` runs the committed vectors and private checks.
 * `./check.sh audit` compares the binding results and their bypass controls
-  with 1,024 generated cases per stream. The full run uses one million.
+  and runs the K replay with 1,024 generated cases per stream. The full run uses one million.
 * `./check.sh differential` writes a separate scratch result without Cargo.
 * `./check.sh integrate` runs the live overlay against the joined archive.
 * `./check.sh bench` times alternating optimized latency-validation pairs.
@@ -53,19 +64,19 @@ console session. The lead's build reads join.txt and link.lsrk. See
   exchanges per process, alternating an opaque token and no drawable.
   [Raw samples](oracle/handoff-baseline.csv) report elapsed nanoseconds,
   peak resident bytes and the size of the payload inside each mutex.
-* `./check.sh verify-seeds` checks the 37 saved refusals, both pins,
-  generated replay, all imported sources and the test scripts. The
-  default check performs this verification after the positive replay.
-* After changing a module or its vectors, run `./check.sh seed gm_pacing_jobs.lsrk`
-  for that file, substituting its name. The selected file must pass
-  before any fault is applied. Review the resulting record under
-  oracle/seeded. An unchanged build never refreshes these records.
-* Use `./oracle/sweep.sh gm_pacing_jobs` for the separate broad sample
-  on one changed module. The fast stage runs fixed wasm32 vectors.
-  The fallback runs the three-arm test. The limit is 40 faults and
-  two jobs. The prior samples are in oracle/sweeps.
+* `./check.sh sweeps` verifies source hashes, vector subsets, compiler and
+  transitive K test inputs for 200 saved mutations without a Rust tree.
+* `./check.sh faults` and `./check.sh verify-seeds` check all 38 saved
+  refusals against the staged programs and their exact fault edits.
+  Use `./check.sh seed gm_pacing_owner.lsrk` after changing that module
+  or its vectors. Select the changed module by filename. The fast stage
+  precedes the full focused replay for the slot and owner modules.
+* `./oracle/sweep.sh slot owner` refreshes only the slot and owner samples.
+  Select only changed suites. The other keys are cell, jobs and device.
+  Record any equivalent survivors in mutation-survivors.tsv, then run
+  `./check.sh sweeps`. See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 
-The differential harness includes 1,083 Rust lines and 295 K replay
+The differential harness includes 1,158 Rust lines and 334 K replay
 lines. The Rust adapter fragments total 354 lines. The 151-line Python
 overlay also inserts binding calls in the scratch copy. The benchmark adds
 85 Rust lines. These files and all generated bindings are scaffolding.

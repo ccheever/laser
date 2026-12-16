@@ -5,7 +5,7 @@ pub record SesHostAlias:
 	after: SesCapability
 
 @export_abi
-pub fn ses_host_link(edit rows: Slice[SesHostAlias], count: u32, before, after: SesCapability, matched: bool) -> u64:
+pub fn ses_host_alias_insert(edit rows: Slice[SesHostAlias], count: u32, before, after: SesCapability, matched: bool) -> u64:
 	if count>rows.len: return 4294967296
 	if not ses_host_alias(old: before,live: after,same_request: matched): return as_u64(count)
 	var lo: u32=0
@@ -80,9 +80,24 @@ pub record SesHostCursor:
 	pending: u32
 
 @export_abi
-pub fn ses_host_commit(edit events: Slice[SesSent], edit points: Slice[SesHostPoint], edit cursors: Slice[SesHostCursor], n: u32, sent: SesSent, input: Slice[u8], observed: bool, answer: u64, released: u32, cursor: SesHostCursor) -> u32:
+pub fn ses_host_commit(edit events: Slice[SesSent], edit points: Slice[SesHostPoint], edit cursors: Slice[SesHostCursor], n: u32, sent: SesSent, input: Slice[u8], observed: bool, answer: u64, released: u64, cursor: SesHostCursor, continuation: bool) -> u32:
 	if n>=cursors.len or cursors.len-n<2: return 1
 	if cursor.pending>1: return 2
+	// Later pages extend exactly one event. A zero intermediate hash
+	// is data here, not the FNV initialization signal.
+	if continuation:
+		if n>=events.len or n>=points.len or points.len-n<2: return 1
+		if events[n].tag!=sent.tag: return 2
+		if sent.tag==SES_HOST_SECURE: return 0
+		var next=points[n+1]
+		var cp=next.checkpoint
+		var h=cp.digest
+		for i in 0..<input.len:
+			h=(h^as_u64(input[i]))*%0x100000001b3
+		cp.digest=h
+		next.checkpoint=cp
+		points[n+1]=next
+		return 0
 	let status=ses_host_append(edit events:,edit points:,n:,event: sent,input:,observed:,answer:,released:)
 	if status==0: cursors[n+1]=cursor
 	return status
@@ -95,26 +110,26 @@ pub fn ses_host_progress(point: SesHostPoint, answer: u64) -> bool:
 // A reset discards the barrier permanently. Truncating back across the
 // reset must not revive the cut stored with the older checkpoint.
 @export_abi
-pub fn ses_host_rewind(edit points: Slice[SesHostPoint], n: u32, edits: Slice[SesAcceptedEdit]) -> u64:
-	if n>=points.len: return 4294967296
-	let current=points[points.len-1].first_secure
-	var target=points[n]
+pub fn ses_host_rewind(edit points: Slice[SesHostPoint], at: u32, current: u64, edits: Slice[SesHostVisit]) -> u64:
+	if at>=points.len: return 4294967296
+	var target=points[at]
+	let n=target.checkpoint.turns
 	target.first_secure=0
 	if current<=n: target.first_secure=current
-	points[n]=target
+	points[at]=target
 	var keep=edits.len
-	while keep>0 and edits[keep-1].checkpoint>n:
+	while keep>0 and edits[keep-1].point>n:
 		keep-=1
 	return as_u64(keep)
 
-// Save a one-based reference to the host_edits payload. It remains
-// private to that group. Only a real saved splice can occupy the slot.
+// host_edits owns the link layout and the first-match shadow rule.
 @export_abi
-pub fn ses_hosting_edit_row(serial: u64, checkpoint, slot: u32, saved: bool) -> SesAcceptedEdit:
-	var splice: u32=0
-	if saved: splice=slot
-	return SesAcceptedEdit(serial:,checkpoint:,inverse: 0,splice:)
+pub fn ses_hosting_edit_row(point: u64, saved, argument: bool) -> SesHostVisit:
+	var present: u32=0
+	if saved: present=1
+	let link=ses_host_link(inverse: 0,argument:)
+	return SesHostVisit(point:,link:,present:)
 
 @export_abi
-pub fn ses_hosting_splice(rows: Slice[SesAcceptedEdit], index: u32) -> u32:
-	return ses_host_argument(rows:,count: rows.len,index:)
+pub fn ses_hosting_splice(rows: Slice[SesHostVisit], point: u64) -> i64:
+	return ses_host_argument(rows:,count: rows.len,point:)

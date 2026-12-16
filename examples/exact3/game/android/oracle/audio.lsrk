@@ -5,6 +5,21 @@ pub fn test_ga_audio() -> bool:
 	var deadline: u32=0
 	for i in 0..<d.len/23:
 		let p=i*23
+		// Private state injection at the limit. Disconnect and fail the reopen.
+		if d[p]==6:
+			let before=0xffffffffffffffff-as_u64(d[p+1])
+			var state=GaAudio(reconnects: before, failures: before, backoff: ga_initial, retry: 0, foreground: true, started: true, opened: true, stopped: false, disabled: false, request: 0)
+			state=ga_audio(s: state, op: 3, reply: 0)
+			if state.request!=4: return false
+			state=ga_audio(s: state, op: 5, reply: 1)
+			if state.request!=9: return false
+			state=ga_audio(s: state, op: 5, reply: 0)
+			if state.request!=12: return false
+			state=ga_audio(s: state, op: 5, reply: 0)
+			if state.request!=5 or state.reconnects!=d.read_u64_le(p+3) or state.failures!=before: return false
+			state=ga_audio(s: state, op: 5, reply: 1)
+			if state.request!=15 or state.failures!=d.read_u64_le(p+11) or state.retry!=d.read_u32_le(p+19): return false
+			continue
 		let now=d.read_u32_le(p+7)
 		let fault=as_u32(d[p+1])
 		a=ga_audio(s: a, op: as_u32(d[p]), reply: 0)

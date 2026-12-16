@@ -1,0 +1,114 @@
+from "wake_ops.lsrk" import gc_frames_due
+
+// Read::before installs this selector. A committed Frames bank has
+// already folded multiple Before entries to one minimum per scope.
+pub record GcWakeUser:
+	group: u32
+	tick: u64
+	key: u32
+
+pub record GcWakeIndex:
+	ready: bool
+	count: u32
+	outside: u32
+	tick: u64
+
+pub record GcWakeResult:
+	ok: bool
+	count: u32
+	outside: u32
+	steps: u64
+
+fn gc_wake_less(a, b: GcWakeUser) -> bool:
+	if a.group!=b.group: return a.group<b.group
+	if a.tick!=b.tick: return a.tick<b.tick
+	return a.key<b.key
+
+fn gc_wake_sift(edit users: Arena[GcWakeUser], start, stop: u32) -> bool:
+	facets no_gc, fuel
+	var root=start
+	for level in 0..<32:
+		if root>=stop/2: return true
+		var child=root*2+1
+		if child+1<stop and gc_wake_less(a: users.at(child), b: users.at(child+1)): child+=1
+		let parent=users.at(root)
+		let entry=users.at(child)
+		if not gc_wake_less(a: parent, b: entry): return true
+		users[root]=entry
+		users[child]=parent
+		root=child
+	return root>=stop/2
+
+// Build only on the spare bank. A capacity refusal leaves a private
+// prefix that can be reused by the next attempt.
+pub fn gc_wake_build(edit users: Arena[GcWakeUser], installed: bool, bank: Slice[u64], count: u32) -> GcWakeIndex:
+	facets no_gc, fuel
+	let bad=GcWakeIndex(ready: false, count: 0, outside: 4294967295, tick: 0)
+	var state=GcWakeIndex(ready: true, count: 0, outside: 4294967295, tick: 0)
+	if not installed: return state
+	if count>bank.len/4: return bad
+	for i in 0..<count:
+		let at=i*4
+		if bank[at+1]!=10: continue
+		let scope=bank[at]
+		let tick=bank[at+2]
+		if scope==18446744073709551615:
+			if state.outside!=4294967295: return bad
+			state.outside=i
+			state.tick=tick
+		else:
+			let row=GcWakeUser(group: as_u32(scope>>32), tick:, key: as_u32(scope))
+			if state.count<users.len: users[state.count]=row
+			else if not users.push(row): return bad
+			state.count+=1
+	let n=state.count
+	for i in 0..<n/2:
+		if not gc_wake_sift(edit users:, start: n/2-1-i, stop: n): return bad
+	for i in 1..<n:
+		let stop=n-i
+		let top=users.at(0)
+		let last=users.at(stop)
+		users[0]=last
+		users[stop]=top
+		if not gc_wake_sift(edit users:, start: 0, stop:): return bad
+	return state
+
+// Seek the first (group, deadline) at or after the lower bound. Stop
+// at the upper tick without scanning keys belonging to other groups.
+fn gc_wake_bound(edit users: Arena[GcWakeUser], n, group: u32, tick: u64, upper: bool, edit result: GcWakeResult) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=n
+	for level in 0..<32:
+		if lo==hi: break
+		let mid=lo+(hi-lo)/2
+		let row=users.at(mid)
+		result.steps+=1
+		let earlier=row.tick<tick or (upper and row.tick==tick)
+		if row.group<group or (row.group==group and earlier): lo=mid+1
+		else: hi=mid
+	return lo
+
+// Return the outside bank offset or append this group's crossed keys
+// after existing targets. Preserve the supplied prefix on every refusal.
+pub fn gc_wake_due(state: GcWakeIndex, edit users: Arena[GcWakeUser], prior, now: u64, outside: bool, group, count: u32, edit targets: Slice[u32]) -> GcWakeResult:
+	facets no_gc, fuel
+	var result=GcWakeResult(ok: false, count:, outside: 4294967295, steps: 0)
+	if not state.ready or state.count>users.len or count>targets.len: return result
+	if outside:
+		if state.outside!=4294967295:
+			result.steps=1
+			if gc_frames_due(prior:, now:, limit: state.tick): result.outside=state.outside
+	else:
+		var start=prior
+		if start!=18446744073709551615: start+=1
+		if start<=now:
+			let low=gc_wake_bound(edit users:, n: state.count, group:, tick: start, upper: false, edit result:)
+			let high=gc_wake_bound(edit users:, n: state.count, group:, tick: now, upper: true, edit result:)
+			if high-low>targets.len-count: return result
+			for i in low..<high:
+				targets[result.count]=users.at(i).key
+				result.count+=1
+				result.steps+=1
+	result.ok=true
+	return result

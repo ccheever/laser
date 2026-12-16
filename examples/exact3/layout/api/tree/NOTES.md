@@ -7,6 +7,16 @@ A request returns 0 for done, 5 for own text or 6 for child lookup, and
 writes the key and child ordinal. Step returns 1 for progress, 2 for
 a child, 3 for anonymous text and 4 for a retry with more capacity.
 
+For arbitrary borrowed LayoutTree lists use windows.lsrk. Store two
+u64 words per frame, the packed key and absolute next position. Raw
+frames start at 0xffffffffffffffff. Inline measured walks end at
+0xffffffff. For nested walks 0xffffffff is a child position. Open one
+frame into eight u32 words, perform request and step as above, and
+apply the zero, one or two replacements from la_tree_frame_finish.
+A request for an edge uses the frame's absolute position. The compact
+word is relative to that single edge. Only a push writes the new key
+and initial position in the two spare result words.
+
 Join vendor/base/002/text.lsrk once if other groups later request the same
 base validator. K stores edit state in m (header and rows) and h (word
 allocator), both Slice[u64]. la_simple_tree_new initializes the pair.

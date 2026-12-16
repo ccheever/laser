@@ -49,6 +49,14 @@ def run_groups(work, run):
         env.pop("GM_WORK", None)
         print(f"Checking Metal group {key}", flush=True)
         dest = root / key
+        # Resources publishes into its Cargo scratch directory. Do not let
+        # either a previous run or a tracked report stand in for that output.
+        evidence = dest / "evidence.json"
+        if key == "resources":
+            env["GM_BASE_SNAPSHOTS"] = str(Path("../../base/snapshot").resolve())
+            resource_report = target / "metal_resources/evidence.json"
+            resource_report.unlink(missing_ok=True)
+            evidence.unlink(missing_ok=True)
         try:
             run(["bash", "./check.sh"], key+"-check.log", cwd=dest, env=env)
         except SystemExit as error:
@@ -57,6 +65,11 @@ def run_groups(work, run):
             failures[key] = str(error)
             print(f"{key} failed, see {key}-check.log", flush=True)
             continue
+        if key == "resources":
+            if not resource_report.is_file():
+                failures[key] = "missing fresh metal_resources/evidence.json"
+                continue
+            shutil.copyfile(resource_report, evidence)
         entry = {"exit":0}
         if key=="native" or (folder/"oracle/spec.py").exists():
             native = json.loads((dest/"evidence.json").read_text())
@@ -65,7 +78,6 @@ def run_groups(work, run):
             result2 = native["rung2"]
             print(f"{key} passed {result2['passed']} tests on {len(result2['arms'])} builds "
                   f"against {sum(result2['vectors'].values())} observations", flush=True)
-        evidence = dest / "evidence.json"
         if evidence.is_file():
             entry["evidence_sha256"] = hashlib.sha256(evidence.read_bytes()).hexdigest()
             published = folder / "evidence.json"

@@ -1,0 +1,24 @@
+from "types.lsrk" import RcWriter
+from "writer.lsrk" import rc_writer_new, rc_writer_append, rc_writer_buffer
+
+pub fn test_rc_writer_prefixes() -> bool:
+	var w=rc_writer_new(commands: 12,bytes: 8)
+	if w.commands!=12 or w.bytes!=8 or w.count!=0 or w.length!=0 or w.written!=0: return false
+	if rc_writer_append(edit writer: w,command_limit: 0,byte_limit: 4,size: 4,emit: false,upload: false)!=0: return false
+	if w.length!=4 or w.count!=0 or w.written!=0: return false
+	if rc_writer_buffer(edit writer: w,command_limit: 0,byte_limit: 4,size: 0)!=4: return false
+	if rc_writer_buffer(edit writer: w,command_limit: 0,byte_limit: 5,size: 1)!=4294967296: return false
+	if rc_writer_buffer(edit writer: w,command_limit: 1,byte_limit: 5,size: 2)!=4294967296: return false
+	if w.length!=4 or w.count!=0 or w.written!=0: return false
+	if rc_writer_buffer(edit writer: w,command_limit: 1,byte_limit: 5,size: 1)!=4: return false
+	if w.length!=5 or w.count!=1 or w.written!=1: return false
+	if rc_writer_append(edit writer: w,command_limit: 2,byte_limit: 5,size: 0,emit: true,upload: false)!=5: return false
+	return w.count==2 and w.length==5 and w.written==1
+
+pub fn test_rc_writer_full() -> bool:
+	var w=RcWriter(commands: 0,count: 4294967294,bytes: 0,length: 4294967294,written: 18446744073709551615)
+	if rc_writer_buffer(edit writer: w,command_limit: 0xffffffff,byte_limit: 0xffffffff,size: 1)!=4294967296: return false
+	if w.count!=4294967294 or w.length!=4294967294 or w.written!=18446744073709551615: return false
+	w.written=18446744073709551614
+	if rc_writer_buffer(edit writer: w,command_limit: 0xffffffff,byte_limit: 0xffffffff,size: 1)!=4294967294: return false
+	return w.length==0xffffffff and w.count==0xffffffff and w.written==18446744073709551615

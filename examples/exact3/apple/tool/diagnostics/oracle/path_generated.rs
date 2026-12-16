@@ -65,7 +65,7 @@ fn path_generated() -> usize {
         let p = Path::new(OsStr::from_bytes(&raw));
         let r = Path::new(OsStr::from_bytes(&root));
         let expected = p.strip_prefix(r).unwrap_or(p).display().to_string();
-        let n = ffi::at_artifact(&root, &raw, b"", &mut dst, &mut hash, &mut size).unwrap();
+        let n = ffi::at_artifact(&root, &raw, b"", &mut [0; 10], &mut dst, &mut hash, &mut size).unwrap();
         assert_eq!(
             dst.get(..n as usize),
             Some(expected.as_bytes()),

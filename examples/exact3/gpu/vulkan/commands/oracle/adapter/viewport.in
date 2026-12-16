@@ -1,0 +1,5 @@
+    let mut q=[x,y,width,height,min_depth,max_depth].map(|x|x.to_bits() as u64);
+    assert_eq!(ffi::k::gv_commands_viewport(&mut q).unwrap(),0);
+    let [x,y,width,height,min_depth,max_depth]=q.map(|v|f32::from_bits(v as u32));
+    vk::Viewport{x,y,width,height,min_depth,max_depth}
+}

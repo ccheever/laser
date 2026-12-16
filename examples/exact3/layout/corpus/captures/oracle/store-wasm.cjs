@@ -23,7 +23,7 @@ function lend(n,unit=1){
   return p
 }
 const ids=['','wrapping','inline','floats','scroll','margins','sizing','replaced','deep','columns','line-clamp','button-content','grid-style','length-math']
-let checked=0
+let checked=0, issued=0
 for(const [id,dir] of ids.entries()){
   at=base+8
   const data=name=>bytes(path.join('data',dir,name))
@@ -55,6 +55,21 @@ for(const [id,dir] of ids.entries()){
       checked++
     }
   }
-  console.log(dir||'legacy',checked)
+  // Exercise the command's separate 8 KiB HTML scratch on the default
+  // production stack as well as the nested arrays used by parse_both.
+  const [seed,key,...fields]=dev.toString().split('\n')[1].split('\t')
+  const seeds=lend(1,8), keys=lend(32), counts=lend(1,4), request=lend(65536)
+  heap.writeBigUInt64LE(BigInt(seed),seeds+8)
+  const sent=api.laser_lc_captures_issue(id,seeds,...inputs.slice(2),keys,counts,work,request,result)
+  heap=Buffer.from(api.memory.buffer)
+  assert.equal(sent,0,dir)
+  const length=Number(heap.readBigInt64LE(result))
+  assert(length>0 && length<=65536)
+  assert.equal(heap.subarray(keys+8,keys+40).toString(),key)
+  assert.equal(heap.readUInt32LE(counts+8),fields.length)
+  const doc=JSON.parse(heap.subarray(request+8,request+8+length).toString())
+  assert.equal(doc.documents.length,1)
+  issued+=doc.documents.length
+  console.log(dir||'legacy',issued,checked)
 }
 assert.equal(checked,19000)

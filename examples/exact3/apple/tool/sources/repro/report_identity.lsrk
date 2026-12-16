@@ -1,0 +1,9 @@
+// images/report_identity.rs requires disposal and a replacement UIKit session.
+fn at_replacement_clean(session, sizes, scrolls: u32, observer: bool) -> bool:
+	return session==2 and sizes==0 and scrolls==0 and not observer
+
+@export_abi
+pub fn test_at_sources_session_replacement() -> bool:
+	if at_replacement_clean(session: 2, sizes: 1, scrolls: 0, observer: false): return false
+	if at_replacement_clean(session: 2, sizes: 0, scrolls: 0, observer: true): return false
+	return at_replacement_clean(session: 2, sizes: 0, scrolls: 0, observer: false)

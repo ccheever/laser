@@ -1,0 +1,111 @@
+use ash::vk;
+use exact_gpu_device::{arena,ByteRange,Command,Frame,Handle};
+use std::{cell::{RefCell,Cell},collections::BTreeMap};
+#[derive(Clone,Copy)]
+struct Span {chunk:usize,offset:usize,len:usize}
+struct Belt;
+#[derive(Default)]
+struct Transfers {loans:Vec<[u64;2]>,next:usize,data:Vec<u8>}
+impl Transfers {
+    fn reserve(&mut self,_:&ffi::Context,_:&mut Belt,len:usize,align:usize,_:&mut Counters)->Result<Span,ffi::Error> {
+        assert_eq!(align,4);
+        let [chunk,offset]=self.loans[self.next];
+        self.next+=1;
+        if chunk==u32::MAX as u64{return Err("reserve".into())}
+        Ok(Span{chunk:chunk as usize,offset:offset as usize,len})
+    }
+    fn write(&mut self,s:Span)->&mut [u8]{
+        self.data.resize(s.len,0);
+        &mut self.data
+    }
+    fn prepare(&mut self,_:Span,_:&ffi::Encoder,_:&mut Counters){}
+    fn buffer(&self,s:Span)->ffi::Buffer{ffi::Buffer(s.chunk)}
+}
+#[derive(Default)]
+struct Counters{bytes:u64,calls:u64}
+impl Counters{
+    fn upload_bytes(&mut self,n:u64){self.bytes+=n}
+    fn buffer_copies(&mut self,n:u64){self.calls+=n}
+}
+struct Access;
+const TRANSFER_WRITE:u32=1;
+impl Access {
+    fn buffer(&mut self,_:u32,_:&ffi::Buffer,_:u32,w:bool){assert!(w);}
+    fn flush(&mut self,_:&ffi::Encoder,_:&mut Counters){}
+}
+mod ffi {
+    use super::*;
+    pub type Error=String;
+    pub struct Buffer(pub usize);
+    #[derive(Default)]
+    pub struct Context;
+    #[derive(Default)]
+    pub struct Encoder{pub cx:Context,pub calls:Cell<u64>,pub regions:RefCell<Vec<u64>>}
+    impl Encoder {
+        pub fn copy_buffer(&self,src:Buffer,_:&Buffer,regions:&[vk::BufferCopy]){
+            let i=self.calls.get();
+            for r in regions {self.regions.borrow_mut().extend([i,src.0 as u64,r.src_offset,r.dst_offset,r.size]);}
+            self.calls.set(i+1);
+        }
+    }
+}
+struct Recorder{access:Access,transfers:Transfers}
+include!("upload_body.rs");
+fn run(writes:&[(u64,u32)],change:usize,fail:bool,invalid:bool) {
+    let first=3;
+    let mut commands=vec![Command::EndRenderPass;first];
+    let mut frames=vec![];
+    let mut loans=vec![];
+    let mut q=vec![0;12];
+    for &(offset,length) in writes {
+        let start=frames.len() as u32;
+        commands.push(Command::WriteBuffer{buffer:Handle::new(1,1),offset,bytes:ByteRange{offset:start,length}});
+        q.extend([10,1,offset,length as u64,start as u64]);
+        frames.resize(frames.len()+length as usize,0u8);
+        for _ in 0..length.div_ceil(UPLOAD_RUN as u32){
+            let i=loans.len();
+            loans.push([if fail{u32::MAX as u64}else{(i>=change) as u64},(i*32) as u64]);
+        }
+    }
+    if invalid{frames.clear();}
+    commands.push(Command::WriteBuffer{buffer:Handle::new(2,1),offset:0,bytes:ByteRange{offset:0,length:0}});
+    q.extend([10,2,0,0,0]);
+    q[..5].copy_from_slice(&[writes.len() as u64+1,loans.len() as u64,1,frames.len() as u64,first as u64]);
+    q.extend(loans.iter().flatten());
+    let base=q.len();
+    q.resize(base+loans.len()*5,0);
+    let enc=ffi::Encoder::default();
+    let mut counters=Counters::default();
+    let mut rec=Recorder{access:Access,transfers:Transfers{loans,..Default::default()}};
+    let frame=Frame{commands,bytes:frames};
+    let mut out=q.clone();
+    let status=match rec.write_run(&enc,&frame,first,(1,&ffi::Buffer(99)),&mut Belt,&mut counters){
+        Ok(n)=>{out[5]=n as u64;0}
+        Err((i,e))=>{out[5]=i as u64-first as u64+1;out[9]=i as u64;out[10]=if e=="reserve"{2}else{1};2}
+    };
+    out[6]=(enc.regions.borrow().len()/5) as u64;
+    out[7]=counters.calls;
+    out[8]=counters.bytes;
+    let regions=enc.regions.into_inner();
+    out[base..base+regions.len()].copy_from_slice(&regions);
+    compare!(gv_commands_upload,q,out,status);
+}
+#[test]
+fn writes(){
+    for change in 0..=4 {
+        run(&[(0,8),(8,4),(0,0),(16,4),(4,16),(1<<44,8)],change,false,false);
+    }
+    for n in [0,4,2097148,2097152,2097156,4194308]{run(&[(1<<35,n)],1,false,false);}
+    run(&[(0,4)],0,true,false);
+    run(&[(0,4)],0,false,true);
+    let mut seed=0x5ca1ab1eu32;
+    for _ in 0..16 {
+        let mut v=vec![];
+        for _ in 0..7{
+            seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            v.push(((seed%16*4) as u64,(seed>>28)*4));
+        }
+        run(&v,5,false,false);
+    }
+    run(&vec![(0,0);1],0,false,false);
+}

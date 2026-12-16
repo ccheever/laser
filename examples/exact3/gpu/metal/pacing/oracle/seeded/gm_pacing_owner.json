@@ -1,48 +1,127 @@
 {
-  "inputs": {
-    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "files": {
-      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
-      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
-      "pacing/check.sh": "7745e5ea3c25a7f95761660a0781bba300cc402c831a714164fd51a85dc12d40",
-      "oracle/group.py": "e96e32f3689604f3692906afebb165b1d2c26e2d39ce8b14fa119429d7985936",
-      "pacing/oracle/spec.py": "63c5942a69983096de9035231a11ad312f17a713d8a25ad918b6a28d53a94065",
-      "pacing/oracle/check.py": "c979bdf27e29858f230b32f81aba53500eb9a1e5b78f96a47a36a07ea256950f",
-      "pacing/oracle/vectors": "a2c772152f6c5f2dedd9f4139b217996cd8b89408a28c8d52ee6379944a4f8f8",
-      "pacing/oracle/cell_replay.lsrk": "3647fec9ab69473bf6eab88b40ebef420ba2fd369579b45624012fa75aa030b1",
-      "pacing/oracle/device_replay.lsrk": "0277ea65402a1a9066e955e13af9c0c56c67b0f0515b4852437812a8ccb77b8f",
-      "pacing/oracle/jobs_replay.lsrk": "43abe083c8e4b9629df004f17ad8455f1fe7626140b9510a5580fefb4e6ed2f0",
-      "pacing/oracle/owner_replay.lsrk": "5ffb1e46d444df52d971e7b263bba9870fbdb3197b6d890f08330eac1e8fe39e",
-      "pacing/oracle/replay.lsrk": "8104a33365850a881b0ddb7d76910d9176c79e5c43d0eab5a1ec4d67cf423fc9",
-      "pacing/oracle/seams_replay.lsrk": "c680f7b26ac7d425c1558d10a05fb39c3054246a90b7de8fd956fdac18919750"
-    },
-    "staged": {
-      "cases.lsrk": "0e3638998742ee1e4beb136d68166f8faecfce676ad2c0035b00869cb37e058c",
-      "arena_ops.lsrk": "21badd4e9ad356c47227372767d9e1ce8dd5436f64b54b3e04c9c5667630ec58",
-      "rows.lsrk": "b753da12fb01982a9f7e3c5076303a7e328ecdfe8839b9b16e3d92514e30384d",
-      "shared.lsrk": "5070707f3ed5734825a2fd2d97bd985b833090ef31d2173e4e6a314fdebd7b47",
-      "gm_pacing.lsrk": "10b986cd486fb7e1f8fbbf580374678ae4d439f2ac0c3f4989eacf3a5ac1feae",
-      "gm_pacing_owner.lsrk": "3ab3ee42cfcb5730650f95d9cfbac94794d9ccb2cb86843def5f009c96eaaaa2",
-      "gm_visitors.lsrk": "96dd970fe68f04f86a1cfed9048b89b7e9a90fee9230783532d43c14dc9f0b10",
-      "gm_pacing_jobs.lsrk": "0becbd1116a531d035938160116ed0cbd7b3b0d90f3fb22d28d369610da576ad",
-      "gm_pacing_device.lsrk": "4b2a1b334123aaab7f565b7662cf11d67e6131335f748d4b1ec0152e23c94601",
-      "gm_pacing_store.lsrk": "1e140c88d6723643177fae8c0f88e296eed63b2667e156da559023bb7d6b109b"
-    },
-    "edits": "490de44cbdac4dc40d3a857e466785fabbc70c01a6843b458792e3a7cbfeec0e"
-  },
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "refused": {
-    "if slot.fault!=0: return 0 -> if slot.fault==0: return 0": 2,
-    "if slot.detached==0: -> if slot.detached!=0:": 2,
-    "slot.stopping=1 -> slot.stopping=0": 2,
-    "if slot.fault!=0: return 3 -> if slot.fault!=0: return 0": 2,
-    "if slot.awaiting_resize==0 -> if slot.awaiting_resize!=0": 3,
-    "if report!=0: return 1 -> if report==0: return 1": 3,
-    "if left_ns>5000000 -> if left_ns>5000001": 2,
-    "if report==1: return GmPacing -> if report==2: return GmPacing": 3,
-    "if metal: return 0 -> if ca: return 0": 2,
-    "if pending: count=2 -> if pending: count=1": 1,
-    "return 600 -> return 599": 2
+    "if slot.fault!=0: return 0 -> if slot.fault==0: return 0": {
+      "module": "gm_pacing_owner",
+      "stage": "fast.lsrk",
+      "failed": 1,
+      "mutant_sha256": "949cdf764c5cd85448060214ebf2e1e17a109e765989403f166e52969a4f8f6b",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+      "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+      "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+      "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+    },
+    "if slot.detached==0: -> if slot.detached!=0:": {
+      "module": "gm_pacing_owner",
+      "stage": "fast.lsrk",
+      "failed": 2,
+      "mutant_sha256": "6c8124de10b9a62fea626d981bb63fe860c3a31081896a763349c735a52112b2",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+      "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+      "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+      "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+    },
+    "slot.stopping=1 -> slot.stopping=0": {
+      "module": "gm_pacing_owner",
+      "stage": "fast.lsrk",
+      "failed": 1,
+      "mutant_sha256": "e54266dea78f7616b3a78908a34425200ab96e322c137ee5fc91d0c9ea8ce323",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+      "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+      "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+      "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+    },
+    "if slot.fault!=0: return 3 -> if slot.fault!=0: return 0": {
+      "module": "gm_pacing_owner",
+      "stage": "fast.lsrk",
+      "failed": 1,
+      "mutant_sha256": "254e3684ec8dc14bd5b108bd0fa62d1bd305250b5ba6f44c36da0e7589b3d576",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+      "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+      "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+      "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+    },
+    "if slot.awaiting_resize==0 -> if slot.awaiting_resize!=0": {
+      "module": "gm_pacing_owner",
+      "stage": "cases.lsrk",
+      "failed": 3,
+      "mutant_sha256": "daacd97d7c20d842ac4e8219e6e7a4c19b7784d0d0ec1df5e047919c3e9859f3",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+      "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+      "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+      "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+    },
+    "if report!=0: return 1 -> if report==0: return 1": {
+      "module": "gm_pacing_owner",
+      "stage": "fast.lsrk",
+      "failed": 1,
+      "mutant_sha256": "2b34954257202048e1479f94d7d74327ee821a8b6127717eddf18c88e493afc9",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+      "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+      "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+      "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+    },
+    "if left_ns>5000000 -> if left_ns>5000001": {
+      "module": "gm_pacing_owner",
+      "stage": "fast.lsrk",
+      "failed": 1,
+      "mutant_sha256": "ea486a7e413174489366db762a5ef2ecbd0283fd3e2570433f1717ffbcf4a8e3",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+      "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+      "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+      "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+    },
+    "if report==1: return GmPacing -> if report==2: return GmPacing": {
+      "module": "gm_pacing_owner",
+      "stage": "cases.lsrk",
+      "failed": 2,
+      "mutant_sha256": "76db841a841d4b0402645e0f526bb32f6b48b9d91618ad5ccdc4719c35dacdd2",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+      "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+      "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+      "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+    },
+    "if metal: return 0 -> if ca: return 0": {
+      "module": "gm_pacing_owner",
+      "stage": "fast.lsrk",
+      "failed": 1,
+      "mutant_sha256": "c5011babb31233c5d69cfba14ff6b0504b55ba0351b55b74fb66ebb09e4fce7e",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+      "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+      "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+      "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+    },
+    "if pending: count=2 -> if pending: count=1": {
+      "module": "gm_pacing_owner",
+      "stage": "cases.lsrk",
+      "failed": 1,
+      "mutant_sha256": "b7c4656c87f122d8bc413d7821964e1157263d004b64075642c4f40bb0692307",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+      "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+      "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+      "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+    },
+    "return 600 -> return 599": {
+      "module": "gm_pacing_owner",
+      "stage": "cases.lsrk",
+      "failed": 1,
+      "mutant_sha256": "1bce4b4ec9c44c9f4ca89548f2e24cbcdf56f1426c26841ca44d48fc883edf50",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+      "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+      "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+      "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+    }
   },
-  "sha256": "7e436c0634e7e5b1df440386f7e8c7536d5a51faec1e34e59c31ba2344e619b5"
+  "sha256": "84b2a60510c2afaec2cb1ab9b4fc80f9bb2bf7e889073739364762341a6dbf8a"
 }

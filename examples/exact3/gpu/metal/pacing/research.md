@@ -238,7 +238,7 @@ sequence. All seven budget categories passed, the budget tests passed
 22 of 22, issue format passed and ref-check checked 2,371 references in
 337 LLP documents with zero errors and zero unchecked references.
 
-## Final link results
+## Link results before the independent audit
 
 Rung 3 covers 5 files (2,160 lines). One replayed instrument (535 lines) remains at rung 0. No files are at rungs 1, 2 or 4.
 
@@ -394,3 +394,71 @@ both sizes and the single-word optional drawable. Four unmodified
 handoff, resize and wake tests passed alongside the layout check.
 The default benchmark still accepted 600,000 latency inputs per arm
 in each of nine pairs.
+
+## Independent audit and replay
+
+The first audit observed the paused flag only through a desktop Apple
+test. The new delivery matrix uses the original seed to make the
+distinction portable. The M12 omission failed seven batches. Adding
+the 22 stock limit observations before changing K reproduced the
+integer overflow trap in three batches. Each counter now wraps at the
+width of its Rust field. The checked path returns the snapshot after
+earlier writes, including the resize flag and the update timestamp
+when idle is the first overflow. The live adapter agreed with both
+stock builds on results, pending serials and post-panic fields.
+
+All 629 observations and eight private tests passed in 71 batches
+on each of native O3, sanitized native, Pilot and Wasm. The library
+approved 222 of 242 Lean sites and the Wasm test entry 637 of 660.
+The checker rejected 38 explicit mutations and 20 correct-answer
+substitutions. Each of three generated streams matched on a million
+inputs. Of the diagnostic strings, 509,932 required quarantine.
+The production chunk iterator also covered u32::MAX offsets and
+the scanner covered all 16 possible marker splits on smaller inputs.
+
+Both edited K modules were swept with at most two concurrent jobs
+and a smaller first pass. That pass caught 69 of the 80 changes.
+Ten more failed on the full focused cases. The only equivalent change
+returns the 5 ms wait bound on equality. Three unaffected suites
+matched their earlier staged sources exactly. All 200 samples now have
+input hashes. See AUDIT-RESPONSE.md for the stale-input tests.
+
+The post-audit latency validation medians across nine alternating pairs
+were 9.16 ms Rust and 10.26 ms K. Each accepted the same 600,000 of
+1.2 million words. Median maximum RSS was 2,195,456 bytes for Rust
+and 2,113,536 bytes for K. The shared machine and the short duration
+make these figures unsuitable for a performance claim.
+
+### Isolating Cargo controls
+
+After an immediate device loss, the first new joined run found a minimum
+of six threads in 30 seconds against five after the first cycle. Every
+weak probe released. The same executable later passed teardown alone
+with a baseline of six. No per-thread attribution is available.
+
+The first stock attempt used a fresh copy of the sources and the same
+Cargo target. It reused the joined executable and is excluded from
+stock results. The warnings came from the overlay and the executable
+still defined _laser_gm_link_slot_profile. The revised control uses
+a separate target and verifies the linked symbol in each executable.
+The previous events-only and boundary stock runs did recompile the
+original package according to their Cargo logs.
+
+The isolated joined build included 46 production modules. Lean approved
+969 sites and kept 602 runtime checks in both linked artifacts. Cargo
+passed 247 Metal tests with five ignored and 60 painter tests with seven
+ignored. The original full display test then reported zero failures.
+Each teardown case ran 200 cycles. After immediate device loss, threads
+returned to six in 5.46 seconds. The earlier first-cycle minimum was
+five. No threshold or assertion changed. This earns Apple rung 3 for
+the window row while leaving the earlier failure unexplained.
+
+The isolated stock control compiled its own Metal package and lacked
+the K slot symbol. The executable hashes and symbol observations are
+in evidence.json. Stock reported one failure, "FAIL events: occlusion:
+4 threads outlived their cycles". It passed the device-loss teardown at
+a baseline of nine. The joined and stock runs used the same test inputs
+and limits. These variable process counts do not establish attribution.
+
+The final repository check passed in 45.95 seconds, including all
+22 budget tests and 2,475 checked references with zero errors.

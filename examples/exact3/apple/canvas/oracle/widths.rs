@@ -11,6 +11,10 @@ unsafe extern "C" fn metric(_: *const MeasureRun, n:usize, _: *const MeasurePara
     } else {out.width=-1.;}
 }
 
+fn width_bits(width:f32)->u32 {
+    if width.is_nan() {f32::NAN.to_bits()} else {width.to_bits()}
+}
+
 fn widths()->usize {
     use exact_schema::{AxisOffer,OverflowWrap,TextStyle,TextRun,Paragraph,WhiteSpace::*};
     let mut seed=0x86d8dcee5f3f0a73u64;
@@ -55,11 +59,11 @@ fn widths()->usize {
             };
             let result=if use_k {adapted::width(&request,&runs,&bytes,&mut shape)}
                        else {original::width(&request,&runs,&bytes,&mut shape)};
-            (result.to_bits(),events)
+            (width_bits(result),events)
         };
         assert_eq!(probe(true),probe(false),"width {i} {strings:?}");
-        assert_eq!(adapted::advance(metric,&runs,&para,&bytes).to_bits(),
-                   original::advance(metric,&runs,&para,&bytes).to_bits(),"advance {i} {strings:?}");
+        assert_eq!(width_bits(adapted::advance(metric,&runs,&para,&bytes)),
+                   width_bits(original::advance(metric,&runs,&para,&bytes)),"advance {i} {strings:?}");
         compared+=1;
     }
     compared

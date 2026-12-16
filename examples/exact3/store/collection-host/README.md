@@ -19,7 +19,7 @@ Use `./check.sh bench` for paired price measurements.
 | Store::Reply, read, barrier, apply, debt, maintain, reclaim | ch_drive commands and completions | external store performs exactly the requested operation, caller holds opaque reply storage |
 | Queue::default, push, settle, step | ChQueue owner, ch_push, ch_control, ch_drive | K owns FIFO links, request storage, retry, read budget, debt decisions and payment |
 | Queue::held_mut, close, end_source | ch_held, ch_control | K retains ticket through early payload transfer and clears source work separately from barriers |
-| Price {packet,record}, Over {actual,limit}, price | ch_price, two u64 output words | K folds lengths and checks cap, caller lends distinct pairs |
+| Price {packet,record}, Over {actual,limit}, price | ch_price, ch_price_mode, two u64 output words | K folds lengths and checks cap, caller lends distinct pairs and selects overflow checks |
 | RESUME, LOOKUP, APPLY, COVERAGE, BEGIN_PAGE, CANCEL_PAGE, Answer | ch_source request and status codes | K selects operation and diagnostic, caller lends wire bytes |
 | Commit::{None,Accepted,Oversize}, SourceStore::take_commit, batch_price | ch_take_commit, ch_applied, ch_batch_result, ch_price | carrier publishes one commit, K consumes once |
 | Source::open, read, apply, apply_with_schema, coverage, begin_page, cancel_page, engine, end_grant, reclaim | ch_lifetime, ch_read, ch_source, ch_batch_schema, ch_apply, ch_reply, ch_bare, ch_record_schema, ch_record_reply, ch_reason | K controls dispatch, repetition, probing, refusal and uncertainty, collection engine owns rows, grants and tickets |
@@ -68,7 +68,10 @@ test build records successful K returns for each adapter method.
 It repeats a diagnostic lookup to catch a cached result. Every lookup
 calls ch_reason. The adapter borrows the exact returned UTF-8 bytes
 from the immutable K source literals to meet Rust’s static lifetime.
-The trace resets before each method. See
+The trace resets before each method. A separate set of 26 probes
+changes a returned value, buffer or state and observes the answer at
+the adapter boundary. The driver requires each stock substitution
+to fail, including a separate call to Rust encode after K framing. See
 [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the regression cases.
 
 Each linked root also receives a million opened view requests.
@@ -85,15 +88,25 @@ Use ch_read for Source::read. The broader ch_source dispatch includes
 apply, coverage and page operations. Use ch_take to poll a receipt.
 Opcode 15 in ch_view is an unknown read, including with a live lease.
 ch_batch_schema and ch_record_schema take the counted catalog layout
-from the collection API for an explicit Descriptor. A ch_bare result
+from the collection API for an explicit Descriptor. With the standard
+descriptor, the adapter obtains these words from ch_schema at run time. A ch_bare result
 with low word 61 needs a larger byte destination. Low word 13 needs
 more scratch words. On success the high word gives the byte count.
 
-Run `./check.sh sweep` for the separate per-file mutation survey.
-It requires kmutate and runs one fault at a time with seed 1 and a
-limit of six faults per implementation file. It records counts in
-mutation-sample.tsv. Unexplained survivors, invalid baselines and
-timeouts fail the survey. See [research.md](research.md) for what each run measures.
+The normal check verifies mutation-inputs.json and mutation-sample.tsv.
+The current compiler survey covers price, queue and source. Historical
+rows identify the earlier checkouts. Run `./check.sh sweep` to refresh
+changed inputs for those three units, or pass their stems individually,
+for example `./check.sh sweep queue`. It uses kmutate with seed 1,
+40 faults at most, two jobs and a fixed-vector fast stage. Unexplained
+survivors, invalid baselines and timeouts fail the survey. See
+[research.md](research.md) for what each run measures.
+
+The default pricing entry uses 64-bit release arithmetic. A checked
+caller uses ch_price_mode with checked set and treats status 3 as
+Rust arithmetic overflow. The test driver sets ch_checked for the
+adapter in the same rustc command that enables overflow checks.
+Adapter loan growth stops at the full u32 slice bound.
 
 Queue dispatch returns 4 through 10 to request a synchronous operation.
 The adapter copies the current request, invokes the indicated store
@@ -180,8 +193,8 @@ case tests a valid catalog and the original bad binding through K and
 compares its diagnostic. These are native replays. The original seed
 harness still invokes rustc and Cargo on Rust text.
 
-The Rust harness has 1,608 lines outside the adapter. The Rust adapter
-directory contains 698 lines including a 155-line schedule driver. Other
-test and build scaffolding in oracle/ comprises 1,304 Python lines, 457
-JavaScript lines and 760 K test lines. All are excluded from port totals.
+The Rust harness has 2,022 lines outside the adapter. The Rust adapter
+directory contains 730 lines including a 155-line schedule driver. Other
+test and build scaffolding in oracle/ comprises 1,540 Python lines, 465
+JavaScript lines and 776 K test lines. All are excluded from port totals.
 The generated Rust bindings and original Rust tests are excluded too.

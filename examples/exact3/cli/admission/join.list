@@ -12,7 +12,12 @@ report.lsrk
 paths.lsrk
 context.lsrk
 session.lsrk
+capacity.lsrk
 site_map.lsrk
 vendor/macos/bytes.lsrk
 vendor/macos/admit.lsrk
 guidance.lsrk
+check_transfer.lsrk
+module_transfer.lsrk
+fmt_transfer.lsrk
+buffer_transfer.lsrk

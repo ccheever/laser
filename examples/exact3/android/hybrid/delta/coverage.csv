@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/delta.rs,1467,src,partial,2,frame.lsrk motion.lsrk revision.lsrk rgba.lsrk rows.lsrk tree.lsrk ../shared/frame_store.lsrk ../shared/frame_api.lsrk,K owns draft growth and publication and writes the major sections and masks. Scene and session maps and feature dispatch remain Rust.
+android/hybrid/src/delta.rs,1467,src,partial,2,frame.lsrk motion.lsrk revision.lsrk rgba.lsrk rows.lsrk tree.lsrk ../shared/frame_store.lsrk ../shared/frame_api.lsrk retained.lsrk sets.lsrk ../shared/retained_api.lsrk ../shared/rows_api.lsrk ../shared/names_api.lsrk updates.lsrk ../shared/traversal_api.lsrk project.lsrk,"K owns frame publication, main sections, masks, retained maps and node sets, move selection, quiet updates, inertness walks, gesture selection, ink choices and feature order. Rust still walks the scene, gathers events and calls feature encoders."
 android/hybrid/src/tests.rs,1448,test,partial,0,,Delta records replay. Engine-only cases and the optional shaping suite need their own session and text owners.
 android/hybrid/tests/wire/mod.rs,612,test,partial,0,,Rust wire mirror verifies the adapter externally.
 android/hybrid/tests/regressions_1241.rs,1187,test,partial,0,,Rendered wire regressions reach K. Source contracts and session tests do not all invoke the encoder.

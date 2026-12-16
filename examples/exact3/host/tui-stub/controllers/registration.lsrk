@@ -1,0 +1,30 @@
+from "text.lsrk" import TuiText, tui_text_create
+
+// Preserve the distinction between an unscoped capabilities callback
+// and a surface receiver whose __id coerces to an empty string. Only
+// publish the bucket and presence bit after admitting the whole name.
+@export_abi
+pub fn tui_surface_entry(op: u32,id: Slice[u8],edit dst: Slice[u8],edit row: Slice[u32]) -> bool:
+	facets fuel
+	let capacity=dst.len
+	return tui_surface_key(op:,id:,edit dst:,edit row:,capacity:)
+
+fn tui_surface_key(op: u32,id: Slice[u8],edit dst: Slice[u8],edit row: Slice[u32],capacity: u32) -> bool:
+	facets fuel
+	if row.len!=2: return false
+	if op==2:
+		if id.len!=0: return false
+		row[0]=op
+		row[1]=0
+		return true
+	if op!=8 and op!=9: return false
+	if id.len!=dst.len or base_validate(id)!=as_u64(id.len): return false
+	var bytes: Arena[u8]=arena_new(capacity)
+	var spans: Arena[TuiText]=arena_new(0)
+	let slot=tui_text_create(edit bytes:,edit rows: spans,role: op,raw: id)
+	if slot==0xffffffff: return false
+	let span=spans.at(slot)
+	for i in 0..<span.count: dst[i]=bytes.at(span.start+i)
+	row[0]=span.role
+	row[1]=1
+	return true

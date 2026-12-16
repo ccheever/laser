@@ -70,6 +70,11 @@ def reference():
     rust = Path(env['RUST_TREE']).resolve()
     report.update(rust_pin=env['EXACT3_PIN'], rustc=run('rustc', '--version').strip())
     assert report['rustc'].split()[1] in (rust/'rust-toolchain.toml').read_text()
+    run('rustc','--edition=2021','-O','../../kernel/style/oracle/debug_data.rs','-o',work/'debug_data')
+    ranges=run(work/'debug_data')
+    vendor=Path('vendor/census_debug.lsrk').read_text()
+    assert ranges.startswith('// Half-open intervals') and vendor.count(ranges)==1
+    stage['debug_table_sha256']=hashlib.sha256(ranges.encode()).hexdigest()
     return rust
 
 
@@ -113,9 +118,10 @@ def harvest(rust):
     assert 'diagnostic_capacity ok' in output
     stage['oracle_tests'] = 1
     generated = dict(re.findall(r'census_generated (\w+) (\d+)',output))
-    assert set(generated) == {'delta','entries','events','data','record','site','line','source_index','compile_refusal','warning','issue','change','unmapped','apply','active_message','hatch_message','compiler','account_location'}
+    assert set(generated) == {'delta','entries','events','data','record','site','line','source_index','compile_refusal','warning','issue','change','unmapped','apply','active_message','hatch_message','compiler','account_location','quoted','heads'}
     stage['generated'] = {name:int(n) for name,n in generated.items()}
     assert min(stage['generated'].values()) >= 1_000_000
+    assert stage['generated']['quoted'] == 0x110000-0x800
 
 
 from replay import tests
@@ -216,13 +222,9 @@ def main():
             results = work/'audit/counts.json'
             if results.exists():
                 report['rung2']['kmutate'] = json.loads(results.read_text())
-                from hashlib import sha256
-                prior = json.loads(Path('oracle/prior-mutations.json').read_text())
-                carried = {k:v for k,v in prior.items() if k not in report['rung2']['kmutate']}
-                assert all(sha256(Path(k).read_bytes()).hexdigest()==v['sha256'] for k,v in carried.items())
-                report['rung2']['prior_kmutate'] = carried
-                if not status:
-                    assert set(carried)|set(report['rung2']['kmutate']) == set(Path('order').read_text().split())
+            if not status:
+                files={f for f in Path('order').read_text().split() if not f.startswith('vendor/')}
+                assert set(report['rung2']['kmutate'])==files
             if status:
                 report['failures'].append(clean((work/'mutation.log').read_text()[-2500:]))
                 raise RuntimeError('Mutation audit failed')
@@ -247,7 +249,9 @@ def compare():
         harvest(rust)
         (work/'before-integration.json').write_text(json.dumps(report,indent=2)+'\n')
         log = (work/'mutation.log').open('w')
-        audit = subprocess.Popen([sys.executable,'-B','oracle/audit.py'],stdout=log,stderr=subprocess.STDOUT)
+        cmd=[sys.executable,'-B','oracle/audit.py']
+        stage['commands'].append(clean(shlex.join(cmd)))
+        audit = subprocess.Popen(cmd,stdout=log,stderr=subprocess.STDOUT)
         from integration import integrate
         stage = report['rung3'] = dict(commands=[])
         try:

@@ -1,5 +1,121 @@
 # OAuth independent audit response
 
+## Round 2 at aa4e82d684
+
+The review found three distinguishable mutations that survived the
+portable suite. It found no wrong answer in the unchanged implementation.
+[The new Rust oracle](oracle/review.rs) generates [the K regressions](oracle/review.lsrk)
+and runs its separate integration test on both implementations. None
+of the eight upstream test files was edited.
+
+The full check passed 461 tests on each of four targets and matched
+7,000,000 generated inputs. Both builds passed 85 OAuth tests, the
+separate foreign-record test and 34 Apple Auth tests. All 38 seeded
+changes, 38 binding skips and two Rust substitutions were rejected.
+Lean approved 2,302 sites and retained 1,528 runtime checks.
+
+### R2-1 · Equal-turn foreign record
+
+Two memory stores sign in Alice with the same identity at revision 1,
+turn 0 and different refresh hashes. The first request receives its
+answer before the test copies the second record into the first store.
+The original Rust and K builds both returned `Err(StaleGeneration)`
+and left the replacement unchanged. The K replay reads both actual
+records, checks the original is current, resumes the commit, and checks
+the error and retained answer. With the same login, a later turn is
+superseded and an earlier turn is foreign.
+
+With n7 (`>` changed to `>=`), `test_oa_refresh_foreign_record` failed.
+A separate native build linked the changed archive into the overlay.
+`reviewer_same_turn_foreign_record` failed there with
+`left: Ok(Superseded)` and `right: Err(StaleGeneration)`. The stock
+build and unchanged overlay passed that exact test. This case is
+counted separately from the original OAuth suite.
+
+### R2-2 · Empty ports
+
+Seven cases check empty, omitted, nonzero and forbidden zero ports.
+The oracle uses the public validator for acceptance and the pinned URL
+crate for canonical bytes. Both n6 and n8 failed all three empty-port
+cases in the focused three-arm replay. In particular, `https://host:/a`
+normalizes to `https://host/a` and both `https://a:/x` and
+`http://localhost:/` are accepted. The three audit changes are permanent
+seeds. The reviewer's n3 dot-segment change is equivalent because the
+output starts with a slash. See [the recorded reasoning](mutation-survivors.tsv).
+
+### R2-3 · Complete run and reproducibility
+
+[The evidence](evidence.json) records the complete run from Git.
+The good program runs under optimized native, ASan/UBSan, Pilot and
+Wasm. For each seed, a separate K driver stops at the first differing
+assertion and records its name. A compiler failure, timeout or process
+error cannot count as a failed assertion. The driver first has to pass
+unchanged. No Rust compilation or grammar generation is repeated for
+a changed K function.
+
+The new [entry check](oracle/entries.py) traces each public function
+in separate instrumented reference and overlay builds, after their
+unmodified suites. It requires the overlay trace and rejects the
+actual Rust trace independently for each entry. Both implementations
+can return identical values. A reviewed source digest guards against an
+adapter edited to return a Rust answer after calling K. The two direct
+Rust substitutions and all individual binding skips remain separate
+behavioral checks. An initial trace missed the reference revision and
+turn getters. The probe now calls both directly. Reusing the target
+directory also exposed stale instrumented output in the vector run
+(`AssertionError: Rust oracle changed`). Refreshing the copied source
+timestamps makes Cargo recompile the reference before harvesting.
+
+### R2-4 · Size limits
+
+The account-key inference conflicts with the pinned source. In
+`auth/oauth/src/lib.rs`, each field length goes through
+`u32::try_from(field.len()).expect("account identity must fit in 32 bits")`.
+The API returns String and the reference panics on a longer field.
+The adapter now preserves that precondition explicitly before FFI. K
+already hashes both fields incrementally, with u64 positions for the
+combined message. Splitting a longer field and hashing it successfully
+would change the public result.
+
+The transport previously allocated the URL length plus 96 and unwrapped
+a single ABI loan. It now lends the typed URL's authority separately and
+passes its remaining bytes in 64 KiB windows. K checks every window and
+chooses the refusal tag. A long HTTPS authority can borrow the original
+address without widening the header scratch. A rewritten prefix uses a
+fallible reservation. Tests cover the exact capacity, neighboring sizes,
+split escape bytes and a fragment in the second window for both
+transports. No multi-gigabyte allocation was made.
+
+### Other observations
+
+All seven variable-needle calls in the joined implementation now compare
+bounded slices through the vendored byte comparator. The fixed cases for
+equal and unequal windows remain. Four additional Rust answers exercise
+the 4,000-scalar host buffer just below, at and above capacity and a
+4,001-character non-ASCII label. They run in the Wasm suite as well.
+
+The nine base files match snapshot 007 by content. If the snapshot
+number advances with identical bytes, the check records the actual
+newest matching origin. The standalone archive still requires all 17
+pinned hashes. [The sweep manifest](oracle/sweeps/inputs.json) records
+pins, K, vectors, scripts, vendor inputs and result digests. Retained
+sweeps are historical results from their recorded builds. The check
+verifies the manifest without presenting old samples as fresh runs.
+
+### Work on the remaining partial rows
+
+For scheme validation, K now sizes the workspace from decoded query
+names alone. The previous estimate included the values. The public
+fixture accepts a one-megabyte query value and refuses a duplicate key
+after percent decoding. The original callback decoder still reads
+values for actual sign-in. K now sizes receipt and metadata loans too.
+The host reserves those bytes fallibly and publishes compacted offsets
+together with their new bank. The raw URL, decoded names and active
+controller bank still have the documented u32 limits. The four test
+files with upstream platform guards require Linux.
+
+## Round 1 history
+
 The audit of `3b5476346` found six missing fast checks and no observed
 incorrect K answer. The 4 GiB case was inferred. This response separates
 the observed results from the limits that still apply. The original response used
@@ -99,7 +215,7 @@ filesystem, process locking, staging or umask semantics.
 
 ## Mutation results beyond the sampled audit
 
-The [11 update 4 sweep reports](oracle/sweeps) contain 440 seeded changes.
+At update 4 the 11 sweep reports contained 440 seeded changes.
 The focused runs reported 366 refusals. One of those changes removed
 the invalid UTF-8 branch at config.lsrk line 109. It made the decoder
 loop without advancing. I stopped the two looping native processes by
@@ -119,7 +235,7 @@ The reference probe separately checks both positional record endings.
 The two new K modules received 40 mutations each. Of 80 edits,
 75 were refused on the first pass. Three more failed the new tests.
 [The two remaining edits](mutation-survivors.tsv) have the same output
-at equality. The earlier files and their mutation results are unchanged.
+at equality. The initial update 7 pass retained the earlier mutation results.
 Five more explicit seeds exercise input loans, form chunks, exact-fit
 publication, form-row scratch and IPv6 validation.
 

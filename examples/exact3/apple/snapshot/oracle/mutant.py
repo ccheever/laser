@@ -12,6 +12,9 @@ if name in ('row','visitor','handoff'): indices=range(len(tests)-6,len(tests))
 if name in ('held','visibility','document'): indices=[]
 source=program.source(document=name=='document')+'\n'+'\n'.join('@export_abi\n'+tests[i] for i in indices)+'\n'+program.private()
 if name=='document': source+='\n'+document.tests(Path('oracle/vectors.txt'))
+if name in ('offsets','paint','forest'):
+    import regressions
+    source+='\n'+regressions.tests(name)
 Path('exercise.lsrk').write_text(source)
 subprocess.run([os.environ['LASER'],'build','exercise.lsrk','--target=wasm32','--release','--lean','-o','exercise.wasm'],check=True)
 count=int(subprocess.check_output(['node','wasm.js','exercise.wasm'],text=True))

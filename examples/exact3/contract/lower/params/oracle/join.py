@@ -4,7 +4,7 @@ import os, runpy, sys
 root = Path(__file__).resolve().parents[1]
 parts = (root/'sources.txt').read_text().splitlines()
 vendored = (root/'vendor.txt').read_text().splitlines()
-services = ['design','occurrences','expansion','classes','syntax_index','facts','source_map']
+services = ['design','occurrences','expansion','classes','syntax_index','facts','source_map','cli_params','param_ranges']
 contracts=['syntax/shared/document']+['types/shared/'+x for x in ['lexical','inferred','checked','checked_shapes','ternaries']]
 def body(standalone=False):
     files = vendored+parts if standalone else parts
@@ -63,7 +63,7 @@ def check_snapshots():
     return result
 
 def test_source():
-    return '\n'.join((root/'oracle'/name).read_text() for name in ['replay.lsrk','document_tests.lsrk','document_bounds.lsrk','provider_tests.lsrk','kernel_tests.lsrk'])
+    return '\n'.join((root/'oracle'/name).read_text() for name in ['replay.lsrk','document_tests.lsrk','document_bounds.lsrk','provider_tests.lsrk','written_tests.lsrk','kernel_tests.lsrk'])
 
 def stage_services(work):
     """Exercise the sibling imports as well as the lead's flattened production build."""
@@ -79,6 +79,9 @@ def stage_services(work):
     subprocess.run([sys.executable,'-B','-c',
                     'from pathlib import Path; from shared import stage_forma; import sys; stage_forma(Path(".."),Path(sys.argv[1]))',
                     str(work.resolve())],cwd=parent/'oracle',check=True)
+    subprocess.run([sys.executable,'-B','-c',
+                    'from pathlib import Path; from cli import stage_cli; import sys; stage_cli(Path("..").resolve(),Path(sys.argv[1]))',
+                    str(work.resolve())],cwd=parent/'oracle',check=True)
     # Select only the location operations. The unband formatter also
     # brings in a second copy of the base text and cursor definitions.
     none=next(line for line in (parent/'foundation/bytes.lsrk').read_text().splitlines() if line.startswith('const CL_NONE:'))
@@ -93,7 +96,11 @@ def stage_services(work):
     imports=set()
     consumers=[owners[start:owners.index('\n\n',start)]]
     names=(root/'params.lsrk').read_text()
-    consumers.append(names[names.index('fn cl_params_file_hash'):names.index('// Zero means')])
+    consumers.append(names[:names.index('// A single marker')])
+    rewrite=(root/'rewrite.lsrk').read_text()
+    consumers.append(rewrite[:rewrite.index('// Unknown words')])
+    declared=(root/'declared.lsrk').read_text()
+    consumers.append(declared[declared.index('fn cl_params_ordinal'):declared.index('fn cl_params_control')])
     consumers.append((root/'index.lsrk').read_text().split('@export_abi')[0])
     scale=(root/'scale.lsrk').read_text()
     consumers.append(scale[scale.index('fn cl_params_scale_row'):scale.index('fn cl_params_tenths')])
@@ -112,6 +119,12 @@ def stage_services(work):
     core=lead['import_records'](lead['library']()+'\n'+(root/'text.lsrk').read_text())
     # forma_parser owns the same base ABI in this sibling build.
     import re
+    fields=lead['joined'](parent/'vendor/base/fields.lsrk').expandtabs(2)
+    assert core.count(fields)==1
+    core=core.replace(fields,'')
+    for name in re.findall(r'^pub record (\w+):',fields,re.M):
+        if re.search(r'\b'+name+r'\b',core):
+            imports.add('from "fields.lsrk" import '+name)
     for name in ['base_scalar','base_validate','base_whitespace']:
         core,n=re.subn(r'(?m)^@export_abi\npub fn '+name+r'\([^\n]*\n(?:[ \t][^\n]*\n|\n)*','',core)
         assert n==1,name

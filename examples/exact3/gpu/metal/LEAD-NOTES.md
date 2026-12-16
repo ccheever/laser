@@ -103,6 +103,13 @@ native tuple. The shared GmSample storage interface remains published.
 
 ## resources
 
+The registry width changes from f4dbe0db71 are integrated. The group
+now writes its report to metal_resources/evidence.json under its own
+Cargo target. The parent removes any old copy, reads that fresh output
+and copies it to the disposable group directory for the combined digest.
+The historical replay lock now points to the new registry sweep. Its
+original general resource program still has SHA-256 prefix 003d7e57b9a2.
+
 Accept the generation-scoped registry. Queue owns publication and
 retirement. GmPrepared.stages and GmPipeline.stages identify the same
 immutable stage span. GmComputeState.slots selects its binding span.
@@ -501,6 +508,14 @@ It must distinguish the complete digest and target payload from the
 resource directory's two-word key.
 
 ## pacing
+
+At 2eb275736a, gm_link_slot is the only production caller of
+gm_link_begin. It handles u64 MAX before calling the shared helper.
+Use gm_link_slot_profile at the Rust boundary. It supplies both the
+unchecked rollover and the writes visible before a checked overflow.
+No other group calls gm_link_begin directly. Keep its present checked
+increment and use the profile for new consumers. The display cell,
+deferred release and executor handoff remain in the combined overlay.
 
 The [shared presentation history](EXPORTS.md#presentation-history)
 now covers both requests. The lead installs the reader and callback

@@ -26,8 +26,18 @@ pub fn gp_position(run: Slice[u32],index: u32,bx,by: i32,edit dst: Slice[u32]) -
 	dst[1]=f32_to_bits(gp_pixel_floor(y-f64_to_f32(i32_to_f64(by))))
 	return true
 
+// min/max on mixed zeros selects the second operand on x86-64 and
+// the signed extremum on AArch64. A decoration publishes the raw edge.
 @export_abi
-pub fn gp_decorations(run: Slice[u32],edit dst: Slice[u32]) -> u32:
+pub fn gp_target_bound(a,b: f32,low,arm: bool) -> u32:
+	if arm and a==gp_zero and b==gp_zero:
+		if low: return f32_to_bits(a)|f32_to_bits(b)
+		return f32_to_bits(a)&f32_to_bits(b)
+	if low: return f32_to_bits(gp_lo(a:,b:))
+	return f32_to_bits(gp_hi(a:,b:))
+
+@export_abi
+pub fn gp_decorations(run: Slice[u32],arm: bool,edit dst: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if run.len<10 or dst.len<8: return 0
 	let scale: f32=0.6
@@ -44,8 +54,8 @@ pub fn gp_decorations(run: Slice[u32],edit dst: Slice[u32]) -> u32:
 		let x=start+f32_from_bits(run[at])
 		var advance=f32_from_bits(run[at+2])
 		if not (advance>gp_zero): advance=size*scale
-		lo=gp_lo(a: lo,b: x)
-		hi=gp_hi(a: hi,b: x+advance)
+		lo=f32_from_bits(gp_target_bound(a: lo,b: x,low: true,arm:))
+		hi=f32_from_bits(gp_target_bound(a: hi,b: x+advance,low: false,arm:))
 	if not gp_finite(lo) or not gp_finite(hi) or hi<=lo: return 0
 	let thick=gp_pixel_round(gp_lo(a: gp_hi(a: size/gp_float(14),b: gp_one),b: gp_float(4)))
 	var n: u32=0

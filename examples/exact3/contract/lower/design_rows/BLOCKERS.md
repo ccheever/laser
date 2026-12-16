@@ -231,3 +231,41 @@ boundary above remains open.
   The repeat passed the CLI suite and every remaining parent check,
   including all three width cases, both session cases and 25 probes.
   See [joined.json](joined.json) and the [suite totals](oracle/joined-suites.tsv).
+
+## Quiet row checks and declared identities at 9103dc16d5
+
+### Friction
+
+* The new catalog test originally read `old>>32==1`. K reported
+  `[LSR0010] mixing operator precedence classes requires explicit
+  parentheses`. I wrote `(old>>32)==1`. For the catalog buffers
+  `edit names,slots,book: Slice[u64]` produced LSR1003 on book and
+  LSR0105 on slots. Each loan now has an explicit edit modifier.
+* The first sweep of answers.lsrk gave `8 seeded, 6 refused, 0
+  timed out, 2 SURVIVED`. A maximum weight of 65,535 caught the
+  strict boundary mutation. The second sweep gave `8 seeded, 7
+  refused, 0 timed out, 1 SURVIVED`. A malformed header must leave
+  a prior book untouched. I added a nonzero sentinel and tested an
+  odd number of ends with the truncated count. The last run and
+  the checks.lsrk sweep each refused all eight changes.
+* The stock probe showed that a numeric font-family arm is dynamic
+  and allows the row check to continue. I stopped the initial harvest
+  after the parity and fault tests, kept that case, and added a CSS
+  escape which fails family_names. The clean archive checks that the
+  first three rows produce a diagnostic and the last is deferred.
+* The first joined run reported LSR0102 on plan_builder_empty,
+  plan_builder_new, plan_bindings_of and the kernel scale and style
+  calls from collections. The collections link helper supplied these
+  imports. LSR0202 and LSR0203 then identified two name collisions
+  with the params group's private ks_scale_column and ks_scale_evaluate.
+  Only the scratch params definitions and their callers were renamed.
+* The first joined Rust compile stopped with four E0425 errors,
+  missing cl_assets_plan_profile, cl_assets_plan_family,
+  cl_assets_plan_stack and cl_assets_plan_sound. I stopped the
+  dependent build and staged the assets group's separate builder.txt
+  through its own Plan root selector. The parent test runner, required
+  call traces and stock test sources remain unchanged.
+  The 642-file join then passed all 32 suites and probes. The
+  parent lower trace contains cl_rows_ask. The retained-query probe
+  also exercised the catalog build and lookup, including skipped
+  calls and replaced answers for all three entries.

@@ -48,7 +48,8 @@ fn forest_request(
     op: u32,
 ) -> Result<Option<&exact_core_regions::template::Forest>, exact_core_eval::Trap> {
     let typed = program.downcast_ref();
-    match k::cp_links_forest(op, typed.is_some()).unwrap() {
+    // Match the whole result. Only provider zero is installed for each op.
+    match k::cp_links_target(op, typed.is_some()).unwrap() {
         0 => Ok(Some(typed.unwrap())),
         1 => Ok(None),
         2 => Err(exact_core_eval::Trap::Malformed { pc: 0 }),
@@ -96,8 +97,37 @@ pub(crate) fn held(a: &V, b: &V) -> bool {
                 let (a, b) = loans[depth - 1];
                 loans.push((child(a, index), child(b, index)));
             }
-            3 => cursor.resize(cursor.len() * 2, 0),
+            3 => {
+                // The ABI length is u32 even on a 64-bit host.
+                let next = cursor.len().saturating_mul(2).min(u32::MAX as usize);
+                assert!(next > cursor.len(), "comparison cursor exhausted");
+                cursor.resize(next, 0);
+            }
             _ => unreachable!(),
+        }
+    }
+}
+
+// The active product lends table zero. Conversion starts with one
+// possibly empty chunk. K decides whether to ask for another one.
+pub(crate) fn edge_missing(
+    selection: u32, product: Option<&Product>, id: u16, width: bool, style: bool,
+) -> bool {
+    let mut ids = product.map_or(&[][..], |p| p.bound_edges);
+    let mut chunk = [0_u8; 256];
+    loop {
+        let (part, rest) = ids.split_at(ids.len().min(chunk.len() / 2));
+        for (dst, edge) in chunk.chunks_exact_mut(2).zip(part) {
+            dst.copy_from_slice(&edge.to_le_bytes());
+        }
+        match k::cp_links_edge(
+            selection, id.into(), 0, product.is_some(), width, style,
+            !rest.is_empty(), &chunk[..2 * part.len()],
+        ).unwrap() {
+            0 => return false,
+            1 => return true,
+            3 => ids = rest,
+            _ => panic!("invalid edge loan"),
         }
     }
 }

@@ -17,6 +17,11 @@ fn generated_floats(){
         seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let x=special.get(i).copied().unwrap_or(f32::from_bits(seed));
         let z=special.get(i).copied().unwrap_or(f32::from_bits(seed.rotate_left(11)));
+        let (s,c)=sin_cos(x);
+        let turn=k::gm_sin_cos(x).unwrap();
+        compare(s,turn.sine,x,z);
+        compare(c,turn.cosine,x,z);
+        compare(powf(x,z),k::gm_powf(x,z).unwrap(),x,z);
         compare(height(x,z),k::ct_height(x,z).unwrap(),x,z);
         let mood=[Mood::GoldenHour,Mood::Day,Mood::Twilight,Mood::Night][i%4];
         let mut got=[0.;6];

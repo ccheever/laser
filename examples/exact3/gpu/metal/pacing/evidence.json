@@ -20,6 +20,22 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2024 --cfg test -C debug-assertions=yes --cfg limits -C overflow-checks=no $TMPDIR/reference.rs -o $TMPDIR/limit-stock-no",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/limit-stock-no no",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --cfg test -C debug-assertions=yes --cfg limits -C overflow-checks=yes $TMPDIR/reference.rs -o $TMPDIR/limit-stock-yes",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/limit-stock-yes yes",
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2024 -O --cfg test -C debug-assertions=yes --cfg generated $TMPDIR/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/generated",
       "exit": 0
     },
@@ -33,6 +49,22 @@
     },
     {
       "command": "$TMPDIR/audit/live",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --cfg test -C debug-assertions=yes --cfg limits -C overflow-checks=no $TMPDIR/audit/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/audit/limit-live-no",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/audit/limit-live-no no",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --cfg test -C debug-assertions=yes --cfg limits -C overflow-checks=yes $TMPDIR/audit/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/audit/limit-live-yes",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/audit/limit-live-yes yes",
       "exit": 0
     },
     {
@@ -62,7 +94,7 @@
     {
       "command": "$TMPDIR/audit/live",
       "exit": 101,
-      "perturb": "gm_link_slot",
+      "perturb": "gm_link_slot_profile",
       "restore": ""
     },
     {
@@ -190,8 +222,8 @@
     {
       "command": "$TMPDIR/audit/control",
       "exit": 0,
-      "perturb": "gm_link_slot",
-      "restore": "gm_link_slot"
+      "perturb": "gm_link_slot_profile",
+      "restore": "gm_link_slot_profile"
     },
     {
       "command": "$TMPDIR/audit/control",
@@ -296,11 +328,211 @@
       "exit": 0
     },
     {
+      "command": "$LASER test $TMPDIR/sweep-cell/cases.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-cell/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-cell/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-cell/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-device/cases.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-device/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-device/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-device/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-slot/cases.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-slot/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-owner/cases.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-owner/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-owner/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-owner/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/sweep-owner/cases.lsrk --json",
+      "exit": 1
+    },
+    {
       "command": "$LASER build $TMPDIR/cases.lsrk --target=wasm32 --release --lean -o $TMPDIR/cases.wasm",
       "exit": 0
     },
     {
-      "command": "node oracle/replay.mjs $TMPDIR/cases.wasm 62",
+      "command": "node oracle/replay.mjs $TMPDIR/cases.wasm 71",
       "exit": 0
     },
     {
@@ -316,19 +548,15 @@
       "exit": 0
     },
     {
-      "command": "$LASER build $TMPDIR/graph/metal_joined.lsrk --release --lean --emit-abi $TMPDIR/graph/abi --static-lib $TMPDIR/graph/libgm_joined.a",
+      "command": "$LASER build $TMPDIR/graph/metal_joined.lsrk --release --lean --emit-abi $TMPDIR/graph/abi --static-lib $TMPDIR/libgm_joined.a",
       "exit": 0
     },
     {
-      "command": "nm -g $TMPDIR/graph/libgm_joined.a",
+      "command": "nm -g $TMPDIR/libgm_joined.a",
       "exit": 0
     },
     {
-      "command": "$LASER build $TMPDIR/graph/metal_joined.lsrk --target=wasm32 --release --lean -o $TMPDIR/graph/metal_joined.wasm",
-      "exit": 0
-    },
-    {
-      "command": "node oracle/wasm_exports.mjs $TMPDIR/graph/metal_joined.wasm",
+      "command": "$LASER build $TMPDIR/graph/metal_joined.lsrk --target=wasm32 --release --lean -o $TMPDIR/metal_joined.wasm",
       "exit": 0
     },
     {
@@ -345,32 +573,96 @@
     },
     {
       "command": "cargo test --offline --locked --manifest-path $TMPDIR/gpu/Cargo.toml -p exact-gpu-metal --test pacing -- --ignored",
-      "exit": 77
+      "exit": 0
+    },
+    {
+      "command": "nm -g $CARGO_TARGET_DIR/debug/build/exact-gpu-metal/2565d2649c1de9e7/out/pacing-2565d2649c1de9e7",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $TMPDIR/stock/gpu/Cargo.toml -p exact-gpu-metal --target-dir $TMPDIR/stock-target --test pacing -- --ignored",
+      "exit": 1
+    },
+    {
+      "command": "nm -g $TMPDIR/stock-target/debug/build/exact-gpu-metal/2565d2649c1de9e7/out/pacing-2565d2649c1de9e7",
+      "exit": 0
     }
   ],
   "rung1": {
-    "approved": 195,
-    "residual": 44
+    "approved": 222,
+    "residual": 20
   },
   "rung2": {
+    "sweeps": {
+      "samples": 200,
+      "survivors": 1,
+      "inputs": [
+        {
+          "suite": "cell",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "source_sha256": "1e140c88d6723643177fae8c0f88e296eed63b2667e156da559023bb7d6b109b",
+          "vectors_sha256": "7138204c377f77106540a0fbca7383d0def19f37dbed42e06af046accbbef372",
+          "tests_sha256": "66dfa853baa37d4557cd1b31f9bec5bef37d6dc86ee03aa1937ceaf54648584b",
+          "inputs_sha256": "110e486700087c32ccd0addc835e09bed63868ca31fdf0deca424b09381f1c5b",
+          "vectors": "24"
+        },
+        {
+          "suite": "jobs",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "source_sha256": "0becbd1116a531d035938160116ed0cbd7b3b0d90f3fb22d28d369610da576ad",
+          "vectors_sha256": "4db84cda13ae1298b730e7adf10c174b27c9f7a3fb0e300b4087ca4d63a859b8",
+          "tests_sha256": "3dcd8fe23e99e72be7f379b48d2536e657e64e70d7750f5ccbff5fb642c0dbe0",
+          "inputs_sha256": "8384fe6bcf397796411e247a2307f8db777e7c2a78b0171bb14efdb420274319",
+          "vectors": "66"
+        },
+        {
+          "suite": "device",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "source_sha256": "4b2a1b334123aaab7f565b7662cf11d67e6131335f748d4b1ec0152e23c94601",
+          "vectors_sha256": "dfe8cab714ef95ee8ccc4ce4fff40e30f3918f6a7a1a94decd34085c4a771a43",
+          "tests_sha256": "bb54c88402dc16be08e5e9d583d6757ef52bbaa15b47479aec0aaadac625255c",
+          "inputs_sha256": "e702357a8b0fc3bdfebce6c7da499f654c96201ecd104a6157b49cb20540d6a3",
+          "vectors": "34"
+        },
+        {
+          "suite": "slot",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "source_sha256": "6c4116bd48b7083e0ee2c970b6b042e5c8e7abfdab646c6754ccd63bf1f4f109",
+          "vectors_sha256": "6c39369ffa0dae4997d7dcad8e12e3046d43e15e3d27e27e58cc602b702b4a9d",
+          "tests_sha256": "b2cda2433632f1ff7f82f7f65153b79ba179554e1431b3b9aee22ac8e8bf482b",
+          "inputs_sha256": "84915f486af69fa65398279a291c9630d52fe913a0aba49a3c4bee93b5b211af",
+          "vectors": "435"
+        },
+        {
+          "suite": "owner",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+          "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+          "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+          "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164",
+          "vectors": "300"
+        }
+      ]
+    },
     "generated": {
+      "splits": 16,
       "plans": 1000000,
       "payloads": 1000000,
       "cases": 1000000,
       "quarantined": 509932
     },
     "wasm32": {
-      "passed": 62,
-      "approved": 520,
-      "residual": 44,
-      "bytes": 57114
+      "passed": 71,
+      "approved": 637,
+      "residual": 23,
+      "bytes": 79406
     },
     "bypass_rejected": [
       "gm_link_done",
       "gm_link_plan",
       "gm_link_post",
       "gm_link_retire",
-      "gm_link_slot",
+      "gm_link_slot_profile",
       "gm_link_step",
       "gm_link_take",
       "gm_pacing_access",
@@ -388,54 +680,434 @@
       "gm_pacing_wait"
     ],
     "vectors": {
-      "pacing": 543
+      "pacing": 629
     },
     "refused": {
-      "if kind>4: return 2 -> if kind>=4: return 2": 2,
-      "if reply!=setter -> if reply==setter": 6,
-      "row.rate_bits=rate -> row.rate_bits=0": 3,
-      "if has_latency: -> if not has_latency:": 2,
-      "job.kind>5 -> job.kind>=5": 1,
-      "request.ticket+1 -> request.ticket+2": 5,
-      "if updated or left_ns==0 -> if updated and left_ns==0": 4,
-      "op==1282 or op==1283 -> op==1282 or op==1284": 5,
-      "answer.generation!=request.generation -> answer.generation==request.generation": 5,
-      "request.start=2 -> request.start=1": 4,
-      "return 1000000000 -> return 1000000001": 2,
-      "if op==2: loan.serial=serial -> if op==1: loan.serial=serial": 3,
-      "if old.run==0: return 0 -> if old.run==0: return 1": 3,
-      "if retained: next.drawable=1 -> if retained: next.drawable=0": 2,
-      "reason.len<marker.len -> reason.len<=marker.len": 1,
-      "kind==2 and probe -> kind==2 or probe": 2,
-      "if fault: return 4 -> if fault: return 3": 1,
-      "if not drawable: -> if drawable:": 10,
-      "height==as_u64(h) -> height!=as_u64(h)": 7,
-      "bits>=0x3f800000 -> bits>0x3f800000": 1,
-      "range[2]=rate -> range[2]=0": 5,
-      "s[2]>=4 -> s[2]>4": 1,
-      "s[7]!=argument -> s[7]==argument": 5,
-      "s[4]!=argument -> s[4]==argument": 2,
-      "s[6]=now -> s[6]=0": 2,
-      "s[8]=s[8]+1 -> s[8]=s[8]+2": 3,
-      "if slot.fault!=0: return 0 -> if slot.fault==0: return 0": 2,
-      "if slot.detached==0: -> if slot.detached!=0:": 2,
-      "slot.stopping=1 -> slot.stopping=0": 2,
-      "if slot.fault!=0: return 3 -> if slot.fault!=0: return 0": 2,
-      "if slot.awaiting_resize==0 -> if slot.awaiting_resize!=0": 3,
-      "if report!=0: return 1 -> if report==0: return 1": 3,
-      "if left_ns>5000000 -> if left_ns>5000001": 2,
-      "if report==1: return GmPacing -> if report==2: return GmPacing": 3,
-      "if metal: return 0 -> if ca: return 0": 2,
-      "if pending: count=2 -> if pending: count=1": 1,
-      "return 600 -> return 599": 2
+      "if op==2: loan.serial=serial -> if op==1: loan.serial=serial": {
+        "module": "gm_pacing_store",
+        "stage": "cases.lsrk",
+        "failed": 3,
+        "mutant_sha256": "b80de5222749bc58d378a0141fb38f3838e66c1db3e29b1a233ef252bba42262",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "1e140c88d6723643177fae8c0f88e296eed63b2667e156da559023bb7d6b109b",
+        "vectors_sha256": "7138204c377f77106540a0fbca7383d0def19f37dbed42e06af046accbbef372",
+        "tests_sha256": "66dfa853baa37d4557cd1b31f9bec5bef37d6dc86ee03aa1937ceaf54648584b",
+        "inputs_sha256": "110e486700087c32ccd0addc835e09bed63868ca31fdf0deca424b09381f1c5b"
+      },
+      "if old.run==0: return 0 -> if old.run==0: return 1": {
+        "module": "gm_pacing_store",
+        "stage": "cases.lsrk",
+        "failed": 3,
+        "mutant_sha256": "3ec407566f8ff5d914402e52f49501919d7e1f2584961fd5448890913b54664b",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "1e140c88d6723643177fae8c0f88e296eed63b2667e156da559023bb7d6b109b",
+        "vectors_sha256": "7138204c377f77106540a0fbca7383d0def19f37dbed42e06af046accbbef372",
+        "tests_sha256": "66dfa853baa37d4557cd1b31f9bec5bef37d6dc86ee03aa1937ceaf54648584b",
+        "inputs_sha256": "110e486700087c32ccd0addc835e09bed63868ca31fdf0deca424b09381f1c5b"
+      },
+      "if retained: next.drawable=1 -> if retained: next.drawable=0": {
+        "module": "gm_pacing_store",
+        "stage": "cases.lsrk",
+        "failed": 2,
+        "mutant_sha256": "52d2489a600a6b68ba45476ca30fcd5d02832f18c54e824b90a4baf9893831a9",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "1e140c88d6723643177fae8c0f88e296eed63b2667e156da559023bb7d6b109b",
+        "vectors_sha256": "7138204c377f77106540a0fbca7383d0def19f37dbed42e06af046accbbef372",
+        "tests_sha256": "66dfa853baa37d4557cd1b31f9bec5bef37d6dc86ee03aa1937ceaf54648584b",
+        "inputs_sha256": "110e486700087c32ccd0addc835e09bed63868ca31fdf0deca424b09381f1c5b"
+      },
+      "if kind>4: return 2 -> if kind>=4: return 2": {
+        "module": "gm_pacing_jobs",
+        "stage": "cases.lsrk",
+        "failed": 3,
+        "mutant_sha256": "d80e1187c2742561322daa17d5b17dd4a1fe1176a036ccb3588cc357d6fe3a19",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "0becbd1116a531d035938160116ed0cbd7b3b0d90f3fb22d28d369610da576ad",
+        "vectors_sha256": "4db84cda13ae1298b730e7adf10c174b27c9f7a3fb0e300b4087ca4d63a859b8",
+        "tests_sha256": "3dcd8fe23e99e72be7f379b48d2536e657e64e70d7750f5ccbff5fb642c0dbe0",
+        "inputs_sha256": "8384fe6bcf397796411e247a2307f8db777e7c2a78b0171bb14efdb420274319"
+      },
+      "if reply!=setter -> if reply==setter": {
+        "module": "gm_pacing_jobs",
+        "stage": "cases.lsrk",
+        "failed": 7,
+        "mutant_sha256": "830bc1f42c24951823dd7742f2e79db86349df78967c3d11dfd4065b61acbcc0",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "0becbd1116a531d035938160116ed0cbd7b3b0d90f3fb22d28d369610da576ad",
+        "vectors_sha256": "4db84cda13ae1298b730e7adf10c174b27c9f7a3fb0e300b4087ca4d63a859b8",
+        "tests_sha256": "3dcd8fe23e99e72be7f379b48d2536e657e64e70d7750f5ccbff5fb642c0dbe0",
+        "inputs_sha256": "8384fe6bcf397796411e247a2307f8db777e7c2a78b0171bb14efdb420274319"
+      },
+      "row.rate_bits=rate -> row.rate_bits=0": {
+        "module": "gm_pacing_jobs",
+        "stage": "cases.lsrk",
+        "failed": 2,
+        "mutant_sha256": "5d53dd4edbe12f2000264a5393c4f98ab1f136d350932c4d1246b09bf46840c0",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "0becbd1116a531d035938160116ed0cbd7b3b0d90f3fb22d28d369610da576ad",
+        "vectors_sha256": "4db84cda13ae1298b730e7adf10c174b27c9f7a3fb0e300b4087ca4d63a859b8",
+        "tests_sha256": "3dcd8fe23e99e72be7f379b48d2536e657e64e70d7750f5ccbff5fb642c0dbe0",
+        "inputs_sha256": "8384fe6bcf397796411e247a2307f8db777e7c2a78b0171bb14efdb420274319"
+      },
+      "if has_latency: -> if not has_latency:": {
+        "module": "gm_pacing_jobs",
+        "stage": "cases.lsrk",
+        "failed": 2,
+        "mutant_sha256": "41e8c2b722ea13a5bd10ea81df918c87288904668119b6b4f5a6fff6fccf483b",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "0becbd1116a531d035938160116ed0cbd7b3b0d90f3fb22d28d369610da576ad",
+        "vectors_sha256": "4db84cda13ae1298b730e7adf10c174b27c9f7a3fb0e300b4087ca4d63a859b8",
+        "tests_sha256": "3dcd8fe23e99e72be7f379b48d2536e657e64e70d7750f5ccbff5fb642c0dbe0",
+        "inputs_sha256": "8384fe6bcf397796411e247a2307f8db777e7c2a78b0171bb14efdb420274319"
+      },
+      "job.kind>5 -> job.kind>=5": {
+        "module": "gm_pacing_jobs",
+        "stage": "cases.lsrk",
+        "failed": 1,
+        "mutant_sha256": "20cb8a2155e8ba318db586789df63037a6161653c779e80f32bd918cd9c4597a",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "0becbd1116a531d035938160116ed0cbd7b3b0d90f3fb22d28d369610da576ad",
+        "vectors_sha256": "4db84cda13ae1298b730e7adf10c174b27c9f7a3fb0e300b4087ca4d63a859b8",
+        "tests_sha256": "3dcd8fe23e99e72be7f379b48d2536e657e64e70d7750f5ccbff5fb642c0dbe0",
+        "inputs_sha256": "8384fe6bcf397796411e247a2307f8db777e7c2a78b0171bb14efdb420274319"
+      },
+      "request.ticket+1 -> request.ticket+2": {
+        "module": "gm_pacing_jobs",
+        "stage": "cases.lsrk",
+        "failed": 7,
+        "mutant_sha256": "c54941d1f2c429cbf2799e35ecb0f0e2d310cfd463127060469f0b50644ddcba",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "0becbd1116a531d035938160116ed0cbd7b3b0d90f3fb22d28d369610da576ad",
+        "vectors_sha256": "4db84cda13ae1298b730e7adf10c174b27c9f7a3fb0e300b4087ca4d63a859b8",
+        "tests_sha256": "3dcd8fe23e99e72be7f379b48d2536e657e64e70d7750f5ccbff5fb642c0dbe0",
+        "inputs_sha256": "8384fe6bcf397796411e247a2307f8db777e7c2a78b0171bb14efdb420274319"
+      },
+      "if updated or left_ns==0 -> if updated and left_ns==0": {
+        "module": "gm_pacing_jobs",
+        "stage": "cases.lsrk",
+        "failed": 6,
+        "mutant_sha256": "cdbe72865210bd610b729aa08611ec2d3cd797b24b005ea3844a04e90ab1fa0c",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "0becbd1116a531d035938160116ed0cbd7b3b0d90f3fb22d28d369610da576ad",
+        "vectors_sha256": "4db84cda13ae1298b730e7adf10c174b27c9f7a3fb0e300b4087ca4d63a859b8",
+        "tests_sha256": "3dcd8fe23e99e72be7f379b48d2536e657e64e70d7750f5ccbff5fb642c0dbe0",
+        "inputs_sha256": "8384fe6bcf397796411e247a2307f8db777e7c2a78b0171bb14efdb420274319"
+      },
+      "op==1282 or op==1283 -> op==1282 or op==1284": {
+        "module": "gm_pacing_jobs",
+        "stage": "cases.lsrk",
+        "failed": 7,
+        "mutant_sha256": "afe407ad379211e506fe28a92531f98c12556be12995287d8eb0296e2f8d690d",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "0becbd1116a531d035938160116ed0cbd7b3b0d90f3fb22d28d369610da576ad",
+        "vectors_sha256": "4db84cda13ae1298b730e7adf10c174b27c9f7a3fb0e300b4087ca4d63a859b8",
+        "tests_sha256": "3dcd8fe23e99e72be7f379b48d2536e657e64e70d7750f5ccbff5fb642c0dbe0",
+        "inputs_sha256": "8384fe6bcf397796411e247a2307f8db777e7c2a78b0171bb14efdb420274319"
+      },
+      "answer.generation!=request.generation -> answer.generation==request.generation": {
+        "module": "gm_pacing_jobs",
+        "stage": "cases.lsrk",
+        "failed": 7,
+        "mutant_sha256": "0e7f3ae9a603d5ab21311b231a4c46e7a1a018bd83763b56440ca8a4bc8117bf",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "0becbd1116a531d035938160116ed0cbd7b3b0d90f3fb22d28d369610da576ad",
+        "vectors_sha256": "4db84cda13ae1298b730e7adf10c174b27c9f7a3fb0e300b4087ca4d63a859b8",
+        "tests_sha256": "3dcd8fe23e99e72be7f379b48d2536e657e64e70d7750f5ccbff5fb642c0dbe0",
+        "inputs_sha256": "8384fe6bcf397796411e247a2307f8db777e7c2a78b0171bb14efdb420274319"
+      },
+      "request.start=2 -> request.start=1": {
+        "module": "gm_pacing_jobs",
+        "stage": "cases.lsrk",
+        "failed": 6,
+        "mutant_sha256": "5c2096c68d0b890496a04f24365d83cefefccec2c9a02b8b4f8e574ed64b566f",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "0becbd1116a531d035938160116ed0cbd7b3b0d90f3fb22d28d369610da576ad",
+        "vectors_sha256": "4db84cda13ae1298b730e7adf10c174b27c9f7a3fb0e300b4087ca4d63a859b8",
+        "tests_sha256": "3dcd8fe23e99e72be7f379b48d2536e657e64e70d7750f5ccbff5fb642c0dbe0",
+        "inputs_sha256": "8384fe6bcf397796411e247a2307f8db777e7c2a78b0171bb14efdb420274319"
+      },
+      "return 1000000000 -> return 1000000001": {
+        "module": "gm_pacing_jobs",
+        "stage": "cases.lsrk",
+        "failed": 3,
+        "mutant_sha256": "8a24bd537f55cf46c8f910a4bb9950094a23a200cabb922afe8d7d854d6cdd63",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "0becbd1116a531d035938160116ed0cbd7b3b0d90f3fb22d28d369610da576ad",
+        "vectors_sha256": "4db84cda13ae1298b730e7adf10c174b27c9f7a3fb0e300b4087ca4d63a859b8",
+        "tests_sha256": "3dcd8fe23e99e72be7f379b48d2536e657e64e70d7750f5ccbff5fb642c0dbe0",
+        "inputs_sha256": "8384fe6bcf397796411e247a2307f8db777e7c2a78b0171bb14efdb420274319"
+      },
+      "reason.len<marker.len -> reason.len<=marker.len": {
+        "module": "gm_pacing_device",
+        "stage": "cases.lsrk",
+        "failed": 1,
+        "mutant_sha256": "358852dc3935b0f65286649db5568bb2c2b3839e15f7961d3c4bb53f44c91f89",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "4b2a1b334123aaab7f565b7662cf11d67e6131335f748d4b1ec0152e23c94601",
+        "vectors_sha256": "dfe8cab714ef95ee8ccc4ce4fff40e30f3918f6a7a1a94decd34085c4a771a43",
+        "tests_sha256": "bb54c88402dc16be08e5e9d583d6757ef52bbaa15b47479aec0aaadac625255c",
+        "inputs_sha256": "e702357a8b0fc3bdfebce6c7da499f654c96201ecd104a6157b49cb20540d6a3"
+      },
+      "kind==2 and probe -> kind==2 or probe": {
+        "module": "gm_pacing_device",
+        "stage": "cases.lsrk",
+        "failed": 3,
+        "mutant_sha256": "09735d53f9d963d133998fce8c2b811c60d55e25863ce77c9adc7fee523df538",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "4b2a1b334123aaab7f565b7662cf11d67e6131335f748d4b1ec0152e23c94601",
+        "vectors_sha256": "dfe8cab714ef95ee8ccc4ce4fff40e30f3918f6a7a1a94decd34085c4a771a43",
+        "tests_sha256": "bb54c88402dc16be08e5e9d583d6757ef52bbaa15b47479aec0aaadac625255c",
+        "inputs_sha256": "e702357a8b0fc3bdfebce6c7da499f654c96201ecd104a6157b49cb20540d6a3"
+      },
+      "if fault: return 4 -> if fault: return 3": {
+        "module": "gm_pacing_device",
+        "stage": "cases.lsrk",
+        "failed": 2,
+        "mutant_sha256": "30ad53918a2bb02682f298eda1467ce2aec6014e02987ac27fbe8720da5f1144",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "4b2a1b334123aaab7f565b7662cf11d67e6131335f748d4b1ec0152e23c94601",
+        "vectors_sha256": "dfe8cab714ef95ee8ccc4ce4fff40e30f3918f6a7a1a94decd34085c4a771a43",
+        "tests_sha256": "bb54c88402dc16be08e5e9d583d6757ef52bbaa15b47479aec0aaadac625255c",
+        "inputs_sha256": "e702357a8b0fc3bdfebce6c7da499f654c96201ecd104a6157b49cb20540d6a3"
+      },
+      "s[3]!=0 and flag -> s[3]!=0": {
+        "module": "gm_pacing",
+        "stage": "fast.lsrk",
+        "failed": 2,
+        "mutant_sha256": "f35a8eb4367addf43127751780337adbb1b67381e51e5d7f6a6ea75378e05ff7",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "6c4116bd48b7083e0ee2c970b6b042e5c8e7abfdab646c6754ccd63bf1f4f109",
+        "vectors_sha256": "6c39369ffa0dae4997d7dcad8e12e3046d43e15e3d27e27e58cc602b702b4a9d",
+        "tests_sha256": "b2cda2433632f1ff7f82f7f65153b79ba179554e1431b3b9aee22ac8e8bf482b",
+        "inputs_sha256": "84915f486af69fa65398279a291c9630d52fe913a0aba49a3c4bee93b5b211af"
+      },
+      "if not drawable: -> if drawable:": {
+        "module": "gm_pacing",
+        "stage": "fast.lsrk",
+        "failed": 2,
+        "mutant_sha256": "d16de062398d1b26b1b7752bd4c09c47cb357d39fd271a4752eafffbc727c209",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "6c4116bd48b7083e0ee2c970b6b042e5c8e7abfdab646c6754ccd63bf1f4f109",
+        "vectors_sha256": "6c39369ffa0dae4997d7dcad8e12e3046d43e15e3d27e27e58cc602b702b4a9d",
+        "tests_sha256": "b2cda2433632f1ff7f82f7f65153b79ba179554e1431b3b9aee22ac8e8bf482b",
+        "inputs_sha256": "84915f486af69fa65398279a291c9630d52fe913a0aba49a3c4bee93b5b211af"
+      },
+      "height==as_u64(h) -> height!=as_u64(h)": {
+        "module": "gm_pacing",
+        "stage": "fast.lsrk",
+        "failed": 2,
+        "mutant_sha256": "3a38848078d49804d7b1b988fd3245a6179c90b40bfefefe376ece66f6655a31",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "6c4116bd48b7083e0ee2c970b6b042e5c8e7abfdab646c6754ccd63bf1f4f109",
+        "vectors_sha256": "6c39369ffa0dae4997d7dcad8e12e3046d43e15e3d27e27e58cc602b702b4a9d",
+        "tests_sha256": "b2cda2433632f1ff7f82f7f65153b79ba179554e1431b3b9aee22ac8e8bf482b",
+        "inputs_sha256": "84915f486af69fa65398279a291c9630d52fe913a0aba49a3c4bee93b5b211af"
+      },
+      "bits>=0x3f800000 -> bits>0x3f800000": {
+        "module": "gm_pacing",
+        "stage": "fast.lsrk",
+        "failed": 1,
+        "mutant_sha256": "a7be43444406667c1153693953d2ae548d316cd8165bc55b7fd2dd0a1cb9d094",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "6c4116bd48b7083e0ee2c970b6b042e5c8e7abfdab646c6754ccd63bf1f4f109",
+        "vectors_sha256": "6c39369ffa0dae4997d7dcad8e12e3046d43e15e3d27e27e58cc602b702b4a9d",
+        "tests_sha256": "b2cda2433632f1ff7f82f7f65153b79ba179554e1431b3b9aee22ac8e8bf482b",
+        "inputs_sha256": "84915f486af69fa65398279a291c9630d52fe913a0aba49a3c4bee93b5b211af"
+      },
+      "range[2]=rate -> range[2]=0": {
+        "module": "gm_pacing",
+        "stage": "fast.lsrk",
+        "failed": 1,
+        "mutant_sha256": "da21ff1c74032494b773204c23e005271c497440e1acc936b161acfe1b2b82f3",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "6c4116bd48b7083e0ee2c970b6b042e5c8e7abfdab646c6754ccd63bf1f4f109",
+        "vectors_sha256": "6c39369ffa0dae4997d7dcad8e12e3046d43e15e3d27e27e58cc602b702b4a9d",
+        "tests_sha256": "b2cda2433632f1ff7f82f7f65153b79ba179554e1431b3b9aee22ac8e8bf482b",
+        "inputs_sha256": "84915f486af69fa65398279a291c9630d52fe913a0aba49a3c4bee93b5b211af"
+      },
+      "s[2]>=4 -> s[2]>4": {
+        "module": "gm_pacing",
+        "stage": "fast.lsrk",
+        "failed": 1,
+        "mutant_sha256": "3db515cc0c3eefeba3972bec951571c5a9894c59529fdc9613a1f7309a532f7b",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "6c4116bd48b7083e0ee2c970b6b042e5c8e7abfdab646c6754ccd63bf1f4f109",
+        "vectors_sha256": "6c39369ffa0dae4997d7dcad8e12e3046d43e15e3d27e27e58cc602b702b4a9d",
+        "tests_sha256": "b2cda2433632f1ff7f82f7f65153b79ba179554e1431b3b9aee22ac8e8bf482b",
+        "inputs_sha256": "84915f486af69fa65398279a291c9630d52fe913a0aba49a3c4bee93b5b211af"
+      },
+      "s[7]!=argument -> s[7]==argument": {
+        "module": "gm_pacing",
+        "stage": "fast.lsrk",
+        "failed": 5,
+        "mutant_sha256": "a3b55262791692601ec9c17c452fe80c916455d28a1a6f5f64b15b71811d9366",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "6c4116bd48b7083e0ee2c970b6b042e5c8e7abfdab646c6754ccd63bf1f4f109",
+        "vectors_sha256": "6c39369ffa0dae4997d7dcad8e12e3046d43e15e3d27e27e58cc602b702b4a9d",
+        "tests_sha256": "b2cda2433632f1ff7f82f7f65153b79ba179554e1431b3b9aee22ac8e8bf482b",
+        "inputs_sha256": "84915f486af69fa65398279a291c9630d52fe913a0aba49a3c4bee93b5b211af"
+      },
+      "s[4]!=argument -> s[4]==argument": {
+        "module": "gm_pacing",
+        "stage": "cases.lsrk",
+        "failed": 2,
+        "mutant_sha256": "d3c64908e0e7c4de83c8db25b5f6deb56b797679d9487d0bdd8821c389a6cd22",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "6c4116bd48b7083e0ee2c970b6b042e5c8e7abfdab646c6754ccd63bf1f4f109",
+        "vectors_sha256": "6c39369ffa0dae4997d7dcad8e12e3046d43e15e3d27e27e58cc602b702b4a9d",
+        "tests_sha256": "b2cda2433632f1ff7f82f7f65153b79ba179554e1431b3b9aee22ac8e8bf482b",
+        "inputs_sha256": "84915f486af69fa65398279a291c9630d52fe913a0aba49a3c4bee93b5b211af"
+      },
+      "s[6]=now -> s[6]=0": {
+        "module": "gm_pacing",
+        "stage": "fast.lsrk",
+        "failed": 3,
+        "mutant_sha256": "2c5d6e552e8592eb5ab33db74f2eb1bcd8ef7bd6125ebac94fc038be09bc0bfc",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "6c4116bd48b7083e0ee2c970b6b042e5c8e7abfdab646c6754ccd63bf1f4f109",
+        "vectors_sha256": "6c39369ffa0dae4997d7dcad8e12e3046d43e15e3d27e27e58cc602b702b4a9d",
+        "tests_sha256": "b2cda2433632f1ff7f82f7f65153b79ba179554e1431b3b9aee22ac8e8bf482b",
+        "inputs_sha256": "84915f486af69fa65398279a291c9630d52fe913a0aba49a3c4bee93b5b211af"
+      },
+      "s[8]=gm_pacing_next(value: s[8]) -> s[8]=gm_pacing_next(value: s[4])": {
+        "module": "gm_pacing",
+        "stage": "fast.lsrk",
+        "failed": 1,
+        "mutant_sha256": "1e341da9c25dfdc3724c18d4a61af231ae1ffc24855f5f62586f823663d88d22",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "6c4116bd48b7083e0ee2c970b6b042e5c8e7abfdab646c6754ccd63bf1f4f109",
+        "vectors_sha256": "6c39369ffa0dae4997d7dcad8e12e3046d43e15e3d27e27e58cc602b702b4a9d",
+        "tests_sha256": "b2cda2433632f1ff7f82f7f65153b79ba179554e1431b3b9aee22ac8e8bf482b",
+        "inputs_sha256": "84915f486af69fa65398279a291c9630d52fe913a0aba49a3c4bee93b5b211af"
+      },
+      "if slot.fault!=0: return 0 -> if slot.fault==0: return 0": {
+        "module": "gm_pacing_owner",
+        "stage": "fast.lsrk",
+        "failed": 1,
+        "mutant_sha256": "949cdf764c5cd85448060214ebf2e1e17a109e765989403f166e52969a4f8f6b",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+        "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+        "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+        "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+      },
+      "if slot.detached==0: -> if slot.detached!=0:": {
+        "module": "gm_pacing_owner",
+        "stage": "fast.lsrk",
+        "failed": 2,
+        "mutant_sha256": "6c8124de10b9a62fea626d981bb63fe860c3a31081896a763349c735a52112b2",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+        "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+        "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+        "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+      },
+      "slot.stopping=1 -> slot.stopping=0": {
+        "module": "gm_pacing_owner",
+        "stage": "fast.lsrk",
+        "failed": 1,
+        "mutant_sha256": "e54266dea78f7616b3a78908a34425200ab96e322c137ee5fc91d0c9ea8ce323",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+        "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+        "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+        "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+      },
+      "if slot.fault!=0: return 3 -> if slot.fault!=0: return 0": {
+        "module": "gm_pacing_owner",
+        "stage": "fast.lsrk",
+        "failed": 1,
+        "mutant_sha256": "254e3684ec8dc14bd5b108bd0fa62d1bd305250b5ba6f44c36da0e7589b3d576",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+        "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+        "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+        "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+      },
+      "if slot.awaiting_resize==0 -> if slot.awaiting_resize!=0": {
+        "module": "gm_pacing_owner",
+        "stage": "cases.lsrk",
+        "failed": 3,
+        "mutant_sha256": "daacd97d7c20d842ac4e8219e6e7a4c19b7784d0d0ec1df5e047919c3e9859f3",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+        "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+        "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+        "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+      },
+      "if report!=0: return 1 -> if report==0: return 1": {
+        "module": "gm_pacing_owner",
+        "stage": "fast.lsrk",
+        "failed": 1,
+        "mutant_sha256": "2b34954257202048e1479f94d7d74327ee821a8b6127717eddf18c88e493afc9",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+        "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+        "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+        "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+      },
+      "if left_ns>5000000 -> if left_ns>5000001": {
+        "module": "gm_pacing_owner",
+        "stage": "fast.lsrk",
+        "failed": 1,
+        "mutant_sha256": "ea486a7e413174489366db762a5ef2ecbd0283fd3e2570433f1717ffbcf4a8e3",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+        "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+        "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+        "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+      },
+      "if report==1: return GmPacing -> if report==2: return GmPacing": {
+        "module": "gm_pacing_owner",
+        "stage": "cases.lsrk",
+        "failed": 2,
+        "mutant_sha256": "76db841a841d4b0402645e0f526bb32f6b48b9d91618ad5ccdc4719c35dacdd2",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+        "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+        "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+        "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+      },
+      "if metal: return 0 -> if ca: return 0": {
+        "module": "gm_pacing_owner",
+        "stage": "fast.lsrk",
+        "failed": 1,
+        "mutant_sha256": "c5011babb31233c5d69cfba14ff6b0504b55ba0351b55b74fb66ebb09e4fce7e",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+        "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+        "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+        "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+      },
+      "if pending: count=2 -> if pending: count=1": {
+        "module": "gm_pacing_owner",
+        "stage": "cases.lsrk",
+        "failed": 1,
+        "mutant_sha256": "b7c4656c87f122d8bc413d7821964e1157263d004b64075642c4f40bb0692307",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+        "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+        "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+        "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+      },
+      "return 600 -> return 599": {
+        "module": "gm_pacing_owner",
+        "stage": "cases.lsrk",
+        "failed": 1,
+        "mutant_sha256": "1bce4b4ec9c44c9f4ca89548f2e24cbcdf56f1426c26841ca44d48fc883edf50",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "895ff32e92eaa5e5ad91bbf0630b69d009353194478f35024f40511fde9e286d",
+        "vectors_sha256": "7b6cdd260a8daa3b0ce406ff6ab0b01a53d9ea65db96621a5739a2733882cddb",
+        "tests_sha256": "dfae46c965c6c787b37ad84d54a5313c92adf4137cfeb2578dbbbd0f0e582d83",
+        "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
+      }
     },
-    "seeded": "verified",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 62,
+    "passed": 71,
     "failed": 0
   },
   "rung3": {
@@ -456,10 +1128,8 @@
       "modules": [
         "gm_accounting",
         "gm_callbacks",
-        "gm_copy",
         "gm_counts",
         "gm_directory",
-        "gm_history",
         "gm_keys",
         "gm_layers",
         "gm_objects",
@@ -476,17 +1146,13 @@
         "probe",
         "requests",
         "gm_archive",
-        "gm_revision",
         "gm_validation",
-        "gm_preflight",
         "native_limits",
         "native_encoding",
         "native_errors",
         "native_present",
         "native_host",
         "native_draw",
-        "native_sdk",
-        "native_stamp",
         "gm_pacing",
         "gm_pacing_owner",
         "gm_pacing_jobs",
@@ -507,19 +1173,18 @@
         "gm_queue",
         "gm_executor"
       ],
-      "exports": 389,
-      "approved": 1525,
-      "residual": 799,
+      "exports": 299,
+      "approved": 969,
+      "residual": 602,
       "schema": {
         "records": 50,
         "fields": 261,
         "sha256": "5070707f3ed5734825a2fd2d97bd985b833090ef31d2173e4e6a314fdebd7b47"
       },
       "wasm32": {
-        "approved": 1525,
-        "residual": 799,
-        "size": 160704,
-        "exports": 389,
+        "approved": 969,
+        "residual": 602,
+        "size": 122076,
         "execution": {
           "joined": true,
           "thread_products": 17
@@ -571,14 +1236,77 @@
       "ignored": 7
     },
     "window": {
-      "status": "unavailable",
+      "status": "passed",
       "output": [
         "host layer lifecycle: passed",
-        "NOT RUN here: the display is asleep; a window shows nothing there; fix: run in the console session with its display awake"
+        "window on a screen of Some(120) frames a second",
+        "live resize: 1/61 pictures skipped",
+        "pacing fallback at the Full cadence of a 120 Hz display: 600 frames over 5.055 s, period 8.33 ms: missed 0, doubled 2, late 287",
+        "pacing display link at the Full cadence of a 120 Hz display: 600 frames over 5.008 s, period 8.33 ms: missed 3, doubled 5, late 1",
+        "pacing seed swap of two valid updates at the Full cadence of a 120 Hz display: refused: [\"frame 10 presented drawable 1272; its update handed 1271\", \"frame 11 presented drawable 1271; its update handed 1272\"]",
+        "pacing seed dropped presented handler at the Full cadence of a 120 Hz display: refused: [\"frame 20: no presented handler ran\"]",
+        "pacing fallback at the Half cadence of a 120 Hz display: 600 frames over 9.989 s, period 16.67 ms: missed 0, doubled 6, late 0",
+        "pacing display link at the Half cadence of a 120 Hz display: 600 frames over 9.983 s, period 16.67 ms: missed 0, doubled 0, late 0",
+        "pacing seed swap of two valid updates at the Half cadence of a 120 Hz display: refused: [\"frame 10 presented drawable 2477; its update handed 2476\", \"frame 11 presented drawable 2476; its update handed 2477\"]",
+        "pacing seed dropped presented handler at the Half cadence of a 120 Hz display: refused: [\"frame 20: no presented handler ran\"]",
+        "power: paused true after 200 ms idle; updates in the next second 0; process CPU 0:03.62 -> 0:03.62",
+        "cycles resize away and back: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2768896",
+        "cycles rate change: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2768896",
+        "cycles occlusion: 200; threads 9 after the first, 9 at the end; device bytes 2768896, 3031040",
+        "cycles suspension and return: 200; threads 10 after the first, 8 at the end; device bytes 3031040, 2768896",
+        "cycles lost device: 200; threads 8 after the first, 9 at the end; device bytes 2768896, 2768896",
+        "cycles seeded rate setter that sets nothing: 4; threads 10 after the first, 9 at the end; device bytes 3031040, 2768896",
+        "cycles seeded resize that skips every present: 4; threads 9 after the first, 7 at the end; device bytes 2211840, 1982464",
+        "cycles seed rate setter: refused: seeded rate setter that sets nothing cycle 0: updates at 120.0 Hz after setting 30",
+        "cycles seed resize: refused: seeded resize that skips every present cycle 0: drawableSize changed outside the executor; fix: disable automatic drawable resizing and reattach the layer",
+        "teardown first update after the stop: 200 cycles; threads back to the first cycle's 7 after 5.770875ms",
+        "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 7 after 5.24296625s",
+        "teardown a device lost at once: 200 cycles; threads back to the first cycle's 6 after 5.458349792s",
+        "pacing: 0 failures"
       ],
+      "binary": {
+        "sha256": "72e721f0fca55065be94846f473f66647a38d17debe7ba150cf20e1d7675c2fa",
+        "gm_link_slot_profile": true
+      },
+      "stock": {
+        "status": "failed",
+        "output": [
+          "host layer lifecycle: passed",
+          "window on a screen of Some(120) frames a second",
+          "live resize: 1/61 pictures skipped",
+          "pacing fallback at the Full cadence of a 120 Hz display: 600 frames over 5.056 s, period 8.33 ms: missed 0, doubled 2, late 478",
+          "pacing display link at the Full cadence of a 120 Hz display: 600 frames over 5.008 s, period 8.33 ms: missed 2, doubled 4, late 0",
+          "pacing seed swap of two valid updates at the Full cadence of a 120 Hz display: refused: [\"frame 10 presented drawable 1273; its update handed 1272\", \"frame 11 presented drawable 1272; its update handed 1273\"]",
+          "pacing seed dropped presented handler at the Full cadence of a 120 Hz display: refused: [\"frame 20: no presented handler ran\"]",
+          "pacing fallback at the Half cadence of a 120 Hz display: 600 frames over 9.988 s, period 16.67 ms: missed 0, doubled 5, late 0",
+          "pacing display link at the Half cadence of a 120 Hz display: 600 frames over 9.996 s, period 16.67 ms: missed 0, doubled 0, late 0",
+          "pacing seed swap of two valid updates at the Half cadence of a 120 Hz display: refused: [\"frame 10 presented drawable 2478; its update handed 2477\", \"frame 11 presented drawable 2477; its update handed 2478\"]",
+          "pacing seed dropped presented handler at the Half cadence of a 120 Hz display: refused: [\"frame 20: no presented handler ran\"]",
+          "power: paused true after 200 ms idle; updates in the next second 0; process CPU 0:03.50 -> 0:03.50",
+          "cycles resize away and back: 200; threads 9 after the first, 8 at the end; device bytes 3031040, 3031040",
+          "cycles rate change: 200; threads 9 after the first, 7 at the end; device bytes 2768896, 2506752",
+          "cycles occlusion: 200; threads 8 after the first, 12 at the end; device bytes 2768896, 3031040",
+          "cycles suspension and return: 200; threads 13 after the first, 11 at the end; device bytes 3031040, 3031040",
+          "cycles lost device: 200; threads 11 after the first, 11 at the end; device bytes 3031040, 3031040",
+          "cycles seeded rate setter that sets nothing: 4; threads 12 after the first, 11 at the end; device bytes 3031040, 2768896",
+          "cycles seeded resize that skips every present: 4; threads 11 after the first, 10 at the end; device bytes 2211840, 1982464",
+          "cycles seed rate setter: refused: seeded rate setter that sets nothing cycle 0: updates at 120.0 Hz after setting 30",
+          "cycles seed resize: refused: seeded resize that skips every present cycle 0: drawableSize changed outside the executor; fix: disable automatic drawable resizing and reattach the layer",
+          "FAIL events: occlusion: 4 threads outlived their cycles",
+          "teardown first update after the stop: 200 cycles; threads back to the first cycle's 9 after 4.237ms",
+          "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 9 after 4.361792ms",
+          "teardown a device lost at once: 200 cycles; threads back to the first cycle's 9 after 4.53175ms",
+          "pacing: 1 failures"
+        ],
+        "binary": {
+          "sha256": "4095b9cee56ee1565b2badd1d48003d8c70e81e1a02b251ef448dbe97a5faa21",
+          "gm_link_slot_profile": false
+        }
+      },
+      "matches_stock": false,
       "comparison": {
         "stock": [
-          "events: rate change"
+          "events: occlusion"
         ],
         "joined": [],
         "new": []

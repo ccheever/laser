@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+queries.lsrk	7	1	==	!=	refused	1	if line==CLI_FP_NONE: return CLI_FP_NONE
+queries.lsrk	7	1	line==CLI_FP_NONE	true	refused	1	if line==CLI_FP_NONE: return CLI_FP_NONE
+queries.lsrk	7	1	line==CLI_FP_NONE	false	SURVIVED	6	if line==CLI_FP_NONE: return CLI_FP_NONE
+queries.lsrk	8	2	+	-	refused	1	let list=b.read_u32_le(b.read_u32_le(12)+8)
+queries.lsrk	10	1	<	<=	refused	0	for i in 0..<n:
+queries.lsrk	11	1	cli_fp_at(b:,list:,i:)==line	false	refused	1	if cli_fp_at(b:,list:,i:)==line: return i
+queries.lsrk	11	1	==	!=	refused	1	if cli_fp_at(b:,list:,i:)==line: return i
+queries.lsrk	11	1	cli_fp_at(b:,list:,i:)==line	true	refused	1	if cli_fp_at(b:,list:,i:)==line: return i
+queries.lsrk	17	1	base_validate(key)!=as_u64(key.len)	true	refused	1	if base_validate(key)!=as_u64(key.len): return CLI_FP_NONE
+queries.lsrk	17	1	base_validate(key)!=as_u64(key.len)	false	SURVIVED	5	if base_validate(key)!=as_u64(key.len): return CLI_FP_NONE
+queries.lsrk	17	1	!=	==	refused	1	if base_validate(key)!=as_u64(key.len): return CLI_FP_NONE
+queries.lsrk	18	1	true	false	refused	1	let role=cli_designs_role(b:,key:,alias: true)
+queries.lsrk	19	1	==	!=	refused	1	if role==CLI_FP_NONE: return CLI_FP_NONE
+queries.lsrk	19	1	role==CLI_FP_NONE	false	SURVIVED	5	if role==CLI_FP_NONE: return CLI_FP_NONE
+queries.lsrk	19	1	role==CLI_FP_NONE	true	refused	1	if role==CLI_FP_NONE: return CLI_FP_NONE
+queries.lsrk	22	1	<	<=	refused	0	for i in 0..<n:
+queries.lsrk	23	1	cli_fp_at(b:,list:,i:)==role	false	refused	1	if cli_fp_at(b:,list:,i:)==role: return i
+queries.lsrk	23	1	cli_fp_at(b:,list:,i:)==role	true	refused	1	if cli_fp_at(b:,list:,i:)==role: return i
+queries.lsrk	23	1	==	!=	refused	1	if cli_fp_at(b:,list:,i:)==role: return i
+queries.lsrk	34	1	!=	==	refused	1	if base_validate(name)!=as_u64(name.len): return -2
+queries.lsrk	34	1	base_validate(name)!=as_u64(name.len)	false	refused	1	if base_validate(name)!=as_u64(name.len): return -2
+queries.lsrk	34	1	base_validate(name)!=as_u64(name.len)	true	refused	1	if base_validate(name)!=as_u64(name.len): return -2
+queries.lsrk	34	2	-	+	refused	0	if base_validate(name)!=as_u64(name.len): return -2
+queries.lsrk	36	1	not system	false	refused	1	if not system: cli_fp_put(edit dst:,edit n:,s: b"-exact-")
+queries.lsrk	36	1	not system	true	refused	1	if not system: cli_fp_put(edit dst:,edit n:,s: b"-exact-")
+queries.lsrk	36	1	not	(removed)	refused	1	if not system: cli_fp_put(edit dst:,edit n:,s: b"-exact-")
+queries.lsrk	45	1	<	<=	refused	0	for i in 0..<ok.len:
+queries.lsrk	46	1	>	>=	refused	1	if ok[i]>1: return -2
+queries.lsrk	46	1	ok[i]>1	true	refused	1	if ok[i]>1: return -2
+queries.lsrk	46	1	ok[i]>1	false	refused	1	if ok[i]>1: return -2
+queries.lsrk	46	2	-	+	refused	0	if ok[i]>1: return -2
+queries.lsrk	46	3	1	0	refused	1	if ok[i]>1: return -2
+queries.lsrk	47	1	ok[i]==1	false	refused	1	if ok[i]==1:
+queries.lsrk	47	1	ok[i]==1	true	refused	1	if ok[i]==1:
+queries.lsrk	47	1	==	!=	refused	1	if ok[i]==1:
+queries.lsrk	48	1	n==rows.len	true	refused	1	if n==rows.len: return -1
+queries.lsrk	48	1	==	!=	refused	1	if n==rows.len: return -1
+queries.lsrk	48	1	n==rows.len	false	refused	1	if n==rows.len: return -1
+queries.lsrk	48	2	-	+	refused	0	if n==rows.len: return -1
+queries.lsrk	48	3	1	0	refused	1	if n==rows.len: return -1

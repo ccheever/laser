@@ -1,19 +1,19 @@
-file	line	class	was	became	result	seconds	source
-admit.lsrk	8	1	<	<=	refused	1	if x==0.0 or (x>=0.0001 and x<1.0e16):
-admit.lsrk	25	1	and	or	refused	2	if i==first+1 or (i==first+2 and point==first+1): p=gm_put(edit d:, p:, t: b".")
-admit.lsrk	154	1	f.status==3	true	refused	2	if f.status==3: break
-sessions.lsrk	23	1	and	or	refused	1	else if job.checked and job.id==0xffffffffffffffff:
-sessions.lsrk	186	1	which==2	false	refused	1	if which==2:
-sessions.lsrk	192	1	!=	==	refused	2	if (bits>>63)!=0: return ~bits
-pages.lsrk	11	1	>=	>	refused	1	requires d.len>=s.len
-pages.lsrk	19	1	false	true	refused	1	var short=false
-pages.lsrk	21	1	k>=s.len-i or s[i+k]==10 or s[i+k]==13	false	refused	1	if k>=s.len-i or s[i+k]==10 or s[i+k]==13: short=true
-evidence.lsrk	3	1	true	false	refused	23	if r.n==t.len: return true
-evidence.lsrk	112	1	==	!=	refused	13	if proc.counters==0: return gm_issue(17)
-evidence.lsrk	134	1	!=	==	refused	14	if words.len<36 or base_validate(s)!=as_u64(s.len): return GM_SHORT
-chunks.lsrk	34	1	<	<=	SURVIVED	3	if key<state[516]: state[516]=key
-chunks.lsrk	39	1	(part>>8)==state[p]	false	refused	2	if (part>>8)==state[p]:
-chunks.lsrk	57	1	state[518]!=8	false	refused	5	if state[518]!=8: return 0
-wire_pages.lsrk	65	1	==	!=	refused	2	else if k==11 or ref==gd_u8:
-wire_pages.lsrk	124	1	w[14]==11	true	refused	4	if w[14]==11: gm_wire_utf8(edit w:, byte:)
-wire_pages.lsrk	147	1	!=	==	refused	2	else if w[7]!=0 or w[13]!=0 or w[2]<8:
+file	line	class	was	became	result	seconds	source	row_sha256
+admit.lsrk	8	1	<	<=	refused	1	if x==0.0 or (x>=0.0001 and x<1.0e16):	163cff7ea2074e7790b05f2877d4edb02301d01c73875627b0ba4737eba619c4
+admit.lsrk	25	1	and	or	refused	2	if i==first+1 or (i==first+2 and point==first+1): p=gm_put(edit d:, p:, t: b".")	a4b31f51816971f92eb1a6b2ec7eed438b642a2d92dfb925786e82fc11289d73
+admit.lsrk	154	1	f.status==3	true	refused	2	if f.status==3: break	8b193f24a3cddb9f4948a4646a98bfd8258ab36e5f55db468ec159772754b553
+sessions.lsrk	23	1	and	or	refused	1	else if job.checked and job.id==0xffffffffffffffff:	1af7dc1ba8ac0c61055ad7b7c23e0cd14f0da6e7e4f0ced747275bb4c5d69a89
+sessions.lsrk	186	1	which==2	false	refused	1	if which==2:	10b0611facab44d3be47bea9f656a29b3bb02f7b4c3150c1ea69961a764ff76e
+sessions.lsrk	192	1	!=	==	refused	2	if (bits>>63)!=0: return ~bits	07ae257753f2f38f1929216b1780c1bd528fda61b22b45a9a6cbad907d16ad97
+pages.lsrk	11	1	>=	>	refused	1	requires d.len>=s.len	5b5e584edfe63bfd55a83ed809f5c2eb261572fb0fbd3f0af5704fe6aeb41661
+pages.lsrk	19	1	false	true	refused	1	var short=false	db6281a0a0ae19fa46f99f8497a440c730e15280aa8bafba9cb6252b2c20b019
+pages.lsrk	21	1	k>=s.len-i or s[i+k]==10 or s[i+k]==13	false	refused	1	if k>=s.len-i or s[i+k]==10 or s[i+k]==13: short=true	95d5b8bc529674c4c4c1fc1c24075c9ce9d236266f809003ac26b25ad7db2963
+evidence.lsrk	3	1	true	false	refused	23	if r.n==t.len: return true	1da0b29dfe19755b97603a1bafebfe593675d5945c07baf41e2108371e34044d
+evidence.lsrk	112	1	==	!=	refused	13	if proc.counters==0: return gm_issue(17)	42116439872950c7a5ebc9362e09d14353b4cbd99b407d20dfcc3496ca2a1993
+evidence.lsrk	134	1	!=	==	refused	14	if words.len<36 or base_validate(s)!=as_u64(s.len): return GM_SHORT	4b457ba5f912298626cce93b56504f4c05833f3401b21dce2e9b78db607af2f8
+chunks.lsrk	34	1	<	<=	SURVIVED	3	if key<state[516]: state[516]=key	4619362b52dbd545e2a181b109d503a0bcb273479793d7f9e9de9441c7f5bca1
+chunks.lsrk	39	1	(part>>8)==state[p]	false	refused	2	if (part>>8)==state[p]:	7c6dfeacff387799ff234984ca34d2c1809732be972a2a29f2d80121c714a0f2
+chunks.lsrk	57	1	state[518]!=8	false	refused	5	if state[518]!=8: return 0	c76f7b5f991c0e4227ab2c93102ef47545003f29cf03f83a7451578a5da6a7ea
+wire_pages.lsrk	65	1	==	!=	refused	2	else if k==11 or ref==gd_u8:	25110599204cd2777425dbf792ffbb4a0cb6bd95ae8c4c3383dc18bea938aa53
+wire_pages.lsrk	124	1	w[14]==11	true	refused	4	if w[14]==11: gm_wire_utf8(edit w:, byte:)	f4e81ef0fbecaa21fc68a0bd5de2507a4ca30b1aca0756084d6a53fd218d4a72
+wire_pages.lsrk	147	1	!=	==	refused	2	else if w[7]!=0 or w[13]!=0 or w[2]<8:	e7f51a500d725f9a295575f3460d75f3f262a1d5045f8be391ebfc2978531642

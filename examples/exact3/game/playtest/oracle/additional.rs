@@ -38,6 +38,23 @@ fn supplemental_wire_cases() {
     let mask = ObserveMask::FACTS.union(ObserveMask::EVENTS);
     assert!(mask.contains(ObserveMask::FACTS) && mask.is_destructive());
     let _ = s.set_args(&TestArgs::default());
+    #[derive(Clone)]
+    struct LongNames;
+    impl PlaytestAdapter<TestGame> for LongNames {
+        fn tick_events(&mut self, _: &Read<'_>, _: Tick, _: &[Outbound], out: &mut Vec<String>) {
+            for n in [65535,65536,65537] { out.push("L".repeat(n)); }
+            out.push("hit".into());
+            out.push("hit".into());
+        }
+    }
+    let mut long = PlaytestSession::<TestGame,_>::new(
+        TestArgs::default(),42,Identity{logic:7,content:1},LongNames).unwrap();
+    let stop = exact_game_playtest::StopOn::Event("L".repeat(65537));
+    assert_eq!(long.run_until(&stop, 2).unwrap().ticks_run,1);
+    let observed = long.observe(ObserveMask::EVENTS,&LookFilter::default(),ViewId(0));
+    let events = observed.events.unwrap();
+    assert_eq!(events.iter().map(|(_,x)|x.len()).collect::<Vec<_>>(),[65535,65536,65537,3,3]);
+    assert_eq!(events[2].1,"L".repeat(65537));
     let mut q = new_session();
     q.save_checkpoint("empty").unwrap();
     q.step(1031).unwrap();

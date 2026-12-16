@@ -2,6 +2,7 @@ lib.rs action_bytes nt_action
 lib.rs action_record nt_layout
 lib.rs action_record nt_payload
 lib.rs check nt_check
+lib.rs check nt_message
 lib.rs destroy nt_transition
 lib.rs receive_remote_push nt_transition
 lib.rs reduce nt_reduce

@@ -43,3 +43,4 @@ tab_keys.lsrk	46	m.len%3!=0	false	web_tab_select pushes exactly three words per 
 tab_keys.lsrk	89	true	false	The caller discards the result of web_history_mark (let _=), so its return value has no effect.
 tab_keys.lsrk	53	>	>=	The surviving site is the mask or key bound, not the parent bound that test_web_tab_select_9500 refuses. web_tab_select builds the mask from the bits 1, 2 and 4 and the key flag as 0 or 1, so neither bound can hold.
 tab_keys.lsrk	53	or	and	The surviving site is the mask or key bound, not the parent bound that test_web_tab_select_9500 refuses. web_tab_select builds the mask from the bits 1, 2 and 4 and the key flag as 0 or 1, so neither bound can hold.
+route_split.lsrk	55	n<0	false	A negative n is -1 from a short destination. as_u32(-1) is past any destination, so base_padded returns -1 and every later add keeps it: the writer returns -1 either way.

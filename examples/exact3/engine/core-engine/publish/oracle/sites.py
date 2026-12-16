@@ -9,7 +9,7 @@ def entries(module,text):
     text=text.split('mod publication_guards {')[0]
     names={
       'publisher':('queue','bind settle pending retain extent read raw prepare requests merge discard'),
-      'state':('view','open register request offer finish active add resolve available freeze matches take'),
+      'state':('view','header_count header_clear header_has header_remove header_update open register request offer finish active add resolve available freeze matches take'),
       'dialogs':('view','bind_dialog ack_dialog'),
       'covered':('view','width hold seat forget lookup'),
       'submit':('view','refuse refused refused_count refused_at')}

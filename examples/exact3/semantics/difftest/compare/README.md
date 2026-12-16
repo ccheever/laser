@@ -84,9 +84,21 @@ zero ends enumeration. dt_gate_walk requests a directory listing.
 The host supplies the relative names. Keep the name table until
 dt_gate_order's entire permutation has been consumed. For each read,
 dt_gate_frame writes the exact length-prefixed name, presence byte and
-optional length-prefixed contents. dt_gate_hash returns lower-case SHA-256
-with an optional final newline. The caller releases the accumulated
-frames after hashing. Do not retain slices across the next file operation.
+optional length-prefixed contents. For large inputs dt_gate_header
+writes only the name, presence byte and optional u64 body length.
+Lend the corresponding body immediately after that header. Drop the
+frame and bytes after their last loan. Rust still reads one complete
+file at a time, as in the original implementation.
+
+dt_gate_hash returns lower-case SHA-256 with an optional newline.
+For a stream, start total at zero and provide eight u32 words and
+64 pending bytes. dt_gate_piece updates all three. Nonfinal reads
+return zero on success. A final loan can be empty. It returns 64
+or 65 bytes and consumes the job. Codes 1, 2 and 3 indicate short
+state, insufficient output and length overflow. Code 4 denotes a
+hex encoding failure. The [adapter](oracle/gate_adapter.rs) limits
+each file body or module loan to 65,536 bytes. It releases the
+digest state after the final call.
 
 dt_gate_checksum checks the exact checksum file. dt_gate_same compares
 a fresh derivation with recorded bytes. Call dt_gate_publish with the
@@ -178,6 +190,35 @@ The third word retains the first failure status. The job terminates at
 
 ## Recording
 
+The fresh gate uses `dt_record_next`. Start with five zeroed u64
+words and keep them exclusive to the job. The words identify the next
+request, case, observation or program index, observation count and
+whether a quoted string continues. Supply the actual lengths of the
+three input columns and program list on every call. K stops at the
+shortest column, matching the original two zip operations.
+
+| Request | Loan |
+|---|---|
+| 0 | Start with empty data. |
+| 1 | Give the current case's observation count in lines and empty data. |
+| 2 | Lend the indexed observation. |
+| 3 | Lend the case name. |
+| 4 | Lend the replay hash. |
+| 5 | Lend the input digest. |
+| 6 | Lend the indexed program path. |
+| 7 | Publish the accumulated bytes. End the job. |
+
+Requests 2 through 6 accept UTF-8 fragments. Set more when another
+fragment of this field follows. An empty field needs one final empty
+fragment. The adapter lends at most 1,024 bytes at a time. Supply six
+times the fragment length plus two bytes for quoting and plus 64 for
+output. Append the returned prefix once. A negative result leaves the
+job unchanged. Discard that call's bytes before retrying. The status
+codes match the packed writer below, with -3 for a short job, invalid
+request or unexpected data on requests 0 and 1.
+
+### Packed input
+
 Pack each case as name, module hash and raw Lean observations. Pass the
 observation counts separately. Append the input digest and the program
 names after the last case. dt_record writes the version 2 JSON object in
@@ -190,7 +231,7 @@ malformed span or count table and -4 requests more quoting storage.
 
 ## Comparison harness
 
-The seven probes select 45 entries. For each one the harness requires
+The seven probes select 50 entries. For each one the harness requires
 both an early exit and a changed K reply to break the check. The
 scheduler probe carries the fault flag into its worker threads. A
 failed assertion, divergent verdict or missing batch must follow a
@@ -198,6 +239,6 @@ witness from the changed binding. The third trial substitutes the Rust
 answer after the altered call. It must restore agreement at the
 [observed boundary](research.md).
 
-The local harness and adapter sources occupy 1,733 Rust lines, 848
-Python lines, 558 K replay lines and 19 shell lines. The shared reply
+The local harness and adapter sources occupy 1,875 Rust lines, 924
+Python lines, 711 K replay lines and 30 shell lines. The shared reply
 proxy adds 54 Python lines at the crate root.

@@ -1,24 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [[ $# != 1 ]] || ! grep -Fxq -- "$1.lsrk" join.txt; then
-    echo 'Name one changed pacing module without its .lsrk suffix.' >&2
-    exit 2
-fi
-./check.sh replay
+./check.sh build
 export TMPDIR="$CARGO_TARGET_DIR/metal_pacing"
-mkdir -p "$TMPDIR/sweep"
-cp "$TMPDIR"/{shared,rows,arena_ops,gm_visitors,cases,link}.lsrk "$TMPDIR/sweep/"
-cp ./*.lsrk "$TMPDIR/sweep/"
-module=$1
-root="$TMPDIR/sweep"
-case "$module" in
-    gm_pacing_store) python3 oracle/focus.py cell; root="$TMPDIR/sweep-cell" ;;
-    gm_pacing_jobs) python3 oracle/focus.py jobs; root="$TMPDIR/sweep-jobs" ;;
-esac
-cp oracle/replay.mjs "$root/"
-tests=$(grep -c '^pub fn test_gm_pacing_' "$root/cases.lsrk")
-fast='"$LASER" build cases.lsrk --release --target=wasm32 --lean -o replay.wasm && node replay.mjs replay.wasm '"$tests"
-cd "$root"
-kmutate "$module.lsrk" --root . --fast "$fast" --run '"$LASER" test cases.lsrk --json' \
-    --max 40 --jobs 2 --out "$TMPDIR/$module.tsv"
+for key in "$@"; do
+    case "$key" in
+        slot) module=gm_pacing ;;
+        owner) module=gm_pacing_owner ;;
+        cell) module=gm_pacing_store ;;
+        jobs) module=gm_pacing_jobs ;;
+        device) module=gm_pacing_device ;;
+        *) exit 2 ;;
+    esac
+    python3 oracle/focus.py "$key"
+    root="$TMPDIR/sweep-$key"
+    fast=cases
+    if [[ $key == owner || $key == slot ]]; then fast=fast; fi
+    rm -f "$TMPDIR/$module.tsv"
+    code=0
+    kmutate "$root/$module.lsrk" --root "$root" --max 40 --jobs 2 \
+        --fast '"$LASER" test '"$fast"'.lsrk --json' \
+        --run '"$LASER" test cases.lsrk --json' --out "$TMPDIR/$module.tsv" || code=$?
+    if [[ $code != 0 ]]; then
+        # kmutate also returns 1 for a completed sweep with survivors.
+        [[ $code == 1 && -s "$TMPDIR/$module.tsv" ]] && grep -q SURVIVED "$TMPDIR/$module.tsv" || exit "$code"
+    fi
+    python3 oracle/focus.py "$key" "$TMPDIR/$module.tsv"
+done

@@ -8,6 +8,10 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
     {
+      "command": "$LASER --version",
+      "exit": 0
+    },
+    {
       "command": "$LASER build $TMPDIR/gm_resources.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libcandidate.a",
       "exit": 0
     },
@@ -44,19 +48,15 @@
       "exit": 0
     },
     {
-      "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --release --lean --emit-abi $GM_WORK/graph/abi --static-lib $GM_WORK/graph/libgm_joined.a",
+      "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --release --lean --emit-abi $GM_WORK/graph/abi --static-lib $GM_WORK/libgm_joined.a",
       "exit": 0
     },
     {
-      "command": "nm -g $GM_WORK/graph/libgm_joined.a",
+      "command": "nm -g $GM_WORK/libgm_joined.a",
       "exit": 0
     },
     {
-      "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --target=wasm32 --release --lean -o $GM_WORK/graph/metal_joined.wasm",
-      "exit": 0
-    },
-    {
-      "command": "node oracle/wasm_exports.mjs $GM_WORK/graph/metal_joined.wasm",
+      "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --target=wasm32 --release --lean -o $GM_WORK/metal_joined.wasm",
       "exit": 0
     },
     {
@@ -208,7 +208,7 @@
       "exit": 0
     },
     {
-      "command": "node oracle/wasm.mjs $TMPDIR/registry/registry.wasm 9",
+      "command": "node oracle/wasm.mjs $TMPDIR/registry/registry.wasm 12",
       "exit": 0
     },
     {
@@ -333,6 +333,10 @@
     },
     {
       "command": "GM_REFUSE=gm_resources_abort $GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer",
+      "exit": 101
+    },
+    {
+      "command": "GM_REFUSE=gm_resources_admit $GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer",
       "exit": 101
     },
     {
@@ -468,7 +472,7 @@
       "exit": 101
     },
     {
-      "command": "GM_REFUSE=gm_resources_stage $GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer",
+      "command": "GM_REFUSE=gm_resources_width $GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer",
       "exit": 101
     },
     {
@@ -507,7 +511,7 @@
       "includes_imports": true
     },
     "registry": {
-      "approved": 425,
+      "approved": 428,
       "residual": 166,
       "includes_imports": true
     }
@@ -519,7 +523,7 @@
       "tables": 40,
       "flight": 42,
       "effects": 4,
-      "registry": 36
+      "registry": 43
     },
     "generated": {
       "byte_sequences": 1000000,
@@ -531,6 +535,7 @@
       "archive_insertions": 1000000,
       "command_windows_checked": 1000000,
       "command_windows_wrapping": 1000000,
+      "resource_widths": 1000000,
       "archive_key_windows": 1000000,
       "vertex_layouts": 1000000,
       "stage_queries": 1000000,
@@ -602,21 +607,17 @@
       "values[3]=mip+1 -> values[3]=mip": 3,
       "view.transient=(usage>>4) -> view.transient=(usage>>3)": 2
     },
-    "seeded": "verified",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 147,
+    "passed": 150,
     "failed": 0,
     "recorded_mutations": {
       "inputs": "oracle/sweeps.json",
-      "sha256": "498b9fa0248b3de330f94b1bc687bd5250d76e6e717b8bb3ab02ca1ddc35615e",
+      "sha256": "4143475d4d95f6966482d1575abe3b9b9b6b90d25c2fa3ee3e89090ae427ffa9",
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "replay_lock": "oracle/replay-lock.json",
-      "replay_sha256": "90102489e8645d9b68e042252c0b7afa4d220af27241b2b15c7c7d7ca87716f9",
-      "cases_sha256": "003d7e57b9a203461f72caaa24d988fdc2bf28a98fdde4cbf1fba638fc0ba982",
       "seeded_refusals": 62,
       "per_provider": {
         "effects": {
@@ -646,8 +647,9 @@
       }
     },
     "wasm32": {
-      "passed": 147,
-      "bytes": 203577
+      "passed": 150,
+      "invalidLoans": 33,
+      "bytes": 236970
     },
     "observed_cases": {
       "passed": 15,
@@ -680,10 +682,8 @@
     "modules": [
       "gm_accounting",
       "gm_callbacks",
-      "gm_copy",
       "gm_counts",
       "gm_directory",
-      "gm_history",
       "gm_keys",
       "gm_layers",
       "gm_objects",
@@ -700,26 +700,15 @@
       "probe",
       "requests",
       "gm_archive",
-      "gm_revision",
       "gm_validation",
-      "gm_preflight",
       "native_limits",
       "native_encoding",
       "native_errors",
       "native_present",
       "native_host",
       "native_draw",
-      "native_sdk",
-      "native_stamp",
       "gm_pacing",
-      "gm_pacing_owner",
-      "gm_pacing_jobs",
-      "gm_pacing_device",
-      "gm_pacing_store",
       "gm_surfaces",
-      "gm_view",
-      "gm_surface_slots",
-      "gm_surface_actions",
       "gm_resources",
       "gm_resource_plan",
       "gm_resource_tables",
@@ -731,19 +720,18 @@
       "gm_queue",
       "gm_executor"
     ],
-    "exports": 389,
-    "approved": 1525,
-    "residual": 799,
+    "exports": 229,
+    "approved": 863,
+    "residual": 587,
     "schema": {
       "records": 50,
       "fields": 261,
       "sha256": "5070707f3ed5734825a2fd2d97bd985b833090ef31d2173e4e6a314fdebd7b47"
     },
     "wasm32": {
-      "approved": 1525,
-      "residual": 799,
-      "size": 160704,
-      "exports": 389
+      "approved": 863,
+      "residual": 587,
+      "size": 102434
     },
     "portable": {
       "joined": true,
@@ -780,6 +768,7 @@
         "gm_library_key",
         "gm_object_resolve",
         "gm_resources_abort",
+        "gm_resources_admit",
         "gm_resources_batch",
         "gm_resources_begin",
         "gm_resources_charge",
@@ -798,7 +787,7 @@
         "gm_resources_project_view",
         "gm_resources_reply",
         "gm_resources_slots",
-        "gm_resources_stage",
+        "gm_resources_width",
         "gm_texture_open"
       ],
       "spike/simulated_device_loss_and_recovery_reproduces_bytes": [
@@ -830,8 +819,113 @@
         "gm_resources_sampler"
       ]
     },
-    "early_returns_refused": 47,
-    "stock_answers_refused": 47
+    "early_returns_refused": 48,
+    "stock_answers_refused": 48,
+    "binding_cases": 9
   },
-  "rust_test_threads": 2
+  "rust_test_threads": 2,
+  "laser_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "coverage": {
+    "gpu/metal/src/resources.rs": {
+      "lines": 570,
+      "status": "partial",
+      "rung": 3
+    },
+    "gpu/metal/src/indirect.rs": {
+      "lines": 192,
+      "status": "complete",
+      "rung": 3
+    },
+    "gpu/metal/tests/indexed_indirect.rs": {
+      "lines": 992,
+      "status": "replayed",
+      "rung": 3
+    },
+    "gpu/metal/tests/spike.rs": {
+      "lines": 338,
+      "status": "replayed",
+      "rung": 3
+    }
+  },
+  "runtime": {
+    "direct": [
+      "gm_flight_acquire",
+      "gm_flight_cache",
+      "gm_flight_clear",
+      "gm_flight_commands",
+      "gm_flight_failure",
+      "gm_flight_open",
+      "gm_flight_recycle",
+      "gm_flight_reply",
+      "gm_flight_scan",
+      "gm_indirect_step",
+      "gm_resources_abort",
+      "gm_resources_admit",
+      "gm_resources_batch",
+      "gm_resources_begin",
+      "gm_resources_bytes",
+      "gm_resources_charge",
+      "gm_resources_choose",
+      "gm_resources_commit",
+      "gm_resources_compute",
+      "gm_resources_depth",
+      "gm_resources_digest",
+      "gm_resources_enqueue",
+      "gm_resources_enum",
+      "gm_resources_group",
+      "gm_resources_key_part",
+      "gm_resources_mask",
+      "gm_resources_minima",
+      "gm_resources_object",
+      "gm_resources_prepare",
+      "gm_resources_probe",
+      "gm_resources_project_view",
+      "gm_resources_reason",
+      "gm_resources_reply",
+      "gm_resources_sampler",
+      "gm_resources_slots",
+      "gm_resources_width",
+      "gm_resources_word"
+    ],
+    "reachable_from_binding": [
+      "gm_indirect_acquire",
+      "gm_indirect_clear",
+      "gm_indirect_count",
+      "gm_indirect_open",
+      "gm_indirect_pipeline",
+      "gm_indirect_recycle",
+      "gm_indirect_reply",
+      "gm_resources_bind",
+      "gm_resources_borrow",
+      "gm_resources_bound",
+      "gm_resources_fallback",
+      "gm_resources_flush",
+      "gm_resources_key",
+      "gm_resources_library",
+      "gm_resources_limit",
+      "gm_resources_pipeline",
+      "gm_resources_pool",
+      "gm_resources_publish",
+      "gm_resources_reserve",
+      "gm_resources_stage",
+      "gm_resources_view",
+      "gm_resources_work"
+    ],
+    "differential_only": [
+      "gm_resources_collect"
+    ],
+    "shared_bindings": [
+      "gm_directory_capacity",
+      "gm_directory_clear",
+      "gm_directory_edit",
+      "gm_directory_empty",
+      "gm_directory_find",
+      "gm_directory_next",
+      "gm_library_key",
+      "gm_object_resolve",
+      "gm_signal_finish",
+      "gm_signal_open",
+      "gm_texture_open"
+    ]
+  }
 }

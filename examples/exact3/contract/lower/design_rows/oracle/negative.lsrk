@@ -216,3 +216,88 @@ pub fn test_cl_design_rows_control_roles_position() -> bool:
     let n=cl_dr_walk(text: b"",attrs: empty,expr: empty,classes: empty,nodes: node.as_slice(),edit used:)
     if (i==0)!=(n==0): return false
   return true
+
+@export_abi
+pub fn test_cl_design_rows_font_class() -> bool:
+  var ends: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u32,1]=fixed_new()
+  dst[0]=99
+  if cl_rows_font_class(names: b"",ends: ends.as_slice().take(0),kinds: b"",edit selected: dst.as_mut_slice())!=1: return false
+  if cl_rows_font_class(names: b"",ends: ends.as_slice(),kinds: b"",edit selected: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_font_class(names: b"",ends: ends.as_slice(),kinds: b"abc",edit selected: dst.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  ends[0]=5
+  ends[1]=10
+  ends[2]=15
+  if cl_rows_font_class(names: b"ClassClassClass",ends: ends.as_slice(),kinds: b"abc",edit selected: dst.as_mut_slice())!=1: return false
+  if cl_rows_font_class(names: b"Classclassclass",ends: ends.as_slice(),kinds: b"\x08\x02\x04",edit selected: dst.as_mut_slice())!=2 or dst[0]!=99: return false
+  if cl_rows_font_class(names: b"Classclassclass",ends: ends.as_slice(),kinds: b"\x04\x08\x04",edit selected: dst.as_mut_slice())!=3 or dst[0]!=1: return false
+  if cl_rows_font_class(names: b"ClassClassclass",ends: ends.as_slice(),kinds: b"\x08\x08\x04",edit selected: dst.as_mut_slice())!=4 or dst[0]!=2: return false
+  ends[2]=16
+  if cl_rows_font_class(names: b"classclassclass",ends: ends.as_slice(),kinds: b"\x08\x08\x04",edit selected: dst.as_mut_slice())!=CL_NONE or dst[0]!=2: return false
+  ends[2]=9
+  if cl_rows_font_class(names: b"classclass",ends: ends.as_slice(),kinds: b"\x08\x08\x04",edit selected: dst.as_mut_slice())!=CL_NONE: return false
+  ends[2]=10
+  if cl_rows_font_class(names: b"classclass!",ends: ends.as_slice(),kinds: b"\x08\x08\x04",edit selected: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_rows_font_class(names: b"classclass",ends: ends.as_slice(),kinds: b"\x08\x08\x04",edit selected: dst.as_mut_slice())==3 and dst[0]==0
+
+@export_abi
+pub fn test_cl_design_rows_inherit_shape() -> bool:
+  var w: FixedArray[u64,5]=fixed_new()
+  var ds: FixedArray[u32,3]=fixed_new()
+  var a: FixedArray[u32,4]=fixed_new()
+  var kept: FixedArray[u32,1]=fixed_new()
+  var gone: FixedArray[u32,1]=fixed_new()
+  for i in 1..<4:
+    if cl_theme_inherit_partition(data: b"",dials: ds.as_slice(),attrs: a.as_slice().take(i),styles: b"",mode: 1,edit kept: kept.as_mut_slice(),edit omitted: gone.as_mut_slice(),edit work: w.as_mut_slice())!=5: return false
+  if cl_theme_inherit_partition(data: b"",dials: ds.as_slice().take(2),attrs: a.as_slice().take(0),styles: b"",mode: 1,edit kept: kept.as_mut_slice(),edit omitted: gone.as_mut_slice(),edit work: w.as_mut_slice())!=5: return false
+  if cl_theme_inherit_partition(data: b"",dials: ds.as_slice(),attrs: a.as_slice(),styles: b"",mode: 1,edit kept: kept.as_mut_slice(),edit omitted: gone.as_mut_slice(),edit work: w.as_mut_slice())!=0: return false
+  if w[3]!=1 or w[4]!=0: return false
+  return not cl_theme_inherit_kind(kind: 9,rows: b"\x2f")
+
+@export_abi
+pub fn test_cl_design_rows_control_roles_ranges() -> bool:
+  var attrs: FixedArray[u32,5]=fixed_new()
+  var node: FixedArray[u32,8]=fixed_new()
+  var buf: FixedArray[u8,256]=fixed_new()
+  var records: FixedArray[u32,3]=fixed_new()
+  var zero: FixedArray[u32,1]=fixed_new()
+  let empty=zero.as_slice().take(0)
+  let a=zero.as_slice()
+  if cl_dr_valid(text: b"",attrs: a,expr: empty,classes: empty): return false
+  if cl_dr_valid(text: b"",attrs: empty,expr: a,classes: empty): return false
+  if cl_dr_valid(text: b"",attrs: empty,expr: empty,classes: a): return false
+  if not cl_dr_valid(text: b"",attrs: empty,expr: empty,classes: attrs.as_slice().take(4)): return false
+  attrs[1]=1
+  if cl_dr_valid(text: b"",attrs: empty,expr: empty,classes: attrs.as_slice().take(4)): return false
+  if cl_control_roles(text: b"",attrs: empty,expr: empty,classes: empty,nodes: empty,targets: empty,roles: attrs.as_slice().take(3),ratio: 3.0,dark: false,edit records: records.as_mut_slice(),edit dst: buf.as_mut_slice())!=CL_NONE-1: return false
+  node[1]=6
+  node[6]=0
+  if cl_control_roles(text: b"select",attrs: empty,expr: empty,classes: empty,nodes: node.as_slice(),targets: empty,roles: empty,ratio: 3.0,dark: false,edit records: records.as_mut_slice(),edit dst: buf.as_mut_slice())!=CL_NONE-1: return false
+  node[6]=CL_NONE
+  if cl_control_roles(text: b"selec",attrs: empty,expr: empty,classes: empty,nodes: node.as_slice(),targets: empty,roles: empty,ratio: 3.0,dark: false,edit records: records.as_mut_slice(),edit dst: buf.as_mut_slice())!=CL_NONE-1: return false
+  node[2]=1
+  if cl_control_roles(text: b"select",attrs: empty,expr: empty,classes: empty,nodes: node.as_slice(),targets: empty,roles: empty,ratio: 3.0,dark: false,edit records: records.as_mut_slice(),edit dst: buf.as_mut_slice())!=CL_NONE-1: return false
+  node[2]=0
+  var targets: FixedArray[u32,12]=fixed_new()
+  attrs[0]=6
+  attrs[1]=17
+  targets[0]=17
+  targets[1]=22
+  targets[6]=17
+  targets[7]=22
+  targets[9]=6
+  if cl_control_roles(text: b"selectAccentColormacos",attrs: empty,expr: empty,classes: empty,nodes: node.as_slice(),targets: targets.as_slice(),roles: attrs.as_slice().take(3),ratio: 3.0,dark: false,edit records: records.as_mut_slice().take_mut(2),edit dst: buf.as_mut_slice())!=CL_NONE: return false
+  if cl_control_roles(text: b"selectAccentColormacos",attrs: empty,expr: empty,classes: empty,nodes: node.as_slice(),targets: targets.as_slice(),roles: attrs.as_slice().take(3),ratio: 3.0,dark: false,edit records: records.as_mut_slice(),edit dst: buf.as_mut_slice())!=1: return false
+  return buf.as_slice().take(records[2]).eq_at(records[2]-17,b"delete those keys")
+
+@export_abi
+pub fn test_cl_design_rows_retention_edges() -> bool:
+  var meta: FixedArray[u32,3]=fixed_new()
+  meta[0]=8
+  if cl_rows_snapshot(meta: meta.as_slice())!=CL_NONE-1: return false
+  if cl_rows_typed(kinds: b"",refs: b"")!=0: return false
+  if cl_rows_literal_ty(b"\x04\x02\x02")!=2: return false
+  if cl_rows_literal_ty(b"\x05\x00\x02")!=2: return false
+  if cl_rows_literal_ty(b"\x04\x02\x03")!=0: return false
+  if cl_rows_kept(name: b"x",target: 0,rows: b"x",kinds: b"\x06\x03")!=2: return false
+  return cl_rows_component(target: 4,index: 0,count: 1)==1

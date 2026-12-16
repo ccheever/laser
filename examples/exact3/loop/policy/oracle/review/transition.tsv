@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+transition.lsrk	25	1	not pt_path(edit w: retired, edit dst: raw, b:, a: name)	true	refused	9	if not pt_path(edit w: retired, edit dst: raw, b:, a: name): return LO_POLICY_NONE
+transition.lsrk	25	1	not	(removed)	refused	8	if not pt_path(edit w: retired, edit dst: raw, b:, a: name): return LO_POLICY_NONE
+transition.lsrk	120	1	not pt_counted(file)	false	refused	9	if not pt_counted(file): continue
+transition.lsrk	189	1	==	!=	refused	9	if p.err==1 or w.full: return ~0
+transition.lsrk	190	1	root==0	true	refused	9	if root==0: return lo_policy_result(w)
+transition.lsrk	234	1	!=	==	refused	8	if lex.depth!=0:
+transition.lsrk	249	1	r<s.len and s[r]==114	true	refused	9	if r<s.len and s[r]==114:
+transition.lsrk	253	1	and	or	refused	7	if i!=0 and x==39 and pt_at(s:, i: i+1, v: b"\\u{"):
+transition.lsrk	285	1	more	true	refused	9	if more:
+transition.lsrk	304	1	lex.mode==3	false	refused	8	if lex.mode==3:

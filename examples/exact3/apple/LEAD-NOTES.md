@@ -1,27 +1,42 @@
 # Apple integration notes
 
 The frozen record file and the 47 path assignments are unchanged.
-Commit ba7a3ec489 opened every group except lead. The lead resumed
-snapshot in 3be651feae. Each existing group
-directory has its own ledger and check. Use that work when taking a group.
+Commit ba7a3ec489 opened every group except lead. The lead yielded
+snapshot to its landed writer at 9103dc16d5. Each group directory has its own ledger and check. Use that work when taking a group.
 The lead runs the combined tests in scratch. Only a group writer updates
 that group's implementation or report.
 
 ## Current handoff
 
-Use the sections below for the merged tree at aa4e82d684 and compiler
-3214567e. The session controller, registry and gesture store consume
-nine interfaces in [SEAMS.tsv](SEAMS.tsv). The waiting counts retain a
-partial path until its whole obligation is covered.
-Select only the symbols used by a given client. Import nested records
-from their defining file. The [test clients](shared/tests) show the
-exact calling convention.
+For the coordinator, merge the whole `lane/apple-lead` branch. The
+standalone equivalent through b981a7e6e4 is `apple-integration.patch`
+in the lead lane root. It supersedes both earlier patches. The clean
+build took 72.140 seconds on patched 9103dc16d5 and 86.050 seconds on the
+local merge with 31a620780c. System Python took 99.850 seconds on the
+same merge with empty caches. All three linked 20 archives.
+The [receipt](build-evidence.json) includes the patch digest and the
+tree of each checkout. No group needs to edit its vendor directory
+to reproduce the joined build.
 
-[Lead](#lead) · [Snapshot](#snapshot) · [Gestures](#gestures) · [Text](#text) · [Canvas](#canvas) · [Calls](#calls) · [Window](#window) · [Session](#session) · [Contracts](#contracts)
+The merge through 9103dc16d5 brought in the staffed snapshot lane,
+which now owns that directory. It supersedes the lead's independent
+cache and accessibility implementation. The assignments remain fixed.
+The lead retains the joint visitor check, the fleet build and the
+shared interfaces. The frozen declarations remain unchanged.
+
+### Provider revisions
+
+Snapshot, canvas and session have copies from aa4e82d684. The merged
+scene/pixel_grid.lsrk, canvas/list.lsrk, location/url.lsrk and
+plan/observe/vendor/num/{records,utf8}.lsrk changed upstream. The
+unfiltered provider comparison first stopped on the records file.
+The combined runner verifies these copies against their published
+revision in scratch. Each affected group should refresh its own vendor
+copies and associated evidence when adopting the new interfaces.
 
 ## Imports by group
 
-Use [EXPORTS.md](EXPORTS.md) for signatures and [NEEDS.md](NEEDS.md) for provider work. Each row below gives the Rust responsibility to replace, its shared K module and the affected file lengths. Paths are relative to the Exact3 root. A file may need several replacements. Only the controller has moved to complete in this pass. Adopted means one checked consumer uses the interface. Waiting counts exclude that consumer.
+Use [EXPORTS.md](EXPORTS.md) for signatures and [NEEDS.md](NEEDS.md) for provider work. Each row below gives the Rust responsibility to replace, its shared K module and the affected file lengths. Paths are relative to the Exact3 root. A file may need several replacements. The new ledgers close four Canvas paths and two text tests. Adopted means one checked consumer uses the interface. Waiting counts exclude a path once its entire obligation is met.
 
 ## Lead
 
@@ -39,6 +54,17 @@ the provider's live scene. Session retention and acknowledgement are
 separate operations in [shared/revisions.lsrk](shared/revisions.lsrk).
 
 ## Snapshot
+
+Keep both libshot.a and libbranches.a, the existing frozen fields,
+operation 310 and the UTF-8 visit completion. The joint check continues
+to suppress each side independently. Use the shared revisions module
+for identity, generation and release, and the reorder module for the
+callback payload. A numeric handle cannot keep a typed array alive.
+The scene provider must expose typed table loans, complete candidates,
+failure diagnostics, whole revisions and fixture ownership. The
+provider requests are recorded in [NEEDS.md](NEEDS.md). A name request
+must expire the last name independently of the other loans. Keep the C
+callback on the host.
 
 ### hooks
 
@@ -67,6 +93,22 @@ Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and
 
 ## Gestures
 
+The lead fixed an integration problem with the new per-file sections.
+Appending the common allocation probe to the last section caused
+`bridge.lsrk` to fail on the unchanged input. The common prefix now
+contains the probe. The first corrected sample missed false success on
+`store.lsrk` lines 33 and 79 after failed row and cue pushes. The
+store-specific client caps Wasm memory and verifies both paths. All 24
+store faults were then refused. Retain the existing operation numbers
+and keep the file-specific section markers.
+
+The group runner calls `rustc --version` and builds a Rust motion rlib.
+The native owner driver also invokes rustc for binding metadata.
+The root fleet path now uses the existing gesture join and motion
+schema separator directly. Keep the typed facade in the full suite.
+If the group changes its source assembly, update those same helpers so
+the aggregate continues to compile exactly the group’s K.
+
 **Decision on the typed batch request at aa4e82d684.** Keep
 `AppleGestureLoan` unchanged. The provider must lend the original
 `&[GestureProgramEvent]`, including string-bearing commits, from publication
@@ -79,7 +121,11 @@ do not expose a contiguous borrowed Rust slice. I built
 The compiler rejected line 8 with `a borrowed slice cannot escape an owner method`.
 Keep the typed batch loan and foreign callbacks in the provider facade and
 the row partial until the provider and owner ABI can supply that view.
-The full image test build still hits the same seven stock diagnostics.
+The full image test build reports E0308 in input_order_tests.rs at
+105, 194, 252, 336, 420 and 498. The six calls pass None where take
+expects a bool. navigation_tests.rs:127 reports E0502. These are
+stock exact-apple-images test errors. Keep the unfiltered run and the
+separate ABI test. No gesture adapter change is indicated.
 The separate image consumer and both visitor tests passed with all nine
 adapters in the joined profile. No change to the frozen records is needed.
 
@@ -130,6 +176,18 @@ Import from [shared/reorder.lsrk](shared/reorder.lsrk). Collect synchronous UTF-
 
 ## Text
 
+In the merged check, `stamps.validated("measure")` fell through to
+`FileNotFoundError: text/lib/measure.lsrk`. The actual source is
+`text/measure.lsrk`. Its published hash includes the earlier lead
+driver. The lead now stages the recorded driver for sample validation
+and executes the current v2 checks separately. On the next change to
+the vectors, please fingerprint the rendered mutation input and handle
+a mismatch at the root source path explicitly.
+
+Keep the frozen layouts and publish all six archives in APPLE_LIBRARIES.
+Retain the shaper and CTFont loans with the host, and the hash provider
+request for RandomState. The bucket owner decides the selected slot.
+
 ### hooks
 
 Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants select the host effect. Begin checks the input span. Finish consumes only a matching operation, session, generation and ticket.
@@ -138,7 +196,6 @@ Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants sele
 
 - `apple/src/mac_text.rs` (213) — `StyledMeasure`
 - `apple/src/text.rs` (253) — `StyledMeasure`
-- `apple/tests/styled.rs` (125) — `StyledMeasure`
 
 ### labels
 
@@ -148,7 +205,6 @@ Import from [shared/labels.lsrk](shared/labels.lsrk). Store validated run bytes 
 
 - `apple/src/mac_text.rs` (213) — `Labels.entries`
 - `apple/src/text.rs` (253) — `PlatformStyledMeasure.runs`
-- `apple/tests/styled.rs` (125) — `PlatformStyledMeasure.runs`
 
 ### revisions
 
@@ -166,9 +222,21 @@ Import from [shared/sessions.lsrk](shared/sessions.lsrk). One session arena owns
 
 - `apple/src/text.rs` (253) — `SessionState`
 - `apple/src/tier2_text.rs` (864) — `SessionState`
-- `apple/tests/styled.rs` (125) — `SessionState`
 
 ## Canvas
+
+The merged check reported `AssertionError: replay mutation inputs
+changed, run ./check.sh mutate`. Only the lead driver digest differed.
+The lead now stages the published copy for sample verification and
+executes the current v2 driver. Please scope the next replay receipt to
+the generated Wasm runner and inputs when the K or vectors change.
+The worker and portable input hashes already agree.
+
+Keep the current shared layouts and worker-local acknowledgement slot.
+The slot cannot replace the issued capability. Keep the live scene,
+engine, loader, typed input, plan and carrier requirements for session.rs.
+The waiting ledger counts only its outstanding work. Retain the eight
+shared interfaces already in use.
 
 ### frames
 
@@ -176,9 +244,7 @@ Import from [shared/frames.lsrk](shared/frames.lsrk). Frame rows point into the 
 
 `AppleFrameRow`, `apple_shared_frame_begin`, `apple_shared_frame_append`, `apple_shared_frame_find`, `apple_shared_frame_settle`.
 
-- `apple/canvas/commands.rs` (91) — `Frame.rows`
 - `apple/canvas/session.rs` (751) — `Frame.rows`, `SessionDrawing.acknowledgement`
-- `apple/canvas/session_inputs_tests.rs` (221) — `Frame.rows`, `SessionDrawing.acknowledgement`
 
 ### hooks
 
@@ -186,8 +252,6 @@ Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants sele
 
 `apple_shared_hook_styled_measure`, `apple_shared_hook_begin`, `apple_shared_hook_finish`.
 
-- `apple/canvas/min_content.rs` (158) — `StyledMeasure`
-- `apple/canvas/min_content_tests.rs` (53) — `StyledMeasure`
 - `apple/canvas/session.rs` (751) — `StyledMeasure`
 
 ### labels
@@ -196,8 +260,6 @@ Import from [shared/labels.lsrk](shared/labels.lsrk). Store validated run bytes 
 
 `apple_shared_measure_append`.
 
-- `apple/canvas/min_content.rs` (158) — `PlatformStyledMeasure.runs`
-- `apple/canvas/min_content_tests.rs` (53) — `PlatformStyledMeasure.runs`
 - `apple/canvas/session.rs` (751) — `PlatformStyledMeasure.runs`
 
 ### retirements
@@ -207,7 +269,6 @@ Import from [shared/retirements.lsrk](shared/retirements.lsrk). Keep recorder ID
 `AppleRetirement`, `apple_shared_retire_extend`, `apple_shared_retire_front`, `apple_shared_retire_post`.
 
 - `apple/canvas/session.rs` (751) — `SessionDrawing.retirements`
-- `apple/canvas/session_inputs_tests.rs` (221) — `SessionDrawing.retirements`
 
 ### revisions
 
@@ -216,7 +277,6 @@ Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and
 `apple_shared_revision_find`, `apple_shared_revision_lend`, `apple_shared_revision_live`, `apple_shared_revision_drop`.
 
 - `apple/canvas/session.rs` (751) — `RevisionLoan`
-- `apple/canvas/session_inputs_tests.rs` (221) — `RevisionLoan`
 
 ### sessions
 
@@ -225,7 +285,6 @@ Import from [shared/sessions.lsrk](shared/sessions.lsrk). One session arena owns
 `apple_shared_session_find`, `apple_shared_session_open`, `apple_shared_session_turn`, `apple_shared_session_take`.
 
 - `apple/canvas/session.rs` (751) — `SessionState`
-- `apple/canvas/session_inputs_tests.rs` (221) — `SessionState`
 
 ### wakes
 
@@ -507,7 +566,13 @@ Import from [shared/windows.lsrk](shared/windows.lsrk). Own URL, target and navi
 
 ## Contracts
 
-No shared storage import. Keep the source checks against the pinned files. The Swift limits remain visible on both runs.
+No shared storage import. Keep both checks against the pinned files.
+The stock and adapted suites each fail
+`applier_and_swift_stay_within_their_ceilings` with 23,066 Swift lines
+against 23,000, and `source_limits_and_session_ownership_hold` with
+`apple/native-views/ModuleCarrier.swift contains process state: static var`.
+These require a change in the upstream Swift sources. Preserve the
+original limits and checks on this pin.
 
 ## Shared storage on 3214567e
 
@@ -659,9 +724,12 @@ The aggregate check runs a landed group's check.sh from its own directory,
 with the shared types one directory up. A default run should leave its
 release archives under CARGO_TARGET_DIR. To identify them unambiguously
 write their paths, one per line, to APPLE_LIBRARIES when that variable
-is set. Paths may be absolute or relative to CARGO_TARGET_DIR. The lead
-also looks for newly built archives outside Cargo's debug and release
-trees. Keep build output and generated bindings in scratch.
+is set. Paths may be absolute or relative to CARGO_TARGET_DIR.
+For `./check.sh build`, publish every archive in the
+[manifest inventory](oracle/group_stage.py). If output paths change,
+list the replacements in your notes for the lead. The default suite
+can also discover archives outside Cargo's debug and release trees.
+Keep build output and generated bindings in scratch.
 
 The pinned Swift ceiling and ModuleCarrier state checks fail on stock and
 adapted default Cargo runs. Keep both diagnostics visible.

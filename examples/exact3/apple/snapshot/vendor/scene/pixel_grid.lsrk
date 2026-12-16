@@ -153,23 +153,84 @@ fn scene_update(edit grid: Slice[f64], links: Slice[u32], xy: Slice[f64], whole:
 		let ok=scene_restore(edit grid:, links:, xy:, edit stack:, id: changed[j], integral: g.integral)
 	return count
 
-// Sparse keys and cached origins live together across updates. A key
-// remains occupied while its origin is live or while the current forest
-// is being linked. ID zero and the maximum ID are both ordinary keys.
+// The virtual key holds the exclusive end of the sorted prefix.
+// Non-root slots carry arbitrary u32 IDs, including zero and u32::MAX.
+fn scene_grid_search(keys: Slice[u32], end, id: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=1
+	var hi=end
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let key=keys[mid]
+		if key==id: return mid
+		if key<id:
+			lo=mid+1
+		else:
+			hi=mid
+	return 0
+
+fn scene_grid_swap(edit keys: Slice[u32], edit grid: Slice[f64], a, b: u32) -> unit:
+	facets no_gc, fuel
+	let key=keys[a]
+	keys[a]=keys[b]
+	keys[b]=key
+	for j in 0..<3:
+		let x=grid[3*a+j]
+		grid[3*a+j]=grid[3*b+j]
+		grid[3*b+j]=x
+
+// One-based heap indices leave the scale and the virtual key alone.
+fn scene_grid_sift(edit keys: Slice[u32], edit grid: Slice[f64], start, size: u32) -> unit:
+	facets no_gc, fuel
+	var at=start
+	while at<=size/2:
+		var child=at*2
+		if child<size and keys[child]<keys[child+1]: child+=1
+		if keys[at]>=keys[child]: break
+		scene_grid_swap(edit keys:, edit grid:, a: at, b: child)
+		at=child
+
+fn scene_grid_sort(edit keys: Slice[u32], edit grid: Slice[f64], end: u32) -> unit:
+	facets no_gc, fuel
+	var size=end-1
+	var root=size/2
+	while root>0:
+		scene_grid_sift(edit keys:, edit grid:, start: root, size:)
+		root-=1
+	while size>1:
+		scene_grid_swap(edit keys:, edit grid:, a: 1, b: size)
+		size-=1
+		scene_grid_sift(edit keys:, edit grid:, start: 1, size:)
+
+// Compact previously published entries before appending new IDs. Dead
+// origins left by removals and by an older snapshot release their slots.
+fn scene_grid_compact(edit keys: Slice[u32], edit grid: Slice[f64]) -> u32:
+	facets no_gc, fuel
+	var end: u32=1
+	for i in 1..<keys.len:
+		if grid[3*i]==0.0: continue
+		if end!=i: scene_grid_swap(edit keys:, edit grid:, a: end, b: i)
+		end+=1
+	return end
+
 @export_abi
 fn scene_grid_slot(keys: Slice[u32], grid: Slice[f64], id: u32) -> u32:
 	facets no_gc, fuel
-	if grid.len/3<keys.len: return 0
-	if id!=0 and id<keys.len and keys[id]==id and grid[3*id]!=0.0: return id
-	for i in 0..<keys.len:
-		if i!=0 and keys[i]==id and grid[3*i]!=0.0: return i
+	if keys.len==0 or grid.len/3<keys.len: return 0
+	if keys[0]==0:
+		// Direct callers may supply a raw, unindexed origin loan.
+		for i in 1..<keys.len:
+			if keys[i]==id and grid[3*i]!=0.0: return i
+		return 0
+	if keys[0]>keys.len: return 0
+	let slot=scene_grid_search(keys:, end: keys[0], id:)
+	if slot!=0 and grid[3*slot]!=0.0: return slot
 	return 0
 
 fn scene_grid_link(keys, links: Slice[u32], id: u32) -> u32:
 	facets no_gc, fuel
-	if id!=0 and id<keys.len and keys[id]==id and links[3*id]!=SCENE_DEAD: return id
-	for i in 0..<keys.len:
-		if i!=0 and keys[i]==id and links[3*i]!=SCENE_DEAD: return i
+	let slot=scene_grid_search(keys:, end: keys[0], id:)
+	if slot!=0 and links[3*slot]!=SCENE_DEAD: return slot
 	return 0
 
 @export_abi
@@ -199,21 +260,28 @@ fn scene_sparse_update(edit keys: Slice[u32], edit grid: Slice[f64], ids, forest
 		links[3*i+2]=0
 		if fresh and i!=0: grid[3*i]=0.0
 	links[0]=0
+	var retained: u32=1
 	if not fresh:
+		if keys[0]==0:
+			let raw=scene_grid_compact(edit keys:, edit grid:)
+			scene_grid_sort(edit keys:, edit grid:, end: raw)
+			keys[0]=raw
+		if keys[0]>n: return SCENE_DEAD
 		for i in 0..<removed.len:
 			let slot=scene_grid_slot(keys:, grid:, id: removed[i])
 			if slot!=0: grid[3*slot]=0.0
-	var free: u32=1
+		retained=scene_grid_compact(edit keys:, edit grid:)
+	var end=retained
 	for i in 0..<ids.len:
-		let id=ids[i]
-		var slot: u32=0
-		if not fresh: slot=scene_grid_slot(keys:, grid:, id:)
-		if slot==0:
-			while free<n and grid[3*free]!=0.0: free+=1
-			if free==n: return SCENE_DEAD
-			slot=free
-			keys[slot]=id
-			free+=1
+		if scene_grid_search(keys:, end: retained, id: ids[i])!=0: continue
+		if end==n: return SCENE_DEAD
+		keys[end]=ids[i]
+		end+=1
+	if end!=retained: scene_grid_sort(edit keys:, edit grid:, end:)
+	keys[0]=end
+	for i in 0..<ids.len:
+		let slot=scene_grid_search(keys:, end:, id: ids[i])
+		if slot==0: return SCENE_DEAD
 		links[3*slot]=0
 		xy[2*slot]=coords[2*i]
 		xy[2*slot+1]=coords[2*i+1]
