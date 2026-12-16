@@ -90,3 +90,55 @@ fn selection(){
         compare!(gv_windows_select,q,out,status);
     }
 }
+
+mod creation {
+    use super::{vk, Configuration, Surface, Size, Format, Features};
+    use ash::vk::Handle;
+    struct Chain {raw:vk::SwapchainKHR}
+    struct Context(bool);
+    impl Context {
+        fn wsi(&self)->&Self{self}
+        fn selects_modes(&self)->bool{self.0}
+    }
+    fn record(configuration:&Configuration,old:Option<&Chain>,cx:&Context,mut q:[u64;29]) {
+        // MODE CHAIN
+        let (count,mode)=if info.p_next.is_null(){(0,0)}else{unsafe{
+            let selected=&*info.p_next.cast::<vk::SwapchainPresentModesCreateInfoEXT>();
+            (selected.present_mode_count as u64,(*selected.p_present_modes).as_raw() as u64)
+        }};
+        let mut out=q;
+        out[11..].copy_from_slice(&[info.surface.as_raw(),info.old_swapchain.as_raw(),info.min_image_count as u64,
+            info.image_format.as_raw() as u32 as u64,info.image_color_space.as_raw() as u32 as u64,
+            info.image_extent.width as u64,info.image_extent.height as u64,info.image_array_layers as u64,
+            info.image_usage.as_raw() as u64,info.image_sharing_mode.as_raw() as u64,info.queue_family_index_count as u64,
+            info.pre_transform.as_raw() as u64,info.composite_alpha.as_raw() as u64,info.present_mode.as_raw() as u64,
+            info.clipped as u64,info.flags.as_raw() as u64,count,mode]);
+        compare!(gv_windows_creation,q,out,0);
+    }
+    #[test]
+    fn payload(){
+        let surface=Surface{raw:vk::SurfaceKHR::from_raw(1<<55),suboptimal:Default::default()};
+        let prior=Chain{raw:vk::SwapchainKHR::from_raw(u64::MAX)};
+        for tag in [1,2,4,8,256] {
+            let caps=vk::SurfaceCapabilitiesKHR{
+                current_transform:vk::SurfaceTransformFlagsKHR::from_raw(tag),
+                supported_transforms:vk::SurfaceTransformFlagsKHR::from_raw(511),
+                current_extent:vk::Extent2D{width:23,height:37},
+                max_image_extent:vk::Extent2D{width:99,height:99},
+                supported_usage_flags:vk::ImageUsageFlags::from_raw(19),
+                supported_composite_alpha:vk::CompositeAlphaFlagsKHR::from_raw(8),
+                min_image_count:5,..Default::default()};
+            let c=surface.full(caps,None,Size{width:23,height:37},Format::Rgba8Unorm,
+                vec![vk::SurfaceFormatKHR{format:vk::Format::UNDEFINED,color_space:vk::ColorSpaceKHR::from_raw(-1)}],Features(0,0),false).unwrap();
+            for old in [None,Some(&prior)] {for modes in [false,true] {
+                let mut q=[909;29];
+                let a=c.info;
+                q[..11].copy_from_slice(&[surface.raw.as_raw(),old.map_or(0,|o|o.raw.as_raw()),modes as u64,
+                    a.image_format.as_raw() as u64,a.image_color_space.as_raw() as u32 as u64,
+                    a.image_extent.width as u64,a.image_extent.height as u64,a.image_usage.as_raw() as u64,
+                    tag as u64,a.min_image_count as u64,a.composite_alpha.as_raw() as u64]);
+                record(&c,old,&Context(modes),q);
+            }}
+        }
+    }
+}

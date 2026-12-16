@@ -73,14 +73,15 @@
   ],
   "extended": {
     "lean": {
-      "approved": 692,
-      "total": 1031,
-      "residual": 339,
-      "sha256": "2f22189c95c9acf83d8b4afc8d05b1fb5a844da3ef45745efa06f03a8c7f7952"
+      "approved": 734,
+      "total": 1074,
+      "residual": 340,
+      "sha256": "7351bc8b81e587d7cf5f04fbf84fa421897ddc845aeff2e938e8e388edcac68a"
     },
     "native": {
       "cases": [
         "windows::configurations",
+        "windows::creation::payload",
         "windows::drawer::descriptors",
         "windows::drawer::shader_words",
         "windows::fixtures::angles::quadrant_extents",
@@ -114,6 +115,7 @@
         "gv_windows_answer",
         "gv_windows_rotation",
         "gv_windows_select",
+        "gv_windows_creation",
         "gv_chain_step",
         "gv_window_step",
         "gv_windows_shader",
@@ -129,7 +131,7 @@
         "gv_windows_flight",
         "gv_windows_context"
       ],
-      "sha256": "36496f85c2609daa60850b7092590b4497696127af05efb88e548393e43d2983",
+      "sha256": "2bd1878f291d2dd1926cbd266f6e7ccf3e5abb9cb2803f00a0d75dbed614b22a",
       "rust_substitutions_refused": [
         "pre_transform",
         "from_transform",
@@ -142,8 +144,8 @@
       ]
     },
     "replay": {
-      "vectors": 1287,
-      "tests": 158,
+      "vectors": 1307,
+      "tests": 161,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -151,10 +153,10 @@
       ]
     },
     "wasm": {
-      "tests": 158,
-      "approved": 1854,
-      "total": 2265,
-      "residual": 411
+      "tests": 161,
+      "approved": 1913,
+      "total": 2327,
+      "residual": 414
     },
     "integration": {
       "rung": 3,
@@ -201,9 +203,10 @@
       "surface.lsrk": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "files": {
+          "format_properties.lsrk": "a87da0203695d501a840639252c02c995c2b4fe8b009d957e8442da5e031b29e",
           "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
-          "surface.lsrk": "f108fc2e6e9d16996fd1fac5729d8852bfd4b3b31e62134559d0b1cd5060153a",
-          "tests": "e67ec0ccc2e27a20b14c570b62ddd27130b453d0d1ed05202e6d0064042b7ee9",
+          "surface.lsrk": "5b052bc732b4b3b5450b9c37fcdac87b23cd39faf4304ed8212c87e29ee13c37",
+          "tests": "7240d1b568a133006290f26900c94106efa8d3bb52d9c54d4ca45df5611a8b25",
           "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3",
           "windows.lsrk": "99fe3505a16b12c63209865ac27844023e07a9dbb131ca4a12077788d7adbb3c"
         },
@@ -227,7 +230,7 @@
           "--out",
           "../mutants.tsv"
         ],
-        "inputs_sha256": "93059f26f264504cf961709de31705a60cfb77a98181afb84282aa0720f967bd",
+        "inputs_sha256": "c1de5885384e1c13da6c71cb3f5dc186d32da58f25151fe3597798d4e19be43f",
         "seeded": 40,
         "refused": 40,
         "fast_refused": 40,
@@ -757,6 +760,10 @@
       },
       {
         "command": "GV_BYPASS=gv_windows_select $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_windows_creation $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
         "exit": 101
       },
       {

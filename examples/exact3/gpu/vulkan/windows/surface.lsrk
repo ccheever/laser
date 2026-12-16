@@ -1,4 +1,15 @@
 from "shared.lsrk" import GvConfiguration
+from "format_properties.lsrk" import GvFormatSnapshot, gv_format_properties_allows
+
+// The two query results are immutable throughout selection. A format
+// supporting only the other direction cannot satisfy this conversion.
+fn gv_windows_blit(rows: Slice[GvFormatSnapshot]) -> bool:
+	requires rows.len==2
+	return gv_format_properties_allows(row: rows[0], required: 1024, sample: 1) and gv_format_properties_allows(row: rows[1], required: 2048, sample: 1)
+
+fn gv_windows_property(format, flags: u64) -> GvFormatSnapshot:
+	return GvFormatSnapshot(format: as_i32(as_u32(format)), usage: 0, linear: 0, optimal: as_u32(flags), buffer: 0, samples: 1, max_width: 0, max_height: 0, max_layers: 0, max_levels: 0, bytes: 0, supported: 1)
+
 
 // Same logical input and result fields as config. The mode contributes
 // usage, alpha and counts. The later core query wins for all geometry.
@@ -27,7 +38,11 @@ pub fn gv_windows_select(edit q: Slice[u64]) -> u32:
 			direct=p
 			break
 		if q[p]==44 and bgra==q.len: bgra=p
-	if direct==q.len and q[13]!=0 and (q[29]&1024)!=0 and (q[30]&2048)!=0: direct=bgra
+	if direct==q.len and q[13]!=0:
+		var pair: FixedArray[GvFormatSnapshot,2]=fixed_new()
+		pair[0]=gv_windows_property(format: q[11], flags: q[29])
+		pair[1]=gv_windows_property(format: 44, flags: q[30])
+		if gv_windows_blit(rows: pair.as_slice()): direct=bgra
 	if direct==q.len:
 		c[12]=4294967295
 		c[13]=0
@@ -43,4 +58,32 @@ pub fn gv_windows_select(edit q: Slice[u64]) -> u32:
 	q[34]=as_u64(as_u32(info.mode))
 	q[35]=as_u64(info.usage&1)
 	q[36]=as_u64((info.usage>>4)&1)
+	return 0
+
+// Retain a complete create-info payload across the host call. The host
+// materializes the temporary pointers to this record and optional mode.
+@export_abi
+pub fn gv_windows_creation(edit q: Slice[u64]) -> u32:
+	if q.len<29: return 3
+	if q[2]>1: return 4
+	let cfg=GvConfiguration(format: as_i32(as_u32(q[3])), color_space: as_i32(as_u32(q[4])), width: as_u32(q[5]), height: as_u32(q[6]), usage: as_u32(q[7]), transform: as_u32(q[8]), rotation: 0, mode: 2, images: as_u32(q[9]))
+	q[11]=q[0]
+	q[12]=q[1]
+	q[13]=as_u64(cfg.images)
+	q[14]=as_u64(as_u32(cfg.format))
+	q[15]=as_u64(as_u32(cfg.color_space))
+	q[16]=as_u64(cfg.width)
+	q[17]=as_u64(cfg.height)
+	q[18]=1
+	q[19]=as_u64(cfg.usage)
+	q[20]=0
+	q[21]=0
+	q[22]=as_u64(cfg.transform)
+	q[23]=q[10]
+	q[24]=as_u64(as_u32(cfg.mode))
+	q[25]=0
+	q[26]=0
+	q[27]=q[2]
+	q[28]=0
+	if q[2]==1: q[28]=as_u64(as_u32(cfg.mode))
 	return 0

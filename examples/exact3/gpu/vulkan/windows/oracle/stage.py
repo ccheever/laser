@@ -10,6 +10,8 @@ def stage(crate):
     config=surf[surf.index("        let caps = newest"):surf.index("    pub fn chain(")]
     config=config[:config.index("        })\n    }",config.index("Ok(Configuration"))+16]
     body+=Path("oracle/config.in").read_text().replace("// CONFIG",config)
+    begin=surf.index("        let modes = [",surf.index("    pub fn chain("))
+    body=body.replace("// MODE CHAIN",surf[begin:surf.index("        // The driver stands",begin)])
     body=body.replace("// ACCESSORS",swap[swap.index("impl Configuration {"):swap.index("impl Context {")])
     if Path("oracle/measure.in").exists(): body+=Path("oracle/measure.in").read_text()
     body=body.replace("// CONSTANTS",draw[draw.index("pub(crate) const PRESENT_VS"):draw.index("#[derive(Clone")])

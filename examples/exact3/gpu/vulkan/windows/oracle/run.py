@@ -35,7 +35,7 @@ shutil.copyfile('../oracle/compare.in', shared / 'compare.in')
 units = Path('join.txt').read_text().splitlines()
 files = {p: Path(p).read_bytes() for p in units}
 imports = {}
-for name in ['shared', 'shared/view_lease','shared/native_result','shared/context','shared/encoder']:
+for name in ['shared', 'shared/view_lease','shared/format_properties','shared/native_result','shared/context','shared/encoder']:
     path = Path('..', name + '.lsrk')
     imports[path.name] = path.read_bytes()
     (scratch / path.name).write_bytes(path.read_bytes())

@@ -721,3 +721,9 @@ pub fn test_gv_windows_context_idle() -> bool:
 	q[2]=1
 	q[8]=9
 	return gv_windows_context(edit q: q.as_mut_slice())==0 and q[8]==0
+pub fn test_gv_windows_creation_guard() -> bool:
+	var short: FixedArray[u64,28]=fixed_new()
+	if gv_windows_creation(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,29]=fixed_new()
+	q[2]=2
+	return gv_windows_creation(edit q: q.as_mut_slice())==4
