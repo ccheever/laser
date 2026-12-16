@@ -65,6 +65,13 @@ the shift. An incorrectly typed sentinel in the map fixture also
 produced LSR0105. I wanted an unambiguous comparison directly on
 the shift and an error at the local declaration for a reserved name.
 
+### Live document fixtures on 3214567e
+
+The first fixture filled five editable buffers without returning a
+value. The helper declaration needed an explicit result. I used
+`-> bool` and checked the result at each call. A clearer indication
+at the declaration would have helped. No compiler change was needed.
+
 ## Remaining work on Update 7
 
 These are integration dependencies. No new compiler rejection was found.
@@ -99,7 +106,7 @@ other lines. Denominators include the original tests.
 | params/rewrite.rs | Edit and recheck a component view while retaining source and expansion ownership | 24–34, 66–108, 245–544, 564–643, 660–873 | 648/950 | 68.2% | repro/rewrite.lsrk |
 | motion.rs | Produce and apply the merged application's checked timing tokens to a view | 65–72, 77–152, 221–278, 282–298, 302–310, 325–336, 342–423 | 262/506 | 51.8% | repro/motion.lsrk |
 | scale.rs | Evaluate and validate per-column kernel length and shadow expressions | 45–54, 64–73, 80–93, 101–125, 129–139, 149–164 | 86/209 | 41.1% | repro/scale.lsrk |
-| var_tokens.rs | Recover the original literals of an expanded checked file for carried rows | 47–124, 145–407, 431–581, 886–913 | 520/1013 | 51.3% | repro/var_tokens.lsrk |
+| var_tokens.rs | Provide role and kind information and publish the changed checked view | 47–124, 145–407, 431–581, 886–913 | 520/1013 | 51.3% | repro/var_tokens.lsrk |
 
 ### params.rs
 
@@ -110,7 +117,8 @@ implementations for parameter lookup, the token stack, value folding and
 IR serialization. The lead assembly does not yet supply
 the checked design and per-override folding, including icons, needed by
 folded_in. Rust still provides design parsing, layout and fold probes.
-K selects the synthetic namespace and replacement tables, retaining
+K reads File and component rows, emits design and parameter order,
+and selects the synthetic namespace and replacement tables, retaining
 the original merged handle. Materializing token, dial and conditional
 values, laying them out, checking profiles and reporting range errors
 still need checked Forma payloads.
@@ -126,7 +134,9 @@ replies. Lowering components.rs and cx.rs do not supply the expanded view
 and publication path to this group. Rust still visits the actual view,
 extracts classes and calls the scoped naming function. K keeps original class declarations and raw attributes,
 resolves first spans and sole owners, propagates expression context,
-checks occurrence scopes and rewrites literals. Source IDs are local
+checks occurrence scopes and rewrites literals. It also classifies
+source branches through the syntax index and commits proposed style
+values against the original attribute occurrences. Source IDs are local
 to a synchronous projection. The shared arenas give no access to
 mutable checked syntax, callbacks or diagnostic publication.
 
@@ -139,7 +149,9 @@ and package designs, select the theme and expose the checked folding to
 this pass. The standalone Forma token stack cannot determine that merged
 application context. K requests, completes and reuses a fold and orders
 sites from the occurrence tree, including helper strings and quoted
-holes. Rust still projects nested expressions, calls Forma, provides
+holes. K also selects duplicate rows by parent-local ordinal and
+commits proposed expression edits in one batch. Rust still projects
+nested expressions, calls Forma, provides
 the timing token values and attaches spans to published sites.
 
 ### scale.rs
@@ -161,22 +173,34 @@ It owns the declaration list, column iteration and by_column projection.
 The same literal is unknown in one design and present in another. Even
 with resolved names, an identical source literal and an argument carried
 across expansion have different owners. The spelling alone does not
-select a rewrite. The available syntax span editor stages location
-changes. K owns the noted-source cache transitions and maps original and
-expanded occurrences by canonical span. It selects carried attributes
-and fresh fallback spans. Rust still traverses both files to supply the
-spans, owns the lazy per-file buffers, provides role and kind candidates
-and publishes rewritten rows. Those steps need the matching File,
-Checked expansion, token payloads and a row writer.
+select a rewrite. The new path matches CtFileLease against the
+authored root, expanded root and type loan. K traverses the projected
+literal values, keeps initializer context, selects carried attributes
+and fallback spans and commits accepted candidates. Rust projects
+the element lists and spans, owns the lazy FileTokens buffers, supplies
+role and kind candidates and attaches rewritten rows to a Checked
+clone. The checked service cannot publish that changed root or supply
+those payloads.
 
 ## Crate assembly
 
-The unmodified lead assembler stopped at be6944e574 before compilation.
+The previous vendor difference at be6944e574 is resolved. The lead's
+assembler at 170bdc323c joined 558 source files including all 29
+params sources. Lean verified the aggregate. The release static
+library and ABI built with 31,848 of 50,178 sites certified.
+
+## WebAssembly result buffer
+
+The initial clean run on 170bdc323c stopped at the document branch
+fixture with this assertion in the Node runner.
 
 ```
-ValueError: unreviewed vendor difference: .../controls/vendor/color/common.lsrk versus .../vendor/color/common.lsrk
+AssertionError [ERR_ASSERTION]: laser_test_cl_params_document_branches
+undefined !== 1
 ```
 
-Neither copy belongs to this group. The params-only production join
-and the lead's frozen-record import of it both built at 1,545 of
-2,586 sites certified. The group has no new compiler blocker.
+The runner created one Uint8Array before the first export. When an
+export grew memory, the old view became detached. Reacquiring the
+view after the call, at the same result offset, passed all 166 checks
+on the same binary. The check still requires zero ABI status and a
+result byte of one for each export. This was a harness bug.

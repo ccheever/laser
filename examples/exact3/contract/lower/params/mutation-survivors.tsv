@@ -22,3 +22,16 @@ class_sources.lsrk	46	owner!=CL_NONE -> false	Line 33 already stored the unique 
 motion_job.lsrk	32	success -> true	The extra local row on refusal has no published handle. cl_params_present(false) still sends CL_NONE and the motion service cannot reuse it.
 motion_job.lsrk	57	found==CL_NONE -> false	The current occurrence was inserted under precisely this scope and generation and no operation removes rows.
 motion_job.lsrk	68	current==CL_NONE -> false	Generation and scope are valid and the parent is on the active chain. Tree length bounds the number of admitted records. With space for those records the insertion succeeds.
+file.lsrk	45	group==CL_NONE -> false	The published schema requires a Params child at field 17 on every Component. A missing child prevents opening the document before this lookup.
+scan.lsrk	21	item.tag!=2 -> false	The caller passes only tags 1 and 2. The string case returns immediately, so the remaining input is always a template.
+scan.lsrk	80	visit==CL_NONE -> false	The use came from this revision and the attribute branch has continued. The scope is a valid File ID and the visit is a root. With room for one row per use, insertion succeeds.
+publish.lsrk	35	staged.len!=bodies.len -> false	An excess staged row fails the earlier position check. A shortage fails the final length check. Only private scratch may change before a zero return.
+publish.lsrk	45	>= -> >	An expression replacement leaves the attribute sequence unchanged. Every such row was staged before the commit. The last valid ordinal is staged.len minus one.
+publish.lsrk	45	n>=staged.len -> false	An expression replacement leaves the attribute sequence unchanged. Every such row was staged before the commit. The last valid ordinal is staged.len minus one.
+publish.lsrk	47	old.node!=attr.node or old.span!=attr.span -> false	This operation stages expression bodies only. The original attribute ID, span and parent ordering are identical in both indices.
+publish.lsrk	51	visit==CL_NONE or visits.at(visit).node!=old.value -> false	The index was just rebuilt. Each attribute is followed by its required value use. The expression body can change but the original node ID is retained. With space for the root visit both disjuncts are false.
+publish.lsrk	51	or -> and	The index was just rebuilt. Each attribute is followed by its required value use. The expression body can change but the original node ID is retained. With space for the root visit both disjuncts are false.
+publish.lsrk	56	n!=bodies.len -> false	The precommit length check fixes the attribute count. Replacing only expression bodies cannot insert or delete an attribute in this projection.
+parts.lsrk	25	false -> true	The starting node is a verified expression. Every addition has a required left expression with a smaller ID in this projection. The first non-addition returns inside the loop.
+parts.lsrk	49	visit==CL_NONE -> false	The preceding attribute branch continues. This non-attribute use belongs to the current revision and its File scope is valid. There is room for at most one root visit per use.
+motion_rows.lsrk	28	or -> and	An indexed Attr has its required value immediately after it, with the same original ID. The scope was validated by cs_attr_at, so both visit checks are false with space for the root visit. The independent output length guard remains.

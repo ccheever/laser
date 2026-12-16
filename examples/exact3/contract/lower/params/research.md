@@ -1048,3 +1048,39 @@ branch decisions. These witnesses run before the existing million
 iteration groups. They do not extend the random input counts for
 these exports. The direct comparisons and ABI controls alone cannot
 establish rung 3. Only overlapping traces from passing suites count.
+
+### Document bounds and incremental sweep
+
+I ran the 40-fault sample only for file, scan, publish, parts and
+motion_rows. The per-file refusal counts were 39, 38, 33, 38 and 39.
+The respective survivor counts were 1, 2, 7, 2 and 1. No trial timed
+out in this sample. The nonzero kmutate exits are preserved.
+The original sample for the other 24 files stays in oracle/kmutate.tsv.
+Each row's source was checked against the current file and line.
+All 36 survivor keys across both sets have individual explanations
+in mutation-survivors.tsv. The arguments apply to the projections
+in this group, with sufficient allocation space and valid leases.
+
+Cases added after the first sample distinguish empty from absent
+identities, authored from expanded handles, string and template
+prefixes, let initializers from ignored operands, truncated batches
+from exact ones, non-additions from additions and leading holes from
+literal template text. The last fixture checks invalid document
+publication, an invalid parent with zero attributes, and an unowned
+expression after an attribute. The original runner skipped those
+paths. The focused faults on publish line 16 and scan line 78 now
+trap instead of returning the expected refusal. Each motion_rows
+line 13 mutation accepts the invalid ordinal on an empty parent.
+I repeated all 40 seeded trials for each of those three files after
+adding these checks. Two negative visits in scan and parts, and
+the publication guards on a second index, remain unreachable with
+the described input and allocation assumptions.
+
+The first clean check at 170bdc323c passed 166 three-arm tests and
+detected all 63 targeted mutations. It failed reading the result of
+laser_test_cl_params_document_branches in Node. The test grew linear
+memory and the old Uint8Array had detached. That run ended before
+the extra CLI completed. I kept no coverage claim from that attempt.
+After refreshing the view, all 166 exports in the existing Wasm
+binary returned status zero and byte one. At fae5278236 I also moved
+the document bounds fixture into the common replay and direct tests.
