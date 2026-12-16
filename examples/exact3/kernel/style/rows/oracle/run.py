@@ -4,7 +4,7 @@ root=Path(__file__).resolve().parents[2]
 here=Path(__file__).resolve().parent
 sys.path.insert(0,str(root/'oracle'))
 
-def tests(core=False):
+def tests(core=None):
     vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines() if line.startswith("rows ")]
     text=(here/'replay.lsrk').read_text()
     for i in range(0,len(vectors),24):
@@ -17,9 +17,10 @@ def tests(core=False):
         for i in range(0,len(extra),12):
             word=''.join('\\x%02x'%c for c in b''.join(extra[i:i+12]))
             text+=f'\n@export_abi\nfn test_ks_extra_{i}() -> bool:\n\tfacets fuel\n\treturn ks_rt_extra(b"{word}")\n'
+    if core is None: text+=(here/"dispatch_tests.lsrk").read_text()
     return text
 
-def code(core=False):
+def code(core=None):
     from focus import focus
     import re,runpy
     def source(files):
@@ -34,6 +35,7 @@ def code(core=False):
         body+=source(["position_try","calc/syntax","environment/env","environment/names","environment/browser","grid/names","lengths/metrics","shared/color","calc/dimension","shared/linked/dimension","shared/linked/value"])
         body+=runpy.run_path(str(root/"shapes/oracle/provider.py"))["providers"](source)
         body+=source(["colors/color_parse"])
+    if core is False: files=files[:8]
     main=source(["rows/"+p[:-5] for p in (files[:5] if core else files)])
     return focus(body+main,main,tests(core))
 

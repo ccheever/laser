@@ -139,9 +139,15 @@ def verify_rows(body,env):
     c.stage=report["rung2"]
     c.stage["faults"]=[faults.check(core) for core in (True,False)]
     files=(here.parent/"SOURCES.txt").read_text().splitlines()
-    sweep.sweep(files,False)
-    c.stage["sweeps"]={p:(here/(Path(p).stem+".sweep")).read_text().splitlines()[0] for p in files}
-    print("targeted faults",sum(len(d["refused"]) for d in c.stage["faults"]))
+    import dispatch
+    sweep.sweep([p for p in files if p!="dispatch.lsrk"],False)
+    dispatch.sweep()
+    parts,fixture=dispatch.inputs()
+    body=(here.parent/"dispatch.lsrk").read_text().join(parts)
+    c.stage["routing"]=writers.mutation_pass(here/"dispatch",body,fixture,c.run,c.laser,c.arms,work)
+    import results
+    c.stage["sweeps"]=results.totals(files)
+    print("targeted faults",sum(len(d["refused"]) for d in c.stage["faults"])+len(c.stage["routing"]["refused"]))
 
 def main():
     work.mkdir(parents=True,exist_ok=True)
@@ -164,8 +170,10 @@ def main():
         c.verify(src,arch)
     print("verified", c.stage["native64"], flush=True)
     c.run(c.laser,"build",src,"--release","--lean","--emit-abi",abi,"--static-lib",abi/"libstyle.a","--json")
-    if c.standalone:
+    if not c.bench:
         c.run(c.laser,"build",src,"--release","--lean","--target=wasm32","-o",work/"style.wasm","--json")
+        c.stage["wasm_bytes"]=(work/"style.wasm").stat().st_size
+    if c.standalone:
         return
     if not c.bench:
         bypass.instrument(abi/"style.rs")

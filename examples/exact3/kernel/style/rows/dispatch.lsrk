@@ -1,0 +1,50 @@
+const KS_ROWS_GRID_LIMIT: u32=10000
+
+// Tags are StyleValue ordinals. Auto-i32 actions distinguish None,
+// decimal and numeric conversion. A color attempts the extended grammar
+// before the fixed fallback. Only text can ask for metric substitution.
+@export_abi
+fn ks_rows_choice(op,tag: u32) -> u32:
+	if op==0:
+		if tag==3: return 0
+		if tag==1: return 1
+		return 2
+	if op==1:
+		if tag==1: return 1
+		return 2
+	if op==2 and tag==1: return 1
+	return 0
+
+@export_abi
+fn ks_rows_fixed(color: u32) -> KsPackedColor:
+	return ks_color_pack(tag: 0,a: color,b: 0,c: 0,d: 0)
+
+// Phase 0 starts a lookup. A failed or empty environment parse falls
+// through to calc. A calc refusal ends the optional lookup.
+@export_abi
+fn ks_rows_parse(env: bool,phase: u32,found: bool) -> u32:
+	if phase==0:
+		if env: return 1
+		return 2
+	if found: return 3
+	if phase==1: return 2
+	return 0
+
+// Traverse the original mask twice, first to decide whether to borrow
+// or clone, then to emit replacement IDs. Do not visit unmasked values.
+// 0 ends a scan. 1 chooses the clone. 256+id asks for a dimension
+// lookup and 512+id requests its default. Resume after a write with
+// phase 2 so that an unchanged source mask cannot repeat a request.
+@export_abi
+fn ks_rows_segments(words: Slice[u64],phase,id: u32,undefined,copying: bool) -> u32:
+	if words.len!=4 or phase>2: return 2
+	var start: u32=0
+	if phase!=0:
+		if id>=256 or not sc_has(words:,id:): return 2
+		if phase==1 and undefined:
+			if not copying: return 1
+			return 512+id
+		start=id+1
+	let next=sc_next(words:,start:)
+	if next==0xffffffff: return 0
+	return 256+next

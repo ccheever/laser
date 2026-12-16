@@ -16,28 +16,37 @@ def apply(s,body):
             let (tag,[a,_,_,_],_)=crate::row_json::dim(&d.resolve(env));
             laser_style::ks_rows_padding(tag,a as u32).unwrap()
         }) && self.border_widths().into_iter().all(|w|laser_style::ks_rows_padding(29,w.to_bits()).unwrap())''')
-    s=body(s,'has_undefined_segment','''let mut ids=[0;256];
-        let count=laser_style::ks_rows_ids(&self.mask.words,&mut ids).unwrap();
-        ids[..count as usize].iter().any(|id|matches!(self.get(StyleId::ALL[*id as usize]),RowValue::Dimension(d) if d.undefined_segment(env)))''')
+    s=body(s,'has_undefined_segment','self.k_segments(env,None)')
     s=body(s,'with_initial_segments','''let mut out=self.clone();
-        let defaults=StyleProps::default();
-        let mut ids=[0;256];
-        let count=laser_style::ks_rows_ids(&self.mask.words,&mut ids).unwrap();
-        for index in &ids[..count as usize]{
-            let id=StyleId::ALL[*index as usize];
-            if let RowValue::Dimension(d)=self.get(id){
-                if d.undefined_segment(env){
-                    if let RowValue::Dimension(initial)=defaults.get(id){
-                        let (tag,[a,_,_,_],_)=crate::row_json::dim(&initial);
-                        let v=laser_style::ks_rows_initial(tag,a as u32).unwrap();
-                        let value=match v.tag{
-                            0=>StyleValue::Number(f64::from_bits(v.bits)),2=>StyleValue::Percent(f64::from_bits(v.bits)),
-                            3=>StyleValue::Auto,_=>unreachable!()
-                        };
-                        let _=out.set_dynamic(id,&value);
-                    }
-                }
-            }
-        }
+        self.k_segments(env,Some(&mut out));
         out''')
-    return s+'\n'+(here/'values.inc').read_text()
+    s=body(s,'parse_calc','Self::k_parse(text,false)')
+    s=body(s,'parse_env','Self::k_parse(text,true)')
+    s=body(s,'unsets','''if laser_style::ks_rows_choice(2,k_value(self).0).unwrap()==0{return false}
+        Self::text_unsets(self.text(style).unwrap(),style)''')
+    s=body(s,'auto_i32','''match laser_style::ks_rows_choice(0,k_value(self).0).unwrap(){
+            0=>Ok(None),
+            1=>match laser_style::ks_rows_auto(self.text(style)?.as_bytes()).unwrap(){
+                u64::MAX=>Err(StyleValueError::WrongKind{style,expected:"integer or auto"}),
+                4294967296=>Ok(None),n=>Ok(Some(n as i32))
+            },
+            2=>self.int(style,i32::MIN as f64,i32::MAX as f64).map(|n|Some(n as i32)),
+            _=>unreachable!()
+        }''')
+    s=body(s,'color_value','''if laser_style::ks_rows_choice(1,k_value(self).0).unwrap()==1{
+            if let Some(pair)=ColorValue::parse_light_dark(self.text(style)?){return Ok(pair)}
+        }
+        self.color(style).map(ColorValue::from)''')
+    s=body(s,'default','ColorValue::from(Color::TRANSPARENT)',start='impl Default for ColorValue')
+    s=body(s,'from','''let p=laser_style::ks_rows_fixed(c.0).unwrap();
+        ColorValue::Fixed(Color(p.bits as u32))''',start='impl From<Color>')
+    s=s.replace("pub const fn name(self)", "pub fn name(self)")
+    s=body(s,'name','''let mut dst=[0;16];
+        let n=laser_style::ks_rows_css(26+self as u32,0,0,0,&mut dst).unwrap();
+        match &dst[..n as usize]{
+            b"min-content"=>"min-content",b"max-content"=>"max-content",b"fit-content"=>"fit-content",_=>unreachable!()
+        }''',start='impl IntrinsicSize')
+    import re
+    limit=re.search('KS_ROWS_GRID_LIMIT: u32=([0-9]+)',(here.parent/'dispatch.lsrk').read_text())[1]
+    s=s.replace('MAX_GRID_TRACKS: usize = 10_000;',f'MAX_GRID_TRACKS: usize = {limit};')
+    return s+'\n'+(here/'values.inc').read_text()+'\n'+(here/'dispatch.inc').read_text()

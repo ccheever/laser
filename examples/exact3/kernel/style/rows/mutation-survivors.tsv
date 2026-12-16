@@ -1,3 +1,6 @@
 file	line	change	reason
 css.lsrk	6	< becomes <=	Only the exact magnitudes +1e9 and -1e9 switch branches. Their shortest f32 decimal is the same integer text on both branches.
 finite.lsrk	25	>= becomes >	Schema sc_next returns a bit from 0 through 255 or SC_NONE equal to 4294967295. It cannot return 256.
+color.lsrk	17	< becomes <=	At equality the clamp returns the same value. Either sign of zero in the alpha lane quantizes to byte zero.
+color.lsrk	76	< becomes <=	The only 12-byte input passing both delimiter checks is light-dark(). Its empty contents have no comma and fail on the next step anyway.
+output.lsrk	39	false becomes true	The tree percentage input changes only bit 1. This finiteness query returns bit 0.

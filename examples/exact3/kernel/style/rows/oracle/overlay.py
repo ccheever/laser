@@ -52,14 +52,6 @@ def apply(dest):
             0=>Ok(result[0] as i64),1=>Err(StyleValueError::WrongKind{style,expected:"integer"}),
             2=>Err(StyleValueError::OutOfRange{style}),_=>unreachable!()
         }''')
-    s=body(s,'auto_i32','''match self{
-            Self::Auto=>Ok(None),
-            Self::Text(s)=>match laser_style::ks_rows_auto(s.as_bytes()).unwrap(){
-                u64::MAX=>Err(StyleValueError::WrongKind{style,expected:"integer or auto"}),
-                4294967296=>Ok(None),n=>Ok(Some(n as i32))
-            },
-            _=>self.int(style,i32::MIN as f64,i32::MAX as f64).map(|n|Some(n as i32))
-        }''')
     s=body(s,'absolute_length','''let result=laser_style::ks_rows_absolute(token.as_bytes()).unwrap();
     let n=f32::from_bits(result as u32);
     match result>>32{1=>Some(Dimension::Points(n)),2=>Some(Dimension::Percent(n)),_=>None}''',indent='')
