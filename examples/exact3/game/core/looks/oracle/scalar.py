@@ -21,7 +21,7 @@ def replay():
         assert len(expected)==6
         tests.append(f'\tedits[{i}]={edit}')
         checks.extend(f'\tif dst[{6*i+j}]!={word}: return false' for j,word in enumerate(expected))
-    tests.append(r'	if not gc_looks_scalar_history(key: b"\x05\x00\x00\x00score", edits: edits.as_slice(), edit dst: dst.as_mut_slice()): return false')
+    tests.append(r'	if not gc_looks_scalar_history(capacity: 3, key: b"\x05\x00\x00\x00score", edits: edits.as_slice(), edit dst: dst.as_mut_slice()): return false')
     return '\n'.join(tests+checks+['\treturn true','']) + (here/'scalar_tests.lsrk').read_text()
 
 def check(game,work,rlib,deps):

@@ -21,7 +21,7 @@ fn gc_looks_scalar_remove(edit pool: GcLookPool, edit rows: Arena[GcLookBuffer],
 	return true
 
 @export_abi
-pub fn gc_looks_scalar_history(key: Slice[u8], edits: Slice[u64], edit dst: Slice[u64]) -> bool:
+pub fn gc_looks_scalar_history(capacity: u32, key: Slice[u8], edits: Slice[u64], edit dst: Slice[u64]) -> bool:
 	facets no_gc, fuel
 	if edits.len>dst.len/6: return false
 	// The single canonical instance key stays live through the last log read.
@@ -34,7 +34,7 @@ pub fn gc_looks_scalar_history(key: Slice[u8], edits: Slice[u64], edit dst: Slic
 	var decl=gc_decl_new(owner: token, look: 1)
 	// At peak there is a current word, its predecessor and one candidate.
 	// The projection log retains a separate claim on the same immutable word.
-	var pool=gc_buffer_new(3)
+	var pool=gc_buffer_new(capacity)
 	var rows: Arena[GcLookBuffer]=arena_new(0)
 	var slots: Arena[GcLookSlot]=arena_new(0)
 	var trace: Arena[u64]=arena_new(0)
@@ -90,7 +90,8 @@ pub fn gc_looks_scalar_history(key: Slice[u8], edits: Slice[u64], edit dst: Slic
 			dst[at+5]=GC_LOOKS_ABSENT
 		if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: last, edit trace:)!=1: return false
 		last=pending
-		previous=change
+		previous=GC_LOOKS_ABSENT
+		if change==GC_LOOKS_WITHDRAWN: previous=change
 	if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: last, edit trace:)!=1: return false
 	if not gc_looks_scalar_remove(edit pool:, edit rows:, edit slots:, edit life:, edit trace:): return false
 	for i in 0..<rows.len:
