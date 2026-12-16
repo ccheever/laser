@@ -196,3 +196,9 @@ Use opening_new and opening_request to preserve the selected operation. Call ope
 [`shared/medium.lsrk`](shared/medium.lsrk) exports `Instrument`, `Charge`, `medium_sync`, `medium_find`, `medium_change`.
 
 Use medium_find and medium_change for each inode charge and release. Use medium_sync for counted barriers. A pinned inode retains its allocation.
+
+### publication pending and seen paths
+
+[`shared/ancestors.lsrk`](shared/ancestors.lsrk) exports `Ancestor`, `ancestor_seen`, `ancestor_queue`.
+
+Use ancestor_seen and ancestor_queue for collect_ancestors. Intern equivalent paths and pass depth and PathBuf order to the queue.

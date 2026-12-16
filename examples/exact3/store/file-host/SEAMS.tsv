@@ -27,7 +27,7 @@ open_next_when admission	callback	store/file-host/src/lib.rs,store/file-host/src
 Resolution	object	store/file-host/src/native/heads.rs,store/file-host/src/native/open.rs,store/file-host/src/native/volume.rs	1940	published
 Volume.opening	callback	store/file-host/src/native/handles.rs,store/file-host/src/native/retire.rs,store/file-host/src/native/volume.rs	1870	published
 Medium	object	store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs	1650	published
-publication pending and seen paths	storage	store/file-host/src/native/mod.rs,store/file-host/src/native/publication.rs	1397	open
+publication pending and seen paths	storage	store/file-host/src/native/mod.rs,store/file-host/src/native/publication.rs	1397	published
 Seg.image and repair	payload	store/file-host/src/native/log.rs,store/file-host/src/native/open.rs,store/file-host/src/native/segments.rs	1374	open
 Volume.uncovered	storage	store/file-host/src/native/volume.rs	1341	open
 Volume.unheaded	map	store/file-host/src/native/volume.rs	1341	open

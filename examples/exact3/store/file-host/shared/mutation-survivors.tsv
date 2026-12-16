@@ -6,3 +6,4 @@ shared/handle_owner.lsrk	14	>	>=	At equality the additional assignment writes th
 shared/segment_map.lsrk	25	<	<=	segment_install updates an equal key and returns before shifting any rows. The insertion loop sees only distinct keys.
 shared/medium.lsrk	40	<=	<	At equality the extra path computes zero additional bytes, subtracts zero from free space, writes back the same charge and returns success.
 shared/pending.lsrk	16	<	<=	pending_find rejects equal file numbers before entering the insertion loop.
+shared/ancestors.lsrk	24	a.rank<item.rank	a.rank<=item.rank	The rank is the position in the ordered set of interned paths. Equal ranks identify the same token and duplicate tokens return before this loop. The equal-depth comparison has its own out-of-order test.
