@@ -84,10 +84,13 @@ def fixture(result,key):
     errors=[line for line in text.splitlines() if line.startswith('error[')]
     assert result['exit']==101 and errors==['error[E0063]: missing field `clipboard` in initializer of `Links`'],text[-900:]
     site=next(x.strip() for x in text.splitlines() if 'core-link/tests/fixtures/body.expr:1:1' in x)
+    causes=[line for line in text.splitlines() if line.startswith('error:')]
+    assert len(causes)==1 and '(test "contract")' in causes[0] and '1 previous error' in causes[0],causes
     result['error']=errors[0]+' '+site
+    result['failures']=[dict(test='contract',phase='compile',diagnostic=result['error'])]
 
 def reference():
     prepare()
-    result=cargo('stock_contract','exact-core-engine','--test','contract')
+    result=cargo('stock_contract','exact-core-engine')
     if result['exit']: fixture(result,'stock_contract')
     return result

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -eu
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 cd "$(dirname "$0")"
-export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?}/rust}"
+export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
 export TMPDIR="$CARGO_TARGET_DIR/ce-projection"
 mkdir -p "$TMPDIR"
 mkdir -p "$TMPDIR/bin"
