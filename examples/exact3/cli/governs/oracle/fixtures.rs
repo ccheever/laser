@@ -1247,3 +1247,45 @@ pub fn copied_edges() {
         f.copies();
     }
 }
+
+/// kmutate on checks.lsrk: options that take a value on either side of
+/// `--`, a member manifest too large for the first loans, and verbs other
+/// than `test` through `resolve` and `resolve_piece`.
+pub fn checks_edges() {
+    let mut big = String::from("[package]\nname='q'\n[package.metadata]\n");
+    for i in 0..6000 {
+        big.push_str(&format!("k{i}={i}\n"));
+    }
+    let f = Fixture::new(&[
+        ("Cargo.toml", "[workspace]\nmembers=['p']\n"),
+        ("p/Cargo.toml", "[package]\nname='p'\n"),
+        ("p/src/lib.rs", "#[test]\nfn always() {}\n#[test]\nfn t() {}\n"),
+        ("p/src/main.rs", "fn main() {}\n"),
+        ("q/Cargo.toml", &big),
+        ("q/src/lib.rs", "#[test]\nfn q_test() {}\n"),
+    ]);
+    let ws = Workspace::read(&f.dir).unwrap();
+    let prefix = format!("{}/", f.dir.display());
+    for (piece, cmd) in [
+        (false, "cargo test -p p --color always t"),
+        (false, "cargo test -p p -Z nothing"),
+        (false, "cargo test -p p --message-format nothing"),
+        (false, "cargo test -p p --config nothing"),
+        (false, "cargo test -p p --exclude nothing"),
+        (false, "cargo test -p p --color nothing"),
+        (false, "cargo test -p p -- --color always t"),
+        (false, "cargo test -p p -- -Z nothing"),
+        (false, "cargo test -p p -- --color nothing"),
+        (false, "cargo test --manifest-path q/Cargo.toml q_test"),
+        (false, "cargo test --manifest-path q/Cargo.toml nothing"),
+        (false, "cargo run -p p"),
+        (false, "cargo run -p nothing"),
+        (true, "cargo build -p p"),
+        (true, "cargo bench -p p"),
+        (true, "cargo run -p p"),
+    ] {
+        let got = if piece { ws.resolve_piece(cmd) } else { ws.resolve(cmd) };
+        let answer = got.err().map(|e| e.replace(&prefix, ""));
+        ws_trace(&f.dir, &f.files, "", &[(if piece { 105 } else { 104 }, json!(cmd), json!(answer))]);
+    }
+}

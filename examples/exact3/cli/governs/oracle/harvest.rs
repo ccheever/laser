@@ -93,6 +93,8 @@ fn main() {
     #[cfg(not(bench))]
     fixtures::copied_edges();
     #[cfg(not(bench))]
+    fixtures::checks_edges();
+    #[cfg(not(bench))]
     fixtures::real();
     #[cfg(bench)]
     {
