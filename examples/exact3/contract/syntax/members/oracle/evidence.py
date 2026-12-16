@@ -49,13 +49,21 @@ assert wasm == passed
 calls, distinct = numbers('harvest.txt',r'(\d+) calls (\d+) unique projections')
 vectors = src/"oracle/vectors.tsv.gz"
 lines = gzip.decompress(vectors.read_bytes()).splitlines()
-sweep = {}
+sweep, retained = {}, {}
 records = []
 for name in (src/'sources.txt').read_text().splitlines():
     with open(Path(name).with_suffix('.tsv')) as f:
         rows = list(csv.DictReader(f,delimiter='\t'))
     assert rows and all(r['result']=='refused' and r['file']==name for r in rows),name
-    sweep[name] = len(rows)
+    cached = Path(name).with_suffix('.retained')
+    if cached.exists():
+        assert cached.read_text().strip() == pin("K_PIN")
+        retained[name] = len(rows)
+    else:
+        seeded, refused, timed, survived = numbers(Path(name).with_suffix(".log"),
+            r'(\d+) seeded, (\d+) refused, (\d+) timed out, (\d+) SURVIVED')
+        assert seeded == refused == len(rows) and timed == survived == 0
+        sweep[name] = refused
     records.extend(rows)
 with Path("mutations.tsv").open("w") as f:
     columns = ['file','line','class','was','became','result']
@@ -64,10 +72,7 @@ with Path("mutations.tsv").open("w") as f:
     writer.writerows(records)
 
 from record import manifest
-os.environ["CS_AUDIT"] = str(Path.cwd())
-pins = {Path(n).stem:Path(n).with_suffix(".pin").read_text().strip() for n in sweep}
-assert all(re.fullmatch("[0-9a-f]{40}", p) for p in pins.values())
-manifest(pins.__getitem__)
+manifest()
 reference = sum(rust_counts(Path('harvest.log').read_text()))
 integrated = rust_counts(Path('integrated.log').read_text())
 assert sum(integrated)>reference>0
@@ -89,7 +94,8 @@ data = dict(
                 supplemental_schema_rows=len(lines)-len(Path("answers.tsv").read_bytes().splitlines())),
     mutations=dict(command="./check.sh (laser test negative.lsrk)", targeted_refused=faults,
                    negative_tests=negative,sweep_command="./check.sh sweep (kmutate --max 12 --seed 41)",
-                   sweep_pins=pins,sweep_refused=sweep,survived=0),
+                   sweep_record=digest("sweep.json"), sweep_refused=sweep,
+                   retained_refusals=retained, survived=0 if sweep else None),
     integrated=dict(rung=3,command="./check.sh (cargo test --offline --locked -p contract-syntax -p contract-validate)",
                     layouts=layouts,step_kinds=kinds,panic_checks=probes,
                     abi_entries=entries,runtime_routes=routes,stock_fallbacks_rejected=routes,

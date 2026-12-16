@@ -16,7 +16,7 @@ python3 "$src/oracle/base.py" | tee base.log
 python3 "$src/../oracle/join.py" . lex members
 if [[ ${1:-} == sweep ]]; then
     python3 "$src/oracle/replay.py" > replay.lsrk
-    bash "$src/oracle/sweep.sh" tool idioms params test_steps anatomy members payload
+    CS_FRESH=1 bash "$src/oracle/sweep.sh" tool idioms params test_steps anatomy members payload
     exit 0
 fi
 if [[ ${1:-} != build ]]; then
