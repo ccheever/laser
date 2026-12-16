@@ -64,9 +64,8 @@ allocation.
 
 The script checks generated binding signatures against every K call in
 both adapter files. The first run rejected 22 early returns, including
-the poisoned empty line. The one default client sweep survivor changes
-an impossible zero midpoint in diagnostic formatting. See
-mutation-survivors.tsv and the raw sweep in oracle/client.tsv.
+the poisoned empty line. The earlier client sweep survivor changed
+an impossible zero midpoint in diagnostic formatting.
 
 ## Observed calls
 
@@ -126,8 +125,7 @@ resident. This extra executable substitutes the test's registry only.
 The CLI retains the original host provider.
 
 I initially ran the stages separately to overlap Cargo builds and
-portable checks on the shared machine. The recorded commands, results and failure text
-come from those runs. The selected browser summary has three filtered
+portable checks on the shared machine. The pre-change rerun used the entire default entry point. The selected browser summary has three filtered
 cases and is counted as a parent when invoked explicitly. I recomputed
 the counts from both Cargo logs after correcting this distinction.
 The default runner performs the stages serially and returns a failing
@@ -187,3 +185,33 @@ socket names. Median elapsed times are 36.19 ms in Rust, 35.41 ms in K
 and 36.42 ms for the Rust control. The median paired difference is
 -2.10% with quartiles of -2.64% and -1.89%. Both process maxima are
 1,572,864 bytes. These measurements cover the socket workload only.
+
+## Faults and boundaries in the new code
+
+The first owner sweep let an empty append at capacity and a partial
+write pass after mutation. The revised writer enforces byte credit
+during append. A test exhausts the loan after a prefix, checks that
+the old row and length survive, then appends at exact capacity.
+A second case appends an empty message at the byte limit. The directory
+sweep exposed a missing assertion for adding a leaf to the filesystem
+root. The absolute-path sweep exposed a missing multi-byte component
+crossing two pages. All three have regression cases. A targeted
+change from a leading root token to a component-end token initially
+survived. The test now compares the complete token sequence.
+
+The final default sweeps rejected 38 client, 39 directory and 39
+absolute path mutations out of 40 each. kmutate returned 1 for each
+file. Four equivalent changes remain. See mutation-survivors.tsv for
+each reason and oracle/sweeps.json for the compiler pin and source
+hashes. The raw sample for each implementation is under oracle.
+A sweep samples faults and cannot establish exhaustive coverage.
+
+The first new binding run stopped with
+`AssertionError: ses_absolute_start`. A single absolute name made a
+skipped start indistinguishable from normal startup. The expanded
+probe compares empty, relative, double-root, repeated-slash and
+parent-component inputs with stock Rust before exercising the client.
+All 29 binding and owner method omissions were then detected.
+The main runner retains the original assertion on every generated
+entry point. A silent bypass fails the probe even when the adapter
+would otherwise return the expected value.

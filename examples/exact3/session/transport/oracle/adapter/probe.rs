@@ -28,6 +28,22 @@ fn main() {
         directories::canonical_destination(&child).unwrap(),
         app.canonicalize().unwrap().join(".exact/s")
     );
+    for raw in [
+        "",
+        "relative/path",
+        "//two",
+        ".//./parent/../tail/",
+        "///many",
+    ] {
+        let p = std::path::Path::new(raw);
+        let expected = std::path::absolute(p)
+            .map(|p| p.into_os_string())
+            .map_err(|e| (e.kind(), e.to_string()));
+        let actual = directories::absolute(p)
+            .map(|p| p.into_os_string())
+            .map_err(|e| (e.kind(), e.to_string()));
+        assert_eq!(actual, expected, "{raw:?}");
+    }
     std::fs::create_dir(&root).unwrap();
     directories::ignore_session_root(&root).unwrap();
     assert_eq!(std::fs::read(root.join(".gitignore")).unwrap(), b"*\n");
