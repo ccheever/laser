@@ -207,3 +207,10 @@ failed 4 and ignored 10, through the adapter and in the unmodified reference,
 and the four failures match by name and assertion. Following review item 7,
 the check now passes on that parity and records `rung3_status` as open
 rather than exiting nonzero. Rung 3 is not claimed. Keep Rust.
+
+[observed] The vendored num files changed, so all three K files were swept
+again (review item 6): quote 6 of 6, codec 40 of 40 and schema 39 of 40
+refused. The schema survivor is kmutate's identical `true` → `true`
+replacement, already documented. `oracle/kmutate-provenance.tsv` gives the
+hashes of each swept file, the other K files, the tests and vectors, the
+vendored files, the check scripts and the compiler.
