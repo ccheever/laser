@@ -94,3 +94,9 @@ Use fill_admitted and fill_schedule for the eligibility and due bits. Apply fill
 [`shared/directory_owner.lsrk`](shared/directory_owner.lsrk) exports `directory_new`, `directory_configure`, `directory_native`.
 
 Use directory_new and directory_configure for the Directory builder. Use directory_native to choose the construction branch and retain the web options with their provider.
+
+### Handle
+
+[`shared/handle_owner.lsrk`](shared/handle_owner.lsrk) exports `handle_open`, `handle_find`, `handle_charge`, `handle_slices`.
+
+Use handle_open and handle_find for per-generation state. Use handle_charge for peak held bytes and handle_slices for the take-and-reset counter.

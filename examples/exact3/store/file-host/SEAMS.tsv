@@ -10,7 +10,7 @@ Disk (Legacy or Native)	object	store/file-host/src/disk.rs,store/file-host/src/f
 Fill	object	store/file-host/src/lib.rs,store/file-host/src/native/fill.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs	3102	published
 Unlinked and Retired	storage	store/file-host/src/native/handles.rs,store/file-host/src/native/open.rs,store/file-host/src/native/retire.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	3091	adopted
 Directory	object	store/file-host/powercut/guest.rs,store/file-host/src/fault.rs,store/file-host/src/lib.rs,store/file-host/src/native/mod.rs	2995	published
-Handle	object	store/file-host/powercut/guest.rs,store/file-host/src/fault.rs,store/file-host/src/lib.rs,store/file-host/src/native/mod.rs	2995	open
+Handle	object	store/file-host/powercut/guest.rs,store/file-host/src/fault.rs,store/file-host/src/lib.rs,store/file-host/src/native/mod.rs	2995	published
 Names.made	storage	store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs,store/file-host/src/native/volume.rs	2991	open
 Volume.segs (Seg)	map	store/file-host/src/native/log.rs,store/file-host/src/native/open.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	2926	open
 Work.by	storage	store/file-host/src/native/handles.rs,store/file-host/src/native/kind.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs,store/file-host/src/native/open.rs,store/file-host/src/native/retire.rs	2862	open
