@@ -215,3 +215,21 @@ counters before returning any work. The fifth change affects equality
 at an unreachable segment count. See [the reasons](mutation-survivors.tsv).
 The sweep sampled 40 of 205 possible edits. The group owns no production
 implementation file and makes no sweep claim for sibling owners.
+
+[observed] The audit supersedes the earlier staged report. I ran the
+full check in a clean Git archive at 45e7b2b4f6, with a new Cargo
+target and no installed build products in the archive. The same archive
+also supplied the standalone build and benchmark. Sorted SHA-256
+manifests for all 63,250 regular files matched before and after the
+commands. See [the archive record](oracle/archive.json). The subsequent
+fault_check.py change affects only the separate kmutate run.
+
+[observed] The new complete run reached every check. The plan suite
+kept 801 approved sites and 600 residual. The window suite now has 443
+approved and 628 residual after the count guard and extra requests.
+There were 3,143 distinct window input and reply pairs across 9,967
+requests. The 27 tests with AppKit admission matched 663 events.
+The full command exited 1 because both unfiltered core-plan suites
+returned 101 for the census. The 489 individual outcomes and census
+bytes matched. The three injected bypasses each failed their selected
+case. The runner preserved the failures in its scratch report.
