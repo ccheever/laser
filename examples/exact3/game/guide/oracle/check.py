@@ -24,6 +24,7 @@ def run(*args, cwd=None):
     line = ' '.join(cmd)
     for key in ('LASER','CARGO_TARGET_DIR','RUST_TREE'):
         if env.get(key): line = line.replace(env[key], '$'+key)
+    if mode in ('cached','record','reuse') and len(sys.argv)>2:line=line.replace(sys.argv[2],'$OUT/packages.jsonl')
     commands.append(line)
     print(line[:150],flush=True)
     result = subprocess.run(cmd,cwd=cwd,text=True,stdout=subprocess.PIPE)
@@ -32,13 +33,20 @@ def run(*args, cwd=None):
         raise SystemExit(result.returncode)
     return result.stdout
 
-files = P('order').read_text().split()
-src = '\n'.join(P(p).read_text() for p in files)
+units=['scene','shelf']
+(out/'shelf_types.lsrk').write_bytes(P('shelf_types.lsrk').read_bytes())
+(out/'fields.lsrk').write_bytes(P('fields.lsrk').read_bytes())
+files = [unit+'.lsrk' for unit in units]+P('order').read_text().split()+['budget.lsrk']
+parts=[P(p).read_text() for p in files]
+src='\n'.join([part.split('\n',1)[0] for part in parts[:len(units)]]+
+              [part.split('\n',1)[1] for part in parts[:len(units)]]+parts[len(units):])
 k = out / (name+'.lsrk')
 k.write_text(src)
+extra=''.join(P('oracle/'+unit+'.lsrk').read_text() for unit in units)
+extra+=P('oracle/budget.lsrk').read_text()
 def replay():
     suite = out/'suite.lsrk'
-    suite.write_text(src+'\n'+P('oracle/vectors.lsrk').read_text()+P('oracle/private.lsrk').read_text())
+    suite.write_text(src+'\n'+P('oracle/vectors.lsrk').read_text()+P('oracle/private.lsrk').read_text()+'\n'+extra)
     r = json.loads(run(laser,'test',suite,'--json'))
     assert r['ok'] and r['passed'] and len(r['entries'])==1
     assert r['entries'][0]['status']=='complete' and r['entries'][0]['path']==str(suite)
@@ -48,7 +56,7 @@ if mode=='test':
     sys.exit()
 game=P(env['RUST_TREE'])/'game'
 native=out/('lib'+name+'.a')
-run(laser,'build',k,'--lean','--release','--emit-abi',out/'abi','--static-lib',native)
+build=run(laser,'build',k,'--lean','--release','--emit-abi',out/'abi','--static-lib',native)
 env['BINDINGS']=str(out/'abi'/(name+'.rs'))
 env['SOURCE']=str(game/path/'src/lib.rs')
 if mode=='bench':
@@ -58,7 +66,7 @@ if mode=='bench':
     sys.exit()
 if mode=='build':sys.exit()
 lean=run(laser,'verify',k,'--lean')
-yes,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',lean).groups())
+yes,total=map(int,re.search(r'LEAN (\d+)/(\d+)',build).groups())
 version=run(laser,'--version').strip()
 assert env['K_PIN'] in version
 evidence=dict(host=platform.platform(),compiler=version,compiler_pin=env['K_PIN'],
@@ -68,7 +76,7 @@ wasm=out/(name+'.wasm')
 run(laser,'build',k,'--release','--lean','--target=wasm32','-o',wasm)
 evidence['wasm']=run('node','oracle/wasm.cjs',wasm,name).strip()
 art=out/'artifacts.jsonl'
-if mode in ('cached','record'):
+if mode in ('cached','record','reuse'):
     art=P(sys.argv[2])
 else:
     # exact-game-native needs the offline Metal compiler. Some Macs have
@@ -103,22 +111,37 @@ evidence['replay']=replay()
 if P('oracle/grammar.rs').is_file():
     evidence['generated_cases']=int(run('python3','oracle/grammar.py',art))
     assert evidence['generated_cases']==1000000
+evidence['edge_refusals']=json.loads(P('oracle/edges.json').read_text())
+evidence['profiles']=run('python3','oracle/overflow.py').splitlines()
+assert len(evidence['profiles'])==4
 evidence['refused']=[]
 for pair in P('oracle/faults').read_text().splitlines():
     before,after=pair.split(' => ')
     assert before in src
     bad=out/'bad.lsrk'
-    bad.write_text(src.replace(before,after,1)+'\n'+vectors+P('oracle/private.lsrk').read_text())
+    bad.write_text(src.replace(before,after,1)+'\n'+vectors+P('oracle/private.lsrk').read_text()+'\n'+extra)
     cmd=[laser,'test',str(bad),'--json']
     commands.append('$LASER test $OUT/bad.lsrk --json')
     r=subprocess.run(cmd,capture_output=True,text=True)
     assert r.returncode==1 and json.loads(r.stdout)['failed']>0,(pair,r.stdout[:400])
     evidence['refused'].append(pair)
+from hashes import verify
+evidence['sweeps']=verify()
 def save():
+    evidence['recorded_mutations']='oracle/mutations.tsv'
+    evidence['recorded_benchmark']='oracle/benchmark.csv'
     P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 save()
 if mode not in ('cached','record'):
     print(run('python3','oracle/adapter/run.py',art))
+    budget=run('python3','oracle/budget.py')
+    assert '3 passed; 0 failed' in budget
+    evidence['source_budget']=dict(walks=4,strings=10000)
+    evidence['doctests']=int(run('python3','oracle/adapter/docs.py',art))
+    assert evidence['doctests']==8
+    evidence['input_edges']=int(run('python3','oracle/extra.py',art))
+    assert evidence['input_edges']==40
+    evidence['controls']=json.loads((out/'controls.json').read_text())
     evidence['adapter_bypass']='refused'
     evidence['integration']=json.loads((out/'integrated.json').read_text())
     save()

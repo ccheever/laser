@@ -1,0 +1,167 @@
+// Ignore unparseable components like filter_map(parse::<u32>).
+fn at_prebuilt_number(word: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var start: u32=0
+	if word.len>0 and word[0]==43: start=1
+	if start==word.len: return 4294967296
+	var x: u64=0
+	for j in start..<word.len:
+		let c=word[j]
+		if c<48 or c>57: return 4294967296
+		x=10*x+as_u64(c-48)
+		if x>4294967295: return 4294967296
+	return x
+
+fn at_prebuilt_trim(data: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var i: u32=0
+	var a: u32=0
+	var b: u32=0
+	while i<data.len:
+		let x=base_scalar(s: data,at: i)
+		if not base_whitespace(as_u32(x)):
+			if b==0: a=i
+			b=as_u32(x>>32)
+		i=as_u32(x>>32)
+	return (as_u64(b-a)<<32)|as_u64(a)
+
+// Xcode and Xcode build separated by NUL. Preserve the last matching
+// line for each field independently. Zero means invalid UTF-8.
+@export_abi
+pub fn at_prebuilt_xcode(data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(data)!=as_u64(data.len): return 0
+	var major: u64=16
+	var minor: u64=0
+	var seen=false
+	var a: u32=0
+	var n: u32=7
+	var i: u32=0
+	while i<data.len:
+		var stop=i
+		while stop<data.len and data[stop]!=10: stop+=1
+		let line=data.tail(i).take(stop-i)
+		if at_ci_prefix(a: line,b: b"Xcode "):
+			let source=line.tail(6)
+			let span=at_prebuilt_trim(source)
+			let version=source.tail(as_u32(span)).take(as_u32(span>>32))
+			major=16
+			minor=0
+			var j: u32=0
+			var first=true
+			while j<version.len:
+				var k=j
+				while k<version.len and version[k]!=46: k+=1
+				let part=at_prebuilt_number(version.tail(j).take(k-j))
+				if part<=4294967295:
+					if not first:
+						minor=part
+						break
+					first=false
+					major=part
+				if k==version.len: break
+				j=k+1
+		else if at_ci_prefix(a: line,b: b"Build version "):
+			let span=at_prebuilt_trim(line.tail(14))
+			seen=true
+			a=i+14+as_u32(span)
+			n=as_u32(span>>32)
+		if stop==data.len: break
+		i=stop+1
+	var bytes: FixedArray[u8,22]=fixed_new()
+	let end=base_padded(x: major,hex: false,upper: false,width: 2,at: 0,edit dst: bytes.as_mut_slice())
+	let pos=base_padded(x: minor,hex: false,upper: false,width: 0,at: as_u32(end),edit dst: bytes.as_mut_slice())
+	bytes[as_u32(pos)]=48
+	let size=pos+2+as_i64(n)
+	if size>as_i64(dst.len): return -size
+	var c=AtCiCursor(n: 0,write: true)
+	at_ci_add(edit c:,edit dst:,s: bytes.as_slice().take(as_u32(pos)+2))
+	if seen:
+		at_ci_add(edit c:,edit dst:,s: data.tail(a).take(n))
+	else:
+		at_ci_add(edit c:,edit dst:,s: b"16A242d")
+	return size
+
+// AtJob prefix. Each step is a distinct child operation. The device
+// path checks for a bundle parent before validating the commit. On a
+// failure the ledger may already be visible. Do not roll it back.
+// 1 simulator preparation, 2 device build, 3 parent, 4 validate,
+// 5 exists, 6 remove bundle, 7 copy, 8 signature exists, 9 strip,
+// 10..17 four is-file/remove pairs, 18 read Hello, 19 byte count,
+// 20 read link map, 21 compute ledger, 22 write ledger, 23 version,
+// 24 SDK build, 25 Xcode, 26 serialize manifest, 27 write manifest.
+// 28 done, 29 misuse. Value carries predicate or manifest path handle.
+fn at_prebuilt_pack(sim: bool, edit j: Slice[u64], generation, sequence: u64, step, error, value: u32, cancel: bool) -> u32:
+	facets no_gc, fuel
+	if j.len!=11 or generation==0 or step>=28: return 29
+	if step==0:
+		if j[0]!=0 or sequence!=0 or error!=0 or cancel: return 29
+		for i in 0..<11: j[i]=0
+		j[0]=generation
+		j[1]=1
+		j[2]=2
+		if sim: j[2]=1
+		j[9]=j[2]
+		j[3]=1
+		j[8]=4294967295
+		return as_u32(j[2])
+	if j[0]!=generation or j[1]!=sequence or j[2]!=as_u64(step) or (j[9]==1)!=sim: return 29
+	var next=step+1
+	if error!=0:
+		j[4]=as_u64(error)
+		next=28
+	else:
+		j[6]+=1
+		if step==1: next=4
+		if step==5 or step==8 or (step>=10 and step<=16 and step%2==0):
+			if value==0: next=step+2
+		if step==22: j[10]=1
+		if step==27: j[8]=as_u64(value)
+		if cancel and step!=27:
+			j[5]=1
+			next=28
+	if next==28: j[3]=0
+	j[1]+=1
+	j[2]=as_u64(next)
+	return next
+
+@export_abi
+pub fn at_pack_dev_sim(edit j: Slice[u64], generation, sequence: u64, step, error, value: u32, cancel: bool) -> u32:
+	facets no_gc, fuel
+	return at_prebuilt_pack(sim: true,edit j:,generation:,sequence:,step:,error:,value:,cancel:)
+
+@export_abi
+pub fn at_pack_dev_device(edit j: Slice[u64], generation, sequence: u64, step, error, value: u32, cancel: bool) -> u32:
+	facets no_gc, fuel
+	return at_prebuilt_pack(sim: false,edit j:,generation:,sequence:,step:,error:,value:,cancel:)
+
+// Paths and command arguments for the request interpreter. The host
+// supplies only the output root, prepared bundle and link map parent.
+@export_abi
+pub fn at_prebuilt_pack_word(sim: bool, index: u32, edit dst: Slice[u8]) -> i64:
+	if index==0:
+		if sim: return at_ci_copy(b"apple/dev-sim/Hello.app", edit dst:)
+		return at_ci_copy(b"apple/dev-device/Hello.app", edit dst:)
+	if index==1:
+		if sim: return at_ci_copy(b"apple/dev-sim/ledger.json", edit dst:)
+		return at_ci_copy(b"apple/dev-device/ledger.json", edit dst:)
+	if index==2: return at_ci_copy(b"apple/manifest.json", edit dst:)
+	if index==3: return at_ci_copy(b"Hello.app", edit dst:)
+	if index==4: return at_ci_copy(b"link.map", edit dst:)
+	if index==5: return at_ci_copy(b"Hello", edit dst:)
+	if index==6: return at_ci_copy(b"_CodeSignature", edit dst:)
+	if index==7: return at_ci_copy(b"hello.plan", edit dst:)
+	if index==8: return at_ci_copy(b"hello.sites", edit dst:)
+	if index==9: return at_ci_copy(b"hello.selections", edit dst:)
+	if index==10: return at_ci_copy(b"vectors.bin", edit dst:)
+	if index==11:
+		if sim: return at_ci_copy(b"iphonesimulator", edit dst:)
+		return at_ci_copy(b"iphoneos", edit dst:)
+	if index==12: return at_ci_copy(b"xcrun", edit dst:)
+	if index==13: return at_ci_copy(b"--sdk", edit dst:)
+	if index==14: return at_ci_copy(b"--show-sdk-version", edit dst:)
+	if index==15: return at_ci_copy(b"--show-sdk-build-version", edit dst:)
+	if index==16: return at_ci_copy(b"xcodebuild", edit dst:)
+	if index==17: return at_ci_copy(b"-version", edit dst:)
+	if index==18: return at_ci_copy(b"dev-device bundle has no parent directory", edit dst:)
+	return 0

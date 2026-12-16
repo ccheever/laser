@@ -12,7 +12,7 @@ mod k {
 mod styles {
     use exact_game_core::*;
     #[derive(Clone, Copy, Data)]
-    pub struct Style(u32);
+    pub struct Style(pub u32);
     authored! { Listed {params:[],tables:[],looks:[Style => &["a","b"]]} }
     pub fn read(p: &LookPart, description: u64) -> Result<u64, String> {
         p.read::<Listed>(description)
@@ -364,7 +364,41 @@ fn main() {
         );
         total[2] += 1;
     }
+    // Independent stream so extending the scalar boundary does not
+    // change the pre-existing parser corpus.
+    let mut draw = Draw(SEED);
+    let mut valid = 0;
+    for i in 0..1_000_000 {
+        let x = draw.next();
+        let data = x.to_le_bytes();
+        let raw = &data[..i % 9];
+        let expected = match data::decode::<styles::Style>(raw) {
+            Ok(style) => {
+                valid += 1;
+                u64::from(style.0)
+            }
+            Err(data::DecodeError::End { at }) => (1u64 << 32) | at as u64,
+            Err(data::DecodeError::Invalid {
+                at,
+                what: "the end of the value",
+            }) => (2u64 << 32) | at as u64,
+            Err(err) => panic!("unexpected Style error {err:?}"),
+        };
+        assert_eq!(
+            k::gc_content_style_read(raw).unwrap(),
+            expected,
+            "Style {i}"
+        );
+        let mut rows = [0; 6];
+        let mut pool = [0; 5];
+        let extent =
+            k::gc_content_style_rows(id, &[1, 1], b"aa", &[0, x as u32], &mut rows, &mut pool)
+                .unwrap();
+        assert_eq!(extent, (1u64 << 32) | 5);
+        assert_eq!(&pool[1..], data::encode(&styles::Style(x as u32)));
+    }
     println!("seed {SEED:x}");
+    println!("style 1000000 {valid}");
     for (i, key) in ["command_value", "look_read", "look_decode"]
         .iter()
         .enumerate()

@@ -1,4 +1,4 @@
-file	line	class	was	became	result	seconds	source
-admit.lsrk	8	1	<	<=	refused	1	if x==0.0 or (x>=0.0001 and x<1.0e16):
-admit.lsrk	25	1	and	or	SURVIVED	1	if i==first+1 or (i==first+2 and point==first+1): p=gm_put(edit d:, p:, t: b".")
-admit.lsrk	154	1	f.status==3	true	refused	2	if f.status==3: break
+file	line	class	was	became	result	seconds	source	row_sha256
+admit.lsrk	8	1	<	<=	refused	1	if x==0.0 or (x>=0.0001 and x<1.0e16):	163cff7ea2074e7790b05f2877d4edb02301d01c73875627b0ba4737eba619c4
+admit.lsrk	25	1	and	or	SURVIVED	1	if i==first+1 or (i==first+2 and point==first+1): p=gm_put(edit d:, p:, t: b".")	15fcb37b4986a5895e6771f6a28b4c83bd793666c554f466a25cbff4f45fa4e7
+admit.lsrk	154	1	f.status==3	true	refused	2	if f.status==3: break	8b193f24a3cddb9f4948a4646a98bfd8258ab36e5f55db468ec159772754b553

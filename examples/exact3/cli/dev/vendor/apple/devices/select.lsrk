@@ -1,0 +1,136 @@
+from "types.lsrk" import AtHumanSimulator
+// Chosen returns one original index. Ambiguous returns all ordered
+// indices. NotFound publishes a diagnostic instead. Substring metadata
+// occupies bit 40, separate from AtSelection's zero-based tag.
+fn at_devices_match(b: Slice[u8], t: Arena[AtDevicesToken], sim: AtHumanSimulator, q: Slice[u8]) -> u32:
+	facets fuel
+	let u=t.at(sim.udid)
+	let n=t.at(sim.name)
+	if at_devices_eq(b:, token: u, key: q): return 3
+	if at_devices_eq(b:, token: n, key: q): return 2
+	if u.hi-u.lo>=q.len and base_ascii_eq(a: b.tail(u.lo).take(q.len), b: q): return 1
+	if n.hi-n.lo>=q.len:
+		for i in n.lo..<n.hi-q.len+1:
+			if base_ascii_eq(a: b.tail(i).take(q.len), b: q): return 1
+	return 0
+
+fn at_devices_choose(idx: u32, substring: bool, edit indices: Slice[u32]) -> u64:
+	if indices.len==0: return 0xffffffffffffffff
+	indices[0]=idx
+	if substring: return 1099511627777
+	return 1
+
+fn at_devices_query(b: Slice[u8], t: Arena[AtDevicesToken], rows: Arena[AtDevicesCandidate], q: Slice[u8], edit indices: Slice[u32], edit d: Slice[u8]) -> u64:
+	facets fuel
+	var best: u32=0
+	var count: u32=0
+	var first: u32=0
+	var distinct=false
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let rank=at_devices_match(b:, t:, sim: row.sim, q:)
+		if rank==0 or rank<best: continue
+		if rank>best:
+			count=0
+			first=row.sim.name
+			distinct=false
+			best=rank
+		if at_devices_cmp(b:, x: t.at(first), y: t.at(row.sim.name))!=0: distinct=true
+		if count>=indices.len: return 0xffffffffffffffff
+		indices[count]=row.ordinal
+		count+=1
+	if count==0:
+		var p=at_devices_put(edit d:, p: 0, s: b"no available iOS 16+ simulator matches `")
+		p=at_devices_put(edit d:, p:, s: q)
+		p=at_devices_put(edit d:, p:, s: b"`; run `xcrun simctl list devices available`")
+		return at_devices_result(code: 2, n: p)
+	if best==1 and distinct: return at_devices_result(code: 1, n: count)
+	if best==1: return 1099511627777
+	return 1
+
+fn at_devices_auto(rows: Arena[AtDevicesCandidate], edit indices: Slice[u32]) -> u64:
+	facets fuel
+	var phones=false
+	for i in 0..<rows.len:
+		if rows.at(i).phone: phones=true
+	var count: u32=0
+	var installed: u32=0
+	var with_app: u32=0
+	var remembered=at_devices_bad
+	var first=at_devices_bad
+	var pro=at_devices_bad
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if phones and not r.phone: continue
+		if first==at_devices_bad: first=r.ordinal
+		if r.pro and pro==at_devices_bad: pro=r.ordinal
+		if r.remembered:
+			if remembered==at_devices_bad: remembered=i
+			else:
+				let prior=rows.at(remembered)
+				if r.booted==prior.booted and r.ordinal<prior.ordinal: remembered=i
+		if not r.booted: continue
+		if count>=indices.len: return 0xffffffffffffffff
+		indices[count]=r.ordinal
+		count+=1
+		if r.installed:
+			installed+=1
+			with_app=r.ordinal
+	if count==1: return 1
+	if count>1:
+		if installed==1: return at_devices_choose(idx: with_app, substring: false, edit indices:)
+		if remembered!=at_devices_bad:
+			let r=rows.at(remembered)
+			if r.booted and (installed==0 or r.installed): return at_devices_choose(idx: r.ordinal, substring: false, edit indices:)
+		return at_devices_result(code: 1, n: count)
+	if remembered!=at_devices_bad: first=rows.at(remembered).ordinal
+	else if pro!=at_devices_bad: first=pro
+	return at_devices_choose(idx: first, substring: false, edit indices:)
+
+fn at_devices_select(s, query, ids, last: Slice[u8], present, sort_only: bool, edit indices: Slice[u32], edit d: Slice[u8]) -> u64:
+	facets fuel
+	if base_validate(query)!=as_u64(query.len) or base_validate(last)!=as_u64(last.len): return 0xffffffffffffffff
+	var text: Arena[u8]=arena_new(0)
+	var t: Arena[AtDevicesToken]=arena_new(0)
+	var rows: Arena[AtDevicesCandidate]=arena_new(0)
+	if not at_devices_allocate(n: s.len, edit storage: text): return 0xffffffffffffffff
+	var cursor: u32=0
+	if at_devices_parse(s:, edit text: text.as_mut_slice(), edit t:, edit cursor:)!=0: return 0xffffffffffffffff
+	let b=text.as_slice()
+	let a=t.at(1)
+	if a.tag!=1: return 0xffffffffffffffff
+	let bounds=at_devices_trim(query)
+	let q=query.take(bounds.hi).tail(bounds.lo)
+	var i: u32=2
+	var exact=at_devices_bad
+	while i<a.end:
+		if not at_devices_add(b:, t:, idx: i, key: 0, inventory: false, ids:, last:, present:, edit rows:): return 0xffffffffffffffff
+		let row=rows.at(rows.len-1)
+		if exact==at_devices_bad and q.len>0 and at_devices_eq(b:, token: t.at(row.sim.udid), key: q): exact=row.ordinal
+		i=t.at(i).end
+	return at_devices_rank(b:, t:, q:, exact:, sort_only:, edit rows:, edit indices:, edit d:)
+
+fn at_devices_rank(b: Slice[u8], t: Arena[AtDevicesToken], q: Slice[u8], exact: u32, sort_only: bool, edit rows: Arena[AtDevicesCandidate], edit indices: Slice[u32], edit d: Slice[u8]) -> u64:
+	facets fuel
+	if indices.len<rows.len: return 0xffffffffffffffff
+	if not sort_only and exact!=at_devices_bad: return at_devices_choose(idx: exact, substring: false, edit indices:)
+	if not at_devices_sort(b:, t:, edit rows:): return 0xffffffffffffffff
+	if sort_only:
+		for j in 0..<rows.len: indices[j]=rows.at(j).ordinal
+		return as_u64(rows.len)
+	if rows.len==0:
+		let p=at_devices_put(edit d:, p: 0, s: b"no available iOS 16+ simulator was found; install an iOS simulator runtime in Xcode")
+		return at_devices_result(code: 2, n: p)
+	if q.len>0: return at_devices_query(b:, t:, rows:, q:, edit indices:, edit d:)
+	return at_devices_auto(rows:, edit indices:)
+
+@export_abi
+pub fn at_select_simulator(s, query, ids, last: Slice[u8], present: bool, edit indices: Slice[u32], edit d: Slice[u8]) -> u64:
+	facets fuel
+	return at_devices_select(s:, query:, ids:, last:, present:, sort_only: false, edit indices:, edit d:)
+
+@export_abi
+pub fn at_sort_candidates(s, last: Slice[u8], present: bool, edit indices: Slice[u32]) -> u64:
+	facets fuel
+	var d: FixedArray[u8,1]=fixed_new()
+	return at_devices_select(s:, query: b"", ids: b"", last:, present:, sort_only: true, edit indices:, edit d: d.as_mut_slice())

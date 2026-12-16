@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lifecycle.lsrk	7	1	q[13]==0	false	refused	7	if q[13]==0: q[12]=1
+lifecycle.lsrk	7	1	q[13]==0	true	refused	8	if q[13]==0: q[12]=1
+lifecycle.lsrk	7	1	==	!=	refused	7	if q[13]==0: q[12]=1
+lifecycle.lsrk	8	1	!=	==	refused	7	return q[12]!=0
+lifecycle.lsrk	12	1	!=	==	refused	8	return q[14]!=0
+lifecycle.lsrk	16	1	!=	==	refused	8	return q[13]!=0
+lifecycle.lsrk	20	1	!=	==	refused	7	if event>=3 and q[13]!=0: return 5
+lifecycle.lsrk	20	1	>=	>	refused	7	if event>=3 and q[13]!=0: return 5
+lifecycle.lsrk	20	1	and	or	refused	8	if event>=3 and q[13]!=0: return 5
+lifecycle.lsrk	20	1	event>=3 and q[13]!=0	false	refused	7	if event>=3 and q[13]!=0: return 5
+lifecycle.lsrk	20	1	event>=3 and q[13]!=0	true	refused	9	if event>=3 and q[13]!=0: return 5
+lifecycle.lsrk	21	1	==	!=	refused	8	if event==1 or event==2:
+lifecycle.lsrk	21	1	==	!=	refused	8	if event==1 or event==2:
+lifecycle.lsrk	21	1	or	and	refused	9	if event==1 or event==2:
+lifecycle.lsrk	21	1	event==1 or event==2	false	refused	9	if event==1 or event==2:
+lifecycle.lsrk	21	1	event==1 or event==2	true	refused	7	if event==1 or event==2:
+lifecycle.lsrk	22	1	!=	==	refused	7	let action=pw_shutdown(ended: q[14]!=0,busy: q[15]!=0,asynchronous: event==2)
+lifecycle.lsrk	22	1	!=	==	refused	8	let action=pw_shutdown(ended: q[14]!=0,busy: q[15]!=0,asynchronous: event==2)
+lifecycle.lsrk	22	1	==	!=	refused	8	let action=pw_shutdown(ended: q[14]!=0,busy: q[15]!=0,asynchronous: event==2)
+lifecycle.lsrk	23	1	action==1	false	refused	8	if action==1:
+lifecycle.lsrk	23	1	action==1	true	refused	8	if action==1:
+lifecycle.lsrk	23	1	==	!=	refused	8	if action==1:
+lifecycle.lsrk	24	1	==	!=	refused	8	if q[16]==4294967295: q[18]+=1
+lifecycle.lsrk	24	1	q[16]==4294967295	true	refused	7	if q[16]==4294967295: q[18]+=1
+lifecycle.lsrk	24	1	q[16]==4294967295	false	refused	8	if q[16]==4294967295: q[18]+=1
+lifecycle.lsrk	26	1	action<3	true	refused	8	if action<3: return action
+lifecycle.lsrk	26	1	action<3	false	refused	8	if action<3: return action
+lifecycle.lsrk	26	1	<	<=	refused	8	if action<3: return action
+lifecycle.lsrk	28	1	pw_drop(detached: event==3,ended: q[14]!=0,busy: q[15]!=0)	true	refused	9	else if pw_drop(detached: event==3,ended: q[14]!=0,busy: q[15]!=0):
+lifecycle.lsrk	28	1	pw_drop(detached: event==3,ended: q[14]!=0,busy: q[15]!=0)	false	refused	7	else if pw_drop(detached: event==3,ended: q[14]!=0,busy: q[15]!=0):
+lifecycle.lsrk	28	1	!=	==	refused	7	else if pw_drop(detached: event==3,ended: q[14]!=0,busy: q[15]!=0):
+lifecycle.lsrk	28	1	!=	==	refused	9	else if pw_drop(detached: event==3,ended: q[14]!=0,busy: q[15]!=0):
+lifecycle.lsrk	28	1	==	!=	refused	8	else if pw_drop(detached: event==3,ended: q[14]!=0,busy: q[15]!=0):
+lifecycle.lsrk	42	1	==	!=	refused	7	let request=pw_terminal(admitting: q[12]!=0,notify: q[15]==2)
+lifecycle.lsrk	42	1	!=	==	refused	7	let request=pw_terminal(admitting: q[12]!=0,notify: q[15]==2)
+lifecycle.lsrk	56	1	stopped	false	refused	7	if stopped: return 0
+lifecycle.lsrk	56	1	stopped	true	refused	7	if stopped: return 0
+lifecycle.lsrk	57	1	and	or	refused	10	if available and accepted: return 2
+lifecycle.lsrk	57	1	available and accepted	true	refused	10	if available and accepted: return 2
+lifecycle.lsrk	57	1	available and accepted	false	refused	8	if available and accepted: return 2

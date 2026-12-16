@@ -1,0 +1,63 @@
+from "types.lsrk" import SesWork
+from "work.lsrk" import SesWorkRecord, ses_work_add, ses_work_finish, ses_work_result
+from "wait_sender.lsrk" import SesWaitSender, ses_sender_new, ses_sender_take
+
+// The checked ABI lends initialized rows, not an Arena. Reconstitute
+// the prefix for the append check. Only publish the newly admitted row.
+@export_abi
+pub fn ses_jobs_admit(edit records: Slice[SesWorkRecord], ticket, directory, kind: u32, started_ms: u64) -> bool:
+	facets fuel
+	if ticket==0 or ticket>records.len or kind>1: return false
+	if records[ticket-1].work.handle!=0: return false
+	var jobs: Arena[SesWorkRecord]=arena_new(0)
+	let count=ticket-1
+	for i in 0..<count:
+		let prior: SesWork=records[i].work
+		if prior.handle!=i+1 or not jobs.push(records[i]): return false
+	if not ses_work_add(edit jobs:,ticket:,directory:,kind:,started_ms:): return false
+	records[count]=jobs[count]
+	return true
+
+// Completion and observation need only one row. Its position in the
+// temporary arena is one. Its session ticket never changes.
+@export_abi
+pub fn ses_jobs_complete(edit records: Slice[SesWorkRecord], ticket, verdict, findings: u32, at: u64) -> u32:
+	if ticket==0 or ticket>records.len: return 0
+	let i=ticket-1
+	let r=records[i]
+	if r.work.handle!=ticket: return 0
+	var jobs: Arena[SesWorkRecord]=arena_new(0)
+	if not jobs.push(r): return 0
+	if not ses_work_finish(edit jobs:,ticket: 1,verdict:,findings:,finished_ns: at): return 0
+	let finished=jobs[0]
+	records[i]=finished
+	return finished.state
+
+@export_abi
+pub fn ses_jobs_result(records: Slice[SesWorkRecord], ticket: u32, by: u64) -> u32:
+	if ticket==0 or ticket>records.len: return 0
+	let row=records[ticket-1]
+	if row.work.handle!=ticket: return 0
+	var jobs: Arena[SesWorkRecord]=arena_new(0)
+	if not jobs.push(row): return 0
+	return ses_work_result(edit jobs:,ticket: 1,by:)
+
+@export_abi
+pub fn ses_jobs_sender(seq: u64, sender: u32) -> SesWaitSender:
+	return ses_sender_new(seq:,sender:)
+
+// Slot one is the current checkpoint, two is the verdict's string.
+// The only send right for a parked request travels with its row.
+@export_abi
+pub fn ses_jobs_take(edit rights: Slice[SesWaitSender], index: u32, action: i32, observed: bool) -> u32:
+	if index>=rights.len: return 0
+	var wait=rights[index]
+	var kind: u32=1
+	if action==2: kind=2
+	else if action==3 or action==4: kind=3
+	else if action!=0 and action!= -2 and action!=5: return 0
+	var checkpoint: u32=0
+	if observed: checkpoint=2
+	let slot=ses_sender_take(edit wait:,kind:,current: 1,observed: checkpoint,result: 1)
+	rights[index]=wait
+	return slot

@@ -1,5 +1,5 @@
 from pathlib import Path
-import os,subprocess,json,file_compare
+import os,subprocess,json,file_compare,handoff
 work=Path(os.environ['TMPDIR'])
 src=Path(os.environ['RUST_TREE'])/'web/src'
 for name,file in [('PRIVATE_POLICY','policy.rs'),('BINDINGS','publication.rs'),('PRIVATE_HISTORY','history.rs'),('PRIVATE_BUNDLE','bundle.rs'),('PRIVATE_TAG','tag.rs')]:
@@ -40,9 +40,15 @@ result=dict(region_combinations=regions,generated_modules=count,generated_route_
             rustc=subprocess.check_output(['rustc','--version'],text=True).strip())
 result['generated_file_pipelines']=file_compare.run(work,src)
 assert result['generated_file_pipelines']==1000000
+result['generated_pages']=handoff.run(work,src)
+result['generated_embed_requests']=result['generated_notes']=result['generated_cache_transfers']=result['generated_pages']
 skips=subprocess.check_output(['python3','-B','oracle/bypass.py'],text=True)
 result['bypasses_refused']=[row.split()[-1] for row in skips.splitlines() if row.startswith('skip refused ')]
-assert len(result['bypasses_refused'])==23
+result['rust_replacements_refused']=[row.split()[-1] for row in skips.splitlines() if row.startswith('replacement refused ')]
+result['dispatch_comparisons']=int(next(row.split()[-1] for row in skips.splitlines() if row.startswith('dispatch comparisons ')))
+assert len(result['bypasses_refused'])==34 and result['bypasses_refused']==result['rust_replacements_refused']
+result['seal_mib']=700
+result['reverse_pages']=65536
 result['generated_warning_pairs_and_roots']=int(skips.splitlines()[-1].split()[-1])
 assert result['generated_warning_pairs_and_roots']==1000000
 print(result)

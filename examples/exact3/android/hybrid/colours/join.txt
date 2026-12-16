@@ -1,3 +1,6 @@
+../shared/traversal_api.lsrk
+../shared/rows_api.lsrk
+../shared/accent_api.lsrk
 vendor/base/libm/single.lsrk
 vendor/schema/types.lsrk
 vendor/schema/common.lsrk
@@ -8,3 +11,4 @@ vendor/engine/paint/inset.lsrk
 material.lsrk
 dynamic_colours.lsrk
 scopes.lsrk
+events.lsrk

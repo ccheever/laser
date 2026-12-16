@@ -1,0 +1,105 @@
+from "summary.lsrk" import GcFoldSlot, GcFoldCall, gc_summary_new, gc_summary_begin, gc_summary_row, gc_summary_finish
+
+fn gc_summary_apply(edit slot: GcFoldSlot, values: Slice[u64], edit deps: Slice[u64], count: u32) -> u32:
+	facets fuel
+	var call=gc_summary_begin(slot:, edit deps:, count:)
+	if call.count!=1 or call.binding!=slot.binding or call.tag!=slot.tag: return 4294967295
+	if call.code==4:
+		if call.value!=slot.value: return 4294967295
+		return 0
+	if call.code!=2 or call.value!=slot.initial: return 4294967295
+	for i in 0..<values.len:
+		if not gc_summary_row(slot:, edit call:, row: as_u32(values[i])): return 4294967295
+		if call.code!=3: return 4294967295
+	if gc_summary_finish(edit slot:, edit call:)!=5: return 4294967295
+	if slot.code!=5 or call.value!=slot.value: return 4294967295
+	return values.len
+
+@export_abi
+pub fn gc_summary_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=27 or dst.len!=90: return false
+	var pos: u32=0
+	var deps: FixedArray[u64,3]=fixed_new()
+	for i in 0..<6:
+		if pos>=src.len: return false
+		let n=as_u32(src[pos])
+		pos+=1
+		if n>src.len-pos: return false
+		var sum=gc_summary_new(binding: 8, column: 7, body: 1, tag: 0, initial: 17)
+		var digits=gc_summary_new(binding: 9, column: 7, body: 2, tag: 5, initial: 4)
+		var calls: u64=0
+		for j in 0..<3:
+			let at=i*15+j*5
+			deps[0]=0
+			let a=gc_summary_apply(edit slot: sum, values: src.tail(pos).take(n), edit deps: deps.as_mut_slice(), count: 0)
+			if a==4294967295 or deps[0]!=1 or deps[1]!=7 or deps[2]!=0: return false
+			calls+=as_u64(a)
+			dst[at]=sum.value
+			dst[at+1]=calls
+			let b=gc_summary_apply(edit slot: digits, values: src.tail(pos).take(n), edit deps: deps.as_mut_slice(), count: 1)
+			if b==4294967295: return false
+			calls+=as_u64(b)
+			dst[at+2]=digits.tag
+			dst[at+3]=digits.value
+			dst[at+4]=calls
+		pos+=n
+	return pos==src.len
+
+@export_abi
+pub fn test_gc_summary_reentrant() -> bool:
+	facets no_gc, fuel
+	var deps: FixedArray[u64,3]=fixed_new()
+	var slot=gc_summary_new(binding: 12, column: 5, body: 1, tag: 11, initial: 0)
+	var other=gc_summary_new(binding: 13, column: 5, body: 1, tag: 11, initial: 0)
+	var failed=gc_summary_begin(slot:, edit deps: deps.as_mut_slice(), count: 0)
+	if not gc_summary_row(slot:, edit call: failed, row: 9): return false
+	if slot.code!=0 or slot.value!=0: return false
+	var outer=gc_summary_begin(slot:, edit deps: deps.as_mut_slice(), count: 1)
+	if outer.value!=0 or outer.code!=2: return false
+	if gc_summary_row(slot: other, edit call: outer, row: 2): return false
+	if gc_summary_finish(edit slot: other, edit call: outer)!=7: return false
+	var inner=gc_summary_begin(slot:, edit deps: deps.as_mut_slice(), count: 1)
+	if not gc_summary_row(slot:, edit call: inner, row: 18): return false
+	if gc_summary_finish(edit slot:, edit call: inner)!=5: return false
+	if not gc_summary_row(slot:, edit call: outer, row: 88): return false
+	if gc_summary_finish(edit slot:, edit call: outer)!=6: return false
+	if slot.value!=18 or slot.code!=5: return false
+	var cached=gc_summary_begin(slot:, edit deps: deps.as_mut_slice(), count: 0)
+	if cached.code!=4 or cached.value!=18 or cached.tag!=11 or cached.count!=1: return false
+	if gc_summary_row(slot:, edit call: cached, row: 17): return false
+	if gc_summary_finish(edit slot:, edit call: cached)!=7: return false
+	if gc_summary_begin(slot:, edit deps: deps.as_mut_slice().take_mut(0), count: 0).code!=7: return false
+	return slot.value==18 and slot.code==5 and other.code==0
+
+@export_abi
+pub fn test_gc_summary_limits() -> bool:
+	facets no_gc, fuel
+	var deps: FixedArray[u64,3]=fixed_new()
+	let maximum=gc_summary_new(binding: 8, column: 7, body: 1, tag: 0, initial: 4294967295)
+	if maximum.code!=0 or maximum.initial!=4294967295: return false
+	for i in 0..<4:
+		var binding: u64=3
+		var body: u32=1
+		var initial: u64=0
+		if i==0: binding=0
+		if i==1: body=0
+		if i==2: body=3
+		if i==3: initial=4294967296
+		let bad=gc_summary_new(binding:, column: 1, body:, tag: 0, initial:)
+		if bad.code!=7 or gc_summary_begin(slot: bad, edit deps: deps.as_mut_slice(), count: 0).code!=7: return false
+		if deps[0]!=0: return false
+	for i in 0..<2:
+		var seed: u64=4294967290
+		if i==1: seed=1844674407370955161
+		var slot=gc_summary_new(binding: 3, column: 1, body: 1+i, tag: 0, initial: seed)
+		var invalid=gc_summary_begin(slot:, edit deps: deps.as_mut_slice(), count: 0)
+		if gc_summary_row(slot:, edit call: invalid, row: 6): return false
+		if invalid.code!=7 or invalid.value!=seed: return false
+		if gc_summary_finish(edit slot:, edit call: invalid)!=7 or slot.code!=0: return false
+		var call=gc_summary_begin(slot:, edit deps: deps.as_mut_slice(), count: 1)
+		if not gc_summary_row(slot:, edit call:, row: 5): return false
+		if gc_summary_finish(edit slot:, edit call:)!=5: return false
+		if i==0 and slot.value!=4294967295: return false
+		if i==1 and slot.value!=18446744073709551615: return false
+	return true

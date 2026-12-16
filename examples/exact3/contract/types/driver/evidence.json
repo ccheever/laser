@@ -1,20 +1,20 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "entry": "./check.sh",
   "commands": [],
   "base": {
-    "vendor/base/fields.lsrk": "006",
-    "vendor/base/json.lsrk": "006",
-    "vendor/base/libm/integral.lsrk": "006",
-    "vendor/base/number.lsrk": "006",
-    "vendor/base/radix.lsrk": "006",
-    "vendor/base/text.lsrk": "006",
-    "vendor/engine/stdlib/vendor/base/text.lsrk": "006",
-    "vendor/num/vendor/base/006/text.lsrk": "006",
-    "vendor/route/vendor/base/text.lsrk": "006"
+    "vendor/base/fields.lsrk": "007",
+    "vendor/base/json.lsrk": "007",
+    "vendor/base/libm/integral.lsrk": "007",
+    "vendor/base/number.lsrk": "007",
+    "vendor/base/radix.lsrk": "007",
+    "vendor/base/text.lsrk": "007",
+    "vendor/engine/stdlib/vendor/base/text.lsrk": "007",
+    "vendor/num/vendor/base/006/text.lsrk": "007",
+    "vendor/route/vendor/base/text.lsrk": "007"
   },
   "inputs": {
     "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
@@ -38,7 +38,7 @@
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
     "commands": [
-      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json --native-timeout-ms 3600000)",
       "(cd $WORK && $LASER build $WORK/faults0.lsrk --release --lean --target=wasm32 -o $WORK/faults0.wasm)",
       "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm driver ./driver/oracle/vectors.tsv)",
       "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm driver ./driver/oracle/vectors.tsv fault0_ ct_driver_scope)",
@@ -287,8 +287,8 @@
     }
   },
   "wasm": {
-    "approved": 1103,
-    "residual": 115,
+    "approved": 1104,
+    "residual": 114,
     "passed": 161
   },
   "rung1": {
@@ -298,8 +298,8 @@
       "(cd $RUST_TREE && rustc --edition=2021 --crate-type=rlib --crate-name driver_ffi -O $WORK/abi/driver.rs -Lnative=$WORK -lstatic=driver -o $WORK/libdriver_ffi.rlib)"
     ],
     "native": {
-      "approved": 121,
-      "residual": 111
+      "approved": 122,
+      "residual": 110
     }
   },
   "bypass": {
@@ -310,8 +310,43 @@
       "(cd $WORK && ./before)",
       "(cd $WORK && ./after)",
       "CT_SUPPRESS=ct_driver_scope ./after",
-      "CT_SUPPRESS=ct_driver_stack ./after"
+      "CT_SUPPRESS=ct_driver_stack ./after",
+      "CT_DRIVER_TRACE=1 CT_STOCK_METHOD= ./after",
+      "CT_DRIVER_TRACE=1 CT_STOCK_METHOD=component ./after",
+      "CT_DRIVER_TRACE=1 CT_STOCK_METHOD=push_write_id ./after",
+      "CT_DRIVER_TRACE=1 CT_STOCK_METHOD=write_id ./after",
+      "CT_DRIVER_TRACE=1 CT_STOCK_METHOD=enter_action ./after",
+      "CT_DRIVER_TRACE=1 CT_STOCK_METHOD=leave_action ./after",
+      "CT_DRIVER_TRACE=1 CT_STOCK_METHOD=in_action ./after",
+      "CT_DRIVER_TRACE=1 CT_STOCK_METHOD=push ./after",
+      "CT_DRIVER_TRACE=1 CT_STOCK_METHOD=push_region ./after",
+      "CT_DRIVER_TRACE=1 CT_STOCK_METHOD=push_each ./after",
+      "CT_DRIVER_TRACE=1 CT_STOCK_METHOD=suggest ./after",
+      "CT_DRIVER_TRACE=1 CT_STOCK_METHOD=push_name_at ./after",
+      "CT_DRIVER_TRACE=1 CT_STOCK_METHOD=pop ./after",
+      "CT_DRIVER_TRACE=1 CT_STOCK_METHOD=region_depth ./after",
+      "CT_DRIVER_TRACE=1 CT_STOCK_METHOD=lookup ./after",
+      "./before 0",
+      "./after 0",
+      "./before 1",
+      "./after 1",
+      "./before 4294967295",
+      "./after 4294967295",
+      "./before 4294967296",
+      "./after 4294967296",
+      "./before 4294967297",
+      "./after 4294967297",
+      "./before 18446744073709551615",
+      "./after 18446744073709551615"
     ],
+    "sources": {
+      "bypass.py": "2f7f168d3bcc389e1499abbf8e12823df979d9170b8e670514d49fb6dc233872",
+      "method_controls.py": "985ab2da1d385d4329aa7a031c175ce325a7cb752847864b78258f06d5841e1d",
+      "harvest.rs": "287cfcc9cd63bbc3a517a3c35cd785b0b8103799dca29971f4595ac288592e0a",
+      "frame_index.rs": "c88f84a65b51c48f3b2efe1b4fc0dfe7a4e0b9d0ab4098397dca82e8f616f329",
+      "dr_scope.rs": "cfa2a1eee23c8802ff862ddc5d8364471d37eaecff77b57a9445e0f8c1181f9a",
+      "lib.rs": "e60555426c4e04564ef548209d0cc5e0e64d5f9a12fa9f0290150155f8c5aa03"
+    },
     "observations": 966,
     "mismatches": [
       {
@@ -321,6 +356,97 @@
       {
         "export": "ct_driver_stack",
         "exit": -6
+      }
+    ],
+    "stock_substitutions": {
+      "component": {
+        "selector": "ct_driver_stack 8",
+        "omitted": 3
+      },
+      "push_write_id": {
+        "selector": "ct_driver_stack 9",
+        "omitted": 6
+      },
+      "write_id": {
+        "selector": "ct_driver_scope 2",
+        "omitted": 41
+      },
+      "enter_action": {
+        "selector": "ct_driver_stack 4",
+        "omitted": 2
+      },
+      "leave_action": {
+        "selector": "ct_driver_stack 5",
+        "omitted": 2
+      },
+      "in_action": {
+        "selector": "ct_driver_stack 6",
+        "omitted": 14
+      },
+      "push": {
+        "selector": "ct_driver_stack 0",
+        "omitted": 50
+      },
+      "push_region": {
+        "selector": "ct_driver_stack 1",
+        "omitted": 22
+      },
+      "push_each": {
+        "selector": "ct_driver_stack 2",
+        "omitted": 22
+      },
+      "suggest": {
+        "selector": "ct_driver_scope 3",
+        "omitted": 50
+      },
+      "push_name_at": {
+        "selector": "ct_driver_stack 7",
+        "omitted": 44
+      },
+      "pop": {
+        "selector": "ct_driver_stack 3",
+        "omitted": 67
+      },
+      "region_depth": {
+        "selector": "ct_driver_scope 0",
+        "omitted": 122
+      },
+      "lookup": {
+        "selector": "ct_driver_scope 1",
+        "omitted": 621
+      }
+    },
+    "traced_calls": 1066,
+    "frame_indices": [
+      {
+        "at": "0",
+        "exit": 0,
+        "result": "Some((Slot(7), String))"
+      },
+      {
+        "at": "1",
+        "exit": 86,
+        "result": "index out of bounds: the len is 1 but the index is 1"
+      },
+      {
+        "at": "4294967295",
+        "exit": 86,
+        "result": "index out of bounds: the len is 1 but the index is 4294967295"
+      },
+      {
+        "at": "4294967296",
+        "exit": 86,
+        "result": "index out of bounds: the len is 1 but the index is 4294967296"
+      },
+      {
+        "at": "4294967297",
+        "exit": 86,
+        "result": "index out of bounds: the len is 1 but the index is 4294967297"
+      },
+      {
+        "at": "18446744073709551615",
+        "exit": 86,
+        "result": "index out of bounds: the len is 1 but the index is 18446744073709551615"
       }
     ]
   },
@@ -336,7 +462,7 @@
     ],
     "setup": "81e2a691660abff7d0cab96d9fd688daa2ebb28c6603eb125950eed4f1d03a60",
     "per_entry": 1000000,
-    "generator": "d8245196b1c1d810f5f048451efa21d3d036305da76b2513ffa44faf0ad7b7e1"
+    "generator": "37a3abbb2cc9b48e1b8c60ff6bbce6fe173be9fdf96a7d79cd66cdf4753db40d"
   },
   "rung3": {
     "commands": [
@@ -349,7 +475,7 @@
     ],
     "adapter": {
       "dr.rs": "03944f983f03a41f54d36912c9e4af72ac4b857454a3836f14cbb293b1725d04",
-      "dr_scope.rs": "a739b0482bdd771e60c3855a3bebda46f9d7b5a8b0bb54bc093adfdfa4514dd2"
+      "dr_scope.rs": "cfa2a1eee23c8802ff862ddc5d8364471d37eaecff77b57a9445e0f8c1181f9a"
     },
     "contract-types": 78,
     "contract-analyze": 2

@@ -21,7 +21,7 @@ def apply(dest):
     s=p.read_text().replace('mod owner;', 'pub(crate) mod bridge;\nmod owner;')
     for mod in ['parse','wire']:
         s=s.replace(f'mod {mod};',f'#[path="k_{mod}.rs"] mod {mod};')
-    s=body(s,'pub fn parse(name:', '''        let unit=laser_style::ks_calc_unit(name.as_bytes()).unwrap();
+    s=body(s,'pub fn parse(name:', '''        let unit=laser_style::ks_calc_unit(bridge::input(name)?).unwrap();
         Self::ALL.get(unit.checked_sub(13)? as usize).copied()''')
     s=body(s,'pub fn value(&self, env: &Env, basis: Option<f64>', '        bridge::value(self,env,basis)')
     s=s.replace("    Tree(Node),","    Tree(bridge::Held),")
@@ -61,7 +61,7 @@ def apply(dest):
     p.write_text(s)
     s=(root/'parse.rs').read_text()
     s=body(s,'fn number(text:', '''    let mut result=[0];
-    let end=laser_style::ks_calc_number(text.as_bytes(),&mut result).unwrap();
+    let end=laser_style::ks_calc_number(super::bridge::input(text)?,&mut result).unwrap();
     (end!=0).then(||(f64::from_bits(result[0]),end as usize))''')
     prefix=s[:s.index("/// Why parsing stopped.")]
     prefix=prefix[:prefix.index('use cssparser')] +prefix[prefix.index('/// Why a length text'):]

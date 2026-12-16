@@ -39,3 +39,10 @@ snapshot-damage	row.tag>36 or row.payload!=id	row.tag>37 or row.payload!=id
 snapshot-offset	left=a[view.first+i]	left=a[i]
 field-nan-path	(raw&0x7fffffff)>0x7f800000	false
 field-nan-sign	let sign=as_u64(raw>>31)<<63	let sign=as_u64(raw>>31)>>63
+resolve-number	f64_from_bits(live.bits)==f64_from_bits(patch.bits)	live.bits==patch.bits
+resolve-child	(live.bits>>32)==2	(live.bits>>32)==1
+resolve-type	live.tag==patch.tag	live.tag!=patch.tag
+resolve-mask	mask:,result:,edit selected:)	mask:,result: 2,edit selected:)
+resolve-id-off	live.payload!=id or patch.payload!=id	false
+resolve-id-both	live.payload!=id or patch.payload!=id	live.payload!=id and patch.payload!=id
+basis-m10	if ((x|y)&0x7fffffff)==0: return y	if ((x|y)&0x7fffffff)==0: return x

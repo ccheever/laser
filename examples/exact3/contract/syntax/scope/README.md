@@ -46,16 +46,25 @@ motion sources. The build checks that selection without Rust.
 * `./check.sh` also needs Rust 1.100.1, the offline Cargo cache, Node,
   a C compiler and kmutate. It regenerates and checks the stock
   vectors, replays them, compares the full harvested corpus, runs the
-  bypass controls and both Rust suites, then tests five mutations per
-  source. Only the printed scratch directory receives evidence.json.
+  bypass controls and both Rust suites, and verifies the recorded sweep
+  of 40 mutations per source. Only the printed scratch directory receives evidence.json.
   Copy that file here separately when publishing a verified result.
   The source checkout can stay read-only. The runner obtains its pins
   from the environment and checks the actual compiler and rustc versions.
 * `./check.sh bench` runs the paired optimized timeline workload.
+  It also checks all 15,000 renamed calls at four table sizes.
   Linux uses GNU time from PATH. macOS uses the child resource usage
   from wait4. The scratch directory holds bench.json.
-* `SC_SAMPLE=10 bash oracle/mutate.sh names.lsrk` widens the sample
-  for one implementation. Omit the file argument for all ten.
+* A changed sweep input or missing cache makes the full check rerun
+  kmutate with two jobs. The fast stage runs relevant fixed K cases.
+  On success the remaining replays run, then a linked Rust probe checks
+  the mutated library against saved stock output. The check links the
+  Rust side once. The raw results stay in oracle/mutations.tsv. A final
+  regression stage repeats specific surviving edits in a fresh join.
+  oracle/rechecks.json records the tests that fail after those edits.
+  mutation-survivors.tsv explains changes with the same result.
+  The cache pins source, vendored code, replay data, reference output,
+  compiler and review files by content. New results stay in scratch.
 
 ## Calling the passes
 
@@ -74,10 +83,19 @@ text ID and unit. Use namespaces 0 through 6 in Kind order for visible
 names and 7 through 13 for unseen names with declared spelling as target.
 Foreign shapes use 14 with file as target, in owner order. Builtins,
 shapes, modules and data bindings use 15 through 18 with key as target.
-The adapter interns Rust unit indices into per-call handles. Distinct
-indices keep distinct handles even across the u32 boundary. K compares
-those handles. The two lookup exports return table indices or CS_NONE
-for absence.
+The adapter passes full-width Rust unit IDs to cs_scope_page. Each
+foreign owner list is borrowed in pages of up to 1,024 entries from
+the end. K returns the last different owner or asks for the next page.
+The filtered rows need only two unit values for same and different.
+For large loaders K can omit a key absent even as a substring from
+the input. The implicit action name is retained. Membership sets also
+see the selected targets. The two lookup exports return table indices
+or CS_NONE for absence.
+
+Each lookup table is indexed once per pass in a K arena. A bucket links
+original row positions in reverse loader order. Equality checks the
+actual spelling. Local names use a separate index with a stack of saved
+heads for restoring shadowed entries when a frame ends.
 Clock resolution with own=true reads the File's timelines instead.
 
 The clock and rescope statuses are 0 for success, 1 for a quoted clock,
@@ -112,9 +130,9 @@ UTF-8 here.
 
 ## Accounting
 
-The ten production sources total 2,092 K lines, including 521 selected
-motion lines. The test harness has 1,250 source lines under oracle/ plus
-8 in check.sh. The separate adapter has 399 lines under oracle/adapter/,
+The ten production sources total 2,206 K lines, including 521 selected
+motion lines. The test harness has 2,070 source lines under oracle/ plus
+8 in check.sh. The separate adapter has 414 lines under oracle/adapter/,
 including its schema-driven generator. This excludes vectors, generated
 bindings and generated projections. Only the five Rust paths in the
 ledger count for this group.
@@ -143,9 +161,11 @@ No assigned API returns floating-point numbers. Motion's internal
 numeric classification is observed through token roles.
 
 Input rows must be valid occurrence trees from the syntax builder.
-A refused attempt publishes no newly allocated suffix. A caller with
-a Rust length outside the ABI gets an explicit conversion failure at
-the loan boundary. The harness checks endpoints at u32::MAX and one
+A refused attempt publishes no newly allocated suffix. Growth saturates
+at the binding limit before retry. The full occurrence tree and selected
+table still have to fit in one set of u32-indexed loans. The adapter
+cannot pass a single field larger than a slice or a larger projected
+tree in segments. The harness checks endpoints at u32::MAX and one
 past it without allocating those buffers. Tests also cover a full
 work queue, empty and exact output space, and the quoted-clock error
 that takes precedence over an earlier unknown name in the same style.

@@ -47,3 +47,13 @@ pub fn test_ses_host_inverse_loans() -> bool:
 	if ses_host_inverse(text:b"a",digest:,was:b"yz",start:0,length:1,edit after:after.as_mut_slice(),edit diff:diff.as_mut_slice().take_mut(6))!=-1: return false
 	if ses_host_inverse(text:b"a",digest:,was:b"yz",start:0,length:1,edit after:after.as_mut_slice(),edit diff:diff.as_mut_slice())!=7: return false
 	return after.as_slice().eq_at(0,b"yz") and diff.as_slice().eq_at(0,b"-a\n+yz\n")
+
+pub fn test_ses_host_broken_cut() -> bool:
+	let text=b"a\xc3\xa9\n"
+	let digest=b"3861dc9bc835a3c290fb1650fe4d8c319d901d41c20e0bb6af00b037c33d2fc3"
+	var after: FixedArray[u8,5]=fixed_new()
+	var diff: FixedArray[u8,16]=fixed_new()
+	if ses_host_inverse(text:,digest:,was:b"",start:2,length:1,edit after:after.as_mut_slice(),edit diff:diff.as_mut_slice())!=-3: return false
+	if ses_host_inverse(text:,digest:,was:b"",start:1,length:1,edit after:after.as_mut_slice(),edit diff:diff.as_mut_slice())!=-3: return false
+	if ses_host_inverse(text:,digest:b"",was:b"",start:2,length:1,edit after:after.as_mut_slice(),edit diff:diff.as_mut_slice())!=-2: return false
+	return ses_host_inverse(text:,digest:,was:b"",start:1,length:2,edit after:after.as_mut_slice(),edit diff:diff.as_mut_slice())==8

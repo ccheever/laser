@@ -1,9 +1,34 @@
 {
   "adapter": {
-    "passed": 45,
+    "passed": 50,
     "failed": 0,
     "ignored": 1,
     "bypass_refused": [
+      "ah_gesture_lifecycle",
+      "ah_gesture_lift",
+      "ah_gesture_slop",
+      "ah_gesture_hint",
+      "ah_gesture_offsets",
+      "ah_gesture_deadline",
+      "ah_gesture_axis",
+      "ah_gesture_action",
+      "ah_gesture_members",
+      "ah_gesture_section",
+      "ah_live_reset",
+      "ah_live_index",
+      "ah_live_publish",
+      "ah_live_has",
+      "ah_event_space",
+      "ah_cue_post",
+      "ah_cue_take",
+      "ah_commit_keep",
+      "ah_commit_view",
+      "ah_commit_retire",
+      "ah_registration_start",
+      "ah_registration_reply",
+      "ah_registration_value",
+      "ah_motion_begin",
+      "ah_motion_complete",
       "ah_index_reset",
       "ah_index_get",
       "ah_index_set",
@@ -32,6 +57,16 @@
         "refused": 18,
         "equivalent": 0
       },
+      "motion/membership.lsrk": {
+        "tried": 140,
+        "refused": 140,
+        "equivalent": 0
+      },
+      "motion/outputs.lsrk": {
+        "tried": 91,
+        "refused": 91,
+        "equivalent": 0
+      },
       "motion/reorder.lsrk": {
         "tried": 32,
         "refused": 28,
@@ -47,6 +82,46 @@
     "fresh": false
   },
   "faults": [
+    [
+      "if accepted: return state",
+      "if not accepted: return state"
+    ],
+    [
+      "if present: dst[2]=hidden",
+      "if not present: dst[2]=hidden"
+    ],
+    [
+      "if present: return current",
+      "if not present: return current"
+    ],
+    [
+      "if running or settling:",
+      "if running and settling:"
+    ],
+    [
+      "if kind>2: return 0",
+      "if kind>=2: return 0"
+    ],
+    [
+      "if code>3: return 0",
+      "if code>=3: return 0"
+    ],
+    [
+      "if present: return seconds",
+      "if not present: return seconds"
+    ],
+    [
+      "dst[2]=speed",
+      "dst[2]=0"
+    ],
+    [
+      "if not whole: flags[at]=2",
+      "if not whole: flags[at]=0"
+    ],
+    [
+      "if last==6 and wrote:",
+      "if last==6 and not wrote:"
+    ],
     [
       "if timed: return 1",
       "if timed: return 2"
@@ -101,7 +176,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "reference": {
-    "passed": 47,
+    "passed": 51,
     "failed": 0,
     "ignored": 1,
     "detail": [
@@ -114,43 +189,56 @@
       1000000,
       658517,
       341483
+    ],
+    "membership": [
+      1000000,
+      125454,
+      706118,
+      470784
     ]
   },
   "inputs": [
     "vendor/scene/bytes.lsrk",
+    "shared/haptics_api.lsrk",
+    "shared/commits_api.lsrk",
+    "shared/binding_api.lsrk",
+    "shared/drive_api.lsrk",
     "shared/rows_api.lsrk",
     "motion/gestures.lsrk",
     "motion/layout_motion.lsrk",
     "motion/reorder.lsrk",
-    "motion/tail.lsrk"
+    "motion/tail.lsrk",
+    "shared/nodes_api.lsrk",
+    "motion/membership.lsrk",
+    "motion/outputs.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 190,
-      "residual": 229
+      "approved": 379,
+      "residual": 370
     },
     "wasm32": {
-      "approved": 190,
-      "residual": 229
+      "approved": 379,
+      "residual": 370
     }
   },
   "replay": {
-    "vectors": 125,
+    "vectors": 131,
     "cases": {
       "1": 25,
       "2": 14,
       "4": 22,
+      "9": 27,
       "6": 6,
       "8": 1,
       "5": 18,
       "7": 13,
-      "9": 21,
       "3": 5
     },
-    "tests": 10,
+    "tests": 16,
     "arms": 3
   },
-  "wasm": 125,
+  "wasm": 131,
   "commands": [
     "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
     "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
@@ -160,6 +248,31 @@
     "node $ROOT/oracle/group.js motion",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test defect_quiet_scroll_wake --no-run --message-format=json",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test defect_quiet_scroll_wake",
+    "AH_SKIP=ah_gesture_lifecycle exact_android ah_motion_projection",
+    "AH_SKIP=ah_gesture_lift exact_android ah_motion_projection",
+    "AH_SKIP=ah_gesture_slop exact_android ah_motion_projection",
+    "AH_SKIP=ah_gesture_hint exact_android ah_motion_projection",
+    "AH_SKIP=ah_gesture_offsets exact_android ah_motion_projection",
+    "AH_SKIP=ah_gesture_deadline exact_android ah_motion_projection",
+    "AH_SKIP=ah_gesture_axis exact_android ah_motion_projection",
+    "AH_SKIP=ah_gesture_action exact_android ah_motion_projection",
+    "AH_SKIP=ah_gesture_members exact_android ah_gesture_membership",
+    "AH_SKIP=ah_gesture_section exact_android ah_gesture_membership",
+    "AH_SKIP=ah_live_reset exact_android ah_gesture_membership",
+    "AH_SKIP=ah_live_index exact_android ah_gesture_membership",
+    "AH_SKIP=ah_live_publish exact_android ah_gesture_membership",
+    "AH_SKIP=ah_live_has exact_android ah_gesture_membership",
+    "AH_SKIP=ah_event_space exact_android ah_cue_detach_order",
+    "AH_SKIP=ah_cue_post exact_android ah_cue_detach_order",
+    "AH_SKIP=ah_cue_take exact_android ah_cue_detach_order",
+    "AH_SKIP=ah_commit_keep exact_android ah_commit_release_order",
+    "AH_SKIP=ah_commit_view exact_android ah_commit_release_order",
+    "AH_SKIP=ah_commit_retire exact_android ah_commit_release_order",
+    "AH_SKIP=ah_registration_start exact_android named_height_uses",
+    "AH_SKIP=ah_registration_reply exact_android hybrid_gesture_session_drives",
+    "AH_SKIP=ah_registration_value exact_android ah_seed_registration_defaults",
+    "AH_SKIP=ah_motion_begin exact_android ordinary_scale_interrupts",
+    "AH_SKIP=ah_motion_complete exact_android ordinary_scale_interrupts",
     "AH_SKIP=ah_index_reset exact_android ah_cached_styles_retire",
     "AH_SKIP=ah_index_get exact_android ah_cached_styles_retire",
     "AH_SKIP=ah_index_set exact_android ah_cached_styles_retire",
@@ -215,6 +328,8 @@
       "vendor/color/trig",
       "vendor/color/conversions",
       "types",
+      "timeline_rows",
+      "clock_rows",
       "wasm_runtime",
       "engine_index",
       "velocity",
@@ -259,26 +374,50 @@
     "records": [
       "MotionSpan",
       "MotionProgress",
+      "MotionPoint",
+      "MotionFour",
+      "MotionPointer",
+      "MotionVelocityTracker",
+      "MotionCurve",
+      "MotionSpringCurve",
+      "MotionSpringMath",
+      "MotionSpringAxis",
+      "MotionNumber",
       "MotionSerialRequest",
+      "MotionKeyframes",
+      "MotionAnimation",
+      "MotionSlots",
+      "MotionRgba",
+      "MotionValue",
+      "MotionSpringConfig",
+      "MotionSpringDescriptor",
+      "MotionEngine",
       "MotionHoldToken",
+      "MotionHoldStart",
+      "MotionTransformHold",
       "MotionPathTrack",
-      "MotionContactKey",
-      "MotionGestureId",
-      "MotionGestureCommit",
-      "MotionHapticCue",
-      "MotionProgramId"
+      "MotionPlayedTransition",
+      "MotionTransitionEnds",
+      "MotionEdgeDistances",
+      "MotionPointerSample",
+      "MotionPlatformFeel",
+      "MotionSpringSample",
+      "MotionTransition",
+      "MotionRunning",
+      "MotionRunningSample",
+      "MotionResolved"
     ],
     "commands": [
       "$LASER build $PROVIDER/motion.lsrk --release --lean --symbol-prefix ah_motion_ --emit-abi $PROVIDER/abi --static-lib $PROVIDER/abi/libmotion.a",
       "$LASER build $PROVIDER/motion.lsrk --release --lean --target=wasm32 -o $PROVIDER/motion.wasm"
     ],
     "native": {
-      "approved": 5737,
-      "residual": 4018
+      "approved": 5789,
+      "residual": 4114
     },
     "wasm32": {
-      "approved": 5737,
-      "residual": 4018
+      "approved": 5789,
+      "residual": 4114
     }
   }
 }

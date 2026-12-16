@@ -36,64 +36,68 @@ Evidence row boundaries. Rust lends input, converts results and raises
 the returned panic message. The host performs Device and clock calls,
 sleeps and yields. Opaque compiler and library fields move intact.
 
-## Pre-audit rerun
+## Independent audit response
 
-1. The environment and installed compiler agreed on Update 7. Rust 1.100.1 ran the reference. The unchanged baseline passed 491 cases per arm.
-2. A full Git archive of `5826aa872c` passed on macOS arm64 with fresh caches. All 68741 archived files were unchanged. Linux x86-64 was unavailable.
-3. Both archives built with Lean before the oracle run, with RUST_TREE unset.
-4. All 28 runtime substitution controls detected an unused K answer. The adapter matched all 93 stock test passes.
-5. The eleven rows match the reference newline counts. The test file is replayed and no other port claims these paths.
-6. The audit corrected device refusal order, returned the offending pixel count, checked retained byte lengths and compared decoder errors and panic text.
-7. Six affected files were resampled. Nine unchanged executable files retained their pinned samples.
+The verdict was **VERIFIED WITH GAPS**. The reviewer agreed with Rust
+on 114 edge records and caught seven of nine seeded K changes. The two
+misses now fail focused tests at the exact launch tolerance and largest
+finite parsed submission. The old infinity survivor is also refused.
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) covers each finding, the missing
+SDK path, cache key, mutation history and added substitution control.
+
+The new K continuation keeps process and workload state between input
+loans. Explicit evidence rows no longer accumulate in a single buffer.
+A record scanner passes line boundaries across 64 KiB windows. K selects
+the bytes needed for ranking and diagnostics and projects the results.
 
 ## Verification
 
-- Both libraries built with RUST_TREE unset. Lean approved
-  1066 judge sites with 575 residual, and
-  735 fixture sites with 458 residual. The base comparison
-  confirmed all five files match snapshot 007 by content.
-- 495 cases per optimized, sanitizer and Pilot arm. Node ran 227
-  Wasm cases. The two full record suites cover 134 harvested inputs.
-- Each public record function matched stock Rust on 1000006 inputs
-  with overflow checks and 32774 with wrapping and debug assertions.
-  This includes 93602 checked parser refusals and 109227 checked
-  reporting refusals. All 1000 exceptional and finite float triples
-  matched. Arithmetic NaNs compare by class, other values by bits.
-- The independent record and UTF-8 checks each ran a million cases.
-  Both frame decoders matched the same million mutated frames, including
-  594730 refusals with equal error text. The separate window probe processed
-  4294967317 input bytes, 19 retained, 1 launch.
-- The suite refused 34 fixed K faults and 28 of 28 independently built
-  Rust substitutions. Dropping all findings failed 2 original tests.
-  The latest samples for six affected files rejected 17 of 18
-  mutations. The surviving manifest check validates the constructor’s own bytes.
-  Across 15 files, 39 of the 45 retained samples were refused. Three
-  misses have fixed regression tests and three changes are equivalent.
-  The sample history is in research.md.
-- Stock and adapter each passed 15 module, 46 Vulkan admission, 17 Metal
-  admission, 2 Metal bars, 1 no_translator and 12 Painter memory_and_seeds
-  tests. The 93 passes overlap across targets. Four Metal bars tests
-  remain ignored upstream. Both live matched_metal and matched_wgpu ran.
-  The unignored Metal loader calls first. The other frame_blocks entries
-  run in the instrumented host with explicit clock and overflow cases.
-- Nine paired 200000-call batches had medians of 377542 ns Rust and
-  571583 ns K. Peak RSS medians were 2096 KiB each. The timing varied
-  substantially under load. Raw pairs are in oracle/bench.csv.
+- Clean archive of the port and base at `e94097cbf1`, macOS arm64,
+  Rust 1.100.1. Both K libraries built without RUST_TREE. The five
+  base files matched snapshot 007. Lean approved 1116 judge sites with
+  592 residual and 735 fixture sites with 458 residual.
+- All 522 files in the archive were unchanged after the build and check.
+  Each of native O3, ASan/UBSan and Pilot passed 518 cases. Node ran
+  250 Wasm cases. The 134 frame and 134 report replays used records
+  regenerated from the pinned reference. The committed evidence.json
+  matches the clean run.
+- The six public record functions each matched stock on 1,000,018
+  checked and 32,786 wrapping inputs. The checked runs included 93,609
+  refusals per parser entry and 109,234 per report entry. Each mode
+  also compared 134 full records across a split CRLF and 1000 float
+  triples. Arithmetic NaNs compare by class. Other values compare by bits.
+- The independent record and UTF-8 checks each ran one million cases.
+  Both decoders agreed with Rust on a million frames, including 594,730
+  refusals with matching errors.
+- The ordinary check crossed 4 GiB using comments, accepted evidence
+  rows and a launch decimal. The separate high-memory comparison in
+  oracle/large.rs sent the same 4,294,967,323-byte launch and
+  4,294,967,387-byte work record to Rust and K. Both matched.
+- The fixed gate refused 57 K faults. Separately, the 196 current
+  sampled mutations across 16 files have 174 refusals, two timeouts,
+  15 subsequent regression cases and five documented equivalences.
+  Each log row has a checksum. Unchanged input sets retain their pin.
+- Stock and adapter each passed 15 module, 46 Vulkan admission,
+  17 Metal admission, two bars, one no_translator and 12 Painter
+  memory_and_seeds tests. The 93 passes overlap across targets.
+  Four upstream bars tests remain ignored. All 28 Rust substitutions
+  lost the required K dependency, as did the additional direct medians
+  bypass. Discarding the findings list broke two original tests.
+- The repository gate passed in 27.99 seconds, including all 22 caps
+  tests and 2475 references with no errors or unchecked references.
+- Nine alternating batches of 200,000 threshold calls had medians of
+  377,458 ns Rust and 623,250 ns K. Each median peak RSS was 2096 KiB.
+  Both counted 100,550 misses. Raw pairs are in oracle/bench.csv.
 
 ## Remaining limits and failures
 
-The retained record and diagnostic buffers of admission.rs (765 lines)
-and frame_bar.rs (853 lines) still need u32 offsets. The adapter
-checks each append before writing the prefix or retained bytes. A long ignored
-comment can cross 4 GiB. A retained field that large cannot be indexed
-in the current representation. See BLOCKERS.md and repro/offset.lsrk.
-No coverage increase is claimed for either file.
+The two partial rows are admission.rs (765 lines) and frame_bar.rs
+(853 lines). A single irreducible field, exact original spelling on a
+very long error, or combined reason and report outputs can still exceed
+the u32 slice representation. Future work needs segmented input spans
+and output publication. See BLOCKERS.md and repro/offset.lsrk.
 
-Stock and adapted bake_measurements exit 101 at the same Painter
+Both stock and adapted bake_measurements exit 101 at the same Painter
 assertion. The fixture says Texture and the bake says TextureUnfilterable.
-The check preserves this failure and compares it independently.
-
-The final repository `npm run check` passed in 33.67 seconds, including
-22 caps tests and 2371 references. Earlier timeouts are in BLOCKERS.md.
-The lane check passed and wrote evidence.json in scratch. The checked-in
-copy matches that result. No independent review or rung 4 claim is included.
+This blocks matched_painter. Both matched_metal and matched_wgpu passed.
+Linux x86-64 was unavailable. No rung 4 claim is made.

@@ -527,3 +527,121 @@ retained.lsrk	113	1	item.kind==2	false	refused	9	if item.kind==2:
 retained.lsrk	113	1	item.kind==2	true	refused	8	if item.kind==2:
 retained.lsrk	114	1	>=	>	refused	10	if written>=dst.len: return 4294967295
 retained.lsrk	114	1	written>=dst.len	true	refused	8	if written>=dst.len: return 4294967295
+catalog.lsrk	8	1	or	and	refused	4	if src.len%6!=0 or dst.len/5<n: return bad
+catalog.lsrk	8	1	<	<=	refused	4	if src.len%6!=0 or dst.len/5<n: return bad
+catalog.lsrk	8	1	!=	==	refused	4	if src.len%6!=0 or dst.len/5<n: return bad
+catalog.lsrk	8	1	src.len%6!=0 or dst.len/5<n	false	refused	5	if src.len%6!=0 or dst.len/5<n: return bad
+catalog.lsrk	8	1	src.len%6!=0 or dst.len/5<n	true	refused	5	if src.len%6!=0 or dst.len/5<n: return bad
+catalog.lsrk	11	1	<	<=	refused	0	for i in 0..<n:
+catalog.lsrk	16	1	or	and	refused	5	if class>1 or owned>1 or drops>1: return bad
+catalog.lsrk	16	1	>	>=	refused	4	if class>1 or owned>1 or drops>1: return bad
+catalog.lsrk	16	1	>	>=	refused	5	if class>1 or owned>1 or drops>1: return bad
+catalog.lsrk	16	1	class>1 or owned>1 or drops>1	true	refused	5	if class>1 or owned>1 or drops>1: return bad
+catalog.lsrk	16	1	class>1 or owned>1 or drops>1	false	refused	5	if class>1 or owned>1 or drops>1: return bad
+catalog.lsrk	16	1	>	>=	refused	7	if class>1 or owned>1 or drops>1: return bad
+catalog.lsrk	18	1	class==1	false	refused	5	if class==1: shape=bad
+catalog.lsrk	18	1	==	!=	refused	9	if class==1: shape=bad
+catalog.lsrk	19	1	!=	==	refused	5	let spec=GcColumnSpec(id: src[at], body: 1+2*as_u32(class)+as_u32(owned), stride: src[at+1], alignment: src[at+2], drops: drops!=0, shape:)
+catalog.lsrk	20	1	not specs.push(spec)	true	refused	4	if not specs.push(spec): return bad
+catalog.lsrk	20	1	not specs.push(spec)	false	refused	5	if not specs.push(spec): return bad
+catalog.lsrk	22	1	count!=n	true	refused	5	if count!=n: return bad
+catalog.lsrk	23	1	<	<=	refused	0	for i in 0..<count:
+catalog.lsrk	51	1	!=	==	refused	4	if s.code!=0: return bad
+catalog.lsrk	51	1	s.code!=0	false	SURVIVED	5	if s.code!=0: return bad
+catalog.lsrk	51	1	s.code!=0	true	refused	7	if s.code!=0: return bad
+catalog.lsrk	59	1	names.len<a+b+c	false	refused	5	if names.len<a+b+c: return bad
+catalog.lsrk	59	1	<	<=	refused	5	if names.len<a+b+c: return bad
+catalog.lsrk	59	1	names.len<a+b+c	true	refused	5	if names.len<a+b+c: return bad
+catalog.lsrk	61	1	width>wire.len	true	refused	5	if width>wire.len: return bad
+catalog.lsrk	61	1	>	>=	refused	7	if width>wire.len: return bad
+catalog.lsrk	61	1	width>wire.len	false	refused	7	if width>wire.len: return bad
+catalog.lsrk	63	1	<	<=	refused	1	for i in 0..<b: names[a+i]=types[about.root.name+i]
+catalog.lsrk	64	1	<	<=	refused	0	for i in 0..<c: names[a+b+i]=fields[8+i]
+catalog.lsrk	76	1	or	and	refused	5	if info.width==0 or info.width!=wire.len or pos>src.len: return bad
+catalog.lsrk	76	1	or	and	refused	4	if info.width==0 or info.width!=wire.len or pos>src.len: return bad
+catalog.lsrk	76	1	>	>=	refused	4	if info.width==0 or info.width!=wire.len or pos>src.len: return bad
+catalog.lsrk	78	1	expected[i]!=wire[i]	true	refused	4	if expected[i]!=wire[i]: return bad
+catalog.lsrk	84	1	answer.code!=0	true	refused	5	if answer.code!=0: return answer
+catalog.lsrk	87	1	canonical	false	refused	4	if canonical:
+catalog.lsrk	91	1	not gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: value) or not ok	false	SURVIVED	5	if not gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: value) or not ok: return bad
+catalog.lsrk	91	1	not gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: value) or not ok	true	refused	5	if not gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: value) or not ok: return bad
+catalog.lsrk	91	1	not	(removed)	refused	5	if not gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: value) or not ok: return bad
+catalog.lsrk	91	1	or	and	SURVIVED	6	if not gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: value) or not ok: return bad
+observations.lsrk	14	1	true	false	refused	2	var state=gc_read_begin(recording: true, wake: false, faults:)
+observations.lsrk	14	1	false	true	refused	2	var state=gc_read_begin(recording: true, wake: false, faults:)
+observations.lsrk	15	3	4294967295	4294967296	refused	0	var result=GcSchemaObservation(code: 5, first:, words: spill.len, count:, deadline: 4294967295)
+observations.lsrk	15	3	4294967295	4294967294	refused	2	var result=GcSchemaObservation(code: 5, first:, words: spill.len, count:, deadline: 4294967295)
+observations.lsrk	15	3	5	6	refused	2	var result=GcSchemaObservation(code: 5, first:, words: spill.len, count:, deadline: 4294967295)
+observations.lsrk	15	3	5	4	refused	2	var result=GcSchemaObservation(code: 5, first:, words: spill.len, count:, deadline: 4294967295)
+observations.lsrk	16	1	count>entries.len/3	true	refused	2	if count>entries.len/3: return result
+observations.lsrk	16	1	count>entries.len/3	false	refused	2	if count>entries.len/3: return result
+observations.lsrk	16	1	>	>=	refused	2	if count>entries.len/3: return result
+observations.lsrk	16	3	3	4	refused	2	if count>entries.len/3: return result
+observations.lsrk	16	3	3	2	refused	2	if count>entries.len/3: return result
+observations.lsrk	18	3	1	2	SURVIVED	2	var empty: FixedArray[u64, 1]=fixed_new()
+observations.lsrk	18	3	1	0	refused	0	var empty: FixedArray[u64, 1]=fixed_new()
+observations.lsrk	19	1	active	true	refused	2	if active:
+observations.lsrk	19	1	active	false	refused	2	if active:
+observations.lsrk	20	1	not gc_read_enter(edit recorder: state, owned:, owner: GcEntity(index: owner, generation:))	false	refused	1	if not gc_read_enter(edit recorder: state, owned:, owner: GcEntity(index: owner, generation:)): return result
+observations.lsrk	20	1	not	(removed)	refused	2	if not gc_read_enter(edit recorder: state, owned:, owner: GcEntity(index: owner, generation:)): return result
+observations.lsrk	20	1	not gc_read_enter(edit recorder: state, owned:, owner: GcEntity(index: owner, generation:))	true	refused	2	if not gc_read_enter(edit recorder: state, owned:, owner: GcEntity(index: owner, generation:)): return result
+observations.lsrk	22	3	0	1	refused	2	result.code=gc_recording_step(edit recorder: state, edit spill:, edit active: entries, edit outside: empty.as_mut_slice(), op:, x:, y:, z:, step: 0)
+observations.lsrk	28	3	0	1	refused	2	result.code=gc_recording_step(edit recorder: state, edit spill:, edit active: empty.as_mut_slice(), edit outside: entries, op:, x:, y:, z:, step: 0)
+observations.lsrk	30	1	and	or	refused	1	if result.code==0 and state.wake:
+observations.lsrk	30	1	==	!=	refused	1	if result.code==0 and state.wake:
+observations.lsrk	30	1	result.code==0 and state.wake	false	refused	1	if result.code==0 and state.wake:
+observations.lsrk	30	1	result.code==0 and state.wake	true	refused	1	if result.code==0 and state.wake:
+observations.lsrk	30	3	0	1	refused	2	if result.code==0 and state.wake:
+observations.lsrk	32	3	0	1	refused	2	let explicit=GcReadState(first: 0, words: 0, count: result.count)
+observations.lsrk	32	3	0	1	refused	2	let explicit=GcReadState(first: 0, words: 0, count: result.count)
+observations.lsrk	34	1	<	<=	refused	0	for i in 0..<result.count:
+observations.lsrk	35	1	gc_recording_next(edit cursor:, bank: explicit, spill:, entries:, owner:)!=1	true	refused	1	if gc_recording_next(edit cursor:, bank: explicit, spill:, entries:, owner:)!=1: break
+observations.lsrk	35	1	!=	==	refused	2	if gc_recording_next(edit cursor:, bank: explicit, spill:, entries:, owner:)!=1: break
+observations.lsrk	35	1	gc_recording_next(edit cursor:, bank: explicit, spill:, entries:, owner:)!=1	false	refused	2	if gc_recording_next(edit cursor:, bank: explicit, spill:, entries:, owner:)!=1: break
+observations.lsrk	35	3	1	2	refused	2	if gc_recording_next(edit cursor:, bank: explicit, spill:, entries:, owner:)!=1: break
+observations.lsrk	35	3	1	0	refused	2	if gc_recording_next(edit cursor:, bank: explicit, spill:, entries:, owner:)!=1: break
+observations.lsrk	36	1	cursor.tag==10	false	refused	1	if cursor.tag==10:
+observations.lsrk	36	1	cursor.tag==10	true	refused	1	if cursor.tag==10:
+observations.lsrk	36	1	==	!=	refused	1	if cursor.tag==10:
+observations.lsrk	36	3	10	11	refused	2	if cursor.tag==10:
+observations.lsrk	36	3	10	9	refused	2	if cursor.tag==10:
+sections.lsrk	20	1	false	true	refused	3	let p=gc_parsed_read(src:, scan: false, edit triples:, edit nodes:, edit entries:)
+sections.lsrk	21	3	0	1	refused	3	var r=GcSchemaSection(code: p.code, at: p.at, why: p.why, detail: p.detail, version: p.version, storage: 0, start: 0, length: 0, tick: 0, outbox: 0)
+sections.lsrk	21	3	0	1	refused	3	var r=GcSchemaSection(code: p.code, at: p.at, why: p.why, detail: p.detail, version: p.version, storage: 0, start: 0, length: 0, tick: 0, outbox: 0)
+sections.lsrk	21	3	0	1	refused	3	var r=GcSchemaSection(code: p.code, at: p.at, why: p.why, detail: p.detail, version: p.version, storage: 0, start: 0, length: 0, tick: 0, outbox: 0)
+sections.lsrk	21	3	0	1	refused	3	var r=GcSchemaSection(code: p.code, at: p.at, why: p.why, detail: p.detail, version: p.version, storage: 0, start: 0, length: 0, tick: 0, outbox: 0)
+sections.lsrk	22	1	p.code!=0	true	refused	3	if p.code!=0: return r
+sections.lsrk	22	1	p.code!=0	false	refused	3	if p.code!=0: return r
+sections.lsrk	22	1	!=	==	refused	3	if p.code!=0: return r
+sections.lsrk	23	3	20	21	refused	3	r.code=20
+sections.lsrk	25	1	index==4294967295	false	refused	3	if index==4294967295: return r
+sections.lsrk	25	1	==	!=	refused	3	if index==4294967295: return r
+sections.lsrk	25	1	index==4294967295	true	refused	3	if index==4294967295: return r
+sections.lsrk	25	3	4294967295	4294967296	refused	0	if index==4294967295: return r
+sections.lsrk	25	3	4294967295	4294967294	refused	3	if index==4294967295: return r
+sections.lsrk	27	3	21	22	refused	3	r.code=21
+sections.lsrk	28	1	or	and	refused	3	if sealed!=(item.storage==1) or item.width!=wire.len: return r
+sections.lsrk	28	1	==	!=	refused	3	if sealed!=(item.storage==1) or item.width!=wire.len: return r
+sections.lsrk	28	1	!=	==	refused	3	if sealed!=(item.storage==1) or item.width!=wire.len: return r
+sections.lsrk	28	1	sealed!=(item.storage==1) or item.width!=wire.len	true	refused	3	if sealed!=(item.storage==1) or item.width!=wire.len: return r
+sections.lsrk	28	1	sealed!=(item.storage==1) or item.width!=wire.len	false	refused	3	if sealed!=(item.storage==1) or item.width!=wire.len: return r
+sections.lsrk	28	1	!=	==	refused	3	if sealed!=(item.storage==1) or item.width!=wire.len: return r
+sections.lsrk	28	3	1	0	refused	3	if sealed!=(item.storage==1) or item.width!=wire.len: return r
+sections.lsrk	29	1	<	<=	refused	0	for i in 0..<item.width:
+sections.lsrk	30	1	src[item.header+i]!=wire[i]	true	refused	3	if src[item.header+i]!=wire[i]: return r
+sections.lsrk	30	1	!=	==	refused	3	if src[item.header+i]!=wire[i]: return r
+sections.lsrk	30	1	src[item.header+i]!=wire[i]	false	refused	3	if src[item.header+i]!=wire[i]: return r
+sections.lsrk	30	2	+	-	refused	3	if src[item.header+i]!=wire[i]: return r
+sections.lsrk	31	3	22	23	refused	4	r.code=22
+sections.lsrk	31	3	22	21	refused	3	r.code=22
+sections.lsrk	32	1	and	or	refused	3	if sealed and item.digest!=digest: return r
+sections.lsrk	32	1	sealed and item.digest!=digest	false	refused	3	if sealed and item.digest!=digest: return r
+sections.lsrk	32	1	!=	==	refused	3	if sealed and item.digest!=digest: return r
+sections.lsrk	32	1	sealed and item.digest!=digest	true	refused	3	if sealed and item.digest!=digest: return r
+sections.lsrk	36	1	section.status>1	true	refused	3	if section.status>1: return r
+sections.lsrk	36	1	>	>=	refused	3	if section.status>1: return r
+sections.lsrk	36	1	section.status>1	false	refused	3	if section.status>1: return r
+sections.lsrk	37	1	section.status==1	true	refused	3	if section.status==1: r.start=item.body
+sections.lsrk	37	1	section.status==1	false	refused	3	if section.status==1: r.start=item.body
+sections.lsrk	37	1	==	!=	refused	3	if section.status==1: r.start=item.body
+sections.lsrk	37	3	1	2	refused	3	if section.status==1: r.start=item.body

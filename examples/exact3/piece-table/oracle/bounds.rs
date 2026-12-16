@@ -15,3 +15,11 @@ fn wire_capacity(lengths: [usize; 5]) -> Result<usize, &'static str> {
     }
     Ok(total)
 }
+
+// Allocate the last representable slice before reporting exhaustion.
+fn larger_capacity(n: usize) -> Result<usize, &'static str> {
+    if n >= u32::MAX as usize {
+        return Err("output capacity overflow");
+    }
+    Ok(n.saturating_mul(2).min(u32::MAX as usize))
+}

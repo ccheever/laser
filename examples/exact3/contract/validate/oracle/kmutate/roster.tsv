@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-roster.lsrk	4	1	vl_is(h:, a: name, t: b"performanceNow")	true	refused	2	if vl_is(h:, a: name, t: b"performanceNow"): return 0
-roster.lsrk	6	1	vl_is(h:, a: name, t: b"length")	true	refused	2	if vl_is(h:, a: name, t: b"length"): return 2
-roster.lsrk	6	1	vl_is(h:, a: name, t: b"length")	false	refused	2	if vl_is(h:, a: name, t: b"length"): return 2
-roster.lsrk	8	1	vl_is(h:, a: name, t: b"toString")	false	refused	2	if vl_is(h:, a: name, t: b"toString"): return 4
-roster.lsrk	8	1	vl_is(h:, a: name, t: b"toString")	true	refused	2	if vl_is(h:, a: name, t: b"toString"): return 4
-roster.lsrk	9	1	vl_is(h:, a: name, t: b"floor")	true	refused	1	if vl_is(h:, a: name, t: b"floor"): return 5
-roster.lsrk	10	1	vl_is(h:, a: name, t: b"max")	false	refused	1	if vl_is(h:, a: name, t: b"max"): return 6
-roster.lsrk	13	1	vl_is(h:, a: name, t: b"push")	true	refused	2	if vl_is(h:, a: name, t: b"push"): return 9
-roster.lsrk	13	1	vl_is(h:, a: name, t: b"push")	false	refused	1	if vl_is(h:, a: name, t: b"push"): return 9
-roster.lsrk	14	1	vl_is(h:, a: name, t: b"replace")	true	refused	2	if vl_is(h:, a: name, t: b"replace"): return 10
-roster.lsrk	24	1	vl_is(h:, a: name, t: b"encodeURIComponent")	true	refused	2	if vl_is(h:, a: name, t: b"encodeURIComponent"): return 20
-roster.lsrk	30	1	vl_is(h:, a: name, t: b"map")	false	refused	1	if vl_is(h:, a: name, t: b"map"): return 26
-roster.lsrk	32	1	vl_is(h:, a: name, t: b"join")	true	refused	1	if vl_is(h:, a: name, t: b"join"): return 28
-roster.lsrk	34	1	vl_is(h:, a: name, t: b"formatNumber")	true	refused	2	if vl_is(h:, a: name, t: b"formatNumber"): return 30
-roster.lsrk	44	1	vl_is(h:, a: name, t: b"indexOf")	false	refused	2	if vl_is(h:, a: name, t: b"indexOf"): return 40
-roster.lsrk	45	1	vl_is(h:, a: name, t: b"split")	true	refused	1	if vl_is(h:, a: name, t: b"split"): return 41
-roster.lsrk	50	1	vl_is(h:, a: name, t: b"ceil")	false	refused	1	if vl_is(h:, a: name, t: b"ceil"): return 46
-roster.lsrk	53	1	vl_is(h:, a: name, t: b"toFixed")	true	refused	2	if vl_is(h:, a: name, t: b"toFixed"): return 49
-roster.lsrk	54	1	vl_is(h:, a: name, t: b"formatDecimal")	true	refused	2	if vl_is(h:, a: name, t: b"formatDecimal"): return 50
-roster.lsrk	58	1	vl_is(h:, a: name, t: b"sum")	false	refused	2	if vl_is(h:, a: name, t: b"sum"): return 54
-roster.lsrk	62	1	vl_is(h:, a: name, t: b"flat")	false	refused	2	if vl_is(h:, a: name, t: b"flat"): return 58
-roster.lsrk	64	1	vl_is(h:, a: name, t: b"sharedFiles")	true	refused	2	if vl_is(h:, a: name, t: b"sharedFiles"): return 60
-roster.lsrk	78	1	op==11	true	refused	2	if op==11: return vl_error(edit h:, t: b"opcode `LoadBound` outside Stage 2")
-roster.lsrk	81	1	==	!=	refused	2	if op==43: return vl_error(edit h:, t: b"opcode `PendingResource` outside Stage 2")
-roster.lsrk	84	1	op==46	true	refused	1	if op==46: return vl_error(edit h:, t: b"opcode `NativeProps` outside Stage 2")
-roster.lsrk	85	1	op==47	false	refused	1	if op==47: return vl_error(edit h:, t: b"opcode `LoadIndex` outside Stage 2")
-roster.lsrk	85	1	op==47	true	refused	2	if op==47: return vl_error(edit h:, t: b"opcode `LoadIndex` outside Stage 2")
-roster.lsrk	86	1	==	!=	refused	2	if op==48: return vl_error(edit h:, t: b"opcode `Map` outside Stage 2")
-roster.lsrk	87	1	==	!=	refused	1	if op==49: return vl_error(edit h:, t: b"opcode `Filter` outside Stage 2")
-roster.lsrk	87	1	op==49	true	refused	2	if op==49: return vl_error(edit h:, t: b"opcode `Filter` outside Stage 2")
-roster.lsrk	88	1	op==50	true	refused	1	if op==50: return vl_error(edit h:, t: b"opcode `FailureResource` outside Stage 2")
-roster.lsrk	89	1	==	!=	refused	2	if op==51: return vl_error(edit h:, t: b"opcode `FailedMutation` outside Stage 2")
-roster.lsrk	89	1	op==51	false	refused	2	if op==51: return vl_error(edit h:, t: b"opcode `FailedMutation` outside Stage 2")
-roster.lsrk	92	1	op==54	false	refused	1	if op==54: return vl_error(edit h:, t: b"opcode `MoreResource` outside Stage 2")
-roster.lsrk	92	1	==	!=	refused	2	if op==54: return vl_error(edit h:, t: b"opcode `MoreResource` outside Stage 2")
-roster.lsrk	93	1	op==55	true	refused	2	if op==55: return vl_error(edit h:, t: b"opcode `RetryResource` outside Stage 2")
-roster.lsrk	93	1	op==55	false	refused	2	if op==55: return vl_error(edit h:, t: b"opcode `RetryResource` outside Stage 2")
-roster.lsrk	94	1	==	!=	refused	2	if op==56: return vl_error(edit h:, t: b"opcode `HasMoreResource` outside Stage 2")
-roster.lsrk	95	1	==	!=	refused	2	if op==57: return vl_error(edit h:, t: b"opcode `CappedResource` outside Stage 2")
-roster.lsrk	96	1	==	!=	refused	2	if op==58: return vl_error(edit h:, t: b"opcode `PendingMoreResource` outside Stage 2")
+roster.lsrk	4	1	vl_is(h:, a: name, t: b"performanceNow")	true	refused	6	if vl_is(h:, a: name, t: b"performanceNow"): return 0
+roster.lsrk	6	1	vl_is(h:, a: name, t: b"length")	true	refused	5	if vl_is(h:, a: name, t: b"length"): return 2
+roster.lsrk	6	1	vl_is(h:, a: name, t: b"length")	false	refused	3	if vl_is(h:, a: name, t: b"length"): return 2
+roster.lsrk	8	1	vl_is(h:, a: name, t: b"toString")	false	refused	4	if vl_is(h:, a: name, t: b"toString"): return 4
+roster.lsrk	8	1	vl_is(h:, a: name, t: b"toString")	true	refused	3	if vl_is(h:, a: name, t: b"toString"): return 4
+roster.lsrk	9	1	vl_is(h:, a: name, t: b"floor")	true	refused	4	if vl_is(h:, a: name, t: b"floor"): return 5
+roster.lsrk	10	1	vl_is(h:, a: name, t: b"max")	false	refused	4	if vl_is(h:, a: name, t: b"max"): return 6
+roster.lsrk	13	1	vl_is(h:, a: name, t: b"push")	true	refused	4	if vl_is(h:, a: name, t: b"push"): return 9
+roster.lsrk	13	1	vl_is(h:, a: name, t: b"push")	false	refused	4	if vl_is(h:, a: name, t: b"push"): return 9
+roster.lsrk	14	1	vl_is(h:, a: name, t: b"replace")	true	refused	5	if vl_is(h:, a: name, t: b"replace"): return 10
+roster.lsrk	24	1	vl_is(h:, a: name, t: b"encodeURIComponent")	true	refused	5	if vl_is(h:, a: name, t: b"encodeURIComponent"): return 20
+roster.lsrk	30	1	vl_is(h:, a: name, t: b"map")	false	refused	4	if vl_is(h:, a: name, t: b"map"): return 26
+roster.lsrk	32	1	vl_is(h:, a: name, t: b"join")	true	refused	4	if vl_is(h:, a: name, t: b"join"): return 28
+roster.lsrk	34	1	vl_is(h:, a: name, t: b"formatNumber")	true	refused	4	if vl_is(h:, a: name, t: b"formatNumber"): return 30
+roster.lsrk	44	1	vl_is(h:, a: name, t: b"indexOf")	false	refused	4	if vl_is(h:, a: name, t: b"indexOf"): return 40
+roster.lsrk	45	1	vl_is(h:, a: name, t: b"split")	true	refused	5	if vl_is(h:, a: name, t: b"split"): return 41
+roster.lsrk	50	1	vl_is(h:, a: name, t: b"ceil")	false	refused	4	if vl_is(h:, a: name, t: b"ceil"): return 46
+roster.lsrk	53	1	vl_is(h:, a: name, t: b"toFixed")	true	refused	5	if vl_is(h:, a: name, t: b"toFixed"): return 49
+roster.lsrk	54	1	vl_is(h:, a: name, t: b"formatDecimal")	true	refused	4	if vl_is(h:, a: name, t: b"formatDecimal"): return 50
+roster.lsrk	58	1	vl_is(h:, a: name, t: b"sum")	false	refused	4	if vl_is(h:, a: name, t: b"sum"): return 54
+roster.lsrk	62	1	vl_is(h:, a: name, t: b"flat")	false	refused	4	if vl_is(h:, a: name, t: b"flat"): return 58
+roster.lsrk	64	1	vl_is(h:, a: name, t: b"sharedFiles")	true	refused	4	if vl_is(h:, a: name, t: b"sharedFiles"): return 60
+roster.lsrk	78	1	op==11	true	refused	4	if op==11: return vl_error(edit h:, t: b"opcode `LoadBound` outside Stage 2")
+roster.lsrk	81	1	==	!=	refused	3	if op==43: return vl_error(edit h:, t: b"opcode `PendingResource` outside Stage 2")
+roster.lsrk	84	1	op==46	true	refused	3	if op==46: return vl_error(edit h:, t: b"opcode `NativeProps` outside Stage 2")
+roster.lsrk	85	1	op==47	false	refused	4	if op==47: return vl_error(edit h:, t: b"opcode `LoadIndex` outside Stage 2")
+roster.lsrk	85	1	op==47	true	refused	3	if op==47: return vl_error(edit h:, t: b"opcode `LoadIndex` outside Stage 2")
+roster.lsrk	86	1	==	!=	refused	6	if op==48: return vl_error(edit h:, t: b"opcode `Map` outside Stage 2")
+roster.lsrk	87	1	==	!=	refused	3	if op==49: return vl_error(edit h:, t: b"opcode `Filter` outside Stage 2")
+roster.lsrk	87	1	op==49	true	refused	3	if op==49: return vl_error(edit h:, t: b"opcode `Filter` outside Stage 2")
+roster.lsrk	88	1	op==50	true	refused	4	if op==50: return vl_error(edit h:, t: b"opcode `FailureResource` outside Stage 2")
+roster.lsrk	89	1	==	!=	refused	3	if op==51: return vl_error(edit h:, t: b"opcode `FailedMutation` outside Stage 2")
+roster.lsrk	89	1	op==51	false	refused	3	if op==51: return vl_error(edit h:, t: b"opcode `FailedMutation` outside Stage 2")
+roster.lsrk	92	1	op==54	false	refused	4	if op==54: return vl_error(edit h:, t: b"opcode `MoreResource` outside Stage 2")
+roster.lsrk	92	1	==	!=	refused	5	if op==54: return vl_error(edit h:, t: b"opcode `MoreResource` outside Stage 2")
+roster.lsrk	93	1	op==55	true	refused	3	if op==55: return vl_error(edit h:, t: b"opcode `RetryResource` outside Stage 2")
+roster.lsrk	93	1	op==55	false	refused	5	if op==55: return vl_error(edit h:, t: b"opcode `RetryResource` outside Stage 2")
+roster.lsrk	94	1	==	!=	refused	4	if op==56: return vl_error(edit h:, t: b"opcode `HasMoreResource` outside Stage 2")
+roster.lsrk	95	1	==	!=	refused	4	if op==57: return vl_error(edit h:, t: b"opcode `CappedResource` outside Stage 2")
+roster.lsrk	96	1	==	!=	refused	5	if op==58: return vl_error(edit h:, t: b"opcode `PendingMoreResource` outside Stage 2")

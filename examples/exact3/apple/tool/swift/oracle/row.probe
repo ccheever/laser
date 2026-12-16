@@ -1,0 +1,21 @@
+#[test]
+fn swift_study_raster(){
+    use k::test;
+    let tmp=tempfile::tempdir().unwrap();
+    let dir=tmp.path();
+    let root=Path::new("root");
+    std::fs::write(dir.join("app.ibc"),b"").unwrap();
+    test("worker_engine_enabled",||probe_worker_engine_enabled(true,false,false,true,true,false,false,false,false,false,false,false,false,dir));
+    test("row_raster_enabled",||probe_row_raster_enabled(true,false,false,dir));
+    test("emit_row_raster_hooks",||{let mut s=String::new();probe_emit_row_raster_hooks(&mut s,true,true,false,true);s});
+    test("attach_row_raster_sources",||{
+        let mut v=Vec::new();
+        (probe_attach_row_raster_sources(true,false,false,dir,root,&mut v),v)
+    });
+    test("attach_optional_bridges",||{
+        let mut v=Vec::new();
+        let mut s=String::new();
+        (probe_attach_optional_bridges(dir,(true,true,true,false,false),root,&mut s,&mut v),s,v)
+    });
+    test("emit_row_raster_list_links",||probe_emit_row_raster_list_links(true));
+}

@@ -18,6 +18,7 @@ status in [coverage.csv](coverage.csv).
 | lean::components::lean_components | cli_lean_components | Component emitter numbers regions within each declaration |
 | lean::components::lean_components_path | cli_lean_components_path | Path pass supplies merged declarations and tables |
 | lean::sharing::shared_expressions | cli_shared_expressions | Sharing pass emits ordered thunk names and terms |
+| lean::list (private) | cli_list_begin, cli_list_request, cli_list_supply from ../shared/lean_list.lsrk | The walk in walk.lsrk holds one CliLeanList turn per open expression, statement or node list. The turn writes the brackets and separators into the walk's CliLeanEmitter output and drops a failed list. |
 
 The last three functions are also reexported by lean. Pure writers take
 borrowed rows or text and a disjoint mutable destination. Only a successful

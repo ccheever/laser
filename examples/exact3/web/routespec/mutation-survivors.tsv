@@ -37,3 +37,56 @@ names.lsrk	124	0	1	The only callers ignore this result (let _=); the sticky w.er
 names.lsrk	149	==	!=	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
 names.lsrk	149	0	1	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
 names.lsrk	130	true	false	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+codec_read.lsrk	16	true	false	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+codec_read.lsrk	19	<	<=	At p==raw.len the segment is empty (item.count 0), so nothing is sent and the loop ends after p+=1.
+codec_read.lsrk	24	==	!=	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+codec_read.lsrk	24	0	1	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+codec_read.lsrk	30	<	<=	p reaches pattern.len only through p=stop+1 after a trailing slash; the empty segment there has count 0 and stop==pattern.len breaks.
+codec_read.lsrk	33	>	>=	An empty segment starts at a '/' (47), never ':' (58), so part.count>=0 and part.count>0 select the same segments.
+codec_read.lsrk	36	declared	true	The search result is used only when declared is true (the else-if branch); searching in the undeclared mode only costs time.
+codec_read.lsrk	50	stop==pattern.len	false	Without the break, p=stop+1 exceeds pattern.len and the while condition ends the loop.
+codec_read.lsrk	52	0	1	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+codec_read.lsrk	52	==	!=	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+codec_read.lsrk	57	<	<=	At p==s.len the item and key are empty, eq==end, so no pair is sent; end==s.len then breaks.
+codec_read.lsrk	64	end==s.len	false	Without the break, p=end+1 exceeds s.len and the while condition ends the loop.
+codec_read.lsrk	66	==	!=	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+codec_read.lsrk	66	0	1	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+codec_read.lsrk	136	false	true	The faults that survive set contexts or spell to true: contexts is overwritten (f.contexts=contexts>=2) before return, and spell is overwritten by web_route_codec_emit (f.spell=changed) before runtime reads it; features() never reads it. The splits initializer has a K test (packet without a tag 0 row).
+codec_read.lsrk	151	<	<=	Counting stops early only to save time: f.contexts is contexts>=2, which is the same whether counting stops at 2 or 3.
+codec_read.lsrk	151	2	3	Counting stops early only to save time: f.contexts is contexts>=2, which is the same whether counting stops at 2 or 3.
+codec_read.lsrk	174	false	true	emitting only changes the context count, which feeds f.contexts; web_routespec_features reports encoder, scoped and typed and never reads f.contexts.
+locations.lsrk	114	3	4	State 3 (finished) and 4 are both terminal: event 0 needs state 0, events 1 and 2 need state 1, events 3 and 4 need state 2, so no later call tells them apart.
+codec_emit.lsrk	18	<	<=	Words 0 and 1 of the location space are its header, so a space of 8 words fails its first allocation; that refusal (-1) is the same whether line 18 or line 25 reports it.
+codec_emit.lsrk	18	8	9	Words 0 and 1 of the location space are its header, so a space of 8 words fails its first allocation; that refusal (-1) is the same whether line 18 or line 25 reports it.
+codec_emit.lsrk	21	8	7	The location store uses words 0 (next free) and 1 (capacity flag) only; starting allocation at word 7 instead of 8 uses an unused header word.
+codec_emit.lsrk	34	c==92 or c==34	false	loc_url_canonical turns a backslash into '/' (loc_slash) and percent-encodes '"' in paths (loc_escape_byte mode 3), so a canonical word holds neither and the escape branch is never taken.
+codec_emit.lsrk	34	or	and	loc_url_canonical never yields '\\' or '"' (see line 34 false).
+codec_emit.lsrk	34	34	35	loc_url_canonical percent-encodes '#' in paths (loc_escape_byte mode 3) and never yields '"', so comparing with 35 instead of 34 changes no escape.
+codec_emit.lsrk	38	false	true	w.err=-1 is set on the line before; web_route_codec_emit returns json.err before it reads the changed flag.
+codec_emit.lsrk	101	==	!=	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+codec_emit.lsrk	101	0	1	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+codec_emit.lsrk	168	f.typed	true	f.typed is true exactly when some route has a typed parameter, and keys(types: true) prints nothing for a route without one (it returns at pick==rows.len).
+codec_emit.lsrk	178	0	1	Mode 4 (identity queries) does not read the route argument.
+codec_emit.lsrk	234	w.err!=0	false	With the header refused, web_escape_inline_script writes into the remaining capacity and either refuses (-1, returned) or succeeds; the sticky w.err then makes web_routespec_done return -1 either way.
+codec_emit.lsrk	236	0	1	web_escape_inline_script returns -1 or the length of a nonempty JSON object (at least 2 bytes), so n<0, n<=0 and n<1 agree.
+codec_emit.lsrk	236	<	<=	web_escape_inline_script returns -1 or the length of a nonempty JSON object (at least 2 bytes), so n<0, n<=0 and n<1 agree.
+guards.lsrk	7	w.err!=0	false	After a recorded error the sticky w.err is returned by the export whatever is written afterwards; dst bytes after a refusal are unspecified.
+guards.lsrk	7	false	true	After a recorded error the sticky w.err is returned by the export whatever is written afterwards; dst bytes after a refusal are unspecified.
+guards.lsrk	9	<	<=	base_quote returns -1, -2 or a quoted length of at least 2, so m<0, m<=0 and m<1 agree.
+guards.lsrk	9	0	1	base_quote returns -1, -2 or a quoted length of at least 2, so m<0, m<=0 and m<1 agree.
+guards.lsrk	11	false	true	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+guards.lsrk	13	<	<=	web_escape_inline_script returns -1 or the length of the quoted text, at least 2, so n<0, n<=0 and n<1 agree.
+guards.lsrk	13	0	1	web_escape_inline_script returns -1 or the length of the quoted text, at least 2, so n<0, n<=0 and n<1 agree.
+guards.lsrk	15	false	true	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+guards.lsrk	17	true	false	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+guards.lsrk	29	<	<=	Among routes with equal names the pick only supplies the name (and compare by name); every route of that name is grouped, so which one is picked does not change the output.
+guards.lsrk	29	0	1	compare(...)<1 is compare<=0: as for < -> <=, equal names give the same output.
+guards.lsrk	46	0	1	With no reached slots, returning 1 instead of 0 still fails at<reached.len (1<0), so no hold assignment is printed.
+guards.lsrk	81	1	0	Arena push fails only on allocation failure, which no vector can reach; the refusal is the documented -1.
+guards.lsrk	81	1	2	Arena push fails only on allocation failure, which no vector can reach; the refusal is the documented -1.
+guards.lsrk	169	20	21	base_digits needs at most 20 bytes for a u64; a 21-byte buffer gives the same digits.
+guards.lsrk	172	<	<=	base_digits into 20 bytes never fails and writes at least one digit, so n<0, n<=0 and n<1 agree.
+guards.lsrk	172	n<0	false	base_digits into 20 bytes never fails for a u64, so this refusal is unreachable.
+guards.lsrk	172	0	1	base_digits writes at least one digit, so n<0 and n<1 agree.
+guards.lsrk	188	1	0	Arena push fails only on allocation failure, which no vector can reach; the refusal is the documented -1.
+guards.lsrk	188	1	2	Arena push fails only on allocation failure, which no vector can reach; the refusal is the documented -1.

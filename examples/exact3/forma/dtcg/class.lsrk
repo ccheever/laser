@@ -1,0 +1,8 @@
+// The caller can borrow a kind tag or the dark-side flag without
+// requesting its displayed spelling. The tags are those in names.lsrk.
+@export_abi
+pub fn forma_dtcg_class(s: Slice[u8],mode: bool) -> u32:
+	if mode:
+		if forma_dt_mode(s:)==2: return 1
+		return 0
+	return forma_dt_kind(s:)

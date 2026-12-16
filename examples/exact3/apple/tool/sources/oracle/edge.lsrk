@@ -1,0 +1,19 @@
+@export_abi
+pub fn test_at_sources_asset_control() -> bool:
+	var job: FixedArray[u32, 3]=fixed_new()
+	if at_sources_assets(edit job: job.as_mut_slice(), generation: 0, sequence: 0, action: 0, copy: true, direct: false, ok: true)!=7: return false
+	if at_sources_assets(edit job: job.as_mut_slice().take_mut(2), generation: 1, sequence: 0, action: 0, copy: true, direct: false, ok: true)!=7: return false
+	if at_sources_assets(edit job: job.as_mut_slice(), generation: 1, sequence: 0, action: 0, copy: true, direct: true, ok: true)!=4: return false
+	if at_sources_assets(edit job: job.as_mut_slice(), generation: 1, sequence: 0, action: 4, copy: true, direct: true, ok: true)!=7: return false
+	if at_sources_assets(edit job: job.as_mut_slice(), generation: 2, sequence: 1, action: 4, copy: true, direct: true, ok: true)!=7: return false
+	if at_sources_assets(edit job: job.as_mut_slice(), generation: 1, sequence: 1, action: 2, copy: true, direct: true, ok: true)!=7: return false
+	if at_sources_assets(edit job: job.as_mut_slice(), generation: 1, sequence: 1, action: 4, copy: true, direct: true, ok: true)!=5: return false
+	if at_sources_assets(edit job: job.as_mut_slice(), generation: 1, sequence: 2, action: 5, copy: true, direct: true, ok: true)!=7: return false
+	return job[0]==5 and job[1]==1 and job[2]==2
+
+@export_abi
+pub fn test_at_sources_asset_remove_error() -> bool:
+	var job: FixedArray[u32, 3]=fixed_new()
+	if at_sources_assets(edit job: job.as_mut_slice(), generation: 1, sequence: 0, action: 0, copy: true, direct: false, ok: true)!=1: return false
+	if at_sources_assets(edit job: job.as_mut_slice(), generation: 1, sequence: 1, action: 1, copy: true, direct: false, ok: true)!=2: return false
+	return at_sources_assets(edit job: job.as_mut_slice(), generation: 1, sequence: 2, action: 2, copy: true, direct: false, ok: false)==6

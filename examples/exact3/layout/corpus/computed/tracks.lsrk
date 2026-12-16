@@ -116,3 +116,24 @@ fn lcm_template(automatic: bool, f: Slice[u32], edit stack: Slice[u32], edit dst
 	if at!=0: return as_i64(at)
 	if automatic: return lcm_copy(s: b"auto", edit dst:)
 	return lcm_copy(s: b"none", edit dst:)
+
+// A wide template is delivered as structural events. Every leaf takes at
+// most nine words and uses the same length and track writers as a small one.
+@export_abi
+pub fn lc_computed_track_part(event: u32, f: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if event==1: return lcm_copy(s: b"minmax(", edit dst:)
+	if event==2: return lcm_copy(s: b", ", edit dst:)
+	if event==3: return lcm_copy(s: b")", edit dst:)
+	if event==4: return lcm_copy(s: b" ", edit dst:)
+	if event==5: return lcm_copy(s: b"repeat(auto-fill, ", edit dst:)
+	if event==6: return lcm_copy(s: b"repeat(auto-fit, ", edit dst:)
+	if event!=0: return -6
+	var stack: FixedArray[u32,1]=fixed_new()
+	var cursor: u32=0
+	return lcm_track(f:, edit cursor:, edit stack: stack.as_mut_slice(), edit dst:)
+
+@export_abi
+pub fn lc_computed_insert(at, count: u64) -> u64:
+	if at>count: return count
+	return at

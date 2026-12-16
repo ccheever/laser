@@ -172,6 +172,9 @@ fn reload_vectors(out: &mut std::fs::File) {
         .unwrap_err();
     assert_eq!(error, "open / for a plan without routes (got /gone)");
     writeln!(out, "launch 3 {}", engine.is_open() as u8).unwrap();
+    let error = engine.open_terminal_with_surface("", sample()).unwrap_err();
+    assert_eq!(error, "open / for a plan without routes (got )");
+    writeln!(out, "launch 1 {}", engine.is_open() as u8).unwrap();
     let initial = engine.open_terminal_with_surface("/", sample()).unwrap();
     writeln!(out, "launch 2 {}", engine.is_open() as u8).unwrap();
     let refreshed = engine.refresh_terminal_sources(&[]).unwrap();

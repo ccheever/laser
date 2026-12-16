@@ -1,0 +1,139 @@
+use Stages::{Compute, Fragment, Vertex};
+use exact_gpu_device::{ByteRange, Frame, Stages, arena};
+
+struct Entry {
+    stage: Stages,
+    name: &'static str,
+}
+
+const ENTRIES: [Entry; 5] = [
+    Entry {
+        stage: Vertex,
+        name: "main",
+    },
+    Entry {
+        stage: Fragment,
+        name: "main",
+    },
+    Entry {
+        stage: Vertex,
+        name: "main2",
+    },
+    Entry {
+        stage: Compute,
+        name: "α\n",
+    },
+    Entry {
+        stage: Fragment,
+        name: "",
+    },
+];
+
+// Exercise the lookup before the preflight assertion in Prepared::new.
+// Missing entries are retained as search misses, never sent to Vulkan.
+fn reference(q: &[u64; 30]) -> ([u64; 30], u32) {
+    let frame = Frame {
+        commands: vec![],
+        bytes: q[6..6 + q[3] as usize].iter().map(|x| *x as u8).collect(),
+    };
+    let range = ByteRange {
+        offset: q[1] as u32,
+        length: q[2] as u32,
+    };
+    let Ok(name) = arena(&frame, range) else {
+        return (*q, 2);
+    };
+    let stage = match q[0] {
+        0 => Vertex,
+        1 => Fragment,
+        _ => Compute,
+    };
+    let reflected = &ENTRIES;
+    let index = stock_entry_position();
+    let mut out = *q;
+    if let Some(idx) = index {
+        out[4] = 4294967300 + idx as u64;
+        out[5] = 17 + idx as u64;
+        (out, 0)
+    } else {
+        (out, 2)
+    }
+}
+
+fn input(stage: u64, bytes: &[u8], start: u32, len: u32) -> [u64; 30] {
+    let mut q = [0u64; 30];
+    q[..4].copy_from_slice(&[stage, start.into(), len.into(), bytes.len() as u64]);
+    for (dst, b) in q[6..].iter_mut().zip(bytes) {
+        *dst = (*b).into();
+    }
+    q
+}
+
+#[test]
+fn lookup() {
+    for stage in [0, 1, 3] {
+        for (src, start, n) in [
+            ("main", 0, 4),
+            ("xmain2", 1, 5),
+            ("main2", 0, 4),
+            ("α\n", 0, 3),
+            ("MAIN", 0, 4),
+            ("ma\0n", 0, 4),
+            ("", 0, 0),
+            ("a", 1, 0),
+            ("a", 2, 0),
+            ("a", 1, 1),
+            ("abc", u32::MAX, 0),
+            ("main", 1, u32::MAX),
+        ] {
+            let q = input(stage, src.as_bytes(), start, n);
+            let (out, status) = reference(&q);
+            compare!(gv_objects_reflection_trace, q, out, status);
+        }
+    }
+}
+
+#[test]
+#[ignore]
+fn generated() {
+    let count = std::env::var("GV_GENERATED")
+        .unwrap()
+        .parse::<usize>()
+        .unwrap();
+    let mut seed = 0x65d3da9179_u64;
+    let (mut matched, mut missed) = (0, 0);
+    for i in 0..count {
+        let mut bytes = [0u8; 24];
+        for chunk in bytes.chunks_mut(8) {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            chunk.copy_from_slice(&seed.to_le_bytes());
+        }
+        let entry = &ENTRIES[i % ENTRIES.len()];
+        let at = (seed % 19) as usize;
+        let size = entry.name.len();
+        bytes[at..at + size].copy_from_slice(entry.name.as_bytes());
+        let mut q = input(entry.stage as u64, &bytes, at as u32, size as u32);
+        match i % 7 {
+            0 => q[1] = u32::MAX.into(),
+            1 => q[2] = u32::MAX.into(),
+            2 => q[2] = 24,
+            3 => q[6 + at] = (i % 256) as u64,
+            4 => q[0] = [0, 1, 3][(seed % 3) as usize],
+            5 => q[3] = q[1] + q[2],
+            _ => {}
+        }
+        let (want, status) = reference(&q);
+        let mut got = q;
+        let code = bridge::gv_objects_reflection_trace(&mut got).unwrap();
+        assert_eq!((code, got), (status, want), "input {i} {q:?}");
+        if status == 0 {
+            matched += 1
+        } else {
+            missed += 1
+        }
+    }
+    println!(
+        "compared {} matched {matched} missed {missed}",
+        matched + missed
+    );
+}

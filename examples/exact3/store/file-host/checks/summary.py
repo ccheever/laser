@@ -42,6 +42,13 @@ def gates():
     targets=join['targets']
     assert set(targets['modules'])=={p.name for p in Path('shared').glob('*.lsrk') if not p.stem.endswith('_tests')}
     assert len(targets['boundary_controls'])==3
+    sweep=read('checks/ledger-sweeps.json')
+    if sweep['compiler_sha256']==root['compiler_sha256']:
+        assert targets['store_sweep']['sha256']==sweep['sha256']
+        assert targets['store_sweep']['edits']==sum(map(len,sweep['results'].values()))
+        assert targets['store_sweep']['refused']==sum(row[-1]=='refused' for rows in sweep['results'].values() for row in rows)
+    else:
+        assert 'store_sweep' not in targets
     assert targets['retirement']['snapshots']==targets['wasm32']['retire_snapshots']==525
     assert len(set(targets['retirement']['rejected']))==10
     assert targets['retirement']['generated_paths']==1000000
@@ -75,6 +82,9 @@ def gates():
     assert set(reached)==direct | {f for functions in overlay['rung3']['adapters'].values() for f in functions}
     tables=csv.DictReader(open('GROUPS.tsv'),delimiter='\t')
     total=Counter()
+    changed_answers=0
+    ledger_answers=0
+    reused=[]
     print('| Group | K vectors | Generated | Mutations refused | Omitted calls caught | File-host passed | SQLite passed |')
     print('|---|---:|---:|---:|---:|---:|---:|')
     for entry in tables:
@@ -88,18 +98,46 @@ def gates():
         assert diff['tests'] and diff['rejected'] and tests['passed']
         assert entries['groups'][name]['status']=='complete'
         assert entries['groups'][name]['passed']==diff['tests']
+        inputs=diff['mutation_inputs']
+        assert all(inputs[k]==ev[k] for k in ('host','compiler_pin','compiler_sha256'))
+        check=json.dumps([inputs,diff['rejected']],sort_keys=True).encode()
+        assert hashlib.sha256(check).hexdigest()==diff['mutation_sha256'],name
+        assert all(n>0 for n in diff['rejected'].values())
+        if diff['mutation_reused']:
+            reused.append(name)
+        labels=[]
+        for table in inputs['tests']:
+            with open(table) as stream:
+                labels.extend(row[0] for row in csv.reader(stream,delimiter='\t'))
+        assert len(labels)==len(set(labels)) and set(labels)==set(diff['rejected']),name
         if name=='core':
+            assert tests['bypass']['rejected'].keys()==tests['bypass']['witnesses'].keys()
             omitted=len(tests['bypass']['rejected'])
             generated=tests['generated_paths']
         else:
-            with open(Path(name,'oracle/mutations.tsv')) as stream:
-                labels=[row[0] for row in csv.reader(stream,delimiter='\t')]
-            assert len(labels)==len(set(labels)) and set(labels)==set(diff['rejected']),name
             functions=set(tests['observed'])
             assert all(tests['observed'].values()) and functions==set(diff['omission_rejected'])
+            assert functions==set(diff['answer_rejected'])
+            assert len(functions)==len(diff['answer_rejected'])==len(diff['omission_rejected'])
+            changed_answers+=len(functions)
             assert functions==set(overlay['rung3']['adapters'][name])
             omitted=len(functions)
             generated=sum(diff['generated'].values())
+        if name=='store':
+            ledger=diff['ledger']
+            direct={'wh_debt','wh_query','wh_entry','wh_share'}
+            assert set(ledger['rejected'])=={prefix+f for prefix in ('skip-','spoil-') for f in direct}
+            assert ledger['steps']==16*ledger['batches']>=1_000_000
+            fixture=Path('store/oracle/ledger.txt').read_bytes()
+            assert ledger['snapshots']==len(fixture.splitlines()) and ledger['snapshots']%16==0
+            assert ledger['sha256']==hashlib.sha256(fixture).hexdigest()
+            assert diff['vectors']==ledger['snapshots']+len(Path('store/oracle/vectors.txt').read_text().splitlines())
+            for trace in (tests,overlay['rung3']):
+                assert {'wh_debt-1','wh_debt-2','wh_debt-4','wh_debt-5','wh_query-5'}<=set(trace['ledger_hits'])
+            assert tests['bound_witness'] in overlay['rung3']['bound_witnesses']
+            generated+=ledger['steps']
+            omitted+=len(direct)
+            ledger_answers+=len(direct)
         numbers=[diff['vectors'],generated,len(diff['rejected']),omitted,
                  tests['exact-store-file-host']['passed'],tests['exact-store-sqlite']['passed']]
         print('| '+name+' | '+' | '.join(f'{n:,}' for n in numbers)+' |')
@@ -107,6 +145,9 @@ def gates():
     assert targets['wasm32']['vectors']==total[0]
     publication(join,targets)
     print('Across independent comparisons',list(total.values()))
+    print('Changed scalar binding answers rejected',changed_answers)
+    print('Changed ledger answers or edits rejected',ledger_answers)
+    print('Reused mutation results',reused)
     print('Shared probes on three arms',targets['shared']['passed'])
     print('Joined wasm32 tests and contract refusals',targets['wasm32']['passed'],targets['wasm32']['contracts'])
     print('Retirement snapshots, generated paths and negative controls',targets['retirement']['snapshots'],
@@ -137,6 +178,11 @@ def publication(join,targets):
         assert event['previous_wasm_sha256']==previous
         previous=event['wasm_sha256']
         assert previous!=event['previous_wasm_sha256']
+        if event['rank']=='web-host' and event['module']=='wh_debt':
+            source='vendor/web-host/debt.lsrk'
+            assert event['consumer']=='store/join.txt' and source in join['sources']
+            assert source in Path(event['consumer']).read_text().splitlines()
+            continue
         if event['rank']=='web-host':
             assert event['module']=='wh_rate'
             assert Path('shared/wh_rate.lsrk').read_bytes()==Path('vendor/web-host/rate.lsrk').read_bytes()

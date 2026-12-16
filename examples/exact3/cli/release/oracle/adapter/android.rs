@@ -38,7 +38,8 @@ fn build_android(
                 detail.as_bytes(), &bytes, profile.permits_native_code_ota(), &mut buf,
             ).unwrap();
             if n != -1 { break usize::try_from(n).unwrap(); }
-            buf.resize(buf.len()*2,0);
+            assert!(buf.len() < u32::MAX as usize);
+            buf.resize(buf.len().saturating_mul(2).min(u32::MAX as usize), 0);
         };
         let mut r = Reader(&buf[..n]);
         let mut reply = 1;
@@ -116,7 +117,8 @@ fn android_tail(raw: &[u8]) -> String {
     loop {
         match k::xcli_android_stderr(raw, &mut tmp, &mut data).unwrap() {
             -1 => {
-                let capacity = (tmp.len()*2).max(8);
+                let capacity = tmp.len().saturating_mul(2).clamp(8, u32::MAX as usize);
+                assert!(capacity > tmp.len());
                 tmp.resize(capacity,0);
                 data.resize(capacity,0);
             }

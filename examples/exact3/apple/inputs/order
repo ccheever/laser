@@ -10,3 +10,4 @@ worker_mac.lsrk
 worker_modules.lsrk
 lifecycle.lsrk
 worker_lock.lsrk
+reader.lsrk

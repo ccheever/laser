@@ -3,9 +3,35 @@
 All [seven assigned rows](coverage.csv) reach rung 3. No row advanced to
 complete. Three source files remain partial (2,007 lines). Four test files
 are replayed (1,243 lines). No file has a highest rung of 0, 1, 2 or 4.
-The two reviews and earlier fixes are in the [audit response](AUDIT-RESPONSE.md).
+The independent reviews and fixes are in the [audit response](AUDIT-RESPONSE.md).
+
+## Admission and recovery
+
+I reproduced the audit's Rust admission loop in scratch. It kept the
+K call and the slots. All four new [class checks](oracle/adapter/results.py)
+rejected it. The [stock fixture](oracle/decisions.rs) also checks
+the independent effects of changing the parser, inspection, writer,
+rate, input validation, digest and restore results. Scratch growth
+now stays within the 32-bit slice limit when the actual request fits.
 
 ## Shared providers in all three source files
+
+- [Catalog](catalog.lsrk) uses the parsed directory for load and
+  inspection, resolves registered content positions, reads each compact
+  section and emits validated primary and held anchors. The shared
+  column kind provider sets the scalar page layout.
+- [Resource bodies and sealed claims](roots.lsrk) decode, clone and
+  encode the closed Table, Seen and Blob registrations. A supplied
+  Blob borrows the immutable source after the resolver and budget
+  gates. The computed maker runs in direct tests with explicit setup
+  arguments. Open game closures and actual installation remain in Rust.
+- [Load hooks](continuation.lsrk) select registered paths, decide when
+  to prepare a report or count work and choose the prepared identity.
+  K supplies the three closed resource shapes and short names.
+- [Candidate transitions](candidate.lsrk) keep the parsed identity
+  through adoption. The adapter holds the simulation and report.
+  The public Rust adopter and K agreed on 500,283 accepted candidates
+  and 499,717 refusals.
 
 - [Capability state and boundary](hooks.lsrk) use six closed bodies.
   K preserves registration slots while saving by name, omits empty
@@ -59,43 +85,51 @@ on Linux x86-64. All 20 assigned Rust tests ran unchanged.
 
 | Check | Result |
 | --- | --- |
-| Native64 and wasm32 Lean | 2,741 of 4,984 approved, 2,243 residual per target |
-| Combined 279-source Core library | 8,888 of 16,152 approved, 7,264 residual per target |
+| Native64 and wasm32 Lean | 2,901 of 5,259 approved, 2,358 residual per target |
+| Combined 314-source Core library | 9,535 of 17,263 approved, 7,728 residual per target |
 | Standalone shared imports | 21 tests passed under native optimization, sanitizers, Pilot and Wasm |
 | Stock Rust | 17 fixture tests and seven matching tables |
-| Generated comparisons | 37,935,988 across 28 entries, including 1,000,000 for each new entry |
-| Three-arm replay | 247 main and 26 diagnostic tests passed |
+| Generated comparisons | 48,247,984 across 35 entries |
+| Three-arm replay | 256 main and 26 diagnostic tests passed |
 | Wasm | 2,090 comparisons passed in addition to the 21 import tests |
-| Integrated Core and Drift | Core 887 passed, 19 ignored. Drift 16 passed |
+| Integrated Core and Drift | Core ran 887 stock tests and one adapter boundary test successfully, 19 ignored. Drift passed all 16 |
 | Additional save-check tests | 45 passed across eleven files |
-| Stock and integrated traces | 122 registration and adoption rows, six candidate traces, 25 diagnostics, 21 large-frame rows, three earlier shared-provider frames and six registration and rebuild observations matched. All 515 values matched across page sizes |
-| Adapter controls | 59 of 59 bypasses refused. All 22 changed results detected, plus four migration-specific controls. Changing each of three header fields reached all eight valid rows among 70 inputs |
-| Named mutations | All 52 rejected |
-| Five changed K files on 3214567e | [200 edits](mutation-detached.tsv), 190 refused and ten explained |
+| Stock and integrated traces | 122 registration and adoption rows, six candidate traces, 25 diagnostics, 21 large-frame rows, three earlier shared-provider frames and six registration and rebuild observations matched. The three registered bodies, supplied Blob digest, live primary anchor, two-resource control and all 515 values across page sizes matched |
+| Adapter controls | 65 of 65 bypasses refused. 64 returned results or output buffers changed observably. The remaining entry has three header controls, each reaching all eight valid rows among 70 inputs. Three extra class variants and four migration-specific controls also passed |
+| Named mutations | All 53 rejected |
+| Five changed K files on 3214567e | [149 edits](mutation-published.tsv), 139 refused and ten explained |
+| Earlier detached providers on 3214567e | [160 active edits](mutation-detached.tsv), 157 refused and three explained |
 | Earlier providers on 3214567e | [96 edits](mutation-providers.tsv), 91 refused and five equivalent |
 | Earlier staging on 3214567e | [40 edits](mutation-shared.tsv), 39 refused and one equivalent |
 | Unchanged files on 335a4d45 | [120 edits](mutation-update6.tsv), 118 refused and two equivalent |
 | Unchanged files on 91ed8193 | [440 edits](mutation-audit.tsv), 434 refused and six equivalent |
 
-The [equivalence table](mutation-survivors.tsv) records the 24
-survivors and the limits of each claim. No mutation timed out.
-The new sweeps cover hooks, columns, graphs, transforms and fragments.
-A focused run exceeded the stock header mutation allocation bound,
-with 137 allocations against 128. Stack-backed schema loans reduced
-the peak to 127. All 10,000 mutations then passed unchanged.
-A build with both Rust source variables unset reproduced the source, archive, bindings and Wasm byte for byte.
+The [input manifest](mutation-inputs.json) verifies 1,005 active
+edits across 27 sources. There were 978 refusals, 27 explained
+equivalences and no timeouts. The old column sample remains archived
+with its original fingerprint. The verifier requires the replacement
+sample in full. [Explanations](mutation-survivors.tsv) include earlier
+edits for reproducibility.
 
-The refresh archived 1fb16d50c7. All 68,734 file hashes matched afterward.
-The default check used fresh build and compiler caches with an archive
-of 53bb2ac384. Its evidence.json matched the committed receipt byte for
-byte. All 68,735 regular file hashes matched afterward. npm run check
-also passed. Both group ledger modes agreed on ownership, status and rung for every assigned path.
-These totals count newlines. The lead's inventory adds one terminal
-line per file.
+The first focused run with resource metadata allocated 129 times in
+header mutation 56 against a bound of 128. Checking for a supplied
+source before requesting metadata fixed it. The original 10,000
+mutations all passed. A preflight of the named faults found the
+same pending-input expression in inspection and catalog. The first
+archive run was stopped and each site now has an independent fault.
+
+The refresh from 85174a0da6 left all 76,836 archive file hashes
+unchanged. A build with both Rust source variables unset reproduced the
+joined source, archive, bindings and Wasm byte for byte. The default
+check from 2c9ce70095 with empty caches reproduced the same four
+artifacts and the entire committed receipt. All 76,836 file hashes
+matched afterward. npm run check and both group ledger modes passed.
+The assignment uses 3,250 newline-counted lines. The lead ledger
+counts one extra terminal line per file, for 3,257.
 
 ## Remaining work
 
-- **Save.** Registered games need K resource codecs, capability owners
+- **Save.** Open registrations need K resource codecs, capability owners
   and a live World provider. The remaining interfaces include typed
   pending state, open registration and ordered Tree frames. Rust constructs
   the simulation, settles wider or evolving queued values and runs other

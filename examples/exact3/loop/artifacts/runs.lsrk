@@ -1,0 +1,193 @@
+// Metadata rows carry spans into text for manifest, member directory,
+// source, target name and first kind. A member with no targets gets an
+// empty kind. Exact manifest matches precede lexically ordered members.
+fn lo_artifacts_workspace(path,text: Slice[u8],targets: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	var candidate=LO_ARTIFACTS_ABSENT
+	if path.len<10: return candidate
+	var n=path.len-10
+	if n>0: n-=1
+	for j in 0..<targets.len/5:
+		let root=targets[j*5]
+		if lo_artifacts_is(data: text,span: root,word: path): return root
+		if lo_artifacts_is(data: text,span: targets[j*5+1],word: path.take(n)):
+			if candidate==LO_ARTIFACTS_ABSENT or base_compare(a: text.tail(as_u32(root>>32)).take(as_u32(root)),b: text.tail(as_u32(candidate>>32)).take(as_u32(candidate)))<0: candidate=root
+	return candidate
+
+fn lo_artifacts_lookup(root: u64,text: Slice[u8],targets: Slice[u64],source,name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if root==LO_ARTIFACTS_ABSENT: return 0
+	let workspace=text.tail(as_u32(root>>32)).take(as_u32(root))
+	var known: u32=0
+	for j in 0..<targets.len/5:
+		let i=j*5
+		if not lo_artifacts_is(data: text,span: targets[i],word: workspace): continue
+		let member=targets[i+1]
+		let dir=text.tail(as_u32(member>>32)).take(as_u32(member))
+		let file=targets[i+2]
+		let path=text.tail(as_u32(file>>32)).take(as_u32(file))
+		var at: u32=0
+		if dir.len!=0:
+			if path.len<=dir.len or not path.eq_at(0,dir) or path[dir.len]!=47: continue
+			at=dir.len+1
+		if not lo_artifacts_eq(a: source,b: path.tail(at)): continue
+		let t=targets[i+3]
+		if not lo_artifacts_normal(a: name,b: text.tail(as_u32(t>>32)).take(as_u32(t))): continue
+		let k=targets[i+4]
+		let kind=text.tail(as_u32(k>>32)).take(as_u32(k))
+		if kind.len==0 or lo_artifacts_eq(a: kind,b: b"custom-build"): continue
+		var found: u32=1
+		if lo_artifacts_eq(a: kind,b: b"bin"): found=2
+		if lo_artifacts_eq(a: kind,b: b"example"): found=3
+		if lo_artifacts_eq(a: kind,b: b"test"): found=4
+		if lo_artifacts_eq(a: kind,b: b"bench"): found=5
+		if known!=0 and known!=found: return 0
+		known=found
+	return known
+
+record LoArtifactsHeader:
+	kind: u32
+	name: u64
+
+fn lo_artifacts_header(raw: Slice[u8],offset: u32,root: u64,text: Slice[u8],targets: Slice[u64]) -> LoArtifactsHeader:
+	let none=LoArtifactsHeader(kind: 0,name: 0)
+	let skip=lo_artifacts_trim_start(raw)
+	let tail=raw.tail(skip)
+	let line=tail.take(lo_artifacts_trim_end(tail))
+	if lo_artifacts_prefix(a: line,b: b"Doc-tests "):
+		return LoArtifactsHeader(kind: 6,name: lo_artifacts_span(start: offset+skip+10,n: line.len-10))
+	if not lo_artifacts_prefix(a: line,b: b"Running ") or line[line.len-1]!=41: return none
+	let rest=line.tail(8).take(line.len-9)
+	let sep=lo_artifacts_rfind(s: rest,pat: b" (")
+	if sep==rest.len: return none
+	let src=rest.take(sep)
+	let exe=rest.tail(sep+2)
+	let slash=lo_artifacts_rfind(s: exe,pat: b"/")
+	var start: u32=0
+	var example=false
+	if slash!=exe.len:
+		start=slash+1
+		let parent=exe.take(slash)
+		let end=lo_artifacts_rfind(s: parent,pat: b"/")
+		var p: u32=0
+		if end!=parent.len: p=end+1
+		example=lo_artifacts_eq(a: parent.tail(p),b: b"examples")
+	let file=exe.tail(start)
+	let name=file.take(lo_artifacts_rfind(s: file,pat: b"-"))
+	var unit: u32=0
+	if lo_artifacts_prefix(a: src,b: b"unittests "): unit=10
+	let source=src.tail(unit)
+	var kind=lo_artifacts_lookup(root:,text:,targets:,source:,name:)
+	if kind==0:
+		kind=1
+		if unit==0: kind=4
+		else if example: kind=3
+		else if lo_artifacts_eq(a: source,b: b"src/main.rs") or lo_artifacts_prefix(a: source,b: b"src/bin/"): kind=2
+	return LoArtifactsHeader(kind:,name: lo_artifacts_span(start: offset+skip+10+sep+start,n: name.len))
+
+// 0 missing, 1 malformed/failed, 2 empty, 3 ignored only, 4 passed.
+fn lo_artifacts_summary(s: Slice[u8]) -> u32:
+	if not lo_artifacts_prefix(a: s,b: b"ok. "): return 1
+	let rest=s.tail(4)
+	let cut=lo_artifacts_find(s: rest,pat: b" passed; ")
+	if cut==rest.len: return 1
+	let passed=lo_artifacts_decimal(rest.take(cut))
+	let counts=rest.tail(cut+9)
+	if not passed.valid or not lo_artifacts_prefix(a: counts,b: b"0 failed;"): return 1
+	if passed.value>0: return 4
+	if lo_artifacts_prefix(a: counts,b: b"0 failed; "):
+		let other=counts.tail(10)
+		let k=lo_artifacts_find(s: other,pat: b" ignored;")
+		if k!=other.len:
+			let ignored=lo_artifacts_decimal(other.take(k))
+			if ignored.valid and ignored.value>0: return 3
+	return 2
+
+fn lo_artifacts_record(name,data: Slice[u8],exact,ignored: bool,edit needs: Arena[LoArtifactsNeed]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<needs.len:
+		var need=needs.at(i)
+		if need.kind!=0: continue
+		let filter=data.tail(as_u32(need.name>>32)).take(as_u32(need.name))
+		if (exact and lo_artifacts_eq(a: name,b: filter)) or (not exact and base_find(s: name,needle: filter,start: 0)>=0):
+			if ignored: return true
+			need.current=true
+			needs[i]=need
+	return false
+
+fn lo_artifacts_finish(summary: u32,ignored: bool,header: LoArtifactsHeader,log,data: Slice[u8],edit needs: Arena[LoArtifactsNeed]) -> bool:
+	facets no_gc, fuel
+	if summary==1 or (summary==3 and ignored): return false
+	for i in 0..<needs.len:
+		var need=needs.at(i)
+		if need.kind==0:
+			if summary==4 and need.current: need.seen=true
+			need.current=false
+		else if summary!=0 and need.kind==header.kind:
+			let t=header.name
+			if need.name==LO_ARTIFACTS_ABSENT or lo_artifacts_normal(a: data.tail(as_u32(need.name>>32)).take(as_u32(need.name)),b: log.tail(as_u32(t>>32)).take(as_u32(t))):
+				if summary!=4: return false
+				need.seen=true
+		needs[i]=need
+	return true
+
+fn lo_artifacts_runs(log,data: Slice[u8],exact: bool,root: u64,text: Slice[u8],targets: Slice[u64],edit needs: Arena[LoArtifactsNeed]) -> bool:
+	facets no_gc, fuel
+	var header=LoArtifactsHeader(kind: 0,name: 0)
+	var summary: u32=0
+	var pending=LO_ARTIFACTS_ABSENT
+	var ignored=false
+	var any_pass=false
+	var pos: u32=0
+	while pos<log.len:
+		let start=pos
+		let rest=log.tail(pos)
+		var n=lo_artifacts_find(s: rest,pat: b"\n")
+		pos+=n
+		if pos<log.len:
+			pos+=1
+			if n>0 and rest[n-1]==13: n-=1
+		let line=rest.take(n)
+		let next=lo_artifacts_header(raw: line,offset: start,root:,text:,targets:)
+		let count=lo_artifacts_count_line(line)
+		if next.kind!=0 or (header.kind==0 and summary!=0 and count.valid):
+			if not lo_artifacts_finish(summary:,ignored:,header:,log:,data:,edit needs:): return false
+			if summary==4: any_pass=true
+			summary=0
+			ignored=false
+			pending=LO_ARTIFACTS_ABSENT
+			header=next
+			if next.kind!=0: continue
+		if lo_artifacts_prefix(a: line,b: b"test result: "):
+			summary=lo_artifacts_summary(line.tail(13))
+			continue
+		if lo_artifacts_prefix(a: line,b: b"test "):
+			let raw=line.tail(5)
+			let body=raw.take(lo_artifacts_trim_end(raw))
+			var p=lo_artifacts_find(s: body,pat: b" ... ")
+			var result_at=body.len
+			if p<body.len: result_at=p+5
+			else if body.len>=4 and body.eq_at(body.len-4,b" ..."): p=body.len-4
+			if p!=body.len:
+				if p>=15 and body.eq_at(p-15,b" - should panic"): p-=15
+				let name=body.take(p)
+				let verdict=body.tail(result_at)
+				pending=LO_ARTIFACTS_ABSENT
+				let skip=lo_artifacts_eq(a: verdict,b: b"ignored") or lo_artifacts_prefix(a: verdict,b: b"ignored, ")
+				if skip or lo_artifacts_eq(a: verdict,b: b"ok"):
+					if lo_artifacts_record(name:,data:,exact:,ignored: skip,edit needs:): ignored=true
+				else if not lo_artifacts_eq(a: verdict,b: b"FAILED"):
+					pending=lo_artifacts_span(start: start+5,n: p)
+				continue
+		if pending!=LO_ARTIFACTS_ABSENT:
+			let trim=line.tail(lo_artifacts_trim_start(line))
+			let verdict=trim.take(lo_artifacts_trim_end(trim))
+			if lo_artifacts_eq(a: verdict,b: b"ok"):
+				let got=lo_artifacts_record(name: log.tail(as_u32(pending>>32)).take(as_u32(pending)),data:,exact:,ignored: false,edit needs:)
+				pending=LO_ARTIFACTS_ABSENT
+			else if lo_artifacts_eq(a: verdict,b: b"FAILED"): pending=LO_ARTIFACTS_ABSENT
+	if not lo_artifacts_finish(summary:,ignored:,header:,log:,data:,edit needs:): return false
+	for i in 0..<needs.len:
+		let need=needs.at(i)
+		if not need.seen: return false
+	return any_pass or summary==4

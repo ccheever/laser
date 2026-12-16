@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 command_walk.lsrk	13	1	n>ranges.len-used	false	refused	3	if n>ranges.len-used: return -1
-command_walk.lsrk	27	1	query==0 and not gated	false	refused	4	if query==0 and not gated:
-command_walk.lsrk	27	1	and	or	refused	4	if query==0 and not gated:
-command_walk.lsrk	28	1	!=	==	refused	5	if op==34 and router!=0 and arg==router-1: stores=true
-command_walk.lsrk	28	1	and	or	refused	4	if op==34 and router!=0 and arg==router-1: stores=true
-command_walk.lsrk	29	1	op==33 and (arg==31 or arg==32)	false	refused	4	if op==33 and (arg==31 or arg==32): flags=flags|web_commands_select(tag: 16, worlds:, module_cmd: 0)
-command_walk.lsrk	30	1	op!=35	false	refused	5	if op!=35: continue
-command_walk.lsrk	31	1	arg>=strs.len/2	true	refused	5	if arg>=strs.len/2: return -3
-command_walk.lsrk	31	1	arg>=strs.len/2	false	refused	5	if arg>=strs.len/2: return -3
-command_walk.lsrk	34	1	>	>=	refused	6	if off>text.len or size>text.len-off: return -3
-command_walk.lsrk	35	1	query==1	true	refused	4	if query==1:
-command_walk.lsrk	36	1	web_commands_reaches(value: text.tail(off).take(size), name:)	false	refused	4	if web_commands_reaches(value: text.tail(off).take(size), name:): return 1
-command_walk.lsrk	39	1	==	!=	refused	4	if query==2:
-command_walk.lsrk	40	1	web_events_propagation(tag)	true	refused	5	if web_events_propagation(tag): return 1
-command_walk.lsrk	42	1	web_commands_activation(tag)	false	refused	5	if web_commands_activation(tag): return as_i64(flags|32768)
-command_walk.lsrk	42	1	web_commands_activation(tag)	true	refused	5	if web_commands_activation(tag): return as_i64(flags|32768)
-command_walk.lsrk	45	1	web_events_shows(tag)	true	refused	6	if web_events_shows(tag): shows=true
-command_walk.lsrk	47	1	shows and stores	true	refused	4	if shows and stores: flags=flags|8
-command_walk.lsrk	54	1	query==4	true	refused	5	if query==4: wanted=6
-command_walk.lsrk	54	1	==	!=	refused	6	if query==4: wanted=6
-command_walk.lsrk	54	1	query==4	false	refused	4	if query==4: wanted=6
-command_walk.lsrk	58	1	==	!=	refused	4	if router!=0 and ops[i]==as_u64(router-1): return 1
-command_walk.lsrk	58	1	router!=0 and ops[i]==as_u64(router-1)	false	refused	4	if router!=0 and ops[i]==as_u64(router-1): return 1
-command_walk.lsrk	58	1	!=	==	refused	4	if router!=0 and ops[i]==as_u64(router-1): return 1
-command_walk.lsrk	66	1	query==0	true	SURVIVED	4	if query==0:
-command_walk.lsrk	68	1	!=	==	refused	4	if router!=0: groups=roots.len
-command_walk.lsrk	71	1	!=	==	refused	4	if query==0 and router!=0:
-command_walk.lsrk	76	1	false	true	refused	5	let bits=web_events_fold_ops(query:, router:, worlds:, gated: false, strs:, text:, modules:, name:, ops: ops.take(as_u32(n)))
-command_walk.lsrk	77	1	!=	==	refused	4	if bits<0 or query!=0: return bits
-command_walk.lsrk	77	1	bits<0 or query!=0	true	refused	4	if bits<0 or query!=0: return bits
-command_walk.lsrk	89	1	query>=3	true	refused	4	if query>=3:
-command_walk.lsrk	91	1	events.len>sync.len	false	refused	5	if events.len>sync.len: return -3
-command_walk.lsrk	93	1	!=	==	refused	4	if result<0 or query!=0: return result
-command_walk.lsrk	97	1	h<events.len and not web_commands_sync(event: as_u32(events[h]))	false	refused	4	if h<events.len and not web_commands_sync(event: as_u32(events[h])): continue
-command_walk.lsrk	97	1	not	(removed)	refused	4	if h<events.len and not web_commands_sync(event: as_u32(events[h])): continue
-command_walk.lsrk	99	1	n<0	false	refused	3	if n<0: return n
-command_walk.lsrk	99	1	n<0	true	refused	4	if n<0: return n
-command_walk.lsrk	101	1	<	<=	refused	5	if bits<0: return bits
-command_walk.lsrk	102	1	!=	==	refused	4	if bits!=0: return as_i64(flags|32768)
-command_walk.lsrk	102	1	bits!=0	true	refused	4	if bits!=0: return as_i64(flags|32768)
+command_walk.lsrk	27	1	query==0 and not gated	false	refused	3	if query==0 and not gated:
+command_walk.lsrk	27	1	and	or	refused	2	if query==0 and not gated:
+command_walk.lsrk	28	1	!=	==	refused	3	if op==34 and router!=0 and arg==router-1: stores=true
+command_walk.lsrk	28	1	and	or	refused	2	if op==34 and router!=0 and arg==router-1: stores=true
+command_walk.lsrk	29	1	op==33 and (arg==31 or arg==32)	false	refused	2	if op==33 and (arg==31 or arg==32): flags=flags|web_commands_select(tag: 16, worlds:, module_cmd: 0)
+command_walk.lsrk	30	1	op!=35	false	refused	3	if op!=35: continue
+command_walk.lsrk	31	1	arg>=strs.len/2	true	refused	3	if arg>=strs.len/2: return -3
+command_walk.lsrk	31	1	arg>=strs.len/2	false	refused	3	if arg>=strs.len/2: return -3
+command_walk.lsrk	34	1	>	>=	refused	2	if off>text.len or size>text.len-off: return -3
+command_walk.lsrk	35	1	query==1	true	refused	2	if query==1:
+command_walk.lsrk	36	1	web_commands_reaches(value: text.tail(off).take(size), name:)	false	refused	3	if web_commands_reaches(value: text.tail(off).take(size), name:): return 1
+command_walk.lsrk	39	1	==	!=	refused	3	if query==2:
+command_walk.lsrk	40	1	web_events_propagation(tag)	true	refused	3	if web_events_propagation(tag): return 1
+command_walk.lsrk	42	1	web_commands_activation(tag)	false	refused	3	if web_commands_activation(tag): return as_i64(flags|32768)
+command_walk.lsrk	42	1	web_commands_activation(tag)	true	refused	3	if web_commands_activation(tag): return as_i64(flags|32768)
+command_walk.lsrk	45	1	web_events_shows(tag)	true	refused	2	if web_events_shows(tag): shows=true
+command_walk.lsrk	47	1	shows and stores	true	refused	3	if shows and stores: flags=flags|8
+command_walk.lsrk	54	1	query==4	true	refused	2	if query==4: wanted=6
+command_walk.lsrk	54	1	==	!=	refused	2	if query==4: wanted=6
+command_walk.lsrk	54	1	query==4	false	refused	2	if query==4: wanted=6
+command_walk.lsrk	58	1	==	!=	refused	3	if router!=0 and ops[i]==as_u64(router-1): return 1
+command_walk.lsrk	58	1	router!=0 and ops[i]==as_u64(router-1)	false	refused	2	if router!=0 and ops[i]==as_u64(router-1): return 1
+command_walk.lsrk	58	1	!=	==	refused	2	if router!=0 and ops[i]==as_u64(router-1): return 1
+command_walk.lsrk	66	1	query==0	true	SURVIVED	6	if query==0:
+command_walk.lsrk	68	1	!=	==	refused	3	if router!=0: groups=roots.len
+command_walk.lsrk	71	1	!=	==	refused	2	if query==0 and router!=0:
+command_walk.lsrk	76	1	false	true	refused	2	let bits=web_events_fold_ops(query:, router:, worlds:, gated: false, strs:, text:, modules:, name:, ops: ops.take(as_u32(n)))
+command_walk.lsrk	77	1	!=	==	refused	2	if bits<0 or query!=0: return bits
+command_walk.lsrk	77	1	bits<0 or query!=0	true	refused	3	if bits<0 or query!=0: return bits
+command_walk.lsrk	89	1	query>=3	true	refused	2	if query>=3:
+command_walk.lsrk	91	1	events.len>sync.len	false	refused	3	if events.len>sync.len: return -3
+command_walk.lsrk	93	1	!=	==	refused	3	if result<0 or query!=0: return result
+command_walk.lsrk	97	1	h<events.len and not web_commands_sync(event: as_u32(events[h]))	false	refused	3	if h<events.len and not web_commands_sync(event: as_u32(events[h])): continue
+command_walk.lsrk	97	1	not	(removed)	refused	3	if h<events.len and not web_commands_sync(event: as_u32(events[h])): continue
+command_walk.lsrk	99	1	n<0	false	refused	2	if n<0: return n
+command_walk.lsrk	99	1	n<0	true	refused	2	if n<0: return n
+command_walk.lsrk	101	1	<	<=	refused	3	if bits<0: return bits
+command_walk.lsrk	102	1	!=	==	refused	2	if bits!=0: return as_i64(flags|32768)
+command_walk.lsrk	102	1	bits!=0	true	refused	3	if bits!=0: return as_i64(flags|32768)

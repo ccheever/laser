@@ -54,7 +54,9 @@ pub fn gv_admission_image(edit q: Slice[u64]) -> u32:
 			if w==0: w=1
 			if h==0: h=1
 			let row=gd_row(fmt:, n: w)
-			let rows=as_u64(gd_rows(fmt:, n: h))*%layers*%q[6]
+			let blocks=as_u64(gd_rows(fmt:, n: h))
+			if q.len>16 and q[16]==1 and q[6]!=0 and blocks*layers>18446744073709551615/q[6]: return 257
+			let rows=blocks*%layers*%q[6]
 			if rows!=0 and row>left/rows: return 5
 			left-=rows*row
 	if (q[3]&8)!=0:

@@ -135,17 +135,31 @@ fn guards(t: &[u64; 14]) {
     assert!(s.step(0, 1, &[], 1, 0, false, false, &mut r).unwrap());
     assert!(s.step(0, 1, &[], 1, 0, false, false, &mut r).unwrap());
     assert_eq!(r[0], 2);
+    // Past the rows, the owner names the row Rust indexes: its length and
+    // the index, the start first.
+    let mut row = [0; 2];
     for (a, b) in [(0, 2), (2, 1), (large, 1), (0, large + 1)] {
+        let prefix = [2, if a >= 2 { a } else { b }];
         assert_eq!(s.need(0, a, b).unwrap(), u32::MAX);
+        assert!(s.fault(0, &mut row).unwrap());
+        assert_eq!(row, prefix);
+        row = [0; 2];
         assert_eq!(s.intrinsic(0, a, b).unwrap(), u32::MAX);
+        assert!(s.fault(0, &mut row).unwrap());
+        assert_eq!(row, prefix);
         assert!(!s.area(0, a, b, &mut dst).unwrap());
+        assert!(s.fault(0, &mut row).unwrap());
+        assert_eq!(row, [1, if a >= 1 { a } else { b - 1 }]);
         assert!(!s.contribute(0, a, b, &[0; 13]).unwrap());
+        assert!(s.fault(0, &mut row).unwrap());
+        assert_eq!(row, prefix);
     }
+    assert!(!s.fault(0, &mut row[..1]).unwrap());
     assert_eq!(s.need(0, 1, 1).unwrap(), 0);
     assert_eq!(s.intrinsic(0, 1, 1).unwrap(), 0);
     assert!(!s.contribute(0, 0, 1, &[0; 12]).unwrap());
-    // Rust files an empty span in a length-0 group; a reversed span is refused.
-    assert!(!s.contribute(0, 1, 0, &[0; 13]).unwrap());
+    // Rust files an empty or a reversed span in a length-0 group.
+    assert!(s.contribute(0, 1, 0, &[0; 13]).unwrap());
     assert!(s.contribute(0, 0, 0, &[0; 13]).unwrap());
     assert!(s.contribute(0, 0, 1, &[0; 13]).unwrap());
     assert!(!s.edges(0, &mut dst[..1]).unwrap());
@@ -191,11 +205,18 @@ fn guards(t: &[u64; 14]) {
     assert_eq!(back, [second[0], first[0].wrapping_sub(second[0]).wrapping_add(first[1])]);
     assert!(second[0] > first[0]);
     let mut miss = [9; 2];
+    let mut row = [0; 2];
     assert!(!s.area(0, 0, 0, &mut miss).unwrap());
     assert_eq!(miss, [4, 9]);
+    assert!(s.fault(0, &mut row).unwrap());
+    assert_eq!(row, [2, u64::MAX]);
     miss = [9; 2];
     assert!(!s.area(0, 2, 0, &mut miss).unwrap());
+    assert!(s.fault(0, &mut row).unwrap());
+    assert_eq!(row, [2, 2]);
     assert!(!s.area(0, 1, 3, &mut miss).unwrap());
+    assert!(s.fault(0, &mut row).unwrap());
+    assert_eq!(row, [2, 2]);
     assert_eq!(miss, [9; 2]);
     s.destroy(0).unwrap();
 }
@@ -341,6 +362,9 @@ fn readable() {
         }
     }
     assert_eq!(r[0], 5);
+    let mut row = [0; 2];
+    assert!(s.fault(0, &mut row).unwrap());
+    assert_eq!(row, [2, 2]);
     assert!(s.edges(0, &mut dst).unwrap());
     assert_eq!(dst, [0, 0]);
     assert_eq!(s.need(0, 0, 1).unwrap(), 2);
@@ -354,6 +378,8 @@ fn readable() {
     assert!(s.contribute(0, 0, u64::MAX, &baseline).unwrap());
     assert!(s.contribute(0, 1, 0, &baseline).unwrap());
     assert!(!s.contribute(0, 2, 3, &baseline).unwrap());
+    assert!(s.fault(0, &mut row).unwrap());
+    assert_eq!(row, [2, 2]);
     assert_eq!(s.need(0, 0, 1).unwrap(), 2);
     assert!(s.contribute(0, 1, 1, &item).unwrap());
     s.destroy(0).unwrap();

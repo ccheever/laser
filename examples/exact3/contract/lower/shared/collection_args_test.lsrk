@@ -1,0 +1,132 @@
+from "types.lsrk" import ClDiagnostic
+from "messages.lsrk" import ClMessage, cl_messages_write
+from "collection_args.lsrk" import ClCollectionArgs, cl_collection_args, cl_collection_report
+from "collection_ops.lsrk" import cl_check_collection
+
+// Diagnostic IDs in the adapter's public order.
+fn cl_collection_expected(code: u32, text: Slice[u8]) -> bool:
+  facets fuel
+  if code==1: return text.len==21 and text.eq_at(0,b"lower-collection-flow")
+  if code==2: return text.len==21 and text.eq_at(0,b"lower-collection-flow")
+  if code==3: return text.len==21 and text.eq_at(0,b"lower-collection-flow")
+  if code==4: return text.len==25 and text.eq_at(0,b"lower-collection-estimate")
+  if code==5: return text.len==16 and text.eq_at(0,b"lower-attr-value")
+  if code==6: return text.len==16 and text.eq_at(0,b"lower-attr-value")
+  if code==7: return text.len==24 and text.eq_at(0,b"lower-collection-reorder")
+  if code==8: return text.len==21 and text.eq_at(0,b"lower-collection-flow")
+  if code==9: return text.len==21 and text.eq_at(0,b"lower-collection-flow")
+  if code==10: return text.len==22 and text.eq_at(0,b"lower-collection-cross")
+  if code==11: return text.len==21 and text.eq_at(0,b"lower-collection-flow")
+  if code==12: return text.len==21 and text.eq_at(0,b"lower-collection-flow")
+  if code==13: return text.len==21 and text.eq_at(0,b"lower-collection-flow")
+  if code==14: return text.len==26 and text.eq_at(0,b"lower-collection-unbounded")
+  if code==15: return text.len==21 and text.eq_at(0,b"lower-collection-flow")
+  if code==16: return text.len==21 and text.eq_at(0,b"lower-collection-flow")
+  if code==17: return text.len==21 and text.eq_at(0,b"lower-collection-edge")
+  if code==18: return text.len==22 and text.eq_at(0,b"lower-list-virtualized")
+  if code==19: return text.len==18 and text.eq_at(0,b"lower-reach-margin")
+  if code==20: return text.len==22 and text.eq_at(0,b"lower-list-virtualized")
+  if code==21: return text.len==15 and text.eq_at(0,b"lower-attr-type")
+  if code==22: return text.len==24 and text.eq_at(0,b"lower-reorder-collection")
+  if code==23: return text.len==19 and text.eq_at(0,b"lower-reorder-group")
+  if code==24: return text.len==19 and text.eq_at(0,b"lower-reorder-group")
+  if code==25: return text.len==17 and text.eq_at(0,b"lower-reorder-key")
+  if code==26: return text.len==23 and text.eq_at(0,b"lower-collection-opt-in")
+  if code==27: return text.len==25 and text.eq_at(0,b"lower-collection-template")
+  if code==28: return text.len==25 and text.eq_at(0,b"lower-collection-template")
+  if code==29: return text.len==21 and text.eq_at(0,b"lower-collection-flow")
+  if code==30: return text.len==22 and text.eq_at(0,b"lower-collection-depth")
+  if code==31: return text.len==24 and text.eq_at(0,b"lower-collection-reorder")
+  if code==32: return text.len==26 and text.eq_at(0,b"lower-collection-unbounded")
+  if code==33: return text.len==21 and text.eq_at(0,b"lower-collection-flow")
+  if code==34: return text.len==21 and text.eq_at(0,b"lower-collection-flow")
+  return false
+
+pub fn test_cl_collection_ids() -> bool:
+  facets fuel
+  for i in 0..<34:
+    if not cl_collection_case(code: i+1): return false
+  return true
+
+fn cl_collection_case(code: u32) -> bool:
+  facets fuel
+  var spans: FixedArray[u32,18]=fixed_new()
+  for i in 0..<18: spans[i]=i+10
+  var ends: FixedArray[u32,1]=fixed_new()
+  ends[0]=3
+  var scratch: FixedArray[u8,1024]=fixed_new()
+  var words: FixedArray[u32,9]=fixed_new()
+  var bytes: FixedArray[u8,1056]=fixed_new()
+  var rows: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  var args=cl_collection_args(generation: 7, result: as_u64(code), row: true, key: 1, keep: 3)
+  let id=cl_collection_report(edit args:, generation: 7, spans: spans.as_slice(), names: b"gap", ends: ends.as_slice(), tag: b"list", ty: b"bool", edit scratch: scratch.as_mut_slice(), edit rows:, edit data:)
+  if id!=0 or args.code!=0 or rows.len!=1: return false
+  var site: u32=22
+  if code==10 or code==14 or code==27 or code==28 or code==29 or code==32: site=10
+  if code==24 or code==25: site=16
+  if rows.at(0).origin!=site: return false
+  if not cl_messages_write(rows:, data:, generation: 7, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice()): return false
+  if not cl_collection_expected(code:, text: bytes.as_slice().take(words[1])): return false
+  for j in 0..<5:
+    if words[4+j]!=site+j+1: return false
+  let message=bytes.as_slice().take(words[3]).tail(words[2])
+  if message.len==0: return false
+  if code==4 and not message.eq_at(0,b"`gap` estimates the other axis; this list scrolls horizontally"): return false
+  if code==21 and not message.eq_at(0,b"`keep-mounted` names rows by the `for`'s key, a string; these keys are bools"): return false
+  if code==25 and not message.eq_at(message.len-8,b"a `bool`"): return false
+  return true
+
+pub fn test_cl_collection_edge() -> bool:
+  facets fuel
+  var attrs: FixedArray[u32,8]=fixed_new()
+  attrs[4]=26
+  let result=cl_check_collection(list: false, attrs: attrs.as_slice(), reach: 0, keep: 0, key: 0, complete: false)
+  var args=cl_collection_args(generation: 19, result:, row: false, key: 0, keep: 0)
+  if args.code!=17 or args.ordinal!=1: return false
+  var spans: FixedArray[u32,24]=fixed_new()
+  spans[18]=71
+  var ends: FixedArray[u32,2]=fixed_new()
+  ends[0]=2
+  ends[1]=7
+  var scratch: FixedArray[u8,512]=fixed_new()
+  var rows: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  for i in 0..<2:
+    let id=cl_collection_report(edit args:, generation: 19, spans: spans.as_slice(), names: b"idreach", ends: ends.as_slice(), tag: b"box", ty: b"", edit scratch: scratch.as_mut_slice(), edit rows:, edit data:)
+    if i==0 and id!=0: return false
+    if i==1 and id!=4294967295: return false
+  return rows.len==1 and rows.at(0).origin==71 and scratch.as_slice().eq_at(0,b"`reach` belongs to a virtualized list")
+
+pub fn test_cl_collection_invalid() -> bool:
+  facets fuel
+  var spans: FixedArray[u32,24]=fixed_new()
+  var ends: FixedArray[u32,2]=fixed_new()
+  var scratch: FixedArray[u8,512]=fixed_new()
+  var rows: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  let none: u32=4294967295
+  for i in 0..<12:
+    var args=cl_collection_args(generation: 19, result: 4, row: false, key: 0, keep: 0)
+    var size: u32=24
+    spans[12]=1
+    ends[0]=2
+    ends[1]=7
+    if i==0: args.generation=18
+    if i==1: args.code=0
+    if i==2: args.code=35
+    if i==3: size=11
+    if i==4: size=23
+    if i==5: size=18
+    if i==6: ends[1]=1
+    if i==7: ends[1]=8
+    if i==8: ends[1]=6
+    if i==9: args.ordinal=2
+    if i==10: spans[12]=none
+    if i==11:
+      args.code=10
+      args.ordinal=1
+    let code=args.code
+    if cl_collection_report(edit args:, generation: 19, spans: spans.as_slice().take(size), names: b"idwidth", ends: ends.as_slice(), tag: b"list", ty: b"", edit scratch: scratch.as_mut_slice(), edit rows:, edit data:)!=none: return false
+    if args.code!=code or data.len!=0 or rows.len!=0: return false
+  return true

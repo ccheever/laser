@@ -1,0 +1,80 @@
+from "types.lsrk" import ClTyping, ClAttrTarget
+from "pool.lsrk" import ClPool, cl_pool_begin, cl_pool_add
+from "element_scope.lsrk" import ClTargetFrame, ClElementScope, ClTargetChoice, cl_target_begin, cl_target_enter, cl_target_leave, cl_target_current, cl_target_select, cl_target_handler, cl_target_placeholder
+
+@export_abi
+pub fn cl_element_scope_guard(op, value: u32) -> bool:
+  let scope=cl_target_begin(generation: as_u64(op), builder: value)
+  return scope.count==0 and scope.active==4294967295
+
+@export_abi
+pub fn cl_element_scope_capacity() -> bool:
+  facets fuel
+  var scope=cl_target_begin(generation: 42, builder: 0)
+  var frames: Arena[ClTargetFrame]=arena_new(0)
+  let none: u32=4294967295
+  let typing=ClTyping(scope: 0, shapes: 1)
+  if cl_target_enter(edit scope:, edit frames:, generation: 42, builder: 0, parent: none, element: 1, instance: none, fonts: 0, typing:, tag: 2, control: none, first: 0, count: 1)!=0: return false
+  if cl_target_enter(edit scope:, edit frames:, generation: 42, builder: 0, parent: 0, element: 2, instance: none, fonts: 0, typing:, tag: 3, control: none, first: 1, count: 1)!=none: return false
+  if scope.active!=0 or scope.count!=1 or frames.len!=1: return false
+  if cl_target_leave(edit scope:, frames:, generation: 43, builder: 0, id: 0): return false
+  if cl_target_leave(edit scope:, frames:, generation: 42, builder: 1, id: 0): return false
+  scope.active=frames.len
+  if cl_target_leave(edit scope:, frames:, generation: 42, builder: 0, id: frames.len): return false
+  scope.active=0
+  if not cl_target_leave(edit scope:, frames:, generation: 42, builder: 0, id: 0): return false
+  return check_selection()
+
+fn check_selection() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  let bad: u64=0xffffffffffffffff
+  var scope=cl_target_begin(generation: 5, builder: 0)
+  var frames: Arena[ClTargetFrame]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  var spans: Arena[u32]=arena_new(0)
+  var pool=cl_pool_begin(generation: 5)
+  let tag=cl_pool_add(edit pool:, generation: 5, edit bytes:, edit spans:, word: b"input")
+  let control=cl_pool_add(edit pool:, generation: 5, edit bytes:, edit spans:, word: b"switch")
+  let id=cl_target_enter(edit scope:, edit frames:, generation: 5, builder: 0, parent: none, element: 1, instance: none, fonts: 0, typing: ClTyping(scope: 0, shapes: 1), tag:, control:, first: 0, count: 1)
+  if id!=0: return false
+  for i in 0..<3:
+    var invalid=scope
+    if i==0: invalid.count=0
+    if i==1: invalid.generation=6
+    if i==2: invalid.builder=1
+    if cl_target_current(scope: invalid, frames:, builder: 0, id:, pool:, bytes:, spans:, tag: b"input", control: b"switch"): return false
+  var dst: FixedArray[u8,512]=fixed_new()
+  var event: FixedArray[u8,32]=fixed_new()
+  var short: FixedArray[u8,1]=fixed_new()
+  var nodes: FixedArray[u32,3]=fixed_new()
+  nodes[0]=1
+  nodes[2]=4
+  let reset=cl_target_select(scope:, frames:, builder: 0, id:, pool:, bytes:, spans:, tag: b"input", control: b"switch", name: b"list-style", text: b"none", nodes: nodes.as_slice(), edit descriptor: event.as_mut_slice())
+  if reset.frame!=id or reset.action!=8: return false
+  nodes[0]=6
+  let special=cl_target_select(scope:, frames:, builder: 0, id:, pool:, bytes:, spans:, tag: b"input", control: b"switch", name: b"atoms", text: b"", nodes: nodes.as_slice(), edit descriptor: event.as_mut_slice())
+  if special.frame!=id or special.action!=2: return false
+  let invalid=cl_target_select(scope:, frames:, builder: 0, id:, pool:, bytes:, spans:, tag: b"input", control: b"switch", name: b"\xff", text: b"", nodes: nodes.as_slice(), edit descriptor: event.as_mut_slice())
+  if invalid.frame!=none: return false
+  let stale=cl_target_select(scope:, frames:, builder: 1, id:, pool:, bytes:, spans:, tag: b"input", control: b"switch", name: b"atoms", text: b"", nodes: nodes.as_slice(), edit descriptor: event.as_mut_slice())
+  if stale.frame!=none: return false
+  let width=cl_target_select(scope:, frames:, builder: 0, id:, pool:, bytes:, spans:, tag: b"input", control: b"switch", name: b"width", text: b"", nodes: nodes.as_slice(), edit descriptor: event.as_mut_slice())
+  let small=cl_target_select(scope:, frames:, builder: 0, id:, pool:, bytes:, spans:, tag: b"input", control: b"switch", name: b"beforeinput", text: b"", nodes: nodes.as_slice(), edit descriptor: short.as_mut_slice())
+  if width.frame!=id or small.frame!=none: return false
+  let choice=cl_target_select(scope:, frames:, builder: 0, id:, pool:, bytes:, spans:, tag: b"input", control: b"switch", name: b"beforeinput", text: b"", nodes: nodes.as_slice(), edit descriptor: event.as_mut_slice())
+  if choice.action!=7 or choice.target.tag!=3: return false
+  short[0]=3
+  if cl_target_handler(scope:, frames:, choice:, pool:, bytes:, spans:, tag: b"input", control: b"switch", edit event: short.as_mut_slice(), edit dst: dst.as_mut_slice())!=bad: return false
+  for i in 0..<5:
+    var other=choice
+    if i==0: other.generation=6
+    if i==1: other.action=0
+    if i==2: other.target.tag=0
+    if i==3: other.target.payload=width.target.payload
+    if i==4: other.target.payload=reset.target.payload
+    if cl_target_handler(scope:, frames:, choice: other, pool:, bytes:, spans:, tag: b"input", control: b"switch", edit event: event.as_mut_slice(), edit dst: dst.as_mut_slice())!=bad: return false
+  if cl_target_placeholder(scope:, frames:, builder: 1, id:, pool:, bytes:, spans:, tag: b"input", control: b"switch", name: b"::placeholder color", edit dst: dst.as_mut_slice())!=none: return false
+  let n=cl_target_placeholder(scope:, frames:, builder: 0, id:, pool:, bytes:, spans:, tag: b"input", control: b"switch", name: b"::placeholder color", edit dst: dst.as_mut_slice())
+  let ending=b"of type `switch` has none"
+  return n>=ending.len and n<=dst.len and dst.as_slice().eq_at(n-ending.len, ending)

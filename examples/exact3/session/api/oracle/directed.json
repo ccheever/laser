@@ -1,0 +1,628 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sha256": {
+    "order": "82177ca956049ed43c771d1c8f44009f7aa292f4800649a63c18bcd364a98853",
+    "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "vendor/base/007/ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+    "vendor/base/007/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "vendor/engine/model.lsrk": "dad2c11c9259b73caa728b866883c56ef4703b56f6a783c396bea2ab166d9c44",
+    "vendor/host/writer.lsrk": "caa6b921be48726c5d08f76282790e455ef23d0fd0708c439aedc0197d342de6",
+    "vendor/host/lib.lsrk": "b3c9bbd97317d0c7ae586e68160dee9dafba262d1cbaef7ce39b30d2cf0f0e41",
+    "vendor/host/build.lsrk": "72b60803a6aa65e482f612dbd50f3b8c0418f175e43fe7d576b9abbf4cc2e4f2",
+    "vendor/host/selection.lsrk": "7fc9d5d40a19a22072f06d9d1f996d182595571df12bc14db8240d1e3dadacb6",
+    "vendor/diag/types.lsrk": "0e9d89e821defcf3c1772f3bcc3decf3c10ca3ccd96a6f7585e02bae5065fb28",
+    "vendor/diag/pool.lsrk": "5d47a9e228edb2f5b1d2145d0644212fe5b4c759903aa475794bfa9b60b3cb64",
+    "vendor/diag/text.lsrk": "446bb2744d7be6ec46ead2ce8c55c5878dec390617c6044905c4650323e00eb0",
+    "vendor/diag/parse.lsrk": "a4745354833229dcf80db7b47f9991b2eef53641bb9d77227c7b53ea1855c3e2",
+    "vendor/diag/transport.lsrk": "9a7592909cdf61cfa7b0fb6f813eb96593283f834cdf1f9768d66b703bb91e54",
+    "vendor/diag/apply.lsrk": "06020a96c1b01d5b504ee8b05db179b15b0d1d5b70e3f88708ceb39d1f62e5f4",
+    "vendor/diag/render.lsrk": "cd16862a997bbd218b86028dc680089bea986c6c3e07165fbe6c3ac5455713f1",
+    "vendor/diag/build.lsrk": "357be29069562da75d022d8ed367021e21cd8d5c674785a0e5681911ddc4025a",
+    "vendor/diag/record.lsrk": "323291186c8f96ce7f729e3138660569ac64caaaa7283333b2ade92ec5eae5b9",
+    "vendor/diag/revision.lsrk": "4c2bcd284d4d735caf669b77e034faf7c91bc711d7e9773500a4a2cfec959d84",
+    "vendor/diag/emit.lsrk": "f346aa1199c4528ef22ae54f228ecbc92d9aa6afc7ee9ccc409eb91da387545f",
+    "vendor/diag/fixture.lsrk": "8c8f8131960500bd33d2ffe9c1643543c450a0c1477666af555c029354d920d3",
+    "vendor/diag/json.lsrk": "285a5eeba2833bd2283761f9feb2360e42da6bad5262cdc22077ff6c02acabe5",
+    "checkpoint.lsrk": "662f35dc1fb6e5c56691d85d0d8a4b6a7c3dade3a27db0d3bfdc5baf62a9b724",
+    "frame.lsrk": "984926ef9eb9f43d52a996c75fe74c28bc09ca70c18d710c234f65b212ff4e7e",
+    "json.lsrk": "a0d5a1835b09bd592119ad5a20d79f66d4cd25448356ce97b80fce7d0560c29d",
+    "build.lsrk": "48c180008a78745def38fd3d73a9b328178e0449277a33d491335d2d9fb258ba",
+    "record.lsrk": "b1ab4574b68633dca8cdebae8a2b273f37fbfc71fdf7830d75610a0adf24d9a4",
+    "wire.lsrk": "1a95465758997e887e2b1c228ea3bd68ffd5ca2e96675d5274d21bf03e3f9d81",
+    "handles.lsrk": "f2790ad17d3660e2a3327458c31ce285e79f2076328970648396ed4885df76fb",
+    "schema.lsrk": "68ac5c38453af99e3548c1058c4ce52f84b0c66e0607061b9bc7aee2956d30d0",
+    "vendor/studio/board.lsrk": "bd313ac48a9adbf2ddea799a9321ac126f9c3e88c582129541c369d23602c9d0",
+    "vendor/engine/types.lsrk": "53ecf37f95d1536d98fee74b7757e26111d5c2317410ca69907909f470bf8ef6",
+    "vendor/engine/clock.lsrk": "62a78f961e08c1ddab38c7fa9cc4d8c5602e2c59e2895822b0516a2bf8cbeb34",
+    "vendor/engine/wire.lsrk": "33f2daa44055d71086f38bc04c0cc0912281055217505e1d3e5b2a747e2654fd",
+    "vendor/engine/arrival.lsrk": "8a40b408e448d2fc7b9c319cc8685ac9e181f58c67be1f9dd9eb2a476f42af53",
+    "vendor/engine/codec.lsrk": "09d581b090c4e4f776bcbe99e88f06496480dedd6fa66d71938e0e3004d03959",
+    "nested.lsrk": "cff9c87879d460004dc9d55912bd060f4668c8831e16e5383acb7e98e117ae4a",
+    "format.lsrk": "352aef86e1408dca5cfb46c4720aec3c4c815d738d4e2b68148499372fe99d85",
+    "routing.lsrk": "3ca73bbe415ab3a0158473a77e6c327e39f883076c3171e81f80ef45f1fc6632",
+    "oracle/vectors.lsrk": "d51befd6409e12d3306ad9887eba33de66dbf54fcccc8e3ea19e86219f5db046",
+    "oracle/private.lsrk": "d5b3d4a750614415d6d70e9efda2bfe2856664fc4e0d3d566e608dc3b16e9aad",
+    "oracle/replay.py": "697c65e7ed8862d9e14471828e7c49409c14b19b4b02732c1e9fda5b72e47bc2",
+    "oracle/mutations.tsv": "c4f4f6cc815d1218a4063ad8e36228d786418284665433694177691e6a78face",
+    "oracle/sweeps.py": "fd9e84ab6dcdc7ebd07afab2aaa99cba82774b41fa1dd627af9da85dd48c865b"
+  },
+  "jobs": 2,
+  "baselines": [
+    "checkpoint.lsrk",
+    "format.lsrk",
+    "frame.lsrk",
+    "handles.lsrk",
+    "nested.lsrk",
+    "record.lsrk",
+    "routing.lsrk",
+    "schema.lsrk",
+    "vendor/host/build.lsrk",
+    "vendor/host/lib.lsrk",
+    "wire.lsrk"
+  ],
+  "results": [
+    [
+      "as_u64(n)>HOST_REPLY_LIMIT-previous\tas_u64(n)>=HOST_REPLY_LIMIT-previous",
+      "vendor/host/lib.lsrk",
+      "fast",
+      "test_frame1"
+    ],
+    [
+      "chunk[i]==10\tchunk[i]==11",
+      "vendor/host/lib.lsrk",
+      "fast",
+      "test_frame1"
+    ],
+    [
+      "if at==id.len: return false\tif at==id.len: return true",
+      "checkpoint.lsrk",
+      "fast",
+      "test_parse0"
+    ],
+    [
+      "digest>0xfffffffffffffff\tdigest>=0xfffffffffffffff",
+      "checkpoint.lsrk",
+      "fast",
+      "test_parse19"
+    ],
+    [
+      "if at<id.len and id[at]==43\tif at<id.len and id[at]==44",
+      "checkpoint.lsrk",
+      "fast",
+      "test_parse6"
+    ],
+    [
+      "dst[pos]=46\tdst[pos]=45",
+      "checkpoint.lsrk",
+      "fast",
+      "test_checkpoint0"
+    ],
+    [
+      "type {target} [text]\ttype {target} {text}",
+      "record.lsrk",
+      "fast",
+      "test_display2"
+    ],
+    [
+      "lands {target}\tlocate {target}",
+      "record.lsrk",
+      "fast",
+      "test_display21"
+    ],
+    [
+      "reply refused as invalid\treply refused",
+      "record.lsrk",
+      "fast",
+      "test_display32"
+    ],
+    [
+      "write {path}\twrite!",
+      "record.lsrk",
+      "fast",
+      "test_display41"
+    ],
+    [
+      "restore to\trestored to",
+      "record.lsrk",
+      "fast",
+      "test_display54"
+    ],
+    [
+      "bounded-retention\tbounded",
+      "record.lsrk",
+      "fast",
+      "test_display61"
+    ],
+    [
+      "there since launch\tthere",
+      "record.lsrk",
+      "fast",
+      "test_display70"
+    ],
+    [
+      "excluded by the\texcluded by a",
+      "record.lsrk",
+      "fast",
+      "test_display64"
+    ],
+    [
+      "let prefix=host_write(edit w:, edit dst:, s: b\"input \")\tlet prefix=host_write(edit w:, edit dst:, s: b\"inputs \")",
+      "vendor/host/build.lsrk",
+      "fast",
+      "test_display80"
+    ],
+    [
+      "line[value.len]=10\tline[value.len]=32",
+      "frame.lsrk",
+      "fast",
+      "test_send_depth_0"
+    ],
+    [
+      "if not base_accept(line)\tif base_accept(line)",
+      "frame.lsrk",
+      "fast",
+      "test_read1"
+    ],
+    [
+      "handle=01 kind=01\thandle=01 type=01",
+      "handles.lsrk",
+      "fast",
+      "test_wire202"
+    ],
+    [
+      "result=06 text=01\tresult=06 label=01",
+      "handles.lsrk",
+      "fast",
+      "test_wire200"
+    ],
+    [
+      "unstored_replies!02\tunstored_replies=02",
+      "schema.lsrk",
+      "fast",
+      "test_wire204"
+    ],
+    [
+      "host-01\thost=01",
+      "schema.lsrk",
+      "fast",
+      "test_wire100"
+    ],
+    [
+      "field==SA_FAIL: return 2\tfield==SA_FAIL: return 0",
+      "wire.lsrk",
+      "fast",
+      "test_wire9"
+    ],
+    [
+      "if id==3 and s[field]==102\tif id==3 and s[field]==116",
+      "wire.lsrk",
+      "fast",
+      "test_wire50"
+    ],
+    [
+      "code>8 or message.len\tcode>=8 or message.len",
+      "checkpoint.lsrk",
+      "fast",
+      "test_refused"
+    ],
+    [
+      "dst.len<18\tdst.len<=18",
+      "checkpoint.lsrk",
+      "fast",
+      "test_sa_capacity"
+    ],
+    [
+      "value.len>=line.len\tvalue.len+1>=line.len",
+      "frame.lsrk",
+      "fast",
+      "test_send"
+    ],
+    [
+      "if status==1: return previous\tif status==1: return 0",
+      "frame.lsrk",
+      "fast",
+      "test_sa_io_progress"
+    ],
+    [
+      "if at+count==total\tif at+count!=total",
+      "frame.lsrk",
+      "fast",
+      "test_sa_io_progress"
+    ],
+    [
+      "if count==0 or count>total-at\tif count==1 or count>total-at",
+      "frame.lsrk",
+      "fast",
+      "test_sa_io_progress"
+    ],
+    [
+      "if not dg_init(edit t: nodes): return -3\tif false: return -3",
+      "handles.lsrk",
+      "fast",
+      "test_sa_reused_pool"
+    ],
+    [
+      "if id==52: return sa_member\tif false: return sa_member",
+      "schema.lsrk",
+      "fast",
+      "test_wire73"
+    ],
+    [
+      "if id==67: return sa_member\tif false: return sa_member",
+      "schema.lsrk",
+      "fast",
+      "test_wire70"
+    ],
+    [
+      "if id==44: return sa_member\tif false: return sa_member",
+      "schema.lsrk",
+      "fast",
+      "test_wire85"
+    ],
+    [
+      "if child==3: id=2\tif child==3: id=5",
+      "nested.lsrk",
+      "fast",
+      "test_wire87"
+    ],
+    [
+      "if kind==104 and value[0]>65535\tif kind==104 and value[0]>=65535",
+      "wire.lsrk",
+      "fast",
+      "test_wire78"
+    ],
+    [
+      "word: b\"style\") or sa_is(s:, pos: k, word: b\"studio\")\tword: b\"style\") and sa_is(s:, pos: k, word: b\"studio\")",
+      "record.lsrk",
+      "fast",
+      "test_display44"
+    ],
+    [
+      "if p<s.len:\tif true:",
+      "record.lsrk",
+      "fast",
+      "test_display46"
+    ],
+    [
+      "at>=total or status>1\tat>total or status>1",
+      "frame.lsrk",
+      "fast",
+      "test_sa_final_write"
+    ],
+    [
+      "kind==7 and value[0]>255\tkind==7 and false",
+      "wire.lsrk",
+      "fast",
+      "test_wire116"
+    ],
+    [
+      "if depth>=384 or depth>=stack.len\tif depth>=381 or depth>=stack.len",
+      "wire.lsrk",
+      "fast",
+      "test_sa_last_frame"
+    ],
+    [
+      "kind==4 and value[0]>4294967295\tkind==4 and value[0]>=4294967295",
+      "wire.lsrk",
+      "fast",
+      "test_wire106"
+    ],
+    [
+      "if value[i]==10: return -2\tif false: return -2",
+      "frame.lsrk",
+      "fast",
+      "test_sa_line_boundaries"
+    ],
+    [
+      "if length>HOST_REPLY_LIMIT: return -1\tif length>=HOST_REPLY_LIMIT: return -1",
+      "frame.lsrk",
+      "fast",
+      "test_sa_line_boundaries"
+    ],
+    [
+      "merge~01\tmerge?01",
+      "schema.lsrk",
+      "fast",
+      "test_wire101"
+    ],
+    [
+      "field==s.len and (mode==61 or mode==63)\tfield==s.len and mode!=33",
+      "wire.lsrk",
+      "fast",
+      "test_wire100"
+    ],
+    [
+      "word: b\"node \", prefix: true\tword: b\"node \", prefix: false",
+      "record.lsrk",
+      "fast",
+      "test_escaped_node_0"
+    ],
+    [
+      "let status=sa_validate_record(kind:, s:, edit text:, edit dst:)\tlet status=sa_validate_record(kind: 0, s:, edit text:, edit dst:)",
+      "wire.lsrk",
+      "fast",
+      "test_wire119"
+    ],
+    [
+      "while p<s.len and n<=dst.len:\twhile p<=s.len and n<=dst.len:",
+      "record.lsrk",
+      "fast",
+      "test_display41"
+    ],
+    [
+      "if kind>6: return -2\tif false: return -2",
+      "record.lsrk",
+      "fast",
+      "test_sa_render_unknown_kind"
+    ],
+    [
+      "if p<s.len and s[p]!=110: return false\tif false: return false",
+      "wire.lsrk",
+      "fast",
+      "test_wire125"
+    ],
+    [
+      "return event>=16\treturn event>=17",
+      "wire.lsrk",
+      "fast",
+      "test_sa_error_event"
+    ],
+    [
+      "if kind>=SA_OUTBOUND:\tif false:",
+      "wire.lsrk",
+      "fast",
+      "test_send_depth_3"
+    ],
+    [
+      "not base_accept(value) and not sa_output_json\tnot base_accept(value) or not sa_output_json",
+      "frame.lsrk",
+      "fast",
+      "test_send_depth_3"
+    ],
+    [
+      "if id==5:\tif false:",
+      "wire.lsrk",
+      "fast",
+      "test_wire124"
+    ],
+    [
+      "code>8 or message.len\tcode>9 or message.len",
+      "checkpoint.lsrk",
+      "fast",
+      "test_sa_error_event"
+    ],
+    [
+      "return current<=previous\treturn current<previous",
+      "wire.lsrk",
+      "fast",
+      "test_sa_stalled_pull"
+    ],
+    [
+      "if dst.len<s.len: return -1\tif dst.len+1<s.len: return -1",
+      "wire.lsrk",
+      "fast",
+      "test_sa_output_loan_boundary"
+    ],
+    [
+      "return size<2\treturn size<1",
+      "checkpoint.lsrk",
+      "fast",
+      "test_sa_partial_pair"
+    ],
+    [
+      "return c==45 or (c>=48 and c<=57)\treturn c==45 or (c>=49 and c<=57)",
+      "frame.lsrk",
+      "fast",
+      "test_sa_output_scanner"
+    ],
+    [
+      "if base_jstring(s:, start: pos, tag: 6, edit state: state.as_mut_slice())!=6: return false\tif base_jstring(s:, start: pos, tag: 6, edit state: state.as_mut_slice())>31: return false",
+      "frame.lsrk",
+      "fast",
+      "test_sa_error_event"
+    ],
+    [
+      "written=sa_put(edit dst:, at: written, text: s.tail(pos).take(stop-pos))\twritten=sa_put(edit dst:, at: written, text: s.tail(pos).take(stop-pos-1))",
+      "handles.lsrk",
+      "fast",
+      "test_wire200"
+    ],
+    [
+      "if sa_some(s:, p: sa_field(s:, obj: obj, name: b\"completed\")):\tif true:",
+      "record.lsrk",
+      "fast",
+      "test_display140"
+    ],
+    [
+      "if at==id.len: return false\tif false: return false\tlast",
+      "checkpoint.lsrk",
+      "fast",
+      "test_parse3"
+    ],
+    [
+      "(c|32)>102\t(c|32)>103",
+      "checkpoint.lsrk",
+      "fast",
+      "test_parse10"
+    ],
+    [
+      "if c>=48 and c<=57:\tif c>=48 and c<57:\tlast",
+      "checkpoint.lsrk",
+      "fast",
+      "test_parse20"
+    ],
+    [
+      "as_u32(n)>dst.len-17\tas_u32(n)>dst.len-18",
+      "checkpoint.lsrk",
+      "fast",
+      "test_checkpoint1"
+    ],
+    [
+      "if status!=0: return 12884901888\tif status>1: return 12884901888",
+      "frame.lsrk",
+      "fast",
+      "test_sa_io_progress"
+    ],
+    [
+      "if length==0: return 0\tif length<=1: return 0",
+      "frame.lsrk",
+      "fast",
+      "test_read8"
+    ],
+    [
+      "for i in 0..<value.len:\tfor i in 0..<value.len-1:",
+      "frame.lsrk",
+      "fast",
+      "test_send_depth_0"
+    ],
+    [
+      "message.len>dst.len\tmessage.len>=dst.len",
+      "checkpoint.lsrk",
+      "fast",
+      "test_refused"
+    ],
+    [
+      "if code>8 or message.len\tif code>7 or message.len",
+      "checkpoint.lsrk",
+      "fast",
+      "test_refused"
+    ],
+    [
+      "if digest>0xfffffffffffffff: return false\tif false: return false",
+      "checkpoint.lsrk",
+      "fast",
+      "test_parse13"
+    ],
+    [
+      "if length>1431655743: return 4294967295\tif length>=1431655743: return 4294967295",
+      "record.lsrk",
+      "fast",
+      "test_owned_render"
+    ],
+    [
+      "if tape.len==0 and nodes.len==0 and text.len==0:\tif false:",
+      "wire.lsrk",
+      "fast",
+      "test_local_wire"
+    ],
+    [
+      "if schema==54: return 4\tif schema==54: return 5",
+      "format.lsrk",
+      "fast",
+      "test_format_record"
+    ],
+    [
+      "if kind==SA_FAIL: return -2\tif kind!=SA_FAIL: return -2",
+      "format.lsrk",
+      "fast",
+      "test_format_record"
+    ],
+    [
+      "sa_render(kind:, s: canonical.as_slice().take(as_u32(n))\tsa_render(kind:, s: src",
+      "format.lsrk",
+      "fast",
+      "test_format_record"
+    ],
+    [
+      "if name[i]==58: start=i+1\tif name[i]==59: start=i+1",
+      "routing.lsrk",
+      "fast",
+      "test_routing"
+    ],
+    [
+      "if outbound: plan.kind=plan.kind|SA_OUTBOUND\tif not outbound: plan.kind=plan.kind|SA_OUTBOUND",
+      "routing.lsrk",
+      "fast",
+      "test_routing"
+    ],
+    [
+      "if old<256: old=256\tif old<256: old=255",
+      "routing.lsrk",
+      "fast",
+      "test_routing"
+    ],
+    [
+      "if used: return 100+slot\tif used: return slot",
+      "handles.lsrk",
+      "fast",
+      "test_handle_visitor"
+    ],
+    [
+      "if event==3 and not used and row[end-3]!=63\tif event==3 and not used",
+      "handles.lsrk",
+      "fast",
+      "test_handle_visitor"
+    ],
+    [
+      "if event==4: return slot\tif event==4: return slot+1",
+      "handles.lsrk",
+      "fast",
+      "test_handle_visitor"
+    ],
+    [
+      "if tag==59: return sa_select\tif false: return sa_select",
+      "schema.lsrk",
+      "fast",
+      "test_record_fields"
+    ],
+    [
+      "if tag==10: return sa_select\tif false: return sa_select",
+      "schema.lsrk",
+      "fast",
+      "test_lib_fields"
+    ],
+    [
+      "if depth!=0:\tif false:\tlast",
+      "handles.lsrk",
+      "fast",
+      "test_send_depth_1"
+    ],
+    [
+      "if id==2 and s[field]==48 and sa_end(s:, pos: field)==field+1: continue\tif id==2 and s[field]==48: continue",
+      "wire.lsrk",
+      "fast",
+      "test_wire205"
+    ],
+    [
+      "if i>=row.len and field!=s.len\tif i>row.len and field!=s.len",
+      "wire.lsrk",
+      "fast",
+      "test_sa_member_end_cursor"
+    ],
+    [
+      "if length>4294967263: return 4294967295\tif length>4294967263: return 0",
+      "format.lsrk",
+      "fast",
+      "test_format_record"
+    ],
+    [
+      "if previous>2147483647: return 4294967295\tif previous>2147483647: return 0",
+      "format.lsrk",
+      "fast",
+      "test_format_record"
+    ],
+    [
+      "if previous==4294967295: return 0\tif previous==4294967294: return 0",
+      "format.lsrk",
+      "fast",
+      "test_format_record"
+    ],
+    [
+      "if not canonical.push(0): return -4\tif false: return -4",
+      "format.lsrk",
+      "fast",
+      "test_format_record"
+    ],
+    [
+      "if obj>=s.len: return SA_FAIL\tif obj>s.len: return SA_FAIL",
+      "record.lsrk",
+      "test",
+      "test_sa_missing_handler"
+    ]
+  ]
+}
