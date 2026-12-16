@@ -24,6 +24,10 @@ def run(*cmd, refuse=False, **kw):
         raise RuntimeError(results['commands'][-1])
     return p.stdout
 
+def faults():
+    # Committed K transcripts of the model's seeded faults (explore only).
+    p=Path('oracle/faults.txt')
+    return p.read_text() if p.exists() else ''
 def source():
     return '\n'.join(Path(f).read_text() for f in Path('oracle/order').read_text().splitlines())
 def compile_k(src):
@@ -78,7 +82,7 @@ def main():
     if mode=='k-only':
         compile_k(src)
         tests=work/'vectors.lsrk'
-        tests.write_text(raw+'\n'+snapshot.read_text())
+        tests.write_text(raw+'\n'+snapshot.read_text()+'\n'+faults())
         print(audit(tests.read_text()),flush=True)
         three=json.loads(run(laser,'test',tests,'--json'))
         assert three['ok'] and set(three['arms'])=={'native-o3','native-asan-ubsan','pilot'}
@@ -135,6 +139,11 @@ def main():
         snapshot.write_text(vectors)
     assert snapshot.read_text()==vectors,'Rust vector drift'
     results.update(vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest(),cases=vectors.count('pub fn test_'))
+    extra=faults()
+    if extra:
+        # Regenerated from Rust and compared in rung 3 (oracle/model_tests.py).
+        results['faults']=dict(sha256=hashlib.sha256(extra.encode()).hexdigest(),cases=extra.count('pub fn test_'))
+        vectors+='\n'+extra
     group('rung1')
     results['source_sha256']=hashlib.sha256(raw.encode()).hexdigest()
     proof=json.loads(run(laser,'verify',src,'--lean','--json'))
@@ -172,6 +181,12 @@ def main():
     group('rung3')
     print(run(sys.executable,Path(__file__).with_name('integrate.py')))
     results.update(json.loads((work/'integration.json').read_text()))
+    if extra:
+        fresh=(work/'faults.txt').read_text() if (work/'faults.txt').exists() else None
+        results['faults_regenerated_equal']=fresh==extra
+        if mode=='check' and fresh!=extra:
+            (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+            raise SystemExit('Rust transcript drift: oracle/faults.txt differs from '+display(str(work/'faults.txt')))
     (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print('Evidence:',work/'evidence.json',flush=True)
     if any(not value.get('passed') or value.get('exit') for value in evidence.get('rung3',{}).values() if isinstance(value,dict)):
