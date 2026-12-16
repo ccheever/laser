@@ -7,6 +7,7 @@
     "broad/oracle/adapter/expand.rs": "b1a3ff03361f41c38790e0291e8cd35a1fa5665d0b0ef26450113a2c3a453efb",
     "broad/oracle/adapter/family.rs": "8727a650423a4e21f0f4723d85e811c254697ac0742599430b51d6f6963abd3c",
     "broad/oracle/adapter/incident.rs": "3971d6973cf6a0f20f5702b733a25a7cba4b2936881dba5566072b633bcce89a",
+    "broad/oracle/adapter/indexed.rs": "5fc2be623ebd38f379e2761fb004135fab1e23aeee37b8f3aaaa0bf584df2b31",
     "broad/oracle/adapter/joints.rs": "20abcf817d70b5a059b3b8da76387efeb2a1d953e2fc4417fc62dd18a3d64be2",
     "broad/oracle/adapter/marked.rs": "a298e76706b65d1eb3295f101ff3ca3d5b78abfe01c4b40617abfd3042f68679",
     "broad/oracle/adapter/neighbors.rs": "4cb7abba37833793932f86bf64a52a79db801677a59d59afc6b5a1777266fa83",
@@ -14,7 +15,9 @@
     "broad/oracle/adapter/population.rs": "adcbb87e77bac05b72aa7a118fb9621e3349b9ee4ae0c29483605ae9cd402be9",
     "broad/oracle/adapter/proxy.rs": "b94ede0cc0eeab78401f128ad30fc9307c6065f63006a65f741f1744a9059e34",
     "broad/oracle/adapter/refresh.rs": "1131ffaa6f98bc5a047567df4affb4f0976e02d464c788b35ec3ec0ad10c8b5e",
+    "broad/oracle/adapter/repair.rs": "f06142bca1e3ef9941b75c4413026fcda4ffee4ad13f9456e57791ab0aac978e",
     "broad/oracle/adapter/slots.rs": "a56f2e1fc1a3404bb86476f3f88a09304d8f1f01b5d82cc63dcfb53995c137d6",
+    "broad/oracle/adapter/support.rs": "42bd7019897e4444e48abd639ed39e841044244c73022178cb33f6508cec9ff0",
     "broad/oracle/adapter/tree.rs": "bf509b863a08213dc89b9d3ecaf985abc363e047d77ae7dad2f8079eeeb76e68",
     "bodies/oracle/adapter/author.rs": "d82da4a33cc55dabebba3409603ba5e54118b2f2306501798adfcc5e268cbffb",
     "bodies/oracle/adapter/body.rs": "4eb308997365be8135910af49fb9f41247e76d679ebfed7eaedb040b8714e953",
@@ -37,9 +40,9 @@
     "convex/oracle/adapter/seal.rs": "b4a93ad6889868887b1034a307995e665e872ddff387c181c0319db461305a76",
     "convex/oracle/adapter/views.rs": "de7c479e5e01233676723ee75fd165a4f737476a1f89cad8a760cbf45b1ed3a1"
   },
-  "bindings": "0da85260cc852b06b3f7f42f8199a99047b499e0587129faa8c9c2add4141d7a",
-  "source": "4219154cc4967245037313ee2090a1bfe603f905a62b5e403269c7c937d3dca0",
-  "object": "92a02d7d67fb26b71155e7ec6038d424fa5a40cdd373bd1d79db2062a4f420aa",
+  "bindings": "1fde95e229c1d52ad82fcc2f3e66d5a592a20618b9dccf0eba097757eef477ef",
+  "source": "32f847f53950eeaf116db3fdd3ea6d808f364ae2f5652381c0349548190d4b22",
+  "object": "1499f08b704033da3f97e86639a8375f793a7129d4b6c23d8beab70d666d1506",
   "results": {
     "tree": {
       "commands": [

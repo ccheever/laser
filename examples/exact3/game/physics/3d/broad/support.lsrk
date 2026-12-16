@@ -1,0 +1,36 @@
+// A support can include siblings outside the current dirty set.
+// A missing proxy with incidence must still be visited. In contrast,
+// a held proxy with the same root generation consumes only its command.
+record P3SupportRow:
+	root: u64
+	id: u32
+	indexed: u32
+	incident: u32
+	held: u32
+
+fn p3_support_keep(row: P3SupportRow, incremental: bool, commands: Arena[P3WorkId]) -> bool:
+	facets fuel
+	if not p3_proxy_retain(indexed: row.indexed!=0, incident: row.incident!=0): return false
+	if not incremental or row.indexed==0 or row.held==0: return true
+	let id=p3_work_id(index: as_u32(row.root>>32), generation: as_u32(row.root&0xffffffff))
+	return p3_work_find(rows: commands, id:)==commands.len
+
+@export_abi
+fn p3_support_filter(rows: Slice[P3SupportRow], count: u32, holds: Slice[u64], repair, rebuild: bool, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if count>rows.len: return 0xffffffff
+	let incremental=not repair and not rebuild
+	var commands: Arena[P3WorkId]=arena_new(0)
+	if incremental:
+		for i in 0..<holds.len:
+			let k=holds[i]
+			let id=p3_work_id(index: as_u32(k>>32), generation: as_u32(k&0xffffffff))
+			if not p3_work_add(edit rows: commands, id:): return 0xffffffff
+	var retained: Arena[u32]=arena_new(0)
+	for i in 0..<count:
+		let row=rows[i]
+		if not p3_support_keep(row:, incremental:, commands:): continue
+		if not retained.push(row.id): return 0xffffffff
+	if retained.len>dst.len: return 0xffffffff
+	for j in 0..<retained.len: dst[j]=retained.at(j)
+	return retained.len

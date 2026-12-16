@@ -272,6 +272,10 @@ fn p3_tb_slots(d: Slice[u8]) -> u32:
 @export_abi
 pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	facets fuel
+	if p3_tb_read(d:, i: 0)==28: return p3_tb_unchanged(d)
+	if p3_tb_read(d:, i: 0)==27: return p3_tb_indexed(d)
+	if p3_tb_read(d:, i: 0)==26: return p3_tb_support(d)
+	if p3_tb_read(d:, i: 0)==25: return p3_tb_repair(d)
 	if p3_tb_read(d:, i: 0)==24: return p3_tb_population(d)
 	if p3_tb_read(d:, i: 0)==23: return p3_tb_ancestor(d)
 	if p3_tb_read(d:, i: 0)==22: return p3_tb_dirty(d)
@@ -1086,4 +1090,168 @@ fn p3_tb_population(d: Slice[u8]) -> u32:
 	let removed=p3_population_change(old: p.totals, insert: false, key:, root:, collider:, ccd:)
 	if not p3_tb_totals(d:, start: 29, counts: removed): return 388
 	if p3_bt_u(d:, i: 32)!=0: return 389
+	return 0
+
+fn p3_tb_repair_shapes(d: Slice[u8], n: u32, edit shapes: Slice[P3ShapeLoan]) -> bool:
+	facets fuel
+	if n>shapes.len: return false
+	for i in 0..<n:
+		let at=16+3*i
+		shapes[i]=P3ShapeLoan(index: p3_bt_u(d:, i: at), root: p3_bt_u(d:, i: at+1), present: p3_bt_u(d:, i: at+2))
+	return true
+
+fn p3_tb_repair_holds(d: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var src: FixedArray[u64, 6]=fixed_new()
+	var dst: FixedArray[u64, 6]=fixed_new()
+	if start==0 or p3_bt_u(d:, i: start)!=6: return 400
+	for i in 0..<6: src[i]=p3_tb_joint_key(d:, at: start+1+2*i)
+	dst[0]=0xffffffff
+	if p3_repair_holds(source: src.as_slice(), edit result: dst.as_mut_slice().take_mut(1))!=0xffffffff: return 401
+	if dst[0]!=0xffffffff: return 402
+	let n=p3_repair_holds(source: src.as_slice(), edit result: dst.as_mut_slice().take_mut(4))
+	if n>6 or p3_bt_u(d:, i: start+13)!=n: return 403
+	for j in 0..<n:
+		if dst[j]!=p3_tb_joint_key(d:, at: start+14+2*j): return 404
+	if 4*(start+14+2*n)!=d.len: return 405
+	return 0
+
+fn p3_tb_repair_list(d: Slice[u8], start: u32, edit ids: Slice[u32]) -> u32:
+	facets fuel
+	let n=p3_bt_u(d:, i: start)
+	if n>ids.len: return 0xffffffff
+	if not p3_tb_retry_load(d:, start: start+1, edit ids: ids.take_mut(n)): return 0xffffffff
+	return n
+
+fn p3_tb_repair_guard() -> bool:
+	facets fuel
+	let plan=P3Repair(digest: 0, refresh: true, changed: false, shapes: true, marked: false, settings: 0)
+	var slots: FixedArray[P3ShapeLoan, 2]=fixed_new()
+	slots[0]=P3ShapeLoan(index: 5, root: 42, present: 1)
+	slots[1]=P3ShapeLoan(index: 6, root: 77, present: 0)
+	var names: FixedArray[u32, 3]=fixed_new()
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let skip=empty.as_slice().take(0)
+	let n=p3_repair_merge(plan:, existing: skip, shapes: slots.as_slice(), count: 2, marks: skip, indexed: skip, movers: skip, edit result: names.as_mut_slice())
+	if n!=3 or names[0]!=5 or names[1]!=6 or names[2]!=42: return false
+	slots[1]=P3ShapeLoan(index: 2, root: 7, present: 2)
+	let failed=p3_repair_merge(plan:, existing: skip, shapes: slots.as_slice(), count: 2, marks: skip, indexed: skip, movers: skip, edit result: names.as_mut_slice())
+	return failed==0xffffffff and names[0]==5 and names[2]==42
+
+fn p3_tb_repair(d: Slice[u8]) -> u32:
+	facets fuel
+	if not p3_tb_repair_guard(): return 415
+	let repair=p3_bt_u(d:, i: 1)!=0
+	let rebuild=p3_bt_u(d:, i: 2)!=0
+	let configured=p3_bt_u(d:, i: 3)!=0
+	let recorded=p3_bt_u(d:, i: 4)!=0
+	let plan=p3_repair_plan(previous: d.read_u64_le(20), digest: d.read_u64_le(28), accepted: d.read_u64_le(36), recorded:, rebuild:, repair:, configured:, old_slop: p3_bt_f(d:, i: 11), slop: p3_bt_f(d:, i: 12), old_dt: p3_bt_f(d:, i: 13), dt: p3_bt_f(d:, i: 14))
+	let count=p3_bt_u(d:, i: 15)
+	var shapes: FixedArray[P3ShapeLoan, 2]=fixed_new()
+	if not p3_tb_repair_shapes(d:, n: count, edit shapes: shapes.as_mut_slice()): return 406
+	var prior: FixedArray[u32, 8]=fixed_new()
+	var marked: FixedArray[u32, 64]=fixed_new()
+	var all: FixedArray[u32, 8]=fixed_new()
+	var moving: FixedArray[u32, 8]=fixed_new()
+	var result: FixedArray[u32, 96]=fixed_new()
+	var at=16+3*count
+	let n=p3_tb_repair_list(d:, start: at, edit ids: prior.as_mut_slice())
+	if n>8: return 407
+	at=at+1+n
+	let m=p3_tb_repair_list(d:, start: at, edit ids: marked.as_mut_slice())
+	if m>64: return 408
+	at=at+1+m
+	let k=p3_tb_repair_list(d:, start: at, edit ids: all.as_mut_slice())
+	if k>8: return 409
+	at=at+1+k
+	let b=p3_tb_repair_list(d:, start: at, edit ids: moving.as_mut_slice())
+	if b>8: return 410
+	at=at+1+b
+	if plan.refresh!=(p3_bt_u(d:, i: at)!=0) or plan.changed!=(p3_bt_u(d:, i: at+1)!=0): return 411
+	if plan.digest!=d.read_u64_le(4*at+8): return 412
+	result[0]=0xffffffff
+	let failed=p3_repair_merge(plan:, existing: prior.as_slice().take(n), shapes: shapes.as_slice(), count:, marks: marked.as_slice().take(m), indexed: all.as_slice().take(k), movers: moving.as_slice().take(b), edit result: result.as_mut_slice().take_mut(2))
+	if failed!=0xffffffff or result[0]!=0xffffffff: return 413
+	let size=p3_repair_merge(plan:, existing: prior.as_slice().take(n), shapes: shapes.as_slice(), count:, marks: marked.as_slice().take(m), indexed: all.as_slice().take(k), movers: moving.as_slice().take(b), edit result: result.as_mut_slice())
+	if size>96: return 414
+	let next=p3_tb_retry_match(d:, start: at+4, ids: result.as_slice().take(size))
+	return p3_tb_repair_holds(d:, start: next)
+
+fn p3_tb_support_family(d: Slice[u8]) -> bool:
+	facets fuel
+	var ids: FixedArray[u32, 3]=fixed_new()
+	var children: FixedArray[u32, 2]=fixed_new()
+	let root=p3_bt_u(d:, i: 7)
+	var count: u32=0
+	for i in 0..<4:
+		let id=p3_bt_u(d:, i: 8+6*i)
+		if id==root or p3_bt_u(d:, i: 9+6*i)!=root: continue
+		if count==2: return false
+		children[count]=id
+		count+=1
+	let n=p3_family(root:, child: 0, action: 0, prior: children.as_slice().take(count), edit dst: ids.as_mut_slice())
+	if n!=count+1: return false
+	for k in 0..<4:
+		let id=p3_bt_u(d:, i: 8+6*k)
+		var observed=false
+		for j in 0..<n:
+			if ids[j]==id: observed=true
+		if observed!=(p3_bt_u(d:, i: 44+k)!=0): return false
+	return true
+
+fn p3_tb_support(d: Slice[u8]) -> u32:
+	facets fuel
+	let repair=p3_bt_u(d:, i: 1)!=0
+	let rebuild=p3_bt_u(d:, i: 2)!=0
+	var rows: FixedArray[P3SupportRow, 6]=fixed_new()
+	var holds: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u32, 6]=fixed_new()
+	holds[0]=p3_tb_joint_key(d:, at: 3)
+	holds[1]=p3_tb_joint_key(d:, at: 5)
+	for i in 0..<6:
+		let at=8+6*i
+		rows[i]=P3SupportRow(root: p3_tb_joint_key(d:, at: at+1), id: p3_bt_u(d:, i: at), indexed: p3_bt_u(d:, i: at+3), incident: p3_bt_u(d:, i: at+4), held: p3_bt_u(d:, i: at+5))
+	if not p3_tb_support_family(d): return 420
+	dst[0]=0xffffffff
+	let prior=rows.as_slice()
+	let commands=holds.as_slice()
+	if p3_support_filter(rows: prior, count: 7, holds: commands, repair:, rebuild:, edit dst: dst.as_mut_slice())!=0xffffffff: return 421
+	let expected=p3_bt_u(d:, i: 48)
+	if expected==0 or expected>6: return 422
+	let missing=p3_support_filter(rows: prior, count: 6, holds: commands, repair:, rebuild:, edit dst: dst.as_mut_slice().take_mut(expected-1))
+	if missing!=0xffffffff or dst[0]!=0xffffffff: return 423
+	let n=p3_support_filter(rows: prior, count: 6, holds: commands, repair:, rebuild:, edit dst: dst.as_mut_slice().take_mut(expected))
+	if n!=expected or p3_tb_retry_match(d:, start: 48, ids: dst.as_slice().take(n))*4!=d.len: return 424
+	return 0
+
+fn p3_tb_unchanged(d: Slice[u8]) -> u32:
+	let current=p3_bt_u(d:, i: 1)!=0
+	let found=p3_bt_u(d:, i: 2)!=0
+	let live=p3_bt_u(d:, i: 3)!=0
+	let prior=p3_tb_joint_key(d:, at: 4)
+	let entity=p3_tb_joint_key(d:, at: 6)
+	let answer=p3_input_match(current:, found:, live:, prior:, entity:, seed: 0)
+	if (answer==2)!=(p3_bt_u(d:, i: 8)!=0): return 430
+	if p3_input_match(current:, found:, live:, prior:, entity:, seed: 1)!=0: return 431
+	if p3_input_match(current:, found:, live:, prior:, entity:, seed: 2)!=1: return 432
+	return 0
+
+fn p3_tb_indexed(d: Slice[u8]) -> u32:
+	facets fuel
+	let entity=p3_tb_joint_key(d:, at: 1)
+	let body=p3_tb_joint_key(d:, at: 3)
+	let column=p3_bt_u(d:, i: 5)
+	let placed=p3_bt_pose(d:, i: 6)
+	var x: FixedArray[u32, 11]=fixed_new()
+	var y: FixedArray[u32, 11]=fixed_new()
+	let n=p3_tb_repair_list(d:, start: 16, edit ids: x.as_mut_slice())
+	if n>10: return 433
+	let m=p3_tb_repair_list(d:, start: 17+n, edit ids: y.as_mut_slice())
+	if m>10 or d.len!=(19+n+m)*4: return 434
+	let answer=p3_input_same(entity:, body:, column:, now: x.as_slice().take(n), prior: y.as_slice().take(m), placed:)
+	if answer!=(p3_bt_u(d:, i: 18+n+m)!=0): return 435
+	if p3_input_same(entity:, body:, column: 33, now: x.as_slice().take(9), prior: y.as_slice().take(9), placed:): return 436
+	if p3_input_same(entity:, body:, column: 34, now: x.as_slice().take(10), prior: y.as_slice().take(9), placed:): return 437
+	if p3_input_same(entity:, body:, column: 32, now: x.as_slice(), prior: x.as_slice(), placed:): return 438
+	if p3_input_same(entity:, body:, column: 0, now: x.as_slice().take(1), prior: x.as_slice().take(1), placed:): return 439
 	return 0

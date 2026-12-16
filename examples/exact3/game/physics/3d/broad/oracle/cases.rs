@@ -35,6 +35,9 @@ pub(super) fn run(){
     marked_cases();
     dirty_cases();
     population_cases();
+    repair_cases();
+    support_cases();
+    indexed_cases();
     family_cases();
     owner_cases();
     expansion_cases();
@@ -906,6 +909,241 @@ fn population_cases(){
             words.extend([state.bodies as u32,state.colliders as u32,state.swept_colliders as u32,
                 state.children(root.index).contains(&e.index) as u32]);
             emit("population",words);
+        }
+    });
+}
+
+fn repair_cases(){
+    use exact_game_collide::{Collider,Shape};
+    fn wide(w:&mut Vec<u32>,x:u64){w.extend([x as u32,(x>>32) as u32]);}
+    fn ids(w:&mut Vec<u32>,list:&[u32]){
+        w.push(list.len() as u32);
+        w.extend_from_slice(list);
+    }
+    fn holds(w:&mut Vec<u32>,list:&[Entity]){
+        w.push(list.len() as u32);
+        for e in list{w.extend([e.index,e.generation]);}
+    }
+    let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
+    sim.edit(|w|{
+        w.resource_mut::<Limits>().max_entity_slots=1<<20;
+        let root=w.spawn((Transform(Pose::IDENTITY),));
+        set(w,root,RigidBody3D::default());
+        let make=||Collider::new(Shape::Box{half:V::ONE});
+        let child=w.spawn((Transform(Pose::IDENTITY),make()));
+        w.set_parent(child,Some(root)).unwrap();
+        let other=w.spawn((Transform(Pose::IDENTITY),make()));
+        set(w,other,RigidBody3D::default());
+        let key=w.capability::<Physics3D>().key;
+        let mut saved=Derived::default();
+        saved.refresh(w,&key,&mut vec![],false).unwrap();
+        let revision=engine::marks(w,&key).revision();
+        let lone=w.spawn(());
+        w.insert(lone,ShapeRef::default());
+        w.insert(child,ShapeRef::default());
+        let digest=engine::resource_digest::<Shapes3D>(w,&key);
+        let c=*w.resource::<PhysicsConfig>();
+        let g=*w.resource::<Gravity3D>();
+        for i in 0..64u32{
+            let mut d=saved.clone();
+            let repair=i&1!=0;
+            let rebuild=i&2!=0;
+            if !rebuild{d.accepted(revision);}
+            let mut prior=c;
+            if i&4!=0{prior.slop+=0.25;}
+            if i&8!=0{prior.dt*=2.;}
+            d.settings=(i%7!=0).then_some((prior,g));
+            d.shape_digest=if i&16!=0{digest^1}else{digest};
+            let accepted=(i%3!=0).then_some(if i&32!=0{digest^(1u64<<48)}else{digest});
+            w.resource_mut::<SolverDiagnostics>().accepted_shape_table=accepted;
+            d.movers=vec![other.index,other.index];
+            let mut alternate=root;
+            alternate.generation^=1;
+            d.holds=vec![other,root,other,child,alternate,root];
+            let mut old=vec![77,77,88];
+            let mut data=vec![25,repair as u32,rebuild as u32,d.settings.is_some() as u32,accepted.is_some() as u32];
+            wide(&mut data,d.shape_digest);wide(&mut data,digest);wide(&mut data,accepted.unwrap_or_default());
+            data.extend([prior.slop,c.slop,prior.dt,c.dt].map(f32::to_bits));
+            let mut shapes=vec![];
+            w.query::<&ShapeRef>().for_each_entity(|e,_|{
+                let p=d.get(e.index);
+                shapes.extend([e.index,p.map_or(0,|p|p.body.id.index),p.is_some() as u32]);
+            });
+            data.push((shapes.len()/3) as u32);
+            data.extend(shapes);
+            let marked:Vec<_>=engine::marks(w,&key).marked_entities(revision).map(|x|x.0).collect();
+            for list in [&old,&marked,&d.ids().collect::<Vec<_>>(),&d.movers]{ids(&mut data,list);}
+            let refresh=d.repair_set(w,&key,&mut old,repair);
+            data.extend([refresh as u32,d.shape_changed as u32]);
+            wide(&mut data,d.shape_digest);
+            ids(&mut data,&old);
+            holds(&mut data,&d.holds);
+            d.sort_holds();
+            holds(&mut data,&d.holds);
+            emit("repair",data);
+        }
+    });
+}
+
+fn support_cases(){
+    use exact_game_collide::{Collider,Shape};
+    let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
+    sim.edit(|w|{
+        w.resource_mut::<Limits>().max_entity_slots=64;
+        let root=w.spawn((Transform(Pose::IDENTITY),));
+        let make=||Collider::new(Shape::Box{half:V::ONE});
+        let left=w.spawn((Transform(Pose::IDENTITY),make()));
+        let right=w.spawn((Transform(Pose::IDENTITY),make()));
+        let other=w.spawn((Transform(Pose::IDENTITY),make()));
+        for child in [left,right]{w.set_parent(child,Some(root)).unwrap();}
+        for e in [root,other]{set(w,e,RigidBody3D{motion_kind:1,..Default::default()});}
+        let key=w.capability::<Physics3D>().key;
+        let mut saved=Derived::default();
+        saved.refresh(w,&key,&mut vec![],false).unwrap();
+        saved.incidence(ManifoldKey{low:EntityKey::from_entity(left),high:EntityKey{index:8,generation:4},
+            low_subshape:5,high_subshape:6},true);
+        for i in 0..64u32{
+            let mut d=saved.clone();
+            let repair=i&1!=0;
+            let rebuild=i&2!=0;
+            let mut command=root;
+            if i&4!=0{command.generation^=1;}
+            if i&8==0{d.target_only.push(root.index);}
+            if i&16!=0{d.target_only.push(other.index);}
+            d.holds=vec![command,other];
+            let support=if i&32==0{root}else{other};
+            if d.get(support.index).is_some(){d.seed_walk(&[support.index,support.index]);}
+            let mut old=vec![root.index,left.index,right.index,other.index,8,10];
+            let mut data=vec![26,repair as u32,rebuild as u32,command.index,command.generation,
+                other.index,other.generation,support.index];
+            for &id in &old{
+                let p=d.get(id);
+                data.extend([id,p.map_or(0,|q|q.body.id.index),p.map_or(0,|q|q.body.id.generation),
+                    p.is_some() as u32,d.incident(id).next().is_some() as u32,p.is_some_and(|q|d.held(&q.body)) as u32]);
+            }
+            d.wake_support();
+            for &id in &old[..4]{data.push(d.get(id).map_or(2,|p|p.body.endpoint_moves as u32));}
+            d.retain_support(&mut old,repair,rebuild);
+            data.push(old.len() as u32);
+            data.extend(old);
+            emit("support",data);
+        }
+    });
+}
+
+fn indexed_cases(){
+    use exact_game_collide::{Collider,Shape};
+    fn compare<T:BroadInput>(p:&Proxy,now:Option<T>){
+        let prior=T::stored(p);
+        let mut data=vec![27,p.id.index,p.id.generation,p.body.id.index,p.body.id.generation,T::KIND];
+        pose(&mut data,p.body.pose);
+        for column in [now,prior]{
+            let words=column.map(T::cells).unwrap_or_default();
+            data.push(words.len() as u32);
+            data.extend(words);
+        }
+        data.push(Derived::input_value(p,now) as u32);
+        emit("indexed",data);
+    }
+    let mut sim=Sim::new::<RollingScene>((),0,Identity::default()).unwrap();
+    sim.edit(|w|{
+        let e=w.spawn((Transform(Pose::IDENTITY),));
+        set(w,e,RigidBody3D::default());
+        let part=w.spawn((Transform(Pose::IDENTITY),));
+        let key=w.capability::<Physics3D>().key;
+        for id in [e,part]{
+            let mut p=Proxy::read(w,id,e,Pose::IDENTITY,PhysicsConfig::default(),true).unwrap();
+            let mut t=Pose::IDENTITY;
+            t.rotation.w= -1.;
+            p.inputs.pose=Some(t);
+            compare(&p,None::<Transform>);
+            compare(&p,Some(Transform(t)));
+            compare(&p,Some(Transform(Pose::IDENTITY)));
+            t.translation.z=1.;
+            compare(&p,Some(Transform(t)));
+            t.rotation.w=1.;
+            t.translation.z=0.;
+            t.scale.x=2.;
+            compare(&p,Some(Transform(t)));
+            t.scale.x=1.;
+            t.rotation.x=1.;
+            compare(&p,Some(Transform(t)));
+            p.inputs.pose=None;
+            compare(&p,None::<Transform>);
+            compare(&p,Some(Transform(t)));
+            for value in [0.,-0.,0.75,f32::NAN]{
+                let mut v=Velocity3D::default();
+                v.angular[1]=value;
+                compare(&p,Some(v));
+                let mut f=Forces3D::default();
+                f.torque[2]=value;
+                compare(&p,Some(f));
+                compare(&p,Some(RigidBody3D{angular_damping:value,..Default::default()}));
+                compare(&p,Some(Material{friction:value,restitution:0.}));
+                compare(&p,Some(RollingResistance{arm:value}));
+            }
+            p.body.saved.quiet_ticks=13;
+            compare(&p,Some(p.body.saved));
+            compare(&p,None::<Velocity3D>);
+            compare(&p,None::<RigidBody3D>);
+            compare(&p,None::<Forces3D>);
+            compare(&p,None::<RollingResistance>);
+            compare(&p,None::<Material>);
+            let mut m=MassProps3D::default();
+            compare(&p,None::<MassProps3D>);
+            compare(&p,Some(m));
+            p.inputs.mass=Some(m);
+            compare(&p,Some(m));
+            compare(&p,None::<MassProps3D>);
+            m.inv_inertia[5]=0.25;
+            compare(&p,Some(m));
+            let mut shape=ShapeRef{table_kind:1,ordinal:u32::MAX};
+            compare(&p,None::<ShapeRef>);
+            compare(&p,Some(shape));
+            p.inputs.shape=Some(shape);
+            compare(&p,Some(shape));
+            compare(&p,None::<ShapeRef>);
+            shape.ordinal=0;
+            compare(&p,Some(shape));
+            compare(&p,None::<Collider>);
+            for shape in [Shape::Sphere{radius:1.},Shape::Capsule{radius:1.,half_height:0.},
+                Shape::Box{half:V::new(1.,0.,0.)}]{
+                let mut c=Collider::new(shape);
+                compare(&p,Some(c));
+                p.collider=Some(c);
+                compare(&p,Some(c));
+                compare(&p,None::<Collider>);
+                c.sensor=true;
+                compare(&p,Some(c));
+                c.sensor=false;
+                c.touches=0;
+                compare(&p,Some(c));
+                c.touches=u32::MAX;
+                c.on=0;
+                compare(&p,Some(c));
+                c.on=1;
+                c.offset.x=1.;
+                compare(&p,Some(c));
+                c.offset.x=0.;
+                c.offset.z=f32::NAN;
+                compare(&p,Some(c));
+            }
+            let marks=engine::marks(w,&key);
+            for i in 0..16u32{
+                let mut d=Derived::default();
+                d.rows_current=i&1!=0;
+                let mut item=p.clone();
+                if i&2!=0{item.id.generation^=1;}
+                let slot=if i&4==0{id.index}else{12};
+                let present=i&8==0;
+                let live=marks.entity(slot);
+                let prior=item.id;
+                d.slots.resize_with(13,Default::default);
+                if present{d.slots[slot as usize]=Some(item);}
+                let same=d.unchanged::<Material>(w,&marks,slot);
+                emit("unchanged",vec![28,d.rows_current as u32,present as u32,live.is_some() as u32,
+                    prior.index,prior.generation,live.map_or(0,|e|e.index),live.map_or(0,|e|e.generation),same as u32]);
+            }
         }
     });
 }

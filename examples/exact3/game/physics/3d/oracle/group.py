@@ -81,7 +81,38 @@ def sample(adapter=None,skip=False):
         let id=e.index;
         let root=p.body.id.to_entity();
 """+install.replace("c.slop","slop")+"    }\n"
-            raw=raw[:left]+body+raw[right:]
+            start=raw.index("        let shape_digest = engine::resource_digest::<Shapes3D>")
+            end=raw.index("        self.target_only.retain",start)
+            body+="""
+    pub(super) fn repair_set(&mut self,w:&World,key:&EngineKey,old:&mut Vec<u32>,repair:bool)->bool{
+        let c=*w.resource::<PhysicsConfig>();
+        let marks=engine::marks(w,key);
+        let rebuild=self.since.is_none();
+"""+raw[start:end]+"""
+        refresh_shapes
+    }
+    pub(super) fn sort_holds(&mut self){sort_unique(&mut self.holds);}
+"""
+            a=raw.index("        // Wake the whole support")
+            b=raw.index("        sort_unique(&mut self.holds);",a)
+            c=raw.index("        if !repair && !rebuild && !self.holds.is_empty()",b)
+            end=raw.index("        if self.slots.len() > l.max_entity_slots",c)
+            body+="""
+    pub(super) fn wake_support(&mut self){
+"""+raw[a:b]+"""
+    }
+    pub(super) fn retain_support(&self,old:&mut Vec<u32>,repair:bool,rebuild:bool){
+"""+raw[c:end]+"""
+    }
+"""
+            # Expose comparison on an already materialized loan for the observer.
+            body+="""
+    pub(super) fn input_value<T:BroadInput>(p:&Proxy,now:Option<T>)->bool{
+        T::same(p,now)
+    }
+"""
+            raw=raw[:left]+body+raw[right:]+"\n"+(harness/"adapter/indexed.rs").read_text()
+            raw=raw.replace("    fn unchanged<T:", "    pub(super) fn unchanged<T:")
             (src/"broadphase.rs").write_text(raw.replace("    fn unchanged_ancestor(", "    pub(super) fn unchanged_ancestor("))
     readers=harness/"inputs.tsv"
     if readers.exists():
@@ -156,7 +187,7 @@ def sample(adapter=None,skip=False):
         phase.write_text(phase.read_text().replace("    fn read(", "    pub(super) fn read(",1)
                          .replace("    fn owner(", "    pub(super) fn owner(",1))
         with phase.open("a") as f:
-            f.write("\nimpl Derived {pub(super) fn check_support(&self)->&[u32]{&self.walk}}\n")
+            f.write("\nimpl Derived {pub(super) fn check_support(&self)->&[u32]{&self.walk} pub(super) fn seed_walk(&mut self,ids:&[u32]){self.walk=ids.to_vec();}}\n")
         # Observe the test-only cold work counters and the original
         # rejected-candidate seed without enabling unrelated unit tests.
         text=phase.read_text()

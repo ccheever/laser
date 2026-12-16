@@ -1398,3 +1398,16 @@ twelve-word row. The new case rejects a source reference to row
 one in this loan and caught the mutation. Three direct tests passed
 on all arms and Wasm. Lean approved 35 sites with five residual
 on each target.
+
+The combined repair, support, work-list and input projection passed
+1,383 Rust vectors on all three arms, Wasm and native. Lean approved
+3,503 sites with 1,440 residual per target. All 405 targeted edits
+were refused. All 42 adapter bypasses changed results. Bypassing
+the column value comparison changed 41 answers and bypassing
+unchanged changed two. This build includes the 32-probe work-list
+search. All 46 shared discovery edits were refused with no timeout.
+
+The original suites passed 11 tree, 10 refresh and 10 topology
+tests. Hulls passed four tests with one ignored. Terrain, Search
+and Drift verified with the new source. Inventory counted 10,255
+tests with no rung changes.

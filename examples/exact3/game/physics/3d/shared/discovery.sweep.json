@@ -1,0 +1,20 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/discovery.lsrk",
+  "sha256": "a59ac6827d708e35f6ede3b37a1a5258ac776648ba6ffe798146104d650dbd63",
+  "command": [
+    "kmutate",
+    "shared/discovery.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit discovery",
+    "--max",
+    "150"
+  ],
+  "tried": 46,
+  "refused": 46,
+  "timed_out": 0,
+  "survivors": []
+}

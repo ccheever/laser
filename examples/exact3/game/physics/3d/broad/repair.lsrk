@@ -1,0 +1,80 @@
+// The table observed by the last refresh may differ from the table
+// of the accepted step. A failed refresh updates only the former.
+record P3Repair:
+	digest: u64
+	refresh: bool
+	changed: bool
+	shapes: bool
+	marked: bool
+	settings: u32
+
+record P3ShapeLoan:
+	index: u32
+	root: u32
+	present: u32
+
+@export_abi
+fn p3_repair_plan(previous, digest, accepted: u64, recorded, rebuild, repair, configured: bool, old_slop, slop, old_dt, dt: f32) -> P3Repair:
+	let refresh=previous!=digest
+	let changed=recorded and accepted!=digest
+	var settings: u32=0
+	if repair and configured:
+		if old_slop!=slop: settings=1
+		else if old_dt!=dt: settings=2
+	return P3Repair(digest:, refresh:, changed:, shapes: not rebuild and (refresh or changed), marked: repair and not rebuild, settings:)
+
+// Select complete settings loans. A slop change includes every
+// indexed proxy, even a stationary one. A dt change includes movers.
+@export_abi
+fn p3_repair_merge(plan: P3Repair, existing: Slice[u32], shapes: Slice[P3ShapeLoan], count: u32, marks, indexed, movers: Slice[u32], edit result: Slice[u32]) -> u32:
+	facets fuel
+	if count>shapes.len or plan.settings>2: return 0xffffffff
+	var need=as_u64(existing.len)
+	if plan.shapes:
+		for i in 0..<count:
+			let row=shapes[i]
+			if row.present>1: return 0xffffffff
+			need+=1+as_u64(row.present)
+	if plan.marked: need+=as_u64(marks.len)
+	if plan.settings==1: need+=as_u64(indexed.len)
+	if plan.settings==2: need+=as_u64(movers.len)
+	if need>as_u64(result.len): return 0xffffffff
+	for i in 0..<existing.len: result[i]=existing[i]
+	var n=existing.len
+	if plan.shapes:
+		for j in 0..<count:
+			let r=shapes[j]
+			result[n]=r.index
+			n+=1
+			if r.present!=0:
+				result[n]=r.root
+				n+=1
+	if plan.marked:
+		for k in 0..<marks.len:
+			result[n]=marks[k]
+			n+=1
+	if plan.settings==1:
+		for i in 0..<indexed.len:
+			result[n]=indexed[i]
+			n+=1
+	if plan.settings==2:
+		for j in 0..<movers.len:
+			result[n]=movers[j]
+			n+=1
+	return p3_tree_unique(edit s: result, n:)
+
+// Hold identity includes generation. Repeated installations of the
+// same root must not consume the same target twice.
+@export_abi
+fn p3_repair_holds(source: Slice[u64], edit result: Slice[u64]) -> u32:
+	facets fuel
+	var rows: Arena[P3WorkId]=arena_new(0)
+	for i in 0..<source.len:
+		let k=source[i]
+		let id=p3_work_id(index: as_u32(k>>32), generation: as_u32(k&0xffffffff))
+		if not p3_work_add(edit rows:, id:): return 0xffffffff
+	if rows.len>result.len: return 0xffffffff
+	for j in 0..<rows.len:
+		let item=rows.at(j)
+		result[j]=pc_entity_key(index: item.index, generation: item.generation)
+	return rows.len

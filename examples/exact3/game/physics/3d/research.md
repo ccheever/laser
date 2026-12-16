@@ -685,3 +685,22 @@ K compares both physical slot and generation, including replacements
 that reuse the same slot. The projected PagedMap still applies
 the resulting delete and insert. The population uses 64-bit counts
 so capacity checks can report a requirement of 4,294,967,296.
+
+## Replacing Indexed::same
+
+The current provider has the three concrete comparison procedures
+in tier_inputs.lsrk. Broad now calls those procedures directly and
+imports the row codes and scalar layouts from schema.lsrk. The
+adapter preserves the distinct storage order for quiet_ticks and
+flags, each reserved body byte and the six inverse inertia terms.
+A body column on a part always counts as changed. Comparing the
+transform requires the actual raw row, the placed pose and the new
+row. The raw row can hold the opposite quaternion sign. The mask
+and primitive shape fields use the provider's PcCollider projection.
+
+The 138 direct comparisons use the original nine implementations
+of Indexed::same. Another 32 marked World probes exercise the
+revision, entity and generation checks in Derived::unchanged. The
+adapter still retains inputs::Inputs and asks the World for the
+row. It no longer runs the equality check in Rust. Input acquisition
+and persistent storage remain a separate provider dependency.

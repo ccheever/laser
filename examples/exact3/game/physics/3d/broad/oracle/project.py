@@ -1,7 +1,7 @@
 from pathlib import Path
 from importlib.util import module_from_spec,spec_from_file_location
 projections=("bodies","geometry","mesh","convex")
-extra=("retire_proxy","install_proxy","collect_dirty","unchanged_ancestor","changed_joints","joint_owed","joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
+extra=("input_value","unchanged","wake_support","retain_support","repair_set","sort_holds","retire_proxy","install_proxy","collect_dirty","unchanged_ancestor","changed_joints","joint_owed","joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
 faults=("remove","update","query","overlapping","predict","resting_bound","endpoint_bound","allows")+extra
 def install(src,skip=False):
     spec=spec_from_file_location("bodies_project","bodies/oracle/project.py")
@@ -274,10 +274,62 @@ def install(src,skip=False):
                 e.is_some_and(|k|w.has::<RigidBody3D>(k)),e.is_some_and(|k|w.has::<Collider>(k))).unwrap()
         });
 """+s[b:]
-    s=s.replace("old.retain(|&id| self.get(id).is_some() || self.incident(id).next().is_some());",
-                "old.retain(|&id|kp::p3_proxy_retain(self.get(id).is_some(),self.incident(id).next().is_some()).unwrap());")
     s=s.replace("p.body.wake |= wake && p.body.saved.flags & FLAG_ASLEEP != 0;",
                 "p.body.wake=kp::p3_proxy_wake(p.body.wake,wake,p.body.saved.flags as u32).unwrap();")
+    repair=(adapter/"repair.rs").read_text()
+    if skip:
+        for name,reply in [("repair_set","false"),("sort_holds","")]:
+            at=repair.index("{",repair.index("fn "+name+"("))+1
+            repair=repair[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("'+name+'"){return '+reply+';}'+repair[at:]
+    s=s.replace("    pub fn accepted(",repair+"    pub fn accepted(")
+    a=s.index("        let shape_digest = engine::resource_digest::<Shapes3D>")
+    b=s.index("        Self::filter_ids(&mut self.target_only,old);",a)
+    s=s[:a]+"        let refresh_shapes=self.repair_set(w,key,old,repair);\n"+s[b:]
+    assert "sort_unique(&mut self.holds);" in s
+    s=s.replace("sort_unique(&mut self.holds);","self.sort_holds();")
+    support=(adapter/"support.rs").read_text()
+    if skip:
+        for name in ["wake_support","retain_support"]:
+            at=support.index("{",support.index("fn "+name+"("))+1
+            support=support[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("'+name+'"){return;}'+support[at:]
+    s=s.replace("    pub fn accepted(",support+"    pub fn accepted(")
+    a=s.index("        // Wake the whole support")
+    b=s.index("        if self.slots.len() > l.max_entity_slots",a)
+    s=s[:a]+"""
+        self.wake_support();
+        self.sort_holds();
+        self.retain_support(old,repair,rebuild);
+"""+s[b:]
+    s+="\n"+(adapter/"indexed.rs").read_text()
+    indexed="""
+    pub(super) fn input_value<T:BroadInput>(p:&Proxy,now:Option<T>)->bool{
+        let current=now.map(T::cells).unwrap_or_default();
+        let prior=T::stored(p).map(T::cells).unwrap_or_default();
+        kp::p3_input_same(joint_key(p.id),joint_key(p.body.id),T::KIND,&current,&prior,&body::kp(p.body.pose)).unwrap()
+    }
+    pub(super) fn unchanged<T:BroadInput>(&self,w:&World,marks:&engine::Marks<'_>,id:u32)->bool{
+        #[cfg(test)]
+        let seed=self.unchanged_seed.map_or(0,|b|if b{2}else{1});
+        #[cfg(not(test))]
+        let seed=0;
+        let p=self.get(id);
+        let live=marks.entity(id);
+        match kp::p3_input_match(self.rows_current,p.is_some(),live.is_some(),
+            p.map_or(0,|q|joint_key(q.id)),live.map_or(0,|e|joint_key(EntityKey::from_entity(e))),seed).unwrap(){
+            0=>false,
+            1=>true,
+            2=>Self::input_value(p.unwrap(),w.get::<T>(live.unwrap()).map(|r|*r)),
+            _=>unreachable!(),
+        }
+    }
+"""
+    if skip:
+        for name in ["input_value","unchanged"]:
+            at=indexed.index("{",indexed.index("fn "+name+"<"))+1
+            indexed=indexed[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("'+name+'"){return false;}'+indexed[at:]
+    a=s.index("    fn unchanged<T:")
+    b=s.index("    fn sort_indices(",a)
+    s=s[:a]+indexed+s[b:]
     phase.write_text(s)
 suites=[
     ("tree","3d",["--lib","--","--include-ignored","--test-threads=1","tree::overlap_tests"]),

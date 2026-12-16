@@ -337,3 +337,69 @@ population_flags@population	(flags&1)!=0	(flags&2)!=0
 population_requested@population	prior or (requested	prior and (requested
 population_reread@population	or incident or rigid or collider	or incident or rigid
 population_retain@population:1	return indexed or incident	return indexed
+repair_digest@repair	previous!=digest	previous==digest
+repair_recorded@repair	recorded and accepted	accepted
+repair_accepted@repair	accepted!=digest	accepted==digest
+repair_guard@repair	repair and configured	configured
+repair_configuration@repair	repair and configured	repair
+repair_slop@repair	old_slop!=slop	old_slop==slop
+repair_dt@repair	old_dt!=dt	old_dt==dt
+repair_priority@repair	else if old_dt	if old_dt
+repair_table@repair	not rebuild and (refresh or changed)	refresh or changed
+repair_previous@repair	(refresh or changed)	changed
+repair_changed@repair	(refresh or changed)	refresh
+repair_marks@repair	marked: repair and not rebuild	marked: repair
+repair_count@repair	count>shapes.len	count>=shapes.len
+repair_mode@repair	plan.settings>2	plan.settings>1
+repair_present@repair	row.present>1	row.present>0
+repair_capacity@repair	if need>as_u64(result.len)	if need<as_u64(result.len)
+repair_existing@repair	result[i]=existing[i]	result[i]=77
+repair_shape@repair	result[n]=r.index	result[n]=r.root
+repair_owner@repair	if r.present!=0:	if r.present==0:
+repair_mark_id@repair	result[n]=marks[k]	result[n]=77
+repair_index@repair	result[n]=indexed[i]	result[n]=77
+repair_mover@repair	result[n]=movers[j]	result[n]=77
+repair_unique@repair	return p3_tree_unique(edit s: result, n:)	return n
+repair_hold_id@repair	index: as_u32(k>>32)	index: 0
+repair_generation@repair	generation: as_u32(k&0xffffffff)	generation: 0
+repair_hold_capacity@repair	if rows.len>result.len:	if rows.len>=result.len:
+support_missing@support	not p3_proxy_retain(indexed: row.indexed!=0, incident: row.incident!=0)	row.indexed==0
+support_orphan@support	not p3_proxy_retain(indexed: row.indexed!=0, incident: row.incident!=0)	row.incident==0
+support_held@support	or row.held==0	or row.held!=0
+support_index@support	index: as_u32(row.root>>32)	index: row.id
+support_generation@support	generation: as_u32(row.root&0xffffffff)	generation: 1
+support_found@support	id:)==commands.len	id:)!=commands.len
+support_count@support	count>rows.len	count>=rows.len
+support_repair@support	not repair and not rebuild	not rebuild
+support_rebuild@support	not repair and not rebuild	not repair
+support_root@support	index: as_u32(k>>32)	index: 1
+support_key@support	generation: as_u32(k&0xffffffff)	generation: 0
+support_second@support	0..<holds.len	1..<holds.len
+support_emit@support	retained.push(row.id)	retained.push(0)
+support_room@support	retained.len>dst.len	retained.len>=dst.len
+support_copy@support	dst[j]=retained.at(j)	dst[j]=retained.at(0)
+input_current@indexed	not current or not found	not found
+input_found@indexed	not found or not live	not live
+input_live@indexed	not live or prior!=entity	prior!=entity
+input_generation@indexed	prior!=entity	(prior>>32)!=(entity>>32)
+input_false@indexed	seed==1	seed==0
+input_true@indexed	seed==2	seed==0
+input_body@indexed:0	pc_input_root(entity:, body:)	true
+input_root@indexed:1	pc_input_root(entity:, body:)	false
+input_row@indexed	column!=PC_ROW_VELOCITY3D and	column!=PC_ROW_VELOCITY3D or
+input_read@indexed	read: prior.len!=0	read: prior.len==0
+input_pose@indexed	raw: p3_input_transform(cells: prior)	raw: placed
+input_canonical@indexed	w: f32_from_bits(cells[6])	w: 0.0
+input_axis@indexed	x: f32_from_bits(cells[3])	x: 0.0
+input_scale@indexed	s: p3_input_v(cells:, i: 7)	s: gm_v3_one()
+input_width@indexed	now.len>10	now.len>=10
+input_prior@indexed	prior.len>10	prior.len>=10
+input_bound@indexed	column==33 or column==34	column==33
+input_collider@indexed	stored: prior.len!=0	stored: prior.len==0
+input_kind@indexed	c.kind=cells[0]	c.kind=0
+input_offset@indexed	c.offset=p3_input_v(cells:, i: 4)	c.offset=gm_v3_zero()
+input_layers@indexed	c.layers=cells[7]	c.layers=0
+input_touches@indexed	c.touches=cells[8]	c.touches=0
+input_sensor@indexed	c.sensor=cells[9]!=0	c.sensor=false
+input_old@indexed	y[i]=as_u64(prior[i])	y[i]=0
+input_now@indexed	x[i]=as_u64(now[i])	x[i]=0

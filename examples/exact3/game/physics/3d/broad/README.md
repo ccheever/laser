@@ -227,3 +227,41 @@ activation, stationary holds and support wake list. The projection
 still owns the persistent vectors and PagedMap. A separate observer
 exercises the original retirement and installation blocks with
 varying target, repair and rebuild state.
+
+## Shape table repairs
+
+The comparison with the last refresh and the comparison with the
+accepted step are independent. K requests previous rigid roots for
+shape references when either table has changed outside a rebuild.
+A repair adds all marked indices since the last acceptance. A slop
+change adds every indexed proxy and takes precedence over a time
+step change, which adds only movers. The K merge checks the full
+expanded length before writing. The shared work list sorts and
+deduplicates holds by index and generation. The World still provides
+the table digest, live rows and revision iterator.
+
+## Support during refresh
+
+K sorts the root list and uses the family operation to deliver a
+root and all its retained children for waking. The projection
+writes the resulting flags to the lent slot directory. K filters
+the refresh set in input order. An incident row can remain after
+its proxy has gone. Only an incremental refresh may drop held
+proxies, and only for a command matching both index and generation
+of the rigid root. A refused destination leaves the output intact.
+
+## Comparing a marked column
+
+The World provides the retained proxy and the current component
+of the same generation. K checks the accepted revision flag,
+presence and identity before asking for a column. A resident
+child is compared with its own entity key. Its body columns always
+count as changed. Missing mass, shape and pose values are distinct
+from present default values. For a root a raw stored transform
+must still place the body at its committed pose to match.
+
+The adapter lends fields in provider schema order. A missing row
+has no cells. The projection uses pc_same_input, pc_same_pose and
+pc_same_collider from the vendored tier_inputs module. Tests cover
+root and child columns, stale and missing keys, quaternion sign,
+signed zero, NaN, primitive shape changes and reserved defaults.
