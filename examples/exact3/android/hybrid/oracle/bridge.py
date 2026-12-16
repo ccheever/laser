@@ -21,6 +21,9 @@ def install(root, pkg, groups, work, faults=False):
                 config["extra"](pkg,oracle)
             if faults:
                 selected.update(config.get("OP_BYPASSES",{}))
+    if {"effects", "flight", "window"}.intersection(groups):
+        diagnostic = runpy.run_path(str(root / "shared/oracle/diagnostic.py"))
+        selected.update(diagnostic["install"](pkg, groups))
     if not selected:
         return selected
     abi = work/"abi"

@@ -51,3 +51,11 @@ previous!=0 and matched	matched
 if rows[pos]>26 or rows[pos+1]>99	if rows[pos]>27 or rows[pos+1]>99
 if item>=rows[0]: return SE_NONE	if item>rows[0]: return SE_NONE
 if not host_revision(design: b"", source:, edit dst: held): return false	if not host_revision(design: b"", source:, edit dst: held): return true
+if tag==13 or (tag==7 and b.len==0):	if tag==13 or tag==7:
+if tag==5 and failed	if tag==6 and failed
+(tag>=3 and tag<=8)	(tag>=3 and tag<8)
+state[2]=revision	state[3]=revision
+if tag==21: return 0	if tag==20: return 0
+state[2]=0	state[2]=1
+state[1]=SE_NONE	state[1]=0
+session==other_session	session==other_owner

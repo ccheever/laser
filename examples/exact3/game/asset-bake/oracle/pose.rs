@@ -20,6 +20,9 @@ pub fn harvest(){
             Err("node matrix has shear; export a TRS hierarchy")=>(2,vec![]),
             Err(e)=>panic!("{e}"),
         };
+        let node=if item=="{}"{r#"{"name":"hip"}"#.into()}else{item.replacen('{',r#"{"name":"hip","#,1)};
+        let src=format!(r#"{{"nodes":[{node}]}}"#);
+        println!("rig {code} {} {}",hex(src.as_bytes()),hex(&output));
         println!("pose {code} {} {}",hex(item.as_bytes()),hex(&output));
     }
 }

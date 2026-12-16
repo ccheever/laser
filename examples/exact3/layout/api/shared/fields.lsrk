@@ -1,0 +1,133 @@
+from "tree.lsrk" import LaTreeSlot, la_slot_key, la_slot_writable
+from "styles.lsrk" import LaStyleHold, la_style_empty, la_style_capture, la_style_exchange
+
+// The snapshot owns one immutable field set. The leaf source hold
+// itself belongs to the measured leaf undo entry in leaves.lsrk.
+pub record LaFieldSave:
+	styles: LaStyleHold
+	epoch: u64
+	style_epoch: u64
+	limit: u32
+	reason: u32
+	member: u32
+	source: u32
+	final_height: u32
+	live: u32
+
+pub fn la_fields_blank() -> LaFieldSave:
+	return LaFieldSave(styles: la_style_empty(), epoch: 0, style_epoch: 0, limit: 0, reason: 0, member: 0, source: 0, final_height: 0, live: 0)
+
+pub fn la_fields_capture(m: Slice[u64], edit h: Slice[u64], key: LaTreeSlot, edit saved: LaFieldSave) -> bool:
+	requires m.len>=24
+	if saved.live!=0 or saved.styles.box_id!=0 or not la_slot_writable(m:, key:): return false
+	let r=24+key.index*56
+	if m[r+11]>0xffffffff or m[r+12]>2 or m[r+13]>0xffffffff or m[r+14]>1 or m[r+15]>0xffffffff: return false
+	var styles=la_style_empty()
+	if not la_style_capture(m:, edit h:, key:, edit held: styles): return false
+	saved=LaFieldSave(styles:, epoch: m[r+3], style_epoch: m[r+4], limit: as_u32(m[r+11]), reason: as_u32(m[r+15]), member: as_u32(m[r+12]), source: as_u32(m[r+13]), final_height: as_u32(m[r+14]), live: 1)
+	return true
+
+// The caller captures the old dependency summary before this exchange
+// and runs tree_refresh afterwards. Retire the displaced style holds.
+pub fn la_fields_restore(edit m: Slice[u64], h: Slice[u64], edit saved: LaFieldSave) -> bool:
+	requires m.len>=24
+	let key=saved.styles.key
+	if saved.live!=1 or not la_slot_writable(m:, key:): return false
+	let r=24+key.index*56
+	var unsupported=m[r+16]
+	if m[r+15]!=0:
+		if unsupported==0: return false
+		unsupported=unsupported-1
+	if saved.reason!=0:
+		if unsupported>=0xffffffff: return false
+		unsupported=unsupported+1
+	var styles=saved.styles
+	if not la_style_exchange(edit m:, h:, edit saved: styles): return false
+	m[r+3]=saved.epoch
+	m[r+4]=saved.style_epoch
+	m[r+11]=as_u64(saved.limit)
+	m[r+12]=as_u64(saved.member)
+	m[r+13]=as_u64(saved.source)
+	m[r+14]=as_u64(saved.final_height)
+	m[r+15]=as_u64(saved.reason)
+	m[r+16]=unsupported
+	saved.styles=styles
+	saved.live=0
+	return true
+
+// The tree group allocates 56 words plus four per child. Keep that
+// exact row alive, preserving the original index and parent's epoch.
+pub record LaRemovedSave:
+	key: LaTreeSlot
+	row: u32
+	ordinal: u32
+	parent_epoch: u64
+	count: u32
+	progress: u32
+
+pub fn la_removed_blank() -> LaRemovedSave:
+	return LaRemovedSave(key: la_slot_key(identity: 0, turn: 0, index: 0, generation: 0), row: 0, ordinal: 0, parent_epoch: 0, count: 0, progress: 0)
+
+fn la_removed_valid(h: Slice[u64], key: LaTreeSlot, row: u32) -> bool:
+	if row<4 or row>h.len or h.len-row<56: return false
+	if h[row]!=as_u64(key.generation) or h[row+1]!=1 or h[row-1]!=1: return false
+	let n=h[row+18]
+	let capacity=h[row-2]
+	if capacity>as_u64(h.len-row) or capacity<56 or n>(capacity-56)/4: return false
+	if n==0: return true
+	let base=h[row+17]
+	if base<4 or base>as_u64(h.len)-n: return false
+	if base+n+2>as_u64(row) and as_u64(row)+capacity+2>base: return false
+	return h[as_u32(base)-2]>=n and h[as_u32(base)-1]!=0
+
+pub fn la_removed_bind(h: Slice[u64], key: LaTreeSlot, row,ordinal: u32, parent_epoch: u64, edit saved: LaRemovedSave) -> bool:
+	if saved.row!=0 or not la_removed_valid(h:, key:, row:): return false
+	let n=h[row+18]
+	saved=LaRemovedSave(key:, row:, ordinal:, parent_epoch:, count: as_u32(n), progress: 0)
+	return true
+
+// Move one child's parent link, epoch and ordinal in the requested
+// direction. The caller budgets at most 64 moves before yielding.
+pub fn la_removed_child(edit m: Slice[u64], edit h: Slice[u64], edit saved: LaRemovedSave, restore: bool) -> bool:
+	requires m.len>=24
+	let row=saved.row
+	if not la_removed_valid(h:, key: saved.key, row:) or h[row+18]!=as_u64(saved.count): return false
+	var i=saved.progress
+	if restore:
+		if i==0: return false
+		i=i-1
+	if i>=saved.count: return false
+	let child=h[as_u32(h[row+17])+i]
+	let node=la_slot_key(identity: saved.key.identity, turn: saved.key.turn, index: as_u32(child), generation: as_u32(child>>32))
+	if not la_slot_writable(m:, key: node): return false
+	let r=24+node.index*56
+	let at=row+56+i*4
+	let parent=as_u64(saved.key.index)+1
+	if restore:
+		if m[r+2]!=0: return false
+		m[r+2]=parent
+		m[r+3]=h[at]
+		for j in 0..<3:
+			m[r+22+j]=h[at+1+j]
+		saved.progress=i
+	else:
+		if m[r+2]!=parent: return false
+		h[at]=m[r+3]
+		for j in 0..<3:
+			h[at+1+j]=m[r+22+j]
+		m[r+2]=0
+		m[r+3]=m[0]
+		saved.progress=i+1
+	return true
+
+// Move the complete row back to tree after the final child step.
+// A cancelled removal rewinds only the prefix already orphaned.
+pub fn la_removed_take(edit saved: LaRemovedSave, identity: u64, restore: bool) -> u32:
+	if saved.key.identity!=identity: return 0
+	if restore:
+		if saved.progress!=0: return 0
+	else:
+		if saved.progress!=saved.count: return 0
+	let row=saved.row
+	saved=la_removed_blank()
+	return row

@@ -2,63 +2,63 @@
   "workload": "100000 mixed asset admissions with error formatting",
   "samples": [
     {
-      "rust_ns": 4777083,
-      "k_ns": 787041,
+      "rust_ns": 5309125,
+      "k_ns": 910666,
       "rust_first": true,
       "error_bytes": 3850000
     },
     {
-      "rust_ns": 3811417,
-      "k_ns": 784458,
+      "rust_ns": 4769625,
+      "k_ns": 1393958,
       "rust_first": false,
       "error_bytes": 3850000
     },
     {
-      "rust_ns": 4326625,
-      "k_ns": 783042,
+      "rust_ns": 3855459,
+      "k_ns": 856167,
       "rust_first": true,
       "error_bytes": 3850000
     },
     {
-      "rust_ns": 3663250,
-      "k_ns": 838125,
+      "rust_ns": 5978500,
+      "k_ns": 849209,
       "rust_first": false,
       "error_bytes": 3850000
     },
     {
-      "rust_ns": 4306500,
-      "k_ns": 821791,
+      "rust_ns": 8140083,
+      "k_ns": 1210250,
       "rust_first": true,
       "error_bytes": 3850000
     },
     {
-      "rust_ns": 3656209,
-      "k_ns": 795291,
+      "rust_ns": 5451250,
+      "k_ns": 1268625,
       "rust_first": false,
       "error_bytes": 3850000
     },
     {
-      "rust_ns": 4258542,
-      "k_ns": 797250,
+      "rust_ns": 5644292,
+      "k_ns": 856542,
       "rust_first": true,
       "error_bytes": 3850000
     },
     {
-      "rust_ns": 3649458,
-      "k_ns": 813625,
+      "rust_ns": 5642625,
+      "k_ns": 1078584,
       "rust_first": false,
       "error_bytes": 3850000
     },
     {
-      "rust_ns": 3607500,
-      "k_ns": 786333,
+      "rust_ns": 12381625,
+      "k_ns": 935791,
       "rust_first": true,
       "error_bytes": 3850000
     }
   ],
   "peak_rss_bytes": {
     "rust": 2998272,
-    "k": 2834432
+    "k": 2867200
   },
   "memory_scope": "process maximum RSS for each arm alone including the Rust test harness",
   "k_output_bytes": 128

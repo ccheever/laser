@@ -1,0 +1,109 @@
+from "pages.lsrk" import LaPageSlot, la_value_exchange
+from "bookmarks.lsrk" import LaSavedBookmark, la_saved_reserve, la_saved_exchange
+from "patches.lsrk" import LaPatchRow, LaPatchLink, LaPatchPool, la_patch_reserve, la_patch_publish, la_patch_append, la_patch_restore, la_patch_pop
+from "tree.lsrk" import LaTreeSlot, la_slot_take, la_slot_restore
+from "styles.lsrk" import LaStyleHold, la_style_exchange
+from "leaves.lsrk" import LaLeafSave, LaLeafValue, la_source_action, la_source_finish
+from "cache.lsrk" import LaCacheClock, LaCacheLease, la_cache_find, la_cache_exchange
+from "memos.lsrk" import LaMemoCell, LaMemoHeight
+
+// Reply 3 counts transferred parents. Growth resumes at that prefix.
+// A debit consumes the tail, a credit consumes the saved head. No
+// checkpoint occurs between changing a counter and moving its link.
+@export_abi
+pub fn la_txn_move_links(node: u64, fragment: u32, restore: bool, parents: Slice[u64], edit meta: Slice[u64], edit storage: Slice[u64], edit reply: Slice[u64]) -> u32:
+	facets fuel
+	if reply.len<5 or parents.len>64: return 4
+	reply[3]=0
+	var rows: Arena[LaPatchRow]=arena_new(0)
+	var links: Arena[LaPatchLink]=arena_new(0)
+	var pool=LaPatchPool(free: 0)
+	var old: FixedArray[u32, 1]=fixed_new()
+	for i in 0..<2:
+		if not la_patch_reserve(edit rows:): return 4
+		if la_patch_publish(edit rows:, slot: i, node:, fragment:, edit reply: old.as_mut_slice())!=1: return 4
+	let src=as_u32(restore)
+	for i in 0..<parents.len:
+		if not la_patch_append(edit links:, edit pool:, edit rows:, slot: src, node:, parent: parents[i]): return 4
+	for i in 0..<parents.len:
+		let row=rows.at(src)
+		var id=row.tail
+		var op: u32=23
+		if restore:
+			id=row.head
+			op=20
+		let parent=links.at(id-1).node
+		let code=la_counter_change(edit meta:, edit pool: storage, op:, node: parent, edit reply:)
+		if code!=0: return code
+		if restore:
+			if not la_patch_restore(edit links:, edit rows:, saved: 1, slot: 0, node:, parent:): return 4
+		else:
+			if not la_patch_pop(edit links:, edit pool:, edit rows:, slot: 0, node:, parent:): return 4
+		reply[3]=as_u64(i)+1
+		reply[4]=parent
+	return 0
+
+// Move the token to the retirement cursor. An empty overlay is still
+// a live mark and must be removed. Code 2 also schedules the index.
+@export_abi
+pub fn la_txn_unmark(node: u64, fragment: u32, serial,first,end: u64, overlay: bool) -> u32:
+	facets fuel
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var mark=LaSavedBookmark(fragment:, serial:, first:, end:, overlay: as_u32(overlay))
+	if not la_saved_reserve(edit slots:, edit words:): return 0
+	if la_saved_exchange(edit slots:, edit words:, slot: 0, node:, take: false, edit mark:)!=1: return 0
+	if la_saved_exchange(edit slots:, edit words:, slot: 0, node:, take: true, edit mark:)!=2: return 0
+	return 1+mark.overlay
+
+// Resolve the journal's version before swapping in a saved observation.
+// Keep the current graph plane. The caller retires the displaced holds.
+fn la_txn_undo_cache(edit slots: Arena[LaPageSlot], edit words: Arena[u64], edit clock: LaCacheClock, edit loan: LaCacheLease, inserted,observed: bool, edit data: Slice[u64], edit obs: Slice[u64]) -> u32:
+	facets fuel
+	if data.len!=132 or obs.len!=74: return 0
+	var current: FixedArray[u64, 74]=fixed_new()
+	if not la_cache_find(slots:, words:, edit loan:, edit data:, edit obs: current.as_mut_slice()): return 0
+	return la_cache_exchange(edit slots:, edit words:, edit clock:, edit loan:, take: inserted, observed:, edit data:, edit obs:)
+
+fn la_txn_undo_root(edit slots: Arena[LaPageSlot], edit words: Arena[u64], slot: u32, node: u64, saved: bool, edit triple: Slice[u64]) -> u32:
+	facets fuel
+	if triple.len!=3: return 0
+	return la_value_exchange(edit slots:, edit words:, slot:, lo: node, hi: 0, take: not saved, edit value: triple)
+
+// Resume only the original tree and the topmost removal. A recycled
+// insertion has grew=0 and returns to the head of the old free list.
+fn la_txn_undo_slot(a: LaSessionTreeToken, job: LaLayoutJob, slot: u32, edit m: Slice[u64], h: Slice[u64], key: LaTreeSlot, inserted: bool, edit row: Slice[u64], edit memos: Arena[LaMemoCell], memo: u32) -> bool:
+	if row.len!=56 or not la_session_tree_owner(a:, job:, slot:, m:, h:): return false
+	if a.node.index!=key.index or a.node.generation!=key.generation: return false
+	if not inserted: return la_slot_restore(edit m:, key:, edit saved: row)
+	if not la_slot_take(edit m:, key:, undo_insert: true, edit saved: row): return false
+	let _=la_txn_invalidate_memo(edit rows: memos, slot: memo, node: la_tree_pack(a.node))
+	return true
+
+fn la_txn_finish_style(edit m: Slice[u64], edit h: Slice[u64], edit style: LaStyleHold, commit: bool) -> bool:
+	facets fuel
+	if m.len<24 or style.key.identity!=m[4]: return false
+	if not commit and not la_style_exchange(edit m:, h:, edit saved: style): return false
+	return la_txn_drop_styles(edit saved: style, identity: m[4], edit h:)
+
+// Validate the source transition before changing membership. The
+// provider's retry leaves the ticket and its original depth intact.
+fn la_txn_finish_leaf(edit ticket: LaLeafSave, tree,node: u64, commit: bool, edit current: LaLeafValue, edit refs: Slice[u32], edit meta: Slice[u64], edit pool: Slice[u64], edit links: Slice[u64], edit undo: Slice[u64], edit result: Slice[u64]) -> u64:
+	facets fuel
+	if links.len<3 or links[2]>0xffffffff: return LA_PAGE_LIMIT
+	let depth=as_u32(links[2])
+	let action=la_source_action(saved: ticket, tree:, node:, depth:, retire: commit)
+	if action==0: return LA_PAGE_LIMIT
+	var released=current
+	if commit: released=ticket.value
+	if released.state>3: return LA_PAGE_LIMIT
+	if released.state>=2 and (released.source>=refs.len or refs[released.source]==0): return LA_PAGE_LIMIT
+	if not commit and ticket.value.state>=2:
+		let id=ticket.value.source
+		if id>=refs.len or refs[id]==0: return LA_PAGE_LIMIT
+		if current.state>=2 and current.source==id and refs[id]<2: return LA_PAGE_LIMIT
+	if action!=6:
+		let code=la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit undo:, edit result:, op: action, index: as_u32(node), generation: as_u32(node>>32), keep: 0)
+		if code!=0: return code
+	if not la_source_finish(edit saved: ticket, tree:, node:, depth:, retire: commit, edit current:, edit refs:): return LA_PAGE_LIMIT
+	return 0

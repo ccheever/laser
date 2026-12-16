@@ -103,3 +103,91 @@ pub fn test_la_tree_free_ranges() -> u32:
 	if d!=4 or h[1]!=20 or h[18]!=1: return 6
 	if la_tree_alloc(edit h: h.as_mut_slice(), words: 1)!=20: return 7
 	return 0
+
+pub fn test_la_tree_audit_turn() -> u32:
+	var m: FixedArray[u64, 1]=fixed_new()
+	m[0]=0xfffffffffffffffe
+	if not la_tree_mutations_begin_turn(edit m: m.as_mut_slice()): return 1
+	if m[0]!=0xffffffffffffffff: return 2
+	if la_tree_mutations_begin_turn(edit m: m.as_mut_slice()): return 3
+	if m[0]!=0xffffffffffffffff: return 4
+	return 0
+
+pub fn test_la_tree_audit_contents() -> u32:
+	var walk: FixedArray[u32, 8]=fixed_new()
+	var item: FixedArray[u32, 2]=fixed_new()
+	if not la_box_children_new(edit walk: walk.as_mut_slice(), index: 0, generation: 0): return 1
+	if la_box_children_step(edit walk: walk.as_mut_slice(), scan: 0, present: false, index: 0, generation: 0, display: 0, edit item: item.as_mut_slice())!=1: return 2
+	if la_box_children_step(edit walk: walk.as_mut_slice(), scan: 0, present: true, index: 1, generation: 0, display: LA_DISPLAY_CONTENTS, edit item: item.as_mut_slice())!=1: return 3
+	if walk[7]!=LA_TREE_BEFORE: return 4
+	if la_box_children_step(edit walk: walk.as_mut_slice(), scan: 1, present: false, index: 0, generation: 0, display: 0, edit item: item.as_mut_slice())!=3: return 5
+	if item[0]!=1 or item[1]!=0x80000000: return 6
+	if not la_box_children_measured(edit walk: walk.as_mut_slice(), index: 0, generation: 0): return 7
+	if la_box_children_step(edit walk: walk.as_mut_slice(), scan: 0, present: true, index: 1, generation: 0, display: LA_DISPLAY_CONTENTS, edit item: item.as_mut_slice())!=1: return 8
+	if walk[7]!=0: return 9
+	return 0
+
+pub fn test_la_tree_audit_wide() -> u32:
+	var walk: FixedArray[u32, 5]=fixed_new()
+	var data: FixedArray[u64, 80]=fixed_new()
+	var dst: FixedArray[u64, 14]=fixed_new()
+	data[32]=0x100000000
+	let _=la_tree_project_node(generation: 0, data: data.as_slice(), edit dst: dst.as_mut_slice())
+	if dst[10]!=data[32] or dst[4]!=1: return 1
+	if la_box_children_has_raw_text(walk: walk.as_slice(), length: dst[10]): return 2
+	walk[0]=1
+	if not la_box_children_has_raw_text(walk: walk.as_slice(), length: dst[10]): return 3
+	if la_box_children_has_raw_text(walk: walk.as_slice(), length: 0): return 4
+	return 0
+
+pub fn test_la_tree_audit_pages() -> u32:
+	facets fuel
+	var q: FixedArray[u64, 9]=fixed_new()
+	var bytes: FixedArray[u8, 16384]=fixed_new()
+	for i in 0..<16384:
+		bytes[i]=32
+	q[0]=0xffffc000
+	q[5]=0x100000001
+	if la_tree_scan_open(edit checkpoint: q.as_mut_slice(), length: 0x100000001, identity: 0, index: 0, generation: 0, address: 0, version: 0, rule: 0, versioned: false)!=16385: return 1
+	if la_tree_scan_apply(edit checkpoint: q.as_mut_slice(), bytes: b"x")!=3: return 2
+	if la_tree_scan_apply(edit checkpoint: q.as_mut_slice(), bytes: bytes.as_slice())!=2 or q[0]!=0x100000000: return 3
+	if la_tree_scan_open(edit checkpoint: q.as_mut_slice(), length: 0x100000001, identity: 0, index: 0, generation: 0, address: 0, version: 0, rule: 0, versioned: false)!=2: return 4
+	if la_tree_scan_apply(edit checkpoint: q.as_mut_slice(), bytes: b"x")!=1 or q[0]!=0: return 5
+	if la_tree_class_page(edit state: q.as_mut_slice(), bytes: b"\n")!=1 or q[0]!=2: return 6
+	if la_tree_class_page(edit state: q.as_mut_slice(), bytes: bytes.as_slice())!=1 or q[0]!=2: return 7
+	if la_tree_class_page(edit state: q.as_mut_slice(), bytes: b"x")!=2 or q[0]!=3 or q[1]!=3: return 8
+	return 0
+
+pub fn test_la_tree_audit_flex_float() -> u32:
+	facets fuel
+	var h: FixedArray[u64, 410]=fixed_new()
+	for i in 115..<117:
+		h[i]=0x80000000
+		if not la_tree_equal_box(h: h.as_slice(), a: 0, b: 205, placement: true): return 1
+		h[i]=0x3f800000
+		if la_tree_equal_box(h: h.as_slice(), a: 0, b: 205, placement: true): return 2
+		h[i]=0x7fc00000
+		h[i+205]=0x7fc00000
+		if la_tree_equal_box(h: h.as_slice(), a: 0, b: 205, placement: true): return 3
+		h[i]=0
+		h[i+205]=0
+	return 0
+
+pub fn test_la_tree_audit_debug() -> u32:
+	facets fuel
+	var dst: FixedArray[u8, 320]=fixed_new()
+	var v: FixedArray[u64, 8]=fixed_new()
+	if la_tree_state_nested(edit dst: dst.as_mut_slice().take_mut(319), tag: 7, values: v.as_slice(), name: b"")!=0: return 1
+	let n=la_tree_state_nested(edit dst: dst.as_mut_slice(), tag: 7, values: v.as_slice(), name: b"")
+	if base_compare(a: dst.as_slice().take(n), b: b"SubtreeDeps { percentage: [0, 0], calc: [0, 0], available_block: 0, viewport: 0, clearance: 0, nan_lengths: 0 }")!=0: return 2
+	v[0]=2
+	let k=la_tree_state_nested(edit dst: dst.as_mut_slice(), tag: 8, values: v.as_slice().take(2), name: b"")
+	if base_compare(a: dst.as_slice().take(k), b: b"KeywordUses { items: 2, unread: 0 }")!=0: return 3
+	let u=la_tree_state_nested(edit dst: dst.as_mut_slice(), tag: 9, values: v.as_slice().take(1), name: b"fit-content")
+	if base_compare(a: dst.as_slice().take(u), b: b"Some(UnlinkedSolver(\x22fit-content\x22))")!=0: return 4
+	let t=la_tree_state_string(edit dst: dst.as_mut_slice(), text: b"\x7f\x09\x0a\x00\x22\x5c\xc2\xa0\xc3\xa9", first: true, last: true)
+	if base_compare(a: dst.as_slice().take(t), b: b"\x22\x5cu{7f}\x5ct\x5cn\x5c0\x5c\x22\x5c\x5c\x5cu{a0}\xc3\xa9\x22")!=0: return 5
+	if la_tree_state_string(edit dst: dst.as_mut_slice(), text: b"\xff", first: false, last: true)!=0: return 6
+	if la_tree_state_string(edit dst: dst.as_mut_slice().take_mut(7), text: b"\x7f", first: true, last: true)!=0: return 7
+	if la_tree_state_string(edit dst: dst.as_mut_slice().take_mut(8), text: b"\x7f", first: true, last: true)!=8: return 8
+	return 0

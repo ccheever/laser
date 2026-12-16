@@ -2,7 +2,7 @@
 set -eo pipefail
 set -u
 cd "$(dirname "$0")/.."
-if [[ $# == 0 ]]; then set -- $(cat SOURCES); fi
+if [[ $# == 0 ]]; then set -- $(cat SOURCES CONSUMERS); fi
 export LA_API=$(cd .. && pwd)
 export TMPDIR="$CARGO_TARGET_DIR/layout-jobs"
 mkdir -p "$TMPDIR"

@@ -123,7 +123,8 @@ impl Forest {
             captured.clone(),
         );
         if let Some(props) = captured {
-            let bodies = &self.initializers[def.arm.0 as usize];
+            let programs = &self.initializers;
+            let bodies = programs.arm(def.arm.0 as usize);
             let result = live.enter_component(
                 previous,
                 writes,
@@ -145,7 +146,7 @@ impl Forest {
                             4 => return Ok(core::mem::take(&mut frame.initializing)),
                             _ => {}
                         }
-                        let (slot, body) = &bodies[state[0] as usize];
+                        let (slot, body) = &programs.bodies[bodies[state[0] as usize] as usize];
                         match action {
                             1 => match run(body, p, &mut frame) {
                                 Ok(v) => value = Some(v),

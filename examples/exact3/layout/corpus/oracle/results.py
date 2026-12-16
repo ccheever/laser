@@ -30,7 +30,10 @@ def report():
 
 
 def audit_pins(joined):
+    # Recorded sweeps stay on their publication compiler. Accept one
+    # only while the implementation and its sibling tests still match.
     pins = table('mutation-pins.tsv')
+    releases = {row['module']: row for row in table('shared/gates.tsv')}
     seen = {}
     for file in [Path('oracle/mutation-sample.tsv'), *Path('.').glob('*/oracle/mutation-sample.tsv'),
                  *Path('shared/audit').glob('*.tsv')]:
@@ -47,7 +50,13 @@ def audit_pins(joined):
         assert len(bytes.fromhex(pin['compiler'])) == 20, path
         assert seen.pop(str(path)) == [int(pin['refused']), int(pin['tried'])], path
         if path.parent == Path('shared'):
-            assert pin['compiler'] == joined['compiler_pin']
+            release = releases.pop(path.stem)
+            assert pin['compiler'] == release['compiler']
+            assert len(bytes.fromhex(release['publication commit'])) == 20
+            test = path.parent / 'tests' / path.name
+            assert hashlib.sha256(test.read_bytes()).hexdigest() == release['test sha256'], test
+            assert joined['seams']['sources'][str(path)] == pin['source sha256'], path
+    assert not releases, releases
     assert not seen, seen
 
 
@@ -74,7 +83,11 @@ def audit_shared(joined, survivors):
     proof = joined['seams']
     last = json.loads(Path('shared/joined.json').read_text())
     assert joined['sha256'] == last['sha256'] and not last['failures']
-    assert last['seams']['sources'] == proof['sources']
+    for key in ('compiler_pin', 'exact3_pin'):
+        assert last[key] == last['seams'][key] == joined[key] == proof[key]
+    for key in ('native', 'wasm32', 'coverage'):
+        assert last[key] == joined[key]
+    assert last['seams'] == proof
     for path, digest in proof['sources'].items():
         assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == digest, path
     test = proof['replay']
@@ -84,7 +97,7 @@ def audit_shared(joined, survivors):
     samples = refused = 0
     for gate in gates:
         module = gate['module']
-        assert gate['compiler'] == joined['compiler_pin']
+        assert len(bytes.fromhex(gate['joined sha256'])) == 32
         assert int(gate['native approved']) > 0 and int(gate['wasm approved']) > 0
         audit = table(Path('shared/audit') / (module + '.tsv'))
         assert len(audit) > 0
@@ -103,6 +116,27 @@ def audit_shared(joined, survivors):
         refused += count
         samples += len(audit)
     return [test['passed'], proof['wasm_tests'], 0, refused, samples]
+
+
+def audit_providers(joined, root):
+    proof = json.loads(Path('providers.json').read_text())
+    for name in ('compiler_pin', 'exact3_pin'):
+        assert proof[name] == joined[name]
+    assert proof['compiler_sha256'] == root['compiler_sha256']
+    vendor = Path('vendor/layout/api/shared')
+    expected = {'shared.lsrk', 'shared/jobs.lsrk', 'engine/engine.lsrk', 'oracle/providers.lsrk'}
+    expected.update(str(vendor / (stem + '.lsrk'))
+                    for stem in ('frames', 'solvers', 'layout_job', 'layout_walk'))
+    assert set(proof['sources']) == expected
+    for source, digest in proof['sources'].items():
+        assert hashlib.sha256(Path(source).read_bytes()).hexdigest() == digest, source
+    for target in ('native', 'wasm32'):
+        result = proof[target]
+        assert result['approved'] > 0 and result['approved'] + result['residual'] == result['total']
+    replay = proof['replay']
+    assert replay['arms'] == ['native-o3', 'native-asan-ubsan', 'pilot']
+    assert replay['failed'] == 0 and replay['passed'] == proof['wasm_tests'] == 2
+    return [replay['passed'], proof['wasm_tests'], 0, 0, 0]
 
 
 def audit_groups(groups, joined, root):
@@ -156,6 +190,9 @@ def audit_groups(groups, joined, root):
     shared = audit_shared(joined, survivors)
     totals = [a + b for a, b in zip(totals, shared)]
     print('| shared |', ' | '.join(map(str, shared)), '|')
+    providers = audit_providers(joined, root)
+    totals = [a + b for a, b in zip(totals, providers)]
+    print('| layout API borrower |', ' | '.join(map(str, providers)), '|')
     for row in table('mutation-survivors.tsv'):
         match = survivors.pop((row['file'], int(row['line'])))
         assert match['was'] in row['was'] and match['became'] in row['became'] and row['reason'].strip()

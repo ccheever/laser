@@ -8,7 +8,7 @@ crate assignments.
 
 | Owner | Owner's types | K operation needed by session | Waiting files | Lines |
 |---|---|---|---|---:|
-| contract-syntax | File, Node, Attr, Expr, Span, VisitSpans | Parse a full Contract source with diagnostics, walk uses and attributes, compare trees ignoring coordinates and supply checked source extents | session/src/authored.rs, session/src/edit.rs, session/src/edit_component.rs, session/src/condition.rs | 2828 |
+| contract-syntax | File, Node, Attr, Expr, Span, VisitSpans | Parse and normalize arbitrary source with diagnostics, provide the live document for a capture and compare trees ignoring coordinates | session/src/authored.rs, session/src/edit.rs, session/src/edit_component.rs, session/src/condition.rs | 2828 |
 | contract | Source, Origin, CompileError, DevelopmentTable, ComponentLocations | Discover imports and design paths, compile an overlay at the original entry with the development map and resolve use sites. Accept augmented wait source by path with native diagnostics | session/src/authored.rs, session/src/edit.rs, session/src/edit_component.rs, session/src/condition.rs, session/src/provenance.rs, session/src/paint_requests.rs | 3285 |
 | exact-plan | Plan, Code, ComponentUsesId, Instruction | Read typed component use bindings, source ordinals and issued expressions on the same plan. The waits group already vendors the observation codec | session/src/edit.rs, session/src/edit_component.rs | 1959 |
 | exact-kernel-style, exact-style | StyleId and property vocabulary | Resolve property literals and style reads with the same vocabulary and diagnostics as the style compiler | session/src/edit.rs, session/src/edit_component.rs, session/src/paint_requests.rs | 2314 |
@@ -24,6 +24,12 @@ crate assignments.
 | exact-diag | Diagnostic, Fix, Range | Construct session findings and edit ranges, attach fixes and project the checked diagnostic payload | session/src/edit.rs, session/src/handles.rs | 1828 |
 | contract-lower | Forma role vocabulary | Supply the exact role table to the existing exact-forma edit names and resolve functions. Retain the index with the design snapshot | session/src/paint_requests.rs, session/src/edit.rs | 1797 |
 | contract-syntax | Step, CallFailure, FetchFailure | Project fault steps from the driver into the retained failure selectors | session/src/test_faults.rs | 312 |
+
+The syntax owner now supplies the [document API](../contract/syntax/EXPORTS.md).
+Editing vendors shared/document.lsrk unchanged and uses its checked
+attribute and span reads for a live tree. Its parser still requires
+grammar results and normalization. The published generic Plan rows
+do not yet supply the binding and opcode queries listed above.
 
 The Forma owner already supplies `forma_edit_names` and
 `forma_edit_resolve`. Reuse them with their original dependencies for

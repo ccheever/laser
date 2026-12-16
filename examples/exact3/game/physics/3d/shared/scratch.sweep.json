@@ -1,0 +1,65 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/scratch.lsrk",
+  "sha256": "9d4180f0a6af683408ed76d29a485d77553514142d900ce8ee69f0f27a91f558",
+  "command": [
+    "kmutate",
+    "shared/scratch.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit scratch",
+    "--max",
+    "150"
+  ],
+  "tried": 86,
+  "refused": 79,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "50",
+      "was": "<",
+      "became": "<="
+    },
+    {
+      "line": "50",
+      "was": "8",
+      "became": "7"
+    },
+    {
+      "line": "50",
+      "was": "8",
+      "became": "9"
+    },
+    {
+      "line": "51",
+      "was": ">",
+      "became": ">="
+    },
+    {
+      "line": "55",
+      "was": "false",
+      "became": "true"
+    },
+    {
+      "line": "56",
+      "was": "false",
+      "became": "true"
+    },
+    {
+      "line": "57",
+      "was": "false",
+      "became": "true"
+    }
+  ],
+  "rechecked": {
+    "script": "./shared/check.sh",
+    "refused_allocations": [
+      "poly",
+      "buffer",
+      "hits"
+    ],
+    "equivalent": "shared/mutation-survivors.tsv"
+  }
+}

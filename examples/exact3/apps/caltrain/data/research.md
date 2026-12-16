@@ -109,9 +109,13 @@ mistyped fields, error order and coordinate limits.
 
 ## Results at the pin
 
-The three native arms and Wasm each passed 249 tests. All 12 seeded
-mutations failed parity. The adapter matched 243 reference vectors.
-The main K unit has 455 sites approved by Lean and 195 residual sites.
+At compiler 335a4d45 the three native arms and Wasm each passed
+303 tests. All 20 seeded mutations failed parity. The
+adapter matched 293 reference vectors. The main K unit has
+455 sites approved by Lean and 195 residual sites.
+
+The paired timings below were measured at compiler 2f0700f0 and were not
+repeated in this round.
 
 In pairs 1 through 9 the Rust median was 48,463 ns per batch
 and the K median was 573,652 ns. The median paired K/Rust
@@ -122,12 +126,13 @@ K was slower. Shipping Rust remains in place.
 
 ## Sampled mutations
 
-The original kmutate logs in oracle/kmutate cover 7 K files. Of 243
-sampled changes, 236 were refused immediately, 7 survived and
-0 timed out. The expanded checks rejected 2 on replay. See
-oracle/rechecked.tsv for the individual outcomes. The remaining 5
-changes preserve behavior for the reasons in mutation-survivors.tsv.
-These are samples. They cannot establish full branch coverage.
+kmutate sampled every condition and arithmetic fault and 30 constants in
+each of the 7 K files, seed 2. Of 681 sampled changes, 642 were
+refused at once and 39 survived. None timed out. After the added
+vectors and tests, 22 of the survivors are refused on recheck. The
+other 17 preserve behavior for the reasons in mutation-survivors.tsv.
+oracle/rechecked.tsv has each outcome. These are samples. They cannot
+establish full branch coverage.
 
 A strict comparison preserves input order on ties. The nine-station
 query at (16.505399501226634, -180) places San Francisco before 22nd

@@ -116,3 +116,36 @@ pub fn test_rc_partial_roster() -> bool:
   let n=rc_verify_beta_roster(s: b"\x01\x00\x00\x001\x01\x00\x00\x00S\x0c\x00\x00\x00@exact/oauth\x03\x00\x00\x00ios\x01\x00\x00\x001\x01\x00\x00\x00R\x0c\x00\x00\x00@exact/oauth\x03\x00\x00\x00ios\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice())
   if n<=0: return false
   return base_find(s: dst.as_slice().take(as_u32(n)), needle: b"@exact/oauth lacks a passing E7 qualification receipt on ios", start: 0)>=0
+
+pub fn test_rc_compact_scan() -> bool:
+  var dst: FixedArray[u8, 1024]=fixed_new()
+  var s: FixedArray[u8, 192]=fixed_new()
+  let tag=b"L0InterpreterFixtureEdgeAdapterAgentClip"
+  var p: u32=0
+  for i in 0..<3:
+    p=rc_put(edit dst: s.as_mut_slice(), p:, value: b"S")
+    if i==2: p=rc_put(edit dst: s.as_mut_slice(), p:, value: b"AgentClip")
+    else: p=rc_put(edit dst: s.as_mut_slice(), p:, value: tag)
+  let src=s.as_slice().take(p)
+  let n=rc_run(op: 7, s: src, edit dst: dst.as_mut_slice())
+  if n<=0: return false
+  let plan=dst.as_slice().take(as_u32(n))
+  var at: u32=0
+  for i in 0..<3:
+    if plan.read_u32_le(at)!=5: return false
+    if i==0 and plan[at+4]!=1: return false
+    if i==1 and plan[at+4]!=3: return false
+    if i==2 and plan[at+4]!=6: return false
+    at=rc_skip(s: plan, at: at+5, count: 2)
+  if at+5!=plan.len or plan.read_u32_le(at)!=p-13 or plan[at+4]!=6: return false
+  var retry: FixedArray[u8, 1024]=fixed_new()
+  if rc_run(op: 7, s: src, edit dst: retry.as_mut_slice().take_mut(as_u32(n)-1))!=-1: return false
+  if rc_run(op: 7, s: src, edit dst: retry.as_mut_slice().take_mut(as_u32(n)))!=n: return false
+  return rc_run(op: 7, s: b"", edit dst: retry.as_mut_slice())==0
+
+pub fn test_rc_reference_bounds() -> bool:
+  var buf: FixedArray[u8, 6]=fixed_new()
+  if rc_reference(edit dst: buf.as_mut_slice(), p: 7, item: 0, pattern: 0)!=RC_FULL: return false
+  if rc_reference(edit dst: buf.as_mut_slice(), p: 2, item: 0, pattern: 0)!=RC_FULL: return false
+  if rc_reference(edit dst: buf.as_mut_slice(), p: 1, item: 4294967294, pattern: 14)!=6: return false
+  return buf.as_slice().read_u32_le(1)==4294967294 and buf[5]==14
