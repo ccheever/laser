@@ -9,3 +9,22 @@ pub fn test_gv_walk_busy_retirement() -> bool:
 	q[2]=4294967295
 	q[3]=2
 	return gv_walk_install(edit q: q.as_mut_slice())==0 and q[1]==7 and q[2]==4294967295
+
+@export_abi
+pub fn test_gv_walk_idle() -> bool:
+	var q: FixedArray[u64,26]=fixed_new()
+	q[0]=4
+	q[8]=8589934595
+	q[10]=91
+	q[11]=35
+	q[12]=1
+	q[18]=1
+	if gv_submit_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=31: return false
+	if gv_submit_next(edit q: q.as_mut_slice(), status: 1, code: 2)!=32 or q[20]!=8589934595: return false
+	if gv_submit_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=33 or q[20]!=0: return false
+	if gv_submit_next(edit q: q.as_mut_slice(), status: 2, code: 0)!=93 or q[16]!=2 or q[9]!=1: return false
+	q[0]=5
+	q[10]=91
+	if gv_submit_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=33 or q[20]!=56: return false
+	if gv_submit_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=35: return false
+	return gv_submit_next(edit q: q.as_mut_slice(), status: 0, code: 0)==92 and q[9]==0

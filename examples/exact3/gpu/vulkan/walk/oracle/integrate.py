@@ -50,7 +50,7 @@ def run(g):
     assert sorted(set(seen)) == entries
     for name in entries:
         g.run([binary, "--exact", "blocking_presentation_sample", "--nocapture"],
-              "overlay-skip-" + name, (86,), {"GV_WALK_STOP": name})
-        assert "missing " + name in (g.S / ("overlay-skip-" + name + ".log")).read_text()
-    return dict(tests=names(log), calls={n:seen.count(n) for n in entries}, stops=entries,
+              "overlay-wrong-" + name, (101,), {"GV_WALK_WRONG": name})
+        assert "blocking_presentation_sample ... FAILED" in (g.S / ("overlay-wrong-" + name + ".log")).read_text()
+    return dict(tests=names(log), calls={n:seen.count(n) for n in entries}, corruptions_refused=entries,
                 physical_discovered=len(re.findall(r"^surfaces::walk::.*: test$", native, re.M)))

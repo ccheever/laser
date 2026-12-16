@@ -2,8 +2,8 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Darwin arm64",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "owner": "present",
   "lean": {
     "approved": 38,
     "total": 44,
@@ -86,10 +86,11 @@
   },
   "model": {
     "lean": {
-      "approved": 111,
-      "total": 140,
-      "residual": 29
+      "approved": 170,
+      "total": 234,
+      "residual": 64
     },
+    "rust_control": "walk_model::seeded_simulated_signal_is_no_native_destruction_evidence",
     "profiles": [
       {
         "fenced": true,
@@ -132,23 +133,30 @@
         "witnesses": 5
       }
     ],
-    "checks": 807829,
+    "checks": 883076,
     "refused": [
       "gv_present_queued",
+      "gv_queue_faults",
+      "gv_queue_reap",
       "gv_walk_gate",
       "gv_walk_install",
       "gv_walk_result"
     ],
-    "trace_sha256": "09d3cbb11c410d932e301a0b2eba97b902dc3c7aaa33bc4a568842b7a6380479",
+    "trace_sha256": "88dedcfeaf7f5b2490121d954f22fe7f71900a46684edd4e2a70d99981031481",
     "replay": {
-      "vectors": 427,
-      "tests": 38,
+      "vectors": 437,
+      "tests": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ]
     }
+  },
+  "idle": {
+    "calls": 2,
+    "steps": 7,
+    "bypass": "gv_submit_next"
   },
   "portable_overlay": {
     "tests": [
@@ -172,7 +180,7 @@
       "gv_queue_faults": 3847,
       "gv_walk_gate": 579
     },
-    "stops": [
+    "corruptions_refused": [
       "gv_present_acquire",
       "gv_present_extent",
       "gv_present_queued",
@@ -181,7 +189,38 @@
     ],
     "physical_discovered": 0
   },
+  "wasm": {
+    "tests": 41,
+    "loans": 14,
+    "lean": {
+      "approved": 314,
+      "total": 392,
+      "residual": 78
+    },
+    "refused": {
+      "generation": "laser_test_gv_walk_gate_5_0",
+      "context": "laser_test_gv_walk_gate_5_0",
+      "loss": "laser_test_gv_walk_result_6_0",
+      "native": "laser_test_gv_walk_result_6_24",
+      "surface": "laser_test_gv_walk_install_5_0",
+      "queue_reap": "laser_test_gv_queue_reap_14_0",
+      "queue_faults": "laser_test_gv_queue_faults_6_0",
+      "present": "laser_test_gv_present_queued_5_0",
+      "idle": "laser_test_gv_walk_idle"
+    }
+  },
+  "row_mutations": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "seeded": 40,
+    "refused": 34,
+    "equivalent": 6,
+    "inputs_sha256": "4cd747338fc91326e57e79e28cdf06c38d56943c35e30234297bcc0708e50610"
+  },
   "commands": [
+    {
+      "command": "$LASER --version",
+      "exit": 0
+    },
     {
       "command": "rustc --version",
       "exit": 0
@@ -231,7 +270,7 @@
       "exit": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/6209d21c574216e3/out/gv_driver-6209d21c574216e3 --test-threads=1 ffi::",
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/6209d21c574216e3/out/gv_driver-6209d21c574216e3 --test-threads=1 ffi:: --nocapture",
       "exit": 0
     },
     {
@@ -251,11 +290,23 @@
       "exit": 0
     },
     {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d343712843c5a32d/out/gv_model-d343712843c5a32d --ignored --exact walk_model::seeded_simulated_signal_is_no_native_destruction_evidence",
+      "exit": 0
+    },
+    {
       "command": "GV_TRACE=$S/trace GV_ROWS=$S/rows $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d343712843c5a32d/out/gv_model-d343712843c5a32d --exact walk_model::prefixes --nocapture --test-threads=1",
       "exit": 0
     },
     {
       "command": "GV_TRACE=$S/skip-trace GV_ROWS=$S/rows GV_BYPASS=gv_present_queued $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d343712843c5a32d/out/gv_model-d343712843c5a32d --exact walk_model::prefixes --nocapture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_TRACE=$S/skip-trace GV_ROWS=$S/rows GV_BYPASS=gv_queue_faults $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d343712843c5a32d/out/gv_model-d343712843c5a32d --exact walk_model::prefixes --nocapture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_TRACE=$S/skip-trace GV_ROWS=$S/rows GV_BYPASS=gv_queue_reap $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d343712843c5a32d/out/gv_model-d343712843c5a32d --exact walk_model::prefixes --nocapture --test-threads=1",
       "exit": 101
     },
     {
@@ -275,6 +326,18 @@
       "exit": 0
     },
     {
+      "command": "cargo rustc --features surface-tests --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_idle --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_FLOW=$S/idle-trace $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/addb0e9d42c05189/out/gv_idle-addb0e9d42c05189 --exact withheld --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_FLOW=$S/idle-skip GV_BYPASS=gv_submit_next $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/addb0e9d42c05189/out/gv_idle-addb0e9d42c05189 --exact withheld --test-threads=1",
+      "exit": 101
+    },
+    {
       "command": "cargo test --offline --locked --release --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation -- --test-threads=1",
       "exit": 0
     },
@@ -291,24 +354,108 @@
       "exit": 0
     },
     {
-      "command": "GV_WALK_STOP=gv_present_acquire $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --exact blocking_presentation_sample --nocapture",
-      "exit": 86
+      "command": "GV_WALK_WRONG=gv_present_acquire $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --exact blocking_presentation_sample --nocapture",
+      "exit": 101
     },
     {
-      "command": "GV_WALK_STOP=gv_present_extent $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --exact blocking_presentation_sample --nocapture",
-      "exit": 86
+      "command": "GV_WALK_WRONG=gv_present_extent $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --exact blocking_presentation_sample --nocapture",
+      "exit": 101
     },
     {
-      "command": "GV_WALK_STOP=gv_present_queued $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --exact blocking_presentation_sample --nocapture",
-      "exit": 86
+      "command": "GV_WALK_WRONG=gv_present_queued $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --exact blocking_presentation_sample --nocapture",
+      "exit": 101
     },
     {
-      "command": "GV_WALK_STOP=gv_queue_faults $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --exact blocking_presentation_sample --nocapture",
-      "exit": 86
+      "command": "GV_WALK_WRONG=gv_queue_faults $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --exact blocking_presentation_sample --nocapture",
+      "exit": 101
     },
     {
-      "command": "GV_WALK_STOP=gv_walk_gate $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --exact blocking_presentation_sample --nocapture",
-      "exit": 86
+      "command": "GV_WALK_WRONG=gv_walk_gate $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --exact blocking_presentation_sample --nocapture",
+      "exit": 101
+    },
+    {
+      "command": "$LASER build $S/fault/clean/probe.lsrk --target=wasm32 --release --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/clean/wasm.cjs $S/fault/clean/probe.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/loans.cjs $S/fault/clean/probe.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/fault/generation/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/generation/wasm.cjs $S/fault/generation/probe.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $S/fault/context/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/context/wasm.cjs $S/fault/context/probe.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $S/fault/loss/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/loss/wasm.cjs $S/fault/loss/probe.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $S/fault/native/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/native/wasm.cjs $S/fault/native/probe.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $S/fault/surface/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/surface/wasm.cjs $S/fault/surface/probe.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $S/fault/queue_reap/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/queue_reap/wasm.cjs $S/fault/queue_reap/probe.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $S/fault/queue_faults/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/queue_faults/wasm.cjs $S/fault/queue_faults/probe.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $S/fault/present/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/present/wasm.cjs $S/fault/present/probe.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $S/fault/idle/probe.lsrk --target=wasm32 --dev --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/idle/wasm.cjs $S/fault/idle/probe.wasm",
+      "exit": 1
     }
   ]
 }
