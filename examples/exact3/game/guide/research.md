@@ -133,3 +133,8 @@ NaN, a subnormal and extremes one operand at a time. It compares pose
 coordinates against the linked physics::at. The other scalar checks
 use the original arithmetic expressions, including the pointer divisor.
 The normal harness runs the same supplemental stage with its artifact list.
+
+The final source-ceiling run used a separate output folder and the
+same offline locked Cargo artifacts as the other Guide runs.
+$CARGO_ARTIFACT_ROOT in its log identifies the original Cargo target
+folder. The ordinary run builds these under $CARGO_TARGET_DIR.
