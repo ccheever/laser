@@ -33,6 +33,8 @@ def overlay(tree, modules):
             shutil.copyfile(path, dst)
     for group in adapters():
         group.overlay(tree)
+    from presentations import install
+    install(tree)
     link(tree,modules)
 
 

@@ -5,6 +5,31 @@ does. Layouts are frozen. A changed layout gets a new name. Only the
 K functions below mutate the supplied storage. Returns and buffer loans
 are synchronous. No retained Objective-C pointer is part of a K record.
 
+## Presentation history
+
+[gm_history.lsrk](shared/gm_history.lsrk) imports GmPresentationLog
+from rows.lsrk, GmPresented from shared.lsrk and gm_surfaces_log from
+the surface group. The overlay installs the allocator, writer and
+snapshot reader together. Keep the existing mutex for each operation.
+
+1. Allocate the row and error slots once using gm_pacing_capacity.
+   Start the header at zero. Keep the lock and entries tokens opaque.
+2. Ask gm_history_target for a physical slot. Values 0 through 599
+   name rows. A result of 600 rejects an invalid header.
+3. Lend that row and a new error buffer of exactly the input length to
+   gm_history_push. Use a nonzero input error for failure, including
+   an empty message. A successful push stores slot plus one for a
+   failure, zero for a success, and advances the same header through
+   gm_surfaces_log. Publish the new byte slot only on success. A stale
+   slot or length mismatch leaves the row, header and bytes intact.
+4. Lend at least count u32s to gm_history_snapshot. Clone the rows
+   and error bytes in the returned order before unlocking. Reading is
+   non-destructive. A full log retires its oldest entry on the next push.
+
+All operations use the current host lock. The order buffer and error
+slices have call scope. The byte column has one owned allocation per
+nonempty error and retains embedded zeros. Timestamps keep all 64 bits.
+
 ## Resource directory
 
 [gm_directory.lsrk](shared/gm_directory.lsrk) imports gm_resources_word

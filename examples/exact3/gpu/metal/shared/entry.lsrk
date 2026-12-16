@@ -2,7 +2,8 @@ from "gm_visitors.lsrk" import gm_variant_find
 from "gm_callbacks.lsrk" import gm_on_main
 from "gm_keys.lsrk" import gm_library_key
 from "gm_order.lsrk" import gm_order_pair
-from "rows.lsrk" import GmBeltBucket, GmTextureCopy
+from "rows.lsrk" import GmBeltBucket, GmTextureCopy, GmPresentationLog
+from "gm_history.lsrk" import gm_history_target
 from "command.lsrk" import GdRect
 from "gm_copy.lsrk" import gm_texture_request
 from "arena_ops.lsrk" import gm_bucket_append, gm_bucket_exchange, gm_bucket_get
@@ -17,6 +18,7 @@ from "gm_accounting.lsrk" import GmMemoryWalk, gm_account_open
 
 pub fn gm_shared_link() -> bool:
 	facets fuel
+	if gm_history_target(log: GmPresentationLog(lock: 1,entries: 1,head: 599,count: 600))!=599: return false
 	var rects: FixedArray[GdRect,1]=fixed_new()
 	rects[0]=GdRect(x: 8,y: 9,width: 16,height: 2)
 	let copy=GmTextureCopy(buffer: 1,offset: 256,pitch: 512,texture: 2,rect: 0,layer: 3,level: 4)

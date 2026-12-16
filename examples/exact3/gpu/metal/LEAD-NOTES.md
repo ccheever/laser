@@ -326,6 +326,12 @@ the retained layers after detach.
 
 ## surfaces
 
+The [shared presentation history](EXPORTS.md#presentation-history)
+now covers both requests. The lead installs the reader and callback
+writer together after both group overlays. Keep the same registration,
+capacity and mutex. Remove the old deque projection only in this shared
+step. Keep error strings, including empty ones, until eviction.
+
 Keep the full u64 read ID. Presence is separate from its bits, including
 zero and u64::MAX. Queue owns GmDetachedLayer retirement after last_present.
 Validation owns staged descriptor columns and resources owns live keys.
@@ -372,7 +378,7 @@ the duplicate flag can be removed. No frozen layout changes.
 | host.rs, surface.rs | host::HostLayer | arena_ops.lsrk | GmLayer with gm_host_layer_append, gm_host_layer_get and gm_host_layer_exchange |
 | surface.rs | MetalDevice.detached_layers | arena_ops.lsrk | GmDetachedLayer with gm_detached_append, gm_detached_get and gm_detached_exchange |
 | surface.rs | frame_executor::MetalFrameBinding | arena_ops.lsrk | GmBinding with gm_binding_append, gm_binding_get and gm_binding_exchange |
-| surface.rs | surface::Presentations | arena_ops.lsrk | GmPresentationLog with gm_presentations_append, gm_presentations_get and gm_presentations_exchange |
+| surface.rs | surface::Presentations | gm_history.lsrk | Use gm_history_target and gm_history_push under the recording lock. The latter calls gm_surfaces_log once. |
 | host.rs | host::DeviceThread | arena_ops.lsrk | GmDeviceThread with gm_device_thread_append, gm_device_thread_get and gm_device_thread_exchange |
 | window.rs, surface.rs | window::WindowSize | arena_ops.lsrk | GmWindowSize with gm_window_size_append, gm_window_size_get and gm_window_size_exchange |
 | window.rs | window::Session | arena_ops.lsrk | GmSession with gm_session_append, gm_session_get and gm_session_exchange |
@@ -469,6 +475,12 @@ resource directory's two-word key.
 
 ## pacing
 
+The [shared presentation history](EXPORTS.md#presentation-history)
+now covers both requests. The lead installs the reader and callback
+writer together after both group overlays. Keep the same registration,
+capacity and mutex. Remove the old deque projection only in this shared
+step. Keep error strings, including empty ones, until eviction.
+
 Use the five modules in [join.txt](pacing/join.txt). In place of the
 old detach helpers use gm_link_slot, gm_link_take, gm_link_retire,
 gm_pacing_state and gm_pacing_start from gm_pacing_owner. Keep the
@@ -511,7 +523,7 @@ join result and failed detach until the claim is resolved.
 | pacing.rs | surface::ExecutorSlot | arena_ops.lsrk | GmExecutorSlot with gm_executor_slot_append, gm_executor_slot_get and gm_executor_slot_exchange |
 | ffi/link.rs, pacing.rs | ffi::LinkControl | arena_ops.lsrk | GmLinkControl with gm_control_append, gm_control_get and gm_control_exchange |
 | pacing.rs | frame_executor::PacedSource | arena_ops.lsrk | GmPacedSource with gm_paced_source_append, gm_paced_source_get and gm_paced_source_exchange |
-| pacing.rs | surface::Presentations | arena_ops.lsrk | GmPresentationLog with gm_presentations_append, gm_presentations_get and gm_presentations_exchange |
+| pacing.rs | surface::Presentations | gm_history.lsrk | Allocate gm_pacing_capacity slots and read oldest first with gm_history_snapshot under the original mutex. |
 | ffi/link.rs, pacing.rs | ffi::Job | arena_ops.lsrk | GmLinkJob with gm_job_append, gm_job_get and gm_job_exchange |
 | ffi/link.rs, pacing.rs | ffi::LinkConfig | arena_ops.lsrk | GmLinkConfig with gm_link_config_append, gm_link_config_get and gm_link_config_exchange |
 | ffi/link.rs, pacing.rs | ffi::LinkThread | arena_ops.lsrk | GmLinkThread with gm_link_thread_append, gm_link_thread_get and gm_link_thread_exchange |

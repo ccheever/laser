@@ -50,7 +50,7 @@ ffi::on_main	callback	gpu/metal/src/ffi/present.rs,gpu/metal/src/window.rs,gpu/m
 resources::Bound	payload	gpu/metal/src/resources.rs,gpu/metal/src/render.rs,gpu/metal/src/compute.rs,gpu/metal/src/validate.rs	1547	published
 resources::GroupEntries	storage	gpu/metal/src/resources.rs,gpu/metal/src/render.rs,gpu/metal/src/compute.rs,gpu/metal/src/validate.rs	1547	published
 ffi::TextureCopy	payload	gpu/metal/src/ffi/encode.rs,gpu/metal/src/transfer.rs	1525	adopted
-surface::Presentations	storage	gpu/metal/src/surface.rs,gpu/metal/src/pacing.rs	1443	published
+surface::Presentations	storage	gpu/metal/src/surface.rs,gpu/metal/src/pacing.rs	1443	adopted
 render::PassContext	payload	gpu/metal/src/render.rs,gpu/metal/src/transfer.rs	1431	published
 host::DeviceThread	object	gpu/metal/src/host.rs,gpu/metal/src/lib.rs	1410	published
 resources::Pipeline	payload	gpu/metal/src/resources.rs,gpu/metal/src/validate.rs,gpu/metal/src/render.rs	1385	published

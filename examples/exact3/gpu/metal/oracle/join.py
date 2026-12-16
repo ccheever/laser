@@ -32,6 +32,9 @@ def run_groups(work, run):
         shutil.rmtree(root)
     shutil.copytree(".", root, ignore=shutil.ignore_patterns(".git", "__pycache__", "target"))
     result = {}
+    failures = {}
+    incomplete = work/"failed-groups.json"
+    incomplete.unlink(missing_ok=True)
     for row, folder in groups():
         key = folder.name
         if key == "reports":
@@ -46,7 +49,14 @@ def run_groups(work, run):
         env.pop("GM_WORK", None)
         print(f"Checking Metal group {key}", flush=True)
         dest = root / key
-        run(["bash", "./check.sh"], key+"-check.log", cwd=dest, env=env)
+        try:
+            run(["bash", "./check.sh"], key+"-check.log", cwd=dest, env=env)
+        except SystemExit as error:
+            # The subprocess runner has saved the failure. Continue checking
+            # independent groups and never read the failed group's old evidence.
+            failures[key] = str(error)
+            print(f"{key} failed, see {key}-check.log", flush=True)
+            continue
         entry = {"exit":0}
         if key=="native" or (folder/"oracle/spec.py").exists():
             native = json.loads((dest/"evidence.json").read_text())
@@ -62,6 +72,14 @@ def run_groups(work, run):
             if published.is_file():
                 entry["published_evidence_sha256"] = hashlib.sha256(published.read_bytes()).hexdigest()
         result[key] = entry
+    if failures:
+        # Preserve the ordinary nonzero status and the previous successful
+        # evidence. Still exercise the real joined graph on this exact tree.
+        diagnostic = dict(failures=failures, passed=result)
+        incomplete.write_text(json.dumps(diagnostic, indent=2)+"\n")
+        diagnostic["joined"] = joined(work, run, True)
+        incomplete.write_text(json.dumps(diagnostic, indent=2)+"\n")
+        raise SystemExit("Metal group checks failed: "+", ".join(failures))
     return result
 
 
@@ -182,6 +200,8 @@ def joined(work, run, test):
         result["shared"] = suite.verify(path,run)
         from blits import verify_sweep
         result["shared"]["copy_sweep_refused"] = verify_sweep()
+        from presentations import verify
+        result["history"] = verify(work, run)
         result["wasm32"].update(json.loads(run(["node", "oracle/portable.mjs", wasm], "joined-wasm.log")))
         result["wasm32"]["counter_requests"] = json.loads(
             run(["node", "oracle/requests.mjs", wasm], "requests-wasm.log"))

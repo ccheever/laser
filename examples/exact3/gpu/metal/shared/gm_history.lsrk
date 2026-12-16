@@ -1,0 +1,39 @@
+from "gm_surface_slots.lsrk" import gm_surfaces_log
+from "shared.lsrk" import GmPresented
+from "rows.lsrk" import GmPresentationLog
+
+// Hold the same log lock across target, allocation and publish. The caller
+// lends a fresh, exact-sized byte slot, replacing the prior slot only on
+// success. Error handle 1..600 names that owned slot, including empty text.
+// 600 is the invalid zero-based target. The entries and lock tokens are opaque.
+@export_abi
+pub fn gm_history_target(log: GmPresentationLog) -> u32:
+	if log.count>600 or log.head>=600: return 600
+	return (log.head+log.count)%600
+
+@export_abi
+pub fn gm_history_push(edit log: GmPresentationLog, edit row: GmPresented, slot: u32, value: GmPresented, text: Slice[u8], edit owned: Slice[u8]) -> bool:
+	facets fuel
+	if slot>=600 or slot!=gm_history_target(log: log): return false
+	if text.len!=owned.len: return false
+	if value.error==0 and text.len!=0: return false
+	var entry=value
+	if value.error!=0: entry.error=slot+1
+	for i in 0..<text.len:
+		owned[i]=text[i]
+	row.submission=entry.submission
+	row.drawable_id=entry.drawable_id
+	row.shown_bits=entry.shown_bits
+	row.error=entry.error
+	let _=gm_surfaces_log(edit log:)
+	return true
+
+// Snapshot and clone the referenced error slots before releasing the lock.
+// Reading never consumes a row or changes the head.
+@export_abi
+pub fn gm_history_snapshot(log: GmPresentationLog, edit output: Slice[u32]) -> bool:
+	facets fuel
+	if gm_history_target(log:)==600 or output.len<log.count: return false
+	for i in 0..<log.count:
+		output[i]=(log.head+i)%600
+	return true

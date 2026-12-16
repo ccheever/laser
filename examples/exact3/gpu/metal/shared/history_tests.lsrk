@@ -1,0 +1,72 @@
+from "shared.lsrk" import GmPresented
+from "rows.lsrk" import GmPresentationLog
+from "gm_history.lsrk" import gm_history_target, gm_history_push, gm_history_snapshot
+
+fn gm_history_fill(edit data: Arena[GmPresented], n: u32) -> bool:
+	facets fuel
+	for i in 0..<n:
+		if not data.push(GmPresented(submission: 0,drawable_id: 0,shown_bits: 0,error: 0)): return false
+	return true
+
+fn gm_history_event(i: u32) -> GmPresented:
+	let raw=0x8000000000000000+as_u64(i)
+	let id=0xffffffffffffffff-as_u64(i)
+	if i%3==2: return GmPresented(submission: id,drawable_id: raw,shown_bits: raw,error: 0)
+	return GmPresented(submission: id,drawable_id: 0,shown_bits: 0,error: 1)
+
+fn gm_history_case(edit log: GmPresentationLog, edit rows: Arena[GmPresented], start, end, count, first, errors: u32) -> bool:
+	facets fuel
+	var owned: FixedArray[u8,4]=fixed_new()
+	var blank: FixedArray[u8,1]=fixed_new()
+	var snapshot: FixedArray[u32,600]=fixed_new()
+	for i in start..<end:
+		let slot=gm_history_target(log:)
+		if slot!=i%600: return false
+		let value=gm_history_event(i:)
+		var row=rows.at(slot)
+		if i%3==0:
+			if not gm_history_push(edit log:,edit row:,slot:,value:,text: b"\xce\xa9\x00x",edit owned: owned.as_mut_slice()): return false
+			if owned[0]!=206 or owned[1]!=169 or owned[2]!=0 or owned[3]!=120: return false
+		else:
+			if not gm_history_push(edit log:,edit row:,slot:,value:,text: b"",edit owned: blank.as_mut_slice().take_mut(0)): return false
+		rows[slot]=row
+	if log.count!=count or log.head!=first%600 or log.entries!=3 or log.lock!=42: return false
+	if not gm_history_snapshot(log:,edit output: snapshot.as_mut_slice()): return false
+	if count>0 and gm_history_snapshot(log:,edit output: snapshot.as_mut_slice().take_mut(count-1)): return false
+	if not gm_history_snapshot(log:,edit output: snapshot.as_mut_slice().take_mut(count)): return false
+	var bytes: u32=0
+	for j in 0..<count:
+		let at=first+j
+		let expected=gm_history_event(i: at)
+		let row=rows.at(snapshot[j])
+		if row.submission!=expected.submission or row.drawable_id!=expected.drawable_id or row.shown_bits!=expected.shown_bits: return false
+		if expected.error==0:
+			if row.error!=0: return false
+		else:
+			if row.error!=at%600+1: return false
+			if at%3==0: bytes=bytes+4
+	return bytes==errors
+
+pub fn test_shared_history_refusals() -> bool:
+	facets fuel
+	var log=GmPresentationLog(lock: 1,entries: 1,head: 600,count: 0)
+	var row=GmPresented(submission: 0,drawable_id: 0,shown_bits: 0,error: 0)
+	var short: FixedArray[u32,599]=fixed_new()
+	short[0]=919
+	var bytes: FixedArray[u8,1]=fixed_new()
+	bytes[0]=55
+	let value=gm_history_event(i: 0)
+	if gm_history_target(log:)!=600: return false
+	if gm_history_snapshot(log:,edit output: short.as_mut_slice()): return false
+	log.head=0
+	log.count=601
+	if gm_history_target(log:)!=600: return false
+	if gm_history_push(edit log:,edit row:,slot: 600,value:,text: b"a",edit owned: bytes.as_mut_slice()): return false
+	log.count=600
+	if gm_history_snapshot(log:,edit output: short.as_mut_slice()): return false
+	log.count=0
+	if gm_history_push(edit log:,edit row:,slot: 1,value:,text: b"a",edit owned: bytes.as_mut_slice()): return false
+	if gm_history_push(edit log:,edit row:,slot: 0,value:,text: b"",edit owned: bytes.as_mut_slice()): return false
+	if gm_history_push(edit log:,edit row:,slot: 0,value:,text: b"ab",edit owned: bytes.as_mut_slice()): return false
+	if gm_history_push(edit log:,edit row:,slot: 0,value: gm_history_event(i: 2),text: b"a",edit owned: bytes.as_mut_slice()): return false
+	return bytes[0]==55 and row.submission==0 and short[0]==919 and log.count==0 and log.head==0
