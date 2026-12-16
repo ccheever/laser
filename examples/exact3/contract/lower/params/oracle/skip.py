@@ -26,6 +26,7 @@ def required(adapter):
 
 
 altered={
+    "cl_motion_timing":"out_ret = 0;",
     "cl_var_tokens_package":"out_ret = 0;",
     "cl_var_tokens_kinds":"out_ret = 0;",
     "cl_params_checked":"out_ret = 0;",

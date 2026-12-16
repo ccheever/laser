@@ -8,6 +8,12 @@ Use the original numeric sources only once per aggregate.
 
 ## For the lead
 
+* motion.rs shares the variable package merge and sealed Folded
+  buffer. forma_folds_timing returns name and CSS ranges for the
+  first tuple. Supply a checked fold producer for the merged design
+  with params and inline theme, full expression rendering and the
+  site writer with a live Plan handle for cl_cli_sites_link.
+
 ### Materialized designs after aa4e82d684
 
 * params.rs uses the published Forma book and materializer for

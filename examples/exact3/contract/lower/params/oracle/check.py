@@ -258,6 +258,7 @@ if __name__=='__main__':
         ('if kind==2: return 1\n  if base_find(s: value', 'if kind==1: return 1\n  if base_find(s: value'),
     ])
     for before,after in [
+        ('ranges[4*i+2]=css','ranges[4*i+2]=name'),
         ('kinds[i]=kind\n        n=n+1','kinds[i]=0\n        n=n+1'),
         ('coords[start]=rows.read_u32_le(p+28)','coords[start]=0'),
         ('if at==CL_NONE or slots[at]==0: return CL_NONE\n  return slots[at+3]', 'if at==CL_NONE or slots[at]==0: return CL_NONE\n  return CL_NONE'),

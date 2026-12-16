@@ -84,6 +84,16 @@ pub fn test_cl_params_checked_values() -> bool:
   selected[5]=2
   if cl_var_tokens_kinds(answers: answers.as_slice(), h:, offsets: offsets.as_slice(), selected: selected.as_slice(), edit kinds: kinds.as_mut_slice())!=1: return false
   if kinds[2]!=5: return false
+  var timing: FixedArray[u32,3]=fixed_new()
+  var bounds: FixedArray[u32,12]=fixed_new()
+  timing[1]=1
+  timing[2]=2
+  if cl_motion_timing(answers: answers.as_slice(), h:, selected: timing.as_slice(), edit ranges: bounds.as_mut_slice())!=1: return false
+  if bounds[0]!=52 or bounds[1]!=53 or bounds[2]!=57 or bounds[3]!=60: return false
+  if not answers.as_slice().eq_at(bounds[6],b"linear") or not answers.as_slice().eq_at(bounds[10],b"4ms"): return false
+  if cl_motion_timing(answers: answers.as_slice(), h:, selected: timing.as_slice().take(2), edit ranges: bounds.as_mut_slice().take_mut(8))!=0: return false
+  timing[1]=2
+  if cl_motion_timing(answers: answers.as_slice(), h:, selected: timing.as_slice(), edit ranges: bounds.as_mut_slice())!=0: return false
   return cl_params_pick(answers: answers.as_slice().take(24), h:, slots: slots.as_slice(), name: b"a", icon: false)==CL_NONE
 
 pub fn test_cl_var_tokens_package() -> bool:

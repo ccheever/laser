@@ -899,10 +899,13 @@ mod storage {
     }
 }
 mod probes {
+    use exact_forma as forma;
     include!(concat!(env!("CL_ADAPTER"), "/checked.rs"));
+    include!(concat!(env!("CL_ADAPTER"), "/fold.rs"));
     pub fn checked() {
         let mut f=exact_forma::check("forma app\ntheme\n  app.fast = 7ms\n  app.slow = 8ms\n",&exact_forma::Vocab::default()).unwrap();
         f.tokens.push(f.tokens[0].clone());
+        assert_eq!(motion_projection(&f),vec![("app.fast".into(),"7ms".into()),("app.slow".into(),"8ms".into()),("app.fast".into(),"7ms".into())]);
         let index=Folded::new(&f);
         assert_eq!(index.pick("app.fast",false),Some(0));
         assert_eq!(index.pick("app.slow",false),Some(1));

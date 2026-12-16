@@ -70,3 +70,4 @@ checked.rs	cl_params_checked	contract-lower
 checked.rs	cl_params_pick	contract-lower
 package.rs	cl_var_tokens_package
 declarations.rs	cl_var_tokens_kinds
+fold.rs	cl_motion_timing

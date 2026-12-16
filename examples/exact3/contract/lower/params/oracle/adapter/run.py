@@ -195,6 +195,7 @@ def install(lower,tree,overlay,log=None):
 """+s[a:]
     replaced.append('motion::substitute and attrs staged publication')
     replaced.append('motion::rewrite template')
+    s=s.replace('crate::theme::packages::merge(parsed_design.clone(), packages).0','crate::var_tokens::merged_design(parsed_design.clone(), packages)')
     begin=s.index('    let mut folded_for_motion:')
     end=s.index('    let var_tokens =',begin)
     s=s[:begin]+"""
@@ -214,7 +215,7 @@ def install(lower,tree,overlay,log=None):
         let done=if request==3 {request} else {motion_phase(inputs,Some(folding.is_some()))};
         let reusable=match done {3=>None,4=>Some(folding.as_ref().unwrap()),_=>unreachable!()};
 """ + s[end:]
-    path.write_text(s.replace('#[cfg(test)]',(adapter/'fold.rs').read_text()+'\n#[cfg(test)]',1))
+    path.write_text(s.replace('#[cfg(test)]',"use crate::params::Folded;\n"+(adapter/'fold.rs').read_text()+'\n#[cfg(test)]',1))
     replaced.extend(["motion::tokens selection","motion::tokens_and_var_tokens policy"])
     path=lower/'var_tokens.rs'
     s=path.read_text()
