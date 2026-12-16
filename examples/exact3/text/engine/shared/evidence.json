@@ -108,13 +108,13 @@
       "edit/source.lsrk",
       "edit/edit.lsrk"
     ],
-    "symbols": 1404,
-    "sha256": "ec55ccdaba16f3790c6e3eca72398b58b2cd89f9ef11e27f0f9cbee972adabae",
-    "approved": 1392,
-    "residual": 873,
+    "symbols": 1419,
+    "sha256": "70a9f2de9738bb6166cfee70d0a763d3a8968187f7ee444d99b530998ea33eea",
+    "approved": 1444,
+    "residual": 934,
     "wasm32": {
-      "approved": 1392,
-      "residual": 873
+      "approved": 1444,
+      "residual": 934
     }
   }
 }
