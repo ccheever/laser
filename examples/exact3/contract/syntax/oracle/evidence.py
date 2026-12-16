@@ -137,13 +137,14 @@ def shared_consumers():
     for name,minimum,probes in [
         ("equality",1,{"comparisons":(19,r"(\d+) Wasm cleared-file and expression comparisons matched")}),
         ("expanded",1,{"handles":(5,r"(\d+) Wasm expansion handle, scope and ambiguous call checks matched")}),
-        ("source",5,{
+        ("source",7,{
             "parsed":(326,r"(\d+) Wasm source projections matched pinned Rust"),
             "limits":(6,r"(\d+) refusal and component checks passed"),
             "views":(6,r"(\d+) source-to-expansion checks passed"),
             "operands":(14,r"(\d+) expanded operand paths, spellings and spans matched Rust"),
             "errors":(6,r"(\d+) ordered expansion refusals matched Rust"),
             "actions":(16,r"(\d+) expanded calls, parameters, locals and reads matched Rust"),
+            "regions":(7,r"(\d+) expanded region visits, operands and instances matched Rust"),
         }),
     ]:
         log=name+".log"

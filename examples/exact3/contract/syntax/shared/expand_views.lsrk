@@ -17,6 +17,8 @@ record CsExpandFrame:
   uses: u32
   lo: u32
   hi: u32
+  region: u32
+  then_nodes: u32
 
 record CsExpandLengths:
   rows: u32
@@ -101,9 +103,10 @@ fn cs_v_plain(row: CsAstEntry, cells: Slice[u64], ranges: Slice[u32]) -> bool:
 // mode component IDs select bodies. With restrict_sites enabled, use
 // IDs additionally select individual authored calls in those bodies.
 pub fn cs_expand_views(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit owners: Arena[CsOwnedView], edit calls: Arena[CsRetainedCall], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], compiled, sites: Slice[u32], restrict_sites: bool) -> u32:
+  var regions: Arena[u32]=arena_new(0)
   var faults: Arena[CsVFault]=arena_new(0)
   var root=CS_V_NONE
-  let status=cs_v_walk(edit view:, edit lease:, edit entries:, edit links:, edit instances:, edit owners:, edit calls:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, compiled:, sites:, restrict_sites:, recover: false, edit faults:, edit expanded_root: root)
+  let status=cs_v_walk(edit view:, edit lease:, edit entries:, edit links:, edit instances:, edit owners:, edit calls:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, compiled:, sites:, restrict_sites:, recover: false, edit faults:, edit regions:, edit expanded_root: root)
   if status!=0: return status
   if not cs_expanded_publish(edit view:, lease:, edit entries:, edit links:, edit owners:, root:): return 3
   return 0
@@ -118,10 +121,16 @@ record CsVFault:
 // The checked entry continues after a refused site. Store only source
 // IDs during the walk, then append messages outside the borrowed text.
 pub fn cs_expand_checked(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit owners: Arena[CsOwnedView], edit calls: Arena[CsRetainedCall], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit text: Slice[u8], edit errors: Arena[u32], compiled, sites: Slice[u32], restrict_sites: bool) -> u32:
+  var regions: Arena[u32]=arena_new(0)
+  return cs_expand_checked_regions(edit view:, edit lease:, edit entries:, edit links:, edit instances:, edit owners:, edit calls:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit text:, edit errors:, compiled:, sites:, restrict_sites:, edit regions:)
+
+// The checked entry can also lend the caller the declaring instance
+// for each region. Tags start at one and are assigned in preorder.
+pub fn cs_expand_checked_regions(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit owners: Arena[CsOwnedView], edit calls: Arena[CsRetainedCall], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit text: Slice[u8], edit errors: Arena[u32], compiled, sites: Slice[u32], restrict_sites: bool, edit regions: Arena[u32]) -> u32:
   if view.errors!=0 or errors.len!=0: return 3
   var faults: Arena[CsVFault]=arena_new(0)
   var root=CS_V_NONE
-  let status=cs_v_walk(edit view:, edit lease:, edit entries:, edit links:, edit instances:, edit owners:, edit calls:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, compiled:, sites:, restrict_sites:, recover: true, edit faults:, edit expanded_root: root)
+  let status=cs_v_walk(edit view:, edit lease:, edit entries:, edit links:, edit instances:, edit owners:, edit calls:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, compiled:, sites:, restrict_sites:, recover: true, edit faults:, edit regions:, edit expanded_root: root)
   if status!=0: return status
   let count=faults.len
   for i in 0..<count:
@@ -147,14 +156,14 @@ fn cs_v_refuse(edit faults: Arena[CsVFault], code, span, name, instance, target:
     if prior.span==span and (prior.code==0)==(code==0): return true
   return faults.push(CsVFault(code:, span:, name:, instance:, target:))
 
-fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit owners: Arena[CsOwnedView], edit calls: Arena[CsRetainedCall], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], compiled, sites: Slice[u32], restrict_sites: bool, recover: bool, edit faults: Arena[CsVFault], edit expanded_root: u32) -> u32:
+fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit owners: Arena[CsOwnedView], edit calls: Arena[CsRetainedCall], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], compiled, sites: Slice[u32], restrict_sites: bool, recover: bool, edit faults: Arena[CsVFault], edit regions: Arena[u32], edit expanded_root: u32) -> u32:
   if not cs_expanded_live(view:, lease:) or view.sealed!=0 or lease.revision!=0 or lease.generation==0: return 3
-  if view.instances!=1 or instances.len!=1 or calls.len!=0 or entries.len!=lease.rows: return 3
+  if regions.len!=0 or view.instances!=1 or instances.len!=1 or calls.len!=0 or entries.len!=lease.rows: return 3
   if lease.rows>rows.len/4 or lease.cells>cells.len or lease.ranges>ranges.len/2 or lease.ranges>kinds.len or lease.edges>edges.len or lease.bytes>text.len: return 3
   if cs_ast_field(lease:, edit entries:, cells:, node: lease.root, field: 1)!=4294967295: return 4
   let root=entries.at(view.original)
   let list=as_u32(cells[root.start+16])
-  var frame=CsExpandFrame(next: ranges[2*list], end: ranges[2*list+1], instance: 0, element: CS_V_NONE, first: 0, depth: 0, uses: 0, lo: 0, hi: 0)
+  var frame=CsExpandFrame(next: ranges[2*list], end: ranges[2*list+1], instance: 0, element: CS_V_NONE, first: 0, depth: 0, uses: 0, lo: 0, hi: 0, region: 0, then_nodes: CS_V_NONE)
   var work=CsExpandLengths(rows: lease.rows, cells: lease.cells, ranges: lease.ranges, edges: lease.edges, count: 0)
   var env: Arena[CsVBinding]=arena_new(0)
   var stack: Arena[CsExpandFrame]=arena_new(0)
@@ -167,17 +176,14 @@ fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Ar
         let children=cs_v_list(edit work:, edit nodes:, first: frame.first, edit ranges:, edit kinds:, edit edges:)
         if children==CS_V_NONE: return 2
         let element=entries.at(frame.element)
-        var values: FixedArray[u32,3]=fixed_new()
-        for field in 1..<3:
-          let list=as_u32(cells[element.start+field])
-          var result=list
-          let status=cs_v_arguments(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, frame:, list:, edit result:)
-          if status!=0: return status
-          values[field]=result
-        let copy=cs_v_copy(edit work:, edit rows:, edit cells:, source: element, field: 3, value: children, instance: frame.instance)
-        if copy==CS_V_NONE: return 2
-        for field in 1..<3: cells[rows[4*copy+2]+field]=as_u64(values[field])
-        if not cs_v_push(edit work:, edit nodes:, node: copy): return 2
+        if element.tag==3 and frame.then_nodes==CS_V_NONE:
+          frame.then_nodes=children
+          let otherwise=as_u32(cells[element.start+3])
+          frame.next=ranges[2*otherwise]
+          frame.end=ranges[2*otherwise+1]
+          continue
+        let status=cs_v_close(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, frame:, element:, children:)
+        if status!=0: return status
       top-=1
       frame=stack.at(top)
       continue
@@ -191,12 +197,22 @@ fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Ar
     var child=frame
     child.first=work.count
     var seq=CS_V_NONE
-    if item.tag==0:
+    if item.tag==0 or item.tag==3 or item.tag==4:
       if frame.depth>=256:
         if not recover: return 4
         if not cs_v_refuse(edit faults:, code: 3, span: item.site, name: CS_V_NONE, instance: frame.instance, target: CS_V_NONE): return 2
         continue
-      seq=as_u32(cells[item.start+3])
+      var field: u32=3
+      if item.tag!=0:
+        // A loop introduces a binder. Do not copy expressions that
+        // might capture a supplied name until it has been renamed.
+        if item.tag==4 and frame.lo!=frame.hi: return 4
+        if not regions.push(frame.instance): return 2
+        child.region=regions.len
+        child.then_nodes=CS_V_NONE
+        field=2
+        if item.tag==4: field=5
+      seq=as_u32(cells[item.start+field])
       child.element=node
       child.depth=frame.depth+1
     else if item.tag==1:
@@ -257,6 +273,36 @@ fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Ar
   if expanded==CS_V_NONE: return 2
   if not cs_ast_extend(edit lease:, edit entries:, edit links:, rows: rows.take(4*work.rows), cells: cells.take(work.cells), ranges: ranges.take(2*work.ranges), kinds: kinds.take(work.ranges), edges: edges.take(work.edges), text: text.take(lease.bytes)): return 2
   expanded_root=expanded
+  return 0
+
+// A conditional folds two completed lists. A loop preserves the
+// authored list and key when there is no substitution environment.
+fn cs_v_close(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit env: Arena[CsVBinding], frame: CsExpandFrame, element: CsAstEntry, children: u32) -> u32:
+  var values: FixedArray[u32,3]=fixed_new()
+  var field: u32=3
+  if element.tag==0:
+    for i in 1..<3:
+      let list=as_u32(cells[element.start+i])
+      var result=list
+      let status=cs_v_arguments(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, frame:, list:, edit result:)
+      if status!=0: return status
+      values[i]=result
+  else if element.tag==3:
+    let id=as_u32(cells[element.start+1])
+    var cond=id
+    let status=cs_v_substitute(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, frame:, id:, edit result: cond)
+    if status!=0: return status
+    values[1]=cond
+    values[2]=frame.then_nodes
+  else:
+    field=5
+  let copy=cs_v_copy(edit work:, edit rows:, edit cells:, source: element, field:, value: children, instance: frame.instance)
+  if copy==CS_V_NONE: return 2
+  let start=rows[4*copy+2]
+  if element.tag!=0: cells[start]=as_u64(frame.region)
+  if element.tag!=4:
+    for i in 1..<3: cells[start+i]=as_u64(values[i])
+  if not cs_v_push(edit work:, edit nodes:, node: copy): return 2
   return 0
 
 record CsVBinding:
@@ -576,7 +622,7 @@ fn cs_v_target(edit entries: Arena[CsAstEntry], cells: Slice[u64], ranges, edges
   return CS_V_NONE
 
 fn cs_v_action_scope(start: u32) -> CsExpandFrame:
-  return CsExpandFrame(next: 0, end: 0, instance: 0, element: CS_V_NONE, first: 0, depth: 0, uses: 0, lo: start, hi: start)
+  return CsExpandFrame(next: 0, end: 0, instance: 0, element: CS_V_NONE, first: 0, depth: 0, uses: 0, lo: start, hi: start, region: 0, then_nodes: CS_V_NONE)
 
 // The argument remains in the caller's scope. Its leading let takes
 // the call's span. References inside the body keep the callee's spans.

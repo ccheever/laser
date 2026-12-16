@@ -199,6 +199,7 @@ function run(input,mode=0) {
     Buffer.from(data.subarray(heap+4096,heap+4096+1024)))
   const s=new Uint32Array(api.memory.buffer,heap+256,36)
   const word=(i,n)=>data.toString("utf8",heap+4096+i,heap+4096+i+n)
+  if(status===46) return [...s.slice(2,s[0]),word(0,s[1])].join(" ")
   if(status===45) return [...Array.from({length:11},(_,i)=>word(i?s[i-1]:0,s[i]-(i?s[i-1]:0))),s[11],s[12]].join(" ")
   if(status===44) return [...s.slice(0,7),word(0,s[7]),word(s[7],s[8])].join(" ")
   if(status===43) return [...s.slice(0,9),s[9]?word(0,s[9]):"-"].join(" ")
@@ -267,4 +268,18 @@ for(const [mode,kind] of [[20,"actions"],[21,"hygienic"]]) {
   for(const [i,input] of programs.entries()) assert.equal(run(input,mode),values[i],input)
 }
 console.log(2*programs.length,"expanded calls, parameters, locals and reads matched Rust")
+const leaf='component Leaf:\n  view:\n    text "ok"\n'
+const regionCases=[
+  'component App:\n  view:\n    if flag:\n      Leaf()\n',
+  'component App:\n  view:\n    if flag:\n      Leaf()\n    else:\n      Leaf()\n',
+  'component App:\n  view:\n    for row in rows key=row.id:\n      Leaf()\n',
+  'component App:\n  view:\n    for row, i in rows key=row.id:\n      if enabled:\n        Leaf()\n',
+  'component App:\n  view:\n    Block()\ncomponent Block:\n  view:\n    if flag:\n      for row in rows key=row.id:\n        Leaf()\n    else:\n      Leaf()\n',
+  'component App:\n  view:\n    Block(show=enabled)\ncomponent Block(show: bool):\n  view:\n    if show:\n      Leaf()\n',
+  'component App:\n  view:\n    column:\n      if first:\n        Leaf()\n      if second:\n        div\n      else:\n        Leaf()\n',
+].map(body=>body+leaf)
+const regions=execFileSync("./oracle",["regions"],{input:regionCases.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(regions.length,regionCases.length)
+for(const [i,input] of regionCases.entries()) assert.equal(run(input,22),regions[i],input)
+console.log(regions.length,"expanded region visits, operands and instances matched Rust")
 fs.writeFileSync("source.trace",Buffer.concat(trace))

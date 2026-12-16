@@ -96,6 +96,68 @@ fn main() {
                     continue;
                 }
                 assert!(errors.is_empty(), "{src} {errors:?}");
+                if mode.as_deref() == Some("regions") {
+                    let mut line = vec![
+                        exp.instances.len() as u32,
+                        exp.region_instances.len() as u32,
+                    ];
+                    let mut names = String::new();
+                    let mut stack: Vec<_> = exp.root.view.iter().rev().collect();
+                    while let Some(node) = stack.pop() {
+                        match node {
+                            Node::Element {
+                                instance, children, ..
+                            } => {
+                                line.extend([0, *instance]);
+                                stack.extend(children.iter().rev());
+                            }
+                            Node::When {
+                                tag,
+                                cond: Expr::Ident(name, _),
+                                then,
+                                otherwise,
+                                ..
+                            } => {
+                                line.extend([
+                                    3,
+                                    *tag,
+                                    exp.region_instances[tag],
+                                    then.len() as u32,
+                                    otherwise.len() as u32,
+                                ]);
+                                names.push_str(name);
+                                stack.extend(otherwise.iter().rev());
+                                stack.extend(then.iter().rev());
+                            }
+                            Node::Each {
+                                tag,
+                                index,
+                                list: Expr::Ident(name, _),
+                                body,
+                                ..
+                            } => {
+                                line.extend([
+                                    4,
+                                    *tag,
+                                    exp.region_instances[tag],
+                                    body.len() as u32,
+                                    u32::from(index.is_some()),
+                                ]);
+                                names.push_str(name);
+                                stack.extend(body.iter().rev());
+                            }
+                            other => panic!("{other:?}"),
+                        }
+                    }
+                    println!(
+                        "{} {names}",
+                        line.iter()
+                            .map(u32::to_string)
+                            .collect::<Vec<_>>()
+                            .join(" ")
+                    );
+                    continue;
+                }
                 let Node::Element {
                     positional,
                     attrs,

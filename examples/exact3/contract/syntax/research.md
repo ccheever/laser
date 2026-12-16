@@ -2141,3 +2141,16 @@ scratch/fresh/resource2. On the larger sample 34 matched, 53
 requested additional storage and 17 still need more productions.
 The resource projection folds each source name length, argument
 count, identity boundary and ordered optional clause flags.
+
+## Expanding branches and loops
+
+Added cs_expand_checked_regions alongside the existing checked
+operation. Region tags are assigned on descent. A conditional
+retains its first list while expanding the alternative, including
+an empty list. The frame restores the caller's instance before
+moving to a sibling. A keyed loop with a nonempty substitution
+environment still returns 4 to avoid capturing the item or index.
+The seven inputs in scratch/fresh/expand_region1 compare preorder
+visits, child counts, tag and instance pairs, conditional operand
+spellings and index presence with Rust. All seven passed on Wasm.
+The additional owner array uses tag minus one as its index.

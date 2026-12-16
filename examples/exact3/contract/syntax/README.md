@@ -1006,8 +1006,9 @@ The fixtures include every .contract file up to 480 bytes under
 the pinned contract directory. This size bound is for reproducible
 test coverage. Callers choose their own storage limits.
 The same check exercises full, verification, selective and typed
-component expansion, including ordered refusals and direct action
-calls before and after caller hygiene. The host replays each Wasm
+component expansion, including ordered refusals, region tags,
+their declaring instances and direct action calls before and after
+caller hygiene. The host replays each Wasm
 input against the native library and compares the status, all 36
 summary words and all 1,024 output bytes, including untouched bytes.
 This verifies target agreement for the probe. The Rust oracle checks

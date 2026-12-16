@@ -421,6 +421,11 @@ preserves the original document IDs.
   site contributes one SyntaxError ID in encounter order, even
   when a repeated child reaches that site again. Check view.errors
   and read cs_expanded_error before using the surviving siblings.
+* cs_expand_checked_regions takes the same arguments as
+  cs_expand_checked followed by an empty edit Arena[u32]. On success
+  When and Each tags begin at one, in preorder. Read regions.at(tag-1)
+  for the instance that declared a region. Retain the arena for this
+  generation and revision only. A refusal invalidates the draft.
 * A result of 0 publishes the view. A result of 2 requests more
   capacity and 3 rejects invalid state. Retry from fresh storage.
   A result of 4 leaves the view unpublished. It covers slot children,
@@ -429,7 +434,10 @@ preserves the original document IDs.
   also returns 4 on the refusals that cs_expand_checked collects.
 * Both handle nested elements and explicit prop arguments without
   child declarations beyond props. Substitution follows positional
-  expressions, attributes and forwarded arguments. Replacing a name
+  expressions, attributes, conditional tests and forwarded arguments.
+  Both conditional arms expand in order. A keyed loop expands its body
+  when there is no substitution environment crossing the binder.
+  Files with a route table still need route expansion. Replacing a name
   preserves its reference span. Replacing it with an expression
   preserves the caller expression. Mode 3 wraps supplied values
   with their declared types. Full and verification modes also wrap

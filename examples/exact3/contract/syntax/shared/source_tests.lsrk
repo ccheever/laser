@@ -1,9 +1,9 @@
-from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsParseDiagnostic, cs_file_declaration, cs_component_view, cs_ast_empty, cs_ast_field, cs_ast_span, cs_ast_text, cs_file_diagnostic, cs_ast_child
+from "document.lsrk" import CsVisitStep, CsFileVisit, CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsParseDiagnostic, cs_file_declaration, cs_component_view, cs_ast_empty, cs_ast_field, cs_ast_span, cs_ast_text, cs_file_diagnostic, cs_ast_child
 from "source.lsrk" import CsSourceReply, cs_source_read, cs_source_normalize
 from "equality.lsrk" import cs_file_cleared_equal
 
-from "expanded.lsrk" import CsExpandedView, CsInstanceView, CsOwnedView, CsOwnerView, CsRetainedCall, cs_expanded_begin, cs_expanded_instance, cs_expanded_call, cs_expanded_error, cs_expanded_owner
-from "expand_views.lsrk" import cs_expand_views, cs_expand_checked, cs_expand_actions
+from "expanded.lsrk" import cs_expanded_visit, cs_expanded_next, CsExpandedView, CsInstanceView, CsOwnedView, CsOwnerView, CsRetainedCall, cs_expanded_begin, cs_expanded_instance, cs_expanded_call, cs_expanded_error, cs_expanded_owner
+from "expand_views.lsrk" import cs_expand_views, cs_expand_checked, cs_expand_checked_regions, cs_expand_actions
 
 fn cs_probe_small(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit output: Slice[u8], edit scratch: Slice[u64]) -> u32:
   var raw: FixedArray[u32,384]=fixed_new()
@@ -78,9 +78,16 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
     if mode==7: sites[0]=4294967295
     if mode>=11:
       var faults: Arena[u32]=arena_new(0)
-      let check=cs_expand_checked(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst, edit cells: payload, edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), edit text: bytes.as_mut_slice(), edit errors: faults, compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: mode>=7)
+      var regions: Arena[u32]=arena_new(0)
+      var check: u32=0
+      if mode==22:
+        check=cs_expand_checked_regions(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst, edit cells: payload, edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), edit text: bytes.as_mut_slice(), edit errors: faults, compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: mode>=7, edit regions:)
+      else:
+        check=cs_expand_checked(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst, edit cells: payload, edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), edit text: bytes.as_mut_slice(), edit errors: faults, compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: mode>=7)
       if check!=0: return check
       if view.sealed!=1 or view.root==view.original: return 24
+      if mode==22:
+        return cs_probe_regions(view:, lease: b, edit entries: right, edit links: lb, edit regions:, cells: payload, ranges: spans.as_slice(), kinds: types.as_slice(), text: bytes.as_slice(), edit summary:, edit output:)
       if mode>=20:
         let prev=view.root
         let applied=cs_expand_actions(edit view:, edit lease: b, edit entries: right, edit links: lb, edit owners:, edit rows: dst, edit cells: payload, edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), edit text: bytes.as_mut_slice(), hygienic: mode==21)
@@ -366,3 +373,73 @@ fn cs_probe_diagnostic(a: CsAstLease, edit left: Arena[CsAstEntry], edit la: Are
   summary[4]=n
   summary[5]=cs_ast_text(lease: a, id: d.message, ranges: ranges, kinds: kinds, text: buf, edit dst: output.tail_mut(n))
   return 1
+
+fn cs_probe_regions(view: CsExpandedView, lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit regions: Arena[u32], cells: Slice[u64], ranges: Slice[u32], kinds, text: Slice[u8], edit summary: Slice[u32], edit output: Slice[u8]) -> u32:
+  if view.errors!=0: return 34
+  var frames: Arena[CsVisitStep]=arena_new(0)
+  var visit=cs_expanded_visit(view:, lease:, edit frames:, original: false)
+  var n: u32=4
+  var size: u32=0
+  summary[2]=view.instances
+  summary[3]=regions.len
+  while visit.depth>0:
+    let id=cs_expanded_next(view:, lease:, edit entries:, edit links:, edit frames:, edit visit:, original: false)
+    if visit.failed!=0: return 35
+    if id>=lease.rows: break
+    let row=entries.at(id)
+    if row.kind!=54: continue
+    if n+5>summary.len: return 36
+    summary[n]=row.tag
+    n+=1
+    if row.tag==0:
+      summary[n]=as_u32(cells[row.start+5])
+      n+=1
+      continue
+    if row.tag!=3 and row.tag!=4: return 37
+    let tag=as_u32(cells[row.start])
+    if tag==0 or tag>regions.len: return 38
+    summary[n]=tag
+    summary[n+1]=regions.at(tag-1)
+    var at=row.start+1
+    if row.tag==4: at=row.start+3
+    let expr=entries.at(as_u32(cells[at]))
+    if expr.tag!=7: return 39
+    let name=as_u32(cells[expr.start])
+    let bytes=cs_ast_text(lease:, id: name, ranges:, kinds:, text:, edit dst: output.tail_mut(size))
+    if bytes>output.len-size: return 40
+    size+=bytes
+    let seq=as_u32(cells[row.start+3])
+    if row.tag==3:
+      let yes=as_u32(cells[row.start+2])
+      summary[n+2]=ranges[2*yes+1]-ranges[2*yes]
+      summary[n+3]=ranges[2*seq+1]-ranges[2*seq]
+    else:
+      let body=as_u32(cells[row.start+5])
+      summary[n+2]=ranges[2*body+1]-ranges[2*body]
+      summary[n+3]=0
+      if cells[row.start+2]!=4294967295: summary[n+3]=1
+    n+=4
+  summary[0]=n
+  summary[1]=size
+  return 46
+
+fn test_cs_source_routes_and_resource() -> bool:
+  var scratch: FixedArray[u64,8192]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"routes nav:\n  home \x22/\x22\n    post \x22/:id: uint\x22\n  redirect \x22/old\x22 -> home status=301\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=0 or s[4]!=2 or s[5]!=301 or s[20]!=1 or not sink.as_slice().eq_at(0,b"//:id"): return false
+  let bad=b"component App:\n  resource r = read()\n  view:\n    div\n"
+  let error=cs_probe_small(src: bad, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return error==1 and s[0]==2 and s[3]==47 and sink.as_slice().eq_at(0,b"syntax-expected")
+
+fn test_cs_expand_control_regions() -> bool:
+  var scratch: FixedArray[u64,8192]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  view:\n    Block()\ncomponent Block:\n  view:\n    if flag:\n      for row in rows key=row.id:\n        div\n    else:\n      div\n"
+  let status=cs_probe_small(src:, mode: 22, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=46 or s[2]!=2 or s[3]!=2 or not sink.as_slice().eq_at(0,b"flagrows"): return false
+  if s[4]!=3 or s[5]!=1 or s[6]!=1 or s[7]!=1 or s[8]!=1: return false
+  return s[9]==4 and s[10]==2 and s[11]==1 and s[12]==1 and s[13]==0
