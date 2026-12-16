@@ -830,3 +830,45 @@ entry in the common prefix. The bridge sample's unchanged input passed
 one allocation entry. The fast stage runs just the Wasm replay against
 saved vectors. Only its survivors need the native and interpreter arms.
 The group sources and frozen declarations stayed unchanged.
+
+### Checked group inputs and later integration
+
+The first complete pass after the staffed merge could not qualify.
+It reported a missing gesture mutation set, `text/lib/measure.lsrk`
+missing during historical validation, `replay mutation inputs changed`
+in Canvas and a shared inventory assertion from the pre-update file
+list. The check rejected the incomplete set of release archives.
+The eight new adoptions and removal of the replayed ASCII test from
+the external list restored the inventory of 26 waiting paths.
+
+The text and Canvas samples used the lead's group.py at aa4e82d684.
+The current script adds a timeout and validates the complete v2 test
+report. The Wasm mutation command is unchanged. [Driver staging](oracle/sample_driver.py)
+checks both exact driver digests and reconstructs the original file by
+subtracting only those five lines. The groups' original sample validators
+read the published copy. The live group runs execute the current driver.
+Changes to the K, vectors, published driver or current driver all failed
+separate checks. This preserves 114 refusals out of 120 in text and 105
+out of 108 in Canvas. The groups document the equivalent cases.
+
+The gesture replay with the common allocation probe found two surviving
+false-success mutations on store.lsrk lines 33 and 79. One accepted
+a failed commit row push. The other accepted a failed cue or kind push.
+The added client lends 1,024 node IDs or 8,193 cue IDs. It compares
+normal execution with a memory-limited instance. A commit reported
+as stored must be readable at that index. A refused cue load must
+allow a one-row retry. The updated store sweep refused all 24 changes
+in the fast Wasm replay with two jobs. The other five sample digests
+stayed identical. [Joined receipts](oracle/gesture-sweeps.json) contain
+all 144 refusals. Empty-cache validation recovered all six. Changing
+only store.lsrk invalidated just that file.
+
+The merge through 31a620780c changed no Apple sources or providers.
+A fresh clone of its local merge with 03f1bf9994 passed the guarded
+fleet build in 54.071 seconds. Both binary digests and the joined K
+digest matched the two earlier builds. In separate copies containing
+both valid artifacts, I forced the final native64 and wasm32 compiler
+commands to exit 73 in turn. Each run exited 1, discarded its stale
+output and omitted the successful fleet receipt. The repository check
+passed in 23.17 seconds with 22 regression tests and all 2,475
+references checked in 337 LLP documents across 74,415 files.

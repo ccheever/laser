@@ -10,20 +10,23 @@ pin. Shipping Rust is unchanged.
 From the Apple directory run `./check.sh build` in the pinned compiler
 environment. The check creates an output directory if one is absent.
 It builds nine groups, force-loads 20 native archives and compiles the
-joined K unit for each target. Neither invocation below ran Rust or tests.
+joined K unit for each target. None of these builds ran Rust or tests.
 The coordinator still needs to integrate the lane into the shared branch.
 
 | Clean checkout | Seconds | Exit | ABI functions on each target |
 | --- | ---: | ---: | ---: |
+| Local merge of 31a620780c and 03f1bf9994 | 54.071 | 0 | 771 |
 | Local merge of 9103dc16d5 and 332573b9ce | 64.070 | 0 | 771 |
 | 9103dc16d5 with the ten-file build patch | 56.376 | 0 | 771 |
 
-Both trees stayed clean. The guarded trace recorded 22 Lean release
+All three trees stayed clean. The guarded trace recorded 22 Lean release
 builds per checkout. Both outputs included all 760 ABI functions from
 the component sources. They also included the additional provider
 exports. The combined source, native archive and Wasm module were
 byte-identical across checkouts. Lean approved 11,932 sites per target
-and left 8,857 runtime checks. The compiler was 3214567e, Exact3 was
+and left 8,857 runtime checks. Forcing either final compilation to exit 73 in a directory with previous
+successful outputs made the build exit 1 and discard the stale result.
+The compiler was 3214567e, Exact3 was
 fa6a2bcc and rustc for the separate comparison was 1.100.1 on macOS arm64.
 
 [Build evidence](build-evidence.json) records trees, hashes and

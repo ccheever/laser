@@ -3,7 +3,7 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "python": "3.9.6",
   "command": "./check.sh build",
-  "integration_base": "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
+  "integration_base": "31a620780c4b0c06eb3d764921f419b799b909e1",
   "blocked_tools": [
     "cargo",
     "rustc",
@@ -40,8 +40,8 @@
     }
   },
   "local_merge": {
-    "tree": "7c966f13c02a26d372b7b812fcb0351fe66f594a",
-    "seconds": 64.07,
+    "tree": "8345b3b04a2dfa7823c38228d3bf52cb6b696369",
+    "seconds": 54.071,
     "exit": 0,
     "groups": [
       "lead",
@@ -82,8 +82,8 @@
       "sha256": "4d70f70c70af4539059dc7fc769996b1d73cf5e35b669d7158ff9d1637f63e15"
     },
     "parents": [
-      "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
-      "332573b9ced845e6159e52bd4ca5bfce929c0ba3"
+      "31a620780c4b0c06eb3d764921f419b799b909e1",
+      "03f1bf9994dea2d01630d051f714e4878697aaa5"
     ],
     "unset": [
       "LANE_ROOT",
@@ -287,6 +287,79 @@
           "fleet"
         ]
       }
+    }
+  },
+  "previous_merge": {
+    "tree": "7c966f13c02a26d372b7b812fcb0351fe66f594a",
+    "seconds": 64.07,
+    "exit": 0,
+    "groups": [
+      "lead",
+      "snapshot",
+      "gestures",
+      "text",
+      "canvas",
+      "calls",
+      "window",
+      "session",
+      "contracts"
+    ],
+    "native_archives": 20,
+    "laser_builds": 22,
+    "abi_exports_on_both_targets": 771,
+    "units": 20,
+    "provider_files": {
+      "observe": 17,
+      "markdown": 22
+    },
+    "coalesced": 291,
+    "exports": 771,
+    "sha256": "84f365dcc4aff767ba533135bb3cab5d898f8b8d817b5055c8b9166e78f622e2",
+    "native64": {
+      "file": "libjoined.a",
+      "bytes": 1385552,
+      "verification": "lean4",
+      "approved": 11932,
+      "residual": 8857,
+      "sha256": "519417f08ec7eb8eede323764c65448b656e380d79828f562c90fa957fbdb6ec"
+    },
+    "wasm32": {
+      "file": "joined.wasm",
+      "bytes": 1125511,
+      "verification": "lean4",
+      "approved": 11932,
+      "residual": 8857,
+      "sha256": "4d70f70c70af4539059dc7fc769996b1d73cf5e35b669d7158ff9d1637f63e15"
+    },
+    "parents": [
+      "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
+      "332573b9ced845e6159e52bd4ca5bfce929c0ba3"
+    ],
+    "unset": [
+      "LANE_ROOT",
+      "CARGO_TARGET_DIR",
+      "LASER_CACHE_DIR",
+      "RUST_TREE"
+    ]
+  },
+  "stale_output_controls": {
+    "native64": {
+      "injected_compiler_exit": 73,
+      "build_exit": 1,
+      "failed": [
+        "fleet"
+      ],
+      "valid_fleet_receipt": false,
+      "stale_target_present": false
+    },
+    "wasm32": {
+      "injected_compiler_exit": 73,
+      "build_exit": 1,
+      "failed": [
+        "fleet"
+      ],
+      "valid_fleet_receipt": false,
+      "stale_target_present": false
     }
   }
 }
