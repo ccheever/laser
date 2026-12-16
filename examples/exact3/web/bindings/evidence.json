@@ -33,18 +33,18 @@
         "vendor/base/007/radix.lsrk": "007",
         "vendor/base/007/text.lsrk": "007"
       },
-      "declarations": 938,
+      "declarations": 962,
       "duplicates": [],
       "fields_sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581"
     },
-    "sha256": "7016932c7536a23aa762170406c15ddd77ebea289bd9e01b2f84ac9f05317178",
+    "sha256": "7450ae954152d05fa6897ec78eb5f2406346263301e85527cbb03e44c6604d5b",
     "native64": {
-      "approved": 3602,
-      "residual": 2059
+      "approved": 3895,
+      "residual": 2166
     },
     "wasm32": {
-      "approved": 3602,
-      "residual": 2059
+      "approved": 3895,
+      "residual": 2166
     }
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -84,6 +84,14 @@
       "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_selection",
       "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_dead_arm",
       "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_versions",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_exclusions",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_plan_row",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_writers",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_stop_lookup",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_member_region",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_arms",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_style_text",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_style_parts",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
       "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
@@ -224,20 +232,28 @@
         "dom",
         "scope_runtime",
         "print",
-        "versions"
+        "versions",
+        "exclusions",
+        "plan_row",
+        "writers",
+        "stop_lookup",
+        "member_region",
+        "arms",
+        "style_text",
+        "style_parts"
       ],
       "inputs_per_entry": 1000000,
       "seed": "599c1749428127df"
     },
-    "queries": 3251,
-    "passed": 984,
+    "queries": 3737,
+    "passed": 1472,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "vectors": 244,
-    "wasm_calls": 5048,
+    "wasm_calls": 6291,
     "bypass_rejected": [
       "web_bindings_emit",
       "web_bindings_direct_read",
@@ -267,9 +283,17 @@
       "web_bindings_css",
       "web_bindings_selection",
       "web_bindings_dead_arm",
-      "web_bindings_versions"
+      "web_bindings_versions",
+      "web_bindings_exclusions",
+      "web_bindings_plan_row",
+      "web_bindings_writers",
+      "web_bindings_stop_lookup",
+      "web_bindings_member_region",
+      "web_bindings_arms",
+      "web_bindings_style_text",
+      "web_bindings_style_parts"
     ],
-    "mutation_wasm_calls": 5062,
+    "mutation_wasm_calls": 6310,
     "audit_faults": [
       {
         "id": "M0",
@@ -554,7 +578,7 @@
     ],
     "complete": false,
     "scope": "full",
-    "sha256": "7016932c7536a23aa762170406c15ddd77ebea289bd9e01b2f84ac9f05317178",
+    "sha256": "7450ae954152d05fa6897ec78eb5f2406346263301e85527cbb03e44c6604d5b",
     "exact-static-web": {
       "exit": 101,
       "passed": 1038,

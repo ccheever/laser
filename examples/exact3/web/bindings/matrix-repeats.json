@@ -3,7 +3,7 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "sha256": "7016932c7536a23aa762170406c15ddd77ebea289bd9e01b2f84ac9f05317178",
+  "sha256": "7450ae954152d05fa6897ec78eb5f2406346263301e85527cbb03e44c6604d5b",
   "linked": {
     "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test bindings_matrix_probe -- --exact bindings_matrix_pair --nocapture",
     "exit": 0,
