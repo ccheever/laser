@@ -391,3 +391,114 @@ if (e.laser_test_bits(p)!==0 || new Uint8Array(e.memory.buffer)[p]!==1) process.
     );
     assert!(!t.0.join("bad.wasm").exists());
 }
+
+// @ref LLP 0043.036.000#contract — equality does not determine which
+// zero to keep. Check the selected bits independently of host Rust min.
+#[test]
+fn extrema_follow_the_written_tie_rule_at_both_widths() {
+    let t = Trial::new("extrema");
+    let mut s = String::new();
+    for width in [32, 64] {
+        let shift = width - 1;
+        for (name, cmp, op, table) in [
+            ("low", "<", "|", [0, 1, 1, 1]),
+            ("high", ">", "&", [0, 0, 0, 1]),
+        ] {
+            s.push_str(&format!(
+                "fn {name}{width}(a,b:f{width},policy:u32) -> f{width}:
+  if a!=a: return b
+  if b!=b or a{cmp}b: return a
+  if a==b:
+    if policy==0: return f{width}_from_bits(f{width}_to_bits(a){op}f{width}_to_bits(b))
+    if policy==1: return a
+  return b
+@export_abi
+pub fn {name}_bits{width}(x,y:u{width},policy:u32) -> u{width}:
+  return f{width}_to_bits({name}{width}(a:f{width}_from_bits(x),b:f{width}_from_bits(y),policy:))
+"
+            ));
+            for (i, ordered) in table.iter().enumerate() {
+                let (a, b) = (i >> 1, i & 1);
+                s.push_str(&format!(
+                    "pub fn test_{name}{width}_{i}() -> bool:
+  let x=f{width}_from_bits({a}<<{shift})
+  let y=f{width}_from_bits({b}<<{shift})
+"
+                ));
+                for (rule, want) in [*ordered, a, b].into_iter().enumerate() {
+                    s.push_str(&format!("  if f{width}_to_bits({name}{width}(a:x,b:y,policy:{rule}))!=({want}<<{shift}): return false\n"));
+                }
+                s.push_str("  return true\n");
+            }
+        }
+    }
+    t.write("extrema.lsrk", &s);
+    let report = t.run(LASER, &["test", "extrema.lsrk", "--json"], true);
+    assert!(report.contains(r#""passed":16,"#), "{report}");
+    t.build(&s, true);
+    t.write(
+        "probe.c",
+        r#"#include "decision.h"
+#include <assert.h>
+int main(int argc, char **argv) {
+  volatile uint32_t neg32=UINT32_C(0x80000000);
+  volatile uint64_t neg64=UINT64_C(0x8000000000000000);
+  uint32_t u=1;
+  uint64_t v=1;
+  assert(laser_low_bits32(0,neg32,0,&u)==0 && u==neg32);
+  assert(laser_high_bits64(neg64,0,0,&v)==0 && v==0);
+  assert(laser_high_bits32(neg32,0,1,&u)==0 && u==neg32);
+  assert(laser_low_bits64(neg64,0,2,&v)==0 && v==0);
+  assert(laser_low_bits32(1,UINT32_C(0x7f800001),1,&u)==0 && u==1);
+  assert(laser_high_bits64(UINT64_C(0x7ff0000000000001),1,2,&v)==0 && v==1);
+}
+"#,
+    );
+    t.run(
+        "cc",
+        &["-O3", "probe.c", "libdecision.a", "-o", "probe"],
+        true,
+    );
+    t.run("./probe", &[], true);
+    t.run(
+        LASER,
+        &[
+            "build",
+            "extrema.lsrk",
+            "--target=wasm32",
+            "--lean",
+            "--release",
+            "-o",
+            "extrema.wasm",
+        ],
+        true,
+    );
+    t.run("node",&["-e",r#"
+const a = require("node:assert/strict")
+const e = new WebAssembly.Instance(new WebAssembly.Module(require("node:fs").readFileSync("extrema.wasm"))).exports
+const p = e.memory.grow(1)*65536, bytes = new Uint8Array(e.memory.buffer)
+for(const op of ['low','high']) for(const width of [32,64]) for(let i=0;i<4;i++) {
+  const f = e['laser_test_'+op+width+'_'+i]
+  bytes[p]=0
+  a.equal(f(p),0)
+  a.equal(bytes[p],1)
+  const wide=width===64, sign=1n<<BigInt(width-1)
+  const inputs=[BigInt(i>>1)*sign,BigInt(i&1)*sign]
+  const expected=op==='low'?[0,1,1,1]:[0,0,0,1]
+  const view=new DataView(e.memory.buffer)
+  const check=(x,y,mode,want)=>{
+    view.setBigUint64(p,123n,true)
+    const fn=e['laser_'+op+'_bits'+width], arg=wide?BigInt:Number
+    a.equal(fn(arg(x),arg(y),mode,p),0)
+    a.equal(wide?view.getBigUint64(p,true):BigInt(view.getUint32(p,true)),want)
+  }
+  check(...inputs,0,BigInt(expected[i])*sign)
+  check(...inputs,1,inputs[0])
+  check(...inputs,2,inputs[1])
+  const nan=wide?0x7ff0000000000001n:0x7f800001n
+  check(nan,1n,0,1n)
+  check(1n,nan,0,1n)
+  check(nan,nan|sign,0,wide?0x7ff8000000000000n:0x7fc00000n)
+}
+"#],true);
+}
