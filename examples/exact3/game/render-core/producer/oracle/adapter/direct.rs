@@ -73,4 +73,29 @@
     assert_eq!((id.index,id.owner,id.renderer),(9,11,1<<42));
     assert_eq!((shape.vertices,shape.indices,shape.elements),(9,9,3));
 }
+{
+    // A slot without a look leaves a hole. Unknown looks are placements.
+    let mut table=k::rc_slots_new(72).unwrap();
+    let mut rows=[k::RcSlotRoute::default();2];
+    for i in 0..3 {
+        let header=k::rc_registration_new(72,i).unwrap();
+        if i!=1 {
+            assert_eq!(k::rc_slot_bind(&mut table,&mut rows,header,8-i as u64).unwrap(),1<<32);
+        }
+        assert!(k::rc_slot_commit(&mut table,header).unwrap());
+    }
+    let mut cursor=k::RcLoanCursor::default();
+    let mut routes=[0;4];
+    for look in [6,7,8,6] {
+        let p=u32::try_from(k::rc_slot_find(&table,&rows,look).unwrap()).ok();
+        let extent=k::rc_row_extent(p.is_some(),p.unwrap_or_default(),cursor.buckets).unwrap();
+        assert!(k::rc_loan_push(&mut cursor,&mut routes,extent,p.unwrap_or_default()).unwrap());
+    }
+    assert_eq!((cursor.used,cursor.buckets,routes),(4,3,[2,1<<32,0,2]));
+    let mut spans=[k::RcSpan::default();3];
+    let mut order=[0;4];
+    assert_eq!(k::rc_rows_push(&routes,&mut spans,&mut order).unwrap(),3);
+    assert_eq!(order,[2,0,3,1]);
+    assert_eq!(k::rc_loan_group(&spans,1).unwrap().count,0);
+}
 }

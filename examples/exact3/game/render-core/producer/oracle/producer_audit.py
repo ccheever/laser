@@ -35,6 +35,12 @@ def review(src,group):
     return '\n'.join(receipt(*row) for row in entries(src,group))+'\n'
 
 def check(src,group,original):
+    # The slot adapter runs after our row conversion. Check the produced
+    # route provider as well as the reviewed row consumer.
+    renderer=(src/'renderer.rs').read_text()
+    assert 'header: crate::rc_native::RcSlotTable,' in renderer
+    assert 'rows: Vec<crate::rc_native::RcSlotRoute>' in renderer
+    assert '::rc_slot_find(&self.header,&self.rows,id).unwrap().try_into().ok()' in renderer
     expected=(group/'oracle/callers.tsv').read_text()
     if review(src,group)!=expected:
         raise ValueError('producer caller differs from reviewed adapter')
@@ -60,6 +66,8 @@ def check(src,group,original):
 
 # Corrupt only successful results or output rows in the test binding.
 FAULTS={
+    'rc_row_extent':'out_ret=0;',
+    'rc_rows_push':'out_ret=0;',
     'rc_geometry_issue':'out_ret.owner=0;',
     'rc_geometry_shape':'out_ret.elements=0;',
     'rc_post_actions':'out_ret=0;',

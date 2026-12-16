@@ -72,3 +72,14 @@ replacing KeyMap. Also missing are typed pose-order and UniformWrite
 calls and renderer-lifetime loans of vertex and index buffers. Focused
 check passed 32 Rust geometry vectors, 7 mutations, 17 wrong answers
 and cargo check.
+
+### rows.rs
+
+The existing slot adapter supplies RcSlotTable, RcSlotRoute and
+rc_slot_find to RowLoans::push. Its answer goes to rc_row_extent and
+rc_loan_push. Added a check of the final renderer provider and a joined
+probe with an unbound slot, reverse look order, a repeated look and a
+placement. The build and 19 wrong-result controls passed. The published
+route carries a look id and producer only. A scoped accessor for the
+private row slot and the canonical Owner remains necessary for
+LookChange::value and the renderer's restart loan.
