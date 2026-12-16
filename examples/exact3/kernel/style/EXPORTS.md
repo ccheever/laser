@@ -245,6 +245,14 @@ ks_style_tree_apply, ks_style_tree_find, ks_style_tree_root and
 ks_style_tree_error. The [consumer](shared/oracle/tree_tests.lsrk)
 shows the buffer and argument order. The earlier request covered 1,842 lines.
 
+For `StyleTree::control_start` import ks_style_control_start and
+KsRowValue from the same tree module. Supply the metric column,
+node kind, appearance, control kind (all ones for none), borrowed
+UTF-8 role and a zero-based row position. Increment position until
+the returned tag is zero. Read the StyleId from payload and decode
+bits by the initial row tags in [tree/NOTES.md](tree/NOTES.md).
+The control template excludes header, group and named text starts.
+
 Start with ks_style_tree_new. Each operation occupies eight u32s
 corresponding to the fields of KsStyleOp. Use ks_style_op_set to
 encode one. First and count address the child IDs. Pass the last
