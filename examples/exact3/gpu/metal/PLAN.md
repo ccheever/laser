@@ -2,7 +2,7 @@
 
 [GROUPS.tsv](GROUPS.tsv) partitions 62 Rust files and 25,119 lines. The
 lead writes the crate root, reports/, shared/, oracle/ and vendor/.
-The lead also holds native, pacing and resources in the published
+The lead also holds archive, native, pacing and resources in the published
 manifest. Their path assignments did not change. Every open group
 has one writer under its named directory only, including its coverage.csv,
 oracle, checks, evidence and research. The root table covers reports. Native keeps its own table.
@@ -41,6 +41,13 @@ the Rust test overlay. Check the list of reachable modules against the
 manifest. Build the same entry for wasm32 with Lean. The build-only
 mode checks both freshly emitted artifacts without executing tests or
 invoking Rust. The full check also runs each landed group in order.
+
+Archive links the existing [callback operations](shared/gm_callbacks.lsrk)
+from the joined graph. The opening call lends one possible retained
+object through gm_open_cached. A serialization reply carries its status,
+the write probe result and the consumed-payload observation. gm_serialized
+decides whether the archive may enter the existing refusal path. A refusal
+still requires a missing backing payload before locked discard.
 
 The lead installs the presentation history after both pacing and
 surfaces have applied their overlays. Replace allocation, callback

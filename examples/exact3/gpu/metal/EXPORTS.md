@@ -311,6 +311,14 @@ write, send, release or SDK read after returning from K.
 | gm_discard_checked | Compare device and inode under the path lock. Run the checked hook before removal. |
 | gm_open_cached | Return a usable staged native handle or the absent token. |
 
+The [archive adapter](archive/oracle/adapter/callbacks.rs) uses open
+statuses 0 for an available retain, 1 for an SDK error and 2 for an
+exception. The sole candidate has token 1 during the call. K returns
+0 for a cache miss. The serializer returns 0 for success, 1 for a
+recognized refusal in a writable stage and 2 for a failed save.
+The host retains the diagnostic and checks whether the staged payload
+is gone before asking gm_archive_io for a locked discard.
+
 [gm_visitors.lsrk](shared/gm_visitors.lsrk) imports GmPacingSlot from
 rows.lsrk and gm_pacing_step from the pacing group. gm_variant_find
 uses a sorted loan of complete 64-byte library keys, a 32-byte shader

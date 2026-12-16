@@ -15,7 +15,7 @@ for external owners and [LEAD-NOTES.md](LEAD-NOTES.md) for group handoffs.
 | Group and coverage | Implemented work | Remaining owner |
 |---|---|---|
 | [reports](coverage.csv) | Feedback, calibration, timestamp SDK request order, counters, memory accounting | Host clocks, SDK callbacks and device table iterators |
-| [archive](archive/coverage.csv) | Key, envelope, saved-file reuse and locked publication protocol | Rust descriptor collection, staging and SDK serialization |
+| [archive](archive/coverage.csv) | Key, envelope, cache admission, serializer outcomes, reuse and locked publication | Rust descriptor collection, staging and SDK serialization |
 | [validation](validation/coverage.csv) | Texture, clip, compute, draw, binding and entry checks | Rust borrowed validation view, reflection and invalidation |
 | [native](native/coverage.csv) | [SDK targets, timestamps, encoder, diagnostics, buffer and texture copies, layer claims, one-shot presentation and pipeline delivery, main-thread routing and session decisions](native/README.md) | Apple objects, blocks, selectors and SDK build |
 | [pacing](pacing/coverage.csv) | Link choice, pending display cells, generations, rate and idle policy, claim release, join order and presentation history | Rust locks, run loop, native delegate, job channel and device lookup |
@@ -70,6 +70,15 @@ its underlying native token until release.
 | FrameExecutor::Binding, MetalFrameBinding, Debug, Drop | GmPacingCell, gm_pacing_exchange | Binding and surface share the held update. Drop takes the unused drawable through K. Rust holds the Arc and clears the atomic guard. |
 | FrameExecutor::wait, updates, poll_by, expires, visible, rate, register | gm_executor_ prefix | Executor selects deadlines, retains forecast through wakes and consumes one update per binding. |
 | end_generation, close_retained_generation, recover | gm_executor_ prefix | Executor closes old generation and waits for retired links before replacement. |
+
+## Archive callbacks
+
+The [archive group](archive/README.md) uses two shared K decisions.
+The host catches a native exception and holds the returned archive until
+K admits it. On serializer failure the host probes the stage and keeps
+the diagnostic. K distinguishes a consumed payload from a write error.
+Only the former can lead to discarding an archive. The full check runs
+16 open and 16 serialization cases against the joined wasm32 exports.
 
 ## Held display updates
 
@@ -242,8 +251,8 @@ None of this scaffolding counts toward coverage.
 
 | Group | Rust oracle | Rust adapter | Python | K | Shell | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| reports | 1515 | 515 | 1752 | 294 | 22 | 146 |
-| archive | 504 | 200 | 202 | 104 | 17 | 0 |
+| reports | 1515 | 515 | 1752 | 294 | 22 | 170 |
+| archive | 584 | 227 | 312 | 104 | 17 | 0 |
 | validation | 436 | 60 | 152 | 39 | 17 | 0 |
 | native | 1943 | 667 | 1145 | 157 | 18 | 34 |
 | pacing | 1168 | 354 | 678 | 295 | 41 | 16 |

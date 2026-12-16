@@ -2,7 +2,8 @@
 
 Reports is done at rung 3. The lead took resources at f1b2fa18e0
 and pacing at 0846c3ee3f after the two group lanes retired. The lead
-also holds native. Seven groups are open for staffing and can start
+also holds native and took archive in 8f16184cce after checking the
+merged directory and lane list. Six groups are open and can start
 against the published interfaces. All directories have landed. The pacing,
 resources and surfaces decisions below answer their NOTES.md at
 9103dc16d5. Use their current group implementations, vectors and
@@ -463,6 +464,15 @@ retained buffer in the returned slot. The encoder lifetime remains native.
 | archive.rs | archive::Serialize | gm_callbacks.lsrk | gm_serialized distinguishes success, a consumed payload and a write failure after the directory probe. |
 | archive.rs | archive::discard_after | gm_callbacks.lsrk | gm_discard_checked selects the hook and then removal only under the lock for the same file identity. |
 | archive.rs | archive::open_cached | gm_callbacks.lsrk | gm_open_cached accepts the staged handle only on successful completion. |
+
+The archive overlay now consumes gm_open_cached and gm_serialized.
+Pass one loan token for the current open attempt. Only a returned 1
+authorizes moving the retain. A trapped SDK call and a returned error
+are separate statuses. Keep the error text, probe the stage once on
+a serializer error, and inspect the error chain only on probe success.
+A disposition of 1 allows the missing-payload check. The existing
+gm_archive_io continuation still owns the lock and file identity test.
+Do not send a second removal request through gm_discard_checked.
 
 Archive.rs still owns its ordered seal and pipeline descriptor collection.
 It must distinguish the complete digest and target payload from the

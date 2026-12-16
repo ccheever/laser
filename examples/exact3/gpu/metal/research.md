@@ -1889,3 +1889,95 @@ updates and three restore the original pacing coverage. The
 [aggregate evidence](evidence.json) is the unedited output of this
 run. The follow-up benchmark and documentation in 05fbefa2aa do
 not change any code used by the combined tests.
+
+## Archive callback decisions at e0d9d73266
+
+The lead took archive in 8f16184cce after checking the integration
+directory and the group lanes. Archive and validation both feed resources,
+then passes, transfers, queue and executor. The archive callback decisions
+already had a public K implementation and did not require a new typed
+device loan. All 62 file assignments and the file rungs stayed fixed.
+
+The [archive adapter](archive/oracle/adapter/callbacks.rs) lends a
+single possible archive during the open call. It passes distinct
+statuses for a returned error and a caught Objective-C exception.
+Only gm_open_cached can authorize a hit. On a serialization error,
+the host preserves the diagnostic, probes the directory and inspects
+the SDK error chain only after a successful probe. gm_serialized
+returns success, refusal or save failure. A refusal still requires a
+missing backing payload before the host asks gm_archive_io to discard
+under lock. The write probe, payload observation, native object,
+descriptor collection, staging and registration remain host work.
+The two live callback decisions bring adoption to 21 of 78 interfaces.
+The other 57 have published K forms.
+
+### What the checks distinguish
+
+Each archive test passed in the joined workspace. Of the 21 isolated
+cases, 15 called gm_open_cached and 16 called gm_serialized. One of
+the five registration cases reached both. The [case manifest](archive/oracle/cases.json)
+now requires all those calls. Three independent early returns at
+the production callers failed as follows.
+
+```text
+archive_tests.rs:226  assertion failed: d.install_binary_archive(Some(&path)).unwrap()
+archive_tests.rs:445  save refused: serialize Metal archive: The file doesn’t exist.
+archive_tests.rs:697  POSIX ENOSPC with the payload gone was answered Ok(())
+```
+
+The first refuses all opens, including the good file created after
+a caught exception. The second makes a genuine payload refusal fail
+the save. The third treats a possible write error as a refusal.
+The [standalone challenge](archive/oracle/ownership.py) also changes
+the K answers in scratch. All twelve adapters followed the altered
+answers. Calling the changed binding and then returning the original
+answer failed a separate named assertion for each adapter. The existing
+shared tests cover the status and flag combinations. The joined wasm32
+probe adds 16 cache opens and 16 serializer completions using high-bit
+status and token values. The archive check verified its 16 saved
+refusals. No production K, vector, vendor or pinned test changed.
+
+Two scratch compilations of the challenge stopped before the trials.
+The first added imports without a caller. The second inserted spaces
+into a tab-indented module. The corrected challenge calls both imports
+using the module's indentation.
+
+```text
+link.lsrk: K line 1: [LSR0202] unused import `gm_open_cached` from module `gm_callbacks` (Go/Roc hygiene rule)
+link.lsrk: K line 1: [LSR0202] unused import `gm_serialized` from module `gm_callbacks` (Go/Roc hygiene rule)
+link.lsrk: K line 12: mixed indentation. Use one tab or two spaces per level throughout the file
+```
+
+### Timing and memory
+
+The [callback workload](archive/oracle/measure.py) extracts both
+completion paths from the pin and the live overlay. The same Rust
+executable supplies synthetic SDK and stage results to both paths.
+It compares all 24 combinations of three open statuses and eight save
+inputs before timing 240,000 opens and 240,000 saves. Both paths format
+the same strings. The joined path calls the generated ABI. No file or
+GPU work is timed. Both operations use constant-sized loans and the
+host still allocates error strings.
+
+After one warm-up pair, seven [alternating pairs](archive/oracle/callback-baseline.csv)
+had medians of 14.871 ms for Rust and 14.896 ms for K. K was slower in
+six pairs. The median paired difference was +4.441 ms, with differences
+from −19.466 to +8.214 ms. Median peak RSS was 2,146,304 bytes for Rust
+and 2,162,688 bytes for K. The [same-path control](archive/oracle/callback-noise.csv)
+ran Rust twice per pair and had a 9.527 ms median absolute difference.
+The noise exceeds the observed paired difference. This does not establish
+parity. Both runs produced checksum 2021560994379120056 in every process.
+See the [archive instructions](archive/README.md#timing-and-memory) to repeat them.
+
+### Clean builds
+
+Fresh local clones of integration 31a620780c and lead e0d9d73266
+passed `./check.sh build` in 13.935 and 12.341 seconds respectively.
+Each had an empty build directory and compiler cache with no Rust tree
+in the environment. The integration graph had 46 modules and 298
+required exports. The lead graph had 52 modules and 389. Every required
+export was present once on each target. Lean approved 942 of 1,568
+sites on integration and 1,525 of 2,324 on the lead per target.
+The remaining sites keep their runtime checks. The lead wasm32 module
+matched the prior release byte for byte. The build commands ran no
+tests and no Rust compilation.
