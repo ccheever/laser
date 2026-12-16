@@ -270,3 +270,6 @@ pub fn text(kind: u32, rows: impl Iterator<Item = Row>, mode: ColorText) -> Stri
     }
     result
 }
+pub fn filter_color(word:&str) -> Option<ColorValue> {
+    request_color(1,word).or_else(||request_color(2,word))
+}

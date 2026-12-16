@@ -44,3 +44,30 @@ fn route(publish:bool)->u32 {
         s=s[:start]+f'Ok(Self::project(super::fx::paint({kind},css)?))\n    }}\n    fn project(rows: Vec<super::fx::Row>) -> Self {{\n        '+expression+s[end:]
         path.write_text(s)
         forward('shadow',[(owner,'parse(',f'let flags=LINKED.lock().unwrap()[0];\n        super::fx::shadow({kind},css,flags).map(Self::project)')])
+    # Reuse the SVG owner's conversion of each six-word row. The
+    # grammar choice and short-output signal come from effect_link.
+    svg=(Path(__file__).resolve().parents[3]/'svg/oracle/bridge.inc').read_text()
+    start=svg.index('    let mut v = Vec::with_capacity(n);',svg.index('pub fn filters('))
+    projection=svg[start:svg.index('pub fn shape(',start)]
+    path=root/'effects.rs'
+    body=path.read_text().replace('filter: FilterList::grammar,','filter: selected_filter,')
+    path.write_text(body+'''
+fn selected_filter(s: &str) -> Option<FilterList> {
+    use crate::svg::filter::FilterFn as F;
+    let color = |word:&str| super::fx::filter_color(word);
+    let flags=LINKED.lock().unwrap()[0];
+    let mut data = vec![0; 24];
+    let n=loop {
+        let v=laser_style::ks_fx_select(flags,cfg!(target_arch = "wasm32"),0,s.as_bytes(),
+                                       &mut [],&mut data,&mut []).unwrap();
+        match v.status {
+            0 => break v.count as usize,
+            3 => {
+                let more=data.len().saturating_mul(2).min(u32::MAX as usize);
+                if more==data.len() { return None }
+                data.resize(more,0);
+            },
+            _ => return None,
+        }
+    };
+'''+projection)

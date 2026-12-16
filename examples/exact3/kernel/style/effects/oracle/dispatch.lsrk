@@ -30,3 +30,16 @@ fn test_ks_fx_filter_gate() -> bool:
 	if ks_fx_filter(flags: 31,s: b"none",edit dst: words.as_mut_slice())!=0xffffffff: return false
 	if ks_fx_filter(flags: 32,s: b"blur(1px)",edit dst: words.as_mut_slice())!=1: return false
 	return words[0]==2 and words[1]==0x3f800000
+
+@export_abi
+fn test_ks_fx_selector() -> bool:
+	facets fuel
+	var shape: FixedArray[u64,130]=fixed_new()
+	var rows: FixedArray[u32,84]=fixed_new()
+	var commands: FixedArray[u32,128]=fixed_new()
+	let unlinked=ks_fx_select(flags: 0,web: true,kind: 0,s: b"none",edit shape: shape.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: commands.as_mut_slice())
+	if unlinked.status!=1 or unlinked.route!=0: return false
+	let filter=ks_fx_select(flags: 2,web: true,kind: 0,s: b"blur(2px)",edit shape: shape.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: commands.as_mut_slice())
+	if filter.status!=0 or filter.count!=1 or filter.route!=2 or rows[0]!=2 or rows[1]!=0x40000000: return false
+	let clip=ks_fx_select(flags: 0,web: false,kind: 1,s: b"url(#id)",edit shape: shape.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: commands.as_mut_slice())
+	return clip.status==0 and clip.clip.tag==1 and clip.route==1

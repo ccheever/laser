@@ -252,6 +252,8 @@ fn check_sides() {
 }
 
 fn main() {
+    let filters=exact_kernel_style::svg::filter::FilterList::parse("blur(2px) contrast() grayscale() sepia() saturate()").unwrap();
+    assert_eq!(filters.0.len(),5);
     assert_eq!(BackdropFilter::check("none").unwrap_err(),
         "`backdrop-filter` is not linked into this artifact (LLP 1053.000 §2)");
     st::link_backdrop_filter();

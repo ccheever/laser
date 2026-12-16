@@ -186,3 +186,10 @@ Rust return type maps both to None.
 unlinked return carries the original public stroke message. A
 failed scheme-aware word still takes the legacy path before K
 returns the grammar error.
+
+[observed] The shared effects picker accepts two ordinals. K projects
+filter rows and clip-path headers on these routes. The host can use
+the SVG owner's existing row conversion for filters. The private
+ClipPath projection belongs to shapes. The public generic API accepts
+a function which can choose a third grammar and an arbitrary result.
+This case still uses a Rust invocation after the K link check.
