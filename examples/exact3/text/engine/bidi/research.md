@@ -152,3 +152,26 @@ Two CSS owner mutants admitted calls outside the legal word and poll
 phases. A third treated a failed byte lookup as an exact match. Tests now
 cover premature and late calls, interior UTF-8 bytes and a byte past u32.
 Each of the ten sampled faults in these two files was then rejected.
+
+## Sequence and joint build audit
+
+Sequence collection reads TeLevelRow directly, follows the mate in
+TeIsolateLink and borrows TeSchedule across resumptions. Scatter applies
+the implicit increment to the row's explicit level and publishes through
+te_level_resolve. The owner retains the active and sequence arenas. No
+sequence work is in the Rust adapter.
+
+The final five sampled edits in each of sequence and paragraph failed.
+Of the ten implementation files, six changed in this audit. Those six
+have fresh samples. The four retained samples use the same compiler pin
+and their original vectors and tests. See mutation-provenance.json for
+the revisions, source and test hashes and vendor trees. These are sampled
+faults. The targeted mutations run independently in every full check.
+
+The nine-group join in GROUPS.tsv order built both targets, with 1,473
+symbols, 1,663 approved sites and 1,066 residual checks on each. The
+joined K SHA-256 is
+`71bdc316ac477dcfb7e9293f4d423710bb79cd6046bfa4a3b4232045c008a52f`.
+The parent native stage passed 81 engine, 3 balance and 12 typeset tests
+on both stock and staged trees. The separate inventory assertion requires
+a change from the lead to accept physical line counts. See NOTES.md.

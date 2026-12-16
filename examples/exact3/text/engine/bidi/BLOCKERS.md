@@ -60,3 +60,23 @@ A full u32 slice length in the binding would extend the range.
   projection finalization, exact offset lookup and early restore.
   The added cases in the visual recorder, replay and native probes
   refused all six on rerun. See research.md and mutation-sample.tsv.
+
+## Audit follow-up
+
+The parent inventory check raises `AssertionError` on
+`text/engine/src/bidi.rs`. Its split-on-newline convention yields
+1015, 172 and 698. The audit requests wc -l, which yields 1014, 171 and
+697. The group records the physical counts. The parent checker belongs
+to the lead. NOTES.md specifies the one expression to change and the
+need to reconcile sibling rows. The nine-group build and native suites
+were run separately from this ledger assertion.
+
+A first CSS projection method used a parameter named dst, also the
+owner's break arena. The compiler reported
+`native K build: K line 3523: duplicate method or parameter hides owner state`.
+The desired loans export projected bytes and segment offsets. Their
+parameters are now called bytes and offsets. The first negative-control
+build failed with E0463 because it found the ordinary owner crates.
+It now searches its own generated crate directory. Four sampled defects
+survived the initial new probes. The missing loan, out-of-phase word,
+out-of-phase poll and non-exact projection cases now reject all four.

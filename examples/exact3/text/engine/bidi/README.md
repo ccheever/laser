@@ -17,7 +17,7 @@ core and flow code. Use the same checkout for those sources.
 | Paragraph.level, compact | te_bidi_level, te_bidi_compact | Read or retire result columns. Absent levels use 255. |
 | Paragraph.line, line_with_base, VisualLine {levels, order} | TeDirectionOwner.line_begin, te_visual_step, copy_line | Visual job stages reset levels and absolute indices, publishes both on completion. |
 | VisualOrder.new, with_paint_positions, with_trailing_places, with_kept_spaces, step | te_visual_begin, te_visual_index, te_visual_step | One job owns paint policy, cursor, seek cache and scratch. |
-| sequence::resolve | te_seq_visit, te_seq_run | One reusable sequence table per resolution. The resolver gathers and scatters in active order. |
+| sequence::resolve | te_seq_collect, te_seq_mate, te_seq_poll, te_seq_run, te_seq_scatter | One reusable sequence table per resolution. The resolver gathers and scatters in active order. |
 | CssLineBreakConfig {white_space, line_break, word_break, overflow_wrap, lang}, Default, From | TeCssLineBreakConfig, te_css_config | Copy policy by value. Caller owns styles and language identities. |
 | BreakKind {Soft, Forced, Emergency, End}, CssBreak {byte, kind, after_lookahead, state} | TeBreakEntry tags 0 through 3 and TeBreakState rows | Break owner retains both history rows. |
 | css_breaks, tailored | te_css_breaks, te_tailored | Borrow text and word offsets. Caller answers segmentation requests. |
@@ -29,15 +29,15 @@ The shared TeParagraph, TeVisualLine and TeCssBreak descriptors describe
 the logical results. The owner ABI exposes the corresponding columns
 through checked reads. It does not pass records containing Rust pointers.
 TeDirectionOwner holds the schedule, rows, stack, visual arrays and cursor.
-TeCssOwner holds the source cells, projection map, tokens, word offsets,
-restart snapshots and output. A single outstanding segmentation generation
+TeCssOwner holds the source cells and styles, projection map, tokens,
+segment spans, word offsets, restart snapshots and output. A single outstanding segmentation generation
 matches each reply. Every poll borrows its input anew. The caller must
 supply the same immutable paragraph. Dropping the generated session releases
 its slot and the job's arenas, including unpublished work.
 
 Rust drives async polling, passes the shaper's provider and version strings
-through, mirrors visible cells for the grapheme and shaper APIs and copies
-published rows to the original typed fields. The adapter is for the stock
+through, lends the UTF-8 exported by K to the grapheme and shaper APIs
+and copies published rows to the original typed fields. The adapter is for the stock
 API's valid inputs. It unwraps binding failures. Generated bindings limit
 slice lengths to i32::MAX. ABI conversion takes extra linear work outside
 the K charge count. The adapter uses stock interfaces in the group test
@@ -45,23 +45,41 @@ and the parent replacements in the full join.
 
 ## Reproduction
 
-With the lane environment sourced, run `./check.sh`. Outside the lane,
-set RUST_TREE to the stock checkout and use the pinned tools and caches
-described above. The command records fresh vectors, compares the stored
-bytes, runs three K test arms, verifies both targets, runs Wasm, tests
-52 faults, stages native bindings and runs the original suites. It writes
-[evidence.json](evidence.json). For the additional five-edit sample per
-file run `TMPDIR="$LANE_ROOT/scratch/bidi" python3 oracle/sweep.py 5`
-after a full check. Outside the lane use `$CARGO_TARGET_DIR/exact-text-bidi`
-as TMPDIR. The sample needs kmutate on PATH.
+Set RUST_TREE to the pinned stock checkout and use the tools and caches
+described above. Run `./check.sh` for the full comparison or
+`env -u RUST_TREE ./check.sh k` to build both targets and both owners
+without any Rust source tree. The parent provides the shared modules
+listed in [coverage.csv](coverage.csv). This check compares all three
+vendored base files with the newest published snapshot by content.
+The parent's isolated engine copy lacks the snapshot directory, so in
+that environment it compares the same bytes by SHA-256 from
+[oracle/base.json](oracle/base.json).
 
-Scaffolding totals exclude the parent harness and generated bindings.
-There are 288 Rust recorder lines, 342 Rust adapter lines, 185 native
-owner probe lines, 19 benchmark lines, 341 K replay lines, 457 Python
-driver lines, 17 JavaScript lines and 14 shell lines. Generated bindings
-stay in scratch.
+The full check records fresh vectors, compares the stored bytes, runs
+the three K test arms, verifies both targets, runs Wasm and tests 52
+targeted faults. Then it stages the native libraries, runs the original
+suites and checks owner cancellation. The additional comparison includes
+one million seeded inputs per text API, malformed UTF-8 at the byte
+boundary, and panic behavior on invalid bases and visual ranges.
+A separate fault build skips one native call at a time, replaces each
+successful return with an error and perturbs selected successful values.
+The driver requires a failing test and a marker from that exact fault.
+
+The command writes `$CARGO_TARGET_DIR/exact-text-bidi/evidence.json`.
+The committed [evidence.json](evidence.json) is a snapshot of a full run.
+For the separate five-edit sample per implementation file run
+`TMPDIR="$CARGO_TARGET_DIR/exact-text-bidi" python3 oracle/sweep.py 5`
+after the full check with kmutate on PATH. Narrow it by appending file
+stems. Generated code, vectors and workspaces stay in scratch.
+
+Scaffolding excludes the parent harness and generated bindings. There
+are 288 Rust recorder lines, 353 Rust adapter lines, 237 owner probe
+lines, 200 Rust lines for generated and fault cases, 19 benchmark lines,
+354 K replay lines, 650 Python driver lines, 17 JavaScript lines and
+11 shell lines.
 
 `./check.sh bench` times 256 mixed-direction paragraphs and visual lines
 per process. It alternates optimized Rust and K with a second Rust control,
-checks the output checksum and records elapsed time and process peak RSS in
-[bench.json](bench.json). See [research.md](research.md) for interpretation.
+checks the output checksum and writes `bench.json` beside the scratch
+evidence. The last [measurement](bench.json) includes the ABI copies.
+See [research.md](research.md) for interpretation.
