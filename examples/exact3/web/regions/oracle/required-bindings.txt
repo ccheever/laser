@@ -14,7 +14,7 @@ web_regions_complete_guard
 web_regions_continuation
 web_regions_cover
 web_regions_declaration
-web_regions_direct
+web_regions_direct_code
 web_regions_events
 web_regions_files
 web_regions_fragment
@@ -48,6 +48,7 @@ web_regions_pattern
 web_regions_preflight
 web_regions_press_targets
 web_regions_query
+web_regions_quiet
 web_regions_quote_rows
 web_regions_read
 web_regions_requests

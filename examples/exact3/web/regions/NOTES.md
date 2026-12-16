@@ -1,5 +1,11 @@
 ## For the lead
 
+* regions/name_guards.rs now uses the active decoder and walk plus
+  web_view_first_region, component flags and baked arm selection.
+  Please expose the view-handle and root guard evaluators, including
+  the distinction between VM error, non-Boolean and Boolean results,
+  and a per-plan cache lifetime. Host Plan::facts still owns OnceCell.
+
 * regions/eligibility.rs now consumes shared plan_view::code and
   web_active_walk. K concatenates resource inputs and inspects derive
   loads for write conflicts. Please add type and field names and spans,

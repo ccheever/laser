@@ -899,3 +899,20 @@ pub fn test_web_regions_resource_walk() -> bool:
 	if n!=24 or ends[0]!=2 or dst[2]!=7 or dst[14]!=3: return false
 	let m=web_regions_walk(data:, roots: args.as_slice(), derives: empty, args: args.as_slice(), pages: empty, init: empty, rows: row.as_slice(), router: 0, mode: 1, wanted: 6, inputs: false, edit ranges: ranges.as_mut_slice(), edit ends: ends.as_mut_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
 	return m==2 and dst[0]==3 and dst[1]==7
+
+pub fn test_web_regions_quiet_children() -> bool:
+	var nodes: FixedArray[u32,8]=fixed_new()
+	var regions: FixedArray[u32,20]=fixed_new()
+	var baked: FixedArray[u32,2]=fixed_new()
+	var arms: FixedArray[u32,2]=fixed_new()
+	regions[9]=2
+	regions[11]=web_view_none()
+	regions[12]=1
+	nodes[1]=web_view_none()
+	nodes[2]=1
+	if web_regions_quiet(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice(), component: b"\x00\x00", row: 0)!=1: return false
+	baked[0]=web_view_none()
+	if web_regions_quiet(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice(), component: b"\x00\x01", row: 0)!=0: return false
+	nodes[2]=0
+	if web_regions_quiet(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice(), component: b"\x00\x00", row: 0)!=0: return false
+	return web_regions_quiet(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice(), component: b"\x00\x01", row: 0)==1

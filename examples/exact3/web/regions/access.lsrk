@@ -427,3 +427,40 @@ pub fn web_regions_walk(data: Slice[u8], roots, derives, args, pages, init: Slic
 	if inputs:
 		return web_active_walk(mode:, wanted:, router:, data:, roots: ranges.take(size), derives:, resources: ranges.take(size), ends:, init:, seeds: rows.take(0), edit stack:, edit dst:)
 	return web_active_walk(mode:, wanted:, router:, data:, roots:, derives:, resources: ranges.take(size), ends:, init:, seeds: rows.take(0), edit stack:, edit dst:)
+
+from "plan_view.lsrk" import web_view_first_region
+from "walk.lsrk" import plan_code_iter
+
+// A direct guard is exactly six instructions. Do not expand derives.
+@export_abi
+pub fn web_regions_direct_code(router: u32, data: Slice[u8], edit cursor: Slice[u32], edit instruction: Slice[u64], edit ops: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if cursor.len!=2 or instruction.len<6 or ops.len!=18: return -1
+	cursor[0]=0
+	cursor[1]=0
+	for i in 0..<6:
+		if plan_code_iter(data:, edit cursor:, edit dst: instruction)!=1: return -1
+		ops[3*i]=as_u32(instruction[1])
+		ops[3*i+1]=as_u32(instruction[2])
+		ops[3*i+2]=as_u32(instruction[0])
+	if cursor[0]!=data.len: return -1
+	return web_regions_direct(router:, ops:)
+
+// The second arm is quiet if absent, baked out, or without either
+// kind of Plan::children child. Only region rows exclude components.
+@export_abi
+pub fn web_regions_quiet(nodes, regions, arms, baked: Slice[u32], component: Slice[u8], row: u32) -> i32:
+	facets no_gc, fuel
+	let total=web_view_regions(regions)
+	if row>=total or baked.len!=total or component.len!=total: return -3
+	let first=regions[row*10+8]
+	let count=regions[row*10+9]
+	if count<2: return 1
+	if first>arms.len or count>arms.len-first: return -3
+	let arm=first+1
+	if arms[arm]!=row: return -3
+	if not web_view_baked_arm(regions:, arms:, baked:, arm:): return 1
+	if web_view_first_region(regions:, arms:, baked:, component:, parent: web_view_none(), arm:)!=web_view_none(): return 0
+	for i in 0..<web_view_nodes(nodes):
+		if nodes[i*8+1]==web_view_none() and nodes[i*8+2]==arm: return 0
+	return 1

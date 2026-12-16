@@ -29,11 +29,10 @@ regions_k::web_regions_router(router_id(plan),&wire(std::slice::from_ref(op))).u
 // regions/eligibility.rs writes_router
 regions_k::web_regions_router(router_id(plan),&wire(std::slice::from_ref(op))).unwrap()&1!=0
 // regions/name_guards.rs direct_name_guard
-let ops=exact_plan::bytecode::instructions(plan.code(code)).collect::<Result<Vec<_>,_>>().ok()?;
-let id=regions_k::web_regions_direct(router_id(plan),&wire(&ops)).unwrap();
+let id=regions_k::web_regions_direct_code(router_id(plan),plan.code(code),&mut [0;2],&mut [0;6],&mut [0;18]).unwrap();
 plan.strings.get(usize::try_from(id).ok()?)
 // regions/name_guards.rs route_name_guard
-let ops=active::walk(plan,vec![code]);
+let ops=region_walk(plan,vec![code]);
 let result=regions_k::web_regions_name_guard(router_id(plan),&wire(&ops)).unwrap();
 (result>=0).then_some(result==1)
 // regions/name_guards.rs unmatched_name_guard
