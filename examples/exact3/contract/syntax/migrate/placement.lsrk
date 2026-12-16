@@ -1,0 +1,151 @@
+// Only the first logical token at depth one contributes to body indent.
+fn cs_mg_indent(t: Slice[u32], start, fallback: u32) -> u32:
+  if start>=t.len or t[start+3]!=CS_T_INDENT: return fallback
+  var depth: u32=1
+  var line=true
+  var indent=CS_NONE
+  var i=start+7
+  while i<t.len:
+    let kind=t[i+3]
+    if kind==CS_T_EOF: break
+    if kind==CS_T_INDENT:
+      depth+=1
+    else:
+      if kind==CS_T_DEDENT:
+        depth-=1
+        if depth==0: break
+      else:
+        if kind==CS_T_NEWLINE:
+          line=true
+        else:
+          if line and depth==1 and t[i+1]-1<indent: indent=t[i+1]-1
+          line=false
+    i+=7
+  if indent==CS_NONE: return fallback
+  return indent
+
+fn cs_mg_spaces(edit buf: Arena[u8], n: u32) -> bool:
+  for i in 0..<n:
+    if not buf.push(32): return false
+  return true
+
+fn cs_mg_eol(edit buf: Arena[u8], crlf: bool) -> bool:
+  if crlf and not buf.push(13): return false
+  return buf.push(10)
+
+fn cs_mg_block(edit buf: Arena[u8], paints: Arena[CsMgPaint], indent: u32, header, crlf: bool) -> bool:
+  var pad=indent
+  if header:
+    if not cs_mg_spaces(edit buf:, n: indent): return false
+    if not cs_mg_put(edit buf:, s: b":active"): return false
+    if not cs_mg_eol(edit buf:, crlf:): return false
+    pad+=2
+  for i in 0..<paints.len:
+    if not cs_mg_spaces(edit buf:, n: pad): return false
+    let p=paints.at(i)
+    for k in p.start..<p.end:
+      let b=buf.at(k)
+      if not buf.push(b): return false
+    if not cs_mg_eol(edit buf:, crlf:): return false
+  return true
+
+// Adjacent removals share whitespace. Coalesce before widening either end.
+fn cs_mg_removals(src: Slice[u8], paints: Arena[CsMgPaint], skip: u32, edit rows: Arena[CsRepairRange], edit gone: Arena[u32]) -> bool:
+  var i=skip
+  while i<paints.len:
+    let p=paints.at(i)
+    var hi=p.hi
+    i+=1
+    while i<paints.len:
+      let q=paints.at(i)
+      if q.lo>hi and cs_mg_skip(src:, at: hi)<q.lo: break
+      if q.hi>hi: hi=q.hi
+      i+=1
+    let r=cs_mg_removal(src:, lo: p.lo, hi:)
+    if not gone.push(r.start): return false
+    if not cs_mg_stage(edit rows:, lo: r.start, hi: r.end, start: 0, end: 0): return false
+  return true
+
+fn cs_mg_place(src: Slice[u8], o, a, pos, t: Slice[u32], text: Slice[u8], h, active: u32, crlf: bool, lines: Arena[u32], paints: Arena[CsMgPaint], edit rows: Arena[CsRepairRange], edit buf: Arena[u8]) -> bool:
+  var gone: Arena[u32]=arena_new(0)
+  let start=buf.len
+  if active!=CS_NONE:
+    let at=lines.at(a[active+2]-1)
+    if not cs_mg_block(edit buf:, paints:, indent: a[active+3]-1, header: false, crlf:): return false
+    if not cs_mg_removals(src:, paints:, skip: 0, edit rows:, edit gone:): return false
+    return cs_mg_stage(edit rows:, lo: at, hi: at, start:, end: buf.len)
+  let first=paints.at(0)
+  var line=cs_mg_token(t:, line: o[h+4], col: o[h+5], end: o[h+6])
+  while line<t.len and t[line+3]!=CS_T_NEWLINE: line+=7
+  if line>=t.len or line==0: return false
+  let indent=cs_mg_indent(t:, start: line+7, fallback: o[h+5]+1)
+  var after=t[line-4]==11
+  var j=o[h+9]
+  while j<o[h+10]:
+    if cs_mg_at(lines:, line: pos[j], col: pos[j+1])>first.lo: after=true
+    j+=2
+  let begin=o[h+7]
+  let end=o[h+8]
+  if after:
+    var last=o[h+4]
+    var i=begin
+    while i<end:
+      if a[i+2]>last: last=a[i+2]
+      i+=16
+    while line<t.len and (t[line+3]!=CS_T_NEWLINE or t[line]<last): line+=7
+    if line==t.len: return false
+    var at=src.len
+    if t[line]<lines.len: at=lines.at(t[line])
+    if at>0 and src[at-1]!=10 and not cs_mg_eol(edit buf:, crlf:): return false
+    if not cs_mg_block(edit buf:, paints:, indent:, header: true, crlf:): return false
+    if not cs_mg_removals(src:, paints:, skip: 0, edit rows:, edit gone:): return false
+    return cs_mg_stage(edit rows:, lo: at, hi: at, start:, end: buf.len)
+  // Find the first surviving attribute that will need a continuation.
+  let newline=cs_mg_next(src:, at: first.hi)
+  var next=newline
+  var i=begin
+  while i<end:
+    let at=cs_mg_at(lines:, line: a[i+2], col: a[i+3])
+    if at>=first.hi and at<next and cs_mg_property(text.tail(a[i]).take(a[i+1]-a[i]))==0: next=at
+    i+=16
+  var last=first.hi
+  var skip: u32=1
+  while skip<paints.len:
+    let p=paints.at(skip)
+    if p.lo>=next: break
+    if p.hi>last: last=p.hi
+    skip+=1
+  let line_start=cs_mg_line(src:, at: first.lo)
+  let before=cs_mg_before(src:, at: first.lo)
+  if next<newline:
+    if before>line_start and not cs_mg_eol(edit buf:, crlf:): return false
+    if not cs_mg_block(edit buf:, paints:, indent:, header: true, crlf:): return false
+    if not cs_mg_spaces(edit buf:, n: indent): return false
+    if not cs_mg_stage(edit rows:, lo: before, hi: next, start:, end: buf.len): return false
+  else:
+    var cut=CsRange(start: before, end: last)
+    if before==line_start: cut=cs_mg_removal(src:, lo: first.lo, hi: last)
+    if cut.start!=line_start:
+      if not cs_mg_stage(edit rows:, lo: cut.start, hi: cut.end, start: 0, end: 0): return false
+      if newline==src.len and src[newline-1]!=10 and not cs_mg_eol(edit buf:, crlf:): return false
+      cut=CsRange(start: newline, end: newline)
+    if not cs_mg_block(edit buf:, paints:, indent:, header: true, crlf:): return false
+    if not cs_mg_stage(edit rows:, lo: cut.start, hi: cut.end, start:, end: buf.len): return false
+  if not cs_mg_removals(src:, paints:, skip:, edit rows:, edit gone:): return false
+  // A deeper continuation would accidentally become part of :active.
+  var prior=CS_NONE
+  i=begin
+  while i<end:
+    let at=cs_mg_at(lines:, line: a[i+2], col: a[i+3])
+    let base=lines.at(a[i+2]-1)
+    if at>=newline and text[a[i]]!=58 and at-base>indent and base!=prior and cs_mg_skip(src:, at: base)==at:
+      var removed=false
+      for k in 0..<gone.len:
+        if gone.at(k)==base: removed=true
+      if not removed:
+        prior=base
+        let from=buf.len
+        if not cs_mg_spaces(edit buf:, n: indent): return false
+        if not cs_mg_stage(edit rows:, lo: base, hi: at, start: from, end: buf.len): return false
+    i+=16
+  return true

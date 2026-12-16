@@ -1,0 +1,138 @@
+from "anchor_ops.lsrk" import GcEventsAnchorRow, GcEventsHeldRow
+from "anchors.lsrk" import GcAnchorStore, gc_anchors_empty, gc_anchors_primary, gc_anchors_index, gc_anchors_slot, gc_anchors_admit, gc_anchors_write
+
+fn gc_anchor_example(player: u8, view, slot, phase: u32, x, y: i32, ray: u8) -> GcEventsHeldRow:
+	return GcEventsHeldRow(player:, slot:, x:, y:, width: 800, height: 600, view:, phase:, ray:, ox: -1, oy: 2, oz: 3, dx: 4, dy: 5, dz: -6, ax: 17, ay: 18, owned: 7)
+
+@export_abi
+pub fn gc_anchors_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=608 or dst.len!=608: return false
+	var state=gc_anchors_empty(slots: true)
+	var legacy: Arena[GcEventsAnchorRow]=arena_new(0)
+	var held: Arena[GcEventsHeldRow]=arena_new(0)
+	var raw: FixedArray[u8, 1024]=fixed_new()
+	for turn in 0..<76:
+		let at=turn*8
+		let player=as_u8(src[at])
+		let view=as_u32(src[at+1])
+		let slot=as_u32(src[at+2])
+		let phase=as_u32(src[at+3])
+		let owned=src[at+4]!=0
+		let x=as_i32(src[at+5])
+		let y=as_i32(src[at+6])
+		let ray=as_u8(src[at+7])
+		var observed: u32=0
+		var found=false
+		var ax: i32=0
+		var ay: i32=0
+		if state.primary>legacy.len or state.held>held.len: return false
+		if slot==2:
+			let row=GcEventsAnchorRow(player:, view:, x:, y:)
+			if not gc_anchors_primary(edit state:, edit rows: legacy, row:, phase:): return false
+			if state.primary>legacy.len: return false
+			let i=gc_anchors_index(state:, edit rows: legacy, player:, view:)
+			if i<state.primary:
+				found=true
+				ax=legacy.at(i).x
+				ay=legacy.at(i).y
+		else:
+			let sample=gc_anchor_example(player:, view:, slot:, phase:, x:, y:, ray:)
+			observed=gc_anchors_admit(edit state:, edit rows: held, sample:, owned:)
+			if observed>1 or state.held>held.len: return false
+			let i=gc_anchors_slot(state:, edit rows: held, player:, view:, slot:)
+			if i<state.held:
+				found=true
+				ax=held.at(i).ax
+				ay=held.at(i).ay
+		if state.primary>legacy.len or state.held>held.len: return false
+		let size=gc_anchors_write(state:, edit primary: legacy, edit held:, edit dst: raw.as_mut_slice())
+		if size>1024: return false
+		var hash: u64=0
+		for i in 0..<size: hash=hash*%257+%as_u64(raw[i])
+		dst[at]=as_u64(observed)
+		dst[at+1]=as_u64(found)
+		dst[at+2]=as_u64(as_u32(ax))
+		dst[at+3]=as_u64(as_u32(ay))
+		dst[at+4]=as_u64(state.primary)
+		dst[at+5]=as_u64(state.held)
+		dst[at+6]=as_u64(size)
+		dst[at+7]=hash
+	return state.held==0 and state.primary==0
+
+@export_abi
+pub fn test_gc_anchors_storage() -> bool:
+	var state=gc_anchors_empty(slots: true)
+	var legacy: Arena[GcEventsAnchorRow]=arena_new(1)
+	var held: Arena[GcEventsHeldRow]=arena_new(1)
+	let row=GcEventsAnchorRow(player: 0, view: 0, x: -1, y: 1)
+	if gc_anchors_primary(edit state:, edit rows: legacy, row:, phase: 0): return false
+	let sample=gc_anchor_example(player: 1, view: 1, slot: 1, phase: 0, x: 0, y: 0, ray: 1)
+	if gc_anchors_admit(edit state:, edit rows: held, sample:, owned: true)!=9: return false
+	return state.primary==0 and state.held==0
+
+@export_abi
+pub fn test_gc_anchors_invalid() -> bool:
+	var state=gc_anchors_empty(slots: false)
+	var legacy: Arena[GcEventsAnchorRow]=arena_new(4096)
+	var held: Arena[GcEventsHeldRow]=arena_new(4096)
+	let row=GcEventsAnchorRow(player: 1, view: 1, x: -1, y: 1)
+	if gc_anchors_primary(edit state:, edit rows: legacy, row:, phase: 4): return false
+	var sample=gc_anchor_example(player: 1, view: 1, slot: 1, phase: 0, x: 0, y: 0, ray: 1)
+	if gc_anchors_admit(edit state:, edit rows: held, sample:, owned: true)!=5: return false
+	state.slots=true
+	sample.slot=2
+	if gc_anchors_admit(edit state:, edit rows: held, sample:, owned: true)!=5: return false
+	sample.slot=0
+	sample.ray=2
+	if gc_anchors_admit(edit state:, edit rows: held, sample:, owned: true)!=6: return false
+	sample.ray=1
+	sample.phase=4
+	if gc_anchors_admit(edit state:, edit rows: held, sample:, owned: true)!=6: return false
+	return state.primary==0 and state.held==0
+
+@export_abi
+pub fn test_gc_anchors_move() -> bool:
+	var state=gc_anchors_empty(slots: true)
+	var held: Arena[GcEventsHeldRow]=arena_new(4096)
+	var sample=gc_anchor_example(player: 1, view: 1, slot: 1, phase: 0, x: -99, y: 28, ray: 0)
+	if gc_anchors_admit(edit state:, edit rows: held, sample:, owned: false)!=0: return false
+	if state.held!=1 or state.held>held.len: return false
+	sample.phase=1
+	sample.x=2
+	sample.ray=1
+	if gc_anchors_admit(edit state:, edit rows: held, sample:, owned: true)!=0: return false
+	if state.held!=1 or state.held>held.len: return false
+	let row=held.at(0)
+	if row.x!=2 or row.ax!= -99 or row.ay!=28 or row.ray!=1 or row.owned!=0: return false
+	if gc_anchors_slot(state:, edit rows: held, player: 1, view: 0, slot: 1)!=1: return false
+	if gc_anchors_slot(state:, edit rows: held, player: 0, view: 1, slot: 1)!=1: return false
+	if gc_anchors_slot(state:, edit rows: held, player: 1, view: 1, slot: 0)!=1: return false
+	if gc_anchors_slot(state:, edit rows: held, player: 1, view: 1, slot: 1)!=0: return false
+	state.slots=false
+	if gc_anchors_slot(state:, edit rows: held, player: 1, view: 1, slot: 1)!=1: return false
+	state.slots=true
+	sample.slot=2
+	held[0]=sample
+	return gc_anchors_slot(state:, edit rows: held, player: 1, view: 1, slot: 2)==1
+
+@export_abi
+pub fn test_gc_anchors_save_boundary() -> bool:
+	var state=gc_anchors_empty(slots: false)
+	var legacy: Arena[GcEventsAnchorRow]=arena_new(4096)
+	var held: Arena[GcEventsHeldRow]=arena_new(4096)
+	var raw: FixedArray[u8, 30]=fixed_new()
+	let first=GcEventsAnchorRow(player: 1, view: 7, x: -3, y: 1)
+	let second=GcEventsAnchorRow(player: 2, view: 7, x: 7, y: -4)
+	if not gc_anchors_primary(edit state:, edit rows: legacy, row: first, phase: 0): return false
+	if state.primary>legacy.len: return false
+	if not gc_anchors_primary(edit state:, edit rows: legacy, row: second, phase: 0): return false
+	if state.primary!=2 or state.primary>legacy.len or state.held>held.len: return false
+	for i in 0..<30:
+		if gc_anchors_write(state:, edit primary: legacy, edit held:, edit dst: raw.as_mut_slice().take_mut(i))!=4294967295: return false
+	if gc_anchors_write(state:, edit primary: legacy, edit held:, edit dst: raw.as_mut_slice())!=30: return false
+	if raw[4]!=1 or raw[17]!=2: return false
+	if not gc_anchors_primary(edit state:, edit rows: legacy, row: first, phase: 2): return false
+	if state.primary!=1 or state.primary>legacy.len or legacy.at(0).player!=2: return false
+	if not gc_anchors_primary(edit state:, edit rows: legacy, row: first, phase: 3): return false
+	return state.primary==1 and legacy.len==2

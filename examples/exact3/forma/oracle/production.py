@@ -79,7 +79,8 @@ def combined(files):
     # group depends on them. Include each production module exactly once.
     siblings = sorted(p for p in (Path.cwd() / "shared").glob("*.lsrk")
                       if not p.name.startswith("test_") and p not in files)
-    return assembly([*files, *siblings])
+    helpers=sorted(Path("shared/probe").glob("*.lsrk"))
+    return assembly([*files, *siblings, *helpers])
 
 
 def through(group):

@@ -48,7 +48,7 @@ fn pack_node(n:&ProjectedNode, data:&mut Vec<u8>, t:&mut Vec<u64>)->Result<(),Wi
     t.extend(a);
     Ok(())
 }
-fn pack(sc:&ProjectedScene,data:&mut Vec<u8>)->Result<Vec<u64>,WireError>{
+pub(crate) fn pack(sc:&ProjectedScene,data:&mut Vec<u8>)->Result<Vec<u64>,WireError>{
     count(sc.nodes.len().checked_mul(29).and_then(|n|n.checked_add(4)).ok_or(WireError::BudgetExceeded)?)?;
     let mut words=vec![sc.arena_id.0 as u64,try_put(data,sc.profile.as_bytes())?,sc.skeleton_id,sc.revision as u64];
     for n in &sc.nodes { pack_node(n,data,&mut words)?; }

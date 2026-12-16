@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+item_owner.lsrk	12	1	!=	==	refused	4	if state.state!=1: return false
+item_owner.lsrk	12	1	false	true	refused	4	if state.state!=1: return false
+item_owner.lsrk	12	1	state.state!=1	true	refused	4	if state.state!=1: return false
+item_owner.lsrk	12	1	state.state!=1	false	refused	4	if state.state!=1: return false
+item_owner.lsrk	14	1	true	false	refused	4	return true
+item_owner.lsrk	22	1	!=	==	refused	5	if state.state!=1: return -1
+item_owner.lsrk	22	1	state.state!=1	false	refused	4	if state.state!=1: return -1
+item_owner.lsrk	22	1	state.state!=1	true	refused	4	if state.state!=1: return -1
+item_owner.lsrk	22	2	-	+	refused	0	if state.state!=1: return -1
+item_owner.lsrk	25	1	not te_atomic_add(edit cells:, cell:)	true	refused	4	if not te_atomic_add(edit cells:, cell:): return -1
+item_owner.lsrk	25	1	not te_atomic_add(edit cells:, cell:)	false	refused	5	if not te_atomic_add(edit cells:, cell:): return -1
+item_owner.lsrk	25	1	not	(removed)	refused	4	if not te_atomic_add(edit cells:, cell:): return -1
+item_owner.lsrk	25	2	-	+	refused	0	if not te_atomic_add(edit cells:, cell:): return -1
+item_owner.lsrk	38	1	state.state!=1	false	refused	4	if state.state!=1: return -1
+item_owner.lsrk	38	1	state.state!=1	true	refused	3	if state.state!=1: return -1
+item_owner.lsrk	38	1	!=	==	refused	5	if state.state!=1: return -1
+item_owner.lsrk	38	2	-	+	refused	0	if state.state!=1: return -1
+item_owner.lsrk	43	1	state.state!=1	false	refused	5	if state.state!=1: return -1
+item_owner.lsrk	43	1	state.state!=1	true	refused	3	if state.state!=1: return -1
+item_owner.lsrk	43	1	!=	==	refused	4	if state.state!=1: return -1
+item_owner.lsrk	60	1	or	and	refused	4	if state.state!=1 or state.releases!=arena: return -1
+item_owner.lsrk	60	1	!=	==	refused	3	if state.state!=1 or state.releases!=arena: return -1
+item_owner.lsrk	60	1	state.state!=1 or state.releases!=arena	false	refused	4	if state.state!=1 or state.releases!=arena: return -1
+item_owner.lsrk	60	1	!=	==	refused	4	if state.state!=1 or state.releases!=arena: return -1
+item_owner.lsrk	60	1	state.state!=1 or state.releases!=arena	true	refused	5	if state.state!=1 or state.releases!=arena: return -1
+item_owner.lsrk	60	2	-	+	refused	0	if state.state!=1 or state.releases!=arena: return -1
+item_owner.lsrk	61	1	arena==0xffffffff	false	refused	4	if arena==0xffffffff:
+item_owner.lsrk	61	1	==	!=	refused	4	if arena==0xffffffff:
+item_owner.lsrk	61	1	arena==0xffffffff	true	refused	4	if arena==0xffffffff:
+item_owner.lsrk	65	1	rows.len>0	true	refused	4	if rows.len>0: full=(rows.len-1)/256
+item_owner.lsrk	65	1	rows.len>0	false	refused	3	if rows.len>0: full=(rows.len-1)/256
+item_owner.lsrk	65	1	>	>=	refused	6	if rows.len>0: full=(rows.len-1)/256
+item_owner.lsrk	65	2	-	+	refused	4	if rows.len>0: full=(rows.len-1)/256
+item_owner.lsrk	68	1	result>0	false	refused	3	if result>0: state.state=3
+item_owner.lsrk	68	1	>	>=	refused	3	if result>0: state.state=3
+item_owner.lsrk	68	1	result>0	true	refused	4	if result>0: state.state=3
+item_owner.lsrk	73	1	state.state!=3	true	refused	5	if state.state!=3: return -1
+item_owner.lsrk	73	1	!=	==	refused	4	if state.state!=3: return -1
+item_owner.lsrk	73	1	state.state!=3	false	SURVIVED	4	if state.state!=3: return -1
+item_owner.lsrk	73	2	-	+	refused	0	if state.state!=3: return -1

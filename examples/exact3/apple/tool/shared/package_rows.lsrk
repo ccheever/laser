@@ -1,0 +1,44 @@
+from "types.lsrk" import AtSpan, AtPackages
+
+// Eight consecutive rows address the provider, operation, command,
+// binding, legacy, purpose, route and callback stores respectively.
+// Keep each store immutable until the package owner has released it.
+pub record AtPackageOwner:
+	generation: u64
+	start: u32
+	published: bool
+	released: bool
+
+pub fn at_package_begin(generation: u64, spans: Arena[AtSpan]) -> AtPackageOwner:
+	return AtPackageOwner(generation:, start: spans.len, published: false, released: false)
+
+pub fn at_package_column(owner: AtPackageOwner, edit spans: Arena[AtSpan], range: AtSpan, capacity: u32) -> bool:
+	if owner.released or owner.published: return false
+	if spans.len<owner.start or spans.len-owner.start>=8: return false
+	if range.start>capacity or range.length>capacity-range.start: return false
+	return spans.push(range)
+
+pub fn at_package_finish(edit owner: AtPackageOwner, generation: u64, spans: Arena[AtSpan], lock, receipt, graph, legacy_root: u32, views, calls: bool, edit rows: Arena[AtPackages]) -> bool:
+	if owner.generation!=generation or owner.released or owner.published: return false
+	let base=owner.start
+	if base>spans.len or spans.len-base!=8: return false
+	if lock==4294967295 or graph==4294967295: return false
+	let old=spans.at(base+4).length
+	if (legacy_root==4294967295)!=(old==0): return false
+	var row=AtPackages(providers: base, receipt:, graph:, lock:, operations: base+1, commands: base+2, bindings: base+3, legacy: base+4, legacy_root:, purposes: base+5, routes: base+6, callbacks: base+7, views: 0, calls: 0)
+	if views or old!=0: row.views=1
+	if calls: row.calls=1
+	owner.published=rows.push(row)
+	return owner.published
+
+pub fn at_package_find(owner: AtPackageOwner, generation: u64, rows: Arena[AtPackages]) -> u32:
+	facets no_gc, fuel
+	if owner.released or not owner.published or generation!=owner.generation: return 4294967295
+	for i in 0..<rows.len:
+		if rows.at(i).providers==owner.start: return i
+	return 4294967295
+
+pub fn at_package_release(edit owner: AtPackageOwner, generation: u64) -> bool:
+	if generation!=owner.generation or owner.released: return false
+	owner.released=true
+	return true

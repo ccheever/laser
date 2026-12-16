@@ -1,0 +1,44 @@
+from "types.lsrk" import AtSpan
+from "device_inventory.lsrk" import AtDeviceInventory, at_device_inventory_new, at_device_inventory_publish, at_device_inventory_find, at_device_inventory_release
+
+@export_abi
+pub fn test_at_inventory_loan() -> bool:
+	facets fuel
+	var v=at_device_inventory_new(generation: 4294967296)
+	if v.generation!=4294967296 or v.kind!=0 or v.bytes.start!=0 or v.bytes.length!=0: return false
+	let g=v.generation
+	let s=b"!!{\"devices\":[]}"
+	let span=AtSpan(start: 2, length: s.len-2)
+	if at_device_inventory_publish(edit value: v, generation: 0, kind: 1, storage: s, span:): return false
+	if at_device_inventory_publish(edit value: v, generation: g, kind: 0, storage: s, span:): return false
+	if at_device_inventory_publish(edit value: v, generation: g, kind: 4, storage: s, span:): return false
+	if at_device_inventory_publish(edit value: v, generation: g, kind: 1, storage: s, span: AtSpan(start: s.len+1, length: 1)): return false
+	if at_device_inventory_publish(edit value: v, generation: g, kind: 1, storage: s, span: AtSpan(start: 2, length: s.len-1)): return false
+	if at_device_inventory_publish(edit value: v, generation: g, kind: 1, storage: s, span: AtSpan(start: 2, length: 1)): return false
+	if at_device_inventory_publish(edit value: v, generation: g, kind: 1, storage: s, span: AtSpan(start: s.len, length: 0)): return false
+	if v.kind!=0 or v.bytes.length!=0: return false
+	if not at_device_inventory_publish(edit value: v, generation: g, kind: 3, storage: s, span:): return false
+	if at_device_inventory_publish(edit value: v, generation: g, kind: 1, storage: s, span:): return false
+	if v.bytes.start!=2 or v.bytes.length!=span.length or v.kind!=3: return false
+	if at_device_inventory_release(edit value: v, generation: 0): return false
+	if not at_device_inventory_release(edit value: v, generation: g): return false
+	if at_device_inventory_release(edit value: v, generation: g): return false
+	return v.kind==0 and v.bytes.length==0 and v.bytes.start==0
+
+@export_abi
+pub fn test_at_inventory_lookup() -> bool:
+	facets fuel
+	var values: Arena[AtDeviceInventory]=arena_new(0)
+	var v=at_device_inventory_new(generation: 0)
+	if not values.push(v): return false
+	let span=AtSpan(start: 0, length: 4)
+	if not at_device_inventory_publish(edit value: v, generation: 0, kind: 1, storage: b"null!", span:): return false
+	if not values.push(v): return false
+	var other=at_device_inventory_new(generation: 1)
+	if not at_device_inventory_publish(edit value: other, generation: 1, kind: 1, storage: b"true", span:): return false
+	if not values.push(other): return false
+	if at_device_inventory_find(values:, generation: 0, kind: 0)!=4294967295: return false
+	if at_device_inventory_find(values:, generation: 0, kind: 1)!=1: return false
+	if at_device_inventory_find(values:, generation: 1, kind: 1)!=2: return false
+	if at_device_inventory_find(values:, generation: 0, kind: 2)!=4294967295: return false
+	return at_device_inventory_find(values:, generation: 2, kind: 1)==4294967295

@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+fix/item.lsrk	11	1	<=	<	refused	3	requires s.count<=slots.len
+fix/item.lsrk	12	1	<=	<	refused	5	requires s.used<=tail.len
+fix/item.lsrk	17	1	<=	<	refused	6	requires at<=dst.len
+fix/item.lsrk	22	1	<=	<	refused	2	requires at<=dst.len

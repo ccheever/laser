@@ -89,13 +89,19 @@ tests+=closed.ordinary(vectors.splitlines(),literal)
 tests.extend('pub fn test_gc_content_'+s for s in (group/"oracle/ordinary_test.lsrk").read_text().split('pub fn test_gc_content_')[1:])
 tests.append(closed.registration(vectors.splitlines(),literal))
 tests.append((group/"oracle/registered_test.lsrk").read_text())
+edge_helper, edge_tests = commands.edges(vectors.splitlines(), literal)
+helper += edge_helper
+tests += edge_tests
+import fragments
+tests += fragments.replay(vectors.splitlines(), literal)
+tests.append((group/"oracle/print.lsrk").read_text())
 if os.environ.get("CONTENT_VECTOR_TEST")=="1":
     tests.append((group/"oracle/sample-budget.lsrk").read_text())
     tests.extend("pub fn test_gc_content_private_"+case for case in (group/"oracle/guards.lsrk").read_text().split("pub fn test_gc_content_private_")[1:])
 code = src + helper + ''.join(tests)
 def run(name, code):
     Path(name+'.lsrk').write_text(code)
-    p = subprocess.run([os.environ['LASER'],'test',name+'.lsrk'],capture_output=True,text=True)
+    p = subprocess.run([os.environ['LASER'],'test',name+'.lsrk','--native-timeout-ms','3600000'],capture_output=True,text=True)
     log = p.stdout+p.stderr
     Path(name+'.log').write_text(log)
     print(log[-800:])

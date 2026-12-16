@@ -73,3 +73,43 @@ pub fn test_la_line_hold_retirement() -> bool:
 	for i in 0..<9:
 		if la_line_retire_step(edit store: store.as_mut_slice(), p:): return false
 	return la_line_retire_step(edit store: store.as_mut_slice(), p:) and store[0]==p
+
+pub fn test_la_line_hold_boundaries() -> bool:
+	facets fuel
+	var tree: FixedArray[u32, 11]=fixed_new()
+	var store: FixedArray[u32, 160]=fixed_new()
+	var data: FixedArray[u32, 152]=fixed_new()
+	var budget=la_budget_new(2)
+	let p=la_line_offer(edit store: store.as_mut_slice().take_mut(8), data: data.as_slice().take(0), count: 0)
+	if p!=1 or store[0]!=8 or store[p]!=7: return false
+	if not la_line_block_current(store: store.as_slice().take(8), block: p): return false
+	if la_line_block_current(store: store.as_slice().take(8), block: 0): return false
+	if la_line_block_current(store: store.as_slice().take(8), block: 8): return false
+	if la_line_block_current(store: store.as_slice().take(8), block: 0xffffffff): return false
+	var job=la_line_intern_of(p)
+	var hold=la_line_no_hold()
+	if la_line_hold_poll(edit dst: hold, arena: 2, edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job:, edit budget:)!=1: return false
+	var share=la_line_no_hold()
+	store[p+3]=0xffffffff
+	store[p+4]=0xffffffff
+	if la_line_hold_share(hold:, arena: 2, tree: tree.as_slice(), edit store: store.as_mut_slice(), edit dst: share): return false
+	if share.block!=0 or store[p+4]!=0xffffffff or store[p+3]!=0xffffffff: return false
+	store[p+3]=1
+	store[p+4]=0
+	let stale=hold
+	if la_line_hold_release(edit hold:, arena: 2, edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), reserved: false)!=0: return false
+	let next=la_line_offer(edit store: store.as_mut_slice(), data: data.as_slice(), count: 8)
+	if next!=p: return false
+	job=la_line_intern_of(next)
+	if la_line_hold_poll(edit dst: hold, arena: 2, edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job:, edit budget:)!=1: return false
+	if hold.id==stale.id or la_line_hold_current(hold: stale, arena: 2, tree: tree.as_slice(), store: store.as_slice()): return false
+	var wrong=hold
+	wrong.block=0
+	if la_line_hold_current(hold: wrong, arena: 2, tree: tree.as_slice(), store: store.as_slice()): return false
+	var view=la_line_no_view()
+	if not la_line_view_begin(edit view:, hold:, arena: 2, tree: tree.as_slice(), edit store: store.as_mut_slice()): return false
+	var expired=view
+	if not la_line_view_end(edit view:, arena: 2, edit store: store.as_mut_slice()): return false
+	if la_line_view_next(edit view: expired, arena: 2, store: store.as_slice())!=0: return false
+	if la_line_hold_release(edit hold:, arena: 2, edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), reserved: false)!=0: return false
+	return hold.block==0 and store[0]==1

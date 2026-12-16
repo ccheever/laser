@@ -4,6 +4,7 @@ from "text.lsrk" import base_validate
 // A route owns offsets into one UTF-8 store. The six consecutive spans
 // cover the file and the five script parts. Policy is None, false, true.
 record WebDesignRoute:
+	hash: u32
 	start: u32
 	file: u32
 	a: u32
@@ -33,12 +34,54 @@ fn web_design_valid_route(text: Slice[u8], r: WebDesignRoute) -> bool:
 		pos+=size
 	return true
 
-fn web_design_find(text: Slice[u8], rows: Arena[WebDesignRoute], item: WebDesignRoute) -> u32:
+// Index row numbers plus one. Row zero is valid. A collision always
+// checks the full key. Replacements preserve the row and its index.
+fn web_design_hash(name: Slice[u8]) -> u32:
 	facets fuel
+	var h: u32=2166136261
+	for i in 0..<name.len: h=(h^as_u32(name[i]))*%16777619
+	return h^(h>>16)
+
+fn web_design_link(edit slots: Arena[u32], hash, index: u32) -> unit:
+	facets fuel
+	var pos=hash%slots.len
+	// At least one slot is free. Bound even a broken probe by capacity.
+	for step in 0..<slots.len:
+		if slots.at(pos)==0:
+			slots[pos]=index+1
+			return
+		pos+=1
+		if pos==slots.len: pos=0
+
+fn web_design_index_size(n: u32) -> u32:
+	if n==0: return 8
+	if n>0x7fffffff: return 0xffffffff
+	return n*2
+
+fn web_design_append(edit slots: Arena[u32], edit rows: Arena[WebDesignRoute], item: WebDesignRoute) -> bool:
+	facets fuel
+	if rows.len>=slots.len/2 and slots.len<0xffffffff:
+		let size=web_design_index_size(slots.len)
+		for unused in slots.len..<size:
+			if not slots.push(0): return false
+		for j in 0..<size: slots[j]=0
+		for i in 0..<rows.len: web_design_link(edit slots:, hash: rows.at(i).hash, index: i)
+	if not rows.push(item): return false
+	web_design_link(edit slots:, hash: item.hash, index: rows.len-1)
+	return true
+
+fn web_design_find(text: Slice[u8], rows: Arena[WebDesignRoute], slots: Arena[u32], item: WebDesignRoute) -> u32:
+	facets fuel
+	if slots.len==0: return rows.len
 	let name=text.tail(item.start).take(item.file)
-	for i in 0..<rows.len:
-		let r=rows.at(i)
-		if r.file==name.len and text.eq_at(r.start,name): return i
+	var pos=item.hash%slots.len
+	for step in 0..<slots.len:
+		let id=slots.at(pos)
+		if id==0: break
+		let r=rows.at(id-1)
+		if r.file==name.len and text.eq_at(r.start,name): return id-1
+		pos+=1
+		if pos==slots.len: pos=0
 	return rows.len
 
 fn web_design_same_parts(text: Slice[u8], left, right: WebDesignRoute) -> bool:
@@ -50,14 +93,15 @@ fn web_design_same_parts(text: Slice[u8], left, right: WebDesignRoute) -> bool:
 // The owner retains the byte store until both tables retire. Compare
 // rows retain only names and verdicts. Repeated files replace the verdict
 // but all comparison work counts, including unsuccessful comparisons.
-fn web_design_route(text: Slice[u8], baseline: Arena[WebDesignRoute], edit rows: Arena[WebDesignRoute], edit scripts: WebEditScripts, item: WebDesignRoute) -> u32:
+fn web_design_route(text: Slice[u8], baseline: Arena[WebDesignRoute], index: Arena[u32], edit slots: Arena[u32], edit rows: Arena[WebDesignRoute], edit scripts: WebEditScripts, item: WebDesignRoute) -> u32:
 	facets fuel
 	if not web_design_valid_route(text:, r: item): return 2
-	let slot=web_design_find(text:, rows:, item:)
 	var next=item
+	next.hash=web_design_hash(text.tail(item.start).take(item.file))
+	let slot=web_design_find(text:, rows:, slots:, item: next)
 	var bytes=scripts.bytes
 	if scripts.tag==1:
-		let found=web_design_find(text:, rows: baseline, item:)
+		let found=web_design_find(text:, rows: baseline, slots: index, item: next)
 		next.same=0
 		if found<baseline.len and web_design_same_parts(text:, left: baseline.at(found), right: item): next.same=1
 		next.a=0
@@ -70,13 +114,13 @@ fn web_design_route(text: Slice[u8], baseline: Arena[WebDesignRoute], edit rows:
 	let cost=web_design_parts(item)
 	if cost>0xffffffffffffffff-bytes: return 1
 	if slot==rows.len:
-		if not rows.push(next): return 1
+		if not web_design_append(edit slots:, edit rows:, item: next): return 1
 	else:
 		rows[slot]=next
 	scripts.bytes=bytes+cost
 	return 0
 
-fn web_design_matches(text: Slice[u8], installed, candidate: WebEditScripts, base, rows: Arena[WebDesignRoute]) -> bool:
+fn web_design_matches(text: Slice[u8], installed, candidate: WebEditScripts, base, rows: Arena[WebDesignRoute], index: Arena[u32]) -> bool:
 	facets fuel
 	if installed.tag!=0 or base.len!=rows.len: return false
 	if candidate.tag==1:
@@ -86,7 +130,7 @@ fn web_design_matches(text: Slice[u8], installed, candidate: WebEditScripts, bas
 		return true
 	for j in 0..<rows.len:
 		let item=rows.at(j)
-		let slot=web_design_find(text:, rows: base, item:)
+		let slot=web_design_find(text:, rows: base, slots: index, item:)
 		if slot==base.len: return false
 		if not web_design_same_parts(text:, left: base.at(slot), right: item): return false
 	return true
@@ -101,6 +145,9 @@ pub fn web_design_scripts(text: Slice[u8], spans: Slice[u32], split: u32, compar
 	if compare>1 or related>1: return 2
 	if spans.len%7!=0 or split>spans.len/7: return 2
 	if work.len<7: return 1
+	var blank: Arena[u32]=arena_new(0)
+	var index: Arena[u32]=arena_new(0)
+	var slots: Arena[u32]=arena_new(0)
 	var empty: Arena[WebDesignRoute]=arena_new(0)
 	var base: Arena[WebDesignRoute]=arena_new(0)
 	var rows: Arena[WebDesignRoute]=arena_new(0)
@@ -110,12 +157,12 @@ pub fn web_design_scripts(text: Slice[u8], spans: Slice[u32], split: u32, compar
 	for i in 0..<spans.len/7:
 		let j=i*7
 		if spans[j+6]>2: return 2
-		let item=WebDesignRoute(start: pos, file: spans[j], a: spans[j+1], b: spans[j+2], c: spans[j+3], d: spans[j+4], e: spans[j+5], policy: as_u8(spans[j+6]), same: 0)
+		let item=WebDesignRoute(hash: 0, start: pos, file: spans[j], a: spans[j+1], b: spans[j+2], c: spans[j+3], d: spans[j+4], e: spans[j+5], policy: as_u8(spans[j+6]), same: 0)
 		var status: u32=0
 		if i<split:
-			status=web_design_route(text:, baseline: empty, edit rows: base, edit scripts: installed, item:)
+			status=web_design_route(text:, baseline: empty, index: blank, edit slots: index, edit rows: base, edit scripts: installed, item:)
 		else:
-			status=web_design_route(text:, baseline: base, edit rows:, edit scripts: candidate, item:)
+			status=web_design_route(text:, baseline: base, index:, edit slots:, edit rows:, edit scripts: candidate, item:)
 		if status!=0: return status
 		pos+=item.file+as_u32(web_design_parts(item))
 	if pos!=text.len: return 2
@@ -130,7 +177,7 @@ pub fn web_design_scripts(text: Slice[u8], spans: Slice[u32], split: u32, compar
 		work[7]=0
 		if compare==1 and rows.len==1: work[7]=as_u64(rows.at(0).same)
 	work[6]=0
-	if web_design_matches(text:, installed:, candidate:, base:, rows:): work[6]=1
+	if web_design_matches(text:, installed:, candidate:, base:, rows:, index:): work[6]=1
 	return 0
 
 // Streaming publication already owns a unique verdict per file.

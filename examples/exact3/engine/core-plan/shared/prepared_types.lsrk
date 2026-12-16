@@ -1,0 +1,10 @@
+// One unpublished candidate per core turn. Only acceptance makes
+// the installation cursor visible. Provider ids start at one.
+pub record CpInstall:
+	turn: u32
+	state: u32
+	phase: u32
+	step: u32
+	data: bool
+	timers: bool
+	runs: u64

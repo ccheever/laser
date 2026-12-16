@@ -26,7 +26,11 @@ def run(*args, cwd=None, reject=False):
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, cwd=cwd)
     evidence["commands"].append([label, p.returncode])
     if bool(p.returncode) != reject:
-        raise RuntimeError(p.stdout[-2000:])
+        try:  # a laser test report: name the failures, not the tail
+            report = json.loads(p.stdout)
+            raise RuntimeError(report.get("failures"), report.get("entry_errors"))
+        except json.JSONDecodeError:
+            raise RuntimeError(p.stdout[-2000:])
     return p.stdout
 
 
@@ -79,6 +83,10 @@ def replay(data):
         elif kind=="font":
             ok="true" if a[1]=="1" else "false"
             expr=f"lx_test_font(src: {literal(a[0])},ok: {ok},expected: {literal(a[2])})"
+        elif kind=="fontcap":
+            ok="true" if a[2]=="1" else "false"
+            expr=(f"lx_test_font_cap(src: {literal(a[0])},limit: {a[1]},ok: {ok},"
+                  f"expected: {literal(a[3])})")
         elif kind=="painted":
             # Whole frames need the Rust host; the integration stage
             # compares these rows with the K-backed tree. The placeholder
@@ -162,6 +170,8 @@ def check(code, data, reject=False):
     extra = rust_literals() if tree else ""
     path.write_text(code+replay(data)+extra)
     r = json.loads(run(laser,"test",path,"--json",reject=reject))
+    # Report version 2 counts files that did not run as entry errors.
+    assert not r.get("entry_errors"), r.get("entries")
     assert r["failed"] > 0 if reject else r["ok"] and r["passed"] > 0
     return r
 
@@ -215,7 +225,8 @@ def test_results(root, name):
 values = {
     "lx_chord": ("!out_ret","chord"), "lx_held": ("out_ret ^ 1","held"),
     "lx_bit": ("out_ret ^ 1","bit"), "lx_types": ("!out_ret","held"),
-    "lx_nearest": ("out_ret ^ 1","remote"), "lx_width": ("out_ret ^ 1","width"),
+    # A refused search (high word 2) becomes no stop at all.
+    "lx_nearest": ("if out_ret >> 32 > 1 { 0 } else { out_ret ^ 1 }","remote"), "lx_width": ("out_ret ^ 1","width"),
     "lx_scale": ("out_ret ^ 1","scale"), "lx_pixels": ("out_ret ^ 1","scale"),
     "lx_glyph": ("out_ret ^ 1","glyph"), "lx_opaque": ("out_ret ^ 1","colour"),
     "lx_fade_checked": ("out_ret ^ 1","colour"), "lx_empty": ("!out_ret","contains"),
@@ -253,6 +264,11 @@ def vary_result(match):
     else: changed = "out_ret ^ 1"
     flip = "".join(f"for x in {n}.iter_mut() {{ *x ^= 1; }} " for n in outputs(sig))
     return text.replace("Ok(out_ret)", f"""
+    // LX_TRACE marks each call on stdout, between the harvest rows.
+    static TRACE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *TRACE.get_or_init(|| std::env::var("LX_TRACE").as_deref() == Ok("{name}")) {{
+        println!("LX_CALL");
+    }}
     static ALTER: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
     match *ALTER.get_or_init(|| match std::env::var("LX_ALTER").as_deref() {{
         Ok("{name}") => 1, Ok("{name}:out") => 2, _ => 0 }}) {{
@@ -266,27 +282,48 @@ def require_results(harvest, tests, entries, bindings):
     rows=Path("oracle/vectors.txt").read_text().splitlines()
     sigs={m[1]:m[0] for m in re.finditer(r"^pub fn (lx_\w+)\(.*$",bindings.read_text(),re.M)}
     # A changed answer that makes a test hang is a changed outcome too.
-    def altered(cmd, alter):
+    def altered(cmd, alter, var="LX_ALTER"):
         try:
             return subprocess.run(cmd,cwd=harvest[1],capture_output=True,text=True,timeout=60,
-                                  env={**env,"LX_ALTER":alter})
+                                  env={**env,var:alter})
         except subprocess.TimeoutExpired:
             return subprocess.CompletedProcess(cmd,"timeout","","")
+    # The harvest rows computed with at least one call to the binding.
+    # A row may be printed in pieces, so a marker can fall inside it:
+    # remove each marker and count the newlines before it.
+    def called(name):
+        parts=altered(harvest[0],name,"LX_TRACE").stdout.split("LX_CALL\n")
+        seen,lines=set(),0
+        for part in parts[:-1]:
+            lines+=part.count("\n")
+            seen.add(lines)
+        assert "".join(parts).splitlines()==rows,name
+        return sorted(seen)
     witnesses={}
-    # The direct public outputs: the same input row must change value.
+    every={}
+    # The direct public outputs: every row that calls the binding must
+    # change when its answer changes, so an adapter that keeps Rust's
+    # answer for some inputs fails here.
     for name,(_,kind) in values.items():
         actual=altered(harvest[0],name).stdout.splitlines()
-        for i,(a,b) in enumerate(zip(rows,actual)):
-            if a.startswith(kind+" ") and a!=b and a.split()[0]==b.split()[0]:
-                witnesses[name]=("harvest row",i)
-                break
+        assert len(actual)==len(rows),name
+        # Rows of its own kind; other kinds may call it on the way.
+        visits=[i for i in called(name) if rows[i].startswith(kind+" ")]
+        kept=[i for i in visits if actual[i]==rows[i]]
+        every[name]=dict(rows=len(visits),unchanged=kept[:20],kind=kind)
+        if visits and not kept:
+            witnesses[name]=("harvest row",visits[0])
     # Every other visited binding: its output slices when it writes any,
     # otherwise its return value. The harvest must change, or a stock
     # test that compares against Rust's answer must fail.
     for name in sorted(set(entries)-set(values)-set(CONSTANT)):
         alter=name+":out" if outputs(sigs[name]) and name not in CHANGED else name
         r=altered(harvest[0],alter)
-        if r.returncode=="timeout" or r.stdout.splitlines()!=rows:
+        visits=called(name)
+        actual=r.stdout.splitlines()
+        if r.returncode!="timeout" and len(actual)==len(rows):
+            every[name]=dict(rows=len(visits),unchanged=[i for i in visits if actual[i]==rows[i]][:20])
+        if r.returncode=="timeout" or actual!=rows:
             witnesses[name]=("harvest",alter)
             continue
         first=entries[name][1]
@@ -299,6 +336,10 @@ def require_results(harvest, tests, entries, bindings):
     missing=[n for n in missing if n not in witnesses]
     witnesses.update({n:("constant",why) for n,why in CONSTANT.items()})
     print("Changed results witnessed",len(witnesses),"discarded",missing,flush=True)
+    evidence["result_rows"]=every
+    print("Direct rows",{n:(every[n]["rows"],every[n]["unchanged"]) for n in values},flush=True)
+    direct=[n for n in values if every[n]["unchanged"] or not every[n]["rows"]]
+    assert not direct,("direct rows that kept the old answer",direct)
     assert not missing,("adapter discarded K result",missing)
     return witnesses
 
@@ -376,10 +417,14 @@ def integrate(root, examples):
     # Keep the obligation even if an adapter body is replaced with
     # a constant. Three internal helpers run through their K caller.
     exports=set(re.findall(r"^pub fn (lx_\w+)\(",bindings.read_text(),re.M))
-    expected=exports-set(evidence["build_script"]["bypass"])-{"lx_bdf","lx_held_codes","lx_physical","lx_pass"}
+    # lx_compile_font_within is the build's compiler at a smaller output
+    # limit, called only by oracle/fonts.rs; the build calls lx_compile_font.
+    oracle_only={"lx_compile_font_within"}
+    assert oracle_only<=exports and not oracle_only&used
+    expected=exports-set(evidence["build_script"]["bypass"])-{"lx_bdf","lx_held_codes","lx_physical","lx_pass"}-oracle_only
     missing=sorted((expected|used)-set(called))
     print("Bypass refusals",len(called),"unexercised",missing,flush=True)
-    evidence["bypass"]=dict(refused=called,unexercised=missing)
+    evidence["bypass"]=dict(refused=called,unexercised=missing,oracle_only=sorted(oracle_only))
     assert not missing,missing
 
 def main():
@@ -435,6 +480,7 @@ def main():
     bad.write_text(negative_cases(code,replay,data+fonts))
     result = json.loads(run(laser,"test",bad,"--json",reject=True))
     assert result["failed"]==len(seeds) and not result["passed"],result
+    assert not result.get("entry_errors"), result.get("entries")
     evidence["mutations"] = dict(refused=result["failed"],seeds=seeds)
     # Exercise the same replay in freestanding Wasm. Some distro Clangs
     # search only for the driver with their own major version suffix.

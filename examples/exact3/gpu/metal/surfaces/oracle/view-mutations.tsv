@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+surfaces/gm_view.lsrk	13	1	==	!=	refused	7	return view or format==3
+surfaces/gm_view.lsrk	21	1	batch.len<6	false	refused	5	if batch.len<6: return 0
+surfaces/gm_view.lsrk	23	1	view	false	refused	9	if view:
+surfaces/gm_view.lsrk	23	1	view	true	refused	9	if view:
+surfaces/gm_view.lsrk	25	1	restore	false	refused	5	if restore: batch[0]=1637
+surfaces/gm_view.lsrk	25	1	restore	true	refused	9	if restore: batch[0]=1637
+surfaces/gm_view.lsrk	28	1	not	(removed)	refused	9	if not restore:
+surfaces/gm_view.lsrk	28	1	not restore	true	refused	8	if not restore:
+surfaces/gm_view.lsrk	28	1	not restore	false	refused	6	if not restore:
+surfaces/gm_view.lsrk	32	1	<	<=	refused	0	for i in 0..<4:
+surfaces/gm_view.lsrk	34	1	view	false	refused	7	if view:
+surfaces/gm_view.lsrk	34	1	view	true	refused	6	if view:
+surfaces/gm_view.lsrk	36	1	restore	true	refused	3	if restore: batch[5]=1643
+surfaces/gm_view.lsrk	36	1	restore	false	refused	6	if restore: batch[5]=1643
+surfaces/gm_view.lsrk	38	1	restore	false	refused	9	if restore:
+surfaces/gm_view.lsrk	47	1	raw	false	refused	8	if raw: return 2
+surfaces/gm_view.lsrk	47	1	raw	true	refused	8	if raw: return 2
+surfaces/gm_view.lsrk	52	1	==	!=	refused	8	return w==width and h==height
+surfaces/gm_view.lsrk	52	1	==	!=	refused	8	return w==width and h==height
+surfaces/gm_view.lsrk	52	1	and	or	refused	7	return w==width and h==height
+surfaces/gm_view.lsrk	56	1	not	(removed)	refused	8	return raw and not enabled
+surfaces/gm_view.lsrk	62	1	not link	false	refused	7	if not link: return 0
+surfaces/gm_view.lsrk	62	1	not link	true	refused	13	if not link: return 0
+surfaces/gm_view.lsrk	62	1	not	(removed)	refused	3	if not link: return 0
+surfaces/gm_view.lsrk	63	1	not inspected	false	refused	3	if not inspected: return 1
+surfaces/gm_view.lsrk	63	1	not	(removed)	refused	4	if not inspected: return 1
+surfaces/gm_view.lsrk	64	1	held	true	refused	2	if held: return 2
+surfaces/gm_view.lsrk	64	1	held	false	refused	10	if held: return 2
+surfaces/gm_view.lsrk	65	1	source==2	true	refused	6	if source==2: return 3
+surfaces/gm_view.lsrk	65	1	==	!=	refused	9	if source==2: return 3
+surfaces/gm_view.lsrk	65	1	source==2	false	refused	7	if source==2: return 3
+surfaces/gm_view.lsrk	72	1	not upgraded	false	refused	10	if not upgraded: return 0
+surfaces/gm_view.lsrk	72	1	not upgraded	true	refused	9	if not upgraded: return 0
+surfaces/gm_view.lsrk	72	1	not	(removed)	refused	9	if not upgraded: return 0
+surfaces/gm_view.lsrk	73	1	not completed	true	refused	8	if not completed: return 1
+surfaces/gm_view.lsrk	73	1	not completed	false	refused	10	if not completed: return 1
+surfaces/gm_view.lsrk	73	1	not	(removed)	refused	13	if not completed: return 1
+surfaces/gm_view.lsrk	74	1	failed	true	refused	7	if failed: return 2
+surfaces/gm_view.lsrk	74	1	failed	false	refused	7	if failed: return 2
+surfaces/gm_view.lsrk	79	1	not	(removed)	refused	10	return not preexisting

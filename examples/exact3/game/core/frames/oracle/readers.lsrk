@@ -1,4 +1,8 @@
-from "readers.lsrk" import GcFramesReader, GcFramesWalk, gc_frames_subscribe, gc_frames_users
+from "effective.lsrk" import GsMarkWindow, GsMarkVisits, gs_visits_new, gs_window_empty, gs_marks_page
+from "meter.lsrk" import GsWorkBank, GsPresentWork, gs_meter_open, gs_meter_pass, gs_meter_present, gs_meter_add, gs_meter_reset
+from "versions.lsrk" import GsColumnPage, GsColumnValue, gs_column_allocate, gs_column_write, gs_column_zero
+from "fetch.lsrk" import GsFetchTerm, gs_fetch_term
+from "readers.lsrk" import GcFramesReader, GcFramesWalk, gc_frames_subscribe, gc_frames_users, gc_frames_report, gc_frames_marks, gc_frames_span
 
 fn gc_frames_range_law(n: u32, scan, expected, high: bool) -> bool:
 	facets fuel
@@ -50,3 +54,174 @@ pub fn test_gc_frames_reader_edges() -> bool:
 	targets.clear()
 	let top=gc_frames_users(rows:, dep: 18446744073709551615, scan: false, edit targets:)
 	return top.complete and top.appended==1 and targets.len==1 and targets.at(0)==0
+
+pub fn test_gc_frames_report_order() -> bool:
+	facets fuel
+	var words: FixedArray[u64, 15]=fixed_new()
+	for i in 0..<15: words[i]=18446744073709551615-as_u64(i)
+	if gc_frames_report(edit words: words.as_mut_slice().take_mut(14), counted: true, reset: true): return false
+	if not gc_frames_report(edit words: words.as_mut_slice(), counted: true, reset: false): return false
+	for i in 0..<15:
+		if words[i]!=18446744073709551615-as_u64(i): return false
+	if not gc_frames_report(edit words: words.as_mut_slice(), counted: true, reset: true): return false
+	for i in 0..<15:
+		if words[i]!=0: return false
+		words[i]=1
+	if not gc_frames_report(edit words: words.as_mut_slice(), counted: false, reset: false): return false
+	for i in 0..<15:
+		if words[i]!=0: return false
+	return true
+
+// Disjoint changes every unrelated mover and the first ten of 500
+// members. The normal pass starts on the first member page.
+fn gc_frames_movers(n, mode, expected: u32, bounded: bool) -> bool:
+	facets fuel
+	var ids: FixedArray[u32, 500]=fixed_new()
+	for i in 0..<500: ids[i]=n+i
+	var cursor: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u32, 64]=fixed_new()
+	var stamps: FixedArray[u64, 64]=fixed_new()
+	var other: FixedArray[u64, 64]=fixed_new()
+	var visits=gs_visits_new()
+	var totals: Arena[u64]=arena_new(0)
+	let meter=gs_meter_open(edit cells: totals, counted: true, limit: 54)
+	var first=n/512
+	if mode!=0: first=0
+	var gathered: u32=0
+	for page in first..<(n+1011)/512:
+		let start=page*512
+		var newest: u64=1
+		if start<n+10: newest=2
+		if not gs_marks_page(edit visits:, column_newest: 2, page_newest: newest, since: 1, excess: false): continue
+		for j in 0..<8:
+			let base=start+j*64
+			var window=gs_window_empty()
+			for i in 0..<64:
+				stamps[i]=1
+				if base+i<n+10:
+					window.now=window.now|(as_u64(1)<<i)
+					stamps[i]=2
+			let count=gc_frames_marks(edit visits:, primary: window, fallback: gs_window_empty(), a: stamps.as_slice(), b: other.as_slice(), since: 1, base:, ids: ids.as_slice(), edit cursor: cursor.as_mut_slice(), walk: mode==1, unrelated: mode==2, present_only: false, edit targets: dst.as_mut_slice())
+			for i in 0..<count:
+				var wanted=n+gathered
+				if mode==2: wanted=gathered
+				if dst[i]!=wanted: return false
+				gathered+=1
+	if not gs_meter_pass(bank: meter, edit cells: totals, pages: visits.pages, rows: visits.rows, visited: visits.hits, copied: as_u64(gathered), allocated: 0, lookups: 0, replayed: 0): return false
+	if not gs_meter_add(bank: meter, edit cells: totals, index: 39, n: as_u64(gathered)): return false
+	if not gs_meter_add(bank: meter, edit cells: totals, index: 44, n: visits.members): return false
+	let work=gs_meter_present(bank: meter, edit cells: totals)
+	let cost=work.visited+work.copied+work.comparisons+work.membership+work.page_probes+work.row_probes
+	return work.gathered==as_u64(expected) and (cost<=2560 and work.allocated<=4064)==bounded
+
+pub fn test_gc_frames_fetch_members() -> bool:
+	facets fuel
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var terms: Arena[GsFetchTerm]=arena_new(0)
+	var stack: Arena[GsFetchTerm]=arena_new(0)
+	var dst: Arena[GsColumnValue]=arena_new(0)
+	var observed: FixedArray[u64, 1]=fixed_new()
+	var mask: FixedArray[u64, 1]=fixed_new()
+	if gs_column_allocate(edit pages:, edit values:, column: 7, page: 0, rows: 64, kind: 31, version: 1, limit: 64)!=0: return false
+	for i in 4..<14:
+		var v=gs_column_zero()
+		v.present=1
+		v.low=as_u64(i+33)
+		if not gs_column_write(edit pages:, edit values:, id: 0, row: i, value: v): return false
+		mask[0]=mask[0]|(as_u64(1)<<i)
+	if not terms.push(gs_fetch_term(page: pages.at(0), id: 0, write: 0, filter: 0)): return false
+	let count=gc_frames_span(edit pages:, edit values:, edit stack:, edit terms:, mask: mask.as_slice(), start: 4, end: 14, width: 64, edit observed: observed.as_mut_slice(), edit dst:)
+	if count!=10 or dst.len!=10 or stack.len!=0 or observed[0]!=31: return false
+	for i in 0..<count:
+		if dst.at(i).low!=as_u64(i+37): return false
+	return true
+
+fn gc_frames_discovery(n: u32, excess: bool, hits, pages, rows: u64) -> bool:
+	facets fuel
+	var visits=gs_visits_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	var cursor: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u32, 64]=fixed_new()
+	var stamps: FixedArray[u64, 64]=fixed_new()
+	stamps[0]=42
+	var found: u64=0
+	for page in 0..<(n+512)/512:
+		let newest=41+as_u64(page==0)
+		if not gs_marks_page(edit visits:, column_newest: 42, page_newest: newest, since: 41, excess:): continue
+		var primary=gs_window_empty()
+		primary.now=1
+		primary.presence=1
+		let count=gc_frames_marks(edit visits:, primary:, fallback: gs_window_empty(), a: stamps.as_slice(), b: stamps.as_slice(), since: 41, base: page*512, ids: ids.as_slice(), edit cursor: cursor.as_mut_slice(), walk: false, unrelated: false, present_only: true, edit targets: dst.as_mut_slice())
+		if count!=1 or dst[0]!=0: return false
+		found+=as_u64(count)
+	return found==hits and visits.pages==pages and visits.rows==rows and visits.hits==found
+
+// An absent first row has no run. A hole inside the required suffix
+// invalidates it. A failure during collection must roll back a prefix.
+pub fn test_gc_frames_read_unwind() -> bool:
+	facets fuel
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var terms: Arena[GsFetchTerm]=arena_new(0)
+	var stack: Arena[GsFetchTerm]=arena_new(0)
+	var dst: Arena[GsColumnValue]=arena_new(0)
+	var seen: FixedArray[u64, 1]=fixed_new()
+	var mask: FixedArray[u64, 8]=fixed_new()
+	if gs_column_allocate(edit pages:, edit values:, column: 8, page: 1, rows: 512, kind: 17, version: 1, limit: 512)!=0: return false
+	var item=gs_column_zero()
+	item.present=1
+	item.low=17
+	if not dst.push(item): return false
+	for i in 63..<66:
+		if i==64: continue
+		if not gs_column_write(edit pages:, edit values:, id: 0, row: i, value: item): return false
+	if not terms.push(gs_fetch_term(page: pages.at(0), id: 0, write: 0, filter: 0)): return false
+	for mode in 0..<6:
+		mask[1]=2
+		if mode>=1: mask[0]=9223372036854775808
+		if mode>=2: mask[1]=3
+		if mode==3:
+			if not gs_column_write(edit pages:, edit values:, id: 0, row: 64, value: item): return false
+		if mode>=4: terms[0]=gs_fetch_term(page: pages.at(0), id: 0, write: as_u32(mode==4), filter: 0)
+		seen[0]=0
+		let count=gc_frames_span(edit pages:, edit values:, edit stack:, edit terms:, mask: mask.as_slice(), start: 575, end: 578, width: 512, edit observed: seen.as_mut_slice(), edit dst:)
+		if stack.len!=0 or dst.at(0).low!=17: return false
+		if mode!=1 and seen[0]!=17: return false
+		if mode==0 and count!=0: return false
+		if mode>0 and mode<5 and count!=4294967295: return false
+		if mode<5 and dst.len!=1: return false
+		if mode==5 and (count!=3 or dst.len!=4): return false
+	return true
+
+// A removed primary row remains dirty. A live fallback restores
+// effective presence independently of the fallback stamp.
+pub fn test_gc_frames_effective_edges() -> bool:
+	facets fuel
+	var ids: FixedArray[u32, 4]=fixed_new()
+	ids[0]=4294967232
+	ids[1]=4294967232
+	ids[2]=4294967233
+	ids[3]=4294967295
+	var a: FixedArray[u64, 64]=fixed_new()
+	var b: FixedArray[u64, 64]=fixed_new()
+	a[0]=8
+	a[1]=9
+	b[63]=10
+	var primary=gs_window_empty()
+	primary.now=3
+	var fallback=gs_window_empty()
+	fallback.now=9223372036854775808
+	fallback.presence=9223372036854775809
+	var dst: FixedArray[u32, 64]=fixed_new()
+	var cursor: FixedArray[u32, 1]=fixed_new()
+	for mode in 0..<3:
+		cursor[0]=0
+		var visits=gs_visits_new()
+		if mode==2: fallback.presence=0
+		let count=gc_frames_marks(edit visits:, primary:, fallback:, a: a.as_slice(), b: b.as_slice(), since: 7, base: 4294967232, ids: ids.as_slice(), edit cursor: cursor.as_mut_slice(), walk: false, unrelated: false, present_only: mode!=0, edit targets: dst.as_mut_slice())
+		if cursor[0]!=4 or visits.rows!=3 or visits.members!=4 or visits.hits!=as_u64(count): return false
+		if mode==0 and (count!=3 or dst[0]!=4294967232 or dst[1]!=4294967233 or dst[2]!=4294967295): return false
+		if mode==1 and (count!=2 or dst[0]!=4294967232 or dst[1]!=4294967295): return false
+		if mode==2 and count!=0: return false
+	return true

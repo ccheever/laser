@@ -25,3 +25,12 @@ stop	if stopped:	if not stopped:
 unwind	if refused:	if not refused:
 swept	not swept	swept
 sweep	not disabled	disabled
+span_cap	length>28672	length<28672
+span_end	return 28672	return 28671
+version_priority	if version_failed:	if not version_failed:
+length_status	sw_slots_length(length)	sw_slots_length(28672)
+request_supplied	if supplied: return requested	if supplied: return recorded
+request_next	return recorded+1	return recorded
+request_max	18446744073709551615: return recorded	18446744073709551615: return 0
+request_check	if not supplied: return 2	if supplied: return 2
+request_superseded	requested<recorded	requested<=recorded

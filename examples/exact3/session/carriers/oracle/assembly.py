@@ -16,5 +16,7 @@ def assemble():
 
 
 def stage_imports(session, dest):
-    for name in ("types.lsrk", "shared/carrying.lsrk", "shared/starts.lsrk"):
-        shutil.copy(session / name, dest)
+    shutil.copy(session / "types.lsrk", dest)
+    for module in ("carrying", "starts", "app_startup", "module_factory",
+                   "module_ask", "module_notice", "start_counter"):
+        shutil.copy(session / "shared" / (module + ".lsrk"), dest)

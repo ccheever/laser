@@ -1,0 +1,127 @@
+// Builder image = EXGSKEY1 table followed by one counted UTF-8 provenance
+// string per row. The table prefix can be delivered without re-sorting it.
+// Work on fresh arenas. No edit of the previous image survives a refusal.
+const RC_KEYS_FULL: u64=0xffffffffffffffff
+
+fn rc_keys_copy(edit bytes: Arena[u8], part: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<part.len:
+		if not bytes.push(part[i]): return false
+	return true
+
+fn rc_keys_count(edit bytes: Arena[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		if not bytes.push(as_u8(n>>(i*8))): return false
+	return true
+
+fn rc_keys_patch(edit bytes: Arena[u8], at,n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		bytes[at+i]=as_u8(n>>(i*8))
+	return true
+
+fn rc_keys_decimal(edit bytes: Arena[u8], word: u32) -> bool:
+	facets no_gc, fuel
+	var divisor: u32=1000000000
+	while divisor>word and divisor>1:
+		divisor=divisor/10
+	while divisor>0:
+		if not bytes.push(as_u8(48+((word/divisor)%10))): return false
+		divisor=divisor/10
+	return true
+
+fn rc_keys_named(edit bytes: Arena[u8], row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let size=row.read_u32_le(0)
+	if not rc_keys_copy(edit bytes:,part: row.tail(4).take(size)): return false
+	if not rc_keys_copy(edit bytes:,part: b" ["): return false
+	let words=row.tail(4+size)
+	let count=words.read_u32_le(0)
+	for i in 0..<count:
+		if i!=0 and not bytes.push(32): return false
+		if not rc_keys_decimal(edit bytes:,word: words.read_u32_le(4+i*4)): return false
+	return bytes.push(93)
+
+fn rc_keys_conflict(edit bytes: Arena[u8], row,prior,origin: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let start=bytes.len
+	if not rc_keys_count(edit bytes:,n: 0): return false
+	if not rc_keys_named(edit bytes:,row:): return false
+	if not rc_keys_copy(edit bytes:,part: b" is given two keys, by "): return false
+	if not rc_keys_copy(edit bytes:,part: prior): return false
+	if not rc_keys_copy(edit bytes:,part: b" and by "): return false
+	if not rc_keys_copy(edit bytes:,part: origin): return false
+	if not rc_keys_copy(edit bytes:,part: b": one selection assembles two texts; fix: record what selects the text (Registrar::shader_part)"): return false
+	let n=bytes.len-start-4
+	return rc_keys_patch(edit bytes:,at: start,n:)
+
+fn rc_table_builder_table(image: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let end=rc_bundle_end(image)
+	if end==0: return 0
+	var at=end
+	let count=image.read_u32_le(8)
+	for i in 0..<count:
+		if image.len-at<4: return 0
+		let n=image.read_u32_le(at)
+		at+=4
+		if n>image.len-at or not gd_utf8(image.tail(at).take(n)): return 0
+		at+=n
+	if at!=image.len: return 0
+	return end
+
+// Called in incoming selection order. Identity includes both key and digest.
+// Preserve the first registration even on an identical reinsertion.
+fn rc_table_builder_insert(old,fresh: Slice[u8], old_key,new_key: u32, prior,origin: Slice[u8], edit errors: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if old.eq_at(old_key,fresh.tail(new_key).take(40)): return true
+	return rc_keys_conflict(edit bytes: errors,row: old,prior:,origin:)
+
+// Return image length in low bits and refusal stream size in high bits.
+// Insufficient capacity publishes neither stream. Empty destinations size both.
+@export_abi
+pub fn rc_table_builder_merge(image,incoming,origin: Slice[u8], edit dst: Slice[u8], edit refused: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let end=rc_table_builder_table(image)
+	if end==0 or incoming.len==0 or rc_bundle_end(incoming)!=incoming.len or not gd_utf8(origin): return RC_KEYS_FULL
+	var rows: Arena[u8]=arena_new(0)
+	var sources: Arena[u8]=arena_new(0)
+	var errors: Arena[u8]=arena_new(0)
+	if not rc_keys_copy(edit bytes: rows,part: image.take(12)): return RC_KEYS_FULL
+	var a: u32=12
+	var b: u32=12
+	var from_at=end
+	var count: u32=0
+	while a<end or b<incoming.len:
+		var order: i32=1
+		if a<end:
+			order=-1
+			if b<incoming.len: order=rc_keys_compare(a: image.tail(a),b: incoming.tail(b))
+		if order<=0:
+			let key=rc_key_offset(s: image,pos: a)
+			let n=image.read_u32_le(from_at)
+			let prior=image.tail(from_at+4).take(n)
+			if order==0:
+				let other=rc_key_offset(s: incoming,pos: b)
+				if not rc_table_builder_insert(old: image.tail(a),fresh: incoming.tail(b),old_key: key-a,new_key: other-b,prior:,origin:,edit errors:): return RC_KEYS_FULL
+				b=other+40
+			if not rc_keys_copy(edit bytes: rows,part: image.tail(a).take(key+40-a)): return RC_KEYS_FULL
+			if not rc_keys_copy(edit bytes: sources,part: image.tail(from_at).take(n+4)): return RC_KEYS_FULL
+			from_at+=n+4
+			a=key+40
+		else:
+			let key=rc_key_offset(s: incoming,pos: b)
+			if not rc_keys_copy(edit bytes: rows,part: incoming.tail(b).take(key+40-b)): return RC_KEYS_FULL
+			if not rc_keys_count(edit bytes: sources,n: origin.len): return RC_KEYS_FULL
+			if not rc_keys_copy(edit bytes: sources,part: origin): return RC_KEYS_FULL
+			b=key+40
+		count+=1
+	let _=rc_keys_patch(edit bytes: rows,at: 8,n: count)
+	let total=as_u64(rows.len)+as_u64(sources.len)
+	if total>0xffffffff: return RC_KEYS_FULL
+	if total<=as_u64(dst.len) and errors.len<=refused.len:
+		let p=gd_copy(edit dst:,at: 0,src: rows.as_slice())
+		let _=gd_copy(edit dst:,at: p,src: sources.as_slice())
+		let _=gd_copy(edit dst: refused,at: 0,src: errors.as_slice())
+	return (as_u64(errors.len)<<32)|total

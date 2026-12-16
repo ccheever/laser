@@ -19,7 +19,7 @@ pub fn finish() -> String {
             .collect()
     })
 }
-fn substituted(name: &str) -> bool {
+pub fn substituted(name: &str) -> bool {
     FAULT.with(|f| f.get() == name)
 }
 fn observed(name: &'static str) {

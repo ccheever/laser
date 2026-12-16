@@ -1,0 +1,105 @@
+// Fixed ModuleSchema fields and target-dependent support in serde wire order.
+const BG_PACKAGE: Slice[u8]=b"@exact/background"
+const BG_WEB: Slice[u8]=b"Web does not provide OS-scheduled headless background sync wakes (LLP 1209.003 D1)"
+fn bg_android_only(edit dst: Slice[u8], start: u32, target, slice: Slice[u8]) -> u32:
+	facets fuel
+	if not gr_eq(a: target, b: b"android"): return bg_put(edit dst:, p: start, s: b"[]")
+	var p=bg_put(edit dst:, p: start, s: b"[{\"field\":\"slice\",\"allowed_values\":[\"")
+	p=bg_put(edit dst:, p:, s: slice)
+	return bg_put(edit dst:, p:, s: b"\"]}]")
+
+fn bg_target(edit dst: Slice[u8], start: u32, target: Slice[u8]) -> u32:
+	facets fuel
+	let tv=gr_eq(a: target, b: b"tvos")
+	let web=gr_eq(a: target, b: b"web")
+	let supported=not tv and not web
+	var p=bg_put(edit dst:, p: start, s: b"{\"target\":\"")
+	p=bg_put(edit dst:, p:, s: target)
+	p=bg_put(edit dst:, p:, s: b"\",\"supported\":")
+	p=bg_bool(edit dst:, p:, yes: supported)
+	p=bg_put(edit dst:, p:, s: b",\"min_os\":null,\"refusal_reason\":")
+	if tv:
+		p=bg_put(edit dst:, p:, s: b"\"tvOS does not support persistent background sync/transfers\"")
+	else if web:
+		p=bg_put(edit dst:, p:, s: b"\"")
+		p=bg_put(edit dst:, p:, s: BG_WEB)
+		p=bg_put(edit dst:, p:, s: b"\"")
+	else if gr_eq(a: target, b: b"android"):
+		p=bg_put(edit dst:, p:, s: b"\"Android serves scheduled sync only; background transfers have no Android adapter.\"")
+	else:
+		p=bg_put(edit dst:, p:, s: b"null")
+	p=bg_put(edit dst:, p:, s: b",\"binding\":")
+	if supported:
+		p=bg_put(edit dst:, p:, s: b"\"background_")
+		p=bg_put(edit dst:, p:, s: target)
+		p=bg_put(edit dst:, p:, s: b"\"")
+	else:
+		p=bg_put(edit dst:, p:, s: b"null")
+	p=bg_put(edit dst:, p:, s: b",\"predicates\":")
+	p=bg_android_only(edit dst:, start: p, target:, slice: b"sync")
+	return bg_put(edit dst:, p:, s: b",\"receipt_class\":\"unattended\"}")
+
+
+@export_abi
+pub fn bg_schema(edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	p=bg_put(edit dst:, p:, s: b"{\"package_id\":\"")
+	p=bg_put(edit dst:, p:, s: BG_PACKAGE)
+	p=bg_put(edit dst:, p:, s: b"\",\"kind\":\"first-party\",\"version\":\"0.1.0\",\"doc\":\"Scheduled background sync and durable background transfers.\",\"allowed_profiles\":[],\"coordinators\":[],\"shapes\":[")
+	p=bg_put(edit dst:, p:, s: b"{\"name\":\"TransferReceipt\",\"fields\":[")
+	p=bg_put(edit dst:, p:, s: b"{\"name\":\"transferId\",\"type\":")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"string\",\"max_bytes\":128},\"optional\":false,\"doc\":\"Stable durable transfer id.\"},")
+	p=bg_put(edit dst:, p:, s: b"{\"name\":\"bytesTransferred\",\"type\":")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"int\",\"min\":0,\"max\":null},\"optional\":false,\"doc\":\"Total bytes transferred.\"}],\"doc\":\"Durable background transfer outcome.\"}],\"enums\":[],\"slices\":[")
+	p=bg_put(edit dst:, p:, s: b"{\"name\":\"sync\",\"link_unit\":\"exact_background_sync\",\"shared_rust_core\":\"exact_pkg_background\",\"host_services\":[\"durable-store\"],\"grants\":[")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"capability\",\"name\":\"background.sync\"}],\"contributions\":[")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"android-permission\",\"name\":\"android.permission.ACCESS_NETWORK_STATE\"},")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"android-permission\",\"name\":\"android.permission.RECEIVE_BOOT_COMPLETED\"},")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"info-plist\",\"key\":\"BGTaskSchedulerPermittedIdentifiers\",\"value\":\"$(EXACT_BACKGROUND_TASK_IDENTIFIERS)\"},")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"info-plist\",\"key\":\"UIBackgroundModes\",\"value\":\"fetch\"},")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"info-plist\",\"key\":\"UIBackgroundModes\",\"value\":\"processing\"}],\"required_config_keys\":[],\"doc\":\"Scheduled background sync registration.\"},")
+	p=bg_put(edit dst:, p:, s: b"{\"name\":\"transfer\",\"link_unit\":\"exact_background_transfer\",\"shared_rust_core\":\"exact_pkg_background\",\"host_services\":[\"durable-store\"],\"grants\":[")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"capability\",\"name\":\"background.transfer\"}],\"contributions\":[],\"required_config_keys\":[],\"doc\":\"Crash-safe background upload/download transfers.\"}],\"providers\":[")
+	let targets=b"[\"ios\",\"macos\",\"tvos\",\"android\",\"web\",\"linux\",\"windows\"]"
+	p=bg_put(edit dst:, p:, s: b"{\"name\":\"default\",\"default_for_targets\":")
+	p=bg_put(edit dst:, p:, s: targets)
+	p=bg_put(edit dst:, p:, s: b",\"targets\":[")
+	for i in 0..<7:
+		if i!=0: p=bg_put(edit dst:, p:, s: b",")
+		let at=bg_nth(s: targets, at: 0, n: i)
+		let end=bg_end(s: targets, start: at)
+		p=bg_target(edit dst:, start: p, target: targets.tail(at+1).take(end-at-2))
+	p=bg_put(edit dst:, p:, s: b"],\"contributions\":[],\"required_config_keys\":[]}],\"operations\":[")
+	p=bg_put(edit dst:, p:, s: b"{\"name\":\"registerSync\",\"slice\":\"sync\",\"affinity\":\"pool\",\"sync_from_owner\":false,\"args\":[")
+	p=bg_put(edit dst:, p:, s: b"{\"name\":\"taskId\",\"type\":")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"string\",\"max_bytes\":128},\"optional\":false,\"doc\":\"Unique sync task id.\"},")
+	p=bg_put(edit dst:, p:, s: b"{\"name\":\"minIntervalMs\",\"type\":")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"int\",\"min\":15000,\"max\":null},\"optional\":false,\"doc\":\"Minimum interval in milliseconds.\"},")
+	p=bg_put(edit dst:, p:, s: b"{\"name\":\"unmetered\",\"type\":")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"bool\"},\"optional\":true,\"doc\":\"Require unmetered network.\"},")
+	p=bg_put(edit dst:, p:, s: b"{\"name\":\"charging\",\"type\":")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"bool\"},\"optional\":true,\"doc\":\"Require external power.\"}],\"result\":")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"bool\"},\"errors\":[\"INVALID_CONSTRAINT\"],\"resources\":[{\"package_id\":\"")
+	p=bg_put(edit dst:, p:, s: BG_PACKAGE)
+	p=bg_put(edit dst:, p:, s: b"\",\"resource_name\":\"scheduler\"}],\"coordinators\":[],\"contention\":\"queue\",\"retain_lease_across_callbacks\":false,\"callbacks\":[],\"durable\":null,\"grants\":[],\"requires_user_activation\":false,\"requires_foreground\":false,\"doc\":\"Register or update a periodic background sync task.\"},")
+	p=bg_put(edit dst:, p:, s: b"{\"name\":\"unregisterSync\",\"slice\":\"sync\",\"affinity\":\"pool\",\"sync_from_owner\":false,\"args\":[")
+	p=bg_put(edit dst:, p:, s: b"{\"name\":\"taskId\",\"type\":")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"string\",\"max_bytes\":128},\"optional\":false,\"doc\":\"Sync task id to cancel.\"}],\"result\":")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"bool\"},\"errors\":[],\"resources\":[{\"package_id\":\"")
+	p=bg_put(edit dst:, p:, s: BG_PACKAGE)
+	p=bg_put(edit dst:, p:, s: b"\",\"resource_name\":\"scheduler\"}],\"coordinators\":[],\"contention\":\"queue\",\"retain_lease_across_callbacks\":false,\"callbacks\":[],\"durable\":null,\"grants\":[],\"requires_user_activation\":false,\"requires_foreground\":false,\"doc\":\"Remove a scheduled background sync task.\"},")
+	p=bg_put(edit dst:, p:, s: b"{\"name\":\"enqueueTransfer\",\"slice\":\"transfer\",\"affinity\":\"pool\",\"sync_from_owner\":false,\"args\":[")
+	p=bg_put(edit dst:, p:, s: b"{\"name\":\"transferId\",\"type\":")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"string\",\"max_bytes\":128},\"optional\":false,\"doc\":\"Idempotent transfer key.\"},")
+	p=bg_put(edit dst:, p:, s: b"{\"name\":\"url\",\"type\":")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"string\",\"max_bytes\":2048},\"optional\":false,\"doc\":\"Target HTTP(S) URL checked against net.fetch grants.\"}],\"result\":")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"named\",\"name\":\"TransferReceipt\"},\"errors\":[\"REDIRECT_DENIED\",\"TRANSFER_FAILED\"],\"resources\":[{\"package_id\":\"")
+	p=bg_put(edit dst:, p:, s: BG_PACKAGE)
+	p=bg_put(edit dst:, p:, s: b"\",\"resource_name\":\"transfers\"}],\"coordinators\":[],\"contention\":\"queue\",\"retain_lease_across_callbacks\":false,\"callbacks\":[],\"durable\":\"idempotent\",\"grants\":[")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"url-origin\",\"capability\":\"net.fetch\",\"arg\":\"url\"}],\"requires_user_activation\":false,\"requires_foreground\":false,\"doc\":\"Enqueue a crash-safe durable background transfer.\"}],\"published_values\":[],\"streams\":[")
+	p=bg_put(edit dst:, p:, s: b"{\"name\":\"transferProgress\",\"slice\":\"transfer\",\"item\":")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"float\",\"min\":0.0,\"max\":1.0},\"contract\":")
+	p=bg_put(edit dst:, p:, s: b"{\"kind\":\"latest-value\",\"window_ms\":16},\"grants\":[],\"doc\":\"Coalesced background transfer progress fraction.\"}],\"views\":[],\"activation_roots\":[")
+	p=bg_put(edit dst:, p:, s: b"{\"id\":\"background-wake\",\"slice\":\"sync\",\"kind\":\"background-wake\",\"prewarm_safe\":true,\"delegate_hook\":\"BGTaskScheduler\"}]}")
+	return p

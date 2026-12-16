@@ -1,0 +1,44 @@
+from "shared.lsrk" import LcCapture
+from "captures.lsrk" import lc_capture_put, lc_capture_find
+
+// Build one ordered development index per corpus. The digest column in
+// the pinned store holds 32 bytes. Keep its actual span, including on an
+// empty or malformed digest, so comparison cannot read an adjacent key.
+fn lc_ledger_hit(corpus, count: u32, document, digest: Slice[u8], frames: Slice[i32], edit dev: Arena[LcCapture], edit buf: Slice[u8], edit scratch: Slice[u8]) -> i32:
+	facets fuel
+	var key: FixedArray[u8, 32]=fixed_new()
+	for i in 0..<dev.len:
+		let row=dev.at(i)
+		if as_u32(frames[row.first])==count:
+			let status=lc_ledger_digest(corpus:, document:, frames: frames.tail(row.first).take(row.count), edit buf:, edit scratch:, edit digest: key.as_mut_slice())
+			if status!=0: return status
+			if base_compare(a: digest, b: key.as_slice())==0: return 1
+	return 0
+
+@export_abi
+pub fn lc_ledger_recoverable(corpus: u32, seeds: Slice[u64], frames: Slice[i32], ends: Slice[u32], held: Slice[u64], spans: Slice[u32], data: Slice[u8], edit buf: Slice[u8], edit scratch: Slice[u8], edit hits: Slice[u64]) -> i64:
+	facets fuel
+	if corpus>=14: return -2
+	if corpus==0: return 0
+	if seeds.len!=ends.len or spans.len%3!=0 or held.len!=spans.len/3 or base_validate(data)!=as_u64(data.len): return -2
+	var dev: Arena[LcCapture]=arena_new(0)
+	var first: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if first>=end or end>frames.len or lc_ranges_containing(seed: seeds[i], set_id: 0)!=corpus: return -2
+		if not lc_capture_put(edit rows: dev, seed: seeds[i], mode: 0, first:, count: end-first, limit: frames.len): return -2
+		first=end
+	first=0
+	var n: u32=0
+	for i in 0..<held.len:
+		let r=spans.tail(i*3)
+		if first>r[1] or r[1]>r[2] or r[2]>data.len or lc_ranges_containing(seed: held[i], set_id: 1)!=corpus: return -2
+		let expected=LcCapture(seed: held[i], expected: 1, first: r[1], count: r[2]-r[1])
+		let found=lc_ledger_hit(corpus:, count: r[0], document: data.tail(first).take(expected.first-first), digest: data.tail(expected.first).take(expected.count), frames:, edit dev:, edit buf:, edit scratch:)
+		if found<0: return as_i64(found)
+		if found==1:
+			if n==hits.len: return -1
+			hits[n]=expected.seed
+			n+=1
+		first=r[2]
+	return as_i64(n)

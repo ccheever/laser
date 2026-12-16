@@ -1,8 +1,8 @@
 """Refuse a targeted source change for each module and audit the sweep ledgers."""
-import csv,hashlib,json
+import csv,json,pin
 from pathlib import Path
 
-def check(report,program,by_file,probe):
+def check(report,program,by_file,probe,replays):
     pins=json.loads(Path('oracle/sweep-pins.json').read_text())
     records={}
     cases={
@@ -37,9 +37,8 @@ def check(report,program,by_file,probe):
             if row['result']=='refused': continue
             assert row['result']=='SURVIVED'
             assert any(r['file']==row['file'] and r['line']==row['line'] and r['change']==row['was']+' to '+row['became'] and r['reason'] for r in reasons)
-        digest=hashlib.sha256(Path(module+'.lsrk').read_bytes()).hexdigest()
-        assert pins[module]['source']==digest
-        assert pins[module]['ledger']==hashlib.sha256(path.read_bytes()).hexdigest()
+        saved=pins[module]
+        assert saved==pin.fingerprint(module,saved['compiler'],body,replays(module)[module]),module
         records[module]=dict(compiler=pins[module]['compiler'],cmd='./oracle/sweep.sh '+module,seeded=len(rows),
             refused=sum(r['result']=='refused' for r in rows),targeted=[old,new],failed_tests=result['failed'],
-            source=digest)
+            source=saved['source'],inputs=saved['inputs'])

@@ -1,14 +1,14 @@
 impl Packet {
     pub fn call(&mut self, op: u32) -> Result<Vec<u8>, LowerError> {
         self.close(0);
-        let mut dst = vec![0; self.data.len() * 3 + 2048];
+        let mut dst = vec![0; self.data.len().min(1 << 20) * 3 + 2048];
         let n = loop {
             let n = cl_ffi::ffi::cl_controls_run(op, &self.data, &mut dst).unwrap();
             if n != u32::MAX {
                 break n;
             }
-            let new = dst.len().checked_mul(2).unwrap();
-            assert!(new <= u32::MAX as usize);
+            let new = reply_capacity(dst.len());
+            assert!(new > dst.len(), "control reply exceeds ABI");
             dst.resize(new, 0);
         };
         assert!(n as usize <= dst.len(), "control packet {op} refused");

@@ -1,0 +1,6 @@
+@export_abi
+pub fn test_cp_admission_link_options() -> u32:
+  if not cp_needs_property_words(prop:true,id:259,native:true): return 1
+  if cp_needs_property_words(prop:false,id:259,native:true): return 2
+  if cp_links_selection(mask:0,styles:true,bind:false,paint:false,paint_bind:false,baked:true,borders:true,run:false,columns:false,schedule:false)!=104: return 3
+  return 0

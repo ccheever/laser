@@ -58,6 +58,7 @@ def adapt(name,s):
         stats=s[s.index("/// Session-scoped parse/design"):s.index("/// Layer 1 content")]
         return stats+(here/name).read_text()
     if name=="cx.rs":
+        s=replace(s,"pub(crate) struct CompileCx<'a> {","pub(crate) struct CompileCx<'a> {\n    pub(crate) checked_generation: u32,")
         s=s[:s.index("pub(crate) fn contract_key(")]+(here/"keys.rs").read_text()
         s=replace(s,"self.verification_entry.as_deref() == Some(app)",'''let mut view=k::cli_cx_empty().unwrap();
         view.verification_entry=if self.verification_entry.is_some(){0}else{u32::MAX};
@@ -78,8 +79,13 @@ def adapt(name,s):
         (k::cli_cx_policy_root(&view,0).unwrap()!=u32::MAX).then(||self.policy.as_ref().unwrap().root.as_path())""")
         return s
     if name=="retained.rs":
+        s=replace(s,'    mapped: bool,\n    types: Types,','    pub(crate) row: k::CliKept,\n    types: Types,')
         s=(s[:s.index("/// Per-build retention state")]+(here/"retention.rs").read_text()+
            s[s.index("/// `file` as types"):])
+        assert s.count("    let prev = cx\n        .retention")==2
+        s=s.replace("    cx.retention = prev;", "    cx.checked_generation=state.generation;\n    cx.retention = prev;")
+        for args in ("offered, StopMode::RetentionOnly", "kept.take(), stop_mode"):
+            s=replace(s, "RetentionState::new("+args+")", "RetentionState::new("+args+", cx.checked_generation)")
         s=replace(s,'let surfaces = stop == Stop::Refusal;', 'let surfaces=k::cli_retention_surfaces(stop as u32).unwrap();')
         s=replace(s,'''*kept = match state.reused {
         true => state.kept,

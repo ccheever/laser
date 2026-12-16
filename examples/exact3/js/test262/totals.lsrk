@@ -1,3 +1,4 @@
+from "shared.lsrk" import T262Span, T262Row
 @export_abi
 pub fn t262_directory(s: Slice[u8]) -> u64:
 	var lo: u32=0
@@ -113,14 +114,14 @@ pub fn t262_names_digest(data: Slice[u8],ends: Slice[u32],edit ids: Slice[u32],e
 @export_abi
 pub fn t262_add(edit counts: Slice[u64], tag: u32) -> u32:
 	if counts.len!=7 or tag>=7: return 3
-	counts[tag]+=1
+	counts[tag]=counts[tag]+%1
 	if tag<2: return tag
 	return 2
 
 @export_abi
 pub fn t262_counted(counts: Slice[u64]) -> u64:
 	var total: u64=0
-	for i in 0..<counts.len: total+=counts[i]
+	for i in 0..<counts.len: total=total+%counts[i]
 	return total
 
 @export_abi
@@ -221,7 +222,8 @@ fn t262_pct(pass,total: u64) -> u64:
 pub fn t262_row(dir: Slice[u8],counts: Slice[u64],edit dst: Slice[u8]) -> u32:
 	if counts.len!=7: return 0xffffffff
 	let total=t262_counted(counts)
-	let pct=t262_pct(pass:counts[0]+counts[1],total:total-counts[6])
+	let pass=counts[0]+%counts[1]
+	let selected=total-%counts[6]
 	var n=t262_put(edit dst:,pos:0,s:b"| ")
 	n=t262_put(edit dst:,pos:n,s:dir)
 	n=t262_put(edit dst:,pos:n,s:b" | ")
@@ -230,6 +232,12 @@ pub fn t262_row(dir: Slice[u8],counts: Slice[u64],edit dst: Slice[u8]) -> u32:
 		n=t262_put(edit dst:,pos:n,s:b" | ")
 		n=t262_dec(edit dst:,pos:n,value:counts[i])
 	n=t262_put(edit dst:,pos:n,s:b" | ")
+	if selected!=0:
+		let bits=f64_to_bits((100.0*t262_float(pass))/t262_float(selected))
+		if (bits>>52)>=1075:
+			n=t262_integral_pct(bits:,edit dst:,pos:n)
+			return t262_put(edit dst:,pos:n,s:b".0 |\x0a")
+	let pct=t262_pct(pass:,total:selected)
 	n=t262_dec(edit dst:,pos:n,value:pct/10)
 	n=t262_put(edit dst:,pos:n,s:b".")
 	n=t262_dec(edit dst:,pos:n,value:pct%10)
@@ -251,4 +259,114 @@ pub fn t262_merge(edit totals: Slice[u64],row: Slice[u64]) -> bool:
 	for i in 0..<7:
 		if row[i]>0xffffffffffffffff-totals[i]: return false
 	for i in 0..<7: totals[i]+=row[i]
+	return true
+
+// Encode line boundaries separately from payload text. The end of the
+// directory key is the start of the normalized fields.
+@export_abi
+pub fn t262_line(dir,fields: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var n=t262_put(edit dst:,pos:0,s:dir)
+	n=t262_put(edit dst:,pos:n,s:b" ")
+	n=t262_put(edit dst:,pos:n,s:fields)
+	return t262_put(edit dst:,pos:n,s:b"\x0a")
+
+@export_abi
+pub fn t262_ledger_read(s: Slice[u8],edit temp: Slice[u32],edit data: Slice[u8],edit rows: Slice[T262Row]) -> u32:
+	facets fuel
+	var p: u32=0
+	var n: u32=0
+	var count: u32=0
+	while p<s.len:
+		let lf=t262_byte(s:,p:,ch:10)
+		let line=s.take(t262_end(s:,p:,lf:)).tail(p)
+		p=t262_next(s:,lf:)
+		let len=t262_tokens(s:line,edit spans:temp)
+		if len==0: continue
+		if len==0xffffffff or count>=rows.len: return 0xffffffff
+		let begin=n
+		n=t262_put(edit dst:data,pos:n,s:line.take(temp[1]).tail(temp[0]))
+		let end=n
+		for j in 1..<len/2:
+			if j!=1: n=t262_put(edit dst:data,pos:n,s:b" ")
+			n=t262_put(edit dst:data,pos:n,s:line.take(temp[(2*j)+1]).tail(temp[2*j]))
+		if n==0xffffffff: return n
+		rows[count]=T262Row(key:T262Span(lo:begin,hi:end),tag:n)
+		count+=1
+	return count
+
+// Inputs from the public directory map are already in key order.
+// Duplicate expected lines use the last value. After the merge the
+// prefix of order lists only directories missing from the current run.
+@export_abi
+pub fn t262_ledger_plan(data: Slice[u8],expected: Slice[T262Row],keys: Slice[u8],actual: Slice[T262Row],edit order: Slice[u32],edit hits: Slice[u32]) -> u32:
+	facets fuel
+	if hits.len<actual.len: return 0xffffffff
+	var unused: FixedArray[u64,1]=fixed_new()
+	if not t262_order(data:,rows:expected,values:unused.as_slice(),mode:0,edit ids:order): return 0xffffffff
+	for i in 0..<actual.len: hits[i]=0xffffffff
+	var i: u32=0
+	var j: u32=0
+	var missing: u32=0
+	while i<expected.len:
+		let span=expected[order[i]].key
+		let name=data.take(span.hi).tail(span.lo)
+		i+=1
+		if i<expected.len:
+			let next=expected[order[i]].key
+			if t262_eq(a:name,b:data.take(next.hi).tail(next.lo)): continue
+		var match_key=false
+		while j<actual.len:
+			let current=actual[j].key
+			let cmp=base_compare(a:name,b:keys.take(current.hi).tail(current.lo))
+			if cmp<0: break
+			if cmp==0:
+				hits[j]=order[i-1]
+				match_key=true
+			j+=1
+			if match_key: break
+		if not match_key:
+			order[missing]=order[i-1]
+			missing+=1
+	return missing
+
+// Counters follow the caller's arithmetic profile. Check before writing
+// so a trapped increment leaves the previous value visible.
+@export_abi
+pub fn t262_increment(value: u64,checked: bool) -> u64:
+	if checked: return value+1
+	return value+%1
+
+// A wrapped denominator may be tiny. Above 2^52 the floating value
+// is integral, but may already exceed u64. Double decimal digits.
+fn t262_integral_pct(bits: u64,edit dst: Slice[u8],pos: u32) -> u32:
+	var digits: FixedArray[u8,24]=fixed_new()
+	var x=(bits&0xfffffffffffff)|0x10000000000000
+	for i in 0..<24:
+		digits[23-i]=as_u8(x%10)
+		x=x/10
+	let shift=as_u32(bits>>52)-1075
+	for i in 0..<shift:
+		var carry: u8=0
+		for j in 0..<24:
+			let d=(digits[23-j]*2)+carry
+			digits[23-j]=d%10
+			carry=d/10
+	var start: u32=0
+	for i in 0..<24:
+		if digits[i]==0 and i==start: start+=1
+		digits[i]+=48
+	return t262_put(edit dst:,pos:,s:digits.as_slice().tail(start))
+
+@export_abi
+pub fn t262_sum(values: Slice[u64],checked: bool) -> u64:
+	if not checked: return t262_counted(values)
+	var n: u64=0
+	for i in 0..<values.len: n+=values[i]
+	return n
+
+@export_abi
+pub fn t262_accumulate(edit totals: Slice[u64],row: Slice[u64],checked: bool) -> bool:
+	if totals.len!=7 or row.len!=7: return false
+	if checked: return t262_merge(edit totals:,row:)
+	for i in 0..<7: totals[i]=totals[i]+%row[i]
 	return true

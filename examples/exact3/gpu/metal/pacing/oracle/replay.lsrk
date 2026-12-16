@@ -1,4 +1,4 @@
-from "gm_pacing.lsrk" import gm_pacing_latency, gm_pacing_rate, gm_pacing_step
+from "gm_pacing.lsrk" import gm_pacing_matches, gm_pacing_latency, gm_pacing_rate, gm_pacing_step
 fn gm_test_rate(present: bool, bits, a, b, c: u32) -> bool:
 	var result: FixedArray[u32, 3]=fixed_new()
 	let n=gm_pacing_rate(present:, bits:, edit range: result.as_mut_slice())
@@ -16,4 +16,22 @@ fn gm_test_slot(op: u32, arg: u64, held, paused, stopping, flag: bool, idle: u64
 	s[7]=9
 	s[8]=4
 	let a=gm_pacing_step(edit s: s.as_mut_slice(), op:, argument: arg, now: 97, stopping:, flag:)
+	var slot=gm_test_empty()
+	if held: slot.pending=1
+	if paused: slot.paused=1
+	if stopping: slot.stopping=1
+	slot.delivered=7
+	slot.awaiting_resize=1
+	slot.idle=as_u32(idle)
+	slot.generation=9
+	slot.last_resumed_ns=55
+	slot.last_update_ns=52
+	slot.begun=4
+	let mode=gm_link_slot(edit slot:,op:,arg:,now: 97,flag:)
+	if op==0:
+		if mode!=9: return false
+	else:
+		if mode!=as_u64(action): return false
+	if (slot.pending!=0)!=(v0!=0) or as_u64(slot.awaiting_resize)!=v1 or as_u64(slot.idle)!=v2 or as_u64(slot.paused)!=v3: return false
+	if slot.delivered!=v4 or slot.last_update_ns!=v5 or slot.last_resumed_ns!=v6 or slot.generation!=v7 or slot.begun!=v8: return false
 	return a==action and s[0]==v0 and s[1]==v1 and s[2]==v2 and s[3]==v3 and s[4]==v4 and s[5]==v5 and s[6]==v6 and s[7]==v7 and s[8]==v8

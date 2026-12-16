@@ -2,16 +2,36 @@
 // errors and PathBuf values remain opaque to K. The iterator requested
 // by job depth is always the last live one.
 fn cache_walk(root: &Path, sweep: bool, files: &mut BTreeMap<String, Stamp>) -> Result<()> {
+    let mut storage = StampLoans::default();
+    let result = walk_table(root, sweep, &mut storage);
+    let (keys, rows, order) = storage;
+    for &slot in &order {
+        let row = &rows[slot as usize * 10..][..10];
+        let name = &keys[row[0] as usize..(row[0]+row[1]) as usize];
+        files.insert(String::from_utf8(name.to_vec()).unwrap(), Stamp {
+            bytes: row[2], mode: row[3] as u32,
+            modified: (row[4] as i64, row[5] as i64),
+            changed: (row[6] as i64, row[7] as i64),
+            device: row[8], inode: row[9],
+        });
+    }
+    result
+}
+
+fn walk_table(root: &Path, sweep: bool, storage: &mut StampLoans) -> Result<()> {
     use std::os::unix::ffi::OsStrExt;
     let mut directories: Vec<(std::path::PathBuf, fs::ReadDir)> = Vec::new();
     let mut current = root.to_owned();
     let mut relative = vec![];
+    let mut keys = Vec::new();
+    let mut rows = Vec::new();
+    let mut order = Vec::new();
     let mut j = [0; 16];
     let mut r = [0; 11];
     let mut action = 0;
     let mut error = None;
     loop {
-        let op = crate::xtc::xtc_cache_walk(action, sweep, &relative, &mut j, &r).unwrap();
+        let op = crate::xtc::xtc_cache_walk(action, sweep, &relative, &mut j, &r, &mut keys, &mut rows, &mut order).unwrap();
         assert_eq!(j[2] as usize, directories.len());
         if op == 0 {
             break;
@@ -48,18 +68,9 @@ fn cache_walk(root: &Path, sweep: bool, files: &mut BTreeMap<String, Stamp>) -> 
                     ]);
                 }
                 4 => {
-                    let name = String::from_utf8(relative.clone()).unwrap();
-                    files.insert(
-                        name,
-                        Stamp {
-                            bytes: j[8],
-                            mode: j[9] as u32,
-                            modified: (j[10] as i64, j[11] as i64),
-                            changed: (j[12] as i64, j[13] as i64),
-                            device: j[14],
-                            inode: j[15],
-                        },
-                    );
+                    keys.resize(keys.len() + relative.len(), 0);
+                    rows.resize(rows.len() + 10, 0);
+                    order.push(0);
                 }
                 5 => drop(directories.pop().unwrap()),
                 6 => match fs::symlink_metadata(&current)?.modified()?.elapsed() {
@@ -77,6 +88,8 @@ fn cache_walk(root: &Path, sweep: bool, files: &mut BTreeMap<String, Stamp>) -> 
         }
     }
     assert!(directories.is_empty());
+    order.truncate(j[7] as usize);
+    *storage = (keys, rows, order);
     match j[3] {
         0 => Ok(()),
         1 if sweep => Err(io(error.unwrap())),
@@ -91,6 +104,10 @@ fn cache_walk(root: &Path, sweep: bool, files: &mut BTreeMap<String, Stamp>) -> 
 }
 
 fn cache_read_marker(root: &Path) -> Result<Option<Complete>> {
+    Ok(marker_bytes(root)?.and_then(|bytes| marker_decode(&bytes)))
+}
+
+fn marker_bytes(root: &Path) -> Result<Option<Vec<u8>>> {
     let mut j = [0; 3];
     let mut r = [0; 4];
     let mut action = 0;
@@ -120,7 +137,7 @@ fn cache_read_marker(root: &Path) -> Result<Option<Complete>> {
         }
     }
     match j[2] {
-        0 => Ok(marker_decode(&bytes)),
+        0 => Ok(Some(bytes)),
         1 => Err(refuse("toolchain.incomplete-cache", ENTRY)),
         2 => Err(refuse(
             "toolchain.incomplete-cache",

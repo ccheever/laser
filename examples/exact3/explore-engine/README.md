@@ -106,7 +106,7 @@ the five missing provider functions documented in research.md.
 
 The eight local K files total 1,952 lines. Oracle code adds 2,539 lines
 excluding vector data and the 19-line check.sh. Adapter scaffolding adds
-2,439 lines including the shared packer and model decoders. The 33 lines
+2,440 lines including the shared packer and model decoders. The 33 lines
 of negative probes, the oracle, adapter and vendor tree earn no coverage.
 
 ## Audit coverage
@@ -121,11 +121,19 @@ signed zero. oracle/edges.lsrk runs in the main three-arm replay and
 Wasm as well as the mutation subsets. See [the audit response](AUDIT-RESPONSE.md)
 for individual findings and [research.md](research.md) for limitations.
 
-In the earlier audit on 2f0700f0, Lean approved 2,186 sites and retained 2,196
-runtime checks. All 294 cases passed across three native arms and
-Wasm. All 103 targeted changes produced test failures. The independent
-sample refused 56 of 56, including two syntax rejections. The adapter
-and stock Cargo runs each passed 95, failed the same six census tests
-and ignored one reader test. There is no dependent in Cargo metadata.
-Five production files remain partial at rung 2. Five test files have
-complete native adapter input replay and fourteen have no such claim.
+## Results on 3214567e
+
+Lean approved 2,533 sites and retained 2,388 runtime checks. All 307
+cases passed in native O3, ASan/UBSan, Pilot and Wasm. The 120 targeted
+edits each caused a test failure. Of 56 sampled edits, 55 were refused
+and one was equivalent. The 16 samples on unchanged data.lsrk and
+bfs.lsrk retain pin 2f0700f0. Refused samples include build rejections.
+
+The adapter reproduced all 93 public Rust vectors. Cargo and the public
+probe reached 64 distinct K exports together. The call audit rejected
+each of 47 missing required return markers and the Rust-only substitution.
+The two Cargo runs each passed 95 tests, failed the same six census tests
+and ignored one reader test. Names, outcomes and diagnostics matched.
+Cargo found no workspace dependent. The integration gate exits 1.
+All five production files remain partial at rung 2. Five test files have
+full native adapter input replay and fourteen lack full replay.

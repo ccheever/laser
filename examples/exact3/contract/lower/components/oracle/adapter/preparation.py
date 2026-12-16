@@ -3,6 +3,12 @@ from pathlib import Path
 here=Path(__file__).resolve().parent
 def admission(replace):
     code=(here.parent/'inputs.rs').read_text()
+    code=replace(code,'    let folding=','    let mut rows=',(here/'design.rs').read_text())
+    code=replace(code,'                families.get_or_init(', '            };',
+                 '                folded();\n                families.get().unwrap()\n')
+    code=replace(code,'        if own && ct.props.iter()', ' {flags|=4;}',
+                 '        if own && display_only(c,ct,classes)')
+    code=code.replace('Node::walk(&expanded.root.view)','view_projection(&expanded.root,false).0')
     code=replace(code,'    let mut counts=', '    let reachable=', '''
     let mut counts=Occurrences::default();
     for c in &file.components{counts.add(c.name.as_bytes());}

@@ -1,14 +1,63 @@
+// The owner transfers collapsed rows to the shared projection once,
+// after the last paid transition. No partial projection can be read.
+fn te_flow_seal(rows: Arena[TeFlowRaw], j: TeFlowTask, edit cells: Arena[TeFlowSlot], edit columns: Arena[TeCellColumn]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<j.written:
+		let row=rows.at(i)
+		let limit=te_flow_byte(rows:, j:, index: i+1)
+		if not te_slots_append(edit rows: cells, byte: row.byte, packed: row.cp|(row.tag<<24)): return false
+		if row.hi<row.lo:
+			// A collapsed run can end in an earlier source fragment.
+			let entry=TeCellColumn(byte: row.byte, limit:, source_start: row.lo, source_end: row.hi, style: row.style)
+			if not columns.push(entry): return false
+		else if not te_column_push(edit rows: columns, byte: row.byte, limit:, source_start: row.lo, source_end: row.hi, style: row.style): return false
+	return true
+
+fn te_flow_page(rows: Arena[TeFlowRaw], j: TeFlowTask, cells: Arena[TeFlowSlot], columns: Arena[TeCellColumn], start: u32, edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if j.phase!=10 or start>j.written or dst.len%7!=0: return false
+	let count=dst.len/7
+	if count>j.written-start: return false
+	for k in 0..<count:
+		let i=start+k
+		let slot=te_slots_at(rows: cells, index: i)
+		let column=columns.at(i)
+		let p=k*7
+		dst[p]=slot.byte
+		dst[p+1]=slot.packed
+		dst[p+2]=column.source_start
+		dst[p+3]=column.source_end
+		dst[p+4]=column.style
+		dst[p+5]=te_flow_atomic(rows.at(i))
+		dst[p+6]=0xffffffff
+		let tag=slot.packed>>24
+		if tag==2 or tag==3: dst[p+6]=slot.index
+	return true
+
 owner TeFlowOwner:
+	probed: bool=false
+	pass: u32=0
+	cursor: u64=0
+	run_start: u64=0
+	stop: u64=0
+	previous: u32=0xffffffff
+	segment: bool=false
+	seen: bool=false
+	gap: bool=false
+	dirty: bool=false
+	cells: Arena[TeFlowSlot]=arena_new(0)
+	columns: Arena[TeCellColumn]=arena_new(0)
 	rows: Arena[TeFlowRaw]=arena_new(0)
 	edges: Arena[TeFlowEdge]=arena_new(0)
 	j: TeFlowTask=TeFlowTask(phase: 0, flags: 0, item: 0, pos: 0, last: 0, root: 0, decorated: 0, open_at: 0, before: 0, i: 0, edge: 0, first: 0, segment: 0, adjacent: 0, previous: 0, written: 0, bytes: 0)
-	w: TeWork=TeWork(steps: 0, scheduled: 0, releases: 0)
+	w: TeSchedule=TeSchedule(steps: 0, scheduled: 0, pending: 0)
 
 	fn begin(flags: u32, steps, scheduled: u8) -> bool:
 		facets no_gc
 		if j.phase!=0 or flags>3 or scheduled>1: return false
 		j=te_flow_new(flags)
-		w=TeWork(steps:, scheduled:, releases: 0xffffffff)
+		w=te_schedule(scheduled!=0)
+		w.steps=steps
 		return true
 
 	fn ingest(text: Slice[u8], meta: Slice[u32], limit: u32) -> i32:
@@ -20,6 +69,9 @@ owner TeFlowOwner:
 	fn finish() -> i32:
 		facets no_gc, fuel
 		let result=te_phase_one(edit rows:, edit edges:, edit j:, edit w:)
+		if result==0 and not te_flow_seal(rows:, j:, edit cells:, edit columns:):
+			j.phase=11
+			return -2
 		if result<0: j.phase=11
 		return result
 
@@ -52,4 +104,116 @@ owner TeFlowOwner:
 
 	fn project(start: u32, edit dst: Slice[u32]) -> bool:
 		facets no_gc, fuel
-		return te_flow_project(rows:, j:, start:, edit dst:)
+		return te_flow_page(rows:, j:, cells:, columns:, start:, edit dst:)
+
+	fn byte_count() -> i64:
+		facets no_gc
+		if j.phase!=10: return -1
+		return as_i64(j.bytes)
+
+	fn publish(edit dst: Slice[u8], edit hash: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if hash.len!=1 or dst.len!=j.bytes: return false
+		var slots: FixedArray[u32, 3]=fixed_new()
+		let allocation=te_flow_publish_text(rows:, j:, edit slots: slots.as_mut_slice(), edit store: dst)
+		if not allocation.ok: return false
+		let p=allocation.value
+		if not la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p:): return false
+		if p.text.count!=dst.len: return false
+		hash[0]=p.hash
+		return true
+
+	fn index(byte: u64) -> i64:
+		facets no_gc, fuel
+		if j.phase!=10: return -1
+		return as_i64(te_column_find(rows: columns, byte:))
+
+	// The next loan is determined by the paid paragraph cursor. -3 asks
+	// for the one fast-path probe, -2 for a finish or finish resumption.
+	fn request(total: u32) -> i64:
+		facets no_gc
+		if j.phase==0 or j.phase>=10 or total<j.item: return -1
+		if j.item==total:
+			if j.phase>1 and j.phase<5: return -1
+			return -2
+		if j.phase>=5: return -1
+		if j.phase==1 and total==1 and w.scheduled==0 and not probed:
+			probed=true
+			return -3
+		return as_i64(j.item)
+
+	// Windowed normal whitespace. Every window ends on a scalar boundary.
+	// Scan for a borrow first. When a run ends we know whether to emit
+	// the space, then revisit its original bytes for the transparent
+	// controls. A run may cross arbitrarily many caller loans.
+	fn window(text: Slice[u8], total: u64, edit dst: Slice[u8], edit reply: Slice[u64]) -> i32:
+		facets no_gc, fuel
+		if j.phase!=0 or pass>=4 or reply.len!=2: return -1
+		if cursor>total or as_u64(text.len)>total-cursor: return -1
+		if text.len==0 and cursor<total: return -1
+		if pass!=0 and dst.len<=text.len: return -1
+		var pos: u32=0
+		var used: u32=0
+		while pos<text.len:
+			let at=cursor+as_u64(pos)
+			let d=base_scalar(s: text, at: pos)
+			let cp=as_u32(d)
+			if cp==0xffffffff: return -1
+			let end=as_u32(d>>32)
+			if pass==0:
+				if not te_flow_control(cp):
+					if cp==32:
+						if not seen or gap: dirty=true
+						gap=true
+					else:
+						if cp==9 or cp==10 or cp==13: dirty=true
+						seen=true
+						gap=false
+				pos=end
+			else if pass==2:
+				if te_flow_space(cp) or te_flow_control(cp):
+					if cp==10 or cp==13: segment=true
+					pos=end
+				else:
+					let drop=segment and (previous==0x200b or cp==0x200b)
+					if previous!=0xffffffff and not drop:
+						dst[used]=32
+						used+=1
+					stop=at
+					cursor=run_start
+					pass=3
+					reply[0]=cursor
+					reply[1]=as_u64(used)
+					return 1
+			else:
+				if pass==3 and at==stop: pass=1
+				if pass==1 and te_flow_space(cp):
+					run_start=at
+					segment=cp==10 or cp==13
+					pass=2
+				else if pass==1 or te_flow_control(cp):
+					if not te_flow_control(cp): previous=cp
+					for i in pos..<end:
+						dst[used]=text[i]
+						used+=1
+				pos=end
+		cursor+=as_u64(pos)
+		reply[0]=cursor
+		reply[1]=as_u64(used)
+		if cursor<total: return 1
+		if pass==0:
+			if not dirty and not gap:
+				pass=4
+				return -3
+			cursor=0
+			reply[0]=0
+			pass=1
+			return -2
+		if pass==2:
+			stop=cursor
+			cursor=run_start
+			reply[0]=cursor
+			pass=3
+			return 1
+		pass=4
+		return 0
