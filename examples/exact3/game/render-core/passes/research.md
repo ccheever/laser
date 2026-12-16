@@ -39,8 +39,8 @@ borrows the unmodified base 007 merge utility. Two u32 work arrays and
 one u64 key array cost 16 bytes per instance, plus the result rows. The
 adapter allocates those arrays on a cache miss. Its spatial path still
 needs canonical owner comparison. See oracle/vectors.txt for the complete
-permutations. The scratch provider copy in vendor/passes.lsrk is identical
-to the lead's contract. No schema was generated.
+permutations. The original provider copy was byte-identical to the lead's contract.
+The production join now loads the declaration module directly.
 
 ## Current paired.csv
 
@@ -100,7 +100,7 @@ presentation, owner identity, external schedule callback and unwind guard.
 The standalone join borrows the lead's pinned game math and data code
 through pose_math and receipts. The operations used directly here are
 gm_lerp and gd_copy. The shared text helpers and local merge are from
-base 007. The pass contract is copied byte for byte from shared/contracts.
+base 007. The pass contract is resolved directly from shared/contracts.
 No Rust source feeds the K build. The local open-addressed table replaces
 the pixel HashMap. It uses the public view number and retains no host
 object. The old table and replacement temporarily coexist during growth.
@@ -166,3 +166,20 @@ answers.rs uses a distinct payload after a successful native call.
 Restoring the expected fixture answer must then fail the probe. These
 are direct binding controls, separate from suppression in a positive
 Rust test. They do not establish ownership of the remaining host paths.
+
+## Phase plans with the published pass contract
+
+The slot prefix is packed once per fit call. K resolves the renderer
+and producer against the borrowed headers before dispatch. This costs
+linear scratch in the slot number. The frame keeps the GPU draw calls.
+For each window of at most 32 batches K builds the plan through the
+shared function, validates the two loans and returns a stable index
+permutation with an immediate prefix. Larger plans feed further windows
+in the same traversal. The prefix comparison uses the two Rust filters
+extracted from phases.rs. The unchanged tests exercise actual GPU emits.
+
+The first isolated Wasm build rejected a public arena parameter in
+rc_registration_find. Using the lead's linked_source keeps that parameter
+internal just as the production join does. The mutation sweep exposed
+uncovered registration allocation failure and indexed batch acceptance.
+A one-byte arena and a valid indexed batch now catch both faults.

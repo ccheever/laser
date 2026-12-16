@@ -21,6 +21,16 @@ fn main() {
             }
         }}
     }
+    let header = k::RcRegistrationState {
+        renderer: 7,
+        owner: 0,
+        flags: 0,
+    };
+    check!(rc_phase_fit(&[header], 7, 0), true);
+    check!(
+        rc_phase_partition(header, 7, 0, &[Default::default()], &mut [0]),
+        1
+    );
     let mut batch = k::RcBatch {
         pipeline: 4,
         geometry: 7,

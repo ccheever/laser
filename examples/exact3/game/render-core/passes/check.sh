@@ -13,7 +13,6 @@ case "$mode" in
     build|smoke|record|bench|sweep|check) ;;
     *) echo "usage: ./check.sh [build|smoke|record|bench|sweep|check]" >&2; exit 2 ;;
 esac
-cmp vendor/passes.lsrk ../shared/contracts/passes.lsrk
 if [[ "${RC_JOIN_CHECK:-}" != 1 ]]; then
     python3 - <<'PY'
 from pathlib import Path
@@ -28,6 +27,9 @@ if [[ "$mode" == build ]]; then
 import os, subprocess, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, '../oracle')
+sys.path.insert(0, "oracle")
+import link
+link.install()
 from group import source
 work = Path(tempfile.mkdtemp(dir=os.environ['CARGO_TARGET_DIR'], prefix='passes-build.'))
 print('K artifacts in', work, flush=True)
@@ -42,7 +44,7 @@ fi
 if [[ "$mode" == sweep ]]; then
     exec python3 oracle/rows.py sweep "${@:2}"
 fi
-python3 ../oracle/group.py "$mode"
+python3 oracle/link.py "$mode"
 if [[ "$mode" == check && "${RC_JOIN_CHECK:-}" != 1 ]]; then
     python3 oracle/rows.py check
     python3 oracle/integrate.py

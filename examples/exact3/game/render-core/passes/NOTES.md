@@ -1,10 +1,40 @@
 ## For the lead
 
-The passes group will stage shared/contracts/passes.lsrk unchanged in
-its sources.order until shared/sources.order includes it. When promoting
-the provider, remove that local entry and include the same contract in
-oracle/group.py for passes. The plan and post helpers need RcPassHooks,
-rc_post_actions, rc_plan_push and rc_plan_new. No schema changes requested.
+### Production imports
+
+Please add `contracts/passes.lsrk` to shared/sources.order and resolve
+the same imports in the passes branch of oracle/group.py. The old local
+provider copy has been removed. The group runner uses oracle/link.py to
+resolve missing providers once from the lead's source paths before the
+normal join. It uses the same linked_source visibility as oracle/join.py.
+The root join will need these additional modules before it can link the
+passes consumer on its own. Keep types.lsrk only once.
+
+### phases.rs
+
+* partition.lsrk imports RcRegistrationState and rc_registration_find
+  from shared/registered.lsrk. The borrowed headers come from the real
+  slot vector. Please expose a retained dense header arena to avoid
+  packing the prefix on each fit. The current rc_registration_find
+  accepts only an arena. RcProducerCalls has no fit or draw request,
+  Fitted completion, command writer or Blended callback.
+* RcPlan and RcCheckedBatch come from types.lsrk. rc_plan_new and
+  rc_plan_push validate the checked batch windows before K emits either
+  prefix. The frame owner needs to lend the full retained plan and its
+  span and clip backing to remove repacking. RcPipeline lacks the
+  shader text and canonical layout storage needed by same_depth_draws.
+* The live SlotRoutes interface exposes look lookup but no borrowed
+  registration table. RcSeatSlot is declared in contracts/seats.lsrk.
+  The Seat overlay has no published slot generation, reservation phase
+  or sync bit for rc_seat_visible. Please lend the actual slot plus
+  the expected generation and read serial. Keep the current camera
+  and presentation guard with it through unwind.
+* Gpu holds RcDeviceEpoch privately. Expose a read loan alongside the
+  typed target views. Writer has public prefixes, but the emit owner
+  must supply the command payloads and canonical spatial ordering.
+  RcPassHooks describes post choices and has no depth fit hook.
+
+### Registration and inventory
 
 The aggregate manifest currently fails with
 `AssertionError: game/render-core/src/faults.rs`. Values and keys have

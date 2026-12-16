@@ -116,6 +116,12 @@ def post(s):
 ''')
 
 def phases(s):
+    s=s.replace('    let slot = r.depth?;',"""    let slot = r.depth?;
+    let headers: Vec<_> = r.slots.iter().map(|s|s.registered.header).collect();
+    assert!(k::rc_phase_fit(&headers,r.identity,slot.try_into().unwrap()).unwrap());""")
+    start=s.index('        for plan in plans {',s.index('        let (view, pass, _, _, now) = at;'))
+    end=s.index('        #[cfg(debug_assertions)]\n        {\n            self.work[4]',start)
+    s=s[:start]+(adapter/'partition.rs').read_text()+s[end:]
     s=s.replace('use exact_game_core::math::Lerp;','')
     s=s.replace('    let any_tiled = non_tiled < count;', '')
     s=s.replace('if !any_tiled && non_tiled_fitted == 0 {','''let merge=k::rc_merge_depth(count as u32,non_tiled as u32,non_tiled_fitted as u32,!passes[scene].reads.is_empty()).unwrap();

@@ -12,6 +12,8 @@ group = Path.cwd()
 root = group.parent
 sys.path[:0] = [str(root/'oracle'), str(root/'oracle/adapter')]
 import join
+import link
+link.install()
 import overlay
 
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve()

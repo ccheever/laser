@@ -22,9 +22,31 @@ fn main() {
         .nth(1)
         .map(|v| v.parse::<usize>().unwrap())
         .unwrap_or(1_000_000);
+    let mut partitions = 0;
     let mut indices = 0;
     let mut depth = 0;
     for i in 0..n {
+        let header = k::RcRegistrationState {
+            renderer: 9,
+            owner: 0,
+            flags: 0,
+        };
+        let mask = (i as u32).wrapping_mul(2654435761);
+        let flags: [bool; 32] = std::array::from_fn(|j| mask & (1 << j) != 0);
+        let rows = flags.map(|v| k::RcCheckedBatch {
+            deferred: v as u8,
+            ..Default::default()
+        });
+        let mut ids = [0; 32];
+        let len = i % 33;
+        let (order, immediate) = partition_trials::order(&flags[..len]);
+        assert_eq!(
+            k::rc_phase_partition(header, 9, 0, &rows[..len], &mut ids).unwrap() as usize,
+            immediate,
+            "split {i}"
+        );
+        assert_eq!(&ids[..len], order, "order {i}");
+        partitions += 1;
         let mut a = [0u32; 16];
         a[10] = 1f32.to_bits();
         a[15] = 1f32.to_bits();
@@ -86,5 +108,5 @@ fn main() {
         );
         indices += 1;
     }
-    println!(r#"{{"indices":{indices},"depth":{depth}}}"#);
+    println!(r#"{{"partitions":{partitions},"indices":{indices},"depth":{depth}}}"#);
 }

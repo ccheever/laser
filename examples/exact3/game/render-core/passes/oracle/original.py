@@ -102,3 +102,15 @@ pub fn matches(prior:[f32;16],current:[f32;16],moving:Option<(u64,f32)>,tick:u64
     let r=Clock{tick};
     let now=[y].into_iter();
 ''' +cut('phases','        order.matrix == *matrix','\n    }')+'\n}}\n')
+    with (work/'original.rs').open('a') as f:
+        f.write('''
+mod partition_trials {
+struct Row { deferred:bool, index:u32 }
+pub fn order(flags:&[bool])->(Vec<u32>,usize) {
+    let rows:Vec<_>=flags.iter().enumerate().map(|(i,&deferred)|Row{deferred,index:i as u32}).collect();
+    let mut ids:Vec<_>=rows.iter().'''+cut('phases','filter(|batch| !batch.deferred)',' {')+'''.map(|r|r.index).collect();
+    let n=ids.len();
+    ids.extend(rows.iter().enumerate().'''+cut('phases','filter(|(_, b)| b.deferred)',';')+'''.map(|(i,_)|i as u32));
+    (ids,n)
+}}
+''')

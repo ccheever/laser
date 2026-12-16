@@ -4,6 +4,22 @@ mod k {
 }
 
 fn main() {
+    let header = k::RcRegistrationState {
+        renderer: 7,
+        owner: 0,
+        flags: 0,
+    };
+    assert!(k::rc_phase_fit(&[header], 7, 0).unwrap());
+    let mut ids = [0; 2];
+    let b = k::RcCheckedBatch {
+        deferred: 1,
+        ..Default::default()
+    };
+    assert_eq!(
+        k::rc_phase_partition(header, 7, 0, &[b, Default::default()], &mut ids).unwrap(),
+        1
+    );
+    assert_eq!(ids, [1, 0]);
     let a = k::rc_batch_new(7, 9).unwrap();
     assert!(k::rc_batch_equal(&a, &a, 3, 3, 1, 1).unwrap());
     assert!(!k::rc_batch_equal(&a, &a, 3, 3, 1, 2).unwrap());
