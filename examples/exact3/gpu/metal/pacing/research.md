@@ -316,3 +316,35 @@ pacing: 1 failures
 
 After staging the final evidence files, npm run check passed all four parts
 in 49.58 seconds. The earlier timeout output remains recorded.
+
+## Pacing checks after the lane handoff
+
+The lead took pacing in 0846c3ee3f after its lane retired. The merged
+driver reran the same 37 fixed faults on every invocation. The full
+afb487de6a scratch run and the group's published evidence agreed on
+both pins and every positive refusal count. The recorded run contained
+37 failing test invocations on the changed copies. The original
+generator and positive and negative test functions were unchanged.
+All imported K, templates, expressions and the 90,111-byte generated
+test program matched that run.
+
+The driver now verifies the five [per-file records](oracle/seeded/)
+using the lead's common checker. These cover 9 faults in gm_pacing,
+3 in device, 11 in jobs, 11 in owner and 3 in store. Each record
+includes both pins, all imported K, the generated program, vector
+and script hashes, edits, failure counts and checksum. Nine stale
+input trials failed, covering the two pins, a K module, the shared
+schema, vectors, replay source, driver, specification and saved result.
+No new sweep was needed. The separate broad sweep accepts only one
+changed module at a time. The fast wasm32 stage passed the unchanged
+cell, job and full programs with 4, 12 and 62 tests respectively.
+
+The combined driver exercised 543 observations in 62 tests per arm
+and on wasm32, verified the 37 recorded refusals and rejected 20
+binding substitutions. Its command log contains one positive Laser
+test invocation. The joined Metal and painter suites passed 247
+and 60 tests respectively, with five and seven ignored. The host
+layer lifecycle passed. The display was asleep and the optional
+instrument returned 77. Its coverage stays at rung 0. The pacing
+row remains partial and now lists the shared history used in the
+joined overlay for publication and ordered readback.

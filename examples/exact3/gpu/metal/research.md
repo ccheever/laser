@@ -954,7 +954,7 @@ and allocates no persistent buffer.
 The isolated check replays 241 original observations in 25 tests on
 three builds. The actual Rust overlay also regenerates all 241 results.
 All eleven stock-result substitutions failed their own assertions.
-All 65 [broad mutations](pacing/oracle/detach-mutations.tsv) were
+All 65 broad mutations in the earlier pacing prototype were
 refused with no timeouts. The controls cover the adapter calls in
 the extracted methods. They do not test the operating system's
 treatment of an absent display class or an unresponsive window.

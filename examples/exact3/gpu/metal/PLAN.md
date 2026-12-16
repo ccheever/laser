@@ -1,7 +1,9 @@
 # Metal ownership and lane interfaces
 
 [GROUPS.tsv](GROUPS.tsv) partitions 62 Rust files and 25,119 lines. The
-lead writes the crate root, reports/, shared/, oracle/ and vendor/. Every open group
+lead writes the crate root, reports/, shared/, oracle/ and vendor/.
+The lead also holds native, pacing and resources in the published
+manifest. Their path assignments did not change. Every open group
 has one writer under its named directory only, including its coverage.csv,
 oracle, checks, evidence and research. The root table covers reports. Native keeps its own table.
 A test row belongs to its listed group even if several groups feed it.

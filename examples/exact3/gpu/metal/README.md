@@ -18,7 +18,7 @@ for external owners and [LEAD-NOTES.md](LEAD-NOTES.md) for group handoffs.
 | [archive](archive/coverage.csv) | Key, envelope, saved-file reuse and locked publication protocol | Rust descriptor collection, staging and SDK serialization |
 | [validation](validation/coverage.csv) | Texture, clip, compute, draw, binding and entry checks | Rust borrowed validation view, reflection and invalidation |
 | [native](native/coverage.csv) | [SDK targets, timestamps, encoder, diagnostics, buffer and texture copies, layer claims, one-shot presentation and pipeline delivery, main-thread routing and session decisions](native/README.md) | Apple objects, blocks, selectors and SDK build |
-| [pacing](pacing/coverage.csv) | Link choice, slot generations, idle and rate policy, claim release and join order | Rust locks, run loop, native delegate, job channel and device lookup |
+| [pacing](pacing/coverage.csv) | Link choice, slot generations, idle and rate policy, claim release, join order and presentation history | Rust locks, run loop, native delegate, job channel and device lookup |
 | [surfaces](surfaces/coverage.csv) | Surface directory, session priority, claims, visibility, retry and presentation checks | Host window, layer and drawable lifetime |
 | [resources](resources/coverage.csv) | Live and staged directories, pipeline issue and drain, indirect pool and reservations | Rust payloads, descriptors, staging, buffers and clamp encoder |
 | [passes](passes/coverage.csv) | Render and compute caches, dirty masks and thread admission | Rust bindings, sizes and encoder dispatch |
@@ -235,9 +235,9 @@ None of this scaffolding counts toward coverage.
 | archive | 504 | 200 | 202 | 104 | 17 | 0 |
 | validation | 436 | 60 | 152 | 39 | 17 | 0 |
 | native | 1943 | 667 | 1145 | 157 | 18 | 34 |
-| pacing | 1112 | 332 | 655 | 295 | 33 | 16 |
+| pacing | 1112 | 332 | 663 | 295 | 41 | 16 |
 | surfaces | 797 | 469 | 1057 | 507 | 48 | 0 |
-| resources | 1020 | 640 | 1017 | 579 | 80 | 44 |
+| resources | 1020 | 640 | 1037 | 579 | 80 | 44 |
 | passes | 139 | 22 | 75 | 29 | 17 | 0 |
 | transfers | 134 | 82 | 49 | 28 | 17 | 0 |
 | queue | 309 | 150 | 47 | 21 | 17 | 0 |

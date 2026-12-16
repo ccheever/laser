@@ -11,7 +11,7 @@ claim under the lock before publishing detach.
 | Rust interface | K counterpart or host operation | State owner |
 |---|---|---|
 | DisplayUpdate (serial, arrived, target, target_presentation, drawable_id), Pending (drawable, update), matches | GmPacingCell, GmUpdate, GmPending, gm_pacing_exchange, gm_pacing_matches | K stores the pending clocks and id by bits, assigns the serial, exchanges the row and compares dimensions. The host reads the texture and retains its drawable. |
-| Presented (submission, shown), INSTRUMENT_FRAMES, MetalDevice::record_presentations, presentations | gm_pacing_capacity and the surface log | K sets capacity. The surface group owns callback insertion. Rust stores and clones ordered results and SDK errors. |
+| Presented (submission, shown), INSTRUMENT_FRAMES, MetalDevice::record_presentations, presentations | gm_pacing_capacity, gm_history_target, gm_history_push, gm_history_snapshot | K chooses the slot, copies error bytes, evicts and orders results. Rust lends the storage and clones results while holding the shared lock. |
 | Pacing (DisplayLink, NextDrawable, Stopping, Undetached), Paced::pacing, layer_free, pacer, MetalDevice::metal_pacing | GmPacing, GmPaced, gm_pacing_state | K selects public state and claim availability under the lock. Rust borrows the pacer and retains reasons. |
 | LINK_ABSENT, link_class_available, pace_metal_layer, pace_metal_layer_inner, pace_metal_layer_with_latency | gm_pacing_start, gm_pacing_quarantine, gm_pacing_latency | Host reads weak classes and resolves the surface. K chooses the source and recovery after startup. |
 | validate_latency, MetalDevice::pacer, set_metal_frame_rate, set_metal_frame_latency | gm_pacing_access, gm_pacing_latency, gm_link_step, gm_pacing_rate | K validates the raw word and controls jobs. Rust lends the layer and reply channel. |
@@ -42,8 +42,17 @@ console session. The lead's build reads join.txt and link.lsrk. See
 * `./check.sh differential` writes a separate scratch result without Cargo.
 * `./check.sh integrate` runs the live overlay against the joined archive.
 * `./check.sh bench` times alternating optimized latency-validation pairs.
-* `./oracle/sweep.sh gm_pacing gm_pacing_owner gm_pacing_jobs gm_pacing_device gm_pacing_store`
-  runs the extra kmutate sweep. The raw samples are in oracle/sweeps.
+* `./check.sh verify-seeds` checks the 37 saved refusals, both pins,
+  generated replay, all imported sources and the test scripts. The
+  default check performs this verification after the positive replay.
+* After changing a module or its vectors, run `./check.sh seed gm_pacing_jobs.lsrk`
+  for that file, substituting its name. The selected file must pass
+  before any fault is applied. Review the resulting record under
+  oracle/seeded. An unchanged build never refreshes these records.
+* Use `./oracle/sweep.sh gm_pacing_jobs` for the separate broad sample
+  on one changed module. The fast stage runs fixed wasm32 vectors.
+  The fallback runs the three-arm test. The limit is 40 faults and
+  two jobs. The prior samples are in oracle/sweeps.
 
 The differential harness includes 1,083 Rust lines and 295 K replay
 lines. The Rust adapter fragments total 332 lines. The 143-line Python

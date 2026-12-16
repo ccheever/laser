@@ -1,8 +1,9 @@
 # Metal group handoff
 
-Reports is done at rung 3. The lead owns native for pacing, surfaces and
-resources. All nine other groups are open for staffing and
-can start against the published interfaces. All directories have landed. The pacing,
+Reports is done at rung 3. The lead took resources at f1b2fa18e0
+and pacing at 0846c3ee3f after the two group lanes retired. The lead
+also holds native. Seven groups are open for staffing and can start
+against the published interfaces. All directories have landed. The pacing,
 resources and surfaces decisions below answer their NOTES.md at
 9103dc16d5. Use their current group implementations, vectors and
 controls. The earlier lead pacing prototype is superseded.
@@ -112,29 +113,16 @@ Rust backing until manifest supplies persistent variants and device
 supplies descriptor and reflection loans in [NEEDS.md](NEEDS.md).
 Keep the indirect windows and u32 request counts unchanged.
 
-The merged resource sweep check currently fails with
-`AssertionError: stale mutation vendor_sha256` in oracle/sweeps.py.
-The live inventory has 49 files versus 46 recorded, including three new
-device shared modules and the move to base 007. The resources generator
-hash also changed with the lead's archive-only generate branch. Scope
-the historical digest to the imports and generator used by this replay
-and keep the independent current vendor comparison. Do not bless
-different provider bytes or count an invalidated sample.
-
-The full check reproduced this failure at afb487de6a on Update 7.
-The 15 Rust cases matched 79 observations and the SDK descriptor
-fixture passed. The check stopped at resources/oracle/sweeps.py
-line 80. All nine other child groups passed. Run `./resources/check.sh`
-in a scratch copy of afb487de6a and compare it with
-`./resources/check.sh replay`. All six
-positive replays pass, totaling 147 tests per arm. Both generators
-produced the same 142,604 bytes for 1,055 expressions. The SHA-256 of
-cases.lsrk is `003d7e57b9a203461f72caaa24d988fdc2bf28a98fdde4cbf1fba638fc0ba982`.
-The imported K, vectors and raw mutation tables still match all six
-providers. Only the resources generator fingerprint and the inventory
-of the entire vendor directory differ. Check the generated program
-and actual imports as well as the historical driver before reusing
-the sample.
+Resolved the failure at resources/oracle/sweeps.py line 80,
+`AssertionError: stale mutation vendor_sha256`. Before the takeover,
+the merged inventory listed 49 vendor files against the original 46.
+The lead's generator had an additional archive-only branch. The old
+and new programs for all 1,055 resource expressions were byte-identical.
+The [replay lock](resources/oracle/replay-lock.json) pins the historical
+sweep, current inventory, generator and emitted program separately.
+The standalone check passed all 147 tests per arm and all 47 binding
+controls after that change. [Resource research](resources/research.md)
+gives the comparisons and stale-input tests.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
