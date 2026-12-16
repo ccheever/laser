@@ -63,3 +63,19 @@ The mutation table records a run at compiler 3214567e49a7c269f30b969994aa3e2fde1
 Commit dbf1dcf39fdffff68b8c2ebbbcbb2a43db7fb813 contains the K source,
 replays, saved vectors and vendor files for that run. No check reuses
 a mutation count from this table.
+
+### Returning the Rust answer
+
+For each of the twelve selected bindings the [generator probe](oracle/run.rs)
+executes a fresh pair of generators at the same seed. The control checks
+the clean result, finds a seed where a changed reply disagrees and
+runs the affected operation again with that reply hidden by the stock
+answer. It compares at the first public observation, including the
+emitted statement for the two navigation requests, the read map for
+a note and the written list for a union. The original navigation
+generator records its own weighted choice before the first expression.
+
+Two mutation needles previously matched text in both a released function
+and the replay. The combined replay now requires a unique production
+match. Extending the needles through the argument writer and the path
+root expression leaves the actual changes identical.
