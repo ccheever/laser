@@ -134,3 +134,14 @@ their public exports. In particular the ownership cases used the policy
 module from its complete order, and the content keys went through the shared
 tree module. This does not run gate, trace, replay or the root coverage
 preflight. oracle/combined.json records the scope.
+
+## Same-binary repeats
+
+Both executables ran the full list a second time. The stock thread case
+then passed and the descriptor case failed. On the adapter both resource
+cases failed on repeat. Isolated stock and adapter thread cases passed.
+The stock descriptor case failed alone, while the adapter descriptor case
+passed alone. The logs preserve the initial and repeated observations.
+Both fixtures run a constrained subprocess and check its success at
+checks/tests/format.rs line 462. There is no evidence here that separates
+resource pressure from an adapter latency change.
