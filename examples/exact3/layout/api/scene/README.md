@@ -70,7 +70,7 @@ The table lists the source counterparts. [Coverage](coverage.csv) records the ev
 
 ## Rust boundary
 
-The five implementation files in SOURCES total 1,232 K lines. The table
+The five implementation files in SOURCES total 1,260 K lines. The table
 names the K types and operations. Slice exports marshal their state in
 fixed-width words across the ABI. For example, la_scene_job dispatches
 new, keep, kept and drop, while la_scene_poll advances the same diff.
@@ -78,14 +78,16 @@ new, keep, kept and drop, while la_scene_poll advances the same diff.
 
 The adapter holds the Rust producer closure, lends backing arrays, converts
 the public values, and submits requests to the existing arena and release
-queue. It preserves the async checkpoints and passes through the budget
+queue. It lends only the fragments a call reaches (a diff's two trees and
+patch replacements, a walk's or canonicalization's tree), renumbered in
+arena order, so a call's cost and bounds follow its trees. It preserves the async checkpoints and passes through the budget
 words that K updates. The other groups' Rust services stay in the integrated
 test workspace. The standalone K build joins the lead's shared, unit, base
 and core providers and the lists and graph sources once each. No generated
 Rust source or binding is needed to reconstruct the K library.
 
-The Rust adapter is 1,100 lines plus 69 lines of Python for the overlay.
-The remaining oracle harness is 4,380 lines of Python, Rust, JavaScript
+The Rust adapter is 1,179 lines plus 69 lines of Python for the overlay.
+The remaining oracle harness is 4,929 lines of Python, Rust, JavaScript
 and K. These counts exclude check.sh, generated bindings, vector data and
 the sample CSV. Only the five implementation files count as ported K.
 
@@ -109,11 +111,13 @@ vector starts with a tag:
 
 Generated vectors vary every fragment, space and line field and share
 children between trees. Each tag-1 vector with at most 2,000 rows also
-runs through the 25-word elastic protocol: every loan starts empty and
-grows only to the length K requests, under budgets that include zero, and
-a cold diff also takes the direct path. The K test build has 680 tests:
+runs through the 28-word elastic protocol: every loan, the page meta and
+pool included, starts empty and grows only to the length K requests,
+under budgets that include zero, and a cold diff also takes the direct
+path. Every other vector caps the operation window at six operations,
+so K passes its operations out in parts. The K test build has 682 tests:
 the 464 vector traces, 152 elastic replays, the five root offers and
-59 hand-written tests in private.lsrk, fault.lsrk, regressions.lsrk,
+61 hand-written tests in private.lsrk, fault.lsrk, regressions.lsrk,
 protocol.lsrk and replay.lsrk. protocol.lsrk pins each loan and size guard
 at its boundary. Its shortcut test checks that the diff's step shortcut
 agrees with la_scene_advance on crafted inputs.
@@ -122,13 +126,20 @@ agrees with la_scene_advance on crafted inputs.
 generated arenas (trees and DAGs, shared chunks, repeated keys, extreme
 offsets) through stock Rust and the adapted crate and requires identical
 output lines: canonical bytes, absolute boxes, cold and warm diffs under
-random budgets, and apply_receipt including the scene after a panic.
+random budgets, and apply_receipt including the scene after a panic. Its
+`ids` mode puts 8.4 million other live fragments next to a two-node tree
+and compares the diffs, canonical bytes and walks of that tree.
 
-`./check.sh mutate` with `SCENE_MUTATION_MAX` above the fault count tries
-every kmutate fault of each implementation file against a quick subset
-(oracle/fault.py), then reruns each survivor against all vectors and tests
-(oracle/confirm.py). [The ledger](mutation-survivors.tsv) gives the reason
-for each fault that survives both stages. research.md records the sweep.
+`./check.sh mutate` runs kmutate on each implementation file, at most 40
+faults and two jobs a file. A fault runs the file's quick subset first
+(`--fast`, oracle/fault.py) and, if that accepts it, every vector and test
+(`--run`). [The sweep table](mutation-sweeps.tsv) records, per file, the
+counts and the hashes of the K file, of everything the sweep reads and of
+the compiler. [The ledger](mutation-survivors.tsv) gives the reason for
+each survivor, with the same hashes. The full check verifies these
+hashes instead of rerunning the sweep. `./check.sh seeded` runs each
+seeded fault of oracle/mutations.py through the runtime audit and both
+suites; [seeded-faults.json](seeded-faults.json) is its last report.
 
 ## Reproduction
 
@@ -148,9 +159,13 @@ allocates scratch space. It makes LLVM's ar available in its own PATH.
   Cargo uses the locked workspace and offline mode. Compare the printed
   scratch evidence.json with the committed report. The check never
   writes into the source tree.
-* `./check.sh mutate` runs kmutate on each production file. The report
-  for each file goes under the scene build directory. The command checks
-  survivors against [the ledger](mutation-survivors.tsv).
+* `./check.sh mutate` runs kmutate on each production file
+  (`SCENE_MUTATE_FILES` limits it to some) and writes the sweep tables
+  under the scene build directory. Commit them with a reason for each
+  survivor.
+* `./check.sh seeded` runs each seeded fault through the runtime audit
+  and the two suites and writes seeded-faults.json under the scene build
+  directory.
 * `./check.sh bench` writes paired mixed root offers to the scratch
   samples.csv. The [original samples](oracle/samples.csv) remain available.
 
@@ -158,8 +173,13 @@ The gate compiles [one extra caller](oracle/audit.rs) in two scratch copies
 of the pinned crate. One keeps the stock code. The other uses the same
 overlay as Cargo and adds a dispatch trace to the generated ABI bindings.
 The gate compares normal results, checks the panic payload for each invalid
-input and requires a successful dispatch for every scene entry. It then
-injects an early return at each entry in turn, including each lifecycle
-command. The report separates caller failures and output changes from
-skips visible only in that trace. No monitoring code goes into the library
+input and requires a successful dispatch for every scene entry. Every
+adapter entry holds a guard while it runs: a call that returns or unwinds
+without a successful K call fails the gate. It then injects an early
+return at each K entry in turn, including each lifecycle command, and
+withholds K's answers from each adapter entry in turn; the caller must
+fail or its output change each time. A compiled control in which
+published_child answers an empty table in Rust must be refused. The
+report separates caller failures and output changes from skips visible
+only in that trace. No monitoring code goes into the library
 used for the original suites.
