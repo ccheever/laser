@@ -1,6 +1,9 @@
 """Run differential cases for one implementation file on a mutated copy."""
-from check import *
-import tempfile
+from pathlib import Path
+import re
+from replay import emit
+
+here=Path(__file__).resolve().parent
 
 def select(group,k,data):
     tests=emit(k,data)+'\n'+(here/'negative.lsrk').read_text()
@@ -75,6 +78,8 @@ def select(group,k,data):
 
 
 if __name__=='__main__':
+    import shutil, tempfile
+    from check import env, laser, parent, run, source, work
     with tempfile.TemporaryDirectory(dir=work) as path:
         p=Path(path)
         shutil.copyfile(parent/'types.lsrk',p/'types.lsrk')
