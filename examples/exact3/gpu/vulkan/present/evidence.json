@@ -185,6 +185,10 @@
       "exit": 0
     },
     {
+      "command": "GV_HITS=$S/policy/hits GV_ORIGINAL=gv_present_answers $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1",
+      "exit": 0
+    },
+    {
       "command": "GV_HITS=$S/policy/hits GV_ORIGINAL=gv_present_effect $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1",
       "exit": 0
     },
@@ -194,6 +198,10 @@
     },
     {
       "command": "GV_HITS=$S/policy/hits GV_ORIGINAL=gv_present_left $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_HITS=$S/policy/hits GV_ORIGINAL=gv_present_reason $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1",
       "exit": 0
     },
     {
@@ -374,20 +382,45 @@
       ],
       "adapter_cases": 12,
       "entries": {
-        "gv_present_left": "left",
-        "gv_present_acquire": "acquire",
-        "gv_present_effect": "finish",
-        "gv_surface_step": "touched",
-        "gv_present_extent": "check_extent",
-        "gv_acquire": "acquire_surfaces",
-        "gv_present_step": "present"
+        "gv_present_left": [
+          "left"
+        ],
+        "gv_present_acquire": [
+          "acquire"
+        ],
+        "gv_present_effect": [
+          "finish",
+          "new",
+          "release"
+        ],
+        "gv_surface_step": [
+          "touched",
+          "replace"
+        ],
+        "gv_present_extent": [
+          "check_extent"
+        ],
+        "gv_acquire": [
+          "acquire_surfaces"
+        ],
+        "gv_present_step": [
+          "present"
+        ],
+        "gv_present_reason": [
+          "fault"
+        ],
+        "gv_present_answers": [
+          "answer_presents"
+        ]
       },
       "original_body_bypasses_detected": [
         "gv_acquire",
         "gv_present_acquire",
+        "gv_present_answers",
         "gv_present_effect",
         "gv_present_extent",
         "gv_present_left",
+        "gv_present_reason",
         "gv_present_step",
         "gv_surface_step"
       ]

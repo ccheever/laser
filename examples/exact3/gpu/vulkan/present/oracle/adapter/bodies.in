@@ -194,3 +194,136 @@
         }
         batch.loss=(q[6]!=0).then(||R::from_raw(q[7] as i32));
     }
+// METHOD     fn new(
+    use ash::vk::Handle as _;
+    let (chain,handles)=surface.chain(cx,config,old)?;
+    let mut q=[0u64;16];
+    q[0]=1;q[1]=1;
+    q[8]=handles.len() as u64;
+    q[9]=config.color_attachable() as u64;
+    q[10]=cx.present_fences() as u64;
+    q[14]=chain.handle().as_raw();
+    let mut images:Vec<Image>=Vec::with_capacity(handles.len());
+    let mut slots=Vec::with_capacity(3);
+    let mut view=None;
+    let mut semaphore=None;
+    let mut chain=Some(chain);
+    loop {
+        match bridge::gv_present_effect(&mut q).unwrap() {
+            0=>return Ok(Self{
+                chain:chain.unwrap(),images,slots,pending:None,last:0,
+                readable:config.readable(),format:config.format(),extent:config.extent(),
+                rotation:config.rotation(),
+            }),
+            1=>(),
+            2=>return Err(R::from_raw(q[11] as i32).into()),
+            _=>unreachable!(),
+        }
+        let i=q[7] as usize;
+        let effect=match q[3] {
+            2562=>cx.color_view(handles[i],config.vk_format()).map(|v|view=Some(v)),
+            2563=>cx.binary().map(|finished|images.push(Image{
+                raw:handles[i],view:view.take(),finished,fence:None,fence_pending:false
+            })),
+            2564=>cx.fence().map(|f|images[i].fence=Some(f)),
+            2565=>cx.binary().map(|s|semaphore=Some(s)),
+            2566=>cx.fence().map(|fence|slots.push(Slot{
+                semaphore:semaphore.take().unwrap(),fence,acquired:false,last:0
+            })),
+            2567=>{
+                drop(semaphore.take());drop(view.take());slots.clear();images.clear();
+                chain.take().unwrap().destroy(Release::Evidence);
+                Ok(())
+            }
+            _=>unreachable!(),
+        };
+        q[4]=q[1];q[5]=q[2];q[6]=effect.err().map_or(0,|r|r.as_raw() as u32 as u64);
+    }
+// METHOD     pub fn release(
+    use ash::vk::Handle as _;
+    let mut q=[0u64;18];
+    q[0]=4;q[1]=1;q[8]=2;
+    q[16]=self.retired.as_ref().map_or(0,|c|c.chain.handle().as_raw());
+    q[17]=self.chain.as_ref().map_or(0,|c|c.chain.handle().as_raw());
+    loop {
+        match bridge::gv_present_effect(&mut q).unwrap() {
+            0=>return,
+            1=>assert_eq!(q[3],2571),
+            _=>unreachable!(),
+        }
+        let c=if q[7]==q[16] {self.retired.take()} else {self.chain.take()};
+        c.unwrap().chain.destroy(rule);
+        q[4]=q[1];q[5]=q[2];
+    }
+// METHOD     fn replace(
+    use ash::vk::Handle as _;
+    let mut q=[0u64;26];
+    q[0]=2;q[3]=1;
+    q[5]=size.width as u64;q[6]=size.height as u64;
+    q[9]=self.size.width as u64;q[10]=self.size.height as u64;
+    q[11]=self.status as u64;
+    let old=self.chain.take();
+    if let Some(c)=&old {
+        q[12]=c.chain.handle().as_raw();q[14]=c.last;q[15]=c.pending.is_some() as u64;
+    }
+    let next=Swapchain::new(cx,&self.native,config,old.as_ref().map(|c|&c.chain));
+    q[18]=4;
+    match &next {
+        Ok(c)=>{q[21]=c.chain.handle().as_raw();q[25]=c.readable as u64;}
+        Err(_)=>q[20]=3,
+    }
+    let code=bridge::gv_surface_step(&mut q).unwrap();
+    assert!(matches!(code,0|2));
+    self.status=policy_status(q[11]);
+    self.size=Size{width:q[9] as u32,height:q[10] as u32};
+    if let Some(c)=old {
+        if q[13]!=0 {self.retired=Some(c);} else {c.chain.destroy(Release::Evidence);}
+    }
+    self.chain=Some(next?);
+    Ok(())
+// METHOD fn fault(
+    let ffi::Error::Vulkan(r)=e else {
+        return format!("Vulkan {what} on surface {id}: {}",e.reason());
+    };
+    let stage=match what {"present"=>0,"acquire"=>1,"rebuild"=>2,"read"=>3,"present fence"=>4,_=>unreachable!()};
+    let mut q=[0u64;261];
+    q[..4].copy_from_slice(&[0,stage,id as u64,r.as_raw() as u32 as u64]);
+    assert_eq!(bridge::gv_present_reason(&mut q).unwrap(),0);
+    String::from_utf8(q[5..5+q[4] as usize].iter().map(|&c|c as u8).collect()).unwrap()
+// METHOD     pub(super) fn answer_presents(
+    let mut q=vec![self.serial,self.completed,id.0,batch.loss.is_some() as u64,
+        batch.skipped.len() as u64,batch.faults.len() as u64,self.faults.len() as u64,0,0,0];
+    q.extend(batch.skipped.iter().map(|&s|s as u64));
+    let mut reasons=Vec::new();
+    for (command,reason) in batch.faults {
+        q.extend([command as u64,reasons.len() as u64]);
+        reasons.push(Some(reason));
+    }
+    let queue=q.len();
+    for (serial,sub,body) in self.faults.drain(..) {
+        let ReplyBody::Fault{command_index,reason}=body else{unreachable!()};
+        q.extend([serial,sub.0,command_index.unwrap() as u64,reasons.len() as u64]);
+        reasons.push(Some(reason));
+    }
+    let start=queue+4*reasons.len();
+    q.resize(start+4*(batch.skipped.len()+reasons.len()),0);
+    assert_eq!(bridge::gv_present_answers(&mut q).unwrap(),0);
+    for row in q[queue..queue+4*q[7] as usize].chunks_exact(4) {
+        self.faults.push_back((row[0],SubmissionId(row[1]),ReplyBody::Fault{
+            command_index:Some(row[2] as u32),reason:reasons[row[3] as usize].take().unwrap()
+        }));
+    }
+    for row in q[start..start+4*q[8] as usize].chunks_exact(4) {
+        let sub=SubmissionId(row[1]);
+        if row[0]==1 {
+            self.reply(sub,ReplyBody::PresentSkipped{surface:SurfaceId(row[2] as u32)});
+        }else{
+            let body=ReplyBody::Fault{command_index:Some(row[2] as u32),reason:reasons[row[3] as usize].take().unwrap()};
+            if q[9]==0 {self.reply(sub,body);}
+            else {self.faults.push_back((self.serial,sub,body));}
+        }
+    }
+    if q[9]!=0 {
+        let error=batch.loss.unwrap();
+        self.lose(format!("Vulkan device generation lost ({error:?}); fix: recover and rebuild"));
+    }

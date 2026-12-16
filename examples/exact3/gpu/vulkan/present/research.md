@@ -136,3 +136,10 @@ independent `./check.sh manifest` stages exactly the declared production
 sources and invokes that same builder in scratch. With 53 sources and
 30 shared modules it approved 3,053 of 4,641 sites on both native64 and
 wasm32. This tests symbol compatibility of the listed files only.
+
+The wider sample overlay now sends construction, release, replacement,
+fault formatting and answer publication through K too. Twelve replaced
+methods use nine distinct K entry points. A control restores all methods
+of one entry at once. Synchronous requests use call-local tickets because
+the fixture never suspends across a Rust call. A live asynchronous host
+must keep the ticket and generation with its retained loan.
