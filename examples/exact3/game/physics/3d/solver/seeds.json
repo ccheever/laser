@@ -1,0 +1,50 @@
+{
+  "inputs": {
+    "replay": "c427668ff492623aaa150cbbb6a262e9b9751649fe2fc76b31c4a77f65d43044",
+    "files": {
+      "solver/oracle/replay.lsrk": "bf9d01ed4fd7e82b7e73c87cafefee0eb1e8f80f42a33ac733a3cc6391a92c6a",
+      "solver/oracle/mutations.tsv": "76879dbbfe7ea3d1b315c6009433fd6675219afd5715a6b615cf2c4031bf9ad8",
+      "solver/oracle/vectors.txt": "7012f06e44f8c6767e025f4e8e496b566262f154cd0b3d76f6940fbfd49bf79e",
+      "oracle/group.mjs": "53cc06ab486766a3e03250c6da04f18dcf76c8dd61565b47316d21cd05938c41"
+    }
+  },
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "production": "90e0382443af5f8006a11044e92513e95bcc1f5bcccbf25feba7847a6ea993ee",
+  "rejected": [
+    "leader",
+    "link",
+    "starting",
+    "cost",
+    "allocation",
+    "rolling",
+    "origin",
+    "sign",
+    "island",
+    "kind",
+    "compare",
+    "high",
+    "span",
+    "room",
+    "last",
+    "reuse",
+    "destination",
+    "sequence",
+    "left",
+    "right",
+    "joint",
+    "single",
+    "count",
+    "pack",
+    "tail",
+    "lane",
+    "scalars",
+    "body_count",
+    "body_mode",
+    "body_control",
+    "body_bit",
+    "body_moving",
+    "body_work",
+    "body_capacity"
+  ]
+}

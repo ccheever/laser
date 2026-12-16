@@ -556,3 +556,17 @@ three changes to the bound on the source contact. The other three
 preserve the behavior. The growth limit rules out 31 consecutive
 retries and the only nonzero kernel status returns before charging.
 The sweep queue started on 335a4d45 and spanned the compiler change.
+
+## Solver motion snapshot
+
+The solver's island and ordering adapters now convert complete bodies
+to borrowed numeric rows. K admits a private copy in gather order,
+checks each motion kind and publishes the motion column after the
+whole input succeeds. All 304 cases matched native, Wasm and the
+three test arms. Replacing the column changed 282 outputs. All six
+adapter bypasses changed results and all 34 targeted edits were
+rejected. The solver build approved 731 sites and retained 178 per
+target. The joined release approved 4,284 and retained
+1,723 per target. The arena lasts through the projection.
+Rust still keeps the mutable buffer between solver passes, so this
+adoption does not promote the 1,198-line solver source.

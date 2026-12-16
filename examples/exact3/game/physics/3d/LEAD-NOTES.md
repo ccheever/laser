@@ -428,3 +428,12 @@ lookup starting one past the previous match if an entity repeats.
 In `src/step.rs` (1,063), keep the arena through solve and publication.
 Use `p3_gather_take` once when charging active gathers. Clearing the
 attempt alone preserves that work.
+
+### solver snapshot adoption
+
+In `src/solver.rs`, `solver/gather.lsrk` now supplies the motion
+column for both island construction and row ordering. Use
+`p3_solver_population` with the live count and a destination of at
+least that size. A u64 maximum means refusal with no published words.
+The returned count measures this snapshot. The step still owns the
+work charged across attempts.
