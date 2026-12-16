@@ -124,11 +124,14 @@ paragraph["native"]=dict(comparisons=n,hits=hits,misses=misses,stale=stale,failu
 names,(n,replaced,clears,growths,empty)=build("names","names_compare.rs")
 assert n>=1000000 and min(replaced,clears,growths,empty)>0
 names["native"]=dict(comparisons=n,replaced=replaced,clears=clears,growths=growths,empty=empty)
+faces,(n,resets,full,drops,duplicates)=build("faces","faces_compare.rs")
+assert n>=1000000 and min(resets,full,drops,duplicates)>0
+faces["native"]=dict(comparisons=n,resets=resets,full=full,drops=drops,duplicates=duplicates)
 if mode=="probe":
     sys.exit(0)
 reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
-report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,
+report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,
             mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")

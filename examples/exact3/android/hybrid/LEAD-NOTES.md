@@ -422,3 +422,30 @@ interval and end the borrow before the next refresh.
 Import `shared/names_api.lsrk` for dialogs.rs. Use the same
 snapshot as delta for `ah_label_find` while emitting host IDs.
 No second map is required.
+
+## Tier 2 face cursor
+
+### Text
+
+Import `shared/faces_api.lsrk` for tier2_text.rs. Ask the shaper
+for entries since `ah_face_start`. Commit the count returned by
+`ah_tier2_text_encode_glyph_lines_tail` through `ah_face_commit`.
+The shaper owns the face entries and the shaping implementation.
+
+### Session
+
+Import `shared/faces.lsrk` in lib.rs. Replace the sent face count
+with one `AhFaceCursor` initialized via `ah_faces_create`. Keep it
+alive until the associated Tier 2 session ends.
+
+### Delta
+
+Import `shared/faces_api.lsrk` for delta.rs. Keep the face loan
+between start and commit. A full snapshot requests the entire
+table. Empty deltas keep the cursor returned by the encoder.
+
+### Flight
+
+Import `shared/faces_api.lsrk` for flight.rs. On resetting a
+session, use `ah_face_reset` to discard the pending loan as well
+as the old face count.

@@ -55,3 +55,4 @@ shared/names.lsrk	38	<	<=	Valid directories have a count and two words per entry
 shared/names.lsrk	40	3	2	The ABI checks three output sizes before accepting a write.
 shared/names.lsrk	58	0	1	The size plan covers both row banks before this edit. Each constructed row has two words and a monotonic cumulative end.
 shared/names.lsrk	59	0	1	The successful reservation sets pending with an extent exactly equal to the requested byte count. Both banks remain borrowed until completion.
+shared/faces_api.lsrk	4	2	1	Every caller rejects short cursor loans before writing the two-word header.

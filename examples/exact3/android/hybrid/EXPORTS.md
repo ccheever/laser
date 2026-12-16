@@ -208,3 +208,17 @@ loan. Grow to at least the three reported sizes in directory
 words, location words and bytes. A find result stores the offset
 in the high word and length in the low word. All ones means
 missing. A zero length with a valid offset is present.
+
+## Tier 2 face cursor
+
+[shared/faces.lsrk](shared/faces.lsrk) exports
+`AhFaceCursor(sent: u32, pending: bool)`, `ah_faces_create`,
+`ah_faces_find`, `ah_faces_request` and `ah_faces_reply`.
+The [ABI](shared/faces_api.lsrk) uses two words with pending
+encoded as zero or one. Initialize with `ah_face_reset`. Call
+`ah_face_start` once before the shaper loan. The returned starting
+index is zero for a whole frame. All ones in the 64-bit result
+means rejected. `ah_face_commit` takes the proposed next count
+from the encoder and the signed number of bytes written. A
+negative completion abandons the request and preserves the
+published cursor.

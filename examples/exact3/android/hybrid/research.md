@@ -1105,3 +1105,21 @@ harness adds it when composing cases.
 The final sweep refused 164 of 172 edits. Eight remaining
 changes concern preconditions, a redundant range check, unused
 pending status and the post-reservation error branches.
+
+## Isolated trial for faces — Face publication
+
+The first tier 2 adapter run reported an unexpected success in
+bypass_ah_face_reset.log. A derived default had initialized the
+cursor in Rust and the incremental fixture never invalidated a
+session. The constructor now calls the same K reset as flight.
+The original fixture rejects all three injected omissions. The
+corrected text adapter passed 51 tests. One million arithmetic
+samples also agreed with the pinned text math implementation.
+
+The two shared tests run on all three arms and wasm32. A million
+native transitions included 9,986 resets, 49,896 full requests,
+22,184 failed writes and 245,719 duplicate starts. The sweep
+rejected 63 of 64 faults. Relaxing a private contract makes no
+difference because all three callers check two header words.
+The shaper, engine registration and VM environment remain outside
+the cursor. The 380-line tier2_text.rs remains partial.
