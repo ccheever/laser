@@ -192,7 +192,10 @@ Both peaked at 1,536 KiB. The measurement includes one ABI call per draw.
 checks gave 4.83 ms in Rust and 6.42 ms in K, with the same checksums
 and peak memory. The ranges overlap on this shared machine.
 
-Both complete runs verified all 19 fixed sweep records. The
+Both full Rust comparisons verified all 19 fixed sweep records.
+The second run after merging aa4e82d684 checked the new gate sample
+alongside the category sample. It passed all 13 stages. The two
+lead evidence files differed only in CLI elapsed times. The
 [portable check](portable.json) passed the joined build, both
 mutation samples and all ten groups with RUST_TREE, EXACT3_BASE and
 LANE_ROOT unset. Its joined source hash, test arms and proof counts

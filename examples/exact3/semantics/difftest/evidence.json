@@ -331,8 +331,8 @@
     ]
   },
   "library": {
-    "approved": 2156,
-    "residual": 1632
+    "approved": 2196,
+    "residual": 1639
   },
   "oracle": {
     "lean_strings": 1000000,
@@ -638,7 +638,7 @@
           "dt_observe_value",
           "dt_oracle_hash",
           "dt_prepare",
-          "dt_record",
+          "dt_record_next",
           "dt_rng_below",
           "dt_rng_chance",
           "dt_rng_new",
@@ -721,7 +721,7 @@
           "dt_observe_value",
           "dt_oracle_hash",
           "dt_prepare",
-          "dt_record",
+          "dt_record_next",
           "dt_rng_below",
           "dt_rng_chance",
           "dt_rng_new",
@@ -863,7 +863,7 @@
           "dt_observe_value",
           "dt_oracle_hash",
           "dt_prepare",
-          "dt_record",
+          "dt_record_next",
           "dt_rng_below",
           "dt_rng_chance",
           "dt_rng_new",
@@ -938,10 +938,10 @@
           }
         ],
         "elapsed": [
-          "0.018s",
-          "0.018s",
+          "0.013s",
+          "0.013s",
           "0.000s",
-          "0.000326s"
+          "0.000293s"
         ],
         "calls": [
           "dt_census_capacity",
@@ -1038,10 +1038,10 @@
           }
         ],
         "elapsed": [
-          "0.065s",
-          "0.065s",
+          "0.016s",
+          "0.016s",
           "0.000s",
-          "0.000298s"
+          "0.000286s"
         ],
         "calls": []
       }
