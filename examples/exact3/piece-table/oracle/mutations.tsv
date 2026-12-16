@@ -21,3 +21,5 @@ fold_base_gt	t[z+8]!=t[a+10]	t[z+8]>t[a+10]
 blank_cr	x>=9 and x<=13	x>=9 and x<13
 blank_hair	z<=138 or z==168	z<138 or z==168
 empty_radix	if code==45: return base_toml_write	if code==46: return base_toml_write
+piece_table	if t[list]!=3:	if t[list]!=3 and t[list]!=4:	287
+min_i128	170141183460469231731687303715884105728	170141183460469231731687303715884105727	288

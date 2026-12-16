@@ -239,6 +239,7 @@ fn extra() {
     let data = archive(ENTRIES);
     send(15, &data, b"", ids.as_bytes());
     vector(format!("dg_runtime_sources(data: {})", blob(&data)));
+    fixture_paths();
 }
 
 fn builders() {
@@ -724,4 +725,40 @@ fn host_values() {
     for text in [vec![], vec![String::new()], vec!["é".to_string()]] {
         send(66, &encode(&text), &[], rust::render_argv(&text).as_bytes());
     }
+}
+
+// Build scripts order raw PathBufs before converting them for display.
+fn fixture_paths() {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt, path::PathBuf};
+    fn frame(dst: &mut Vec<u8>, data: &[u8]) {
+        dst.extend((data.len() as u32).to_le_bytes());
+        dst.extend(data);
+    }
+    for names in [
+        vec![&b"a/b.rs"[..], b"a.rs"],
+        vec![b"src/lib.rs", b"src-old.txt"],
+        vec![b"x/y", b"x-y", b"x.y", b"x0"],
+        vec![b"x0", b"x.y", b"x-y", b"x/y"],
+        vec![b"a/b-z", b"a/b/z", b"a/b/aa", b"a.b", b"a/b.z"],
+        vec![b"ok.txt", b"bad\xff.txt"],
+        vec![b"\xff", b"\xfe", b"\xef\xbf\xbd", b"\xf0\x90\x80", b"\xed\xa0\x80"],
+        vec![b"z\\a", b"z/a", b"z-a", b"z", b"z0"],
+        vec![b"b", b"a", b"c", b"aa", b"aa/b", b"ab", b"aa.a"],
+    ] {
+        let mut input = vec![];
+        let mut rows = vec![];
+        for (i, name) in names.iter().enumerate() {
+            frame(&mut input, name);
+            frame(&mut input, &[i as u8]);
+            rows.push((PathBuf::from(OsStr::from_bytes(name)), i as u8));
+        }
+        rows.sort_by(|a, b| a.0.cmp(&b.0));
+        let mut output = vec![];
+        for (path, value) in rows {
+            frame(&mut output, path.to_string_lossy().replace('\\', "/").as_bytes());
+            frame(&mut output, &[value]);
+        }
+        send(21, &input, &[], &output);
+    }
+    send(25, b"\x00\x01\x04\0\0\0a\xff.x", b"sub\xfe", b"\x01\x09\0\0\0sub\xfe/a\xff.x");
 }
