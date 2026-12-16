@@ -1,0 +1,57 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify compact.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 420,
+        "lean_residual": 622
+      },
+      {
+        "command": "$LASER build compact.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o compact.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 420,
+        "lean_residual": 622
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib --test hello -- --test-threads=1 --nocapture state::list::revealed_tests:: cp_window_cases_boundaries",
+        "cwd": "$BUILD/probe",
+        "exit": 0,
+        "configuration": "appkit",
+        "passed": 28,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "command": "$LASER test compact.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "queries": 233,
+        "passed": 4,
+        "tests": 4,
+        "failed": 0
+      },
+      {
+        "command": "node $PORT/lists/oracle/wasm.js compact.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "target": "wasm32",
+        "passed": 4
+      }
+    ],
+    "3": []
+  },
+  "compact.z": {
+    "sha256": "cf08df305f1665edee40b1cd45a0ad5b5e6872d0ac8b113c3b809aed658c0292",
+    "bytes": 101330
+  }
+}

@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/src/state/list/revealed_tests.rs,1249,test,untouched,0,,Awaiting replay
+engine/core-plan/src/state/list/revealed_tests.rs,1249,test,untouched,0,,Compact band passed. Waiting for all mounted cases
 engine/core-plan/src/state/list/work_tests.rs,1496,test,untouched,0,,Awaiting replay
 engine/core-plan/src/state/list/work_tests/ordered_turns_tests.rs,564,test,untouched,0,,Awaiting replay
 engine/core-plan/src/state/list/work_tests/page_tests.rs,467,test,untouched,0,,Awaiting replay
