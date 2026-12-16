@@ -61,13 +61,21 @@ def parts(name):
     # Keep the lead's trace driver intact. Compare each word here in
     # every arm, including order, work, refused calls and lifetimes.
     text=(shared/(name+'_test.lsrk')).read_text().replace('pub fn test_gc_','pub fn test_gc_frames_bank_')
-    if name=='roots':
+    if name=='scopeloans':
+        import directories
+        body=directories.source('users')+'\n'+(here/'proof_turn.lsrk').read_text()
+        marker='\tdst[0]=as_u64(p.first.rows'
+        assert text.count(marker)==1
+        text=text.replace(marker,'''	if not gc_frames_proof_turn(s:, page: p, edit turns: e, edit bank: b, expected: src): return false
+	if not gc_frames_proof_turn(s:, page: q, edit turns: j, edit bank: g, expected: src): return false
+'''+marker)+'\n'+body
+    if name in ('roots','scopeloans'):
         import re
         for file,fn in [('driver','reset_sequence'),('scopes','turn'),('attempt','decide')]:
             code=(home/(file+'.lsrk')).read_text()
             body,=re.findall(r'^pub fn gc_frames_'+fn+r'\(.*\n(?:\t.*\n)+',code,re.M)
             text+='\n'+body
-        text+='\n'+(here/'restore.lsrk').read_text()
+        if name=='roots': text+='\n'+(here/'restore.lsrk').read_text()
     if name=='summary':
         words=(here.parent/'fold.txt').read_text().split()
         raw=b''.join(int(n).to_bytes(8,'little') for n in words)

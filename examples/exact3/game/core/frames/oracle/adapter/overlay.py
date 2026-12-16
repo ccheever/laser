@@ -294,3 +294,5 @@ section('present/publish','                && !old\n                    .rows',
                             },
                         _ => prior.0 == key.0,
                     }))''')
+change('present/driver','read.epochs.at.get(i as usize).copied().unwrap_or(0)',
+       'k::gc_frames_epoch(true,i,&read.epochs.at).unwrap()')

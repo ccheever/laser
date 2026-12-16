@@ -1,0 +1,23 @@
+// One group and one dependency window per page. Consume the bank
+// before retiring any claims, even after the caller cleared its copy.
+fn gc_frames_proof_turn(s: GcProofStream, page: GcProofPage, edit turns, edit bank: Arena[u64], expected: Slice[u64]) -> bool:
+	facets fuel
+	var pair: FixedArray[u64,2]=fixed_new()
+	if gc_stream_read(s:, page:, kind: 3, at: page.first.turns, edit data: turns, edit dst: pair.as_mut_slice())!=1: return false
+	let component=expected[2]+page.first.turns
+	let site=expected[3]+page.first.turns
+	if gc_frames_turn(exists: true, fixed: true, expected: pair[0], actual: component, other_site: pair[1]!=site)!=0: return false
+	let end=page.first.turns+1
+	if gc_frames_decide(aborted: true, clear: false, turns: end, groups: s.total.turns)!=0: return false
+	let code=gc_frames_decide(aborted: false, clear: false, turns: end, groups: s.total.turns)
+	if (code==1)!=(end==s.total.turns): return false
+	var batch: FixedArray[u64,12]=fixed_new()
+	let n=gc_stream_read(s:, page:, kind: 1, at: page.first.reads, edit data: bank, edit dst: batch.as_mut_slice())
+	if n!=page.snapshot.entries: return false
+	var group: GcFrameUsers=GcFrameUsers()
+	if not group.load(bank: batch.as_slice().take(n*4), installed: false): return false
+	var ids: FixedArray[u32,3]=fixed_new()
+	var work: FixedArray[u64,1]=fixed_new()
+	let found=group.select(tag: 2, a: expected[3], b: 0, now: 0, scan: false, edit dst: ids.as_mut_slice(), edit work: work.as_mut_slice())
+	if page.first.reads<=1 and page.first.reads+as_u64(n)>1: return found==1 and as_u64(ids[0])==expected[0]+1
+	return found==0

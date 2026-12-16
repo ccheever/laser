@@ -98,6 +98,16 @@ Opening a child and restoring a live Sim have different lifetimes.
 The 20,000-scope probes can see index creation but cannot inspect
 arena slack and final release of the K session allocations.
 
+For src/present/driver.rs each sealed proof page now supplies its
+own group turn and resource dependency loan after the caller clears
+the originals. The live driver asks K for both the observed and the
+staged epoch. Please supply the live proof callback environment
+and an ordered reader root that spans pages. Independent lower bounds
+on detached pages verify scope membership but cannot represent a
+single cross-page probe count for all readers. A proof root must
+also hold the published key directory and all typed list claims
+through the last callback.
+
 ### Frame recorder and publication
 
 For src/tests/present_prepare.rs the detached attempt now stops each
