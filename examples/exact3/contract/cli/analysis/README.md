@@ -50,3 +50,13 @@ owns files and path identity. Types and expansion belong to the checker,
 bounds and lower products to contract-lower. The driver takes the plan,
 optional map and ordered findings on publication. A refused attempt cannot
 publish a plan. Preserve independent diagnostics and completed charges.
+
+## Summary slice
+
+`cli_termination_summary` borrows four columns. Bit 0 marks unknown steps,
+bit 1 unknown instances, bit 2 a region and bit 3 Each. The reducer writes
+all eight CliTermination cells in schema order only after validation.
+The incoming coverage and warning IDs remain owned by the report store.
+Rust still computes Check, resolves paths and warning locations, and
+builds the report object. The first harness has 258 Rust lines including
+benchmark and edge scaffolding. The adapter is pending.

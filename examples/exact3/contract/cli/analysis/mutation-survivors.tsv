@@ -1,0 +1,3 @@
+file	line	was	became	reason
+termination.lsrk	16	>	>=	Writing an equal finite maximum leaves the step total unchanged.
+termination.lsrk	19	>	>=	Writing an equal row count leaves the maximum unchanged.

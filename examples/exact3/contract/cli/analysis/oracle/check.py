@@ -1,0 +1,117 @@
+"""Rebuild from pinned tests and stage each K root as a sibling of the schema."""
+from pathlib import Path
+import json
+import os
+import re
+import shutil
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'oracle'))
+from group_runner import (audit, evidence, finish, laser, oracle, repo, run,
+                          rust, wasm_replay, work)
+
+modules = ['termination']
+
+
+def boundaries():
+    src = (rust/'contract/cli/src/termination.rs').read_text()
+    limit = (rust/'contract/lower/src/termination.rs').read_text()
+    (work/'summary.rs').write_text(re.search(r'pub const LIST_STEP_LIMIT:.*',limit)[0]+'\n'+
+                                   src[src.index('fn summarize('):src.index('fn warnings(')])
+    shutil.copyfile(oracle/'edges.rs',work/'edges.rs')
+    run(2,'compile_edges',['rustc','--edition=2024','edges.rs'])
+    rows = run(2,'edges',['./edges'])
+    assert rows and rows==(oracle/'edges.tsv').read_text()
+    evidence['rungs']['2'][-1]['cases']=len(rows.splitlines())
+    return rows
+
+
+def compile_oracle():
+    src = (rust/'contract/cli/tests/termination_coverage.rs').read_text()
+    helpers = src[src.index('const STATE'):src.index('fn warnings')]
+    cases = src[src.index('    let cases ='):src.index('    let mut failures')]
+    (work/'cases.rs').write_text(helpers+'fn programs() -> Vec<String> {\n'+cases+'''
+    cases.into_iter().flat_map(|(_,s,_)| [with_maximum(&s,false),with_maximum(&s,true)]).collect()
+}
+''')
+    for f in oracle.glob('*.rs'):
+        shutil.copyfile(f,work/f.name)
+    output = run(2,'cargo',['cargo','test','--offline','--locked','-p','contract',
+                            '--test','termination_coverage','--no-run','--message-format=json'],cwd=rust)
+    products = [json.loads(line) for line in output.splitlines() if line.startswith('{')]
+    files = [Path(p) for m in products for p in m.get('filenames',[])
+             if p.endswith(('.rlib','.so','.dylib'))]
+    args = ['--edition=2024','harvest.rs','-o','harvest']
+    for name in ['contract','exact_plan','contract_lower']:
+        lib = next(p for p in files if p.name.split('-')[0]=='lib'+name or p.name=='lib'+name+'.rlib')
+        args += ['--extern',name+'='+str(lib)]
+    for directory in sorted({p.parent for p in files}):
+        args += ['-Ldependency='+str(directory)]
+    (work/'harvest.args').write_text('\n'.join(args)+'\n')
+    run(2,'compile_oracle',['rustc','@harvest.args'])
+    rows = run(2,'answers',['./harvest'])
+    assert rows and rows==(oracle/'termination.tsv').read_text()
+    evidence['rungs']['2'][-1]['cases']=len(rows.splitlines())
+    return rows
+
+
+def summary_tests(rows):
+    tests=[]
+    for row in rows.splitlines():
+        i,bits,steps,instances,maxima,loops,fields=map(json.loads,row.split('\t'))
+        tests.append(f'pub fn test_cli_summary_{i}() -> bool:')
+        for name,typ,values in [('f','u8',bits),('s','u64',steps),('r','u64',instances),('m','u32',maxima)]:
+            tests.append(f'\tvar {name}: FixedArray[{typ},{max(1,len(values))}]=fixed_new()')
+            for j,v in enumerate(values):
+                tests.append(f'\t{name}[{j}]={v}')
+        tests.append('\tvar cells: FixedArray[u64,8]=fixed_new()')
+        tests.append(f'\tif not cli_termination_summary(flags: f.as_slice().take({len(bits)}),steps: s.as_slice().take({len(steps)}),instances: r.as_slice().take({len(instances)}),maxima: m.as_slice().take({len(maxima)}),loops: {loops},coverage: 17,warnings: 21,edit cells: cells.as_mut_slice()): return false')
+        tests.append('\treturn '+' and '.join(f'cells[{j}]=={v}' for j,v in enumerate(fields)))
+    with (work/'termination_test.lsrk').open('a') as out:
+        out.write('\n'+'\n'.join(tests)+'\n')
+
+
+def main():
+    evidence['compiler']=run(1,'compiler',[laser,'--version']).strip()
+    assert 'git='+evidence['compiler_pin'] in evidence['compiler']
+    evidence['rustc_version']=run(2,'rustc',['rustc','--version'],cwd=rust).strip()
+    assert evidence['rustc_version'].split()[1] in (rust/'rust-toolchain.toml').read_text()
+    for path in [repo.parent/'shared.lsrk',*repo.glob('*.lsrk')]:
+        shutil.copyfile(path,work/path.name)
+    summary_tests(boundaries()+compile_oracle())
+    for m in modules:
+        run(1,'build_'+m,[laser,'build',m+'.lsrk','--release','--lean','--emit-abi','abi',
+                           '--static-lib','lib'+m+'.a'])
+        root=m+'_test.lsrk'
+        run(2,'test_'+m,[laser,'test',root])
+        assert evidence['rungs']['2'][-1]['passed']==(work/root).read_text().count('pub fn test_cli_')>0
+    wasm_replay('analysis_replay',modules)
+    for m in modules:
+        # The shared runner can reuse older pins. Require this pin and dependency closure.
+        import samples
+        cached=work/(m+'-audit.json')
+        if cached.exists():
+            previous=json.loads(cached.read_text())
+            if previous['compiler_pin']!=evidence['compiler_pin']:
+                cached.unlink()
+            else:
+                # Disable the runner's weaker replay-only cache key.
+                previous.pop('replay',None)
+                cached.write_text(json.dumps(previous))
+        audit(m)
+
+
+def bench():
+    import subprocess
+    shutil.copyfile(repo.parent/'shared.lsrk',work/'shared.lsrk')
+    for p in [repo/'termination.lsrk',oracle/'bench.rs']:
+        shutil.copyfile(p,work/p.name)
+    run(1,'build_bench',[laser,'build','termination.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libtermination.a'])
+    run(1,'rust_bench',['rustc','--edition=2024','-O','bench.rs','-Lnative=.','-lstatic=termination'])
+    subprocess.run(['./bench'],cwd=work,check=True)
+
+
+if sys.argv[1:]==['bench']:
+    bench()
+else:
+    finish(main)
