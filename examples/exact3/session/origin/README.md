@@ -31,3 +31,42 @@ Exact3. Run ./check.sh k for portable checks and ./check.sh bench for paired
 optimized measurements. The benchmark compares the same clean and dirty
 close observations, alternates order and reports elapsed nanoseconds for
 each batch. Memory includes the live observer state. No shipping claim.
+
+## Reproduction
+
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+EXACT3_PIN and RUST_TREE from the pinned environment. Use rustc 1.100.1
+and offline Cargo. The native checks use a private workspace in
+CARGO_TARGET_DIR/ses_origin/tree. The driver preserves existing cached
+browser and TypeScript tools and never downloads them. The Mac lane
+runner restricts test writes to the lane and blocks IP networking.
+The unfiltered suites use the parent-only --test-threads=1 option.
+Nested libtest children with filtered tests have separate totals.
+
+The executable group check writes evidence.json. It keeps the stock
+and linked failure output and exits unsuccessfully if either integration
+run fails. Its portable portion verifies both targets, compares the
+checked-in Rust vectors under the three laser test builds and runs the
+same exports in Wasm. A separate executable changes one generated
+binding at a time to return a default value. The unmodified smoke
+executable must pass first. These binding probes are narrower than
+adapter-wide bypass tests. The additional mutation sample uses three
+kmutate faults per source file. It does not exhaust the candidate set.
+
+## Storage and failure
+
+The launch request lives in one Collected. Its resource number and
+epoch are private to its inbox. An unmatched completion advances
+nothing. A returned post belongs to the engine again. The engine
+releases the next batch before waiting on another wake. The end
+snapshots owed rollbacks and unshown refusals, spends one deadline,
+and closes the store even after timeout. Observation succeeds only
+with zero outstanding work, zero unsaved edits, zero unstored replies
+and no store close failure. The observer takes its slot before reading.
+
+The manifest scanner reads UTF-8 and Unicode escapes using base 007.
+The final nonempty string at /app/id wins. Host edit detection uses the
+existing JSON value's kind and projected fields. Path component walks
+preserve raw Unix bytes. Diagnostic display text must be valid UTF-8.
+Scratch buffers are caller loans. Discard them on failure or short
+capacity. Measure message output with a zero-length loan first.

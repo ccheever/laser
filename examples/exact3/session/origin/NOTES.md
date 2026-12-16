@@ -12,3 +12,13 @@ K provider and its Rust ABI adapter build as a separate library.
 No change to types.lsrk requested. The group uses SesRequest and
 SesCompletion for launch. The generation and serial belong to one
 private launch. Register the arm callback only on carried paths.
+
+The origin group imports no new shared layouts. Keep the private
+20-word engine/origin-start frame inside its dependency archive. Do
+not add that archive's build inputs to sources.order. It has its own
+engine and store declarations, outside the joined session graph.
+
+The portable check needs ../types.lsrk, ../carriers/startup.lsrk,
+../transport/directories.lsrk and ../../base/snapshot. Stage these
+with the group. All product imports of the two group providers use the
+group name so the ordinary join resolves them in place.

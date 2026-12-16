@@ -146,6 +146,11 @@ def install(tree,work):
 ''')
     s=once(s,'Err("the collection writer did not drain and close".into())','Err(simple(25))')
     s=once(s,'ended.waited.as_millis() as u64','ses_origin_end(ended.waited.as_secs(),ended.waited.subsec_nanos()).unwrap()')
+    s=s.replace('Err(NO_REMAKE.into())','Err(simple(24))')
+    s=once(s,'Some(NO_REMAKE)','''{
+            static REASON:std::sync::OnceLock<String>=std::sync::OnceLock::new();
+            Some(REASON.get_or_init(||simple(24)).as_str())
+        }''')
     assert s.count('        self.post_released();')==9
     for n in range(9):
         s=s.replace('        self.post_released();',f'        if ses_origin_release({n}).unwrap(){{self.post_released();}}',1)

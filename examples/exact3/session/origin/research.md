@@ -28,3 +28,15 @@ The check caught a staging failure when the carrier startup module was
 built alone with its channel-only import. See NOTES.md. A pending slash
 removed the nested loop from the path copy after Lean rejected its
 cutpoint. The working implementation scans each byte once.
+
+The primary microbenchmark measures the decision to expose a drained
+publication count. Each batch alternates all 16 combinations of the
+four drain predicates over one million inputs. Each arm must accept
+62,500. Repeat 11 times with alternating arm order. The Rust arm
+includes the original closure body over synthetic fields and inlines
+its result classification. The K arm includes the ordinary generated
+native status check. Neither schedules a worker. Keep the raw pairs
+in bench.csv. A second instrumented binary counts Rust allocator
+requests for the same Rust and native K calls. It does not measure
+the separate worker or channel allocation. The K predicate performs
+only scalar comparisons and has no runtime allocation path.

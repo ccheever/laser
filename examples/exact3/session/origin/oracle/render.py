@@ -30,6 +30,12 @@ def portable():
                 f'if not dst.as_slice().eq_at(0,{literal(text)}): return false']
         else: body+=['if result!=0: return false']
         tests+=test('guard'+str(i),body)
+    cases=['var dst: FixedArray[u8,128]=fixed_new()']
+    for code,label in enumerate(Path('oracle/labels.txt').read_text().splitlines(),16):
+        msg=label+' at line 1 column 0'
+        cases+=[f'if ses_origin_error(s: b"", code: {code}, cursor: 0, edit dst: dst.as_mut_slice())!={len(msg)}: return false',
+                f'if not dst.as_slice().eq_at(0,{literal(msg)}): return false']
+    tests+=test('error_labels',cases)
     if not Path('oracle/vectors.tsv').exists(): return tests
     for i,line in enumerate(Path('oracle/vectors.tsv').read_text().split('\n')):
         if not line: continue
