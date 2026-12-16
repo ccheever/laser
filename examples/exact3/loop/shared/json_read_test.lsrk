@@ -1,0 +1,84 @@
+from "json_read.lsrk" import lo_json_read
+
+// Host entry for the Wasm replay.
+@export_abi
+pub fn lo_json_read_abi(schema: Slice[u64], names: Slice[u8], root: u32, s: Slice[u8], edit cells: Slice[u64], edit text: Slice[u8], edit work: Slice[u64], edit message: Slice[u8]) -> u64:
+	return lo_json_read(schema:, names:, root:, s:, edit cells:, edit text:, edit work:, edit message:)
+
+const LO_JSON_T_NAMES: Slice[u8]=b"Holderpidexpiresu32u64"
+
+// struct Holder { pid: u32, expires: u64 } (loop/src/lease.rs) at 0.
+fn lo_json_t_holder(edit schema: Slice[u64]) -> unit:
+	requires schema.len>=14
+	schema[0]=0x20a
+	schema[1]=6
+	schema[2]=(as_u64(6)<<32)|3
+	schema[3]=10
+	schema[4]=0
+	schema[5]=0
+	schema[6]=(as_u64(9)<<32)|7
+	schema[7]=12
+	schema[8]=0
+	schema[9]=0
+	schema[10]=0x2002
+	schema[11]=(as_u64(16)<<32)|3
+	schema[12]=0x4002
+	schema[13]=(as_u64(19)<<32)|3
+
+fn lo_json_t_said(r: u64, message: Slice[u8], want: Slice[u8]) -> bool:
+	return r==(0x8000000000000000|as_u64(want.len)) and message.len>=want.len and message.eq_at(0, want)
+
+fn lo_json_t_read(s: Slice[u8], edit message: Slice[u8]) -> u64:
+	var schema: FixedArray[u64, 14]=fixed_new()
+	lo_json_t_holder(edit schema: schema.as_mut_slice())
+	var cells: FixedArray[u64, 8]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	var work: FixedArray[u64, 64]=fixed_new()
+	return lo_json_read(schema: schema.as_slice(), names: LO_JSON_T_NAMES, root: 0, s:, edit cells: cells.as_mut_slice(), edit text: text.as_mut_slice(), edit work: work.as_mut_slice(), edit message:)
+
+// The object form with an unknown field of nested containers skipped,
+// the array form, and the cells both write.
+pub fn test_lo_json_holder_forms() -> bool:
+	var schema: FixedArray[u64, 14]=fixed_new()
+	lo_json_t_holder(edit schema: schema.as_mut_slice())
+	var cells: FixedArray[u64, 8]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	var work: FixedArray[u64, 64]=fixed_new()
+	var message: FixedArray[u8, 128]=fixed_new()
+	let a=lo_json_read(schema: schema.as_slice(), names: LO_JSON_T_NAMES, root: 0, s: b"{\"pid\":7,\n \"x\":[1,{\"a\":[]}],\r\n\"expires\":9}", edit cells: cells.as_mut_slice(), edit text: text.as_mut_slice(), edit work: work.as_mut_slice(), edit message: message.as_mut_slice())
+	if a!=3 or cells[0]!=((as_u64(1)<<32)|2) or cells[1]!=7 or cells[2]!=9: return false
+	let b=lo_json_read(schema: schema.as_slice(), names: LO_JSON_T_NAMES, root: 0, s: b" [ 4294967295 , 18446744073709551615 ] ", edit cells: cells.as_mut_slice(), edit text: text.as_mut_slice(), edit work: work.as_mut_slice(), edit message: message.as_mut_slice())
+	return b==3 and cells[0]==((as_u64(1)<<32)|2) and cells[1]==0xffffffff and cells[2]==0xffffffffffffffff
+
+// serde_json's messages for the derive's errors, with its positions.
+pub fn test_lo_json_holder_errors() -> bool:
+	var m: FixedArray[u8, 128]=fixed_new()
+	if not lo_json_t_said(r: lo_json_t_read(s: b"{\"pid\":7}", edit message: m.as_mut_slice()), message: m.as_slice(), want: b"missing field `expires` at line 1 column 9"): return false
+	if not lo_json_t_said(r: lo_json_t_read(s: b"{\"pid\":-1,\"expires\":1}", edit message: m.as_mut_slice()), message: m.as_slice(), want: b"invalid value: integer `-1`, expected u32 at line 1 column 9"): return false
+	if not lo_json_t_said(r: lo_json_t_read(s: b"{\"p\\u0069d\":7,\"pid\":8}", edit message: m.as_mut_slice()), message: m.as_slice(), want: b"duplicate field `pid` at line 1 column 19"): return false
+	if not lo_json_t_said(r: lo_json_t_read(s: b"[7]", edit message: m.as_mut_slice()), message: m.as_slice(), want: b"invalid length 1, expected struct Holder with 2 elements at line 1 column 3"): return false
+	if not lo_json_t_said(r: lo_json_t_read(s: b"[7,9,1]", edit message: m.as_mut_slice()), message: m.as_slice(), want: b"trailing characters at line 1 column 6"): return false
+	if not lo_json_t_said(r: lo_json_t_read(s: b"[7,true]", edit message: m.as_mut_slice()), message: m.as_slice(), want: b"invalid type: boolean `true`, expected u64 at line 1 column 7"): return false
+	if not lo_json_t_said(r: lo_json_t_read(s: b"{\"pid\":7,\"x\":{\"a\":1,}}", edit message: m.as_mut_slice()), message: m.as_slice(), want: b"key must be a string at line 1 column 21"): return false
+	if not lo_json_t_said(r: lo_json_t_read(s: b"{\"pid\":1e3}", edit message: m.as_mut_slice()), message: m.as_slice(), want: b"invalid type: floating point `1000.0`, expected u32 at line 1 column 10"): return false
+	return lo_json_t_said(r: lo_json_t_read(s: b"{\"pid\":7,\"expires\":-0}", edit message: m.as_mut_slice()), message: m.as_slice(), want: b"invalid type: floating point `-0.0`, expected u64 at line 1 column 21")
+
+// A string's Debug text: fixed escapes, \u{..} for controls and for the
+// non-ASCII scalars rustc escapes, other UTF-8 as it is.
+pub fn test_lo_json_debug_text() -> bool:
+	var m: FixedArray[u8, 128]=fixed_new()
+	if not lo_json_t_said(r: lo_json_t_read(s: b"\"x\\u0301\"", edit message: m.as_mut_slice()), message: m.as_slice(), want: b"invalid type: string \"x\\u{301}\", expected struct Holder at line 1 column 9"): return false
+	return lo_json_t_said(r: lo_json_t_read(s: b"{\"pid\":\"\\u00e9\\u200b\\n\\u0007\x7f\"}", edit message: m.as_mut_slice()), message: m.as_slice(), want: b"invalid type: string \"\xc3\xa9\\u{200b}\\n\\u{7}\\u{7f}\", expected u32 at line 1 column 30")
+
+// Short storage names the slice and, for the message, its exact need.
+pub fn test_lo_json_short() -> bool:
+	var schema: FixedArray[u64, 14]=fixed_new()
+	lo_json_t_holder(edit schema: schema.as_mut_slice())
+	var cells: FixedArray[u64, 2]=fixed_new()
+	var text: FixedArray[u8, 8]=fixed_new()
+	var work: FixedArray[u64, 64]=fixed_new()
+	var m: FixedArray[u8, 8]=fixed_new()
+	let a=lo_json_read(schema: schema.as_slice(), names: LO_JSON_T_NAMES, root: 0, s: b"[1,2]", edit cells: cells.as_mut_slice(), edit text: text.as_mut_slice(), edit work: work.as_mut_slice(), edit message: m.as_mut_slice())
+	if a!=(0xc000000000000000|(as_u64(1)<<32)|3): return false
+	let b=lo_json_read(schema: schema.as_slice(), names: LO_JSON_T_NAMES, root: 0, s: b"[1]", edit cells: cells.as_mut_slice(), edit text: text.as_mut_slice(), edit work: work.as_mut_slice(), edit message: m.as_mut_slice())
+	return b==(0xc000000000000000|(as_u64(4)<<32)|75)

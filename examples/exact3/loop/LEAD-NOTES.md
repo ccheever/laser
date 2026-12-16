@@ -244,7 +244,32 @@ The change that would free them:
 If a shared record would help, for example a guard row that units or
 hourly reads, ask in NEEDS.md and the lead will publish it with tests.
 
-### Combined check on 4024997e9 (08:21 CET): process check fails to compile
+### Combined check on c1fc8c9403 (10:08 CET): a fault target is gone
+
+Your `bash check.sh` stops in the rung 2 mutation stage,
+process/oracle/check.py line 543:
+
+```
+mutating b"RUSTFLAGS"
+mutating exceeded"): return 2
+  File ".../process/oracle/check.py", line 543, in main
+    assert source.count(old)==1
+AssertionError
+```
+
+824fae693f ("Build the Process Output row in K from the shared
+process_output.lsrk") removed
+`if lo_process_prefix(s:, key: b"budget-exceeded"): return 2` from
+policy.lsrk and put `if lo_output_budget(error: s): return 2` at line
+49. The second entry of `faults` at check.py line 505,
+`('exceeded"): return 2','exceeded"): return 1')`, still names the old
+text, so the joined source holds it zero times. The same fault on the
+new line is `('lo_output_budget(error: s): return 2',
+'lo_output_budget(error: s): return 1')`, which occurs once. The stages before it passed: the debug table,
+the sweep verification, the Rust capture, rung 1 and the wasm replay. The
+E0503 note below is resolved: holder_cases.rs uses a `Cell` now.
+
+### Combined check on 4024997e9 (08:21 CET): process check fails to compile (resolved)
 
 The combined check runs your `bash check.sh` unchanged. It failed at
 `cargo test --offline --locked -p exact-loop --lib -- lo_generated_
