@@ -40,8 +40,10 @@ fn injected(binding:&str)->bool {
         '-L',work,'-lstatic=ash','-o',work/'jvm')
     cases=json.loads(run(work/'jvm'))
     assert cases==[1_000_000]*3
-    for name in jvm_edits:
-        result=subprocess.run([work/'jvm',name],capture_output=True,text=True,timeout=60)
-        assert result.returncode==101 and 'op=' in result.stderr,(name,result.stderr[:512])
-        refused.append(name)
+    for name,op in [('ash_view_reason',0),('ash_view_reason',1),('ash_view_step',1),
+                    ('ash_target',2),('ash_status',2)]:
+        result=subprocess.run([work/'jvm',name,str(op)],capture_output=True,text=True,timeout=60)
+        caller=['changed','insets','status'][op]
+        assert result.returncode==101 and f'op={op} ' in result.stderr,(name,caller,result.stderr[:512])
+        refused.append(caller+'.'+name)
     return dict(jni_completions=dict(zip(['changed','insets','status'],cases)),input_operations=sum(counts),drains=counts[12],refused=refused)

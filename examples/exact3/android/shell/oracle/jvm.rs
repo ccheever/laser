@@ -251,6 +251,9 @@ macro_rules! call {
     }};
 }
 fn main() {
+    // Isolate a shared binding by caller. A refusal in insets cannot
+    // establish that changed consumes the same K response.
+    let selected = std::env::args().nth(2).map(|s| s.parse::<usize>().unwrap());
     let mut x = 0x349bda87u32;
     let mut counts = [0; 3];
     for i in 0..1_000_000u32 {
@@ -258,6 +261,9 @@ fn main() {
         x ^= x >> 17;
         x ^= x << 5;
         for op in 0..3 {
+            if selected.is_some_and(|caller| caller != op) {
+                continue;
+            }
             let fault = match op {
                 0 => {
                     if i % 7 == 1 {
