@@ -8,7 +8,15 @@ def suite(data):
     src=[(folder/'replay.lsrk').read_text()]
     for i,(tag,*args) in enumerate(data):
         calls=[]
-        if tag=='score':
+        if tag=='binding':
+            calls.append(f'lc_reduce_test_binding(expected: {raw(args[0])})')
+        elif tag=='cluster':
+            ledger,file,binding,expected=args
+            calls.append(f'lc_reduce_test_cluster(ledger: {raw(ledger)}, file: {raw(file)}, binding: {raw(binding)}, expected: {raw(expected)})')
+        elif tag=='summary':
+            corpus,set_id,rows,keys,output,error=args
+            calls.append(f'lc_ledger_test_summary(corpus: {corpus}, set_id: {set_id}, rows: {words(rows)}, data: {raw(keys)}, output: {raw(output)}, error: {raw(error)})')
+        elif tag=='score':
             kind,node,count,orig,key,got,reason,index,row,err=args
             calls.append(f'lc_ledger_test_score(tag: {kind}, node: {node}, count: {count}, orig: {words(orig)}, key: {raw(key)}, got: {words(got)}, reason: {raw(reason)}, index: {index}, row: {raw(row)}, err: {raw(err)})')
         elif tag=='label':
@@ -52,6 +60,12 @@ def extra():
     return stats
 
 faults={
+    'generation':('let key=b"generation "', 'let key=b"generation!"'),
+    'membership':('if found!=1:', 'if found==1:'),
+    'bound':('b"# layout corpus clusters; "', 'b"# corpus clusters; "'),
+    'admission':('b": accepted "','b": allowed "'),
+    'variety':('projection: j, edit counts:', 'projection: 0, edit counts:'),
+    'scenario':('if col==1 and r[1]>0','if col==0 and r[1]>0'),
     'recapture':('b"Recaptured "','b"Replayed "'),
     'dispatch':('if req.op!=13:', 'if req.op==13:'),
     'digest':('base_compare(a: digest, b: actual.as_slice())!=0','base_compare(a: digest, b: actual.as_slice())==0'),

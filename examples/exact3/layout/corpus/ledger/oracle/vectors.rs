@@ -3,6 +3,8 @@ fn main() {
     ledger::record();
     ledger::reads();
     ledger::observations();
+    ledger::summaries();
+    reduce::cluster_vectors();
     for (i, s) in ledger::STRATA.into_iter().enumerate() {
         println!("{}", json!(["label", i, s]));
     }

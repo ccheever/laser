@@ -86,3 +86,19 @@ helper. Sharing one unpack loop keeps the same calls and checks. The
 first 20 named faults were caught by a batched replay. The driver makes
 a separate copy of the mutated function and all its transitive callers
 for each fault, then requires a failed test in every copy.
+
+## Reports and cluster binding
+
+K counts one ordered set of observations at a time. The 210 counters
+cover nineteen families, seven strata, up to eight scenarios and one
+total. There are at most 500 scenario-bearing cases per set. Sorted
+refusal rows use that bound. The three variety projections reuse one
+cleared shared byte map in sequence. The Rust publisher packs observation
+columns in seed order and retains the source trees through scoring.
+
+The cluster verifier checks the first-line generation, SHA-256 prefixes
+and distinct differing u64 seeds with the base map. The original source
+bytes are oracle input to the binding only. Duplex frame storage and the
+live solver are still in the Rust driver. The first summary build failed
+a Lean cutpoint check. Separating the counting and rendering loops passed
+on both targets with the same observations. See the lane blocker log.

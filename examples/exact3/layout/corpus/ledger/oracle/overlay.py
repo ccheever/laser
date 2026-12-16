@@ -23,6 +23,11 @@ def install(src,original):
         'strata':'crate::lc_ledger::strata(document)',
         'shape':'crate::lc_ledger::shape(node,kinds as u32,None)',
     }.items(): s=replace(s,name,call)
+    s=s[:s.index('#[derive(Default)]\nstruct Summary')]+read('summary')+'\n'+s[s.index("/// A document's layout shape"):]
+    s=s[:s.index('fn distinct(')]+s[s.index('fn path('):]
+    s=s[:s.index('            summary.shapes.push')]+s[s.index('            if set == Set::HeldOut && recoverable'):]
+    s=s.replace('summary.count(seed, family, RECOVERABLE, &document);','summary.push(&document,&digest,None);')
+    s=s.replace('summary.add(seed, family, &outcome, &document);','summary.push(&document,&digest,Some(&outcome));')
     (src/'ledger.rs').write_text(bridge['replace_methods'](s))
     s=(original/'shape.rs').read_text()
     (src/'shape.rs').write_text(replace(s,'key','crate::lc_ledger::shape(document,2,Some(d))'))
@@ -44,3 +49,10 @@ def install(src,original):
     (src/'representatives.rs').write_text(s[:i]+'''            let recomputed=first.map(|d|crate::shape::key(&document,d)).unwrap_or_default();
             crate::lc_ledger::verdict(engine,&frames,difference,text.as_deref(),key,&recomputed)
 '''+s[s.index('        })();',i):])
+    with (src/'lc_ledger.rs').open('a') as f: f.write('\n'+read('binding'))
+    p=src/'reduce.rs'
+    s=replace(p.read_text(),'binding','''let captures=read_data(&corpus.file("development.frames"))?;
+    crate::lc_ledger::binding(ledger,&REDUCER.concat(),&read_data(RULES)?,&captures)''')
+    s=replace(s,'verify_clusters','''let key=if file.contains('\\n'){binding(corpus,ledger)?}else{String::new()};
+    crate::lc_ledger::verify_clusters(file,ledger,&key)''')
+    p.write_text(s)

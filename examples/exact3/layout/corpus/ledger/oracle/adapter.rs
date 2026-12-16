@@ -1,6 +1,6 @@
 use crate::{document, geometry::Difference, lc as k, property, ranges::Set};
 use std::collections::BTreeSet;
-fn text(mut size: usize, mut f: impl FnMut(&mut [u8]) -> i64) -> String {
+pub(crate) fn text(mut size: usize, mut f: impl FnMut(&mut [u8]) -> i64) -> String {
     loop {
         let mut buf = vec![0; size];
         let n = f(&mut buf);

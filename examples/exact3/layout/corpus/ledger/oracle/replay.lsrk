@@ -174,3 +174,29 @@ pub fn test_lc_command_trace() -> bool:
 		if i==1 and (state[3]!=8 or state[1]!=33): return false
 		if i==2 and (state[3]!=9 or not lcl_equal(dst: dst.as_slice(), n:, expected: b"Recaptured 33 documents\n")): return false
 	return state[3]==10
+
+fn lc_ledger_test_summary(corpus, set_id: u32, rows, data, output, error: Slice[u8]) -> bool:
+	facets fuel
+	var r: FixedArray[u32, 64]=fixed_new()
+	var slots: FixedArray[u64, 32]=fixed_new()
+	var dst: FixedArray[u8, 2048]=fixed_new()
+	for i in 0..<rows.len/4: r[i]=rows.read_u32_le(i*4)
+	let n=lc_ledger_summary(corpus:, set_id:, rows: r.as_slice(), data:, admission: false, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if not lcl_equal(dst: dst.as_slice(), n:, expected: output): return false
+	let m=lc_ledger_summary(corpus:, set_id:, rows: r.as_slice(), data:, admission: true, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return lcl_equal(dst: dst.as_slice(), n: m, expected: error)
+
+fn lc_reduce_test_cluster(ledger, file, binding, expected: Slice[u8]) -> bool:
+	facets fuel
+	var slots: FixedArray[u64, 16]=fixed_new()
+	var work: FixedArray[u8, 512]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let n=lc_reduce_verify_clusters(file:, ledger:, binding:, edit slots: slots.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return lcl_equal(dst: dst.as_slice(), n:, expected:)
+
+fn lc_reduce_test_binding(expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=lc_reduce_binding(ledger: b"a", reducer: b"b", rules: b"c", captures: b"# abc; generation abcd; tail\r\nbody", edit dst: dst.as_mut_slice())
+	if not lcl_equal(dst: dst.as_slice(), n:, expected:): return false
+	return lc_reduce_binding(ledger: b"", reducer: b"", rules: b"", captures: b"# none\ngeneration a", edit dst: dst.as_mut_slice())== -2

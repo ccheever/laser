@@ -10,3 +10,5 @@ vendor/shared/keys.lsrk
 vendor/shared/digests.lsrk
 command.lsrk
 outcome.lsrk
+summary.lsrk
+binding.lsrk

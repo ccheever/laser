@@ -37,7 +37,7 @@ pub fn verdict(engine:&str,frames:&str,difference:&str,text:Option<String>,key:&
 import runpy
 bridge=runpy.run_path('ledger/oracle/score_source.py')['bridge']
 tape=bridge().split('use crate::')[0]+'use geometry::{Difference,Frame,Frames};'
-modules={'ledger.rs':read('record')+read('score_cases'),'representatives.rs':representatives}
+modules={'ledger.rs':read('record')+read('score_cases')+read('summary_cases'),'representatives.rs':representatives}
 support=tape+pack+'\n'+dry()
 
 def candidates(s):
@@ -55,3 +55,10 @@ def probe(s):
     return s+'\n'+added+'\n'+read('candidate_probe')
 
 native_modules={**modules,'ledger.rs':read('record'),'reduce.rs':probe}
+
+def cluster_rows(s):
+    i=s.index('    let differing: BTreeMap',s.index('pub fn verify_clusters('))
+    j=s.index('\n}',i)+2
+    return s+'\npub fn cluster_rows(ledger:&str,body:&str)->Result<(),String>{\n'+s[i:j]+'\n'
+modules['reduce.rs']=lambda s:cluster_rows(s)+read('bind_cases')
+native_modules['reduce.rs']=lambda s:cluster_rows(probe(s))
