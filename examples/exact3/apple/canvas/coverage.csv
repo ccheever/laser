@@ -3,4 +3,4 @@ apple/canvas/commands.rs,91,src,complete,2,replay.lsrk src/commands.lsrk,K owns 
 apple/canvas/min_content.rs,158,src,complete,2,replay.lsrk src/min_content.lsrk,K plans Unicode breaks and styled callbacks and folds widths. Host executes the platform callback
 apple/canvas/min_content_tests.rs,53,test,replayed,2,src/min_content.lsrk,All six original word workloads and unchanged Cargo test
 apple/canvas/session.rs,751,src,partial,2,replay.lsrk src/session.lsrk src/publication.lsrk owner/worker.lsrk src/roster.lsrk,K owns shared session and revision loans plus rows and retirements. Rust retains engine and scene handles plus worker channel and boot errors
-apple/canvas/session_inputs_tests.rs,221,test,replayed,2,replay.lsrk src/session.lsrk,Both unchanged tests with both drawn settings reach K post and run policy. The engine owns the queue
+apple/canvas/session_inputs_tests.rs,221,test,replayed,2,replay.lsrk src/session.lsrk,Both drawn settings reach post and run and field target in K. The unmodified tests construct the Rust engine directly

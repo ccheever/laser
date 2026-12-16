@@ -75,9 +75,12 @@ def controls(tree,work,flags):
     replacements=[
         ('commands','pub fn records(bytes:&[u8]) -> Result<Vec<Record<\'_>>,String> {','return Ok(Vec::new());'),
         ('min_content','    let mode=match request.paragraph.white_space {','return 0.;'),
+        ('post','                match crate::k_canvas::apple_canvas_post(code).unwrap(){','return true;'),
+        ('field','    let key=k::apple_canvas_field_edit_queued(node,generation).unwrap();','return false;'),
         ('session','        let action = crate::k_canvas::apple_canvas_run_native(code).unwrap();','return true;')]
     for name,marker,body in replacements:
-        path=tree/'apple/canvas'/(name+'.rs')
+        source='session' if name in ('post','field') else name
+        path=tree/'apple/canvas'/(source+'.rs')
         raw=path.read_text()
         assert raw.count(marker)==1
         guard='if std::env::var_os("CANVAS_SKIP_'+name+'").is_some() {'+body+'}'
@@ -86,11 +89,11 @@ def controls(tree,work,flags):
 
 def omissions(tree,work,flags):
     checks={}
-    for name,tests in [('commands',2),('min_content',1),('session',2)]:
+    for name,tests in [('commands',2),('min_content',1),('session',2),('post',2),('field',2)]:
         tool=name=='commands'
         args=['-p','exact-apple-tool','--test','canvas_2d'] if tool else [
             '-p','exact-apple-session','--features','canvas-draw','--lib',
-            'canvas::session_inputs_tests' if name=='session' else 'min_content_shapes_each_word_once']
+            'canvas::session_inputs_tests' if name!='min_content' else 'min_content_shapes_each_word_once']
         cmd=['cargo','test','--offline','--locked',*args]
         skip='CANVAS_SKIP_'+name
         env=dict(os.environ,RUSTFLAGS='' if tool else flags)
