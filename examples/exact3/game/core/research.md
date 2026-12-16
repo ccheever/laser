@@ -2957,3 +2957,26 @@ identical second use and forced fresh execution after changes to K,
 vectors, script and compiler identity. A failed subprocess left no
 receipt. Altered results were rejected. The 03:17 UTC World check
 uses the previous direct runners in its frozen snapshot.
+
+### Admitted contact anchors
+
+The two-contact fixture imports the pinned input/contacts.rs and
+extracts ContactAnchor and the primary down and release edits from
+input.rs. Each of 76 events checks visibility, presence, original
+coordinates, both live counts, wire length and the hash of every
+saved byte. Rust decodes each save again and checks the full Anchors.
+Cases cover suppressed downs followed by visible moves, duplicate
+downs, orphan events, independent slots, reversed insertion order,
+both release forms, optional rays, signed coordinates and maximum
+player and view keys. K grows and edits the typed rows directly.
+A record arena cannot provide as_slice under 3214567e. The writer
+therefore indexes the arena and reuses Events' scalar and held-row
+emitters. The existing decoder remains responsible for incoming data.
+
+At 3214567e all four tests passed on the three native arms and Wasm,
+including each short destination for two primary rows. Both releases
+approved 305 of 488 sites after trimming unused slice writers from the
+import provider. Both clients matched 608 Rust observations and
+refused skip and replacement. Cases for a disabled option and an
+invalid retained slot caught two surviving mutations. The repeated
+sample refused all 40 faults without a timeout.

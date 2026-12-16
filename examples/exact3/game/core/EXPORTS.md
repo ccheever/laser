@@ -857,3 +857,23 @@ Status 8 denotes insufficient space or an invalid destination or
 resolver. Content refusals keep the E0490 through E0497 numbers.
 The source budget, batch transaction and pending edits stay with
 the enclosing Content session.
+
+## Input anchors
+
+Use shared/anchors.lsrk and the Events row definitions. For an
+import build run oracle/base/shape.py and oracle/base/anchors_provider.py
+with the Core directory as their argument in the sibling directory.
+The aggregate uses Events directly. Standalone groups that include
+the Events manifest can request joined(events=True).
+
+GcAnchorStore describes two live prefixes of simulation-owned arenas
+of GcEventsAnchorRow and GcEventsHeldRow. Create it with gc_anchors_empty.
+Use gc_anchors_primary for primary edits and gc_anchors_index for the
+press position. Use gc_anchors_admit for logical slots, then gc_anchors_slot
+to look up the original down. A lookup returns the corresponding live
+count on a miss. Admission returns 1 for a visible event, 0 to suppress,
+5 for a disabled or invalid slot, 6 for an invalid phase or ray flag,
+and 9 for failed growth. The caller retains the old root until the new
+tick commits. gc_anchors_write emits the save extension, returning the
+byte count or u32 maximum for insufficient space. Discard partial bytes
+on failure. Events' decoder validates saved slots before restoration.

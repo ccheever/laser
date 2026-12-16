@@ -193,6 +193,10 @@ def shared_checks():
     assert digest(g/'oracle/base/held-input.txt') == digest('held-input.txt')
     verify_trace('maker', 3, 'words', 62, 'maker observations')
     assert digest(g/'oracle/base/maker-input.txt') == digest('maker-input.txt')
+    verify_trace('anchors', 4, 'words', 608, 'anchors observations')
+    assert digest(g/'oracle/base/anchors-input.txt') == digest('anchors-input.txt')
+    from anchors_provider import source as anchors_source
+    assert Path('shared/anchor_ops.lsrk').read_text() == anchors_source(g)
     from maker_provider import source as maker_source
     assert Path('shared/maker_ops.lsrk').read_text() == maker_source(g)
     verify_trace('recording', 4, 'words', 1572, 'recording observations')

@@ -3186,3 +3186,32 @@ game/math/shaders/definitions.lsrk at byte 82, line 2. Please
 refresh it from the Math owner and rerun the replay and its
 directional checks on 3214567e. All other vendored Math K files
 in Tree match the current checkout.
+
+## Contact anchor ownership
+
+### Events
+
+Use shared/anchors.lsrk to replace the host primary and slotted Vecs
+in the input root. GcAnchorStore owns counts over typed K arenas.
+Keep the existing GcEventsAnchorRow and GcEventsHeldRow layouts and
+the gc_events_transition rules. gc_anchors_admit records the original
+press, updates a moved sample and releases the correct slot including
+a folded contact. Primary ownership stays in Input. Keep the queue
+preview separate from the lookup of admitted anchors.
+
+### Saves
+
+Use gc_anchors_write in shared/anchors.lsrk for the Input extension
+after held moves. It emits zero bytes while idle and an explicit
+empty primary count before a slots-only tail. Keep Events' validation
+of decoded keys and phases. Stage anchor_ops.lsrk with
+oracle/base/anchors_provider.py and data_shape.lsrk with shape.py
+when importing outside the full join.
+
+### Content
+
+The older 390cfb8a83 check rejected the native join before verification
+with duplicate GsPresentWork and missing gd_describe. The current
+projection leaves Store's meter in place and your current History
+wire prelude provides the diagnostic. The same source assembly
+passed laser check in isolation after 27e4ad9552. Keep the prelude.
