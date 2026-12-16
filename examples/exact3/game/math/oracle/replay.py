@@ -10,9 +10,12 @@ def literal(data):
 def run(name, src):
     path = Path(name+'.lsrk')
     path.write_text(src)
-    out = subprocess.check_output([os.environ['LASER'],'test',str(path),'--target=native64','--json'])
+    out = subprocess.check_output([os.environ['LASER'],'test',str(path),'--target=native64','--native-timeout-ms','3600000','--json'])
+    report=json.loads(out)
+    assert report['ok'] and report['entry_errors']==0
+    assert [(e['path'],e['status']) for e in report['entries']]==[(str(path),'complete')]
     if name.startswith('shard'): path.unlink()
-    print('replay' if name.startswith('shard') else name, out.decode().strip(),flush=True)
+    print('replay' if name.startswith('shard') else name, json.dumps({k: report[k] for k in ('ok','passed','failed','arms')}, separators=(',',':')),flush=True)
     return json.loads(out)['passed']
 
 def replay(pool):

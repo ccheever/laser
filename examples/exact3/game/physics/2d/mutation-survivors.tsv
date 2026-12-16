@@ -1,5 +1,4 @@
 file	line	was	became	reason
 ccd/search.lsrk	44	<	<=	Only equal dt and straight select a different operand. Only opposite signed zeros can then differ in bits. Their comparisons agree and adding either to nonzero time agrees. With zero time both take next==time and pc_det_min normalizes the returned zero. NaN never compares equal.
 solver/plan/arrange.lsrk	128	<	<=	At equality low and bucket are the same u32. Reassigning identical bits changes no subsequent bound or charge.
-solver/row.lsrk	154	>=	>	Only a negative zero in gap + depth can change sign. Both bias signs compare identically against the cap and feed only speed + bias. The dot product starts at +0, then speed adds and subtracts rounded products. A zero speed must be +0 under nearest rounding, so either bias sign gives +0. Nonzero speed is unchanged. Nonfinite rates times zero give NaN in both.
 solver/window.lsrk	10	>	>=	The extra branch only swaps two equal unsigned body indices. Both returned indices and the active flag remain identical.

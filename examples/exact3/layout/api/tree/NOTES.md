@@ -66,10 +66,10 @@ transaction journal services for a text edit and one-credit restore
 during an interrupted scan. See oracle/limits.py for the source list.
 The stock Rust suites still need the same session owner to service both
 the high-level job writes and the rollback path. The current Rust adapter
-lends typed views and formats BoxStyle and TextStyle through Debug.
+lends typed views and provides Debug bytes for unsupported fields.
 See BLOCKERS.md for the lifetime and formatting constraints.
 
-## For the lead — session handoff
+## Session handoff
 
 The remaining request is a job service that resolves a tree token in
 the same active session for writes, snapshots, rollback and retirement.
@@ -95,7 +95,7 @@ current loan before indexing it. The scratch report for this group
 is layout-tree/evidence.json under CARGO_TARGET_DIR. For a combined
 check the lead can still collect a fresh file in its disposable copy.
 
-## For the lead — audit follow-up
+## Earlier audit follow-up
 
 The existing vendor/base/002/text.lsrk path now contains the bytes of
 snapshot 007. Keep it at that path for the leaf and graph consumers.
@@ -122,52 +122,50 @@ the shared job service above.
 
 ## For the lead
 
-The group check on 3214567e imports shared/tree.lsrk and uses the
-published LaTreeSlot on both the packed and integrated paths. The
-group's session.lsrk replaces portable.lsrk for that build. The current
-parent oracle/groups.py names() resolves calls only against declarations
-in SOURCES and disallows paths outside each group's directory. It does
-not stage the published modules next to combined.lsrk. The single-body
-join keeps the existing private slot operations in portable.lsrk for now.
+The tree group imports shared/calculations.lsrk and paged_tree.lsrk
+and includes calc_values.lsrk and paged_text.lsrk with the lengths and
+scan code. Please include tree/calcs.lsrk and tree/pages.lsrk in the
+module build. Keep tree/pages.lsrk in the joined body, distinct from
+the shared/pages.lsrk sibling. The calculation row loan still has a
+u32 word length, so it cannot address 2^32 expressions at seven words
+each. A page request for a seven-word row and a walker spanning pages
+are needed for that range. The fixed record slice has no dynamic take.
+The adapter encodes the bounded input with la_calcs_encode and passes
+the used prefix to la_calc_install.
 
-For the combined build please add tree/provider.lsrk and tree/journal.lsrk.
-Use tree/session.lsrk in place of
-tree/portable.lsrk. Stage shared/tree.lsrk, shared/styles.lsrk,
-shared/leaves.lsrk and shared/fields.lsrk as siblings, resolve their public declarations in
-names(), and collect the import directives before the body, once per
-sibling. Keep the 24-word header and 56-word row layout. The integrated
-slot owner needs a paged form of la_slot_insert, la_slot_take and
-la_slot_restore for the full u32 index range. One u32-length word loan
-holds only floor((2^32-1-24)/56) rows.
-
-For style.rs the missing CalcTable and CalcValue service must preserve
-the comparison program and referenced expression and grid spans through
-shared style insertion, replacement and rollback. The current Rust
-views still supply nested BoxStyle, TextStyle and their dependencies.
-The opaque measurement callback and borrowed NodeInfo require the same
-job-owned provider when these values cross a suspension.
-
-The tree library now links shared/styles.lsrk. The old 16-word transaction
-codec carries six payload words but no tree identity or original turn.
-It needs both, or a retained LaStyleHold, in the journal entry for
-independent validation. The integrated adapter carries the complete
-ticket. It moves displaced typed views on demand. A u32 LaStyleHold
-length cannot represent more than 4 GiB minus one byte. Please publish
-a paged StoredText handle with a u64 length for that case. The stock
-adapter keeps the full typed view and lends the first page for its ID.
+StoredText uses the original allocation, a complete LaPagedText ticket
+and K writes for all pages. The style heap keeps a separate small view
+ID. A direct LaPagedText reference on LaStyleHold is still needed for
+packed consumers of oversized text. The linked style snapshot retains
+the full ticket separately. Paged allocation, reuse and withdrawal no
+longer need a full slot loan. The remaining style.rs obstacle is a
+provider for borrowed nested BoxStyle, TextStyle and grid spans through
+change detection and ancestor updates. The linked Rust job still runs
+high-level structural changes and materializes these views.
 
 For the integrated job the provider imports shared/leaves.lsrk. Its
 K stack owns member depth and returns the transfer or retire action to
 the typed provider. The provider lends each saved source a slot at its
 undo ordinal. Dynamic MeasureLeaf objects still require a Rust view.
-The stock journal exposes only the membership bit for absence. A
-persistent LaLeafSave on the txn side is needed to validate the original
-depth of an absent ticket independently of that journal's exclusivity.
+The linked field record now retains the complete LaLeafSave, even for
+absence, and checks rollback depth against the live provider. Change
+both saved.style accesses in shared/node_journal.lsrk to
+saved.fields.styles to match txn/owners/capture.lsrk. The group join
+applies those two member path changes in scratch. The linked K owner
+uses one row per boxed field record, tied to the job heap identity,
+transaction number, undo ordinal and serial. To enforce order across
+all records the outer transaction must lend a shared journal arena
+and its current count. Rust currently pops that stack. Commit drains
+the provider separately after dropping the field records.
 
-State writing now needs full typed BoxStyle and TextStyle debug fields,
-including optional nested grid, column, calc, flex and typography values
-with Rust-compatible floating point output. The other nested fields have
-K formatters. See la_tree_state_nested and la_tree_state_string.
+For actions 14 and 15 the linked job now calls shared/style_debug.lsrk
+for every field. The remaining callback cases need K Debug for grid,
+grid_container, grid_item, non-intrinsic leaf sizing, flex outset,
+columns, aspect ratio, shared text properties, vertical lengths,
+authored percentages and arbitrary f32 values. Supply a context with
+the actual nested spans and Rust-compatible shortest float formatting.
+The group adds writing, layout sides, overflow, margins, dependency
+counts and length arrays with whole floats, calc IDs and keywords.
 
 ### Published field and removal saves
 
@@ -189,12 +187,29 @@ The packed tree keeps identity, turn and packed key in reserved words
 53..55 of the removed row, which it clears on recovery. Commit with only
 a private heap cannot independently check an external tree identity.
 
-AncestorUndo remains open in SEAMS.tsv. Please publish one resumable
-record carrying the pending bitmap edit with its parent and child,
-the old and new refusal, dependency, hint and keyword contributions,
-and each walk's next key. The job must lend it to tree and txn without
-reconstructing Rust walks after the field or row exchange. For the
-linked job, the typed child vector, refusal bitmap, cached anonymous
-style and displaced Rc values still need a shared view provider. The
-style-change classifier also needs the full calc and grid structures.
-The parent compiler receipt now matches the group compiler.
+The group joins shared/ancestors.lsrk with txn/rollback.lsrk.
+The linked K cursor saves and resumes dependency and keyword walks one
+typed page at a time. The shared owner checks the entire directory
+count against a single slice. Please add absolute page requests for
+the bitmap, refusal child, ordinal and parent and a persistent arena
+across polls. The linked adapter still assembles these two walks,
+classifies nested style changes and supplies typed views. A contiguous
+LaRemovedSave also needs a paged child and rewind buffer for counts
+above floor((2^32 - 1 - 68) / 5). Slot save and restore now use the
+full index range independently of that child limit.
+
+### Parent assembly on aa4e82d684
+
+The parent now loads session.lsrk and provider.lsrk. The removed ticket
+projection and its fields import live in provider.lsrk so those two
+modules bring in both la_tree_bind_removed and la_tree_take_removed.
+The group's assembled K entry stayed byte-identical across this move.
+
+The unmodified parent build now stops at oracle/groups.py line 121,
+which reserves fields.lsrk for the generated shared record preamble.
+The published shared/fields.lsrk is imported by txn/owners/capture.lsrk
+and tree/provider.lsrk. Stage the generated preamble as a distinct
+sibling such as api_records.lsrk. Pass that filename to imports.consumer
+using its module parameter, test for that reserved name in link, and
+allow fields.lsrk through the existing shared dependency loop. Update
+any compile and link lists that refer to the generated filename.

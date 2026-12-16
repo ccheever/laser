@@ -243,18 +243,17 @@ pub fn sw_value_spent(edit held: Slice[u32]) -> u32:
 fn sw_value_give(edit s: Slice[u32], edit r: SwIo, ext: Slice[u64], places: Slice[u64], edit held: Slice[u32], p: SwPointer, at: u32) -> u32:
 	let e=as_u32(places[at*2]-1)
 	if held[e*2+1]!=1: return sw_value_fail(edit r:, reason: 7)
-	let left=sw_value_give_one(edit held:, e:)
-	if left==SW_NONE: return SW_NONE
+	if not sw_value_give_one(edit held:, e:): return SW_NONE
 	let within=places[at*2+1]
 	if within>ext[e*4+2] or as_u64(p.length)>ext[e*4+2]-within: return SW_NONE
 	return sw_value_ask(edit s:, edit r:, at: 6, op: SW_VALUE_METER, file: 0, offset: 0, length: 0, tag: e, count: 2)
 
-fn sw_value_give_one(edit held: Slice[u32], e: u32) -> u32:
+fn sw_value_give_one(edit held: Slice[u32], e: u32) -> bool:
 	let left=held[e*2+2]
-	if left==0: return SW_NONE
+	if left==0: return false
 	held[e*2+2]=left-1
 	if left==1: held[0]=e+1
-	return left-1
+	return true
 
 // One value of a window: lent from its extent, which one positioned
 // read takes at its first value, or read alone. Words: position and
@@ -267,7 +266,7 @@ pub fn sw_value_window(edit s: Slice[u32], edit r: SwIo, ext: Slice[u64], places
 	let place=places[at*2]
 	if place>as_u64(n): return SW_NONE
 	let step=s[0]
-	var taken: u32=0
+	var taken=step
 	if step==0:
 		let spent=sw_value_spent(edit held:)
 		if spent==SW_NONE: return SW_NONE

@@ -1,0 +1,15 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "file": "plan.lsrk",
+  "sha256": "a2a581f4315d239fa18053f5138cd84e4d87458148dc7336870a707f0c1e37be",
+  "replay": "afa5417ff5b41bdfac59207583a0bd78238f891b1e87958d512fe630da055da1",
+  "limit": 3,
+  "exit": 0,
+  "summary": "kmutate: plan.lsrk: 55 possible faults, trying 3; unchanged copy passed in 23 s\nkmutate: plan.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+  "rows": [
+    "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+    "plan.lsrk\t19\t1\toff>names.len or n>names.len-off\tfalse\trefused\t24\tif off>names.len or n>names.len-off: return -4294967296",
+    "plan.lsrk\t26\t1\tpos==0\ttrue\trefused\t26\tif pos==0: return 0",
+    "plan.lsrk\t26\t1\t==\t!=\trefused\t26\tif pos==0: return 0"
+  ]
+}

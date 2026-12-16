@@ -1,0 +1,99 @@
+// The shared writer owns declaration order, field names and punctuation.
+// These callbacks consume the same word offsets as storage.lsrk.
+fn la_tree_debug_lengths(words: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if words.len%5!=0 or words.len>20 or dst.len<512: return 0
+	var n: u32=0
+	if words.len>5:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"[")
+	for i in 0..<words.len/5:
+		if i!=0:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b", ")
+		let v=la_tree_read_length_value(m: words, at: i*5)
+		if v.tag==0:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Auto")
+			continue
+		if v.tag==1 or v.tag==2:
+			if v.tag==1:
+				let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Px(")
+			else:
+				let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Percent(")
+			let size=la_debug_whole_float(edit dst: dst.tail_mut(n), bits: v.word)
+			if size==0: return 0
+			n+=size
+		else if v.tag==4:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Calc(CalcId(")
+			let _=la_tree_debug_decimal(edit dst:, edit pos: n, value: v.word)
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b")")
+		else if v.tag==5:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Keyword(")
+			let size=la_style_debug_name(edit dst: dst.tail_mut(n), names: b"MinContent|MaxContent|FitContent|Stretch|Content|", index: v.word)
+			if size==0: return 0
+			n+=size
+		else: return 0
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b")")
+	if words.len>5:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"]")
+	return n
+
+fn la_tree_debug_box(field: u32, words: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<512: return 0
+	if field==39: return la_tree_state_nested(edit dst:, tag: 7, values: words, name: b"")
+	if (field>=6 and field<=9) or field==11 or field==13 or field==22 or field==29:
+		return la_tree_debug_lengths(words:, edit dst:)
+	var n: u32=0
+	if field==1:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Writing { mode: ")
+		n+=la_style_debug_name(edit dst: dst.tail_mut(n), names: b"HorizontalTb|VerticalRl|VerticalLr|SidewaysRl|SidewaysLr|", index: as_u32(words[0]))
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b", direction: ")
+		n+=la_style_debug_name(edit dst: dst.tail_mut(n), names: b"Ltr|Rtl|", index: as_u32(words[1]))
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" }")
+	if field==3 and words[0]==0:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Intrinsic")
+	if field==10 or field==16:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"[")
+		var count: u32=4
+		if field==16: count=2
+		for i in 0..<count:
+			if i!=0:
+				let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b", ")
+			if field==16:
+				n+=la_style_debug_name(edit dst: dst.tail_mut(n), names: b"Visible|Hidden|Clip|Scroll|Auto|", index: as_u32(words[i]))
+			else:
+				n+=la_style_debug_name(edit dst: dst.tail_mut(n), names: b"false|true|", index: (as_u32(words[0])>>i)&1)
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"]")
+	if field==12 or field==17 or field==37:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"LayoutSides { ")
+		for i in 0..<4:
+			if i!=0:
+				let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b", ")
+			n+=la_style_debug_name(edit dst: dst.tail_mut(n), names: b"top|right|bottom|left|", index: i)
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b": LayoutUnit(")
+			let _=la_debug_integer(edit dst:, edit pos: n, bits: as_u32(words[i]))
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b")")
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" }")
+	return n
+
+fn la_tree_debug_render(tag,field: u32, words,context: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if context.len!=0:
+		if context.len>dst.len: return 0
+		for i in 0..<context.len: dst[i]=as_u8(context[i])
+		return context.len
+	let size=la_debug_style_scalar(tag:, field:, words:, context:, edit dst:)
+	if size!=0 or tag!=14: return size
+	return la_tree_debug_box(field:, words:, edit dst:)
+
+// Zero bytes with an unchanged cursor requests only this value from
+// the typed provider. The retry still goes through the shared writer.
+@export_abi
+pub fn la_tree_style_field(tag: u32, edit cursor: Slice[u32], image,context: Slice[u64], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if cursor.len!=2 or dst.len<640 or tag<14 or tag>15: return false
+	var field=cursor[0]
+	let size=la_style_debug_with(tag:, edit field:, image:, context:, edit dst:, render: la_tree_debug_render)
+	if size==0 and context.len!=0: return false
+	cursor[0]=field
+	cursor[1]=size
+	return true

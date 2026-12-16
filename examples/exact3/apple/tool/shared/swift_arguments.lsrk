@@ -1,0 +1,13 @@
+// at_host_object and at_packages_driver(mode 0) write the same
+// little-endian argv format. Borrow both successful prefixes. If the
+// host command already has -cache-compile-job, do not ask for flags.
+// An empty flag prefix also covers unsupported compiler help.
+pub fn at_swift_arguments(host, flags: Slice[u8], cached: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var size=as_i64(host.len)
+	if not cached: size+=as_i64(flags.len)
+	if size>as_i64(dst.len): return -size
+	for i in 0..<host.len: dst[i]=host[i]
+	if not cached:
+		for i in 0..<flags.len: dst[host.len+i]=flags[i]
+	return size

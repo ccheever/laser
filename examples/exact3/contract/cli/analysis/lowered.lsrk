@@ -1,0 +1,105 @@
+// Path mode 0 Frames, 1 Inline, 2 Check. Only a check reports holes,
+// retains source text on a partial load and admits streams before targeting.
+@export_abi
+pub fn cli_compile_path_warned_in(mode: u32, syntax, warned: bool, edit policy: Slice[u32]) -> u32:
+	if mode>2: return 3
+	if policy.len<4: return 2
+	policy[0]=0
+	policy[1]=0
+	policy[2]=0
+	policy[3]=0
+	if mode==1: policy[0]=1
+	if mode==2:
+		policy[1]=1
+		policy[2]=1
+	if warned and not syntax: policy[3]=1
+	return 0
+
+// Choose the root for the entry read, including lexical aliases. The
+// provider supplies component-aware prefix relations over OS paths.
+@export_abi
+pub fn cli_compile_publication_in(root, source: u32, canonical, explicit, lexical_root, lexical_app: bool) -> u32:
+	if canonical or (explicit and (lexical_root or lexical_app)): return root
+	return source
+
+// An absent manifest requests a read before either admission test.
+// The Defs pass still typechecks a collection before its port refusal.
+@export_abi
+pub fn cli_compile_loaded(manifest, streams, allowed, collection, port: bool) -> u32:
+	if not manifest: return 21
+	if streams and not allowed: return 1
+	if collection and not port: return 22
+	return 23
+
+@export_abi
+pub fn cli_analysis_ordinary(collection, checking: bool) -> bool:
+	return not collection or checking
+
+// 0 reused, 1 verification, 2 holes, 3 ordinary. Verification never
+// queries reuse. In audit mode do compare a fresh check with the hold.
+@export_abi
+pub fn cli_analysis_types(verification, reused, audit, holes: bool) -> u32:
+	if verification: return 1
+	if reused and not audit: return 0
+	if holes: return 2
+	return 3
+
+// Evaluate the three assertion producers after analysis. Failure before
+// lowering bypasses capture publication. A lower refusal still has warnings.
+// 21 asserts, 22 scenarios, 23 route pages, 24 admitted, 25 finalizing,
+// 26 port, 27 plain, 28 page checks, 29 unused lint, 30 commit capture.
+@export_abi
+pub fn cli_compile_file_lowered(stage: u32, failed, root, manifest, port, finalize: bool) -> u32:
+	if stage==0:
+		if failed: return 31
+		return 21
+	if stage<21 or stage>31: return 3
+	if stage==30: return 0
+	if stage==31: return 30
+	if stage>=24:
+		if failed or stage==29: return 30
+		if stage==28: return 29
+		return 28
+	if failed: return 1
+	if stage!=23: return stage+1
+	if root and manifest: return 24
+	if not port: return 27
+	if finalize: return 25
+	return 26
+
+// Static output patterns have priority over the checking-only router.
+@export_abi
+pub fn cli_analysis_router(routes, pages, checking: bool) -> u32:
+	if not routes: return 0
+	if pages: return 1
+	if checking: return 2
+	return 0
+
+// Preserve declared view order, then the graph's ordered linked locals.
+// Each input byte contains placed (bit zero) and linked (bit one).
+@export_abi
+pub fn cli_analysis_views(declared, sources: Slice[u8], edit order: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if sources.len>4294967295-declared.len: return -3
+	for i in 0..<declared.len:
+		if declared[i]>1: return -2
+		if declared[i]==1:
+			if n>=order.len: return -1
+			order[n]=i
+			n+=1
+	for i in 0..<sources.len:
+		if sources[i]>3: return -2
+		if sources[i]==2:
+			if n>=order.len: return -1
+			order[n]=declared.len+i
+			n+=1
+	return as_i64(n)
+
+// Only changed, non-account collections get a replacement envelope.
+// Digest is a parameter from the plan schema, with the original byte order.
+@export_abi
+pub fn cli_analysis_envelope(account, changed: bool, original: Slice[u8], digest: u64) -> u32:
+	if account or not changed: return 0
+	if original.len>=12 and original.read_u64_le(4)==digest: return 2
+	return 1

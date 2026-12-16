@@ -4,22 +4,26 @@ use exact_kernel_style::NodeType;
 use exact_plan::EventKind::{Change, Input};
 
 pub(super) fn unconditional(plan: &Plan, node: &exact_plan::NodesRow) -> bool {
-    let mut parents = vec![node.parent.map_or(0, |p| p.0 + 1)];
-    let mut arms = vec![node.arm.is_some() as u8];
-    for n in plan.nodes.iter() {
-        parents.push(n.parent.map_or(0, |p| p.0 + 1));
-        arms.push(n.arm.is_some() as u8);
+    // Follow only the row K requests. The list window belongs to the
+    // supplied row. No whole-plan allocation is needed for this walk.
+    let mut parent = node.parent;
+    let mut arm = node.arm;
+    let mut window = crate::list_window::contains_node(plan, node) as u8;
+    for _ in 0..=plan.nodes.len() {
+        match k::web_control_ancestor(parent.map_or(0, |id| id.0 + 1), arm.is_some() as u8, window)
+            .unwrap()
+        {
+            -1 => return false,
+            0 => return true,
+            next => {
+                let row = plan.node(exact_plan::NodesId((next - 1) as u32));
+                parent = row.parent;
+                arm = row.arm;
+                window = 0;
+            }
+        }
     }
-    // The supplied row need not have an id. Append it after the original plan.
-    parents.rotate_left(1);
-    arms.rotate_left(1);
-    k::web_control_unconditional(
-        &parents,
-        &arms,
-        plan.nodes.len() as u32,
-        crate::list_window::contains_node(plan, node) as u8,
-    )
-    .unwrap()
+    false
 }
 
 pub(super) fn listened(plan: &Plan, node: &exact_plan::NodesRow) -> bool {

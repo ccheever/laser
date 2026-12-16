@@ -131,3 +131,18 @@ native and wasm after it.
 no lane or absolute path. `./check.sh build` builds both targets with
 `RUST_TREE` unset; every generated table is committed as K. From a `git archive` of the crate directory with `RUST_TREE` unset, `./check.sh build`
 built both targets (Lean 881 approved, 558 residual sites per target) in 44 s.
+
+## After the audit: contact anchors as K rows (2026-12-16)
+
+- F3: Rust no longer re-encodes the anchor lists for K or decodes K's
+  output back. Each anchor and held contact is a K record row
+  (`GcEventsAnchorRow`, `GcEventsHeldRow`) in a Vec that `Anchors`
+  lends. K reads, writes, finds, admits and prints the rows: the six
+  `gc_events_rows_*` exports. What Rust still does, and the row's
+  status, are in [coverage.csv](coverage.csv).
+- F5: `slot_anchor` is a binary search over the lent rows
+  (`gc_events_rows_find`), as in the original, not a scan of
+  re-encoded bytes.
+- The bypass check found one K entry no Rust suite reached,
+  `gc_events_rows_primary` behind `Sim::contact_anchor`. The
+  `held_anchor` query in `oracle/queries.rs` now reaches it.

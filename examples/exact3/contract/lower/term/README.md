@@ -98,11 +98,23 @@ LASER_CACHE_DIR may also be supplied separately.
   just the K source. Add `--body` to omit the lead's shared prefix.
 * `./check.sh bench` times the admission predicate with a paired Rust
   driver. Peak RSS is bytes on macOS and KiB with GNU time on Linux.
-* Mutation sampling runs one condition per file with seed 1254. Each copy
-  uses the same shared prefix and joins its own group sources. Wasm
-  assertions run with tier-up disabled to avoid a Node 26 shutdown hang.
-  Four additional executable faults test panel resolution, schema width,
-  overflow and the inclusive list limit. See mutation-survivors.tsv.
+* Mutations: `oracle/mutate.py` runs `kmutate` on each of the 13 K files
+  (`--max 40 --jobs 3 --seed 1254 --timeout 900`). Stage 1
+  (`oracle/fault.py`) builds the mutated copy for wasm32, replays
+  plans.gz, generated.gz and limits.txt through every exported entry
+  point, and runs private.lsrk. Stage 2 rebuilds each survivor natively
+  and runs `cargo test -p contract-lower` through the adapter. A fault
+  both accept must be listed in mutation-survivors.tsv with the reason
+  the program is the same; otherwise the check fails. Wasm assertions run
+  with tier-up disabled to avoid a Node 26 shutdown hang. Four more
+  executable faults (`oracle/boundaries.py`) test panel resolution,
+  schema width, overflow and the inclusive list limit.
+* Vectors: plans.gz holds the recorded Rust answers for plan cases,
+  contracts that reach otherwise empty tables (`oracle/contracts.rs`),
+  every contract in the tree that lowers on its own, and the compiler's
+  own termination warnings with the checked span table, mapped and
+  unmapped. generated.gz is the first 20,000 of the million generated
+  plans that the check compares in one process.
 
 Public comparisons use exact integer, tag, byte, span and order equality.
 Private floating-point tests check NaN by class and distinguish both
@@ -116,7 +128,10 @@ order, deduplication and diagnostic selection and text. The adapter keeps
 Rust signatures, public data declarations and test hooks. No production
 termination body from the Rust tree runs there.
 
-The 2,380 production K lines exclude scaffolding. The adapter has 787
-lines (458 in bridge.rs, 329 in plan.rs). The remaining harness has
-1,407 lines across check.sh and top-level oracle Rust, Python, K and JS
-sources. Counts use wc -l and omit data and generated bindings.
+The 13 production K files have 2,360 lines and exclude scaffolding.
+The two vendored base libm files add 2,163. The adapter has 768 lines
+that ship: bridge.rs (458) and the part of plan.rs before its first
+`#[cfg(oracle)]` (310). The other 59 lines of plan.rs are oracle-only
+span tables. The rest of the harness is 3,829 lines across check.sh and
+the top-level oracle Rust, Python, K and JS sources. Counts use wc -l
+and omit data and generated bindings.

@@ -128,3 +128,43 @@ fn gr_pin_limits() -> bool:
 		large=gr_keep(edit store: buf.as_mut_slice(), old_state: large, tick: GD_MAX-1, thins: true)
 		if large.spacing!=GD_MAX-1+as_u64(i): return false
 	return true
+
+// Keep only the save header and the scalar shape from a stock Still
+// checkpoint. Empty tables put the pending byte count at offset 73.
+fn gr_inspection_edges(src: Slice[u8]) -> bool:
+	var bytes: FixedArray[u8, 144]=fixed_new()
+	var rows: FixedArray[u32, 3]=fixed_new()
+	var nodes: FixedArray[u64, 256]=fixed_new()
+	var scratch: FixedArray[u8, 16]=fixed_new()
+	var reason: FixedArray[u8, 192]=fixed_new()
+	for i in 0..<41:
+		bytes[i]=src[i]
+	// A request for nine column rows is unrelated to pending error 9.
+	bytes[41]=9
+	let columns=gr_saved(src: bytes.as_slice(), capsule: false, delivery: false, contacts: false, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit reason: reason.as_mut_slice())
+	if columns.code!=12 or columns.detail!=27: return false
+	bytes[41]=0
+	bytes[8]=3
+	bytes[73]=8
+	// Version 3 adds two empty lists. A one-byte short workspace must
+	// request 16, and exactly 16 must succeed.
+	let short=gr_saved(src: bytes.as_slice().take(105), capsule: false, delivery: false, contacts: false, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice().take_mut(15), edit reason: reason.as_mut_slice())
+	if short.code!=14 or short.detail!=16: return false
+	let ok=gr_saved(src: bytes.as_slice().take(105), capsule: false, delivery: false, contacts: false, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit reason: reason.as_mut_slice())
+	if ok.code!=0 or ok.detail!=0: return false
+	bytes[8]=5
+	bytes[73]=47
+	bytes[81]=1
+	bytes[94]=99
+	let invalid=gr_saved(src: bytes.as_slice(), capsule: true, delivery: false, contacts: false, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit reason: reason.as_mut_slice())
+	if invalid.code!=10 or invalid.why!=7 or invalid.detail!=99: return false
+	bytes[94]=5
+	bytes[98]=10
+	let topic=gd_copy(edit dst: bytes.as_mut_slice(), at: 102, src: b"exact.dev/")
+	if topic!=112: return false
+	let release=gr_saved(src: bytes.as_slice(), capsule: true, delivery: true, contacts: false, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit reason: reason.as_mut_slice())
+	if release.code!=10 or release.why!=760 or release.detail!=5 or not reason.as_slice().eq_at(0, b"E0760"): return false
+	let dev=gr_saved(src: bytes.as_slice(), capsule: true, delivery: false, contacts: false, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit reason: reason.as_mut_slice())
+	if dev.code!=10 or dev.why!=761 or dev.detail<=5 or not reason.as_slice().eq_at(0, b"E0761:"): return false
+	let normal=gr_saved(src: bytes.as_slice(), capsule: false, delivery: false, contacts: false, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit reason: reason.as_mut_slice())
+	return normal.code==0

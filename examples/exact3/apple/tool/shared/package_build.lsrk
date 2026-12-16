@@ -1,0 +1,20 @@
+from "types.lsrk" import AtSpan, AtPackageBuild
+from "discovery_bytes.lsrk" import AtDiscoveryBytes, at_discovery_bytes_find
+
+// The job retains the immutable byte table through the last consumer.
+// Handle order follows AtPackageBuild. Refuse a partial or stale loan
+// before making any row visible in the destination.
+pub fn at_package_build_add(edit rows: Arena[AtPackageBuild], job: AtDiscoveryBytes, generation: u64, spans: Slice[AtSpan], bytes: Slice[u8], handles: Slice[u32], clipboard: bool) -> bool:
+	facets fuel
+	if handles.len!=6: return false
+	for i in 0..<handles.len:
+		if at_discovery_bytes_find(job:, generation:, rows: spans, bytes:, slot: handles[i])==4294967295: return false
+	var value=AtPackageBuild(output: handles[0], cache: handles[1], resources: handles[2], sdk: handles[3], sdk_name: handles[4], triple: handles[5], clipboard: 0)
+	if clipboard: value.clipboard=1
+	return rows.push(value)
+
+pub fn at_package_build_find(rows: Arena[AtPackageBuild], output: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		if rows.at(i).output==output: return i
+	return 4294967295

@@ -1,0 +1,75 @@
+// A publication lends three module paths, template and pattern pairs,
+// and (file, route, template) triples. Optional paths have a sentinel
+// start. The only leading slashes in the result are added here.
+fn web_regions_public_path(store: Slice[u8], rows: Slice[u32], at: u32, edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets no_gc, fuel
+	if rows[at]==web_view_none(): return web_regions_put(edit dst:, edit pos:, s: b"null")
+	if not web_regions_put(edit dst:, edit pos:, s: b"\""): return false
+	let slash=pos
+	if not web_regions_field_json(store:, rows:, at:, edit dst:, edit pos:): return false
+	dst[slash]=47
+	return true
+
+fn web_regions_public_map(store: Slice[u8], rows: Slice[u32], prefix: bool, edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets no_gc, fuel
+	if not web_regions_put(edit dst:, edit pos:, s: b"{"): return false
+	for i in 0..<rows.len/4:
+		if i!=0 and not web_regions_put(edit dst:, edit pos:, s: b","): return false
+		if not web_regions_field_json(store:, rows:, at: i*4, edit dst:, edit pos:): return false
+		if not web_regions_put(edit dst:, edit pos:, s: b":"): return false
+		if prefix:
+			if not web_regions_public_path(store:, rows:, at: i*4+2, edit dst:, edit pos:): return false
+		else if not web_regions_field_json(store:, rows:, at: i*4+2, edit dst:, edit pos:): return false
+	return web_regions_put(edit dst:, edit pos:, s: b"}")
+
+fn web_regions_public_work(metrics: Slice[u64], edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets no_gc, fuel
+	if not web_regions_put(edit dst:, edit pos:, s: b",\"publication_work\":{\"manifest_rows\":"): return false
+	for i in 0..<5:
+		if i==1 and not web_regions_put(edit dst:, edit pos:, s: b",\"activation_bytes\":"): return false
+		if i==2 and not web_regions_put(edit dst:, edit pos:, s: b",\"url_bytes\":"): return false
+		if i==3 and not web_regions_put(edit dst:, edit pos:, s: b",\"url_writes\":"): return false
+		if i==4 and not web_regions_put(edit dst:, edit pos:, s: b",\"max_single_write_bytes\":"): return false
+		let n=base_digits(bits: metrics[i], is_signed: false, edit dst: dst.tail_mut(pos))
+		if n<=0: return false
+		pos+=as_u32(n)
+	return web_regions_put(edit dst:, edit pos:, s: b"}")
+
+@export_abi
+pub fn web_regions_manifest(store: Slice[u8], rows: Slice[u32], templates, patterns: u32, press: Slice[u8], metrics: Slice[u64], edit raw: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if metrics.len!=0 and metrics.len!=5: return -3
+	if as_u64(rows.len)!=6+as_u64(templates)*4+as_u64(patterns)*4+as_u64(press.len)*6: return -3
+	for i in 0..<rows.len/2:
+		if (i==1 or i==2) and rows[i*2]==web_view_none(): continue
+		if not web_regions_field_valid(store:, rows:, at: i*2): return -3
+	var pos: u32=0
+	if not web_regions_put(edit dst: raw, edit pos:, s: b"{\"continuation\":"): return -1
+	if not web_regions_public_path(store:, rows:, at: 0, edit dst: raw, edit pos:): return -1
+	if not web_regions_put(edit dst: raw, edit pos:, s: b",\"press\":"): return -1
+	if not web_regions_public_path(store:, rows:, at: 2, edit dst: raw, edit pos:): return -1
+	if not web_regions_put(edit dst: raw, edit pos:, s: b",\"shared_url\":"): return -1
+	if not web_regions_public_path(store:, rows:, at: 4, edit dst: raw, edit pos:): return -1
+	if not web_regions_put(edit dst: raw, edit pos:, s: b",\"templates\":"): return -1
+	if not web_regions_public_map(store:, rows: rows.tail(6).take(templates*4), prefix: true, edit dst: raw, edit pos:): return -1
+	if not web_regions_put(edit dst: raw, edit pos:, s: b",\"patterns\":"): return -1
+	let start=6+templates*4
+	if not web_regions_public_map(store:, rows: rows.tail(start).take(patterns*4), prefix: false, edit dst: raw, edit pos:): return -1
+	if not web_regions_put(edit dst: raw, edit pos:, s: b",\"entries\":{"): return -1
+	for i in 0..<press.len:
+		let at=start+patterns*4+i*6
+		if i!=0 and not web_regions_put(edit dst: raw, edit pos:, s: b","): return -1
+		if not web_regions_field_json(store:, rows:, at:, edit dst: raw, edit pos:): return -1
+		if not web_regions_put(edit dst: raw, edit pos:, s: b":{\"route\":"): return -1
+		if not web_regions_field_json(store:, rows:, at: at+2, edit dst: raw, edit pos:): return -1
+		if not web_regions_put(edit dst: raw, edit pos:, s: b",\"template\":"): return -1
+		if not web_regions_public_path(store:, rows:, at: at+4, edit dst: raw, edit pos:): return -1
+		if press[i]==0:
+			if not web_regions_put(edit dst: raw, edit pos:, s: b",\"press\":false}"): return -1
+		else if press[i]==1:
+			if not web_regions_put(edit dst: raw, edit pos:, s: b",\"press\":true}"): return -1
+		else: return -3
+	if not web_regions_put(edit dst: raw, edit pos:, s: b"}"): return -1
+	if metrics.len!=0 and not web_regions_public_work(metrics:, edit dst: raw, edit pos:): return -1
+	if not web_regions_put(edit dst: raw, edit pos:, s: b"}"): return -1
+	return base_json(s: raw.take(pos), edit tape:, edit dst:)

@@ -1,0 +1,28 @@
+pub fn test_lo_inventory_pending() -> bool:
+	facets no_gc, fuel
+	var items: FixedArray[u64,12]=fixed_new()
+	var slots: FixedArray[u32,5]=fixed_new()
+	var indices: FixedArray[u32,4]=fixed_new()
+	var names: FixedArray[u8,4]=fixed_new()
+	for i in 0..<4:
+		items[3*i]=1
+		items[3*i+1]=(as_u64(i+2)<<32)|1
+	items[2]=1
+	items[9]=0x100000001
+	let data=b"af1234"
+	if lo_inventory_pending(data:,items:items.as_slice(),edit slots:slots.as_mut_slice(),edit indices:indices.as_mut_slice(),edit names:names.as_mut_slice())!=0x200000004: return false
+	if indices[0]!=1 or indices[1]!=3 or not names.as_slice().eq_at(0,b"2\n4\n"): return false
+	if lo_inventory_pending(data:,items:items.as_slice(),edit slots:slots.as_mut_slice(),edit indices:indices.as_mut_slice(),edit names:names.as_mut_slice().take_mut(3))!=0xffffffffffffffff: return false
+	if lo_inventory_pending(data:,items:items.as_slice(),edit slots:slots.as_mut_slice().take_mut(4),edit indices:indices.as_mut_slice(),edit names:names.as_mut_slice())!=0xffffffffffffffff: return false
+	if lo_inventory_pending(data:,items:items.as_slice().take(11),edit slots:slots.as_mut_slice(),edit indices:indices.as_mut_slice(),edit names:names.as_mut_slice())!=0xffffffffffffffff: return false
+	items[2]=2
+	if lo_inventory_pending(data:,items:items.as_slice(),edit slots:slots.as_mut_slice(),edit indices:indices.as_mut_slice(),edit names:names.as_mut_slice())!=0xffffffffffffffff: return false
+	items[2]=0
+	items[0]=7
+	return lo_inventory_pending(data:,items:items.as_slice(),edit slots:slots.as_mut_slice(),edit indices:indices.as_mut_slice(),edit names:names.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_lo_inventory_batch_command() -> bool:
+	facets no_gc, fuel
+	var args: FixedArray[u8,64]=fixed_new()
+	let want=b"sh\x00-c\x00exec git cat-file --batch < \"$1\" > \"$2\"\x00gate-blobs"
+	return lo_inventory_batch_argv(edit args:args.as_mut_slice())==as_u64(want.len) and args.as_slice().eq_at(0,want)

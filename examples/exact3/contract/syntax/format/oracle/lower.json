@@ -1,0 +1,8 @@
+{
+  "command": "cargo test --offline --locked --no-fail-fast -p contract-lower",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "passed": 205,
+  "ignored": 3
+}

@@ -1,0 +1,70 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": "./check.sh mutate",
+  "modules": {
+    "signature": {
+      "input_sha256": "dc1cdb19ef2b804c66a170432c28c208108dd77b8434317f8bcf48612c8946b7",
+      "sampled": 40,
+      "refused": 40
+    },
+    "frames": {
+      "input_sha256": "31a5e459ed710f6fe32c5e94206801b45ec4ed8d577abc6e3060e693a1ad5fbd",
+      "sampled": 40,
+      "refused": 37
+    },
+    "session": {
+      "input_sha256": "9905bfcaaa3262bafbda6fb429d800587b0d17cf896e430956697e84fa8d8564",
+      "sampled": 40,
+      "refused": 40
+    },
+    "conversion": {
+      "input_sha256": "3ff3e1ff531d820701185b92337118a2a05bf7add4d73c0b932bcc900a39ea34",
+      "sampled": 40,
+      "refused": 40,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+    },
+    "properties": {
+      "input_sha256": "fe7192490493c0a0268c462d67860f715899db57e5d06471ca3a149fe7a06c2c",
+      "sampled": 40,
+      "refused": 40
+    },
+    "args": {
+      "input_sha256": "652fa670092d10c278a9f456d8bedcb65316839d6055f678a954e48904a92bfb",
+      "sampled": 40,
+      "refused": 40
+    },
+    "registry": {
+      "input_sha256": "abbf46b24255489bbf25d2618915126d4a867785fbd4b8e5ca28d23d0e7ac63a",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sampled": 40,
+      "refused": 34,
+      "bounded_refusals": [
+        "90",
+        "128"
+      ]
+    },
+    "transport": {
+      "input_sha256": "b8445cc4295c566f002b2eee6cbc4fe37306fbf3840bbad7fccc5847fd27fa5f",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sampled": 40,
+      "refused": 40,
+      "bounded_refusals": [
+        "28",
+        "33",
+        "53",
+        "83",
+        "95"
+      ]
+    },
+    "messages": {
+      "input_sha256": "5b45e6a3ca2485df37dca8505eaee648fb95117c4b47a6af568a6271e37610cf",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sampled": 40,
+      "refused": 39,
+      "bounded_refusals": [
+        "14",
+        "43"
+      ]
+    }
+  }
+}

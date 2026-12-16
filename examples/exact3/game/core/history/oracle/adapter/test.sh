@@ -14,14 +14,7 @@ python3 "$(dirname "$0")/audit.py" "$out"
 # public API and ABI must contain no audit helpers or bypass switches.
 cp "$out/lib-before-audit.rs" "$out/integrated/game/core/src/lib.rs"
 export HISTORY_ABI="$out/abi/history.rs"
-cd "$out/integrated/game"
-for package in exact-game-core exact-game-drift; do
-    cargo test --offline --locked -p "$package" > "$out/$package.log" 2>&1 || {
-        tail -65 "$out/$package.log"
-        exit 1
-    }
-    grep '^test result:' "$out/$package.log"
-done
+python3 "$(dirname "$0")/suites.py" "$out"
 # Exercise the exact exported example body at run time, including the ABI.
 cd "$out"
 export HISTORY_ABI="$out/abi/history.rs"

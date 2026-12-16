@@ -1,0 +1,7 @@
+for_reads	sw_a_form	matches!(for_reads(),Wide::Instructions(_))
+crc32_instructions	sw_ieee_instructions	crc32_instructions().is_some()
+update	sw_a_register	available().unwrap().update(!0,b"123456789")
+update_crc32	sw_a_register	crc32_instructions().unwrap().update_crc32(!0,b"123456789")
+extend	sw_a_copy	{let mut s=Checksum::default();let mut v=vec![];let ok=extend(&mut s,&mut v,&[7;128]);(ok,s.0,v)}
+checksum	sw_a_stream	checksum(&[b"123",b"",b"456789"])
+checksum_by	sw_finish	checksum_by(None,b"123456789")

@@ -26,3 +26,8 @@ key<best	key<=best
 ext==120 or n<2 or n>8	ext==120 or n<3 or n>8
 let bit=as_u64(1)<<singleton	let bit=as_u64(1)<<(first&63)
 if end==tag.len: break	pending=false\n\t\t\tif end==tag.len: break
+ext==117 or ext==120 or n<2	ext==117 or n<2
+collecting=word==0x6473 and not sd_seen	collecting=word==0x6473
+if collecting and word!=0x65757274:	if collecting:
+n==4 and first>=48	n==4 and first>48
+if stage==4 and pending: return 3	if false: return 3

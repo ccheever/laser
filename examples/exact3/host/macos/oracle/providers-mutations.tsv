@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-providers.lsrk	10	1	not mac_checked_list(data:sources,expected:retained.len)	false	refused	5	if not mac_checked_list(data:sources,expected:retained.len): return 9
-providers.lsrk	15	1	store	true	refused	4	if store:
-providers.lsrk	16	1	not	(removed)	refused	4	if left==0 or not file: return 5
-providers.lsrk	22	1	<	<=	refused	5	while at<native.len:
-providers.lsrk	30	1	==	!=	refused	4	if retained[j]==1 and width==size and sources.eq_at(cursor,key):
-providers.lsrk	33	1	true	false	refused	4	found=true
-providers.lsrk	41	1	==	!=	refused	4	if left==0: return 0
-providers.lsrk	58	1	n<0	false	refused	4	if n<0: return -3
+providers.lsrk	16	1	not	(removed)	refused	6	if left==0 or not file: return 5
+providers.lsrk	22	1	<	<=	refused	7	while at<native.len:
+providers.lsrk	41	1	left==0	false	refused	17	if left==0: return 0
+providers.lsrk	71	1	==	!=	refused	10	if tag==1 or tag==2:
+providers.lsrk	72	1	==	!=	refused	11	if tag==2: n=mac_append(edit dst:,n:,value:b"Missing app.ts for ")
+providers.lsrk	77	1	!=	==	refused	18	if retained[i]!=0:
+providers.lsrk	81	1	not first	true	refused	17	if not first: n=mac_append(edit dst:,n:,value:b", ")
+providers.lsrk	89	1	tag==6	false	refused	15	if tag==6: n=mac_append(edit dst:,n:,value:b"List the calls handled by store.rs in host.macos.storeSources when app.ts is present.")

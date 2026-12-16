@@ -1,0 +1,134 @@
+from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_new, gc_buffer_find
+from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_life
+from "declaration.lsrk" import GcLookSlot, GcDeclaration, GcResolved, gc_decl_new, gc_decl_publish, gc_decl_clear
+from "staging.lsrk" import GcFramesProbes, gc_frames_append, gc_frames_stage_word
+
+// The Instances game has one fixed "piece" key on each entity. Two
+// adjacent rows belong to that instance, first Changed and then Kept.
+pub record GcFramesPiece:
+	owner: u32
+	kind: u32
+	value: u64
+	before: u64
+	changed: bool
+
+pub record GcFramesWork:
+	probes: u64
+	replayed: u64
+	judgments: u64
+	ordering: u64
+	staged: u64
+	written: u64
+	changed: u64
+
+pub fn gc_frames_insert_pieces(edit rows: Arena[GcFramesPiece], edit spare: Arena[u32], edit work: GcFramesWork, count: u32, value: u64, repeat: bool) -> bool:
+	facets fuel
+	let start=rows.len
+	if spare.len!=start or start%2!=0: return false
+	if count>(4294967295-start)/2: return false
+	let end=start+count*2
+	// Resolve a sorted arrival batch by walking just the partially
+	// occupied band, then appending each incoming key once.
+	if count>0:
+		let first=start-start%512
+		for i in first..<start:
+			let held=rows.at(i)
+			work.probes+=1
+			if held.owner>=start/2: return false
+	for i in start..<end:
+		let owner=i/2
+		let kind=i%2
+		var amount: u64=0
+		if kind==0: amount=value
+		work.probes+=1
+		if repeat:
+			// A second independent lower_bound for the incoming key.
+			var lo: u32=0
+			var hi=rows.len
+			for bit in 0..<32:
+				if lo==hi: break
+				let mid=lo+(hi-lo)/2
+				let found=rows.at(mid)
+				work.probes+=1
+				if found.owner<owner or (found.owner==owner and found.kind<kind):
+					lo=mid+1
+				else:
+					hi=mid
+			if lo!=i: return false
+		if not rows.push(GcFramesPiece(owner:, kind:, value: amount, before: 0, changed: false)): return false
+	for i in start..<end:
+		if not spare.push(rows.at(i).owner): return false
+		work.replayed+=1
+	return true
+
+pub fn gc_frames_mirror(rows: Arena[GcFramesPiece], edit work: GcFramesWork) -> bool:
+	facets fuel
+	var duplicate: Arena[u32]=arena_new(0)
+	for i in 0..<rows.len:
+		if not duplicate.push(rows.at(i).owner): return false
+	work.replayed+=as_u64(duplicate.len)
+	return true
+
+pub fn gc_frames_retain_pieces(edit rows: Arena[GcFramesPiece], spare: Arena[u32], edit work: GcFramesWork, prefix: u32, seed: u32) -> bool:
+	facets fuel
+	if spare.len!=rows.len or prefix>rows.len/2: return false
+	var pool=gc_buffer_new(4294967295)
+	var buffers: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(0)
+	var bank: Arena[GcDeclaration]=arena_new(0)
+	var drops: Arena[u64]=arena_new(0)
+	var life=gc_box_life(0)
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.owner!=spare.at(i) or row.kind!=i%2: return false
+		// In this game the single instance name is interned per entity.
+		var decl=gc_decl_new(owner: as_u64(row.owner), look: as_u64(row.kind)+1)
+		if gc_frames_append(edit pool:, edit rows: buffers, edit slots:, edit life:, edit decl:, epoch: 1, bits: row.value)!=1: return false
+		if not gc_decl_publish(edit slots:, edit decl:, serial: 1): return false
+		if gc_decl_clear(edit pool:, edit rows: buffers, edit slots:, edit life:, edit decl:, edit trace: drops)!=1: return false
+		if not bank.push(decl): return false
+	var probes=GcFramesProbes(reads: 0, judged: 0)
+	// Visit the same births in reverse declaration order.
+	for j in 0..<rows.len:
+		let i=rows.len-1-j
+		let row=rows.at(i)
+		var decl=bank.at(i)
+		var bits=row.value
+		if row.kind==0 and row.owner<prefix: bits+=1
+		if gc_frames_stage_word(edit pool:, edit rows: buffers, edit slots:, edit decl:, edit work: probes, bits:)!=1: return false
+		bank[i]=decl
+		work.staged+=1
+	if probes.judged!=as_u64(rows.len): return false
+	work.probes+=probes.reads
+	for i in 0..<rows.len:
+		var row=rows.at(i)
+		if seed==2:
+			work.ordering+=1
+			work.judgments+=1
+			if i>0:
+				let prior=rows.at(i-1)
+				work.judgments+=1
+				if spare.at(i-1)!=spare.at(i):
+					// Compare the complete key and then its owner.
+					work.judgments+=1
+					if prior.owner==row.owner and prior.kind==row.kind: return false
+					work.judgments+=1
+					if prior.owner>=row.owner: return false
+		var decl=bank.at(i)
+		if not gc_decl_publish(edit slots:, edit decl:, serial: 2): return false
+		bank[i]=decl
+	for i in 0..<rows.len:
+		var row=rows.at(i)
+		var decl=bank.at(i)
+		let slot=slots.at(decl.hint.slot)
+		if slot.owner!=as_u64(row.owner) or slot.born!=1: return false
+		if decl.hint.changed:
+			row.before=gc_buffer_find(edit rows: buffers, token: slot.before.token).value
+			row.value=gc_buffer_find(edit rows: buffers, token: slot.current.token).value
+			row.changed=true
+			work.changed+=1
+		if decl.hint.changed or seed==3:
+			rows[i]=row
+			work.written+=1
+		if gc_decl_clear(edit pool:, edit rows: buffers, edit slots:, edit life:, edit decl:, edit trace: drops)!=1: return false
+	return true

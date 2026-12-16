@@ -58,7 +58,7 @@ def native(src, name):
     abi=work/("abi_"+name)
     abi.mkdir(exist_ok=True)
     run(laser, "build", src, "--release", "--lean", "--emit-abi", abi,
-        *(["--symbol-prefix","dtrust"] if name=="trust" else []),
+        *(["--symbol-prefix","d"+name] if name in ("trust","evolution") else []),
         "--static-lib", work / ("lib" + name + ".a"))
     (work/(name+".rs")).write_bytes((abi/(name+".rs")).read_bytes())
 
@@ -77,7 +77,7 @@ def check_calls(name,text):
 
 
 def materialize(name,stem,text):
-    if name=="faults": text=text.expandtabs(2)
+    if name in ("faults","evolution"): text=text.expandtabs(2)
     names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",text,re.M)
     assert len(names)==len(set(names)), [n for n in names if names.count(n)>1]
     src = work / (stem+".lsrk")
@@ -162,7 +162,7 @@ def check(name, sources):
           "vectors", len(checks), "mutants", len(diff["rejected"]), flush=True)
 
 
-modules = {"faults": ["vendor/base/007/text","wire","faults"], "evolution":["wire","evolution"], "transfer":["vendor/crypto/sha256","vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
+modules = {"faults": ["vendor/base/007/text","wire","faults"], "evolution":["vendor/base/007/text","tables/debug_ranges","wire","evolution"], "transfer":["vendor/crypto/sha256","vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
     "handoff":["wire","handoff"],"lifecycle":["lifecycle"],"startup":["startup"],"files":["files"],"boot_bytes":["wire","boot_bytes"],"manifest":["wire","manifest"],"assets":["assets"],"host":["wire","host"],"trust":["vendor/crypto/sha256","vendor/trust/lib","vendor/trust/origin","vendor/trust/parse","vendor/trust/serialize","vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519","vendor/trust/threshold","vendor/trust/epoch","vendor/trust/release","vendor/trust/verify"],
     "signature":["vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519"]}
 if entry[:1] in (["replay"],["sample"],["k"]):
@@ -222,6 +222,10 @@ if entry == ["bench"]:
     print("Combined peak RSS (KiB)",rss,flush=True)
     pairs(run,work,rust,modules)
 else:
+    run("rustc","--edition=2021","-O",root/"oracle/debug_ranges.rs","-o",work/"debug_ranges",cwd=rust)
+    table=run(work/"debug_ranges")
+    assert table==Path("tables/debug_ranges.lsrk").read_text()
+    evidence["debug_ranges_sha256"]=hashlib.sha256(table.encode()).hexdigest()
     from max_boot import extract_boot
     extract_boot(rust,work)
     faults=(rust/"delivery/tests/faults.rs").read_text()
@@ -266,6 +270,8 @@ else:
         with multiprocessing.get_context("fork").Pool(2) as pool:
             checked=dict(pool.imap_unordered(verify_module, sorted(modules,key=lambda m:m!="trust")))
         evidence["modules"]={name:checked[name] for name in modules}
+        from mutation_inputs import verify
+        evidence["historical_samples"]=verify(modules,suite_tests)
         stage.write_text(json.dumps(dict(fingerprint=fingerprint(), evidence=evidence)))
     elif entry==["resume"]:
         saved=json.loads(stage.read_text())
@@ -273,6 +279,8 @@ else:
         for k in ("compiler_pin","rust_pin","rustc","host"):
             assert evidence[k]==saved["evidence"][k]
         evidence=saved["evidence"]
+        from mutation_inputs import verify
+        assert evidence["historical_samples"]==verify(modules,suite_tests)
         entry=[]
     elif entry!=["integrate"]:
         for name in entry:

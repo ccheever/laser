@@ -194,3 +194,49 @@ reconstructs the table's linked nodes and copies the strings on
 each request. Measure a prepared table and its separately allocated
 invocation state, including preparation and release, in the integrated
 profiling pass. The uncertainty and remaining regression rule out adoption.
+
+## Catalog follow-up on compiler 3214567e
+
+The lead's implementation and tests were present at the branch point.
+Before changing behavior I reran the 331 committed cases (native O3,
+ASan/UBSan and Pilot). All passed. The native Lean report counted
+3,445 approved and 1,994 residual sites. Wasm counted 3,461 approved
+and 1,996 residual with 1,478 calls. These numbers describe the inherited
+code only. The full replay took 1,480,262 ms on a heavily loaded machine.
+
+The catalog now borrows the fixed-width grammar and XcliOp records
+from shared.lsrk without redefining them. The CLI still combines
+private helpers and exports via the lead's manifest. The first attempt
+to use both TOML layouts in separate sibling modules failed with
+LSR0203 for the three duplicated exports and LSR0202 for an unused import.
+Using one 007 reader removes the conflict. ingest.lsrk adapts the two
+13-word strides in the previous diagnostic import. Its original is
+retained unchanged in vendor/diag. The reader, diagnostic and position
+sources come from base/toml unchanged. The reader stages as dg_reader.
+The CLI-specific typed walk and field descriptors live in types.lsrk.
+The private Rust string Debug and number writers there derive from
+base/toml/projection.lsrk. The JSON error labels in failures.lsrk are
+shared vocabulary with fix/records.lsrk. The failure position is the
+original UTF-8 byte column from the base pull reader.
+
+The primary timings remain the six optimized trial workloads in
+oracle/timing.py. Compare the median paired percentage over fifteen
+alternating orders and peak process RSS. The repeated Rust control
+measures noise. Count identical calls and output sizes before accepting
+each pair. Integrated timings on a loaded host cannot establish parity.
+
+The additional oracle entries include 85 schema panics and 32 more
+build-script inputs. The initial vector capture used the unchanged Rust
+schema.rs and spec.rs with a synthetic help row, plus the unmodified
+build.rs executable. Both linked the locked serde, toml, exact-op and
+exact-diag dependencies built via exact-governs. The full check calls
+the pinned crate with its real help row, including its registered
+handler, and compares these captures byte for byte. Two earlier attempts
+to select external Cargo packages directly failed on feature resolution.
+The locked workspace package supplies those dependencies.
+
+The mutation driver copies the affected K call path per fault into a
+single test translation unit. Each test has an independent name and
+calls only its own changed functions or unchanged common functions.
+The driver requires a completed test report, no entry errors and a
+failed test for every named fault. No compiler error counts as a kill.

@@ -87,9 +87,12 @@ fn gd_forget(edit w: Slice[u32], change: u32) -> bool:
 	w[33]=0
 	return true
 
+// Word 39 keeps the last render pass's group map: like Rust's render
+// groups it survives EndRenderPass and compute passes until the next
+// BeginRenderPass. Word 26 is the current pass's map.
 fn gd_pass_init(edit w: Slice[u32], desc: u32, compute: bool) -> u32:
 	facets no_gc, fuel
-	for j in 23..<40:
+	for j in 23..<39:
 		w[j]=0
 	if compute:
 		w[24]=desc
@@ -101,6 +104,7 @@ fn gd_pass_init(edit w: Slice[u32], desc: u32, compute: bool) -> u32:
 	let writes=gd_map(edit w: w, buckets: 64)
 	if groups==0 or vertices==0 or reads==0 or writes==0: return 112
 	w[26]=groups
+	if not compute: w[39]=groups
 	w[27]=vertices
 	w[37]=reads
 	w[38]=writes

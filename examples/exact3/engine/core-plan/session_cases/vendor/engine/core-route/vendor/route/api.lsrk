@@ -1,0 +1,42 @@
+fn rtRequest(req: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let op=rtGet(a: req, key: b"op", h: h)
+  let a=rtGet(a: req, key: b"arg", h: h)
+  if rtIs(a: op, s: b"canonical", h: h): return rtCanonical(a: a, edit h: h)
+  if rtIs(a: op, s: b"location", h: h): return rtIncoming(a: a, edit h: h)
+  if rtIs(a: op, s: b"fragment", h: h): return rtFragment(a: a, edit h: h)
+  if rtIs(a: op, s: b"component", h: h): return rtComponent(a: a, edit h: h)
+  if rtIs(a: op, s: b"fragment_id", h: h): return rtLoc(mode: 7, a: a, key: 0, tmpl: 0, edit h: h)
+  if rtIs(a: op, s: b"search", h: h): return rtSearch(a: a, key: rtGet(a: req, key: b"name", h: h), edit h: h)
+  if rtIs(a: op, s: b"protocol", h: h): return rtProtocol(a: a, protocol: rtGet(a: req, key: b"name", h: h), tmpl: rtGet(a: req, key: b"template", h: h), edit h: h)
+  if rtIs(a: op, s: b"params_map", h: h): return rtSorted(a: a, edit h: h)
+  if rtIs(a: op, s: b"entry_location", h: h): return rtLocation(url: rtUrl(e: a, h: h), frag: rtFrag(e: a, h: h), edit h: h)
+  if rtIs(a: op, s: b"segment", h: h):
+    let enc=rtSegment(a: a, edit h: h)
+    if enc==0: return rtPathError(msg: rtStr(s: b"a path parameter cannot be empty, `.` or `..`", edit h: h), edit h: h)
+    return enc
+  if rtIs(a: op, s: b"slot", h: h):
+    let key=rtName(row: req, h: h)
+    let p=rtLower(a: a, key: key, h: h)
+    return rtPair(a: rtNew(kind: RT_LIST, edit h: h), k: rtN(n: p/2, edit h: h), v: rtBool(v: p<rtLen(a: a, h: h) and rtEq(a: rtAt(a: a, i: p, h: h), b: key, h: h), edit h: h), edit h: h)
+  let t=rtTable(table: rtGet(a: req, key: b"table", h: h), edit h: h)
+  let checked=rtFlag(a: req, key: b"checked", h: h) or rtFlag(a: req, key: b"indexed", h: h)
+  if checked:
+    let err=rtCheck(t: t, edit h: h)
+    if err!=0: return err
+  if rtFlag(a: req, key: b"indexed", h: h):
+    let ignored26=rtIndex(t: t, launch: true, edit h: h)
+  if rtFlag(a: req, key: b"pattern_index", h: h):
+    let ignored28=rtIndex(t: t, launch: false, edit h: h)
+  let result=rtExecute(t: t, req: req, op: op, a: a, checked: checked, edit h: h)
+  h[7]=rtAt(a: t, i: 10, h: h)
+  return result
+
+@export_abi
+pub fn route_run(src: Slice[u8], edit dst: Slice[u8], edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not rtInit(edit h: h): return 0
+  let req=rtParse(src: src, edit h: h)
+  if h[5]!=0 or h[req]!=RT_MAP: return 0
+  let value=rtRequest(req: req, edit h: h)
+  return rtFinish(value: value, edit dst: dst, edit h: h)

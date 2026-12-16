@@ -18,7 +18,8 @@ baseline,digests=inputs(src,c.program(),raw,c.tests(raw),c.replay,c.focus)
 def audit(key):
     path=out/(key+'.tsv')
     path.unlink(missing_ok=True)
-    if not sys.argv[1:]:
+    # CL_VALUES_FRESH=1 measures every file again on the current compiler.
+    if not sys.argv[1:] and not env.get('CL_VALUES_FRESH'):
         previous=reuse(baseline,digests,key,'audit')
         if previous: return previous
     invalid=out/(key+'.invalid')

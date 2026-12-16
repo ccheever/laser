@@ -1,32 +1,69 @@
-fn table_request(id: u32, value: Option<Dimension>) -> (u32, Option<Dimension>) {
-    let mut lock = None;
+// The OS mutex protects a K-managed backing loan. Only comparisons own
+// kernel trees that cannot be reconstructed from scalar words.
+static TABLE: LazyLock<Mutex<(Vec<u32>, Vec<D>)>> =
+    LazyLock::new(|| Mutex::new((vec![0; 2], Vec::new())));
+
+fn unpack_dimension(row: [u32; 5], owners: &[D]) -> D {
+    use exact_kernel_style::style::{Edge, IntrinsicSize as I, Region, SegmentVar, ViewportUnit};
+    let [tag, a, b, c, d] = row;
+    match tag {
+        0 => D::Auto,
+        1 => D::Intrinsic([I::MinContent, I::MaxContent, I::FitContent][a as usize]),
+        2 => D::Points(f32::from_bits(a)),
+        3 => D::Percent(f32::from_bits(a)),
+        4 => D::Calc(f32::from_bits(a), f32::from_bits(b)),
+        5 => D::Env(Edge::ALL[a as usize], f32::from_bits(b)),
+        6 => D::Region(
+            Region::ALL[a as usize],
+            Edge::ALL[b as usize],
+            f32::from_bits(c),
+        ),
+        7 => D::Segment(
+            SegmentVar::ALL[a as usize],
+            b as u8,
+            c as u8,
+            f32::from_bits(d),
+        ),
+        8 => D::Viewport(ViewportUnit::ALL[a as usize], f32::from_bits(b)),
+        9 => owners[a as usize].clone(),
+        _ => unreachable!(),
+    }
+}
+fn table_request(id: u32, value: Option<D>) -> (u32, Option<D>) {
+    let mut lock: Option<std::sync::MutexGuard<'_, (Vec<u32>, Vec<D>)>> = None;
     let mut result = None;
     let mut state = [0; 3];
-    let mut item = [0; 5];
+    let mut row = [0; 5];
     let mut same = false;
     let key = value.as_ref().map(dimension_row).unwrap_or_default();
-    let mut count = 0;
     loop {
-        let request =
-            crate::bridge::ffi::cl_table(value.is_some(), id, count, &key, &item, same, &mut state)
-                .unwrap();
-        let i = state[1] as usize;
-        match request {
+        let storage = lock.as_mut().map(|g| g.0.as_mut_slice()).unwrap_or(&mut []);
+        let req = crate::bridge::ffi::cl_dimension_store(
+            value.is_some(),
+            id,
+            &key,
+            same,
+            storage,
+            &mut state,
+            &mut row,
+        )
+        .unwrap();
+        match req {
             0 => return (state[2], result),
-            1 => {
-                let guard = TABLE.lock().unwrap_or_else(|e| e.into_inner());
-                count = crate::bridge::size(guard.len());
-                lock = Some(guard)
-            }
-            2 => {
-                let v = &lock.as_ref().unwrap()[i];
-                item = dimension_row(v);
-                same = matches!((value.as_ref(),v),(Some(Dimension::Compare(a)),Dimension::Compare(b)) if a==b);
-            }
-            3 => lock.as_mut().unwrap().push(value.as_ref().unwrap().clone()),
-            4 => result = Some(lock.as_ref().unwrap()[i].clone()),
+            1 => lock = Some(TABLE.lock().unwrap_or_else(|e| e.into_inner())),
+            2 => same = value.as_ref() == Some(&lock.as_ref().unwrap().1[row[1] as usize]),
+            3 => lock
+                .as_mut()
+                .unwrap()
+                .1
+                .push(value.as_ref().unwrap().clone()),
+            4 => result = Some(unpack_dimension(row, &lock.as_ref().unwrap().1)),
             5 => drop(lock.take()),
-            _ => panic!("invalid dimension table state"),
+            6 => {
+                let loan = &mut lock.as_mut().unwrap().0;
+                loan.resize(row[0] as usize, 0);
+            }
+            _ => panic!("invalid dimension store"),
         }
     }
 }

@@ -67,6 +67,7 @@ impl Wake {
 
 pub(crate) struct Carried<C> {
     launch: SesLaunch,
+    sender: SesPost,
     binding: SesCarrying,
     payload: Result<Starts, String>,
     running: Option<Running>,
@@ -127,6 +128,7 @@ impl<C: CarrierValue> Carried<C> {
         let _ = starts_seen;
         let binding = ses_carrier_supplied(starts.is_ok()).unwrap();
         Self {
+            sender: ses_carrier_sender(false, 1).unwrap(),
             launch: ses_carrier_factory(&binding).unwrap(),
             binding,
             payload: starts,
@@ -173,13 +175,15 @@ impl<C: CarrierValue> Carried<C> {
                         result.is_ok()
                     )
                     .unwrap());
+                    #[cfg(debug_assertions)]
+                    if let Some(cell) = &self.starts_seen.count {
+                        let committed =
+                            ses_carrier_observe(&mut cell.lock().unwrap(), result.is_ok()).unwrap();
+                        assert_eq!(committed, result.is_ok());
+                    }
                     match result {
                         Ok(process) => self.running = Some(Running::Process(process)),
                         Err(why) => return vec![(capability, failed(&source, &why))],
-                    }
-                    #[cfg(debug_assertions)]
-                    if let Some(count) = &self.starts_seen.count {
-                        count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                     }
                     #[cfg(test)]
                     self.work.start();
@@ -197,13 +201,29 @@ impl<C: CarrierValue> Carried<C> {
                 4..=15 => unreachable!("concurrent actor"),
                 slot => {
                     w.store(slot, &capability, &source);
+                    let op = ses_carrier_post(&mut self.sender, &w.h, slot, 1, 1, key).unwrap();
+                    let current = self.sender.current;
+                    assert_eq!(
+                        (op, current.source, current.args, current.saved),
+                        (1, 1, 1, slot)
+                    );
                     drop(w);
                     #[cfg(test)]
                     {
                         self.probe.insert(key, ());
                         self.work.change_and_send();
                     }
-                    post(self.running.as_mut().unwrap(), Asked { key, source, args });
+                    let ask = Asked {
+                        key: current.ticket,
+                        source,
+                        args,
+                    };
+                    match (self.sender.kind, self.running.as_mut()) {
+                        (0, Some(Running::Process(process))) => drop(process.ask(&ask)),
+                        (1, Some(Running::Module(send))) => send(ask),
+                        _ => unreachable!(),
+                    }
+                    assert!(ses_carrier_posted(&mut self.sender, current.epoch, key).unwrap());
                     return vec![];
                 }
             }
@@ -310,7 +330,7 @@ struct Wake {
     h: Vec<u64>,
     flags: u32,
     tell: Option<HostWake>,
-    payloads: Vec<Option<Heard>>,
+    payloads: Vec<Option<(SesNotice, Heard)>>,
     #[cfg(test)]
     admit_unmatched: bool,
     #[cfg(test)]
@@ -351,6 +371,14 @@ impl Default for Wake {
 }
 
 impl Wake {
+    fn release(&mut self, slot: u32) -> Heard {
+        let (mut notice, heard) = take(&mut self.payloads, slot);
+        let (tag, ticket) = kind(&heard);
+        let mut payload = [0];
+        let action = ses_carrier_unbind(&mut notice, &self.h, ticket, &mut payload).unwrap();
+        assert_eq!((action, payload[0]), (tag + 1, slot));
+        heard
+    }
     fn transition(&mut self, op: u32, signal: bool) -> Option<HostWake> {
         self.flags = ses_carrier_wake(self.flags, op, signal, self.h[6] != 0).unwrap();
         if self.flags & 16 != 0 {
@@ -400,7 +428,9 @@ impl Inbox {
                 0 => return,
                 3 => w.grow(),
                 _ => {
-                    save(&mut w.payloads, slot, heard);
+                    let notice = ses_carrier_bind(generation, key, tag, slot).unwrap();
+                    assert_eq!(notice.payload, slot);
+                    save(&mut w.payloads, notice.payload, (notice, heard));
                     w.observe();
                     self.available.notify_one();
                     let tell = w.transition(3, false);
@@ -425,6 +455,6 @@ impl Inbox {
             slot = ses_carrier_receive(&mut w.h, false).unwrap();
         }
         w.observe();
-        (slot != 0).then(|| take(&mut w.payloads, slot))
+        (slot != 0).then(|| w.release(slot))
     }
 }

@@ -48,9 +48,18 @@ pub fn web_census_take(ok: bool, value,placeholder: u32) -> u32:
 	return placeholder
 
 @export_abi
-pub fn web_census_work(bytes: u64, edit counts: Slice[u64]) -> bool:
-	if counts.len<3 or counts[0]>0xffffffffffffffff-bytes or counts[1]==0xffffffffffffffff: return false
-	counts[0]+=bytes
-	counts[1]+=1
+pub fn web_census_work(bytes: u64, checked: bool, edit counts: Slice[u64]) -> bool:
+	if counts.len<3: return false
+	let limit=0xffffffffffffffff-bytes
+	if counts[0]>limit:
+		if checked: return false
+		counts[0]=counts[0]-limit-1
+	else:
+		counts[0]+=bytes
+	if counts[1]==0xffffffffffffffff:
+		if checked: return false
+		counts[1]=0
+	else:
+		counts[1]+=1
 	if counts[2]<bytes: counts[2]=bytes
 	return true

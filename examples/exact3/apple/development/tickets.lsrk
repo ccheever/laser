@@ -1,0 +1,10 @@
+// Preserve order and duplicates. A short destination reports the size
+// for a second call and remains unpublished, like the batch envelope.
+@export_abi
+pub fn dev_tickets(ids: Slice[u64], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var pos=dev_put(edit dst:,at: 0,data: b"[")
+  for i in 0..<ids.len:
+    if i!=0: pos=dev_put(edit dst:,at: pos,data: b",")
+    pos=dev_number(edit dst:,at: pos,n: ids[i])
+  return dev_put(edit dst:,at: pos,data: b"]")

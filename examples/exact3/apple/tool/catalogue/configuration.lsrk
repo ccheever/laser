@@ -1,0 +1,49 @@
+// Borrow the UTF-8 stderr log. Return pairs of offsets into the loan
+// in discovery order. -1 retries either workspace. A smaller result
+// encodes an error of (-result-1) bytes in error. Ignore partial ranges.
+@export_abi
+pub fn at_catalogue_configuration(log: Slice[u8], edit ranges: Slice[u32], edit error: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let marker=b"load config from file path=\""
+	var command=false
+	var used: u32=0
+	var start: u32=0
+	for i in 0..<log.len:
+		var end=i
+		if log[i]==10:
+			if end>start and log[end-1]==13: end-=1
+		else:
+			if i+1!=log.len: continue
+			end=log.len
+		let begin=start
+		start=i+1
+		var path: u32=0
+		for j in begin..<end:
+			if end-j<marker.len: break
+			if log.eq_at(j,marker):
+				path=j+marker.len
+				break
+		if path==0: continue
+		var close=end
+		for j in path..<end:
+			if log[j]==34:
+				close=j
+				break
+		if close==end:
+			let n=at_audit_path_emit(a: b"read Cargo's configuration record: ", b: log.tail(begin).take(end-begin), c: b"", d: b"", edit dst: error)
+			if n>as_i64(error.len): return -1
+			return -n-1
+		// Both Rust predicates use split_whitespace on the full string.
+		let rest=log.tail(close+1).take(end-close-1)
+		if at_catalogue_hourly_declared(names: rest, name: b"why_load=Cli"):
+			command=true
+			continue
+		if ranges.len-used<2: return -1
+		ranges[used]=path
+		ranges[used+1]=close
+		used+=2
+	if not command:
+		let n=at_audit_path_emit(a: b"Cargo did not report the configuration it loaded; check the pinned toolchain", b: b"", c: b"", d: b"", edit dst: error)
+		if n>as_i64(error.len): return -1
+		return -n-1
+	return as_i64(used)

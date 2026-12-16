@@ -1,7 +1,7 @@
 """Time the actual typed projections on the model test's two orderings."""
 import json,os,random,statistics,sys
 
-def measure(w,oracle,report,tasks=('rows','envelope','rename','rehearse','schedule','apply','dry','limit','bad-input','handler'),output='bench.json'):
+def measure(w,oracle,report,tasks=('rows','envelope','rename','rehearse','schedule','apply','dry','limit','bad-input','invalid-record','duplicate','handler'),output='bench.json'):
     previous=os.getcwd()
     os.chdir(w)
     rng=random.Random(20261215)
@@ -10,7 +10,7 @@ def measure(w,oracle,report,tasks=('rows','envelope','rename','rehearse','schedu
     for task in tasks:
         files=task in ('rename','rehearse')
         drive=task in ('schedule','apply','dry')
-        repeat={'handler':4,'bad-input':32,'limit':2}.get(task)
+        repeat={'handler':4,'bad-input':32,'duplicate':4,'invalid-record':32,'limit':2}.get(task)
         samples=[]
         for i in range(15):
             sample={}

@@ -30,7 +30,16 @@ def reference(run,work,src,dest,info):
     core=(src.parents[2]/'engine/core-eval/src/lib.rs').read_text()
     start=core.index('pub fn format_number(')
     code+='mod exact_core_eval {'+core[start:core.index('\n}',start)+2]+'}\n'
-    entries=['test_files','readable','names','command','choose','draw']
+    import substitute
+    replacements={
+        'test_files':'stock::test_files(file)',
+        'readable':'stock::readable(line)',
+        'names':'stock::names(values)',
+        'command':'stock::Receipt{file:self.file,seed:self.seed}.command(o)',
+        'choose':'stock::choose(mask,steps,seed,visit)',
+        'draw':('rng.clone()', '*rng=_saved;stock::Inputs::fixture().draw(id,visit,rng)'),
+    }
+    entries=list(replacements)
     for label in ('stock','adapt'):
         f={k:(s if label=='stock' else a) for k,_,s,a in parts(src)}
         body=f['files']+f['readable']+f['names']
@@ -76,11 +85,12 @@ fn choose(mask:&[u8],steps:usize,seed:u64,visit:usize)->(Event,u64){
             body=body.replace('fn '+n+'(', 'pub(super) fn '+n+'(')
         code+='mod '+label+' {use super::*;\n'+body+'}\n'
     (work/'rng.rs').write_text((src/'rng.rs').read_text().replace('struct Rng(u64)','struct Rng(pub u64)'))
-    (work/'main.rs').write_text(code)
+    (work/'main.rs').write_text(substitute.instrument(code,replacements))
     flags=libraries(run,src,'exact-num')
     (work/'args').write_text('\n'.join(flags)+'\n')
     run('rustc','--edition=2021','-Cpanic=abort','-O',work/'main.rs','-L',work,'-l','static=unit','@'+str(work/'args'),'-o',work/'ref')
     for fault in entries: run(work/'ref',fault,reject=b'assertion `left == right` failed')
+    substitute.check(run,work,entries,info)
     data,count=run(work/'ref').rsplit(b'COUNT ',1)
     count=int(count)
     assert count>=1000000

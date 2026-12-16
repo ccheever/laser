@@ -20,9 +20,9 @@
                     observed=current.load(SeqCst);
                 }
                 2=>{
-                    let (owner,mut once)=(tell.clone(),true);
+                    let (owner,mut loss)=(tell.clone(),crate::k::NsLoss{generation:g,reported:false});
                     let lost=Box::new(move ||{
-                        if std::mem::take(&mut once){owner.tell(g,Told::Lost);}
+                        if crate::k::ns_loss(&mut loss).unwrap(){owner.tell(loss.generation,Told::Lost);}
                     });
                     let result=platform.start(make.take().unwrap(),lost);
                     opening.store(false,SeqCst);

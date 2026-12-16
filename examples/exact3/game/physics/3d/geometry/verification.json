@@ -3,7 +3,37 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "vectors": {
+    "shape": 152,
+    "parts": 162,
+    "mesh_contact": 303,
+    "sweep": 104,
+    "shadow": 103,
+    "support": 202,
+    "measure": 202,
+    "query": 144,
+    "schema": 1,
+    "table": 33,
+    "footprint": 290
+  },
+  "sha256": "5d47b5fde582d8e769adc6b011e47ba2d46089dccd834d76c4a24b139e29da28",
+  "vectors_sha256": "fda090b9dedc49e0cc5f8cf1dcbbc2240c5ee1cfdb44f851364ea301d11b1162",
+  "wasm_vectors": 1696,
+  "three_arm_tests": 1696,
+  "native64": {
+    "approved": 2537,
+    "residual": 978
+  },
+  "wasm32": {
+    "approved": 2537,
+    "residual": 978
+  },
+  "mode": "verify",
   "commands": [
+    {
+      "command": "$LASER --version",
+      "exit": 0
+    },
     {
       "command": "rustc -vV",
       "exit": 0
@@ -21,7 +51,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test suite.lsrk --json",
+      "command": "$LASER test suite.lsrk --native-timeout-ms 3600000 --json",
       "exit": 0
     },
     {
@@ -32,31 +62,5 @@
       "command": "$LASER verify geometry.lsrk --target=wasm32 --lean --json",
       "exit": 0
     }
-  ],
-  "vectors": {
-    "shape": 151,
-    "parts": 162,
-    "mesh_contact": 303,
-    "sweep": 104,
-    "shadow": 103,
-    "support": 202,
-    "measure": 202,
-    "query": 144,
-    "schema": 1,
-    "table": 33,
-    "footprint": 290
-  },
-  "sha256": "225581e15f2e4d710cc44bd6f216278e37be8f428f44bca26bd78531fd0c8962",
-  "vectors_sha256": "2ec58ef73960f4c8e3dd7d2d09d86cbb4897b842986929f9c7283f6ab02c42aa",
-  "wasm_vectors": 1695,
-  "three_arm_tests": 1695,
-  "native64": {
-    "approved": 2523,
-    "residual": 976
-  },
-  "wasm32": {
-    "approved": 2523,
-    "residual": 976
-  },
-  "mode": "verify"
+  ]
 }
