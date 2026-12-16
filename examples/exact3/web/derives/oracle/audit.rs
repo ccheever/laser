@@ -96,6 +96,7 @@ fn main() {
         vec!["z", "c", "b", "a", "c", "a", ""],
         vec!["a", "aa", "a\0", "é", "e", "a"],
         vec!["a", "b", "c", "d"],
+        (0..65).map(|i| ["z", "é", "e", "", "e\0", "ab", "a"][i%7]).collect(),
     ] {
         let mut text = String::new();
         let mut spans = Vec::new();

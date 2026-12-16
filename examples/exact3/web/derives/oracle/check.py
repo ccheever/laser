@@ -64,6 +64,9 @@ def harvest():
     code += extract.leaf(src, w)
     code += extract.visit(root)
     code += extract.validation(derive)
+    code += Path('oracle/adapter/field.rs').read_text()
+    retry=Path('oracle/adapter/emit.rs').read_text().replace('fn ', 'pub(super) fn ')
+    code += 'mod retry { use super::*;\n'+retry+'}\n'
     code += Path('oracle/bench.rs').read_text()+Path('oracle/generated.rs').read_text()
     (w/'oracle.rs').write_text(code + Path('oracle/harvest.rs').read_text())
     run('rustc', '--edition=2021', '-O', w/'oracle.rs', '-L', w, '-lstatic=webderives',
@@ -75,7 +78,7 @@ def harvest():
         import csv, statistics
         rows=list(csv.DictReader(samples.splitlines()))
         summary={}
-        for name in ['runtime','leaf','graph']:
+        for name in ['runtime','leaf','graph','descending']:
             matched=[r for r in rows if r['workload']==name]
             assert len(matched)==9
             info=summary[name]={}
@@ -89,7 +92,7 @@ def harvest():
     counts=list(map(int,run(w/'oracle','generated').split()))
     assert counts[0]>=1_000_000 and counts[1]>0 and counts[2]>0
     stage['generated']=dict(zip(('per_entry','invalid_utf8','hook_refusals'),counts))
-    stage['generated']['entries']=['field','first_sensitive','project','inputs','leaf_updates_emit']
+    stage['generated']['entries']=['field','field_part','first_sensitive','project','inputs','leaf_updates_emit']
     print(stage['generated'],flush=True)
     result = run(w/'oracle')
     result+=writers(derive)
@@ -289,7 +292,7 @@ def main():
         data['rustc'] = run('rustc', '--version').strip()
         assert data['rustc'].split()[1] == env['RUSTUP_TOOLCHAIN']
         harvest()
-    if mode == 'bench':
+    if mode in ('bench','harvest'):
         return
     import refusal
     stage["refusal_calls"]=refusal.exercise(w,run)

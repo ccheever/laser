@@ -1,7 +1,16 @@
+use crate::derives_k::web_derives_field_part;
+const FIELD_PART: usize = 1024 * 1024;
+
 fn autofill(value: &str, sensitive: bool) -> bool {
+    if value.len() > FIELD_PART {
+        return field_parts(value, 1, sensitive as u8, FIELD_PART);
+    }
     crate::derives_k::web_derives_field(value.as_bytes(), 1, sensitive as u8).unwrap() == 1
 }
 fn password(value: &str) -> bool {
+    if value.len() > FIELD_PART {
+        return field_parts(value, 0, 0, FIELD_PART);
+    }
     crate::derives_k::web_derives_field(value.as_bytes(), 0, 0).unwrap() == 1
 }
 
@@ -79,6 +88,10 @@ fn sensitive(table: &View, plan: &Plan, site: usize, node: &exact_plan::NodesRow
             return false;
         };
         let classify = |value: Option<&str>| {
+            if let Some(text) = value.filter(|s| s.len() > FIELD_PART) {
+                // Only eligible type and autocomplete bindings reach this closure.
+                return field_parts(text, prop as u8, 1, FIELD_PART);
+            }
             let bytes = value.unwrap_or_default().as_bytes();
             let row = [
                 0,

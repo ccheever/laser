@@ -76,9 +76,9 @@ pub(crate) fn numeric(plan: &Plan, id: exact_plan::TypesId) -> bool {
     hooks=leaf[leaf.index('const HOOKS'):leaf.index('pub(crate) fn turn')]
     hooks+='#[cfg(test)]\n'+leaf[leaf.index('const WORK'):leaf.index('fn instrument')]
     (src/'leaf_updates.rs').write_text(leaf[:leaf.index('pub(crate) fn flat_controls')]+
-        (adapter/'leaf.rs').read_text()+'\n#[cfg(test)]\n'+hooks+leaf[leaf.index('#[cfg(test)]'):])
+        (adapter/'leaf.rs').read_text()+(adapter/'emit.rs').read_text()+'\n#[cfg(test)]\n'+hooks+leaf[leaf.index('#[cfg(test)]'):])
     visit=(original/'visit_writes.rs').read_text()
-    visit=visit[:visit.index('fn sensitive(')]+(adapter/'visit.rs').read_text()+visit[visit.index("fn credential<'p>"):]
+    visit=visit[:visit.index('fn sensitive(')]+(adapter/'field.rs').read_text()+(adapter/'visit.rs').read_text()+visit[visit.index("fn credential<'p>"):]
     visit=visit.replace('value.eq_ignore_ascii_case("password")','password(value)')
     visit=visit[:visit.index('    Ok(reached')]+'''    let mask=slots.iter().map(|&b|b as u8).collect::<Vec<_>>();
     let mut dst=vec![0;reached.len()];

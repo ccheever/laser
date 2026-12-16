@@ -37,9 +37,13 @@ function call(name,args,size,kind='i64',initial=Buffer.alloc(size)){
     const n=kind==='i32'||name==='derives_pending'?ram().readInt32LE(result):Number(ram().readBigInt64LE(result))
     return {n,data:ram().subarray(start,ptr),issue:name==='leaf_updates_emit'?ram().readUInt32LE(ram().readUInt32LE(values[4])):0}
 }
+import {fields,orders} from './limits.mjs'
+const focus=process.argv[3]
 function replay(){
 for(const line of readFileSync('oracle/vectors.tsv','utf8').trimEnd().split('\n')){
     const [op,...a]=line.split('\t')
+    if(focus==='inputs' && op!=='order')continue
+    if(focus==='visit' && op!=='field' && op!=='sensitive')continue
     const expected=bytes(a.pop())
     function compare(name,...args){
         const r=call(name,args,expected.length)
@@ -90,6 +94,9 @@ for(const line of readFileSync('oracle/vectors.tsv','utf8').trimEnd().split('\n'
     default:throw Error(op)
     }
 }
+if(focus!=='inputs')fields(call,assert)
+if(focus!=='visit')orders(call,assert)
+if(focus==='inputs'||focus==='visit')return
 audit(call,assert)
 guards(call,assert)
 leafGuards(call,assert)

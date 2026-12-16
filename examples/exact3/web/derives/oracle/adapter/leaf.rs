@@ -159,19 +159,6 @@ pub(crate) fn indices(plan: &Plan, codes: &[exact_plan::Code]) -> Vec<usize> {
         .collect::<Vec<_>>();
     positions(plan, &reads)
 }
-fn emit(mode: u32, flags: u32, src: &str, inputs: &[u32]) -> Result<String, String> {
-    let mut dst = vec![0; src.len() + 8192 + inputs.len() * 11];
-    let mut issue = [u32::MAX];
-    let n =
-        web_leaf_updates_emit(mode, flags, src.as_bytes(), inputs, &mut issue, &mut dst).unwrap();
-    if n == -3 {
-        let count = web_derives_hook_error(issue[0], &mut dst).unwrap();
-        dst.truncate(usize::try_from(count).unwrap());
-        return Err(String::from_utf8(dst).unwrap());
-    }
-    dst.truncate(usize::try_from(n).unwrap());
-    Ok(String::from_utf8(dst).unwrap())
-}
 pub(crate) fn turn(plan: &Plan, source: String) -> Result<String, String> {
     emit(enabled(plan) as u32, 0, &source, &[])
 }
