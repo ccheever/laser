@@ -19,6 +19,20 @@ def workspace_wrapper(work):
     return str(wrapper)
 
 
+def boot_methods(work,boot):
+    # Keep the five original methods and their closures intact.
+    start=boot.index("enum BootStage {")
+    parts=[boot[start:boot.index("\n}",start)+2],
+           next(line for line in boot.splitlines() if line.startswith("const STABILITY_MS:")),
+           "impl Delivery {"]
+    for name in ("first_pixel","abnormal_exit","clean_exit","backgrounded","healthy"):
+        start=boot.index("    pub fn mark_"+name+"(")
+        parts.append(boot[start:boot.index("\n    }",start)+6])
+    path=work/"boot_oracle.rs"
+    path.write_text("\n".join(parts+["}"]))
+    return str(path)
+
+
 def tests(run,work,rust,modules):
     dst=work/"overlay"
     install(rust,dst)
@@ -67,25 +81,53 @@ def tests(run,work,rust,modules):
     evolution=(source/"evolution.rs").read_text()
     packet=(source/"evolution_packet.rs").read_text()
     with path.open("a") as out:
+        out.write((work/"max_boot.rs").read_text().split("mod record {")[0])
+        out.write((work/"store_types.rs").read_text())
         out.write((work/"digest_name.rs").read_text()+"\n")
         out.write("mod admission { use exact_delivery::{PlanFormatContract,PlanTableRequirements};\n")
         out.write((source/"packet.rs").read_text())
         out.write(packet[packet.index("fn contract("):])
         out.write(evolution[evolution.index("pub fn check_plan_format_contract"):evolution.index("fn verdict(")])
         out.write("}\n")
+    host=(rust/"delivery/src/host.rs").read_text()
+    inputs=work/"host_oracle.rs"
+    inputs.write_text("impl Reference {\n"+host[host.index("    pub fn launch_json("):host.index("    /// Formats `stage_metadata_json`")]+"}\n"+"impl Candidate {\n"+(source/"input.rs").read_text()+"}\n")
+    record=(rust/"delivery/src/record.rs").read_text()
+    release=work/"release_oracle.rs"
+    start=record.index("pub(crate) struct Release {")
+    release.write_text("#[derive(Clone,Copy,Eq,PartialEq)]\n"+"\n".join(line for line in record[start:record.index("\n}",start)+2].splitlines() if not line.lstrip().startswith("#[serde")))
+    evo_adapter=work/"evo_adapter.rs"
+    evo_adapter.write_text(evolution[evolution.index("fn verdict("):])
+    queue=work/"queue_adapter.rs"
+    queue.write_text((source/"faults.rs").read_text().split("pub fn symbolicate")[0].replace("crate::","stock::"))
     probe=work/"generated"
     run("rustc","--edition=2021","-Cpanic=abort","-Copt-level=3",
         "-Ldependency="+str(work/"deps"),"-Lnative="+str(work),
         "--extern","exact_delivery="+str(work.parent/"release/libexact_delivery.rlib"),
         "--extern","delivery_k="+str(work/"libdelivery_k.rlib"),
-        Path(__file__).with_name("generated.rs"),"-o",probe,cwd=rust,env=dict(os.environ,PRIVATE_ORACLE=str(path)))
-    scalars,escaped,indexes,counts,accepted=map(json.loads,run(probe).splitlines())
+        *[arg for dep in ("serde","serde_json") for arg in ("--extern",dep+"="+str(next((work/"deps").glob("lib"+dep+"-*.rlib"))))],
+        Path(__file__).with_name("generated.rs"),"-o",probe,cwd=rust,env=dict(os.environ,PRIVATE_ORACLE=str(path),BOOT_ORACLE=boot_methods(work,boot),HOST_ORACLE=str(inputs),RELEASE_ORACLE=str(release),EVOLUTION_ADAPTER=str(evo_adapter),QUEUE_ADAPTER=str(queue)))
+    scalars,escaped,indexes,counts,accepted,store_counts,boot_counts,configs,launch_counts,record_counts,evo_counts,queue_counts=map(json.loads,run(probe).splitlines())
     assert min(counts)>=1_000_000 and all(0<a<n for a,n in zip(accepted,counts[1:]))
     functions=("encode_hex","decode_hex","validate_origin_url","validate_telemetry_tag_key",
                         "check_asset_path","marker","directory_entry","check_plan_format_contract","digest_name","seek","identity","asset_lookup","unreferenced","path_windows","receipt_length")
     assert len(functions)==len(counts)==len(accepted)+2
     generated=dict(zip(functions,counts))
     accepted=dict(zip(list(generated)[1:-1],accepted))
+    assert len(store_counts)==7 and min(store_counts)>=1_000_000
+    generated.update(zip(("stage_repairs","missing_blobs","signed_stage","stage_header","trust_header","quarantine_name","release_equal"),store_counts))
+    assert len(boot_counts)==7 and min(boot_counts)>=1_000_000
+    generated.update(zip(("first_pixel","abnormal_exit","clean_exit","backgrounded","healthy","launch_name","launch_owner"),boot_counts))
+    assert configs>=1_000_000
+    generated["host_config"]=configs
+    assert len(launch_counts)==3 and min(launch_counts)>=1_000_000
+    generated.update(zip(("launch_json","launch_json_in","launch_bootstrap_assets_json"),launch_counts))
+    assert len(record_counts)==2 and min(record_counts)>=1_000_000
+    generated.update(zip(("match_recovery","restore_boot"),record_counts))
+    assert len(evo_counts)==2 and min(evo_counts)>=1_000_000
+    generated.update(zip(("beta_evolution","ga_evolution"),evo_counts))
+    assert len(queue_counts)==2 and min(queue_counts)>=1_000_000
+    generated.update(zip(("fault_records","telemetry_samples"),queue_counts))
     print("generated",generated,accepted,flush=True)
     env=dict(os.environ, DELIVERY_HITS=str(hits),DELIVERY_SITES=str(callers), RUSTC_WORKSPACE_WRAPPER=workspace_wrapper(work),
              CARGO_ENCODED_RUSTDOCFLAGS="\x1f".join([f"-Ldependency={work}","--extern",f"delivery_k={work}/libdelivery_k.rlib"]),

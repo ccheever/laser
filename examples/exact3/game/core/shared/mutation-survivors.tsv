@@ -47,3 +47,27 @@ recording.lsrk	60	cursor.slot<64	true	Starting the scan at word zero adds alread
 recording.lsrk	60	<	<=	At slot 64 every inline bit is below the cursor and the spill scan starts at zero either way.
 maker.lsrk	53	count>temporary.len	false	A successful gc_content_resolve requires temporary.len >= bytes.len and returns bytes.len. A successful gc_content_make_blob requires count <= bytes.len-4 and returns count+4. Both lengths fit the supplied temporary slice.
 actions.lsrk	182	pool.used>bytes.len	false	gc_actions_drop requires pool.used<=bytes.len on entry. Its only loop mutation, gc_instance_drop, preserves or reduces pool.used while leaving bytes.len unchanged.
+runindex.lsrk	70	>	>=	The previous balance guard returns when delta is between -1 and 1 inclusive. The sign comparison only runs on deltas that cannot equal zero.
+prepare.lsrk	63	or	and	Within this closed registration p.old differs from p.now exactly when the byte length changes. The only width-changing steps are u32 to u64 and back, and the two-bool transform keeps both tag and length. The record id check still runs separately.
+capture.lsrk	106	not entry.changed	false	For an unchanged slot the displaced root is always empty. gc_payload_release returns true immediately on generation zero, and assigning that same empty root and false changes no state.
+markcache.lsrk	86	<	<=	An equal base has already returned the marked or unmarked answer from the equality branch. Only unequal bases reach this comparison.
+bake.lsrk	44	false	true	The constants flag is read only in the delivery branch of gc_content_provider. gc_calls_look_bake has already returned for every delivery call. Overrides would produce provider 3 and fail the picture observations.
+loanq.lsrk	47	>	>=	When queue.count equals rows.len the later mandatory insertion in gc_pending_edit_slice fails for lack of space before modifying either prefix. The replay fills the held slice and exercises success at its exact capacity.
+summary.lsrk	35	false	true	gc_read_record consults earliest only when tag equals GC_READ_BEFORE (10). This call always passes GC_READ_COLUMN (1). Both flags use the same search and append path.
+rowread.lsrk	73	>	>=	When first equals state.events, count zero has already been refused. Any positive count exceeds state.events minus first and is refused on the next line before any event read.
+identity.lsrk	42	>	>=	Every lookup with index below count requires at least one entry. When first equals directory.len, count exceeds the remaining zero entries and the second disjunct rejects the same range.
+pubshape.lsrk	27	<	<=	A six-word name header has no space for a single descriptor. With nonzero count the name operation rejects it as invalid. With zero count the insert refuses the short loan before any move. Neither path commits a row or changes counters.
+blockbind.lsrk	45	>	>=	A valid release retires fewer than (2^32 - 4) / 72 pages because they share a u32 word capacity. Only refusal returns 2^32. Neither outcome returns 2^32 - 1.
+blockbind.lsrk	86	reply.action==3	true	On actions 1 and 2 every nonempty copy has identical source and destination. A new block starts at row zero so the append copies zero rows. The edit can add self-copy work, but changes no binding, allocation, or reported count.
+tickets.lsrk	131	prior.key.tag==5	false	For an exclusive valid path the ticket is a live index below n, a recycled vacancy below n, or exactly n for append. Both 1 and 4 tags, width, root and arena capacity were checked and the key pool reserved two times depth plus one pages. This covers the block write for the full height so put cannot refuse.
+scopetable.lsrk	88	<	<=	At equality next already equals four. Reassigning four cannot change the capacity.
+scopetable.lsrk	89	<	<=	At equality next already equals needed. Reassigning needed cannot change the capacity.
+sections.lsrk	75	>	>=	When n equals src.len the extra assignment keeps the same number of prefix bytes.
+sections.lsrk	91	>	>=	When n equals dst.len the extra assignment leaves the same prefix width.
+sections.lsrk	99	>	>=	When space equals src.len the extra assignment preserves the same writable fragment length.
+scopeloans.lsrk	104	>=	>	At the exclusive end offset equals n. The following subtraction leaves zero records, so the loop copies nothing and returns zero either way.
+gameterms.lsrk	48	false	true	The preflight checks the page id, refs of one, valid page width, matching entity page, full backing, present value, and sufficient version headroom including duplicates. No other edit runs between validation and these writes. All gs_column_write refusal predicates are excluded.
+payloadread.lsrk	54	r.code!=0	false	Length already read four bytes and checked n against the remaining span. The next take uses exactly n on the same unchanged slice and cursor. It cannot fail.
+scratchrun.lsrk	32	and	or	The immediately prior successful push stored the current tick as the sole item. The same key is acquired again in the same epoch with repeated clear off. No other access occurs before the read and return of that live ticket. Both operands are true.
+scratchrun.lsrk	39	false	true	A successful form 2 take supplies the live ticket and a matching scalar row. Index zero and set accept every scalar value. No other loan or edit intervenes before return, so this failure branch is unreachable.
+adopted.lsrk	42	true	false	gc_saves_step uses ok only to process an inspect, registration or load. Action 4 has already completed these. It compares description and report and ignores ok.

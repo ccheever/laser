@@ -62,14 +62,32 @@ src='\n'.join((root/p).read_text() for p in parts)
 # Keep imports before declarations in the joined unit.
 lines=src.splitlines(keepends=True)
 src=''.join(sorted(lines,key=lambda line:not line.startswith('from "fields.lsrk"')))
+# game/math selects the Rust target's operand on a signed-zero tie.
+arch=run('clang','-dumpmachine').split('-')[0]
+assert arch in ('x86_64','amd64','arm64','aarch64'),arch
+tie='true' if arch in ('x86_64','amd64') else 'false'
+src=src.replace('pub fn gm_f32(',f'const GM_RIGHT_TIE: bool={tie}\n\npub fn gm_f32(',1)
 fields=root/'fields.lsrk'
 shutil.copyfile(fields,work/'fields.lsrk')
 e['fields']=hashlib.sha256(fields.read_bytes()).hexdigest()
 saved=oracle/'vectors.lsrk'
+def cursor_contract():
+    # The valid endpoint is cursor 57. The next one must fail its contract.
+    (work/'invalid.lsrk').write_text(src+'\n'+(oracle/'draw_contracts.lsrk').read_text())
+    cmd=[laser,'run','invalid.lsrk','--entry','invalid_cursor']
+    result=subprocess.run(cmd,cwd=work,capture_output=True,text=True)
+    assert result.returncode==1 and 'Native(4)' in result.stderr,result.stderr[-500:]
+    e['commands'].append(dict(command=' '.join(['$LASER',*cmd[1:]]),exit=result.returncode,refused=True))
+
+cursor_contract()
 if mode=='replay':
     test(src+'\n'+saved.read_text())
     sys.exit()
 e['compiler']=run(laser,'--version').split('git=')[1].split()[0]
+from pins import check_sweeps,check_base
+e['base']=check_base(root)
+if mode!='bench':
+    e['sweeps']=check_sweeps(e['compiler'])
 e['source']=hashlib.sha256(src.encode()).hexdigest()
 (work/'port.lsrk').write_text(src)
 v=json.loads(run(laser,'verify','port.lsrk','--lean','--json'))
@@ -80,6 +98,11 @@ exec((oracle/'witness.py').read_text())
 if mode not in ('k-only','bench'): witness_build()
 run('clang','-O3','-ffp-contract=off','-c','native/port.c','-o','port.o')
 run('ar','rcs','libport.a','port.o')
+if mode=='check' and sys.platform=='darwin':
+    if not shutil.which('xcrun') or subprocess.call(['xcrun','--find','metal'])!=0:
+        mode='k-only'
+        e['skipped']='No Metal compiler. Rust harvest and integration not run.'
+        print(e['skipped'])
 if mode!='k-only':
     assert reference.is_dir(), 'Set RUST_TREE to Exact3'
     e['rustc']=run('rustc','--version').strip()

@@ -5,7 +5,7 @@ import hashlib, json, os, re, shutil, statistics, sys
 here = Path('environment/oracle')
 sys.path.insert(0, str(Path('oracle').resolve()))
 import check as c
-import snapshot, run as group, overlay
+import base_snapshot as snapshot, run as group, overlay, env_audit
 
 work = c.work = c.target / 'environment-run'
 abi = work / 'abi'
@@ -58,22 +58,17 @@ def bench(env):
         for name in order[::(-1 if i%2 else 1)]:
             key='stock' if name=='control' else name
             exe=c.target/key/'release/examples/bench'
-            rss=work/'rss'
-            if sys.platform=='darwin':
-                result=c.run('/usr/bin/time','-l','-o',rss,exe)
-                peak=int(re.search(r'(\d+)\s+maximum resident set size',rss.read_text())[1])
-            else:
-                result=c.run('/usr/bin/time','-f','%M','-o',rss,exe)
-                peak=int(rss.read_text())*1024
+            result,peak=env_audit.measure(exe)
             *answers,total=result.splitlines()
-            ns,check=map(int,total.split())
-            if expected is None: expected=answers,check
-            assert len(answers)==7 and expected==(answers,check)
+            ns,check,inputs,warmup,calls=map(int,total.split())
+            if expected is None: expected=answers,check,inputs,warmup,calls
+            assert len(answers)==inputs>0 and expected==(answers,check,inputs,warmup,calls)
             pair[name]=dict(ns=ns,peak_rss_bytes=peak)
         pairs.append(pair)
         print(pair,flush=True)
-    report.update(workload='env update, parse, resolve, space and cell parse',calls=140000,
-        warmup=7000,samples=pairs,outputs=expected,paired_change_pct=statistics.median(
+    report.update(memory_command='time -l' if sys.platform=='darwin' else 'time -f %M',
+        workload='env update, parse, resolve, space and cell parse',calls=calls,
+        warmup=warmup,samples=pairs,outputs=expected,paired_change_pct=statistics.median(
         100*(p['integrated']['ns']/p['stock']['ns']-1) for p in pairs))
 
 def library():
@@ -168,22 +163,25 @@ def validate(ex,env):
     print(log,flush=True)
     assert int(log.split()[1])>=1000000
     c.stage['generated']=log.strip()
+    import floats
+    c.stage['floats']=floats.compare(c,here,env)
     c.stage=report['rung3']
     c.stage['stock']=suites('stock',None)
     c.stage['overlay']=suites('integrated',env)
     assert c.stage['stock']==c.stage['overlay']
     c.stage['skipped_calls']=skipped()
+    import entries
+    c.stage["entry_controls"]=entries.check(c,here,abi)
     c.stage=report['rung2']
     from faults import mutation_pass
     c.stage.update(mutation_pass(c,group,body,fixture))
     print(c.stage['passed'],len(c.stage['refused']),'faults refused',flush=True)
 
 def check():
-    report['compiler_pin']=c.run('git','rev-parse','--verify',os.environ['K_PIN']+'^{commit}').strip()
+    env_audit.identify(c,rust=not c.standalone)
     c.stage['base']=snapshot.validate()
     if c.standalone: return library()
-    report['rustc']=c.run('rustc','--version').strip()
-    assert report['rustc'].split()[1]==os.environ['RUSTUP_TOOLCHAIN'] and report['rust_pin']
+    c.stage['coverage']=env_audit.coverage(c.rust)
     ex=workspace('stock')
     example('stock',None)
     env=library()
@@ -199,6 +197,4 @@ if __name__=='__main__':
         report['failures'].append(repr(e))
         raise
     finally:
-        if not c.standalone:
-            out=here.parent/('baseline.json' if c.bench else 'evidence.json')
-            out.write_text(json.dumps(report,indent=2)+'\n')
+        env_audit.save(c,'build.json' if c.standalone else 'baseline.json' if c.bench else 'evidence.json')

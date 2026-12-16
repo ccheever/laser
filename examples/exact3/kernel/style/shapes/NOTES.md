@@ -8,6 +8,15 @@ Use the same provider for the SVG group. The provider hook selects
 whole declarations from the five required math files, the color
 helpers and the SVG files. All inputs are unchanged vendor copies.
 
+The root waiting-list check fails before it reaches shapes. Its first
+stale entry pairs StyleValue with the completed style/cells.rs. When
+refreshing SEAMS.tsv, remove the completed shapes paths from the
+exact_svg_parse::Path, BasicShape, effects::Effects, effects::grammar_link,
+effects::picker, CornerShape, corner::KEYWORDS, corner::LINKED, ClipPath
+and ClipPath::commands lists. Recompute sums from the group ledgers,
+mark empty lists adopted and sort by decreasing waiting lines.
+The shape ledger counts physical lines with wc -l at the pin.
+
 ## Interface
 
 * ks_corner_shape_check takes raw CSS and four u64 outputs in TL,
@@ -38,3 +47,32 @@ helpers and the SVG files. All inputs are unchanged vendor copies.
   the preceding four words are the cubic control pairs.
 * The three CSS writers return the byte count, -1 for invalid
   storage or -2 minus the required capacity on a short destination.
+
+## Retained values
+
+The clip grammar above lends a URL. For a durable result use
+ks_clip_path_parse. The linked argument reflects the effects selection.
+On tag 6 grow the ID buffer to commands bytes and retry. A successful
+URL starts at byte zero in this buffer. On tag 5 grow both scratch
+tables with ks_clip_capacity and retry from the original input. The
+first call may supply zero words. At 0xffffffff words
+ks_clip_capacity returns zero, which signals exhausted storage.
+Discard scratch rows on refusal or retry. A path retains only seven
+words per emitted segment.
+ks_clip_command returns the shared KsClipCommand. Letter is the ASCII
+byte. First and count select the operand words within this seven-word row.
+All other bytes in a segment are internal to the provider.
+
+ks_shape_outside_parse retains geometry alone. Only circle and ellipse
+discard the explicit-position bit. ks_shape_outside_shape returns a
+KsBasicShape with indices in the packed row, including the two header
+words. Polygon count is in pairs. Tag 5 rejects malformed geometry.
+ks_shape_equal and ks_clip_equal compare live prefixes only. Signed
+zeros compare equal in the same unit.
+
+ks_corner_keywords writes the name, one zero byte and the origin to
+32 bytes of scratch, returning a packed corner. Use indices 0 through
+6. The string pair is the source for a KsCornerKeyword in the session's
+text table. ks_corner_apple_on_the_web puts the exponent below the
+scale in a single u64. Pass arm=true to ks_corner_apple_radius_limit
+on AArch64 to preserve the target's signed zero rule.

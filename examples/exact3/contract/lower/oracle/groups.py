@@ -1,7 +1,7 @@
 """Discover group checks and join production files in the published order."""
 from pathlib import Path
 from contextlib import contextmanager
-import csv,fcntl,hashlib,json,os,re,shutil
+import csv,fcntl,hashlib,json,os,re,runpy,shutil
 from parity_report import parity_report
 from join import import_records,joined,parts,src,syntax_parts
 from records import portable,probe
@@ -35,6 +35,7 @@ vendor_deps = {
               'forma/core/grammar','forma/values/measure']+[
         'kernel/style/vendor/kernel/schema/'+name for name in ('types','rom','common','build/rows','numbers','vocabulary','node','metrics')],
     'term':['plan/types','plan/reader','plan/code/layout','plan/code/decode'],
+    'params':['forma/shared/folding'],
     'assets':['plan/semantics/paths'],
     'sources':['contract/types/shared','contract/types/lead/url'],
 }
@@ -70,6 +71,108 @@ def canonical_vendor(path, key, aliases):
     return target,key
 
 
+def vocabulary_motion(source):
+    """Reuse the group's selector and only share matching declarations."""
+    from cli import declarations, normalized
+    root=src/'vocabulary'
+    provider=runpy.run_path(str(root/'oracle/motion.py'))['provider']
+    supplied=declarations(source)[1]
+    parts=declarations(provider(root,''))[1]
+    # The kernel also has a start-only svg_trim. The numeric provider
+    # uses a standalone UTF-8 reader instead of base_validate.
+    qualify={}
+    for name in parts.keys() & supplied.keys():
+        if normalized(parts[name]).strip()==normalized(supplied[name]).strip():
+            continue
+        if name not in ('svg_trim','num_utf8'):
+            raise ValueError(f'vocabulary motion dependency differs: {name}')
+        qualify[name]='cl_dataset_'+name
+    selected={key:body for key,body in parts.items() if key not in supplied or key in qualify}
+    body='\n'.join(selected.values())
+    for name,local in sorted(qualify.items()):
+        if local in supplied or local in parts:
+            raise ValueError(f'duplicate vocabulary motion helper: {local}')
+        body=re.sub(r'\b'+name+r'\b',local,body)
+    # List only files from which the selector contributes a declaration.
+    motion=root/'vendor/motion'
+    paths=[motion/rel for rel in entries(motion,'join')]
+    paths.extend(root/'vendor/kernel/style'/rel for rel in (
+        'vendor/svg-parse/types.lsrk','vendor/svg-parse/text.lsrk',
+        'svg/length.lsrk','style_viewport.lsrk','effects/paint.lsrk'))
+    paths.append(root/'motion.lsrk')
+    used=[]
+    remaining=set(selected)
+    for path in paths:
+        keys=set(re.findall(r'^(?:pub )?(?:fn|const|record|sum) (\w+)',path.read_text(),re.M))
+        if keys & remaining:
+            remaining-=keys
+            used.append(path)
+    if remaining:
+        raise ValueError(f'unlisted vocabulary motion definitions: {sorted(remaining)}')
+    return used,body
+
+
+def syntax_guards(source):
+    """Import the production normalizer and the guard name visitor."""
+    from cli import declarations, normalized, reachable
+    from shared import private
+    root=src/'vendor/contract/syntax'
+    paths=[root/(key+'.lsrk') for key in ('shared','tree/schema','tree/store','tree/vnext',
+           'walk/walk','normalize/store','normalize/objects','normalize/document','inline/routes')]
+    package='\n'.join(joined(p).expandtabs(2) for p in paths)
+    code=reachable(package,['cs_norm_read','cs_guard_root_resources']).replace('@export_abi\n','')
+    parts=declarations(code)[1]
+    live=declarations(source)[1]
+    for key in parts.keys() & live.keys():
+        if normalized(live[key])!=normalized(parts[key]):
+            raise ValueError(f'guard dependency differs: {key}')
+    return paths,private('\n'.join(body for name,body in parts.items() if name not in live))
+
+
+def owner_providers(source):
+    """Share the Plan codec and keep Forma's own math and UTF-8 paths."""
+    from cli import declarations, normalized, reachable
+    from shared import private
+    plan=src/'vendor/plan/shared'
+    forma=src/'vendor/forma/shared'
+    files=[plan/'plan.lsrk',forma/'forma_probe_kernel.lsrk',forma/'probe.lsrk']
+    code='\n'.join(joined(path).expandtabs(2) for path in [plan/'records.lsrk',files[0]])
+    codec=reachable(code,['plan_collection_save','plan_collection_save_paged','plan_collection_save_account'])
+    kernel='\n'.join(joined(path).expandtabs(2) for path in files[1:])
+    _,live=declarations(source)
+    parts=[]
+    def clean(body):
+        return normalized(body).removeprefix('@export_abi\n').strip()
+    for package,allowed in ((codec,set()),(kernel,{'motion_math_exp','motion_math_expm1',
+                                                  'motion_spring_basis','num_utf8'})):
+        _,decls=declarations(package)
+        common=decls.keys() & live.keys()
+        separate={name for name in common if clean(decls[name])!=clean(live[name])}
+        if separate-allowed:
+            raise ValueError(f'provider definitions differ: {sorted(separate-allowed)}')
+        # A caller with the same spelling and text may still call a
+        # different function. Keep that caller local to its provider.
+        if separate:
+            refs={k:set(re.findall(r'\b\w+\b',re.sub(r'"(?:[^"\\]|\\.)*"|//[^\n]*','',decls[k])))
+                  for k in common}
+            while more:={k for k in common-separate if refs[k] & separate}:
+                separate.update(more)
+        names={k:'cl_forma_probe_'+k for k in separate}
+        if set(names.values()) & (live.keys() | decls.keys()):
+            raise ValueError('Forma helper name collides with joined code')
+        def rename(match):
+            return names.get(match[1],match[0])
+        for name,body in decls.items():
+            if name in common and name not in separate:
+                continue
+            body=private(body)
+            if names:
+                body=re.sub(r'"(?:[^"\\]|\\.)*"|//[^\n]*|\b(\w+)\b',rename,body)
+            live[names.get(name,name)]=body
+            parts.append(body)
+    return files,'\n'.join(parts)
+
+
 def assemble():
     with (src/'oracle/vendor-aliases.tsv').open() as manifest:
         aliases={Path(row['group_copy']):row for row in csv.DictReader(manifest,delimiter='\t')}
@@ -95,6 +198,9 @@ def assemble():
             group_paths[folder.name]=files
     # Resolve relative Plan entries in base.txt before matching the
     # manifest copies supplied by the group lanes.
+    # A group's base.txt may name a kernel schema helper that styles
+    # already supplies. Preserve the schema's ROM-before-common order.
+    base=[name for name in base if not (name.startswith('../kernel/') and name[3:-5] in deps)]
     paths=[(src/'vendor/base'/name).resolve() for name in base]
     paths.extend(src/'vendor'/(name+'.lsrk') for name in deps)
     paths=list(dict.fromkeys(paths))
@@ -126,6 +232,15 @@ def assemble():
     bodies=[]
     for path in paths:
         body=joined(path).expandtabs(2)
+        if path==src/'vendor/contract/syntax/shared/calls.lsrk':
+            # Expansion imports only host command classification. The
+            # standalone Ambiguous view and syntax's frozen record differ.
+            from cli import reachable
+            body=reachable(body,['cs_call_host'])
+        if path==src/'vendor/forma/shared/materialize.lsrk':
+            # These arena operations belong inside the params slice ABI.
+            for fn in ('forma_materialize','forma_probe_fold'):
+                body=body.replace('pub fn '+fn+'(', 'fn '+fn+'(')
         for symbol in re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',body,re.M):
             if symbol in names:
                 raise ValueError(f'{path}: duplicate {symbol} from {names[symbol]}')
@@ -139,7 +254,55 @@ def assemble():
     bodies.append(typed.replace('pub fn ct_routes_expand_path(', 'fn ct_routes_expand_path('))
     source='\n'.join(bodies)
     modules,suffix=builder_sources(src,source)
-    return source+'\n'+suffix,[str(p.relative_to(src)) for p in paths+modules]
+    source+='\n'+suffix
+    paths.extend(modules)
+    assets=src/'assets'
+    additions=entries(assets,'builder.txt')
+    if additions:
+        project=runpy.run_path(str(assets/'oracle/plan.py'))['plan_sources']
+        source+='\n'+project(assets,source,additions)
+        for rel in additions:
+            path=assets/rel
+            paths.append(path)
+            source+='\n'+joined(path).expandtabs(2)
+        paths.extend(src/'vendor/plan/shared'/file for file in ('rows.lsrk','tables.lsrk'))
+    motion,helpers=vocabulary_motion(source)
+    source+='\n'+helpers
+    paths.extend(p for p in motion if p not in paths)
+    providers,helpers=owner_providers(source)
+    source+='\n'+helpers
+    paths.extend(providers)
+    syntax,helpers=syntax_guards(source)
+    source+='\n'+helpers
+    paths.extend(p for p in syntax if p not in paths)
+    assert len(set(map(Path.resolve,paths)))==len(paths)
+    return source,[str(p.relative_to(src)) for p in paths]
+
+
+def production_source(work, source, paths):
+    """Use the collection writer's Plan closure and linked kernel API."""
+    group=src/'collections'
+    parent=runpy.run_path(str(group/'oracle/linked.py'))['parent']
+    source=parent(source,work)
+    qualified=runpy.run_path(str(src/'params/oracle/style.py'))['qualified']
+    if (src/'params/vendor/kernel_flat.lsrk').read_text()!=qualified():
+        raise ValueError('params kernel projection changed')
+    # Params already includes private, qualified copies of these two roots.
+    # Check all transitive declarations before sharing that implementation.
+    from cli import declarations, normalized, reachable
+    roots=('ks_scale_column','ks_scale_evaluate')
+    def closure(path):
+        body=reachable(joined(path).expandtabs(2),roots)
+        return {key:normalized(text) for key,text in declarations(body)[1].items()}
+    api=group/'vendor/kernel/style/api.lsrk'
+    if closure(src/'params/vendor/kernel_api.lsrk')!=closure(api):
+        raise ValueError('params and collections use different kernel scale implementations')
+    header,body=source.split('\n',1)
+    assert header.startswith('from "api.lsrk" import ')
+    imports=header.partition(' import ')[2].split(', ')
+    assert set(roots)<=set(imports) and all('fn '+name+'(' in body for name in roots)
+    header='from "api.lsrk" import '+', '.join(k for k in imports if k not in roots)
+    return import_records(header+'\n'+body),[*paths,str(api.relative_to(src))]
 
 def stamp(path):
     if not path.is_file():
@@ -283,6 +446,16 @@ def check(run,work,laser):
     return report
 
 
+def release_commands(laser, *, emit_abi):
+    """Both the fleet build and the full check compile the same production module."""
+    native=[laser,'build','combined.lsrk','--release','--lean','--static-lib','libcombined.a']
+    if emit_abi:
+        native.extend(['--emit-abi','combined_abi'])
+    wasm=[laser,'build','combined.lsrk','--release','--lean','--target=wasm32',
+          '--wasm-export','laser_cl_styles_fold_next','--wasm-export','laser_cl_styles_fold']
+    return native,wasm
+
+
 def build_join(run,work,laser,source,paths):
     """Check record imports and compile the exact same joined library in both runs."""
     services=shared_checks(run,src,work,laser)
@@ -295,27 +468,30 @@ def build_join(run,work,laser,source,paths):
     print(portable(run,work,laser,records).strip(),flush=True)
     if assemble()!=(source,paths):
         raise SystemExit('joined sources changed during checks')
-    source=import_records(source)
+    source,paths=production_source(work,source,paths)
     (work/'combined.lsrk').write_text(source)
     verify=run(laser,'verify','combined.lsrk','--lean',log='combined_verify')
     approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify.stdout).groups())
-    run(laser,'build','combined.lsrk','--release','--lean','--static-lib','libcombined.a',
-        '--emit-abi','combined_abi',log='combined_build')
-    wasm=run(laser,'build','combined.lsrk','--release','--lean','--target=wasm32',
-             '--wasm-export','laser_cl_styles_fold_next','--wasm-export','laser_cl_styles_fold',
-             log='combined_wasm').stdout
+    native_cmd,wasm_cmd=release_commands(laser,emit_abi=True)
+    run(*native_cmd,log='combined_build')
+    shutil.copyfile(src/'oracle/dataset_motion.rs',work/'dataset_motion.rs')
+    client=['rustc','--edition=2024','dataset_motion.rs','-L','.','-l','static=combined']
+    run(*client,log='dataset_motion_build')
+    motion=run('./dataset_motion',log='dataset_motion').stdout.strip()
+    print(motion,flush=True)
+    wasm=run(*wasm_cmd,log='combined_wasm').stdout
     wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
     smoke=run('node',src/'oracle/combined.js',log='combined_node').stdout.strip()
     print(smoke,flush=True)
     print('Combined library',len(paths),'files, Lean',approved,'/',sites,flush=True)
     return dict(paths=paths,records=records,fields=fields,shared=services,
-                wasm_approved=wa,wasm_residual=wt-wa,wasm_probe=smoke,
+                wasm_approved=wa,wasm_residual=wt-wa,wasm_probe=smoke,motion_probe=motion,
                 types_sha256=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest(),
                 commands=['laser build combined.lsrk --release --lean --target=wasm32 --wasm-export laser_cl_styles_fold_next --wasm-export laser_cl_styles_fold',
-                          'node oracle/combined.js',
+                          ' '.join(client), './dataset_motion',
                           'laser build records.lsrk --release --lean --static-lib librecords.a',
                           'laser test records.lsrk',
-                          'node oracle/combined.js',
+                          ' '.join(client), './dataset_motion',
                           'laser build records.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_import_* (per record)',
                           'node oracle/records.js '+str(records), 'laser verify combined.lsrk --lean',
                           'laser build combined.lsrk --release --lean --static-lib libcombined.a --emit-abi combined_abi'],

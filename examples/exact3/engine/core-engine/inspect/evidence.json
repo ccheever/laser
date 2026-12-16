@@ -31,14 +31,20 @@
         ]
       ],
       "base": "007",
-      "sha256": "148a5ec303d46132aa5bc16f357377d37de4ec3f9b21ad80b8fb744f90a1b7b9",
+      "mutation_sweeps": {
+        "pins": 13,
+        "refused": 497,
+        "total": 517,
+        "survivors": 20
+      },
+      "sha256": "7c5277eb759f53ca0637941e2918934bdcfa721f890f393ec226ce70d8b1bab8",
       "native64": {
-        "approved": 1393,
-        "residual": 883
+        "approved": 1399,
+        "residual": 879
       },
       "wasm32": {
-        "approved": 1393,
-        "residual": 883
+        "approved": 1399,
+        "residual": 879
       }
     },
     "2": {
@@ -244,6 +250,34 @@
           0
         ],
         [
+          "rustc --edition=2021 -O canary.rs -L abi -lstatic=inspect",
+          0
+        ],
+        [
+          "rustc --edition=2021 -O large.rs -L abi -lstatic=inspect",
+          0
+        ],
+        [
+          "$TMPDIR/large",
+          0
+        ],
+        [
+          "rustc --edition=2021 -O -C overflow-checks=off wrap.rs -L abi -lstatic=inspect -o wrap-off",
+          0
+        ],
+        [
+          "$TMPDIR/wrap-off",
+          0
+        ],
+        [
+          "rustc --edition=2021 -O -C overflow-checks=on --cfg checked wrap.rs -L abi -lstatic=inspect -o wrap-on",
+          0
+        ],
+        [
+          "$TMPDIR/wrap-on",
+          0
+        ],
+        [
           "cargo test --offline --locked -p exact-core-engine --features state-schema --test inspect_capture -- --test-threads=1",
           0
         ],
@@ -252,18 +286,18 @@
           0
         ],
         [
-          "$TARGET/debug/build/exact-core-engine/33ad1062b7f0d31c/out/inspect_capture-33ad1062b7f0d31c --test-threads=1",
+          "$TARGET/debug/build/exact-core-engine/711a2c8cbbe0fdc9/out/inspect_capture-711a2c8cbbe0fdc9 --test-threads=1",
           0
         ]
       ],
-      "vectors": 84,
-      "passed": 412,
+      "vectors": 92,
+      "passed": 422,
       "arms": [
         "native -O3",
         "ASan/UBSan forced checks",
         "Pilot"
       ],
-      "wasm": 412,
+      "wasm": 422,
       "refused": [
         [
           "tail[mid]=58",
@@ -376,7 +410,7 @@
         "passed": 0,
         "failed": 0,
         "ignored": 0,
-        "failure": "gine-core-engine-g-inspect/target/ce-inspect/tree/filesystem)\n   Compiling icu_casemap v2.4.0\n   Compiling exact-plan-kernel-helpers v0.1.0 ($TREE/plan/kernel-helpers)\n   Compiling regex v1.13.2\n   Compiling exact-module-schema v0.1.0 ($TREE/modules/schema)\n   Compiling exact-text-balance v0.1.0 ($TREE/text/balance)\n   Compiling exact-core-regions v0.1.0 ($TREE/engine/core-regions)\n   Compiling exact-core-http v0.1.0 ($TREE/engine/core-http)\n   Compiling glob v0.3.4\n   Compiling semver v1.0.28\n   Compiling contract v0.1.0 ($TREE/contract/cli)\n   Compiling exact-core-fetch v0.1.0 ($TREE/engine/core-fetch)\nerror: failed to build archive at `$TARGET/debug/build/contract/f79c2a0b3c7fc0fb/out/libcontract-f79c2a0b3c7fc0fb.rlib`: No space left on device (os error 28)\n\nerror: could not compile `contract` (lib) due to 1 previous error\nwarning: build failed, waiting for other jobs to finish...\n"
+        "failure": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nFor more information about this error, try `rustc --explain E0063`.\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error\n"
       },
       "stock_ownership": 27,
       "stock_observations": 114,
@@ -397,7 +431,18 @@
         "native": 1000000,
         "native_walks": 16384,
         "native_token_and_turn_pairs": 1000000,
-        "native_images": 1000000
+        "native_images": 1000000,
+        "altered_k_answers_followed": [
+          "ce_canonical",
+          "ce_inspect_plan_options",
+          "ce_inspect_chunk",
+          "ce_inspect_work_start"
+        ],
+        "large_images": 6,
+        "work_count_wrap": {
+          "off": 8,
+          "on": 8
+        }
       },
       "adapted_ownership": 27,
       "adapted_observations": 114,
@@ -409,6 +454,8 @@
         "ce_inspect_directory",
         "ce_canonical",
         "ce_inspect_plan_options",
+        "ce_inspect_chunk",
+        "ce_inspect_work_start",
         "ce_place_fmt",
         "ce_declared",
         "ce_compiled_mapped",
@@ -444,6 +491,24 @@
         "ce_inspect_projection",
         "ce_inspect_directory_loan",
         "ce_inspect_exclusion"
+      ],
+      "altered_images": [
+        [
+          "ce_canonical",
+          96
+        ],
+        [
+          "ce_inspect_plan_options",
+          72
+        ],
+        [
+          "ce_inspect_chunk",
+          96
+        ],
+        [
+          "ce_inspect_work_start",
+          "panicked"
+        ]
       ]
     },
     "3": {
@@ -475,12 +540,50 @@
         "passed": 15,
         "failed": 1,
         "ignored": 0,
-        "failure": "l_canonical_state ... ok\ntest seeded_collection_window_offset_refuses_to_merge ... ok\ntest seeded_dropped_stamp_relation_detected_after_forget_input_stamp ... ok\ntest seeded_hidden_cached_resource_refuses_to_merge ... ok\ntest seeded_forced_hash_collision_preserves_signed_zero_and_replays_reciprocal_suffix ... ok\ntest seeded_lossy_projection_triggers_merge_falsification_backstop ... ok\ntest seeded_performance_now_absolute_clock_refuses_to_merge ... ok\ntest seeded_non_quiescent_boundary_and_opaque_surface_downgrade_to_tested ... ok\ntest seeded_raw_epoch_blocks_toggle_cycle_merge ... ok\ntest seeded_wide_color_and_nested_list_state_distinguished ... ok\ntest served_cli_merge_exact_state_earns_exhaustive_and_rejects_unknown_mode ... ok\ntest toggle_cycle_merges_across_advancing_epoch_and_restamped_admission ... ok\n\nfailures:\n\n---- closed_statics_and_thread_local_inventory_covers_five_crates stdout ----\n\nthread 'closed_statics_and_thread_local_inventory_covers_five_crates' (2984426) panicked at session/verify/tests/exact_state.rs:433:9:\nunlisted non-test statics in 5-crate runtime:\nengine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    closed_statics_and_thread_local_inventory_covers_five_crates\n\ntest result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.73s\n\nerror: test failed, to rerun pass `-p exact-session-verify --test exact_state`\n"
+        "failure": "cal_canonical_state ... ok\ntest seeded_dropped_stamp_relation_detected_after_forget_input_stamp ... ok\ntest seeded_collection_window_offset_refuses_to_merge ... ok\ntest seeded_forced_hash_collision_preserves_signed_zero_and_replays_reciprocal_suffix ... ok\ntest seeded_hidden_cached_resource_refuses_to_merge ... ok\ntest seeded_lossy_projection_triggers_merge_falsification_backstop ... ok\ntest seeded_non_quiescent_boundary_and_opaque_surface_downgrade_to_tested ... ok\ntest seeded_performance_now_absolute_clock_refuses_to_merge ... ok\ntest seeded_raw_epoch_blocks_toggle_cycle_merge ... ok\ntest seeded_wide_color_and_nested_list_state_distinguished ... ok\ntest served_cli_merge_exact_state_earns_exhaustive_and_rejects_unknown_mode ... ok\ntest toggle_cycle_merges_across_advancing_epoch_and_restamped_admission ... ok\n\nfailures:\n\n---- closed_statics_and_thread_local_inventory_covers_five_crates stdout ----\n\nthread 'closed_statics_and_thread_local_inventory_covers_five_crates' (50945) panicked at session/verify/tests/exact_state.rs:433:9:\nunlisted non-test statics in 5-crate runtime:\nengine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    closed_statics_and_thread_local_inventory_covers_five_crates\n\ntest result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.07s\n\nerror: test failed, to rerun pass `-p exact-session-verify --test exact_state`\n"
       },
-      "passed": false
+      "clean": false,
+      "stock_compared": {
+        "engine": {
+          "outcomes": 1,
+          "equal": true,
+          "only_adapted": [],
+          "only_stock": [],
+          "stock_failures": [
+            "compile error[E0063] missing field `clipboard` in initializer of `Links` at engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1"
+          ]
+        },
+        "exact_state": {
+          "outcomes": 16,
+          "equal": true,
+          "only_adapted": [],
+          "only_stock": [],
+          "stock_failures": [
+            "tests/exact_state.rs closed_statics_and_thread_local_inventory_covers_five_crates FAILED"
+          ]
+        }
+      },
+      "stock_engine": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development",
+        "exit": 101,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "failure": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nFor more information about this error, try `rustc --explain E0063`.\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error\nwarning: build failed, waiting for other jobs to finish...\nwarning: `exact-core-engine` (lib test) generated 28 warnings (run `cargo fix --lib -p exact-core-engine --tests` to apply 1 suggestion)\n"
+      },
+      "stock_exact_state": {
+        "command": "cargo test --offline --locked -p exact-session-verify --test exact_state",
+        "exit": 101,
+        "passed": 15,
+        "failed": 1,
+        "ignored": 0,
+        "failure": "al_canonical_state ... ok\ntest seeded_collection_window_offset_refuses_to_merge ... ok\ntest seeded_dropped_stamp_relation_detected_after_forget_input_stamp ... ok\ntest seeded_forced_hash_collision_preserves_signed_zero_and_replays_reciprocal_suffix ... ok\ntest seeded_hidden_cached_resource_refuses_to_merge ... ok\ntest seeded_lossy_projection_triggers_merge_falsification_backstop ... ok\ntest seeded_non_quiescent_boundary_and_opaque_surface_downgrade_to_tested ... ok\ntest seeded_performance_now_absolute_clock_refuses_to_merge ... ok\ntest seeded_raw_epoch_blocks_toggle_cycle_merge ... ok\ntest served_cli_merge_exact_state_earns_exhaustive_and_rejects_unknown_mode ... ok\ntest seeded_wide_color_and_nested_list_state_distinguished ... ok\ntest toggle_cycle_merges_across_advancing_epoch_and_restamped_admission ... ok\n\nfailures:\n\n---- closed_statics_and_thread_local_inventory_covers_five_crates stdout ----\n\nthread 'closed_statics_and_thread_local_inventory_covers_five_crates' (148377) panicked at session/verify/tests/exact_state.rs:433:9:\nunlisted non-test statics in 5-crate runtime:\nengine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    closed_statics_and_thread_local_inventory_covers_five_crates\n\ntest result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.79s\n\nerror: test failed, to rerun pass `-p exact-session-verify --test exact_state`\n"
+      },
+      "passed": true
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "verified_rung": 2,
-  "passed": false
+  "passed": true,
+  "rung3_clean": false
 }

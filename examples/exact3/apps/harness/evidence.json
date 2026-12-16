@@ -1,5 +1,5 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
@@ -35,7 +35,7 @@
         "command": "./limits",
         "exit": 0,
         "counts": [
-          "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished"
+          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished"
         ]
       },
       {
@@ -61,7 +61,7 @@
         ]
       },
       {
-        "command": "laser test tests.lsrk",
+        "command": "laser test tests.lsrk --native-timeout-ms 3600000",
         "exit": 0,
         "counts": [
           "3-arm parity test tests.lsrk: 247/247 passed (Native -O3 == ASan/UBSan == Pilot)"
@@ -80,7 +80,7 @@
         ]
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -89,7 +89,7 @@
         "mutation": "b\"anthropic\"|b\"ant\""
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -98,7 +98,7 @@
         "mutation": "b\"[redacted]\"|b\"[removed]\""
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -107,7 +107,7 @@
         "mutation": "if not placed and value.len>0:|if not placed and value.len>9:"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -116,7 +116,7 @@
         "mutation": "if seq<=last: return true|if seq<last: return true"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -125,7 +125,7 @@
         "mutation": "b\"mock-fast\"|b\"mock-slow\""
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -134,7 +134,7 @@
         "mutation": "const HA_INLINE: u32=32|const HA_INLINE: u32=31"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -143,7 +143,7 @@
         "mutation": "m[18]=0|m[18]=1"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -152,7 +152,7 @@
         "mutation": "x*255/32|x*254/32"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -161,7 +161,7 @@
         "mutation": "value.len>=6|value.len>=5"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -170,7 +170,7 @@
         "mutation": "if z>a:|if z<a:"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -179,7 +179,7 @@
         "mutation": "let wake=m[12]|let wake=0"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -188,7 +188,7 @@
         "mutation": "b\"Saved \"|b\"Save \""
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -197,7 +197,7 @@
         "mutation": "let id=ha_begin(edit b:,edit w:)|let id=ha_begin(edit b:,edit w:)+1"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -206,7 +206,7 @@
         "mutation": "if base_validate(s)!=as_u64(s.len): return 0xffffffff|if false: return 0xffffffff"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -215,7 +215,7 @@
         "mutation": "b.len<1620|b.len<1619"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -224,7 +224,7 @@
         "mutation": "keys.len-p<5 or keys[p]!=1|keys.len-p<5"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -233,7 +233,7 @@
         "mutation": "if a==line.len or line[a]==35: return 0|if a==line.len: return 0"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -262,6 +262,18 @@
         "command": "rustc --edition=2021 -O ./oracle/adapter/lib.rs -L dependency=$WORK/deps -o libharness_terminal.rlib --crate-name harness_terminal --crate-type=rlib -L . -lstatic=md --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib",
         "exit": 0,
         "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O ./oracle/adapter/lib.rs -L dependency=$WORK/deps -o adapter_units --test -L . -lstatic=md --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "./adapter_units --test-threads=1",
+        "exit": 0,
+        "counts": [
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished"
+        ]
       },
       {
         "command": "rustc --edition=2021 -O $RUST_TREE/apps/harness/tests/harness.rs -L dependency=$WORK/deps -o suite --test --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern harness_terminal=$WORK/libharness_terminal.rlib",
@@ -298,8 +310,8 @@
     ]
   },
   "vendor": {
-    "vendor/base/006/checksum.lsrk": "006",
-    "vendor/base/006/text.lsrk": "006",
+    "vendor/base/006/checksum.lsrk": "007",
+    "vendor/base/006/text.lsrk": "007",
     "vendor/markdown/atoms.lsrk": "markdown",
     "vendor/markdown/base.lsrk": "markdown",
     "vendor/markdown/block.lsrk": "markdown",
@@ -322,53 +334,58 @@
     "vendor/markdown/values.lsrk": "markdown",
     "vendor/markdown/video.lsrk": "markdown",
     "vendor/markdown/video_test.lsrk": "markdown",
-    "vendor/markdown/wire.lsrk": "markdown",
-    "vendor/plan/debug.lsrk": "plan",
-    "vendor/plan/entry.lsrk": "plan",
-    "vendor/plan/pool.lsrk": "plan",
-    "vendor/plan/reader.lsrk": "plan",
-    "vendor/plan/types.lsrk": "plan",
-    "vendor/plan/values/bridge.lsrk": "plan",
-    "vendor/plan/values/encode.lsrk": "plan",
-    "vendor/plan/values/fields.lsrk": "plan",
-    "vendor/plan/values/format.lsrk": "plan",
-    "vendor/plan/values/mismatch.lsrk": "plan",
-    "vendor/plan/values/num_decimal.lsrk": "plan",
-    "vendor/plan/values/num_digits.lsrk": "plan",
-    "vendor/plan/values/num_records.lsrk": "plan",
-    "vendor/plan/values/num_text.lsrk": "plan",
-    "vendor/plan/values/num_writer.lsrk": "plan",
-    "vendor/plan/values/page.lsrk": "plan",
-    "vendor/plan/values/page_debug.lsrk": "plan",
-    "vendor/plan/values/projections.lsrk": "plan",
-    "vendor/plan/values/scalar.lsrk": "plan",
-    "vendor/plan/values/shape.lsrk": "plan",
-    "vendor/plan/values/shared.lsrk": "plan",
-    "vendor/plan/values/slots.lsrk": "plan",
-    "vendor/plan/values/text.lsrk": "plan",
-    "vendor/plan/values/value.lsrk": "plan",
-    "vendor/plan/values/variants.lsrk": "plan",
-    "vendor/plan/writer.lsrk": "plan"
+    "vendor/markdown/wire.lsrk": "markdown"
+  },
+  "mutation_sweeps": {
+    "wire": {
+      "compiler": "335a4d45 sample and recheck",
+      "inputs": "0be109844ae19453944de056d67c853b23df5059d468f754f00b89202e25835c"
+    },
+    "text": {
+      "compiler": "335a4d45 sample and recheck",
+      "inputs": "9b9d95339c93d2ebd71b55f97cb478840d8b4d4c9b6b86f59bcab3107193d438"
+    },
+    "keys": {
+      "compiler": "335a4d45 sample and recheck",
+      "inputs": "059d81a2ddd74a555b1d15396812dff07a58ff6ef551686c19ab3bf0237f8812"
+    },
+    "blocks": {
+      "compiler": "335a4d45 sample and recheck",
+      "inputs": "7dd19fc8710d5ae2ec850a23a1065dd9575efd0d6f7330d9db616efa069353b5"
+    },
+    "session": {
+      "compiler": "335a4d45 sample and recheck",
+      "inputs": "f0632e41c2d01e70d67035f009eaff88fed6e07cec2be5d884b784b63841d60b"
+    },
+    "lib": {
+      "compiler": "335a4d45 sample and recheck",
+      "inputs": "d67f5ac424f5d5d76578fe8960dbf30ec2c243b84fa9ee638fecba2d44dfc9dd"
+    },
+    "png": {
+      "compiler": "335a4d45 sample and recheck",
+      "inputs": "9460237455c9f5c3ef1cb42d1eed14fe576e0f6b0a39d28f59422357e3722e81"
+    }
   },
   "compiler_command": "LASER_PIN or K_PIN from the compiler environment",
-  "compiler_checkout": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_checkout": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "declarations": 107,
   "lean": {
-    "approved": 652,
-    "residual": 347,
+    "approved": 653,
+    "residual": 346,
     "functions": 43
   },
   "joined_declarations": 401,
   "with_markdown": {
-    "approved": 2503,
-    "residual": 2873
+    "approved": 2509,
+    "residual": 2867
   },
   "generated": "matched 1000000 generated key files, rewrites, single and sequential redactions and 1112064 Unicode scalars",
   "vectors": 232,
+  "adapter_lines": 27,
   "parity_tests": 247,
   "mutations": 18,
-  "adapter_vectors": 232,
+  "adapter_vectors": 259,
   "adapter_calls": {
     "command": "./early_replay",
     "suites": [
@@ -492,16 +509,145 @@
         "ha_access"
       ]
     ],
+    "invocations": {
+      "lib.rs::new": 103,
+      "keys.rs::load": 113,
+      "lib.rs::call": 1498,
+      "keys.rs::default_dir": 4,
+      "keys.rs::set": 60,
+      "keys.rs::has": 6,
+      "keys.rs::scrub": 777,
+      "keys.rs::secrets": 779,
+      "lib.rs::push_background_notice": 157,
+      "lib.rs::markdown_to_blocks": 17667,
+      "lib.rs::poll_changed": 147,
+      "lib.rs::entry_count": 68,
+      "keys.rs::write_line": 24,
+      "lib.rs::entry_models": 26,
+      "lib.rs::retired_count": 27,
+      "lib.rs::active_model": 26,
+      "keys.rs::var_for": 15
+    },
     "substitutions": [
       {
         "method": "keys.rs::var_for",
         "same_output": true,
-        "missing": [
-          "ha_name",
-          "ha_provider"
+        "invocations": 15,
+        "caught": 15,
+        "branches": [
+          ""
         ]
       }
-    ]
+    ],
+    "perturbed": {
+      "entries": 17,
+      "branches": 0,
+      "refused": 17,
+      "trials": [
+        {
+          "method": "keys.rs::default_dir",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 3 answers changed"
+        },
+        {
+          "method": "keys.rs::has",
+          "branch": "",
+          "result": "swap:panic;one:answer",
+          "detail": "return 1: ./early_replay: 1 answers changed"
+        },
+        {
+          "method": "keys.rs::load",
+          "branch": "",
+          "result": "swap:panic",
+          "detail": "./early_replay: timed out"
+        },
+        {
+          "method": "keys.rs::scrub",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_suite --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "keys.rs::secrets",
+          "branch": "",
+          "result": "swap:panic",
+          "detail": "./early_replay: exit 101"
+        },
+        {
+          "method": "keys.rs::set",
+          "branch": "",
+          "result": "swap:panic;one:answer",
+          "detail": "return 3: ./early_replay: 1 answers changed"
+        },
+        {
+          "method": "keys.rs::var_for",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 13 answers changed"
+        },
+        {
+          "method": "keys.rs::write_line",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 23 answers changed"
+        },
+        {
+          "method": "lib.rs::active_model",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 9 answers changed"
+        },
+        {
+          "method": "lib.rs::call",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_suite --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "lib.rs::entry_count",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_suite --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "lib.rs::entry_models",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 24 answers changed"
+        },
+        {
+          "method": "lib.rs::markdown_to_blocks",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_suite --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "lib.rs::new",
+          "branch": "",
+          "result": "unseen;alter:answer",
+          "detail": "./early_suite --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "lib.rs::poll_changed",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 43 answers changed"
+        },
+        {
+          "method": "lib.rs::push_background_notice",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 41 answers changed"
+        },
+        {
+          "method": "lib.rs::retired_count",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_suite --test-threads=1 --nocapture: a test failed"
+        }
+      ]
+    }
   },
   "early_returns": [
     {
@@ -592,7 +738,7 @@
   ],
   "private_boundaries": {
     "commands": [
-      "laser test edges.lsrk",
+      "laser test edges.lsrk --native-timeout-ms 3600000",
       "laser build edges.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576",
       "node ./oracle/wasm.js edges.wasm"
     ],

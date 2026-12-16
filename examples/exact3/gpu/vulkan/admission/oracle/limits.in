@@ -71,6 +71,10 @@ fn formats_and_mips(){
     }
     let base=[0,8,8,8,1,0,1,1,1,8,8,1,1,1,256,1];
     let mut cases=vec![base];
+    // Rust release wraps block rows * layers * samples to zero at 2^64.
+    for height in [(1u64<<31)-1,1u64<<31,(1u64<<31)+1,u32::MAX as u64]{
+        cases.push([0,1,height,8,1,1<<31,4,1,1,1,height,1,1<<31,4,0,4]);
+    }
     for (i,n) in [(1,9),(2,9),(4,2),(5,2),(8,0),(9,9),(10,7),(11,0),(12,0),(13,0),(14,255),(14,257),(15,0),(3,0),(3,16),(3,24),(3,25),(1,0),(2,0)] {
         let mut q=base;q[i]=n;cases.push(q);
     }

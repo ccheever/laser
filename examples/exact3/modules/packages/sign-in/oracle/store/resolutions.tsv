@@ -1,0 +1,4 @@
+file	line	was	became	resolution
+store.lsrk	16	and	or	generate.rs checks each precondition separately
+store.lsrk	44	<=	<	test_odd_page_limit requires 24 rather than 25
+store.lsrk	44	words.len<=cap/2	false	test_odd_page_limit checks geometric growth

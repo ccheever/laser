@@ -17,7 +17,8 @@ fn cs_test_jobs(kind,tag,op,cap: u32) -> u32:
   var jobs: Arena[CsScopeJob]=arena_new(cap*12)
   if cap==1 and not cs_sc_queue(edit jobs:,op:0,id:0,aux:0): return 0
   let job=CsScopeJob(op:,id:0,aux:CS_NONE)
-  if not cs_sc_schedule(job:,root:0,vn:CS_NONE,mode:0,edit jobs:,rows:rows.as_slice(),cells:cells.as_slice(),ranges:ranges.as_slice(),edges:edges.as_slice(),table:rows.as_slice().take(0),buf:b""): return CS_NONE
+  var index: Arena[CsScopeSlot]=arena_new(0)
+  if not cs_sc_schedule(job:,root:0,vn:CS_NONE,mode:0,edit jobs:,rows:rows.as_slice(),cells:cells.as_slice(),ranges:ranges.as_slice(),edges:edges.as_slice(),table:index,buf:b""): return CS_NONE
   return jobs.len
 
 pub fn test_cs_scope_dispatch() -> bool:
@@ -35,15 +36,23 @@ pub fn test_cs_scope_dispatch() -> bool:
   return cs_test_jobs(kind:58,tag:17,op:0,cap:2)==1
 
 pub fn test_cs_scope_close_frame() -> bool:
-  var bound: Arena[u64]=arena_new(32)
-  var loan: FixedArray[u32,1]=fixed_new()
+  var bound: Arena[u64]=arena_new(0)
+  var loan: FixedArray[u32,4]=fixed_new()
+  loan[1]=1
+  loan[2]=1
+  loan[3]=2
   var cells: FixedArray[u64,1]=fixed_new()
   var log: FixedArray[u32,4]=fixed_new()
-  if not bound.push(9) or not bound.push(as_u64(CS_NONE)) or not bound.push(7) or not bound.push(8): return false
+  if not cs_sc_open_index(edit bound:,n:1): return false
+  if not cs_sc_bind(key:0,callable:1,edit bound:,ranges:loan.as_slice(),buf:b"ab"): return false
+  if not bound.push(as_u64(CS_NONE)): return false
+  if not cs_sc_bind(key:0,callable:0,edit bound:,ranges:loan.as_slice(),buf:b"ab"): return false
+  if not cs_sc_bind(key:1,callable:1,edit bound:,ranges:loan.as_slice(),buf:b"ab"): return false
+  if cs_sc_local(key:0,bound:,ranges:loan.as_slice(),buf:b"ab")!=0: return false
   var p=cs_sc_begin(meta:log.as_slice(),mode:2)
   let job=CsScopeJob(op:CS_SC_CLOSE,id:0,aux:0)
-  if not cs_sc_binding(job:,edit p:,edit log:log.as_mut_slice(),edit bound:,rows:loan.as_slice(),cells:cells.as_slice(),ranges:loan.as_slice(),buf:b""): return false
-  return bound.len==1 and bound[0]==9
+  if not cs_sc_binding(job:,edit p:,edit log:log.as_mut_slice(),edit bound:,rows:loan.as_slice(),cells:cells.as_slice(),ranges:loan.as_slice(),buf:b"ab"): return false
+  return bound.len==4 and cs_sc_local(key:0,bound:,ranges:loan.as_slice(),buf:b"ab")==1 and cs_sc_local(key:1,bound:,ranges:loan.as_slice(),buf:b"ab")==CS_NONE
 
 pub fn test_cs_scope_limits() -> bool:
   var buf: FixedArray[u8,17]=fixed_new()
@@ -82,13 +91,13 @@ pub fn test_cs_scope_animation_space() -> bool:
   var buf: FixedArray[u8,1]=fixed_new()
   buf[0]=120
   var log: FixedArray[u32,4]=fixed_new()
-  var empty: FixedArray[u32,1]=fixed_new()
+  var empty: Arena[CsScopeSlot]=arena_new(0)
   var changes: Arena[CsScopeJob]=arena_new(1)
   var p=cs_sc_begin(meta:log.as_slice(),mode:2)
   let saved=p
-  if cs_sc_animation_decl(start:0,end:1,span:0,short:false,table:empty.as_slice().take(0),edit ranges:ranges.as_mut_slice().take_mut(1),edit buf:buf.as_mut_slice(),edit p:,edit log:log.as_mut_slice(),edit changes:): return false
+  if cs_sc_animation_decl(start:0,end:1,span:0,short:false,table:empty,edit ranges:ranges.as_mut_slice().take_mut(1),edit buf:buf.as_mut_slice(),edit p:,edit log:log.as_mut_slice(),edit changes:): return false
   p=saved
-  return cs_sc_animation_decl(start:0,end:1,span:0,short:false,table:empty.as_slice().take(0),edit ranges:ranges.as_mut_slice(),edit buf:buf.as_mut_slice(),edit p:,edit log:log.as_mut_slice(),edit changes:)
+  return cs_sc_animation_decl(start:0,end:1,span:0,short:false,table:empty,edit ranges:ranges.as_mut_slice(),edit buf:buf.as_mut_slice(),edit p:,edit log:log.as_mut_slice(),edit changes:)
 
 // A component alias changes the sort order in the vNext map.
 pub fn test_cs_scope_rekey_pass() -> bool:

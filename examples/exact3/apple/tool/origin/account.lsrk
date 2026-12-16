@@ -1,0 +1,154 @@
+// The caller discards a short window and retries at exactly -result.
+fn at_origin_size(n: u64, cap: u32) -> i64:
+	if n>as_u64(cap): return -as_i64(n)
+	return as_i64(n)
+
+fn at_origin_equal(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn at_origin_field(data: Slice[u8], cuts: Slice[u32], slot: u32, pos: u64, edit dst: Slice[u8]) -> u64:
+	let first=cuts[slot]
+	return ks_append(edit dst:, pos:, word: data.tail(first).take(cuts[slot+1]-first))
+
+fn at_origin_same(data: Slice[u8], cuts: Slice[u32], a, b: u32) -> bool:
+	let n=cuts[a+1]-cuts[a]
+	return n==cuts[b+1]-cuts[b] and data.eq_at(cuts[a],data.tail(cuts[b]).take(n))
+
+// The six mandatory fields precede scopes, then kept names. Cuts include
+// both endpoints. Invalid loans return i64::MIN+1, controls return MIN+2.
+@export_abi
+pub fn at_origin_record(data: Slice[u8], cuts: Slice[u32], scopes: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if cuts.len<7 or scopes>cuts.len-7 or cuts[0]!=0 or cuts[cuts.len-1]!=data.len: return -9223372036854775807
+	let count=cuts.len-1
+	for i in 0..<count:
+		let first=cuts[i]
+		let end=cuts[i+1]
+		if first>end or end>data.len: return -9223372036854775807
+		var p=first
+		while p<end:
+			let step=base_scalar(s: data, at: p)
+			let c=as_u32(step)
+			if c==0xffffffff or as_u32(step>>32)>end: return -9223372036854775807
+			if base_control(c): return -9223372036854775806
+			p=as_u32(step>>32)
+	var n: u64=0
+	for i in 0..<6:
+		n=at_origin_field(data:, cuts:, slot: i, pos: n, edit dst:)
+		n=num_byte(edit dst:, pos: n, c: 10)
+	let kept=6+scopes
+	for i in 6..<kept:
+		if i>6: n=num_byte(edit dst:, pos: n, c: 32)
+		n=at_origin_field(data:, cuts:, slot: i, pos: n, edit dst:)
+	n=num_byte(edit dst:, pos: n, c: 10)
+	var prev: u32=5
+	n=at_origin_field(data:, cuts:, slot: prev, pos: n, edit dst:)
+	// Vec::dedup collapses only adjacent grants after filtering the auth name.
+	for i in kept..<count:
+		if at_origin_same(data:, cuts:, a: i, b: 5) or at_origin_same(data:, cuts:, a: i, b: prev): continue
+		n=num_byte(edit dst:, pos: n, c: 10)
+		n=at_origin_field(data:, cuts:, slot: i, pos: n, edit dst:)
+		prev=i
+	return at_origin_size(n:, cap: dst.len)
+
+// Provider facts stay in declaration order. The caller lends the raw
+// event tags. No host-side hover search or mask construction.
+@export_abi
+pub fn at_origin_facts(loans, events: Slice[u8], hover: u8) -> u32:
+	facets fuel
+	if loans.len!=12: return 0xffffffff
+	var facts: u32=0
+	for i in 0..<loans.len:
+		if loans[i]>1: return 0xffffffff
+		if loans[i]!=0: facts=facts|(1<<i)
+	for i in 0..<events.len:
+		if events[i]==hover: return facts|4096
+	return facts
+
+// Predicate loans in Rust evaluation order. Gesture bridge and commits
+// form one restriction, as do alerts, dialog commands and back guards.
+@export_abi
+pub fn at_origin_unsupported(facts: u32, carrier: bool) -> u32:
+	var mask=(facts>>3)&1008
+	if (facts&3)!=0: mask=mask|1
+	if (facts&4)!=0: mask=mask|2
+	if (facts&8)!=0: mask=mask|4
+	if (facts&112)!=0: mask=mask|8
+	if carrier: mask=mask|1024
+	return mask
+
+fn at_origin_restriction(i: u32, pos: u64, edit dst: Slice[u8]) -> u64:
+	if i==0: return ks_append(edit dst:, pos:, word: b"gestures, drag handles or reorder lists")
+	if i==1: return ks_append(edit dst:, pos:, word: b"images")
+	if i==2: return ks_append(edit dst:, pos:, word: b"vector drawings (`svg`)")
+	if i==3: return ks_append(edit dst:, pos:, word: b"alerts, dialogs or back guards")
+	if i==4: return ks_append(edit dst:, pos:, word: b"a field's `submit` handler")
+	if i==5: return ks_append(edit dst:, pos:, word: b"a separator's `keydown` handler")
+	if i==6: return ks_append(edit dst:, pos:, word: b"a field's `key` handler")
+	if i==7: return ks_append(edit dst:, pos:, word: b"a field with both `input` and `change`")
+	if i==8: return ks_append(edit dst:, pos:, word: b"a field other than `value` with one `input`")
+	if i==9: return ks_append(edit dst:, pos:, word: b"a `hover` handler")
+	if i==10: return ks_append(edit dst:, pos:, word: b"bundled `app.ibc`")
+	return pos
+
+@export_abi
+pub fn at_origin_lacking(mask: u32, edit dst: Slice[u8]) -> i64:
+	var n: u64=0
+	for i in 0..<11:
+		if (mask&(1<<i))==0: continue
+		// The upstream test helper returns static string references.
+		// In index mode, return a slice of their ROM ordinals.
+		if (mask&0x80000000)!=0:
+			n=num_byte(edit dst:, pos: n, c: i)
+			continue
+		if n!=0: n=ks_append(edit dst:, pos: n, word: b", ")
+		n=at_origin_restriction(i:, pos: n, edit dst:)
+	return at_origin_size(n:, cap: dst.len)
+
+// Actions 1 compile, 2 kept grants, 3 manifest, 4 app.ibc,
+// 5 select, 0 absent, 6 compiler error.
+@export_abi
+pub fn at_selected(stage: u32, compiled: u32) -> u32:
+	if stage==0: return 1
+	if compiled==0: return 0
+	if compiled!=1: return 6
+	if stage<5: return stage+1
+	return 0
+
+// Manifest statuses 0 valid auth, 1 unreadable, 2 auth error, 3 unsigned.
+// Return zero for an ordinary collection, one for a record request.
+@export_abi
+pub fn at_origin_select_in(partition: bool, manifest, mask: u32) -> u32:
+	if not partition: return 0
+	if manifest==1: return 2
+	if manifest==2: return 3
+	if manifest==3: return 4
+	if mask!=0: return 5
+	return 1
+
+@export_abi
+pub fn at_origin_account_message(code, mask: u32, name, reason: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len) or base_validate(reason)!=as_u64(reason.len): return -9223372036854775807
+	if code==6:
+		return at_origin_size(n: ks_append(edit dst:, pos: 0, word: b"the sign-in record cannot contain control characters or newlines; fix app.json auth fields"), cap: dst.len)
+	if code==3: return at_origin_size(n: ks_append(edit dst:, pos: 0, word: reason), cap: dst.len)
+	var n=ks_append(edit dst:, pos: 0, word: b"The collection `")
+	n=ks_append(edit dst:, pos: n, word: name)
+	n=ks_append(edit dst:, pos: n, word: b"` declares `partition account keep-sealed`, but ")
+	if code==2:
+		n=ks_append(edit dst:, pos: n, word: b"app.json does not read: ")
+		n=ks_append(edit dst:, pos: n, word: reason)
+		n=ks_append(edit dst:, pos: n, word: b". Fix app.json so its `auth` block reads.")
+	else if code==4:
+		n=ks_append(edit dst:, pos: n, word: b"app.json has no `auth` block. Add an `oauth2-pkce` `auth` block to app.json, or remove the account partition.")
+	else:
+		n=ks_append(edit dst:, pos: n, word: b"the app uses ")
+		var first=true
+		for i in 0..<11:
+			if (mask&(1<<i))==0: continue
+			if not first: n=ks_append(edit dst:, pos: n, word: b", ")
+			n=at_origin_restriction(i:, pos: n, edit dst:)
+			first=false
+		n=ks_append(edit dst:, pos: n, word: b", which the Apple account product does not carry yet. Remove it from the app, or remove the account partition.")
+	return at_origin_size(n:, cap: dst.len)

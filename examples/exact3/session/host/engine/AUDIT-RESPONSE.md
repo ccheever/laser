@@ -1,5 +1,52 @@
 # Engine host audit response
 
+## Round 5
+
+### F3 and the successful revision fallback
+
+The old check could change the boolean from se_digest while ignoring
+the 16 bytes it wrote. I reproduced the reviewer's substitution in
+the installed scratch adapter. It kept the ordinary digest e89a6ad7454ece7a
+for design A and source test. When the wrapper filled the returned bytes
+with 16 sevens, the probe still printed the ordinary digest. The new
+check failed with `adapter ignored or misused K output` for se_digest.
+The production adapter continues to return the K bytes.
+
+The clean installed probe passed 18 data challenges. Every challenge
+requires a marker from the successful call. Changing the manifest name
+selects a second real file and its independently calculated revision.
+The read failure, stale preimage and diagnostic comparisons require
+the exact changed text. Editing a launched contract distinguishes
+the captured bytes from the current file. se_capture changes a byte,
+se_slice shortens the returned span and se_copy skips the restore
+action. The last two return a span and a step respectively.
+
+The other ten controls check reconstructed scroll bits, reply status,
+a header byte, cleared journal length, launch serial, public presentation
+counters, journal count, candidate serial and the reopen reset. They
+require the specific mismatched value in a failed assertion. The
+existing 36 skip checks and 36 scalar changes also passed, including
+the checkpoint, directory and token effect observations.
+
+### E7 and the incomplete rerun
+
+test_row_claim_exceeds_storage supplies a two-row header with room
+for one row. It checks row zero, the next index, a one-word shortage
+and unchanged output on refusal. Deleting the storage bound now fails
+this test in a complete three-arm report. The 74 directed faults all
+failed a test. The six seed 971 storage mutations were refused by
+the focused driver. Earlier samples for unchanged modules are historical.
+
+The clean archive at f2ba369965 built without RUST_TREE. The full
+run passed 194 tests on each native arm, Pilot and Wasm, one million
+generated iterations, 14 unmodified engine tests and 36 conformance
+tests. The 92 observed transitions and 60 direct Rust answers matched
+the corpus. The 77 peer and seven base files match their providers
+at aa4e82d684, including files outside the join. The source remains
+partial at rung 3. Rust owns the live client, scene and callback,
+OS effects, backing allocations, typed conversions and foreign errors.
+Both Rust test files are replayed at rung 3.
+
 ## Round 4
 
 The reviewer confirmed the three engine rows with gaps. The source

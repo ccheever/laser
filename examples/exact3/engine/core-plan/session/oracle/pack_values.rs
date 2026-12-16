@@ -1,0 +1,98 @@
+use exact_plan::Value;
+
+// A caller lends one typed node at a time. Include child order
+// separately from the canonical bytes to disambiguate equal children.
+fn visit(v:&Value, depth:u64, index:u64, args:&mut Vec<u64>, text:&mut Vec<u8>) {
+    let (tag,bits)=match v {
+        Value::Number(x)=>(0,x.to_bits()),
+        Value::Bool(x)=>(1,u64::from(*x)),
+        Value::Unit=>(3,0),
+        Value::Option(None)=>(4,0),
+        Value::Option(Some(_))=>(5,0),
+        Value::List(items)=>(6,items.len() as u64),
+        Value::Record(items)=>(7,items.len() as u64),
+        _=>{let s=v.as_str().unwrap(); text.extend(s.as_bytes()); (2,s.len() as u64)},
+    };
+    args.extend([tag|(depth<<8)|(index<<16),bits]);
+    match v {
+        Value::Option(Some(child))=>visit(child,depth+1,0,args,text),
+        Value::List(items)|Value::Record(items)=>{
+            for (i,item) in items.iter().enumerate(){visit(item,depth+1,i as u64,args,text);}
+        }
+        _=>(),
+    }
+}
+
+pub fn cases() {
+    for (i,v) in [
+        Value::Number(-0.),Value::Number(f64::from_bits(1)),Value::Number(f64::MAX),
+        Value::Number(f64::from_bits(0xfff8000012345678)),Value::Number(f64::NEG_INFINITY),
+        Value::Bool(false),Value::Bool(true),Value::str(""),Value::str("x\0é雪😀"),
+        Value::str_shared_for_tests("hello"),Value::str("a string longer than the inline limit"),
+        Value::Unit,Value::Option(None),Value::some(Value::Unit),
+        Value::list(vec![]),Value::record(vec![]),
+        Value::list(vec![Value::Number(3.),Value::Bool(false)]),
+    ].into_iter().enumerate() {
+        let label=format!("pack_values_{}",i/4);
+        for mut root in [
+            v.clone(),Value::some(v.clone()),Value::record(vec![Value::Unit,v.clone()]),
+            Value::list(vec![Value::some(v.clone()),Value::Option(None),v.clone()]),
+            Value::record(vec![Value::list(vec![v.clone()]),Value::list(vec![]),v]),
+        ] {
+            for _ in 0..3 {
+                let mut args=Vec::new();
+                let mut bytes=Vec::new();
+                visit(&root,0,0,&mut args,&mut bytes);
+                let end=bytes.len();
+                let encoded=root.to_bytes();
+                bytes.extend_from_slice(&encoded);
+                assert!(args.len()<=48 && bytes.len()<=255);
+                super::record_bytes(&label,188,&bytes,&args,&[end as u64],0,&[encoded.len() as u64]);
+                root=Value::some(root);
+            }
+        }
+    }
+}
+
+// This straight-line action needs more than 32 string requests.
+// Keep the log separate from the compact (one byte length) trace format.
+pub fn repeated_reads() {
+    let expr=["input.length";40].join(" + ");
+    let source=format!(r#"component App:
+  state n = 0
+  action count(input: string):
+    n = {expr}
+  view:
+    text "ok"
+"#);
+    let plan=contract::compile(&source).unwrap();
+    let links=exact_core_link::dynamic(super::StyleColumn::Web);
+    let mut session=exact_core_plan::boot_selected(&plan,1,Default::default(),"/",0.,links).unwrap();
+    if let Some(rev)=session.take_revision() {session.acknowledge(rev.epoch).unwrap();}
+    let trace=std::env::var_os("CP_TRACE_NUMBERS").is_some();
+    if trace {eprintln!("K repeated start");}
+    session.action(super::ActionsId(0),&[Value::str("abc")]).unwrap();
+    assert_eq!(session.slot(super::SlotsId(0)).unwrap().to_bytes(),Value::Number(120.).to_bytes());
+    if trace {eprintln!("K repeated finish");}
+}
+
+// A command beyond the bounded interpreter's byte workspace must
+// still use Image::command and the declaration guard.
+pub fn oversized_command() {
+    let plan=contract::compile(r#"component App:
+  action show(input: string):
+    showModal(input)
+  view:
+    text "ok"
+"#).unwrap();
+    let links=exact_core_link::dynamic(super::StyleColumn::Web);
+    let mut session=exact_core_plan::boot_selected(&plan,1,Default::default(),"/",0.,links).unwrap();
+    if let Some(rev)=session.take_revision() {session.acknowledge(rev.epoch).unwrap();}
+    let text="雪".repeat(900);
+    let trace=std::env::var_os("CP_TRACE_NUMBERS").is_some();
+    if trace {eprintln!("K oversized start");}
+    session.action(super::ActionsId(0),&[Value::str(&text)]).unwrap();
+    assert_eq!(session.commands().len(),1);
+    assert_eq!(session.commands()[0].1[0].as_str(),Some(text.as_str()));
+    if trace {eprintln!("K oversized finish");}
+}

@@ -1,0 +1,116 @@
+// Inputs are completed exchange tapes. Zero denotes an absent node.
+const FORMA_EXPORT_MARK: Slice[u8]=b"forma-dtcg/1"
+const FORMA_EXPORT_BASELINES: Slice[u8]=b"forma-dtcg"
+
+fn forma_ex_end(s: Slice[u8],at: u32) -> u32:
+	return s.read_u32_le(at+4)
+
+fn forma_ex_is(s: Slice[u8],at: u32,t: Slice[u8]) -> bool:
+	return at!=0 and s.read_u32_le(at)==6 and forma_ex_end(s:,at:)-at-8==t.len and s.eq_at(at+8,t)
+
+fn forma_ex_list(s: Slice[u8],at,tag: u32) -> u32:
+	if at==0 or s.read_u32_le(at)!=tag: return 0
+	return at
+
+fn forma_ex_field(s: Slice[u8],at: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	return forma_string(edit dst:,pos:,s: s.tail(at+8).take(forma_ex_end(s:,at:)-at-8))
+
+@export_abi
+pub fn forma_export_header(s: Slice[u8]) -> u32:
+	let sets=forma_dt_get(s:,at: 4,key: b"sets")
+	let exact=forma_dt_get(s:,at: sets,key: b"exact")
+	let sources=forma_dt_get(s:,at: exact,key: b"sources")
+	let first=forma_dt_first(s:,group: forma_ex_list(s:,at: sources,tag: 1))
+	let extensions=forma_dt_get(s:,at: first,key: b"$extensions")
+	let h=forma_dt_get(s:,at: extensions,key: b"exact")
+	if forma_ex_is(s:,at: forma_dt_get(s:,at: h,key: b"export"),t: FORMA_EXPORT_MARK): return h
+	return 0
+
+fn forma_ex_contexts(s: Slice[u8]) -> u32:
+	let modifiers=forma_dt_get(s:,at: 4,key: b"modifiers")
+	let mode=forma_dt_get(s:,at: modifiers,key: b"mode")
+	return forma_ex_list(s:,at: forma_dt_get(s:,at: mode,key: b"contexts"),tag: 3)
+
+fn forma_ex_shape(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let mods=forma_dt_get(s:,at: 4,key: b"modifiers")
+	let mode=forma_dt_get(s:,at: mods,key: b"mode")
+	if mode!=mods+20 or forma_ex_end(s:,at: mode)!=forma_ex_end(s:,at: mods): return false
+	let order=forma_ex_list(s:,at: forma_dt_get(s:,at: 4,key: b"resolutionOrder"),tag: 1)
+	var at=forma_dt_first(s:,group: order)
+	var n: u32=0
+	while at!=0:
+		let r=forma_dt_get(s:,at:,key: b"$ref")
+		if r!=0 and s.read_u32_le(r)==6:
+			if n==0 and not forma_ex_is(s:,at: r,t: b"#/sets/exact"): return false
+			if n==1 and not forma_ex_is(s:,at: r,t: b"#/modifiers/mode"): return false
+			n+=1
+		at=forma_dt_advance(s:,group: order,entry: at)
+	return n==2
+
+fn forma_ex_axis(s: Slice[u8],axes: u32,key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var axis=forma_dt_first(s:,group: axes)
+	while axis!=0:
+		if forma_ex_is(s:,at: forma_dt_get(s:,at: axis,key: b"name"),t: key): return axis
+		axis=forma_dt_advance(s:,group: axes,entry: axis)
+	return 0
+
+// Unknown axes sort before known axes. Equal positions retain map order.
+fn forma_ex_modes(s: Slice[u8],c,axes: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let modes=forma_ex_list(s:,at: forma_dt_get(s:,at: c,key: b"modes"),tag: 3)
+	var tag: u32=1
+	if forma_ex_is(s:,at: forma_dt_get(s:,at: c,key: b"scheme"),t: b"dark"): tag=2
+	var p=forma_write(edit dst:,pos: 0,v: tag)
+	var axis: u32=0
+	while true:
+		var k=forma_dt_first(s:,group: modes)
+		while k!=0:
+			let v=forma_ex_end(s:,at: k)
+			let key=s.tail(k+8).take(v-k-8)
+			if forma_ex_axis(s:,axes:,key:)==axis:
+				p=forma_string(edit dst:,pos: p,s: key)
+				if s.read_u32_le(v)==6: p=forma_ex_field(s:,at: v,edit dst:,pos: p)
+				else: p=forma_write(edit dst:,pos: p,v: 0)
+			k=forma_dt_advance(s:,group: modes,entry: v)
+		if axis==0: axis=forma_dt_first(s:,group: axes)
+		else: axis=forma_dt_advance(s:,group: axes,entry: axis)
+		if axis==0: break
+	return p
+
+@export_abi
+pub fn forma_export_context_map(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let contexts=forma_ex_contexts(s)
+	let h=forma_export_header(s)
+	var all=contexts
+	if h!=0: all=forma_ex_list(s:,at: forma_dt_get(s:,at: h,key: b"contexts"),tag: 3)
+	if contexts==0 or all==0 or (h==0 and not forma_ex_shape(s)): return forma_write(edit dst:,pos: 0,v: 0)
+	let axes=forma_ex_list(s:,at: forma_dt_get(s:,at: h,key: b"axes"),tag: 1)
+	var k=forma_dt_first(s:,group: all)
+	var p=forma_write(edit dst:,pos: 0,v: 1)
+	while k!=0:
+		let v=forma_ex_end(s:,at: k)
+		let name=s.tail(k+8).take(v-k-8)
+		if h!=0 and forma_dt_get(s:,at: contexts,key: name)==0: return forma_write(edit dst:,pos: 0,v: 0)
+		p=forma_string(edit dst:,pos: p,s: name)
+		let start=forma_write(edit dst:,pos: p,v: 0)
+		if start==FORMA_SHORT: return start
+		var n: u32=0
+		if h==0: n=forma_export_named(s: name,edit dst: dst.tail_mut(start))
+		else: n=forma_ex_modes(s:,c: v,axes:,edit dst: dst.tail_mut(start))
+		if n==FORMA_SHORT: return n
+		if dst.read_u32_le(start)==0: return forma_write(edit dst:,pos: 0,v: 0)
+		let mark=forma_write(edit dst:,pos: p,v: n)
+		p=start+n
+		k=forma_dt_advance(s:,group: all,entry: v)
+	return p
+
+@export_abi
+pub fn forma_export_metadata(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let h=forma_export_header(s)
+	let d=forma_dt_get(s:,at: h,key: b"digest")
+	if d==0 or s.read_u32_le(d)!=6: return forma_write(edit dst:,pos: 0,v: 0)
+	let p=forma_write(edit dst:,pos: 0,v: 1)
+	return forma_ex_field(s:,at: d,edit dst:,pos: p)

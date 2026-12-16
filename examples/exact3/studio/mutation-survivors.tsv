@@ -1,0 +1,2 @@
+file	line	was	became	reason
+carrier.lsrk	33	>	>=	Only equality changes branch. At 16777216 bytes both the constant and the remaining count give exactly 16777216. test_carrier_boundaries covers equality.

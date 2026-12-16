@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+step.lsrk	21	1	lo_receipts_end(s: x, start: 0)!=x.len or lo_receipts_end(s: y, start: 0)!=y.len	true	refused	115	if lo_receipts_end(s: x, start: 0)!=x.len or lo_receipts_end(s: y, start: 0)!=y.len: return LO_RECEIPTS_BAD
+step.lsrk	36	1	which==0	false	refused	136	if which==0:
+step.lsrk	36	1	==	!=	refused	61	if which==0:
+step.lsrk	52	1	state.len<17	false	refused	55	if state.len<17: return 0
+step.lsrk	59	1	==	!=	refused	86	if state[0]==0: return 0
+step.lsrk	60	1	==	!=	refused	54	if action==2: return lo_receipts_stop(edit state:, status: 2, error: 0)
+step.lsrk	67	1	state[0]==20	true	refused	12	if state[0]==20:
+step.lsrk	67	1	state[0]==20	false	refused	14	if state[0]==20:

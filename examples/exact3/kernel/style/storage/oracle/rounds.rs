@@ -1,8 +1,73 @@
 // Built against the untouched style crate. No forwarding module participates.
 use exact_kernel_style::{
-    style::relative::Unit, Direction, InheritedStyle, RowValue, StyleId, StyleMask, StyleProps,
+    style::relative::Unit, Dimension, Direction, InheritedStyle, LineHeight, RowValue, StyleId,
+    StyleMask, StyleProps,
 };
 use laser_style as k;
+
+include!("resolve.inc");
+
+fn compare_loan(i: usize, x: u32, y: u32) {
+    // All rounds enter the equality continuation. Include matching NaN payloads,
+    // opposite signed zeros and equal magnitudes of different kinds.
+    let a = f32::from_bits(x);
+    let b = match (i / 5) % 4 {
+        0 => a,
+        1 => -a,
+        2 => 0.,
+        _ => f32::from_bits(y),
+    };
+    let (id, old, new) = match i % 5 {
+        0 => (
+            StyleId::FontSize,
+            RowValue::Number(a.into()),
+            RowValue::Number(b.into()),
+        ),
+        1 => (
+            StyleId::LineHeight,
+            RowValue::LineHeight(LineHeight::Length(a)),
+            RowValue::LineHeight(LineHeight::Length(b)),
+        ),
+        2 => (
+            StyleId::Width,
+            RowValue::Dimension(Dimension::Points(a)),
+            RowValue::Dimension(Dimension::Points(b)),
+        ),
+        3 => (
+            StyleId::LineHeight,
+            RowValue::LineHeight(LineHeight::Number(a)),
+            RowValue::LineHeight(LineHeight::Length(b)),
+        ),
+        _ => (
+            StyleId::Width,
+            RowValue::Dimension(Dimension::Percent(a)),
+            RowValue::Dimension(Dimension::Points(b)),
+        ),
+    };
+    let mut selected = StyleMask::ALL;
+    let action = k::ks_storage_resolve(
+        id.bit(),
+        &StyleMask::ALL.words,
+        storage_resolved_value(id, &old),
+        storage_resolved_value(id, &new),
+        &mut selected.words,
+    )
+    .unwrap();
+    let equal = old == new;
+    assert_eq!(
+        action,
+        if equal { 0 } else { 2 },
+        "row {id:?} {i} {x:08x} {y:08x}"
+    );
+    assert_eq!(
+        selected,
+        if equal {
+            StyleMask::ALL
+        } else {
+            StyleMask::of(id)
+        }
+    );
+}
 
 fn next(seed: &mut u32) -> u32 {
     *seed ^= *seed << 13;
@@ -44,6 +109,7 @@ fn main() {
     for i in 0..count {
         let x = edges.get(i).copied().unwrap_or_else(|| next(&mut seed));
         let y = edges.get(i).copied().unwrap_or_else(|| next(&mut seed));
+        compare_loan(i, x, y);
         let weight = next(&mut seed) as u16;
         let dir = (next(&mut seed) & 1) as u8;
         let mut flags = [0u64; 8];

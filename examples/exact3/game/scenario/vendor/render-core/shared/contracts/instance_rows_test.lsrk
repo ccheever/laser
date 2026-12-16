@@ -1,0 +1,42 @@
+from "payload.lsrk" import GcPayload, GcPayloadCell, GcPayloadPool, gc_payload_pool
+from "instance.lsrk" import GcInstanceKey, gc_instance_empty, gc_instance_intern, gc_instance_drop, gc_instance_token
+from "instance_rows.lsrk" import RcInstanceLook, rc_instance_vacant, rc_instance_hold, rc_instance_compare, rc_instance_release
+
+pub fn test_rc_instance_rows() -> bool:
+	var pool=gc_payload_pool(3)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var a=gc_instance_empty(namespace: 19,index: 0xffffffff)
+	var b=gc_instance_empty(namespace: 19,index: 0xffffffff)
+	var left=rc_instance_vacant()
+	var mid=rc_instance_vacant()
+	var right=rc_instance_vacant()
+	if left.look!=0 or left.key.claim.kind!=0: return false
+	if rc_instance_hold(edit cells:,edit row: left,source: a,look: 0): return false
+	if not gc_instance_intern(edit pool:,edit cells:,edit bytes:,edit dst: a,key: b"a"): return false
+	if not gc_instance_intern(edit pool:,edit cells:,edit bytes:,edit dst: b,key: b"aa"): return false
+	if not rc_instance_hold(edit cells:,edit row: left,source: a,look: 0): return false
+	if not rc_instance_hold(edit cells:,edit row: mid,source: a,look: 18446744073709551615): return false
+	if not rc_instance_hold(edit cells:,edit row: right,source: b,look: 0): return false
+	if rc_instance_hold(edit cells:,edit row: right,source: a,look: 1): return false
+	if not gc_instance_drop(edit pool:,edit cells:,edit bytes:,edit key: a): return false
+	if not gc_instance_drop(edit pool:,edit cells:,edit bytes:,edit key: b): return false
+	if rc_instance_compare(edit cells:,edit bytes:,left:,right: mid)!=1: return false
+	if rc_instance_compare(edit cells:,edit bytes:,left: mid,right: left)!=3: return false
+	if rc_instance_compare(edit cells:,edit bytes:,left: mid,right: mid)!=2: return false
+	if rc_instance_compare(edit cells:,edit bytes:,left: mid,right:)!=1: return false
+	if rc_instance_compare(edit cells:,edit bytes:,left: right,right: left)!=3: return false
+	let token=gc_instance_token(edit cells:,key: right.key)
+	let stale=mid.key
+	if not rc_instance_release(edit pool:,edit cells:,edit bytes:,edit row: left): return false
+	if not rc_instance_release(edit pool:,edit cells:,edit bytes:,edit row: mid): return false
+	if mid.look!=0 or mid.key.claim.generation!=0: return false
+	if rc_instance_release(edit pool:,edit cells:,edit bytes:,edit row: mid): return false
+	if rc_instance_hold(edit cells:,edit row: mid,source: stale,look: 7): return false
+	var expired=RcInstanceLook(key: stale,look: 8)
+	if rc_instance_release(edit pool:,edit cells:,edit bytes:,edit row: expired): return false
+	if expired.look!=8 or expired.key.claim.generation==0: return false
+	if rc_instance_compare(edit cells:,edit bytes:,left:,right:)!=0: return false
+	if pool.used!=2 or token==0 or gc_instance_token(edit cells:,key: right.key)!=token: return false
+	if not rc_instance_release(edit pool:,edit cells:,edit bytes:,edit row: right): return false
+	return pool.used==0

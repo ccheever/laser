@@ -1,0 +1,688 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    "laser --version",
+    "rustc --version",
+    "laser build sources.lsrk --release --lean --static-lib libsources.a --emit-abi abi",
+    "cargo build --offline --locked -p exact-apple-tool --lib --message-format=json",
+    "rustc --edition=2021 -O reference.rs (Cargo artifact paths)",
+    "./reference",
+    "laser test replay.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 100000000",
+    "laser build replay.lsrk --release --lean --target=wasm32 -o cases.wasm",
+    "node ../oracle/wasm.js cases.wasm 316",
+    "laser test fault.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 100000000",
+    "cargo build --offline --locked -p exact-apple-tool --lib --message-format=json",
+    "rustc --edition=2021 -O generated.rs (Cargo artifact paths)",
+    "./generated",
+    "laser build altered.lsrk --release --lean --static-lib libaltered.a",
+    "cargo build --offline --locked -p exact-apple-tool --lib --message-format=json",
+    "rustc --edition=2021 forward.rs (stock, changed K and per-entry controls)",
+    "python3 -B oracle/mutations.py scene_headers",
+    "python3 -B oracle/mutations.py images",
+    "python3 -B oracle/mutations.py assets",
+    "python3 -B oracle/mutations.py writer",
+    "python3 -B oracle/mutations.py api",
+    "python3 -B oracle/mutations.py recipes",
+    "python3 -B oracle/mutations.py vectors",
+    "python3 -B oracle/mutations.py paths",
+    "python3 -B oracle/probes.py --full",
+    "python3 -B oracle/providers.py --full"
+  ],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "lean": {
+    "approved": 280,
+    "residual": 107
+  },
+  "fixture_refusals": [
+    "image_control CompileError { pass: \"syntax\", id: \"syntax-duplicate-attr\", message: \"attribute `height` appears twice on the same element\", span: Span { line: 31, col: 15, end_col: 21, source_id: 0 }, file: None, related: [] }"
+  ],
+  "native": {
+    "tests": 316,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "wasm": {
+    "approved": 1716,
+    "residual": 107,
+    "passed": 316
+  },
+  "scene_seed_refusals": 32,
+  "vectors": 298,
+  "sha256": "c854f395c1f6a800941a7e34c43f0476b427adebb4e41e7342f3d86ccfa3ec74",
+  "generated": {
+    "inputs": 1000000,
+    "invalid_utf8": 249856,
+    "outputs": 2000000,
+    "refusal": 748658,
+    "seed": "c73b445a",
+    "success": 1486
+  },
+  "adapter_audit": {
+    "method": "static forwarding-body comparison",
+    "entries": 14,
+    "original_substitutions_refused": 14
+  },
+  "adapter_controls": {
+    "entries": 14,
+    "matched": 14,
+    "changed": 14,
+    "refused": [
+      "images.uses_symbol_paint",
+      "images.uses_edges",
+      "images.attach_sources",
+      "images.select",
+      "images.any",
+      "images.emit",
+      "images.plan_uses_image_load",
+      "images.image_api",
+      "images.image_api_from",
+      "images.refresh_assets",
+      "images.copy_assets",
+      "scene.scene_headers",
+      "vectors.swift",
+      "vectors.archive_recipes"
+    ],
+    "control_lean": {
+      "approved": 281,
+      "residual": 107
+    },
+    "constant_bytes": 3626
+  },
+  "mutations": {
+    "scene_headers": {
+      "inputs": "6a3e800306598964e5bd4cd7f488e4fcb0b8c78ab515baeab6ee704484840fcc",
+      "results": "f0c4b61402b9c604cc9851d43ee566055c710dd7a4b96e0bc2cd1a81878a1ac6",
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "exit": 0,
+      "summary": [
+        "kmutate: scene_headers.lsrk: 25 seeded, 25 refused, 0 timed out, 0 SURVIVED"
+      ],
+      "seeded": 25,
+      "refused": 25
+    },
+    "images": {
+      "inputs": "e7d5f94cf8cc093f64235f0abe78ce969c7eac112bf50b005738af7a48e4024b",
+      "results": "cd49955ab5aabec9eac297020b819955792cde9b9026ad373626fec0de1a2b30",
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "exit": 0,
+      "summary": [
+        "kmutate: images.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED"
+      ],
+      "seeded": 40,
+      "refused": 40
+    },
+    "assets": {
+      "inputs": "7327a87ab63624c6a0b84b99e513a4204409f7ef5fafadf5ac6d9dd80964194d",
+      "results": "731e5d610b82cf3f56df401bb9b220b0988af4db68550c3819837b1aa329f873",
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "exit": 0,
+      "summary": [
+        "kmutate: assets.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED"
+      ],
+      "seeded": 40,
+      "refused": 40
+    },
+    "writer": {
+      "inputs": "9699e1bd37cda52c7d5b023e627e264b7ec94285b4fdb1ae4e7d25d71fbdc2e0",
+      "results": "f64da9e9e5dcf20af8ed56698caf08858c983acbfce9800495ee3a9518bb8d53",
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "exit": 0,
+      "summary": [
+        "kmutate: writer.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED"
+      ],
+      "seeded": 4,
+      "refused": 4
+    },
+    "api": {
+      "inputs": "98662e54bdbbcf37faee7dc44a29a0b3c86a47a7167e25dd41004ce463bd5097",
+      "results": "e0897b08e298a5b3cbad517341b9a7ff9283d0c30094555679d4f9ec46fa57de",
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "exit": 1,
+      "summary": [
+        "  SURVIVED api.lsrk:49  `<` -> `<=`   if line.len-i<prefix.len or not line.eq_at(i,prefix): continue"
+      ],
+      "seeded": 40,
+      "refused": 39
+    },
+    "recipes": {
+      "inputs": "027d98f04db254fbc727f78dc5b910b43959c633380a12693ad1a3ad9946a5e4",
+      "results": "5c5148ed14903858477292e8cda47d52464a3f9f075db6f9f1b93b01d50b46fe",
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "exit": 0,
+      "summary": [
+        "kmutate: recipes.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED"
+      ],
+      "seeded": 40,
+      "refused": 40
+    },
+    "vectors": {
+      "inputs": "00471618d9645bccd6b1b28e1ddc2fb63079f4e8d1841de5ac6f1b87adc6747e",
+      "results": "f4f2fb3c6ff2ae5fe2f6c07b788702eed69ab8676c1fd6ff18c98bf07494d0da",
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "exit": 0,
+      "summary": [
+        "kmutate: vectors.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED"
+      ],
+      "seeded": 40,
+      "refused": 40
+    },
+    "paths": {
+      "inputs": "1fce4fcf4a446cdd571dd0144adef6545747f90f8f7e5cbe5ac7aa876206ce00",
+      "results": "4de359abea2e8fabce33203e546ec5a7f5b8c01f166ca25f7e58ab82094295da",
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "exit": 0,
+      "summary": [
+        "kmutate: paths.lsrk: 30 seeded, 30 refused, 0 timed out, 0 SURVIVED"
+      ],
+      "seeded": 30,
+      "refused": 30
+    },
+    "fixture_patch": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "graph": {
+        "source": "7ede2ca6cdcb07826b22e6dae2212bd98f0012bb87c132f4de182fb6fb3c9e55",
+        "tests": "cb360d5563c17b12de1cb9420ba25ffb77d81dad631b1bc122a38626bb243013",
+        "providers": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "runner": "b247d5373501f583e74b2a5cffc30b99593e94bd6cfb586dbb1f16aa7058cbb5",
+        "wasm": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+        "command": "ed88b8c089e77827d0bdabade21e9cfd757b0dbba2cd0ad845568beae9af86a0"
+      },
+      "results": "1b65625b32c3f7626cc3bdac11d883332e418a061e40c9f016dc6db75350773e",
+      "seeded": 40,
+      "refused": 39
+    },
+    "schema_state": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "graph": {
+        "source": "a55bcfb769b6babf9025fc0dd303383cc36d2fce9df6458c9539367618b53f86",
+        "tests": "7e93d2deae147e71de4d2cd36a44a81ac22a52a17c5fbad7e0943e51e8fe3911",
+        "providers": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "runner": "b247d5373501f583e74b2a5cffc30b99593e94bd6cfb586dbb1f16aa7058cbb5",
+        "wasm": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+        "command": "475b47a3f17280a65a8ef68069dbc9208a332a689e6d81c458607c43e3c6df64"
+      },
+      "results": "a224ca3da7002a450567feb761a6333fa5949b8fc4cb69f2cab62ab361721031",
+      "seeded": 40,
+      "refused": 40
+    }
+  },
+  "probes": {
+    "commands": [
+      "laser test boundaries.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 100000000",
+      "laser build boundaries.lsrk --target=wasm32 --release --lean -o boundaries.wasm",
+      "node ../oracle/wasm.js boundaries.wasm 11",
+      "rustc --edition=2021 harvest.rs -o harvest",
+      "./harvest",
+      "laser test hooks.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 100000000",
+      "laser build hooks.lsrk --target=wasm32 --release --lean -o hooks.wasm",
+      "node ../oracle/wasm.js hooks.wasm 14",
+      "laser build fixture_patch.lsrk --release --lean --emit-abi abi --static-lib libpatch.a",
+      "rustc --edition=2021 -O patches.rs -L native=. -lstatic=patch -o patches",
+      "./patches 1000000"
+    ],
+    "reproducers": [
+      "repro/arguments.lsrk",
+      "repro/bytes.lsrk",
+      "repro/image_load.lsrk",
+      "repro/image_resident.lsrk",
+      "repro/images.lsrk",
+      "repro/links.lsrk",
+      "repro/network.lsrk",
+      "repro/product.lsrk",
+      "repro/report_identity.lsrk",
+      "repro/reuse.lsrk",
+      "repro/vectors.lsrk"
+    ],
+    "boundaries": {
+      "native": 11,
+      "wasm": 11,
+      "lean": {
+        "approved": 42,
+        "residual": 25
+      },
+      "sha256": "a50be0913dd66a76f5f26d5f5cbbce3b51d15e5a206f875812f91e2733c6f3aa"
+    },
+    "hooks": {
+      "native": 14,
+      "wasm": 14,
+      "lean": {
+        "approved": 143,
+        "residual": 19
+      },
+      "sha256": "8fd1c1237795ffe0fd7c59b851981c73da62c39c3eb077f689c02708267d14d1"
+    },
+    "patch_lean": {
+      "approved": 9,
+      "residual": 19
+    },
+    "generated": 1000000,
+    "survey": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "graph": {
+        "source": "7ede2ca6cdcb07826b22e6dae2212bd98f0012bb87c132f4de182fb6fb3c9e55",
+        "tests": "cb360d5563c17b12de1cb9420ba25ffb77d81dad631b1bc122a38626bb243013",
+        "providers": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "runner": "b247d5373501f583e74b2a5cffc30b99593e94bd6cfb586dbb1f16aa7058cbb5",
+        "wasm": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+        "command": "ed88b8c089e77827d0bdabade21e9cfd757b0dbba2cd0ad845568beae9af86a0"
+      },
+      "results": "1b65625b32c3f7626cc3bdac11d883332e418a061e40c9f016dc6db75350773e",
+      "seeded": 40,
+      "refused": 39
+    }
+  },
+  "providers": {
+    "commands": [
+      "cargo test --offline --locked -p exact-apple-tool --test images --no-run --message-format=json",
+      "$CARGO_TARGET_DIR/debug/build/exact-apple-tool/954d23d1842e3219/out/images-954d23d1842e3219 --test-threads=1 natural:: accessibility:: schema:: admission::",
+      "rustc --edition=2021 -Awarnings <cargo paths> $WORK/$PROBE/capture.rs --extern exact_scene_images=<rlib> --extern serde_json=<rlib> -o $WORK/$PROBE/capture",
+      "$WORK/$PROBE/capture",
+      "laser build store.lsrk --owner AimStore --release --lean --emit-abi storeabi --static-lib libstore.a",
+      "laser build images.lsrk --release --lean --emit-abi abi --static-lib libimages.a",
+      "rustc --edition=2021 $RUST_TREE/apple/images/build.rs -L $WORK/$PROBE/publisher -lstatic=images -o $WORK/$PROBE/publisher/stock",
+      "$WORK/$PROBE/publisher/stock",
+      "rustc --edition=2021 oracle/adapter/build.rs -L $WORK/$PROBE/publisher -lstatic=images -o $WORK/$PROBE/publisher/adapter",
+      "$WORK/$PROBE/publisher/adapter",
+      "rustc --edition=2021 -Awarnings <cargo paths> --crate-name exact_apple_images --crate-type=rlib -L $WORK/$PROBE/publisher -lstatic=images -lstatic=store --extern exact_image_api=<rlib> --extern exact_apple_session=<rlib> --extern exact_apple_inputs=<rlib> --extern exact_engine_api=<rlib> --extern exact_scene=<rlib> --extern exact_core_scene=<rlib> --extern serde_json=<rlib> $WORK/$PROBE/publisher/apple/images/src/lib.rs -o $WORK/$PROBE/publisher/libexact_apple_images.rlib",
+      "rustc --edition=2021 -Awarnings <cargo paths> --test $WORK/$PROBE/publisher/publisher.rs --extern exact_apple_tool=<rlib> --extern exact_apple_images=<rlib> --extern exact_apple_session=<rlib> --extern contract=<rlib> --extern exact_scene=<rlib> --extern exact_scene_images=<rlib> --extern exact_engine_api=<rlib> --extern exact_image_api=<rlib> --extern serde_json=<rlib> -L $WORK/$PROBE/publisher -o $WORK/$PROBE/publisher/publisher",
+      "$WORK/$PROBE/publisher/publisher --test-threads=1",
+      "AIM_REPLY=aim_finish_take $WORK/$PROBE/publisher/publisher --exact accessibility::the_image_scene_carries_accessibility_state_and_value_through_a_turn",
+      "AIM_REPLY=aim_finish_take $WORK/$PROBE/publisher/publisher --exact accessibility::the_same_acceptance_refuses_an_image_publisher_without_the_state_reader",
+      "AIM_REPLY=aim_size_start $WORK/$PROBE/publisher/publisher --exact admission::image_catalogue_owns_refusals_and_a_successful_turn_clears_them",
+      "AIM_REPLY=store.take_step $WORK/$PROBE/publisher/publisher --exact natural::natural_size_batches_twelve_and_repeated_dimensions_make_no_turn",
+      "AIM_REPLY=store.take_step $WORK/$PROBE/publisher/publisher --exact natural::stale_source_generation_session_and_invalid_dimensions_do_not_mutate_layout",
+      "AIM_REPLY=store.take_step $WORK/$PROBE/publisher/publisher --exact natural::twelve_independent_arrivals_in_any_order_have_twelve_turns_and_no_echo",
+      "AIM_REPLY=aim_source_slot $WORK/$PROBE/publisher/publisher --exact schema::image_schema_cases_accept_their_generated_rows_through_the_c_consumer",
+      "laser build selection.lsrk --release --lean --emit-abi abi --static-lib libselection.a",
+      "rustc --edition=2021 -Awarnings <cargo paths> --crate-name exact_apple_tool --crate-type=rlib -L $WORK/$PROBE/selection -lstatic=selection --extern exact_pkg_clipboard=<rlib> --extern exact_module_schema=<rlib> --extern exact_apple_stamp=<rlib> --extern exact_vector=<rlib> --extern exact_canvas=<rlib> --extern exact_schema=<rlib> --extern getrandom=<rlib> --extern exact_kernel_style=<rlib> --extern libc=<rlib> --extern exact_scene_images=<rlib> --extern exact_engine_api=<rlib> --extern exact_engine_carrier=<rlib> --extern exact_core_plan=<rlib> --extern exact_core_link=<rlib> --extern exact_engine_origin=<rlib> --extern contract=<rlib> --extern exact_op=<rlib> --extern exact_session_host=<rlib> --extern exact_diag=<rlib> --extern exact_delivery=<rlib> --extern exact_loader=<rlib> --extern exact_scene=<rlib> --extern exact_plan=<rlib> --extern serde=<rlib> --extern serde_json=<rlib> --extern sha2=<rlib> --extern toml=<rlib> $WORK/$PROBE/selection/exact3/apple/tool/src/lib.rs -o $WORK/$PROBE/selection/libexact_apple_tool.rlib",
+      "rustc --edition=2021 -Awarnings <cargo paths> --test $WORK/$PROBE/selection/selection_cases.rs --extern exact_apple_tool=<rlib> --extern exact_apple_images=<rlib> --extern exact_apple_session=<rlib> --extern contract=<rlib> --extern exact_scene=<rlib> --extern exact_scene_images=<rlib> --extern exact_engine_api=<rlib> --extern exact_image_api=<rlib> --extern serde_json=<rlib> -L $WORK/$PROBE/selection -o $WORK/$PROBE/selection/selection_cases",
+      "$WORK/$PROBE/selection/selection_cases --test-threads=1",
+      "AIM_REPLY=at_selection_required_inputs $WORK/$PROBE/selection/selection_cases --exact admission::image_catalogue_owns_refusals_and_a_successful_turn_clears_them",
+      "AIM_REPLY=at_selection_native $WORK/$PROBE/selection/selection_cases --exact admission::image_fixture_selects_its_native_sources_and_styles"
+    ],
+    "stock": [
+      "accessibility::the_image_scene_carries_accessibility_state_and_value_through_a_turn",
+      "accessibility::the_same_acceptance_refuses_an_image_publisher_without_the_state_reader",
+      "admission::image_catalogue_owns_refusals_and_a_successful_turn_clears_them",
+      "admission::image_fixture_selects_its_native_sources_and_styles",
+      "natural::natural_size_batches_twelve_and_repeated_dimensions_make_no_turn",
+      "natural::stale_source_generation_session_and_invalid_dimensions_do_not_mutate_layout",
+      "natural::twelve_independent_arrivals_in_any_order_have_twelve_turns_and_no_echo",
+      "schema::image_schema_cases_accept_their_generated_rows_through_the_c_consumer"
+    ],
+    "files": {
+      "natural": {
+        "cases": 3,
+        "sha256": "31f1590858d0773ebd4cd9a103542aef5ffbed67b69d7e57969492e3496dd840"
+      },
+      "accessibility": {
+        "cases": 2,
+        "sha256": "568489b275f4a0b32fa854237056055b795d324c6f15eebbc6284a7ec373e10f"
+      },
+      "schema": {
+        "cases": 1,
+        "sha256": "65ce661a14c49f7f33098f42e68c1df7e6783a4eb7c66325945149719f3fc46e"
+      },
+      "admission": {
+        "cases": 2,
+        "sha256": "40f5ed1b7056ec0459dfdf47ca2ef23afbc2141994af90cb4c308b73b001e4b1"
+      }
+    },
+    "schema_replay": {
+      "revisions": 61,
+      "native": 2,
+      "wasm": 2,
+      "lean": {
+        "approved": 300,
+        "residual": 34
+      },
+      "sha256": "bc53dbaedd9812da57beeef9e6518f668e3217209c24d97246ad554fbb5e2cf2",
+      "commands": [
+        "laser test schema.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 100000000",
+        "laser build schema.lsrk --target=wasm32 --release --lean -o schema.wasm",
+        "node ../oracle/wasm.js schema.wasm 2"
+      ],
+      "survey": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "graph": {
+          "source": "a55bcfb769b6babf9025fc0dd303383cc36d2fce9df6458c9539367618b53f86",
+          "tests": "7e93d2deae147e71de4d2cd36a44a81ac22a52a17c5fbad7e0943e51e8fe3911",
+          "providers": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "runner": "b247d5373501f583e74b2a5cffc30b99593e94bd6cfb586dbb1f16aa7058cbb5",
+          "wasm": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+          "command": "475b47a3f17280a65a8ef68069dbc9208a332a689e6d81c458607c43e3c6df64"
+        },
+        "results": "a224ca3da7002a450567feb761a6333fa5949b8fc4cb69f2cab62ab361721031",
+        "seeded": 40,
+        "refused": 40
+      }
+    },
+    "store": {
+      "built": true,
+      "sha256": "f558b35d7f52648c1b1a34ee0946597b12297dade236b3cf34109920a883b06a"
+    },
+    "images": {
+      "approved": 485,
+      "residual": 341,
+      "sha256": "44266c8fcaf2249601ad31a3cfcd36039e06956cf7bd73bb0a6fba9ce6dcdafe"
+    },
+    "generated_files": 3,
+    "publisher": {
+      "replayed": [
+        "accessibility::the_image_scene_carries_accessibility_state_and_value_through_a_turn",
+        "accessibility::the_same_acceptance_refuses_an_image_publisher_without_the_state_reader",
+        "admission::image_catalogue_owns_refusals_and_a_successful_turn_clears_them",
+        "admission::image_fixture_selects_its_native_sources_and_styles",
+        "natural::natural_size_batches_twelve_and_repeated_dimensions_make_no_turn",
+        "natural::stale_source_generation_session_and_invalid_dimensions_do_not_mutate_layout",
+        "natural::twelve_independent_arrivals_in_any_order_have_twelve_turns_and_no_echo",
+        "schema::image_schema_cases_accept_their_generated_rows_through_the_c_consumer"
+      ],
+      "completed": {
+        "accessibility::the_image_scene_carries_accessibility_state_and_value_through_a_turn": [
+          "aim_accessible",
+          "aim_capture",
+          "aim_constructor",
+          "aim_create",
+          "aim_dispatch",
+          "aim_finish_entry",
+          "aim_finish_take",
+          "aim_float",
+          "aim_identity",
+          "aim_ignore",
+          "aim_images",
+          "aim_input_step",
+          "aim_live",
+          "aim_map",
+          "aim_open",
+          "aim_post",
+          "aim_projection",
+          "aim_publication",
+          "aim_release",
+          "aim_reserve",
+          "aim_resolve",
+          "aim_retire",
+          "aim_run_posted",
+          "aim_run_step",
+          "aim_tint",
+          "aim_transfer",
+          "aim_turn",
+          "apple_revision_release",
+          "scene_for_image",
+          "store.enqueue",
+          "store.flight_step",
+          "store.header",
+          "store.identity",
+          "store.index",
+          "store.inline_payload",
+          "store.inner",
+          "store.load",
+          "store.pending",
+          "store.release",
+          "store.remember",
+          "store.scene",
+          "store.take_step"
+        ],
+        "accessibility::the_same_acceptance_refuses_an_image_publisher_without_the_state_reader": [
+          "aim_accessible",
+          "aim_capture",
+          "aim_constructor",
+          "aim_create",
+          "aim_dispatch",
+          "aim_finish_entry",
+          "aim_finish_take",
+          "aim_float",
+          "aim_identity",
+          "aim_ignore",
+          "aim_images",
+          "aim_input_step",
+          "aim_live",
+          "aim_map",
+          "aim_open",
+          "aim_post",
+          "aim_projection",
+          "aim_publication",
+          "aim_release",
+          "aim_reserve",
+          "aim_resolve",
+          "aim_retire",
+          "aim_run_posted",
+          "aim_run_step",
+          "aim_tint",
+          "aim_transfer",
+          "aim_turn",
+          "apple_revision_release",
+          "scene_for_image",
+          "store.enqueue",
+          "store.flight_step",
+          "store.header",
+          "store.identity",
+          "store.index",
+          "store.inline_payload",
+          "store.inner",
+          "store.load",
+          "store.pending",
+          "store.release",
+          "store.remember",
+          "store.scene",
+          "store.take_step"
+        ],
+        "admission::image_catalogue_owns_refusals_and_a_successful_turn_clears_them": [
+          "aim_constructor",
+          "aim_create",
+          "aim_ignore",
+          "aim_message",
+          "aim_open",
+          "aim_release",
+          "aim_run_step",
+          "aim_size_start",
+          "aim_turn",
+          "store.index",
+          "store.scene"
+        ],
+        "admission::image_fixture_selects_its_native_sources_and_styles": [],
+        "natural::natural_size_batches_twelve_and_repeated_dimensions_make_no_turn": [
+          "aim_apply_sizes",
+          "aim_batch",
+          "aim_float",
+          "aim_images",
+          "aim_projection",
+          "aim_tint",
+          "scene_for_image",
+          "store.flight_step",
+          "store.put",
+          "store.scene",
+          "store.take_step"
+        ],
+        "natural::stale_source_generation_session_and_invalid_dimensions_do_not_mutate_layout": [
+          "aim_apply_sizes",
+          "aim_batch",
+          "aim_float",
+          "aim_images",
+          "aim_projection",
+          "aim_tint",
+          "scene_for_image",
+          "store.flight_step",
+          "store.scene",
+          "store.take_step"
+        ],
+        "natural::twelve_independent_arrivals_in_any_order_have_twelve_turns_and_no_echo": [
+          "aim_apply_sizes",
+          "aim_batch",
+          "aim_float",
+          "aim_images",
+          "aim_projection",
+          "aim_tint",
+          "scene_for_image",
+          "store.flight_step",
+          "store.put",
+          "store.scene",
+          "store.take_step"
+        ],
+        "schema::image_schema_cases_accept_their_generated_rows_through_the_c_consumer": [
+          "aim_source_slot",
+          "apple_revision_release"
+        ]
+      },
+      "refused": {
+        "accessibility::the_image_scene_carries_accessibility_state_and_value_through_a_turn": "aim_finish_take",
+        "accessibility::the_same_acceptance_refuses_an_image_publisher_without_the_state_reader": "aim_finish_take",
+        "admission::image_catalogue_owns_refusals_and_a_successful_turn_clears_them": "aim_size_start",
+        "natural::natural_size_batches_twelve_and_repeated_dimensions_make_no_turn": "store.take_step",
+        "natural::stale_source_generation_session_and_invalid_dimensions_do_not_mutate_layout": "store.take_step",
+        "natural::twelve_independent_arrivals_in_any_order_have_twelve_turns_and_no_echo": "store.take_step",
+        "schema::image_schema_cases_accept_their_generated_rows_through_the_c_consumer": "aim_source_slot"
+      }
+    },
+    "selection": {
+      "approved": 6187,
+      "residual": 3983,
+      "sha256": "399b229229d1522e8cb9f27e71764208116e2ee2ac2cacbda17968b2a7a66f72"
+    },
+    "selection_cases": {
+      "replayed": [
+        "admission::image_catalogue_owns_refusals_and_a_successful_turn_clears_them",
+        "admission::image_fixture_selects_its_native_sources_and_styles"
+      ],
+      "completed": {
+        "admission::image_catalogue_owns_refusals_and_a_successful_turn_clears_them": [
+          "at_selection_required_inputs"
+        ],
+        "admission::image_fixture_selects_its_native_sources_and_styles": [
+          "at_selection_native",
+          "at_selection_style_rows"
+        ]
+      },
+      "refused": {
+        "admission::image_catalogue_owns_refusals_and_a_successful_turn_clears_them": "at_selection_required_inputs",
+        "admission::image_fixture_selects_its_native_sources_and_styles": "at_selection_native"
+      }
+    },
+    "verified": 8
+  },
+  "unresolved_mutations": [],
+  "integration": {
+    "stock": {
+      "lib": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+        "exit": 101,
+        "suites": 1,
+        "passed": 423,
+        "failed": 1,
+        "ignored": 43,
+        "filtered": 1,
+        "failures": [
+          "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+        ],
+        "passed_names_sha256": "ed558bc4bc704e463ca6600a990178f5352444b43049561f9ba9bfd89ee82006",
+        "output": "st simulator::tests::a_stopped_simctl_wait_is_killed_and_reaped_at_the_deadline ... ok\ntest tests::a_carrier_build_starts_under_a_raised_open_file_limit ... ok\ntest tests::a_tool_that_will_not_start_is_the_environment ... ok\ntest tests::build_request_checks_the_plan_before_prebuilding ... ok\ntest tests::failed_qualification_keeps_its_artifacts ... ok\ntest tests::plain_label_styles_agree_in_per_app_and_stamped_hosts ... ok\ntest tests::suspension_image_carrier::image_companion_keeps_a_suspended_reply_until_resume ... ok\ntest tests::suspension_image_carrier::image_companion_refuses_a_foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1064445666) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 697.80s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+      },
+      "assigned": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --no-fail-fast --test images --test image_load --test image_resident --test vectors -- --test-threads=1 --skip network::",
+        "exit": 101,
+        "suites": 4,
+        "passed": 18,
+        "failed": 1,
+        "ignored": 19,
+        "filtered": 4,
+        "failures": [
+          "arguments::argument_fixture_has_an_executed_scene_reference"
+        ],
+        "passed_names_sha256": "61a9790d823a3d8e2f8b3891cbd17c737f4ebf98405972be498209e6c902e8d0",
+        "output": " in 0.32s\n\n     Running tests/vectors.rs ($WORK/linked/debug/build/exact-apple-tool/1abc667379b6fec0/out/vectors-1abc667379b6fec0)\n\nrunning 14 tests\ntest arguments::argument_fixture_has_an_executed_scene_reference ... FAILED\ntest arguments::fixture_hooks_refuse_absent_and_duplicate_anchors ... ok\ntest arguments::literal_argument_publications_match_chrome ... ignored, compares development and release UIKit cells with Chrome at 2x and 3x\ntest arguments::literal_arguments_build_for_device ... ignored, links all literal selections into an unsigned device release product\ntest arguments::literal_arguments_match_the_engine_scene_on_uikit ... ignored, presents literal selections, bake seeds and counted work on an owned simulator\ntest arguments::pixel_rule_refuses_sparse_channels_mean_error_and_padded_stride_seed ... ok\ntest resident_show_and_icon_button_press ... ignored, opens the real CLI session, observes a named native image and presses its icon-only button\ntest vector_and_image_catalogue_keeps_image_symbols ... ignored, links the combined catalogue as the real unwanted-dependency seed\ntest vector_byte_ceiling_rejects_each_extra_byte_and_accepts_shrinkage ... ok\ntest vector_feature_bytes_are_attributed ... ignored, links the device fixture and its geometry-free control, then attributes the feature bytes\ntest vector_fixture_builds_without_apple_findings ... ignored, builds the real iOS fixture with its selected archives\ntest vector_fixture_compiles ... ok\ntest vector_only_link_check_refuses_the_image_symbol_catalogue ... ok\ntest vectors_match_native_views_and_refuse_mutations ... ignored, presents vector rows, accessibility, colour changes and work counts on an owned simulator\n\nfailures:\n\n---- arguments::argument_fixture_has_an_executed_scene_reference stdout ----\n\nthread 'arguments::argument_fixture_has_an_executed_scene_reference' (1064449282) panicked at apple/tool/tests/vectors/arguments.rs:64:172:\ncalled `Result::unwrap()` on an `Err` value: \"fixture hook \\\"  view\\\\n    svg\\\": expected one anchor, got 0\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    arguments::argument_fixture_has_an_executed_scene_reference\n\ntest result: FAILED. 5 passed; 1 failed; 8 ignored; 0 measured; 0 filtered out; finished in 0.57s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test vectors`\nerror: 1 target failed:\n    `-p exact-apple-tool --test vectors`\n"
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+        "exit": 0,
+        "suites": 14,
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77,
+        "filtered": 0,
+        "failures": [],
+        "passed_names_sha256": "97e9f5b72b647f0db5109b870dbde1d946e95f8b4e0e434849d36445c30b3609"
+      }
+    },
+    "linked": {
+      "lib": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+        "exit": 101,
+        "suites": 1,
+        "passed": 423,
+        "failed": 1,
+        "ignored": 43,
+        "filtered": 1,
+        "failures": [
+          "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+        ],
+        "passed_names_sha256": "ed558bc4bc704e463ca6600a990178f5352444b43049561f9ba9bfd89ee82006",
+        "output": "st simulator::tests::a_stopped_simctl_wait_is_killed_and_reaped_at_the_deadline ... ok\ntest tests::a_carrier_build_starts_under_a_raised_open_file_limit ... ok\ntest tests::a_tool_that_will_not_start_is_the_environment ... ok\ntest tests::build_request_checks_the_plan_before_prebuilding ... ok\ntest tests::failed_qualification_keeps_its_artifacts ... ok\ntest tests::plain_label_styles_agree_in_per_app_and_stamped_hosts ... ok\ntest tests::suspension_image_carrier::image_companion_keeps_a_suspended_reply_until_resume ... ok\ntest tests::suspension_image_carrier::image_companion_refuses_a_foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1064754438) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 184.72s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+      },
+      "assigned": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --no-fail-fast --test images --test image_load --test image_resident --test vectors -- --test-threads=1 --skip network::",
+        "exit": 101,
+        "suites": 4,
+        "passed": 18,
+        "failed": 1,
+        "ignored": 19,
+        "filtered": 4,
+        "failures": [
+          "arguments::argument_fixture_has_an_executed_scene_reference"
+        ],
+        "passed_names_sha256": "61a9790d823a3d8e2f8b3891cbd17c737f4ebf98405972be498209e6c902e8d0",
+        "output": " in 0.11s\n\n     Running tests/vectors.rs ($WORK/linked/debug/build/exact-apple-tool/2d4dc78a1ad48b03/out/vectors-2d4dc78a1ad48b03)\n\nrunning 14 tests\ntest arguments::argument_fixture_has_an_executed_scene_reference ... FAILED\ntest arguments::fixture_hooks_refuse_absent_and_duplicate_anchors ... ok\ntest arguments::literal_argument_publications_match_chrome ... ignored, compares development and release UIKit cells with Chrome at 2x and 3x\ntest arguments::literal_arguments_build_for_device ... ignored, links all literal selections into an unsigned device release product\ntest arguments::literal_arguments_match_the_engine_scene_on_uikit ... ignored, presents literal selections, bake seeds and counted work on an owned simulator\ntest arguments::pixel_rule_refuses_sparse_channels_mean_error_and_padded_stride_seed ... ok\ntest resident_show_and_icon_button_press ... ignored, opens the real CLI session, observes a named native image and presses its icon-only button\ntest vector_and_image_catalogue_keeps_image_symbols ... ignored, links the combined catalogue as the real unwanted-dependency seed\ntest vector_byte_ceiling_rejects_each_extra_byte_and_accepts_shrinkage ... ok\ntest vector_feature_bytes_are_attributed ... ignored, links the device fixture and its geometry-free control, then attributes the feature bytes\ntest vector_fixture_builds_without_apple_findings ... ignored, builds the real iOS fixture with its selected archives\ntest vector_fixture_compiles ... ok\ntest vector_only_link_check_refuses_the_image_symbol_catalogue ... ok\ntest vectors_match_native_views_and_refuse_mutations ... ignored, presents vector rows, accessibility, colour changes and work counts on an owned simulator\n\nfailures:\n\n---- arguments::argument_fixture_has_an_executed_scene_reference stdout ----\n\nthread 'arguments::argument_fixture_has_an_executed_scene_reference' (1064771354) panicked at apple/tool/tests/vectors/arguments.rs:64:172:\ncalled `Result::unwrap()` on an `Err` value: \"fixture hook \\\"  view\\\\n    svg\\\": expected one anchor, got 0\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    arguments::argument_fixture_has_an_executed_scene_reference\n\ntest result: FAILED. 5 passed; 1 failed; 8 ignored; 0 measured; 0 filtered out; finished in 0.49s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test vectors`\nerror: 1 target failed:\n    `-p exact-apple-tool --test vectors`\n"
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+        "exit": 0,
+        "suites": 14,
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77,
+        "filtered": 0,
+        "failures": [],
+        "passed_names_sha256": "97e9f5b72b647f0db5109b870dbde1d946e95f8b4e0e434849d36445c30b3609"
+      }
+    },
+    "differences": [],
+    "loader": {
+      "command": "cargo build --offline --locked -p exact-apple-tool --lib --message-format=json",
+      "driver": "rustc --edition=2021 oracle/loader.rs (Cargo artifact paths)",
+      "helper": "images/links.rs loader_links",
+      "bytes": 10832,
+      "sha256": "3d352838b2d97589d2a531fa7bb4e370227d6b81d9919cc014e5b130962a3763"
+    }
+  },
+  "rung1": {
+    "command": "laser build sources.lsrk --release --lean --static-lib libsources.a --emit-abi abi",
+    "approved": 280,
+    "residual": 107
+  },
+  "rung2": {
+    "vectors": 298,
+    "native": {
+      "tests": 316,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "wasm": {
+      "approved": 1716,
+      "residual": 107,
+      "passed": 316
+    },
+    "seeded": 32
+  },
+  "rung3": {
+    "claimed": false,
+    "reason": "Stock failures and excluded PID 1 and network cases. See integration."
+  }
+}

@@ -1,14 +1,29 @@
-
-fn cp_rows_check(edit root: CpRowsRoot, edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], cell: u32, key: Slice[u8], value, position: u64, cells, ids: Slice[u8], count: u32) -> bool:
+// The committed vectors encode an optional position as value+1.
+fn cp_rows_test_change(edit root: CpRowsRoot, edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], cell: u64, key: Slice[u8], value: u64) -> u32:
 	facets no_gc, fuel
-	if cp_rows_change(edit root:, edit store:, edit nodes:, cell:, key:, value:)!=0: return false
-	if cp_rows_position(tree: root.tree, nodes:, cell:, key:)!=position: return false
+	var raw: u64=0
+	if value!=0: raw=value-1
+	return cp_rows_change(edit root:, edit store:, edit nodes:, cell:, key:, value: raw, present: value!=0)
+
+fn cp_rows_test_position(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], cell: u64, key: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let found=cp_rows_position(tree:, nodes:, cell:, key:)
+	if found.present: return found.value+1
+	return 0
+
+
+fn cp_rows_check(edit root: CpRowsRoot, edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], cell: u64, key: Slice[u8], value, position: u64, cells, ids: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	if cp_rows_test_change(edit root:, edit store:, edit nodes:, cell:, key:, value:)!=0: return false
+	if cp_rows_test_position(tree: root.tree, nodes:, cell:, key:)!=position: return false
 	if cp_rows_count(tree: root.tree, nodes:, cell:)!=count: return false
 	var start: u64=0
-	for i in 0..<cells.len/4:
-		start=cp_rows_cell(tree: root.tree, nodes:, start:)
-		if start!=as_u64(cells.read_u32_le(4*i))+1: return false
-	if cp_rows_cell(tree: root.tree, nodes:, start:)!=0: return false
+	for i in 0..<cells.len/8:
+		let next=cp_rows_cell(tree: root.tree, nodes:, start:)
+		if not next.present or next.value!=cells.read_u64_le(8*i): return false
+		start=next.value+1
+	let done=cp_rows_cell(tree: root.tree, nodes:, start:)
+	if done.present: return false
 	var bytes: FixedArray[u8,16]=fixed_new()
 	var at: u32=0
 	for i in 0..<count:
@@ -46,13 +61,16 @@ pub fn test_cp_rows_lifetimes() -> u32:
 	if cp_rows_fork(edit roots:, edit nodes:, edit head:, token: t)!=0: return 5
 	if cp_rows_close(edit roots:, edit store:, edit nodes:, edit head:, token: t): return 6
 	var root=cp_rows_blank()
-	if cp_rows_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"\xff", value: 1)!=1: return 7
-	if cp_rows_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"", value: 4294967297)!=1: return 8
+	if cp_rows_test_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"\xff", value: 1)!=1: return 7
+	if cp_rows_test_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"", value: 4294967297)!=0: return 8
+	if cp_rows_test_position(tree: root.tree, nodes:, cell: 0, key: b"")!=4294967297: return 15
+	root=cp_rows_blank()
+	store=CoreOrderedStore(free: 0, available: 0)
 	var tiny: Arena[CoreOrderedNode]=arena_new(512)
-	if cp_rows_change(edit root:, edit store:, edit nodes: tiny, cell: 0, key: b"long key for a refused stage", value: 2)!=2: return 9
+	if cp_rows_test_change(edit root:, edit store:, edit nodes: tiny, cell: 0, key: b"long key for a refused stage", value: 2)!=2: return 9
 	if root.tree.len!=0 or store.available!=tiny.len: return 10
-	if cp_rows_change(edit root:, edit store:, edit nodes: tiny, cell: 0, key: b"", value: 2)!=0: return 11
-	if cp_rows_position(tree: root.tree, nodes: tiny, cell: 0, key: b"")!=2: return 12
+	if cp_rows_test_change(edit root:, edit store:, edit nodes: tiny, cell: 0, key: b"", value: 2)!=0: return 11
+	if cp_rows_test_position(tree: root.tree, nodes: tiny, cell: 0, key: b"")!=2: return 12
 	return 0
 
 pub fn test_cp_rows_reuse() -> u32:
@@ -61,12 +79,12 @@ pub fn test_cp_rows_reuse() -> u32:
 	var store=CoreOrderedStore(free: 0, available: 0)
 	var root=cp_rows_blank()
 	root.issued=CP_ROWS_NONE
-	if cp_rows_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"q", value: 1)!=2: return 1
+	if cp_rows_test_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"q", value: 1)!=2: return 1
 	root.issued=0
-	if cp_rows_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"q", value: 1)!=0: return 2
-	if cp_rows_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"q", value: 0)!=0: return 3
-	if cp_rows_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"z", value: 3)!=0: return 4
-	if root.tree.len!=3 or root.issued!=2 or root.spare!=0: return 5
+	if cp_rows_test_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"q", value: 1)!=0: return 2
+	if cp_rows_test_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"q", value: 0)!=0: return 3
+	if cp_rows_test_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"z", value: 3)!=0: return 4
+	if root.tree.len!=4 or root.issued!=3 or root.spare!=0: return 5
 	var short: FixedArray[u8,1]=fixed_new()
 	if cp_rows_reader(tree: root.tree, nodes:, cell: 0, rank: 0, edit dst: short.as_mut_slice().take_mut(0))!=2: return 6
 	if cp_rows_reader(tree: root.tree, nodes:, cell: 0, rank: 0, edit dst: short.as_mut_slice())!=2 or short[0]!=122: return 7
@@ -89,4 +107,42 @@ pub fn test_cp_rows_retired() -> u32:
 	roots[0]=root
 	if not cp_rows_close(edit roots:, edit store:, edit nodes:, edit head:, token: 18446744069414584320): return 4
 	if head!=CP_ROWS_NONE: return 5
+	return 0
+
+pub fn test_cp_rows_directory_limits() -> u32:
+	facets no_gc, fuel
+	var nodes: Arena[CoreOrderedNode]=arena_new(0)
+	var store=CoreOrderedStore(free: 0, available: 0)
+	var root=cp_rows_blank()
+	var last_tree=core_ordered_default()
+	var limit=CP_ROWS_NONE-1
+	var free: u32=0
+	if cp_rows_edge(edit tree: last_tree, edit store:, edit nodes:, edit issued: limit, edit spare: free, edge: 0, erase: false)!=0: return 14
+	limit=CP_ROWS_NONE-2
+	if cp_rows_edge(edit tree: last_tree, edit store:, edit nodes:, edit issued: limit, edit spare: free, edge: 0, erase: false)!=CP_ROWS_NONE-1: return 15
+	core_ordered_drop(edit tree: last_tree, edit store:, edit nodes:)
+	root.issued=CP_ROWS_NONE-1
+	if cp_rows_test_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"", value: 1)!=2: return 1
+	root.issued=0
+	if cp_rows_test_change(edit root:, edit store:, edit nodes:, cell: 420906795008, key: b"", value: 1)!=0: return 2
+	// An absent high word cannot use its low word as a root label.
+	if cp_rows_count(tree: root.tree, nodes:, cell: 98)!=0: return 3
+	// A missing prefix cannot fall through to a directory entry for 'a'+1.
+	if cp_rows_test_position(tree: root.tree, nodes:, cell: 0, key: b"a")!=0: return 4
+	let first=cp_rows_cell(tree: root.tree, nodes:, start: 5)
+	if not first.present or first.value!=420906795008: return 5
+	if cp_rows_test_change(edit root:, edit store:, edit nodes:, cell: first.value, key: b"", value: 0)!=0: return 6
+	// On reuse the high word has the last prefix in the tree.
+	if cp_rows_test_change(edit root:, edit store:, edit nodes:, cell: 4294967296, key: b"", value: 1)!=0: return 7
+	let done=cp_rows_cell(tree: root.tree, nodes:, start: 4294967297)
+	if done.present: return 8
+	let top: u64=18446744073709551615
+	if cp_rows_change(edit root:, edit store:, edit nodes:, cell: top, key: b"", value: top, present: true)!=0: return 9
+	let last=cp_rows_cell(tree: root.tree, nodes:, start: top)
+	if not last.present or last.value!=top: return 10
+	let hit=cp_rows_position(tree: root.tree, nodes:, cell: top, key: b"")
+	if not hit.present or hit.value!=top: return 11
+	if cp_rows_change(edit root:, edit store:, edit nodes:, cell: top, key: b"", value: 0, present: true)!=0: return 12
+	let zero=cp_rows_position(tree: root.tree, nodes:, cell: top, key: b"")
+	if not zero.present or zero.value!=0: return 13
 	return 0

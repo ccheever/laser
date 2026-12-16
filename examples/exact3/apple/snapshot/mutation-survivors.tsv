@@ -3,3 +3,7 @@ forest.lsrk	75	<	<=	A valid forest has at most n-1 children at any node. The ran
 held.lsrk	92	>	>=	The two active title IDs are distinct and have different positions in the complete structural order. On the empty first pass both positions are absent, but a tie returns -2 regardless of the provisional winner.
 response.lsrk	4	and	or	The private copier is called only after checking the entire length. Both preconditions hold for every call. Weakening their conjunction does not affect any return or write.
 response.lsrk	4	<=	<	The first inequality checks the starting offset. Each copy starts before the end because the final suffix is nonempty. Even an empty text field precedes the suffix.
+pixel.lsrk	12	4	5	The rounded scratch buffer is only written by scene_frame at indices 0 through 3. The caller reads exactly those four indices. A fifth unused element has no observable effect.
+pixel.lsrk	27	0x7fffffffffffffff	0x7ffffffffffffffe	The threshold is an even integer. Clearing bit zero of the magnitude cannot change which side of that threshold contains the value.
+offsets.lsrk	37	false	true	The only read of array is guarded by depth two. To reach that depth the parser must first visit depth one, which assigns array from the event tag unconditionally.
+forest.lsrk	30	old==0	false	scene_stage_nodes writes all changed IDs first and appends only IDs copied from held. For j at or beyond changed, scene_item must find the copied ID in held.

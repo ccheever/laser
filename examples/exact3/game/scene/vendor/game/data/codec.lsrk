@@ -3,7 +3,7 @@
 // 6 TooLong, 7 Reshaped, 8 destination full. Reason disambiguates Invalid.
 
 fn gd_reader() -> GDReader:
-	return GDReader(pos: 0, code: 0, at: 0, why: 0, ty: 0, tag: 0, steps: 0, fault: 0, reads: 0, written: 0)
+	return GDReader(absolute: 0, pos: 0, code: 0, at: 0, why: 0, ty: 0, tag: 0, steps: 0, fault: 0, reads: 0, written: 0)
 
 fn gd_error(edit r: GDReader, code, at, why: u32) -> bool:
 	r.code=code
@@ -119,7 +119,7 @@ pub fn gd_put(edit dst: Slice[u8], at, kind: u32, bits: u64) -> u32:
 	return at+width
 
 fn gd_len(edit dst: Slice[u8], at: u32, size: u64) -> u32:
-	if size>4294967295: return GD_NONE
+	if not gd_limit(size): return GD_NONE
 	return gd_put(edit dst:, at:, kind: 3, bits: size)
 
 @export_abi
@@ -208,3 +208,15 @@ pub fn gd_byte_prefix(src: Slice[u8], pos: u32) -> GDReader:
 	if r.code==0:
 		if gd_take(edit r:, limit: src.len, size: as_u64(n)): r.written=n
 	return r
+
+// Check the host width before any allocation or conversion to a wire index.
+@export_abi
+pub fn gd_limit(size: u64) -> bool:
+	return size<=4294967295
+
+// The host may borrow a small window at any absolute byte offset.
+// No borrow crosses the ABI for a take. Rust slices end below u64::MAX.
+@export_abi
+pub fn gd_advance(limit, pos, size: u64) -> u64:
+	if pos>limit or size>limit-pos: return 18446744073709551615
+	return pos+size

@@ -197,23 +197,37 @@ def focused(joined=None, extra=""):
     return source,tests
 
 
+def sweep_inputs(source):
+    from groups import imported_modules
+    return ["oracle/session.py", "oracle/groups.py", "oracle/imports.py",
+            "oracle/session.mjs", *imported_modules(source, OUT)]
+
+
 def check():
+    from sweeps import sweep
     source,tests=focused()
     assert tests==private_names()
     path=OUT/"session_test.lsrk"
-    result={}
-    for name,old,new in [("control","",""),*SEEDS]:
-        assert not old or source.count(old)==1,(name,source.count(old))
-        path.write_text(source.replace(old,new) if old else source)
-        report=laser_test(path, expect_failure=bool(old))
-        assert report["passed"]+report["failed"]==len(tests),(name,report)
-        assert set(report["arms"])=={"native-o3","native-asan-ubsan","pilot"}
-        if not old:
-            assert report["ok"] and report["passed"]==len(tests),report
-        else:
+    path.write_text(source)
+    control=laser_test(path)
+    assert control["ok"] and control["passed"]==len(tests) and not control["failed"],control
+    print("session control",control["passed"],control["failed"],flush=True)
+
+    def reject_seeds():
+        result={}
+        for name,old,new in SEEDS:
+            assert old and source.count(old)==1,(name,source.count(old))
+            path.write_text(source.replace(old,new))
+            report=laser_test(path, expect_failure=True)
+            assert report["passed"]+report["failed"]==len(tests),(name,report)
+            assert set(report["arms"])=={"native-o3","native-asan-ubsan","pilot"}
             assert report["failed"] and report["passed"],(name,report)
             result[name]=report["failed"]
-        print("session",name,report["passed"],report["failed"],flush=True)
+            print("session",name,report["passed"],report["failed"],flush=True)
+        return result
+
+    evidence = {}
+    result = sweep("session", SEEDS, source, sweep_inputs(source), reject_seeds, evidence)
     # Module builds export only declared host entries. Keep the tests
     # private in production and expose every control in the Wasm harness.
     entry,count=re.subn(r"^fn test_la_session_", "@export_abi\nfn test_la_session_",source,flags=re.M)
@@ -222,7 +236,7 @@ def check():
     wasm=OUT/"session_test.wasm"
     build(path,"wasm32",["-o",wasm])
     run("node","oracle/session.mjs",wasm,*tests)
-    return {"tests":len(tests),"wasm32":len(tests),"mutations":result}
+    return {"tests":len(tests),"wasm32":len(tests),"mutations":result, "sweeps":evidence}
 
 
 if __name__=="__main__":

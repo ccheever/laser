@@ -6,7 +6,6 @@ def pipeline_loans():
     loans=Path("oracle/adapter/pipeline.in").read_text().split("fn draw_words")[0]
     text=loans.replace("formats.features[&cv::vertex(a.format)].buffer_features.as_raw() as u64",
                         "formats.query(cv::vertex(a.format),vk::ImageUsageFlags::empty()).unwrap()[4]")
-    text+=Path("oracle/adapter/dispatch.in").read_text()
     return text
 
 def install(g):
@@ -89,6 +88,7 @@ def integrated(g):
             runs[label]=dict(passed=sum(s=="ok" for _,s in tests),ignored=sum(s=="ignored" for _,s in tests),
                              failures=failed,calls=sorted(set(trace.read_text().splitlines())) if trace.exists() else [])
         assert not runs["stock"]["calls"]
+        assert sorted(runs["stock"]["failures"])==sorted(runs["overlay"]["failures"]), (pkg,runs)
         assert names[0]==names[1],(set(names[0])^set(names[1]))
         if ws=="gpu":
             assert set(runs["overlay"]["calls"])>={"gv_admission_compute","gv_admission_layout","gv_admission_binding",

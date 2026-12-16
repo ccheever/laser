@@ -4,16 +4,16 @@ here=Path(__file__).resolve().parent
 def install_directory(code,replace):
     code=replace(code,'    pub(crate) defs: BTreeMap','    pub(crate) active_component:',"    pub(crate) defs: Directory<'a>,\n")
     code=replace(code,"    /// Each lowered declaration's name tables", '\n}', '')
+    code=code.replace('defs: BTreeMap<(String, ContextKey), ()>', 'defs: NamedDefs')
+    code=code.replace('defs: &BTreeMap<(String, ContextKey), ()>', 'defs: &NamedDefs')
+    code=code.replace('return Some(Prepared {','let defs=name_definitions(file,&called,defs); return Some(Prepared {')
+    code=code.replace('let def_name = context.def_name(&c.name);','')
     code=replace(code,'        self.components.site_contexts =', '            let ct = &self.types.components[ci];','''
         self.components.defs.sites(site_contexts);
-        let mut book=Occurrences::default();
-        for c in called_comps.iter().skip(1) {book.add(c.name.as_bytes());}
-        for (name,_) in defs.keys(){book.add(name.as_bytes());}
-        let links=book.link(called_comps.len().saturating_sub(1),false);
         let mut roots=vec![None;called_comps.len()];
-        for ((name,context),link) in defs.keys().zip(links){
-            if link==0{continue;}
-            let ci=link as usize;
+        for ((name,context),(link,def_name)) in defs {
+            if *link==u32::MAX {continue;}
+            let ci=*link as usize;
             let c=&called_comps[ci];
 ''').replace('roots.entry(name).or_insert_with','roots[ci].get_or_insert_with')
     code=replace(code,'            self.components.defs.insert(', '                CompiledDef {','            self.components.defs.add(\n')
@@ -49,4 +49,4 @@ def install_directory(code,replace):
         code=code.replace('format!("{def_name}::{}", '+v+'.name)','member(&def_name,&'+v+'.name,0,0)')
     code=code.replace('format!("{def_name}::action::{}", p.name)','member(&def_name,&p.name,1,0)')
     code=code.replace('format!("arg{idx}")','member("","",2,idx.try_into().unwrap())')
-    return code+'\n'+(here/'directory.rs').read_text()
+    return code+'\n'+(here/'directory.rs').read_text()+(here/'file_names.rs').read_text()

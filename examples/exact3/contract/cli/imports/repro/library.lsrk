@@ -1,0 +1,5 @@
+from "shared.lsrk" import CliLoadedUnit
+
+// Re-exports can only be searched on a complete parsed syntax file.
+pub fn cli_repro_reexport(unit: CliLoadedUnit) -> u32:
+	return unit.syntax_root

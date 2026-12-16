@@ -1,0 +1,58 @@
+// Invalid input is outside the range of every successful result.
+@export_abi
+pub fn base_nibble(c: u32) -> u32:
+	if c>=48 and c<=57: return c-48
+	if c>=65 and c<=70: return c-55
+	if c>=97 and c<=102: return c-87
+	return 16
+
+@export_abi
+pub fn base_hex_digit(n: u32, upper: bool) -> u8:
+	if n>15: return 0
+	if n<10: return as_u8(n+48)
+	if upper: return as_u8(n+55)
+	return as_u8(n+87)
+
+@export_abi
+pub fn base_hex4(s: Slice[u8], at: u32) -> u32:
+	if at>s.len or s.len-at<4: return 65536
+	var first: u32=0
+	if s[at]==43: first=1
+	var x: u32=0
+	for i in first..<4:
+		let d=base_nibble(as_u32(s[at+i]))
+		if d==16: return 65536
+		x=x*16+d
+	return x
+
+// JSON escapes and similar protocols require four actual hex digits.
+@export_abi
+pub fn base_hex4_strict(s: Slice[u8], at: u32) -> u32:
+	if at<s.len and s[at]==43: return 65536
+	return base_hex4(s:, at:)
+
+// At most twenty significant digits. Check room before committing padding.
+@export_abi
+pub fn base_padded(x: u64, hex, upper: bool, width, at: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var digits: FixedArray[u8, 20]=fixed_new()
+	var v=x
+	var n: u32=0
+	for i in 0..<20:
+		if hex:
+			digits[i]=base_hex_digit(n: as_u32(v&15), upper:)
+			v=v>>4
+		else:
+			digits[i]=as_u8(48+v%10)
+			v=v/10
+		n=i+1
+		if v==0: break
+	var size=n
+	if size<width: size=width
+	if at>dst.len or size>dst.len-at: return -1
+	let pad=size-n
+	for i in 0..<pad:
+		dst[at+i]=48
+	for i in 0..<n:
+		dst[at+pad+i]=digits[n-1-i]
+	return as_i64(at+size)

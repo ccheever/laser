@@ -1,0 +1,54 @@
+// exact_native without inline-text lends only the first run.
+@export_abi
+pub fn ah_measure_runs(inline_text: bool,count: u32) -> u32:
+	if count>1 and not inline_text: return 1
+	return count
+
+@export_abi
+pub fn ah_tier_register(members: u32) -> bool:
+	return members!=0
+
+@export_abi
+pub fn ah_tier_remove(table,glyphs: u32) -> bool:
+	return table==glyphs
+
+// The engine owns its shaper handle from the final attach until teardown.
+// 1 construct, 2 register plan stacks, 3 late attach, 4 layout factory.
+@export_abi
+pub fn ah_tier_attach(op: u32,plan,product: bool) -> u32:
+	if op==0: return 1
+	if op!=1 and op!=2: return 0
+	if op==1 and plan: return 2
+	if product: return 3
+	return 4
+
+// SDK query, local reference, bridge construction, local release,
+// install. A failed constructor still owes a release. Terminal 6
+// transfers the bridge to the engine. Terminal 0 declines the link.
+@export_abi
+pub fn ah_tier_jni(op: u32,ok: bool) -> u32:
+	if op==0: return 1
+	if op==1: return 2
+	if op==2 and ok: return 3
+	if op==3: return 4
+	if op==4 and ok: return 5
+	if op==5: return 6
+	return 0
+
+// 1 decode, 2 install, 3 open. Return the original decode error on
+// terminal 4. Terminal 5 supplies a diagnostic for a declined bridge.
+@export_abi
+pub fn ah_tier_boot(op: u32,ok: bool) -> u32:
+	if op==0: return 1
+	if op==1:
+		if ok: return 2
+		return 4
+	if op==2:
+		if ok: return 3
+		return 5
+	return 0
+
+@export_abi
+pub fn ah_tier_error(edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return ah_text_member_copy(prefix: b"failed to initialize Android Tier-2 JNI shaper bridge",name: b"",edit dst:)

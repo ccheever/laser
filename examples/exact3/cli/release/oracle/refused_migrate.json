@@ -1,0 +1,52 @@
+{
+  "sha256": "6aa5f476a954f24a1b5a9d6b4dc9301a8900c3b2fad0bddf26dc50ab35095df7",
+  "refused": [
+    "authoring",
+    "data layer",
+    "persistence",
+    "keychain",
+    "copy order",
+    "database",
+    "trust",
+    "precedence",
+    "inventory",
+    "inventory count",
+    "policy",
+    "inventory text",
+    "early return",
+    "open limit",
+    "manifest request",
+    "walk request",
+    "walk depth",
+    "empty walk",
+    "migration request",
+    "another file",
+    "manifest label",
+    "manifest pointer",
+    "file column",
+    "file line",
+    "unchanged",
+    "ready",
+    "inspection",
+    "late failure",
+    "walk failure",
+    "truncated",
+    "depth warning",
+    "lines",
+    "bad pointer"
+  ],
+  "commands": [
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    }
+  ]
+}

@@ -1,14 +1,14 @@
 pub fn test_cp_rows_retained() -> u32:
 	facets no_gc, fuel
 	var meta=CpRowsCharge(key: 0, body: 0, own: 0, ready: 0)
-	var reads: Arena[u32]=arena_new(0)
+	var reads: Arena[u64]=arena_new(0)
 	var slots: Arena[CpRowsSlot]=arena_new(0)
 	var ids: FixedArray[u64,2]=fixed_new()
-	var cells: FixedArray[u32,2]=fixed_new()
+	var cells: FixedArray[u64,2]=fixed_new()
 	if cp_rows_reprice(edit meta:, before: 0, after: 1): return 1
 	if cp_rows_receive(edit meta:, edit reads:, key: 0, body: 1, own: false, cells: cells.as_slice()): return 2
 	cells[1]=4294967295
-	var tiny: Arena[u32]=arena_new(4)
+	var tiny: Arena[u64]=arena_new(8)
 	if cp_rows_receive(edit meta:, edit reads: tiny, key: 1, body: 1, own: true, cells: cells.as_slice()) or tiny.len!=0 or meta.ready!=0: return 3
 	if not cp_rows_receive(edit meta:, edit reads:, key: 3, body: 6, own: true, cells: cells.as_slice()): return 4
 	if meta.key!=3 or meta.own!=1 or meta.body!=6 or reads.len!=2 or reads.at(1)!=4294967295: return 5
@@ -23,6 +23,7 @@ pub fn test_cp_rows_retained() -> u32:
 	if cp_rows_slot(slots:, index: 0)!=ids[0] or cp_rows_slot(slots:, index: 1)!=ids[1]: return 12
 	if not cp_rows_attach(edit slots:, ids: ids.as_slice().take(0)) or slots.len!=0: return 13
 	var limited: Arena[CpRowsSlot]=arena_new(8)
+	if cp_rows_attach(edit slots: limited, ids: ids.as_slice()) or limited.len!=0: return 16
 	if not cp_rows_attach(edit slots: limited, ids: ids.as_slice().take(1)): return 14
 	ids[0]=7
 	if cp_rows_attach(edit slots: limited, ids: ids.as_slice()) or limited.len!=1 or cp_rows_slot(slots: limited, index: 0)!=4294967298: return 15

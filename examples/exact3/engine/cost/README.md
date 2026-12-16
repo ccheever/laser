@@ -9,16 +9,16 @@ file. [Evidence](evidence.json) includes the failure output on both paths.
 
 | Rust item | K counterpart | Owner and lifetime |
 |---|---|---|
-| Font, Platform::measure, StyledPlatform::measure | ec_plain, ec_font, ec_styled, ec_metrics | Stateless. Borrow UTF-8 runs synchronously and publish three f32 results. The first run supplies size. |
+| Font, Platform::measure, StyledPlatform::measure | ec_plain, ec_font, ec_styled, ec_metrics, ec_text_part, ec_text_done | Stateless. Borrow UTF-8 runs synchronously and publish three f32 results. The first run supplies size. |
 | counter::Cost, instructions, ns, Default, Clone | EcCost | Shared K record. The Rust public type aliases its generated binding. |
 | counter::marked, measured, reexported Cost | ec_bracket, ec_measure, ec_counter, ec_marked | K checks readings and bills one closure. The host supplies process readings, clock and closure. |
 | BLOCKED | EC_BLOCKED | Immutable phase text. |
 | Sample, Default, Clone | EcSample | K totals the scalar counters. Rust constructs and clones the boundary object and owns its vectors and scene objects. |
 | Sample.blocked, publications, frames, phases, bytes, body_bytes, changed, revisions | ec_drain, ec_project, ec_batch, ec_publication, ec_present, ec_phase | Publish counts after applying a revision, take again when blocked, capture a frame after acknowledgement. Setup samples expire at settle. body_bytes stays at its default. |
 | Sample.reads, writes, read_names, write_names, texts, url | ec_finish, ec_name | The host transfers ordered turn names and final snapshot text and URL to the result. |
-| Sample::cost, median, summary | ec_cost, ec_median, ec_summary, ec_report, ec_values_report | K owns accumulators and order statistics. The caller lends phase rows and receives the summary. |
+| Sample::cost, median, summary | ec_cost, ec_median, ec_select_part, ec_summary, ec_report, ec_values_report | K owns accumulators and order statistics. The caller lends phase rows and receives the summary. |
 | run, run_with | ec_run, ec_next, ec_event, ec_argument, ec_method, ec_work, ec_verdict, ec_reply_kind | K selects setup, turn, phase boundaries, replies, draining and final collection. Engine owns tickets and revisions, Snapshot owns applied state. |
-| same | ec_frame, ec_same | K checks frame counts and URLs and terminates on the first mismatch. Scene supplies each opaque table equality. K compares length-prefixed final texts and URL. |
+| same | ec_frame, ec_same | K checks frame counts and URLs and terminates on the first mismatch. Scene supplies each opaque table equality. K compares full lengths and borrowed parts of final texts and URL. |
 | ceiling, law, RATIO_NOISE, calibration | ec_ceiling, ec_law, EC_NOISE, ec_calibration, ec_error | K returns an ordered refusal or success. |
 | rows_plan, rows_run | ec_rows_plan, ec_rows_run | Fixed Rows contract fixture and drive. K selects refresh body and checks text and publication witnesses. |
 | rows::positioned_press_laws (test) | ec_trial, ec_position, ec_press_ops, ec_witness, ec_press_report, ec_cell, ec_minimum, ec_ratio, ec_row_name, ec_press_key, ec_press_label, ec_press_bound | K checks the text column, folds 168 readings into 24 paired minima and emits the phase log and five EcFact rows. |
@@ -44,7 +44,9 @@ ec_drain. K filters sides, projects IDs, updates EcDrain and publishes
 counts. Rust still calls Engine and Snapshot, compares Scene Tables,
 gathers text and journal entries, materializes replies and holds the
 positioned press measurement callbacks. The Rows fixture is specialized
-to this one input. See [research](research.md) for the open gaps.
+to this one input. Packed reports, revisions and drive buffers still use
+u32 lengths. The font paths, median, cost fold and final comparisons
+lend bounded parts. See [research](research.md) for the open gaps.
 
 ## Reproduction
 
@@ -69,9 +71,11 @@ grep -hv '^from ' $(cat modules) > "$CARGO_TARGET_DIR/cost.lsrk"
 The normal check runs serial release tests for both cost implementations,
 also tries their ignored cases, and runs the dependent in the test
 profile. Cargo works offline with the supplied pruned lock. Logs and
-bindings are under CARGO_TARGET_DIR/ec-audit. Expect nonzero status at
-this pin. A failed ordinary suite stays failed even if both sides match.
-The ignored negative commands also return errors by design.
+bindings are under CARGO_TARGET_DIR/ec-audit. The gate compares named
+test outcomes between stock and adapter for ordinary and ignored runs
+separately. Both sides must finish and the dependent must pass. Matching
+stock failures still leave rung 3 false and their Cargo codes, names
+and panic text in evidence.json. The pin fails four ordinary tests.
 
 The deterministic counter harness selects a mock process record on
 both macOS and Linux. Live native drives require macOS process counters.
@@ -79,16 +83,21 @@ The observer still checks the plan and the portable vectors elsewhere.
 Skipped runs are recorded separately. The K replays use all committed
 traces on every host. Font metrics compare NaNs by class and all other
 results by bits, including signed zeros. The portable tests exercise
-both target conventions for a zero tie.
+both target conventions for a zero tie. A local optimized Rust probe
+checks the four zero pairs. Counter probes cross both overflow settings
+with both debug assertion settings using the real bracket code.
 
-The check runs 121 targeted three-arm mutations. For automatic faults,
-`./oracle/km.sh *.lsrk` uses the recorded sweep only when both the
-module and rendered tests still match. oracle/sweeps.json binds each
-report to its compiler pin, source, test names, test bodies and TSV.
-The harness joins each new mutated copy and selects
-all tests that depend on the module. Only the exact equivalences in
-[the survivor ledger](mutation-survivors.tsv) are accepted. Detailed
-logs are in CARGO_TARGET_DIR/ec-faults.
+The check verifies 129 targeted trials and eleven automatic sweep
+records. Changed inputs cause fresh trials. The targeted runner stops
+on a named Wasm test failure and falls back to the three-arm check
+when needed. The automatic runner resolves the checkout physically.
+It first runs tests for the changed declaration, then every affected
+test for the module on surviving changes. Run `./oracle/km.sh *.lsrk`
+for that stage. Both caches bind the compiler pin, vendors, vectors,
+test rendering and runner inputs. The automatic records also bind each
+module's source, selected declarations and TSV report. Only the exact
+equivalences in [the survivor ledger](mutation-survivors.tsv) are
+accepted. Logs are under CARGO_TARGET_DIR/ec-faults.
 
 The final challenge example tests early returns at adapter entries,
 compares a seeded million inputs for each text and byte group and
@@ -100,10 +109,9 @@ Run `./check.sh bench` independently for the nine paired medians in
 
 ## Scaffolding
 
-The 1,208 local K lines exclude vendor and oracle. The oracle includes
-1,157 Rust lines and 542 private K test lines, plus generators, checks
-and benchmark support. The adapter adds 848 Rust lines and 33 staging
-lines. The top-level
-check script has 81 lines. All counts exclude generated bindings, the
-lock, captured data and copied Rust sources. None of this scaffolding
-counts toward coverage.
+The 1,282 local K lines exclude vendor and oracle. The oracle includes
+1,346 Rust lines and 610 private K test lines, plus generators, checks
+and benchmark support. The adapter adds 929 Rust lines and 32 staging
+lines. The top-level check script has 86 lines. These counts exclude
+generated bindings, the lock, captured data and copied Rust sources.
+Scaffolding earns no coverage.

@@ -194,7 +194,7 @@ fn web_bindings_private_eval(code, plan: Slice[u8], rows: Slice[u32], words: u32
 	var text: FixedArray[u8,128]=fixed_new()
 	var schema: FixedArray[u8,128]=fixed_new()
 	var dst: FixedArray[u8,128]=fixed_new()
-	return web_bindings_constant(code:, plan:, rows:, edit memo: memo.as_mut_slice().take_mut(words), edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice().take_mut(words*32), edit heap: heap.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return web_bindings_constant(arm: 1, code:, plan:, rows:, edit memo: memo.as_mut_slice().take_mut(words), edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice().take_mut(words*32), edit heap: heap.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice(), edit dst: dst.as_mut_slice())
 
 @export_abi
 pub fn web_bindings_private_constants() -> bool:

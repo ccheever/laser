@@ -1,0 +1,44 @@
+fn at_products_entry_case(entry, flags, answer: u32, app, expected_app, expected_path: Slice[u8], want: u32, result: i64, error: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r: u32=0
+	let t=(flags&16)!=0
+	let u=(flags&32)!=0
+	if entry==0: r=at_build()
+	if entry==1: r=at_build_app()
+	if entry==2: r=at_build_app_from()
+	if entry==3: r=at_build_image_field_probe()
+	if entry==4: r=at_build_resident()
+	if entry==5: r=at_build_resident_from()
+	if entry==6: r=at_compile_app()
+	if entry==7: r=at_compile_app_from()
+	if entry==8: r=at_app_product(transport: t, unused: u)
+	if entry==9: r=at_app_product_at(action: flags&15, transport: t, unused: u, resident: (flags&256)!=0, canvas: (flags&512)!=0)
+	if (r&831)!=want: return false
+	var buf: FixedArray[u8,256]=fixed_new()
+	if (r&128)!=0:
+		let n=at_products_default(edit dst: buf.as_mut_slice())
+		if n!=as_i64(expected_app.len) or not buf.as_slice().eq_at(0,expected_app): return false
+	else:
+		if app.len!=expected_app.len or not app.eq_at(0,expected_app): return false
+	let length=at_products_source(request: r, root: b"/root", app:, edit dst: buf.as_mut_slice())
+	if (r&64)!=0:
+		if length!=as_i64(expected_path.len) or not buf.as_slice().eq_at(0,expected_path): return false
+	else:
+		if length!=0 or expected_path.len!=6 or not expected_path.eq_at(0,b"custom"): return false
+	let status=at_products_finish(request: r, failed: answer==2, linked: answer==0, edit dst: buf.as_mut_slice())
+	return status==result and buf.as_slice().eq_at(0,error)
+
+pub fn test_at_products_invalid_action() -> bool:
+	return at_app_product_at(action: 12, transport: true, unused: false, resident: false, canvas: false)==0xffffffff
+
+pub fn test_at_products_invalid_source() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32]=fixed_new()
+	return at_products_source(request: at_build_app(), root: b"", app: b"\xff", edit dst: buf.as_mut_slice())== -9223372036854775807
+
+pub fn test_at_products_workspace_request() -> bool:
+	facets no_gc, fuel
+	if not at_products_need_root(names: b"", name: b"x", present: false): return false
+	if not at_products_need_root(names: b"target/skelios/x", name: b"x", present: true): return false
+	if at_products_need_root(names: b"target/skelios/x \xff", name: b"x", present: true): return false
+	return not at_products_need_root(names: b"target/skelios/xy", name: b"x", present: true)

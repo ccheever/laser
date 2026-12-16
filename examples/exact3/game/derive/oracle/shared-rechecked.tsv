@@ -1,6 +1,0 @@
-file	seed	line	column	result	mutated source
-shared/gdr_construct	15	20	18	refused	if actual.end==0 and actual.declared==0 or actual.id!=expected:
-shared/gdr_construct	15	20	40	refused	if actual.end==0 or actual.declared==0 and actual.id!=expected:
-shared/gdr_construct	20	22	56	refused	return gdr_decode(graph:, words:, shape:, src:, whole: false, edit events:)
-shared/gdr_construct	21	29	4	refused	if false: return 18446744073709551615
-shared/gdr_core	10	26	16	refused	if name.len==3 or name.eq_at(0,b"Cue"): return 19

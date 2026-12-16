@@ -4,3 +4,4 @@ locale.lsrk	38	false	true	intl_tables always accepts the same four lookup spans 
 pack.lsrk	12	>	>=	At pos equal to dst.len even a zero varint needs one byte. The first intl_put refuses without writing and jp_var returns the same sentinel.
 pack.lsrk	74	>	>=	The only extra case has zero prefix growth. The reverse loop copies each byte onto itself within the payload.
 pack.lsrk	183	ids[slot]==0	true	An already interned slot resolves to its existing representative in the unchanged probe table. Repeating that lookup assigns the same ID and does not advance unique.
+provider.lsrk	75	false	true	The marker method overwrites single before entering phase 2. Only end_marker reads it and requires phase 2.
