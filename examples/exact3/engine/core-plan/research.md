@@ -2473,3 +2473,15 @@ state over a series of edits. It exercises missing router and state,
 missing offers, zero width creases, and the full signed width range.
 The outer resize method has its own probe for bitwise point conversion,
 core verdicts, and two non-core action errors.
+
+## Modal bank mutation review
+
+The first sweep missed both message and storage invariants. The
+expanded suite checks truncated messages and arenas, guard and
+agenda movement, and both retained pairs after compaction. Reserving
+the trial as a separate step allows the test to supply a nearly
+full word count before allocation. The remaining cases concern
+pivot choice, even word counts, overwritten initialization, the
+equivalence of override presence to nonzero valid dimensions, and
+the saturated group boundary. Their source locations and reasons
+are in the session survivor ledger.

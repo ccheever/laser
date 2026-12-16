@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,439 production K lines. The index handoff preserves 1,770
+with 5,447 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2535,3 +2535,22 @@ The adapter compiled with 15 warnings. The native three-arm trace
 passed 890/890.
 Wasm32 also passed 890/890. LEAN approved 10,520/14,642 wasm32
 sites. The integration check for the new geometry owner is pending.
+
+## Modal storage capacity and native font integration
+
+The reservation helper allows a private check at 0xfffffffe words
+without a giant arena. A second check tries to publish an absent
+trial. The third pane sweep rejected 268/277 edits and had zero
+timeouts. All nine equivalent changes have individual explanations
+in session/mutation-survivors.tsv. Repository checks passed with
+2,475 references across 74,472 files and zero unchecked references.
+
+Through 3cd1fbd4c8 the adapter matched all 46,863 stock observations
+and 29 live observations and caught 40/40 injected faults. Stock
+and overlay each passed 457 and failed app_and_declared_fixture_plans
+at tests/census.rs:344. Both report "census differs at line 1" and
+SHA-256 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+Both cost runs passed 25 and ignored six. The overlay retained
+154,656 bytes at one row, 81,682,740 at 10,000 rows and 8,153 per
+added row. The harness exited with "2 integration runs failed or
+diverged."

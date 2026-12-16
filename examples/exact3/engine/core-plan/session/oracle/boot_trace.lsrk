@@ -210,6 +210,9 @@ pub fn test_cp_pane_bank_edges() -> bool:
 	m[2]=9
 	if cp_table_panes(edit s:, edit walk: w, op: 198, args: a.as_slice(), edit msg: m.as_mut_slice())!=0: return false
 	if m[1]!=0 or m[2]!=9: return false
+	m[0]=1
+	if cp_bank_reserve(edit s:, edit walk: w, pending: 0, words: 0xfffffffe, grow: true)!=6: return false
+	if s.pane_trial!=0xffffffff or w.len!=0: return false
 	if cp_table_panes(edit s:, edit walk: w, op: 202, args: a.as_slice(), edit msg: m.as_mut_slice())!=8: return false
 	m[0]=1
 	m[1]=1

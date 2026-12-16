@@ -11,6 +11,17 @@ fn cp_pane_position(words: Arena[u64], base, size: u32, group: u64) -> u32:
 		else: hi=mid
 	return 2*lo
 
+// Reserve the complete image before writing a pair or moving the suffix.
+fn cp_bank_reserve(edit s: CpSessionMeta, edit walk: Arena[u64], pending, words: u32, grow: bool) -> u32:
+	facets no_gc, fuel
+	var size=words
+	if grow:
+		if size>0xfffffffd: return 6
+		size+=2
+	if not cp_table_insert(edit s:, edit walk:, at: pending, count: size): return 6
+	s.pane_trial=size
+	return 0
+
 fn cp_bank_stage(edit s: CpSessionMeta, edit walk: Arena[u64], base: u32, change: bool, edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if s.pane_trial!=0xffffffff: return 8
@@ -29,10 +40,8 @@ fn cp_bank_stage(edit s: CpSessionMeta, edit walk: Arena[u64], base: u32, change
 		let status=cp_session_bounds(mounted: s.mounted, edit msg:)
 		if status!=0 or msg[0]==0: return status
 		if msg[1]==0: size-=2
-		else if not exists:
-			if size>0xfffffffd: return 6
-			size+=2
-	if not cp_table_insert(edit s:, edit walk:, at: pending, count: size): return 6
+	let reserved=cp_bank_reserve(edit s:, edit walk:, pending:, words: size, grow: change and not exists)
+	if reserved!=0: return reserved
 	for i in 0..<at: walk[pending+i]=walk.at(base+i)
 	var dst=pending+at
 	if change and msg[1]!=0:
@@ -43,7 +52,6 @@ fn cp_bank_stage(edit s: CpSessionMeta, edit walk: Arena[u64], base: u32, change
 	for i in at..<live:
 		walk[dst]=walk.at(base+i)
 		dst+=1
-	s.pane_trial=size
 	return 0
 
 // Projection groups are zero based. Modal groups use a saturated,
