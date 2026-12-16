@@ -17,8 +17,8 @@
     "--out",
     "oracle/sweeps/edit.tsv"
   ],
-  "digest": "ff7634cce88d1be504ba867ff1ea024154a3b3fe597c755ac7fe2cd33d839946",
+  "digest": "b3a639e7ece5a870b720cc77a61baf2d5b2a15471823d0865d3bbb91626ac755",
   "trials": 40,
   "survivors": 0,
-  "results": "e1cd179c8941217ca742a5f94adb47c58fd929ed6866331ec7b9425608ebbac5"
+  "results": "d4f3b20c80396494ed444593e60257d4d46c24d8184fe3e5070aac47f1cec49b"
 }

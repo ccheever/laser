@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-rank.lsrk	7	1	>	>=	refused	1	if p>text.len or n>text.len-p: return false
-rank.lsrk	7	1	p>text.len or n>text.len-p	true	refused	1	if p>text.len or n>text.len-p: return false
-rank.lsrk	7	1	p>text.len or n>text.len-p	false	refused	1	if p>text.len or n>text.len-p: return false
-rank.lsrk	7	1	>	>=	refused	1	if p>text.len or n>text.len-p: return false
-rank.lsrk	8	1	==	!=	refused	1	return base_validate(text.tail(p).take(n))==as_u64(n)
-rank.lsrk	20	1	<	<=	refused	1	if rows.len%4!=0 or slots.len<n or totals.len<n*3 or dst.len<12: return 4
-rank.lsrk	20	1	<	<=	refused	1	if rows.len%4!=0 or slots.len<n or totals.len<n*3 or dst.len<12: return 4
-rank.lsrk	20	1	!=	==	refused	1	if rows.len%4!=0 or slots.len<n or totals.len<n*3 or dst.len<12: return 4
-rank.lsrk	20	1	<	<=	refused	1	if rows.len%4!=0 or slots.len<n or totals.len<n*3 or dst.len<12: return 4
-rank.lsrk	25	1	not lo_cli_valid(text:, span: name)	true	refused	1	if not lo_cli_valid(text:, span: name): return 4
-rank.lsrk	25	1	not lo_cli_valid(text:, span: name)	false	refused	1	if not lo_cli_valid(text:, span: name): return 4
+rank.lsrk	7	1	>	>=	refused	3	if p>text.len or n>text.len-p: return false
+rank.lsrk	7	1	p>text.len or n>text.len-p	true	refused	2	if p>text.len or n>text.len-p: return false
+rank.lsrk	7	1	p>text.len or n>text.len-p	false	refused	3	if p>text.len or n>text.len-p: return false
+rank.lsrk	7	1	>	>=	refused	2	if p>text.len or n>text.len-p: return false
+rank.lsrk	8	1	==	!=	refused	3	return base_validate(text.tail(p).take(n))==as_u64(n)
+rank.lsrk	20	1	<	<=	refused	2	if rows.len%4!=0 or slots.len<n or totals.len<n*3 or dst.len<12: return 4
+rank.lsrk	20	1	<	<=	refused	3	if rows.len%4!=0 or slots.len<n or totals.len<n*3 or dst.len<12: return 4
+rank.lsrk	20	1	!=	==	refused	3	if rows.len%4!=0 or slots.len<n or totals.len<n*3 or dst.len<12: return 4
+rank.lsrk	20	1	<	<=	refused	2	if rows.len%4!=0 or slots.len<n or totals.len<n*3 or dst.len<12: return 4
+rank.lsrk	25	1	not lo_cli_valid(text:, span: name)	true	refused	3	if not lo_cli_valid(text:, span: name): return 4
+rank.lsrk	25	1	not lo_cli_valid(text:, span: name)	false	refused	2	if not lo_cli_valid(text:, span: name): return 4
 rank.lsrk	28	1	<	<=	refused	0	for j in 0..<as_u32(name):
-rank.lsrk	31	1	slots[p]!=0	false	refused	1	while slots[p]!=0:
-rank.lsrk	32	1	lo_cli_compare(text:, x: rows[(slots[p]-1)*4], y: name)==0	false	refused	1	if lo_cli_compare(text:, x: rows[(slots[p]-1)*4], y: name)==0: break
-rank.lsrk	32	1	lo_cli_compare(text:, x: rows[(slots[p]-1)*4], y: name)==0	true	refused	1	if lo_cli_compare(text:, x: rows[(slots[p]-1)*4], y: name)==0: break
-rank.lsrk	34	1	slots[p]==0	false	refused	1	if slots[p]==0:
-rank.lsrk	34	1	slots[p]==0	true	refused	1	if slots[p]==0:
-rank.lsrk	34	1	==	!=	refused	1	if slots[p]==0:
+rank.lsrk	31	1	slots[p]!=0	false	refused	3	while slots[p]!=0:
+rank.lsrk	32	1	lo_cli_compare(text:, x: rows[(slots[p]-1)*4], y: name)==0	false	refused	3	if lo_cli_compare(text:, x: rows[(slots[p]-1)*4], y: name)==0: break
+rank.lsrk	32	1	lo_cli_compare(text:, x: rows[(slots[p]-1)*4], y: name)==0	true	refused	3	if lo_cli_compare(text:, x: rows[(slots[p]-1)*4], y: name)==0: break
+rank.lsrk	34	1	slots[p]==0	false	refused	2	if slots[p]==0:
+rank.lsrk	34	1	slots[p]==0	true	refused	3	if slots[p]==0:
+rank.lsrk	34	1	==	!=	refused	3	if slots[p]==0:
 rank.lsrk	36	1	<	<=	refused	0	for k in 0..<3:
 rank.lsrk	39	1	<	<=	refused	0	for k in 0..<3:
-rank.lsrk	42	1	checked and next<prev	false	refused	1	if checked and next<prev: return 5
-rank.lsrk	42	1	checked and next<prev	true	refused	1	if checked and next<prev: return 5
-rank.lsrk	42	1	and	or	refused	1	if checked and next<prev: return 5
-rank.lsrk	46	1	==	!=	refused	1	if slots[i]==0: continue
-rank.lsrk	46	1	slots[i]==0	true	refused	1	if slots[i]==0: continue
-rank.lsrk	46	1	slots[i]==0	false	refused	1	if slots[i]==0: continue
-rank.lsrk	50	1	at<used	false	refused	1	while at<used:
-rank.lsrk	50	1	<	<=	refused	1	while at<used:
-rank.lsrk	52	1	cost>prev	true	refused	1	if cost>prev: break
-rank.lsrk	52	1	>	>=	refused	1	if cost>prev: break
-rank.lsrk	52	1	cost>prev	false	refused	1	if cost>prev: break
-rank.lsrk	53	1	cost==prev and lo_cli_compare(text:, x: rows[id*4], y: rows[as_u32(dst[at*4])*4])<0	true	refused	1	if cost==prev and lo_cli_compare(text:, x: rows[id*4], y: rows[as_u32(dst[at*4])*4])<0: break
-rank.lsrk	53	1	cost==prev and lo_cli_compare(text:, x: rows[id*4], y: rows[as_u32(dst[at*4])*4])<0	false	refused	1	if cost==prev and lo_cli_compare(text:, x: rows[id*4], y: rows[as_u32(dst[at*4])*4])<0: break
-rank.lsrk	53	1	and	or	refused	1	if cost==prev and lo_cli_compare(text:, x: rows[id*4], y: rows[as_u32(dst[at*4])*4])<0: break
-rank.lsrk	55	1	==	!=	refused	1	if at==3: continue
-rank.lsrk	55	1	at==3	false	refused	1	if at==3: continue
-rank.lsrk	55	1	at==3	true	refused	1	if at==3: continue
-rank.lsrk	56	1	<	<=	refused	1	if used<3: used+=1
-rank.lsrk	58	1	end>at*4+4	false	refused	1	while end>at*4+4:
+rank.lsrk	42	1	checked and next<prev	false	refused	3	if checked and next<prev: return 5
+rank.lsrk	42	1	checked and next<prev	true	refused	2	if checked and next<prev: return 5
+rank.lsrk	42	1	and	or	refused	2	if checked and next<prev: return 5
+rank.lsrk	46	1	==	!=	refused	3	if slots[i]==0: continue
+rank.lsrk	46	1	slots[i]==0	true	refused	3	if slots[i]==0: continue
+rank.lsrk	46	1	slots[i]==0	false	refused	2	if slots[i]==0: continue
+rank.lsrk	50	1	at<used	false	refused	3	while at<used:
+rank.lsrk	50	1	<	<=	refused	3	while at<used:
+rank.lsrk	52	1	cost>prev	true	refused	2	if cost>prev: break
+rank.lsrk	52	1	>	>=	refused	2	if cost>prev: break
+rank.lsrk	52	1	cost>prev	false	refused	3	if cost>prev: break
+rank.lsrk	53	1	cost==prev and lo_cli_compare(text:, x: rows[id*4], y: rows[as_u32(dst[at*4])*4])<0	true	refused	2	if cost==prev and lo_cli_compare(text:, x: rows[id*4], y: rows[as_u32(dst[at*4])*4])<0: break
+rank.lsrk	53	1	cost==prev and lo_cli_compare(text:, x: rows[id*4], y: rows[as_u32(dst[at*4])*4])<0	false	refused	2	if cost==prev and lo_cli_compare(text:, x: rows[id*4], y: rows[as_u32(dst[at*4])*4])<0: break
+rank.lsrk	53	1	and	or	refused	2	if cost==prev and lo_cli_compare(text:, x: rows[id*4], y: rows[as_u32(dst[at*4])*4])<0: break
+rank.lsrk	55	1	==	!=	refused	2	if at==3: continue
+rank.lsrk	55	1	at==3	false	refused	2	if at==3: continue
+rank.lsrk	55	1	at==3	true	refused	3	if at==3: continue
+rank.lsrk	56	1	<	<=	refused	2	if used<3: used+=1
+rank.lsrk	58	1	end>at*4+4	false	refused	2	while end>at*4+4:
 rank.lsrk	62	1	<	<=	refused	0	for k in 0..<3:

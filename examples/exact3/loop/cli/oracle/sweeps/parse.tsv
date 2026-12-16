@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-parse.lsrk	20	1	lo_cli_is(text: input, span: arg, word: b"hourly")	false	refused	1	if lo_cli_is(text: input, span: arg, word: b"hourly"): return 6
-parse.lsrk	24	1	lo_cli_is(text: input, span: arg, word: b"defects")	true	refused	1	if lo_cli_is(text: input, span: arg, word: b"defects"): return 10
-parse.lsrk	29	1	==	!=	refused	1	if input.len==0: return 1
-parse.lsrk	30	1	input[input.len-1]!=0 or base_validate(input)!=as_u64(input.len)	false	refused	1	if input[input.len-1]!=0 or base_validate(input)!=as_u64(input.len): return 15
-parse.lsrk	36	1	==	!=	refused	1	if kind==1 and (extra==2 or extra==7 or extra==8):
-parse.lsrk	36	1	or	and	refused	1	if kind==1 and (extra==2 or extra==7 or extra==8):
-parse.lsrk	41	1	kind==3	true	refused	1	else if kind==3:
-parse.lsrk	42	1	lo_cli_is(text: input, span: sub, word: b"submit")	true	refused	1	if lo_cli_is(text: input, span: sub, word: b"submit"): kind=4
-parse.lsrk	43	1	!=	==	refused	1	else if extra!=2: return 1
-parse.lsrk	45	1	branch==LO_CLI_EMPTY	false	refused	1	if branch==LO_CLI_EMPTY: return 2
-parse.lsrk	70	1	lo_cli_eq(s: arg, word: b"--root")	true	refused	1	if lo_cli_eq(s: arg, word: b"--root"): state[23]=value
-parse.lsrk	70	1	lo_cli_eq(s: arg, word: b"--root")	false	refused	1	if lo_cli_eq(s: arg, word: b"--root"): state[23]=value
-parse.lsrk	72	1	kind>=1 and kind<=5 and lo_cli_eq(s: arg, word: b"--deny")	false	refused	1	else if kind>=1 and kind<=5 and lo_cli_eq(s: arg, word: b"--deny"): state[25]=value
-parse.lsrk	74	1	kind==1 and lo_cli_eq(s: arg, word: b"--remeasure")	false	refused	1	else if kind==1 and lo_cli_eq(s: arg, word: b"--remeasure"): state[28]=value
-parse.lsrk	75	1	kind==1 and (lo_cli_eq(s: arg, word: b"--budget-ms") or lo_cli_eq(s: arg, word: b"--build-budget-ms"))	true	refused	1	else if kind==1 and (lo_cli_eq(s: arg, word: b"--budget-ms") or lo_cli_eq(s: arg, word: b"--build-budget-ms")):
-parse.lsrk	77	1	lo_cli_eq(s: arg, word: b"--build-budget-ms")	false	refused	1	if lo_cli_eq(s: arg, word: b"--build-budget-ms"): slot=21
-parse.lsrk	78	1	false	true	refused	1	if base_integer(s:, is_signed: false, edit dst: state.tail_mut(slot))!=0: return 9
-parse.lsrk	79	1	==	!=	refused	1	if state[slot]==0 or state[slot]>3600000: return 10
-parse.lsrk	81	1	kind>=3 and kind<=5	false	refused	1	else if kind>=3 and kind<=5:
-parse.lsrk	92	1	kind==6 and lo_cli_eq(s: arg, word: b"--only")	true	refused	1	else if kind==6 and lo_cli_eq(s: arg, word: b"--only"):
-parse.lsrk	96	1	kind==6 and lo_cli_eq(s: arg, word: b"--tier")	false	refused	1	else if kind==6 and lo_cli_eq(s: arg, word: b"--tier"): return 33
-parse.lsrk	96	1	and	or	refused	1	else if kind==6 and lo_cli_eq(s: arg, word: b"--tier"): return 33
-parse.lsrk	102	1	<	<=	refused	1	while state[18]<as_u64(input.len):
-parse.lsrk	102	1	state[18]<as_u64(input.len)	false	refused	1	while state[18]<as_u64(input.len):
-parse.lsrk	107	1	and	or	refused	1	if kind==8 and lo_cli_eq(s: arg, word: b"--check"):
-parse.lsrk	107	1	kind==8 and lo_cli_eq(s: arg, word: b"--check")	false	refused	1	if kind==8 and lo_cli_eq(s: arg, word: b"--check"):
-parse.lsrk	107	1	kind==8 and lo_cli_eq(s: arg, word: b"--check")	true	refused	1	if kind==8 and lo_cli_eq(s: arg, word: b"--check"):
-parse.lsrk	113	1	or	and	refused	1	if kind==6 and (lo_cli_eq(s: arg, word: b"--no-prune") or lo_cli_eq(s: arg, word: b"--prune-only")):
-parse.lsrk	118	1	lo_cli_eq(s: arg, word: b"--admission")	false	refused	1	if lo_cli_eq(s: arg, word: b"--admission"):
-parse.lsrk	131	1	code!=0	true	refused	1	if code!=0: return code
-parse.lsrk	133	1	(state[17]==3 or state[17]==5) and state[32]==LO_CLI_EMPTY and state[33]==LO_CLI_EMPTY	false	refused	1	if (state[17]==3 or state[17]==5) and state[32]==LO_CLI_EMPTY and state[33]==LO_CLI_EMPTY: state[22]=1
-parse.lsrk	133	1	==	!=	refused	1	if (state[17]==3 or state[17]==5) and state[32]==LO_CLI_EMPTY and state[33]==LO_CLI_EMPTY: state[22]=1
-parse.lsrk	139	1	code==1	false	refused	1	if code==1: return lo_cli_put(edit dst:, at: 0, s: LO_CLI_USAGE)
-parse.lsrk	143	1	==	!=	refused	1	if code==5: return lo_cli_put(edit dst:, at: 0, s: b"--margin-ms needs an integer")
-parse.lsrk	145	1	==	!=	refused	1	if code==7: return lo_cli_put(edit dst:, at: 0, s: b"--admission requires queue check")
-parse.lsrk	150	1	code==12	true	refused	1	if code==12: at=lo_cli_put(edit dst:, at:, s: b"unknown option ")
-parse.lsrk	150	1	==	!=	refused	1	if code==12: at=lo_cli_put(edit dst:, at:, s: b"unknown option ")
-parse.lsrk	153	1	==	!=	refused	1	if code==9: return lo_cli_put(edit dst:, at:, s: b" requires a positive integer")
-parse.lsrk	154	1	code==10	true	refused	1	if code==10: return lo_cli_put(edit dst:, at:, s: b" must be within 1..3600000")
-parse.lsrk	155	1	!=	==	refused	1	if code!=12 or not lo_cli_valid(text: input, span: op): return 0
+parse.lsrk	20	1	lo_cli_is(text: input, span: arg, word: b"hourly")	false	refused	2	if lo_cli_is(text: input, span: arg, word: b"hourly"): return 6
+parse.lsrk	24	1	lo_cli_is(text: input, span: arg, word: b"defects")	true	refused	3	if lo_cli_is(text: input, span: arg, word: b"defects"): return 10
+parse.lsrk	29	1	==	!=	refused	2	if input.len==0: return 1
+parse.lsrk	30	1	input[input.len-1]!=0 or base_validate(input)!=as_u64(input.len)	false	refused	3	if input[input.len-1]!=0 or base_validate(input)!=as_u64(input.len): return 15
+parse.lsrk	36	1	==	!=	refused	2	if kind==1 and (extra==2 or extra==7 or extra==8):
+parse.lsrk	36	1	or	and	refused	4	if kind==1 and (extra==2 or extra==7 or extra==8):
+parse.lsrk	41	1	kind==3	true	refused	4	else if kind==3:
+parse.lsrk	42	1	lo_cli_is(text: input, span: sub, word: b"submit")	true	refused	4	if lo_cli_is(text: input, span: sub, word: b"submit"): kind=4
+parse.lsrk	43	1	!=	==	refused	4	else if extra!=2: return 1
+parse.lsrk	45	1	branch==LO_CLI_EMPTY	false	refused	3	if branch==LO_CLI_EMPTY: return 2
+parse.lsrk	70	1	lo_cli_eq(s: arg, word: b"--root")	true	refused	2	if lo_cli_eq(s: arg, word: b"--root"): state[23]=value
+parse.lsrk	70	1	lo_cli_eq(s: arg, word: b"--root")	false	refused	3	if lo_cli_eq(s: arg, word: b"--root"): state[23]=value
+parse.lsrk	72	1	kind>=1 and kind<=5 and lo_cli_eq(s: arg, word: b"--deny")	false	refused	3	else if kind>=1 and kind<=5 and lo_cli_eq(s: arg, word: b"--deny"): state[25]=value
+parse.lsrk	74	1	kind==1 and lo_cli_eq(s: arg, word: b"--remeasure")	false	refused	3	else if kind==1 and lo_cli_eq(s: arg, word: b"--remeasure"): state[28]=value
+parse.lsrk	75	1	kind==1 and (lo_cli_eq(s: arg, word: b"--budget-ms") or lo_cli_eq(s: arg, word: b"--build-budget-ms"))	true	refused	4	else if kind==1 and (lo_cli_eq(s: arg, word: b"--budget-ms") or lo_cli_eq(s: arg, word: b"--build-budget-ms")):
+parse.lsrk	77	1	lo_cli_eq(s: arg, word: b"--build-budget-ms")	false	refused	3	if lo_cli_eq(s: arg, word: b"--build-budget-ms"): slot=21
+parse.lsrk	78	1	false	true	refused	4	if base_integer(s:, is_signed: false, edit dst: state.tail_mut(slot))!=0: return 9
+parse.lsrk	79	1	==	!=	refused	3	if state[slot]==0 or state[slot]>3600000: return 10
+parse.lsrk	81	1	kind>=3 and kind<=5	false	refused	3	else if kind>=3 and kind<=5:
+parse.lsrk	92	1	kind==6 and lo_cli_eq(s: arg, word: b"--only")	true	refused	3	else if kind==6 and lo_cli_eq(s: arg, word: b"--only"):
+parse.lsrk	96	1	kind==6 and lo_cli_eq(s: arg, word: b"--tier")	false	refused	4	else if kind==6 and lo_cli_eq(s: arg, word: b"--tier"): return 33
+parse.lsrk	96	1	and	or	refused	4	else if kind==6 and lo_cli_eq(s: arg, word: b"--tier"): return 33
+parse.lsrk	102	1	<	<=	refused	2	while state[18]<as_u64(input.len):
+parse.lsrk	102	1	state[18]<as_u64(input.len)	false	refused	3	while state[18]<as_u64(input.len):
+parse.lsrk	107	1	and	or	refused	3	if kind==8 and lo_cli_eq(s: arg, word: b"--check"):
+parse.lsrk	107	1	kind==8 and lo_cli_eq(s: arg, word: b"--check")	false	refused	4	if kind==8 and lo_cli_eq(s: arg, word: b"--check"):
+parse.lsrk	107	1	kind==8 and lo_cli_eq(s: arg, word: b"--check")	true	refused	4	if kind==8 and lo_cli_eq(s: arg, word: b"--check"):
+parse.lsrk	113	1	or	and	refused	3	if kind==6 and (lo_cli_eq(s: arg, word: b"--no-prune") or lo_cli_eq(s: arg, word: b"--prune-only")):
+parse.lsrk	118	1	lo_cli_eq(s: arg, word: b"--admission")	false	refused	3	if lo_cli_eq(s: arg, word: b"--admission"):
+parse.lsrk	131	1	code!=0	true	refused	4	if code!=0: return code
+parse.lsrk	133	1	(state[17]==3 or state[17]==5) and state[32]==LO_CLI_EMPTY and state[33]==LO_CLI_EMPTY	false	refused	3	if (state[17]==3 or state[17]==5) and state[32]==LO_CLI_EMPTY and state[33]==LO_CLI_EMPTY: state[22]=1
+parse.lsrk	133	1	==	!=	refused	4	if (state[17]==3 or state[17]==5) and state[32]==LO_CLI_EMPTY and state[33]==LO_CLI_EMPTY: state[22]=1
+parse.lsrk	139	1	code==1	false	refused	3	if code==1: return lo_cli_put(edit dst:, at: 0, s: LO_CLI_USAGE)
+parse.lsrk	143	1	==	!=	refused	2	if code==5: return lo_cli_put(edit dst:, at: 0, s: b"--margin-ms needs an integer")
+parse.lsrk	145	1	==	!=	refused	3	if code==7: return lo_cli_put(edit dst:, at: 0, s: b"--admission requires queue check")
+parse.lsrk	150	1	code==12	true	refused	3	if code==12: at=lo_cli_put(edit dst:, at:, s: b"unknown option ")
+parse.lsrk	150	1	==	!=	refused	3	if code==12: at=lo_cli_put(edit dst:, at:, s: b"unknown option ")
+parse.lsrk	153	1	==	!=	refused	4	if code==9: return lo_cli_put(edit dst:, at:, s: b" requires a positive integer")
+parse.lsrk	154	1	code==10	true	refused	3	if code==10: return lo_cli_put(edit dst:, at:, s: b" must be within 1..3600000")
+parse.lsrk	155	1	!=	==	refused	3	if code!=12 or not lo_cli_valid(text: input, span: op): return 0

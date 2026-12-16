@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-step.lsrk	6	1	state.len<16	false	refused	1	if state.len<16: return 0
-step.lsrk	6	1	state.len<16	true	refused	1	if state.len<16: return 0
-step.lsrk	6	1	<	<=	refused	1	if state.len<16: return 0
-step.lsrk	7	1	==	!=	refused	1	if action==2: return lo_cli_stop(edit state:, status: 2, code: 0)
-step.lsrk	7	1	action==2	false	refused	1	if action==2: return lo_cli_stop(edit state:, status: 2, code: 0)
-step.lsrk	8	1	action==0	false	refused	1	if action==0:
-step.lsrk	8	1	action==0	true	refused	1	if action==0:
+step.lsrk	6	1	state.len<16	false	refused	4	if state.len<16: return 0
+step.lsrk	6	1	state.len<16	true	refused	3	if state.len<16: return 0
+step.lsrk	6	1	<	<=	refused	3	if state.len<16: return 0
+step.lsrk	7	1	==	!=	refused	3	if action==2: return lo_cli_stop(edit state:, status: 2, code: 0)
+step.lsrk	7	1	action==2	false	refused	3	if action==2: return lo_cli_stop(edit state:, status: 2, code: 0)
+step.lsrk	8	1	action==0	false	refused	4	if action==0:
+step.lsrk	8	1	action==0	true	refused	3	if action==0:
 step.lsrk	9	1	<	<=	refused	0	for i in 0..<state.len:
-step.lsrk	13	1	action!=1 or state[0]==0 or reply.len!=6	false	refused	1	if action!=1 or state[0]==0 or reply.len!=6: return 0
-step.lsrk	13	1	!=	==	refused	1	if action!=1 or state[0]==0 or reply.len!=6: return 0
-step.lsrk	13	1	action!=1 or state[0]==0 or reply.len!=6	true	refused	1	if action!=1 or state[0]==0 or reply.len!=6: return 0
-step.lsrk	14	1	!=	==	refused	1	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return 0
-step.lsrk	14	1	or	and	refused	1	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return 0
-step.lsrk	15	1	!=	==	refused	1	if reply[2]!=0: return lo_cli_stop(edit state:, status: 1, code: as_u32(reply[2]))
-step.lsrk	17	1	state.len<36	false	refused	1	if state.len<36: return lo_cli_stop(edit state:, status: 3, code: 0)
-step.lsrk	17	1	<	<=	refused	1	if state.len<36: return lo_cli_stop(edit state:, status: 3, code: 0)
-step.lsrk	19	1	==	!=	refused	1	if operation==3:
-step.lsrk	19	1	operation==3	false	refused	1	if operation==3:
-step.lsrk	20	1	!=	==	refused	1	if input.len!=24 or state.len<17: return lo_cli_stop(edit state:, status: 1, code: 15)
-step.lsrk	20	1	<	<=	refused	1	if input.len!=24 or state.len<17: return lo_cli_stop(edit state:, status: 1, code: 15)
-step.lsrk	23	1	margin==0	true	refused	1	if margin==0: return lo_cli_stop(edit state:, status: 1, code: 20)
-step.lsrk	23	1	==	!=	refused	1	if margin==0: return lo_cli_stop(edit state:, status: 1, code: 20)
-step.lsrk	27	1	operation!=1 and operation!=5	true	refused	1	if operation!=1 and operation!=5: return lo_cli_stop(edit state:, status: 1, code: 15)
-step.lsrk	27	1	operation!=1 and operation!=5	false	refused	1	if operation!=1 and operation!=5: return lo_cli_stop(edit state:, status: 1, code: 15)
-step.lsrk	27	1	and	or	refused	1	if operation!=1 and operation!=5: return lo_cli_stop(edit state:, status: 1, code: 15)
-step.lsrk	27	1	!=	==	refused	1	if operation!=1 and operation!=5: return lo_cli_stop(edit state:, status: 1, code: 15)
-step.lsrk	28	1	action==0	true	refused	1	if action==0:
-step.lsrk	32	1	need>as_u64(state.len)	true	refused	1	if need>as_u64(state.len):
-step.lsrk	43	1	<	<=	refused	1	if state.len<42: return lo_cli_stop(edit state:, status: 1, code: 15)
-step.lsrk	43	1	state.len<42	true	refused	1	if state.len<42: return lo_cli_stop(edit state:, status: 1, code: 15)
-step.lsrk	44	1	state[16]==4	true	refused	1	if state[16]==4: return lo_cli_stop(edit state:, status: 0, code: 0)
-step.lsrk	45	1	state[16]==3	false	refused	1	if state[16]==3:
-step.lsrk	45	1	state[16]==3	true	refused	1	if state[16]==3:
-step.lsrk	46	1	>	>=	refused	1	if reply[1]>2: return lo_cli_stop(edit state:, status: 1, code: 15)
-step.lsrk	47	1	!=	==	refused	1	if state[36]!=0: return lo_cli_stop(edit state:, status: 1, code: 11)
-step.lsrk	47	1	state[36]!=0	true	refused	1	if state[36]!=0: return lo_cli_stop(edit state:, status: 1, code: 11)
-step.lsrk	52	1	result==32	true	refused	1	if result==32:
-step.lsrk	52	1	==	!=	refused	1	if result==32:
-step.lsrk	55	1	result==33	false	refused	1	if result==33:
-step.lsrk	59	1	operation==1	false	refused	1	if operation==1: return lo_cli_stop(edit state:, status: 0, code: 0)
+step.lsrk	13	1	action!=1 or state[0]==0 or reply.len!=6	false	refused	3	if action!=1 or state[0]==0 or reply.len!=6: return 0
+step.lsrk	13	1	!=	==	refused	3	if action!=1 or state[0]==0 or reply.len!=6: return 0
+step.lsrk	13	1	action!=1 or state[0]==0 or reply.len!=6	true	refused	4	if action!=1 or state[0]==0 or reply.len!=6: return 0
+step.lsrk	14	1	!=	==	refused	4	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return 0
+step.lsrk	14	1	or	and	refused	4	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return 0
+step.lsrk	15	1	!=	==	refused	4	if reply[2]!=0: return lo_cli_stop(edit state:, status: 1, code: as_u32(reply[2]))
+step.lsrk	17	1	state.len<36	false	refused	3	if state.len<36: return lo_cli_stop(edit state:, status: 3, code: 0)
+step.lsrk	17	1	<	<=	refused	3	if state.len<36: return lo_cli_stop(edit state:, status: 3, code: 0)
+step.lsrk	19	1	==	!=	refused	3	if operation==3:
+step.lsrk	19	1	operation==3	false	refused	3	if operation==3:
+step.lsrk	20	1	!=	==	refused	4	if input.len!=24 or state.len<17: return lo_cli_stop(edit state:, status: 1, code: 15)
+step.lsrk	20	1	<	<=	refused	3	if input.len!=24 or state.len<17: return lo_cli_stop(edit state:, status: 1, code: 15)
+step.lsrk	23	1	margin==0	true	refused	4	if margin==0: return lo_cli_stop(edit state:, status: 1, code: 20)
+step.lsrk	23	1	==	!=	refused	4	if margin==0: return lo_cli_stop(edit state:, status: 1, code: 20)
+step.lsrk	27	1	operation!=1 and operation!=5	true	refused	3	if operation!=1 and operation!=5: return lo_cli_stop(edit state:, status: 1, code: 15)
+step.lsrk	27	1	operation!=1 and operation!=5	false	refused	4	if operation!=1 and operation!=5: return lo_cli_stop(edit state:, status: 1, code: 15)
+step.lsrk	27	1	and	or	refused	3	if operation!=1 and operation!=5: return lo_cli_stop(edit state:, status: 1, code: 15)
+step.lsrk	27	1	!=	==	refused	4	if operation!=1 and operation!=5: return lo_cli_stop(edit state:, status: 1, code: 15)
+step.lsrk	28	1	action==0	true	refused	4	if action==0:
+step.lsrk	32	1	need>as_u64(state.len)	true	refused	3	if need>as_u64(state.len):
+step.lsrk	43	1	<	<=	refused	4	if state.len<42: return lo_cli_stop(edit state:, status: 1, code: 15)
+step.lsrk	43	1	state.len<42	true	refused	3	if state.len<42: return lo_cli_stop(edit state:, status: 1, code: 15)
+step.lsrk	44	1	state[16]==4	true	refused	3	if state[16]==4: return lo_cli_stop(edit state:, status: 0, code: 0)
+step.lsrk	45	1	state[16]==3	false	refused	3	if state[16]==3:
+step.lsrk	45	1	state[16]==3	true	refused	4	if state[16]==3:
+step.lsrk	46	1	>	>=	refused	3	if reply[1]>2: return lo_cli_stop(edit state:, status: 1, code: 15)
+step.lsrk	47	1	!=	==	refused	4	if state[36]!=0: return lo_cli_stop(edit state:, status: 1, code: 11)
+step.lsrk	47	1	state[36]!=0	true	refused	4	if state[36]!=0: return lo_cli_stop(edit state:, status: 1, code: 11)
+step.lsrk	52	1	result==32	true	refused	3	if result==32:
+step.lsrk	52	1	==	!=	refused	3	if result==32:
+step.lsrk	55	1	result==33	false	refused	3	if result==33:
+step.lsrk	59	1	operation==1	false	refused	4	if operation==1: return lo_cli_stop(edit state:, status: 0, code: 0)

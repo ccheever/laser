@@ -1,5 +1,8 @@
 import json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
+from stage import stage
+from replay import lit, parser
+
 root = Path.cwd()
 env = os.environ
 work = Path(env['CARGO_TARGET_DIR']).resolve()/'cli'
@@ -15,13 +18,14 @@ def run(args, cwd=root, **extra):
         raise RuntimeError(args)
     return p.stdout
 
-def lit(raw):
-    return 'b"'+''.join('\\x%02x'%b for b in raw)+'"'
-
 def replay(data):
     result = []
     for j,line in enumerate(data):
         rows,expected = json.loads(line)
+        # A truncated prefix must never count as a successful replay.
+        assert len(rows)<=32 and len(expected)<=3
+        assert all(len(row)==4 for row in rows+expected)
+        assert all(0<=row[0]<len(rows) for row in expected)
         text = b''
         words = []
         for name,*cost in rows:
@@ -44,7 +48,3 @@ pub fn test_lo_cli_rank_{j}() -> bool:
             result.append(f'\tif dst[{i}]!={x}: return false')
         result.append('\treturn true')
     return '\n'.join(result)+'\n'
-
-from stage import stage
-from replay import parser
-

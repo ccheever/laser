@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-edit.lsrk	6	1	>	>=	refused	1	if part.len<3 or start>id.len: return 0xffffffff
-edit.lsrk	6	1	part.len<3 or start>id.len	false	refused	1	if part.len<3 or start>id.len: return 0xffffffff
-edit.lsrk	6	1	or	and	refused	1	if part.len<3 or start>id.len: return 0xffffffff
-edit.lsrk	8	1	==	!=	refused	1	if i==0:
-edit.lsrk	8	1	i==0	false	refused	1	if i==0:
-edit.lsrk	9	1	not	(removed)	refused	1	if file.len>=id.len or not id.eq_at(0,file) or id[file.len]!=35: return 0
-edit.lsrk	9	1	file.len>=id.len or not id.eq_at(0,file) or id[file.len]!=35	false	refused	1	if file.len>=id.len or not id.eq_at(0,file) or id[file.len]!=35: return 0
-edit.lsrk	9	1	or	and	refused	1	if file.len>=id.len or not id.eq_at(0,file) or id[file.len]!=35: return 0
-edit.lsrk	9	1	file.len>=id.len or not id.eq_at(0,file) or id[file.len]!=35	true	refused	1	if file.len>=id.len or not id.eq_at(0,file) or id[file.len]!=35: return 0
-edit.lsrk	11	1	<	<=	refused	1	while i<id.len:
-edit.lsrk	11	1	i<id.len	false	refused	1	while i<id.len:
-edit.lsrk	13	1	or	and	refused	1	if b==46 or b==91 or b==93:
-edit.lsrk	13	1	or	and	refused	1	if b==46 or b==91 or b==93:
-edit.lsrk	17	1	<	<=	refused	1	while i<id.len:
-edit.lsrk	18	1	==	!=	refused	1	if id[i]==46 or id[i]==91 or id[i]==93: break
-edit.lsrk	18	1	==	!=	refused	1	if id[i]==46 or id[i]==91 or id[i]==93: break
-edit.lsrk	22	1	base_integer(s: id.tail(pos).take(i-pos), is_signed: false, edit dst: part.tail_mut(2))==0	false	refused	1	if base_integer(s: id.tail(pos).take(i-pos), is_signed: false, edit dst: part.tail_mut(2))==0: part[1]=1
-edit.lsrk	22	1	==	!=	refused	1	if base_integer(s: id.tail(pos).take(i-pos), is_signed: false, edit dst: part.tail_mut(2))==0: part[1]=1
-edit.lsrk	22	1	false	true	refused	1	if base_integer(s: id.tail(pos).take(i-pos), is_signed: false, edit dst: part.tail_mut(2))==0: part[1]=1
-edit.lsrk	28	1	lo_cli_eq(s: key, word: b"prepare")	false	refused	1	if lo_cli_eq(s: key, word: b"prepare"): return 0
-edit.lsrk	39	1	<	<=	refused	1	while n<s.len and s[n]==10:
-edit.lsrk	39	1	and	or	refused	1	while n<s.len and s[n]==10:
-edit.lsrk	46	1	plan.len<4	false	refused	1	if plan.len<4: return 0
-edit.lsrk	49	1	or	and	refused	1	if file.len<23 or not file.eq_at(0, b"loop/tables/units/") or not file.eq_at(file.len-5,b".toml"): return 2
-edit.lsrk	49	1	file.len<23 or not file.eq_at(0, b"loop/tables/units/") or not file.eq_at(file.len-5,b".toml")	false	refused	1	if file.len<23 or not file.eq_at(0, b"loop/tables/units/") or not file.eq_at(file.len-5,b".toml"): return 2
-edit.lsrk	49	1	not	(removed)	refused	1	if file.len<23 or not file.eq_at(0, b"loop/tables/units/") or not file.eq_at(file.len-5,b".toml"): return 2
-edit.lsrk	49	1	not	(removed)	refused	1	if file.len<23 or not file.eq_at(0, b"loop/tables/units/") or not file.eq_at(file.len-5,b".toml"): return 2
-edit.lsrk	49	1	file.len<23 or not file.eq_at(0, b"loop/tables/units/") or not file.eq_at(file.len-5,b".toml")	true	refused	1	if file.len<23 or not file.eq_at(0, b"loop/tables/units/") or not file.eq_at(file.len-5,b".toml"): return 2
+edit.lsrk	6	1	>	>=	refused	3	if part.len<3 or start>id.len: return 0xffffffff
+edit.lsrk	6	1	part.len<3 or start>id.len	false	refused	2	if part.len<3 or start>id.len: return 0xffffffff
+edit.lsrk	6	1	or	and	refused	3	if part.len<3 or start>id.len: return 0xffffffff
+edit.lsrk	8	1	==	!=	refused	3	if i==0:
+edit.lsrk	8	1	i==0	false	refused	4	if i==0:
+edit.lsrk	9	1	not	(removed)	refused	3	if file.len>=id.len or not id.eq_at(0,file) or id[file.len]!=35: return 0
+edit.lsrk	9	1	file.len>=id.len or not id.eq_at(0,file) or id[file.len]!=35	false	refused	2	if file.len>=id.len or not id.eq_at(0,file) or id[file.len]!=35: return 0
+edit.lsrk	9	1	or	and	refused	2	if file.len>=id.len or not id.eq_at(0,file) or id[file.len]!=35: return 0
+edit.lsrk	9	1	file.len>=id.len or not id.eq_at(0,file) or id[file.len]!=35	true	refused	4	if file.len>=id.len or not id.eq_at(0,file) or id[file.len]!=35: return 0
+edit.lsrk	11	1	<	<=	refused	3	while i<id.len:
+edit.lsrk	11	1	i<id.len	false	refused	3	while i<id.len:
+edit.lsrk	13	1	or	and	refused	3	if b==46 or b==91 or b==93:
+edit.lsrk	13	1	or	and	refused	2	if b==46 or b==91 or b==93:
+edit.lsrk	17	1	<	<=	refused	3	while i<id.len:
+edit.lsrk	18	1	==	!=	refused	3	if id[i]==46 or id[i]==91 or id[i]==93: break
+edit.lsrk	18	1	==	!=	refused	2	if id[i]==46 or id[i]==91 or id[i]==93: break
+edit.lsrk	22	1	base_integer(s: id.tail(pos).take(i-pos), is_signed: false, edit dst: part.tail_mut(2))==0	false	refused	3	if base_integer(s: id.tail(pos).take(i-pos), is_signed: false, edit dst: part.tail_mut(2))==0: part[1]=1
+edit.lsrk	22	1	==	!=	refused	2	if base_integer(s: id.tail(pos).take(i-pos), is_signed: false, edit dst: part.tail_mut(2))==0: part[1]=1
+edit.lsrk	22	1	false	true	refused	3	if base_integer(s: id.tail(pos).take(i-pos), is_signed: false, edit dst: part.tail_mut(2))==0: part[1]=1
+edit.lsrk	28	1	lo_cli_eq(s: key, word: b"prepare")	false	refused	2	if lo_cli_eq(s: key, word: b"prepare"): return 0
+edit.lsrk	39	1	<	<=	refused	3	while n<s.len and s[n]==10:
+edit.lsrk	39	1	and	or	refused	3	while n<s.len and s[n]==10:
+edit.lsrk	46	1	plan.len<4	false	refused	4	if plan.len<4: return 0
+edit.lsrk	49	1	or	and	refused	4	if file.len<23 or not file.eq_at(0, b"loop/tables/units/") or not file.eq_at(file.len-5,b".toml"): return 2
+edit.lsrk	49	1	file.len<23 or not file.eq_at(0, b"loop/tables/units/") or not file.eq_at(file.len-5,b".toml")	false	refused	4	if file.len<23 or not file.eq_at(0, b"loop/tables/units/") or not file.eq_at(file.len-5,b".toml"): return 2
+edit.lsrk	49	1	not	(removed)	refused	2	if file.len<23 or not file.eq_at(0, b"loop/tables/units/") or not file.eq_at(file.len-5,b".toml"): return 2
+edit.lsrk	49	1	not	(removed)	refused	3	if file.len<23 or not file.eq_at(0, b"loop/tables/units/") or not file.eq_at(file.len-5,b".toml"): return 2
+edit.lsrk	49	1	file.len<23 or not file.eq_at(0, b"loop/tables/units/") or not file.eq_at(file.len-5,b".toml")	true	refused	3	if file.len<23 or not file.eq_at(0, b"loop/tables/units/") or not file.eq_at(file.len-5,b".toml"): return 2
 edit.lsrk	50	1	<	<=	refused	0	for i in 18..<file.len:
-edit.lsrk	51	1	file[i]==47	false	refused	1	if file[i]==47: return 2
-edit.lsrk	54	1	has_prepare	true	refused	1	if has_prepare: plan[3]=0
-edit.lsrk	60	1	code==16	false	refused	1	if code==16: return lo_cli_put(edit dst:, at: 0, s: b"measure needs one or more complete row ids")
-edit.lsrk	60	1	==	!=	refused	1	if code==16: return lo_cli_put(edit dst:, at: 0, s: b"measure needs one or more complete row ids")
-edit.lsrk	61	1	code==20	true	refused	1	if code==20: return lo_cli_put(edit dst:, at: 0, s: b"margin must be within 1..30000")
-edit.lsrk	61	1	code==20	false	refused	1	if code==20: return lo_cli_put(edit dst:, at: 0, s: b"margin must be within 1..30000")
-edit.lsrk	63	1	code==17	true	refused	1	if code==17: return lo_cli_put(edit dst:, at: n, s: b": no unit; use the file stem, file#table[index] for a copy row, or default:<package> for an unnamed member")
-edit.lsrk	64	1	code==18	false	refused	1	if code==18: return lo_cli_put(edit dst:, at: n, s: b": implicit package defaults have no file to update; pass --check and declare a row with the readings")
-edit.lsrk	65	1	code==21	false	refused	1	if code==21: return lo_cli_put(edit dst:, at: n, s: b": row cannot be edited")
-edit.lsrk	69	1	>	>=	refused	1	while start>0 and count<2000:
-edit.lsrk	71	1	(log[start]&192)!=128	false	refused	1	if (log[start]&192)!=128: count+=1
+edit.lsrk	51	1	file[i]==47	false	refused	4	if file[i]==47: return 2
+edit.lsrk	54	1	has_prepare	true	refused	3	if has_prepare: plan[3]=0
+edit.lsrk	60	1	code==16	false	refused	3	if code==16: return lo_cli_put(edit dst:, at: 0, s: b"measure needs one or more complete row ids")
+edit.lsrk	60	1	==	!=	refused	3	if code==16: return lo_cli_put(edit dst:, at: 0, s: b"measure needs one or more complete row ids")
+edit.lsrk	61	1	code==20	true	refused	2	if code==20: return lo_cli_put(edit dst:, at: 0, s: b"margin must be within 1..30000")
+edit.lsrk	61	1	code==20	false	refused	4	if code==20: return lo_cli_put(edit dst:, at: 0, s: b"margin must be within 1..30000")
+edit.lsrk	63	1	code==17	true	refused	3	if code==17: return lo_cli_put(edit dst:, at: n, s: b": no unit; use the file stem, file#table[index] for a copy row, or default:<package> for an unnamed member")
+edit.lsrk	64	1	code==18	false	refused	4	if code==18: return lo_cli_put(edit dst:, at: n, s: b": implicit package defaults have no file to update; pass --check and declare a row with the readings")
+edit.lsrk	65	1	code==21	false	refused	2	if code==21: return lo_cli_put(edit dst:, at: n, s: b": row cannot be edited")
+edit.lsrk	69	1	>	>=	refused	4	while start>0 and count<2000:
+edit.lsrk	71	1	(log[start]&192)!=128	false	refused	4	if (log[start]&192)!=128: count+=1
