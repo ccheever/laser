@@ -2,6 +2,11 @@
 from pathlib import Path
 
 
+def syntax_image():
+    import runpy
+    return runpy.run_path("oracle/adapter/structure.py")["structure"]()
+
+
 def writer(text):
     return text[:text.index("pub(crate) struct Staged")].replace("path::{Path, PathBuf}", "path::Path")+Path("oracle/adapter/writer.rs").read_text()
 
@@ -28,7 +33,7 @@ def install(tree):
     edited=(edited[:edited.index("/// Keep the compiler's repair.")]+Path("oracle/adapter/failure.rs").read_text()
             +edited[edited.index('#[path = "edit_stage.rs"]'):])
     removal=Path("oracle/adapter/removal_input.rs").read_text()+Path("oracle/adapter/removal.rs").read_text()
-    driver=Path("oracle/adapter/header.rs").read_text()+removal+Path("oracle/adapter/proof.rs").read_text()
+    driver=Path("oracle/adapter/header.rs").read_text()+removal+syntax_image()+Path("oracle/adapter/proof.rs").read_text()
     path.write_text(edited[:edited.index("fn header_end(")]+driver+edited[edited.index("/// Check an entry-file edit"):])
     path=tree/"session/src/edit_component.rs"
     src=path.read_text()
@@ -256,6 +261,7 @@ def prepare_proof(tree):
     elements=source[source.index("fn offset("):source.index("fn line_start(")]
     helpers=source[source.index("fn element_attrs("):source.index("fn proves_edit(")]
     (examples/"elements.rs").write_text(elements)
+    (examples/"syntax_image.rs").write_text(syntax_image())
     (examples/"old_removal.rs").write_text(helpers+remove(source))
     (examples/"removal_input.rs").write_text(Path("oracle/adapter/removal_input.rs").read_text())
     (examples/"new_removal.rs").write_text(Path("oracle/adapter/removal.rs").read_text())

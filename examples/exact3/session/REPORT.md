@@ -212,6 +212,8 @@ comparison completed. No file reached rung 3.
   simulator test remains untouched. Median time for one million host
   name validations was 19.30 ms in Rust and 7.46 ms in K. Both had
   median peak RSS of 1.5 MiB. See jobs/bench.json.
+* The structural comparison build matched 1,195 answers through
+  76 entries. All 1,277 tests passed on the four builds.
 * The linked publication build returned from K in all 31 unmodified
   edit tests. Both builds passed. The 964-vector seed record confirms
   160 rejections against its recorded inputs.

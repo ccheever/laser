@@ -6,9 +6,8 @@ pub fn ses_edit_mounted_site(root, path: Slice[u8], resolved, mapped, called, na
 	facets fuel
 	if not resolved or not mapped or not called: return 1
 	let shared=ses_edit_common(root:,path:)
-	if as_u32(shared>>32)<root.len:
-		let next=ses_component(path: root,cursor: as_u32(shared>>32))
-		if as_u32(next)!=as_u32(next>>32): return 2
+	let next=ses_component(path: root,cursor: as_u32(shared>>32))
+	if as_u32(next)!=as_u32(next>>32): return 2
 	if not named or not bound: return 1
 	return 0
 

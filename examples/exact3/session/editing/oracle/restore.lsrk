@@ -34,6 +34,7 @@ pub fn test_ses_edit_restore_loans() -> bool:
 	return ses_edit_restore(design:,name: b"\xff",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())==0
 
 pub fn test_ses_edit_mounted_invalid() -> bool:
+	if ses_edit_mounted_site(root: b"/a/.//",path: b"/a/x",resolved: true,mapped: true,called: true,named: true,bound: true)!=0: return false
 	if ses_edit_mounted_site(root: b"/a",path: b"/a/x",resolved: true,mapped: true,called: true,named: true,bound: true)!=0: return false
 	if ses_edit_mounted_site(root: b"/a",path: b"/a/x",resolved: true,mapped: true,called: true,named: true,bound: false)!=1: return false
 	if ses_edit_mounted_site(root: b"/a",path: b"/a/x",resolved: true,mapped: false,called: true,named: true,bound: true)!=1: return false
@@ -121,3 +122,37 @@ pub fn test_ses_edit_publish_bad() -> bool:
 	if ses_edit_publish(before: b"a",after: b"b",start: 0,stop: 1,argument: false,head: head.as_slice(),extent: none,edit result: result.as_mut_slice()): return false
 	if not ses_edit_publish(before: b"abcd",after: b"azd",start: 1,stop: 3,argument: false,head: head.as_slice(),extent: none,edit result: result.as_mut_slice()): return false
 	return result[0]==0 and result[1]==2
+
+fn ses_edit_test_structure(l, a, r, b: Slice[u8]) -> bool:
+	var left: FixedArray[u64,512]=fixed_new()
+	var right: FixedArray[u64,512]=fixed_new()
+	for i in 0..<l.len/8: left[i]=l.read_u64_le(i*8)
+	for i in 0..<r.len/8: right[i]=r.read_u64_le(i*8)
+	return ses_edit_structure(left: left.as_slice().take(l.len/8),a:,right: right.as_slice().take(r.len/8),b:)
+
+pub fn test_ses_edit_structure_bad() -> bool:
+	var l: FixedArray[u64,4]=fixed_new()
+	var r: FixedArray[u64,4]=fixed_new()
+	if ses_edit_structure(left: l.as_slice().take(0),a: b"",right: r.as_slice().take(0),b: b""): return false
+	if ses_edit_structure(left: l.as_slice().take(1),a: b"",right: r.as_slice().take(1),b: b""): return false
+	if ses_edit_structure(left: l.as_slice(),a: b"x",right: r.as_slice(),b: b"x"): return false
+	l[0]=1
+	if ses_edit_structure(left: l.as_slice(),a: b"",right: r.as_slice(),b: b""): return false
+	r[0]=1
+	l[1]=9223372036854775808
+	if not ses_edit_structure(left: l.as_slice(),a: b"",right: r.as_slice(),b: b""): return false
+	l[1]=9221120237041090560
+	r[1]=l[1]
+	if ses_edit_structure(left: l.as_slice(),a: b"",right: r.as_slice(),b: b""): return false
+	l[0]=3
+	if ses_edit_structure(left: l.as_slice(),a: b"",right: l.as_slice(),b: b""): return false
+	l[0]=2
+	l[1]=1
+	if ses_edit_structure(left: l.as_slice(),a: b"",right: l.as_slice(),b: b""): return false
+	if ses_edit_structure(left: l.as_slice(),a: b"\xff",right: l.as_slice(),b: b"\xff"): return false
+	l[2]=2
+	l[3]=1
+	if ses_edit_structure(left: l.as_slice(),a: b"\xc3\xa9",right: l.as_slice(),b: b"\xc3\xa9"): return false
+	l[1]=2
+	l[3]=0
+	return ses_edit_structure(left: l.as_slice(),a: b"\xc3\xa9",right: l.as_slice(),b: b"\xc3\xa9")

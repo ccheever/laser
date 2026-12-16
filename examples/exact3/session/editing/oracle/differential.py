@@ -26,7 +26,7 @@ def compare(run,tree,target,dest):
     calls+=Path("oracle/adapter/literal.rs").read_text()
     calls+=Path("oracle/adapter/component_targets.rs").read_text()
     arg=Path("oracle/adapter/argument.rs").read_text()
-    (examples/"arg_projection.rs").write_text(arg+'include!("edit_projection.rs");\ninclude!("arg_remove.rs");\ninclude!("proof_projection.rs");\n')
+    (examples/"arg_projection.rs").write_text(arg+'include!("syntax_image.rs");\ninclude!("edit_projection.rs");\ninclude!("arg_remove.rs");\ninclude!("proof_projection.rs");\n')
     body+=Path("oracle/adapter/value.rs").read_text()+Path("oracle/adapter/css.rs").read_text()
     body+=Path("oracle/adapter/apply.rs").read_text()
     body+=arg+Path("oracle/adapter/spelling.rs").read_text()

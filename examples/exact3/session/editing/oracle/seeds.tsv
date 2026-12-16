@@ -186,3 +186,7 @@ entry=ses_edit_copy(s: b"/",at: entry,edit dst:)	entry=ses_edit_copy(s: b"_",at:
 let tail=before.len-stop	let tail=before.len-start
 col=extent[2]	col=extent[1]
 if not after.eq_at(0,before.take(start)) or	if not after.eq_at(0,before.take(start)) and
+if f64_from_bits(x)!=f64_from_bits(y): return false	if x!=y: return false
+if x!=y: return false	if x==y: return false
+if tag!=right[2*i] or tag>2: return false	if tag>2: return false
+if used<a.len and (a[used]&192)==128: return false	if false: return false

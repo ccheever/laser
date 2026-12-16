@@ -62,7 +62,9 @@ fn proof_requests(
                     file.names = Default::default();
                     file.visit_spans(&mut |span| *span = Span::default());
                 }
-                *before == *after
+                let left = edit_structure::Image::read(before);
+                let right = edit_structure::Image::read(after);
+                k::ses_edit_structure(&left.words, &left.bytes, &right.words, &right.bytes).unwrap()
             }
             5 => return true,
             _ => unreachable!(),

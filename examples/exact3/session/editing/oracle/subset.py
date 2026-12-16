@@ -30,6 +30,10 @@ def subset(source,tests):
     body="".join(items[n] for n in items if n in reached)
     tokens=set(WORD.findall(body))
     imports=[]
+    if "ses_refusal_empty" in tokens:
+        tokens.update(("SesRefusal","SesRefusalText"))
+    # Imported function signatures also need their record layouts,
+    # including inferred locals with no explicit type in the caller.
     for path,symbols in re.findall(r'^from "([^"]+)" import (.+)$',source,re.M):
         used=[word.strip() for word in symbols.split(",") if word.strip() in tokens]
         if used:

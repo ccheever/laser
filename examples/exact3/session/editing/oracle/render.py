@@ -308,6 +308,15 @@ pub fn test_ses_edit_candidates_{i}_{j}() -> bool:
 	return ses_edit_test_candidates(plan: {lit(words(p))},bytes: {lit(raw)},aliases: {lit(words(derives))},sites: {lit(words(nodes))},authored: {lit(words(authored))},expr: {lit(expr)},replies: {lit(answers)},id: {lit(key)},expected: {lit(want)})
 """
             continue
+        if row[0] in ("structure","compare"):
+            _,left,a,right,d,expected=row
+            words=lambda seq:lit(b"".join(x.to_bytes(8,"little") for x in seq))
+            assert max(len(left),len(right))<=512
+            s+=f"""
+pub fn test_ses_edit_structure_{i}() -> bool:
+	return ses_edit_test_structure(l: {words(left)},a: {lit(a)},r: {words(right)},b: {lit(d)})=={b(expected)}
+"""
+            continue
         if row[0]=="publish":
             _,before,after,start,stop,at,replacement,place=row
             arg=replacement is not None

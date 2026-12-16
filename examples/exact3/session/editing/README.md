@@ -593,3 +593,24 @@ the preserved prefix and suffix. A direct edit instead borrows the
 declaration span from the preimage. Missing extents fall back to
 the element head. Twelve graph results compare these ranges and
 replacement bytes including multiline and CRLF declarations.
+
+## Structural proof
+
+The Contract provider supplies the candidate parse, the selected
+removals and the span visitor. After the requested name and location
+reset, the adapter borrows the two trees independently. It projects
+each into a pair of word and byte loans. Discriminants, optional
+presence and sequence lengths preserve the shape. K compares scalar
+values and string boundaries, including IEEE equality for numbers.
+It handles negative zero and refuses NaN. No Rust equality result
+enters the adapted proof.
+
+The borrow readers are generated from the vendored Contract K schema.
+They destructure the Rust records and variants exhaustively, so the
+compiler checks the projection against the pin. The regular equality
+operation for retained compiler files skips design fields and retains
+names and spans. The editing proof keeps design fields and clears
+names and locations before comparison. Fourteen comparisons come from
+actual property removals. Nine more probe equal-size changes, different
+branch data, number spelling and CRLF. All 1,195 adapter answers matched.
+All 1,277 tests passed on native O3, ASan/UBSan, Pilot and wasm32.

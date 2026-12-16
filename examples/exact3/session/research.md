@@ -918,3 +918,19 @@ queries location and entry admission on the same captured bytes.
 The mapped comparison includes a duplicate overlay at the edited
 path, a broken staged design, an unrelated publication path and a
 borrowed session. Only the fixture root is normalized in diagnostics.
+
+### Structural proof
+
+Contract's cs_file_cleared_equal serves retained compiler inputs. It
+keeps source coordinates and excludes loader designs. Session's proof
+needs different fields. The adapter exposes the normalized file with
+the frozen field names, including both design fields. The projection
+excludes private expression occurrences, just as Span equality does.
+The K comparison checks string boundaries as well as payload bytes,
+so a shifted split of the same concatenation changes the result. The
+number comparison follows PartialEq even for signed zero and NaN.
+
+The early notice mutation run failed before seeding because the
+focused source lost two inferred record imports. The reducer now
+preserves the two declared types required by ses_refusal_empty. The
+same focused source then passed. The full command stays in the runner.
