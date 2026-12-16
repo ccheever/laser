@@ -8,26 +8,7 @@ pub(crate) fn retained(flat: bool) -> String {
     String::from_utf8(buf).unwrap()
 }
 
-fn table(
-    styles: &impl serde::Serialize,
-    sites: &impl serde::Serialize,
-    hash: &str,
-    dials: Option<serde_json::Value>,
-    css: Option<&String>,
-) -> serde_json::Value {
-    let a = serde_json::to_vec(styles).unwrap();
-    let b = serde_json::to_vec(sites).unwrap();
-    let c = serde_json::to_vec(hash).unwrap();
-    let d = dials
-        .map(|d| serde_json::to_vec(&d).unwrap())
-        .unwrap_or_default();
-    let e = css
-        .map(|s| serde_json::to_vec(s).unwrap())
-        .unwrap_or_default();
-    let mut dst = vec![0; a.len() + b.len() + c.len() + d.len() + e.len() + 128];
-    let n = k::web_design_table(&a, &b, &c, &d, &e, &mut dst).unwrap();
-    serde_json::from_slice(&dst[..usize::try_from(n).unwrap()]).unwrap()
-}
+include!("table.rs");
 
 fn with_dial_range(
     source: &str,

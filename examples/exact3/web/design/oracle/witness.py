@@ -7,10 +7,14 @@ import hashlib, json, re, os, subprocess
 # edit_tokens call the same K symbol. One must not witness the other.
 trace=r'''
 #[track_caller]
-fn design_observe(op: &str) {
+fn design_observe(op: &'static str) {
     use std::io::Write;
-    let Some(dir)=std::env::var_os("DESIGN_WITNESS") else { return };
     let loc=std::panic::Location::caller();
+    thread_local! {
+        static SITES: std::cell::RefCell<std::collections::HashSet<(&'static str,u32,&'static str)>>=Default::default();
+    }
+    if !SITES.with(|s|s.borrow_mut().insert((loc.file(),loc.line(),op))) {return}
+    let Some(dir)=std::env::var_os("DESIGN_WITNESS") else { return };
     let file=std::path::Path::new(loc.file()).file_name().unwrap().to_str().unwrap();
     let name=format!("{file}:{}:{op}\n",loc.line());
     let mut f=std::fs::OpenOptions::new().create(true).append(true).open(dir).unwrap();

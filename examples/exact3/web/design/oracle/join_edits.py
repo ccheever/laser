@@ -1,11 +1,16 @@
 import os, subprocess, shutil, sys
-from stage import root,work,stage
+from stage import root,work,stage,shared_json
 from forma import assembly
 from witness import instrument
 def edits(extended=False):
     f=root.parent/'edits'
     subprocess.run([sys.executable,'-B',f/'oracle/join.py',work/'editdep.lsrk'],check=True)
     with (work/'editdep.lsrk').open('a') as out:
+        # Edits already supplies the identical text, fields, number and radix.
+        for source in shared_json():
+            if source.stem=='radix': continue
+            for line in source.read_text().splitlines():
+                if not line.startswith('from '): out.write(line.expandtabs(2)+'\n')
         if extended: out.write(assembly())
         # The broad driver uses exactly the first five design modules.
         # Projection and the streaming table are exercised on the extended link.

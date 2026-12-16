@@ -40,6 +40,17 @@ fn check(challenge: bool) {
         }};
     }
     let mut buf = [0u8; 512];
+    entry!(
+        "web_design_payload",
+        web_design_payload(0, b"x", &[], &mut [], &mut [], &mut buf),
+        3
+    );
+    assert_eq!(&buf[..3], b"\"x\"");
+    entry!(
+        "web_design_event",
+        web_design_event(b"[]", &mut [0; 135], &mut buf),
+        1
+    );
     let js = retained(false);
     entry!(
         "web_design_retained",

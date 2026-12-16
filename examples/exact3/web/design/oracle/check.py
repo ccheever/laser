@@ -11,7 +11,7 @@ def run(*args):
 
 def bench():
     adapter=(root/'oracle/adapter/bridge.rs').read_text()
-    (work/'adapter_fn.rs').write_text(adapter[adapter.index('pub(crate) fn retained'):adapter.index('fn table(')])
+    (work/'adapter_fn.rs').write_text(adapter[adapter.index('pub(crate) fn retained'):adapter.index('include!("table.rs")')])
     (work/'bench.rs').write_bytes((root/'oracle/bench.rs').read_bytes())
     run('rustc','--edition=2021','-O','--extern','design=libdesign.rlib','bench.rs','-o','bench')
     p=subprocess.Popen(['./bench'],cwd=work,stdout=subprocess.PIPE,text=True)
@@ -46,6 +46,9 @@ def build():
 
 def local():
     subprocess.run(['python3','-B','../../base/refresh.py','vendor/base'],cwd=root,check=True)
+    from stage import shared_json
+    shared=shared_json()[0].parent
+    subprocess.run(['python3','-B','../../base/refresh.py',shared],cwd=root,check=True)
     result=build()
     from storage import build as native_owner
     result['owner']=native_owner()
@@ -71,7 +74,8 @@ def local():
     import error_probe
     errors,error_checks=error_probe.harvest()
     assert errors==(root/'oracle/errors.lsrk').read_text()
-    import positions, faults, controls
+    import positions, faults, controls, value_probe
+    values=value_probe.check()
     position_checks=positions.run()
     substitutions=controls.controls()
     audit_faults=faults.run()
@@ -80,7 +84,7 @@ def local():
     assert min(sweep,scripts)>=1000000
     evidence=dict(compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN'],
                   rustc=run('rustc','--version').strip(),host=platform.platform(),
-                  rung1=result,substitutions=substitutions,audit_faults=audit_faults,positions=position_checks,imports=comparisons,styles=style_checks,errors=error_checks,replay=replay(),wasm=replay(True),
+                  rung1=result,json_values=values,substitutions=substitutions,audit_faults=audit_faults,positions=position_checks,imports=comparisons,styles=style_checks,errors=error_checks,replay=replay(),wasm=replay(True),
                   vectors=counts,script_sweep=dict(command='./vectors scripts',passed=scripts),
                   sweep=dict(command='./vectors sweep',passed=sweep))
     (work/'local.json').write_text(json.dumps(evidence,indent=2)+'\n')

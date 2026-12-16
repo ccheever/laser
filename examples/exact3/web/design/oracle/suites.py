@@ -135,6 +135,10 @@ def compare():
             assert a[field]==b[field],(name,field,a[field],b[field])
     assert result['bypass']['failures']==['kept_style_edits_compare_script_parts_and_viewport_policy']
     result['linked_sites']={k:json.loads((work/(k+'.sites')).read_text()) for k in ('broad','scoped','owners')}
+    for profile,sites in result['linked_sites'].items():
+        for op in ['web_design_payload','web_design_event','web_design_table','web_design_prepare_token_edit']:
+            found=[n for name,n in sites.items() if name.endswith(':'+op)]
+            assert found and all(found),(profile,op,found)
     return result
 
 def broad():
