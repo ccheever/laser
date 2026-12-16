@@ -9,8 +9,9 @@ def stage(ctx,output):
     inputs=[*sorted(PROVIDER.glob("*.lsrk")),Path("inputs/expansion.lsrk")]
     for p in inputs: shutil.copy(p,ctx.work)
     harness=Path("oracle/test_expansion.lsrk")
-    inputs.extend([harness,Path("oracle/expansion.rs"),Path(__file__),Path("oracle/wasm.js")])
+    inputs.extend([harness,Path("oracle/expansion.rs"),Path(__file__),Path("oracle/expansion.js"),Path("oracle/expansion-vectors.txt")])
     ctx.report["inputs"]={str(p.resolve().relative_to(ctx.root)):ctx.sha(p) for p in inputs}
+    assert output==Path("oracle/expansion-vectors.txt").read_text()
     cases=[]
     for line in output.splitlines():
         src,*fields=line.split()
@@ -22,14 +23,20 @@ def stage(ctx,output):
     ctx.report["reference"]=cases
     src=cases[0][0]
     cases=cases+[[src,op,status,0,0,0,0,0,0] for op,status in [(7,3),(11,3),(12,3),(9,2)]]
-    program=harness.read_text()
+    program=wasm=harness.read_text()
     for i,(src,op,status,ambiguous,instances,captured,roots,names,_) in enumerate(cases):
-        program+=f"""
+        invocation=f"ct_expansion_case(src: {ctx.lit(bytes.fromhex(src))}, operation: {op}, status: {status}, ambiguous: {ambiguous}, instances_expected: {instances}, captured: {captured}, roots: {roots}, names: {names}, edit scratch:)"
+        wasm+=f"""
 @export_abi
+pub fn ct_expansion_{i}(edit scratch: Slice[u64]) -> bool:
+  return {invocation}
+"""
+        program+=f"""
 pub fn test_ct_expansion_{i}() -> bool:
   var scratch: FixedArray[u64,4096]=fixed_new()
-  return ct_expansion_case(src: {ctx.lit(bytes.fromhex(src))}, operation: {op}, status: {status}, ambiguous: {ambiguous}, instances_expected: {instances}, captured: {captured}, roots: {roots}, names: {names}, edit scratch: scratch.as_mut_slice())
+  return {invocation.replace("edit scratch:", "edit scratch: scratch.as_mut_slice()")}
 """
+    (ctx.work/"wasm_probe.lsrk").write_text(wasm)
     (ctx.work/"probe.lsrk").write_text(program)
 
 def check(ctx):
@@ -45,9 +52,10 @@ def check(ctx):
     ctx.report.update(arms=native["arms"],passed=native["passed"])
     print("Native expansion",native["passed"],flush=True)
     ctx.report["native"]=ctx.verify(entry)
+    entry="wasm_probe.lsrk"
     ctx.report["wasm32"]=ctx.verify(entry,"--target=wasm32")
     ctx.run(ctx.laser,"build",entry,"--lean","--release","--target=wasm32","-o","expansion.wasm")
-    assert int(ctx.run("node",ctx.root/"oracle/wasm.js","expansion.wasm"))==native["passed"]
+    assert int(ctx.run("node",ctx.root/"oracle/expansion.js","expansion.wasm"))==native["passed"]
     assert ctx.sha(Path(ctx.laser))==ctx.report["compiler_sha256"]
     if ctx.pin_file.is_file():assert ctx.pin_file.read_text().strip()==ctx.pin
     print("Wasm expansion",native["passed"],flush=True)
