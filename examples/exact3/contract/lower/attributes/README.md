@@ -19,7 +19,7 @@ storage. No pointers survive return.
 | scroll_bounds::check, stacks, insets_bound, shrinking_scroll, bounded_column | scroll_bounds, scroll_bounds_stacks, scroll_bounds_insets_bound, scroll_bounds_shrinking_scroll, scroll_bounds_bounded_column | Per-element fold and parent flags, values supplies numeric and flex semantics |
 | routes::DeclaredRoutesMeta {slot, back, scrolls}, from_file, scroll_expr | ClDeclaredRoutesMeta, routes_from_file, routes_scroll_expr | Job owns slot, back and ordered scroll expression handles |
 | routes::top_id_expr, entry_id_expr, is_stack_list, route_arm_match | top_id_expr, entry_id_expr, is_stack_list, route_arm_match | Synthetic syntax and route arm recognition |
-| Lowerer::declare_routes, compile_route_guards, compile_path | declare_routes, compile_route_guards, compile_path | Ordered route metadata, deduplication and path instructions in private builder |
+| Lowerer::declare_routes, compile_route_guards, compile_path | declare_routes, routes_guards, routes_expand, routes_fragment | Checked path pieces and guard requests use the current typed file and builder |
 | routes::NavPlace {Outside, RootChild, TabbedRootChild, PanelChild, InRoot, InRoute} | ClNavPlace | Element stack owns path, tab links and primary id |
 | routes::split_placeholder, matches_id | split_placeholder, matches_id | First index and closed choice fold |
 | NavPlace::unnamed, grouped_page, sheet_page, primary_scroll, is_route, enter | routes_unnamed, routes_grouped_page, routes_sheet_page, routes_primary_scroll, routes_is_route, routes_enter | Implied rows, navigation transitions and refusal, elements restores ancestor state |
@@ -74,16 +74,21 @@ six Rust paths. Only tables and scroll bounds are complete.
 * Routes select metadata, sort and deduplicate query keys, map redirect
   names and select split settings. K builds ClViewRow links from raw
   subtree widths and walks the sealed tree to link tabs. K schedules
-  ancestor   guards outermost first and emits unique target and predicate
-  ranges after each   compilation. K selects the slot, pending name and
-  sorted unique resource   IDs. Rust supplies predicate compilation,
-  resource references, synthetic   syntax, registration, typed path
-  expansion and navigation context,   including scroll placement. K uses
-  PlanAsm to emit each literal load   or typed path suffix, including
-  conversion, encoding and concatenation.   The adapter appends the bytes
-  without terminating the expression. The isolated cl_compile_route_guards
-  helper has local   tests. The integrated path uses cl_routes_guard_chain
-  and   cl_routes_guard_row.
+  ancestor guards outermost first. The shared ClRouteGuards cursor
+  requests predicate compilation, compares interned ranges, asks for
+  resource names only on a miss, and waits for route_guard_full before
+  advancing. K selects the slot, pending name and sorted unique resource
+  IDs. Rust supplies resource roots, syntax, registration and navigation
+  context. The isolated cl_compile_route_guards helper has local tests.
+  The live adapter uses cl_routes_guards.
+* cl_routes_expand calls cl_route_path with the typed route table.
+  Rust resolves requested inference in the caller's scope. K orders
+  and validates all parts before the first assembler edit. After each
+  expression compilation cl_routes_fragment uses cl_route_encoding and
+  PlanAsm to emit the load or suffix without terminating the expression.
+  The retained bytes and triples of kind, input and length belong to one
+  call. A text input is a byte offset. Other inputs index the original
+  expression array with the route name at zero.
 * View matches classify subjects, resolve binding ordinals and sources,
   issue pattern and load instructions, select inherited defaults, plan
   regions and count unshadowed reads through ClScopeWalk. ClValueScope
@@ -170,8 +175,8 @@ and rustc versions, hashes, Lean counts, vector families and runtime hits.
   uninstrumented bindings under `$CARGO_TARGET_DIR/lower_attributes_check/bench`.
   See [baseline.json](oracle/baseline.json) for the published run.
 
-The oracle has 3,820 lines of Rust, Python, K and JavaScript including
-the four repros. The adapter adds 1,757 lines including the installer
-and forwarding fragments. The ledger contains 1,523 vector rows.
+The oracle has 4,111 lines of Rust, Python, K and JavaScript including
+the four repros. The adapter adds 1,949 lines including the installer
+and forwarding fragments. The ledger contains 1,536 vector rows.
 Counts exclude generated bindings, data files, vendored code and the
 shell launcher. None contributes to ported Rust coverage.

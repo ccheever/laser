@@ -39,14 +39,14 @@ handlers.lsrk	155	1	not	(removed)	refused	4	if not cl_text(name) or not cl_text(
 handlers.lsrk	201	1	slot==CL_NONE or table[slot]!=0	false	refused	4	if slot==CL_NONE or table[slot]!=0: return CL_TAGS_BAD
 handlers.lsrk	226	1	params.len%2!=0	true	refused	3	if params.len%2!=0: return CL_TAGS_BAD
 handlers.lsrk	233	1	arity==1	false	refused	4	if arity==1: return 1
-routes.lsrk	105	1	or	and	refused	3	if place!=5 or not known or not cl_text(name) or not cl_tags_valid(a): return false
-routes.lsrk	106	1	true	false	refused	2	"return cl_attributes_word(a:,p:cl_tags_get(a:,name:b""id"",last:true),word:name)"
-routes.lsrk	190	1	or	and	refused	2	if not equal or not cl_text(a) or not cl_text(b): return 0
-routes.lsrk	412	1	==	!=	refused	2	if n==CL_NONE: return CL_TAGS_BAD
-routes.lsrk	473	1	>	>=	refused	2	if ledger.len==0 or ledger[0]>(ledger.len-1)/3 or result.len<4 or form>2 or not cl_text(ident): return CL_NONE
-routes.lsrk	480	1	not	(removed)	refused	2	if not cl_tags_valid(available) or not cl_tags_valid(requested) or not cl_tags_valid(slots) or not cl_tags_valid(defaults) or not cl_tags_valid(fields): return CL_NONE
-routes.lsrk	480	1	or	and	refused	2	if not cl_tags_valid(available) or not cl_tags_valid(requested) or not cl_tags_valid(slots) or not cl_tags_valid(defaults) or not cl_tags_valid(fields): return CL_NONE
-routes.lsrk	526	1	carrier!=CL_NONE	false	refused	2	if carrier!=CL_NONE: return CL_NONE
+routes.lsrk	115	1	kind!=0	false	refused	2	if kind!=0:
+routes.lsrk	214	1	width<n-mid	false	refused	2	if width<n-mid: end=mid+width
+routes.lsrk	304	1	!=	==	refused	2	if pos!=CL_NONE and a[pos]==1: row[2]=pos
+routes.lsrk	313	1	"cl_attributes_word(a:ids,p:window,word:b""single"")"	false	refused	2	"if cl_attributes_word(a:ids,p:window,word:b""single""): row[8]=2"
+routes.lsrk	342	1	<	<=	refused	0	for i in 0..<count:
+routes.lsrk	411	1	not	(removed)	refused	2	if not cl_attributes_tab_links(a:fields,x:control.control,y:panel.panel): continue
+routes.lsrk	412	1	<	<=	refused	2	if n<selected.len: selected[n]=control.control
+routes.lsrk	614	1	==	!=	refused	2	if kind==0 and not plan_asm_str(state:,edit dst:bytes,value:text): return CL_NONE
 match_view.lsrk	35	1	"cl_same(a:tag,b:b""input"") or cl_same(a:tag,b:b""textarea"") or cl_same(a:tag,b:b""select"") or cl_same(a:tag,b:b""progress"")"	true	refused	2	"if cl_same(a:tag,b:b""input"") or cl_same(a:tag,b:b""textarea"") or cl_same(a:tag,b:b""select"") or cl_same(a:tag,b:b""progress""): return 2047"
 match_view.lsrk	164	1	ok	true	refused	1	if ok:
 match_view.lsrk	194	1	>	>=	refused	1	if outcome>2 or reference>2 or inferred>3 or not cl_text(name) or not cl_text(display) or reply.len<2: return CL_TAGS_BAD

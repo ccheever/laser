@@ -244,6 +244,31 @@ fn registered(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
             lit(&keys.data), words(&parents), lit(&excluded), lit(&conditions), lit(published)
         ));
     }
+    // All earlier single values followed an explicit window=new.
+    // Ask the real builder for the unshadowed case too.
+    let r = file.routes.as_mut().unwrap();
+    r.rows.truncate(1);
+    r.redirects.clear();
+    let row = &mut r.rows[0];
+    row.split = false;
+    row.presentation = None;
+    row.guard = None;
+    row.fields = vec![Attr {
+        name: "window".into(),
+        value: Expr::Ident("single".into(), span),
+        span,
+        written: true,
+    }];
+    let a = Stream::attrs(&row.fields);
+    let ids = crate::attribute_projection::policy_stream(&row.fields);
+    l.b = PlanBuilder::new(0, 0);
+    l.declare_routes(&file);
+    let policy = l.b.plan().route_windows[0].policy;
+    let expected = words(&[0, 0, u32::MAX, 0, 0, 0, 0, 0, policy]);
+    answer("settings", format!(
+        "cl_attributes_settings(mode:{},a:{},ids:{},split:false,expected:{expected})",
+        lit(""),lit(a.data),lit(ids.data)
+    ));
     l.b = old;
     l.slots = old_slots;
 }
