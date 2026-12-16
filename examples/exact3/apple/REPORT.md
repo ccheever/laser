@@ -4,8 +4,9 @@
 source files and two test files. Both scene providers passed 134 native
 loan comparisons. The 313 portable and 59 admission cases passed all
 four backends. All 351 Rust observations and one million wire results
-matched. The driver detected all 26 skipped calls. Full Cargo and group
-checks are in progress. The figures below the reproduction heading are
+matched. The driver detected all 26 skipped calls. Stock and adapted Cargo both passed 73 Apple
+tests and 29 dependent tests, with the same two Swift failures. The joined
+group checks are in progress. The figures below the reproduction heading are
 from the last completed run.
 
 The crate remains at **rung 2**. Two Swift source contracts fail on the
