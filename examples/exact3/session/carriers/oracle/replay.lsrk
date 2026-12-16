@@ -5,26 +5,27 @@ fn ses_c_word(data: Slice[u8], off: u32) -> u64:
 
 fn ses_c_trace(data: Slice[u8]) -> bool:
 	facets fuel
-	var buf: FixedArray[u64, 1100]=fixed_new()
+	var buf: FixedArray[u64, 4096]=fixed_new()
 	let h=buf.as_mut_slice()
-	if not ses_carrier_new(edit h:, module: false): return false
+	var limit: u32=16
+	if not ses_carrier_new(edit h: h.take_mut(limit), module: false): return false
 	var launch=ses_carrier_factory(ses_carrier_supplied(true))
 	var at: u32=0
 	while at<data.len:
 		let op=data[at]
 		let key=ses_c_word(data:, off: at+1)
 		let expected=as_u32(data[at+9])
-		let sent=as_u64(data[at+10])
-		let queued=as_u64(data[at+11])
-		let generation=as_u64(data[at+12])
-		let ended=as_u64(data[at+13])
-		let serial=as_u64(data[at+14])
-		let count=as_u32(data[at+15])
-		at+=16
+		let sent=ses_c_word(data:, off: at+10)
+		let queued=ses_c_word(data:, off: at+18)
+		let generation=ses_c_word(data:, off: at+26)
+		let ended=as_u64(data[at+34])
+		let serial=ses_c_word(data:, off: at+35)
+		let count=ses_c_word(data:, off: at+43)
+		at+=51
 		var action: u32=0
-		var n: u32=0
+		var n: u64=0
 		if op==0 or op==8:
-			var leaf=ses_carrier_dispatch(edit h:, launch:, key:)
+			var leaf=ses_carrier_dispatch(edit h: h.take_mut(limit), launch:, key:)
 			if leaf==1:
 				let epoch=h[9]
 				if ses_carrier_command(edit launch:, h:)!=2: return false
@@ -32,7 +33,12 @@ fn ses_c_trace(data: Slice[u8]) -> bool:
 				if op==8:
 					action=2
 				else:
-					leaf=ses_carrier_dispatch(edit h:, launch:, key:)
+					leaf=ses_carrier_dispatch(edit h: h.take_mut(limit), launch:, key:)
+			while leaf==3:
+				let next=ses_carrier_grow(limit)
+				if next<=limit or next>h.len: return false
+				limit=next
+				leaf=ses_carrier_dispatch(edit h: h.take_mut(limit), launch:, key:)
 			if leaf>=16: action=1
 		if op==1:
 			if ses_carrier_cancel(edit h:, key:)!=0: action=1
@@ -42,15 +48,20 @@ fn ses_c_trace(data: Slice[u8]) -> bool:
 			if op==5:
 				tag=0
 				epoch=epoch-%1
-			let cell=ses_carrier_put(edit h:, epoch:, tag:, key:)
+			var cell=ses_carrier_put(edit h: h.take_mut(limit), epoch:, tag:, key:)
+			while cell==3:
+				let next=ses_carrier_grow(limit)
+				if next<=limit or next>h.len: return false
+				limit=next
+				cell=ses_carrier_put(edit h: h.take_mut(limit), epoch:, tag:, key:)
 			if cell>=16: action=1
 		if op==9:
 			let epoch=h[8]
 			let rounds=as_u32(key)
 			for j in 0..<rounds:
-				let one=ses_carrier_put(edit h:, epoch:, tag: 0, key: 1)
+				let one=ses_carrier_put(edit h: h.take_mut(limit), epoch:, tag: 0, key: 1)
 				if (one!=0)!=(j==0): return false
-				if ses_carrier_put(edit h:, epoch:, tag: 0, key: 999)!=0: return false
+				if ses_carrier_put(edit h: h.take_mut(limit), epoch:, tag: 0, key: 999)!=0: return false
 		if op==6:
 			let cell=ses_carrier_receive(edit h:, within: false)
 			if cell!=0:
@@ -74,6 +85,7 @@ fn ses_c_trace(data: Slice[u8]) -> bool:
 		if op==7:
 			let before=h[3]
 			if ses_carrier_retire(edit h:)!=before: return false
+		if h[2]>as_u64(limit): return false
 		if n!=count or action!=expected: return false
 		if h[3]!=sent or h[6]!=queued or h[8]!=generation: return false
 		if h[7]!=ended or h[13]!=serial: return false
@@ -205,3 +217,39 @@ pub fn test_ses_carrier_saved() -> bool:
 	if ses_carrier_take(edit h:, slot: 24, edit row: result.take_mut(4), text: false, edit dst:)!=0: return false
 	if ses_carrier_take(edit h: h.take_mut(27), slot: 24, edit row: result, text: false, edit dst:)!=0: return false
 	return ses_carrier_take(edit h: h.take_mut(28), slot: 24, edit row: result, text: false, edit dst:)==1
+
+// At 24k+1 the saved row needs one additional cell. First lend a
+// single word too little, then the exact size, and verify rollback.
+@export_abi
+pub fn test_ses_carrier_saved_boundaries() -> bool:
+	var mem: FixedArray[u64,48]=fixed_new()
+	let h=mem.as_mut_slice()
+	var values: FixedArray[u64,5]=fixed_new()
+	let row=values.as_mut_slice()
+	row[0]=72
+	row[2]=19
+	row[4]=8192
+	var restored: FixedArray[u64,5]=fixed_new()
+	let fields=restored.as_mut_slice()
+	var buf: FixedArray[u8,73]=fixed_new()
+	let dst=buf.as_mut_slice()
+	let name=b"abcdefghijklmnopqrstuvwxABCDEFGHIJKLMNOPQRSTUVWX012345678901234567890123!"
+	for size in 0..<74:
+		if not ses_carrier_new(edit h:, module: true): return false
+		if ses_carrier_ask(edit h:, key: 9, available: false)!=16: return false
+		var words: u32=28
+		for i in 0..<size:
+			if i%24==0: words+=4
+		let src=name.take(size)
+		if ses_carrier_save(edit h: h.take_mut(words-1), slot: 16, row:, source: src)!=3: return false
+		if h[17]!=64 or h[3]!=1: return false
+		if ses_carrier_save(edit h: h.take_mut(words), slot: 16, row:, source: src)!=1: return false
+		if h[2]!=as_u64(words): return false
+		if ses_carrier_cancel(edit h:, key: 9)!=16: return false
+		if size>0:
+			if ses_carrier_take(edit h:, slot: 16, edit row: fields, text: true, edit dst: dst.take_mut(size-1))!=as_u64(size)+1: return false
+		if ses_carrier_take(edit h:, slot: 16, edit row: fields, text: true, edit dst: dst.take_mut(size))!=1: return false
+		if not dst.eq_at(0,src): return false
+		for j in 0..<5:
+			if fields[j]!=row[j]: return false
+	return true

@@ -216,4 +216,18 @@ fn main() {
         }
         trace(&ops);
     }
+    // Exhaust every crit-bit level, including the final branch at bit zero.
+    for depth in [63, 64] {
+        let mut ops: Vec<_> = (0..depth).map(|bit| (0, 1u64 << bit)).collect();
+        ops.extend([(0, 0), (2, 0), (2, 0), (6, 0), (4, 0), (6, 0)]);
+        trace(&ops);
+    }
+    // Cross 255 for both resident counts, then for a single loss delivery.
+    let mut wide: Vec<_> = (1..=300).map(|key| (0, key)).collect();
+    wide.extend((1..=300).rev().map(|key| (2, key)));
+    wide.extend([(6, 0), (7, 0)]);
+    trace(&wide);
+    let mut loss: Vec<_> = (1..=300).rev().map(|key| (0, key)).collect();
+    loss.extend([(4, 0), (6, 0)]);
+    trace(&loss);
 }
