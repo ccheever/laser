@@ -71,13 +71,80 @@ assert passed and packets
 evidence['rung2'].update(stage_tests=stage_test['passed'], direct_rust_tests=passed,
                          command_and_shader_bytes=n, packets=packets)
 evidence['rung2']['commands'].append('bash oracle/direct.sh')
+example=(work/'example.bytes').read_bytes()
+assert example == (work/'adapter.example.bytes').read_bytes()
+assert int.from_bytes(example[:4],'little') == len(example)-4
+at=4
+frames=0
+while at < len(example):
+    size=int.from_bytes(example[at:at+4],'little')
+    assert size and at+4+size<=len(example)
+    at+=4+size
+    frames+=1
+assert frames==16
+evidence['rung2'].update(example_bytes=at,example_frames=frames)
+plans, faults = load("plans.json"), load("fault-plans.json")
+limits=load('refuse.json')
+relaxed=load('unsafe-capacity.json')
+assert limits['ok'] and limits['passed']==4
+assert not relaxed['ok'] and relaxed['failed']==4
+assert {t['name'] for t in limits['entries'][0]['tests']}=={t['test'] for t in relaxed['failures']}
+evidence['rung2'].update(refusal_tests=limits['passed'],refused_limit_faults=relaxed['failed'])
+evidence['rung2']['commands'].append('bash oracle/refusals.sh')
+for item in (plans,faults,stage_test,limits,relaxed):
+    assert len(item['entries'])==1 and item['entries'][0]['status']=='complete'
+    assert item['arms']==tests['arms']
+assert plans['ok'] and plans['passed']==2 and faults['failed']==2
+assert {x['test'] for x in faults['failures']}=={'test_gp_plans','test_gp_sizes'}
+vectors=Path('oracle/plans.txt').read_bytes()
+assert vectors == (work/'stock.plans').read_bytes() == (work/'overlay.plans').read_bytes()
+evidence['rung2'].update(plans=dict(collections.Counter(r.split()[0] for r in vectors.decode().splitlines())),
+                         plan_tests=2,refused_plan_faults=2)
+evidence['rung2']['commands'].append('bash oracle/plans.sh')
+extra=load('wasm-frame.json')
+assert extra==dict(post=1280,scale=192,frames=frames,stages=10)
+evidence['rung2']['wasm_plan_and_frame_checks']=extra
+evidence['rung2']['wasm_rows']+=extra['post']+extra['scale']
+evidence['rung2']['linked_rows']+=extra['post']+extra['scale']
+evidence['rung2']['commands'].append('node oracle/wasm-frame.mjs "$W"')
+observer, wrong=load('observer.json'), load('fault-observer.json')
+assert observer['ok'] and observer['passed']==3 and not wrong['ok'] and wrong['failed']==3
+for trial in (observer,wrong):
+    assert trial['arms']==tests['arms'] and len(trial['entries'])==1
+    assert trial['entries'][0]['status']=='complete'
+assert {x['test'] for x in wrong['failures']}=={'test_gp_render_tokens','test_gp_render_time','test_gp_render_target'}
+assert (work/'renderer.hex').read_bytes()==Path('oracle/renderer.hex').read_bytes()
+evidence['rung2']['renderer_only']={
+    'command':'bash oracle/renderer.sh','tests':3,'refused_faults':3,
+    'cases':['linear::an_attributes_name_and_a_longer_identifier_are_not_a_helpers',
+             'cinematic_post::shader_assemble_with_time_exposes_exact_globals_time',
+             'lit::registration_names_the_producer_with_a_wrong_declared_target']}
+if Path('oracle/mutation-sample.json').exists():
+    count=int(version('python3','oracle/mutation_record.py'))
+    sample=json.loads(Path('oracle/mutation-sample.json').read_text())
+    evidence['rung2']['sample']=dict(command='bash oracle/mutations.sh',files=len(sample['runs']),
+                                    max_per_file=sample['maximum'],refused=count,seed=sample['seed'])
+def totals(path):
+    log=(work/path).read_text()
+    results=re.findall(r'test result: (\w+)\. (\d+) passed; (\d+) failed; (\d+) ignored;',log)
+    return dict(passed=sum(int(r[1]) for r in results),failed=sum(int(r[2]) for r in results),
+                ignored=sum(int(r[3]) for r in results),targets=len(results))
 if len(sys.argv)>1:
-    log=(work/'integration.log').read_text()
-    results = re.findall(r'test result: (\w+)\. (\d+) passed; (\d+) failed; (\d+) ignored;', log)
     status=int(sys.argv[1])
-    evidence['integration']=dict(command='cargo test --offline --locked -p exact-game-post -p exact-game-sky --no-fail-fast',
-                                 exit=status, results=results,
-                                 passed=sum(int(r[1]) for r in results), failed=sum(int(r[2]) for r in results))
+    command='cargo test --offline --locked -p exact-game-post -p exact-game-sky --no-fail-fast'
+    integration=dict(command=command,exit=status)
+    if (work/'integration.log').exists():
+        integration['standard']=totals('integration.log')
+    if (work/'all.log').exists():
+        integration['extra_command']='POST_CALLS=1 '+command+' -- --include-ignored --show-output --test-threads=1'
+        integration['including_ignored']=totals('all.log')
     if not status:
-        assert results and 'exact_game_sky' in log and 'exact_game_post' in log
-Path('evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')
+        summary=load('trace.json')
+        integration['tests_by_source']=summary
+        for path in ['integration.log','all.log']:
+            log=(work/path).read_text()
+            assert 'exact_game_post' in log and 'exact_game_sky' in log and 'FAILED' not in log
+        assert integration['including_ignored']['ignored']==0
+        assert integration['including_ignored']['passed']==sum(r['cases'] for r in summary.values())
+    evidence['rung3' if not status else 'integration_attempt']=integration
+Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

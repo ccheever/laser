@@ -1,0 +1,87 @@
+// Inputs are interned syntax strings lent by the checked generation.
+@export_abi
+pub fn cl_elements_inline(tag,parent: Slice[u8]) -> bool:
+  return cl_attributes_inline(tag) and (cl_attributes_inline(parent) or cl_same(a: parent,b: b"p"))
+
+// Projected expression tree in postorder. The low bit in the result of
+// each visit propagates only along result arms, never a condition or let RHS.
+// Kinds 1,2,3,4 are literal string, ternary, match and let respectively.
+// The other two columns are byte range or child IDs.
+@export_abi
+pub fn cl_elements_percent(rows: Slice[u32], text: Slice[u8]) -> u32:
+  facets fuel
+  if rows.len%3!=0 or rows.len==0 or not cl_text(text): return 5
+  var results: Arena[u8]=arena_new(0)
+  for i in 0..<rows.len/3:
+    let kind=rows[3*i]
+    let a=rows[3*i+1]
+    let b=rows[3*i+2]
+    var yes: u8=0
+    if kind==1:
+      if a>text.len or b>text.len-a: return 5
+      for j in 0..<b:
+        if text[a+j]==37: yes=1
+    else if kind==2 or kind==3:
+      if a>=i or b>=i: return 5
+      yes=results.at(a)|results.at(b)
+    else if kind==4:
+      if b>=i: return 5
+      yes=results.at(b)
+    if not results.push(yes): return 2
+  return as_u32(results.at(results.len-1))
+
+// The high word identifies the first bad immediate child, even when
+// the failing run is in a nested arm. A column error wins over that child.
+fn cl_elements_runs(rows: Arena[ClViewRow], generation: u64, root: u32, names: Slice[u32], paragraph,columns: bool) -> u64:
+  facets fuel
+  let none: u32=4294967295
+  let invalid: u64=0xffffffffffffffff
+  if root>=rows.len or rows.at(root).generation!=generation or rows.at(root).kind!=13 or rows.at(root).limit==0: return invalid
+  var cursor=none
+  var child=none
+  var bad: u64=0
+  var descend=true
+  while true:
+    cursor=cl_view_next(rows:,generation:,root:,cursor:,descend:,lists: false)
+    if cursor==none: break
+    let row=rows.at(cursor)
+    if row.parent==root: child=row.ordinal
+    descend=row.kind>2
+    if descend: continue
+    if row.source>=names.len: return invalid
+    if row.kind==0:
+      let tag=names[row.source]
+      if tag==1: continue
+      if tag==2:
+        if columns: return 16
+        if paragraph: continue
+    if bad==0:
+      bad=(as_u64(child)<<32)|18
+      if paragraph: bad=(as_u64(child)<<32)|17
+  return bad
+
+// Project syntax rows as (kind, width, tag class). Preserve empty
+// branches so the same view supports both traversal and validation.
+@export_abi
+pub fn cl_elements_children(kind: u32,tag,parent: Slice[u8],positional,text,columns: bool, tree: Slice[u32]) -> u64:
+  facets fuel
+  let invalid: u64=0xffffffffffffffff
+  if tree.len<3 or tree.len%3!=0 or kind>=38: return invalid
+  let flags=sc_node(kind)
+  if tree[1]!=0 and (flags&1)==0: return 15
+  if (flags&4)==0: return 0
+  var rows: Arena[ClViewRow]=arena_new(0)
+  for i in 0..<tree.len/3:
+    let t=tree[3*i]
+    if t>13: return invalid
+    if i!=0 and rows.at(0).limit!=0: return invalid
+    if cl_view_add(edit rows:,generation: 1,source: 3*i+2,scope: 0,kind: t,width: tree[3*i+1])!=i: return invalid
+  let outer=not cl_attributes_inline(parent) and not cl_same(a: parent,b: b"p")
+  let paragraph=outer and cl_tags_paragraph(tag) and not positional and not text
+  return cl_elements_runs(rows:,generation: 1,root: 0,names: tree,paragraph:,columns:)
+
+@export_abi
+pub fn cl_elements_child_tag(tag: Slice[u8]) -> u32:
+  if cl_attributes_inline(tag): return 1
+  if cl_same(a: tag,b: b"image"): return 2
+  return 0

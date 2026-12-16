@@ -3,6 +3,16 @@ import re
 import json
 
 faults=[
+    ('relative','root.len==0','false','link_suffix'),
+    ('relative','if n==1 and root[start]==46','if n==1 or root[start]==46','link_suffix'),
+    ('relative','if n>target.len-at','if n>=target.len-at','link_suffix'),
+    ('relative','if target[at]!=47','if false','link_errors'),
+    ('resolve_link','if failed:','if false:','link_errors'),
+    ('resolve_link','if cut>as_u64(target.len)','if cut>=as_u64(target.len)','link_suffix'),
+    ('resolve_link','if base_validate(path)!=as_u64(path.len)','if false','link_errors'),
+    ('walk','if cut>len','if cut!=len','dot_prefix'),
+    ('walk','if s[4]==12: code=15','if false: code=15','walk_failures'),
+    ('index','if cmp==0','if false','walk_duplicate'),
     ('selection', '+%amount', '-%amount', 'selection_retry'),
     ('selection', 'if next==6', 'if next==5', 'selection_read'),
     ('selection', 'if s[0]==36 and reply[2]==0', 'if s[0]==36 and reply[2]!=0', 'selection_retry'),

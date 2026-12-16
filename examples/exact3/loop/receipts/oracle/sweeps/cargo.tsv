@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+cargo.lsrk	4	1	or	and	refused	23	return c==32 or c==9 or c==10 or c==12 or c==13
+cargo.lsrk	37	1	i<b and s[i]!=64	false	refused	44	while i<b and s[i]!=64: i+=1
+cargo.lsrk	52	1	!=	==	refused	102	if base_validate(command)!=as_u64(command.len): return LO_RECEIPTS_BAD
+cargo.lsrk	73	1	word.len==5 and word.eq_at(0,b"cargo")	false	refused	11	if word.len==5 and word.eq_at(0,b"cargo"): mode=1
+cargo.lsrk	77	1	and	or	refused	103	if word.len==2 and word.eq_at(0,b"--"):
+cargo.lsrk	89	1	==	!=	refused	102	if p==i: pending=true
+cargo.lsrk	89	1	p==i	true	refused	9	if p==i: pending=true
+cargo.lsrk	91	1	true	false	refused	22	if word.len==9 and word.eq_at(0,b"--package"): pending=true

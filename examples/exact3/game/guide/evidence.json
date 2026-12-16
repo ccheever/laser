@@ -5,8 +5,8 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
-    "approved": 118,
-    "residual": 40
+    "approved": 165,
+    "residual": 54
   },
   "commands": [
     "$LASER build $CARGO_TARGET_DIR/port-guide/guide.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/port-guide/abi --static-lib $CARGO_TARGET_DIR/port-guide/libguide.a",
@@ -15,21 +15,22 @@
     "rustc --version",
     "$LASER build $CARGO_TARGET_DIR/port-guide/guide.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/port-guide/guide.wasm",
     "node oracle/wasm.cjs $CARGO_TARGET_DIR/port-guide/guide.wasm guide",
-    "rustc --edition=2021 -O oracle/main.rs -o $CARGO_TARGET_DIR/port-guide/reference -L dependency=$CARGO_TARGET_DIR/debug/build/arrayvec/0aaa34e8435bc403/out -L dependency=$CARGO_TARGET_DIR/debug/build/autocfg/e49c973ddc08ce6e/out -L dependency=$CARGO_TARGET_DIR/debug/build/bit-set/3c12daf07c72f3b1/out -L dependency=$CARGO_TARGET_DIR/debug/build/bit-vec/b3bb42446c8817b8/out -L dependency=$CARGO_TARGET_DIR/debug/build/bitflags/946d398b5263af12/out -L dependency=$CARGO_TARGET_DIR/debug/build/bitflags/f2872c67760963ee/out -L dependency=$CARGO_TARGET_DIR/debug/build/block2/0385a8e555ffb370/out -L dependency=$CARGO_TARGET_DIR/debug/build/block2/8bb821f5062f43ff/out -L dependency=$CARGO_TARGET_DIR/debug/build/bytemuck/9735939ecae813e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/bytemuck_derive/ac2d5a8e4c83637d/out -L dependency=$CARGO_TARGET_DIR/debug/build/cc/536ce33f030fe98d/out -L dependency=$CARGO_TARGET_DIR/debug/build/cfg-if/4304f4ca31db536b/out -L dependency=$CARGO_TARGET_DIR/debug/build/cfg_aliases/9fc69e4cfb74f107/out -L dependency=$CARGO_TARGET_DIR/debug/build/codespan-reporting/cc1d84a110352779/out -L dependency=$CARGO_TARGET_DIR/debug/build/concurrent-queue/aaabdaa3865fd956/out -L dependency=$CARGO_TARGET_DIR/debug/build/core-foundation/db96931bfbadbfef/out -L dependency=$CARGO_TARGET_DIR/debug/build/core-foundation-sys/0aade0eb814a4a57/out -L dependency=$CARGO_TARGET_DIR/debug/build/core-graphics/81fd0b7690b26684/out -L dependency=$CARGO_TARGET_DIR/debug/build/core-graphics-types/076202a9c5165686/out -L dependency=$CARGO_TARGET_DIR/debug/build/coreaudio-rs/50751a49f56d0524/out -L dependency=$CARGO_TARGET_DIR/debug/build/cpal/99b2a23f060d5cfe/out -L dependency=$CARGO_TARGET_DIR/debug/build/crossbeam-utils/5e6abce677178322/out -L dependency=$CARGO_TARGET_DIR/debug/build/cursor-icon/778ff50e5c41e63f/out -L dependency=$CARGO_TARGET_DIR/debug/build/dasp_sample/813be8e6a19fc500/out -L dependency=$CARGO_TARGET_DIR/debug/build/dispatch/0b74ddfd1a0a17f3/out -L dependency=$CARGO_TARGET_DIR/debug/build/dispatch2/8aa6b21bc036a60d/out -L dependency=$CARGO_TARGET_DIR/debug/build/document-features/0af75e4e9daadc70/out -L dependency=$CARGO_TARGET_DIR/debug/build/dpi/956096a574aa561e/out -L dependency=$CARGO_TARGET_DIR/debug/build/equivalent/efd90b41dda041f1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-2d/102e5eefb3794ccb/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-3d/313104c4c2d45bd4/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/79d854b7de984acc/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/31ddae10c9fabd34/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio-player/217919b4e3273b98/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-camera/af896ef3f1ccdb69/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-clips/800d4e86c207c375/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-clips-indexed/9d1037e74ad8b6e1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-collide/e6a8c67d8bcd9731/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/ecf1a66e8648b0c3/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/937e7fd40248178e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-drift/d9d5ce98fb18349e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-foliage/0c93903034118945/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-fx/e3bb1cd60674f8b2/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-guide/b52f0f8416b3e29e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/5b40d2bb3b676f06/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-hosted/5dbcf97f3e4a286f/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/e8692c8cf85aa502/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-mesh/187aa1be3237ff52/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-mesh-gen/88ec21061ae43a3a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-native/b46ba75f1a986097/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-native-sound/fc5f7a82c8802636/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-2d/d9f0d5cdc84c3b9e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-core/9fcd754f33e68025/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-kinematic/7ac78377b5a06e99/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-physics-sources/1818620891b7bb6a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-post/bc85a00d51e2ccc9/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/38d6647f7c4e2433/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-replay/c88109b6085742d6/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-rigid-source/dba1d040bb61184e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-save-check/6c06cbd8cb4486aa/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-scenario/3a488e80ca0d2155/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/c46ae2b5088ee434/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-sky/8a25ed424fb1c8e2/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-sound/7475fbd6e4017741/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-spatial/981bec3ad548f1f1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-steer/0b066017c5f32c99/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-storm/b1c486594ebed101/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-terrain/f5f9552eb9d0dbf9/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-tiles/c3c9903e776f828b/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-web/216d96491ddda842/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-web-sound/968c5f6bfce15265/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-web-sounding/aa87c7ade1391f57/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-web-store/fb59bb50abb85bc4/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/d1073aaedcf3168c/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/aae8b9da5a0f509a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-metal/6ff63d92a91acb4c/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/f79ed449d0519be9/out -L dependency=$CARGO_TARGET_DIR/debug/build/find-msvc-tools/1c242d0f588f6d96/out -L dependency=$CARGO_TARGET_DIR/debug/build/foldhash/5108add6a76da479/out -L dependency=$CARGO_TARGET_DIR/debug/build/foreign-types/2916e385715a1f2d/out -L dependency=$CARGO_TARGET_DIR/debug/build/foreign-types-macros/79ab9a348fe6ff55/out -L dependency=$CARGO_TARGET_DIR/debug/build/foreign-types-shared/e3d858f62c33a9e2/out -L dependency=$CARGO_TARGET_DIR/debug/build/half/1c6c71579ceba966/out -L dependency=$CARGO_TARGET_DIR/debug/build/hashbrown/48f838dd399082fe/out -L dependency=$CARGO_TARGET_DIR/debug/build/indexmap/f54306fd0009c7d0/out -L dependency=$CARGO_TARGET_DIR/debug/build/itoa/84f56dd2e7161286/out -L dependency=$CARGO_TARGET_DIR/debug/build/libc/4d6ff2c92926fc67/out -L dependency=$CARGO_TARGET_DIR/debug/build/libloading/9bac6c50e9ec7a98/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/d7f30915411924e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/litrs/2754751aea0c85dd/out -L dependency=$CARGO_TARGET_DIR/debug/build/lock_api/817aa441aedfe320/out -L dependency=$CARGO_TARGET_DIR/debug/build/log/d3a4f67a02f385ee/out -L dependency=$CARGO_TARGET_DIR/debug/build/mach2/335ee7355aaf0942/out -L dependency=$CARGO_TARGET_DIR/debug/build/macro_rules_attribute/a9e7def9d36f0b11/out -L dependency=$CARGO_TARGET_DIR/debug/build/macro_rules_attribute-proc_macro/be5ac81cf428aef6/out -L dependency=$CARGO_TARGET_DIR/debug/build/memchr/94b56baadf826f80/out -L dependency=$CARGO_TARGET_DIR/debug/build/naga/b9fc7a5e29dbc57e/out -L dependency=$CARGO_TARGET_DIR/debug/build/naga-types/258b072104900488/out -L dependency=$CARGO_TARGET_DIR/debug/build/num-traits/708f82ef4b7b1548/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc-sys/9cebba17a7bc550a/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2/a0c817ed34733c92/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2/f360539636d93254/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-app-kit/e322d739e4a5fc5f/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-audio-toolbox/11b95e58bf9292e3/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-core-audio/df78b610a000d733/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-core-audio-types/8904d3bfe04457ad/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-core-foundation/dbdd092c0f6bad07/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-core-graphics/5ac882aa64bdfb32/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-encode/5d4e41ff8981b3a3/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-exception-helper/e430cd15d954ecb1/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-foundation/cb58fa0d018b763c/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-foundation/ce8e6c1e76f0b69c/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-metal/3d127ef1158fa7f0/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-metal-performance-shaders/8e602bc20ca278b0/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-quartz-core/41d747a2adfea809/out -L dependency=$CARGO_TARGET_DIR/debug/build/once_cell/8ca6daf42c9ffa1e/out -L dependency=$CARGO_TARGET_DIR/debug/build/parking_lot/80c0c49931cdbe01/out -L dependency=$CARGO_TARGET_DIR/debug/build/parking_lot_core/79cdf6182497ff49/out -L dependency=$CARGO_TARGET_DIR/debug/build/pastey/ae28e36f9409263a/out -L dependency=$CARGO_TARGET_DIR/debug/build/pin-project-lite/5e9246cc1f3b6fa9/out -L dependency=$CARGO_TARGET_DIR/debug/build/pollster/59cffab9ed3de4c7/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/profiling/6cdbcbd389369563/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/raw-window-handle/d2f8c51de5075c2e/out -L dependency=$CARGO_TARGET_DIR/debug/build/raw-window-metal/49ac1be1123465a1/out -L dependency=$CARGO_TARGET_DIR/debug/build/rustc-hash/6d988e6377edb9a3/out -L dependency=$CARGO_TARGET_DIR/debug/build/scopeguard/f26384ef8f66b098/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_core/29953523b1d315e6/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_json/5b332ae5b70e9ac1/out -L dependency=$CARGO_TARGET_DIR/debug/build/shlex/c5eca3e81ff4f5e6/out -L dependency=$CARGO_TARGET_DIR/debug/build/smallvec/f76355bf4377df27/out -L dependency=$CARGO_TARGET_DIR/debug/build/smol_str/6716efe7e9497d74/out -L dependency=$CARGO_TARGET_DIR/debug/build/spirv/1f2f0240aa5f9e79/out -L dependency=$CARGO_TARGET_DIR/debug/build/static_assertions/00fbe5a967a98f49/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/c418b64305a5e186/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/e610d8c5d754716f/out -L dependency=$CARGO_TARGET_DIR/debug/build/thiserror/427d5c9b79ec41c2/out -L dependency=$CARGO_TARGET_DIR/debug/build/thiserror-impl/4b93187ccf755d66/out -L dependency=$CARGO_TARGET_DIR/debug/build/tracing/eebe2d4c8c66f6cb/out -L dependency=$CARGO_TARGET_DIR/debug/build/tracing-core/916fd5004a1b5cdf/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-width/20a418cd4ddd3758/out -L dependency=$CARGO_TARGET_DIR/debug/build/wgpu/cf109559df80f0be/out -L dependency=$CARGO_TARGET_DIR/debug/build/wgpu-core/175552506388d29c/out -L dependency=$CARGO_TARGET_DIR/debug/build/wgpu-core-deps-apple/a95e18acafa81671/out -L dependency=$CARGO_TARGET_DIR/debug/build/wgpu-hal/bb46b283d2cebc5e/out -L dependency=$CARGO_TARGET_DIR/debug/build/wgpu-naga-bridge/af13f88cb656331d/out -L dependency=$CARGO_TARGET_DIR/debug/build/wgpu-sync/eab49c2e01f4dd1a/out -L dependency=$CARGO_TARGET_DIR/debug/build/wgpu-types/09fb2de4441e12a6/out -L dependency=$CARGO_TARGET_DIR/debug/build/winit/7917a262b7f505b7/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerocopy/38efa09e624facfb/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerocopy-derive/3b66df2874d67b3a/out -L dependency=$CARGO_TARGET_DIR/debug/build/zmij/6e40ed9fcd0eb524/out --extern exact_game_guide=$CARGO_TARGET_DIR/debug/build/exact-game-guide/b52f0f8416b3e29e/out/libexact_game_guide-b52f0f8416b3e29e.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/ecf1a66e8648b0c3/out/libexact_game_core-ecf1a66e8648b0c3.rlib --extern exact_game_physics_2d=$CARGO_TARGET_DIR/debug/build/exact-game-physics-2d/d9f0d5cdc84c3b9e/out/libexact_game_physics_2d-d9f0d5cdc84c3b9e.rlib",
+    "rustc --edition=2021 -O oracle/main.rs -o $CARGO_TARGET_DIR/port-guide/reference -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/arrayvec/0aaa34e8435bc403/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/autocfg/e49c973ddc08ce6e/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/bit-set/3c12daf07c72f3b1/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/bit-vec/b3bb42446c8817b8/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/bitflags/946d398b5263af12/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/bitflags/f2872c67760963ee/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/block2/0385a8e555ffb370/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/block2/8bb821f5062f43ff/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/bytemuck/9735939ecae813e9/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/bytemuck_derive/ac2d5a8e4c83637d/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/cc/536ce33f030fe98d/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/cfg-if/4304f4ca31db536b/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/cfg_aliases/9fc69e4cfb74f107/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/codespan-reporting/cc1d84a110352779/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/concurrent-queue/aaabdaa3865fd956/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/core-foundation/db96931bfbadbfef/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/core-foundation-sys/0aade0eb814a4a57/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/core-graphics/81fd0b7690b26684/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/core-graphics-types/076202a9c5165686/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/coreaudio-rs/50751a49f56d0524/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/cpal/99b2a23f060d5cfe/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/crossbeam-utils/5e6abce677178322/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/cursor-icon/778ff50e5c41e63f/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/dasp_sample/813be8e6a19fc500/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/dispatch/0b74ddfd1a0a17f3/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/dispatch2/8aa6b21bc036a60d/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/document-features/0af75e4e9daadc70/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/dpi/956096a574aa561e/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/equivalent/efd90b41dda041f1/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-2d/102e5eefb3794ccb/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-3d/313104c4c2d45bd4/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-asset/79d854b7de984acc/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-audio/31ddae10c9fabd34/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-audio-player/217919b4e3273b98/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-camera/af896ef3f1ccdb69/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-clips/800d4e86c207c375/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-clips-indexed/9d1037e74ad8b6e1/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-collide/e6a8c67d8bcd9731/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-core/ecf1a66e8648b0c3/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-derive/937e7fd40248178e/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-fx/e3bb1cd60674f8b2/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-guide/2ff26978e8f67410/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-host/5b40d2bb3b676f06/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-input/e8692c8cf85aa502/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-native/62b450cce8b3c803/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-native-sound/b59bc78f32d82f25/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-physics-2d/d9f0d5cdc84c3b9e/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-physics-3d/28cbca89eec14996/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-physics-core/9fcd754f33e68025/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-physics-kinematic/7ac78377b5a06e99/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-physics-sources/1818620891b7bb6a/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-post/bc85a00d51e2ccc9/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-render-core/38d6647f7c4e2433/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-replay/c88109b6085742d6/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-rigid-source/dba1d040bb61184e/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-save-check/6c06cbd8cb4486aa/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-scenario/3a488e80ca0d2155/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-session/c46ae2b5088ee434/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-sound/7475fbd6e4017741/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-spatial/981bec3ad548f1f1/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-steer/0b066017c5f32c99/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-tiles/c3c9903e776f828b/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-web/216d96491ddda842/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-gpu-device/d1073aaedcf3168c/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-gpu-manifest/aae8b9da5a0f509a/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-gpu-metal/6ff63d92a91acb4c/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/exact-gpu-wgpu/b7aeb05bf3b09d80/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/find-msvc-tools/1c242d0f588f6d96/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/foldhash/5108add6a76da479/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/foreign-types/2916e385715a1f2d/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/foreign-types-macros/79ab9a348fe6ff55/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/foreign-types-shared/e3d858f62c33a9e2/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/half/1c6c71579ceba966/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/hashbrown/48f838dd399082fe/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/indexmap/f54306fd0009c7d0/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/libc/4d6ff2c92926fc67/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/libloading/9bac6c50e9ec7a98/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/libm/d7f30915411924e9/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/litrs/2754751aea0c85dd/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/lock_api/817aa441aedfe320/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/log/d3a4f67a02f385ee/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/mach2/335ee7355aaf0942/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/macro_rules_attribute/a9e7def9d36f0b11/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/macro_rules_attribute-proc_macro/be5ac81cf428aef6/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/naga/59ef44749d660ef2/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/naga-types/258b072104900488/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/num-traits/708f82ef4b7b1548/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/objc-sys/9cebba17a7bc550a/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/objc2/a0c817ed34733c92/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/objc2/f360539636d93254/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/objc2-app-kit/e322d739e4a5fc5f/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/objc2-audio-toolbox/11b95e58bf9292e3/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/objc2-core-audio/df78b610a000d733/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/objc2-core-audio-types/8904d3bfe04457ad/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/objc2-core-foundation/dbdd092c0f6bad07/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/objc2-core-graphics/5ac882aa64bdfb32/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/objc2-encode/5d4e41ff8981b3a3/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/objc2-exception-helper/e430cd15d954ecb1/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/objc2-foundation/cb58fa0d018b763c/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/objc2-foundation/ce8e6c1e76f0b69c/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/objc2-metal/3d127ef1158fa7f0/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/objc2-metal-performance-shaders/8e602bc20ca278b0/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/objc2-quartz-core/41d747a2adfea809/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/once_cell/8ca6daf42c9ffa1e/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/parking_lot/80c0c49931cdbe01/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/parking_lot_core/79cdf6182497ff49/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/pastey/ae28e36f9409263a/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/pin-project-lite/5e9246cc1f3b6fa9/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/profiling/6cdbcbd389369563/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/raw-window-handle/d2f8c51de5075c2e/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/raw-window-metal/49ac1be1123465a1/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/rustc-hash/6d988e6377edb9a3/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/scopeguard/f26384ef8f66b098/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/shlex/c5eca3e81ff4f5e6/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/smallvec/f76355bf4377df27/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/smol_str/6716efe7e9497d74/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/static_assertions/00fbe5a967a98f49/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/syn/c418b64305a5e186/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/syn/e610d8c5d754716f/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/thiserror/427d5c9b79ec41c2/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/thiserror-impl/4b93187ccf755d66/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/tracing/eebe2d4c8c66f6cb/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/tracing-core/916fd5004a1b5cdf/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/unicode-ident/aa04618240b0d214/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/unicode-width/20a418cd4ddd3758/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/wgpu/385e5b2131e5c2ae/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/wgpu-core/cfa87021cfde168b/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/wgpu-core-deps-apple/96cbef8ee6b0a8c4/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/wgpu-hal/ace4271831311019/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/wgpu-naga-bridge/43e540fd821b79f6/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/wgpu-sync/eab49c2e01f4dd1a/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/wgpu-types/09fb2de4441e12a6/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/winit/7917a262b7f505b7/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/zerocopy/38efa09e624facfb/out -L dependency=$CARGO_ARTIFACT_ROOT/debug/build/zerocopy-derive/3b66df2874d67b3a/out --extern exact_game_guide=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-guide/2ff26978e8f67410/out/libexact_game_guide-2ff26978e8f67410.rlib --extern exact_game_core=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-core/ecf1a66e8648b0c3/out/libexact_game_core-ecf1a66e8648b0c3.rlib --extern exact_game_physics_2d=$CARGO_ARTIFACT_ROOT/debug/build/exact-game-physics-2d/d9f0d5cdc84c3b9e/out/libexact_game_physics_2d-d9f0d5cdc84c3b9e.rlib",
     "$CARGO_TARGET_DIR/port-guide/reference",
     "$LASER test $CARGO_TARGET_DIR/port-guide/suite.lsrk --json",
-    "$LASER test $OUT/bad.lsrk --json",
-    "$LASER test $OUT/bad.lsrk --json",
-    "$LASER test $OUT/bad.lsrk --json",
-    "kmutate FILE --root . --max 1 --seed 709 --run './check.sh test' --timeout 1800",
     "python3 oracle/grammar.py $OUT/packages.jsonl",
+    "python3 oracle/overflow.py",
+    "$LASER test $OUT/bad.lsrk --json",
+    "$LASER test $OUT/bad.lsrk --json",
+    "$LASER test $OUT/bad.lsrk --json",
     "python3 oracle/adapter/run.py $OUT/packages.jsonl",
-    "cargo test --offline --locked --no-fail-fast -p exact-game-guide -p exact-game-sky -p exact-game-web-sounding -p exact-game-save-check -p exact-game-native-sound -p exact-game-storm --message-format=json",
-    "./check.sh bench"
+    "python3 oracle/budget.py",
+    "python3 oracle/adapter/docs.py $OUT/packages.jsonl",
+    "python3 oracle/extra.py"
   ],
   "wasm": "guide one native-ABI call in WebAssembly passed",
   "replay": {
-    "passed": 6,
+    "passed": 15,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -41,20 +42,126 @@
       "test_guide",
       "test_shelf_requests",
       "test_guide_requests",
-      "test_guide_order"
+      "test_guide_order",
+      "test_guide_builders",
+      "test_guide_present_order",
+      "test_layout",
+      "test_spawn",
+      "test_error_text",
+      "test_shelf_layout",
+      "test_shelf_contacts",
+      "test_shelf_sleep",
+      "test_lines"
     ]
   },
+  "generated_cases": 1000000,
+  "edge_refusals": [
+    5,
+    20,
+    29,
+    52,
+    53
+  ],
+  "profiles": [
+    "overflow=yes debug=yes",
+    "overflow=yes debug=no",
+    "overflow=no debug=yes",
+    "overflow=no debug=no"
+  ],
   "refused": [
     "index%8 => index%7",
     "i==6: return 1024 => i==6: return 1023",
     "text.len<pat.len or pat.len==0 => text.len<=pat.len or pat.len==0"
   ],
-  "mutation_samples": [
-    "chapters.lsrk",
-    "physics.lsrk",
-    "guide.lsrk"
-  ],
-  "generated_cases": 1000000,
+  "sweeps": {
+    "budget.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 40,
+      "refused": 40
+    },
+    "chapters.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 1,
+      "refused": 1
+    },
+    "guide.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 2,
+      "refused": 2
+    },
+    "physics.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 1,
+      "refused": 1
+    },
+    "scene.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 40,
+      "refused": 30
+    },
+    "shelf.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 40,
+      "refused": 40
+    }
+  },
+  "recorded_mutations": "oracle/mutations.tsv",
+  "recorded_benchmark": "oracle/benchmark.csv",
+  "source_budget": {
+    "walks": 4,
+    "strings": 10000
+  },
+  "doctests": 8,
+  "controls": {
+    "entries": 43,
+    "metadata_builds": 43,
+    "refused": 43,
+    "methods": [
+      "bridge.default#0",
+      "bridge.guide_setup#0",
+      "bridge.sounds#0",
+      "bridge.two_pass_update#0",
+      "bridge.end_a_guard_before_another_read#0",
+      "bridge.follow_other_actors#0",
+      "bridge.remove_dot#0",
+      "bridge.guide_tick#0",
+      "bridge.bindings#0",
+      "bridge.apply_input#0",
+      "bridge.pointer_values#0",
+      "bridge.guide_atlas#0",
+      "bridge.shape_examples#0",
+      "bridge.text_and_number_options#0",
+      "bridge.pixel_art#0",
+      "bridge.guide_present#0",
+      "bridge.guide_view#0",
+      "bridge.count_nearby#0",
+      "bridge.move_and_contact#0",
+      "bridge.steer_actor#0",
+      "bridge.steer_school#0",
+      "bridge.assert_marker_order#0",
+      "bridge.presentation_track#0",
+      "bridge.send_outputs#0",
+      "bridge.ticked#0",
+      "bridge.scenario#0",
+      "bridge.producers#0",
+      "bridge.identity#0",
+      "bridge.assert_spatial_cost#0",
+      "bridge.check_candidate_cost_at_two_sizes#0",
+      "bridge.paged_values#0",
+      "bridge.tile_level#0",
+      "bridge.drift_every_dot#0",
+      "bridge.nudge_the_actor#0",
+      "bridge.check_dense_cost_at_two_sizes#0",
+      "bridge.check_examples#0",
+      "solver.limits#0",
+      "solver.at#0",
+      "solver.block#0",
+      "solver.setup#0",
+      "solver.shelf_tick#0",
+      "solver.asleep#0",
+      "solver.check_the_shelf#0"
+    ]
+  },
   "adapter_bypass": "refused",
   "integration": {
     "guide/bridge.rs": 10,
@@ -73,16 +180,5 @@
     "save-check/registration.rs": 6,
     "save-check/report_fields.rs": 3
   },
-  "ignored": 1,
-  "benchmark": {
-    "samples": 7,
-    "median": {
-      "calls": 20000,
-      "rust_ns": 410813666,
-      "k_ns": 21193792,
-      "rust_allocated_bytes": 2720000,
-      "k_allocated_bytes": 0,
-      "checksum": 20000
-    }
-  }
+  "input_edges": 40
 }

@@ -50,6 +50,10 @@ for crate in ['exact-toolchain',dependent]:
     # different checkout. The stock workspace and target live together.
     stock_env=dict(env,CARGO_TARGET_DIR=str(Path(stock_tmp.name)/'target'))
     stock=reference(work,stock_root,cmd,crate,stock_env)
+    if crate==dependent:
+        # The final reference run has finished. Keep its output and results,
+        # then free its private target before linking the dependent overlay.
+        stock_tmp.cleanup()
     log=work/(crate+'.log')
     result=run_suite(log,tree,cmd,env)
     text=outer_results(log.read_text(errors='replace'))
@@ -106,5 +110,4 @@ for crate in ['exact-toolchain',dependent]:
         status=1
     if not summary['matches_stock'] or not tests or (crate=='exact-toolchain' and (not hits or not store_hits or len(summary['payload_cases'])<9)):
         status=1
-stock_tmp.cleanup()
 sys.exit(status)

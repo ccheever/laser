@@ -1,0 +1,2204 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "failures": [],
+  "base_snapshots": {
+    "vendor/base/006/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "vendor/base/006/number.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/base/006/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ]
+  },
+  "group": "holds",
+  "command": "./check.sh",
+  "coverage": {
+    "by_rung": {
+      "0": {
+        "files": 0,
+        "rust_lines": 0
+      },
+      "1": {
+        "files": 0,
+        "rust_lines": 0
+      },
+      "2": {
+        "files": 0,
+        "rust_lines": 0
+      },
+      "3": {
+        "files": 9,
+        "rust_lines": 3235
+      },
+      "4": {
+        "files": 0,
+        "rust_lines": 0
+      }
+    },
+    "statuses": {
+      "partial": 3,
+      "replayed": 6
+    },
+    "ledgers": {
+      "holds/coverage.csv": 9
+    }
+  },
+  "sources": {
+    "holds/bounded.lsrk": "f33aa6085a1978cf9db44db7ad8f49445634f9b2e922ad9244075b0d3e8e523f",
+    "holds/guard.lsrk": "a4cee55ab6191b377c801b2f5e293a46fe61f988ebd3441bb8b9257969b86e75",
+    "holds/location.lsrk": "4c6533dbd5661f541df40cd66ece01652a4d72428f9dc083a7b1490ae774e3c6",
+    "holds/notice.lsrk": "74996582da93254ed3660fd5bed011b3d12d5eb5fdb1100f757b9cf0b90f7599",
+    "holds/oracle/delivery/replay.lsrk": "82c89944314a0e10fb33dc1199e7212d1cc6a5761abc274ccdfa757b981cbc96",
+    "holds/oracle/replay.lsrk": "bed3a71420e0dd5641296c9223ccda4524193704bbd3b73315950318f80bb1c7",
+    "holds/oracle/review/notice.lsrk": "12d61cd6400666c7f7524466093f7db438876266d807c364f85751fc732b40f7",
+    "holds/oracle/review/offset.lsrk": "65d7b2f8dfa07c6f1fff9ef38d1f673a359d06986070399749fcffd9f7a190b5",
+    "holds/oracle/review/slots.lsrk": "0f7e0ee15069a9f2f24782f4853afbf6db8c877f95d4b210fcceaeabe9664716",
+    "holds/owner.lsrk": "94c62ee9f8aae9254dd727b66fee21d607cf6896ce40386b5ac1226cb99ee140",
+    "holds/presence.lsrk": "b7e998cc3fdd67825025e113266b098c7fae7f9959dc4d541570eb4d5284affb",
+    "holds/refusal.lsrk": "10840ba72c38252c0d64412f81704b033a8b1be7fe8a449f260ae5dbf7776bdc",
+    "holds/repro/guard.lsrk": "a16cf486f5750169894458f6a4ef746de9855df26f945e25a4e07a9bb3f7c866",
+    "holds/repro/holds.lsrk": "c20e3a8b3380a8dcd6eb92253a301e6bbd3b6a7ea247fc9d75f12b35c6ab7d5c",
+    "holds/repro/refusal.lsrk": "4feba70e7be22d01f431ec11cd7642697acb3c02e27f08a229fcdfd52e1b97fb",
+    "holds/stack.lsrk": "b32c9b7dccff508e8335d613457275d124e6964de8f813375fb9fa4fb8d72f18"
+  },
+  "scope": "Only operations named in coverage.csv. Lean and Rust suite totals cover the shared build.",
+  "rung1": {
+    "native64": {
+      "approved": 534,
+      "residual": 186,
+      "functions": 220
+    },
+    "wasm32": {
+      "approved": 534,
+      "residual": 186,
+      "functions": 220
+    }
+  },
+  "joined": {
+    "declarations": 558,
+    "source_sha256": "74adcdd43e21aa6b438f0b6a5e1ae80dd9507b0fa1ff979c77d0cad3b8f5f1ee",
+    "native64": {
+      "approved": 594,
+      "residual": 221,
+      "functions": 252
+    },
+    "imports": [
+      "GsSpan",
+      "GsEntity",
+      "GsDecoded",
+      "GsMode",
+      "GsTie",
+      "GsBest",
+      "GsProjection",
+      "GsColumnStats",
+      "GsSide",
+      "GsAllocator",
+      "GsShape",
+      "GsHold",
+      "GsConflict",
+      "GsCursor",
+      "GsPresentWork",
+      "GsShared",
+      "GsWatching",
+      "GsAt",
+      "GsRegistration",
+      "gs_kind_empty",
+      "gs_kind_install",
+      "gs_kind_copy",
+      "GsRowStep",
+      "gs_copy_page",
+      "gs_drop_row",
+      "gs_listed_lookup",
+      "GsRowLoan",
+      "gs_loan_contains",
+      "gs_loan_open",
+      "gs_loan_find",
+      "gs_loan_write",
+      "gs_loan_publish",
+      "gs_slot_address"
+    ],
+    "built": true
+  },
+  "owners": {
+    "holds": {
+      "rejected": [
+        "hold_conflict",
+        "hold_reads",
+        "hold_disjoint",
+        "hold_term",
+        "hold_fallback",
+        "hold_retire",
+        "hold_writer",
+        "hold_lending",
+        "hold_rollback",
+        "hold_pending",
+        "hold_restart"
+      ],
+      "pairs": 288,
+      "vectors_sha256": "bd1c04fdc220333deb5f807b8eb6a7b386c3e314d88ca6f963c54843d739a453",
+      "tests": 7,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "source_sha256": "24f832047bb1fb0cce554bdbfe4bec2a4b4927fae2800f0d0137b2a66146f3b0",
+      "verified_inputs": [
+        "hold_conflict",
+        "hold_reads",
+        "hold_disjoint",
+        "hold_term",
+        "hold_fallback",
+        "hold_retire",
+        "hold_writer",
+        "hold_lending",
+        "hold_rollback",
+        "hold_pending",
+        "hold_restart"
+      ],
+      "native_session": "passed",
+      "native": {
+        "approved": 30,
+        "residual": 17
+      },
+      "wasm32": {
+        "approved": 101,
+        "residual": 16,
+        "functions": 17
+      },
+      "wasm_tests": 7,
+      "bounded": {
+        "source_sha256": "8ae107dea31ee41073897254943c5a7ab70b4325aaee834f4b2c4b80ae02c3b9",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "tests": 9,
+        "wasm32": {
+          "approved": 167,
+          "residual": 56,
+          "functions": 23
+        },
+        "wasm_tests": 9
+      }
+    }
+  },
+  "shared": {
+    "shared/kind.lsrk": {
+      "source_sha256": "f5db923f6ab02e5e32a29d8926ca803a443acd53de0eecf32d232acbf449e14c",
+      "client_sha256": "3d3ce3ef0230011aa9609528c3ce690a97a7f241041c656eeb258ff86ab1efae",
+      "tests": 4,
+      "wasm_tests": 4,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 29,
+        "residual": 0,
+        "functions": 5
+      },
+      "wasm32": {
+        "approved": 29,
+        "residual": 0,
+        "functions": 5
+      }
+    },
+    "shared/lifecycle.lsrk": {
+      "source_sha256": "a14bda9e367f1dc283b482ab800bbaba6bf317e0aae33b2f6dd1c357a6457af0",
+      "client_sha256": "daca126274804bc02166807bf7a540111f31971ee4e58e56b541aa4b902ace3f",
+      "tests": 3,
+      "wasm_tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 6,
+        "residual": 0,
+        "functions": 3
+      },
+      "wasm32": {
+        "approved": 6,
+        "residual": 0,
+        "functions": 3
+      }
+    },
+    "shared/listed.lsrk": {
+      "source_sha256": "3cc1623b9891b69efe5dde00149ff08ec3834cd08efddd8f9c3ca404dc030fc1",
+      "client_sha256": "67344658c33d7fd0c3c8462ebb2f00978b03995c089f3fbc03cea6d9af6c56a4",
+      "tests": 3,
+      "wasm_tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 19,
+        "residual": 0,
+        "functions": 4
+      },
+      "wasm32": {
+        "approved": 19,
+        "residual": 0,
+        "functions": 4
+      }
+    },
+    "shared/loan.lsrk": {
+      "source_sha256": "ceebbbaeba2f96a98aca3d78d46de92cbf6f479cfb6cdec7cfe195f4d67d524d",
+      "client_sha256": "9b4d328f04f84e6512b7a2ca51ce7123a115c9331693dfe3e47ad3a04ff6987d",
+      "tests": 3,
+      "wasm_tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 14,
+        "residual": 1,
+        "functions": 3
+      },
+      "wasm32": {
+        "approved": 14,
+        "residual": 1,
+        "functions": 3
+      }
+    },
+    "shared/slot.lsrk": {
+      "source_sha256": "acf121b10cb2a69bacaf6659ee145398779654ae33dacc41fe4dc79740109112",
+      "client_sha256": "6d4c3218e664fbd0189f7aedd4a0ab3f5946a040bdd38e6c5dcaa2f653d30f88",
+      "tests": 4,
+      "wasm_tests": 4,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 7,
+        "residual": 8,
+        "functions": 4
+      },
+      "wasm32": {
+        "approved": 7,
+        "residual": 8,
+        "functions": 4
+      }
+    },
+    "shared/groups/callbacks.lsrk": {
+      "source_sha256": "f2f833eed9329267d3367a92e3f22bddbf90c29fcb27edd607146e0af5200821",
+      "client_sha256": "48586fbef9591d9846b875b73a9eaa560afd5b9bf148f1af77c0b8b19fd4ea13",
+      "tests": 8,
+      "wasm_tests": 8,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 96,
+        "residual": 5,
+        "functions": 9
+      },
+      "wasm32": {
+        "approved": 96,
+        "residual": 5,
+        "functions": 9
+      }
+    },
+    "shared/groups/operations.lsrk": {
+      "source_sha256": "95492837770b28dd8f0ca74357b607a1a4dc400d4cc09d98dafed5d39a000007",
+      "client_sha256": "bded0f69d572a79aab0ff4028744922b056257deecb53711674e896f8df3e1c6",
+      "tests": 8,
+      "wasm_tests": 8,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 51,
+        "residual": 5,
+        "functions": 8
+      },
+      "wasm32": {
+        "approved": 51,
+        "residual": 5,
+        "functions": 8
+      },
+      "audit": {
+        "audit_sha256": "99d433f40a6c87a9a8a12f0a68d7a93db969bceb745e9357d03c22bdd353c484",
+        "seeded": 40,
+        "refused": 39
+      }
+    }
+  },
+  "rung2": {
+    "vectors": {
+      "advice": 12,
+      "guardops": 32,
+      "presence": 244
+    },
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "controls": [
+      "advice",
+      "guardops",
+      "presence"
+    ],
+    "wasm_exports": [
+      "test_gs_advice",
+      "test_gs_guardops",
+      "test_gs_presence"
+    ],
+    "rejected": {
+      "advice": [
+        "refusal_plan",
+        "refusal_empty",
+        "refusal_row",
+        "refusal_query",
+        "refusal_whole",
+        "refusal_prior",
+        "refusal_generation",
+        "refusal_bytes",
+        "refusal_capacity"
+      ],
+      "guardops": [
+        "guard_detach",
+        "guard_reuse",
+        "guard_query",
+        "guard_release",
+        "guard_skip",
+        "guard_cache",
+        "guard_seed",
+        "guard_extra",
+        "guard_watch",
+        "guard_close"
+      ],
+      "presence": [
+        "term_window",
+        "term_fallback",
+        "term_filter",
+        "term_whole",
+        "location_line",
+        "location_flags"
+      ]
+    }
+  },
+  "rung3": {
+    "tests": {
+      "store": {
+        "passed": 370,
+        "ignored": 5,
+        "failed": 0
+      },
+      "core": {
+        "passed": 887,
+        "ignored": 19,
+        "failed": 0
+      }
+    },
+    "release_check": "passed",
+    "rejected_bypasses": [
+      "holds.gs_acquire",
+      "holds.gs_empty",
+      "holds.gs_release",
+      "holds.gs_writer",
+      "store.gs_guard_new",
+      "store.gs_guard_write",
+      "store.gs_guard_drop",
+      "store.gs_guard_watch",
+      "store.gs_guard_offset",
+      "holds.gs_resume",
+      "store.gs_shape_matches",
+      "store.gs_shape_push",
+      "holds.gs_probe",
+      "store.gs_guard_read",
+      "store.gs_hold_conflict",
+      "holds.gs_held",
+      "store.gs_notice"
+    ],
+    "shared_generated": {
+      "seed": 293797955,
+      "row_hash": 1000000,
+      "paged_difference": {
+        "inputs": 1000000,
+        "different": 599746,
+        "equal": 400254
+      },
+      "advice": {
+        "inputs": 1000000,
+        "accepted": 216922,
+        "refused": 783078
+      },
+      "receipts": {
+        "inputs": 1000000,
+        "accepted": 422222,
+        "refused": 577778
+      },
+      "entity": {
+        "inputs": 1000000,
+        "accepted": 529432,
+        "refused": 470568
+      },
+      "table": {
+        "inputs": 1000000,
+        "accepted": 294837,
+        "refused": 705163
+      }
+    },
+    "case_replay": {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "exact-game-store",
+        "--no-run",
+        "--test",
+        "fallback",
+        "--test",
+        "lent",
+        "--test",
+        "shapes"
+      ],
+      "sources": {
+        "tests/fallback.rs": "7014b18a1a5a8ee364c54bbefaf47068e10680ff032cffa1711c4c09eae138bf",
+        "tests/lent.rs": "043f1add74aea49a785f10e1c9a8efdf383cb72d357424e6d307eceb2b36821e",
+        "tests/shapes/judge.rs": "34f245f3e4f04eba134dbe5a259c3dcf0876c1f23871d2fd7621df81daafee12",
+        "tests/shapes/main.rs": "ce73f55ba35013938e53455bb85199150114b95ba3f291a372accd88a02a8a47",
+        "tests/shapes/table.rs": "bdf72aa3872b98392bf6463388e15d5161d8762d21694915e4fb16b0f89d5acc",
+        "tests/shapes/world.rs": "0d22191fadb936f0f22e97544d7b579dc527c22f3fa2fafe3367d45932458742"
+      },
+      "host_only": [
+        "fallback/seeded_the_replaced_sentences_are_refused"
+      ],
+      "plan_sha256": "ca124325e1378e690f3074d527f8f07262ad7c849b2b1601f0ff45aa77f78278",
+      "cases": {
+        "fallback/a_hold_another_term_took_records_the_fallback_in_every_order": {
+          "rejected": [
+            "store.gs_notice",
+            "store.gs_query_covers"
+          ],
+          "reached": 57
+        },
+        "fallback/a_hold_on_every_row_is_told_to_end_the_first": {
+          "rejected": [
+            "store.gs_notice",
+            "store.gs_query_covers"
+          ],
+          "reached": 66
+        },
+        "fallback/a_read_of_every_row_through_the_fallback_names_both_columns": {
+          "rejected": [
+            "store.gs_notice",
+            "store.gs_guard_new"
+          ],
+          "reached": 58
+        },
+        "fallback/a_with_filter_through_the_fallback_is_told_to_write_without_it_and_that_writes_the_same_rows": {
+          "rejected": [
+            "store.gs_notice",
+            "store.gs_guard_new"
+          ],
+          "reached": 60
+        },
+        "fallback/a_without_filter_through_the_fallback_is_told_the_query_writes_nothing": {
+          "rejected": [
+            "store.gs_notice",
+            "holds.gs_acquire"
+          ],
+          "reached": 56
+        },
+        "fallback/fallback_holds_conflict_with_source_writes_and_allow_disjoint_shapes": {
+          "rejected": [
+            "store.gs_query_covers",
+            "store.gs_guard_new"
+          ],
+          "reached": 65
+        },
+        "fallback/fallback_marks_and_captures_follow_both_columns": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "fallback/pure_and_mixed_fallback_reads_match_across_page_sizes": {
+          "rejected": [
+            "store.gs_query_covers",
+            "store.gs_guard_new"
+          ],
+          "reached": 67
+        },
+        "fallback/the_coverage_scan_is_counted_as_words_inspected": {
+          "rejected": [
+            "store.gs_query_covers",
+            "holds.gs_acquire"
+          ],
+          "reached": 54
+        },
+        "lent/begun::derived_item::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 54
+        },
+        "lent/begun::derived_item::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 55
+        },
+        "lent/begun::guard::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 55
+        },
+        "lent/begun::guard::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 56
+        },
+        "lent/begun::item::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 52
+        },
+        "lent/begun::item::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 53
+        },
+        "lent/begun::pages::checked": {
+          "rejected": [
+            "holds.gs_acquire"
+          ],
+          "reached": 50
+        },
+        "lent/begun::pages::unchecked": {
+          "rejected": [
+            "holds.gs_acquire"
+          ],
+          "reached": 51
+        },
+        "lent/each::ahead::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/each::ahead::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/each::derived_pages::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 59
+        },
+        "lent/each::derived_pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/each::derived_query::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 59
+        },
+        "lent/each::derived_query::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/each::derived_row::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/each::derived_row::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/each::other_page::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/each::other_page::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/each::outside::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 61
+        },
+        "lent/each::outside::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/each::pages::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/each::pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/each::passed::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/each::passed::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/each::presence::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 57
+        },
+        "lent/each::presence::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/each::relation::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/each::relation::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 59
+        },
+        "lent/each::same::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/each::same::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/each::second_read::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/each::second_read::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 57
+        },
+        "lent/each::second_write::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/each::second_write::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 57
+        },
+        "lent/entity::ahead::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/entity::ahead::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/entity::derived_pages::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 59
+        },
+        "lent/entity::derived_pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/entity::derived_query::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 59
+        },
+        "lent/entity::derived_query::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/entity::derived_row::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/entity::derived_row::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/entity::other_page::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/entity::other_page::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/entity::outside::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 61
+        },
+        "lent/entity::outside::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/entity::pages::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/entity::pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/entity::passed::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/entity::passed::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/entity::presence::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 57
+        },
+        "lent/entity::presence::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/entity::relation::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/entity::relation::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 59
+        },
+        "lent/entity::same::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/entity::same::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/entity::second_read::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/entity::second_read::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 57
+        },
+        "lent/entity::second_write::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/entity::second_write::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 57
+        },
+        "lent/guard::ahead::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 53
+        },
+        "lent/guard::ahead::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 54
+        },
+        "lent/guard::derived_pages::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 53
+        },
+        "lent/guard::derived_pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 56
+        },
+        "lent/guard::derived_query::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 57
+        },
+        "lent/guard::derived_query::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/guard::derived_row::checked": {
+          "rejected": [
+            "holds.gs_acquire"
+          ],
+          "reached": 52
+        },
+        "lent/guard::derived_row::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 54
+        },
+        "lent/guard::other_page::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 53
+        },
+        "lent/guard::other_page::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 54
+        },
+        "lent/guard::outside::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 53
+        },
+        "lent/guard::outside::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 54
+        },
+        "lent/guard::pages::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 52
+        },
+        "lent/guard::pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 56
+        },
+        "lent/guard::passed::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 53
+        },
+        "lent/guard::passed::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 54
+        },
+        "lent/guard::presence::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 52
+        },
+        "lent/guard::presence::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 53
+        },
+        "lent/guard::relation::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 53
+        },
+        "lent/guard::relation::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 54
+        },
+        "lent/guard::same::checked": {
+          "rejected": [
+            "holds.gs_acquire"
+          ],
+          "reached": 52
+        },
+        "lent/guard::same::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 54
+        },
+        "lent/guard::second_read::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 56
+        },
+        "lent/guard::second_read::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 61
+        },
+        "lent/guard::second_write::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 56
+        },
+        "lent/guard::second_write::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 61
+        },
+        "lent/iter::ahead::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/iter::ahead::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/iter::derived_pages::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 59
+        },
+        "lent/iter::derived_pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/iter::derived_query::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 59
+        },
+        "lent/iter::derived_query::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/iter::derived_row::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/iter::derived_row::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/iter::other_page::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/iter::other_page::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/iter::outside::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 61
+        },
+        "lent/iter::outside::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/iter::pages::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/iter::pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/iter::passed::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/iter::passed::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/iter::presence::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 57
+        },
+        "lent/iter::presence::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/iter::relation::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/iter::relation::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 59
+        },
+        "lent/iter::same::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/iter::same::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/iter::second_read::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/iter::second_read::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 57
+        },
+        "lent/iter::second_write::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/iter::second_write::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 57
+        },
+        "lent/run::ahead::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 59
+        },
+        "lent/run::ahead::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 60
+        },
+        "lent/run::derived_pages::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 56
+        },
+        "lent/run::derived_pages::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 57
+        },
+        "lent/run::derived_query::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 56
+        },
+        "lent/run::derived_query::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 57
+        },
+        "lent/run::derived_row::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 59
+        },
+        "lent/run::derived_row::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 60
+        },
+        "lent/run::other_page::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 59
+        },
+        "lent/run::other_page::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 60
+        },
+        "lent/run::outside::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 59
+        },
+        "lent/run::outside::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 60
+        },
+        "lent/run::pages::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 55
+        },
+        "lent/run::pages::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 56
+        },
+        "lent/run::passed::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 59
+        },
+        "lent/run::passed::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 60
+        },
+        "lent/run::presence::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 54
+        },
+        "lent/run::presence::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 55
+        },
+        "lent/run::relation::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 57
+        },
+        "lent/run::relation::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 58
+        },
+        "lent/run::same::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 59
+        },
+        "lent/run::same::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 60
+        },
+        "lent/run::second_read::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 55
+        },
+        "lent/run::second_read::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 56
+        },
+        "lent/run::second_write::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 55
+        },
+        "lent/run::second_write::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 56
+        },
+        "lent/seeded_a_run_whose_hold_is_not_on_its_whole_column_is_refused_by_its_cell": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_probe"
+          ],
+          "reached": 61
+        },
+        "lent/with::ahead::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/with::ahead::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/with::derived_pages::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 59
+        },
+        "lent/with::derived_pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/with::derived_query::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 59
+        },
+        "lent/with::derived_query::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/with::derived_row::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/with::derived_row::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/with::other_page::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/with::other_page::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/with::others_current::checked": {
+          "rejected": [
+            "store.gs_lend_read",
+            "store.gs_guard_new"
+          ],
+          "reached": 57
+        },
+        "lent/with::others_current::unchecked": {
+          "rejected": [
+            "store.gs_lend_read",
+            "store.gs_guard_new"
+          ],
+          "reached": 58
+        },
+        "lent/with::others_other::checked": {
+          "rejected": [
+            "store.gs_lend_read",
+            "store.gs_guard_new"
+          ],
+          "reached": 57
+        },
+        "lent/with::others_other::unchecked": {
+          "rejected": [
+            "store.gs_lend_read",
+            "store.gs_guard_new"
+          ],
+          "reached": 58
+        },
+        "lent/with::outside::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/with::outside::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/with::pages::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/with::pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/with::passed::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/with::passed::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/with::presence::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 57
+        },
+        "lent/with::presence::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/with::relation::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/with::relation::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 59
+        },
+        "lent/with::same::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 63
+        },
+        "lent/with::same::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 62
+        },
+        "lent/with::second_read::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/with::second_read::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 57
+        },
+        "lent/with::second_write::checked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 58
+        },
+        "lent/with::second_write::unchecked": {
+          "rejected": [
+            "store.gs_guard_new",
+            "holds.gs_acquire"
+          ],
+          "reached": 57
+        },
+        "shapes/every_refusal_through_the_fallback_is_a_row_whose_advice_writes_what_was_meant": {
+          "rejected": [
+            "store.gs_notice"
+          ],
+          "reached": 71,
+          "changed_verdicts": {
+            "store.gs_notice": {
+              "holds: E0485": 386,
+              "holds: E0487": 2,
+              "holds: E0488": 18,
+              "holds: E0489": 19,
+              "holds: E0525": 234,
+              "holds: E0527": 4,
+              "ran": 3133,
+              "refused, not through the fallback": 207
+            }
+          },
+          "verdicts": {
+            "holds: E0485": 386,
+            "holds: E0487": 2,
+            "holds: E0488": 19,
+            "holds: E0489": 19,
+            "holds: E0525": 234,
+            "holds: E0527": 4,
+            "ran": 3133,
+            "refused, not through the fallback": 206
+          }
+        },
+        "shapes/seeded_the_judge_refuses_each_way_a_refusal_can_fail": {
+          "rejected": [
+            "holds.gs_acquire"
+          ],
+          "reached": 66
+        },
+        "shapes/wide": {
+          "rejected": [
+            "holds.gs_acquire"
+          ],
+          "reached": 71,
+          "verdicts": {
+            "holds: E0485": 20541,
+            "holds: E0487": 189,
+            "holds: E0488": 1004,
+            "holds: E0489": 677,
+            "holds: E0525": 11737,
+            "holds: E0527": 206,
+            "ran": 154034,
+            "refused, not through the fallback": 11612
+          }
+        }
+      },
+      "passed": 181,
+      "omissions": 355
+    }
+  },
+  "commands": {
+    "setup": [
+      "rustc --version"
+    ],
+    "imports": [
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/group.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/staged/group.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER check $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/records/consumer.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/records/cross.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/records/cross.wasm"
+    ],
+    "shared": [
+      "cd $LANE_ROOT/rust/game && cargo build --locked --offline -p exact-game-render-core --message-format=json",
+      "rustc --edition=2021 oracle/listed.rs -Ldependency=$LANE_ROOT/scratch/target/debug -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-math/ef7363aedb21ead9/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-store/6235fc066400dbc6/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-gpu-device/1dd7af741600e006/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-gpu-manifest/3cf7ae9c89ea5c72/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/libm/100a30c001581d04/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/quote/5d0491ce451299ca/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/syn/d2a738e1aec60f77/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$LANE_ROOT/scratch/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out/libexact_game_core-ac0ad97f241cbc8a.rlib --extern exact_game_render_core=$LANE_ROOT/scratch/target/debug/libexact_game_render_core.rlib -o $LANE_ROOT/scratch/store-joined-check/listed-place",
+      "$LANE_ROOT/scratch/store-joined-check/listed-place",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/witnesses.lsrk --owner GsWitnesses --release --lean --emit-abi $LANE_ROOT/scratch/store-joined-check/witness-abi --static-lib $LANE_ROOT/scratch/store-joined-check/libwitnesses.a --json",
+      "env STORE_OWNER=$LANE_ROOT/scratch/store-joined-check/witness-abi/witnesses.rs rustc --edition=2021 oracle/identity/client.rs -Ldependency=$LANE_ROOT/scratch/target/debug -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-math/ef7363aedb21ead9/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-store/6235fc066400dbc6/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-gpu-device/1dd7af741600e006/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-gpu-manifest/3cf7ae9c89ea5c72/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/libm/100a30c001581d04/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/quote/5d0491ce451299ca/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/syn/d2a738e1aec60f77/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/unicode-ident/aa04618240b0d214/out -L $LANE_ROOT/scratch/store-joined-check -l static=witnesses --extern exact_game_store=$LANE_ROOT/scratch/target/debug/build/exact-game-store/6235fc066400dbc6/out/libexact_game_store-6235fc066400dbc6.rlib --extern exact_game_render_core=$LANE_ROOT/scratch/target/debug/libexact_game_render_core.rlib -o $LANE_ROOT/scratch/store-joined-check/witness-client",
+      "$LANE_ROOT/scratch/store-joined-check/witness-client",
+      "cargo run --quiet --locked --offline --manifest-path oracle/Cargo.toml --bin store-callbacks",
+      "$LASER test shared/kind_test.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build shared/kind_test.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/kind-shared.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/kind-shared.wasm",
+      "$LASER verify shared/kind_test.lsrk --target=native64 --lean --json",
+      "$LASER verify shared/kind_test.lsrk --target=wasm32 --lean --json",
+      "$LASER test shared/lifecycle_test.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build shared/lifecycle_test.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/lifecycle-shared.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/lifecycle-shared.wasm",
+      "$LASER verify shared/lifecycle_test.lsrk --target=native64 --lean --json",
+      "$LASER verify shared/lifecycle_test.lsrk --target=wasm32 --lean --json",
+      "$LASER test shared/listed_test.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build shared/listed_test.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/listed-shared.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/listed-shared.wasm",
+      "$LASER verify shared/listed_test.lsrk --target=native64 --lean --json",
+      "$LASER verify shared/listed_test.lsrk --target=wasm32 --lean --json",
+      "$LASER test shared/loan_test.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build shared/loan_test.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/loan-shared.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/loan-shared.wasm",
+      "$LASER verify shared/loan_test.lsrk --target=native64 --lean --json",
+      "$LASER verify shared/loan_test.lsrk --target=wasm32 --lean --json",
+      "$LASER test shared/slot_test.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build shared/slot_test.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/slot-shared.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/slot-shared.wasm",
+      "$LASER verify shared/slot_test.lsrk --target=native64 --lean --json",
+      "$LASER verify shared/slot_test.lsrk --target=wasm32 --lean --json",
+      "$LASER test shared/groups/callbacks_test.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build shared/groups/callbacks_test.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/callbacks-shared.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/callbacks-shared.wasm",
+      "$LASER verify shared/groups/callbacks_test.lsrk --target=native64 --lean --json",
+      "$LASER verify shared/groups/callbacks_test.lsrk --target=wasm32 --lean --json",
+      "$LASER test shared/groups/operations_test.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build shared/groups/operations_test.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/operations-shared.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/operations-shared.wasm",
+      "$LASER verify shared/groups/operations_test.lsrk --target=native64 --lean --json",
+      "$LASER verify shared/groups/operations_test.lsrk --target=wasm32 --lean --json"
+    ],
+    "rung1": [
+      "$LASER verify $LANE_ROOT/scratch/store-joined-check/native/joined.lsrk --target=native64 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/native/joined.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/store-joined-check/joined_abi --static-lib $LANE_ROOT/scratch/store-joined-check/libjoined.a --json",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/native/store.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/store-joined-check/abi --static-lib $LANE_ROOT/scratch/store-joined-check/libgs.a --json",
+      "$LASER verify $LANE_ROOT/scratch/store-joined-check/native/store.lsrk --target=native64 --lean --json",
+      "$LASER verify $LANE_ROOT/scratch/store-joined-check/native/store.lsrk --target=wasm32 --lean --json"
+    ],
+    "oracle": [
+      "cargo run --manifest-path oracle/Cargo.toml --locked --offline --quiet --bin store-vectors",
+      "cargo run --manifest-path oracle/Cargo.toml --locked --offline --quiet --bin store-groups"
+    ],
+    "rung2": [
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/modules/replay.lsrk --json --native-timeout-ms 3600000"
+    ],
+    "controls": [],
+    "mutants": [],
+    "wasm32": [
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/modules/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/replay.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/replay.wasm"
+    ],
+    "page": [
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/page-tests.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/slab.lsrk --owner GsSlab --release --lean --emit-abi $LANE_ROOT/scratch/store-joined-check/owner --static-lib $LANE_ROOT/scratch/store-joined-check/libslab.a --json",
+      "env STORE_OWNER=$LANE_ROOT/scratch/store-joined-check/owner/slab.rs rustc --edition=2021 oracle/page/session.rs -L $LANE_ROOT/scratch/store-joined-check -l static=slab -o $LANE_ROOT/scratch/store-joined-check/page-session",
+      "$LANE_ROOT/scratch/store-joined-check/page-session",
+      "$LASER verify $LANE_ROOT/scratch/store-joined-check/page-tests.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/page-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/page.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/page.wasm",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/bounded_page.lsrk --json --native-timeout-ms 3600000",
+      "$LASER verify $LANE_ROOT/scratch/store-joined-check/bounded_page.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/bounded_page.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/bounded_page.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/bounded_page.wasm"
+    ],
+    "slots": [
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/slots-tests.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/directory.lsrk --owner GsSlots --release --lean --emit-abi $LANE_ROOT/scratch/store-joined-check/cells --static-lib $LANE_ROOT/scratch/store-joined-check/libdirectory.a --json",
+      "env STORE_OWNER=$LANE_ROOT/scratch/store-joined-check/cells/directory.rs rustc --edition=2021 oracle/slots/session.rs -L $LANE_ROOT/scratch/store-joined-check -l static=directory -o $LANE_ROOT/scratch/store-joined-check/slots-session",
+      "$LANE_ROOT/scratch/store-joined-check/slots-session",
+      "$LASER verify $LANE_ROOT/scratch/store-joined-check/slots-tests.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/slots-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/slots.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/slots.wasm",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/bounded_slots.lsrk --json --native-timeout-ms 3600000",
+      "$LASER verify $LANE_ROOT/scratch/store-joined-check/bounded_slots.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/bounded_slots.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/bounded_slots.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/bounded_slots.wasm"
+    ],
+    "holds": [
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/holds-tests.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/holds.lsrk --owner GsHolds --release --lean --emit-abi $LANE_ROOT/scratch/store-joined-check/loans --static-lib $LANE_ROOT/scratch/store-joined-check/libholds.a --json",
+      "env STORE_OWNER=$LANE_ROOT/scratch/store-joined-check/loans/holds.rs rustc --edition=2021 oracle/holds/session.rs -L $LANE_ROOT/scratch/store-joined-check -l static=holds -o $LANE_ROOT/scratch/store-joined-check/holds-session",
+      "$LANE_ROOT/scratch/store-joined-check/holds-session",
+      "$LASER verify $LANE_ROOT/scratch/store-joined-check/holds-tests.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/holds-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/holds.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/holds.wasm",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/bounded_holds.lsrk --json --native-timeout-ms 3600000",
+      "$LASER verify $LANE_ROOT/scratch/store-joined-check/bounded_holds.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/bounded_holds.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/bounded_holds.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/bounded_holds.wasm"
+    ],
+    "ties": [
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/ties-tests.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/ties.lsrk --owner GsWork --release --lean --emit-abi $LANE_ROOT/scratch/store-joined-check/queue --static-lib $LANE_ROOT/scratch/store-joined-check/libties.a --json",
+      "env STORE_OWNER=$LANE_ROOT/scratch/store-joined-check/queue/ties.rs rustc --edition=2021 oracle/ties/session.rs -L $LANE_ROOT/scratch/store-joined-check -l static=ties -o $LANE_ROOT/scratch/store-joined-check/ties-session",
+      "$LANE_ROOT/scratch/store-joined-check/ties-session",
+      "$LASER verify $LANE_ROOT/scratch/store-joined-check/ties-tests.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/ties-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/ties.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/ties.wasm",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/bounded_ties.lsrk --json --native-timeout-ms 3600000",
+      "$LASER verify $LANE_ROOT/scratch/store-joined-check/bounded_ties.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/bounded_ties.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/bounded_ties.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/bounded_ties.wasm"
+    ],
+    "rung3": [
+      "env STORE_OWNER=$LANE_ROOT/scratch/store-joined-check/loans/holds.rs rustc --edition=2021 holds/oracle/adapter/slots.rs -L $LANE_ROOT/scratch/store-joined-check -l static=holds -o $LANE_ROOT/scratch/store-joined-check/slots",
+      "$LANE_ROOT/scratch/store-joined-check/slots",
+      "cd $LANE_ROOT/rust/game && cargo build --locked --offline -p exact-game-render-core --message-format=json",
+      "env STORE_OWNER=$LANE_ROOT/scratch/store-joined-check/loans/holds.rs rustc --edition=2021 oracle/identity/hold_client.rs -Ldependency=$LANE_ROOT/scratch/target/debug -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-math/ef7363aedb21ead9/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-store/6235fc066400dbc6/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-gpu-device/1dd7af741600e006/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-gpu-manifest/3cf7ae9c89ea5c72/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/libm/100a30c001581d04/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/quote/5d0491ce451299ca/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/syn/d2a738e1aec60f77/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_store=$LANE_ROOT/scratch/target/debug/build/exact-game-store/6235fc066400dbc6/out/libexact_game_store-6235fc066400dbc6.rlib -L $LANE_ROOT/scratch/store-joined-check -l static=holds -o $LANE_ROOT/scratch/store-joined-check/hold-client",
+      "$LANE_ROOT/scratch/store-joined-check/hold-client",
+      "rustc --edition=2021 oracle/identity/escape.rs -Ldependency=$LANE_ROOT/scratch/target/debug -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-math/ef7363aedb21ead9/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-store/6235fc066400dbc6/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-gpu-device/1dd7af741600e006/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-gpu-manifest/3cf7ae9c89ea5c72/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/libm/100a30c001581d04/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/quote/5d0491ce451299ca/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/syn/d2a738e1aec60f77/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_store=$LANE_ROOT/scratch/target/debug/build/exact-game-store/6235fc066400dbc6/out/libexact_game_store-6235fc066400dbc6.rlib --crate-type=lib --emit=metadata -o $LANE_ROOT/scratch/store-joined-check/escape.rmeta",
+      "cargo rustc --manifest-path oracle/Cargo.toml --offline --locked --release --target-dir $LANE_ROOT/scratch/target --bin store-generated -- -L native=$LANE_ROOT/scratch/store-joined-check -l static=gs -l static=directory -l static=slab",
+      "$LANE_ROOT/scratch/target/release/store-generated 1000000",
+      "cd $LANE_ROOT/scratch/store-overlay/game && cargo check --locked --offline --release -p exact-game-store -p exact-game-core",
+      "cargo build --locked --offline --manifest-path oracle/Cargo.toml --target-dir $LANE_ROOT/scratch/target --bin store-boundaries",
+      "$LANE_ROOT/scratch/target/debug/store-boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game && cargo test --locked --offline -p exact-game-store -p exact-game-core",
+      "cd $LANE_ROOT/scratch/store-overlay/game && cargo build --offline --locked -p exact-game-store --example store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=directory.gs_at $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=directory.gs_len $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=directory.gs_put $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=directory.gs_resize $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=holds.gs_acquire $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=holds.gs_empty $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=holds.gs_release $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=holds.gs_writer $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=slab.gs_alloc $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=slab.gs_drain $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=slab.gs_finish $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=slab.gs_release $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=slab.gs_shared $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_allocator_matches $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_allocator_request $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_allocator_spawn $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_listed_slot $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_listed_slot $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_page_address $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_page_address $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_page_layout $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_stats_empty $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_stats_touch $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_stats_written $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_count $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_fault $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=schema.gs_schema_base $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=schema.gs_schema_list $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=schema.gs_schema_member $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_load_charges $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:ties.gs_load_charges $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_save_charges $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:ties.gs_save_charges $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_guard_new $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_guard_write $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_guard_drop $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_guard_watch $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_guard_offset $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_watched_guard_dropped_after_poison_reads_and_records_nothing",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=directory.gs_export $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_watched_guard_dropped_after_poison_reads_and_records_nothing",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=directory.gs_install $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_watched_guard_dropped_after_poison_reads_and_records_nothing",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=slab.gs_retain_table $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_watched_guard_dropped_after_poison_reads_and_records_nothing",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_page_bytes $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_watched_guard_dropped_after_poison_reads_and_records_nothing",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_stats_copy $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_watched_guard_dropped_after_poison_reads_and_records_nothing",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_inject $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_watched_guard_dropped_after_poison_reads_and_records_nothing",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=directory.gs_present $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_stats_copy_amplification $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_entity_decode $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_entity_default $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_entity_encode $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_entity_hash $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_entity_schema $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_present_work_equal $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_stats_equal $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_stats_occupancy $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_stats_projected $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_stats_snapshot $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_install_settings $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_stats_debug $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_prepared $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_prepared_dense $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_band_commit $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_index_slot $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_sparse_live $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_sparse_path $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_staging_compact $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_staging_contract $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_page_origin $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_backed_run $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_derive_whole $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_derive_rows $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_derive_insert $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_watch_batch $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_watch_close $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_different $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_visit $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_display $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_lend_read $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_plan_add $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_plan_clash $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_span_header $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_capture_match $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_restore_charge $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_advance $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_change $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_bind $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/226574abc05637d9/out/dense-226574abc05637d9 --test-threads=1 --nocapture --exact a_written_column_is_held_whole_and_an_unrelated_one_is_not",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=holds.gs_resume $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/226574abc05637d9/out/dense-226574abc05637d9 --test-threads=1 --nocapture --exact a_written_column_is_held_whole_and_an_unrelated_one_is_not",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_entity_display $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/226574abc05637d9/out/dense-226574abc05637d9 --test-threads=1 --nocapture --exact a_written_column_is_held_whole_and_an_unrelated_one_is_not",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_reduction_over_no_rows_returns_none_and_one_row_is_no_tie",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_allocator_despawn $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_reduction_over_no_rows_returns_none_and_one_row_is_no_tie",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_finite $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_reduction_over_no_rows_returns_none_and_one_row_is_no_tie",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_query_matching $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_reduction_over_no_rows_returns_none_and_one_row_is_no_tie",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_notes $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_reduction_over_no_rows_returns_none_and_one_row_is_no_tie",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_settings $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_reduction_over_no_rows_returns_none_and_one_row_is_no_tie",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_taken $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_reduction_over_no_rows_returns_none_and_one_row_is_no_tie",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_reduction_returns_the_same_row_however_its_rows_are_walked",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_best $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_reduction_returns_the_same_row_however_its_rows_are_walked",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_distance $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_reduction_returns_the_same_row_however_its_rows_are_walked",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_entity_compare $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_reduction_returns_the_same_row_however_its_rows_are_walked",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_query_compare $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_reduction_returns_the_same_row_however_its_rows_are_walked",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_note $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_reduction_returns_the_same_row_however_its_rows_are_walked",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_permute $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_reduction_returns_the_same_row_however_its_rows_are_walked",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_watch_records_each_change_to_its_row_and_none_to_another",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_absent $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_watch_records_each_change_to_its_row_and_none_to_another",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_counters_get $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_watch_records_each_change_to_its_row_and_none_to_another",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_reset $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_watch_records_each_change_to_its_row_and_none_to_another",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_snapshot $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_watch_records_each_change_to_its_row_and_none_to_another",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_shape_matches $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_watch_records_each_change_to_its_row_and_none_to_another",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_shape_push $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_watch_records_each_change_to_its_row_and_none_to_another",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=holds.gs_probe $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_watch_records_each_change_to_its_row_and_none_to_another",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact derive_marked_preserves_hashes_restores_and_last_word_presence",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_page_hash $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact derive_marked_preserves_hashes_restores_and_last_word_presence",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_root $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact derive_marked_preserves_hashes_restores_and_last_word_presence",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_row_hash $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact derive_marked_preserves_hashes_restores_and_last_word_presence",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact sparse_scans_probe_only_the_required_suffix",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_dense_next $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact sparse_scans_probe_only_the_required_suffix",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_stats_batch $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact sparse_scans_probe_only_the_required_suffix",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_publish $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact sparse_scans_probe_only_the_required_suffix",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b332a54a14e08729/out/fallback-b332a54a14e08729 --test-threads=1 --nocapture --exact pure_and_mixed_fallback_reads_match_across_page_sizes",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_dense_piece $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b332a54a14e08729/out/fallback-b332a54a14e08729 --test-threads=1 --nocapture --exact pure_and_mixed_fallback_reads_match_across_page_sizes",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_guard_read $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b332a54a14e08729/out/fallback-b332a54a14e08729 --test-threads=1 --nocapture --exact pure_and_mixed_fallback_reads_match_across_page_sizes",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/5f6c9a5df48ed742/out/limits-5f6c9a5df48ed742 --test-threads=1 --nocapture --exact exhausted_generations_never_resolve_stale_handles",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_entity_shape $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/5f6c9a5df48ed742/out/limits-5f6c9a5df48ed742 --test-threads=1 --nocapture --exact exhausted_generations_never_resolve_stale_handles",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_present_work_default $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/5f6c9a5df48ed742/out/limits-5f6c9a5df48ed742 --test-threads=1 --nocapture --exact exhausted_generations_never_resolve_stale_handles",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/d150b29e2ccec21c/out/lifecycle-d150b29e2ccec21c --test-threads=1 --nocapture --exact allocator_marks_include_spawn_death_reuse_and_restore",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_life_visible $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/d150b29e2ccec21c/out/lifecycle-d150b29e2ccec21c --test-threads=1 --nocapture --exact allocator_marks_include_spawn_death_reuse_and_restore",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_changed_page_is_given_with_the_span_of_its_marked_rows",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_marked_next $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_changed_page_is_given_with_the_span_of_its_marked_rows",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_marked_span $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_changed_page_is_given_with_the_span_of_its_marked_rows",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_marked_word $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_changed_page_is_given_with_the_span_of_its_marked_rows",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/ec52f0db249add3c/out/sound-ec52f0db249add3c --test-threads=1 --nocapture --exact a_refused_load_leaves_the_store_as_it_was_made",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_page_count $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/ec52f0db249add3c/out/sound-ec52f0db249add3c --test-threads=1 --nocapture --exact a_refused_load_leaves_the_store_as_it_was_made",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_page_publish $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/ec52f0db249add3c/out/sound-ec52f0db249add3c --test-threads=1 --nocapture --exact a_refused_load_leaves_the_store_as_it_was_made",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_table_budget $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/ec52f0db249add3c/out/sound-ec52f0db249add3c --test-threads=1 --nocapture --exact a_refused_load_leaves_the_store_as_it_was_made",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_table_covered $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/ec52f0db249add3c/out/sound-ec52f0db249add3c --test-threads=1 --nocapture --exact a_refused_load_leaves_the_store_as_it_was_made",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_table_headers $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/ec52f0db249add3c/out/sound-ec52f0db249add3c --test-threads=1 --nocapture --exact a_refused_load_leaves_the_store_as_it_was_made",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_table_read $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/ec52f0db249add3c/out/sound-ec52f0db249add3c --test-threads=1 --nocapture --exact a_refused_load_leaves_the_store_as_it_was_made",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_table_segment $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/ec52f0db249add3c/out/sound-ec52f0db249add3c --test-threads=1 --nocapture --exact a_refused_load_leaves_the_store_as_it_was_made",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/adbd4122cb2ad168/out/staged-adbd4122cb2ad168 --test-threads=1 --nocapture --exact a_commit_into_a_page_a_capture_shares_leaves_the_capture_as_it_was",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_page_has $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/adbd4122cb2ad168/out/staged-adbd4122cb2ad168 --test-threads=1 --nocapture --exact a_commit_into_a_page_a_capture_shares_leaves_the_capture_as_it_was",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_table_position $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/adbd4122cb2ad168/out/staged-adbd4122cb2ad168 --test-threads=1 --nocapture --exact a_commit_into_a_page_a_capture_shares_leaves_the_capture_as_it_was",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_upcoming $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/adbd4122cb2ad168/out/staged-adbd4122cb2ad168 --test-threads=1 --nocapture --exact a_commit_into_a_page_a_capture_shares_leaves_the_capture_as_it_was",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/ec52f0db249add3c/out/sound-ec52f0db249add3c --test-threads=1 --nocapture --exact a_page_is_hashed_again_after_each_write_that_follows_a_hash",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_page_next $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/ec52f0db249add3c/out/sound-ec52f0db249add3c --test-threads=1 --nocapture --exact a_page_is_hashed_again_after_each_write_that_follows_a_hash",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact a_shared_reader_survives_fork_writes_and_pooled_pages",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_append $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact a_shared_reader_survives_fork_writes_and_pooled_pages",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_hash $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact a_shared_reader_survives_fork_writes_and_pooled_pages",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_path $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact a_shared_reader_survives_fork_writes_and_pooled_pages",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact a_cursor_resolves_one_write_path_and_refuses_row_by_row_work",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_loan $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact a_cursor_resolves_one_write_path_and_refuses_row_by_row_work",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_paged_loan $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact a_cursor_resolves_one_write_path_and_refuses_row_by_row_work",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b332a54a14e08729/out/fallback-b332a54a14e08729 --test-threads=1 --nocapture --exact a_hold_another_term_took_records_the_fallback_in_every_order",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_query_covers $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b332a54a14e08729/out/fallback-b332a54a14e08729 --test-threads=1 --nocapture --exact a_hold_another_term_took_records_the_fallback_in_every_order",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_hold_conflict $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b332a54a14e08729/out/fallback-b332a54a14e08729 --test-threads=1 --nocapture --exact a_hold_another_term_took_records_the_fallback_in_every_order",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=holds.gs_held $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b332a54a14e08729/out/fallback-b332a54a14e08729 --test-threads=1 --nocapture --exact a_hold_another_term_took_records_the_fallback_in_every_order",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_notice $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b332a54a14e08729/out/fallback-b332a54a14e08729 --test-threads=1 --nocapture --exact a_hold_another_term_took_records_the_fallback_in_every_order",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_rounded_float_is_a_total_key_that_refuses_nan",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_rounded $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_rounded_float_is_a_total_key_that_refuses_nan",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_tie_is_reported_once_a_call_site_with_both_entities_the_key_and_the_line",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_copy $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_tie_is_reported_once_a_call_site_with_both_entities_the_key_and_the_line",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_header $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_tie_is_reported_once_a_call_site_with_both_entities_the_key_and_the_line",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_party $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_tie_is_reported_once_a_call_site_with_both_entities_the_key_and_the_line",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_register $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_register $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_transfer $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_transfer $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_contains $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_paged_contains $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_write $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_paged_write $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_publish $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_paged_publish $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_clone_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_clone_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_destroy_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_destroy_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_store_accepts $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_settle $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_erase $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_first $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_prepare $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_detach $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_turn $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_mark $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_ready $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_shared_event $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_side_event $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact indexed::bands_test::an_abandoned_band_never_publishes_and_order_crosses_empty_bands",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_index_edits $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact indexed::bands_test::an_abandoned_band_never_publishes_and_order_crosses_empty_bands",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_index_edits $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact indexed::bands_test::an_abandoned_band_never_publishes_and_order_crosses_empty_bands",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_schema $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_paged_schema $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/85c6b8526956a469/out/fallback_contract-85c6b8526956a469 --test-threads=1 --nocapture --exact a_derived_or_owning_source_can_be_bound",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_store_route $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/85c6b8526956a469/out/fallback_contract-85c6b8526956a469 --test-threads=1 --nocapture --exact a_derived_or_owning_source_can_be_bound",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_store_writable $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_store_len $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_find $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes"
+    ]
+  }
+}

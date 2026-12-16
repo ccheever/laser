@@ -93,132 +93,7 @@
       "cwd": "$S"
     },
     {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
-      "exit": 0,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "command": "$LASER run zero.lsrk --entry pc_zero_probe",
       "exit": 0,
       "cwd": "$S"
     },
@@ -258,541 +133,6 @@
       "cwd": "$S"
     },
     {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
-      "command": "$LASER test suite.lsrk --target=native64 --json",
-      "exit": 1,
-      "cwd": "$S"
-    },
-    {
       "command": "python3 $CRATE/oracle/traces.py",
       "exit": 0,
       "cwd": "$S"
@@ -806,36 +146,62 @@
   "targets": {
     "arm64-apple-darwin27.0.0": {
       "ieee_ties": true,
-      "source_sha256": "a3e17c5812dd6b0a022f9ab075d246017a80d7f581c58cf95725b18d9c1b238e"
+      "source_sha256": "664227b7d4a295803ed342e219872ac9655a853f8210023ff509009bafe3ba94"
     },
     "wasm32-unknown-unknown": {
       "ieee_ties": false,
-      "source_sha256": "17d8d28babe47d8d79ad05e75b0c8da9b80c0f051a149713d87f1662465a179a"
+      "source_sha256": "c5e1d965dd0bfe5ffff1349e5191d715ae1e0bea9d60347f37a711270e4e1523"
     }
   },
-  "source_sha256": "a3e17c5812dd6b0a022f9ab075d246017a80d7f581c58cf95725b18d9c1b238e",
+  "source_sha256": "664227b7d4a295803ed342e219872ac9655a853f8210023ff509009bafe3ba94",
   "native64": {
-    "lean_total_sites": 1714,
-    "lean_approved_sites": 1091,
-    "residual": 623
+    "lean_total_sites": 1781,
+    "lean_approved_sites": 1125,
+    "residual": 656
   },
   "wasm32": {
-    "lean_total_sites": 1714,
-    "lean_approved_sites": 1091,
-    "residual": 623
+    "lean_total_sites": 1781,
+    "lean_approved_sites": 1125,
+    "residual": 656
   },
-  "wasm_sha256": "78a73c2ea9b0efad33f86e7b727249cd55edd198c3e95baf20a5e06f684dc924",
+  "wasm_sha256": "9172af16eafb39f00ae9b16f40018c53e0b9fa2b5de62dd508cb67d58d19d1a7",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "wasm_differential": {
     "contact_bias": 8,
     "bounds": 16,
-    "stock_sha256": "cc5ab0f0ef82f4e6662316496f3ef26cfde538acee0f238bb1080794cc0865b2",
+    "stock_sha256": "d46a19f4a0fe25d411ba6be97fc7f06f0539bbe03f58d338dc60a1e9cf2c7647",
     "vectors_sha256": "0a3c758361debd5996a21cf8f37d64abbe91165a592782240a12fbe5d0b8ff81"
   },
   "stock_core_passed": 37,
   "base_snapshot": "007",
   "case_mappings": 2224128,
+  "runtime_zero_pairs": [
+    [
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      2147483648,
+      2147483648,
+      0
+    ],
+    [
+      2147483648,
+      0,
+      2147483648,
+      0
+    ],
+    [
+      2147483648,
+      2147483648,
+      2147483648,
+      2147483648
+    ]
+  ],
   "edges": {
     "batch_sequences": 20000,
     "panics": 14510,
@@ -859,13 +225,13 @@
     {
       "name": "M4b",
       "file": "profile.lsrk",
-      "ieee": null,
+      "ieee": false,
       "first_failure": 1
     },
     {
       "name": "M5",
       "file": "query/geometry.lsrk",
-      "ieee": null,
+      "ieee": false,
       "first_failure": "trap"
     },
     {
@@ -877,7 +243,7 @@
     {
       "name": "X6",
       "file": "tier_inputs.lsrk",
-      "ieee": null,
+      "ieee": false,
       "first_failure": 1
     },
     {
@@ -889,25 +255,25 @@
     {
       "name": "X12",
       "file": "query/geometry.lsrk",
-      "ieee": null,
+      "ieee": false,
       "first_failure": 1
     },
     {
       "name": "levels",
       "file": "batches.lsrk",
-      "ieee": null,
+      "ieee": false,
       "first_failure": 1
     },
     {
       "name": "order",
       "file": "batches.lsrk",
-      "ieee": null,
+      "ieee": false,
       "first_failure": 1
     },
     {
       "name": "overfill",
       "file": "batches.lsrk",
-      "ieee": null,
+      "ieee": false,
       "first_failure": 1
     },
     {
@@ -925,7 +291,7 @@
     {
       "name": "Y6",
       "file": "wide.lsrk",
-      "ieee": null,
+      "ieee": false,
       "first_failure": 1
     },
     {
@@ -949,13 +315,109 @@
     {
       "name": "Y10-pose",
       "file": "tier_inputs.lsrk",
-      "ieee": null,
+      "ieee": false,
       "first_failure": 1
     },
     {
       "name": "Y25-pose",
       "file": "tier_inputs.lsrk",
-      "ieee": null,
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "A6",
+      "file": "math.lsrk",
+      "ieee": false,
+      "first_failure": 137
+    },
+    {
+      "name": "P1",
+      "file": "tier_sweep_paths.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "P2",
+      "file": "tier_sweep_paths.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "P3",
+      "file": "tier_sweep_paths.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "P4",
+      "file": "tier_sweep_paths.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "P5",
+      "file": "tier_sweep_paths.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "P6",
+      "file": "tier_sweep_paths.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "P7",
+      "file": "tier_sweep_paths.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "P8",
+      "file": "tier_sweep_paths.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "P9",
+      "file": "tier_sweep_paths.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "J1",
+      "file": "boundary.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "J2",
+      "file": "boundary.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "J3",
+      "file": "boundary.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "J4",
+      "file": "boundary.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "J5",
+      "file": "boundary.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "J6",
+      "file": "boundary.lsrk",
+      "ieee": false,
       "first_failure": 1
     }
   ],
@@ -1183,9 +645,9 @@
     },
     "inputs": 36000000
   },
-  "vectors": 2623,
+  "vectors": 2626,
   "by_function": {
-    "pc_vector": 1117,
+    "pc_vector": 1120,
     "pc_geo_test": 361,
     "pc_all_test": 1,
     "pc_request_test": 94,
@@ -1231,50 +693,50 @@
     "pc_batch_test": 10,
     "pc_charge_test": 36
   },
-  "three_arm_passed": 2623,
-  "wasm_passed": 2623,
+  "three_arm_passed": 2626,
+  "wasm_passed": 2626,
   "mutations": [
     [
       "required>as_u64(limit)",
       "required>=as_u64(limit)",
       "charge_test",
-      1
+      4
     ],
     [
       "stride>((~as_u64(0))-used)/count: return 1",
       "stride>((~as_u64(0))-used)/count: return 2",
       "charge_test",
-      9
+      1
     ],
     [
       "if x==PC_ZERO: return PC_ZERO",
       "if x==PC_ZERO: return x",
       "9",
-      2
+      1
     ],
     [
       "if first<PC_ZERO: sign=-PC_ONE",
       "if first>PC_ZERO: sign=-PC_ONE",
       "4",
-      12
+      2
     ],
     [
       "let b=h*omega*a",
       "let b=h*omega",
       "16",
-      5
+      1
     ],
     [
       "if swept: return -cap",
       "if swept: return bound",
       "18",
-      1
+      12
     ],
     [
       "bucket>=end",
       "bucket>end",
       "8",
-      1
+      7
     ],
     [
       "return gm_axis(axis:, angle:)",
@@ -1286,7 +748,7 @@
       "PC_HALF*curve*dt*dt",
       "PC_HALF*curve*dt",
       "19",
-      5
+      1
     ],
     [
       "dst[6]=4",
@@ -1310,37 +772,37 @@
       "if src[15]==0",
       "if src[15]==1",
       "23",
-      2
+      3
     ],
     [
       "hz>max_hz",
       "hz>=max_hz",
       "24",
-      4
+      6
     ],
     [
       "if relaxed>n",
       "if relaxed<n",
       "24",
-      2
+      32
     ],
     [
       "if src[27]==0",
       "if src[27]==1",
       "24",
-      1
+      34
     ],
     [
       "pc_mask(a>=b), a: x",
       "pc_mask(b>a), a: x",
       "44",
-      182
+      2
     ],
     [
       "pc_mask(a<=b), a: x",
       "pc_mask(b<a), a: x",
       "45",
-      182
+      2
     ],
     [
       "a: y, b: PC_F_ONE",
@@ -1352,7 +814,7 @@
       "(m&a)|((~m)&b)",
       "(m&b)|((~m)&a)",
       "43",
-      420
+      3
     ],
     [
       "bound*scale+f32_from_bits(0x00800000)",
@@ -1376,37 +838,37 @@
       "work=work+%1",
       "work=work+%2",
       "batch_test",
-      8
+      1
     ],
     [
       "if tmp[b]>level",
       "if tmp[b]<level",
       "batch_test",
-      8
+      1
     ],
     [
       "dst[3+%tmp[k]]=row",
       "dst[3+%tmp[k]]=j",
       "batch_test",
-      4
+      2
     ],
     [
       "a.x*b.x+a.y*b.y+a.z*b.z",
       "a.x*b.x-a.y*b.y+a.z*b.z",
       "wide_scalar",
-      7
+      4
     ],
     [
       "a.y*b.z-a.z*b.y",
       "a.y*b.z+a.z*b.y",
       "wide_point",
-      8
+      18
     ],
     [
       "2.0/(s*s+pc_point_length_squared(u))",
       "1.0/(s*s+pc_point_length_squared(u))",
       "wide_point",
-      3
+      24
     ],
     [
       "return f32_from_bits(bits-%1)",
@@ -1418,139 +880,139 @@
       "if not translating: offset=",
       "if translating: offset=",
       "wide_anchor",
-      8
+      6
     ],
     [
       "relative, b: anchor.rotation",
       "relative, b: gm_identity()",
       "wide_anchor",
-      16
+      4
     ],
     [
       "a: pc_point_from(start.t), b: d",
       "a: pc_point_from(start.t), b: rotation",
       "wide_vec",
-      5
+      9
     ],
     [
       "axis.offset+pc_point_dot",
       "axis.offset-pc_point_dot",
       "wide_axis",
-      8
+      1
     ],
     [
       "if a==b: return false",
       "if a!=b: return false",
       "pair_test",
-      4
+      1
     ],
     [
       "max_index>=16384",
       "max_index>16384",
       "bins_test",
-      1
+      2
     ],
     [
       "dst[pos]=i",
       "dst[pos]=j",
       "indices_test",
-      1
+      2
     ],
     [
       "if not same:",
       "if same:",
       "pairs_test",
-      6
+      1
     ],
     [
       "time<=one",
       "time<one",
       "impact_test",
-      4
+      1
     ],
     [
       "if duplicate:",
       "if not duplicate:",
       "impact_test",
-      7
+      "trap"
     ],
     [
       "if not earlier: return",
       "if earlier: return",
       "impact_test",
-      2
+      14
     ],
     [
       "events[at+%2]=1",
       "events[at+%2]=0",
       "contacts_test",
-      4
+      1
     ],
     [
       "work.feature_tests+=1",
       "work.feature_tests+=2",
       "geo_test",
-      118
+      26
     ],
     [
       "mid-reach",
       "mid+reach",
       "geo_test",
-      24
+      11
     ],
     [
       "squared<best.squared",
       "squared>best.squared",
       "geo_test",
-      136
+      6
     ],
     [
       "normal: n)",
       "normal: pc_point_zero())",
       "geo_test",
-      30
+      3
     ],
     [
       "s.target))",
       "s.radius))",
       "geo_test",
-      32
+      48
     ],
     [
       ")+padding)*0.00000095367431640625",
       ")+padding)*0.000000476837158203125",
       "request_test",
-      57
+      1
     ],
     [
       "if n==4 and i>=2",
       "if n==4 and i>2",
       "request_test",
-      10
+      32
     ],
     [
       "and distance!=nil",
       "and distance==nil",
       "request_test",
-      9
+      6
     ],
     [
       "if hit.travel<=r.distance",
       "if hit.travel>r.distance",
       "request_test",
-      12
+      41
     ],
     [
       "r.length*hit.travel",
       "r.length+hit.travel",
       "request_test",
-      14
+      1
     ],
     [
       "if as_u64(lo)>=budget:",
       "if as_u64(lo)>budget:",
       "retain_test",
-      13
+      1
     ],
     [
       "if debug: cell=value",
@@ -1562,37 +1024,37 @@
       "if r.code==0: r.code=4",
       "if r.code==0: r.code=3",
       "owed_test",
-      2
+      73
     ],
     [
       "if i>=result.edited: off=9",
       "if i>result.edited: off=9",
       "owed_test",
-      4
+      52
     ],
     [
       "if fresh: dst[0]=1",
       "if fresh: dst[0]=0",
       "owed_test",
-      4
+      21
     ],
     [
       "as_u64(header)+%4",
       "as_u64(header)+%8",
       "owed_test",
-      4
+      52
     ],
     [
       "for pass in 0..<2:",
       "for pass in 0..<1:",
       "project_test",
-      48
+      106
     ],
     [
       "if norm<=0.000000000000007105427357601002",
       "if norm<=2.0",
       "project_test",
-      179
+      1
     ],
     [
       "old-fraction*c",
@@ -1604,103 +1066,103 @@
       "if leave==p or ratio<fraction:",
       "if leave==p or ratio>fraction:",
       "project_test transfer_test",
-      5
+      1
     ],
     [
       "delta>=",
       "delta>",
       "clock_test",
-      1
+      2
     ],
     [
       "if clock+(elapsed+dt)<=endpoint:",
       "if clock+(elapsed+dt)>=endpoint:",
       "clock_test",
-      1
+      5
     ],
     [
       "if support<2 and struck:",
       "if support<1 and struck:",
       "support_test",
-      5
+      17
     ],
     [
       "speed<minimum",
       "speed<=minimum",
       "support_test",
-      2
+      5
     ],
     [
       "-normal_speed>sleep",
       "-normal_speed<sleep",
       "support_test",
-      10
+      16
     ],
     [
       "if hi==end: charge=",
       "if hi!=end: charge=",
       "straight_test",
-      1
+      2
     ],
     [
       "face.high-face.low<=tolerance",
       "face.high-face.low<tolerance",
       "face_test",
-      1
+      2
     ],
     [
       "if i==2: skip=18",
       "if i==2: skip=19",
       "schema_test",
-      3
+      94
     ],
     [
       "and bits==0x80000000",
       "and bits==0",
       "schema_test",
-      2
+      85
     ],
     [
       "bits: word)",
       "bits: 0)",
       "schema_test",
-      40
+      3
     ],
     [
       "density: 1.0, mass_row",
       "density: 0.0, mass_row",
       "definition_test",
-      6
+      1
     ],
     [
       "if swept: return PC_SWEPT",
       "if swept: return PC_SPECULATIVE",
       "definition_test",
-      3
+      2
     ],
     [
       "hertz: 0.0, damping_ratio: 1.0",
       "hertz: 0.0, damping_ratio: 0.0",
       "joint_test",
-      2
+      1
     ],
     [
       "if terrain: table_kind=2",
       "if terrain: table_kind=1",
       "shape_test",
-      2
+      3
     ],
     [
       "extent=gm_v3_x()",
       "extent=gm_v3_zero()",
       "shape_test",
-      4
+      1
     ],
     [
       "or filter.except==body",
       "or filter.except==0",
       "filter_test",
-      1
+      16
     ],
     [
       "if not root: return present",
@@ -1712,7 +1174,7 @@
       "return not planar and current.t.z",
       "return planar and current.t.z",
       "input_test",
-      2
+      5
     ],
     [
       "and linear>=zero",
@@ -1724,7 +1186,7 @@
       "and restitution<=one",
       "and restitution<one",
       "coeff_test",
-      1
+      2
     ],
     [
       "rows[0]=as_u64(PC_ROW_MATERIAL)",
@@ -1739,64 +1201,64 @@
       2
     ],
     [
-      "if low<a.lo: high+=1",
-      "if low<a.lo: high+=0",
+      "if low<a.lo: high=high+%1",
+      "if low<a.lo: high=high+%0",
       "profile_test",
-      2
+      7
     ],
     [
       "if a>b: at=b*5+a",
       "if a>b: at=a*5+b",
       "profile_test",
-      8
+      1
     ],
     [
-      "data[110+supporting]+=1",
-      "data[110+supporting]+=2",
+      "at: 110+as_u32(supporting)",
+      "at: 109+as_u32(supporting)",
       "profile_test",
-      8
+      1
     ],
     [
       "if not solve: return true",
       "if solve: return true",
       "profile_test",
-      8
+      1
     ],
     [
       "if order==2: break",
       "if order==0: break",
       "profile_test",
-      8
+      1
     ],
     [
       "if r.quota==0: r.action=4",
       "if r.quota==1: r.action=4",
       "cold_test",
-      41
+      "trap"
     ],
     [
       "if columns+%1<c.columns:",
       "if columns+%2<c.columns:",
       "cold_test",
-      33
+      67
     ],
     [
       "if pending:",
       "if not pending:",
       "cold_test",
-      108
+      1
     ],
     [
       "let k=m-%1-%rev",
       "let k=rev",
       "component_test",
-      12
+      3
     ],
     [
       "if (flags[root]&1)!=0:",
       "if (flags[root]&1)==0:",
       "component_test",
-      24
+      2
     ],
     [
       "if partner!=id or used>=3",
@@ -1808,37 +1270,37 @@
       "inv_b*impulse",
       "inv_a*impulse",
       "fast_test",
-      4
+      2
     ],
     [
       "if coordinate>PC_SWEEP_MAX_COORDINATE",
       "if coordinate>=PC_SWEEP_MAX_COORDINATE",
       "count_test",
-      1
+      2
     ],
     [
       "if r.splits<31",
       "if r.splits<3",
       "cells_test",
-      5
+      1
     ],
     [
       "if endpoint<=0.0 and c.lo",
       "if endpoint<0.0 and c.lo",
       "cells_test",
-      4
+      7
     ],
     [
       "if c.action==2 and room<c.error",
       "if c.action==2 and room>c.error",
       "terminal_test",
-      8
+      27
     ],
     [
       "if r.room>=c.error",
       "if r.room>0.0",
       "terminal_test",
-      22
+      7
     ],
     [
       "include_sensors: true, has_except: false",
@@ -1850,33 +1312,43 @@
       "if count!=manifolds: return 1",
       "if count!=manifolds: return 0",
       "profile_test",
-      8
+      1
     ],
     [
       "if total!=points: return 2",
       "if total!=points: return 0",
       "profile_test",
-      8
+      1
     ],
     [
       "if not velocity: return 3+3*sub",
       "if not velocity: return 0",
       "profile_test",
-      8
+      1
     ],
     [
       "if not relax: return 5+3*sub",
       "if not relax: return 0",
       "profile_test",
-      3
+      1
     ],
     [
       "if not refresh: return 4+3*sub",
       "if not refresh: return 0",
       "profile_test",
-      1
+      3
     ]
   ],
+  "targeted": {
+    "inputs": {
+      "vendor": "611d461d2fa17c59d267fab12d3fc7fe93c31698795aaa4385d999a433aa7ef6",
+      "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "driver": "cd909722e2706b47baaa97e148d4e4066c4506f538e29d7c935c3c0f9a4ff32c"
+    },
+    "receipts": 142,
+    "sha256": "dc2ce9f9a795d1fdd3c7210ce980720ba84b34bbc56fe66bea3f2669cfe386f1"
+  },
   "integration": {
     "passed": {
       "profile_and_terminal": 2,
@@ -1885,6 +1357,41 @@
       "2d": 143,
       "3d": 222
     },
+    "path_inputs": 1000000,
+    "profile_limits": [
+      {
+        "flags": [
+          "-Cdebug-assertions=yes",
+          "-Coverflow-checks=yes"
+        ],
+        "cases": 7
+      },
+      {
+        "flags": [
+          "-Cdebug-assertions=yes",
+          "-Coverflow-checks=no",
+          "--cfg",
+          "pc_wrapping"
+        ],
+        "cases": 7
+      },
+      {
+        "flags": [
+          "-Cdebug-assertions=no",
+          "-Coverflow-checks=yes"
+        ],
+        "cases": 7
+      },
+      {
+        "flags": [
+          "-Cdebug-assertions=no",
+          "-Coverflow-checks=no",
+          "--cfg",
+          "pc_wrapping"
+        ],
+        "cases": 7
+      }
+    ],
     "saved_comparison": {
       "2d": {
         "command": [
@@ -2106,6 +1613,70 @@
       [
         "rustc",
         "--edition=2021",
+        "$CRATE/oracle/profile_limits.rs",
+        "-Ldependency=$S",
+        "--extern",
+        "pc_bridge=$S/libpc_bridge.rlib",
+        "-Cdebug-assertions=yes",
+        "-Coverflow-checks=yes",
+        "-o",
+        "$S/profile_limits"
+      ],
+      [
+        "$S/profile_limits"
+      ],
+      [
+        "rustc",
+        "--edition=2021",
+        "$CRATE/oracle/profile_limits.rs",
+        "-Ldependency=$S",
+        "--extern",
+        "pc_bridge=$S/libpc_bridge.rlib",
+        "-Cdebug-assertions=yes",
+        "-Coverflow-checks=no",
+        "--cfg",
+        "pc_wrapping",
+        "-o",
+        "$S/profile_limits"
+      ],
+      [
+        "$S/profile_limits"
+      ],
+      [
+        "rustc",
+        "--edition=2021",
+        "$CRATE/oracle/profile_limits.rs",
+        "-Ldependency=$S",
+        "--extern",
+        "pc_bridge=$S/libpc_bridge.rlib",
+        "-Cdebug-assertions=no",
+        "-Coverflow-checks=yes",
+        "-o",
+        "$S/profile_limits"
+      ],
+      [
+        "$S/profile_limits"
+      ],
+      [
+        "rustc",
+        "--edition=2021",
+        "$CRATE/oracle/profile_limits.rs",
+        "-Ldependency=$S",
+        "--extern",
+        "pc_bridge=$S/libpc_bridge.rlib",
+        "-Cdebug-assertions=no",
+        "-Coverflow-checks=no",
+        "--cfg",
+        "pc_wrapping",
+        "-o",
+        "$S/profile_limits"
+      ],
+      [
+        "$S/profile_limits"
+      ],
+      [
+        "rustc",
+        "--edition=2021",
         "--test",
         "$CRATE/oracle/profile_check.rs",
         "-Ldependency=$S",
@@ -2166,6 +1737,16 @@
         "queries",
         "--test",
         "save_layout"
+      ],
+      [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "exact-game-physics-core",
+        "--test",
+        "pc_flight"
       ],
       [
         "cargo",
@@ -2334,6 +1915,8 @@
         "offscreen_colliders_do_not_enter_the_narrow_query",
         "refused_index_refresh_leaves_the_step_retry_unchanged",
         "a_request_over_a_floor_visits_only_the_leaves_it_meets",
+        "pc_contract_checkpoint",
+        "pc_contract_query",
         "one_prescription_carries_and_reports_a_rider_after_load",
         "one_pose_command_writes_one_row_at_both_sizes",
         "the_first_velocity_sweeps_from_the_accepted_pose",
@@ -2417,11 +2000,12 @@
         "clamp_law_dependent_planes_at_speed",
         "clamp_law_a_carried_partner_supplies_its_rate",
         "clamp_law_tighter_dependent_plane_releases_the_old_multiplier",
-        "clamp_law_large_loaded_pile_with_one_hold"
+        "clamp_law_large_loaded_pile_with_one_hold",
+        "pc_contract_sweep"
       ],
-      "threads": 149,
+      "threads": 152,
       "totals": [
-        154,
+        157,
         0,
         0
       ],
@@ -2557,6 +2141,8 @@
         "offscreen_colliders_do_not_enter_the_narrow_query",
         "refused_index_refresh_leaves_the_step_retry_unchanged",
         "a_request_over_a_floor_visits_only_the_leaves_it_meets",
+        "pc_contract_checkpoint",
+        "pc_contract_query",
         "one_prescription_carries_and_reports_a_rider_after_load",
         "one_pose_command_writes_one_row_at_both_sizes",
         "the_first_velocity_sweeps_from_the_accepted_pose",
@@ -2640,11 +2226,12 @@
         "clamp_law_dependent_planes_at_speed",
         "clamp_law_a_carried_partner_supplies_its_rate",
         "clamp_law_tighter_dependent_plane_releases_the_old_multiplier",
-        "clamp_law_large_loaded_pile_with_one_hold"
+        "clamp_law_large_loaded_pile_with_one_hold",
+        "pc_contract_sweep"
       ],
-      "threads": 151,
+      "threads": 154,
       "totals": [
-        154,
+        157,
         0,
         0
       ],
@@ -2706,13 +2293,317 @@
         "--",
         "--test-threads=1"
       ],
-      "threads": 12,
+      "threads": 15,
       "totals": [
-        12,
+        15,
         0,
         0
       ],
       "files": []
+    },
+    "grid": {
+      "2d": {
+        "build": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "-p",
+          "exact-game-physics-2d",
+          "--lib",
+          "--no-run",
+          "--message-format=json"
+        ],
+        "manifest_sha256": "2b147160c4bbb07e6f98c7784b441ea53e255b519e535ecf98b9c169f47012fa",
+        "trajectories": 2130,
+        "bytes": 1932588178,
+        "tests": [
+          [
+            "sweep_families::generated::platform_edges",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::stored_rotations",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::unused_extents",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::moving_spinners",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::thin_edge_on",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::separates_then_closes",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::zero_time_clamps",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::coarse_world_coordinates",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::convex_part_pairs",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::swept_blocker_after_the_solve",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::prescribed_zero_time",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::far_rotated_children",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::prescribed_rotating_arms",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::prescribed_corridors",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::remote_mass_centres",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::mixed_convex_sweeps",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::crossing_prescribed_targets_refuse_the_whole_tick",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::a_prescribed_turn_checks_the_arc_between_touching_endpoints",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::a_zero_time_clamp_keeps_tangent_motion",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::a_stationary_clamp_does_not_repeat_on_following_ticks",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::saving_each_tick_preserves_the_front_and_the_held_trajectory",
+            "ok"
+          ],
+          [
+            "sweep_families::chain_regions",
+            "ok"
+          ]
+        ]
+      },
+      "3d": {
+        "build": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "-p",
+          "exact-game-physics-3d",
+          "--lib",
+          "--no-run",
+          "--message-format=json"
+        ],
+        "manifest_sha256": "2b147160c4bbb07e6f98c7784b441ea53e255b519e535ecf98b9c169f47012fa",
+        "trajectories": 2238,
+        "bytes": 2083619196,
+        "tests": [
+          [
+            "sweep_families::generated::platform_edges",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::stored_rotations",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::unused_extents",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::moving_spinners",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::thin_edge_on",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::separates_then_closes",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::zero_time_clamps",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::coarse_world_coordinates",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::convex_part_pairs",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::swept_blocker_after_the_solve",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::prescribed_zero_time",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::far_rotated_children",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::prescribed_rotating_arms",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::prescribed_corridors",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::remote_mass_centres",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::mixed_convex_sweeps",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::crossing_prescribed_targets_refuse_the_whole_tick",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::a_prescribed_turn_checks_the_arc_between_touching_endpoints",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::a_zero_time_clamp_keeps_tangent_motion",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::a_stationary_clamp_does_not_repeat_on_following_ticks",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::saving_each_tick_preserves_the_front_and_the_held_trajectory",
+            "ok"
+          ],
+          [
+            "sweep_families::mesh_regions",
+            "ok"
+          ],
+          [
+            "sweep_families::oblique_slivers",
+            "ok"
+          ]
+        ]
+      }
+    },
+    "products": {
+      "2d": {
+        "build": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "-p",
+          "exact-game-physics-2d",
+          "--lib",
+          "--no-run",
+          "--message-format=json"
+        ],
+        "manifest_sha256": "2b147160c4bbb07e6f98c7784b441ea53e255b519e535ecf98b9c169f47012fa",
+        "trajectories": 47215,
+        "bytes": 7053316,
+        "tests": [
+          [
+            "sweep_families::generated::contact_product",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::touching_product",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::incident_product",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::coordinate_endpoints",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::successive_carriers",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::parallel_corridors",
+            "ok"
+          ]
+        ]
+      },
+      "3d": {
+        "build": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "-p",
+          "exact-game-physics-3d",
+          "--lib",
+          "--no-run",
+          "--message-format=json"
+        ],
+        "manifest_sha256": "2b147160c4bbb07e6f98c7784b441ea53e255b519e535ecf98b9c169f47012fa",
+        "trajectories": 47215,
+        "bytes": 8210836,
+        "tests": [
+          [
+            "sweep_families::generated::contact_product",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::touching_product",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::incident_product",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::coordinate_endpoints",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::successive_carriers",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::parallel_corridors",
+            "ok"
+          ]
+        ]
+      }
     },
     "compile": [
       "rustc",
@@ -2727,15 +2618,343 @@
       "$S/observe/libpc_bridge.rlib"
     ],
     "SWEEP_CASES": "0,1,2,3,4,5,6,7,8,9,10,11",
-    "bypasses": 290,
+    "bypasses": 296,
     "flipped": [
+      "pc_accounted",
+      "pc_advance_origin",
+      "pc_anchor_new",
+      "pc_anchor_orientation",
+      "pc_anchor_position",
+      "pc_anchor_principal",
+      "pc_angular_span",
+      "pc_asleep",
+      "pc_at_gap",
+      "pc_attachment",
+      "pc_batch_bytes",
+      "pc_batch_empty",
+      "pc_batch_input",
+      "pc_batch_publish",
+      "pc_batch_range",
+      "pc_batch_scratch",
+      "pc_batch_storage",
+      "pc_batches_new",
+      "pc_body_coefficients",
+      "pc_body_material",
+      "pc_body_new",
+      "pc_body_shape_new",
+      "pc_body_shape_rows",
+      "pc_can_recheck",
+      "pc_capacity_error",
+      "pc_ccd_mode",
+      "pc_check_pile",
+      "pc_check_saved_pair",
+      "pc_checkpoint_cost",
+      "pc_clamp_eligible",
+      "pc_clamp_inverse",
+      "pc_clamp_pair",
+      "pc_clamp_speed",
+      "pc_closing_add",
+      "pc_closing_new",
+      "pc_closing_witness",
+      "pc_cold_begin",
+      "pc_cold_keep",
+      "pc_cold_seek",
+      "pc_cold_step",
+      "pc_colour",
+      "pc_contacts",
+      "pc_convex",
+      "pc_counting_bytes",
+      "pc_counting_sort_indices",
+      "pc_default_request",
+      "pc_density",
+      "pc_drift_error",
+      "pc_end_begin",
+      "pc_end_step",
+      "pc_feature_count",
+      "pc_from_segment",
+      "pc_grant",
+      "pc_heap_advance",
+      "pc_heap_begin",
+      "pc_held_component",
+      "pc_held_init",
+      "pc_hit_order",
+      "pc_holds",
+      "pc_hull_size",
+      "pc_impact_read",
+      "pc_impacts",
+      "pc_incident",
+      "pc_initial_velocity",
+      "pc_input_request",
+      "pc_input_root",
+      "pc_joint_distance",
+      "pc_joint_full",
+      "pc_joint_mark",
+      "pc_joint_pin",
+      "pc_keep_first",
+      "pc_key",
+      "pc_kinematic_dt",
+      "pc_kinematic_mover",
+      "pc_kinematic_root",
+      "pc_lane_request",
+      "pc_lanes",
+      "pc_lanes.30",
+      "pc_lanes.31",
+      "pc_lanes.32",
+      "pc_lanes.33",
+      "pc_lanes.34",
+      "pc_lanes.35",
+      "pc_lanes.36",
+      "pc_lanes.37",
+      "pc_lanes.38",
+      "pc_lanes.39",
+      "pc_lanes.40",
+      "pc_lanes.41",
+      "pc_lanes.42",
+      "pc_lanes.43",
       "pc_lanes.44",
+      "pc_lanes.45",
+      "pc_lanes.46",
+      "pc_lanes.47",
+      "pc_lanes.48",
+      "pc_lanes.49",
       "pc_lanes.50",
+      "pc_lanes.51",
+      "pc_limits_scratch_bytes",
+      "pc_lower",
+      "pc_math",
+      "pc_math.0",
+      "pc_math.1",
+      "pc_math.10",
+      "pc_math.11",
+      "pc_math.12",
+      "pc_math.13",
+      "pc_math.14",
+      "pc_math.15",
+      "pc_math.16",
+      "pc_math.17",
       "pc_math.18",
+      "pc_math.19",
+      "pc_math.2",
+      "pc_math.3",
       "pc_math.4",
       "pc_math.5",
-      "pc_request_finish"
-    ]
+      "pc_math.6",
+      "pc_math.7",
+      "pc_math.8",
+      "pc_math.9",
+      "pc_max_hz",
+      "pc_motion",
+      "pc_movers",
+      "pc_nearest",
+      "pc_observation",
+      "pc_owed_accept_request",
+      "pc_owed_copy",
+      "pc_owed_decode",
+      "pc_owed_encode",
+      "pc_owed_evolved",
+      "pc_owed_restore",
+      "pc_owed_space",
+      "pc_owes_impact",
+      "pc_pair_bins",
+      "pc_pair_new",
+      "pc_path_bounds",
+      "pc_path_less",
+      "pc_path_pair",
+      "pc_path_refusal",
+      "pc_path_source",
+      "pc_path_stage",
+      "pc_plane_admits",
+      "pc_point_add",
+      "pc_point_cross",
+      "pc_point_div",
+      "pc_point_dot",
+      "pc_point_from",
+      "pc_point_length",
+      "pc_point_length_squared",
+      "pc_point_mul",
+      "pc_point_neg",
+      "pc_point_sub",
+      "pc_point_to_vec",
+      "pc_point_unit",
+      "pc_profile_contact",
+      "pc_profile_line",
+      "pc_profile_narrow",
+      "pc_profile_new",
+      "pc_profile_record",
+      "pc_profile_relax",
+      "pc_profile_request",
+      "pc_project",
+      "pc_projection_words",
+      "pc_push_request",
+      "pc_pushes",
+      "pc_query_charge",
+      "pc_query_closer",
+      "pc_query_current",
+      "pc_query_empty",
+      "pc_query_leaf",
+      "pc_query_outlying",
+      "pc_query_scan",
+      "pc_query_shape",
+      "pc_query_visit",
+      "pc_query_work",
+      "pc_read_saved",
+      "pc_reciprocal",
+      "pc_register",
+      "pc_replace_shape",
+      "pc_request_against",
+      "pc_request_finish",
+      "pc_request_hit",
+      "pc_request_space",
+      "pc_resource_request",
+      "pc_respond",
+      "pc_responded",
+      "pc_retained",
+      "pc_rigid_default",
+      "pc_rolling",
+      "pc_rotate_unit",
+      "pc_row_decode",
+      "pc_row_decode.0",
+      "pc_row_decode.1",
+      "pc_row_decode.10",
+      "pc_row_decode.11",
+      "pc_row_decode.12",
+      "pc_row_decode.13",
+      "pc_row_decode.14",
+      "pc_row_decode.15",
+      "pc_row_decode.16",
+      "pc_row_decode.17",
+      "pc_row_decode.18",
+      "pc_row_decode.19",
+      "pc_row_decode.2",
+      "pc_row_decode.20",
+      "pc_row_decode.21",
+      "pc_row_decode.22",
+      "pc_row_decode.23",
+      "pc_row_decode.24",
+      "pc_row_decode.25",
+      "pc_row_decode.26",
+      "pc_row_decode.27",
+      "pc_row_decode.28",
+      "pc_row_decode.29",
+      "pc_row_decode.3",
+      "pc_row_decode.30",
+      "pc_row_decode.31",
+      "pc_row_decode.32",
+      "pc_row_decode.4",
+      "pc_row_decode.5",
+      "pc_row_decode.6",
+      "pc_row_decode.7",
+      "pc_row_decode.8",
+      "pc_row_decode.9",
+      "pc_row_encode",
+      "pc_row_encode.0",
+      "pc_row_encode.1",
+      "pc_row_encode.10",
+      "pc_row_encode.11",
+      "pc_row_encode.12",
+      "pc_row_encode.13",
+      "pc_row_encode.14",
+      "pc_row_encode.15",
+      "pc_row_encode.16",
+      "pc_row_encode.17",
+      "pc_row_encode.18",
+      "pc_row_encode.19",
+      "pc_row_encode.2",
+      "pc_row_encode.20",
+      "pc_row_encode.21",
+      "pc_row_encode.22",
+      "pc_row_encode.23",
+      "pc_row_encode.24",
+      "pc_row_encode.25",
+      "pc_row_encode.26",
+      "pc_row_encode.27",
+      "pc_row_encode.28",
+      "pc_row_encode.29",
+      "pc_row_encode.3",
+      "pc_row_encode.30",
+      "pc_row_encode.31",
+      "pc_row_encode.32",
+      "pc_row_encode.4",
+      "pc_row_encode.5",
+      "pc_row_encode.6",
+      "pc_row_encode.7",
+      "pc_row_encode.8",
+      "pc_row_encode.9",
+      "pc_same_collider",
+      "pc_same_input",
+      "pc_same_pose",
+      "pc_save",
+      "pc_set_motion",
+      "pc_settings",
+      "pc_settings.20",
+      "pc_settings.21",
+      "pc_settings.22",
+      "pc_settings.23",
+      "pc_settings.24",
+      "pc_shape_from",
+      "pc_snap_angle",
+      "pc_snap_charge",
+      "pc_sort_unique_pairs",
+      "pc_straight_advance",
+      "pc_strikes",
+      "pc_support_axis_new",
+      "pc_support_axis_through",
+      "pc_sweep",
+      "pc_sweep_domain",
+      "pc_swept",
+      "pc_target_write",
+      "pc_tier_boundary",
+      "pc_touching",
+      "pc_turn",
+      "pc_turn_begin",
+      "pc_turn_safe",
+      "pc_turn_step",
+      "pc_unique_next",
+      "pc_unstruck",
+      "pc_wake",
+      "pc_work_bump",
+      "pc_work_empty",
+      "pc_work_request",
+      "pc_work_take"
+    ],
+    "flip_failures": 267,
+    "flip_downstream": 29,
+    "substitution": {
+      "forward": {
+        "compile": [
+          "rustc",
+          "--edition=2021",
+          "--test",
+          "$S/observe/forward.rs",
+          "-Ldependency=$S/observe",
+          "--extern",
+          "pc_bridge=$S/observe/libpc_bridge.rlib",
+          "-o",
+          "$S/observe/forward"
+        ],
+        "normal": 0,
+        "skip": 101,
+        "flip": 101,
+        "accepted": true
+      },
+      "discard": {
+        "compile": [
+          "rustc",
+          "--edition=2021",
+          "--test",
+          "$S/observe/discard.rs",
+          "-Ldependency=$S/observe",
+          "--extern",
+          "pc_bridge=$S/observe/libpc_bridge.rlib",
+          "-o",
+          "$S/observe/discard"
+        ],
+        "normal": 0,
+        "skip": 101,
+        "flip": 0,
+        "accepted": false
+      }
+    }
   },
   "boundary_checks": {
     "commands": [
@@ -2777,7 +2996,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 5610.963,
+      "elapsed_ms": 3821.782,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -2959,7 +3178,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 7755.542,
+      "elapsed_ms": 5300.574,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -2987,37 +3206,37 @@
       ]
     },
     "wasm": 3,
-    "sha256": "18aeaf4646f960d528e977f4cd827c30078c89cce17e1325a09962ca066281bd",
-    "flattened_sha256": "9676435afc74c77c23362fc831632cef4fab5689614c83e7f153f192ecd700f4"
+    "sha256": "7a22800c69d9acb55b028506cd6a78f6caf0f1bc58435fe07dd65afe3a741010",
+    "flattened_sha256": "8d286e5e8cd523052baacd6c6e3071799d0f5fa1bf0e1af3ae981c25da61481c"
   },
   "kmutate": {
     "pins": {
-      "types.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "types.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "math.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "admission.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "lanes.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "batches.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "admission.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "lanes.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "batches.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "wide.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "boundary.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "state.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "query/mod.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "query/geometry.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "boundary.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "state.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "query/mod.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "query/geometry.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "query/request.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "work.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "work.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "owed.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "tier_sweep_paths_clamp.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "tier_sweep_paths.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "tier_query.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "schema.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "tier_sweep_paths_clamp.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "tier_sweep_paths.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "tier_query.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "schema.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "tier_inputs.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "authoring.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "tier_authoring.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "tier_kinematic.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "registration.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "profile.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "cold.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "held.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "turning.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+      "authoring.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "tier_authoring.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "tier_kinematic.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "registration.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "profile.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "cold.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "held.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "turning.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2"
     },
     "command": [
       "python3",
@@ -3301,6 +3520,14 @@
           "child_pose",
           "shape_table"
         ],
+        "contact_product.rs": [
+          "contact_product",
+          "touching_product",
+          "incident_product",
+          "coordinate_endpoints",
+          "successive_carriers",
+          "parallel_corridors"
+        ],
         "drawn_reductions.rs": [
           "drawn_reductions"
         ],
@@ -3424,6 +3651,29 @@
         ],
         "sweep_audit.rs": [
           "extra_clamps_require_a_later_material_meeting"
+        ],
+        "sweep_families.rs": [
+          "platform_edges",
+          "stored_rotations",
+          "unused_extents",
+          "moving_spinners",
+          "thin_edge_on",
+          "separates_then_closes",
+          "zero_time_clamps",
+          "coarse_world_coordinates",
+          "convex_part_pairs",
+          "swept_blocker_after_the_solve",
+          "prescribed_zero_time",
+          "far_rotated_children",
+          "prescribed_rotating_arms",
+          "prescribed_corridors",
+          "remote_mass_centres",
+          "mixed_convex_sweeps",
+          "crossing_prescribed_targets_refuse_the_whole_tick",
+          "a_prescribed_turn_checks_the_arc_between_touching_endpoints",
+          "a_zero_time_clamp_keeps_tangent_motion",
+          "a_stationary_clamp_does_not_repeat_on_following_ticks",
+          "saving_each_tick_preserves_the_front_and_the_held_trajectory"
         ],
         "swept_cases.rs": [
           "a_thin_pair_keeps_its_side",
@@ -3726,6 +3976,14 @@
           "child_pose",
           "shape_table"
         ],
+        "contact_product.rs": [
+          "contact_product",
+          "touching_product",
+          "incident_product",
+          "coordinate_endpoints",
+          "successive_carriers",
+          "parallel_corridors"
+        ],
         "drawn_reductions.rs": [
           "drawn_reductions"
         ],
@@ -3850,6 +4108,29 @@
         "sweep_audit.rs": [
           "extra_clamps_require_a_later_material_meeting"
         ],
+        "sweep_families.rs": [
+          "platform_edges",
+          "stored_rotations",
+          "unused_extents",
+          "moving_spinners",
+          "thin_edge_on",
+          "separates_then_closes",
+          "zero_time_clamps",
+          "coarse_world_coordinates",
+          "convex_part_pairs",
+          "swept_blocker_after_the_solve",
+          "prescribed_zero_time",
+          "far_rotated_children",
+          "prescribed_rotating_arms",
+          "prescribed_corridors",
+          "remote_mass_centres",
+          "mixed_convex_sweeps",
+          "crossing_prescribed_targets_refuse_the_whole_tick",
+          "a_prescribed_turn_checks_the_arc_between_touching_endpoints",
+          "a_zero_time_clamp_keeps_tangent_motion",
+          "a_stationary_clamp_does_not_repeat_on_following_ticks",
+          "saving_each_tick_preserves_the_front_and_the_held_trajectory"
+        ],
         "swept_cases.rs": [
           "a_thin_pair_keeps_its_side",
           "a_rebounding_body_closes_the_geometric_gap",
@@ -3946,7 +4227,7 @@
     }
   },
   "supplement": {
-    "source_sha256": "a3e17c5812dd6b0a022f9ab075d246017a80d7f581c58cf95725b18d9c1b238e",
+    "source_sha256": "664227b7d4a295803ed342e219872ac9655a853f8210023ff509009bafe3ba94",
     "SWEEP_CASES": "0,1,2,3",
     "2d": {
       "command": [
@@ -4392,7 +4673,7 @@
     }
   },
   "fixtures": {
-    "source_sha256": "a3e17c5812dd6b0a022f9ab075d246017a80d7f581c58cf95725b18d9c1b238e",
+    "source_sha256": "664227b7d4a295803ed342e219872ac9655a853f8210023ff509009bafe3ba94",
     "SWEEP_CASES": "0,1,2,3,4,5,6,7,8,9,10,11",
     "2d": {
       "prescribed": {

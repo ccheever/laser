@@ -1,0 +1,31 @@
+// Fields are pre-encoded JSON values supplied by the owners of the
+// nested projections. The queue owns the object, order and wire keys.
+fn lo_queue_field(index: u32, edit dst: Slice[u8], at: u64) -> u64:
+	if index==0: return lo_queue_put(edit dst:, at:, s: b"{\"authorized_rows\":")
+	if index==1: return lo_queue_put(edit dst:, at:, s: b",\"budget_misses\":")
+	if index==2: return lo_queue_put(edit dst:, at:, s: b",\"cost\":")
+	if index==3: return lo_queue_put(edit dst:, at:, s: b",\"gate\":")
+	if index==4: return lo_queue_put(edit dst:, at:, s: b",\"host_arch\":")
+	if index==5: return lo_queue_put(edit dst:, at:, s: b",\"host_os\":")
+	if index==6: return lo_queue_put(edit dst:, at:, s: b",\"overridden_rows\":")
+	if index==7: return lo_queue_put(edit dst:, at:, s: b",\"owner\":")
+	if index==8: return lo_queue_put(edit dst:, at:, s: b",\"owner_override\":")
+	if index==9: return lo_queue_put(edit dst:, at:, s: b",\"parent\":")
+	if index==10: return lo_queue_put(edit dst:, at:, s: b",\"phase_seconds\":")
+	if index==11: return lo_queue_put(edit dst:, at:, s: b",\"revision\":")
+	return lo_queue_put(edit dst:, at:, s: b",\"schema\":1,\"scope\":\"default-features/current-host\",\"submitted\":")
+
+@export_abi
+pub fn lo_queue_record(values: Slice[u8], spans: Slice[u64], wall_ms: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if spans.len!=13: return 0xffffffffffffffff
+	if base_validate(values)!=as_u64(values.len): return 0xffffffffffffffff
+	var n: u64=0
+	for i in 0..<13:
+		let p=lo_queue_span(spans[i])
+		if p.start>values.len or p.count>values.len-p.start or p.count==0: return 0xffffffffffffffff
+		n=lo_queue_field(index: i, edit dst:, at: n)
+		n=lo_queue_put(edit dst:, at: n, s: values.tail(p.start).take(p.count))
+	n=lo_queue_put(edit dst:, at: n, s: b",\"wall_ms\":")
+	n=lo_queue_digits(edit dst:, at: n, value: wall_ms, radix: 10)
+	return lo_queue_byte(edit dst:, at: n, c: 125)

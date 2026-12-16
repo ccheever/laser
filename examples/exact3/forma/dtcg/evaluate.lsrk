@@ -1,0 +1,37 @@
+// One observation for a named path in one tuple. The leading word
+// gives its kind, 9 to 15 for a reported type, 16 for no type and 17 for a missing path.
+// The second is a success, refusal, or exchange literal request.
+// The resolver owns the per-tuple memo, including cache hits that
+// must consume no work and send no repeated request.
+fn forma_dp_evaluate(s: Slice[u8],w: Slice[u32],path,answers: Slice[u8],edit types: Slice[u32],edit cache: Slice[u32],edit pool: Slice[u8],edit walk: Slice[u32],edit visits: Slice[u32],edit frames: Slice[u32],edit budget: Slice[u64],edit tmp: Slice[u8],edit msg: Slice[u8],edit literal: Slice[u8],edit tree: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if dst.len<8 or cache.len<w.len/2 or types.len<w.len/2: return FORMA_SHORT
+	let row=forma_dt_find(s:,w:,path:)
+	if row==FORMA_SHORT: return forma_write(edit dst:,pos: 0,v: 17)
+	let at=forma_dt_type_of(s:,w:,row:,edit types:,edit walk:,edit tmp:)
+	if at==FORMA_SHORT: return FORMA_SHORT
+	if at==0: return forma_write(edit dst:,pos: 0,v: 16)
+	let ty=s.tail(at+4).take(s.read_u32_le(at))
+	let kind=forma_dt_kind(s: ty)
+	if kind>=9: return forma_write(edit dst:,pos: 0,v: kind)
+	let start=forma_write(edit dst:,pos: 0,v: kind)
+	var n: u32=0
+	if kind==0:
+		if pool.len<4: return FORMA_DT_POOL_SHORT
+		n=forma_dt_seen(s:,w:,path:,answers:,edit cache:,edit pool:,edit chain: visits,edit slots: walk,edit budget:,edit tmp:,edit err: msg,edit literal:,edit dst: dst.tail_mut(start))
+	else:
+		let raw=forma_dt_raw(s:,w:,path:,edit types:,edit walk:,edit frames:,edit visits:,edit budget:,edit tmp:,edit err: msg,edit dst: tree)
+		if raw==FORMA_DT_SHORT: return FORMA_SHORT
+		if raw>=FORMA_DT_FAILURE: n=forma_dt_rejected(msg: msg.take(as_u32(raw)),edit dst: dst.tail_mut(start))
+		else: n=forma_dtcg_value(s: tree.take(as_u32(raw)),ty:,answers:,colour: false,edit stack: frames,edit msg:,edit dst: dst.tail_mut(start))
+	if n>=FORMA_DT_POOL_SHORT: return n
+	return start+n
+
+@export_abi
+pub fn forma_dtcg_evaluate(s: Slice[u8],w: Slice[u32],path,answers: Slice[u8],edit types: Slice[u32],edit cache: Slice[u32],edit pool: Slice[u8],edit walk: Slice[u32],edit visits: Slice[u32],edit frames: Slice[u32],edit state: Slice[u64],edit tmp: Slice[u8],edit msg: Slice[u8],edit literal: Slice[u8],edit tree: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if state.len!=4: return FORMA_SHORT
+	var budget: FixedArray[u64,4]=fixed_new()
+	for j in 0..<4: budget[j]=state[j]
+	let n=forma_dp_evaluate(s:,w:,path:,answers:,edit types:,edit cache:,edit pool:,edit walk:,edit visits:,edit frames:,edit budget: budget.as_mut_slice(),edit tmp:,edit msg:,edit literal:,edit tree:,edit dst:)
+	if n>=FORMA_DT_POOL_SHORT or (n>=8 and dst.read_u32_le(4)==2): return n
+	for j in 0..<4: state[j]=budget[j]
+	return n

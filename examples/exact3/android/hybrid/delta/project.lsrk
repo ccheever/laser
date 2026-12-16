@@ -1,0 +1,80 @@
+// Initial channels before applying dynamic roles and material tint.
+// Keep widths and radii as words, including negative zero.
+@export_abi
+pub fn ah_delta_channels(paint: Slice[u32],dark: bool,edit row: Slice[u32]) -> bool:
+	if row.len<13 or (paint.len!=0 and paint.len!=18): return false
+	if paint.len==0:
+		for i in 0..<13: row[i]=0
+		return true
+	var side: u32=0
+	if dark: side=1
+	row[0]=paint[side]
+	for i in 0..<4:
+		row[1+i]=paint[2+i]
+		row[5+i]=paint[6+2*i+side]
+		row[9+i]=paint[14+i]
+	return true
+
+// Bit 33 signals a symbol. Bit 32 carries presence so transparent
+// black remains an authored choice. Raster images ignore TextColour.
+// A supplied image tint applies to either type of image.
+@export_abi
+pub fn ah_delta_ink(x: Slice[u32]) -> u64:
+	if x.len!=10: return 0xffffffffffffffff
+	let image=x[0]==x[1]
+	let symbol=image and x[2]==2
+	var result: u64=0
+	if symbol: result=0x200000000
+	var side: u32=0
+	if x[3]!=0: side=1
+	if x[7]!=0:
+		return result|0x100000000|as_u64(ah_delta_rgba_to_argb(x[8+side]))
+	if x[4]!=0 and (symbol or not image):
+		return result|0x100000000|as_u64(ah_delta_rgba_to_argb(x[5+side]))
+	return result
+
+@export_abi
+pub fn ah_delta_symbol_fallback(symbol,present: bool) -> bool:
+	return symbol and not present
+
+@export_abi
+pub fn ah_delta_scheme(mask: u32) -> bool:
+	return (mask&134)!=0
+
+@export_abi
+pub fn ah_delta_image(kind: u32) -> bool:
+	return kind==2
+
+// A hidden dialog root cannot be the top or the incoming back row.
+// Only the first surviving top takes the snapshot guard.
+@export_abi
+pub fn ah_delta_entry_flags(id: u32,hidden,top,first,guarded: bool) -> u32:
+	if id!=0 and hidden: return 1
+	if top and first:
+		if guarded: return 6
+		return 2
+	return 0
+
+// Flags correspond to build capabilities, not a preselected stream.
+// Return section requests in wire order. A whole frame asks motion
+// for a snapshot instead of revision data (operation 11).
+@export_abi
+pub fn ah_delta_sections(features: u32,whole,entries: bool,edit dst: Slice[u32]) -> u32:
+	if dst.len<10: return 0xffffffff
+	var n: u32=0
+	if (features&1)!=0:
+		dst[n]=1
+		if whole: dst[n]=11
+		n+=1
+	dst[n]=2
+	n+=1
+	if (features&2)!=0 and entries:
+		dst[n]=3
+		n+=1
+	dst[n]=4
+	n+=1
+	for i in 0..<6:
+		if (features&(4<<i))!=0:
+			dst[n]=5+i
+			n+=1
+	return n

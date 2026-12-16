@@ -7,6 +7,7 @@ fn harvest_web_bindings_generated() {
         return;
     };
     let n = 1_000_000usize;
+    let (edge_cases, refused, nan) = compare_stack_programs(n);
     let mut seed = 0x599c_1749_4281_27dfu64;
     let mut compiled=contract::compile("routes nav\n  home \"/\" render=build\n  away \"/away\" render=build\n  notfound render=build\ncomponent App\n  state x = 1\n  derive blank = \"\"\n  view\n    text \"${x}\"\n").unwrap();
     let empty = u8::try_from(compiled.strings.iter().position(|s| s.is_empty()).unwrap()).unwrap();
@@ -224,6 +225,7 @@ fn harvest_web_bindings_generated() {
                 encode_value(&v, &mut expected)
             }
             let size = k::web_bindings_constant(
+                u32::from(cfg!(target_arch = "aarch64")),
                 &plan.code,
                 &p,
                 &rows,
@@ -445,5 +447,5 @@ fn harvest_web_bindings_generated() {
             eprintln!("generated through {}", start + 1000);
         }
     }
-    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"extra_binary_pairs":binary_pairs,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print","versions","exclusions","plan_row","writers","stop_lookup","member_region","arms","style_text","style_parts","symbol","member_policy","reached"]})).unwrap()).unwrap();
+    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"stack":{"programs":n,"seed":"381ae3bdcb50a10d","edges":edge_cases,"refused":refused,"nan":nan},"target":std::env::consts::ARCH,"seed":"599c1749428127df","inputs_per_entry":n,"extra_binary_pairs":binary_pairs,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print","versions","exclusions","plan_row","writers","stop_lookup","member_region","arms","style_text","style_parts","symbol","member_policy","reached"]})).unwrap()).unwrap();
 }

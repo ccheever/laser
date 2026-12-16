@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+flight/driver.lsrk	11	1	<	<=	refused	1	if s.len<7 or dst.len<7: return false
+flight/driver.lsrk	12	1	>	>=	refused	1	if s[0]>1 or s[4]>0xffffffff or s[5]>1 or s[6]>1: return false
+flight/driver.lsrk	21	1	true	false	refused	1	return true
+flight/driver.lsrk	24	1	not ah_flight_is_in_flight(s:)	true	refused	1	if not ah_flight_is_in_flight(s:): return 0
+flight/driver.lsrk	30	1	op==5	true	refused	1	if op==5: return ah_fl_current(edit s:,x:)
+flight/driver.lsrk	30	1	op==5	false	refused	1	if op==5: return ah_fl_current(edit s:,x:)
+flight/driver.lsrk	38	1	==	!=	refused	1	if x[8]==0: return 0
+flight/driver.lsrk	49	1	<	<=	refused	1	if s.len<18 or x.len<13: return 2
+flight/driver.lsrk	49	1	or	and	refused	1	if s.len<18 or x.len<13: return 2
+flight/driver.lsrk	49	1	s.len<18 or x.len<13	false	refused	1	if s.len<18 or x.len<13: return 2
+flight/driver.lsrk	49	1	<	<=	refused	1	if s.len<18 or x.len<13: return 2
+flight/driver.lsrk	49	1	s.len<18 or x.len<13	true	refused	1	if s.len<18 or x.len<13: return 2
+flight/driver.lsrk	50	1	>	>=	refused	1	if x[4]>1 or x[5]>1 or x[6]>1 or x[7]>1 or x[9]>1: return 2
+flight/driver.lsrk	50	1	or	and	refused	1	if x[4]>1 or x[5]>1 or x[6]>1 or x[7]>1 or x[9]>1: return 2
+flight/driver.lsrk	50	1	or	and	refused	1	if x[4]>1 or x[5]>1 or x[6]>1 or x[7]>1 or x[9]>1: return 2
+flight/driver.lsrk	50	1	>	>=	refused	1	if x[4]>1 or x[5]>1 or x[6]>1 or x[7]>1 or x[9]>1: return 2
+flight/driver.lsrk	50	1	>	>=	refused	1	if x[4]>1 or x[5]>1 or x[6]>1 or x[7]>1 or x[9]>1: return 2
+flight/driver.lsrk	51	1	x[2]>0xffffffff or x[12]>0xffffffff	true	refused	1	if x[2]>0xffffffff or x[12]>0xffffffff: return 2
+flight/driver.lsrk	51	1	or	and	refused	1	if x[2]>0xffffffff or x[12]>0xffffffff: return 2
+flight/driver.lsrk	51	1	x[2]>0xffffffff or x[12]>0xffffffff	false	refused	1	if x[2]>0xffffffff or x[12]>0xffffffff: return 2
+flight/driver.lsrk	52	1	>	>=	refused	1	if x[8]>3 or (op!=20 and x[8]>1): return 2
+flight/driver.lsrk	52	1	x[8]>3 or (op!=20 and x[8]>1)	false	refused	1	if x[8]>3 or (op!=20 and x[8]>1): return 2
+flight/driver.lsrk	52	1	x[8]>3 or (op!=20 and x[8]>1)	true	refused	1	if x[8]>3 or (op!=20 and x[8]>1): return 2
+flight/driver.lsrk	52	1	>	>=	refused	1	if x[8]>3 or (op!=20 and x[8]>1): return 2
+flight/driver.lsrk	53	1	==	!=	refused	1	if s[13]==0:
+flight/driver.lsrk	53	1	s[13]==0	true	refused	1	if s[13]==0:
+flight/driver.lsrk	54	1	>	>=	refused	1	if op<1 or op>8 or op==4: return 2
+flight/driver.lsrk	54	1	op<1 or op>8 or op==4	true	refused	1	if op<1 or op>8 or op==4: return 2
+flight/driver.lsrk	54	1	<	<=	refused	1	if op<1 or op>8 or op==4: return 2
+flight/driver.lsrk	55	1	>	>=	refused	1	if (op==6 or op==7) and x[0]>1: return 2
+flight/driver.lsrk	59	1	!=	==	refused	1	if s[13]!=as_u64(op) or s[14]!=ticket or s[15]!=session or s[16]!=as_u64(generation): return 3
+flight/driver.lsrk	59	1	s[13]!=as_u64(op) or s[14]!=ticket or s[15]!=session or s[16]!=as_u64(generation)	true	refused	1	if s[13]!=as_u64(op) or s[14]!=ticket or s[15]!=session or s[16]!=as_u64(generation): return 3
+flight/driver.lsrk	59	1	or	and	refused	1	if s[13]!=as_u64(op) or s[14]!=ticket or s[15]!=session or s[16]!=as_u64(generation): return 3
+flight/driver.lsrk	59	1	s[13]!=as_u64(op) or s[14]!=ticket or s[15]!=session or s[16]!=as_u64(generation)	false	refused	1	if s[13]!=as_u64(op) or s[14]!=ticket or s[15]!=session or s[16]!=as_u64(generation): return 3
+flight/driver.lsrk	63	1	==	!=	refused	1	if action==44: s[12]=as_u64(op)
+flight/driver.lsrk	64	1	==	!=	refused	1	if action==1 and s[17]==1: action=43
+flight/driver.lsrk	64	1	action==1 and s[17]==1	true	refused	1	if action==1 and s[17]==1: action=43
+flight/driver.lsrk	64	1	and	or	refused	1	if action==1 and s[17]==1: action=43
+flight/driver.lsrk	65	1	action<=1	true	refused	1	if action<=1:
+flight/driver.lsrk	66	1	s[17]==2	false	refused	1	if s[17]==2: action=1

@@ -1,0 +1,42 @@
+# {"command":["kmutate","window.lsrk","--root",".","--jobs","2","--max","40","--fast","if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat fast.head window.lsrk fast.tail > subject.lsrk && \"$LASER\" test subject.lsrk --json --pilot-fuel 300000000","--run","if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat full.head window.lsrk full.tail > subject.lsrk && \"$LASER\" test subject.lsrk --json --pilot-fuel 300000000"],"inputs":{"digest.lsrk":"686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa","fast.head":"acefec9875b1c43c906b232cf15b2bba468b35cf17be03457135add9c208a4b8","fast.tail":"ea42985293b9fde65c0da5d51fb47768d14f53b5ac2ed5ef9858e1aac852d1c1","fields.lsrk":"05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581","full.head":"acefec9875b1c43c906b232cf15b2bba468b35cf17be03457135add9c208a4b8","full.tail":"7a964d9c3215f848eac701be82bdf583163e5b810d1d5927d780556dcffab422","number.lsrk":"19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee","radix.lsrk":"51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a","sweep.py":"c05b5dc96970afe6eb59aff9815b4ade73eb709ddf92dc554dc5f35e1c0d9d82","text.lsrk":"dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866","window.lsrk":"e291c290b6a100c1348a516627bb553cbf35f6b6d2cd2af1107efaf70a2c73e0"},"pin":"3214567e49a7c269f30b969994aa3e2fde1541a2"}
+file	line	class	was	became	result	seconds	source
+window.lsrk	16	1	or	and	refused	2	if pos>src.len or line==0 or col==0 or index>1:
+window.lsrk	16	1	>	>=	refused	2	if pos>src.len or line==0 or col==0 or index>1:
+window.lsrk	16	1	>	>=	refused	2	if pos>src.len or line==0 or col==0 or index>1:
+window.lsrk	16	1	or	and	refused	2	if pos>src.len or line==0 or col==0 or index>1:
+window.lsrk	16	1	==	!=	refused	2	if pos>src.len or line==0 or col==0 or index>1:
+window.lsrk	16	1	pos>src.len or line==0 or col==0 or index>1	true	refused	2	if pos>src.len or line==0 or col==0 or index>1:
+window.lsrk	16	1	==	!=	refused	2	if pos>src.len or line==0 or col==0 or index>1:
+window.lsrk	16	1	or	and	refused	2	if pos>src.len or line==0 or col==0 or index>1:
+window.lsrk	19	1	==	!=	refused	2	if pos==0:
+window.lsrk	19	1	pos==0	true	refused	3	if pos==0:
+window.lsrk	21	1	!=	==	refused	2	if bad!=CS_NONE:
+window.lsrk	21	1	bad!=CS_NONE	false	refused	3	if bad!=CS_NONE:
+window.lsrk	25	1	<	<=	refused	2	else if pos<src.len and (src[pos]&192)==128:
+window.lsrk	25	1	pos<src.len and (src[pos]&192)==128	false	refused	3	else if pos<src.len and (src[pos]&192)==128:
+window.lsrk	25	1	pos<src.len and (src[pos]&192)==128	true	refused	3	else if pos<src.len and (src[pos]&192)==128:
+window.lsrk	25	1	and	or	refused	2	else if pos<src.len and (src[pos]&192)==128:
+window.lsrk	25	1	==	!=	refused	2	else if pos<src.len and (src[pos]&192)==128:
+window.lsrk	28	1	p.pos<src.len	false	refused	2	while p.pos<src.len:
+window.lsrk	29	1	>=	>	refused	2	if p.count>=words.len/5:
+window.lsrk	29	1	p.count>=words.len/5	false	refused	2	if p.count>=words.len/5:
+window.lsrk	33	1	==	!=	refused	2	if rt.kind==CS_NONE:
+window.lsrk	33	1	rt.kind==CS_NONE	true	refused	2	if rt.kind==CS_NONE:
+window.lsrk	33	1	rt.kind==CS_NONE	false	refused	2	if rt.kind==CS_NONE:
+window.lsrk	36	1	rt.kind==CS_EOL	true	refused	2	if rt.kind==CS_EOL:
+window.lsrk	36	1	rt.kind==CS_EOL	false	refused	2	if rt.kind==CS_EOL:
+window.lsrk	36	1	==	!=	refused	2	if rt.kind==CS_EOL:
+window.lsrk	37	1	p.line==CS_NONE	false	refused	2	if p.line==CS_NONE:
+window.lsrk	37	1	p.line==CS_NONE	true	refused	2	if p.line==CS_NONE:
+window.lsrk	44	1	width>CS_NONE-p.col	true	refused	2	if width>CS_NONE-p.col:
+window.lsrk	44	1	width>CS_NONE-p.col	false	refused	3	if width>CS_NONE-p.col:
+window.lsrk	44	1	>	>=	refused	3	if width>CS_NONE-p.col:
+window.lsrk	48	1	rt.kind!=CS_SPACE and rt.kind!=CS_BOM	true	refused	2	if rt.kind!=CS_SPACE and rt.kind!=CS_BOM:
+window.lsrk	48	1	!=	==	refused	2	if rt.kind!=CS_SPACE and rt.kind!=CS_BOM:
+window.lsrk	48	1	and	or	refused	2	if rt.kind!=CS_SPACE and rt.kind!=CS_BOM:
+window.lsrk	48	1	rt.kind!=CS_SPACE and rt.kind!=CS_BOM	false	refused	2	if rt.kind!=CS_SPACE and rt.kind!=CS_BOM:
+window.lsrk	48	1	!=	==	refused	2	if rt.kind!=CS_SPACE and rt.kind!=CS_BOM:
+window.lsrk	49	1	==	!=	refused	3	p.index=as_u32(rt.kind==CS_PUNCT and rt.end-rt.start==1 and src[p.pos]==46)
+window.lsrk	49	1	and	or	refused	16	p.index=as_u32(rt.kind==CS_PUNCT and rt.end-rt.start==1 and src[p.pos]==46)
+window.lsrk	49	1	==	!=	refused	2	p.index=as_u32(rt.kind==CS_PUNCT and rt.end-rt.start==1 and src[p.pos]==46)
+window.lsrk	49	1	and	or	refused	13	p.index=as_u32(rt.kind==CS_PUNCT and rt.end-rt.start==1 and src[p.pos]==46)

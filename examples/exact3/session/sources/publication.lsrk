@@ -1,0 +1,40 @@
+from "ses_publication.lsrk" import cli_contract_revision, cli_contract_revision_label
+
+fn ses_src_frame(edit frames: Arena[u8], bytes: Slice[u8]) -> bool:
+	facets fuel
+	for j in 0..<4:
+		if not frames.push(as_u8(bytes.len>>(8*j))): return false
+	for i in 0..<bytes.len:
+		if not frames.push(bytes[i]): return false
+	return true
+
+// The first invalid source is reported in app-first traversal order.
+// Contract canonicalizes by public name after all inputs have passed.
+// Return a positive label size, a negative diagnostic size, or zero to
+// retry with more space. The caller publishes only on a nonzero result.
+@export_abi
+pub fn ses_sources_publish(t: Slice[u32], pool: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var frames: Arena[u8]=arena_new(0)
+	var cursor: u32=0
+	while true:
+		cursor=ses_sources_contract(t:,pool:,cursor:)
+		if cursor==0: break
+		let name=pool.tail(t[cursor]).take(t[cursor+1])
+		if t[cursor+4]==0:
+			let at=ses_src_put(edit dst:,pos: 0,text: name)
+			let n=ses_src_put(edit dst:,pos: at,text: b" is not UTF-8; repair the source")
+			if n==SES_SRC_NIL: return 0
+			return 0-as_i64(n)
+		if not ses_src_frame(edit frames:,bytes: name): return 0
+		if not ses_src_frame(edit frames:,bytes: pool.tail(t[cursor+2]).take(t[cursor+3])): return 0
+	var hash: FixedArray[u8,32]=fixed_new()
+	if cli_contract_revision(files: frames.as_slice(),edit dst: hash.as_mut_slice())!=32: return 0
+	let n=cli_contract_revision_label(raw: hash.as_slice(),edit dst:)
+	if n<0: return 0
+	return n
+
+@export_abi
+pub fn ses_sources_slice(text: Slice[u8], start, end: u32) -> bool:
+	if start>end or base_validate(text)!=as_u64(text.len): return false
+	return ses_src_boundary(text:,pos: start) and ses_src_boundary(text:,pos: end)

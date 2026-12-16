@@ -42,6 +42,10 @@ def prepare(oracle,work,evidence):
         shutil.copy(source,work/source.name)
         shutil.copy(source,fault/source.name)
     shutil.copy(oracle/'const_probe.rs',fault/'main.rs')
+    poison=fault/'poison'
+    poison.mkdir()
+    for name in ['authority.rs','const_wasm.rs']:
+        shutil.copy(work/name,poison/name)
     code=(work/'authority.rs').read_text()
     skipped=code
     for entry,answer in [('development_linked()', 'Self(AuthorityKind::Development)'),
@@ -64,3 +68,7 @@ def prepare(oracle,work,evidence):
             filename=stem+'_'+entry+'.code'
             (work/filename).write_bytes(body)
             (fault/filename).write_bytes(b'\x00\x00\x0b') # zero locals, unreachable, end
+
+            # Store a wrong, valid tag at the last parameter (output pointer).
+            i=int(entry=='authority')
+            (poison/filename).write_bytes(bytes([0,0x20,i,0x41,i,0x36,2,0,0x41,0,0x0b]))

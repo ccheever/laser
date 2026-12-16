@@ -1,0 +1,7 @@
+// The caller needs a borrowed, variable-length payload on a retained row.
+pub record SesSrcBorrow:
+	keys: Slice[u8]
+
+@export_abi
+pub fn ses_src_count(row: SesSrcBorrow) -> u32:
+	return row.keys.len

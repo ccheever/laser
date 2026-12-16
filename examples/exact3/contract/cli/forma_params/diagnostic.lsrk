@@ -1,0 +1,26 @@
+// Only scratch space crosses the ABI. Construction and lookup share a
+// lifetime, so a retained table cannot outlive the token generation.
+@export_abi
+pub fn cli_fp_message(message, data: Slice[u8], edit slots: Slice[u32], edit lengths: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let count=cli_fp_index(data:,edit slots:,edit lengths:)
+	if count==CLI_FP_NONE: return -2
+	return cli_app_params_shown(message:,data:,slots:,lengths: lengths.take(count),edit dst:)
+
+@export_abi
+pub fn cli_fp_diagnose(b, message, data, design, id: Slice[u8], line, col: u32, format: bool, edit slots: Slice[u32], edit lengths: Slice[u32], edit pos: Slice[u32], edit shown: Slice[u8], edit clean: Slice[u8], edit file: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if pos.len<4: return -1
+	let s=cli_fp_message(message:,data:,edit slots:,edit lengths:,edit dst: shown)
+	if s<0: return s
+	let size=cli_fp_unband(text: shown.take(as_u32(s)),edit dst: clean)
+	if size<0: return size
+	pos[2]=as_u32(size)
+	let n=cli_relocate(b:,line:,col:,edit pos:,edit dst: file)
+	if n<0 and n!= -4: return n
+	pos[3]=CLI_FP_NONE
+	if n>=0: pos[3]=as_u32(n)
+	if not format: return size
+	if n== -4:
+		return cli_located(file: design,line: pos[0],col: pos[1],id:,message: clean.take(pos[2]),edit dst:)
+	return cli_located(file: file.take(pos[3]),line: pos[0],col: pos[1],id:,message: clean.take(pos[2]),edit dst:)

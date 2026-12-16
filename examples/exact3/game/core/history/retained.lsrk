@@ -1,0 +1,87 @@
+// Specialization for the supplied Blob fixture. All three handles
+// belong to the same pool. No offsets are kept across releases.
+record GcHistoryContent:
+	live: GcSealedSlot
+	pending: GcSealedSlot
+	seen: GcResourceValue
+
+fn gc_history_blank_content(id, key: u64) -> GcHistoryContent:
+	let blank=gc_seal_empty(schema: 1, slot: 2, id:)
+	return GcHistoryContent(live: blank, pending: blank, seen: gc_resource_empty(id: key, body: 3))
+
+fn gc_history_release_content(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit item: GcHistoryContent) -> bool:
+	facets fuel
+	requires pool.used<=bytes.len
+	var live=item.live
+	var pending=item.pending
+	var seen=item.seen
+	let a=gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: live)
+	let b=gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: pending)
+	let c=gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: seen)
+	item=GcHistoryContent(live:, pending:, seen:)
+	return a and b and c
+
+// A capture or open starts with empty handles. Repeated restore
+// preserves marks for unchanged handles. The displaced claims stay
+// live until the last install. On failure release only new claims.
+fn gc_history_restore_content(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], saved: GcHistoryContent, edit dst: GcHistoryContent, revision: u64) -> bool:
+	facets fuel
+	requires pool.used<=bytes.len
+	if saved.seen.body!=dst.seen.body: return false
+	var live=dst.live
+	var pending=dst.pending
+	var seen=dst.seen
+	var root=seen.root
+	let blank=gc_history_blank_content(id: live.value.kind, key: root.kind)
+	var prior=blank.live
+	var queued=blank.pending
+	var old=blank.seen
+	var held=old.root
+	let a=gc_seal_restore(edit cells:, saved: saved.live, revision:, edit live:, edit held: prior)
+	if a==0: return false
+	let b=gc_seal_restore(edit cells:, saved: saved.pending, revision:, edit live: pending, edit held: queued)
+	if b!=0 and gc_payload_restore(edit cells:, capture: saved.seen.root, edit live: root, edit held:)!=0:
+		seen.root=root
+		old.root=held
+		dst=GcHistoryContent(live:, pending:, seen:)
+		var displaced=GcHistoryContent(live: prior, pending: queued, seen: old)
+		return gc_history_release_content(edit pool:, edit cells:, edit bytes:, edit item: displaced)
+	if a==2:
+		let undo=gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: live)
+	if b==2:
+		let undo=gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: pending)
+	return false
+
+// Seen is mutable. Make a private clone on the first shared write.
+// The immutable Blob is read through its sealed handle.
+fn gc_history_observe_blob(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit state: GcHistoryContent) -> bool:
+	facets fuel
+	requires pool.used<=bytes.len
+	requires pool.used<=pool.limit
+	let blob=gc_seal_read(edit cells:, item: state.live, schema: 1, slot: 2, id: state.live.value.kind)
+	if not blob.ready or blob.size==0: return false
+	let value=bytes.at(blob.start)
+	var seen=state.seen
+	if gc_payload_find(edit cells:, root: seen.root).claims>1:
+		var temporary: FixedArray[u8, 1]=fixed_new()
+		var detached=gc_resource_empty(id: seen.root.kind, body: 3)
+		if not gc_history_clone_slot(edit pool:, edit cells:, edit bytes:, source: seen, edit dst: detached, edit scratch: temporary.as_mut_slice()): return false
+		let released=gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: seen)
+		seen=detached
+	var root=seen.root
+	if not gc_payload_write(edit pool:, edit cells:, edit bytes:, edit root:, index: 0, value:): return false
+	seen.root=root
+	state.seen=seen
+	return true
+
+fn gc_history_content_step(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit state: GcHistoryContent, revision: u64) -> bool:
+	facets fuel
+	requires pool.used<=bytes.len
+	requires pool.used<=pool.limit
+	var live=state.live
+	var pending=state.pending
+	if pending.value.generation!=0:
+		if not gc_history_admit_blob(edit pool:, edit cells:, edit bytes:, edit live:, edit queued: pending, revision:): return false
+		state.live=live
+		state.pending=pending
+	return gc_history_observe_blob(edit pool:, edit cells:, edit bytes:, edit state:)

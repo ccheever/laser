@@ -22,7 +22,7 @@ pub record NsLoss:
 
 pub record NsBlock:
 	channels: u32
-	frames: u32
+	frames: u64
 	stride: u64
 	taken: u64
 	done: u64
@@ -32,4 +32,4 @@ pub record NsPublish:
 	step: u32
 	early: bool
 	cursor: u64
-	slot: u32
+	slot: u64

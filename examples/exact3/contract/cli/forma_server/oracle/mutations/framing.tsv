@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+framing.lsrk	6	1	state.len<3	true	refused	2	if state.len<3: return 5
+framing.lsrk	6	1	<	<=	refused	5	if state.len<3: return 5
+framing.lsrk	6	1	state.len<3	false	refused	3	if state.len<3: return 5
+framing.lsrk	8	1	or	and	refused	6	if used>line.len or used>limit or state[1]>1: return 5
+framing.lsrk	8	1	or	and	refused	4	if used>line.len or used>limit or state[1]>1: return 5
+framing.lsrk	8	1	>	>=	refused	4	if used>line.len or used>limit or state[1]>1: return 5
+framing.lsrk	8	1	>	>=	refused	3	if used>line.len or used>limit or state[1]>1: return 5
+framing.lsrk	8	1	used>line.len or used>limit or state[1]>1	true	refused	4	if used>line.len or used>limit or state[1]>1: return 5
+framing.lsrk	8	1	used>line.len or used>limit or state[1]>1	false	refused	3	if used>line.len or used>limit or state[1]>1: return 5
+framing.lsrk	8	1	>	>=	refused	4	if used>line.len or used>limit or state[1]>1: return 5
+framing.lsrk	9	1	chunk.len==0	false	refused	3	if chunk.len==0:
+framing.lsrk	9	1	==	!=	refused	4	if chunk.len==0:
+framing.lsrk	9	1	chunk.len==0	true	refused	3	if chunk.len==0:
+framing.lsrk	11	1	==	!=	refused	3	if state[1]==1: return 2
+framing.lsrk	11	1	state[1]==1	true	refused	3	if state[1]==1: return 2
+framing.lsrk	11	1	state[1]==1	false	refused	3	if state[1]==1: return 2
+framing.lsrk	12	1	used==0	false	refused	3	if used==0: return 3
+framing.lsrk	12	1	==	!=	refused	3	if used==0: return 3
+framing.lsrk	12	1	used==0	true	refused	3	if used==0: return 3
+framing.lsrk	15	1	<	<=	refused	6	while n<chunk.len and chunk[n]!=10:
+framing.lsrk	15	1	n<chunk.len and chunk[n]!=10	false	refused	4	while n<chunk.len and chunk[n]!=10:
+framing.lsrk	15	1	!=	==	refused	4	while n<chunk.len and chunk[n]!=10:
+framing.lsrk	15	1	and	or	refused	3	while n<chunk.len and chunk[n]!=10:
+framing.lsrk	17	1	or	and	refused	4	if state[1]==1 or n>limit-used:
+framing.lsrk	17	1	state[1]==1 or n>limit-used	true	refused	3	if state[1]==1 or n>limit-used:
+framing.lsrk	17	1	==	!=	refused	3	if state[1]==1 or n>limit-used:
+framing.lsrk	17	1	>	>=	refused	3	if state[1]==1 or n>limit-used:
+framing.lsrk	17	1	state[1]==1 or n>limit-used	false	refused	3	if state[1]==1 or n>limit-used:
+framing.lsrk	21	1	n>line.len-used	false	refused	3	if n>line.len-used: return 4
+framing.lsrk	21	1	>	>=	refused	2	if n>line.len-used: return 4
+framing.lsrk	21	1	n>line.len-used	true	refused	3	if n>line.len-used: return 4
+framing.lsrk	22	1	<	<=	refused	1	for i in 0..<n:
+framing.lsrk	24	2	+	-	refused	3	state[0]=used+n
+framing.lsrk	25	1	n==chunk.len	false	refused	3	if n==chunk.len:
+framing.lsrk	25	1	n==chunk.len	true	refused	2	if n==chunk.len:
+framing.lsrk	25	1	==	!=	refused	2	if n==chunk.len:
+framing.lsrk	28	2	+	-	refused	2	state[2]=n+1
+framing.lsrk	29	1	==	!=	refused	2	if state[1]==1: return 2
+framing.lsrk	29	1	state[1]==1	false	refused	3	if state[1]==1: return 2
+framing.lsrk	29	1	state[1]==1	true	refused	3	if state[1]==1: return 2

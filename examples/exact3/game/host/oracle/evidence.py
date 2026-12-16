@@ -79,8 +79,10 @@ assert constants and constants == Path("integrated-constants.log").read_text().s
 names = {name for file in (rust/"game/host/src").glob("*.rs")
          for name in re.findall(r"^pub const (\w+):", file.read_text(), re.M)}
 assert names == {line.split("=")[0] for line in constants}
-skips = Path("skipped-entries").read_text().splitlines()
+entries = Path("skipped-entries").read_text().splitlines()
+skips, substitutions = entries[::2], entries[1::2]
 assert skips and all(s.startswith("refused skip gh_") for s in skips)
+assert substitutions == [s.replace("refused skip ", "refused substitution ") for s in skips]
 audit = Path("integrated-mutations").read_text().splitlines()
 required = re.findall(r'^    \("(\w+)",', (host/"oracle/adapter/mutations.py").read_text(), re.M)
 assert required and audit == ["refused integrated " + n for n in required]
@@ -130,10 +132,19 @@ for row in rows:
     assert all((host / p).is_file() for p in row["k_paths"].split())
     assert int(row["rung"]) <= 3 and (row["status"] == "untouched") == (row["rung"] == "0")
 
+# Dependency controls run live. Identify the exact public client, generated
+# binding inputs, Rust originals, fault definitions and compiler pins used.
+dependencies = [host/"check.sh", host/"oracle/link.py", host/"oracle/workspace.py",
+                *sorted((host/"oracle/adapter").glob("*.*")),
+                *sorted((rust/"game/host/src").glob("*.rs")),
+                Path("api.lsrk"), Path("kapi/api.rs"), Path("integrated-rustc")]
+hashes = [hashlib.sha256(p.read_bytes()).hexdigest() for p in dependencies]
+integration_key = hashlib.sha256(json.dumps(
+    [pin("compiler"), pin("exact3"), hashes, Path("seed-key").read_text()]).encode()).hexdigest()
 data = {
     "crate": "exact-game-host",
     "compiler_pin": pin("compiler"),
-    "base_snapshot": (host/"vendor/base/snapshot").read_text().strip(),
+    "base_snapshot": Path("base-snapshot").read_text().strip(),
     "exact3_pin": pin("exact3"),
     "host": {"os": platform.platform(), "machine": platform.machine(), "node": platform.node(),
              "rustc": Path("stock-rustc").read_text().strip(),
@@ -159,13 +170,13 @@ data = {
                          "laser test vectors.lsrk --target=native64 --json", "laser test host.lsrk --target=native64 --json",
                          "cmp oracle/embedded.lsrk embedded.lsrk",
                          "laser build stack.lsrk --lean --target=wasm32 --release --wasm-export laser_gh_stack -o stack.wasm",
-                         "node oracle/stack.mjs", f"node oracle/run.mjs {wasm*2}", "./diff", "python3 -u oracle/mutate.py"],
+                         "node oracle/stack.mjs", f"node oracle/run.mjs {wasm*2}", "./diff", "python3 oracle/proofs.py verify", "python3 -u oracle/proofs.py seeds"],
             "rust_cases": len(cases), "fixture_calls": fixture, "added_calls": extra,
             "unique_scripts": unique, "operations_after_coalescing": int(ops), "sha256": digest,
             "three_arm": {"replay_groups": vectors-base, "direct": direct-base, "base_shared": base},
             "wasm_passed": wasm, "default_stack_queue_passed": 1, "native_differential": diff[:-1] + [diff[-1].rsplit(" ", 1)[0]],
             "generated_iterations": generated, "valid_restores": restored, "invalid_utf8_checks": malformed,
-            "mutations_refused": len(mutants), "mutations": mutants
+            "mutation_inputs_sha256": Path("seed-key").read_text(), "mutations_refused": len(mutants), "mutations": mutants
         },
         "3": {
             "commands": ["source oracle/adapter/run.sh",
@@ -180,6 +191,9 @@ data = {
             "additional_probes_passed_per_build": len(probes),
             "additional_probes": [name for _, name, _ in probes],
             "public_constants_compared": len(constants), "constants": constants,
+            "integration_inputs_sha256": integration_key,
+            "runtime_entries": len(skips),
+            "substitutions_refused": len(substitutions), "substitutions": substitutions,
             "skipped_calls_refused": len(skips), "skipped_calls": skips,
             "integrated_mutations_refused": len(audit),
             "integrated_mutations": audit,

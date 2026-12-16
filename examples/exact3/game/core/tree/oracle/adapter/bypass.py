@@ -34,7 +34,9 @@ NEGATIVES = {
     "gc_tree_message": "lists::a_cycle_a_dead_entity",
     "gc_read_epoch_slot": "breaks::a_teleport_breaks",
     "gc_tree_epoch_slot": "breaks::a_teleport_breaks",
-    "gc_tree_encode": "history::a_save_keeps",
+    "gc_tree_codec_declare": "history::a_save_keeps",
+    "gc_tree_codec_write": "history::a_save_keeps",
+    "gc_tree_codec_read": "history::a_save_keeps",
 }
 
 def instrument(game):
@@ -123,6 +125,10 @@ def check(game,cases):
               for name,part in NEGATIVES.items()}
     selected["gc_tree_dependency"]=routes
     selected["gc_tree_seeded_exit"]="adapted"
+    # The probe describes the game (shape, about), loads Links rows saved
+    # with other fields (the plan) and one with a broken flag (the text).
+    for name in ("gc_tree_codec_what","gc_tree_codec_shape","gc_tree_codec_about","gc_tree_links_planned"):
+        selected[name]="adapted"
     positive={}
     for case in dict.fromkeys([*selected.values(),"adapted",*sorted(cases)]):
         if case.startswith("hier_tests::"):

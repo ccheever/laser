@@ -63,6 +63,21 @@ def cargo(folder, action, *args, env=None):
                "--manifest-path", work/folder/"Cargo.toml", "--target-dir", Path(os.environ["CARGO_TARGET_DIR"])/folder, *args, env=env)
 
 
+def stock_suites():
+    # Cargo test also builds every example. Only the harness created
+    # these files, and their stock answers have already been checked.
+    examples=work/"stock/kernel/style/examples"
+    original=rust/"kernel/style/examples"
+    if original.exists() or not examples.is_dir():
+        return suites(cargo,"stock",None,{})
+    saved=work/"harvested_examples"
+    examples.rename(saved)
+    try:
+        return suites(cargo,"stock",None,{})
+    finally:
+        saved.rename(examples)
+
+
 def harvest():
     w = workspace("stock")
     prepare_generator(w)
@@ -169,7 +184,10 @@ def replay(body, cases):
             assert passed["ok"] and passed["arms"]==arms and passed["passed"]>0
         mutant.write_text(focused[group].replace(original,changed)+fixture)
         jobs.append((group+"/"+name,mutant))
-    stage["refused"]=writers.refuse(jobs,run,laser,arms)
+    from refusals import negative
+    for group in focused:
+        subset=[job for job in jobs if job[0].startswith(group+"/")]
+        stage["refused"].extend(negative("root/"+group,work,subset,run,laser,arms,stage))
     print(stage["vectors"],len(stage["refused"]),"mutations refused",flush=True)
 
 
@@ -224,6 +242,8 @@ def check():
     global stage
     from snapshot import validate
     stage["base"] = validate()
+    runpy.run_path("shared/oracle/color_api.py")["verify"]()
+    runpy.run_path("shared/oracle/svg_api.py")["verify"]()
     for d in (abi,work/"stock",work/"integrated",work/"native"):
         if d.exists(): shutil.rmtree(d)
     abi.mkdir(parents=True)
@@ -296,10 +316,15 @@ def check():
         return
     assert rust is not None, "set RUST_TREE to the Exact3 source tree"
     stage = report["setup"]
+    this=sys.modules[__name__]
+    storage=Path('storage/oracle')
+    runpy.run_path(str(storage/'target.py'))['select'](this)
     cases = harvest()
     if not bench:
         writers.install(work/"stock")
         bypass.instrument(abi/"style.rs")
+        answers=runpy.run_path(str(storage/'answers.py'))
+        answers['instrument'](abi/'style.rs')
     run("rustc","-O","--edition=2021","--crate-name","laser_style","--crate-type","rlib",
         abi/"style.rs","-Lnative="+str(abi),"-lstatic=style","--out-dir",abi)
     flags = f"-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib"
@@ -309,6 +334,8 @@ def check():
             cases.update(writers.compare(cargo,"stock",stage))
             writers.generated(cargo,work/"stock",stage,env)
             shared.generated(cargo,work/"stock",stage,env)
+            compare_rows=runpy.run_path(str(storage/'storage_stress.py'))['compare_rows']
+            stage['storage_rounds']=compare_rows(this,env)
         replay(body, cases)
         stage = report["wasm32"]
         verify(src,"wasm32")
@@ -327,7 +354,7 @@ def check():
         benchmark(work,cargo,env,report)
     else:
         stage["files"] = ["src/generated.rs (SafeArea::bits, patch, clear, copy and changed rows)","src/error.rs (From, Debug, Display and equality)","build.rs (input, generate, requests)","build/validate.rs","build/codec.rs","build/rare.rs","build/cold.rs","src/position_try.rs","src/ratio.rs","src/style/viewport.rs","src/style.rs (parse_pixel_length)"]
-        stage["stock"]=suites(cargo,"stock",None,{})
+        stage["stock"]=stock_suites()
         stage["parse_calls"]={}
         stage["row_calls"]={}
         stage["overlay"]=suites(cargo,"integrated",env,stage["parse_calls"],stage["row_calls"])
@@ -345,14 +372,15 @@ def check():
         for directory in writers.entries():
             probes.append(directory.parent.name)
             stage["files"].extend(row["rust_path"]+" (see group coverage)" for row in csv.DictReader(open(directory.parent/"coverage.csv")) if row["status"]!="untouched")
-        sources=list(Path("oracle/adapter").glob("*.rs"))
-        for directory in writers.entries():
-            sources.extend(d for d in directory.glob("*.rs") if d.stem not in ("examples","access","grammar"))
-            sources.extend(directory.glob("*.inc"))
-            if (directory/"overlay.py").exists():
-                sources.append(directory/"overlay.py")
+        # Scan installed Rust, including the schema adapters, and the
+        # generated style code. Python replacement strings also contain
+        # calls that were deliberately removed from the installed crate.
+        sources=[p for p in (integrated/"kernel").rglob("*") if p.suffix in (".rs",".inc")]
+        sources.extend((target/"integrated/release/build").glob("exact-kernel-style*/**/out/*.rs"))
+        assert any(p.name=="forwarded.rs" for p in sources)
         required=set(re.findall(r"(?:k|laser_style)::(ks_\w+)\(", "\n".join(p.read_text() for p in sources)))
         stage["skipped_calls"]=bypass.audit(work,target,run,abi,probes,required)
+        stage['changed_storage_answers']=answers['audit'](target,(storage/'vectors.txt').read_bytes())
         print("overlay",stage["overlay"])
         if errors:
             raise RuntimeError("group checks failed: "+", ".join(errors))

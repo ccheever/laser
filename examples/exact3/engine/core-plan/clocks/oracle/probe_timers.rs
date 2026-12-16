@@ -69,6 +69,17 @@ fn cp_clock_probe_timers() {
         drop(batch);
         println!("PROBE discard {:?}", due(&s.timers, &p));
     }
+    s.run = Some(|_, _, _| {
+        Err(Trap::Question {
+            site: exact_core_eval::QuestionSite::Argument(usize::MAX),
+            cause: Box::new(Trap::Reader {
+                site: exact_core_eval::ReadSite::Resource(usize::MAX),
+                cause: Box::new(Trap::Constraint("Ω\t\n\0\"😀")),
+            }),
+        })
+    });
+    let nested = init::<true>(&p, exact_core_eval::lower, s, &BTreeMap::new()).err();
+    println!("PROBE nested error {nested:?}");
     s.run = None;
     let err = init::<true>(&p, exact_core_eval::lower, s, &BTreeMap::new()).err();
     println!("PROBE boot error {err:?}");

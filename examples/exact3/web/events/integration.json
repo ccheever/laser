@@ -53,7 +53,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 21053.135,
+      "elapsed_ms": 19809.357,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -64,10 +64,21 @@
         }
       ],
       "wasm": 2,
-      "census_sha256": "c2dcaad1a36f84b8a9b76c774ed7cb64c1af386a76b2bc3b7e430e185aab8070"
+      "imports": [
+        "web_census_repeated(edges: Slice[u8], parent,arm: u32) -> i32",
+        "web_census_take(ok: bool, value,placeholder: u32) -> u32",
+        "web_census_expression(action,command: bool, index: u32, first_only: bool) -> u32"
+      ],
+      "dependencies": {
+        "stage.py": "d4eeb2d26e1724fc2803222ba0cc85895fa8aead40429ce40c402236d81649b1",
+        "names.lsrk": "de796d763655de15ff47f5d19dd496c9c7c35352168da83387cd9c5e06cc6d5e",
+        "plan.lsrk": "0237d3f2728ce8fe5800f720a9a2f15870ec8f9795e798043ace80d4465076cd",
+        "dg_owner.lsrk": "095ef028b3fe3fda69b4410cbb1ca93db19ac99190cb9264f6b8d0bf3d1e5cc2"
+      },
+      "census_sha256": "cd2707f3b75952973383c5ab662d84adf7633dce9a52ed4c44125fd297efbcd1"
     },
     "ok": true,
-    "passed": 2085,
+    "passed": 2184,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -77,18 +88,18 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 27028.758,
+    "elapsed_ms": 32154.315,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
       {
         "path": "replay.lsrk",
         "status": "complete",
-        "tests": 2085
+        "tests": 2184
       }
     ],
-    "vectors": 2028,
-    "wasm": 2085,
+    "vectors": 2127,
+    "wasm": 2184,
     "binding_bypasses_refused": [
       "web_commands_browser",
       "web_commands_call",
@@ -184,7 +195,7 @@
       },
       "M6": {
         "file": "press_rows.lsrk",
-        "rejected_by": "laser_test_web_events_1733"
+        "rejected_by": "laser_test_web_events_1790"
       },
       "M7": {
         "file": "encoding.lsrk",
@@ -192,7 +203,7 @@
       },
       "M8": {
         "file": "policy.lsrk",
-        "rejected_by": "laser_test_web_events_1869"
+        "rejected_by": "laser_test_web_events_1926"
       },
       "M9": {
         "file": "press_haptic.lsrk",
@@ -200,10 +211,121 @@
       },
       "M10": {
         "file": "policy.lsrk",
-        "rejected_by": "laser_test_web_events_1903"
+        "rejected_by": "laser_test_web_events_1960"
+      },
+      "events.M1": {
+        "file": "runtime.lsrk",
+        "rejected_by": "laser_test_web_events_2117"
+      },
+      "events.M2": {
+        "file": "arguments.lsrk",
+        "rejected_by": "laser_test_web_events_2086"
+      },
+      "events.M3": {
+        "file": "runtime.lsrk",
+        "rejected_by": "laser_test_web_events_1059"
+      },
+      "events.M4": {
+        "file": "runtime.lsrk",
+        "rejected_by": "laser_test_web_events_1068"
+      },
+      "events.M5": {
+        "file": "runtime.lsrk",
+        "rejected_by": "laser_test_web_events_1071"
+      },
+      "events.M6": {
+        "file": "runtime.lsrk",
+        "rejected_by": "laser_test_web_events_1056"
+      },
+      "events.M7": {
+        "file": "event_view.lsrk",
+        "rejected_by": "laser_test_web_events_view_pan"
+      },
+      "events.M8": {
+        "file": "event_view.lsrk",
+        "rejected_by": "laser_test_web_events_view_rows"
+      },
+      "events.M9": {
+        "file": "runtime.lsrk",
+        "rejected_by": "laser_test_web_events_1078"
+      },
+      "events.M10": {
+        "file": "runtime.lsrk",
+        "rejected_by": "laser_test_web_events_1074"
+      },
+      "events.M11": {
+        "file": "arguments.lsrk",
+        "rejected_by": "laser_test_web_events_2102"
+      },
+      "events.M12": {
+        "file": "arguments.lsrk",
+        "rejected_by": "laser_test_web_events_2110"
+      },
+      "events.M13": {
+        "file": "arguments.lsrk",
+        "rejected_by": "laser_test_web_events_2094"
+      },
+      "events.M14": {
+        "file": "runtime.lsrk",
+        "rejected_by": "laser_test_web_events_2117"
+      },
+      "events.M15": {
+        "file": "runtime.lsrk",
+        "rejected_by": "laser_test_web_events_2119"
       }
     },
     "direct": {
+      "altered": [
+        "press_rows.press_rows",
+        "press_haptic.install",
+        "press_haptic.marker",
+        "press_haptic.publish",
+        "shortcuts.read",
+        "shortcuts.publish",
+        "tooltip.from_manifest",
+        "tooltip.publish",
+        "commands.reaches_command",
+        "destructive.uses_ink",
+        "focus.validate",
+        "focus.reachable",
+        "events.disposition",
+        "events.admit",
+        "events.admit_for",
+        "events.on_control",
+        "events.extended",
+        "events.replace_once",
+        "events.arguments",
+        "events.event_field",
+        "events.form",
+        "events.multiple",
+        "events.extended_events",
+        "events.kinds",
+        "events.node_has_gesture",
+        "events.binding_declares_gesture",
+        "events.layout_pan",
+        "events.keyboard",
+        "events.menu_record",
+        "events.key_record",
+        "events.hover",
+        "events.focused_blur",
+        "events.runtime",
+        "events.direct_form_runtime",
+        "events.retirement_turn",
+        "events.wire",
+        "events.row_wire"
+      ],
+      "emitters": {
+        "normal": {
+          "runtime": 60008,
+          "row_wire": 60008,
+          "arguments": 32
+        },
+        "audit": {
+          "runtime": 60008,
+          "row_wire": 60008,
+          "arguments": 32
+        }
+      },
       "gestures": 1020000,
       "controls": 1020000,
       "routes": 1000000,
@@ -435,7 +557,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 17815.344,
+        "elapsed_ms": 15304.453,
         "test_report_version": 2,
         "entry_errors": 0,
         "entries": [
@@ -460,8 +582,8 @@
       "output": "oracle/failures/dependent.txt"
     },
     "web": {
-      "passed": 1040,
-      "failed": 44,
+      "passed": 1041,
+      "failed": 43,
       "ignored": 250,
       "exit": 101,
       "output": "oracle/failures/web.txt"
@@ -548,7 +670,8 @@
     "env SKIP_BINDING=web_events_install $TMPDIR/probes",
     "env SKIP_BINDING=web_events_haptic $TMPDIR/probes",
     "env SKIP_BINDING=web_events_stylesheet $TMPDIR/probes",
-    "cargo test --offline --locked -p exact-static-web --lib -- --exact event_oracle::harvest_web_events",
+    "env EVENT_VECTORS=$TMPDIR/normal.jsonl cargo test --offline --locked -p exact-static-web --lib -- --exact event_oracle::harvest_web_events",
+    "env EVENT_VECTORS=$TMPDIR/audit.jsonl EXACT_CONTROL_AUDIT=1 cargo test --offline --locked -p exact-static-web --lib -- --exact event_oracle::harvest_web_events",
     "cargo test --locked --offline --no-run -p exact-static-web --lib --message-format=json",
     "rustc --edition=2021 -O $TMPDIR/generated.rs --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/44d21a1b722b70e5/out/libserde_json-44d21a1b722b70e5.rlib @$TMPDIR/deps.rsp -L $TMPDIR -lstatic=webevents -o $TMPDIR/generated",
     "$TMPDIR/generated",
@@ -563,7 +686,7 @@
     "oracle/reviewer.py via oracle/mutate.py",
     "python3 -B oracle/sweep.py",
     "rustc --edition=2021 --crate-type=rlib --crate-name event_bindings -O oracle/adapter/lib.rs -L $TMPDIR -lstatic=webevents -o $TMPDIR/libevent_bindings.rlib",
-    "cargo test --offline --locked -p exact-static-web --lib --no-run --jobs 1 --message-format=json-render-diagnostics",
+    "env cargo test --offline --locked -p exact-static-web --lib --no-run --jobs 1 --message-format=json-render-diagnostics",
     "$CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
     "env EVENT_BYPASS=rust.install $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
     "env EVENT_BYPASS=press_rows.press_rows $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
@@ -603,8 +726,48 @@
     "env EVENT_BYPASS=events.retirement_turn $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
     "env EVENT_BYPASS=events.wire $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
     "env EVENT_BYPASS=events.row_wire $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=press_rows.press_rows $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=press_haptic.install $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=press_haptic.marker $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=press_haptic.publish $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=shortcuts.read $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=shortcuts.publish $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=tooltip.from_manifest $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=tooltip.publish $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=commands.reaches_command $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=destructive.uses_ink $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=focus.validate $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=focus.reachable $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.disposition $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.admit $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.admit_for $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.on_control $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.extended $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.replace_once $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.arguments $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.event_field $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.form $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.multiple $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.extended_events $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.kinds $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.node_has_gesture $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.binding_declares_gesture $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.layout_pan $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.keyboard $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.menu_record $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.key_record $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.hover $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.focused_blur $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.runtime $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.direct_form_runtime $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.retirement_turn $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.wire $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_ANSWER=events.row_wire $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
     "$CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::routes --nocapture",
     "$CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::gestures --nocapture",
+    "env $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::emitters --nocapture",
+    "env EXACT_CONTROL_AUDIT=1 cargo test --offline --locked -p exact-static-web --lib --no-run --jobs 1 --message-format=json-render-diagnostics",
+    "env EXACT_CONTROL_AUDIT=1 $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::emitters --nocapture",
     "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
     "cargo test --offline --locked --no-fail-fast -p exact-static-web",
     "cargo test --offline --locked --no-fail-fast -p exact-static-web --test events --test draft --test dialog_commands --test dynamic_controls -- --ignored",
@@ -615,7 +778,7 @@
     "node oracle/wasm.mjs $TMPDIR/provider_examples.wasm",
     "cargo test --offline --locked --no-fail-fast -p exact-static-web --test native_controls"
   ],
-  "source_sha256": "c0c7f63f3729b3be1b3f9e61aabdfc5fae0e044611cf9055b4dffe21886dff91",
+  "source_sha256": "b1e57c3fa34347bd01eadd6eb42f08f2a12c05e639b31a895cf610c4b089d2d3",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "calls": {
     "assigned": {
@@ -2734,24 +2897,124 @@
       "exit": 101,
       "output": "oracle/failures/stock-dependent.txt",
       "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check --test routes -- --exact awaited::seeded_routes_awaited_stale_missing_and_wrong_reason declared_split::declared_split_byte_record keyboard::seeded_keyboard_hostless_comparison routes_publication_awaits_named_lowering tabs::routes_tabs_script_cost",
+      "linked_failures": [
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+        "declared_split::declared_split_byte_record",
+        "keyboard::seeded_keyboard_hostless_comparison",
+        "routes_publication_awaits_named_lowering",
+        "tabs::routes_tabs_script_cost"
+      ],
+      "stock_failures": [
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+        "declared_split::declared_split_byte_record",
+        "keyboard::seeded_keyboard_hostless_comparison",
+        "routes_publication_awaits_named_lowering",
+        "tabs::routes_tabs_script_cost"
+      ],
       "only_linked": [],
       "only_stock": [],
       "site_difference": []
     },
     "web": {
-      "passed": 1,
+      "passed": 0,
       "failed": 43,
       "ignored": 0,
       "exit": 101,
       "output": "oracle/failures/stock-web.txt",
-      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test authored_data --test browser_fixture --test cold-entries --test delivery-cold-scroll --test dimensions --test draft --test duo_lab_publication --test events --test feed --test form --test list_decl --test llp1184_regressions --test mechanism_matrix --test mode_pins --test omitted --test paint_edits --test products --test refusals --test root-static --test route_requests --test scope_publications --test token_edits --test turn-correctness --test viewport -- --exact a_literal_popover_fits_its_byte_ceiling accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation changing_modes_refuse_incompatible_binding_shapes_by_name cold_and_prunes_only_route_invariant_guards cold_entries_match_full_publications_in_chromium cold_entry_browser_subset cold_scroll_publications control_publication_matches_main_bytes counter_closure_ratchet covered_members_fixture_publishes draft_is_emitted_before_publication events_unchanged_pages_keep_all_main_artifacts every_mechanism_and_pair_publishes feed_closure_and_handwritten_bytes inherited_rows_awaiting_live_pin_projection_are_named long_list_fixture_writes_both_declarations_and_zero_extra_script_logic mode_delivery_is_selected_by_computed_pins_across_region_arms plain_lengths_match_the_complete_prior_publications products_documents_are_snapshots_without_script publish_route_requests r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors refused_reply_and_failure_settle_their_work refused_turns_hostless_product regressions::unwritten_child_lengths_keep_their_publications release_publications_keep_every_byte release_recorder_changes_only_selected_rows release_refuses_navigation_with_a_windowed_row_without_a_site repairs::total_pin_publications resident_publications_select_optional_paint_helpers scalar_cold_counter_selects_its_fixed_helper seeded_active_browser_steps seeded_carrier_without_the_startup_script_refuses_the_routed_case seeded_feed_hostless_forced_refresh seeded_products_zero_ceiling seeded_short_resource_recovery_leaves_the_reply_pending seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check seeded_text_geometry snapshot_constant_data_preserves_delivery standalone_form_and_static_items_keep_their_script_bounds static_long_list_emits_declarations_and_zero_script static_mode_pins_fold_to_the_engines_css_without_release_script viewport_bytes_and_seeded_growth window::window_mode_script_bytes words_beside_live_fixture_reports_resource_reason_and_keeps_bytes",
-      "only_linked": [
-        "every_mechanism_and_pair_publishes"
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test authored_data --test browser_fixture --test cold-entries --test delivery-cold-scroll --test dimensions --test draft --test duo_lab_publication --test events --test feed --test form --test list_decl --test llp1184_regressions --test mode_pins --test omitted --test paint_edits --test products --test refusals --test root-static --test route_requests --test scope_publications --test token_edits --test turn-correctness --test viewport -- --exact a_literal_popover_fits_its_byte_ceiling accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation changing_modes_refuse_incompatible_binding_shapes_by_name cold_and_prunes_only_route_invariant_guards cold_entries_match_full_publications_in_chromium cold_entry_browser_subset cold_scroll_publications control_publication_matches_main_bytes counter_closure_ratchet covered_members_fixture_publishes draft_is_emitted_before_publication events_unchanged_pages_keep_all_main_artifacts feed_closure_and_handwritten_bytes inherited_rows_awaiting_live_pin_projection_are_named long_list_fixture_writes_both_declarations_and_zero_extra_script_logic mode_delivery_is_selected_by_computed_pins_across_region_arms plain_lengths_match_the_complete_prior_publications products_documents_are_snapshots_without_script publish_route_requests r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors refused_reply_and_failure_settle_their_work refused_turns_hostless_product regressions::unwritten_child_lengths_keep_their_publications release_publications_keep_every_byte release_recorder_changes_only_selected_rows release_refuses_navigation_with_a_windowed_row_without_a_site repairs::total_pin_publications resident_publications_select_optional_paint_helpers scalar_cold_counter_selects_its_fixed_helper seeded_active_browser_steps seeded_carrier_without_the_startup_script_refuses_the_routed_case seeded_feed_hostless_forced_refresh seeded_products_zero_ceiling seeded_short_resource_recovery_leaves_the_reply_pending seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check seeded_text_geometry snapshot_constant_data_preserves_delivery standalone_form_and_static_items_keep_their_script_bounds static_long_list_emits_declarations_and_zero_script static_mode_pins_fold_to_the_engines_css_without_release_script viewport_bytes_and_seeded_growth window::window_mode_script_bytes words_beside_live_fixture_reports_resource_reason_and_keeps_bytes",
+      "linked_failures": [
+        "a_literal_popover_fits_its_byte_ceiling",
+        "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
+        "changing_modes_refuse_incompatible_binding_shapes_by_name",
+        "cold_and_prunes_only_route_invariant_guards",
+        "cold_entries_match_full_publications_in_chromium",
+        "cold_entry_browser_subset",
+        "cold_scroll_publications",
+        "control_publication_matches_main_bytes",
+        "counter_closure_ratchet",
+        "covered_members_fixture_publishes",
+        "draft_is_emitted_before_publication",
+        "events_unchanged_pages_keep_all_main_artifacts",
+        "feed_closure_and_handwritten_bytes",
+        "inherited_rows_awaiting_live_pin_projection_are_named",
+        "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
+        "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+        "plain_lengths_match_the_complete_prior_publications",
+        "products_documents_are_snapshots_without_script",
+        "publish_route_requests",
+        "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors",
+        "refused_reply_and_failure_settle_their_work",
+        "refused_turns_hostless_product",
+        "regressions::unwritten_child_lengths_keep_their_publications",
+        "release_publications_keep_every_byte",
+        "release_recorder_changes_only_selected_rows",
+        "release_refuses_navigation_with_a_windowed_row_without_a_site",
+        "repairs::total_pin_publications",
+        "resident_publications_select_optional_paint_helpers",
+        "scalar_cold_counter_selects_its_fixed_helper",
+        "seeded_active_browser_steps",
+        "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+        "seeded_feed_hostless_forced_refresh",
+        "seeded_products_zero_ceiling",
+        "seeded_short_resource_recovery_leaves_the_reply_pending",
+        "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+        "seeded_text_geometry",
+        "snapshot_constant_data_preserves_delivery",
+        "standalone_form_and_static_items_keep_their_script_bounds",
+        "static_long_list_emits_declarations_and_zero_script",
+        "static_mode_pins_fold_to_the_engines_css_without_release_script",
+        "viewport_bytes_and_seeded_growth",
+        "window::window_mode_script_bytes",
+        "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
       ],
+      "stock_failures": [
+        "a_literal_popover_fits_its_byte_ceiling",
+        "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
+        "changing_modes_refuse_incompatible_binding_shapes_by_name",
+        "cold_and_prunes_only_route_invariant_guards",
+        "cold_entries_match_full_publications_in_chromium",
+        "cold_entry_browser_subset",
+        "cold_scroll_publications",
+        "control_publication_matches_main_bytes",
+        "counter_closure_ratchet",
+        "covered_members_fixture_publishes",
+        "draft_is_emitted_before_publication",
+        "events_unchanged_pages_keep_all_main_artifacts",
+        "feed_closure_and_handwritten_bytes",
+        "inherited_rows_awaiting_live_pin_projection_are_named",
+        "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
+        "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+        "plain_lengths_match_the_complete_prior_publications",
+        "products_documents_are_snapshots_without_script",
+        "publish_route_requests",
+        "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors",
+        "refused_reply_and_failure_settle_their_work",
+        "refused_turns_hostless_product",
+        "regressions::unwritten_child_lengths_keep_their_publications",
+        "release_publications_keep_every_byte",
+        "release_recorder_changes_only_selected_rows",
+        "release_refuses_navigation_with_a_windowed_row_without_a_site",
+        "repairs::total_pin_publications",
+        "resident_publications_select_optional_paint_helpers",
+        "scalar_cold_counter_selects_its_fixed_helper",
+        "seeded_active_browser_steps",
+        "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+        "seeded_feed_hostless_forced_refresh",
+        "seeded_products_zero_ceiling",
+        "seeded_short_resource_recovery_leaves_the_reply_pending",
+        "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+        "seeded_text_geometry",
+        "snapshot_constant_data_preserves_delivery",
+        "standalone_form_and_static_items_keep_their_script_bounds",
+        "static_long_list_emits_declarations_and_zero_script",
+        "static_mode_pins_fold_to_the_engines_css_without_release_script",
+        "viewport_bytes_and_seeded_growth",
+        "window::window_mode_script_bytes",
+        "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
+      ],
+      "only_linked": [],
       "only_stock": [],
-      "site_difference": [
-        "every_mechanism_and_pair_publishes"
-      ]
+      "site_difference": []
     },
     "assigned": {
       "passed": 0,
@@ -2760,6 +3023,37 @@
       "exit": 101,
       "output": "oracle/failures/stock-assigned.txt",
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test draft --test events -- --exact --include-ignored control_free_apps_keep_current_main_artifacts draft_is_emitted_before_publication events_unchanged_pages_keep_all_main_artifacts root_all_published_artifacts_keep_main_bytes",
+      "linked_failures": [
+        "control_free_apps_keep_current_main_artifacts",
+        "draft_is_emitted_before_publication",
+        "events_unchanged_pages_keep_all_main_artifacts",
+        "root_all_published_artifacts_keep_main_bytes"
+      ],
+      "stock_failures": [
+        "control_free_apps_keep_current_main_artifacts",
+        "draft_is_emitted_before_publication",
+        "events_unchanged_pages_keep_all_main_artifacts",
+        "root_all_published_artifacts_keep_main_bytes"
+      ],
+      "only_linked": [],
+      "only_stock": [],
+      "site_difference": []
+    },
+    "hourly": {
+      "passed": 0,
+      "failed": 2,
+      "ignored": 0,
+      "exit": 101,
+      "output": "oracle/failures/stock-hourly.txt",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test events -- --exact --ignored control_free_apps_keep_current_main_artifacts root_all_published_artifacts_keep_main_bytes",
+      "linked_failures": [
+        "control_free_apps_keep_current_main_artifacts",
+        "root_all_published_artifacts_keep_main_bytes"
+      ],
+      "stock_failures": [
+        "control_free_apps_keep_current_main_artifacts",
+        "root_all_published_artifacts_keep_main_bytes"
+      ],
       "only_linked": [],
       "only_stock": [],
       "site_difference": []

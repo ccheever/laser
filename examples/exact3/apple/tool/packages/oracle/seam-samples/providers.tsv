@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+providers.lsrk	15	1	directory==0	false	SURVIVED	213	if directory==0: return false
+providers.lsrk	19	1	false	true	refused	18	if sources==0: return false
+providers.lsrk	42	1	not	(removed)	refused	15	if not s.eq_at(m+4,b"Local") or not s.eq_at(m+9,stem): continue
+providers.lsrk	42	1	not s.eq_at(m+4,b"Local") or not s.eq_at(m+9,stem)	false	refused	10	if not s.eq_at(m+4,b"Local") or not s.eq_at(m+9,stem): continue
+providers.lsrk	149	1	used<=0	true	refused	16	if used<=0: return AT_PACKAGES_INVALID

@@ -2,7 +2,6 @@ Running tests/viewport.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b0fbed
 
 running 13 tests
 test viewport_bytes_and_seeded_growth ... FAILED
-test viewport_topology_comparisons has been running for over 60 seconds
 
 failures:
 
@@ -21,7 +20,7 @@ VIEWPORT_BYTES pointer_style: raw=1132 brotli=287
 VIEWPORT_BYTES pointer_eight: raw=16978 brotli=4577
 VIEWPORT_BYTE_SEEDS pointer_eight: raw-only=20577 Brotli-only=17076; deleting either comparison refuses
 
-thread 'viewport_bytes_and_seeded_growth' (3362567) panicked at web/tests/viewport.rs:223:5:
+thread 'viewport_bytes_and_seeded_growth' (3943555) panicked at web/tests/viewport.rs:223:5:
 pointer_style: measured bytes exceed their row
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -29,6 +28,6 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     viewport_bytes_and_seeded_growth
 
-test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 98.88s
+test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 47.39s
 
 error: test failed, to rerun pass `-p exact-static-web --test viewport`

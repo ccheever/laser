@@ -125,8 +125,12 @@ fn pages() {
 
 thread_local! { static REFRAMES:std::cell::Cell<u32>=const{std::cell::Cell::new(0)}; }
 mod resize;
+mod style;
+mod notifications;
 fn probe() {
     resize::run();
+    style::run();
+    notifications::run();
     pages();
     let mut sim = Sim::new::<Scene>((), 1, Identity::default()).unwrap();
     let mut v = View::new(

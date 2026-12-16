@@ -45,26 +45,38 @@ pub fn validate(record:&Record<'_>) -> Result<(),String> {
     check(k::apple_canvas_refusal(op,code,&mut error).unwrap(),&error).map(|_|())
 }
 
-pub fn lower(lists:&[Vec<u8>]) -> Result<Vec<Command>,String> {
+fn batches(lists:&[Vec<u8>],mut lend:impl FnMut(&[u32],&[u8])->Result<(),String>)->Result<(),String> {
     let mut lengths=Vec::new();
     let mut bytes=Vec::new();
-    for (i,list) in lists.iter().enumerate() {
+    for list in lists {
         let size=list.len().min(exact_canvas::list::SEAL_BYTES+1);
         if size>u32::MAX as usize-bytes.len() || lengths.len()==u32::MAX as usize {
-            let mut result=loan(&lengths,&bytes)?;
-            result.extend(lower(&lists[i..])?);
-            return Ok(result);
+            lend(&lengths,&bytes)?;
+            lengths.clear();
+            bytes.clear();
         }
         lengths.push(size as u32);
         bytes.extend_from_slice(&list[..size]);
     }
-    loan(&lengths,&bytes)
+    lend(&lengths,&bytes)
 }
 
-fn loan(lengths:&[u32],bytes:&[u8])->Result<Vec<Command>,String> {
-    let mut dst=vec![Command::default();bytes.len()/8];
-    let mut error=[0;256];
-    let n=check(k::apple_canvas_lower(bytes,lengths,&mut dst,&mut error).unwrap(),&error)?;
-    dst.truncate(n);
-    Ok(dst)
+pub fn preflight(lists:&[Vec<u8>])->Result<(),String> {
+    batches(lists,|lengths,bytes| {
+        let mut error=[0;256];
+        check(k::apple_canvas_preflight(bytes,lengths,&mut error).unwrap(),&error).map(drop)
+    })
+}
+
+pub fn lower(lists:&[Vec<u8>]) -> Result<Vec<Command>,String> {
+    let mut out=Vec::new();
+    batches(lists,|lengths,bytes| {
+        let start=out.len();
+        out.resize(start+bytes.len()/8,Command::default());
+        let mut error=[0;256];
+        let n=check(k::apple_canvas_lower(bytes,lengths,&mut out[start..],&mut error).unwrap(),&error)?;
+        out.truncate(start+n);
+        Ok(())
+    })?;
+    Ok(out)
 }

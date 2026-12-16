@@ -3,7 +3,7 @@ here=Path(__file__).parent
 
 def boundaries(src,body):
     p=src/'drive.rs'
-    code=p.read_text()
+    code=p.read_text().replace('use crate::{Expect, Line,','use crate::{Line,')
     code=body(code,'pub fn encode(&self)',(here/'encode.rs').read_text())
     a=code.index("        let start = self")
     code=code[:a]+'''        let start=self.start.as_ref();
@@ -27,15 +27,19 @@ def boundaries(src,body):
         normalize_names(&mut actions);
         Self{player,actions}""")
     code=body(code,'pub fn new(id:', '        frozen_view(id,width,height,scale,&[],Vec::new())')
+    code=code.replace('fn safe_area(mut self','fn safe_area(self')
     code=body(code,'pub fn safe_area(', '        frozen_view(self.id,self.size[0],self.size[1],self.scale,&[top,right,bottom,left].map(f32::to_bits),self.anchors)')
     code=body(code,'pub fn new<A: Data>', '        frozen(0,seed,identity,vec![],||data::encode(arguments),None)')
     code=body(code,'pub fn save(', '        frozen(1,0,Identity::default(),bytes,||unreachable!(),None)')
     code=body(code,'pub fn save_with(', '        frozen(3,0,Identity::default(),bytes,||unreachable!(),Some(source))')
     code=body(code,'pub fn capsule(', '        frozen(2,tick,identity,vec![],||capsule.encode(),None)')
     code+=(here/'freeze.rs').read_text()
-    code=body(code,'pub(crate) fn make(', '        self.make_with(&self.anchors)')
-    code+='\nimpl ViewStart {\n    pub(crate) fn make_with(&self,anchors:&[Anchor])->View {\n'
-    code+=(here/'view.rs').read_text().replace('self.anchors','anchors')+'    }\n}\n'
+    a=code.index('    pub(crate) fn make(')
+    code=code[:a]+code[code.index('    pub(crate) fn pointer(',a):]
+    code+="""
+impl ViewStart {
+    pub(crate) fn make_with(&self,anchors:&[scenario_k::ScAnchor],names:&[Vec<u8>])->View {
+"""+(here/'view.rs').read_text()+'    }\n}\n'
     code=body(code,'fn from(value: PersonSettings)',"""
         let flags=scenario_k::sc_settings(value.reduced_motion,value.increased_contrast,value.dark).unwrap();
         Self{reduced_motion:flags&1!=0,increased_contrast:flags&2!=0,dark:flags&4!=0,

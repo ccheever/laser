@@ -1,0 +1,13 @@
+pub fn test_lo_cli_loans() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 3]=fixed_new()
+	if lo_cli_put(edit dst: dst.as_mut_slice(), at: 0, s: b"ABC")!=3 or not dst.as_slice().eq_at(0,b"ABC"): return false
+	if lo_cli_put(edit dst: dst.as_mut_slice(), at: 1, s: b"DEF")!=4 or not dst.as_slice().eq_at(0,b"ABC"): return false
+	if lo_cli_put(edit dst: dst.as_mut_slice(), at: 0xfffffffd, s: b"XYZ")!=0xffffffff: return false
+	if lo_cli_put(edit dst: dst.as_mut_slice(), at: 0xfffffffc, s: b"XYZ")!=0xffffffff: return false
+	var s: FixedArray[u64, 16]=fixed_new()
+	s[15]=15
+	let req=lo_cli_request(edit state: s.as_mut_slice(), op: 3, tag: 24, span: 0x200000003)
+	if req!=3 or s[0]!=3 or s[1]!=1 or s[2]!=0 or s[3]!=1 or s[4]!=24 or s[7]!=2 or s[8]!=3 or s[11]!=4 or s[13]!=1: return false
+	if lo_cli_stop(edit state: s.as_mut_slice(), status: 1, code: 16)!=0 or s[0]!=0 or s[11]!=1 or s[15]!=15: return false
+	return true

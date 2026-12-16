@@ -4,6 +4,8 @@ from pathlib import Path
 
 def regressions(root,work,evidence):
     cases=[
+        ('cli.lsrk','ends.len==4','ends.len>=4','cli'),
+        ('fonts.lsrk','p>=dst.len','p>dst.len','fonts'),
         ('grid.lsrk','n>=4096','n>4096','grid'),
         ('grid.lsrk','(4096-n)','(4097-n)','grid'),
         ('grid.lsrk',' and bits!=0x80000000','','grid'),

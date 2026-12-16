@@ -1,0 +1,7 @@
+pub fn test_odd_page_limit() -> bool:
+	var c=SiCursor(index: 0, offset: 0, phase: 2, need: 0)
+	var u: FixedArray[u32,12]=fixed_new()
+	var b: FixedArray[u8,1]=fixed_new()
+	if si_store(edit c:, op: 1, cap: 25, total: 1, count: 1, large: 0, stored: 0, edit words: u.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"a")!=0: return false
+	if si_store(edit c:, op: 1, cap: 25, total: 1, count: 1, large: 0, stored: 0, edit words: u.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"b")!=3: return false
+	return c.need==24

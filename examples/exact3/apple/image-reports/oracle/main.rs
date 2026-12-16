@@ -50,9 +50,18 @@ fn sample(use_k: bool, i: u64) -> ([u64; 6], bool) {
         0 => -0.0,
         1 => f64::INFINITY,
         2 => f64::from_bits(0x7ff8000000000042),
+        6 => f64::NEG_INFINITY,
         _ => f64::from_bits(i),
     };
-    let ok = unsafe { call(ptr, !i, &t, x, -17.5, i & 1 != 0) };
+    let m = if i < 6 { -17.5 } else { match i {
+        6 => -0.0,
+        7 => f64::NEG_INFINITY,
+        8 => f64::from_bits(0x7ff8000000000033),
+        9 => f64::INFINITY,
+        10 => f64::from_bits(1),
+        _ => f64::from_bits(i.rotate_left(27)),
+    }};
+    let ok = unsafe { call(ptr, !i, &t, x, m, i & 1 != 0) };
     assert_eq!(c.calls, 1);
     assert_eq!(c.args[0], ptr as u64);
     c.args[0] = 19;
@@ -68,13 +77,13 @@ fn main() {
     } else if mode.as_deref() == Some("compare") {
         let skip = std::env::var_os("SKIP_K").is_some();
         let mut n = 0;
-        for i in (0..6).chain((0u64..10000).map(|x| x.wrapping_mul(11400714819323198485))) {
+        for i in (0..11).chain((0u64..10000).map(|x| x.wrapping_mul(11400714819323198485))) {
             assert_eq!(
                 sample(false, i),
                 if skip {
                     ([0; 6], false)
                 } else {
-                    sample(true, i)
+                    r9_answer(sample(true, i), || sample(false,i))
                 }
             );
             n += 1;

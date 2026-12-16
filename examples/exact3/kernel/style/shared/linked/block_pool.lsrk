@@ -1,0 +1,85 @@
+pub fn ks_row_payload_view(handle: u32,children: Slice[KsRows]) -> KsRows:
+	if handle>=children.len or children[handle].refs==0: return KsRows(first: 0,count: 0,refs: 0)
+	return children[handle]
+
+fn ks_child_free_space(width,cap: u32,edit children: Slice[KsRows]) -> u32:
+	facets fuel
+	var start: u32=0
+	// Each advance crosses a distinct occupied range. One slot is free.
+	for scan in 0..<children.len:
+		if start>cap-width: return 0xffffffff
+		var next=start
+		for i in 0..<children.len:
+			let row=children[i]
+			if row.count==0: continue
+			let end=row.first+row.count
+			if row.first<start+width and end>next: next=end
+		if next==start: break
+		start=next
+	return start
+
+fn ks_child_unpin_prefix(fields,index: Slice[u64],count: u32,edit owners: Slice[KsByteOwner]) -> bool:
+	facets fuel
+	for j in 0..<count:
+		if fields[2*j]!=3: continue
+		if ks_intern_release(index:,id: fields[2*j+1],edit owners:)!=1: return false
+	return false
+
+fn ks_child_pin_fields(fields,index: Slice[u64],edit owners: Slice[KsByteOwner]) -> bool:
+	facets fuel
+	for i in 0..<fields.len/2:
+		if fields[2*i]!=3: continue
+		if ks_intern_weak_upgrade(index:,id: fields[2*i+1],edit owners:)!=0: continue
+		return ks_child_unpin_prefix(fields:,index:,count: i,edit owners:)
+	return true
+
+// A nonempty descriptor owns its range until retirement. Never reuse
+// a zero-ref descriptor while its comparison references are pending.
+pub fn ks_row_payload_create(fields,index: Slice[u64],edit children: Slice[KsRows],edit pool: Slice[u64],edit owners: Slice[KsByteOwner]) -> u32:
+	facets fuel
+	let no: u32=0xffffffff
+	if fields.len>pool.len or not ks_typed_fields_valid(fields): return no
+	var slot=no
+	for i in 0..<children.len:
+		let row=children[i]
+		if row.count==0:
+			if row.refs!=0: return no
+			if slot==no: slot=i
+		else if row.first>pool.len or row.count>pool.len-row.first: return no
+	if slot==no: return no
+	let start=ks_child_free_space(width: fields.len,cap: pool.len,edit children:)
+	if start==no: return no
+	if not ks_child_pin_fields(fields:,index:,edit owners:): return no
+	for i in 0..<fields.len: pool[start+i]=fields[i]
+	children[slot]=KsRows(first: start,count: fields.len,refs: 1)
+	return slot
+
+// Call with the child table and interner exclusively held. Preflight
+// all identities, including multiple uses in a single field stream.
+pub fn ks_row_payload_retire(handle: u32,pool: Slice[u64],edit children: Slice[KsRows],edit index: Slice[u64],edit owners: Slice[KsByteOwner]) -> bool:
+	facets fuel
+	if handle>=children.len: return false
+	let row=children[handle]
+	if row.refs!=0 or row.first>pool.len or row.count>pool.len-row.first: return false
+	let fields=pool.tail(row.first).take(row.count)
+	if not ks_typed_fields_valid(fields): return false
+	for i in 0..<fields.len/2:
+		if fields[2*i]!=3: continue
+		let id=fields[2*i+1]
+		let slot=ks_calc_lookup(a: index,key: 0,id:,cursor: 0)
+		if slot==0 or slot>=owners.len: return false
+		let item=owners[slot].entry
+		if item.id!=id: return false
+		var need: u32=1
+		for j in 0..<i:
+			if fields[2*j]==3 and fields[2*j+1]==id: need+=1
+		if item.refs<need: return false
+	for i in 0..<fields.len/2:
+		if fields[2*i]!=3: continue
+		let id=fields[2*i+1]
+		let slot=ks_calc_lookup(a: index,key: 0,id:,cursor: 0)
+		let status=ks_intern_release(index:,id:,edit owners:)
+		if status==0: return false
+		if status==2 and ks_intern_finalize(id:,slot:,edit index:,edit owners:)==0: return false
+	children[handle]=KsRows(first: 0,count: 0,refs: 0)
+	return true

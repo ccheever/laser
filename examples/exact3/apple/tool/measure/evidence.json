@@ -1,0 +1,212 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "4088784602f40996059193b1aa3acde91bab84699eeebf3cb1b5fb6d765404b5",
+  "rung3": {
+    "claimed": false,
+    "matched": true,
+    "skip": "The termination test targets PID 1.",
+    "suites": {
+      "lib": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+        "exit": 101,
+        "passed": 419,
+        "failed": 5,
+        "ignored": 43,
+        "measured": 0,
+        "filtered": 1,
+        "output": "failures:\n\n---- build::native_views::framework_tests::sdk_rejects_an_unloadable_framework_and_embeds_only_the_requested_slice stdout ----\n\nthread 'build::native_views::framework_tests::sdk_rejects_an_unloadable_framework_and_embeds_only_the_requested_slice' panicked at apple/tool/src/build/native_views.rs:246:13:\nassertion failed: build.status().unwrap().success()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- build::world::tests::chronobounce_resolves_its_split_world_crate_from_game_workspace stdout ----\n\nthread 'build::world::tests::chronobounce_resolves_its_split_world_crate_from_game_workspace' panicked at apple/tool/src/build/world_tests.rs:283:5:\ngenerated ChronoBounce world table failed to compile/link/mount\n\n---- build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow stdout ----\n\nthread 'build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow' panicked at apple/tool/src/build/world_tests.rs:645:74:\ncalled `Result::unwrap()` on an `Err` value: Internal(\"the world table for aarch64-apple-darwin did not build (Cargo's output is above); fix: each package a worlds row names exports `pub fn apple_world`, an `exact_apple_world::WorldMake`\")\n\n---- build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared stdout ----\n\nthread 'build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared' panicked at apple/tool/src/build/world_tests.rs:453:5:\ngenerated Plant Life world table failed to compile/link/mount\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    build::native_views::framework_tests::sdk_rejects_an_unloadable_framework_and_embeds_only_the_requested_slice\n    build::world::tests::chronobounce_resolves_its_split_world_crate_from_game_workspace\n    build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow\n    build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 419 passed; 5 failed; 43 ignored; 0 measured; 1 filtered out; finished in 137.86s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`"
+      },
+      "launch": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --test launch -- --test-threads=1",
+        "exit": 0,
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      },
+      "ratchets": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --test ratchets -- --test-threads=1",
+        "exit": 0,
+        "passed": 8,
+        "failed": 0,
+        "ignored": 6,
+        "measured": 0,
+        "filtered": 0
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+        "exit": 0,
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77,
+        "measured": 0,
+        "filtered": 0
+      }
+    }
+  },
+  "rung1": {
+    "test_helpers": {
+      "commands": [
+        "laser build probes.lsrk --release --lean --static-lib libprobes.a --emit-abi abi",
+        "rustc --edition=2021 --test -O probes.rs -L. -lstatic=probes -o probes",
+        "./probes"
+      ],
+      "original": 4,
+      "extra": 2,
+      "approved": 29,
+      "residual": 59,
+      "mutations": {
+        "command": [
+          "kmutate",
+          "oracle/probes.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "12",
+          "--seed",
+          "19",
+          "--run",
+          "python3 -B oracle/probes.py"
+        ],
+        "refused": 12,
+        "rows": [
+          {
+            "file": "oracle/probes.lsrk",
+            "line": "18",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "refused",
+            "source": "var seen=false"
+          },
+          {
+            "file": "oracle/probes.lsrk",
+            "line": "20",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "source": "while i<end:"
+          },
+          {
+            "file": "oracle/probes.lsrk",
+            "line": "35",
+            "class": "1",
+            "was": "stats.len<7",
+            "became": "true",
+            "result": "refused",
+            "source": "if stats.len<7: return false"
+          },
+          {
+            "file": "oracle/probes.lsrk",
+            "line": "51",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "source": "if pos<s.len:"
+          },
+          {
+            "file": "oracle/probes.lsrk",
+            "line": "52",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "source": "if width>0 and s[pos-1]==13: width-=1"
+          },
+          {
+            "file": "oracle/probes.lsrk",
+            "line": "58",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "source": "if width-skip==entry.len and line.eq_at(skip,entry): found=1"
+          },
+          {
+            "file": "oracle/probes.lsrk",
+            "line": "61",
+            "class": "1",
+            "was": "at_measure_contains(s: line,word: b\"_8contract\")",
+            "became": "true",
+            "result": "refused",
+            "source": "if at_measure_contains(s: line,word: b\"_8contract\"):"
+          },
+          {
+            "file": "oracle/probes.lsrk",
+            "line": "76",
+            "class": "1",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused",
+            "source": "if not at_measure_contains(s: line,word: b\"11exact_style10read_trace\"): continue"
+          },
+          {
+            "file": "oracle/probes.lsrk",
+            "line": "99",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "source": "if c==60 and (i==0 or depth>0): depth+=1"
+          },
+          {
+            "file": "oracle/probes.lsrk",
+            "line": "99",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "source": "if c==60 and (i==0 or depth>0): depth+=1"
+          },
+          {
+            "file": "oracle/probes.lsrk",
+            "line": "117",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "source": "if pos<s.len:"
+          },
+          {
+            "file": "oracle/probes.lsrk",
+            "line": "120",
+            "class": "1",
+            "was": "at_measure_scroll(s.tail(start).take(end-start))",
+            "became": "false",
+            "result": "refused",
+            "source": "if at_measure_scroll(s.tail(start).take(end-start)):"
+          }
+        ],
+        "hash": "ea65c1d79940fb6fc1bc0acdca17e7c94203d7898f9aaaeefc4d60639f2fe23b"
+      }
+    },
+    "command": "laser build measure.lsrk --release --lean --static-lib libmeasure.a --emit-abi abi",
+    "approved": 1807,
+    "residual": 1138
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --lib -p exact-apple-tool --message-format=json",
+      "rustc -O oracle/reference.rs",
+      "laser test suite.lsrk --json",
+      "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "node oracle/wasm.js"
+    ],
+    "seeded": 120,
+    "refused": 118,
+    "equivalent": 2,
+    "mutation_command": "./check.sh mutate",
+    "vectors": 399,
+    "native": 409,
+    "wasm": 409,
+    "private": 10
+  }
+}

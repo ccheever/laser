@@ -1,0 +1,13 @@
+path	0			=
+path	0	here\file		=here/file
+path	0	missing\file		=missing/file
+path	1	sub/missing\file	@scope/package	=@scope/package/sub/missing/file
+path	2	unknown\file		=<outside>/unknown\file
+style	0	=
+style	1	=
+style	3	=
+style	4	=0,5
+style	5	=0,5
+style	4294967296	=0,5
+style	4294967297	=0,4,5
+style	18446744073709551615	=0,4,5

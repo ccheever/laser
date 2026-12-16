@@ -928,3 +928,274 @@ cs_source_read publishes action writes in NameSpans field 5. Read
 CollectionSyntax field 1 into cs_writes_read. A disabled statement
 can leave a command in the captured body while the map entry and
 extent disappear, as in the pinned action_body implementation.
+
+## Collections in the source reader
+
+### decl
+
+cs_source_collection_parse replays cs_p_collection and
+cs_p_collection_write with a single four-word argument reply. Keep
+the order of the field mapping chain and the optional second key.
+cs_source_implicit_key uses cs_p_implicit_collection_key for forward
+references. Earlier declarations are available as type 68 rows.
+
+### normalize
+
+Read NameSpans field 5 as optional CollectionSyntax. Its three lists
+contain declarations, writes and implicit read sites in that order.
+The read site preserves the occurrence of the list expression.
+
+### parse_cases
+
+cs_source_read now handles origin and served collections, partition,
+field mappings, duplicate declarations and iteration with omitted
+single or composite keys, including forward references. Inspect the
+raw File before normalization to compare original span occurrences.
+
+## State and part blocks on elements
+
+### view
+
+cs_source_state uses cs_p_state_part and cs_p_part with frame slot 1
+at the opening punctuation. It supplies accumulated keys and handles
+CS_VIEW_ATTRS with the same expression reader as a continued line.
+Status 107 updates the key before resuming the frame.
+
+### parse_cases
+
+cs_source_read now handles continued lines after a trailing colon,
+parenthesized arguments followed by continuations, element states
+and parts including combined slider selectors. Read type 55 field 0
+for the prefixed key and field 2 for the original property site.
+
+## Option and pattern views
+
+### view
+
+cs_source_match drives cs_p_node_match to completion with the parser
+and view stack borrowed from cs_source_view. Each suspended child
+holds a separate frame. It resumes after an empty arm too. Requests
+for patterns go to cs_p_parse_match_pattern. Earlier frame slots 0
+through 23 are unchanged.
+
+### parse_cases
+
+cs_source_read now handles option and pattern arms including nested
+views and disabled enum arms. The invalid arm in match state now
+returns the pinned syntax-expected diagnostic. The regular reader
+check compares 164 pinned files up to 3,584 bytes plus focused cases.
+
+### normalize
+
+Type 54 tags 5 and 6 are live in the source reader. The option
+binder links to the match site in NameSpans. Disabled pattern arms
+do not enter the final type 82 list or the expression side tables.
+
+## Statement children in the File reader
+
+### cursor
+
+The standalone cs_p_action response 201 remains a request for a
+collection-aware caller. cs_source_statement in shared/source_writes.lsrk
+now supplies that caller. It uses cs_action_step for each control frame,
+cs_action_run for ordinary leaves and cs_source_write for the collection
+child. The write and its extent share the action map checkpoint.
+
+### decl
+
+cs_source_collection_parse leaves write argument effects in expression
+order until the surrounding action commits. A declaration's argument
+list still translates its own effects. No change to operation 2.
+
+### parse_cases
+
+Use cs_source_read for writes nested in if, elif, else and both kinds
+of match. The source probe compares the write map and command names
+and arities through nested arms. It includes a disabled body and
+disabled suffixes.
+
+## All pinned Contract source fixtures
+
+### decl
+
+cs_source_binding now calls cs_p_persist_word. It emits type 40
+under Component field 6, preserving the keyword site and source
+order. A disabled state rolls back the persist entry as well.
+
+### view
+
+cs_source_heading uses cs_p_heading_tag to reject the first role or
+aria-level conflict and materialize both implicit attributes. The
+reader folds elif branches as singleton otherwise lists. A suspended
+view let resumes at its parent's dedent via cs_p_parse_view_let_header.
+
+### parse_cases
+
+The regular source check compares all 210 pinned Contract files,
+including the 46 larger examples. Read element, arm and let details
+in the projected type 54 tests. Status 4 is exercised separately
+with an unsupported section. This check compares selected fields.
+
+### decl
+
+The File reader now drives cs_p_property_decl and cs_decl_more_properties.
+Operation 8 supplies a K expression row. The reader checks old() in
+operand order before replying. The declaration log of method-shaped
+calls omits old(), so that log alone cannot answer this request.
+Publication copies types 71–74, 76 and 77 out of the scratch arena.
+
+### parse_cases
+
+Use File field 24 for property tests. The shared suite adds eight
+property files from semantics, the Caltrain test file, all ten test
+variants, disabled declarations and ordered component errors.
+
+### view
+
+cs_source_theme drives cs_p_theme to completion and reports a
+non-string at the expression's own site. cs_source_profile drives
+cs_p_color_profile and shares cs_source_literal_line with styles.
+The view owner checks descriptor uniqueness. cs_source_repeated
+compares complete dashed names against committed profiles only.
+
+### parse_cases
+
+Check field 14 for profiles and field 15 for theme entries. The
+source corpus now includes apple-vectors, the window appearance
+fixture and the launch fixture. The probe output is 4096 bytes
+so endpoint lines longer than 512 bytes can be checked in full.
+
+### expr
+
+The source reader calls cs_p_parse_slate_style_when twice. A request
+for child 9 parses the nested style rows. Only the completed child
+attributes reach the reduced_motion list on StyleDecl.
+
+### view
+
+cs_source_style_params answers the CS_VIEW_TYPE requests of
+cs_p_parse_style_vnext. Its body distinguishes CS_VIEW_LITERAL
+from CS_VIEW_VALUE and handles CS_VIEW_WHEN and CS_VIEW_REDUCED.
+Use File field 7 to read the completed style rows.
+
+### parse_cases
+
+The regular source driver now scans another 933 pinned inputs. It
+compares 925 of them with Rust. Eight are listed in the unfinished
+map and must stop at a specific token and production while the Rust
+parser succeeds. That count is separate from the comparison total.
+
+### view
+
+cs_source_assert and cs_source_data answer the expression and type
+requests for cs_p_parse_assert_decl and cs_p_parse_data_decl. The
+assertion temporarily sets stop_before_strict_eq on the left side.
+Read type 84 through NameSpans field 6. It is absent on files that
+have no extension declarations. Assert scenarios and data refinements
+remain pending here.
+
+### decl
+
+cs_source_route_attrs now replies to request 9 with the positional
+count and token and identifier pairs after the attribute records.
+The declaration owner decides whether each positional names the
+screen. This also covers a screen after render=build or pages=expr.
+
+### parse_cases
+
+Caltrain, Fieldbook, Shop helpers and the static blog now enter Rust
+parity. The unfinished map now lists Caltrain widget, Shop app,
+Shop parts and Shop product. The Rust projection includes the
+trailing screen and every route field name and expression site.
+
+## Production join with all sixteen groups
+
+### inline
+
+The production graph supplies cs_norm_row7 from shared/inline_rows.lsrk.
+The constructor was removed from normalize/objects.lsrk in ade709ca63.
+The staged inline probe links the same constructor. Use cs_norm_splits
+from normalize. The shared expansion schema covers types 115 through
+119 and pairs 203 through 207. Test identity replies stay out of the
+production graph. The group remains open for expansion orchestration.
+
+### substitute
+
+The production join includes the group and its four rows. The
+substitution workspace needs translation from the normalizer offsets
+before it can answer the pending inline requests.
+
+### format
+
+Keep the CST as the source for concrete origins. The production join
+includes the formatter without replacing the cursor CST.
+
+### migrate
+
+The join puts shared/edits.lsrk and cursor before the rewrite passes.
+Full document and formatting replies remain an integration boundary.
+
+### parse_cases
+
+The staged check retains all nine Rust suites. Their inventory status
+is replayed, separate from completed source files.
+
+### inline
+
+shared/guard-vendor.py exports the guard traversal on the original
+document. Its private object index is the first allocation made by
+cs_norm_read. Keep that relationship when changing the reader. The
+public result contains declaration text IDs in predicate order after
+sorting and deduplication. No normalizer offset escapes.
+
+### view
+
+cs_source_preview resumes the existing preview parser with the
+ordinary view body reader after indentation. Its disabled providers
+do not contribute bindings or side-map entries. The lexical style
+frame does not reserve an extent of its own.
+
+### decl
+
+cs_source_publish_type walks the parser's circular action parameter
+list in source order. The completed type's temporary depth and parent
+slots are reused only after cs_p_type_expr returns.
+
+### view
+
+cs_source_api resumes cs_p_parse_api_decl with source type and line
+results and writes the lowered rows to File. The source reader now
+supports chrome declarations, including last-field replacement.
+The Shop app comparison includes all API lines and both ordered maps.
+
+### parse_cases
+
+The extended reader exercises all 1143 pinned .contract inputs. Keep
+the independent replay and status 4 checks for unsupported productions.
+
+### substitute
+
+shared/action-vendor.py now extracts cs_su_resolve and cs_su_hygiene
+with their dependencies. The checked action graph stays available
+alongside its hygienic copy. The lease adapter converts private clone
+order to document postorder and keeps authored IDs stable.
+
+### inline
+
+Run cs_expand_action_roots once on the sealed checked view to get
+both Component IDs. The selected root and field 10 owners move
+together. Local diagnostics precede use-site errors. The operation
+currently refuses owners from lifted actions.
+
+### substitute
+
+The shared action vendor also links cs_resolved_derives. Consumers
+can prepare the component bindings once on a normalized lease.
+cs_expand_prepared_tables reuses that plan with a separate environment
+for each instance. Errors are emitted on demand in use order.
+
+### inline
+
+The checked shared walker now installs lexical names for keyed loops,
+view locals and option matches, including names bound at the root.
+The immutable input walker still has no way to allocate new spellings.

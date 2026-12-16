@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/termination.rs,1106,src,partial,2,limit.lsrk tables.lsrk analysis.lsrk render.lsrk pass.lsrk,pending iteration and warning adapter skip probes
-contract/lower/src/termination/code.rs,813,src,partial,1,code.lsrk calls.lsrk,NativeProps overflow and empty callback count plus math and mutation gaps
+contract/lower/src/termination.rs,1106,src,complete,3,limit.lsrk tables.lsrk analysis.lsrk render.lsrk pass.lsrk emit.lsrk,pass phases and render scopes and owned slots and writer shapes and publication and every check entry; warnings delivered by the lead's shared cl_emit_warnings via cl_termination_emit; adapter skips Q1a-Q1e and Q2a refused; kmutate swept
+contract/lower/src/termination/code.rs,813,src,complete,3,code.lsrk calls.lsrk vendor/base/libm/integral.lsrk vendor/base/libm/remainder.lsrk,bytecode walk and stdlib calls; NativeProps arity and callback sites before underflow (audit F1 F2) as vectors; 1M generated plans
 contract/lower/src/termination/coverage.rs,94,src,complete,3,coverage.lsrk tables.lsrk,body counts and schema rows
 contract/lower/src/termination/coverage_tests.rs,56,test,replayed,3,oracle/adapter/bridge.rs,live schema and seeded missing column
-contract/lower/src/termination/inputs.rs,100,src,complete,3,inputs.lsrk,panel and navigation walks with direct node tests
+contract/lower/src/termination/inputs.rs,100,src,complete,3,inputs.lsrk,panel and navigation walks; tab panel contracts including style ids equal to navigation prop ids
 contract/lower/src/termination/tests.rs,508,test,replayed,3,oracle/adapter/bridge.rs,unchanged tests including work and fault seeds
-contract/lower/src/termination/values.rs,493,src,partial,2,values.lsrk graph.lsrk,private libm and unguarded join and numeric boundaries
-contract/lower/src/termination/warnings.rs,439,src,complete,3,warnings.lsrk names.lsrk,all warning entry points and mapped step and row findings
+contract/lower/src/termination/values.rs,493,src,complete,3,values.lsrk graph.lsrk vendor/base/libm/integral.lsrk,values and joins and graph solve; trunc floor ceil fmod from base libm 007 bit-equal to libm 0.2.16 on 1009216 inputs each
+contract/lower/src/termination/warnings.rs,439,src,complete,3,warnings.lsrk names.lsrk,all warning entry points; mapped and checked span tables; the compiler's own warnings replayed mapped and unmapped
 contract/lower/tests/llp1254_termination_remedy.rs,80,test,replayed,3,oracle/adapter/bridge.rs,two mapped remedy inputs

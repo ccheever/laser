@@ -1,0 +1,2 @@
+["app.json",2,1048576,1048576,null]
+["app.json",2,1048577,0,["toolchain.app-invalid","app.json must be within 1048576 bytes",null]]

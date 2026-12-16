@@ -1,0 +1,42 @@
+pub fn test_gc_content_initial_roots() -> bool:
+	// Four retained rows force two swaps. A spare row makes an
+	// incorrect second index observable without a bounds trap.
+	var hooks: FixedArray[u64, 6]=fixed_new()
+	hooks[0]=42
+	hooks[2]=1
+	var scratch: FixedArray[GcContentQueued, 5]=fixed_new()
+	for i in 0..<4:
+		scratch[i]=GcContentQueued(tick: 0, id: 42, digest: as_u64(i), slot: i, root: 99)
+	scratch[4]=GcContentQueued(tick: 0, id: 43, digest: 100, slot: 4, root: 99)
+	let n=gc_content_seeds(plan: hooks.as_slice(), edit rows: scratch.as_mut_slice())
+	if n!=4: return false
+	for i in 0..<4:
+		if scratch[i].root!=3-i or scratch[i].slot!=3-i or scratch[i].digest!=as_u64(3-i): return false
+	if scratch[4].root!=99 or scratch[4].id!=43: return false
+	var plan: FixedArray[u64, 18]=fixed_new()
+	plan[0]=10
+	plan[5]=0
+	plan[6]=11
+	plan[8]=1
+	plan[11]=1
+	plan[12]=12
+	plan[14]=1
+	plan[17]=2
+	var rows: FixedArray[GcContentQueued, 5]=fixed_new()
+	rows[0]=GcContentQueued(tick: 1, id: 10, digest: 7, slot: 30, root: 99)
+	rows[1]=GcContentQueued(tick: 1, id: 11, digest: 7, slot: 31, root: 99)
+	rows[2]=GcContentQueued(tick: 1, id: 12, digest: 8, slot: 32, root: 99)
+	rows[3]=GcContentQueued(tick: 1, id: 13, digest: 8, slot: 33, root: 99)
+	rows[4]=GcContentQueued(tick: 1, id: 11, digest: 7, slot: 34, root: 99)
+	let count=gc_content_seeds(plan: plan.as_slice(), edit rows: rows.as_mut_slice())
+	if count!=3: return false
+	if rows[0].id!=11 or rows[0].digest!=7 or rows[0].slot!=34 or rows[0].root!=4 or rows[0].tick!=0: return false
+	if rows[1].id!=12 or rows[1].digest!=8 or rows[1].slot!=32 or rows[1].root!=2: return false
+	if rows[2].id!=11 or rows[2].digest!=7 or rows[2].slot!=31 or rows[2].root!=1: return false
+	let q=GcContentWindow(first: 0, end: 0)
+	var none: FixedArray[GcContentQueued, 1]=fixed_new()
+	if gc_content_seeds(plan: plan.as_slice().take(0), edit rows: none.as_mut_slice())!=0: return false
+	var kept: FixedArray[GcContentQueued, 3]=fixed_new()
+	for i in 0..<3: kept[i]=rows[i]
+	let seed=gc_content_latest(q:, rows: none.as_slice(), initial: kept.as_slice(), id: 11, digest: 7, duplicate: false)
+	return seed.kind==2 and seed.root==4

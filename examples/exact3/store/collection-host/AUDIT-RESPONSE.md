@@ -1,5 +1,104 @@
 # Collection host audit response
 
+## Third review of aa4e82d684
+
+The review confirmed all twelve rows. It found three accepted K
+mutations and a call-and-discard bypass. It reported no incorrect
+answer from the unmodified implementation.
+
+### F1. Closing with a packet and ending a source
+
+oracle/trace.rs includes the original queue.rs with its wasm32
+configuration enabled for a native test. Opcode 21 in traces.json
+carries control 0 for settle, 1 for close and 2 for end_source. The
+25 traces now contain 57 settles, three closes and two source ends.
+The existing replay decoders already forward the control argument.
+The paired traces at the end use ticket 40, reply 680, packet size 64
+and packet debt 1. The open queue asks for the packet debt and holds
+the answer. After close, Rust returns Reply(40, 680) immediately,
+without querying that debt. The next step is Idle even with debt 1.
+After end_source the barrier survives and the read and write are gone.
+
+oracle/queue.py explicitly removes each closing guard in turn. N10
+changes the command sequence at the answer and N5 issues maintenance.
+The native owner and packed Wasm replays also consume both traces.
+The packed replay checks exact copy length against an oversized
+destination and checks the read counter when no reply or retry waits.
+
+### F2. Commit precedence and short reads
+
+oracle/source-guards.lsrk checks both the normalized completion and
+the refusal-tag path. Oversize wins over Busy, while an accepted
+commit leaves Busy in force. HostFailure with an accepted commit
+sets the uncertain action, while an ordinary answer is priced.
+The existing uncertain arm sets the flag and omits the packet.
+These are protocol table tests. They make no assumption that a
+particular engine emits both conditions in a single call. N3 and
+N4 are explicit swaps in the messages suite.
+
+The same suite seeds N9. For public read 4, three ID bytes must give
+33 and four must give 34. Existing trailing-byte, retry, settling
+and price tests cover N1, N2, N6, N7 and N8. The earlier checked
+arithmetic and reason regressions R1 and R2 remain.
+
+### F3. Results visible to the caller
+
+oracle/generated.py still requires successful calls on 24 paths.
+It also instruments successful K returns in scratch bindings.
+oracle/calls.rs starts each probe from a fresh fixture, checks the
+unaltered result against the reference, perturbs one K result or
+state transition and requires a changed caller observation. Examples
+include the actual first byte of a resume frame, the next queue step,
+ticket cancellation after ending a grant and the committed size.
+A trap cannot pass this positive run.
+
+The scratch adapter in oracle/bypass.py can restore the stock answer
+or state after doing the K work. Each of the 26 probes runs this
+control separately. The check requires the specific discarded-output
+assertion for each probe. B1 is a separate edit inside read itself.
+It calls frame on the resume, discards it and returns Rust encode.
+The changed first byte no longer reaches the caller, which makes the
+source.read assertion fail. The earlier 21 early returns and ten
+defective K decoder results are checked separately.
+
+### G3. Standard catalog
+
+The static descriptor identifies the Rust Engine and selects the
+standard case. In that case catalog calls ch_schema at run time.
+The adapter passes those words to ch_batch_schema and ch_record_schema.
+Only explicit caller descriptors are marshalled field by field.
+The trace requires ch_schema for resume, begin_page, apply and
+frame. Two extra probes change the returned catalog count and require
+different apply and frame answers.
+
+### Cross-cutting checks
+
+Growth of adapter scratch and output loans saturates at u32::MAX.
+Two arithmetic tests cover growth from 2^31 and the initial margin
+near the limit. Wire field lengths are u32. The single-slice ABI
+does not represent a larger aggregate frame. Pricing now selects
+wrapping or checked addition explicitly. The harness compiles the
+Rust fold and K adapter with all four independent combinations of
+overflow checks and debug assertions and compares all 29 results,
+including caught panics. The base check compares bytes against the
+newest published snapshot. The vendor copy matches 005, 006 and 007.
+
+The new sample on 3214567e covers the three changed units. Of 120
+faults, 113 failed on the first pass. Five more failed when replayed
+against the new vectors. The two equivalent changes are explained in
+mutation-survivors.tsv. The normal check verifies the recorded inputs.
+Prior samples keep their own compiler and source revision.
+
+### Clean verification
+
+The check at 76e6ec18da ran from a fresh archive with empty Cargo
+and compiler caches. All 77 three-build checks passed, 118 targeted
+faults were refused and all 18 million comparisons matched. The
+ten named K faults failed as expected. evidence.json records 255
+main commands and 46 named-fault commands. Coverage remains nine
+files on rung 2 and three on rung 1. The web-host Session provider
+and an actual Rust dependent remain unavailable.
+
 ## Second review of 95a46ed5c
 
 The reviewer confirmed all 12 coverage rows and observed no answer

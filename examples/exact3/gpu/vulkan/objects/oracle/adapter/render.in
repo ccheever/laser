@@ -1,0 +1,75 @@
+        use ash::vk::Handle;
+        #[cfg(test)]
+        crate::model::render_pass(attachments,self.profile.render_pass2);
+        let mut state=[0u64;19];
+        state[0]=15;
+        let mut q=vec![self.profile.render_pass2 as u64,self.extensions.render_pass2.is_some() as u64,
+            attachments.len() as u64,colors.len() as u64,resolves.len() as u64,depth.is_some() as u64];
+        for a in attachments {
+            q.extend([a.flags.as_raw() as u64,a.format.as_raw() as u64,a.samples.as_raw() as u64,
+                a.load_op.as_raw() as u64,a.store_op.as_raw() as u64,a.stencil_load_op.as_raw() as u64,
+                a.stencil_store_op.as_raw() as u64,a.initial_layout.as_raw() as u64,a.final_layout.as_raw() as u64]);
+        }
+        for r in colors.iter().chain(resolves).chain(depth.iter()) {
+            q.extend([r.attachment as u64,r.layout.as_raw() as u64]);
+        }
+        assert_eq!(gv_objects_bridge::gv_objects_render_pass(&mut q).unwrap(),0);
+        loop {
+            match gv_objects_bridge::gv_objects_create(&mut state).unwrap() {
+                0=>return Ok(Owned::new(vk::RenderPass::from_raw(state[9]),self)),
+                2=>return Err(vk::Result::from_raw(state[12] as i32)),
+                1=>{},
+                _=>unreachable!(),
+            }
+            state[13]=state[1];
+            state[14]=state[2];
+            if state[3]==1547 {
+                state[15]=self.inject(Point::RenderPass).err().map_or(0,|e|e.as_raw() as u32 as u64);
+                continue;
+            }
+            assert_eq!(state[3],1549);
+            // SAFETY: Each dispatch borrows preflighted slices and local typed storage
+            // until the Vulkan call returns. No pointer is retained across calls.
+            let result=unsafe {
+                if q[0]==0 {
+                    let mut sub=vk::SubpassDescription::default()
+                        .pipeline_bind_point(vk::PipelineBindPoint::GRAPHICS).color_attachments(colors);
+                    if q[4]!=0 {sub=sub.resolve_attachments(resolves);}
+                    if q[5]!=0 {sub=sub.depth_stencil_attachment(depth.as_ref().unwrap());}
+                    let info=vk::RenderPassCreateInfo::default().attachments(attachments)
+                        .subpasses(std::slice::from_ref(&sub));
+                    self.raw.create_render_pass(&info,None)
+                } else {
+                    let (descs,refs)=q[6..].split_at(9*q[2] as usize);
+                    let a:Vec<_>=descs.chunks_exact(9).map(|d|vk::AttachmentDescription2::default()
+                        .flags(vk::AttachmentDescriptionFlags::from_raw(d[0] as u32))
+                        .format(vk::Format::from_raw(d[1] as i32))
+                        .samples(vk::SampleCountFlags::from_raw(d[2] as u32))
+                        .load_op(vk::AttachmentLoadOp::from_raw(d[3] as i32))
+                        .store_op(vk::AttachmentStoreOp::from_raw(d[4] as i32))
+                        .stencil_load_op(vk::AttachmentLoadOp::from_raw(d[5] as i32))
+                        .stencil_store_op(vk::AttachmentStoreOp::from_raw(d[6] as i32))
+                        .initial_layout(vk::ImageLayout::from_raw(d[7] as i32))
+                        .final_layout(vk::ImageLayout::from_raw(d[8] as i32))).collect();
+                    let r:Vec<_>=refs.chunks_exact(2).map(|p|vk::AttachmentReference2::default()
+                        .attachment(p[0] as u32).layout(vk::ImageLayout::from_raw(p[1] as i32))).collect();
+                    let (c,rest)=r.split_at(q[3] as usize);
+                    let (resolve,ds)=rest.split_at(q[4] as usize);
+                    let mut sub=vk::SubpassDescription2::default()
+                        .pipeline_bind_point(vk::PipelineBindPoint::GRAPHICS).color_attachments(c);
+                    if q[4]!=0 {sub=sub.resolve_attachments(resolve);}
+                    if q[5]!=0 {sub=sub.depth_stencil_attachment(&ds[0]);}
+                    let info=vk::RenderPassCreateInfo2::default().attachments(&a)
+                        .subpasses(std::slice::from_ref(&sub));
+                    match q[0] {
+                        1=>self.raw.create_render_pass2(&info,None),
+                        2=>self.extensions.render_pass2.as_ref().unwrap().create_render_pass2(&info,None),
+                        _=>unreachable!()
+                    }
+                }
+            };
+            match result {
+                Ok(h)=>state[16]=h.as_raw(),
+                Err(e)=>state[15]=e.as_raw() as u32 as u64
+            }
+        }

@@ -1,5 +1,5 @@
 """Small boundary suite, including a committed public mutation trace."""
-import json, os
+import json, os, re
 from pathlib import Path
 import run_tree as tree
 from fixtures import trace
@@ -25,7 +25,10 @@ if not os.environ.get("KMUTATE_ROOT"):
     assert data["compiler_sha256"]==tree.digest()
     assert (tree.out/"owner.lsrk").read_text()==source
     data["limits"]={k:result[k] for k in ["passed","failed","arms"]}
-    data["limits"]["repeated"]=1
+    main_names=set(re.findall(r"^pub fn (test_la_\w+)\(",(tree.out/"replay.lsrk").read_text(),re.M))
+    limit_names={case["name"] for case in result["entries"][0]["tests"]}
+    assert len(main_names)==data["rung2"]["passed"] and len(limit_names)==result["passed"]
+    data["limits"]["repeated"]=len(main_names & limit_names)
     data["limits"]["txn_peer_tests"]=peer_count
     data["limits"]["command"]=tree.evidence["commands"][0]
     # Regenerate the non-ASCII property using the oracle toolchain.
@@ -41,6 +44,10 @@ if not os.environ.get("KMUTATE_ROOT"):
     assert not data["direct_replay"]["absent"],data["direct_replay"]
     data["direct_replay"]["commands"]=tree.evidence["commands"][first:]
     assert data["compiler_sha256"]==tree.digest()
+    from receipts import verify
+    first=len(tree.evidence["commands"])
+    data["sweeps"]=verify()
+    data["sweeps"]["commands"]=tree.evidence["commands"][first:]
     report=json.dumps(data,indent=2)+"\n"
     path.write_text(report)
     # The lead removes the old report from a disposable group copy.

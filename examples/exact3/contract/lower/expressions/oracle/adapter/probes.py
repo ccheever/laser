@@ -2,6 +2,8 @@
 import json, os, shutil, subprocess
 from pathlib import Path
 
+from adapter.cases import MARKERS,matrix,split_source
+
 here=Path(__file__).resolve().parent
 
 def crate_source(harvest):
@@ -19,7 +21,11 @@ def exercise(work,overlay,run,binary,tag,expected):
     if trace.exists(): shutil.rmtree(trace)
     trace.mkdir()
     os.environ['CL_EXPRESSIONS_TRACE']=str(trace)
+    if tag=='crate':
+        (work/'sequence').write_text('')
+        os.environ['CL_EXPRESSIONS_SEQUENCE']=str(work/'sequence')
     observed=run(tag+'_vectors',binary,cwd=overlay)
+    os.environ.pop('CL_EXPRESSIONS_SEQUENCE',None)
     assert observed==expected,tag+' differs from unmodified Rust'
     called={f.name for f in trace.iterdir()}
     assert called
@@ -38,7 +44,7 @@ def exercise(work,overlay,run,binary,tag,expected):
     return dict(compared=len(observed.splitlines()),bypasses_rejected=failed),called
 
 def probes(work,overlay,run):
-    for key in ('CL_EXPRESSIONS_TRACE','CL_EXPRESSIONS_SKIP','CL_EXPRESSIONS_LIVE','CL_EXPRESSIONS_CORRUPT'):
+    for key in ('CL_EXPRESSIONS_TRACE','CL_EXPRESSIONS_SKIP','CL_EXPRESSIONS_LIVE','CL_EXPRESSIONS_CORRUPT','CL_EXPRESSIONS_RANGE','CL_EXPRESSIONS_SEQUENCE','CL_EXPRESSIONS_SECOND'):
         os.environ.pop(key,None)
     directory=overlay/'contract/lower/examples'
     directory.mkdir(exist_ok=True)
@@ -56,7 +62,11 @@ def probes(work,overlay,run):
     from controls import adapted
     (sample/'controls.rs').write_text(adapted)
     code=(work/'harvest.rs').read_text()
-    (live/'main.rs').write_text(crate_source(code))
+    public=crate_source(code)
+    (live/'main.rs').write_text(MARKERS+public)
+    split=directory/'expressions_split'
+    shutil.copytree(live,split)
+    (split/'main.rs').write_text(split_source(public))
     code=code.replace('        println!("status', '        assert_eq!(cl_ffi::cl_expr_status(name.as_bytes(),1,kind).unwrap(),((ret as u64)<<32)|op as u64);\n        println!("status')
     # Include the public ternary refusals here too. The TSV alone does
     # not exercise an open ternary, so it cannot prove the clear call.
@@ -64,7 +74,7 @@ def probes(work,overlay,run):
     shutil.copy(live/'origin.txt',sample/'origin.txt')
     code=code.replace('fn main() {','fn main() {\n    live::cases();',1)
     (sample/'main.rs').write_text(code+'\nmod live { include!("live.rs"); }\n')
-    cmd='cargo build --offline --locked -p contract-lower --example expressions_harvest --example expressions_live --message-format=json'
+    cmd='cargo build --offline --locked -p contract-lower --example expressions_harvest --example expressions_live --example expressions_split --message-format=json'
     data=run('adapted_build',*cmd.split(),cwd=overlay)
     binaries={obj['target']['name']:obj['executable'] for line in data.splitlines() if line.startswith('{')
               for obj in [json.loads(line)] if obj.get('executable')}
@@ -72,6 +82,8 @@ def probes(work,overlay,run):
     expected=(work/'live.log').read_text()+''.join(row for row in stock.splitlines(True)
                if row.partition('\t')[0] not in ('guards','limit','shape'))
     crate,reached=exercise(work,overlay,run,binaries['expressions_live'],'crate',expected)
+    crate['case_probes']=matrix(work,overlay,binaries,expected,reached)
+    print('Case probes',crate['case_probes'],flush=True)
     corrupt=[]
     for name in ('cl_expr_typed','cl_expr_finish'):
         marker=work/'crate_calls'/name

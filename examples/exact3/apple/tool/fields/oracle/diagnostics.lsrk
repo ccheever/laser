@@ -1,0 +1,36 @@
+// Trait controls require zero findings. The inset seed needs all four
+// independent observations. Other trait seeds require at least one.
+fn at_fields_traits(seed, raw: Slice[u8]) -> bool:
+	facets fuel
+	var storage: Arena[u8]=arena_new(0)
+	var t: Arena[AtDevicesToken]=arena_new(0)
+	var cursor: u32=0
+	if not at_devices_allocate(n: raw.len, edit storage:): return false
+	if at_devices_parse(s: raw, edit text: storage.as_mut_slice(), edit t:, edit cursor:)!=0: return false
+	if t.at(1).tag!=1: return false
+	if at_devices_same(a: seed, b: b"control"): return t.len==2
+	if not at_devices_same(a: seed, b: b"field-drops-insets"): return t.len>2
+	let text=storage.as_slice()
+	var seen: u32=0
+	var i: u32=2
+	while i<t.len:
+		let v=t.at(i)
+		i=v.end
+		if v.tag!=6: continue
+		let s=text.take(v.hi).tail(v.lo)
+		if at_devices_prefix(a: s, b: b"stage 0 text rect "): seen=seen|1
+		if at_devices_prefix(a: s, b: b"stage 0 editing rect "): seen=seen|2
+		if at_devices_prefix(a: s, b: b"stage 1 text rect "): seen=seen|4
+		if at_devices_prefix(a: s, b: b"stage 1 editing rect "): seen=seen|8
+	return seen==15
+
+// The control accepts only a clean result. The disabled-state seed must
+// be caught by the enabled observation, independent of unrelated errors.
+fn at_fields_qualify(raw, expected: Slice[u8], seeded, ok: bool) -> bool:
+	facets fuel
+	var result: Arena[u8]=arena_new(0)
+	if not at_devices_allocate(n: expected.len, edit storage: result): return false
+	let n=at_devices_fixture(s: raw, press: false, edit d: result.as_mut_slice())
+	if n!=expected.len or not at_devices_same(a: result.as_slice(), b: expected): return false
+	if seeded: return (base_find(s: result.as_slice(), needle: b"enabled:", start: 0)>=0)==ok
+	return (n==0)==ok

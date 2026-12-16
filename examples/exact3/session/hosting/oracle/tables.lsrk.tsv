@@ -1,17 +1,41 @@
 file	line	class	was	became	result	seconds	source
-tables.lsrk	10	1	not ses_host_alias(old: before,live: after,same_request: matched)	true	refused	4	if not ses_host_alias(old: before,live: after,same_request: matched): return as_u64(count)
-tables.lsrk	23	1	==	!=	refused	5	if count==rows.len: return 4294967296
-tables.lsrk	43	1	==	!=	refused	5	if row.before.ticket==c.ticket:
-tables.lsrk	47	1	ses_host_equal(a: row.before,b: c,scoped: false)	true	refused	5	if ses_host_equal(a: row.before,b: c,scoped: false): return row.after
-tables.lsrk	47	1	ses_host_equal(a: row.before,b: c,scoped: false)	false	refused	4	if ses_host_equal(a: row.before,b: c,scoped: false): return row.after
+tables.lsrk	9	1	count>rows.len	false	refused	2	if count>rows.len: return 4294967296
+tables.lsrk	10	1	not	(removed)	refused	2	if not ses_host_alias(old: before,live: after,same_request: matched): return as_u64(count)
+tables.lsrk	10	1	not ses_host_alias(old: before,live: after,same_request: matched)	true	refused	3	if not ses_host_alias(old: before,live: after,same_request: matched): return as_u64(count)
+tables.lsrk	15	1	lo==hi	true	refused	2	if lo==hi: break
+tables.lsrk	17	1	rows[mid].before.ticket<before.ticket	false	refused	3	if rows[mid].before.ticket<before.ticket: lo=mid+1
+tables.lsrk	20	1	lo<count and rows[lo].before.ticket==before.ticket	false	refused	3	if lo<count and rows[lo].before.ticket==before.ticket:
+tables.lsrk	20	1	and	or	refused	3	if lo<count and rows[lo].before.ticket==before.ticket:
+tables.lsrk	20	1	lo<count and rows[lo].before.ticket==before.ticket	true	refused	2	if lo<count and rows[lo].before.ticket==before.ticket:
+tables.lsrk	20	1	<	<=	refused	2	if lo<count and rows[lo].before.ticket==before.ticket:
+tables.lsrk	36	1	<	<=	refused	0	for probe in 0..<32:
+tables.lsrk	40	1	row.before.ticket<c.ticket	false	refused	3	if row.before.ticket<c.ticket:
+tables.lsrk	40	1	row.before.ticket<c.ticket	true	refused	3	if row.before.ticket<c.ticket:
+tables.lsrk	43	1	==	!=	refused	2	if row.before.ticket==c.ticket:
+tables.lsrk	45	1	false	true	refused	3	if ses_host_equal(a: row.after,b: c,scoped: false): return row.before
+tables.lsrk	47	1	ses_host_equal(a: row.before,b: c,scoped: false)	true	refused	3	if ses_host_equal(a: row.before,b: c,scoped: false): return row.after
+tables.lsrk	47	1	ses_host_equal(a: row.before,b: c,scoped: false)	false	refused	3	if ses_host_equal(a: row.before,b: c,scoped: false): return row.after
+tables.lsrk	57	1	ses_host_equal(a: rows[i],b: c,scoped: false)	true	refused	3	if ses_host_equal(a: rows[i],b: c,scoped: false): return i+1
 tables.lsrk	63	1	<	<=	refused	0	for i in 0..<count:
-tables.lsrk	64	1	ses_host_equal(a: rows[i],b: c,scoped: false)	true	refused	4	if ses_host_equal(a: rows[i],b: c,scoped: false): return as_u64(count)
-tables.lsrk	65	1	==	!=	refused	5	if count==rows.len: return 4294967296
-tables.lsrk	71	1	capacity==0	true	refused	5	if capacity==0: return 1
-tables.lsrk	72	1	>=	>	refused	5	if capacity>=2147483648: return 4294967295
-tables.lsrk	84	1	<	<=	refused	5	if n>=cursors.len or cursors.len-n<2: return 1
-tables.lsrk	87	1	status==0	false	refused	5	if status==0: cursors[n+1]=cursor
-tables.lsrk	99	1	n>=points.len	false	refused	4	if n>=points.len: return 4294967296
-tables.lsrk	103	1	current<=n	false	refused	4	if current<=n: target.first_secure=current
-tables.lsrk	106	1	keep>0 and edits[keep-1].checkpoint>n	false	refused	5	while keep>0 and edits[keep-1].checkpoint>n:
-tables.lsrk	115	1	saved	false	refused	4	if saved: splice=slot
+tables.lsrk	64	1	false	true	refused	3	if ses_host_equal(a: rows[i],b: c,scoped: false): return as_u64(count)
+tables.lsrk	65	1	==	!=	refused	3	if count==rows.len: return 4294967296
+tables.lsrk	65	1	count==rows.len	true	refused	2	if count==rows.len: return 4294967296
+tables.lsrk	84	1	n>=cursors.len or cursors.len-n<2	false	refused	3	if n>=cursors.len or cursors.len-n<2: return 1
+tables.lsrk	84	1	<	<=	refused	3	if n>=cursors.len or cursors.len-n<2: return 1
+tables.lsrk	84	1	n>=cursors.len or cursors.len-n<2	true	refused	3	if n>=cursors.len or cursors.len-n<2: return 1
+tables.lsrk	85	1	cursor.pending>1	true	refused	3	if cursor.pending>1: return 2
+tables.lsrk	85	1	>	>=	refused	3	if cursor.pending>1: return 2
+tables.lsrk	88	1	continuation	true	refused	2	if continuation:
+tables.lsrk	88	1	continuation	false	refused	3	if continuation:
+tables.lsrk	89	1	or	and	refused	3	if n>=events.len or n>=points.len or points.len-n<2: return 1
+tables.lsrk	89	1	n>=events.len or n>=points.len or points.len-n<2	false	refused	3	if n>=events.len or n>=points.len or points.len-n<2: return 1
+tables.lsrk	89	1	<	<=	refused	2	if n>=events.len or n>=points.len or points.len-n<2: return 1
+tables.lsrk	89	1	or	and	refused	2	if n>=events.len or n>=points.len or points.len-n<2: return 1
+tables.lsrk	90	1	!=	==	refused	3	if events[n].tag!=sent.tag: return 2
+tables.lsrk	91	1	sent.tag==SES_HOST_SECURE	false	refused	3	if sent.tag==SES_HOST_SECURE: return 0
+tables.lsrk	107	1	!=	==	refused	3	return point.answer!=answer
+tables.lsrk	114	1	>=	>	refused	3	if at>=points.len: return 4294967296
+tables.lsrk	114	1	at>=points.len	false	refused	3	if at>=points.len: return 4294967296
+tables.lsrk	121	1	keep>0 and edits[keep-1].point>n	false	refused	3	while keep>0 and edits[keep-1].point>n:
+tables.lsrk	121	1	>	>=	refused	2	while keep>0 and edits[keep-1].point>n:
+tables.lsrk	129	1	saved	false	refused	2	if saved: present=1
