@@ -9,7 +9,7 @@ def owner_test():
     run(['./owner'])
 
 def mutation_source(name):
-    if name=='tier2':
+    if name in ('tier2','corpus'):
         import wire
         return tier_source()+wire.wire_tests()
     if name=='ascii':
@@ -69,5 +69,5 @@ run("node","wasm.js","run.wasm")
 if __name__=='__main__':
     stage()
     owner_test()
-    for name in sys.argv[1:] or ['callback','bucket','cache','styled','ascii','tier2']:
+    for name in sys.argv[1:] or ['callback','bucket','cache','styled','ascii','tier2','corpus']:
         print([x for x in sweep(name) if x['result']!='refused'],flush=True)

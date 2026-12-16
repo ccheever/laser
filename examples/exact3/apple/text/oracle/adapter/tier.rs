@@ -18,3 +18,14 @@ fn append_visible_record(wire: &mut Vec<u8>, index: u32, y: f32, height: f32, li
     assert!(n>0);
     wire.truncate(start+n as usize);
 }
+
+#[cfg(feature = "tier2-stress-lab")]
+fn stress_samples()->Vec<(Items,Direction)> {
+    (0..12).map(|i|{
+        let mut buf=[0u8;512];
+        let n=crate::tier_k::apple_session_stress_prepare(i,&mut buf).unwrap();
+        assert_ne!(n,0);
+        let d=if n>>31==0 {Direction::Ltr} else {Direction::Rtl};
+        (Items::plain(core::str::from_utf8(&buf[..(n&0x7fffffff) as usize]).unwrap()),d)
+    }).collect()
+}

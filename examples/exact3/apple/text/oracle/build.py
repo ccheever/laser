@@ -75,7 +75,7 @@ def tier_source():
         select(v/'scene/reorder_payload.lsrk','scene_utf8'),
         select(v/'scene/bytes.lsrk','scene_put32'),
         select(v/'scene/exgl.lsrk','scene_encode_exgl'),
-        library('tier2')])
+        library('tier2'),library('corpus')])
 
 def tier_build():
     (work/'tier.lsrk').write_text(tier_source())
@@ -90,4 +90,3 @@ def tier_build():
 if __name__=='__main__':
     stage()
     print(owners())
-

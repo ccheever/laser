@@ -29,3 +29,26 @@ pub fn test_apple_wire_refusal() -> bool:
 	if apple_text_record(index: 0, y: 0, height: 0, lines: line.as_slice(), glyphs: empty.as_slice(), edit dst: wire.as_mut_slice())!=-2: return false
 	var tiny: Arena[u8]=arena_new(1)
 	return not apple_text_put(edit doc: tiny, bits: 7)
+
+@export_abi
+pub fn test_apple_benchmark_limits() -> bool:
+	if apple_tier2_benchmark_into(length: 100, capacity: 0, writable: true)!=100: return false
+	if apple_tier2_benchmark_into(length: 100, capacity: 1, writable: false)!=100: return false
+	if apple_tier2_benchmark_into(length: 100, capacity: 99, writable: true)!=99: return false
+	if apple_tier2_benchmark_into(length: 100, capacity: 100, writable: true)!=100: return false
+	if apple_tier2_benchmark_into(length: 100, capacity: 101, writable: true)!=100: return false
+	if apple_session_tier2_benchmark(499)!=3 or apple_session_tier2_benchmark(500)!=2: return false
+	if apple_text_weight(weight: 400, maximum: 399)!=400 or apple_text_weight(weight: 400, maximum: 401)!=401: return false
+	return apple_text_sweep(8)==0 and apple_text_weight(weight: 400, maximum: 400)==400
+
+@export_abi
+pub fn test_apple_header_exact_and_glyph_short() -> bool:
+	facets fuel
+	var progress: FixedArray[u32, 3]=fixed_new()
+	var header: FixedArray[u8, 28]=fixed_new()
+	if not apple_session_stress_reflow(progress: progress.as_slice(), count: 1, nanos: 0, edit wire: header.as_mut_slice()): return false
+	var line: FixedArray[u32, 6]=fixed_new()
+	var glyphs: FixedArray[u32, 6]=fixed_new()
+	line[5]=1
+	var doc: Arena[u8]=arena_new(55)
+	return not apple_text_line(edit doc:, line: line.as_slice(), glyphs: glyphs.as_slice())

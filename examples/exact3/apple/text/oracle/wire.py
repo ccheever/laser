@@ -31,6 +31,19 @@ def wire_tests():
                 f'if apple_text_record({args}, edit dst: wire.as_mut_slice())!={size}: return false',
                 f'return wire.as_slice().eq_at(0,{octets(expected[28:])})']
         result+=test('record_'+str(i),steps)
+    src=(Path(os.environ['RUST_TREE'])/'apple/src/tier2_text.rs').read_text()
+    samples=re.findall(r'\(Direction::(Ltr|Rtl), "(.*)"\),',src)
+    assert len(samples)==12
+    for idx,(d,text) in enumerate(samples):
+        data=text.encode()
+        tag=len(data)+(2147483648 if d=='Rtl' else 0)
+        result+=test('sample_'+str(idx),[
+            f'var buf: FixedArray[u8, {len(data)}]=fixed_new()',
+            f'if apple_session_stress_prepare(index: {idx}, edit dst: buf.as_mut_slice().take_mut({len(data)-1}))!=0: return false',
+            f'if apple_session_stress_prepare(index: {idx+12}, edit dst: buf.as_mut_slice())!={tag}: return false',
+            f'return buf.as_slice().eq_at(0,{octets(data)})'])
+    sweep=src.split('const SWEEP: [f64; 8] = [')[1].split('];')[0]
+    result+=test('widths',['return '+' and '.join(f'apple_text_sweep({i})=={int(float(v))}' for i,v in enumerate(sweep.split(',')))])
     return result+(root/'oracle/tier_private.lsrk').read_text()
 
 if __name__=='__main__':
