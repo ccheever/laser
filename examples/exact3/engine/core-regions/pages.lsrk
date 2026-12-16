@@ -1,0 +1,37 @@
+// Each frame asks for just one site of one arm. A child borrows a new
+// frame. The parent keeps its next arm until the child is exhausted.
+pub record CrSearch:
+	site: u64
+	arm: u32
+	next: u32
+
+// 0 pop, 1 found, 2 advance, 3 push the requested arm, 4 invalid range.
+// Kind 0 is a node, 1 a branch, 2 an unrelated site, 3 end of group.
+@export_abi
+pub fn cr_search(edit frame, edit child: CrSearch, kind, id, first, count, target: u32) -> u32:
+	if kind==3: return 0
+	if kind==0 and id==target: return 1
+	if kind==1 and frame.next<count:
+		if frame.next>CR_NONE-first: return 4
+		child.arm=first+frame.next
+		child.next=0
+		child.site=0
+		frame.next+=1
+		return 3
+	frame.next=0
+	frame.site+=1
+	return 2
+
+// Both pages are strictly increasing. Consume through the lesser last
+// value, including ties on both sides. No later page can repeat it.
+@export_abi
+pub fn cr_read_page(a, b: Slice[u64]) -> u64:
+	facets fuel
+	if a.len==0 or b.len==0: return (as_u64(a.len)<<32)|as_u64(b.len)
+	var i=a.len
+	var j=b.len
+	let end_a=a[i-1]
+	let end_b=b[j-1]
+	while i>0 and a[i-1]>end_b: i-=1
+	while j>0 and b[j-1]>end_a: j-=1
+	return (as_u64(i)<<32)|as_u64(j)

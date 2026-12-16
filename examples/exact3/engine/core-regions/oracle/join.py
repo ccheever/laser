@@ -59,17 +59,18 @@ def focused(source, file=None, case=None):
     return "\n".join(body for name,body in parts.items() if name in keep)
 
 if __name__=="__main__":
-    import os, subprocess, json, tempfile, sys
+    import os, subprocess, tempfile, sys
+    from verdict import complete, OPTIONS
     with tempfile.TemporaryDirectory() as directory:
         test=Path(directory)/"regions.lsrk"
         source=replay(join())
         if len(sys.argv)>1:
             source=focused(source,sys.argv[1])
         test.write_text(source)
-        result=subprocess.run([os.environ["LASER"],"test",test,"--json"],capture_output=True,text=True)
+        result=subprocess.run([os.environ["LASER"],"test",test,*OPTIONS],capture_output=True,text=True)
         if result.returncode:
             print(result.stdout,result.stderr)
             raise SystemExit(1)
-        verdict=json.loads(result.stdout)
+        verdict=complete(result.stdout,test)
         assert verdict["ok"] and verdict["passed"]==source.count("pub fn test_")>0
         assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}

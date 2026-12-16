@@ -62,6 +62,7 @@ def install(source, target):
         shutil.copyfile(source, target)
 
 from join import join, replay, focused
+from verdict import complete, OPTIONS
 
 def build():
     abi.mkdir(exist_ok=True)
@@ -192,7 +193,8 @@ test = work/"test.lsrk"
 test.write_text(replay(raw))
 from audit import audit
 report["audit"]=audit(raw+suite)
-verdict=json.loads(run(laser,"test",test,"--json"))
+verdict=complete(run(laser,"test",test,*OPTIONS),test)
+section["test_report_version"]=verdict["test_report_version"]
 assert verdict["ok"] and verdict["passed"]==suite.count("pub fn test_")>0
 assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
 section.update(tests=verdict["passed"],arms=verdict["arms"],rejected=[])
@@ -210,13 +212,13 @@ def reject_mutant(pair):
     assert subset!=focused(raw+suite,case=case), (file,case,old)
     assert subset.count("pub fn test_")==1
     mutant.write_text(subset)
-    args=[laser,"test",str(mutant),"--json"]
+    args=[laser,"test",str(mutant),*OPTIONS]
     cmd=command(args)
     print(cmd,flush=True)
     p=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     mutant.with_suffix(".log").write_text(p.stdout)
     assert p.returncode, (line,p.stdout[-500:])
-    result=json.loads(p.stdout)
+    result=complete(p.stdout,mutant,True)
     assert result["failed"] and set(result["arms"])==set(verdict["arms"]),line
     return cmd,[case,old,new,result["failed"]]
 

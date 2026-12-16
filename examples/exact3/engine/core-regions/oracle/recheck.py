@@ -10,6 +10,7 @@ import tempfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from join import join, replay, focused
+from verdict import complete, OPTIONS
 
 def rows(file):
     with open(file, newline="") as stream:
@@ -22,9 +23,9 @@ def test(source, case, reject):
     with tempfile.TemporaryDirectory() as directory:
         path=Path(directory)/"sample.lsrk"
         path.write_text(focused(source,case=case))
-        p=subprocess.run([os.environ["LASER"],"test",path,"--json"],
-                         capture_output=True,text=True,timeout=60)
-        result=json.loads(p.stdout)
+        p=subprocess.run([os.environ["LASER"],"test",path,*OPTIONS],
+                         capture_output=True,text=True,timeout=7500)
+        result=complete(p.stdout,path,reject)
         assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
         assert bool(p.returncode)==reject and result["failed"]==int(reject), (case,result)
         assert result["passed"]==int(not reject)

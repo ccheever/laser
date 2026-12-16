@@ -82,21 +82,28 @@ impl Forest {
     replace(template, "    fn arm_contains_node(", "    /// One occurrence of the keyed region", """
     fn arm_contains_node(&self,p:&Plan,group:Group,target:u32)->bool{
         let Group::Arm(root)=group else{return false};
-        let mut offsets=vec![0];
-        let mut edges=Vec::new();
-        for i in 0..p.arms.len(){
-            for (_,site) in self.tree.children(Group::Arm(u32::try_from(i).expect("arm exceeds K capacity"))){
-                let row=match *site{
-                    Site::Node(id)=>[0,id,0,0],
-                    Site::Branch(id)=>p.regions.get(id as usize).map_or([2,0,0,0],|r|[1,id,r.arms.start,r.arms.len]),
-                    _=>[2,0,0,0]
-                };
-                edges.extend(row);
+        use regions_k::ffi::{CrSearch,cr_search};
+        let mut stack=vec![CrSearch{arm:root,..Default::default()}];
+        while let Some(top)=stack.last_mut() {
+            let site=self.tree.children(Group::Arm(top.arm)).get(top.site as usize);
+            let (kind,id,first,count)=match site.map(|(_,site)|site) {
+                Some(Site::Node(id))=>(0,*id,0,0),
+                Some(Site::Branch(id))=>p.regions.get(*id as usize)
+                    .map_or((2,0,0,0),|r|(1,*id,r.arms.start,r.arms.len)),
+                Some(_)=>(2,0,0,0),
+                None=>(3,0,0,0),
+            };
+            let mut child=CrSearch::default();
+            match cr_search(top,&mut child,kind,id,first,count,target).unwrap() {
+                0=>{stack.pop();}
+                1=>return true,
+                2=>(),
+                3=>stack.push(child),
+                4=>return false,
+                _=>unreachable!(),
             }
-            offsets.push(u32::try_from(edges.len()/4).expect("edges exceed K capacity"));
         }
-        let mut work=vec![0;p.arms.len()*3];
-        regions_k::ffi::cr_contains(&offsets,&edges,root,target,&mut work).unwrap()
+        false
     }
 """)
     code=template.read_text().replace("if *e == expr {","if regions_k::ffi::cr_binding(false,true,e.offset,e.len,expr.offset,expr.len).unwrap()==1 {")

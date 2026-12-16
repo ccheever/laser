@@ -6,11 +6,23 @@ fn cell_ids(cells: &BTreeSet<usize>) -> Vec<u64> {
 
 fn replay_reads(cells: &mut BTreeSet<usize>, mine: &[u64]) {
     let prior = cell_ids(cells);
-    let extra = count32(prior.len()).expect("prior reads exceed K capacity");
-    let size = extent(mine.len(), 1, extra).expect("merged reads exceed K capacity");
-    let mut merged = vec![0; size as usize];
-    let n = regions_k::ffi::cr_merge_reads(&prior, mine, &mut merged).unwrap();
-    *cells = merged[..n as usize].iter().map(|&id| id as usize).collect();
+    let (mut a,mut b)=(prior.as_slice(),mine);
+    let mut result=BTreeSet::new();
+    // Leave enough room for the union without a u32 intermediate sum.
+    const PAGE: usize=65536;
+    let mut merged=vec![0;a.len().min(PAGE)+b.len().min(PAGE)];
+    loop {
+        let (left,right)=(&a[..a.len().min(PAGE)],&b[..b.len().min(PAGE)]);
+        let pair=regions_k::ffi::cr_read_page(left,right).unwrap();
+        let (i,j)=((pair>>32) as usize,pair as u32 as usize);
+        let n=regions_k::ffi::cr_merge_reads(&left[..i],&right[..j],&mut merged).unwrap();
+        result.extend(merged[..n as usize].iter().map(|&id|id as usize));
+        a=&a[i..];
+        b=&b[j..];
+        if a.is_empty() && b.is_empty() {break}
+        assert!(i+j!=0);
+    }
+    *cells=result;
 }
 
 fn finish_reads(
