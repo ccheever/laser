@@ -109,9 +109,9 @@ arms include the Rust host predicate and the generated K boundary
 respectively. The relevant Rust crates and the caller use opt-level 3.
 Each pair checks the admitted count (90,907). Nine pairs alternate order.
 On compiler 3214567e the median took
-5.911 ms in Rust and 10.853 ms in K. The median paired change was
-+94.0%, ranging from -34.3% to +278.5%.
-Peak RSS was 2,304 KiB in Rust and 1,536 KiB in K. Each call
+3.754 ms in Rust and 5.997 ms in K. The median paired change was
++93.8%, ranging from -30.3% to +190.8%.
+Peak RSS was 1,536 KiB in Rust and 1,536 KiB in K. Each call
 uses scalar storage. This measures a very small predicate across an ABI
 and says little about full replay cost. No end-to-end speed or heap parity
 claim follows. See oracle/bench.csv for the raw samples.
