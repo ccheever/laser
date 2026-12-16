@@ -7,3 +7,10 @@ Queue and dispatch have no staged modules in the starting checkout.
 Stage the lead's base fields, number, text and TOML reader. These match
 snapshot 007 byte for byte and the existing import rewrites apply. The CLI
 passes raw file bytes to base_toml and follows the sixteen-word links.
+
+The lead check stops on the inventory ledger first. Counts of duplicated
+rows by group here are inventory 10, policy 6, storage 5 and cli 4.
+The separate joined check with group launches disabled passed native
+and Wasm compilation, the three test arms and the shared-record probe.
+The full indexed Cargo comparison recorded the same 39 failures on
+both builds. See oracle/full.json and the two failure logs.

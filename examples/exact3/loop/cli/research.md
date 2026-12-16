@@ -138,3 +138,56 @@ baseline were 558 passed, 67 failed and 12 ignored. Dedicated build roots
 separate the focused overlays and each indexed workspace. Full-suite
 counts use the last libtest summary per Cargo target because subprocesses
 also print their own libtest reports.
+
+## Whole package comparison
+
+The two indexed workspaces each ran
+`cargo test --offline --locked -p exact-loop --no-fail-fast -- --test-threads=1`.
+Cargo exited 101 twice. Both runs finished 12 targets including doctests
+with **586 passed, 39 failed and 12 ignored**. There were no differences
+in the sets of failing names. The adapter executable used the same K
+archive as the focused check, confirmed by SHA-256. The Cargo graph
+contains zero packages depending on exact-loop. These results leave the
+integrated rung unclaimed.
+
+| Target | Passed on each | Failed on each | Ignored on each |
+| --- | ---: | ---: | ---: |
+| Library | 485 | 9 | 12 |
+| Binary | 1 | 0 | 0 |
+| apple_trace_refresh | 0 | 1 | 0 |
+| defects_census | 49 | 1 | 0 |
+| fixture_gate | 5 | 1 | 0 |
+| hourly_prune | 23 | 0 | 0 |
+| lockfiles | 3 | 0 | 0 |
+| module_registry_selection | 1 | 0 | 0 |
+| operation | 5 | 0 | 0 |
+| pieces | 1 | 0 | 0 |
+| queue_receipts | 13 | 27 | 0 |
+| Doc tests | 0 | 0 | 0 |
+
+See [failure names](oracle/full.json), [stock output](oracle/stock-failures.log)
+and [adapter output](oracle/adapter-failures.log). Observed messages
+include `sh: bun: command not found`, `xcrun: error: unable to find
+utility "simctl"`, wide process argument assertions, gate fixture
+failures, undeclared fixed lookups and the defects census. Matching
+failures do not establish equivalence on the paths those failures
+prevented from running.
+
+## Remaining work by owner
+
+- main.rs still requires queue and dispatch results, option and path
+  materialization and JSON conversions for gate, check and hourly records.
+  The K operations receive callback outcomes. No real submission ran.
+- measure.rs still requires the gate and artifact command builders,
+  Units loading, process execution, host storage of response objects,
+  file I/O and serde_json::Value conversion. Exact malformed TOML
+  diagnostics and arbitrary inline or dotted edits are unresolved.
+  The event reader lacks the editable key decoration and document model
+  expected by the pinned Rust code. Byte and index projections use u32.
+- operation.rs has a Linux-specific fixture. Its dispatch, filesystem
+  effects and cache assertions did not run on macOS.
+- hourly_measure.rs includes two ignored real dispatcher qualifications.
+  They require the original git baseline and a multi-worker execution
+  of the repository, or a supplied EXACT_LOOP_ROWS selection and runnable
+  tools. A disposable index has no original history. Running the entire
+  workload would exceed this lane's tool and process allowances.
