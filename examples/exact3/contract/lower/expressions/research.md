@@ -483,3 +483,47 @@ The combined retry passed in 36.33 seconds with the original timeout.
 The clean archive's before and after manifests matched. The recorded
 module hashes, two answer replacements, bypass sets, Rust captures,
 suite counts and repeated mutation identities matched the run outputs.
+
+## Independent audit at integration 31a620780c
+
+The first full run stopped at the document equality assertion in
+oracle/services.py. Invoking the wrapper as Cargo does with bare
+`rustc -vV` raised `FileNotFoundError: [Errno 2] No such file or directory: 'rustc'`.
+The document now includes the expansion rows from syntax. The num
+records include NumAction. The combined lower join already has the
+earlier prefix of those records. Using the group's full copy in the
+flat join would conflict. The base dependency names the parent records
+once, while the standalone build checks both the prefix and upstream
+bytes. The wrapper now searches PATH with execvp.
+
+The f32 thresholds in num_float mode 6 are reachable through the
+vendored num_debug Shortest32 entry, outside the expression paths.
+oracle/adapter/num_edges.rs checked the two thresholds and both
+neighbors, positive and negative, against Rust Debug. All 12 agreed.
+This comparison is separate from the expression routing traces.
+
+### Growing code pools
+
+oracle/adapter/pool_bench.rs calls cl_expr_finish for successive distinct
+ten-byte bodies. It checks both the returned range and the final Return.
+The operands are numbered f64s. No Rust map traversal or Rust span
+materialization is included. For N bodies the K projection alone reads
+10*N*(N-1)/2 old bytes and N*(N-1)/2 indexed ranges, before rebuilding
+the lookup links. Retaining code, spans and links in one job would
+avoid rebuilding the pool. There is no claim of constant cost per body.
+
+The seven trials in oracle/pool-bench.csv had median elapsed times of
+0.080, 0.312, 1.253 and 11.320 ms for 64, 128, 256 and 512 bodies on
+arm64. The last size ranged from 5.160 to 20.378 ms under shared load.
+The counts above follow from the loop lengths and are independent
+of timing noise. To reproduce after `./check.sh k-only`, run from the
+group directory with the same compiler and target settings.
+
+```sh
+k="$CARGO_TARGET_DIR/lower_expressions/k-only"
+rustc --edition=2021 -O -L "$k" -lstatic=expressions --crate-type=rlib \
+  "$k/abi/visits.rs" -o "$k/libvisits.rlib"
+rustc --edition=2021 -O -L "$k" --extern visits="$k/libvisits.rlib" \
+  oracle/adapter/pool_bench.rs -o "$k/pool_bench"
+"$k/pool_bench"
+```
