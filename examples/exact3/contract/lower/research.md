@@ -1582,3 +1582,32 @@ Lean sites and 21,461 Wasm sites with 17,790 retries. This is a library
 recheck. It supplies no new Rust integration claim. The previous
 term evidence uses a different joined source. Term and navigation
 still need per-file campaign reuse in their full drivers.
+
+## 2026-12-16, CLI mapped sites
+
+The pre-merge 536-file snapshot passed the import checks, 73 sibling
+cases on each target, 66 CLI tests covering 662 Rust answers, three
+joined Wasm probes and 30,989/48,613 Lean sites. That snapshot stopped
+before publication of the sites lease. After the 03cc742837 merge the
+first CLI stage stopped at `AssertionError: CL_TAGS_BAD`. The updated
+design_rows provider already supplies the tag constant. The CLI stage
+now uses that definition and leaves out the unneeded validator.
+The design sibling also imports only the parameter policy it uses.
+
+The standalone CLI package now stages five modules for the four
+operations in EXPORTS.md. All 71 parity and 71 Wasm cases passed.
+Of these, 23 are direct and 48 group 690 Rust answers. Sites adds
+eight capture results, six written origin decisions and fourteen
+region diagnostics. The region counts use u64 to retain Rust's wide
+test inputs. Tags, rows, expressions and parameters retain all their
+original vectors. The consumer retains source IDs even for two link
+ordinals with identical token keys in separate designs.
+
+The first sites sweep refused 35/40 directly. Invalid span and path
+tests were missing. With wide region counts and the new tests, 38
+were refused directly. The independent append and origin guards
+refused both survivors. For the sixteen services in
+shared_mutations_by_file the results total 640 seeded, 543 direct
+refusals, 87 additional refusals and ten equivalent variants recorded
+in mutation-survivors.tsv. The tests cover the published services.
+They do not establish adoption in the downstream CLI.

@@ -52546,6 +52546,20 @@
       "capacity_cases": 1,
       "timeout_seconds": 15,
       "command": "kmutate publication.lsrk with all direct Wasm tests in publication_test.lsrk, then oracle/service_faults.py publication on surviving variants"
+    },
+    "cli_sites": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "4e0c54242a01fec2dd8ebd887ac543504c9aaa56d6c01da7daaac130c15d12ea",
+      "tests_sha256": "88665ace98f82eca608e8a1f85b83d7804de159fed114da62b266636d88db1dd",
+      "seeded": 40,
+      "refused": 38,
+      "extra_refused": 2,
+      "equivalent": 0,
+      "timed_out": 0,
+      "guard_cases": 2,
+      "capacity_cases": 1,
+      "timeout_seconds": 15,
+      "command": "kmutate cli_sites.lsrk with all direct Wasm tests in cli_sites_test.lsrk, then oracle/service_faults.py cli_sites on surviving variants"
     }
   },
   "foundation_3214567e": {
@@ -54981,5 +54995,42 @@
       "residual": 17624
     },
     "scope": "Shared sibling tests and joined native and Wasm builds. No Rust suites."
+  },
+  "cli_sites_3214567e": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "command": "python3 -B oracle/cli.py <new-directory> --check",
+    "modules": {
+      "cli_app.lsrk": "5768e99176ef4ac58c604b29077494aff93fab329fa0f0b8547b12eb3606d2d9",
+      "cli_params.lsrk": "8a18cbda2753a765f42cb8d06620b50049a3de6701b66460000f573fb8715288",
+      "cli_plan.lsrk": "01b5abf18eeedaddf9b0687a1721a2c729869e09ef6f0ec8325c06411bd408e4",
+      "cli_rows.lsrk": "c0f1322c17a5694afd631f0e74f7b19c847acdd2e70f7db56374e16efd88b108",
+      "cli_sites.lsrk": "4e0c54242a01fec2dd8ebd887ac543504c9aaa56d6c01da7daaac130c15d12ea",
+      "document.lsrk": "3dfd2068349ed246f4e6ea40470d49bc003c609b1a24093c6e78d94bbac684be",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "lower_ops.lsrk": "bda84e0ca8ee5ce92feda35aeb2029ff8b7204503acae6028b0ee6214f73afe8",
+      "params_ops.lsrk": "c5667f7a0c51e1b4362bc197af7e1c1c8f6f76899139c6463716e37201676f62",
+      "rows_ops.lsrk": "4ec9306c1eb64dde25aa6c4782c893c25c85de4c1124eac534b9e586fbc57120",
+      "sites_ops.lsrk": "6a0d57344a4bb10eb4ee1bbfc4db697904f0efc7a10900f05961842bb0a1a67d",
+      "suite.lsrk": "63b6d21571d09cb0e92976d3bfa8a0f12c60d9314cd673b651315407eb8d17e8",
+      "table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
+      "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638"
+    },
+    "results": [
+      "CLI Rust comparisons 690 {'valued': 520, 'resolve': 44, 'entries': 9, 'range': 14, 'evaluation': 4, 'tree': 58, 'route': 2, 'merge': 4, 'keep': 7, 'sites': 28}",
+      "3-arm parity test suite.lsrk: 71/71 passed in 35924.103 ms",
+      "built suite (wasm32 freestanding, -O3, 704095 bytes, 11652.20 ms, elided=1137, emitted=1455, LEAN 2758/4228)",
+      "  wasm: suite.wasm",
+      "71 wasm tests passed"
+    ],
+    "direct": 23,
+    "comparisons": 690,
+    "groups": 48,
+    "native": 71,
+    "wasm": 71,
+    "sites": {
+      "capture": 8,
+      "origin": 6,
+      "region": 14
+    }
   }
 }
