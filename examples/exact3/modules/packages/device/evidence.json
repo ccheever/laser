@@ -46,6 +46,9 @@
         "007"
       ]
     },
+    "mutation_manifests": {
+      "device": "597f2891dfdf6ba61ed15f0c66cc2077de9773be954b3b7e4d05163771fedfa1"
+    },
     "definitions": 128,
     "source_sha256": "937865a867c9d96c936acb88d7f03a28b4aa03ef698a8eb6615c394dbdd86cae",
     "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
@@ -58,6 +61,7 @@
       "cargo rustc --offline --locked -p exact-pkg-device --release --example generated -- -Lnative=$WORK -lstatic=corepkg",
       "$CARGO_TARGET_DIR/release/examples/generated",
       "cargo test --offline --locked -p exact-pkg-device --lib",
+      "cargo run --offline --locked -p exact-pkg-device -q --example limits",
       "cargo run --offline --locked -p exact-pkg-device -q --example vectors",
       "$LASER test replay.lsrk --native-timeout-ms 3600000 --json",
       "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -zstack-size=1048576 -o test.wasm",
@@ -94,14 +98,21 @@
       "tests::unsettled_network_answers_unknown_at_the_bound_and_android_battery_keeps_exact_flags"
     ],
     "tests_sha256": "abab68f748aa9b60ea9b7bc4ff11fc07ef2fcc6cc13e8d4d94ad2b3c973caedf",
-    "private_tests": 20,
-    "vectors_sha256": "cb7179e6a0a8973344b8a096b0da94b8a52106938726c0a44637f1e6a4797f31",
+    "limits": {
+      "checks": {
+        "cpus": 17,
+        "os_bytes": 131080
+      },
+      "text_bytes": 131080
+    },
+    "vectors_sha256": "0ffaa83995a33ede092ec3f48a7e7ad4319d0db42d0640496333ef4941abed85",
+    "private_tests": 21,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 72,
+    "passed": 73,
     "refused": {
       "@exact/device": 1,
       ">=dev_bound_ms": 1,
@@ -144,18 +155,43 @@
       "0..<n: batch": 1,
       "if completion==2: cmd=7": 1,
       "if op==4: return 11": 1,
-      "live.len==0 or live[0]==0": 1
+      "live.len==0 or live[0]==0": 1,
+      "q.len-end<2": 1
     },
-    "wasm_passed": 72,
-    "mutation_sha256": "443d17e158423a1f7d7f416e46eb413e4a7fa0fd7abc26eb0aafc666f8d71ea3"
+    "wasm_passed": 73,
+    "mutation_sha256": "32c1213a3c1f922973a4f50bdffe2a6616b1eb0ba7a3ccd6436cabe303ed9fc9"
   },
   "rung3": {
     "commands": [
+      "cargo run --offline --locked -p exact-pkg-device -q --example limits",
       "EXACT_TEST_SKIP_K=native cargo test --offline --locked -p exact-pkg-device --lib -- --test-threads=1",
       "EXACT_TEST_SKIP_K=1 cargo test --offline --locked -p exact-pkg-device --lib -- --test-threads=1",
       "EXACT_TRACE_K=$WORK/package.calls cargo test --offline --locked -p exact-pkg-device",
+      "cargo test --offline --locked -p exact-pkg-device --lib --no-run --message-format=json",
+      "EXACT_TEST_WRONG_K=dev_batch $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=dev_battery $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=dev_command $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=dev_device_info_json $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=dev_event $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=dev_initial $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=dev_logical_cpus $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=dev_monitor $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=dev_network_state_json $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=dev_queue $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=dev_request $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=dev_schema $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=dev_script $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=dev_step $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=dev_wakes $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TRACE_K=$WORK/dependent.calls cargo test --offline --locked -p exact-module-registry"
     ],
+    "limits": {
+      "checks": {
+        "cpus": 17,
+        "os_bytes": 131080
+      },
+      "text_bytes": 131080
+    },
     "required_native_entries": [
       "dev_batch",
       "dev_command",
@@ -175,6 +211,97 @@
     "skip_native_refused": true,
     "skip_k_refused": true,
     "matched_package_tests": 11,
+    "wrong_answer_controls": {
+      "entries": 15,
+      "refused": 15,
+      "failed_tests": {
+        "dev_batch": [
+          "tests::network_reads_wait_for_the_first_callback_and_keep_a_vpn_online",
+          "tests::seeded_transport_based_settle_takes_a_vpn_offline"
+        ],
+        "dev_battery": [
+          "tests::unsettled_network_answers_unknown_at_the_bound_and_android_battery_keeps_exact_flags"
+        ],
+        "dev_command": [
+          "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions",
+          "tests::network_reads_wait_for_the_first_callback_and_keep_a_vpn_online",
+          "tests::queued_network_read_runs_when_the_holder_releases_and_leaks_no_lease",
+          "tests::seeded_clock_clamped_to_the_bound_answers_before_the_first_callback",
+          "tests::seeded_post_destroy_native_device_call_is_refused",
+          "tests::seeded_queued_read_answered_at_admission_waits_for_its_lease",
+          "tests::seeded_transport_based_settle_takes_a_vpn_offline"
+        ],
+        "dev_device_info_json": [
+          "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions"
+        ],
+        "dev_event": [
+          "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions",
+          "tests::network_changes_cost_law_holds_at_two_sizes_eight_times_apart",
+          "tests::network_reads_wait_for_the_first_callback_and_keep_a_vpn_online",
+          "tests::seeded_transport_based_settle_takes_a_vpn_offline"
+        ],
+        "dev_initial": [
+          "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions"
+        ],
+        "dev_logical_cpus": [
+          "tests::device_monitor_coalesces_signals_without_idle_ticks_and_cleans_up_on_destroy",
+          "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions"
+        ],
+        "dev_monitor": [
+          "tests::device_monitor_coalesces_signals_without_idle_ticks_and_cleans_up_on_destroy",
+          "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions",
+          "tests::network_changes_cost_law_holds_at_two_sizes_eight_times_apart",
+          "tests::network_reads_wait_for_the_first_callback_and_keep_a_vpn_online",
+          "tests::queued_network_read_runs_when_the_holder_releases_and_leaks_no_lease",
+          "tests::seeded_clock_clamped_to_the_bound_answers_before_the_first_callback",
+          "tests::seeded_queued_read_answered_at_admission_waits_for_its_lease",
+          "tests::unsettled_network_answers_unknown_at_the_bound_and_android_battery_keeps_exact_flags"
+        ],
+        "dev_network_state_json": [
+          "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions",
+          "tests::network_changes_cost_law_holds_at_two_sizes_eight_times_apart",
+          "tests::network_reads_wait_for_the_first_callback_and_keep_a_vpn_online",
+          "tests::queued_network_read_runs_when_the_holder_releases_and_leaks_no_lease",
+          "tests::seeded_clock_clamped_to_the_bound_answers_before_the_first_callback",
+          "tests::seeded_queued_read_answered_at_admission_waits_for_its_lease",
+          "tests::seeded_transport_based_settle_takes_a_vpn_offline",
+          "tests::seeded_uncoalesced_network_edge_breaks_the_cost_law"
+        ],
+        "dev_queue": [
+          "tests::network_reads_wait_for_the_first_callback_and_keep_a_vpn_online",
+          "tests::seeded_transport_based_settle_takes_a_vpn_offline"
+        ],
+        "dev_request": [
+          "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions",
+          "tests::network_reads_wait_for_the_first_callback_and_keep_a_vpn_online",
+          "tests::queued_network_read_runs_when_the_holder_releases_and_leaks_no_lease",
+          "tests::seeded_clock_clamped_to_the_bound_answers_before_the_first_callback",
+          "tests::seeded_post_destroy_native_device_call_is_refused",
+          "tests::seeded_queued_read_answered_at_admission_waits_for_its_lease",
+          "tests::seeded_transport_based_settle_takes_a_vpn_offline"
+        ],
+        "dev_schema": [
+          "tests::device_monitor_coalesces_signals_without_idle_ticks_and_cleans_up_on_destroy",
+          "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions",
+          "tests::network_reads_wait_for_the_first_callback_and_keep_a_vpn_online",
+          "tests::queued_network_read_runs_when_the_holder_releases_and_leaks_no_lease",
+          "tests::seeded_clock_clamped_to_the_bound_answers_before_the_first_callback",
+          "tests::seeded_post_destroy_native_device_call_is_refused",
+          "tests::seeded_queued_read_answered_at_admission_waits_for_its_lease",
+          "tests::seeded_transport_based_settle_takes_a_vpn_offline"
+        ],
+        "dev_script": [
+          "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions"
+        ],
+        "dev_step": [
+          "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions"
+        ],
+        "dev_wakes": [
+          "tests::queued_network_read_runs_when_the_holder_releases_and_leaks_no_lease",
+          "tests::seeded_queued_read_answered_at_admission_waits_for_its_lease"
+        ]
+      }
+    },
     "package": {
       "name": "exact-pkg-device",
       "passed": 11,
@@ -218,6 +345,7 @@
       }
     },
     "unreplayed": [],
+    "base_entries": [],
     "direct_calls": [
       "dev_batch",
       "dev_battery",

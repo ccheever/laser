@@ -50,11 +50,14 @@
         "007"
       ]
     },
+    "mutation_manifests": {
+      "sign-in": "5ae7fec66f29851a5f0df5260b585d84f69118d46f9645df0707f96ea103a63d"
+    },
     "definitions": 145,
-    "source_sha256": "0837c9c7bb2b862c289b61fafc5a4a6ef89c53aad6e941f4a836dd7acaca97f1",
+    "source_sha256": "29152654ae2ff1db92e351136afc349eb3cac946925df31ab158aaaa72edc2ed",
     "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 874,
+    "approved": 876,
     "residual": 486
   },
   "rung2": {
@@ -62,6 +65,7 @@
       "cargo rustc --offline --locked -p exact-pkg-sign-in --release --example generated -- -Lnative=$WORK -lstatic=corepkg",
       "$CARGO_TARGET_DIR/release/examples/generated",
       "cargo test --offline --locked -p exact-pkg-sign-in --lib",
+      "cargo run --offline --locked -p exact-pkg-sign-in -q --example limits",
       "cargo run --offline --locked -p exact-pkg-sign-in -q --example vectors",
       "$LASER test replay.lsrk --native-timeout-ms 3600000 --json",
       "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -zstack-size=1048576 -o test.wasm",
@@ -91,23 +95,24 @@
         "scale": [
           {
             "ids": 1000,
-            "k_ns": 68940,
-            "rust_ns": 82706,
+            "k_ns": 75602,
+            "rust_ns": 131598,
             "used_words": 4504
           },
           {
             "ids": 10000,
-            "k_ns": 595991,
-            "rust_ns": 972699,
+            "k_ns": 743088,
+            "rust_ns": 1279447,
             "used_words": 44500
           },
           {
             "ids": 40000,
-            "k_ns": 2267686,
-            "rust_ns": 4440553,
+            "k_ns": 3103739,
+            "rust_ns": 5776396,
             "used_words": 177832
           }
-        ]
+        ],
+        "split_pages": 26
       },
       "seed": 16742451095059,
       "steps": 1000000,
@@ -121,14 +126,24 @@
       "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
     ],
     "tests_sha256": "8373831b6836e9db50a5c3d133d7cf774eef6b6cb8d32c88883dbe6d18ca28c2",
-    "private_tests": 22,
-    "vectors_sha256": "69b3902faaceb221f3c61a21be21b3a707785ebc0a178daade915d01b8fb9d28",
+    "limits": {
+      "checks": {
+        "nonce_bytes": 4294967296,
+        "refusal": "InvalidArgument { field: \"userId\", reason: \"string length 131080 exceeds max_bytes 256\" }",
+        "reply": "InvalidArgument { field: \"result.identityToken\", reason: \"string length 131080 exceeds max_bytes 16384\" }",
+        "state": "authorized",
+        "user_bytes": 131080
+      },
+      "text_bytes": 131080
+    },
+    "vectors_sha256": "fb8aa3808eeb8814147fa2bc30fe30031eeb86adc6f2bd8a5c9645a209a3c332",
+    "private_tests": 23,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 102,
+    "passed": 103,
     "refused": {
       "@exact/sign-in": 1,
       "target<=2": 1,
@@ -171,18 +186,44 @@
       "users[2]+=1": 1,
       "0..<id.len": 1,
       "if users.len<8: return 4294967295": 1,
-      "if op==2: return 0": 1
+      "if op==2: return 0": 1,
+      "users[link]=users[node+2]": 1
     },
-    "wasm_passed": 102,
-    "mutation_sha256": "dfee58213099a354b37b22225bbcaad522745cf5dec7664c4b02374db58be0ac"
+    "wasm_passed": 103,
+    "mutation_sha256": "53bb4e1f74c7cc500c19f1703645009012177a1a45f779e8862debf257dbedf1"
   },
   "rung3": {
     "commands": [
+      "cargo run --offline --locked -p exact-pkg-sign-in -q --example limits",
       "EXACT_TEST_SKIP_K=native cargo test --offline --locked -p exact-pkg-sign-in --lib -- --test-threads=1",
       "EXACT_TEST_SKIP_K=1 cargo test --offline --locked -p exact-pkg-sign-in --lib -- --test-threads=1",
       "EXACT_TRACE_K=$WORK/package.calls cargo test --offline --locked -p exact-pkg-sign-in",
+      "cargo test --offline --locked -p exact-pkg-sign-in --lib --no-run --message-format=json",
+      "EXACT_TEST_WRONG_K=si_assertion $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_authorize_request $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_door $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_host $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_initial $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_label $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_next $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_revocations $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_scenario $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_schema $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_step $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_unbound $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_verify_assertion_nonce $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TRACE_K=$WORK/dependent.calls cargo test --offline --locked -p exact-module-registry"
     ],
+    "limits": {
+      "checks": {
+        "nonce_bytes": 4294967296,
+        "refusal": "InvalidArgument { field: \"userId\", reason: \"string length 131080 exceeds max_bytes 256\" }",
+        "reply": "InvalidArgument { field: \"result.identityToken\", reason: \"string length 131080 exceeds max_bytes 16384\" }",
+        "state": "authorized",
+        "user_bytes": 131080
+      },
+      "text_bytes": 131080
+    },
     "required_native_entries": [
       "si_assertion",
       "si_door",
@@ -200,6 +241,62 @@
     "skip_native_refused": true,
     "skip_k_refused": true,
     "matched_package_tests": 5,
+    "wrong_answer_controls": {
+      "entries": 13,
+      "refused": 13,
+      "failed_tests": {
+        "si_assertion": [
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions"
+        ],
+        "si_authorize_request": [
+          "tests::apple_and_google_slices_are_closure_scoped_and_verify_nonces",
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions",
+          "tests::seeded_refuses_ungranted_client_id_wrong_target_and_tampered_nonce",
+          "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
+        ],
+        "si_door": [
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions",
+          "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
+        ],
+        "si_host": [
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions",
+          "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
+        ],
+        "si_initial": [
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions"
+        ],
+        "si_label": [
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions",
+          "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
+        ],
+        "si_next": [
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions",
+          "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
+        ],
+        "si_revocations": [
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions"
+        ],
+        "si_scenario": [
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions"
+        ],
+        "si_schema": [
+          "tests::apple_and_google_slices_are_closure_scoped_and_verify_nonces",
+          "tests::google_ios_client_id_is_optional_beside_required_server_client_id",
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions",
+          "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
+        ],
+        "si_step": [
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions"
+        ],
+        "si_unbound": [
+          "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
+        ],
+        "si_verify_assertion_nonce": [
+          "tests::apple_and_google_slices_are_closure_scoped_and_verify_nonces",
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions"
+        ]
+      }
+    },
     "package": {
       "name": "exact-pkg-sign-in",
       "passed": 5,
@@ -210,9 +307,9 @@
         "si_door": 9,
         "si_host": 46,
         "si_initial": 1,
-        "si_label": 27,
+        "si_label": 26,
         "si_next": 18,
-        "si_revocations": 10,
+        "si_revocations": 2,
         "si_scenario": 4,
         "si_schema": 10,
         "si_step": 3,
@@ -232,7 +329,6 @@
         "si_initial": 1,
         "si_label": 10,
         "si_next": 10,
-        "si_revocations": 3,
         "si_scenario": 4,
         "si_schema": 42,
         "si_step": 3,
@@ -240,6 +336,7 @@
       }
     },
     "unreplayed": [],
+    "base_entries": [],
     "direct_calls": [
       "si_assertion",
       "si_authorize_request",
