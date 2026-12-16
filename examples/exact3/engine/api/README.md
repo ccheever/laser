@@ -70,9 +70,9 @@ dispatches typed Rust callbacks and runs the actual receiving engines.
 The overlay calls K at runtime for the viewport constructors and
 projections, drawing identities and acknowledgements. Seven viewport
 methods lose Rust const qualification in this overlay. Static error
-storage is generated from K literals. Each return checks the bytes from
-K against the borrowed slice. A downstream
-const expression using one of them still needs the Rust interface.
+storage is generated from K literals. The returned bytes select a
+matching static slice. A downstream const expression using one of these
+methods still needs the Rust interface.
 Rust still supplies generic serde derives in lib.rs for Viewport,
 WindowIntent, Event, ScrollMotion, ScrollPosition, Question, Answered, Site,
 ComponentUseSource, Mounted, Work, FailureKind, Reply, Call,
@@ -265,7 +265,8 @@ stock result and trip the same check with all eleven entry bits set.
 The six probe modes independently exercise all 69 production exports,
 including the separate K byte path in ea_extra. Each probe replaces
 one answer at a time after success and requires a different output or
-exit status. The full gate also tests two skipped calls inside Cargo. The selected build enables native, typography and canvas drawing. Two
+exit status. The full gate also tests two skipped calls inside Cargo.
+The selected build enables native, typography and canvas drawing. Two
 ignored native tests fail on stock, harvest and adapter. A separate check
 compares their names and observations. They are excluded from pass totals.
 

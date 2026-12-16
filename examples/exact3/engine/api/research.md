@@ -39,7 +39,55 @@ selected Rust format. Most lib.rs derives still require the caller's
 generic Rust visitor. An arbitrary F or A on Turn can implement its own
 serialization, default and equality outside this crate.
 
-## Compiler updates 6 and 7
+## Independent audit at 31a620780c
+
+[observed] The reviewer's K2 and K4 programs failed the new Pilot
+cases before the other implementation changes. The unchanged control
+passed. K2 returned false for test_ea_box_exponent_13. K4 trapped
+at bytes.set(25) with a length of 25. The new viewport and short
+image loan tests also failed on the prior implementation. On the
+corrected source the clean standalone suite passes 260 direct cases
+and seven replay chunks plus 69 matrix cases on each execution path.
+
+[observed] f32_from_bits followed by storage in a K record canonicalized
+the incoming NaN. A lookup now selects the source range using integer
+metadata and copies the selected words. The u32 arena rejected
+as_mut_slice with "unknown Arena method". A borrowed arena supports
+at and set, so the image table uses that interface only for the suffix
+beyond the loan. The hash probe and pending report passes each use the
+same storage abstraction. No partial batch is published on conflict.
+
+[observed] The first focused sweeps found 10 survivors across 160 edits.
+After the additional tests, the two files with new cases were run again
+with the same candidate selection. The viewport result went from 34
+refusals to 38 and the image result from 37 to 39. Bindings refused 40
+and collections 39. Four equivalent edits remain, including the earlier
+collection kind dispatch. The 33 unmoved results stay historical. No
+new claim relies on treating a different compiler's runs as current.
+
+[observed] A first adapter trial hit a malformed Python import and then
+E0425 for an unqualified helper inside generated binding modules. The
+bridge now uses crate::alter. The release check exercised the actual
+stock Rust body after a successful K call for every audited method.
+All eleven were rejected. In six probe modes, 81 of 85 early returns
+changed output or exit status. All 85 substitutions made after the
+native call changed output or exit status, including the four previously
+caught only through a missing return marker.
+
+[observed] The full run used an archive of e55a5e78d5, Rust
+fa6a2bcc0b and compiler 3214567e. Cargo cached the dependency builds
+before use. The standalone run used ea70678341, which has the same K,
+vectors and standalone checks. The seven base sources matched snapshot
+007. The 544 API checks include 260 direct cases and 284 chunks. Each
+path also ran 69 matrix cases. The 17 shared module checks repeat cases
+included in the 260. Lean approved 3,536 of 4,599 sites on each API
+target and 4,011 of 5,267 on the full Wasm replay. All 94 API mutations
+produced named Pilot test failures. The three additional matrix faults
+were refused on all native test arms. The nine million generated inputs
+matched stock. The separate viewport comparison matched 624 field
+cases and 20,000 randomized inputs.
+
+## Earlier compiler updates 6 and 7
 
 [observed] At integration commit 549c1a092f the full pre-change check ran
 on 335a4d45. The baseline passed 460 full and 183 standalone tests per
@@ -97,7 +145,7 @@ range tests run with wire and collection mutations. An independent run
 of the 255 direct tests plus those two passed in native optimized,
 checked, Pilot and Wasm builds.
 
-## Evidence and limits
+## Evidence and limits before the independent audit
 
 [observed] The gate checked 58,759 inputs. The default harvest recorded
 25,789 calls from 59 of 70 tests. The selected harvest recorded 32,202
@@ -429,3 +477,22 @@ pair=2 rust=3745245 k=2925773 rust_repeat=3630179 sum=2899414331082552320
 The median paired time change for K relative to Rust was -22.3% (range -37.6% to -21.9%).
 A second Rust traversal relative to the first gave -5.4% (range -7.5% to -3.1%).
 These results describe one small workload on a shared host.
+
+## Audit rerun on Linux x86-64
+
+[observed] The selected and default dependency builds took 62m38s and
+32m36s respectively. The final export used the same revision throughout.
+After an interruption during the Cargo examples I resumed at ea_calls,
+ran the remaining examples and checks and regenerated evidence.json.
+The six probe modes exercised 69 bindings. All 85 substitutions changed
+output or exit status. The two ignored failures reproduced on all
+three runs. The supplemental benchmark used the same protocol as above.
+The median paired change was -25.9% (-32.6% to -1.5%) for K and +3.9% (-1.1% to +62.2%) for
+a second Rust run. Scheduling noise was large on this machine.
+
+~~~
+arrival_ingress samples_ns elements=1048576 input_bytes=32768 result_bytes=8 heap_bytes_in_loop=0
+pair=0 rust=2658301 k=2618545 rust_repeat=4310659 sum=2899414331082552320
+pair=1 rust=4138295 k=3066077 rust_repeat=4301311 sum=2899414331082552320
+pair=2 rust=4161027 k=2804295 rust_repeat=4114630 sum=2899414331082552320
+~~~
