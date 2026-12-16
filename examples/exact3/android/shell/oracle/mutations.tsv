@@ -906,3 +906,43 @@ packets.lsrk	25	3	64	65	refused	1	if slot==64: return 64
 packets.lsrk	25	3	64	65	refused	1	if slot==64: return 64
 packets.lsrk	25	3	64	63	refused	1	if slot==64: return 64
 packets.lsrk	25	3	64	63	refused	1	if slot==64: return 64
+returns.lsrk	7	1	or	and	refused	1	if t.end>total or t.start>t.end: return 2
+returns.lsrk	7	1	>	>=	refused	1	if t.end>total or t.start>t.end: return 2
+returns.lsrk	7	1	t.end>total or t.start>t.end	true	refused	1	if t.end>total or t.start>t.end: return 2
+returns.lsrk	7	1	t.end>total or t.start>t.end	false	refused	1	if t.end>total or t.start>t.end: return 2
+returns.lsrk	7	1	>	>=	refused	1	if t.end>total or t.start>t.end: return 2
+returns.lsrk	8	1	as_u64(copied)!=t.end-t.start	false	refused	1	if as_u64(copied)!=t.end-t.start: return 2
+returns.lsrk	8	1	as_u64(copied)!=t.end-t.start	true	refused	1	if as_u64(copied)!=t.end-t.start: return 2
+returns.lsrk	8	1	!=	==	refused	1	if as_u64(copied)!=t.end-t.start: return 2
+returns.lsrk	8	2	-	+	refused	1	if as_u64(copied)!=t.end-t.start: return 2
+returns.lsrk	8	3	2	1	refused	1	if as_u64(copied)!=t.end-t.start: return 2
+returns.lsrk	10	1	total==t.end	false	refused	1	if total==t.end: return 0
+returns.lsrk	10	1	==	!=	refused	1	if total==t.end: return 0
+returns.lsrk	10	1	total==t.end	true	refused	1	if total==t.end: return 0
+returns.lsrk	11	2	-	+	refused	1	t.end+=as_u64(ash_text_size(total-t.start))
+returns.lsrk	12	3	1	2	refused	1	return 1
+returns.lsrk	19	1	src.len<9 or dst.len<=src.len	false	refused	1	if src.len<9 or dst.len<=src.len: return 0xfffffffe
+returns.lsrk	19	1	<	<=	refused	1	if src.len<9 or dst.len<=src.len: return 0xfffffffe
+returns.lsrk	19	1	or	and	refused	1	if src.len<9 or dst.len<=src.len: return 0xfffffffe
+returns.lsrk	19	1	src.len<9 or dst.len<=src.len	true	refused	1	if src.len<9 or dst.len<=src.len: return 0xfffffffe
+returns.lsrk	19	1	<=	<	refused	1	if src.len<9 or dst.len<=src.len: return 0xfffffffe
+returns.lsrk	20	2	-	+	refused	1	let cap=src.len-8
+returns.lsrk	20	3	8	7	refused	1	let cap=src.len-8
+returns.lsrk	21	1	src[0]>=as_u64(cap) or src[1]>as_u64(cap)	false	refused	1	if src[0]>=as_u64(cap) or src[1]>as_u64(cap): return 0xfffffffe
+returns.lsrk	21	1	>	>=	refused	1	if src[0]>=as_u64(cap) or src[1]>as_u64(cap): return 0xfffffffe
+returns.lsrk	21	1	src[0]>=as_u64(cap) or src[1]>as_u64(cap)	true	refused	1	if src[0]>=as_u64(cap) or src[1]>as_u64(cap): return 0xfffffffe
+returns.lsrk	21	1	or	and	refused	1	if src[0]>=as_u64(cap) or src[1]>as_u64(cap): return 0xfffffffe
+returns.lsrk	21	1	>=	>	refused	1	if src[0]>=as_u64(cap) or src[1]>as_u64(cap): return 0xfffffffe
+returns.lsrk	22	1	==	!=	refused	1	if i==0:
+returns.lsrk	22	1	i==0	true	refused	1	if i==0:
+returns.lsrk	22	1	i==0	false	refused	1	if i==0:
+returns.lsrk	23	3	0	1	refused	1	dst[0]=0
+returns.lsrk	24	1	<	<=	refused	0	for j in 1..<8:
+returns.lsrk	24	3	8	7	refused	1	for j in 1..<8:
+returns.lsrk	26	1	as_u64(i)>=src[1]	true	refused	1	if as_u64(i)>=src[1]: return 0xffffffff
+returns.lsrk	26	1	>=	>	refused	1	if as_u64(i)>=src[1]: return 0xffffffff
+returns.lsrk	26	1	as_u64(i)>=src[1]	false	refused	1	if as_u64(i)>=src[1]: return 0xffffffff
+returns.lsrk	28	2	+	-	refused	1	dst[8+i]=src[8+slot]
+returns.lsrk	28	2	+	-	refused	1	dst[8+i]=src[8+slot]
+returns.lsrk	28	3	8	9	refused	1	dst[8+i]=src[8+slot]
+returns.lsrk	28	3	8	9	refused	1	dst[8+i]=src[8+slot]

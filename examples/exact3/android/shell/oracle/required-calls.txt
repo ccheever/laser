@@ -10,6 +10,7 @@ ash_can_drain
 ash_cancel
 ash_candidate
 ash_change
+ash_chunk
 ash_clock
 ash_close_edge
 ash_complete
@@ -112,7 +113,6 @@ ash_stamp
 ash_status
 ash_take_lifecycle
 ash_teardown
-ash_text_size
 ash_text_store
 ash_thermal_revision
 ash_thermal_store

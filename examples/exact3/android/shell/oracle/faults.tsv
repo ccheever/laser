@@ -161,3 +161,6 @@ packets	row.a=a	row.a=b
 packets	row.c=c	row.c=0
 packets	ox: origin.x	ox: origin.y
 packets	if q.len<2: return 64	if q.len<1: return 64
+returns	dst[8+i]=src[8+slot]	dst[8+i]=src[8+i]
+returns	if total==t.end: return 0	if total==t.start: return 2
+returns	if as_u64(copied)!=t.end-t.start: return 2	if false: return 2

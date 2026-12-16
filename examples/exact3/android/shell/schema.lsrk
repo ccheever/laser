@@ -21,3 +21,7 @@ pub record AshEvent:
 	b: u32
 	c: u32
 	flag: u32
+
+pub record AshTransfer:
+	start: u64
+	end: u64
