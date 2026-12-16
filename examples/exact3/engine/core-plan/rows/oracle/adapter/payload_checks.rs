@@ -4,6 +4,7 @@ use api::host::Session;
 fn main() {
     let mut store=Session::new(1).unwrap();
     store.create(0).unwrap();
+    for field in 0..5 {assert_eq!(store.measure(0,field).unwrap(),0);}
     assert!(!store.attach(0,&[3]).unwrap());
     assert!(!store.reprice(0,0,1).unwrap());
     assert!(!store.receive(0,0,0,false,&[1,0]).unwrap());

@@ -63,3 +63,13 @@ fn cp_rows_patch_map(spans: Arena[CpRowsSpan], old: u64) -> u64:
 		if old>=span.before and old-span.before<span.count:
 			return span.after+(old-span.before)+1
 	return 0
+
+// An unsealed owner starts empty and can be retried after any refusal.
+fn cp_rows_try_patch(edit spans: Arena[CpRowsSpan], edit added: Arena[CpRowsAddition], edit pool: Arena[u8], length: u64, triples, ends: Slice[u64], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not cp_rows_store_patch(edit spans:, edit added:, edit pool:, length:, triples:, ends:, text:):
+		while spans.len!=0: spans.pop()
+		while added.len!=0: added.pop()
+		while pool.len!=0: pool.pop()
+		return false
+	return true

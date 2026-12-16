@@ -23,7 +23,7 @@ pub fn cp_rows_transfers(offset: u64, runs: Slice[u64], replacements: Slice[u32]
 			if a!=b: positions[b+j]=a+j+1
 	for i in 0..<fresh.len/2:
 		let at=fresh[2*i]
-		if at<offset or at-offset>=as_u64(sources.len) or fresh[2*i+1]>4294967295: return false
+		if at<offset or at-offset>=as_u64(sources.len) or fresh[2*i+1]>=4294967295: return false
 		if sources[as_u32(at-offset)]!=0: return false
 		sources[as_u32(at-offset)]=cp_rows_source(old: CP_ROWS_NONE, patch: as_u32(fresh[2*i+1]))
 	for i in 0..<sources.len:

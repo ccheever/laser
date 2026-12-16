@@ -10,11 +10,7 @@ owner CpRowsPatch:
 	fn seal(length: u64, triples, ends: Slice[u64], text: Slice[u8]) -> bool:
 		facets no_gc, fuel
 		if sealed: return false
-		if not cp_rows_store_patch(edit spans:, edit added:, edit pool:, length:, triples:, ends:, text:):
-			while spans.len!=0: spans.pop()
-			while added.len!=0: added.pop()
-			while pool.len!=0: pool.pop()
-			return false
+		if not cp_rows_try_patch(edit spans:, edit added:, edit pool:, length:, triples:, ends:, text:): return false
 		size=length
 		sealed=true
 		return true

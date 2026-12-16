@@ -8,7 +8,9 @@ fn walk_slots(turn: &Turn<'_>, parent: SlotId, roots: &[SlotId], search: Option<
     loop {
         let request=abi::cp_rows_walk(search.is_some(),reply,bits(parent),search.unwrap_or("").as_bytes(),key,&slots,&mut work).unwrap();
         if request==5 {
-            work.resize(work.len()+2*slots.len(),0);
+            let required=4+2*(usize::try_from(work[1]).unwrap()+slots.len());
+            assert!(required>work.len() && required<=u32::MAX as usize);
+            work.resize(required,0);
             continue;
         }
         let id=slot(work[3]);

@@ -116,3 +116,22 @@ pub fn test_cp_rows_wide_runs() -> u32:
 	r[2]=CP_ROWS_ABSENT-1
 	if cp_rows_steady(runs: r.as_slice(), edit flags: flags.as_mut_slice())!=0: return 13
 	return 0
+
+pub fn test_cp_rows_empty_span() -> u32:
+	facets fuel
+	var r: FixedArray[u64,4]=fixed_new()
+	var ids: FixedArray[u64,1]=fixed_new()
+	var info: FixedArray[u64,3]=fixed_new()
+	r[2]=1
+	if cp_rows_map_old(runs: r.as_slice().take(3), old: 0)!=1: return 1
+	if cp_rows_map_old(runs: r.as_slice(), old: 0)!=0: return 2
+	if cp_rows_identities(runs: r.as_slice().take(3), inserted: info.as_slice().take(0), old_len: 0, edit selectors: ids.as_mut_slice())!=1: return 3
+	r[2]=0
+	if cp_rows_identities(runs: r.as_slice().take(3), inserted: info.as_slice().take(0), old_len: 0, edit selectors: ids.as_mut_slice().take_mut(0))!=0: return 4
+	if cp_rows_coalesce(old_len: 0, length: 0, fresh: 0, n: 1, edit sorted: r.as_mut_slice(), edit info: info.as_mut_slice())!=0: return 5
+	r[0]=1
+	if cp_rows_identities(runs: r.as_slice().take(3), inserted: info.as_slice().take(0), old_len: 0, edit selectors: ids.as_mut_slice().take_mut(0))!=1: return 6
+	r[0]=0
+	r[1]=1
+	if cp_rows_identities(runs: r.as_slice().take(3), inserted: info.as_slice().take(0), old_len: 0, edit selectors: ids.as_mut_slice().take_mut(0))!=1: return 7
+	return 0

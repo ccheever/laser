@@ -125,6 +125,17 @@ def wrappers(work):
     for name,value in skips.items():
         m,=re.finditer(r'fn '+name+r"(?:<'a>)?\([^\n]*?\{",s)
         s=s[:m.end()]+'if std::env::var("CP_ROWS_METHOD").as_deref()==Ok("'+name+'"){return '+value+';}'+s[m.end():]
+    # Use the real Rust lookup on a loan of the K spans. Even when the
+    # value agrees, the view call must not count as a position call.
+    lookup='self.0.borrow_mut().position(0,old_idx as u64)'
+    assert s.count(lookup)==1
+    s=s.replace(lookup,'''if std::env::var_os("CP_ROWS_RUST_LOOKUP").is_some(){
+        let view=self.view();
+        let runs=view.triples.chunks_exact(3).map(|a|
+            (a[0] as usize,a[1] as usize,a[2] as usize)).collect();
+        return crate::runs::RunPatch{runs,len:view.len,inserted:vec![]}.map_old(old_idx)
+    }
+    '''+lookup)
     (work/'adapted_runs.rs').write_text(witness.watch(s,witness.runs))
     shutil.copy('oracle/wrappers.rs',work)
 
@@ -136,4 +147,7 @@ def refuse_skips(work):
         assert r.returncode==101 and b'panicked' in r.stderr,name
         refused.append(name)
     observed=witness.controls(work,['./trace','transfers'],witness.runs)
-    return dict(call_checks=observed,command='CP_ROWS_METHOD=$method ./trace transfers',exit=0,bypasses_refused=len(refused),methods=refused)
+    result=subprocess.run(['./trace','transfers'],cwd=work,env=dict(os.environ,CP_ROWS_RUST_LOOKUP='1'),
+                          capture_output=True,timeout=25)
+    assert result.returncode==101 and b'missing K call in map_old' in result.stderr,result.stderr[:300]
+    return dict(call_checks=observed,rust_lookup_refused=True,command='CP_ROWS_METHOD=$method ./trace transfers',exit=0,bypasses_refused=len(refused),methods=refused)
