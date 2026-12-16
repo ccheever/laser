@@ -102,7 +102,22 @@ fn fuzz() {
         "4294967295",
     ];
     let mut count = 0;
-    for i in 0..1_000_000 {
+    for value in [
+        -0.0f64,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        f64::from_bits(1),
+    ] {
+        for point in [format!("{value:?},0"), format!("0,{value:?}")] {
+            query(Some("web"), None, Some(&point), false);
+            count += 1;
+        }
+    }
+    for i in 0..std::env::args()
+        .nth(2)
+        .map_or(1_000_000, |s| s.parse().unwrap())
+    {
         let mut s = String::new();
         for j in 0..2 {
             if j == 1 {
@@ -233,6 +248,37 @@ fn selections() {
             presented_revision: u64::MAX,
         });
         let mut dst = [0; 512];
+        let Selection::Mounted(selected) = &s else {
+            unreachable!()
+        };
+        for keys in [false, true] {
+            let mut selected = selected.clone();
+            selected.node.keys = keys.then(Vec::new);
+            let n = ffi::ses_inspect_present(
+                node.unwrap_or_default(),
+                node.is_some(),
+                keys,
+                id.is_some(),
+                id.unwrap_or_default().as_bytes(),
+                &mut dst,
+            )
+            .unwrap();
+            match selected.presented_node() {
+                Ok(expected) => {
+                    let address = format!("node {}", expected.node);
+                    let label = selected.node.test_id.as_deref().unwrap_or(&address);
+                    assert_eq!(&dst[..(n >> 32) as usize], address.as_bytes());
+                    assert_eq!(
+                        &dst[(n >> 32) as usize..n as u32 as usize],
+                        label.as_bytes()
+                    );
+                }
+                Err(error) => {
+                    let len = ffi::ses_inspect_present_error(n, &mut dst).unwrap();
+                    assert_eq!(&dst[..len as usize], error.as_bytes());
+                }
+            }
+        }
         let n = ffi::ses_inspect_describe(
             0,
             0,

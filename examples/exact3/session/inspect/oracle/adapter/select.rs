@@ -35,16 +35,16 @@ pub(super) fn describe(s: &Selection) -> String {
 fn target_query(r: &Request) -> Result<(String, Target), Diagnostic> {
     let point = r.string("point");
     let target = r.target.as_deref();
-    let bytes = |s: Option<&str>| s.unwrap_or_default().to_string();
+
     let q = k::ses_select(
-        bytes(r.host).as_bytes(),
-        bytes(target).as_bytes(),
-        bytes(point).as_bytes(),
+        r.host.unwrap_or_default().as_bytes(),
+        target.unwrap_or_default().as_bytes(),
+        point.unwrap_or_default().as_bytes(),
         target.is_some(),
         point.is_some(),
     )
     .unwrap();
-    let name = bytes(target.or(point));
+    let name = target.or(point).unwrap_or_default().to_owned();
     let chosen = match q.tag {
         0 => Target::TestId(name.clone()),
         1 => Target::Node(q.x as u32),

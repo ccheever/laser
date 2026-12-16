@@ -32,7 +32,7 @@ def selection(s):
     s=replace(s,'    if let Some(target) = &r.target','    match ask_selection(r, client, Query::Current)', '''
     match k::ses_inspect_subject(r.target.is_some(), r.host.unwrap_or_default().as_bytes()).unwrap() {
         0=>return Ok(Subject::named(target(r))),
-        1=>return Err(explained(ids::SESSION_NO_TARGET,"give a test id on ios")),
+        1=>return Err(explained(ids::SESSION_NO_TARGET,inspect_string(|dst|k::ses_inspect_present_error(0,dst)))),
         2=>(),
         _=>unreachable!()
     }''')
@@ -63,6 +63,12 @@ def selection(s):
             _ => return Err(internal("expected a selected node")),
         };
 """)
+    s=replace(s,"            let expected = selected", "            Ok(Subject {",code("present"))
+    s=replace(s,"    let text = format!", "    Outcome::new(", """
+    let value=describe(&selection);
+    let text=inspect_string(|dst|k::ses_inspect_line_text(value.as_bytes(),dst));
+""")
+    s=s.replace("Query::Deselect)?", "match k::ses_deselect().unwrap() { 1=>Query::Deselect, _=>unreachable!() })?")
     return s
 
 

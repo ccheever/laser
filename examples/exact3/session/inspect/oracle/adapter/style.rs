@@ -12,7 +12,7 @@ fn text(trace: &StyleTrace, app: &Path) -> Result<String, String> {
     loop {
         let n = k::ses_style_read(&src, &mut dst).unwrap();
         match n {
-            -1 => dst.resize(dst.len() * 2, 0),
+            -1 => inspect_grow(&mut dst),
             n if n < 0 => return Err(inspect_string(|buf| k::ses_inspect_trace_error(n, buf))),
             n => {
                 dst.truncate(n as usize);
