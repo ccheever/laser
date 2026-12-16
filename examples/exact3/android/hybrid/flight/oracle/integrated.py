@@ -1,5 +1,6 @@
 """Run the full package with delta and flight in the same release graph."""
 import json
+import re
 import os
 from pathlib import Path
 import sys
@@ -36,6 +37,12 @@ c.LOG.append(" ".join(cmd))
 linked = integration.suite(tree, cmd, dict(env, AH_ABI=str(work / "abi"), AH_ADAPTER=str(work)),
                            work / "linked.log")
 assert linked == stock
-data = dict(groups=groups, inputs=inputs, stock=stock, linked=linked,
+
+def outcomes(path):
+    return sorted(re.findall(r"^test (\S+) \.\.\. (\w+)", path.read_text(), re.M))
+
+cases = outcomes(work / "stock.log")
+assert len(cases) == sum(stock.values()) and cases == outcomes(work / "linked.log")
+data = dict(matched_tests=len(cases), groups=groups, inputs=inputs, stock=stock, linked=linked,
             commands=c.LOG, dependents=users.strip().splitlines()[1:], rustflags=c.FLAGS)
 (work / "integrated.json").write_text(json.dumps(data, indent=2)+"\n")

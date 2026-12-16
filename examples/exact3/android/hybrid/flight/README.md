@@ -105,3 +105,13 @@ of Rust adapter code, 411 lines of Rust observation, conversion, probes
 and generated cases (the adapter also uses the FlightState conversion
 from loan.rs), 318 Python lines, 20 shell lines and 374 K replay lines.
 The parent runner, shared providers and generated bindings are separate.
+
+## Device test consumers
+
+The group check builds these modules separately from join.txt.
+No application process or adb command is started by a host comparison.
+
+| Rust test helper | Test-only K entry | Data and lifetime |
+|---|---|---|
+| filter_pkg_event_line, has_pkg_content_event, required_event_checks | ah_flight_events | One borrowed UTF-8 log. Returns matching flags and API-level verdict. |
+| parse_uiautomator_xml, parse_bounds, by_id, verify_outside_process_journey | ah_flight_tree | K writes decoded ranges, flags, signed bounds and one-based parents in a per-dump loan. The result packs the count above a stage verdict. |

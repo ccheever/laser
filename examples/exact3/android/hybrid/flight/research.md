@@ -92,7 +92,7 @@ The defect probes extract the original Contract constants, boot the
 sessions and publish the checkbox, switch, disclosure, cover, detail,
 back and tab turns. They also reproduce the second home-to-detail
 sequence. The real device tests are still ignored. Tree filtering
-is a separate Rust test. There is no evidence here for emulator
+is also exercised against K. There is no evidence here for emulator
 accessibility events, pixels or the Kotlin seed. The reverse Cargo
 tree contains only exact-android. The package comparison therefore
 cannot establish rung 3.
@@ -119,3 +119,33 @@ suite passed 62 cases and the adapter passed 61, with two ignored
 in each. The extra reference case runs the million comparisons.
 Both products passed all four default flight cases and both
 sequence-limit runs in the separate non-native comparison.
+
+## UIAutomator host comparison
+
+The original event filter test now runs twice in a separate native
+test binary. The second copy supplies every line and XML document
+to K and compares against the unchanged Rust functions. The original
+Android test file stays intact. The K consumer in
+[assistive.lsrk](oracle/probes/assistive.lsrk) selects the last
+occurrence of each requested attribute, decodes entities in Rust
+order and keeps a stack of parent indices. A foreign node contributes
+a blank frame. K evaluates the initial screen, each toggle, the live
+update, the cover and the API-dependent announcement requirements.
+Synthetic journeys compare against verify_outside_process_journey.
+The ABI returns presence and verdicts. Debug text belongs to the Rust
+test harness.
+
+The seed in common.rs mixes an input index. Both stock XML readers
+accept str, so single-byte inputs pass through Rust's lossy UTF-8
+conversion before either reader sees them. Numeric bounds include the
+signed limits. The host tests cover deep stacks, a 64 KiB attribute,
+Unicode whitespace and embedded delimiters. No synthetic case provides
+device evidence. The two original ignored tests remain excluded.
+
+For focused runs set TMPDIR to a scratch directory and run
+`python3 oracle/probes/run.py assistive 500`. For a changed probe or
+vector run `python3 oracle/probes/sweep.py assistive` with the same
+K_PIN as check.sh. The fast stage runs fixed cases on Wasm. Surviving
+faults run the three K arms and native comparisons. The package check
+also compares the multiset of Rust case names and outcomes, including
+ignored cases.

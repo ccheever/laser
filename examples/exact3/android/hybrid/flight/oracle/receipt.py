@@ -14,4 +14,16 @@ data["rung3"] = dict(established=False, package=integration,
                      else "Dependent tests still required")
 data["mechanical"].update(fresh=sys.argv[1] == "audit", hashes="oracle/sweep.json",
                           command='kmutate flight/FILE.lsrk --root . --run \'CARGO_TARGET_DIR="$KMUTATE_ROOT/target" ./flight/check.sh mutant\' --jobs 2 --max 40')
+
+sys.path.insert(0, str(Path("flight/oracle/probes").resolve()))
+import run
+import sweep
+
+data["portable"] = {}
+for name in ["assistive"]:
+    audit = sweep.sweep(name, renew=sys.argv[1]=="audit")
+    info = run.check(name, 1_000_000)
+    pending = run.command([run.laser, "test", str(Path("flight/repro",name+".lsrk").resolve())], work)
+    assert "1/1 passed" in pending and "Native -O3 == ASan/UBSan == Pilot" in pending
+    data["portable"][name] = dict(info, mechanical=audit, device_replayed=False)
 receipt.write_text(json.dumps(data, indent=2)+"\n")
