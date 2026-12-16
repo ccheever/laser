@@ -1,3 +1,4 @@
+mod trace;
 mod oracle {
     use std::{cell::Cell, rc::Rc};
     include!("original.rs");
@@ -19,6 +20,10 @@ mod oracle {
         Rgba8UnormSrgb,
         Bgra8Unorm,
         Bgra8UnormSrgb,
+        Depth32Float,
+        R8Unorm,
+        Rgba16Float,
+        Rg16Float,
     }
     struct Config {
         width: u32,
@@ -64,6 +69,7 @@ mod oracle {
         }
     }
     struct Surface {
+        layers: std::collections::BTreeMap<u32, ()>,
         max_dimension: u32,
         config: Config,
         visible: bool,
@@ -175,6 +181,7 @@ mod oracle {
         use Format::*;
         for hosted in [false, true] {
             let mut s = Surface {
+                layers: Default::default(),
                 max_dimension: 4,
                 config: Config {
                     width: 4,
@@ -190,6 +197,55 @@ mod oracle {
                 }),
                 source: NextDrawable::Paced(()),
             };
+            s.max_dimension = 4096;
+            let mut seed = 0x7ab001u32;
+            for i in 0..64 {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                let (w, h) = match i / 8 {
+                    0 => (0, 3),
+                    1 => (4, 0),
+                    2 => (4096, 4096),
+                    3 => (4097, 1),
+                    4 => (1, 4097),
+                    5 => (8, 8),
+                    _ => (seed % 5000, (seed >> 16) % 5000),
+                };
+                let format = [
+                    Rgba8Unorm,
+                    Rgba8UnormSrgb,
+                    Bgra8Unorm,
+                    Bgra8UnormSrgb,
+                    Depth32Float,
+                    R8Unorm,
+                    Rgba16Float,
+                    Rg16Float,
+                ][i % 8];
+                let exists = i >= 48 && i < 56;
+                s.layers.clear();
+                if exists {
+                    s.layers.insert(7, ());
+                }
+                let code = match s.admit(
+                    Config {
+                        width: w,
+                        height: h,
+                        format,
+                    },
+                    Layer(hosted),
+                    7,
+                ) {
+                    Ok(()) => 0,
+                    Err(s) if s.starts_with("Metal layer already") => 1,
+                    Err(s) if s.starts_with("invalid drawable") => 2,
+                    Err(s) if s.starts_with("unsupported layer") => 3,
+                    _ => unreachable!(),
+                };
+                println!(
+                    "gm_test_attach(exists: {exists}, hosted: {hosted}, w: {w}, h: {h}, format: {}, code: {code})",
+                    format as u32
+                );
+            }
+            s.max_dimension = 4;
             for (w, h) in [
                 (0, 0),
                 (0, 3),
@@ -284,5 +340,6 @@ mod oracle {
     }
 }
 fn main() {
+    trace::run();
     oracle::run()
 }

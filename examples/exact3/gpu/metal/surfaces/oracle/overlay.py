@@ -67,6 +67,40 @@ def overlay(tree):
     text=text.replace("self.config.","self.state.").replace("layer.config.","layer.state.")
     p.write_text(text+binding("surfaces")+binding("surface"))
 
+    def adapter(name):
+        return Path("surfaces/oracle/adapter",name+".rs").read_text()
+    section(host,"        let (device, adapter) =", "    /// Set the drawable extent",adapter("new"))
+    w=root/"window.rs"
+    section(w,"                let host = HostLayer::new", "            }\n            other =>",adapter("install"))
+    section(w,"    pub fn attach_window(", "    /// Makes the conversion",adapter("window"))
+    replace(w,"self.host.layer.pointer() == other.host.layer.pointer()",
+            "gm_surfaces::gm_surfaces_same(self.host.layer.pointer().as_ptr() as u64, other.host.layer.pointer().as_ptr() as u64).unwrap()")
+    section(w,"            matches!(\n                s.source,", "        })", """
+            let (tag,supplied)=s.drawable_loan();
+            gm_surfaces::gm_surfaces_holds(tag,supplied.is_some()).unwrap()""")
+    replace(w,"if let Some(main) = objc2::MainThreadMarker::new() {","""let main=objc2::MainThreadMarker::new();
+        if gm_surfaces::gm_surfaces_size(pixels[0],pixels[1],main.is_some()).unwrap()!=2 {
+            if let Some(main)=main {""")
+    replace(w,"surface::size_view_layer(layer, pixels, main)?;", "surface::size_view_layer(layer,pixels,main)?; }")
+    replace(p,"    fn drawable_loan(","    pub(super) fn drawable_loan(")
+    section(p,"        if self.layers.contains_key", "        self.layers.insert(",adapter("attach"))
+    section(p,"        let hosted_extent =", "    /// Attaches a session-owned",adapter("resize"))
+    section(p,"    pub(super) fn settle(", "    pub(super) fn format(",adapter("stop"))
+    section(p,"        let free = match &self.pacing", "struct DrawableSettings",adapter("drop"))
+    section(p,"    ffi::native(operation, apply)", "pub(super) fn size_view_layer",adapter("change"))
+    section(p,"        if texture.pixelFormat()", "    pub(super) fn present(",adapter("texture"))
+    section(p,"        let next_gen =", "    pub fn read(&self)",adapter("snapshot"))
+    replace(p,"self.enabled.load(Ordering::Acquire) && self.offscreen_probe.load(Ordering::Acquire)",
+            "gm_surfaces::gm_surfaces_probe(self.enabled.load(Ordering::Acquire),self.offscreen_probe.load(Ordering::Acquire)).unwrap()")
+    replace(p,"        if pixels.contains(&0) {".lstrip(),"if gm_surfaces::gm_surfaces_size(pixels[0],pixels[1],true).unwrap()==0 {")
+    replace(p,"if !matches!(s.pacing, pacing::Paced::Off(_)) {","if !gm_surfaces::gm_surfaces_supply(s.pacing_tag()).unwrap() {")
+    replace(p,"self.source = match self.pacing {\n            pacing::Paced::Link(_) =>","self.source = match gm_surfaces::gm_surface_submitted(self.pacing_tag()).unwrap() {\n            1 =>")
+    replace(p,"if !self.first_picture_presented() {","""let actions=gm_surfaces::gm_surfaces_presenting(self.first_picture_presented(),ticket.is_some(),self.presentations.is_some()).unwrap();
+        if actions&1!=0 {""")
+    replace(p,"if ticket.is_some() || self.presentations.is_some() {","if actions&2!=0 {")
+    replace(p,"if log.len() == pacing::INSTRUMENT_FRAMES {","if gm_surfaces::gm_surfaces_evict(log.len() as u64).unwrap() {")
+    p.write_text(p.read_text()+adapter("drive"))
+
 
 def bypass(tree,cargo,run):
     return controls(tree,cargo,run,"layers",[
@@ -75,7 +109,7 @@ def bypass(tree,cargo,run):
         ("lib.rs","        let at = gm_layers::gm_layers_edit(&mut self.index, &mut self.keys, id.0, true)", "        return None;","surface","layer_presents_on_the_frame_command_buffer")
     ])+controls(tree,cargo,run,"surface-state",[
         ("surface.rs","        match gm_surface::gm_surface_drawable","        return None;","surface","layer_presents_on_the_frame_command_buffer"),
-        ("surface.rs","        gm_surface::gm_surface_resize","        return Ok(());","surface","layer_presents_on_the_frame_command_buffer"),
+        ("surface.rs","        let hosted=s.layer.hosted();","        return Ok(());","surface","layer_presents_on_the_frame_command_buffer"),
         ("surface.rs","        gm_surface::gm_surface_missing","        return true;","surface","unrelated_writes_and_known_missing_drawables_take_no_snapshot")
     ])+controls(tree,cargo,run,"surfaces",[
         ("host.rs","        match Self::reservation(host, false)",'        return Err("skip claim".into());',"lib","another_host_device_is_refused_before_claiming_its_layer"),
