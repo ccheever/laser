@@ -121,6 +121,37 @@ fn walk_tree(n: usize, entries: &[(&str, &str)], descending: bool) {
     println!("{}", json!({"op":"walk","nodes":nodes,"answer":answer}));
 }
 
+// The unchanged managed body over the node facts it reads.
+mod managed {
+    pub struct Plan<'a> {
+        pub src: Option<&'a str>,
+        pub sandbox: Option<&'a str>,
+    }
+    pub struct Handlers {
+        pub len: u32,
+    }
+    pub struct NodesRow {
+        pub node_type: u8,
+        pub handlers: Handlers,
+    }
+    #[allow(dead_code)]
+    enum NodeType {
+        Other = 0,
+        WebView = 1,
+    }
+    enum PropId {
+        Src,
+        Sandbox,
+    }
+    fn value<'a>(plan: &'a Plan, _: &NodesRow, prop: PropId) -> Option<&'a str> {
+        match prop {
+            PropId::Src => plan.src,
+            PropId::Sandbox => plan.sandbox,
+        }
+    }
+    include!("original_managed.rs");
+}
+
 // The unchanged frame_origin body over a node that carries only the
 // literal, binding and handler facts it reads.
 mod admit {
@@ -639,6 +670,38 @@ fn main() {
                     "{}",
                     json!({"op":"head","live":live,"bound":bound,"literals":count,"entries":entries,"answer":answer})
                 );
+            }
+        }
+    }
+    // Insertions that shift two earlier origins, and every order of three.
+    for entries in [
+        ["https://c", "https://b", "https://a"],
+        ["https://b", "https://c", "https://a"],
+        ["https://a", "https://c", "https://b"],
+        ["https://c", "https://a", "https://b"],
+    ] {
+        let origins: BTreeSet<_> = entries.iter().map(|s| s.to_string()).collect();
+        let answer = Previews { origins, live: false }.document_head(&mut BTreeMap::new());
+        println!(
+            "{}",
+            json!({"op":"head","live":false,"bound":false,"literals":3,"entries":entries,"answer":answer})
+        );
+    }
+    // preview.rs managed over node type, handler count, literal src and sandbox.
+    for webview in [0u8, 1] {
+        for handlers in [0u32, 2] {
+            for src in [None, Some("https://a")] {
+                for sandbox in [None, Some(""), Some("allow-same-origin"), Some("allow-scripts"),
+                                Some("allow-scripts\tallow-same-origin"), Some("allow-same-originx"),
+                                Some("\u{c}allow-same-origin")] {
+                    let plan = managed::Plan { src, sandbox };
+                    let node = managed::NodesRow { node_type: webview, handlers: managed::Handlers { len: handlers } };
+                    println!(
+                        "{}",
+                        json!({"op":"managed","webview":webview,"handlers":handlers,"literal":src.is_some(),
+                               "sandbox":sandbox.unwrap_or(""),"answer":managed::managed(&plan, &node)})
+                    );
+                }
             }
         }
     }

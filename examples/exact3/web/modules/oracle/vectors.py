@@ -19,6 +19,8 @@ def harvest(run, tmp, save):
     walk=modules[modules.index("fn bundle_app_web_dir("):modules.index("\n}",modules.index("fn bundle_app_web_dir("))+2]
     # Record insertion order instead of the map; the walk itself is unchanged.
     (tmp/"walk_dir.rs").write_text(walk.replace("BTreeMap<String, Vec<u8>>","Ordered"))
+    start=preview.index("pub fn managed(")
+    (tmp/"original_managed.rs").write_text(preview[start:preview.index("\n}\n",start)+3])
     (tmp/"original_frame.rs").write_text(preview[preview.index("fn frame_origin("):preview.index("impl Previews {")])
     (tmp/"frames.rs").write_text("use std::collections::BTreeSet;\n"+policy+"struct Previews { origins:BTreeSet<String>, live:bool }\nimpl Previews {\n"+head)
     shutil.copy(src/"world_message.rs",tmp/"message.rs")
@@ -234,6 +236,9 @@ def cases():
             continue
         if op=='walk':
             yield from walk(r)
+            continue
+        if op=='managed':
+            yield f'\treturn web_preview_managed(webview: {r["webview"]}, handlers: {r["handlers"]}, literal: {int(r["literal"])}, sandbox: {literal(r["sandbox"])})=={str(answer).lower()}\n'
             continue
         if op=='runtime':
             parts=[s for pair in sorted(r['loaders'].items()) for s in pair]

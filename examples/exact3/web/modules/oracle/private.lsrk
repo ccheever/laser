@@ -834,3 +834,40 @@ pub fn test_web_modules_walk_refusals() -> bool:
 	if web_modules_walk_step(serial: 5, epoch: 2, operation: 2, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 5, data: b"/r/a", ends: empty.as_slice().take(0), base: 2, kind: 2, edit stack: stack.as_mut_slice())!= -2: return false
 	if web_modules_walk_step(serial: 5, epoch: 2, operation: 2, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 4, data: b"/r/a", ends: empty.as_slice().take(0), base: 2, kind: 3, edit stack: stack.as_mut_slice())!= -2: return false
 	return web_modules_walk_step(serial: 5, epoch: 2, operation: 2, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 4, data: b"/q/a", ends: empty.as_slice().take(0), base: 2, kind: 2, edit stack: stack.as_mut_slice())== -5
+
+// Policy forms the adapter never sends: absent with entries, one origin
+// form with none or two, and forms past 2. Canonical text only.
+pub fn test_web_modules_policy_forms() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=9
+	ends[1]=18
+	var scratch: FixedArray[u8, 64]=fixed_new()
+	let data=b"https://ahttps://b"
+	if web_preview_policy(form: 0, declared: b"", ends: ends.as_slice().take(0), edit scratch: scratch.as_mut_slice())!=0: return false
+	if web_preview_policy(form: 0, declared: b"https://a", ends: ends.as_slice().take(1), edit scratch: scratch.as_mut_slice())!= -5: return false
+	if web_preview_policy(form: 1, declared: b"", ends: ends.as_slice().take(0), edit scratch: scratch.as_mut_slice())!= -5: return false
+	if web_preview_policy(form: 1, declared: b"https://a", ends: ends.as_slice().take(1), edit scratch: scratch.as_mut_slice())!=0: return false
+	if web_preview_policy(form: 1, declared: data, ends: ends.as_slice(), edit scratch: scratch.as_mut_slice())!= -5: return false
+	if web_preview_policy(form: 2, declared: data, ends: ends.as_slice(), edit scratch: scratch.as_mut_slice())!=0: return false
+	if web_preview_policy(form: 3, declared: data, ends: ends.as_slice(), edit scratch: scratch.as_mut_slice())!= -5: return false
+	if web_preview_policy(form: 2, declared: b"https://ahttps://\xff", ends: ends.as_slice(), edit scratch: scratch.as_mut_slice())!= -2: return false
+	return web_preview_policy(form: 2, declared: data, ends: ends.as_slice(), edit scratch: scratch.as_mut_slice().take_mut(8))== -1
+
+// A frame admission with text that is not UTF-8 in one input at a time.
+// A head refuses origins that are not already canonical.
+pub fn test_web_modules_admit_text_and_head() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=9
+	var none: FixedArray[u8, 1]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let h=none.as_slice().take(0)
+	if web_preview_admit(standalone: 1, partition: 0, kind: 2, policy: 1, sandbox: b"", handlers: h, src: b"https://a", declared: b"https://a", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=9: return false
+	if web_preview_admit(standalone: 1, partition: 0, kind: 2, policy: 1, sandbox: b"\xff", handlers: h, src: b"https://a", declared: b"https://a", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_preview_admit(standalone: 1, partition: 0, kind: 2, policy: 1, sandbox: b"", handlers: h, src: b"https://a", declared: b"https://\xff", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	var order: FixedArray[u32, 1]=fixed_new()
+	if web_preview_document_head(data: b"https://a", ends: ends.as_slice(), literals: 1, bound: 0, live: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())<=0: return false
+	if web_preview_document_head(data: b"https://A", ends: ends.as_slice(), literals: 1, bound: 0, live: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())!= -6: return false
+	ends[0]=10
+	return web_preview_document_head(data: b"https://a/", ends: ends.as_slice(), literals: 1, bound: 0, live: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())== -6
