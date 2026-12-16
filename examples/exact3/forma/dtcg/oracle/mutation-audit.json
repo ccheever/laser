@@ -1,5 +1,14 @@
 {
+  "dtcg/deref.lsrk": {
+    "refused": 40
+  },
+  "dtcg/documents.lsrk": {
+    "refused": 40
+  },
   "dtcg/extend.lsrk": {
+    "refused": 40
+  },
+  "dtcg/files.lsrk": {
     "refused": 40
   },
   "dtcg/merge.lsrk": {

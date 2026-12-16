@@ -49,3 +49,19 @@ same node applies only when reading a legacy token. A child keeps
 the group's inherited type even if the child supplies an unusable
 type. The path includes empty keys and the original spelling of
 `$root`.
+
+## File directory and references
+
+`forma_dt_files` takes a count followed by pairs of counted UTF-8
+file names and JSON texts. It parses all files before classifying
+the source. The directory stores the count and two offsets per file
+in input order. A document handle is the byte offset of its pair.
+Duplicate names resolve to the first file.
+
+`forma_dt_deref` returns the owning document in the upper word and
+the selected JSON node in the lower word. Upper word one denotes a
+failure with a byte count. A reference without siblings can borrow
+a completed node. Siblings replace whole values. In particular a
+local `sources` member changes the directory used for the next lookup.
+Resolver pointers preserve whitespace in the fragment. Reference
+paths cannot leave the supplied list's root.

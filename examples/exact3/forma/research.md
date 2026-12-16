@@ -1147,3 +1147,20 @@ The extended [reader check](dtcg/evidence.json) passed 454 cases in
 and 442 residual checks on both targets. The independent sample
 rejected 197 of 200, including 39 of 40 in the new walker. The
 public importer still needs file selection and external resolution.
+
+### Document resolution
+
+The [reader check](dtcg/evidence.json) now covers a directory of
+named JSON tapes. Each reference carries the file that supplied the
+resolved value. A sibling `sources` field changes that owner. An
+ordinary sibling only replaces the corresponding member. A borrowed
+object can be reused without a copy when there are no siblings.
+
+The check matched 895 examples in 21 tests on all three arms and
+Wasm, refused 38 deliberate changes and verified 110 functions
+with 724 approved checks and 562 residual on each target. All 120
+independent changes in the three new modules failed, bringing the
+combined reader sample to 317 of 320. Testing the final copy with
+one byte too little and testing a reference with zero copy space
+both mattered. Expansion of resolver sets and mode assignment are
+separate from following a document reference.

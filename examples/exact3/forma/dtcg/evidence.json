@@ -10,21 +10,21 @@
   "crate_rung3": false,
   "failures": [],
   "rung1": {
-    "sha256": "450ae2ef301f243b70bc60e0d31cdff7fb5db20f21556e12572f39567faa7d90",
+    "sha256": "a90933052a7a2fde274d659a9d3b24aadddada611b5e7522c7bf710b8aa5641f",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/forma-dtcg-reader/forma.lsrk --target=native64 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/forma-dtcg-reader/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-dtcg-reader/abi --static-lib $CARGO_TARGET_DIR/forma-dtcg-reader/abi/libforma.a --json",
       "$LASER verify $CARGO_TARGET_DIR/forma-dtcg-reader/forma.lsrk --target=wasm32 --lean --json"
     ],
     "native64": {
-      "approved": 644,
-      "residual": 442,
-      "functions": 95
+      "approved": 724,
+      "residual": 562,
+      "functions": 110
     },
     "wasm32": {
-      "approved": 644,
-      "residual": 442,
-      "functions": 95
+      "approved": 724,
+      "residual": 562,
+      "functions": 110
     }
   },
   "rung2": {
@@ -34,16 +34,18 @@
       "$LASER test $CARGO_TARGET_DIR/forma-dtcg-reader/replay.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $CARGO_TARGET_DIR/forma-dtcg-reader/mutants_0.lsrk --pilot-fuel 50000000 --json --native-timeout-ms 3600000",
       "$LASER test $CARGO_TARGET_DIR/forma-dtcg-reader/mutants_8.lsrk --pilot-fuel 50000000 --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/forma-dtcg-reader/mutants_16.lsrk --pilot-fuel 50000000 --json --native-timeout-ms 3600000"
+      "$LASER test $CARGO_TARGET_DIR/forma-dtcg-reader/mutants_16.lsrk --pilot-fuel 50000000 --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/forma-dtcg-reader/mutants_24.lsrk --pilot-fuel 50000000 --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/forma-dtcg-reader/mutants_32.lsrk --pilot-fuel 50000000 --json --native-timeout-ms 3600000"
     ],
     "recorded_independent_audit": {
       "command": "./dtcg/check.sh audit",
-      "seeded": 200,
-      "refused": 197,
+      "seeded": 320,
+      "refused": 317,
       "equivalent": 3,
-      "table_sha256": "99a3133cb43b7e477f0e8193964f6089750879d6d9ae56dfd3752d13d93378c1"
+      "table_sha256": "72bac582cb2b144553a48a10b5c5d6ce962e233adbe025a1dc46b191823a8e8f"
     },
-    "passed": 12,
+    "passed": 21,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -73,10 +75,24 @@
       "path_depth",
       "dotted_name",
       "partial_reply",
-      "value_cost"
+      "value_cost",
+      "suffix_case",
+      "empty_stem",
+      "dark_mode",
+      "source_root",
+      "set_name",
+      "root_file",
+      "file_failure",
+      "duplicate_path",
+      "literal_pointer",
+      "missing_location",
+      "sibling_key",
+      "owner_local",
+      "reference_budget",
+      "nesting_order"
     ],
-    "vectors": 454,
-    "sha256": "74f6b354908b0700b374ff97492b6a01d60632be2412e4813c3cfdd1d9cbf96b",
+    "vectors": 895,
+    "sha256": "9510f47cd7fa60c0e1ea10df9ad53286b503edebd1dcced9410a65139b63f948",
     "mutation_batches": [
       [
         "axis_case",
@@ -107,6 +123,24 @@
         "dotted_name",
         "partial_reply",
         "value_cost"
+      ],
+      [
+        "suffix_case",
+        "empty_stem",
+        "dark_mode",
+        "source_root",
+        "set_name",
+        "root_file",
+        "file_failure",
+        "duplicate_path"
+      ],
+      [
+        "literal_pointer",
+        "missing_location",
+        "sibling_key",
+        "owner_local",
+        "reference_budget",
+        "nesting_order"
       ]
     ],
     "mutation_pilot_fuel": 50000000,
@@ -117,13 +151,17 @@
       "$LASER build $CARGO_TARGET_DIR/forma-dtcg-reader/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-dtcg-reader/replay.wasm --json",
       "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-dtcg-reader/replay.wasm"
     ],
-    "approved": 749,
-    "residual": 475,
+    "approved": 902,
+    "residual": 616,
     "tests": [
       "laser_test_forma_short_pointer_segment",
       "laser_test_forma_group_scratch",
       "laser_test_forma_subtree_fit",
       "laser_test_forma_token_loans",
+      "laser_test_forma_path_loans",
+      "laser_test_forma_overlay_scratch",
+      "laser_test_forma_directory_limits",
+      "laser_test_forma_fragment_limits",
       "laser_test_forma_dtcg_0",
       "laser_test_forma_dtcg_1",
       "laser_test_forma_dtcg_2",
@@ -131,7 +169,12 @@
       "laser_test_forma_dtcg_4",
       "laser_test_forma_dtcg_5",
       "laser_test_forma_dtcg_6",
-      "laser_test_forma_dtcg_7"
+      "laser_test_forma_dtcg_7",
+      "laser_test_forma_dtcg_8",
+      "laser_test_forma_dtcg_9",
+      "laser_test_forma_dtcg_10",
+      "laser_test_forma_dtcg_11",
+      "laser_test_forma_dtcg_12"
     ]
   },
   "rung3": {

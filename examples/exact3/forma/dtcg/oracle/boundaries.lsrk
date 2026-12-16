@@ -104,3 +104,123 @@ pub fn test_forma_token_loans() -> bool:
 			if p!=FORMA_SHORT or state[1]!=1 or state[3]!=0: return false
 		else if p!=83 or state[1]!=0 or state[3]!=0: return false
 	return answer.as_slice().read_u32_le(4)==83
+
+fn forma_dt_document_test(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if op==9:
+		let base=s.tail(forma_dt_after(s:,sep: 47))
+		return forma_add(edit dst:,pos: 0,s: base.take(forma_dt_id(s: base)))
+	if op==10: return forma_add(edit dst:,pos: 0,s: s.take(forma_dt_id(s:)))
+	if op<13:
+		if dst.len==0: return FORMA_SHORT
+		dst[0]=0
+		if op==11 and forma_dt_mode(s:)==2: dst[0]=1
+		if op==12 and forma_dt_scheme(a: s,b: x): dst[0]=1
+		return 1
+	var tmp: FixedArray[u8,128]=fixed_new()
+	var err: FixedArray[u8,128]=fixed_new()
+	var key: FixedArray[u8,128]=fixed_new()
+	if op==13:
+		let k=forma_dt_relative(name: s,path: x,edit dst: tmp.as_mut_slice(),edit err: err.as_mut_slice())
+		if k==FORMA_DT_SHORT: return FORMA_SHORT-2
+		let h=forma_write(edit dst:,pos: 0,v: as_u32(k>>32))
+		if (k>>32)==1: return forma_add(edit dst:,pos: h,s: err.as_slice().take(as_u32(k)))
+		return forma_add(edit dst:,pos: h,s: tmp.as_slice().take(as_u32(k)))
+	let n=forma_dt_root_set(name: s,r: x,top: b"root.json",edit tmp: tmp.as_mut_slice(),edit err: err.as_mut_slice(),edit dst: key.as_mut_slice())
+	if n==FORMA_SHORT: return FORMA_SHORT-2
+	if n==0: return forma_write(edit dst:,pos: 0,v: 0)
+	let h=forma_write(edit dst:,pos: 0,v: 1)
+	return forma_add(edit dst:,pos: h,s: key.as_slice().take(n-1))
+
+@export_abi
+pub fn test_forma_path_loans() -> bool:
+	var tmp: FixedArray[u8,8]=fixed_new()
+	var err: FixedArray[u8,128]=fixed_new()
+	for i in 0..<8:
+		if forma_dt_relative(name: b"",path: b"longname/..",edit dst: tmp.as_mut_slice().take_mut(i),edit err: err.as_mut_slice())!=FORMA_DT_SHORT: return false
+	return forma_dt_relative(name: b"",path: b"longname/..",edit dst: tmp.as_mut_slice(),edit err: err.as_mut_slice())==0
+
+fn forma_dt_test_files(s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var words: FixedArray[u32,1024]=fixed_new()
+	var json: FixedArray[u8,2048]=fixed_new()
+	var tree: FixedArray[u8,8192]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var err: FixedArray[u8,512]=fixed_new()
+	var budget: FixedArray[u64,4]=fixed_new()
+	let limit=x.read_u64_le(0)
+	if forma_work_begin(edit state: budget.as_mut_slice(),limit:)!=0: return FORMA_SHORT-2
+	var k=forma_dt_files(s:,edit tree: tree.as_mut_slice(),edit words: words.as_mut_slice(),edit json: json.as_mut_slice(),edit err: err.as_mut_slice())
+	if k==FORMA_DT_SHORT: return FORMA_SHORT-2
+	if (k>>32)==0:
+		let root=tree.as_slice().read_u32_le(8)
+		k=forma_dt_deref(edit tree: tree.as_mut_slice(),doc: 4,node: root,pos: as_u32(k),edit tmp: tmp.as_mut_slice(),edit budget: budget.as_mut_slice(),edit err: err.as_mut_slice())
+	if k==FORMA_DT_SHORT: return FORMA_SHORT-2
+	let owner=as_u32(k>>32)
+	var p: u32=0
+	if owner==1:
+		p=forma_write(edit dst:,pos: p,v: 1)
+		p=forma_add(edit dst:,pos: p,s: err.as_slice().take(as_u32(k)))
+	else:
+		p=forma_write(edit dst:,pos: p,v: 0)
+		let name=tree.as_slice().read_u32_le(owner)
+		p=forma_add(edit dst:,pos: p,s: tree.as_slice().tail(name).take(4+tree.as_slice().read_u32_le(name)))
+		p=forma_dt_dump(s: tree.as_slice(),at: as_u32(k),pos: p,edit dst:)
+	let spent=limit-forma_work_left(budget.as_slice())
+	let a=forma_write(edit dst:,pos: p,v: as_u32(spent))
+	return forma_write(edit dst:,pos: a,v: as_u32(spent>>32))
+
+fn forma_dt_file_room(s: Slice[u8],room: u32,ok: bool) -> bool:
+	var tree: FixedArray[u8,512]=fixed_new()
+	var json: FixedArray[u8,256]=fixed_new()
+	var words: FixedArray[u32,64]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var err: FixedArray[u8,128]=fixed_new()
+	var budget: FixedArray[u64,4]=fixed_new()
+	let k=forma_dt_files(s:,edit tree: tree.as_mut_slice(),edit words: words.as_mut_slice(),edit json: json.as_mut_slice(),edit err: err.as_mut_slice())
+	if k==FORMA_DT_SHORT or (k>>32)!=0: return false
+	let n=as_u32(k)
+	let root=tree.as_slice().read_u32_le(8)
+	let found=forma_dt_deref(edit tree: tree.as_mut_slice().take_mut(n+room),doc: 4,node: root,pos: n,edit tmp: tmp.as_mut_slice(),edit budget: budget.as_mut_slice(),edit err: err.as_mut_slice())
+	if not ok: return found==FORMA_DT_SHORT
+	if (found>>32)!=12: return false
+	return tree.as_slice().read_u32_le(as_u32(found)+4)==n+room
+
+@export_abi
+pub fn test_forma_overlay_scratch() -> bool:
+	let direct=b"\x02\x00\x00\x00\x01\x00\x00\x00a\x0c\x00\x00\x00{\"$ref\":\"b\"}\x01\x00\x00\x00b\x0a\x00\x00\x00{\"x\":true}"
+	let replace=b"\x02\x00\x00\x00\x01\x00\x00\x00a\x16\x00\x00\x00{\"$ref\":\"b\",\"x\":false}\x01\x00\x00\x00b\x0a\x00\x00\x00{\"x\":true}"
+	if not forma_dt_file_room(s: direct,room: 0,ok: true): return false
+	for i in 0..<25:
+		if not forma_dt_file_room(s: replace,room: i,ok: false): return false
+	return forma_dt_file_room(s: replace,room: 25,ok: true)
+
+@export_abi
+pub fn test_forma_directory_limits() -> bool:
+	var tree: FixedArray[u8,256]=fixed_new()
+	var words: FixedArray[u32,64]=fixed_new()
+	var json: FixedArray[u8,128]=fixed_new()
+	var err: FixedArray[u8,128]=fixed_new()
+	let empty=b"\x00\x00\x00\x00"
+	for i in 0..<5:
+		let k=forma_dt_files(s: empty,edit tree: tree.as_mut_slice().take_mut(i),edit words: words.as_mut_slice(),edit json: json.as_mut_slice(),edit err: err.as_mut_slice())
+		if i<4 and k!=FORMA_DT_SHORT: return false
+		if i==4 and k!=4: return false
+	let two=b"\x02\x00\x00\x00\x01\x00\x00\x00a\x04\x00\x00\x00true\x01\x00\x00\x00b\x01\x00\x00\x00["
+	// Neither an old parse error nor a new one in the second file
+	// can replace a short result in the first file.
+	json[0]=1
+	if forma_dt_files(s: two,edit tree: tree.as_mut_slice(),edit words: words.as_mut_slice().take_mut(0),edit json: json.as_mut_slice(),edit err: err.as_mut_slice())!=FORMA_DT_SHORT: return false
+	if forma_dt_files(s: two,edit tree: tree.as_mut_slice().take_mut(32),edit words: words.as_mut_slice(),edit json: json.as_mut_slice(),edit err: err.as_mut_slice())!=FORMA_DT_SHORT: return false
+	return (forma_dt_files(s: two,edit tree: tree.as_mut_slice(),edit words: words.as_mut_slice(),edit json: json.as_mut_slice(),edit err: err.as_mut_slice())>>32)==1
+
+@export_abi
+pub fn test_forma_fragment_limits() -> bool:
+	var tree: FixedArray[u8,256]=fixed_new()
+	var words: FixedArray[u32,64]=fixed_new()
+	var json: FixedArray[u8,128]=fixed_new()
+	var err: FixedArray[u8,128]=fixed_new()
+	let one=b"\x01\x00\x00\x00\x01\x00\x00\x00a\x0a\x00\x00\x00{\"x\":true}"
+	let n=forma_dt_files(s: one,edit tree: tree.as_mut_slice(),edit words: words.as_mut_slice(),edit json: json.as_mut_slice(),edit err: err.as_mut_slice())
+	if n==FORMA_DT_SHORT or (n>>32)!=0: return false
+	if (forma_dt_follow(s: tree.as_slice(),doc: 4,r: b"#!x",edit tmp: json.as_mut_slice(),edit err: err.as_mut_slice())>>32)!=1: return false
+	if forma_dt_follow(s: tree.as_slice(),doc: 4,r: b"#/x",edit tmp: json.as_mut_slice().take_mut(0),edit err: err.as_mut_slice())!=FORMA_DT_SHORT: return false
+	return (forma_dt_follow(s: tree.as_slice(),doc: 4,r: b"#/x",edit tmp: json.as_mut_slice().take_mut(1),edit err: err.as_mut_slice())>>32)==4

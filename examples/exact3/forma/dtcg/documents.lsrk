@@ -1,0 +1,74 @@
+// The root of each path is the supplied file list. File names in that
+// list are literal. Resolver references alone interpret dot segments.
+fn forma_dt_after(s: Slice[u8],sep: u8) -> u32:
+	facets no_gc, fuel
+	var i=s.len
+	while i!=0:
+		if s[i-1]==sep: return i
+		i-=1
+	return 0
+
+fn forma_dt_id(s: Slice[u8]) -> u32:
+	// A matching suffix starts with an ASCII dot, hence on a UTF-8 boundary.
+	if s.len>5 and forma_vword(s: s.tail(s.len-5),word: b".json"): return s.len-5
+	return s.len
+
+fn forma_dt_mode(s: Slice[u8]) -> u32:
+	let a=forma_skip(s:,start: 0,stop: s.len)
+	let b=forma_trim(s:,start: a,end: s.len)
+	let word=s.tail(a).take(b-a)
+	if forma_vword(s: word,word: b"light"): return 1
+	if forma_vword(s: word,word: b"dark"): return 2
+	return 0
+
+fn forma_dt_scheme(a,b: Slice[u8]) -> bool:
+	return forma_dt_mode(s: a)+forma_dt_mode(s: b)==3
+
+fn forma_dt_relative(name,path: Slice[u8],edit dst: Slice[u8],edit err: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let base=forma_dt_after(s: name,sep: 47)
+	var p: u32=0
+	var parts: u32=0
+	if base>1:
+		p=forma_add(edit dst:,pos: p,s: name.take(base-1))
+		if p==FORMA_SHORT: return FORMA_DT_SHORT
+		parts=1
+		for j in 0..<p:
+			if dst[j]==47: parts+=1
+	var i: u32=0
+	while i<path.len:
+		let end=forma_find(s: path,start: i,byte: 47)
+		let seg=path.tail(i).take(end-i)
+		i=end+1
+		if seg.len==0 or forma_equal(a: seg,b: b"."): continue
+		if forma_equal(a: seg,b: b".."):
+			if parts==0:
+				let a=forma_add(edit dst: err,pos: 0,s: b"`")
+				let b=forma_add(edit dst: err,pos: a,s: path)
+				return forma_dt_why(forma_add(edit dst: err,pos: b,s: b"` leaves the sources"))
+			parts-=1
+			p=forma_dt_after(s: dst.take(p),sep: 47)
+			if p!=0: p-=1
+		else:
+			if parts!=0: p=forma_add(edit dst:,pos: p,s: b"/")
+			p=forma_add(edit dst:,pos: p,s: seg)
+			if p==FORMA_SHORT: return FORMA_DT_SHORT
+			parts+=1
+	return as_u64(p)
+
+// The root set tracker is advisory. A bad path cannot mark a set
+// reached. The dereferencer separately reports errors to the caller.
+fn forma_dt_root_set(name,r,top: Slice[u8],edit tmp: Slice[u8],edit err: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let h=forma_find(s: r,start: 0,byte: 35)
+	if h==r.len or r.len-h<7 or not r.eq_at(h,b"#/sets/"): return 0
+	if forma_find(s: r,start: h+7,byte: 47)!=r.len: return 0
+	if h==0:
+		if not forma_equal(a: top,b: name): return 0
+	else:
+		let k=forma_dt_relative(name:,path: r.take(h),edit dst: tmp,edit err:)
+		if k==FORMA_DT_SHORT: return FORMA_SHORT
+		if (k>>32)!=0 or not forma_equal(a: top,b: tmp.take(as_u32(k))): return 0
+	// One plus the byte length distinguishes an empty set name from a miss.
+	let n=forma_dt_unescape(key: r.tail(h+7),edit dst:,pos: 0)
+	if n==FORMA_SHORT: return n
+	return n+1

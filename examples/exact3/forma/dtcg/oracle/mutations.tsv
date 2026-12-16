@@ -22,3 +22,17 @@ tokens	path_depth	if b>256:	if b>=256:
 tokens	dotted_name	if b>4: p=forma_add	if b>=4: p=forma_add
 tokens	partial_reply	if p!=FORMA_SHORT:	if p==FORMA_SHORT:
 tokens	value_cost	at: value,members: false	at: value,members: true
+documents	suffix_case	word: b".json"	word: b".JSON"
+documents	empty_stem	s.len>5 and	s.len>=5 and
+documents	dark_mode	b"dark"): return 2	b"dark"): return 1
+documents	source_root	b"` leaves the sources"	b"` escapes the sources"
+documents	set_name	h+7,byte: 47	h+6,byte: 47
+documents	root_file	if h==0:	if h!=0:
+files	file_failure	b": ")	b"= ")
+files	duplicate_path	return doc	return 0
+files	literal_pointer	path[i]!=47	path[i]!=46
+files	missing_location	b"` among the sources"	b"` among sources"
+deref	sibling_key	b"$ref"):	b"$reF"):
+deref	owner_local	chain[n+1]=owner	chain[n+1]=0
+deref	reference_budget	amount: forma_dt_size(s: tree,at: found,members: false)	amount: forma_dt_size(s: tree,at: found,members: false)+1
+deref	nesting_order	if n>32:	if n>=32:

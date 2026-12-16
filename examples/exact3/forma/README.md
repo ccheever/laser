@@ -414,6 +414,6 @@ Run `./dtcg/check.sh` for the [reader](dtcg/NOTES.md). This checks
 the private DTCG functions independently of the public import.
 See [evidence.json](dtcg/evidence.json) for the exact scope.
 
-The slice adds 182 lines of Rust input and result generation,
-159 of K replay and boundary tests and 98 of Python and shell glue.
+The slice adds 277 lines of Rust input and result generation,
+281 of K replay and boundary tests and 113 of Python and shell glue.
 It reuses the themes JSON projection. There is no Rust adapter yet.
