@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+auth.lsrk	13	1	not	(removed)	refused	4	if not present: return 0
+auth.lsrk	14	1	!=	==	refused	4	if base_validate(callback)!=as_u64(callback.len): return -1
+auth.lsrk	14	1	base_validate(callback)!=as_u64(callback.len)	true	refused	4	if base_validate(callback)!=as_u64(callback.len): return -1
+auth.lsrk	15	1	part==0	true	refused	4	if part==0: return at_auth_header(edit dst:)
+auth.lsrk	26	1	<	<=	refused	9	while lo<hi:
+auth.lsrk	30	1	!=	==	refused	3	return (lo&1)!=0
+auth.lsrk	35	1	<	<=	refused	3	while at<s.len:
+auth.lsrk	38	1	x==0xffffffff	true	refused	4	if x==0xffffffff: return false
+auth.lsrk	38	1	x==0xffffffff	false	refused	3	if x==0xffffffff: return false
+auth.lsrk	40	1	or	and	refused	3	if x==0 or x==9 or x==10 or x==13 or x==34 or x==92:
+auth.lsrk	40	1	==	!=	refused	3	if x==0 or x==9 or x==10 or x==13 or x==34 or x==92:
+auth.lsrk	40	1	==	!=	refused	3	if x==0 or x==9 or x==10 or x==13 or x==34 or x==92:
+auth.lsrk	40	1	or	and	refused	3	if x==0 or x==9 or x==10 or x==13 or x==34 or x==92:
+auth.lsrk	40	1	or	and	refused	3	if x==0 or x==9 or x==10 or x==13 or x==34 or x==92:
+auth.lsrk	40	1	==	!=	refused	3	if x==0 or x==9 or x==10 or x==13 or x==34 or x==92:
+auth.lsrk	40	1	or	and	refused	3	if x==0 or x==9 or x==10 or x==13 or x==34 or x==92:
+auth.lsrk	43	1	==	!=	refused	4	if x==0: c=48
+auth.lsrk	43	1	x==0	true	refused	4	if x==0: c=48
+auth.lsrk	45	1	x==10	false	refused	3	if x==10: c=110
+auth.lsrk	53	1	digit!=0	false	refused	3	if digit!=0: started=true
+auth.lsrk	58	1	<	<=	refused	0	for i in at..<end:
+auth.lsrk	68	1	not	(removed)	refused	3	if not at_distribution_literal(edit w:, edit dst:, s: callback): return -1
+auth.lsrk	68	1	not at_distribution_literal(edit w:, edit dst:, s: callback)	true	refused	3	if not at_distribution_literal(edit w:, edit dst:, s: callback): return -1
+auth.lsrk	70	1	w.n>as_u64(dst.len)	false	refused	3	if w.n>as_u64(dst.len): return -as_i64(w.n)
+auth.lsrk	71	1	pass==1	false	refused	3	if pass==1: return as_i64(w.n)
+auth.lsrk	71	1	==	!=	refused	3	if pass==1: return as_i64(w.n)
+auth.lsrk	71	1	pass==1	true	refused	3	if pass==1: return as_i64(w.n)
+auth.lsrk	75	1	simulator	false	refused	3	if simulator: return at_distribution_copy(s: b"aarch64-apple-ios-sim", edit dst:)
+auth.lsrk	75	1	simulator	true	refused	4	if simulator: return at_distribution_copy(s: b"aarch64-apple-ios-sim", edit dst:)
+auth.lsrk	82	1	not enabled	true	refused	3	if not enabled: return 0
+auth.lsrk	83	1	slot==0	true	refused	5	if slot==0: return at_distribution_target(simulator:, edit dst:)
+auth.lsrk	84	1	==	!=	refused	3	if slot==1: return at_distribution_copy(s: b"auth", edit dst:)
+auth.lsrk	85	1	slot==2	true	refused	3	if slot==2: return at_distribution_copy(s: b"-framework", edit dst:)
+auth.lsrk	87	1	==	!=	refused	3	if slot==4 or slot==6: return at_distribution_copy(s: b"-Xlinker", edit dst:)
+auth.lsrk	87	1	slot==4 or slot==6	false	refused	3	if slot==4 or slot==6: return at_distribution_copy(s: b"-Xlinker", edit dst:)
+auth.lsrk	88	1	slot==5	false	refused	3	if slot==5: return at_distribution_copy(s: b"-u", edit dst:)
+auth.lsrk	89	1	==	!=	refused	3	if slot==7: return at_auth_start(edit dst:)
+auth.lsrk	90	1	==	!=	refused	3	if slot==8: return at_distribution_copy(s: archive, edit dst:)
+auth.lsrk	90	1	slot==8	true	refused	3	if slot==8: return at_distribution_copy(s: archive, edit dst:)
+auth.lsrk	90	1	slot==8	false	refused	3	if slot==8: return at_distribution_copy(s: archive, edit dst:)

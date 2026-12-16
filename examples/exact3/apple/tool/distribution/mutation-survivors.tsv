@@ -1,0 +1,4 @@
+file	line	count	reason
+archive.lsrk	86	1	Every depth-two value in a viable root object follows a depth-two container opening that overwrites files. Root arrays cannot set reason.
+bootstrap.lsrk	78	4	At done zero del_bootstrap reads only failed and length. The online flag and valid/domain/channel flags are read only at stages two and four. The failed flip is refused by the length test.
+writer.lsrk	42	1	The outer branch admits only bytes below 32 or quote or backslash. A short escape maps to a letter above 32. The value at this comparison can never be 32.

@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/auth.rs,154,src,partial,1,auth.lsrk writer.lsrk templates.lsrk archive.lsrk,Contract supplies the typed manifest. Host retains lists and catalogue execution.
-apple/tool/src/build/delivery.rs,346,src,partial,1,writer.lsrk assets.lsrk delivery.lsrk templates.lsrk bootstrap.lsrk archive.lsrk jobs.lsrk,K owns staged effects and serialization. Rust providers validate signatures and encode EXLS and run Cargo.
-apple/tool/tests/delivery_simulator.rs,870,test,untouched,0,,Both unmodified journeys ignored. Listener and simulator require operations outside lane.
-apple/tool/tests/sign_in.rs,313,test,untouched,0,,Two host cases pass. Third case builds simulator apps and remains ignored.
+apple/tool/src/build/auth.rs,154,src,partial,2,auth.lsrk writer.lsrk templates.lsrk archive.lsrk,Contract supplies the typed manifest. Rust retains build lists and the START constant for account_origin. Catalogue executes Cargo.
+apple/tool/src/build/delivery.rs,346,src,partial,2,writer.lsrk assets.lsrk delivery.lsrk templates.lsrk bootstrap.lsrk archive.lsrk jobs.lsrk,K owns staged effects and serialization. Rust providers validate signatures and decode plans and resolve routes. Host retains file and child operations.
+apple/tool/tests/delivery_simulator.rs,870,test,untouched,0,,Signed bootstrap and four plan inputs exercised offline. Both simulator journeys remain ignored.
+apple/tool/tests/sign_in.rs,313,test,untouched,0,,Host cases pass. Both live-symbol maps and callback replayed. Third case builds simulator apps and remains ignored.

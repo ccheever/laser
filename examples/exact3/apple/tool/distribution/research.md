@@ -43,3 +43,70 @@ decoded string. This preserves the Rust answer even for file.a/. .
 The 359-case run includes 36 recorded Cargo responses across the three
 units. The device wrapper, environment queries and process are outside
 the parser measurement.
+
+## Bundle effects
+
+The job prefix uses the lead's AtJob and AtRequest order in a 20-word
+loan. The three trailing words record option bits, operation family and
+archive directory mode. Fixed-width cells keep the slice ABI and avoid
+a second declaration of the record layouts. The request is live until
+its generation, sequence, operation and handle return together. Rejected
+completions spend no progress. A failed read precedes any publication.
+On an earlier successful write the next write can fail without rolling
+it back. A stale launch file is removed best effort. Cancellation and
+repeated completions are private state tests. The synchronous Rust
+interface cannot supply an independent cancellation trace.
+
+The original module tests run under a Cargo overlay in scratch. The
+reference executable and the version linked to K use the same Cargo
+configuration. The adapter routes typed fields, filesystem operations
+and command results. Only the controlled private example substitutes a
+catalogue provider. None of these runs makes a device archive. The
+standalone optimized driver uses a separate Cargo package with locked
+versions, checks the public wire layout and reports the first generated
+difference. This checks a reproduction of the Rust in-memory map and
+filter, alongside direct crate comparisons on the fixed corpus.
+
+## Mutation findings
+
+The bounded survey in oracle/mutations recorded 275 changes. The first
+corpus caught 262. Additional tests in oracle/supplement.py refuse seven
+more, testing every matching operator when a line is ambiguous. A valid
+Cargo record with unrelated fields before and after the library name
+caught four, the bundle option word caught one and checking the private
+writer return values caught two. The remaining six are equivalent under
+the invariants in mutation-survivors.tsv. The template constants have no
+automatic mutation sites. A separate one-byte Swift edit must fail the
+exact template comparison. The follow-up checks compile the changed
+source and require the named Wasm test to fail. A compiler failure cannot
+pass those controls. The sweep is sampled, and the baseline runner has a
+timeout for loops that cease to advance.
+
+## Dependencies
+
+Snapshot 007 provides UTF-8, scalar reading, pull JSON, unquote and SHA-256.
+The join projects the same three JSON declarations as the lead. Diagnostics
+provides Unicode debug quoting data and failure classification. The local
+writers implement Rust callback quoting, decimal output, ordered JSON,
+archive path components and argument selection. No local Rust reference
+is used to regenerate the K constants at build time.
+
+The vendored Delivery startup transition applies the 32 KiB limit. Delivery
+still supplies the typed bootstrap, signed root checks, field defaults and
+wall clock. K serializes those typed fields, including optional values and
+ordered grant and capability lists. A fixed issue time and a reserved
+loopback URL reproduce the simulator test's bootstrap without connecting.
+Three compiled Hello variants and one malformed plan exercise metadata
+generation. Their updates, network activity, crash recovery and rollback
+need the original simulator tests.
+
+The Loader files come unchanged from the loader group, including its
+Plan types and launch fixture. A separate prefixed library keeps those
+private declarations out of the Apple graph. K selects launch operations,
+admission, row flags, SHA-256 prefix and EXLS bytes. The adapter lends
+decoded Plan and LaunchSet fields and asks Rust for guard and route
+resolution. The loader group's complete overlay also modifies the private
+Plan constructor. This group does not replace either crate in the Apple
+workspace. The two sign-in link maps use the symbols group's actual
+at_ledger_live_symbols under the lead's join. They exercise live span
+selection, without observing a linker's output from a device build.

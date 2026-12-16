@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+bootstrap.lsrk	6	1	index!=0	true	refused	3	if index!=0: start=cuts[index-1]
+bootstrap.lsrk	11	1	<	<=	refused	0	for i in start..<end:
+bootstrap.lsrk	12	1	i!=start	false	refused	3	if i!=start:
+bootstrap.lsrk	12	1	!=	==	refused	4	if i!=start:
+bootstrap.lsrk	19	1	nums.len!=9 or cuts.len<6	false	refused	3	if nums.len!=9 or cuts.len<6: return -1
+bootstrap.lsrk	19	1	nums.len!=9 or cuts.len<6	true	refused	3	if nums.len!=9 or cuts.len<6: return -1
+bootstrap.lsrk	20	1	>	>=	refused	3	if nums[8]>as_u64(cuts.len-6) or nums[7]>1 or nums[6]>4294967296: return -1
+bootstrap.lsrk	20	1	or	and	refused	3	if nums[8]>as_u64(cuts.len-6) or nums[7]>1 or nums[6]>4294967296: return -1
+bootstrap.lsrk	20	1	nums[8]>as_u64(cuts.len-6) or nums[7]>1 or nums[6]>4294967296	true	refused	3	if nums[8]>as_u64(cuts.len-6) or nums[7]>1 or nums[6]>4294967296: return -1
+bootstrap.lsrk	20	1	or	and	refused	3	if nums[8]>as_u64(cuts.len-6) or nums[7]>1 or nums[6]>4294967296: return -1
+bootstrap.lsrk	21	1	<	<=	refused	0	for i in 3..<6:
+bootstrap.lsrk	24	1	<	<=	refused	0	for i in 0..<cuts.len:
+bootstrap.lsrk	26	1	<	<=	refused	3	if end<start or end>data.len: return -1
+bootstrap.lsrk	26	1	end<start or end>data.len	false	refused	3	if end<start or end>data.len: return -1
+bootstrap.lsrk	26	1	or	and	refused	3	if end<start or end>data.len: return -1
+bootstrap.lsrk	27	1	base_validate(data.tail(start).take(end-start))!=as_u64(end-start)	true	refused	3	if base_validate(data.tail(start).take(end-start))!=as_u64(end-start): return -1
+bootstrap.lsrk	29	1	!=	==	refused	3	if start!=data.len: return -1
+bootstrap.lsrk	65	1	nums[7]==0	true	refused	4	if nums[7]==0:
+bootstrap.lsrk	71	1	pass==1	true	refused	3	if pass==1: return as_i64(w.n)
+bootstrap.lsrk	78	1	false	true	SURVIVED	3	return del_bootstrap(done: 0, failed: false, length:, online: true, valid: false, domain: false, channel: false, version: 0, expected: 0)
+bootstrap.lsrk	78	1	false	true	SURVIVED	3	return del_bootstrap(done: 0, failed: false, length:, online: true, valid: false, domain: false, channel: false, version: 0, expected: 0)
+bootstrap.lsrk	78	1	true	false	SURVIVED	3	return del_bootstrap(done: 0, failed: false, length:, online: true, valid: false, domain: false, channel: false, version: 0, expected: 0)
+bootstrap.lsrk	78	1	false	true	SURVIVED	3	return del_bootstrap(done: 0, failed: false, length:, online: true, valid: false, domain: false, channel: false, version: 0, expected: 0)
+bootstrap.lsrk	82	1	!=	==	refused	3	if at_failure_class(4)!=4: return -1
+bootstrap.lsrk	85	1	phase==17	false	refused	3	if phase==17:
+bootstrap.lsrk	87	1	==	!=	refused	3	else if phase==19 or phase==20:
+bootstrap.lsrk	87	1	phase==19 or phase==20	false	refused	3	else if phase==19 or phase==20:
+bootstrap.lsrk	87	1	==	!=	refused	3	else if phase==19 or phase==20:
+bootstrap.lsrk	87	1	or	and	refused	3	else if phase==19 or phase==20:
+bootstrap.lsrk	88	1	phase==20	true	refused	3	if phase==20:
+bootstrap.lsrk	92	1	phase==20	false	refused	3	if phase==20:
+bootstrap.lsrk	100	1	==	!=	refused	4	if phase==2 or phase==5:
+bootstrap.lsrk	100	1	phase==2 or phase==5	true	refused	3	if phase==2 or phase==5:
+bootstrap.lsrk	106	1	==	!=	refused	3	if phase==7:
+bootstrap.lsrk	114	1	phase==3 or phase==7	true	refused	3	if phase==3 or phase==7:
+bootstrap.lsrk	114	1	phase==3 or phase==7	false	refused	3	if phase==3 or phase==7:
+bootstrap.lsrk	116	1	w.n>as_u64(dst.len)	false	refused	3	if w.n>as_u64(dst.len): return -as_i64(w.n)
+bootstrap.lsrk	116	1	w.n>as_u64(dst.len)	true	refused	4	if w.n>as_u64(dst.len): return -as_i64(w.n)
+bootstrap.lsrk	117	1	pass==1	false	refused	3	if pass==1: return as_i64(w.n)
+bootstrap.lsrk	117	1	pass==1	true	refused	3	if pass==1: return as_i64(w.n)

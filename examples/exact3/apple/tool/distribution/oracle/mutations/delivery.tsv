@@ -1,0 +1,36 @@
+file	line	class	was	became	result	seconds	source
+delivery.lsrk	7	1	not enabled	true	refused	3	if not enabled: return 0
+delivery.lsrk	7	1	not enabled	false	refused	3	if not enabled: return 0
+delivery.lsrk	7	1	not	(removed)	refused	3	if not enabled: return 0
+delivery.lsrk	7	3	0	1	refused	3	if not enabled: return 0
+delivery.lsrk	8	1	not	(removed)	refused	3	if not origin or probe: return 1
+delivery.lsrk	8	1	not origin or probe	true	refused	3	if not origin or probe: return 1
+delivery.lsrk	8	1	not origin or probe	false	refused	4	if not origin or probe: return 1
+delivery.lsrk	8	1	or	and	refused	3	if not origin or probe: return 1
+delivery.lsrk	8	3	1	0	refused	3	if not origin or probe: return 1
+delivery.lsrk	8	3	1	2	refused	3	if not origin or probe: return 1
+delivery.lsrk	9	1	account	true	refused	3	if account: return 3
+delivery.lsrk	9	1	account	false	refused	3	if account: return 3
+delivery.lsrk	9	3	3	4	refused	5	if account: return 3
+delivery.lsrk	9	3	3	2	refused	3	if account: return 3
+delivery.lsrk	10	3	2	1	refused	3	return 2
+delivery.lsrk	10	3	2	3	refused	3	return 2
+delivery.lsrk	18	1	not enabled	false	refused	3	if not enabled: return 0
+delivery.lsrk	18	1	not	(removed)	refused	4	if not enabled: return 0
+delivery.lsrk	18	1	not enabled	true	refused	3	if not enabled: return 0
+delivery.lsrk	18	3	0	1	refused	3	if not enabled: return 0
+delivery.lsrk	19	1	==	!=	refused	3	if slot==0: return at_distribution_target(simulator:, edit dst:)
+delivery.lsrk	19	1	slot==0	false	refused	3	if slot==0: return at_distribution_target(simulator:, edit dst:)
+delivery.lsrk	19	1	slot==0	true	refused	3	if slot==0: return at_distribution_target(simulator:, edit dst:)
+delivery.lsrk	19	3	0	1	refused	3	if slot==0: return at_distribution_target(simulator:, edit dst:)
+delivery.lsrk	20	1	slot==1	true	refused	3	if slot==1: return at_delivery_target_archive(edit dst:)
+delivery.lsrk	20	1	==	!=	refused	3	if slot==1: return at_delivery_target_archive(edit dst:)
+delivery.lsrk	20	1	slot==1	false	refused	3	if slot==1: return at_delivery_target_archive(edit dst:)
+delivery.lsrk	20	3	1	0	refused	3	if slot==1: return at_delivery_target_archive(edit dst:)
+delivery.lsrk	20	3	1	2	refused	3	if slot==1: return at_delivery_target_archive(edit dst:)
+delivery.lsrk	21	1	slot==2	false	refused	3	if slot==2: return at_distribution_copy(s: archive, edit dst:)
+delivery.lsrk	21	1	slot==2	true	refused	3	if slot==2: return at_distribution_copy(s: archive, edit dst:)
+delivery.lsrk	21	1	==	!=	refused	3	if slot==2: return at_distribution_copy(s: archive, edit dst:)
+delivery.lsrk	21	3	2	1	refused	3	if slot==2: return at_distribution_copy(s: archive, edit dst:)
+delivery.lsrk	21	3	2	3	refused	5	if slot==2: return at_distribution_copy(s: archive, edit dst:)
+delivery.lsrk	22	3	0	1	refused	3	return 0
