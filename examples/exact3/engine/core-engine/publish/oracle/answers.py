@@ -17,6 +17,8 @@ def check():
         ('queue_settle','publisher::tests::deltas_behind_fold_into_the_change_they_make',
          'matches!(pair as u32, 1 | 2)',3),
         ('view_finish','kept_tests::generated::a_move_with_an_insertion_and_reused_numbers_equal_the_comparison',
+         'pair as u32 == 2',1),
+        ('view_header_update','publication_guards::published_headers_survive_scroll_and_reset',
          'pair as u32 == 2',1)]
     altered=original
     for name,_,condition,result in experiments:
