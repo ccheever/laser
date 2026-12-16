@@ -8,7 +8,7 @@ resources::TextureData	payload	gpu/metal/src/resources.rs,gpu/metal/src/lib.rs,g
 ffi::EncoderScope	object	gpu/metal/src/ffi.rs,gpu/metal/src/render.rs,gpu/metal/src/compute.rs,gpu/metal/src/transfer.rs,gpu/metal/src/indirect.rs,gpu/metal/src/lib.rs	3644	adopted
 MetalCounters	storage	gpu/metal/src/lib.rs,gpu/metal/src/resources.rs,gpu/metal/src/indirect.rs,gpu/metal/src/transfer.rs,gpu/metal/src/render.rs,gpu/metal/src/compute.rs	3591	adopted
 transfer::Transfers	storage	gpu/metal/src/transfer.rs,gpu/metal/src/lib.rs,gpu/metal/src/indirect.rs,gpu/metal/src/surface.rs,gpu/metal/src/memory.rs	3391	published
-pacing::Pending	payload	gpu/metal/src/pacing.rs,gpu/metal/src/frame_executor.rs,gpu/metal/src/surface.rs,gpu/metal/src/ffi/link.rs	3228	published
+pacing::Pending	payload	gpu/metal/src/pacing.rs,gpu/metal/src/frame_executor.rs,gpu/metal/src/surface.rs,gpu/metal/src/ffi/link.rs	3228	adopted
 pacing::Shared	object	gpu/metal/src/pacing.rs,gpu/metal/src/frame_executor.rs,gpu/metal/src/surface.rs,gpu/metal/src/ffi/link.rs	3228	published
 pacing::Slot	storage	gpu/metal/src/pacing.rs,gpu/metal/src/frame_executor.rs,gpu/metal/src/surface.rs,gpu/metal/src/ffi/link.rs	3228	published
 transfer::PresentSnapshotReadback	payload	gpu/metal/src/transfer.rs,gpu/metal/src/lib.rs,gpu/metal/src/surface.rs	3128	published
@@ -19,7 +19,7 @@ ffi::FailedEncoding	payload	gpu/metal/src/ffi.rs,gpu/metal/src/lib.rs,gpu/metal/
 resources::StagedResources	storage	gpu/metal/src/resources.rs,gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs	2954	published
 ffi::PresentedHandler	callback	gpu/metal/src/ffi/present.rs,gpu/metal/src/surface.rs,gpu/metal/src/pacing.rs,gpu/metal/src/transfer.rs	2914	adopted
 pacing::Paced	payload	gpu/metal/src/pacing.rs,gpu/metal/src/surface.rs,gpu/metal/src/frame_executor.rs	2656	published
-surface::ExecutorSlot	storage	gpu/metal/src/surface.rs,gpu/metal/src/frame_executor.rs,gpu/metal/src/pacing.rs	2656	published
+surface::ExecutorSlot	storage	gpu/metal/src/surface.rs,gpu/metal/src/frame_executor.rs,gpu/metal/src/pacing.rs	2656	adopted
 indirect::IndirectClamp	storage	gpu/metal/src/indirect.rs,gpu/metal/src/lib.rs,gpu/metal/src/memory.rs,gpu/metal/src/transfer.rs	2647	published
 ffi::Claim	object	gpu/metal/src/ffi.rs,gpu/metal/src/surface.rs,gpu/metal/src/pacing.rs,gpu/metal/src/ffi/link.rs	2638	adopted
 surface::NextDrawable	payload	gpu/metal/src/surface.rs,gpu/metal/src/transfer.rs,gpu/metal/src/pacing.rs	2591	published
