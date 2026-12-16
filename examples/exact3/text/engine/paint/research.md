@@ -50,3 +50,15 @@ Merging uses 32 u32 heads because each carry doubles the number of rows.
 The reader borrows atomic geometry. The adapter currently copies that
 projection and owns the backing vectors, including transfer to retirement.
 This remains a cost and a limit on the ownership claim.
+
+## Cached lines
+
+[observed] The original fast versus slow test passes through the new
+cache admission and glyph emission code. Another 36 recorded lines
+compare origin, source ranges, height, baseline and glyph positions.
+The line owner calls the shaping provider only for a segment accepted
+by K. The adapter copies complete cell and glyph projections and no
+longer offers the original allocation-free metrics path. For n cells,
+g glyphs and r run slices the live projections alone can cost 20n +
+20g + 20r bytes before vector slack and output. Treat this as a memory
+regression. The logical pen is unchanged from the paired measurement.

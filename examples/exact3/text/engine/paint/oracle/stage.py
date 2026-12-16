@@ -1,8 +1,8 @@
 from pathlib import Path
 import struct
 folder=Path(__file__).parent
-support=["vendor/base/007/libm/integral.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk","shared.lsrk","shared/flow.lsrk"]
-probes={"rectangles":"lines/pieces.rs","groups_walk":"lines/paint/alignment.rs","visual":"lines/paint.rs","metrics":"lines/paint.rs","align":"lines/paint/alignment.rs","glyphs":"lines/paint/fast.rs","pieces":"lines/pieces.rs","ends":"lines/paint/ends.rs"}
+support=["vendor/base/007/text.lsrk","flow/whitespace.lsrk","vendor/base/007/libm/integral.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk","shared.lsrk","shared/flow.lsrk"]
+probes={"cached":"lines/paint/fast.rs","rectangles":"lines/pieces.rs","groups_walk":"lines/paint/alignment.rs","visual":"lines/paint.rs","metrics":"lines/paint.rs","align":"lines/paint/alignment.rs","glyphs":"lines/paint/fast.rs","pieces":"lines/pieces.rs","ends":"lines/paint/ends.rs"}
 bypassed=["Visual piece fragmentation and decorated intervals","Alignment extent include and grow","Font extents and justification space eligibility","Content, place and hyphen end walks","Logical advance per cached run"]
 mutations=[]
 def observe(engine):
@@ -76,10 +76,7 @@ impl Cell {
 """)
     edit("paint","        (self.first..self.fit_end).contains(&i)", "    }\n\n    fn justification_end", """        engine_k::te_expand_space(self.first as u32,self.fit_end as u32,self.skipped_space as u32,i as u32,p.flow.cells.get(i).map_or(0,|c|c.ch()as u32)).unwrap()
 ""","fn justifiable_space")
-    edit("paint/fast","        if !rtl {","    }\n    pen - origin","""        let data:Vec<_>=run_glyphs.iter().map(|g|[g.cluster,g.advance.to_bits()]).collect();
-        pen=engine_k::te_logical_pen(data.as_flattened(),pen,rtl).unwrap();
-""","fn logical_used(")
-
+    edit("paint/fast","pub(in crate::lines) enum CachedRunSlices", "#[cfg(test)]\nmod tests", (adapter/"fast.rs").read_text())
     edit("paint","        self.content_fits = fits", "        self.phase = Phase::Visual(", (adapter/"visual.rs").read_text())
     edit("paint","        match self.order.get(self.visual_cursor)", "    }\n\n    fn finish(", """        let next=self.order.get(self.visual_cursor);
         let i=engine_k::te_paint_snap(cell as u32,self.leading_end as u32,next.copied().unwrap_or_default() as u32,next.is_some()).unwrap();
@@ -92,7 +89,7 @@ impl Cell {
 ""","fn has_text_range(")
 
 mutations=[
- ("align_spare","spare< -0.015625","spare<= -0.015625"),
+ ("align_spare","used-retained\n\tif spare< -0.015625","used-retained\n\tif spare<= -0.015625"),
  ("align_share","share=spare/","share=available/"),
  ("align_hang","x=aligned-(hanging-retained)","x=aligned+(hanging-retained)"),
  ("wrong_slot","row.index!=ask-1","row.index==ask-1"),
@@ -113,7 +110,7 @@ mutations=[
  ("hyphen","cp==0xad","cp==0xac"),
  ("read","let read=active and paint","let read=active or paint"),
  ("empty","if fit==0: return 0","if fit==0: return 1"),
- ("rtl","if rtl:","if not rtl:"),
+ ("rtl","if rtl:\n\t\twhile end>0","if not rtl:\n\t\twhile end>0"),
  ("reverse","data[first*2-2]==key","data[first*2-2]!=key"),
  ("forward","data[i*2]==key","data[i*2]!=key"),
 ]
@@ -128,4 +125,10 @@ mutations.extend([
     ("order_runs", "return a.item<b.item", "return a.item>b.item"),
     ("adjacency", "p.visual+%1==visual", "p.visual+%1!=visual"),
     ("atomic_generation", "a.node_generation==leaf.detail", "a.node_generation!=leaf.detail"),
+])
+mutations.extend([
+    ("glyph_origin", "px: at, mode: LU_TRUNC", "px: at+1.0, mode: LU_TRUNC"),
+    ("coverage", "a!=covered", "a==covered"),
+    ("simple_base", "base==1 and c.level!=1", "base==1 and c.level==1"),
+    ("line_height", "px: ascent+descent, mode: LU_CEIL", "px: ascent-descent, mode: LU_CEIL"),
 ])

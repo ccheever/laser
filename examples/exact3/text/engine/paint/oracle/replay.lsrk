@@ -215,3 +215,41 @@ fn te_check_rectangles(row: Slice[u8]) -> bool:
 		if extent!=row.read_u32_le(pos+28) or (v.atomic!=TE_PAINT_NONE)!=(row.read_u32_le(pos+32)==1): return false
 		pos+=36
 	return false
+
+fn te_check_cached(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let base=row.read_u32_le(0)
+	let align=row.read_u32_le(4)
+	let n=row.read_u32_le(8)
+	let g=row.read_u32_le(12)
+	let last=row.read_u32_le(16)
+	let available=f64_from_bits(row.read_u64_le(36))
+	var cells: FixedArray[TePaintCell,5]=fixed_new()
+	var data: FixedArray[u32,10]=fixed_new()
+	var dst: FixedArray[TePaintGlyph,5]=fixed_new()
+	var spans: FixedArray[TePaintSpan,1]=fixed_new()
+	if n!=5 or g!=5: return false
+	for i in 0..<5:
+		let c=84+20*i
+		cells[i]=TePaintCell(byte: row.read_u32_le(c), packed: row.read_u32_le(c+4), source_start: row.read_u32_le(c+8), source_end: row.read_u32_le(c+12), level: row.read_u32_le(c+16))
+		data[2*i]=row.read_u32_le(c+100)
+		data[2*i+1]=row.read_u32_le(c+104)
+	if not te_simple_admit(length: n, sync: false, styles: 1, base:, features: 0, mode: 0, align:, kind: 3, letter: 0, word: 0): return false
+	if not te_check_simple_ltr(cells: cells.as_slice(), first: 0, fit: n, base:, mode: 0, terminal: true, newline: true): return false
+	let seg=te_simple_segment(lo: 0, hi: last, covered: 0, first: 0, last:, base:, level: base, previous: 0, head: 0, tail: 0, following: 0, joining: false)
+	let x=te_logical_pen(data: data.as_slice(), origin: 1.25, rtl: base==1)
+	var cache=TePaintCache(covered: 0, last:, count: 0, ascent: f64_from_bits(row.read_u64_le(44)), descent: f64_from_bits(row.read_u64_le(52)), glyphs: 0, pen: x)
+	if not te_simple_accept(edit cache:, edit spans: spans.as_mut_slice(), run: 0, first: 0, end: g, seg:, above: f64_from_bits(row.read_u64_le(60)), below: f64_from_bits(row.read_u64_le(68))): return false
+	let slice=te_simple_seal(cache:, fit: n, base:)
+	if slice.runs!=1 or slice.ink_end!=n or as_u32(slice.base)!=base: return false
+	let m=te_simple_range(cache:, origin: 1.25, available:, align:, base:)
+	if as_u32(m.origin)!=row.read_u32_le(20) or as_u32(m.width)!=row.read_u32_le(24): return false
+	if as_u32(m.baseline)!=row.read_u32_le(28) or as_u32(m.height)!=row.read_u32_le(32): return false
+	if f64_to_bits(m.used)!=row.read_u64_le(76): return false
+	var pen=TePaintPen(cell: n*base, x: m.aligned)
+	if not te_simple_emit(edit pen:, cells: cells.as_slice(), data: data.as_slice(), span: spans[0], rtl: base==1, edit dst: dst.as_mut_slice()): return false
+	for i in 0..<5:
+		let pos=192+20*i
+		let v=dst[i]
+		if v.source_start!=row.read_u32_le(pos) or v.source_end!=row.read_u32_le(pos+4) or as_u32(v.inline_pos)!=row.read_u32_le(pos+8): return false
+	return true

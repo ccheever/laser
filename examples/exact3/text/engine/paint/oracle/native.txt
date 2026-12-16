@@ -22,3 +22,13 @@ te_piece_split
 te_piece_descendant
 te_piece_leaf
 te_pieces_step
+te_simple_admit
+te_check_simple_ltr
+te_simple_segment
+te_simple_accept
+te_simple_seal
+te_simple_range
+te_simple_order
+te_simple_emit
+te_paint_search
+te_paint_probe
