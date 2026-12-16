@@ -23,3 +23,14 @@ fn jc_check_frame(kind: u32, key, grant: u64, split: u32, packed, encoded: Slice
 	if code!=0 or slots[0]!=key or slots[1]!=grant: return false
 	if slots[2]!=as_u64(split) or slots[3]!=((as_u64(split)<<32)|as_u64(packed.len-split)): return false
 	return bytes.as_slice().eq_at(0,encoded) and output.as_slice().eq_at(0,packed)
+
+// Sandbox text stops at 1024 bytes. The carrier uses the default budget.
+@export_abi
+pub fn test_jc_frame_normal_budget() -> bool:
+	var name: FixedArray[u8,1025]=fixed_new()
+	var wire: FixedArray[u8,1052]=fixed_new()
+	var outbuf: FixedArray[u8,1025]=fixed_new()
+	var meta: FixedArray[u64,4]=fixed_new()
+	name[1024]=97
+	let ok=jc_frame(kind: 1,key: 5,split: 1025,data: name.as_slice(),edit wire: wire.as_mut_slice(),edit outbuf: outbuf.as_mut_slice(),edit meta: meta.as_mut_slice())
+	return ok==0 and meta[2]==1025 and outbuf[1024]==97

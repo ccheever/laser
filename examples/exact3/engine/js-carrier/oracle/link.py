@@ -103,7 +103,10 @@ def probes(out):
         result=sp.run([exe,'probes::','--nocapture','--test-threads=1'],cwd=crate,env=env,stdout=sp.PIPE,stderr=sp.STDOUT,text=True)
         (dest/'probe.log').write_text(result.stdout)
         print(result.stdout,flush=True)
-        rows.append(dict(exit=result.returncode,observations=[l for l in result.stdout.splitlines() if l.startswith(('work ','fault ','large '))]))
+        captures=re.findall(r'(?:fault CallFailure |large "|work Work ).*',result.stdout)
+        if result.returncode==0:
+            assert '3 passed; 0 failed' in result.stdout and len(captures)==4
+        rows.append(dict(exit=result.returncode,observations=captures))
     return rows
 
 def login(out):

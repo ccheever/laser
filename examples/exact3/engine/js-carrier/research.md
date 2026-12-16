@@ -69,3 +69,21 @@ tests. The native_bundle unit returns early when tools cannot resolve.
 Missing external compilers and a missing runner manifest leave substantial
 parts of the system untested. Some seeded negative controls also fail when
 the setup fails first. An identical failure count is weak evidence.
+
+## Native comparison
+
+[observed] The test binaries link the generated static library via the
+Rust bindings. Additional probes exercise a real child, kill and wait,
+separate stdout and stderr, failed spawn and pre-expiry. The Ibex probe
+compiles a TypeScript module using the dependency compiler directly.
+A late successful open leaves the shared slot empty. A timely open
+publishes it. Two successful calls, an unknown name, invalid arguments
+and an oversized export give the same replies and counts in both runs.
+The slot yields a fresh third runtime. This probe does not verify bundling.
+An additional schedule uses the account test fixture, keeps one answered
+ticket queued and a second call outside the worker through sign-out.
+Both libraries record a single thread, join, ask and answer with two drops.
+
+[observed] An additional near-carry vector brought the clock set to
+253 after a mutation survived. The current raw samples in oracle/bench.txt
+run 253,000 calls per leg. The last line measures only the paired executable.

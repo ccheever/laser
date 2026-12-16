@@ -18,6 +18,7 @@ laser = env['LASER']
 mode = sys.argv[1] if len(sys.argv)>1 else 'full'
 assert mode in ['full','k','bench','differential']
 work = Path(env['CARGO_TARGET_DIR']).resolve()/'js-carrier-check'
+if mode=='bench':work = work/'timing'
 work.mkdir(parents=True,exist_ok=True)
 env['JC_WORK'] = str(work)
 env['TMPDIR'] = str(work)
@@ -117,6 +118,9 @@ def integrate(out):
             result['failures'].sort()
     commands['rustc --test with private probes and run probes:: --nocapture --test-threads=1']=2
     runs['probes']=link.probes(out)
+    commands['rustc --test login.rs and run --exact jc_unconsumed_and_held_calls']=2
+    runs['login']=login=link.login(out)
+    runs['login_match']=login['stock']==login['adapter'] and login['stock']==dict(exit=0,counts=['1 1 1 1 2'])
     runs['dependent']=None
     runs['dependent_mentions_in_lock']=(link.tree/'Cargo.lock').read_text().count('"'+link.pkg+'"')-1
     runs['all_passed']=all(x['exit']==0 for t in ('stock','adapter','extra') for x in runs[t].values())
@@ -133,7 +137,12 @@ e=dict(compiler=pins, reference=env['EXACT3_PIN'], host=platform.platform(),
 e['rungs'][1]=native_and_wasm(src)
 if mode=='bench':
     call('rustc','--edition=2021','-O','--cfg','bench',oracle/'clock.rs','-L',work,'-lstatic=jc','-o','bench')
-    print(call('./bench'),end='')
+    proc=subprocess.Popen(['./bench'],cwd=work)
+    _,status,rusage=os.wait4(proc.pid,0)
+    proc.returncode=os.waitstatus_to_exitcode(status)
+    assert proc.returncode==0
+    unit=1 if sys.platform=='darwin' else 1024
+    print('benchmark peak RSS bytes',rusage.ru_maxrss*unit)
     sys.exit()
 print(e['rungs'][1],flush=True)
 if mode!='k':
@@ -148,5 +157,5 @@ save()
 if mode=='full':
     e['rungs'][3]=run=integrate(out)
     save()
-    if not run['all_passed'] or not run['probe_match']:
+    if not run['all_passed'] or not run['probe_match'] or not run['login_match']:
         sys.exit('integration failed, see evidence.json and the logs in $CARGO_TARGET_DIR/js-carrier-check')
