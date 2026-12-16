@@ -154,6 +154,13 @@ def main(mode):
             data=mutations.check(folder,native,pin,unit)
             evidence['commands'].append(f'python3 -B oracle/mutations.py {unit}')
             evidence['mutations'][unit]=data
+        for name,path in [('probes',work/'probes/probes.json'),('providers',work/'providers.json')]:
+            cmd=['python3','-B','oracle/'+name+'.py','--full']
+            evidence['commands'].append(' '.join(cmd))
+            subprocess.run(cmd,check=True)
+            evidence[name]=json.loads(path.read_text())
+        evidence['mutations']['fixture_patch']=evidence['probes']['survey']
+        evidence['mutations']['schema_state']=evidence['providers']['schema_replay']['survey']
         evidence['unresolved_mutations']=mutations.unresolved()
     if mode=='check':
         import integrate
@@ -171,6 +178,9 @@ def main(mode):
 
 if __name__=='__main__':
     mode=sys.argv[1] if len(sys.argv)>1 else 'check'
+    if mode in ('providers','probes'):
+        subprocess.run([sys.executable,'-B','oracle/'+mode+'.py'],check=True)
+        sys.exit(0)
     if mode not in ('build','check','record','bench','differential','replay'):
         raise SystemExit('unknown check mode')
     main(mode)
