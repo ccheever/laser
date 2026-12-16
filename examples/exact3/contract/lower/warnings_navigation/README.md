@@ -70,7 +70,7 @@ time to verify that all eleven results depend on real K calls.
 
 The test and adapter sources are scaffolding. The 672 lines in
 `oracle/adapter/` include the borrowed tree projection, installation
-and forwarding. The other harness sources including check.sh take 1,060
+and forwarding. The other harness sources including check.sh take 1,098
 lines. Neither count includes generated bindings, vector data, the
 implementation, or copied K dependencies.
 

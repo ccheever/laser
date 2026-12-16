@@ -261,3 +261,17 @@ fn la_shape_range_cmp(a, b: Slice[u64]) -> i32:
 	for j in 0..<4:
 		if a[j]!=b[j]: return la_text_order(a: a[j], b: b[j])
 	return 0
+
+// Clip one loan to a whole-number count of scalars. The next loan
+// starts exactly where this one ends, including in visual RTL order.
+// Callers lend a valid range and room for at least one full scalar.
+fn la_text_window(text: Slice[u8], r: LaRange, limit: u32, rtl: bool) -> LaRange:
+	facets fuel
+	if r.end-r.start<=limit: return r
+	if rtl:
+		var begin=r.end-limit
+		while (text[begin]&192)==128: begin+=1
+		return LaRange(start: begin, end: r.end)
+	var end=r.start+limit
+	while (text[end]&192)==128: end-=1
+	return LaRange(start: r.start, end:)

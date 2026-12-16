@@ -1,0 +1,38 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName, at_input_name_find
+from "source_roots.lsrk" import at_path_order_key, at_source_root_add
+
+@export_abi
+pub fn test_at_root_components() -> bool:
+	facets fuel
+	var bytes: Arena[u8]=arena_new(0)
+	var roots: Arena[AtInputName]=arena_new(0)
+	let last: u32=4294967294
+	if not at_source_root_add(edit roots:, edit bytes:, path: b"apple-core", value: 8): return false
+	if not at_source_root_add(edit roots:, edit bytes:, path: b"apple/src", value: last): return false
+	if not at_source_root_add(edit roots:, edit bytes:, path: b"apple//./src/.", value: 4): return false
+	if not at_source_root_add(edit roots:, edit bytes:, path: b"apple", value: 5): return false
+	if not at_source_root_add(edit roots:, edit bytes:, path: b"../a", value: 3): return false
+	if not at_source_root_add(edit roots:, edit bytes:, path: b"./apple", value: 2): return false
+	if not at_source_root_add(edit roots:, edit bytes:, path: b"/apple", value: 1): return false
+	if not at_source_root_add(edit roots:, edit bytes:, path: b"", value: 0): return false
+	if at_source_root_add(edit roots:, edit bytes:, path: b"a\x00b", value: 7): return false
+	if roots.len!=7 or roots.at(0).value!=0 or roots.at(1).value!=1 or roots.at(2).value!=2 or roots.at(3).value!=3: return false
+	if roots.at(4).value!=5 or roots.at(5).value!=last or roots.at(6).value!=8: return false
+	let start=bytes.len
+	if not at_path_order_key(edit bytes:, path: b"apple/./src///"): return false
+	return at_input_name_find(rows: roots, bytes:, key: AtSpan(start:, length: bytes.len-start))==last
+
+@export_abi
+pub fn test_at_path_key_bytes() -> bool:
+	facets fuel
+	var bytes: Arena[u8]=arena_new(0)
+	if not at_path_order_key(edit bytes:, path: b"/./../.a/x./\xff"): return false
+	let expected=b"\x01\x03\x04.a\x00\x04x.\x00\x04\xff\x00"
+	if bytes.len!=expected.len: return false
+	for i in 0..<expected.len:
+		if bytes.at(i)!=expected[i]: return false
+	if not at_path_order_key(edit bytes:, path: b"."): return false
+	if bytes.len!=expected.len+1 or bytes.at(expected.len)!=2: return false
+	if not at_path_order_key(edit bytes:, path: b"/"): return false
+	return bytes.len==expected.len+2 and bytes.at(expected.len+1)==1

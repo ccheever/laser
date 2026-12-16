@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "c78fd156a426c8941c75a9b399a58e3c25e9c62a72044714202e59a3cadb5d68",
+  "source_sha256": "8ab2878789a3071465411ea28b6bf82227346db938cc553fc5a41fca06581412",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -26,7 +26,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test tests.lsrk",
+      "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0
     },
     {
@@ -239,7 +239,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "3efd71025bdc22265013dd7485c3c2048f9d4cfc5621f426ebb7f4d3be639165",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -265,8 +265,8 @@
         ],
         "rig": [
           "rig_and_hand_cuts_reach_every_report_phase",
-          "shifted_projection_has_no_depth_parallax",
-          "rig_motion_wakes_an_unchanged_world_until_settled"
+          "rig_motion_wakes_an_unchanged_world_until_settled",
+          "shifted_projection_has_no_depth_parallax"
         ],
         "rig_fixes": [
           "fresh_and_late_renderer_views_step_every_tick"
@@ -287,8 +287,8 @@
           "seeded_flushing_partial_squares_changes_the_midpoint",
           "seeded_raw_reads_disagree_with_initial_and_moved_producer_poses",
           "the_shader_keeps_the_squared_length_band_of_the_math",
-          "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
-          "tiny_rotations_draw_the_admitted_midpoint_on_the_gpu"
+          "tiny_rotations_draw_the_admitted_midpoint_on_the_gpu",
+          "seeded_mixing_raw_rotations_changes_the_midpoint_picture"
         ],
         "refusal_wire": [
           "typed_receipt_is_a_code_followed_by_exact_tagged_arguments"

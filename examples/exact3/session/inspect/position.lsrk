@@ -1,0 +1,51 @@
+from "text.lsrk" import base_validate
+from "number.lsrk" import base_integer
+
+// kind 0 means no position, 1 is a line, 2 includes an explicit column.
+// Preserve column zero for the carrier. File is a byte length in the input.
+pub record SesInspectPosition:
+	kind: u32
+	file: u32
+	line: u32
+	col: u32
+
+fn ses_inspect_suffix(s: Slice[u8]) -> u64:
+	var value: FixedArray[u64, 1]=fixed_new()
+	if base_integer(s:, is_signed: false, edit dst: value.as_mut_slice())!=0: return 4294967296
+	return value[0]
+
+fn ses_inspect_parse(s: Slice[u8], provenance: bool) -> SesInspectPosition:
+	facets fuel
+	let none=SesInspectPosition(kind: 0, file: 0, line: 0, col: 0)
+	if base_validate(s)!=as_u64(s.len): return none
+	var last=s.len
+	var first=s.len
+	var p=s.len
+	while p>0:
+		p-=1
+		if s[p]!=58: continue
+		if last==s.len:
+			last=p
+		else:
+			first=p
+			break
+	if last==s.len: return none
+	let final_number=ses_inspect_suffix(s.tail(last+1))
+	if final_number>4294967295: return none
+	if first!=s.len:
+		let line=ses_inspect_suffix(s.take(last).tail(first+1))
+		if line<=4294967295:
+			if first==0 and not provenance: return none
+			return SesInspectPosition(kind: 2, file: first, line: as_u32(line), col: as_u32(final_number))
+	if provenance or last==0: return none
+	return SesInspectPosition(kind: 1, file: last, line: as_u32(final_number), col: 0)
+
+@export_abi
+pub fn ses_lookup(s: Slice[u8]) -> SesInspectPosition:
+	facets fuel
+	return ses_inspect_parse(s:, provenance: false)
+
+@export_abi
+pub fn ses_provenance(s: Slice[u8]) -> SesInspectPosition:
+	facets fuel
+	return ses_inspect_parse(s:, provenance: true)

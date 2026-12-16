@@ -1,0 +1,2 @@
+pub fn visit(value: u64, emit: fn(u64) -> bool) -> bool:
+	return emit(value)

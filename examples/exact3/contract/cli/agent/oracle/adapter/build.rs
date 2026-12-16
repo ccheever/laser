@@ -1,122 +1,6 @@
 use crate::agent_transport::{plan, unpack as decode_tree};
 use exact_plan::Plan;
 
-// Only the declared tuple layout is converted here. No names are
-// interpreted and no absent member is defaulted by the adapter.
-fn array(v: Value) -> Vec<Value> {
-    let Value::Array(values) = v else {
-        unreachable!()
-    };
-    values
-}
-fn tuple<const N: usize>(v: Value) -> [Value; N] {
-    array(v).try_into().unwrap()
-}
-fn string(v: Value) -> String {
-    let Value::String(s) = v else { unreachable!() };
-    s
-}
-fn optional_string(v: Value) -> Option<String> {
-    match v {
-        Value::Null => None,
-        s => Some(string(s)),
-    }
-}
-fn strings(v: Value) -> Vec<String> {
-    array(v).into_iter().map(string).collect()
-}
-fn bit(v: Value) -> bool {
-    v.as_bool().unwrap()
-}
-fn unpack_route(v: Value) -> RouteEntry {
-    let [
-        name,
-        pattern,
-        url_template,
-        path_params,
-        parent,
-        tab,
-        render,
-        activate,
-    ] = tuple(v);
-    RouteEntry {
-        name: string(name),
-        pattern: string(pattern),
-        url_template: string(url_template),
-        path_params: strings(path_params),
-        parent: optional_string(parent),
-        tab: bit(tab),
-        render: string(render),
-        activate: string(activate),
-    }
-}
-fn unpack_shape(v: Value) -> ShapeEntry {
-    let [name, schema] = tuple(v);
-    ShapeEntry {
-        name: string(name),
-        schema,
-    }
-}
-fn unpack_tool(v: Value) -> ToolEntry {
-    let [
-        name,
-        title,
-        description,
-        consequence,
-        additive,
-        idempotent,
-        closed,
-        available,
-        fails,
-        input_schema,
-        entities,
-        output_schema,
-        hints,
-        doors,
-        digest,
-    ] = tuple(v);
-    let [read, effect, untrusted] = tuple(hints);
-    let Value::Object(map) = entities else {
-        unreachable!()
-    };
-    ToolEntry {
-        name: string(name),
-        title: string(title),
-        description: string(description),
-        consequence: string(consequence),
-        additive: bit(additive),
-        idempotent: bit(idempotent),
-        closed: bit(closed),
-        has_available_guard: bit(available),
-        has_fails_guard: bit(fails),
-        input_schema,
-        output_schema,
-        parameter_entities: map
-            .into_iter()
-            .map(|(key, value)| (key, string(value)))
-            .collect(),
-        annotations: ToolAnnotations {
-            read_only_hint: bit(read),
-            consequential_hint: bit(effect),
-            untrusted_content_hint: bit(untrusted),
-        },
-        doors: strings(doors),
-        face_digest: optional_string(digest),
-    }
-}
-fn unpack_manifest(v: Value) -> AgentManifest {
-    let [version, app, digest, routes, queries, shapes, tools] = tuple(v);
-    AgentManifest {
-        schema_version: version.as_u64().unwrap().try_into().unwrap(),
-        app_id: string(app),
-        manifest_digest: string(digest),
-        routes: array(routes).into_iter().map(unpack_route).collect(),
-        query_params: strings(queries),
-        shapes: array(shapes).into_iter().map(unpack_shape).collect(),
-        tools: array(tools).into_iter().map(unpack_tool).collect(),
-    }
-}
-
 pub(crate) fn tables(p: &Plan) -> (Vec<u32>, Vec<u32>, Vec<u32>) {
     let routes = p
         .routes
@@ -224,9 +108,8 @@ pub fn agent_manifest(p: &Plan) -> Result<AgentManifest, String> {
             }
             break usize::try_from(n).unwrap();
         };
-        let checkpoint = used;
         loop {
-            let size = cli_k::cli_append_tool(
+            let size = cli_k::cli_commit_tool(
                 &plan,
                 &text,
                 &maxima,
@@ -241,10 +124,11 @@ pub fn agent_manifest(p: &Plan) -> Result<AgentManifest, String> {
             )
             .unwrap();
             if size != -1 {
-                assert!(size >= 0);
+                if size < 0 {
+                    return Err(String::from("invalid tool transaction"));
+                }
                 break;
             }
-            used = checkpoint;
             cap *= 2;
             rows.resize(cap, 0);
             buf.resize(cap, 0);

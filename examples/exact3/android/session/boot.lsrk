@@ -1,0 +1,27 @@
+@export_abi
+pub fn and_boot(data,fetches:bool) -> bool:
+	return not data and not fetches
+
+// 0 report no publication, 1 take pending diagnostic, 2 ask engine.
+@export_abi
+pub fn and_publish(ready,pending:bool) -> u32:
+	if ready: return 2
+	if pending: return 1
+	return 0
+
+@export_abi
+pub fn and_measure(text:Slice[u8],size,width:f32,edit metrics:Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if metrics.len<3 or base_validate(text)!=as_u64(text.len): return false
+	var count:u32=0
+	for i in 0..<text.len:
+		if (text[i]&192)!=128: count+=1
+	let unwrapped=f64_to_f32(u32_to_f64(count))*size*0.5
+	var w=unwrapped
+	if width<w or w!=w: w=width
+	var h=f32_from_bits(base_ceilf(f32_to_bits(unwrapped/width)))
+	if not (h>1.0): h=1.0
+	metrics[0]=f32_to_bits(w)
+	metrics[1]=f32_to_bits(size*h)
+	metrics[2]=f32_to_bits(size*0.8)
+	return true

@@ -1,0 +1,52 @@
+file	line	class	was	became	result	seconds	source
+shared/paragraph_api.lsrk	4	1	>=	>	refused	0	requires st.len>=6
+shared/paragraph_api.lsrk	4	3	6	7	refused	0	requires st.len>=6
+shared/paragraph_api.lsrk	4	3	6	5	SURVIVED	0	requires st.len>=6
+shared/paragraph_api.lsrk	5	3	0	1	refused	0	st[0]=call.phase
+shared/paragraph_api.lsrk	6	3	1	0	refused	0	st[1]=call.style
+shared/paragraph_api.lsrk	6	3	1	2	refused	0	st[1]=call.style
+shared/paragraph_api.lsrk	7	3	2	3	refused	0	st[2]=call.width
+shared/paragraph_api.lsrk	7	3	2	1	refused	0	st[2]=call.width
+shared/paragraph_api.lsrk	8	3	3	4	refused	0	st[3]=call.spans
+shared/paragraph_api.lsrk	8	3	3	2	refused	0	st[3]=call.spans
+shared/paragraph_api.lsrk	9	3	4	5	refused	0	st[4]=call.length
+shared/paragraph_api.lsrk	9	3	4	3	refused	0	st[4]=call.length
+shared/paragraph_api.lsrk	10	3	5	6	refused	0	st[5]=call.capacity
+shared/paragraph_api.lsrk	10	3	5	4	refused	0	st[5]=call.capacity
+shared/paragraph_api.lsrk	15	1	<	<=	refused	0	if st.len<6 or key.len<32: return 0
+shared/paragraph_api.lsrk	15	1	or	and	refused	0	if st.len<6 or key.len<32: return 0
+shared/paragraph_api.lsrk	15	1	st.len<6 or key.len<32	true	refused	0	if st.len<6 or key.len<32: return 0
+shared/paragraph_api.lsrk	15	1	<	<=	refused	0	if st.len<6 or key.len<32: return 0
+shared/paragraph_api.lsrk	15	1	st.len<6 or key.len<32	false	refused	0	if st.len<6 or key.len<32: return 0
+shared/paragraph_api.lsrk	15	3	32	31	refused	0	if st.len<6 or key.len<32: return 0
+shared/paragraph_api.lsrk	15	3	32	33	refused	0	if st.len<6 or key.len<32: return 0
+shared/paragraph_api.lsrk	15	3	6	5	refused	0	if st.len<6 or key.len<32: return 0
+shared/paragraph_api.lsrk	15	3	6	7	refused	0	if st.len<6 or key.len<32: return 0
+shared/paragraph_api.lsrk	15	3	0	1	refused	0	if st.len<6 or key.len<32: return 0
+shared/paragraph_api.lsrk	21	1	st.len<6 or op==0 or op>3 or st[0]!=op	false	refused	0	if st.len<6 or op==0 or op>3 or st[0]!=op: return 0
+shared/paragraph_api.lsrk	21	1	or	and	refused	0	if st.len<6 or op==0 or op>3 or st[0]!=op: return 0
+shared/paragraph_api.lsrk	21	1	==	!=	refused	1	if st.len<6 or op==0 or op>3 or st[0]!=op: return 0
+shared/paragraph_api.lsrk	21	1	st.len<6 or op==0 or op>3 or st[0]!=op	true	refused	0	if st.len<6 or op==0 or op>3 or st[0]!=op: return 0
+shared/paragraph_api.lsrk	21	1	>	>=	refused	1	if st.len<6 or op==0 or op>3 or st[0]!=op: return 0
+shared/paragraph_api.lsrk	21	1	<	<=	refused	1	if st.len<6 or op==0 or op>3 or st[0]!=op: return 0
+shared/paragraph_api.lsrk	21	1	or	and	refused	0	if st.len<6 or op==0 or op>3 or st[0]!=op: return 0
+shared/paragraph_api.lsrk	21	1	!=	==	refused	0	if st.len<6 or op==0 or op>3 or st[0]!=op: return 0
+shared/paragraph_api.lsrk	21	1	or	and	refused	0	if st.len<6 or op==0 or op>3 or st[0]!=op: return 0
+shared/paragraph_api.lsrk	21	3	6	5	refused	0	if st.len<6 or op==0 or op>3 or st[0]!=op: return 0
+shared/paragraph_api.lsrk	21	3	3	4	refused	0	if st.len<6 or op==0 or op>3 or st[0]!=op: return 0
+shared/paragraph_api.lsrk	21	3	0	1	refused	0	if st.len<6 or op==0 or op>3 or st[0]!=op: return 0
+shared/paragraph_api.lsrk	21	3	3	2	refused	0	if st.len<6 or op==0 or op>3 or st[0]!=op: return 0
+shared/paragraph_api.lsrk	21	3	6	7	refused	0	if st.len<6 or op==0 or op>3 or st[0]!=op: return 0
+shared/paragraph_api.lsrk	21	3	0	1	refused	0	if st.len<6 or op==0 or op>3 or st[0]!=op: return 0
+shared/paragraph_api.lsrk	21	3	0	1	refused	0	if st.len<6 or op==0 or op>3 or st[0]!=op: return 0
+shared/paragraph_api.lsrk	22	3	5	4	refused	0	var call=AhParagraphCall(phase:st[0],style:st[1],width:st[2],spans:st[3],length:st[4],capacity:st[5])
+shared/paragraph_api.lsrk	22	3	5	6	refused	0	var call=AhParagraphCall(phase:st[0],style:st[1],width:st[2],spans:st[3],length:st[4],capacity:st[5])
+shared/paragraph_api.lsrk	22	3	4	3	refused	0	var call=AhParagraphCall(phase:st[0],style:st[1],width:st[2],spans:st[3],length:st[4],capacity:st[5])
+shared/paragraph_api.lsrk	22	3	3	2	refused	0	var call=AhParagraphCall(phase:st[0],style:st[1],width:st[2],spans:st[3],length:st[4],capacity:st[5])
+shared/paragraph_api.lsrk	22	3	3	4	refused	0	var call=AhParagraphCall(phase:st[0],style:st[1],width:st[2],spans:st[3],length:st[4],capacity:st[5])
+shared/paragraph_api.lsrk	22	3	1	2	refused	0	var call=AhParagraphCall(phase:st[0],style:st[1],width:st[2],spans:st[3],length:st[4],capacity:st[5])
+shared/paragraph_api.lsrk	22	3	2	1	refused	0	var call=AhParagraphCall(phase:st[0],style:st[1],width:st[2],spans:st[3],length:st[4],capacity:st[5])
+shared/paragraph_api.lsrk	22	3	4	5	refused	0	var call=AhParagraphCall(phase:st[0],style:st[1],width:st[2],spans:st[3],length:st[4],capacity:st[5])
+shared/paragraph_api.lsrk	22	3	0	1	refused	0	var call=AhParagraphCall(phase:st[0],style:st[1],width:st[2],spans:st[3],length:st[4],capacity:st[5])
+shared/paragraph_api.lsrk	22	3	2	3	refused	0	var call=AhParagraphCall(phase:st[0],style:st[1],width:st[2],spans:st[3],length:st[4],capacity:st[5])
+shared/paragraph_api.lsrk	22	3	1	0	refused	0	var call=AhParagraphCall(phase:st[0],style:st[1],width:st[2],spans:st[3],length:st[4],capacity:st[5])

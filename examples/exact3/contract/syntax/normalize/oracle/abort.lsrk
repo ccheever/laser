@@ -14,4 +14,3 @@ fn cs_norm_abort() -> bool:
   var buf: FixedArray[u8, 1]=fixed_new()
   let result=cs_norm_emit(edit a: a.as_mut_slice(), root: list, edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: items.as_mut_slice(), edit buf: buf.as_mut_slice())
   return result==CS_NONE and a[0]==0 and t.ranges==0
-

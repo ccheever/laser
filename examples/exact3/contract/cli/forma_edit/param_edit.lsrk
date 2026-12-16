@@ -1,0 +1,298 @@
+fn cli_fe_alpha(c: u8) -> bool:
+	return (c>=65 and c<=90) or (c>=97 and c<=122)
+
+@export_abi
+pub fn cli_edit_param_word(s: Slice[u8]) -> bool:
+	return cli_param_word(s)
+
+const CLI_FE_ATTRS: Slice[u8]=b"range step control options label help group priority"
+
+fn cli_fe_lit(s: Slice[u8], p: u32, edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+	if w.status!=0: return false
+	let size=cli_fe_read(s:, i: p+1)
+	let raw=s.tail(p+5).take(size)
+	if s[p]==4: return cli_fe_string(edit w:, edit dst:, s: raw)
+	if dst.len-w.n<4:
+		w.status=2
+		return false
+	let start=w.n+4
+	let n=cli_string_literal(s: raw, edit dst: dst.tail_mut(start))
+	if n<0:
+		w.status=2
+		return false
+	let _=cli_fe_word(edit w:, edit dst:, x: as_u32(n))
+	w.n+=as_u32(n)
+	return true
+
+fn cli_fe_param_field(s: Slice[u8], p: u32, key: Slice[u8], literal: bool, edit w: CliFeWriter, edit dst: Slice[u8]) -> u32:
+	let q=cli_fe_get(s:, p:, key:)
+	if q==CLI_FE_NONE or s[q]!=1:
+		let _=cli_fe_error(edit w:, edit dst:, a: b"`", b: key, c: b"` is a string")
+		return CLI_FE_NONE
+	if literal:
+		let _=cli_fe_lit(s:, p: q, edit w:, edit dst:)
+	else:
+		let _=cli_fe_string(edit w:, edit dst:, s: s.tail(q+5).take(cli_fe_read(s:, i: q+1)))
+	return q
+
+// Ordinals are the positions in contract_syntax::params::ATTRIBUTES.
+// A prefix or substring of an attribute name is not a key.
+fn cli_fe_attr_ordinal(key: Slice[u8]) -> u32:
+	facets fuel
+	var pos: u32=0
+	var ordinal: u32=0
+	while pos<CLI_FE_ATTRS.len:
+		var end=pos
+		while end<CLI_FE_ATTRS.len and CLI_FE_ATTRS[end]!=32: end+=1
+		if cli_fe_same(a: key,b: CLI_FE_ATTRS.tail(pos).take(end-pos)): return ordinal
+		pos=end+1
+		ordinal+=1
+	return CLI_FE_NONE
+
+fn cli_fe_param_attrs(s: Slice[u8],p: u32,edit entries: Arena[CliParamAttribute],edit list: CliParamAttributes,edit w: CliFeWriter,edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let attrs=cli_fe_get(s:, p:, key: b"attrs")
+	if attrs!=CLI_FE_NONE:
+		if s[attrs]!=3: return cli_fe_error(edit w:, edit dst:, a: b"`attrs` is an object", b: b"", c: b"")
+		let end=cli_fe_end(s:, p: attrs)
+		var i=attrs+5
+		while i<end:
+			let n=cli_fe_read(s:, i:)
+			let k=s.tail(i+4).take(n)
+			let key=cli_fe_attr_ordinal(k)
+			if key==CLI_FE_NONE: return cli_fe_error(edit w:, edit dst:, a: b"`", b: k, c: b"` is no param attribute; they are range, step, control, options, label, help, group, priority")
+			if list.first>entries.len or not cli_attribute_insert(edit attrs: entries,edit list:,key:,value: i):
+				return cli_fe_error(edit w:,edit dst:,a: b"cannot store attribute `",b: k,c: b"`")
+			i=cli_fe_end(s:, p: i+4+n)
+	return true
+
+fn cli_fe_param_line(s: Slice[u8], p: u32, edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let component=cli_fe_param_field(s:, p:, key: b"component", literal: false, edit w:, edit dst:)
+	let name=cli_fe_param_field(s:, p:, key: b"name", literal: false, edit w:, edit dst:)
+	let kind=cli_fe_param_field(s:, p:, key: b"kind", literal: false, edit w:, edit dst:)
+	let default_id=cli_fe_param_field(s:, p:, key: b"default", literal: true, edit w:, edit dst:)
+	if w.status!=0: return false
+	if not cli_param_word(s.tail(name+5).take(cli_fe_read(s:, i: name+1))) or not cli_param_word(s.tail(kind+5).take(cli_fe_read(s:, i: kind+1))):
+		return cli_fe_error(edit w:, edit dst:, a: b"a param's `name` and `kind` are words (`radius`, `length`)", b: b"", c: b"")
+	var entries: Arena[CliParamAttribute]=arena_new(0)
+	var list=cli_attributes_new(entries)
+	if not cli_fe_param_attrs(s:,p:,edit entries:,edit list:,edit w:,edit dst:): return false
+	var lines: Arena[CliParamLine]=arena_new(0)
+	let line=CliParamLine(component: component,name: name,kind: kind,default_id: default_id,attrs: list.first)
+	if not cli_param_line_add(edit lines:,line:,name: s.tail(name+5).take(cli_fe_read(s:,i: name+1)),kind: s.tail(kind+5).take(cli_fe_read(s:,i: kind+1))):
+		return cli_fe_error(edit w:,edit dst:,a: b"cannot store parameter",b: b"",c: b"")
+	if not cli_fe_word(edit w:, edit dst:, x: list.count): return false
+	for j in 0..<list.count:
+		let at=entries.at(lines.at(0).attrs+j).value
+		let n=cli_fe_read(s:,i: at)
+		let key=s.tail(at+4).take(n)
+		let value=at+4+n
+		if s[value]!=1 and s[value]!=4: return cli_fe_error(edit w:, edit dst:, a: b"`", b: key, c: b"` is a string or a number")
+		if not cli_fe_string(edit w:, edit dst:, s: key): return false
+		if not cli_fe_lit(s:, p: value, edit w:, edit dst:): return false
+	return true
+
+@export_abi
+pub fn cli_line_of(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not cli_fe_valid(s): return -2
+	var w=CliFeWriter(n: 0, status: 0)
+	let _=cli_fe_byte(edit w:, edit dst:, x: 0)
+	let _=cli_fe_param_line(s:, p: 0, edit w:, edit dst:)
+	return cli_fe_done(w)
+
+fn cli_fe_indent(s: Slice[u8]) -> u32:
+	facets fuel
+	var i: u32=0
+	while i<s.len and s[i]==32: i+=1
+	return i
+
+// Section headers may have a colon and an inline comment. A blank and a
+// comment have different effects when deleting the last parameter.
+fn cli_fe_section(s: Slice[u8]) -> u32:
+	let cut=base_find(s:, needle: b"//", start: 0)
+	var end=s.len
+	if cut>=0: end=as_u32(cut)
+	let start=cli_fe_trim_left(s:, start: 0, end:)
+	if start==end:
+		if cut>=0: return 1
+		return 0
+	let code=s.tail(start).take(cli_fe_trim_right(s:, start:, end:)-start)
+	if cli_fe_same(a: code, b: b"params") or cli_fe_same(a: code, b: b"params:"): return 2
+	if cli_fe_same(a: code, b: b"view"): return 3
+	if cli_fe_same(a: code, b: b"view:"): return 4
+	return 5
+
+record CliFeComponent:
+	header: u32
+	count: u32
+	found: u32
+	last: u32
+
+// The syntax loan is a stream of (tag, line, name length) triples with
+// names in a parallel slice. Component 0 precedes all of its parameters 1.
+fn cli_fe_component(total: u32, names: Slice[u8], spans: Slice[u32], component,name: Slice[u8]) -> CliFeComponent:
+	facets fuel
+	var r=CliFeComponent(header: 0, count: 0, found: 0, last: 0)
+	var p: u32=0
+	var i: u32=0
+	var chosen=false
+	var lines: Arena[CliParamLine]=arena_new(0)
+	var locations: Arena[u32]=arena_new(0)
+	while i<spans.len:
+		if spans.len-i<3 or spans[i+2]>names.len-p or spans[i]>1 or spans[i+1]==0 or spans[i+1]>total or (i==0 and spans[i]!=0):
+			r.header=CLI_FE_NONE
+			return r
+		let n=spans[i+2]
+		let word=names.tail(p).take(n)
+		if base_validate(word)!=as_u64(n):
+			r.header=CLI_FE_NONE
+			return r
+		if spans[i]==0:
+			chosen=r.header==0 and cli_fe_same(a: word, b: component)
+			if chosen: r.header=spans[i+1]
+		else:
+			if chosen:
+				r.count+=1
+				r.last=spans[i+1]
+				// Parsed declarations lend only the name and line. A zero
+				// name ID belongs to the query, other IDs are source spans.
+				var id=i
+				if cli_fe_same(a: word,b: name): id=0
+				let line=CliParamLine(component: r.header,name: id,kind: CLI_FE_NONE,default_id: CLI_FE_NONE,attrs: CLI_FE_NONE)
+				if not lines.push(line) or not locations.push(r.last):
+					r.header=CLI_FE_NONE
+					return r
+		p+=n
+		i+=3
+	let at=cli_param_line_find(lines:,component: r.header,name: 0)
+	if at!=CLI_FE_NONE: r.found=locations.at(at)
+	if p!=names.len: r.header=CLI_FE_NONE
+	return r
+
+fn cli_fe_param_render(name,kind,default_value,attrs: Slice[u8], edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let _=cli_fe_put(edit w:, edit dst:, bytes: name)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: b": ")
+	let _=cli_fe_put(edit w:, edit dst:, bytes: kind)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: b" = ")
+	let _=cli_fe_put(edit w:, edit dst:, bytes: default_value)
+	var p: u32=0
+	var key=true
+	while p<attrs.len:
+		if attrs.len-p<4: return false
+		let n=cli_fe_read(s: attrs, i: p)
+		p+=4
+		if n>attrs.len-p: return false
+		if key:
+			let _=cli_fe_put(edit w:, edit dst:, bytes: b"  ")
+		else:
+			let _=cli_fe_put(edit w:, edit dst:, bytes: b"=")
+		let part=attrs.tail(p).take(n)
+		if base_validate(part)!=as_u64(n): return false
+		let _=cli_fe_put(edit w:, edit dst:, bytes: part)
+		key=not key
+		p+=n
+	return key
+
+fn cli_fe_spaces(edit w: CliFeWriter, edit dst: Slice[u8], pad: u32) -> bool:
+	for i in 0..<pad:
+		if not cli_fe_byte(edit w:, edit dst:, x: 32): return false
+	return true
+
+@export_abi
+pub fn cli_param_change(text,names: Slice[u8], spans: Slice[u32], component,name,kind,default_value,attrs: Slice[u8], adding: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(text)!=as_u64(text.len) or base_validate(names)!=as_u64(names.len): return -2
+	if base_validate(component)!=as_u64(component.len) or base_validate(name)!=as_u64(name.len): return -2
+	if base_validate(kind)!=as_u64(kind.len) or base_validate(default_value)!=as_u64(default_value.len): return -2
+	let total=cli_fe_lines(text)
+	let c=cli_fe_component(total:, names:, spans:, component:, name:)
+	if c.header==CLI_FE_NONE: return -2
+	var w=CliFeWriter(n: 0, status: 0)
+	if c.header==0:
+		let _=cli_fe_error(edit w:, edit dst:, a: b"no `component ", b: component, c: b"` in this file")
+		return cli_fe_done(w)
+	if adding==(c.found!=0):
+		let _=cli_fe_put(edit w:, edit dst:, bytes: b"\x01`")
+		let _=cli_fe_put(edit w:, edit dst:, bytes: component)
+		if adding:
+			let _=cli_fe_put(edit w:, edit dst:, bytes: b"` has a param `")
+		else:
+			let _=cli_fe_put(edit w:, edit dst:, bytes: b"` has no param `")
+		let _=cli_fe_put(edit w:, edit dst:, bytes: name)
+		let _=cli_fe_byte(edit w:, edit dst:, x: 96)
+		if adding:
+			let _=cli_fe_put(edit w:, edit dst:, bytes: b" already")
+		return cli_fe_done(w)
+	let body=cli_fe_body(text)
+	var start: u32=0
+	var top: u32=0
+	var members=CLI_FE_NONE
+	var header=CLI_FE_NONE
+	var from_at=CLI_FE_NONE
+	var to=CLI_FE_NONE
+	var pad: u32=0
+	var slate=false
+	var line: u32=0
+	while line<total:
+		line+=1
+		let end=cli_fe_eol(s: text, start:, end: body)
+		let row=text.tail(start).take(end-start)
+		let indent=cli_fe_indent(row)
+		if line==c.header: top=indent
+		if line>c.header:
+			let section=cli_fe_section(row)
+			if members==CLI_FE_NONE and section>1: members=indent
+			if adding:
+				if c.count>0 and line==c.last:
+					from_at=end
+					to=end
+					pad=indent
+					break
+				if c.count==0:
+					if section>1 and indent<=top: break
+					if indent==members and (section==3 or section==4):
+						from_at=start
+						to=start
+						pad=members
+						slate=section==4
+						break
+			else:
+				if section==2 and indent==members and line<c.found: header=start
+				if line==c.found:
+					from_at=start
+					to=end
+					if c.count!=1: break
+					if header==CLI_FE_NONE:
+						let _=cli_fe_error(edit w:, edit dst:, a: b"the `params` section has no header", b: b"", c: b"")
+						return cli_fe_done(w)
+					from_at=header
+				if line>c.found and section!=0:
+					if section!=1 or indent<=members: break
+					to=end
+		if end<body: start=end+1
+	if from_at==CLI_FE_NONE:
+		if not adding or c.count>0: return -2
+		let _=cli_fe_error(edit w:, edit dst:, a: b"`component ", b: component, c: b"` has no `view` to put `params` before")
+		return cli_fe_done(w)
+	if not adding:
+		if to<body: to+=1
+		else:
+			if from_at>0: from_at-=1
+	let _=cli_fe_byte(edit w:, edit dst:, x: 0)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: text.take(from_at))
+	if adding:
+		if c.count==0:
+			let _=cli_fe_spaces(edit w:, edit dst:, pad:)
+			let _=cli_fe_put(edit w:, edit dst:, bytes: b"params")
+			if slate:
+				let _=cli_fe_byte(edit w:, edit dst:, x: 58)
+			pad+=2
+		let _=cli_fe_byte(edit w:, edit dst:, x: 10)
+		let _=cli_fe_spaces(edit w:, edit dst:, pad:)
+		if not cli_fe_param_render(name:, kind:, default_value:, attrs:, edit w:, edit dst:): return -2
+		if c.count==0:
+			let _=cli_fe_byte(edit w:, edit dst:, x: 10)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: text.tail(to))
+	return cli_fe_done(w)

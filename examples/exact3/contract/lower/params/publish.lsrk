@@ -1,0 +1,57 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_attr_at, cs_ast_stage, cs_ast_commit
+from "syntax_index.lsrk" import ClSyntaxUse, cl_syntax_index, cl_syntax_find, cl_syntax_visit
+from "occurrences.lsrk" import ClOccurrence
+
+// Per attribute: actual parent, local ordinal, candidate expression ID,
+// status bits (changed, refused). A refusal never publishes a partial
+// edit. No output is observable until every original ID has been checked
+// against both revisions. Duplicate names never participate in lookup.
+@export_abi
+pub fn cl_params_publish(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], changes: Slice[u32], edit bodies: Slice[u32]) -> u32:
+  facets fuel
+  if changes.len%4!=0 or bodies.len!=changes.len/4: return 0
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var lease=cl_params_document(edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, text:)
+  if lease.generation==0: return 0
+  var before: Arena[ClSyntaxUse]=arena_new(0)
+  if not cl_syntax_index(lease:, edit entries:, edit links:, cells:, edit uses: before, generation: lease.generation, root: lease.root): return 0
+  var staged: Arena[ClSyntaxUse]=arena_new(0)
+  let count=before.len
+  for i in 0..<count:
+    let attr=before.at(i)
+    if not attr.attr: continue
+    let pos=staged.len
+    if pos>=bodies.len: return 0
+    let parent=changes[pos*4]
+    let ordinal=changes[pos*4+1]
+    let replacement=changes[pos*4+2]
+    let status=changes[pos*4+3]
+    if status>3 or cs_attr_at(lease:, edit entries:, edit links:, parent:, index: ordinal)!=attr.node: return 0
+    if status==1:
+      if replacement==attr.value: return 0
+      if not cs_ast_stage(lease:, edit entries:, generation: lease.generation, revision: lease.revision, node: attr.value, replacement:): return 0
+    if not staged.push(attr): return 0
+  if staged.len!=bodies.len: return 0
+  if not cs_ast_commit(edit lease:, edit entries:, edit links:): return 0
+  var after: Arena[ClSyntaxUse]=arena_new(0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  if not cl_syntax_index(lease:, edit entries:, edit links:, cells:, edit uses: after, generation: lease.generation, root: lease.root): return 0
+  var n: u32=0
+  let size=after.len
+  for i in 0..<size:
+    let attr=after.at(i)
+    if not attr.attr: continue
+    if n>=staged.len: return 0
+    let old=staged.at(n)
+    if old.node!=attr.node or old.span!=attr.span: return 0
+    let id=cl_syntax_find(lease:, uses: after, id: i+1)
+    if id==CL_NONE: return 0
+    let visit=cl_syntax_visit(lease:, uses: after, edit visits:, id:, parent: CL_NONE, scope: attr.node)
+    if visit==CL_NONE or visits.at(visit).node!=old.value: return 0
+    let body=after.at(id).body
+    bodies[n]=CL_NONE
+    if body!=old.value: bodies[n]=body
+    n=n+1
+  if n!=bodies.len: return 0
+  return 1

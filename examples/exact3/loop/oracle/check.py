@@ -55,6 +55,9 @@ def exercise(directory, source, cases, reject=False):
         assert result['failed'] > 0 and not result['ok']
     else:
         assert result['ok'] and result['passed'] and len(result['arms']) == 3
+        # Update 7: an entry error leaves failed at 0. Require the one entry complete.
+        assert result['entry_errors'] == 0 and [e['path'].rsplit('/', 1)[-1] for e in result['entries']] == ['replay.lsrk'] and result['entries'][0]['status'] == 'complete', result['entries']
+        assert len(result['entries'][0]['tests']) == result['passed'] and all(t['status'] == 'passed' for t in result['entries'][0]['tests'])
     return result
 
 
