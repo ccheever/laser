@@ -37,9 +37,9 @@ retry the same prefix or clear the cursor with rc_mirror_uploaded.
 
 ## Order and pose interface
 
-The continuation starts from the lead's committed slice. The table
-includes the planned row and retention operations. The ledger records
-which parts have passed through the overlay.
+K owns the edits and retained claims below. The ledger separates
+that work from the remaining Rust projections, callback invocations
+and external objects. See [the boundary probes](BLOCKERS.md).
 
 | Rust | K counterpart | State and publication |
 |---|---|---|
@@ -47,7 +47,7 @@ which parts have passed through the overlay.
 | Chunks::take, give, high | rc_chunks_take, rc_chunks_give | K owns the live map and high water. |
 | Observer::install, touch, changed, moved, spatial, spatial_mut | rc_list_insert, rc_list_remove, rc_list_rekey events | K issues the touch requests. The consumer supplies the observer and optional spatial loans. Other trait defaults are inert. |
 | List::len, planning_work, bucket, position | rc_order_seek, rc_order_probe, rc_order_position, edit header | K selects the bucket and slot, publishes length and probe charges. |
-| List::insert, remove, rekey | rc_list_insert, rc_list_remove, rc_list_rekey, rc_order_sides, rc_order_rows, rc_order_directory | K edits directory and row loans before observer delivery. |
+| List::insert, remove, rekey | rc_list_insert, rc_list_remove, rc_list_rekey, rc_order_sides, rc_order_rows, rc_order_directory, rc_order_payload | K edits directory and row loans before observer delivery. |
 | List::iter, prefixes, spans | rc_order_walk, rc_list_query, rc_list_answer | K owns the cursor. The caller collects borrowed results. |
 | Scope, ScopeKey, ViewKey, PackKey | rc_scope_pack, rc_scope_unpack | K encodes optional and plain view ids. |
 | INSTANCE, POSE_BYTES, encode, encode_run, decode, mix | rc_instance_slot, rc_pose_encode, rc_pose_decode, rc_pose_mix | K owns the high bit and 40-byte little-endian layout. |
@@ -55,7 +55,7 @@ which parts have passed through the overlay.
 | Generations::now, moving, turn, cover, holds | rc_poses_turn, rc_pose_extent, rc_pose_cover, rc_pose_holds | K selects active mirror, rotation, coverage and presence. |
 | Generations::write_entity_run, write, finish | rc_poses_set, rc_poses_finish, rc_pose_copy, rc_sparse_apply, rc_sparse_first | K issues write and settlement loans. Host invokes the encoder. |
 | Generations::latest, pair | rc_pose_read | K resolves physical endpoints. |
-| Instances::acquire, release, slot, taken | rc_owner_bucket, rc_owner_probe, rc_pose_use, rc_owner_bind, rc_owner_retire, rc_owner_drain | K retains an independent claim for each pending notification. |
+| Instances::acquire, release, slot, taken | rc_owner_bucket, rc_owner_probe, rc_owner_links, rc_pose_use, rc_owner_bind, rc_owner_retire, rc_owner_drain | K retains an independent claim for each pending notification. |
 | Instances::take_run, named, give_run, write | rc_pose_next, rc_pose_issue, rc_pose_named, rc_index_edit, rc_poses_set | K issues and matches the complete range. The records consumer lends Users. |
 | Poses::now, moving, turn, write_entity_run, write, finish, holds, cover, lens | generation operations above, rc_pose_route | One entity and one instance set, each with its own directories. |
 | Poses::forget_entities, slot, taken, mirrors | rc_sparse_forget, instance operations above, rc_pose_read | K drops entity membership. Caller hands out the selected mirror loans. |
@@ -79,8 +79,13 @@ of every full chunk.
 rc_order_seek drives partition probes and rc_order_cmp handles the
 canonical owner, part and sort tuple. rc_list_insert, rc_list_remove
 and rc_list_rekey emit triples in execution order for the loan holder.
-The adapter moves Rust owners, borrows adjacent entries for rekey,
-notifies observers and writes one contiguous run per changed suffix.
+rc_order_directory edits the live directory and recycles physical ids.
+rc_order_payload selects an owner id from the inactive suffix.
+rc_order_rows performs the move, split, join or in-place key change
+on two disjoint editable RcOrderEntry loans and returns prefix lengths.
+The adapter projects the changed suffix into Rust Entry values for
+bucket and Observer::touch, lends neighbours for rekey and transports
+one contiguous mirror write per changed suffix.
 K selects the first available chunk, split point, continuation slot,
 join and reseed behavior. rc_order_walk and rc_order_sides select
 the iteration loans and both neighbours across chunk boundaries.
@@ -157,10 +162,10 @@ Use `./check.sh bench` for uninstrumented paired times.
 
 | Source | Lines |
 |---|---:|
-| Rust adapter | 1254 |
-| Rust oracle and benchmark sources | 1100 |
-| K replay | 1065 |
-| Driver and scripts | 507 |
+| Rust adapter | 1414 |
+| Rust oracle and benchmark sources | 1177 |
+| K replay | 1320 |
+| Driver and scripts | 994 |
 
 ## Pending instance owners
 
@@ -172,3 +177,43 @@ the external payload only until that bit is set. rc_owner_links edits
 the live prefix of each collision bucket. A zero result from bind or
 drain refuses the operation. rc_pose_issue receives the generation
 successor and returns a zero length on an unrepresentable grant.
+
+## Reproduction
+
+Run `./check.sh` from storage with the lane environment sourced. The
+script also accepts an explicit RUST_TREE, LASER, LASER_LEAN_CHECK,
+CARGO_TARGET_DIR and LASER_CACHE_DIR, with EXACT3_PIN and K_PIN for the
+two revisions. The unmodified game workspace needs its pinned rustc,
+Bun 1.4.5, cached Cargo dependencies and a working graphics adapter.
+On headless Linux the script looks for an existing Chromium SwiftShader
+ICD when there is no configured system ICD. An explicit VK_DRIVER_FILES
+takes precedence. Builds, generated bindings and logs stay in the
+temporary directory printed at startup.
+
+The default check recompiles the join, compares freshly harvested
+vectors and native traces, runs the three native arms and Wasm,
+checks the recorded mutation inputs and tests the sibling retained
+instance contract. It then rebuilds the two Rust packages in a scratch
+overlay. The script compares a failing suite to stock on the same host
+by counts, exact test names and pixel diagnostics. Both exit codes
+remain in evidence.json. It requires all 33 assigned cases and two
+readbacks to pass, then checks the bypass witnesses against every
+K binding referenced from oracle/adapter. The parent RC_JOIN_CHECK
+mode omits Cargo integration and the final ledger check.
+
+| Command | Scope |
+|---|---|
+| `./check.sh build` | Native and Wasm libraries without Rust sources |
+| `./check.sh smoke` | Storage vectors, native differential, three native test arms and Wasm |
+| `./check.sh seeds` | Regenerate individual seeded fault witnesses |
+| `./check.sh sweep` | Rerun kmutate on every production file and check the equivalence ledger |
+| `./check.sh bench` | Five release workloads with paired elapsed samples |
+| `./check.sh profile` | Separate per-arm peak memory and K call counts |
+| `python3 oracle/summary.py` | Summarize the committed claims samples |
+
+The sibling replay imports the lead's shared/contracts/instance_rows.lsrk
+and game-core payload provider unchanged. It compares retained keys with
+the production slice comparator. The production library has no arena
+bridge to those modules yet. The Rust host retains canonical Owner
+values and lends their bytes for the duration of a call. It also
+provides the mutable Users object and invokes the original encoder.

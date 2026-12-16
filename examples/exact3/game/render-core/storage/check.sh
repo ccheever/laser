@@ -19,3 +19,6 @@ if [[ $(uname -s) == Linux && -z "${VK_DRIVER_FILES:-}${VK_ICD_FILENAMES:-}" && 
     done
 fi
 python3 oracle/run.py "$TMPDIR" "${1:-check}"
+if [[ ${1:-check} == check && -z "${RC_JOIN_CHECK:-}" ]]; then
+    python3 oracle/ledger.py
+fi
