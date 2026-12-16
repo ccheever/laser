@@ -78,14 +78,14 @@ fn tags() {
 #[test]
 fn attrs() {
     let at = Span::default();
-    let words="x y x1 y1 x2 y2 textX textY textDx textDy cx cy r rx ry width height feScale type markerWidth markerHeight markerUnits refX refY orient clip-path mix-blend-mode isolation rotate press change click animation overflow href stroke offset gradientUnits stop-color patternUnits maskUnits clipPathUnits pathLength d points viewBox filterUnits primitiveUnits vector-effect result id -invalid resize outline list-style listStyle";
+    let words="x y x1 y1 x2 y2 textX textY textDx textDy cx cy r rx ry width height feScale type markerWidth markerHeight markerUnits refX refY orient clip-path mix-blend-mode isolation rotate press change click animation overflow href stroke offset gradientUnits stop-color patternUnits maskUnits clipPathUnits pathLength d points viewBox filterUnits primitiveUnits vector-effect result id -invalid resize outline list-style listStyle input close pause fx";
     for name in words.split_whitespace() {
         println!("VECTOR {}", json!(["only", name, svg_only_prop(name)]));
         let text = if name == "clip-path" { "  url(#test)" } else { "1" };
         let mut values = vec![Expr::Str(text.into(), at)];
         // The handler refusal depends on the value's kind: an identifier
         // or call makes `resize` a handler. Other kinds stay opaque.
-        if "press change click resize outline list-style listStyle x clip-path stroke width"
+        if "press change click input close pause resize outline list-style listStyle x clip-path stroke width"
             .split(' ')
             .any(|n| n == name)
         {
@@ -106,10 +106,13 @@ fn attrs() {
                 value,
                 written: true,
             };
-            for tag in [
-                "svg", "text", "feFlood", "rect", "marker", "line", "defs", "box", "Widget",
+            // A module tag (`acme-map`) keeps a name the module may own;
+            // an HTML tag inside an SVG stays a box.
+            for (tag, inside) in [
+                ("svg", true), ("text", true), ("feFlood", true), ("rect", true), ("marker", true),
+                ("line", true), ("defs", true), ("box", false), ("Widget", false), ("box", true),
+                ("acme-map", false), ("acme-map", true),
             ] {
-                let inside = !matches!(tag, "box" | "Widget");
                 let mut calls = 0;
                 let seen = std::cell::Cell::new(false);
                 let (id, msg) = outcome(crate::svg::graphics_attribute(tag, inside, &a, &|_| {
@@ -133,6 +136,8 @@ fn lengths() {
     for name in ["x1", "refX", "refY", "dx"] {
         for t in [
             "",
+            // Letter boundaries: `@` `[` `` ` `` `{` sit beside A, Z, a, z.
+            "1A", "1Z", "1a", "1z", "1@", "1[", "1`", "1{", "1pZ", "Z1",
             "50%",
             "1 PX",
             "1px",

@@ -57,11 +57,13 @@ def exercise(root,work,parts):
         # The cheapest stage that can refuse: this file's group of replayed
         # Rust vectors and K tests, on native, sanitizer and Pilot. No Rust
         # build and no other group's tests. A survivor here needs a vector,
-        # a test or a recorded equivalence.
+        # a test or a recorded equivalence. This stage is the cheapest that
+        # refuses, so it is both the fast command and the whole command;
+        # kmutate repeats it only on the faults it accepts.
         cmd='python3 -B trial.py '+part+' "'+group+'" trial.lsrk && "$LASER" test trial.lsrk --pilot-fuel 200000000'
         tsv=work/(stem+'.tsv')
         tsv.unlink(missing_ok=True)
-        p=subprocess.run(['kmutate',part,'--root','.','--run',cmd,'--max','40','--jobs','2','--seed','1254','--out',str(tsv)],
+        p=subprocess.run(['kmutate',part,'--root','.','--fast',cmd,'--run',cmd,'--max','40','--jobs','2','--seed','1254','--out',str(tsv)],
                          cwd=staging,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         (work/(stem+'.mutations')).write_text(p.stdout)
         print(part,p.returncode,p.stdout[-600:],flush=True)
