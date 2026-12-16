@@ -11,6 +11,8 @@ def install_lines(src):
     table=original[original.index("pub(crate) trait LineTable"):original.index("struct Entry {")]
     text=original[:original.index("/// The hash a block")] + table + (FILES/"lines.rs").read_text()
     text+=original[original.index("/// Opaque session"):original.index("#[derive(Default)]\npub struct InlineCacheSlot")]
+    assert text.count(", PartialEq, Eq, Hash)]")==4
+    text=text.replace(", PartialEq, Eq, Hash)]",", Eq, Hash)]")
     text+=original[original.index("#[cfg(test)]"):]
     text=method(text,"bounds",body="bounds(self)")
     text=method(text,"words",body="""let mut dst=[0;6];
@@ -61,20 +63,17 @@ def install_shape(src):
     patch("ptr_eq","text_k::la_text_defaults(10,alloc::rc::Rc::as_ptr(&self.0) as usize as u64,alloc::rc::Rc::as_ptr(&other.0) as usize as u64).unwrap()!=0")
     patch("push","append(self,ch)")
     patch("from","paragraph(text)")
-    patch("from","paragraph(&text)","impl From<String>")
+    patch("from","paragraph_owned(text)","impl From<String>")
     patch("eq","text_k::la_text_pair(16,&[],self.as_bytes(),other.as_bytes(),self.hash(),other.hash(),self.ptr_eq(other)).unwrap()!=0")
     patch("eq","text_k::la_text_pair(11,&[],self.as_bytes(),other.as_bytes(),0,0,false).unwrap()!=0","impl PartialEq<&str>")
     patch("fmt","debug_paragraph(self,f)")
     patch("cmp","compare(self,other,9)")
     patch("partial_cmp","Some(compare(self,other,17))")
     patch("request","request_view(self)")
-    patch("is_valid","call(&encode(5,self),self.paragraph)[0]!=0")
-    patch("accepts","accepts_run(self,run)")
-    patch("accepts_font",'''let mut v=encode(6,self);v.extend([run.font.0,run.font.1]);
-        call(&v,self.paragraph)[1]!=0''')
+    patch("is_valid","validate(self,5,self.font,&[])")
+    patch("accepts","validate(self,6,run.font,&run.glyphs)")
+    patch("accepts_font","validate(self,6,run.font,&[])")
     patch("accepts_glyph","accepted(self,glyph,previous)")
-    for name in ("is_valid","accepts","accepts_font"):
-        text=method(text,name,before="if !fits(self){return false}")
     patch("default",'Self{em:f32::from_bits(call(&[3,0,0],"")[12])}',"impl Default for DeterministicShaper")
     for name,body in {
         "fallback_is_edit_local":'call(&[3,0,0],"")[10]!=0',

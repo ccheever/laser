@@ -1,0 +1,28 @@
+// Each node lends its tag, optional surface-name offset and name length.
+// The sentinel distinguishes a missing surface from a present empty name.
+// The scene provider at this pin has no ordinary UIKit Canvas presenter.
+@export_abi
+pub fn at_recorded_canvas_check_plan(rows, names: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if rows.len%9!=0: return -4294967296
+	var pos: u64=0
+	for i in 0..<rows.len/9:
+		let p=i*9
+		if rows[p]!=10: continue
+		if pos==0: pos=num_bytes(edit dst:, pos:, s: b"UIKit cannot present Canvas ")
+		else: pos=num_bytes(edit dst:, pos:, s: b", ")
+		let off=rows.read_u32_le(p+1)
+		if off==0xffffffff:
+			pos=num_bytes(edit dst:, pos:, s: b"without a surface on plan node ")
+		else:
+			let n=rows.read_u32_le(p+5)
+			if off>names.len or n>names.len-off: return -4294967296
+			let name=names.tail(off).take(n)
+			if not canvas_utf8(name): return -4294967296
+			pos=num_bytes(edit dst:, pos:, s: b"surface `")
+			pos=num_bytes(edit dst:, pos:, s: name)
+			pos=num_bytes(edit dst:, pos:, s: b"` on plan node ")
+		pos=num_unsigned(edit dst:, pos:, v: as_u64(i))
+	if pos==0: return 0
+	pos=num_bytes(edit dst:, pos:, s: b". Remove these nodes or use a host that presents their surfaces.")
+	return at_canvas_size(pos:, cap: dst.len)

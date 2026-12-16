@@ -8,7 +8,10 @@ evidence. The [audit response](AUDIT-RESPONSE.md) records the findings and check
 
 ## Boundary and ownership
 
-The build joins the files in [order](order). All shared types live in
+The check compiles three module graphs for clock and serial state,
+inventory summaries and receiver comparisons. It also joins the files in
+[order](order) to exercise the same cases alongside private helpers,
+vendored libraries and the replay driver. Shared records live in
 [types.lsrk](types.lsrk). A node, length or row index is u32. A ticket,
 session, lease, construction generation or byte charge is u64. The caller
 lends disjoint byte and word slices for one synchronous operation. An
@@ -21,7 +24,9 @@ K owns the viewport constructors, staging, validation and lookups. It
 owns reading validation, arrival equality, the compact arrival forms,
 scroll formatting, UTF-8 slicing, capture policy, record mapping and
 default receiver decisions. K mints reply and drawing stamps and checks
-admission. The host serializes the process counters and supplies entropy.
+admission. The host lends a generated EaSerial under a mutex. K reserves
+the next identity in place and leaves an exhausted counter unchanged.
+RandomState supplies entropy for fresh reply generations.
 K compares the one addressed owner and never searches other tickets.
 An expired issuer returns a zero stamp. The adapter stops on exhaustion.
 
@@ -40,6 +45,9 @@ short, K measures the maximum depth outside strings, grows a local byte
 arena to that depth and retries base_ignore. Even an empty hint works.
 Allocation failure still returns a failed read. The untagged Arrival reader
 validates all JSON content under the ordinary serde recursion rules.
+For generic Arrival values, a Rust serde visitor forwards primitive and
+map events into EaClockFields. K selects the scalar or pair, rejects
+duplicates and bad readings, and chooses the outgoing form.
 K normalizes URLs, hashes collection names, selects operation and reply
 kinds and formats store and origin refusals with their payloads. A
 format adapter forwards primitive fields using K's keys, order and masks.
@@ -52,9 +60,11 @@ The host lends storage, performs requested lock and entropy operations,
 dispatches typed Rust callbacks and runs the actual receiving engines.
 The overlay calls K at runtime for the viewport constructors and
 projections, drawing identities and acknowledgements. Seven viewport
-methods lose Rust const qualification in this overlay. A downstream
+methods lose Rust const qualification in this overlay. Static error
+storage is generated from K literals. Each return checks the bytes from
+K against the borrowed slice. A downstream
 const expression using one of them still needs the Rust interface.
-Rust keeps the generic serde implementations of lib.rs, including
+Rust keeps other generic serde implementations in lib.rs, including
 downstream Turn payloads. The adapter uses Rust's checked conversion to
 return a borrowed str. K determines whether the byte range is valid.
 The [reproducers](repro) document limits on generic Rust interoperability
@@ -165,7 +175,7 @@ Run npm run check from the Laser root for repository checks.
 The standalone k option runs with RUST_TREE unset. It uses the 776
 committed sample calls and 68 committed matrix expectations. The full
 gate regenerates the matrix and checks it against that snapshot, and
-replays the entire fresh call log. It runs 82 API and three matrix
+replays the entire fresh call log. It runs 92 API and three matrix
 mutations through laser test. API variants share unchanged functions
 and constants. Each has its own changed function, transitive callers
 and tests. A variant without a separately identified failure on all
@@ -187,17 +197,32 @@ Pass file names after faults for a subset. With no names the sweep covers
 all files in order and the matrix implementation. The gate compares the
 results with [per-file totals](mutation-results.tsv) and rejects any
 unexplained change to the [survivor list](mutation-survivors.tsv).
+[Per-file pins](mutation-pins.tsv) distinguish retained results from
+files swept after a compiler update. The wire and collection sweeps
+include two extra tests in oracle/fault-guards.lsrk for private input
+ranges and detail tags. Those tests are counted separately from the full
+gate. The recorded 37 files include 24 unchanged files at 91ed8193 and
+13 sweeps at 3214567e. Combined, 1,326 of 1,361 faults were refused,
+with 35 reviewed equivalents and no timeouts.
 
 The stock matrix test prints the group it selected for each active
 inventory row. K checks those groups, comparison flags and both drawing
 selections. The names helper captures the enabled Event, Reply,
 Observed and NativeEvent variants in declaration order. It compares
-the K set against the stock sorted, qualified set. It also evaluates
+the K set against the stock sorted, qualified set. An index arena grows
+in K for distinct names. Fixed row arrays also hold the completion
+inventory, family site counts and protocol offsets. The gate regenerates
+inventory_tests.lsrk and receiver_tests.lsrk from the original Rust
+summary and comparison functions. Cases include the full table, mixed
+families, disabled receivers, missing forwarding targets and duplicates. It also evaluates
 the stock configuration match for all eight flag combinations. Both
 sets of expectations are committed in tests/names.lsrk. The stock private capability
 helper and independent parts of the test harness supply the expected
 mutations, metrics, response bodies and refused-delivery observations
-in tests/fixtures.lsrk. The harvest instruments temporary copies of receivers and the
+in tests/fixtures.lsrk. The same file covers Cargo unit fingerprints
+and 64 scene acknowledgement and refusal combinations. A test double
+supplies scene producer results to the unmodified Rust flight methods.
+The harvest instruments temporary copies of receivers and the
 test-only image publisher. The stock oracle also supplies boundary and
 seeded examples. K processes typed helper calls, authority and scoped
 batch data. For open receiver calls it checks routing and payload lifetime
@@ -213,13 +238,13 @@ the reference before testing both API configurations and exact-engine-worker.
 Each API profile also runs a Cargo test that compares public results
 with stock and checks entry into eleven generated native functions.
 The test-specific native archive records thread-local entry bits. The
-Rust return probes independently cover all 63 production exports,
+Rust return probes independently cover all 69 production exports,
 including the separate K byte path in ea_extra. The full gate tests
 the Cargo guard with two skipped calls. The selected build enables native, typography and canvas drawing. Two
 ignored native tests fail on stock, harvest and adapter. A separate check
 compares their names and observations. They are excluded from pass totals.
 
-The harness has 2,820 lines in `oracle/*.*`. The adapter adds 932 lines in
+The harness has 3,238 lines in `oracle/*.*`. The adapter adds 972 lines in
 `oracle/adapter/`. These exclude generated bindings, vector snapshots and
 the top-level shell driver. Neither contributes ported lines.
 See [research.md](research.md) for scope and timing.

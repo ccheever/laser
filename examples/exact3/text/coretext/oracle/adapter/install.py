@@ -398,11 +398,10 @@ swap('fonts.rs','use std::collections::HashMap;', '')
 for field,shape_type in [('bundled_families','String, Vec<BundledFaceSpec>'),('bundled_face_ids','String, Option<u32>'),('custom_stacks','u16, Vec<StackMember>'),('metrics_cache','FontId, FontMetrics')]:
     swap('fonts.rs',field+': HashMap<'+shape_type+'>',field+': Bank')
     swap('fonts.rs',field+': HashMap::new()',field+': Bank::default()')
-swap('fonts.rs','custom_resolved: HashMap<(u16, bool, bool), u32>', 'custom_resolved: Vec<u64>')
-swap('fonts.rs','custom_resolved: HashMap::new()', 'custom_resolved: Vec::new()')
+swap('fonts.rs','custom_resolved: HashMap<(u16, bool, bool), u32>', 'custom_resolved: Bank')
+swap('fonts.rs','custom_resolved: HashMap::new()', 'custom_resolved: Bank::default()')
 swap('fonts.rs','self.custom_resolved.retain(|&(s, _, _), _| s != stack);', '''
-        let n=k::ct_invalidate(&mut self.custom_resolved,stack.into()).unwrap();
-        self.custom_resolved.truncate(n as usize);''')
+        self.custom_resolved.0.get_mut().ct_invalidate(0,stack.into()).unwrap();''')
 fonts('            let key = (stack, italic, bold);','        if plan>>24==1',read('stack.rs'))
 swap('fonts.rs','if let Some(i)=self.faces.iter().position(|f|f.name==ps)', 'let i=find_name(&ps,self.faces.iter().map(|f|f.name.as_str())); if i<self.faces.len()')
 swap('fonts.rs','let idx = if let Some(i) = self.faces.iter().position(|f| f.name == name)', 'let i=find_name(&name,self.faces.iter().map(|f|f.name.as_str())); let idx = if i<self.faces.len()')

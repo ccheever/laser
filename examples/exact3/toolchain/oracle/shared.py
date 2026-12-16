@@ -17,7 +17,7 @@ root = Path.cwd()
 suite = sys.argv[1] if len(sys.argv)>1 and not sys.argv[1].startswith('--') else 'lease'
 folder = root/'shared' if suite=='lease' else root/'shared'/suite
 sources = list(folder.glob('*.lsrk'))
-if suite in ('checkpoint','prepared','commit','origin','archive','floor','pages','places','signer','verified','staged'):
+if suite in ('checkpoint','index','parent','journal','update','page','prepared','commit','origin','archive','floor','pages','places','signer','verified','staged'):
     sources.append(root/'types.lsrk')
 if suite=='complete':
     sources.append(root/'vendor/base/text.lsrk')
@@ -44,6 +44,20 @@ def run(*args):
 
 
 invalid = {
+    'transaction': [[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,2],[9,0],[9,11],[11,0],[12,3],[13,0],[14,0],[15,0],[16,0]],
+    'qualification': [[0,0],[1,0],[2,0],[3,2],[4,0],[4,6],[6,0],[7,0],[7,3],[9,0],[10,0],[11,0],[12,0],[13,0],[14,0],[15,2],[16,0],[17,0],[18,0],[19,0],[20,0],[21,0],[22,0],[23,0],[24,0]],
+    'index': [[0,0],[1,0],[2,2],[3,0],[3,4]],
+    'streams': [[0,0],[1,0],[2,0],[2,5],[4,0],[5,0],[6,0],[7,0],[8,0],[9,0],[10,0],[11,0]],
+    'parent': [[0,0],[1,2],[2,0],[3,0]],
+    'transfer': [[0,0],[1,0],[2,0],[3,0],[3,7]],
+    'download': [[0,2],[1,2],[2,0],[3,0],[4,0],[5,0],[6,0],[7,3],[8,0],[9,0],[10,3]],
+    'journal': [[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0],[9,3]],
+    'entries': [[0,0],[1,0]],
+    'update': [[0,3],[1,0],[2,0],[3,0],[4,2],[5,0],[6,2]],
+    'page': [[0,0],[1,0],[2,0],[3,2],[4,0],[5,0],[5,9],[7,256],[8,9]],
+    'staged_at': [[0,0],[1,0],[2,2]],
+    'pending': [[0,0],[1,0],[2,0],[3,0],[4,0],[5,3]],
+    'keypair': [[0,1,1],[1,0,1],[1,1,0]],
     'objects': [[0,0],[1,0],[1,8],[2,0],[2,8]],
     'host': [[0,2],[1,2],[2,3]],
     'committed': [[0,2],[1,2],[2,2],[3,0]],

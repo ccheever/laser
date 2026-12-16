@@ -1,0 +1,19 @@
+const GH_PAUSE_WORLD: u32=1
+const GH_PAUSE_HIDDEN: u32=2
+const GH_PAUSE_INTERRUPTED: u32=4
+const GH_PAUSE_OS_AUDIO: u32=8
+const GH_MIN_AUDIO_SAMPLE_RATE: u32=8000
+const GH_MAX_AUDIO_SAMPLE_RATE: u32=192000
+
+pub record GhAudioLimits:
+	world: u32
+	hidden: u32
+	interrupted: u32
+	os_audio: u32
+	min_hz: u32
+	max_hz: u32
+
+@export_abi
+pub fn gh_audio_limits() -> GhAudioLimits:
+	facets no_gc
+	return GhAudioLimits(world: GH_PAUSE_WORLD, hidden: GH_PAUSE_HIDDEN, interrupted: GH_PAUSE_INTERRUPTED, os_audio: GH_PAUSE_OS_AUDIO, min_hz: GH_MIN_AUDIO_SAMPLE_RATE, max_hz: GH_MAX_AUDIO_SAMPLE_RATE)

@@ -56,7 +56,7 @@ def install_fix(oracle,src):
     start=suffix.index('    let records: Vec<&Diagnostic>')
     end=suffix.index('    Envelope {',start)
     suffix=suffix[:start]+"""    let (records, asked, loan) = schedule_bytes(&records, &request.cwd, &selected);
-    let items = decide(asked, &loan, dry_run);
+    let items = decide(&records, asked, &loan, dry_run);
 """+suffix[end:]
     controller.write_text(prefix+(oracle.parent/'fix/oracle/adapter/schedule.rs').read_text()+'\n'+suffix)
     replacement=src/'ops/fix/replace.rs'
@@ -130,6 +130,8 @@ def install(oracle, work, dest):
         install_host(release,src/'ops/release.rs')
         from builds import install as install_build
         install_build(release,src/'ops/release.rs')
+        from android import install as install_android
+        install_android(release,src/'ops/release.rs')
         from pushes import install as install_push
         install_push(release,src/'ops/release.rs')
         from symbols import install as install_symbols

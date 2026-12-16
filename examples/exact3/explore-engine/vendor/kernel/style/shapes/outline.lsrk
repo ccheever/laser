@@ -1,0 +1,154 @@
+const KS_APPLE_EXTENT: f32=1.5286648
+
+fn ks_outline_min(x,y: f32) -> f32:
+	if y<x or x!=x: return y
+	return x
+
+fn ks_outline_positive(x: f32) -> f32:
+	if x>=0.0: return x
+	return 0.0
+
+@export_abi
+fn ks_apple_radius_limit(width,height: u32) -> u32:
+	return f32_to_bits(ks_outline_min(x: f32_from_bits(width),y: f32_from_bits(height))/2.0/KS_APPLE_EXTENT)
+
+fn ks_outline_steps(a,d: f32,apple: bool) -> u32:
+	facets no_gc, fuel
+	var r=a
+	if d>a or a!=a: r=d
+	var n: u32=6
+	var last: u32=48
+	var scale: f32=0.5
+	if apple:
+		n=4
+		last=24
+		scale=0.4
+	// Bounded ceil also handles infinity and the saturating NaN cast.
+	let count=r*scale
+	while n<last and u32_to_f64(n)<f32_to_f64(count):
+		n+=1
+	return n
+
+fn ks_apple_axis(i: u32) -> f32:
+	if i<3: return 0.0
+	if i==3: return 0.074911
+	if i==4: return 0.169060
+	if i==5: return 0.372824
+	if i==6: return 0.631494
+	if i==7: return 0.868407
+	if i==8: return 1.088493
+	return KS_APPLE_EXTENT
+
+fn ks_apple_point(a,d: f32,j,n: u32) -> SvgPoint:
+	if j==0: return SvgPoint(x: 0.0,y: d*KS_APPLE_EXTENT)
+	let segment=(j-1)/n
+	let k=segment*3
+	let t=f64_to_f32(u32_to_f64(j-segment*n))/f64_to_f32(u32_to_f64(n))
+	let u: f32=1.0-t
+	let b0=u*u*u
+	let b1: f32=3.0*u*u*t
+	let b2: f32=3.0*u*t*t
+	let b3=t*t*t
+	let x=b0*ks_apple_axis(k)+b1*ks_apple_axis(k+1)+b2*ks_apple_axis(k+2)+b3*ks_apple_axis(k+3)
+	let y=b0*ks_apple_axis(9-k)+b1*ks_apple_axis(8-k)+b2*ks_apple_axis(7-k)+b3*ks_apple_axis(6-k)
+	return SvgPoint(x: x*a,y: y*d)
+
+fn ks_corner_point(a,d: f32,code: u64,j,n: u32) -> SvgPoint:
+	if a<=0.0 or d<=0.0: return SvgPoint(x: 0.0,y: 0.0)
+	if code==KS_CORNER_APPLE: return ks_apple_point(a:,d:,j:,n:)
+	if (code&0x7fffffff)==0x7f800000:
+		if j==0: return SvgPoint(x: 0.0,y: d)
+		if j==2: return SvgPoint(x: a,y: 0.0)
+		if code==0x7f800000: return SvgPoint(x: 0.0,y: 0.0)
+		return SvgPoint(x: a,y: d)
+	let exponent=base_m_f_powf(x: 2.0,y: f32_from_bits(as_u32(code)))
+	let inverse: f32=1.0/exponent
+	let diagonal=base_m_f_powf(x: 0.5,y: inverse)
+	var q: f32=1.0
+	if exponent<1.0: q=inverse
+	var i=j
+	if j>n: i=2*n-j
+	let x=diagonal*base_m_f_powf(x: f64_to_f32(u32_to_f64(i))/f64_to_f32(u32_to_f64(n)),y: q)
+	let inside=ks_outline_positive(1.0-base_m_f_powf(x:,y: exponent))
+	let y=base_m_f_powf(x: inside,y: inverse)
+	if j>n: return SvgPoint(x: a-a*x,y: d-d*y)
+	return SvgPoint(x: a-a*y,y: d-d*x)
+
+// The 16 input words hold x,y,w,h, four radius pairs, then TRBL
+// widths. The output is the shared SVG seven-word segment table.
+@export_abi
+fn ks_outline(data: Slice[u32],corners: Slice[u64],inner: bool,edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if data.len<16 or corners.len<4 or rows.len<2723: return 0
+	var x=f32_from_bits(data[0])
+	var y=f32_from_bits(data[1])
+	var w=f32_from_bits(data[2])
+	var h=f32_from_bits(data[3])
+	if inner:
+		let l=f32_from_bits(data[15])
+		let t=f32_from_bits(data[12])
+		x=x+l
+		y=y+t
+		w=ks_outline_positive(w-l-f32_from_bits(data[13]))
+		h=ks_outline_positive(h-t-f32_from_bits(data[14]))
+	let limit=f32_from_bits(ks_apple_radius_limit(width: f32_to_bits(w),height: f32_to_bits(h)))
+	var used: u32=0
+	for i in 0..<4:
+		let right=i==1 or i==2
+		let bottom=i>=2
+		var cx=x
+		var cy=y
+		var sideX: u32=15
+		var sideY: u32=12
+		if right:
+			cx=x+w
+			sideX=13
+		if bottom:
+			cy=y+h
+			sideY=14
+		var rx=f32_from_bits(data[4+2*i])
+		var ry=f32_from_bits(data[5+2*i])
+		if inner:
+			rx=ks_outline_positive(rx-f32_from_bits(data[sideX]))
+			ry=ks_outline_positive(ry-f32_from_bits(data[sideY]))
+		let code=corners[i]
+		let apple=code==KS_CORNER_APPLE
+		if apple:
+			rx=ks_outline_min(x: rx,y: limit)
+			ry=ks_outline_min(x: ry,y: limit)
+		var a=rx
+		var d=ry
+		if i%2==1:
+			a=ry
+			d=rx
+		let n=ks_outline_steps(a:,d:,apple:)
+		var count=2*n+1
+		if a<=0.0 or d<=0.0: count=1
+		else if apple: count=3*n+1
+		else if (code&0x7fffffff)==0x7f800000: count=3
+		var ax: f32=0.0
+		var ay: f32=0.0
+		var dx: f32=0.0
+		var dy: f32=0.0
+		if i==0:
+			ax=1.0
+			dy=1.0
+		else if i==1:
+			ay=1.0
+			dx= -1.0
+		else if i==2:
+			ax= -1.0
+			dy= -1.0
+		else:
+			ay= -1.0
+			dx=1.0
+		for j in 0..<count:
+			let v=ks_corner_point(a:,d:,code:,j:,n:)
+			let px=cx+ax*v.x+dx*v.y
+			let py=cy+ay*v.x+dy*v.y
+			var tag: u32=2
+			if used==0: tag=1
+			let wrote=svg_store(edit rows:,i: used*7,v: svg_simple(kind: tag,x: px,y: py))
+			used+=1
+	let closed=svg_store(edit rows:,i: used*7,v: svg_simple(kind: 4,x: 0.0,y: 0.0))
+	return used+1

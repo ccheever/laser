@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+books.lsrk	35	1	<	<=	refused	7	while lo<hi:
+books.lsrk	39	1	cap.ticket<ticket	false	refused	3	if cap.ticket<ticket: lo=mid+1
+books.lsrk	44	1	n>rows.len	false	refused	2	if n>rows.len: return false
+books.lsrk	46	1	>=	>	refused	3	if i>=n: return false
+books.lsrk	57	1	or	and	refused	3	if n>rows.len or q>queue.len or work==0 or cap.kind>3: return 2
+books.lsrk	62	1	call	false	refused	3	if call:
+books.lsrk	77	1	==	!=	refused	2	if n==rows.len: return 1
+books.lsrk	106	1	r.route==1	false	refused	2	if r.route==1: continue
+books.lsrk	107	1	r.route==0	true	refused	2	if r.route==0: r.route=1
+books.lsrk	116	1	q>=queue.len or work==0	true	refused	3	if q>=queue.len or work==0: return false
+books.lsrk	116	1	q>=queue.len or work==0	false	refused	3	if q>=queue.len or work==0: return false
+books.lsrk	125	1	!=	==	refused	2	if r.live!=0 and r.call!=0: return true
+books.lsrk	125	1	r.live!=0 and r.call!=0	true	refused	4	if r.live!=0 and r.call!=0: return true
+books.lsrk	126	1	false	true	refused	3	return false
+books.lsrk	132	1	or	and	refused	2	if epoch!=generation or ticket!=released or not call or not dispatched: return 0
+books.lsrk	132	1	epoch!=generation or ticket!=released or not call or not dispatched	false	refused	3	if epoch!=generation or ticket!=released or not call or not dispatched: return 0
+books.lsrk	141	1	dispatched	false	refused	4	if dispatched: return 0
+books.lsrk	153	1	<	<=	refused	1	for j in 0..<q:
+books.lsrk	155	1	!=	==	refused	2	if item.route!=2 or p.status!=0:
+books.lsrk	155	1	!=	==	refused	2	if item.route!=2 or p.status!=0:
+books.lsrk	164	1	action==0	true	refused	4	if action==0: continue
+books.lsrk	164	1	==	!=	refused	4	if action==0: continue
+books.lsrk	165	1	written>=dst.len	false	refused	3	if written>=dst.len:
+books.lsrk	172	1	==	!=	refused	3	if action==1: r.dispatched=1
+books.lsrk	172	1	action==1	false	refused	2	if action==1: r.dispatched=1
+books.lsrk	187	1	==	!=	refused	3	if n>rows.len or q>queue.len or route>3 or route==2 or (route==1 and book.intercept==0):
+books.lsrk	187	1	n>rows.len or q>queue.len or route>3 or route==2 or (route==1 and book.intercept==0)	false	refused	3	if n>rows.len or q>queue.len or route>3 or route==2 or (route==1 and book.intercept==0):
+books.lsrk	187	1	or	and	refused	3	if n>rows.len or q>queue.len or route>3 or route==2 or (route==1 and book.intercept==0):
+books.lsrk	192	1	<	<=	refused	1	for j in 0..<q:
+books.lsrk	194	1	or	and	refused	3	if item.route!=route or written==dst.len:
+books.lsrk	195	1	==	!=	refused	4	if item.route==route: p.status=1
+books.lsrk	199	1	route==0	true	refused	4	if route==0:
+books.lsrk	201	1	<	<=	refused	3	if i<n:
+books.lsrk	204	1	==	!=	refused	3	if cap.ticket==item.ticket: rows[i].offer=0
+books.lsrk	209	1	and	or	refused	3	if route==0 and p.status==0:
+books.lsrk	209	1	==	!=	refused	3	if route==0 and p.status==0:
+books.lsrk	209	1	==	!=	refused	3	if route==0 and p.status==0:
+books.lsrk	209	1	route==0 and p.status==0	true	refused	2	if route==0 and p.status==0:
+books.lsrk	214	1	r.live!=0	true	refused	2	if r.live!=0:
+books.lsrk	231	1	failed	true	refused	3	if failed: return 3

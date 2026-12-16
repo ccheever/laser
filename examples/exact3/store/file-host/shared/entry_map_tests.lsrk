@@ -1,0 +1,34 @@
+from "types.lsrk" import FhEntry
+from "entry_map.lsrk" import entry_find, entry_put, entry_forget, entry_truncated
+
+@export_abi
+pub fn test_fh_entry_map() -> bool:
+	facets fuel
+	var rows: Arena[FhEntry]=arena_new(0)
+	var r=FhEntry(number: 4294967295,descriptor: 1,path: 2,id: 3,named: 0,measured: 0,length: 0,reserved: 4,synced: 1,kind: 1,contents: 5)
+	if entry_forget(edit rows:,number: 0) or not entry_put(edit rows:,row: r,replace: false): return false
+	r.number=0
+	r.kind=2
+	if not entry_put(edit rows:,row: r,replace: false): return false
+	r.number=4
+	r.kind=0
+	r.named=1
+	if not entry_put(edit rows:,row: r,replace: true) or entry_put(edit rows:,row: r,replace: false): return false
+	if rows.len!=3 or entry_find(rows:,number: 0)!=0 or entry_find(rows:,number: 4)!=1 or entry_find(rows:,number: 4294967295)!=2: return false
+	if entry_truncated(edit rows:,number: 4,length: 9,success: true) or entry_truncated(edit rows:,number: 0,length: 9,success: true): return false
+	if entry_truncated(edit rows:,number: 5,length: 9,success: true) or entry_truncated(edit rows:,number: 4294967295,length: 9,success: false): return false
+	if not entry_truncated(edit rows:,number: 4294967295,length: 4294967296,success: true): return false
+	r.named=0
+	if not entry_put(edit rows:,row: r,replace: true) or rows.len!=3: return false
+	if not entry_truncated(edit rows:,number: 4,length: 7,success: true): return false
+	if not entry_forget(edit rows:,number: 4) or rows.len!=2: return false
+	let found=rows.at(1)
+	if found.length!=4294967296 or found.measured!=1 or found.synced!=0 or found.reserved!=4: return false
+	return entry_forget(edit rows:,number: 4294967295) and entry_forget(edit rows:,number: 0) and rows.len==0
+
+@export_abi
+pub fn test_fh_entry_map_capacity() -> bool:
+	facets fuel
+	var rows: Arena[FhEntry]=arena_new(1)
+	var r=FhEntry(number: 4294967295,descriptor: 1,path: 2,id: 3,named: 0,measured: 0,length: 0,reserved: 4,synced: 1,kind: 1,contents: 5)
+	return not entry_put(edit rows:,row: r,replace: false) and rows.len==0
