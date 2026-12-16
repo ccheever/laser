@@ -26,7 +26,10 @@ fn main() {
     let mut seed = 0x21d8773a4107e15;
     let mut rows = 0;
     let mut batches = 0;
-    for history in 0..62_500 {
+    // Preserve every generated history. Add a deterministic range, free
+    // maintenance and subsequent charge to exercise both sides of ahead.
+    for history in 0..=62_500 {
+        let ahead = history == 62_500;
         let key = 1 + next(&mut seed) % 64;
         let value = next(&mut seed) % 1025;
         let other = 1 + next(&mut seed) % 64;
@@ -60,8 +63,10 @@ fn main() {
                 [(history + i) % 9];
             p.owes = n & 4 != 0;
             let size = [0, 11534335, 11534336, 11534337, n % (1 << 36)][(history + i) % 5];
+            let op = if ahead && i < 4 { [1, 4, 5, 2][i] } else { op };
             let (x, y) = match op {
                 1 => {
+                    if ahead { p = Pace::default(); }
                     a.open(p, size);
                     b.open(p, size);
                     (size, 0)
@@ -71,6 +76,11 @@ fn main() {
                     p.shared += next(&mut seed) % 70000;
                     p.maintained += next(&mut seed) % 16384;
                     let bytes = [0, 1, 4095, 4096, 4097, 65536][(history + i) % 6];
+                    if ahead && i == 3 {
+                        p.maintained = 4097;
+                        p.added = 4096;
+                        p.shared = 1;
+                    }
                     a.charge(p, size, bytes);
                     b.charge(p, size, bytes);
                     (size, bytes as u64)
@@ -81,7 +91,13 @@ fn main() {
                     (size, share)
                 }
                 4 => {
-                    let owed = n & 8 != 0;
+                    let owed = if ahead && i == 1 {
+                        p.owes = true;
+                        p.held = 0;
+                        false
+                    } else {
+                        n & 8 != 0
+                    };
                     a.read(owed, p);
                     b.read(owed, p);
                     (u64::from(owed), 0)
@@ -90,6 +106,14 @@ fn main() {
                     p.maintained += [0, 4095, 4096, 4097, n % 65536][(history+i) % 5];
                     let m = (n >> 4) % 3;
                     let step = (n >> 9) % 3;
+                    let (m, step) = if ahead && i == 2 {
+                        p.maintained = 4097;
+                        p.held = 0;
+                        p.owes = true;
+                        (2, 0)
+                    } else {
+                        (m, step)
+                    };
                     let more = [None, Some(false), Some(true)][m as usize];
                     let reason = [None, Some(&Refusal::Busy), Some(&Refusal::Full)][step as usize];
                     a.pay(p, more, reason);
@@ -103,7 +127,9 @@ fn main() {
             let answers = [a.owed() as u64, a.state(0) as u64, a.state(4096) as u64, a.state(4097) as u64];
             assert_eq!([b.owed() as u64, b.state(0) as u64, b.state(4096) as u64, b.state(4097) as u64],
                        answers, "ledger differs on query {history}/{i} {input:?}");
-            if history < 32 {
+            if ahead && i == 2 { assert_eq!(expected[8], 2048); }
+            if ahead && i == 3 { assert_eq!(expected[8], 0); }
+            if history < 32 || ahead {
                 let batch = [key, value, other, options.replay_bytes, options.replay_entries, share];
                 let words = input.iter().chain(expected.iter()).chain(answers.iter()).chain(batch.iter());
                 println!("{}", words.map(u64::to_string).collect::<Vec<_>>().join(" "));

@@ -52,3 +52,5 @@ resting	d[2]=1	d[2]=0
 recorded_held	d[13]=held	d[13]=0
 query_light	if owed and not light: return 1	if owed and not light: return 2
 query_flight	seed==17): return 2	seed==17): return 0
+ahead_credit	d[0]==0 and d[4]==0 and d[7]!=0 and seed!=14	false
+ahead_spent	d[8]=d[8]-met	d[8]=d[8]+met
