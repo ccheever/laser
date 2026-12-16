@@ -38,6 +38,34 @@ fn pressure() {
         ColorValue::Wide(2046),
         ColorValue::Wide(2046),
     ]);
+    use exact_kernel_style::svg::{Paint, PaintFallback};
+    use w::{Colors, Settle};
+    let mut paints = [
+        Some(Paint::Url(
+            "a".into(),
+            PaintFallback::Color(ColorValue::Wide(2046)),
+        )),
+        None,
+    ];
+    let mut painted = w::WideMark::default();
+    paints.colors(&mut painted);
+    assert_eq!(painted.slots(), vec![2046]);
+    paints.settle();
+    let mut after = w::WideMark::default();
+    paints.colors(&mut after);
+    assert!(after.slots().is_empty());
+    assert_eq!(
+        paints[0],
+        Some(Paint::Url(
+            "a".into(),
+            PaintFallback::Color(captured.get(2046).unwrap().fallback())
+        ))
+    );
+    let batch = w::Batch::open();
+    let keep = w::Keep::of(|m| m.slot(2046));
+    let copy = keep.clone();
+    assert_eq!(copy, w::Keep::default());
+    drop((keep, copy, batch));
     holder.publish(left);
     let Some(ColorValue::Wide(id)) = w::parse_wide("color(srgb 3072.5 0 0)") else {
         panic!()
@@ -47,6 +75,9 @@ fn pressure() {
         "color(srgb 2046.5 0 0)"
     );
     assert!(captured.get(id).is_none());
+    assert!(w::wide(2046).is_none());
+    assert!(w::wide(2046).is_none());
+    assert!(w::Holder::needed());
     v[9] = captured.get(0).is_some() as u64;
     v[10] = id as u64;
     v[11] = w::used() as u64;
@@ -118,6 +149,23 @@ fn main() {
         v[0] = id.codec() as u64;
         emit(6, w::coloured().has(id), v, "", "")
     }
+    let name = "color(--Brand 1)";
+    let old = p::parse_profiled(name).unwrap();
+    {
+        let _scope = p::declarations([("--Brand", "new.icc", "auto")]);
+        let new = p::parse_profiled(name).unwrap();
+        assert_ne!(old, new);
+        let _empty = p::declarations([]);
+        assert_eq!(p::parse_profiled(name), None);
+    }
+    assert_eq!(p::parse_profiled(name), Some(old));
+    std::thread::spawn(move || {
+        let _holder = w::Holder::new();
+        assert_eq!(p::parse_profiled(name), None);
+        assert!(w::parse_wide("lab(1 2 3)").is_some());
+    })
+    .join()
+    .unwrap();
     for i in 0..1025 {
         let s = format!("color(--b {i}.75)");
         if p::parse_profiled(&s).is_none() {
@@ -138,7 +186,14 @@ fn main() {
         "",
         "",
     );
-    w::set_available(|_| false);
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static CALLS: AtomicUsize = AtomicUsize::new(0);
+    w::set_available(|_| CALLS.fetch_add(1, Ordering::Relaxed) == 0);
+    w::set_available(|_| true);
+    assert!(w::parse_wide("light-dark(red,lab(5 6 7))").is_none());
+    assert_eq!(CALLS.load(Ordering::Relaxed), 2);
+    assert!(w::parse_wide("light-dark(red,lab(5 6 7))").is_none());
+    assert_eq!(CALLS.load(Ordering::Relaxed), 3);
     for s in ["color(--Brand 1)", "color(--dci-p3 1 2 3)"] {
         emit(9, p::parse_profiled(s).is_some(), [0; 14], s, "")
     }

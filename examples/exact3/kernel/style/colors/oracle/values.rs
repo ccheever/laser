@@ -4,7 +4,7 @@ impl Values {
         let mut out = Vec::new();
         for c in colors {
             if let ColorValue::Wide(id) = c {
-                if k::ks_values_find(&keys, id.into()).unwrap() as usize == keys.len() {
+                if k::ks_values_of(&keys, 4, id.into()).unwrap() {
                     if let Some(w) = wide(id) {
                         keys.push(id.into());
                         out.push((id, w));

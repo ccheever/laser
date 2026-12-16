@@ -92,3 +92,30 @@ The loan ends before an availability callback or mutex release. Exact
 CSS bytes must decide a hit. A hash by itself cannot prove equality.
 The group brief excludes independent review. Astra 6.3, Fable and
 Neon seats are open. This is the author's assessment only.
+
+## Profile and wide registry experiment
+
+[observed] Registry storage uses the unchanged shared color declarations.
+The focused build needs shared/color and the shadow provider as well as
+the existing providers. The first ungrouped mode attempt failed with
+LSR1003 on the second slice in a grouped edit. Each edit needs its own
+mode. Both production targets passed Lean with 1,182 approved and 541
+residual sites. The new overlay matched all 1,201 stock rows, including
+those that force reuse after release. Check the published evidence for
+the final suite and mutation counts.
+
+[observed] The first expanded Wasm test build failed. Clang reported
+`stack frame size (575184) exceeds limit (65536) in 'laser_test_ks_wide_pressure' [-Werror,-Wframe-larger-than]`.
+It is the 4,096-slot test allocation. Keep the pressure fixture in the
+group test and build that replay with a 1 MiB stack. The production
+Wasm module needs no stack override.
+
+[inferred] The rolling registry must keep old ABI views until their last
+capture is gone. Compaction therefore moves only K byte runs. The adapter
+drops its slot reference for each erased index, leaving earlier captures
+intact. Direct comparisons of color words preserve the original first
+writer even when a later spelling canonicalizes to the same CSS.
+The two strong-reference caches duplicate the K payloads. Include that
+cost in integrated timings. Keep K unchanged for the host primitives.
+The existing arena loan work in LLP 0041.007 is relevant to test
+storage. No new language change is proposed in this experiment.

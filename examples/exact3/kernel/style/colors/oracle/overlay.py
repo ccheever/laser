@@ -16,21 +16,11 @@ def apply(dest):
             result=remove(original,'impl WideValue {','/// What this host')
             result=remove(result,'impl Values {','pub use marks::')+adapter+(here/'values.rs').read_text()
         elif name=='profiled':
-            result=original[:original.index('/// `color(--name')]+adapter
-            result=result.replace('const PROFILED_CAP: usize = 1024;','')
+            result=original[:original.index('/// A declared profile')]+adapter
         elif name=='wide/reclaim':
-            result=remove(original,'fn id(slot:', 'impl Table {')
-            result=remove(result,'    next_holder: u64,','    holder_threads:')
-            result=remove(result,'    next_batch: u64,','\n}').replace('    opened: HashMap<u64, u64>,','    opened: HashMap<u64, u64>,\n    state: [u64; 7],')
-            result=remove(result,'        next_holder: 0,','        holder_threads:')
-            result=remove(result,'        next_batch: 0,','    })').replace('        opened: HashMap::new(),','        opened: HashMap::new(),\n        state: [0; 7],')
-            result=remove(result,'    fn available(','    fn holder_made(')
-            result=remove(result,'    /// Intern `value`', '\n}')
-            result=result.replace('t.live)', 't.state[1] as usize)').replace('t.refusals)', 't.state[2])')
-            result=result.replace('t.stirred = true;', 't.event(2,0);')
-            result=result.replace('t.next_batch += 1;', 'let token=t.event(4,0);').replace('(t.next_batch, t.interns + 1)', '(token, t.state[0]+1)')
-            result+=(here/'table.rs').read_text()
-            result=remove(result,'impl WideMark {','/// One holder of ids')+adapter
+            mark=original[original.index('/// The slots one holder'):original.index('impl WideMark {')]
+            result=(here/'table.rs').read_text()+mark+adapter
         else:
-            result=remove(original.replace('StyleCodec, StyleId','StyleId'),'/// The rows whose values','pub fn coloured()')+adapter
+            result=remove(original.replace('StyleCodec, StyleId','StyleId'),'/// The rows whose values','pub fn coloured()')
+            result=remove(result,'impl Settle for ColorValue {','impl<T: Settle> Settle for Option<T>')+adapter
         p.write_text(result)

@@ -144,14 +144,15 @@ def check():
     c.stage=report["rung2"]
     compare("stock",None)
     generated(c.cargo,ex,c.stage,env)
-    tests=replay.tests()
+    tests=replay.tests(True)
     path=work/"replay.lsrk"
     path.write_text(body+"\n"+tests)
     c.stage=report["wasm32"]
     c.verify(src,"wasm32")
     for module in ["style","replay"]:
         wasm=work/(module+".wasm")
-        run(laser,"build",work/(module+".lsrk"),"--release","--lean","--target=wasm32","-o",wasm,"--json")
+        stack=["--wasm-ld-arg=-zstack-size=1048576"] if module=="replay" else []
+        run(laser,"build",work/(module+".lsrk"),"--release","--lean","--target=wasm32",*stack,"-o",wasm,"--json")
         c.stage[module+"_bytes"]=wasm.stat().st_size
     c.stage["tests"]=json.loads(run("node","oracle/wasm.mjs",work/"replay.wasm"))
     c.stage=report["rung3"]

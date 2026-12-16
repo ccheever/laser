@@ -28,13 +28,16 @@ fn unpack(v: &[u64]) -> Wide {
         missing: std::array::from_fn(|i| v[4] & (1 << (8 + i)) != 0),
     }
 }
-fn clip(c: Wide) -> Color {
+fn pack(c: Wide) -> [u64; 5] {
     let [r, g, b] = c.c.map(f64::to_bits);
     let mut flags = c.space as u64;
     for (i, yes) in c.missing.into_iter().enumerate() {
         flags |= (yes as u64) << (8 + i)
     }
-    Color(k::ks_wide_clip(&[r, g, b, c.alpha.to_bits(), flags]).unwrap())
+    [r, g, b, c.alpha.to_bits(), flags]
+}
+fn clip(c: Wide) -> Color {
+    Color(k::ks_wide_clip(&pack(c)).unwrap())
 }
 impl WideValue {
     pub fn half(&self, dark: bool) -> Wide {
@@ -60,18 +63,19 @@ pub fn parse_wide(text: &str) -> Option<ColorValue> {
 fn intern(text: &str, legacy: bool) -> Option<ColorValue> {
     let mut v = [0; 11];
     let text = Color::k_css(|dst| k::ks_wide_parse(text.as_bytes(), legacy, &mut v, dst).unwrap())?;
-    let light = unpack(&v[1..]);
-    let dark = (v[0] & 1 != 0).then(|| unpack(&v[6..]));
-    if let Some(shows) = AVAILABLE.get() {
-        if !shows(&light) || dark.is_some_and(|d| !shows(&d)) {
-            return None;
+    let callback = AVAILABLE.get();
+    let mut step = 0;
+    loop {
+        step = k::ks_wide_request(callback.is_some(), v[0] & 1 != 0, step).unwrap();
+        match step {
+            1 | 2 => {
+                if !callback.unwrap()(&unpack(&v[if step == 1 { 1 } else { 6 }..])) {
+                    return None;
+                }
+            }
+            3 => break,
+            _ => return None,
         }
     }
-    let value = WideValue {
-        light,
-        dark,
-        text,
-        modern: [v[0] & 2 != 0, v[0] & 4 != 0],
-    };
-    table().ok()?.intern(value).map(ColorValue::Wide)
+    table().ok()?.intern(&text, &v).map(ColorValue::Wide)
 }
