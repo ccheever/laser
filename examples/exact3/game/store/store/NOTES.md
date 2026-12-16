@@ -1,1 +1,5 @@
 Run ./check.sh for the joined suite. K advances revisions and maintains the active and refused bits across component operations. A panic skips completion. A nested refusal stays latched even if caught. Fallback validation checks identity and layout before class, graph, repeated edges and page ownership. The adapter retains the typed page tables, callback execution and the error names and formatting.
+
+## Per-case verification
+
+The fallbacks exercise the registration and binding contracts. Poison and soundness tests drive captures, page ownership, unwind and recovery. A passing probe still leaves the concrete Rust component and its unwinding code in the host. The [case map](oracle/cases.tsv) lists each native input by its original test name. The group check requires the same tests and successful assertions on the original crate and its adapted build. It traces every named operation and omits each in an isolated run. See the case results in [evidence.json](evidence.json). Miri-only counterexamples are excluded from native counts.
