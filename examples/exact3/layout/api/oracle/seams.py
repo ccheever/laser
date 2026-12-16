@@ -276,7 +276,23 @@ def calculation_test():
     return "\n".join(lines+["\treturn la_shared_calc_trace(trace.as_slice())",""]),len(rows)
 
 
-def check():
+def line_view_test(check_stock=False):
+    data=Path("oracle/storage/line_views.txt").read_text()
+    if check_stock:
+        from run import API, RUST, rust
+        run("rustc",*rust(),API/"oracle/storage/line_views.rs","-o",OUT/"line_views_stock",cwd=RUST)
+        assert run(OUT/"line_views_stock",capture=True)==data
+    rows=[list(map(int,line.split())) for line in data.splitlines()]
+    assert [(n,when) for n,when,*_ in rows]==[(n,b) for n in (0,1,8,9,13,16) for b in (0,1)]
+    lines=[Path("oracle/storage/line_views_tests.lsrk").read_text(),
+           "pub fn test_la_stock_line_views() -> bool:", "\tfacets fuel"]
+    for count,detached,refs,head,rest,total in rows:
+        flag="true" if detached else "false"
+        lines.append(f"\tif not la_line_view_trace(count: {count}, detached: {flag}, refs: {refs}, head: {head}, rest: {rest}, all: {total}): return false")
+    return "\n".join(lines+["\treturn true",""]),len(rows)
+
+
+def check(check_stock=False):
     folder=OUT/"shared"
     folder.mkdir(exist_ok=True)
     inputs=sorted(Path("shared").glob("*.lsrk"))
@@ -324,6 +340,8 @@ def check():
     tests+="\n"+Path("text/intern.lsrk").read_text().split("record LaInlineCacheTable:")[0]
     tests+="\n"+Path("shared/glyph_hash.lsrk").read_text()
     tests+="\n"+Path("shared/line_holds.lsrk").read_text()
+    view_source,view_count=line_view_test(check_stock)
+    tests+="\n"+view_source
     for path in ["text/paragraph.lsrk","text/shaper.lsrk","shared/shape_dispatch.lsrk"]:
         tests+="\n"+Path(path).read_text()
     tests+="\n"+inline_cache()
@@ -402,6 +420,7 @@ def check():
         "oracle/storage/slots.rs","-o",folder/"reader",env={**os.environ,"LA_SLOT_BINDING":str(folder/"published.rs")})
     assert int(run(folder/"reader",trace,capture=True))==count>0
     result["stock_pages"]=count
+    result["stock_line_views"]=view_count
     result["stock_calculations"]=calc_count
     result["stock_entries"]=entry_count
     result["stock_cli_frames"]=len(Path("oracle/storage/layout_cli.txt").read_text().splitlines())
@@ -487,7 +506,7 @@ def check_substitutions(folder, source, controls, witnesses, evidence):
     files=["oracle/seams.py", "oracle/groups.py", "oracle/imports.py",
            "oracle/storage/typed.py", "oracle/storage/typed.xz", "oracle/storage/maps.xz",
            "oracle/storage/tree.txt", "oracle/storage/layout_cli.txt",
-           "oracle/storage/calculations.txt", path, *imported_modules(source, folder)]
+           "oracle/storage/calculations.txt", "oracle/storage/line_views.txt", path, *imported_modules(source, folder)]
     # The source contains the exact changed declarations and all witnesses.
     # Retain the expected result for each named fault as part of the key.
     cases=[(label, name, "Ok(0)") for label,name in witnesses.items()]

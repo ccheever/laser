@@ -1,0 +1,49 @@
+// Compare two independent readers against the same immutable Rust list.
+fn la_line_reader_sum(edit view: LaLineView, arena: u64, store: Slice[u32]) -> i32:
+	facets fuel
+	var sum: i32=0
+	while view.remaining!=0:
+		let at=la_line_view_next(edit view:, arena:, store:)
+		if at==0: return -1
+		sum+=la_line_record_read(data: store, at:).used
+	return sum
+
+fn la_line_view_trace(count: u32, detached: bool, refs: u32, head,rest,all: i32) -> bool:
+	facets fuel
+	let arena: u64=0x100000005
+	var tree: FixedArray[u32, 11]=fixed_new()
+	var store: FixedArray[u32, 312]=fixed_new()
+	var data: FixedArray[u32, 304]=fixed_new()
+	for i in 0..<count:
+		data[i*19+8]=i+7
+	let p=la_line_offer(edit store: store.as_mut_slice(), data: data.as_slice().take(count*19), count:)
+	if p==0: return false
+	var job=la_line_intern_of(p)
+	var hold=la_line_no_hold()
+	for step in 0..<8:
+		var budget=la_budget_new(1)
+		let status=la_line_hold_poll(edit dst: hold, arena:, edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job:, edit budget:)
+		if status==1: break
+		if status!=0: return false
+	var first=la_line_no_view()
+	var second=la_line_no_view()
+	if not la_line_view_begin(edit view: first, hold:, arena:, tree: tree.as_slice(), edit store: store.as_mut_slice()): return false
+	let at=la_line_view_next(edit view: first, arena:, store: store.as_slice())
+	if (at==0)!=(count==0): return false
+	if at!=0 and la_line_record_read(data: store.as_slice(), at:).used!=head: return false
+	if detached:
+		if la_line_hold_release(edit hold:, arena:, edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), reserved: false)!=0: return false
+	if not la_line_view_share(view: first, arena:, edit store: store.as_mut_slice(), edit dst: second): return false
+	if second.block!=p or second.at!=p+7 or second.remaining!=count or second.arena!=arena: return false
+	var owners=store[p+5]
+	if store[p+1]==LA_LINE_LIVE: owners+=1
+	if owners!=refs: return false
+	if not detached:
+		if la_line_hold_release(edit hold:, arena:, edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), reserved: false)!=0: return false
+	if la_line_find(tree: tree.as_slice(), id: 0)!=0 or store[p+1]!=LA_LINE_READING: return false
+	if la_line_reader_sum(edit view: first, arena:, store: store.as_slice())!=rest: return false
+	if not la_line_view_end(edit view: first, arena:, edit store: store.as_mut_slice()): return false
+	if store[p+5]!=1 or store[p+1]!=LA_LINE_READING: return false
+	if la_line_reader_sum(edit view: second, arena:, store: store.as_slice())!=all: return false
+	if not la_line_view_end(edit view: second, arena:, edit store: store.as_mut_slice()): return false
+	return store[0]==p and store[p+1]==0 and store[p+5]==0

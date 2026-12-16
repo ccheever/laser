@@ -64,6 +64,19 @@ fn la_line_view_begin(edit view: LaLineView, hold: LaLineHold, arena: u64, tree:
 	view=LaLineView(arena:, block:, at: block+LA_LINE_META, remaining: store[block+2])
 	return true
 
+// Share the underlying list, not the current iterator position. The
+// block stays pinned even after the graph removes its index entry.
+// Each successful share needs its own view_end. Never copy a token.
+fn la_line_view_share(view: LaLineView, arena: u64, edit store: Slice[u32], edit dst: LaLineView) -> bool:
+	let p=view.block
+	if dst.block!=0 or view.arena!=arena or not la_line_block_current(store:, block: p): return false
+	if store[p+1]!=LA_LINE_LIVE and store[p+1]!=LA_LINE_READING: return false
+	let readers=store[p+5]
+	if readers==0 or readers==0xffffffff: return false
+	store[p+5]=readers+1
+	dst=LaLineView(arena:, block: p, at: p+LA_LINE_META, remaining: store[p+2])
+	return true
+
 // A nonzero result is the absolute offset for la_line_record_read
 // and la_line_native_index. Every returned span expires at view_end.
 fn la_line_view_next(edit view: LaLineView, arena: u64, store: Slice[u32]) -> u32:

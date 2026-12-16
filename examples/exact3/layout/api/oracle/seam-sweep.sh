@@ -129,6 +129,25 @@ elif [[ $1 = layout_callbacks || $1 = writes ]]; then
     cat "shared/$1.lsrk" "$testfile" > "$file"
     testfile=$file
 fi
+if [[ $1 = line_holds ]]; then
+    PYTHONPATH=oracle python3 -B -c 'from seams import line_view_test; print(line_view_test()[0])' >> "$testfile"
+    if [[ ${2:-} = --fast ]]; then
+        cat >> "$testfile" <<'K'
+
+pub fn la_line_hold_probe() -> u32:
+	facets fuel
+	if not test_la_stock_line_views(): return 0
+	if not test_la_line_view_share_refusal(): return 0
+	if not test_la_line_view_lifetime(): return 0
+	if not test_la_line_hold_retirement(): return 0
+	if not test_la_line_hold_boundaries(): return 0
+	return 1
+K
+        value=$("$LASER" run "$testfile" --entry la_line_hold_probe)
+        [[ $value = 1 ]]
+        exit
+    fi
+fi
 if [[ $1 = paged_calcs && ${2:-} = --fast ]]; then
     file=$(mktemp shared/calc_pages_XXXXXXXX.lsrk)
     trap 'rm -f "$file"' EXIT
