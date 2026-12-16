@@ -123,6 +123,7 @@ def check():
         runpy.run_path(str(here/"timing.py"))["bench"](c,env)
         return
     vectors("integrated",env)
+    c.stage["skipped_calls"]=runpy.run_path(str(here/"controls.py"))["audit"](c)
     assert suites("stock")==suites("integrated",env)
     c.stage=report["rung2"]
     runpy.run_path(str(here/"generated.py"))["generated"](cargo,ex,c.stage,env)

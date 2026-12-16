@@ -2,3 +2,5 @@ role.lsrk
 session.lsrk
 platform.lsrk
 report.lsrk
+resolve.lsrk
+css.lsrk

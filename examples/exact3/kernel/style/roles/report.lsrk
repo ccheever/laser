@@ -36,3 +36,25 @@ fn ks_reports(old,changes: Slice[u64],edit dst: Slice[u64]) -> u64:
 		n+=1
 	if changed or n!=old.len: return as_u64(n)|0x100000000
 	return as_u64(n)
+
+// Only slots already published under the platform lock can be reported.
+@export_abi
+fn ks_style_roles_is_known_reference(c: KsPackedColor,platforms: u32) -> bool:
+	if c.tag==2: return c.bits<as_u64(sc_len(sc_group(b"colors")))
+	return c.tag==3 and c.bits<as_u64(platforms) and c.bits<1024
+
+@export_abi
+fn ks_role_report_word(c: KsPackedColor,platforms: u32,dark: bool,rgba: u32) -> u64:
+	if not ks_style_roles_is_known_reference(c:,platforms:): return 0xffffffffffffffff
+	var id=c.bits
+	if c.tag==3: id+=256
+	var word=(id<<33)|as_u64(rgba)
+	if dark: word=word|0x100000000
+	return word
+
+@export_abi
+fn ks_style_roles_reported(table: Slice[u64],c: KsPackedColor,dark: bool) -> u64:
+	let key=ks_role_report_word(c:,platforms: 1024,dark:,rgba: 0)>>32
+	for i in 0..<table.len:
+		if (table[i]>>32)==key: return (table[i]&0xffffffff)|0x100000000
+	return 0

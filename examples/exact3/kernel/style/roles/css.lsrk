@@ -1,0 +1,173 @@
+const KS_STYLE_ROLES_SCHEME_COLOR: Slice[u8]=b"color:var(--exact-scheme-color,currentcolor)"
+
+fn ks_role_property(id: u32,at: u64,edit dst: Slice[u8]) -> u64:
+	let name=ks_role_name(id)
+	let text=SC_ROM.tail(name+5).take(sc_len(name))
+	if at>=as_u64(dst.len): return at+ks_theme_property(name: text,edit dst: dst.take_mut(0))
+	return at+ks_theme_property(name: text,edit dst: dst.tail_mut(as_u32(at)))
+
+fn ks_role_concrete(c: KsPackedColor,at: u64,edit dst: Slice[u8]) -> u64:
+	if c.tag==0: return ks_role_hex(v: as_u32(c.bits),pos: at,edit dst:)
+	if c.tag!=1: return num_bytes(edit dst:,pos: at,s: b"transparent")
+	var p=num_bytes(edit dst:,pos: at,s: b"light-dark(")
+	p=ks_role_hex(v: as_u32(c.bits),pos: p,edit dst:)
+	p=num_bytes(edit dst:,pos: p,s: b", ")
+	p=ks_role_hex(v: as_u32(c.bits>>32),pos: p,edit dst:)
+	return num_byte(edit dst:,pos: p,c: 41)
+
+// Follow the two-hop projection while it still yields another role.
+// Each step must reach a new role or a terminal. A malformed longer
+// cycle has no terminal. Do not recurse through the gradient provider.
+@export_abi
+fn ks_role_reference_plan(keys,tags: Slice[u32],bits: Slice[u64],c: KsPackedColor,wire,live: bool,edit property: Slice[u32]) -> KsPackedColor:
+	if property.len==0: return ks_role_absent()
+	property[0]=0
+	var v=c
+	for i in 0..<256:
+		if v.tag!=2: return v
+		let id=as_u32(v.bits)
+		let row=ks_style_roles_role_of(id)
+		if row==0: return ks_role_absent()
+		if (not wire and ks_role_web(row)) or ks_style_roles_tint(id): return v
+		let next=ks_style_roles_overridden(keys:,tags:,bits:,id:)
+		if next.tag==7 or (next.tag==2 and next.bits==v.bits): return v
+		if next.tag!=2:
+			if live and not wire: property[0]=id+1
+			return next
+		v=next
+	return ks_role_absent()
+
+fn ks_role_spelling(id: u32,wire,neutral: bool,at: u64,edit dst: Slice[u8]) -> u64:
+	let row=ks_style_roles_role_of(id)
+	if row==0: return num_bytes(edit dst:,pos: at,s: b"transparent")
+	let name=sc_child(p: row,i: 0)
+	let text=SC_ROM.tail(name+5).take(sc_len(name))
+	var p=at
+	if not wire and ks_role_web(row):
+		let named=not sc_is(p: name,s: b"AccentColor")
+		if named:
+			p=num_bytes(edit dst:,pos: p,s: b"var(--exact-")
+			for i in 0..<text.len:
+				p=num_byte(edit dst:,pos: p,c: color_lower(as_u32(text[i])))
+			p=num_bytes(edit dst:,pos: p,s: b", ")
+		p=num_bytes(edit dst:,pos: p,s: b"var(--exact-accent, AccentColor)")
+		if named: p=num_byte(edit dst:,pos: p,c: 41)
+		return p
+	if not wire and sc_is(p: name,s: b"AccentColorText"):
+		return num_bytes(edit dst:,pos: p,s: b"var(--exact-accent-text, AccentColorText)")
+	if ks_role_css(text): return num_bytes(edit dst:,pos: p,s: text)
+	p=num_bytes(edit dst:,pos: p,s: b"var(--exact-")
+	p=num_bytes(edit dst:,pos: p,s: text)
+	p=num_bytes(edit dst:,pos: p,s: b", ")
+	p=ks_role_concrete(c: ks_style_roles_role_pair(id:,neutral:),at: p,edit dst:)
+	return num_byte(edit dst:,pos: p,c: 41)
+
+@export_abi
+fn ks_style_roles_reference_css(c: KsPackedColor,wire,neutral: bool,property: u32,web,canonical,external: Slice[u8],fallback: KsPackedColor,edit dst: Slice[u8]) -> i64:
+	if not num_utf8(web) or not num_utf8(canonical) or not num_utf8(external): return -1
+	var p: u64=0
+	if property!=0:
+		if ks_style_roles_role_of(property-1)==0: return -1
+		p=num_bytes(edit dst:,pos: p,s: b"var(")
+		p=ks_role_property(id: property-1,at: p,edit dst:)
+		p=num_bytes(edit dst:,pos: p,s: b", ")
+	if c.tag==2:
+		p=ks_role_spelling(id: as_u32(c.bits),wire:,neutral:,at: p,edit dst:)
+	else if c.tag==3:
+		if wire and canonical.len!=0: p=num_bytes(edit dst:,pos: p,s: canonical)
+		else if web.len!=0: p=num_bytes(edit dst:,pos: p,s: web)
+		else: p=ks_role_concrete(c: fallback,at: p,edit dst:)
+	else if c.tag>=4 and c.tag<=6:
+		p=num_bytes(edit dst:,pos: p,s: external)
+	else:
+		p=ks_role_concrete(c:,at: p,edit dst:)
+	if property!=0: p=num_byte(edit dst:,pos: p,c: 41)
+	return ks_shape_size(p:,cap: dst.len)
+
+@export_abi
+fn ks_style_roles_scheme_color(masked,overridden: bool) -> bool:
+	return masked and overridden
+
+@export_abi
+fn ks_style_roles_overridden_canvas_text(keys: Slice[u32]) -> bool:
+	return ks_roles_override(entries: keys,id: ks_role_flat(input: b"CanvasText",web: false))!=keys.len
+
+@export_abi
+fn ks_style_roles_live_properties(current,next: bool) -> u32:
+	var state: u32=0
+	if current: state=1
+	if next: state=state|2
+	return state
+
+// Submit class strings one by one. Index zero finishes the list.
+@export_abi
+fn ks_style_roles_scheme_classes(text: Slice[u8],index: u64,active,started: bool,edit dst: Slice[u8]) -> i64:
+	if not num_utf8(text): return -1
+	if not active: return 0
+	var p: u64=0
+	if index==0:
+		if not started: return 0
+		p=num_bytes(edit dst:,pos: p,s: b"){")
+		p=num_bytes(edit dst:,pos: p,s: KS_STYLE_ROLES_SCHEME_COLOR)
+		p=num_byte(edit dst:,pos: p,c: 125)
+		return ks_shape_size(p:,cap: dst.len)
+	for i in 0..<text.len:
+		if text.len-i<17: break
+		if text.eq_at(i,b"color-scheme:dark") or (text.len-i>=18 and text.eq_at(i,b"color-scheme:light")):
+			if started: p=num_byte(edit dst:,pos: p,c: 44)
+			else: p=num_bytes(edit dst:,pos: p,s: b"#exact-root :is(")
+			p=num_bytes(edit dst:,pos: p,s: b".c")
+			p=num_unsigned(edit dst:,pos: p,v: index)
+			return ks_shape_size(p:,cap: dst.len)
+	return 0
+
+// Cursor requests a color_css projection by table index. The low word
+// gives the next cursor, zero signals that the suffix can be written.
+@export_abi
+fn ks_role_theme_next(keys: Slice[u32],cursor: u32) -> u64:
+	let count=sc_len(sc_group(b"colors"))
+	if cursor>=count: return 0
+	for id in cursor..<count:
+		let index=ks_roles_override(entries: keys,id:)
+		if index!=keys.len: return (as_u64(index)<<32)|as_u64(id+1)
+	return 0
+
+fn ks_role_said(keys: Slice[u32],name: Slice[u8]) -> bool:
+	let id=ks_role_flat(input: name,web: false)
+	return ks_roles_override(entries: keys,id:)!=keys.len
+
+fn ks_role_brand(keys: Slice[u32],edit dst: Slice[u8]) -> u64:
+	var p=num_byte(edit dst:,pos: 0,c: 125)
+	if ks_style_roles_overridden_canvas_text(keys):
+		p=num_bytes(edit dst:,pos: p,s: b"#exact-root [style*=color-scheme]{")
+		p=num_bytes(edit dst:,pos: p,s: KS_STYLE_ROLES_SCHEME_COLOR)
+		p=num_byte(edit dst:,pos: p,c: 125)
+	if ks_role_said(keys:,name: b"AccentColor"):
+		p=num_bytes(edit dst:,pos: p,s: b"#exact-root#exact-root :where(:focus-visible:not([aria-invalid=true])),#exact-root#exact-root [navigationkey]>header::part(back):focus-visible{outline:2px solid var(--exact-accent)}")
+		p=num_bytes(edit dst:,pos: p,s: b"#exact-root#exact-root :where(button[data-native]:is([data-button-style=filled],[data-button-style=bordered-prominent]):focus-visible){outline-offset:2px}")
+	if ks_role_said(keys:,name: b"Highlight") or ks_role_said(keys:,name: b"HighlightText"):
+		p=num_bytes(edit dst:,pos: p,s: b"#exact-root ::selection{background-color:var(--exact-highlight,Highlight);color:var(--exact-highlight-text,HighlightText)}")
+	return p
+
+@export_abi
+fn ks_style_roles_theme_css(keys: Slice[u32],cursor: u32,started: bool,value: Slice[u8],edit dst: Slice[u8]) -> i64:
+	if not num_utf8(value): return -1
+	if cursor==0:
+		if not started: return 0
+		return ks_shape_size(p: ks_role_brand(keys:,edit dst:),cap: dst.len)
+	let id=cursor-1
+	let name=ks_role_name(id)
+	if name==0: return -1
+	var p: u64=0
+	if not started: p=num_bytes(edit dst:,pos: p,s: b":root{")
+	p=ks_role_property(id:,at: p,edit dst:)
+	p=num_byte(edit dst:,pos: p,c: 58)
+	p=num_bytes(edit dst:,pos: p,s: value)
+	p=num_byte(edit dst:,pos: p,c: 59)
+	if sc_is(p: name,s: b"CanvasText"):
+		p=num_bytes(edit dst:,pos: p,s: b"color:var(--exact-canvas-text);--exact-scheme-color:var(--exact-canvas-text);")
+	if sc_is(p: name,s: b"Canvas"): p=num_bytes(edit dst:,pos: p,s: b"background-color:var(--exact-canvas);")
+	if sc_is(p: name,s: b"AccentColor"):
+		p=num_bytes(edit dst:,pos: p,s: b"--exact-accent-design:var(--exact-accent);--exact-accent-said:var(--exact-accent-design);")
+	if sc_is(p: name,s: b"system-red"): p=num_bytes(edit dst:,pos: p,s: b"--exact-system-red-said:var(--exact-system-red);")
+	return ks_shape_size(p:,cap: dst.len)

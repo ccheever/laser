@@ -41,3 +41,30 @@ generationTicket	generation: ticket)	generation: 0)
 newest	newest=as_u64(i)+1	newest=as_u64(i)
 restore	if current and not restore: keep=1	if current and restore: keep=1
 weak	installing and live[i]==0	installing and live[i]!=0
+iosTint	return sc_is(p: sc_child(p: row,i: 2),s: b"@tint") or	return sc_is(p: sc_child(p: row,i: 2),s: b"@tint") and
+systemFill	s: b"fill"): return 2	s: b"fill"): return 0
+inherit	if not restore and next.tag==2	if restore and next.tag==2
+scope	if painted.tag==7: return c	if painted.tag!=7: return c
+themed	or replacement.tag==7: return c	or replacement.tag!=7: return c
+design	if id==accent: return ks_role_absent()	if id!=accent: return ks_role_absent()
+roleCycle	if candidate.bits==as_u64(id): return ks_role_absent()	if candidate.bits!=as_u64(id): return ks_role_absent()
+lane	if n>=32768: n-=65536	if n>=32768: n-=32768
+alphaMotion	v.bits>>48	v.bits>>49
+registry	if registry.tag<=1: return registry	if registry.tag<1: return registry
+platformIndex	id<count and id<1024	id<=count and id<1024
+nativeChoice	if macos: col=3	if macos: col=2
+exactBytes	return sc_eq(a: saved,b: candidate)	return not sc_eq(a: saved,b: candidate)
+absentPlatform	c.bits<as_u64(platforms)	c.bits<=as_u64(platforms)
+referenceKey	if c.tag==3: id+=256	if c.tag==3: id+=255
+reportedKey	(table[i]>>32)==key	(table[i]>>32)!=key
+property	if live and not wire: property[0]=id+1	if live and wire: property[0]=id+1
+cssInk	if not wire and sc_is(p: name,s: b"AccentColorText")	if wire and sc_is(p: name,s: b"AccentColorText")
+webAccent	let named=not sc_is	let named=sc_is
+platformWeb	else if web.len!=0: p=num_bytes	else if web.len==0: p=num_bytes
+platformWire	if wire and canonical.len!=0	if not wire and canonical.len!=0
+schemeClass	s: b"#exact-root :is("	s: b"#exact-root :not("
+schemeMask	return masked and overridden	return masked or overridden
+classes	text.len-i>=18 and text.eq_at	text.len-i>18 and text.eq_at
+accentDesign	s: b"--exact-accent-design:var(--exact-accent);	s: b"--exact-accent-design:var(--exact-ink);
+selection	if ks_role_said(keys:,name: b"Highlight") or	if ks_role_said(keys:,name: b"Highlight") and
+root	if not started: p=num_bytes(edit dst:,pos: p,s: b":root{")	if started: p=num_bytes(edit dst:,pos: p,s: b":root{")

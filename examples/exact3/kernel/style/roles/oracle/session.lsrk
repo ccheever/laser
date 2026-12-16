@@ -8,46 +8,30 @@ fn ks_replay_session_rows(mode: u32,v,s,t: Slice[u8]) -> bool:
 	var entries: FixedArray[u32,16]=fixed_new()
 	var kinds: FixedArray[u32,16]=fixed_new()
 	var values: FixedArray[u64,16]=fixed_new()
-	var size=s.len/16
 	var initial=v.read_u32_le(0)
-	if mode==9:
-		size=t.len/16
-		initial=size
+	if mode==9: initial=t.len/16
+	let size=ks_replay_input(mode:,s:,t:,edit ids: ids.as_mut_slice(),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice())
 	if size>16: return false
-	for i in 0..<size:
-		if mode==9:
-			ids[i]=t.read_u32_le(i*16)
-			tags[i]=t.read_u32_le(i*16+4)
-			bits[i]=t.read_u64_le(i*16+8)
-		else:
-			ids[i]=s.read_u32_le(i*16)
-			tags[i]=s.read_u32_le(i*16+4)
-			bits[i]=s.read_u64_le(i*16+8)
 	let staged=ks_roles_set(ids: ids.as_slice().take(size),tags: tags.as_slice().take(size),bits: bits.as_slice().take(size),initial:,edit keys: keys.as_mut_slice().take_mut(size),edit order: ix.as_mut_slice(),edit entries: entries.as_mut_slice(),edit kinds: kinds.as_mut_slice(),edit values: values.as_mut_slice(),edit holds: holds.as_mut_slice())
 	if staged.first!=0: return false
 	let n=staged.count
 	if mode==9:
 		if n!=v.read_u32_le(8): return false
-		let count=s.len/16
-		for i in 0..<count:
-			let tag=s.read_u32_le(i*16+4)
-			bits[i]=s.read_u64_le(i*16+8)
-			tags[i]=tag
-			var target: u32=256
-			if tag==2: target=as_u32(bits[i])
-			keys[i]=s.read_u32_le(i*16)|(target<<8)
-		let changed=ks_style_roles_session_set_overrides(old: keys.as_slice().take(count),oldtags: tags.as_slice().take(count),oldbits: bits.as_slice().take(count),keys: entries.as_slice().take(n),tags: kinds.as_slice().take(n),bits: values.as_slice().take(n))
-		return changed==(v.read_u32_le(0)==1)
+		return ks_replay_replaced(s:,v:,entries: entries.as_slice().take(n),kinds: kinds.as_slice().take(n),values: values.as_slice().take(n))
 	let session=ks_roles_new(staged:,ticket: v.read_u64_le(32))
 	if session.generation!=v.read_u64_le(32) or n!=t.len/16: return false
+	return ks_replay_edits(v:,t:,entries: entries.as_slice().take(n),kinds: kinds.as_slice().take(n),values: values.as_slice().take(n),holds: holds.as_slice(),expected: staged.kept)
+
+fn ks_replay_edits(v,t: Slice[u8],entries,kinds: Slice[u32],values: Slice[u64],holds: Slice[u32],expected: u32) -> bool:
+	let n=entries.len
 	var kept: u32=0
 	for i in 0..<n:
 		if (entries[i]&255)!=t.read_u32_le(i*16) or kinds[i]!=t.read_u32_le(i*16+4) or values[i]!=t.read_u64_le(i*16+8): return false
 		if kinds[i]==4:
 			if as_u64(holds[kept])!=values[i]: return false
 			kept+=1
-	let c=ks_style_roles_overridden(keys: entries.as_slice().take(n),tags: kinds.as_slice().take(n),bits: values.as_slice().take(n),id: v.read_u32_le(8))
-	return kept==staged.kept and c.tag==v.read_u32_le(16) and c.bits==v.read_u64_le(24)
+	let c=ks_style_roles_overridden(keys: entries,tags: kinds,bits: values,id: v.read_u32_le(8))
+	return kept==expected and c.tag==v.read_u32_le(16) and c.bits==v.read_u64_le(24)
 
 fn ks_replay_registration(s,t: Slice[u8]) -> bool:
 	var handles: FixedArray[u64,8]=fixed_new()
@@ -109,3 +93,31 @@ fn test_ks_session_limits() -> bool:
 	live[0]=0
 	if ks_style_roles_session_install(handles: handles.as_slice(),live: live.as_slice(),target: 1,installing: false,edit order: order.as_mut_slice().take_mut(2))!=1 or order[0]!=0: return false
 	return ks_style_roles_session_install(handles: handles.as_slice(),live: live.as_slice(),target: 1,installing: true,edit order: order.as_mut_slice())==1 and order[0]==2
+
+
+fn ks_replay_replaced(s,v: Slice[u8],entries,kinds: Slice[u32],values: Slice[u64]) -> bool:
+	var tags: FixedArray[u32,16]=fixed_new()
+	var bits: FixedArray[u64,16]=fixed_new()
+	var keys: FixedArray[u32,16]=fixed_new()
+	let count=s.len/16
+	for i in 0..<count:
+		let tag=s.read_u32_le(i*16+4)
+		bits[i]=s.read_u64_le(i*16+8)
+		tags[i]=tag
+		var target: u32=256
+		if tag==2: target=as_u32(bits[i])
+		keys[i]=s.read_u32_le(i*16)|(target<<8)
+	let changed=ks_style_roles_session_set_overrides(old: keys.as_slice().take(count),oldtags: tags.as_slice().take(count),oldbits: bits.as_slice().take(count),keys: entries,tags: kinds,bits: values)
+	return changed==(v.read_u32_le(0)==1)
+
+fn ks_replay_input(mode: u32,s,t: Slice[u8],edit ids: Slice[u32],edit tags: Slice[u32],edit bits: Slice[u64]) -> u32:
+	if mode==9: return ks_replay_unpack(t:,edit ids:,edit tags:,edit bits:)
+	return ks_replay_unpack(t: s,edit ids:,edit tags:,edit bits:)
+
+fn ks_replay_unpack(t: Slice[u8],edit ids: Slice[u32],edit tags: Slice[u32],edit bits: Slice[u64]) -> u32:
+	let size=t.len/16
+	for i in 0..<size:
+		ids[i]=t.read_u32_le(i*16)
+		tags[i]=t.read_u32_le(i*16+4)
+		bits[i]=t.read_u64_le(i*16+8)
+	return size

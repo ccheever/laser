@@ -17,13 +17,6 @@ pub fn follows_accent(id: u8, macos: bool) -> bool {
 pub fn is_tint_role(id: u8) -> bool {
     role_of(id).is_some_and(|r| flags(r) & 16 != 0)
 }
-pub fn role_pair(id: u8, column: Column) -> ColorValue {
-    let v = k::ks_role_pair(id.into(), column == Column::Neutral).unwrap();
-    if role_of(id).is_none() {
-        return ColorValue::Fixed(Color::TRANSPARENT);
-    }
-    ColorValue::LightDark(Color(v as u32), Color((v >> 32) as u32))
-}
 pub fn theme_property(role: &ColorRole) -> String {
     let mut dst = vec![0; 8 + 2 * role.name.len()];
     let len = k::ks_theme_property(role.name.as_bytes(), &mut dst).unwrap();
@@ -32,9 +25,9 @@ pub fn theme_property(role: &ColorRole) -> String {
 }
 #[track_caller]
 pub fn overridden(id: u8) -> Option<ColorValue> {
-    let owner=bound();
-    let s=owner.0.borrow();
-    unpack(k::ks_style_roles_overridden(&s.keys,&s.tags,&s.bits,id.into()).unwrap())
+    let owner = bound();
+    let s = owner.0.borrow();
+    unpack(k::ks_style_roles_overridden(&s.keys, &s.tags, &s.bits, id.into()).unwrap())
 }
 pub fn native_name_ok(name: &str) -> bool {
     k::ks_native_name_ok(name.as_bytes()).unwrap()
@@ -52,8 +45,7 @@ pub fn intern_literals(text: &str) {
 }
 pub fn parse_platform(text: &str) -> Option<ColorValue> {
     let mut v = [0; 9];
-    let canonical =
-        write_css(|dst| k::ks_parse_platform(text.as_bytes(), &mut v, dst).unwrap())?;
+    let canonical = write_css(|dst| k::ks_parse_platform(text.as_bytes(), &mut v, dst).unwrap())?;
     let name = |i: usize| {
         (v[i + 1] != 0).then(|| Box::<str>::from(&text[v[i] as usize..(v[i] + v[i + 1]) as usize]))
     };
@@ -65,7 +57,7 @@ pub fn parse_platform(text: &str) -> Option<ColorValue> {
     let mut table = PLATFORM.lock().ok()?;
     let found = table
         .iter()
-        .position(|p| p.text == canonical)
+        .position(|p| k::ks_platform_equal(p.text.as_bytes(), canonical.as_bytes()).unwrap())
         .unwrap_or(table.len());
     let slot = k::ks_platform_slot(table.len() as u32, found as u32).unwrap();
     if slot == u32::MAX {

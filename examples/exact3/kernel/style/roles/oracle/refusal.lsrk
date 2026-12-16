@@ -1,0 +1,112 @@
+@export_abi
+fn test_ks_roles_report_admission() -> bool:
+	let bad: u64=0xffffffffffffffff
+	let platform=KsPackedColor(tag: 3,bits: 1023)
+	let role=KsPackedColor(tag: 2,bits: 43)
+	if ks_style_roles_platform(id: 0,count: 0) or not ks_style_roles_platform(id: 0,count: 1): return false
+	if ks_style_roles_platform(id: 1024,count: 1025) or not ks_style_roles_platform(id: 1023,count: 1024): return false
+	if ks_platform_equal(saved: b"web",candidate: b"Web") or ks_platform_equal(saved: b"web",candidate: b"web "): return false
+	if ks_role_report_word(c: platform,platforms: 1023,dark: true,rgba: 0)!=bad: return false
+	if ks_style_roles_is_known_reference(c: KsPackedColor(tag: 3,bits: 1024),platforms: 1025): return false
+	var table: FixedArray[u64,3]=fixed_new()
+	table[0]=ks_role_report_word(c: role,platforms: 0,dark: false,rgba: 0)
+	table[1]=ks_role_report_word(c: role,platforms: 0,dark: true,rgba: 37)
+	table[2]=ks_role_report_word(c: platform,platforms: 1024,dark: true,rgba: 0xffffffff)
+	if table[0]!=0x5600000000 or table[1]!=0x5700000025 or table[2]!=0x9ffffffffff: return false
+	if ks_style_roles_reported(table: table.as_slice(),c: role,dark: true)!=0x100000025: return false
+	if ks_style_roles_reported(table: table.as_slice(),c: role,dark: false)!=0x100000000: return false
+	if ks_style_roles_reported(table: table.as_slice(),c: platform,dark: false)!=0: return false
+	return ks_style_roles_reported(table: table.as_slice(),c: platform,dark: true)==0x1ffffffff
+
+@export_abi
+fn test_ks_roles_css_ranges() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	let bad=b"\xff"
+	var words: FixedArray[u32,1]=fixed_new()
+	let c=KsPackedColor(tag: 5,bits: 0)
+	let none=ks_role_absent()
+	if ks_style_roles_references(cursor: 1280,macos: false,ios: b"",mac: b"",edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_style_roles_references(cursor: 1279,macos: true,ios: b"",mac: b"m",edit dst: dst.as_mut_slice())!=1: return false
+	if ks_style_roles_references(cursor: 256,macos: false,ios: bad,mac: b"",edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_style_roles_references(cursor: 256,macos: true,ios: b"",mac: bad,edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_style_roles_theme_css(keys: words.as_slice(),cursor: 0,started: false,value: bad,edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_style_roles_scheme_classes(text: bad,index: 1,active: true,started: false,edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_style_roles_reference_css(c:,wire: false,neutral: false,property: 0,web: bad,canonical: b"",external: b"",fallback: none,edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_style_roles_reference_css(c:,wire: false,neutral: false,property: 0,web: b"",canonical: bad,external: b"",fallback: none,edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_style_roles_reference_css(c:,wire: false,neutral: false,property: 0,web: b"",canonical: b"",external: bad,fallback: none,edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_style_roles_reference_css(c:,wire: false,neutral: false,property: 45,web: b"",canonical: b"",external: b"x",fallback: none,edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_style_roles_reference_css(c:,wire: false,neutral: false,property: 0,web: b"",canonical: b"",external: b"x",fallback: none,edit dst: dst.as_mut_slice())!=1 or dst[0]!=120: return false
+	if ks_style_roles_reference_css(c: KsPackedColor(tag: 4,bits: 0),wire: false,neutral: false,property: 0,web: b"",canonical: b"",external: b"x",fallback: none,edit dst: dst.as_mut_slice())!=1: return false
+	if ks_style_roles_reference_css(c: KsPackedColor(tag: 6,bits: 0),wire: false,neutral: false,property: 0,web: b"",canonical: b"",external: b"x",fallback: none,edit dst: dst.as_mut_slice())!=1: return false
+	return ks_style_roles_reference_css(c:,wire: false,neutral: false,property: 1,web: b"",canonical: b"",external: b"x",fallback: none,edit dst: dst.as_mut_slice().take_mut(4))< -2
+
+@export_abi
+fn test_ks_roles_lengths() -> bool:
+	var k: FixedArray[u32,2]=fixed_new()
+	var t: FixedArray[u32,2]=fixed_new()
+	var b: FixedArray[u64,2]=fixed_new()
+	if ks_style_roles_session_set_overrides(old: k.as_slice(),oldtags: t.as_slice(),oldbits: b.as_slice(),keys: k.as_slice(),tags: t.as_slice(),bits: b.as_slice()): return false
+	if ks_style_roles_session_set_overrides(old: k.as_slice(),oldtags: t.as_slice().take(1),oldbits: b.as_slice(),keys: k.as_slice(),tags: t.as_slice(),bits: b.as_slice()): return false
+	if ks_style_roles_session_set_overrides(old: k.as_slice(),oldtags: t.as_slice(),oldbits: b.as_slice().take(1),keys: k.as_slice(),tags: t.as_slice(),bits: b.as_slice()): return false
+	if ks_style_roles_session_set_overrides(old: k.as_slice(),oldtags: t.as_slice(),oldbits: b.as_slice(),keys: k.as_slice(),tags: t.as_slice().take(1),bits: b.as_slice()): return false
+	if ks_style_roles_session_set_overrides(old: k.as_slice(),oldtags: t.as_slice(),oldbits: b.as_slice(),keys: k.as_slice(),tags: t.as_slice(),bits: b.as_slice().take(1)): return false
+	if ks_roles_overrides(tags: t.as_slice().take(1),bits: b.as_slice(),index: 0).tag!=7: return false
+	if ks_style_roles_overridden(keys: k.as_slice().take(1),tags: t.as_slice(),bits: b.as_slice(),id: 0).tag!=7: return false
+	return ks_style_roles_live_properties(current: false,next: true)==2
+
+@export_abi
+fn test_ks_roles_bad_batches() -> bool:
+	var ids: FixedArray[u32,2]=fixed_new()
+	var tags: FixedArray[u32,2]=fixed_new()
+	var bits: FixedArray[u64,2]=fixed_new()
+	var keys: FixedArray[u32,2]=fixed_new()
+	var ix: FixedArray[u32,2]=fixed_new()
+	var entries: FixedArray[u32,2]=fixed_new()
+	var kinds: FixedArray[u32,2]=fixed_new()
+	var values: FixedArray[u64,2]=fixed_new()
+	var holds: FixedArray[u32,2]=fixed_new()
+	for fault in 0..<13:
+		var a: u32=2
+		var b: u32=2
+		var k: u32=2
+		var size: u32=2
+		var n: u32=2
+		var h: u32=2
+		var t: u32=2
+		var v: u32=2
+		let reset: u32=0
+		ids[0]=reset
+		tags[0]=reset
+		if fault==0: a=1
+		if fault==1: b=1
+		if fault==2: k=1
+		if fault==3: size=1
+		if fault==4: n=1
+		if fault==5: t=1
+		if fault==6: v=1
+		if fault==7: h=1
+		if fault==8: ids[0]=256
+		if fault==9: tags[0]=7
+		if fault==10: ids[0]=255
+		if fault==11:
+			t=1
+			v=1
+		let staged=ks_roles_set(ids: ids.as_slice(),tags: tags.as_slice().take(a),bits: bits.as_slice().take(b),initial: 2,edit keys: keys.as_mut_slice().take_mut(k),edit order: ix.as_mut_slice().take_mut(size),edit entries: entries.as_mut_slice().take_mut(n),edit kinds: kinds.as_mut_slice().take_mut(t),edit values: values.as_mut_slice().take_mut(v),edit holds: holds.as_mut_slice().take_mut(h))
+		if (staged.first==0)!=(fault==10 or fault==12): return false
+	return true
+
+@export_abi
+fn test_ks_roles_scope_actions() -> bool:
+	var live: FixedArray[u8,2]=fixed_new()
+	live[0]=1
+	if ks_style_roles_session_bound(live: live.as_slice(),bound: false)!=1: return false
+	if ks_style_roles_session_bind(current: true,incoming: true,restore: false)!=513: return false
+	if ks_style_roles_session_bind(current: false,incoming: true,restore: false)!=512: return false
+	if ks_style_roles_session_bind(current: true,incoming: false,restore: true)!=0: return false
+	let pair=KsPackedColor(tag: 1,bits: 0xffff0000)
+	let wide=KsPackedColor(tag: 4,bits: 0)
+	let role=KsPackedColor(tag: 2,bits: 0)
+	let none=ks_role_absent()
+	if not ks_roles_same(a: ks_color_value_fallback(c: role,replacement: wide,neutral: false,ready: false,registry: none),b: wide): return false
+	if not ks_roles_same(a: ks_color_value_fallback(c: wide,replacement: none,neutral: false,ready: true,registry: pair),b: pair): return false
+	return ks_color_value_fallback(c: wide,replacement: none,neutral: false,ready: true,registry: none).tag==0

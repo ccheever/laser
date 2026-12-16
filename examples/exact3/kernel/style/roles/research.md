@@ -100,3 +100,24 @@ the ticket is taken. The existing Rc is updated by replacing one
 snapshot. A thread lends identity and liveness for each registration.
 K returns a permutation and a diagnostic flag. Reference counts and
 TLS destruction still require host operations (workarounds 17, 65).
+
+## Projection and CSS
+
+The focused overlay produced all 1,284 vectors byte for byte. The
+reference now covers every schema role on both columns, browser and
+wire modes, design and live property branches, selection and focus
+rules, platform views, class selectors, signed motion lanes, accent
+inheritance and restoration. The role chain is iterative in K. The
+reference recursively follows a malformed long cycle until stack
+exhaustion. K returns a missing reference after 256 transitions.
+A valid chain cannot visit that many distinct u8 roles and then
+reach another. The limit affects malformed cyclic tables only.
+
+The initial Wasm replay of the session snapshots failed Lean at the
+input selection loop. A helper accepting a single input and branching
+before entry passed with all comparisons intact. The platform and
+wide suppliers remain separate owners. The adapter passes a borrowed
+registry response to K after the K dispatch. CSS asks the gradient
+provider for external color text. The group uses the lead's shared
+schema, num, base, color and SVG sources, including the colors group's
+linear-sRGB conversion. No local vendored fork is needed.

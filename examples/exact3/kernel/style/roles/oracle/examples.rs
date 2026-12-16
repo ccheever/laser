@@ -253,6 +253,7 @@ fn main() {
             None => emit(2, s.as_bytes(), &[], &[]),
         }
     }
+    platform_views();
     session(&[], &[], 0);
     session(
         &[
@@ -307,6 +308,7 @@ fn main() {
     reports();
     sessions();
     registrations();
+    paint();
     for name in [
         "", "aBC", "a0X", "ABC", "Éxact", "A", "Z", "[", "@", "LinkText",
     ] {
@@ -398,84 +400,408 @@ fn reports() {
     }
 }
 
-fn raw(c: Option<V>) -> (u32,u64) {
+fn raw(c: Option<V>) -> (u32, u64) {
     match c {
-        None => (7,0),
-        Some(V::Fixed(c)) => (0,c.0.into()),
-        Some(V::LightDark(a,b)) => (1,a.0 as u64 | (b.0 as u64)<<32),
-        Some(V::Role(i)) => (2,i.into()),
-        Some(V::Platform(i)) => (3,i.into()),
-        Some(V::Wide(i)) => (4,i.into()),
-        Some(V::Moving([a,b,c],d)) => (5,a as u16 as u64 | (b as u16 as u64)<<16 | (c as u16 as u64)<<32 | (d as u64)<<48),
-        Some(V::Profiled(i)) => (6,i.into())
+        None => (7, 0),
+        Some(V::Fixed(c)) => (0, c.0.into()),
+        Some(V::LightDark(a, b)) => (1, a.0 as u64 | (b.0 as u64) << 32),
+        Some(V::Role(i)) => (2, i.into()),
+        Some(V::Platform(i)) => (3, i.into()),
+        Some(V::Wide(i)) => (4, i.into()),
+        Some(V::Moving([a, b, c], d)) => (
+            5,
+            a as u16 as u64 | (b as u16 as u64) << 16 | (c as u16 as u64) << 32 | (d as u64) << 48,
+        ),
+        Some(V::Profiled(i)) => (6, i.into()),
     }
 }
 
-fn rows(table: &[(u8,V)]) -> Vec<u8> {
-    table.iter().flat_map(|&(id,c)| {
-        let (tag,v)=raw(Some(c));
-        (id as u32).to_le_bytes().into_iter().chain(tag.to_le_bytes()).chain(v.to_le_bytes())
-    }).collect()
+fn rows(table: &[(u8, V)]) -> Vec<u8> {
+    table
+        .iter()
+        .flat_map(|&(id, c)| {
+            let (tag, v) = raw(Some(c));
+            (id as u32)
+                .to_le_bytes()
+                .into_iter()
+                .chain(tag.to_le_bytes())
+                .chain(v.to_le_bytes())
+        })
+        .collect()
 }
 
 fn sessions() {
-    let mut old=vec![];
-    let pair=V::LightDark(Color(0x11112222),Color(u32::MAX));
-    for next in [vec![],vec![(0,pair)],vec![(0,pair)],vec![(0,V::Fixed(Color(0x11112222)))],
-        vec![(1,pair)],vec![(1,V::LightDark(Color(0x11112222),Color(0)))],vec![(1,V::Role(0)),(1,pair)],
-        vec![(1,V::Role(1)),(255,pair)],vec![]] {
-        let changed=r::set_overrides(next.clone());
-        let after=r::overrides();
-        emit(9,&rows(&old),&rows(&next),&[changed as u64,after.len() as u64]);
-        old=after;
+    let mut old = vec![];
+    let pair = V::LightDark(Color(0x11112222), Color(u32::MAX));
+    for next in [
+        vec![],
+        vec![(0, pair)],
+        vec![(0, pair)],
+        vec![(0, V::Fixed(Color(0x11112222)))],
+        vec![(1, pair)],
+        vec![(1, V::LightDark(Color(0x11112222), Color(0)))],
+        vec![(1, V::Role(0)), (1, pair)],
+        vec![(1, V::Role(1)), (255, pair)],
+        vec![],
+    ] {
+        let changed = r::set_overrides(next.clone());
+        let after = r::overrides();
+        emit(
+            9,
+            &rows(&old),
+            &rows(&next),
+            &[changed as u64, after.len() as u64],
+        );
+        old = after;
     }
-    let session=r::Roles::new(vec![]);
-    let _scope=r::bind(&session);
-    let mut seed=6761u32;
+    let session = r::Roles::new(vec![]);
+    let _scope = r::bind(&session);
+    let mut seed = 6761u32;
     for i in 0..24 {
-        let mut batch=session.overrides();
-        let start=batch.len();
+        let mut batch = session.overrides();
+        let start = batch.len();
         for _ in 0..4 {
-            seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
-            let id=((seed>>24)%9) as u8;
-            let c=match seed%8 {
-                0=>V::Role(id),
-                1=>V::Role((id+1)%9),
-                2=>pair,
-                3=>V::Platform(0),
-                4=>V::Wide(65535),
-                5=>V::Moving([-5,127,-32768],255),
-                6=>V::Profiled(0),
-                _=>V::Fixed(Color(seed)),
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let id = ((seed >> 24) % 9) as u8;
+            let c = match seed % 8 {
+                0 => V::Role(id),
+                1 => V::Role((id + 1) % 9),
+                2 => pair,
+                3 => V::Platform(0),
+                4 => V::Wide(65535),
+                5 => V::Moving([-5, 127, -32768], 255),
+                6 => V::Profiled(0),
+                _ => V::Fixed(Color(seed)),
             };
-            batch.push((id,c));
+            batch.push((id, c));
         }
         session.set(&batch[start..]);
-        let (tag,value)=raw(r::overridden(i%9));
-        emit(10,&rows(&batch),&rows(&session.overrides()),&[start as u64,(i%9) as u64,tag as u64,value,session.generation()]);
+        let (tag, value) = raw(r::overridden(i % 9));
+        emit(
+            10,
+            &rows(&batch),
+            &rows(&session.overrides()),
+            &[
+                start as u64,
+                (i % 9) as u64,
+                tag as u64,
+                value,
+                session.generation(),
+            ],
+        );
     }
 }
 
 fn registrations() {
-    std::thread::spawn(||{
-        let owners:Vec<_>=(1..=4).map(|_| r::Roles::new(vec![])).collect();
-        let mut guards:Vec<_>=owners.iter().cloned().map(r::Installed::new).collect();
-        let mut bound=vec![];
-        let mut answers=vec![];
-        let ops=[1,2,9,10,3,1,16,6,7,16,4,8,5,17,2,6];
+    std::thread::spawn(|| {
+        let owners: Vec<_> = (1..=4).map(|_| r::Roles::new(vec![])).collect();
+        let mut guards: Vec<_> = owners.iter().cloned().map(r::Installed::new).collect();
+        let mut bound = vec![];
+        let mut answers = vec![];
+        let ops = [1, 2, 9, 10, 3, 1, 16, 6, 7, 16, 4, 8, 5, 17, 2, 6];
         for op in ops {
             match op {
-                1..=4 => guards[op as usize-1].install(),
-                5..=8 => guards[op as usize-5].uninstall(),
-                9..=12 => bound.push(r::bind(guards[op as usize-9].roles())),
+                1..=4 => guards[op as usize - 1].install(),
+                5..=8 => guards[op as usize - 5].uninstall(),
+                9..=12 => bound.push(r::bind(guards[op as usize - 9].roles())),
                 16 => drop(bound.pop().unwrap()),
                 17 => r::install(&r::Roles::new(vec![])),
-                _=>unreachable!()
+                _ => unreachable!(),
             }
-            let locate=|x:&std::rc::Rc<r::Roles>|owners.iter().position(|v|std::rc::Rc::ptr_eq(v,x)).map_or(0,|i|i as u8+1);
-            answers.push(r::installed().as_ref().map_or(0,locate));
+            let locate = |x: &std::rc::Rc<r::Roles>| {
+                owners
+                    .iter()
+                    .position(|v| std::rc::Rc::ptr_eq(v, x))
+                    .map_or(0, |i| i as u8 + 1)
+            };
+            answers.push(r::installed().as_ref().map_or(0, locate));
             answers.push(locate(&r::bound()));
         }
-        emit(11,&ops,&answers,&[]);
-    }).join().unwrap()
+        emit(11, &ops, &answers, &[]);
+    })
+    .join()
+    .unwrap()
+}
+
+fn spelling(c: V, wire: bool) -> String {
+    use exact_kernel_style::gradient::ColorText;
+    let mut out = String::new();
+    r::reference_css(
+        &mut out,
+        c,
+        if wire {
+            ColorText::Wire
+        } else {
+            ColorText::Css
+        },
+    );
+    out
+}
+fn project(id: u8, neutral: bool, live: bool, wire: bool) {
+    let c = V::Role(id);
+    let (tag, bits) = raw(Some(c.themed()));
+    let (pt, pb) = raw(r::painted_override(c));
+    let (ft, fb) = raw(Some(c.fallback()));
+    let sys = match c.system_name() {
+        Some("-exact-fill") => 2,
+        None => 0,
+        Some(a) => {
+            assert_eq!(a, r::role_of(id).unwrap().alias);
+            1
+        }
+    };
+    let flags = neutral as u64
+        + 2 * live as u64
+        + 4 * wire as u64
+        + 8 * r::tint(id) as u64
+        + 16 * sys
+        + 64 * r::is_known_reference(c) as u64;
+    emit(
+        12,
+        &rows(&r::overrides()),
+        spelling(c, wire).as_bytes(),
+        &[
+            id as u64,
+            flags,
+            tag as u64,
+            bits,
+            pt as u64,
+            pb,
+            ft as u64,
+            fb,
+            r::accent() as u64,
+        ],
+    );
+}
+
+fn paint() {
+    use exact_kernel_style::{StyleId, StyleProps, StyleValue};
+    let id = |s| r::role(s).unwrap();
+    let a = id("AccentColor");
+    let l = id("LinkText");
+    let canvas = id("Canvas");
+    let ink = id("CanvasText");
+    let label = id("-exact-label");
+    let pair = |x, y| V::LightDark(Color(x), Color(y));
+    let theme = pair(0x2f6b3fff, 0x7cc08aff);
+    let fixed = V::Fixed(Color(0x11223344));
+    for neutral in [false, true] {
+        r::set_column(if neutral {
+            r::Column::Neutral
+        } else {
+            r::Column::Apple
+        });
+        for id in (0..=COLOR_ROLES.len() as u8).chain([255]) {
+            for wire in [false, true] {
+                project(id, neutral, false, wire)
+            }
+        }
+    }
+    r::set_column(r::Column::Apple);
+    let mut masked = StyleProps::default();
+    masked
+        .set_dynamic(StyleId::TextColor, &StyleValue::Text("red".into()))
+        .unwrap();
+    for table in [
+        vec![],
+        vec![(ink, pair(0x1f2a22ff, 0xece7daff))],
+        vec![(a, theme), (id("Highlight"), theme)],
+        vec![(id("-exact-system-red"), pair(0xff7878ff, 0xff7878ff))],
+        vec![
+            (ink, fixed),
+            (canvas, theme),
+            (id("HighlightText"), fixed),
+            (a, theme),
+            (label, fixed),
+        ],
+        vec![(canvas, V::Role(l)), (a, fixed)],
+        vec![
+            (canvas, V::Role(ink)),
+            (ink, V::Role(label)),
+            (label, V::Role(l)),
+        ],
+        vec![(canvas, V::Role(ink)), (ink, V::Role(canvas))],
+        vec![(a, V::Role(l)), (canvas, V::Role(id("-exact-link")))],
+        vec![(l, fixed), (a, V::Role(l))],
+    ] {
+        let owner = r::Roles::new(table);
+        let _scope = r::bind(&owner);
+        let input = rows(&owner.overrides());
+        let active = r::overridden_canvas_text();
+        let plain = r::scheme_color(&StyleProps::default());
+        let said = r::scheme_color(&masked);
+        assert!(plain.is_empty());
+        assert_eq!(
+            said,
+            if active {
+                "--exact-scheme-color:initial;"
+            } else {
+                ""
+            }
+        );
+        if owner
+            .overrides()
+            .iter()
+            .all(|(_, c)| !matches!(c, V::Role(_)))
+        {
+            emit(
+                13,
+                &input,
+                r::theme_css().as_bytes(),
+                &[active as u64, (!said.is_empty()) as u64],
+            );
+        }
+        for classes in [
+            vec![],
+            vec!["foo"],
+            vec!["color-scheme:dark"],
+            vec![
+                "color-scheme:light",
+                "color-scheme:dar",
+                "color-scheme:ligh",
+                "xcolor-scheme:dark;",
+                "",
+                " ",
+                "COLOR-SCHEME:dark",
+                "light",
+                "x",
+                "color-scheme:light;",
+            ],
+        ] {
+            let text = classes.join("\0");
+            let result = r::scheme_classes(
+                &classes
+                    .iter()
+                    .copied()
+                    .map(String::from)
+                    .collect::<Vec<_>>(),
+            );
+            emit(
+                14,
+                text.as_bytes(),
+                result.as_bytes(),
+                &[active as u64, classes.len() as u64],
+            )
+        }
+        for live in [true, false] {
+            let _guard = r::live_properties(live);
+            for id in [a, l, canvas, ink, label, id("-exact-link")] {
+                for wire in [false, true] {
+                    project(id, false, live, wire)
+                }
+            }
+        }
+    }
+    for prior in [None, Some(fixed)] {
+        let _outer = r::authored_accent(prior);
+        for next in [
+            None,
+            Some(V::Role(a)),
+            Some(theme),
+            Some(fixed),
+            Some(V::Role(l)),
+        ] {
+            for c in [V::Role(a), V::Role(l), V::Role(ink), fixed, V::Role(255)] {
+                let accented = r::accented(c, next);
+                assert_eq!(r::scoped_accent(), prior);
+                let scope = r::authored_accent(next);
+                let current = r::scoped_accent();
+                let light = r::painted_accent(c, false);
+                let dark = r::painted_accent(c, true);
+                let mut bytes = vec![];
+                for x in [prior, next, Some(c), Some(accented), current] {
+                    let (tag, v) = raw(x);
+                    bytes.extend(tag.to_le_bytes());
+                    bytes.extend(v.to_le_bytes());
+                }
+                drop(scope);
+                assert_eq!(r::scoped_accent(), prior);
+                let _clear = r::authored_accent(None);
+                let rgb = |c: Option<Color>| c.map_or(u64::MAX, |v| v.0.into());
+                emit(
+                    15,
+                    &bytes,
+                    &[],
+                    &[
+                        rgb(light),
+                        rgb(dark),
+                        rgb(current.map(|v| v.resolve(false))),
+                        rgb(current.map(|v| v.resolve(true))),
+                    ],
+                );
+            }
+        }
+    }
+    for c in [
+        fixed,
+        theme,
+        V::Platform(0),
+        V::Platform(u16::MAX),
+        V::Profiled(1),
+        V::Moving([-32768, 0, 2048], 128),
+        V::Moving([32767, -1, 1024], 255),
+    ] {
+        let (tag, bits) = raw(Some(c));
+        let (ft, fb) = raw(Some(c.fallback()));
+        let (rt, rb) = raw(match c {
+            V::Platform(i) => r::platform(i).map(|p| p.fallback),
+            _ => None,
+        });
+        assert_eq!(r::painted_override(c), None);
+        assert_eq!(c.themed(), c);
+        assert_eq!(c.system_name(), None);
+        emit(
+            16,
+            &[],
+            &[],
+            &[
+                tag as u64,
+                bits,
+                ft as u64,
+                fb,
+                rt as u64,
+                rb,
+                r::is_known_reference(c) as u64,
+            ],
+        );
+    }
+}
+fn platform_views() {
+    for text in [
+        "-exact-platform-color(ios rolesTestReportColor, light-dark(#010203, #040506))",
+        "-exact-platform-color(ios systemMintColor, macos systemMintColor, light-dark(#00c7be, #63e6e2))",
+        "-exact-platform-color(macos systemMintColor,ios systemMintColor,light-dark(#00c7be,#63e6e2))",
+        "-exact-platform-color(ios systemOrangeColor, web orange, #010203)",
+        "-exact-platform-color(ios systemTealColor, light-dark(#30b0c7, #40c8e0))",
+        "-exact-platform-color(ios systemMintColor)", "-exact-platform-color(ios _privateColor, #000)",
+        "-exact-platform-color(ios new, #000)", "-exact-platform-color(ios labelColor, label)",
+        "-exact-platform-color(android x, #000)", "-exact-platform-color(ios named:Brand, #c8102e)",
+    ]{
+        let Some((words,names))=platform(text) else {emit(2,text.as_bytes(),&[],&[]);continue};
+        emit(2,text.as_bytes(),names.as_bytes(),&words.map(u64::from));
+        let c=r::parse_platform(text).unwrap();
+        let V::Platform(i)=c else {unreachable!()};
+        let p=r::platform(i).unwrap();
+        let web=p.web.as_deref().unwrap_or("");
+        let (tag,bits)=raw(Some(p.fallback));
+        let data=format!("{web}{}",p.text);
+        for wire in [false,true] {
+            emit(17,data.as_bytes(),spelling(c,wire).as_bytes(),&[i.into(),web.len() as u64,tag.into(),bits,wire as u64])
+        }
+    }
+    for mac in [false, true] {
+        for (c, name) in r::references(mac) {
+            let (cursor, s) = match c {
+                V::Role(i) => (i as u64, vec![]),
+                V::Platform(i) => {
+                    let p = r::platform(i).unwrap();
+                    let ios = p.ios.as_deref().unwrap_or("");
+                    let mac = p.macos.as_deref().unwrap_or("");
+                    (256 + i as u64, format!("{ios}\0{mac}").into_bytes())
+                }
+                _ => unreachable!(),
+            };
+            emit(18, &s, name.as_bytes(), &[cursor, mac as u64]);
+        }
+    }
 }
