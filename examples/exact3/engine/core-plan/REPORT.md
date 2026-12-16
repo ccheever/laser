@@ -1492,3 +1492,10 @@ first insertion records a null next link and every subsequent
 insertion into this list fails. Both changes preserve every link.
 The combined stock rerun reproduced the census failure, 457 other
 passes and 25 cost passes with six ignored.
+
+The writer sweep rejected 152/160 changes. A new check for
+the reset flag rejected a further mutation. Seven equivalent
+changes are in mutation-survivors.tsv. The three direct tests
+passed again on native and wasm32. The interrupted combined
+run had reached the overlay package tests after stock. It did
+not produce a final combined result.

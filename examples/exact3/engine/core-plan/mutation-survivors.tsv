@@ -63,3 +63,10 @@ session/live_store.lsrk	32	return 2 to 1	cp_live_sizes can only return false for
 session/live_store.lsrk	32	return 2 to 3	cp_live_sizes can only return false for an unready image. The previous guard returns 2 for that case and the metadata length is already four.
 shared/intents.lsrk	74	list count 6 to 5	Kind 5 is the queue head. Push rejects a second head, so reversing or skipping this empty or singleton chain preserves the only link.
 shared/intents.lsrk	74	list count 6 to 7	The private tag selector maps the extra kind to the same queue head. A second reversal of its empty or singleton chain preserves the only link.
+shared/writes.lsrk	40	key>0xffffffff to false	The original key is passed intact with the payload to cp_intent_push. That function also rejects every slot key above u32::MAX even when the payload is nonzero.
+shared/writes.lsrk	40	0 to 1	The original key is passed intact with the payload to cp_intent_push. That function also rejects every slot key above u32::MAX even when the payload is nonzero.
+shared/writes.lsrk	40	0xffffffff to 0x100000000	The original key is passed intact with the payload to cp_intent_push. That function also rejects every slot key above u32::MAX even when the payload is nonzero.
+shared/writes.lsrk	85	8 to 7	The guard already rejected a ready batch. Only cp_intent_publish can mark one ready and that is the only reason it can return false. No intervening push publishes.
+shared/writes.lsrk	85	8 to 9	The guard already rejected a ready batch. Only cp_intent_publish can mark one ready and that is the only reason it can return false. No intervening push publishes.
+shared/writes.lsrk	97	8 to 9	The guard already rejected a ready batch. Only cp_intent_publish can mark one ready and that is the only reason it can return false. No intervening push publishes.
+shared/writes.lsrk	97	8 to 7	The guard already rejected a ready batch. Only cp_intent_publish can mark one ready and that is the only reason it can return false. No intervening push publishes.

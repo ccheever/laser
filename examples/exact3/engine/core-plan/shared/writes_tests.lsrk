@@ -28,6 +28,7 @@ pub fn test_cp_write_calls() -> bool:
 			lines=2
 		if cp_write_invoke(edit call:, edit batch:, edit rows:, keys: keys.as_slice().take(n), lines:)!=0: return false
 		if not batch.ready or call.phase!=3 or call.error!=0 or rows.len!=n+lines: return false
+		if batch.lists.did_reset!=0: return false
 		if cp_write_invoke(edit call:, edit batch:, edit rows:, keys: keys.as_slice().take(n), lines:)!=8: return false
 		if producer==1:
 			if batch.lists.head!=1 or rows.at(0).key!=0xffffffffffffffff: return false
