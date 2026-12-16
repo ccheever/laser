@@ -112,9 +112,9 @@ and coverage. [Lead evidence](evidence.json) includes the default
 stock and adapted Cargo runs. The outer command returned 0 for failure parity.
 The raw lead and gesture checks and native integration returned 1.
 Both default Cargo invocations and both full native builds exited 101.
-The comparison rejected five altered receipts covering a substituted
-test name, discarded lead or snapshot answer, changed image location
-and extra failure.
+The comparison rejected seven altered reports. It caught a substituted
+test name, discarded lead and snapshot answers, a changed image error
+location, an extra gesture failure and each missing target build.
 Logs are under CARGO_TARGET_DIR/apple-check and apple-joined/native.
 
 The compiler reported 3214567e (Update 7). Exact3 is fa6a2bcc and
@@ -127,7 +127,10 @@ the 47 path assignments remain unchanged.
 ## Results
 
 * All 13 release archives linked and passed the smoke test.
-  The independent build also passed with no Rust reference checkout.
+  The full check and standalone build produced byte-identical joined K
+  source, native archive and Wasm module. Lean approved 10,750 sites per
+  target and left 8,246 checked at runtime. The standalone build passed
+  without a Rust checkout.
   All 33 shared records and 165 fields passed the cross-module relay
   on native O3, ASan/UBSan, Pilot and Wasm, including edited records
   and caller-owned arenas. All 33 also passed native record slice
@@ -197,8 +200,8 @@ the 47 path assignments remain unchanged.
   was 2.115917 ms for K and 1.761417 ms for Rust. The registry uses
   40 bytes. A second paired run reached 5,619,712 bytes maximum RSS.
   The [study](research.md) links the raw observations.
-* Offline `npm run check` passed in 29.78 seconds after the fleet fix.
-  The preceding runs took 23.87 and 30.51 seconds.
+* Offline `npm run check` passed in 25.16 seconds after integrating
+  both targets into the comparison. The previous run took 29.78 seconds.
   All seven budget categories, 22 regression tests, issue validation
   and 2,371 references in 337 LLP documents across 66,356 files passed.
   There were zero errors and zero unchecked references. Four earlier

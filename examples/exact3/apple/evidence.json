@@ -289,7 +289,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 4463.262,
+    "elapsed_ms": 3317.544,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -1569,7 +1569,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 8512.813,
+    "elapsed_ms": 9278.682,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [

@@ -32,7 +32,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 8242.21,
+          "elapsed_ms": 7050.473,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -1273,7 +1273,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 5471.676,
+          "elapsed_ms": 5146.99,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -2419,7 +2419,7 @@
               "ignored": 0
             }
           ],
-          "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (215311489) panicked at apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (215311499) panicked at apple/tests/source_contract.rs:40:13:\n$CARGO_TARGET_DIR/apple-gestures/integrated/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED\nerror: test failed, to rerun pass `-p exact-apple-session --test source_contract`\nerror: 1 target failed:"
+          "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (216018712) panicked at apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (216018722) panicked at apple/tests/source_contract.rs:40:13:\n$CARGO_TARGET_DIR/apple-gestures/integrated/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED\nerror: test failed, to rerun pass `-p exact-apple-session --test source_contract`\nerror: 1 target failed:"
         },
         "stock-contract": {
           "exit": 101,
@@ -2428,7 +2428,7 @@
             "failed": 2,
             "ignored": 0
           },
-          "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (215315650) panicked at $RUST_TREE/apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (215315651) panicked at $RUST_TREE/apple/tests/source_contract.rs:40:13:\n$RUST_TREE/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED"
+          "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (216021014) panicked at $RUST_TREE/apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (216021015) panicked at $RUST_TREE/apple/tests/source_contract.rs:40:13:\n$RUST_TREE/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED"
         }
       },
       "failures": [
@@ -2459,7 +2459,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 666.262,
+          "elapsed_ms": 826.25,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -3495,7 +3495,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 1076.921,
+          "elapsed_ms": 1167.142,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -4882,7 +4882,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 827.318,
+          "elapsed_ms": 873.214,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -5563,7 +5563,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 1296.127,
+          "elapsed_ms": 1023.696,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -6794,7 +6794,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 2467.089,
+          "elapsed_ms": 2394.353,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -9349,7 +9349,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 1805.805,
+          "elapsed_ms": 667.528,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -9891,6 +9891,30 @@
   },
   "compiler_identity": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "paths": 47,
+  "fleet": {
+    "units": 13,
+    "provider_files": {
+      "observe": 17,
+      "markdown": 22
+    },
+    "coalesced": 148,
+    "exports": 715,
+    "sha256": "d90e844d929d1e94808b7c8fe01d6afe9f6685ba517e49d940891996ce19a07d",
+    "native64": {
+      "file": "libjoined.a",
+      "bytes": 1250104,
+      "verification": "lean4",
+      "approved": 10750,
+      "residual": 8246
+    },
+    "wasm32": {
+      "file": "joined.wasm",
+      "bytes": 1023491,
+      "verification": "lean4",
+      "approved": 10750,
+      "residual": 8246
+    }
+  },
   "imports": {
     "records": [
       "AppleSpan",
@@ -9940,7 +9964,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 4588.017,
+      "elapsed_ms": 2826.432,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -11025,7 +11049,9 @@
     "discarded result",
     "image source location",
     "additional gesture failure",
-    "discarded snapshot publication"
+    "discarded snapshot publication",
+    "missing native build",
+    "missing wasm32 build"
   ],
   "comparison": "matched stock failures"
 }

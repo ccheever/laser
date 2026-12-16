@@ -725,3 +725,11 @@ the known Cargo failures recur. I checked both a clean result and a
 matching failure report. Removing either target, changing its Lean
 verification mode or setting its byte count to zero prevented acceptance
 in all 12 cases.
+
+The ordinary run produced the same combined K source and byte-identical
+native and Wasm outputs as the clean merge. In a separate scratch probe
+I added two copies of a small function to the list of input units.
+Identical definitions coalesced. A changed body, a second copy that
+would lose its ABI export and a conflicting sibling copy of types.lsrk
+each raised an error. Removing the extra inputs reproduced the original
+combined source hash.
