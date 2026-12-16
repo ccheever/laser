@@ -21,3 +21,15 @@ transport and selection provide a zero-argument replay function. Adding
 the two names to the first tuple in cases() covers this combination.
 The private Studio schema for reply.lsrk is already in the archive
 closure. Our standalone build uses the identical studio/api/board.lsrk.
+
+The host writer and identity formatter share private calls, including
+base_emit. The two entries under closure/ are relative links to the
+unchanged vendor/host files. Use one inlined copy of base 007 as in
+the nine-group build. mount.lsrk supplies the private HOST_HEX constant
+from host/launch.lsrk. Keep the Studio board schema in the archive
+closure. No frozen type needs an additional field.
+
+For the nine-group replay the custom Wasm stack setting produces
+`error: Wasm arena loans between modules exclude custom shims and linker arguments`.
+The selection check uses the default linker. See oracle/join.py for
+the isolated diagnostic.

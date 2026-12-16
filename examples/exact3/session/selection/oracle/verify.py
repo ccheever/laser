@@ -18,7 +18,7 @@ def reference(work):
 def sweeps():
     result={}
     reasons=list(csv.DictReader(Path('mutation-survivors.tsv').read_text().splitlines(),delimiter='\t'))
-    for module in ('history','scene','board','style','reply'):
+    for module in ('history','scene','board','style','reply','mount'):
         saved=Path('oracle',module+'.tsv')
         rows=list(csv.DictReader(saved.read_text().splitlines(),delimiter='\t'))
         assert rows

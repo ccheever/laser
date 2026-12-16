@@ -1,7 +1,7 @@
 """Replay only the affected module during kmutate. The full check covers the join."""
 import os, subprocess, sys, tempfile, shutil
 from pathlib import Path
-from render import history
+from render import history, mounts
 module=sys.argv[1]
 with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as directory:
     dest=Path(directory)
@@ -9,6 +9,13 @@ with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as director
     if module=='history':
         shutil.copyfile(Path(os.environ['SES_PARENT'])/'types.lsrk',dest/'types.lsrk')
         tests=history()
+    elif module=='mount':
+        for path in Path('vendor/base').glob('*.lsrk'):
+            shutil.copyfile(path,dest/path.name)
+        parts=body.splitlines()
+        body='\n'.join([*parts[:2],Path('vendor/base/text.lsrk').read_text().replace('@export_abi\n','').replace('pub fn ','fn '),
+            Path('vendor/host/writer.lsrk').read_text(),Path('vendor/host/identity.lsrk').read_text(),*parts[2:]])
+        tests=mounts()
     elif module=='reply':
         body=Path('vendor/studio/board.lsrk').read_text()+'\n'+body
         tests=Path('oracle/reply_test.lsrk').read_text()

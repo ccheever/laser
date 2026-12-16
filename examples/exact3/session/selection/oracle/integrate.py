@@ -2,7 +2,7 @@
 import json, os, re, subprocess, sys
 from pathlib import Path
 from adapter.install import install, reset
-from adapter.bypass import bypass
+from adapter.bypass import bypass, held
 
 sys.path.insert(0,'vendor/session')
 from browser import browser
@@ -31,7 +31,7 @@ def summarize(report):
     report['bypass']['passed']=len(controls)==4 and all(
         {r['mode'] for r in c['results'] if r['called'] and r['rejected']}=={'SES_OMIT','SES_REPLACE'}
         for c in controls.values())
-    report['passed']=report['bypass']['passed'] and bool(report['observations']) and all(
+    report['passed']=report['held']['passed'] and report['bypass']['passed'] and bool(report['observations']) and all(
         item['exit']==0 and (name=='cli' or item['passed']>0 and not item['failed'])
         for side in ('stock','linked') for name,item in report[side].items())
 
@@ -93,6 +93,7 @@ def compare(tree,work,report):
         command('dependent',['test','--no-fail-fast','-p','exact-session-host-engine','--','--test-threads=1'])
         command('cli',['build','-p','exact-cli','--bins'])
         command('assigned',['test','--no-fail-fast','-p','exact-session','--test','held_style_seeds','--test','style_selection','--','--include-ignored','--test-threads=1'])
+        if side=='linked': report['held']=held(tree,target,env)
         command('session',['test','--no-fail-fast','-p','exact-session','--','--test-threads=1'])
     summarize(report)
     (target/'selection-integration.json').write_text(json.dumps(report,indent=2)+'\n')

@@ -50,3 +50,30 @@ def bypass(tree,target,env):
         records[name]=dict(case=case,results=results)
         print(name,results,flush=True)
     return {'command':' '.join(cmd),'controls':records}
+
+
+def held(tree,target,env):
+    """Check that even the real CLI and proxy path uses the linked selection."""
+    cmd=['cargo','test','--offline','--locked','-p','exact-session','--test','held_style_seeds','--','--test-threads=1']
+    trace=target/'selection-held.log'
+    attempts=[]
+    for flag in ('','SES_OMIT','SES_REPLACE'):
+        trace.write_text('')
+        options=dict(env,SES_OBSERVE=str(trace))
+        if flag: options[flag]='ses_select_node'
+        p=subprocess.run(cmd,cwd=tree,env=options,text=True,capture_output=True,timeout=420)
+        stdout=p.stdout
+        (target/'selection-runs'/('held-'+(flag or 'normal')+'.log')).write_text(stdout+'\n'+p.stderr)
+        calls=trace.read_text().splitlines()
+        row=dict(mode=flag or 'normal',exit=p.returncode,
+                 calls=sum(s.endswith(' ses_select_node') for s in calls),
+                 functions=sorted({s.split()[-1] for s in calls if s.split()}))
+        if flag:
+            row['rejected']=p.returncode!=0 and '1 failed' in stdout and row['calls']>0
+            row['output']=stdout[stdout.find('failures:'):].replace(str(tree),'$ORACLE').replace(str(target),'$TARGET').replace(str(target.parent),'$SCRATCH')
+        else:
+            row['passed']=p.returncode==0 and '1 passed' in stdout and row['calls']>0
+        print('held_style_seeds',row['mode'],row['exit'],row['calls'],flush=True)
+        attempts.append(row)
+    return dict(command=' '.join(cmd),operation='ses_select_node',attempts=attempts,
+                passed=attempts[0]['passed'] and all(r['rejected'] for r in attempts[1:]))

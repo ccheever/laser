@@ -21,15 +21,19 @@ def run(*cmd, cwd=None, env=None):
 
 def stage(work):
     shutil.copyfile(session/'types.lsrk',work/'types.lsrk')
-    lines=(Path('vendor/session/lines.lsrk')).read_text()
-    (work/'editing.lsrk').write_text('from "text.lsrk" import base_scalar, base_validate, base_whitespace\n'+lines)
-    imports,body=[],[Path('vendor/studio/board.lsrk').read_text()]
-    for name in Path('sources.order').read_text().split():
-        if name.startswith('vendor/'):
-            shutil.copyfile(name,work/Path(name).name)
-            continue
+    # The host formatter calls private base_emit. Include the same single
+    # base closure as the lead, including the editing splice consumer.
+    imports,body=[],[]
+    providers=['vendor/base/'+p+'.lsrk' for p in ('fields','text','radix','number','pull','json')]
+    providers+=['vendor/session/lines.lsrk','vendor/studio/board.lsrk']
+    local=[name for name in Path('sources.order').read_text().split() if not name.startswith('vendor/')]
+    for name in providers+local:
         for line in Path(name).read_text().splitlines():
-            (imports if line.startswith('from "') else body).append(line)
+            if line.startswith('from "'):
+                if line.startswith('from "types.lsrk"'): imports.append(line)
+                continue
+            if line=='@export_abi' and name.startswith('vendor/'): continue
+            body.append(line)
     return '\n'.join(imports+body)+'\n'
 
 def main():
