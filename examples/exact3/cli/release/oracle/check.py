@@ -9,7 +9,7 @@ w,report=run.work,run.report
 oracle=Path('release/oracle').resolve()
 print(w,flush=True)
 from stage import stage
-import ios, mac, success
+import ios, mac, success, transfers, transfer_sweep
 body=stage(w)
 assert (oracle.parent/'vendor/client/update.lsrk').read_bytes()==Path('../toolchain/client/update.lsrk').read_bytes()
 snapshot=max(p for p in Path('../base/snapshot').iterdir() if p.name.isdigit())
@@ -39,7 +39,7 @@ if mode!='sample':
     symbol_tests=vectors_symbols.replay(oracle)
     push_tests=vectors_push.replay(oracle)
     receipt_tests=vectors_receipt.replay(oracle)
-    report['tests']=run.replay(body,success.replay(oracle)+mac.replay(oracle)+ios.replay(oracle)+tests+vectors_stderr.replay(oracle)+vectors_android.replay(oracle)+vectors_sign.replay()+vectors_step.replay(oracle)+update_tests+why_tests+setup_tests+build_tests+host_tests+receipt_tests+push_tests+symbol_tests+migration_tests)
+    report['tests']=run.replay(body,transfers.vectors(oracle)+success.replay(oracle)+mac.replay(oracle)+ios.replay(oracle)+tests+vectors_stderr.replay(oracle)+vectors_android.replay(oracle)+vectors_sign.replay()+vectors_step.replay(oracle)+update_tests+why_tests+setup_tests+build_tests+host_tests+receipt_tests+push_tests+symbol_tests+migration_tests)
     print(report['lean'], report['tests']['passed'],flush=True)
 if mode!='bench':
     shutil.copy(oracle/'ios.jsonl',w)
@@ -62,6 +62,7 @@ if mode!='bench':
     (w/'manual.lsrk').write_text(body)
     data=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
         '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152',
+        '--wasm-export','laser_xcli_archive_advance','--wasm-export','laser_xcli_archive_site',
         '--wasm-export','laser_xcli_update_success','--wasm-export','laser_xcli_macos','--wasm-export','laser_xcli_ios','--wasm-export','laser_xcli_replay','--wasm-export','laser_xcli_verify',
         '--wasm-export','laser_xcli_wait','--wasm-export','laser_xcli_update',
         '--wasm-export','laser_xcli_android_stderr',
@@ -143,7 +144,9 @@ if mode=='all':
         assert rows and all(row['result'] in ('refused','SURVIVED') for row in rows)
         assert survivors==[signature(row) for row in reasons if row['file']==name+'.lsrk' and row['reason']]
         report[name+'_mutations']=dict(**cached, refused=len(rows)-len(survivors), equivalent=survivors)
-    report['mutations']=fault_cache.check(run, body, dict(ios=ios.replay(oracle),
+    for name in transfers.EXTRA:
+        report[name+'_mutations']=transfer_sweep.sweep(name)
+    report['mutations']=transfers.original_batches(run, body, dict(ios=ios.replay(oracle),
         verify=tests, update=update_tests, why=why_tests, setup=setup_tests, push=push_tests,
         symbols=symbol_tests, migrate=migration_tests))
     report['tests'].pop('entries')

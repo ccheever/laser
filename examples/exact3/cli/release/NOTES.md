@@ -31,3 +31,7 @@ diagnostic staging after stitch. All 194 sources then joined on both
 targets with 9,419 approvals and 5,014 residuals each. Reusing a
 directory where dg_reader.lsrk was already assembled trips the byte
 comparison. Please use a fresh one.
+
+XcliFaultAndArchive is now used in the release symbol driver.
+The adapter no longer needs the vendored Rust SiteInput helper.
+Keep the request open for typed Delivery decoding.

@@ -423,4 +423,22 @@ for (const [status,doc,text] of fs.readFileSync('success.jsonl','utf8').trim().s
         assert.equal(mem.toString('utf8',at(9)+start+4,at(9)+n),text)
     }
 }
+{
+    const st=base+176
+    mem.fill(0,st,st+24)
+    for (const [slot,phase] of [[12,2],[16,4]]) {
+        call(k.laser_xcli_archive_advance(st,slot,0,base+128))
+        assert.equal(mem[base+128],1)
+        assert.equal(mem.readUInt32LE(st+20),phase)
+    }
+    mem.fill(0,at(0),at(0)+12)
+    for(const [n,expected] of [[20,2],[21,0]]) {
+        call(k.laser_xcli_archive_site(4,9,loan(1,''),loan(2,'f'),42,3,0,loan(3,''),
+            slice(0,3),slice(4,4),slice(5,n),base+128))
+        assert.equal(mem.readInt32LE(base+128),expected)
+    }
+    assert.equal(mem.readUInt32LE(at(4)),9)
+    assert.equal(mem.readUInt32LE(at(5)+5),42)
+    assert.equal(mem.readUInt32LE(at(0)+8),1)
+}
 console.log(calls)

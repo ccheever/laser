@@ -788,3 +788,30 @@ private exact-size retry cannot demonstrate correctness after a
 process dies during signing, packaging or rename. The inherited
 adapters also have unchecked growth at large slice lengths. Wider
 claims require testing chunking, platform behavior and those lifetimes.
+
+## Update 7 follow-up
+
+[observed] A clean pre-edit rerun on 3214567e reproduced 3,115 tests,
+22,009 Wasm calls and 238 seeded refusals. Native and Wasm each
+had 6,799 approvals and 3,777 residuals. The named stock failure
+comparison held. Unchanged controller fault batches run on their
+original joined dependency prefix. The new consumers have separate
+file sweeps with hashes over their staged sources and vectors.
+
+[observed] The Delivery adapter formerly collected a Vec of cloned
+locations and another of copied IDs. It now borrows the IDs and
+streams the selected provider table into K-owned columns. A numeric
+table test originally passed an empty name, letting a change that
+reserved name space on every table survive. A nonempty unused name
+on numeric requests exposed the error. All 40 changes were then
+refused in the fast stage. The 72 oracle transcripts were byte
+identical. The focused run had 4,096 generated comparisons with
+1,674 successes and 2,422 refusals. The full run had 1,000,000
+comparisons with 415,403 successes and 584,597 refusals.
+
+[observed] The release join passed 3,124 tests and 22,013 Wasm calls
+with 6,816 approvals and 3,781 residuals on each target. The first
+draft grouped two mutable slices after a single edit. LSR0105 and
+LSR0107 required edit on both. The first cache reconstruction dropped
+one trailing newline. A scratch check caught the hash mismatch and
+the reconstruction now retains the original final newline.

@@ -1,0 +1,51 @@
+pub fn test_xcli_archive_read() -> bool:
+	var s=XcliFaultAndArchive(fault_path: 4,archive_path: 8,fault: 0,archive: 0,error: 0,phase: 0)
+	if xcli_archive_advance(edit state: s,slot: 0,failed: false): return false
+	var other=s
+	if not xcli_archive_advance(edit state: other,slot: 20,failed: true): return false
+	if other.phase!=1 or other.error!=20 or other.fault!=0: return false
+	if xcli_archive_advance(edit state: other,slot: 12,failed: false): return false
+	if not xcli_archive_advance(edit state: s,slot: 12,failed: false): return false
+	if s.phase!=2 or s.fault!=12 or s.error!=0: return false
+	other=s
+	if not xcli_archive_advance(edit state: other,slot: 20,failed: true): return false
+	if other.phase!=3 or other.archive!=0 or other.error!=20 or other.fault!=12: return false
+	if not xcli_archive_advance(edit state: s,slot: 16,failed: false): return false
+	if xcli_archive_advance(edit state: s,slot: 16,failed: false): return false
+	return s.phase==4 and s.archive==16 and s.fault==12 and s.error==0 and s.fault_path==4 and s.archive_path==8
+
+fn xcli_archive_check(table,id: u32,name,file: Slice[u8],line,column: u32,present: bool,symbol,key,row: Slice[u8]) -> bool:
+	facets fuel
+	var sizes: FixedArray[u32,3]=fixed_new()
+	var keys: FixedArray[u8,256]=fixed_new()
+	var places: FixedArray[u8,256]=fixed_new()
+	sizes[0]=1
+	sizes[1]=2
+	sizes[2]=3
+	for i in 0..<3:
+		var nk=key.len+1
+		var nr=row.len+2
+		if i==0: nk-=1
+		if i==1: nr-=1
+		let v=xcli_archive_site(table:,id:,name:,file:,line:,column:,present:,symbol:,edit sizes: sizes.as_mut_slice(),edit keys: keys.as_mut_slice().take_mut(nk),edit places: places.as_mut_slice().take_mut(nr))
+		if v!=0:
+			if i==2 or v!=as_i32(i+1): return false
+			if sizes[0]!=1 or sizes[1]!=2 or sizes[2]!=3: return false
+			continue
+		if i!=2 or sizes[0]!=nk or sizes[1]!=nr or sizes[2]!=4: return false
+		return keys.as_slice().eq_at(1,key) and places.as_slice().eq_at(2,row)
+	return false
+
+pub fn test_xcli_archive_invalid() -> bool:
+	facets fuel
+	var s: FixedArray[u32,3]=fixed_new()
+	var k: FixedArray[u8,8]=fixed_new()
+	var d: FixedArray[u8,20]=fixed_new()
+	for i in 0..<3:
+		var t: u32=0
+		if i==1: t=5
+		if i==2:
+			t=1
+			s[2]=0xffffffff
+		if xcli_archive_site(table: t,id: 0,name: b"",file: b"",line: 0,column: 0,present: false,symbol: b"",edit sizes: s.as_mut_slice(),edit keys: k.as_mut_slice(),edit places: d.as_mut_slice()) != -2: return false
+	return true

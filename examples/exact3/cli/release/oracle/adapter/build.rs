@@ -71,7 +71,8 @@ fn build_driver(
         )
         .unwrap();
         if n == -1 {
-            let size = buf.len() * 2;
+            let size = buf.len().saturating_mul(2).min(u32::MAX as usize);
+            assert!(size > buf.len());
             for b in [&mut stage, &mut parsed, &mut buf] {
                 b.resize(size, 0)
             }

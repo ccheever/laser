@@ -1,0 +1,50 @@
+from "cli_transfers.lsrk" import XcliFaultAndArchive
+
+// Slot references live in one invocation. A failed read still has a
+// nonzero error handle if the host returned an empty error string.
+@export_abi
+pub fn xcli_archive_advance(edit state: XcliFaultAndArchive,slot: u32,failed: bool) -> bool:
+	if slot==0: return false
+	if state.phase==0:
+		if failed:
+			state.error=slot
+			state.phase=1
+		else:
+			state.fault=slot
+			state.phase=2
+		return true
+	if state.phase!=2: return false
+	if failed:
+		state.error=slot
+		state.phase=3
+	else:
+		state.archive=slot
+		state.phase=4
+	return true
+
+// The table is selected by xcli_symbols. Consume one borrowed provider
+// row at a time. No key or location becomes visible until both fit.
+@export_abi
+pub fn xcli_archive_site(table,id: u32,name,file: Slice[u8],line,column: u32,present: bool,symbol: Slice[u8],edit sizes: Slice[u32],edit keys: Slice[u8],edit places: Slice[u8]) -> i32:
+	facets fuel
+	requires sizes.len==3
+	if table==0 or table>4 or sizes[2]==0xffffffff: return -2
+	var a=sizes[0]
+	var b=sizes[1]
+	var extra: u32=0
+	if table==2: extra=name.len
+	if as_u64(a)+4+as_u64(extra)>as_u64(keys.len): return 1
+	if as_u64(b)+20+as_u64(file.len)+as_u64(symbol.len)>as_u64(places.len): return 2
+	if table==2: xcli_p_s(edit d: keys,edit p: a,s: name)
+	else: xcli_p_u(edit d: keys,edit p: a,x: id)
+	xcli_p_s(edit d: places,edit p: b,s: file)
+	xcli_p_u(edit d: places,edit p: b,x: line)
+	xcli_p_u(edit d: places,edit p: b,x: column)
+	var flag: u32=0
+	if present: flag=1
+	xcli_p_u(edit d: places,edit p: b,x: flag)
+	xcli_p_s(edit d: places,edit p: b,s: symbol)
+	sizes[0]=a
+	sizes[1]=b
+	sizes[2]+=1
+	return 0

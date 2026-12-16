@@ -283,3 +283,19 @@ The display text follows with its own length. Only a successful return
 publishes the two offsets. The unchanged toolchain client writer
 under vendor/client formats statuses and clock warnings. VerifiedCatalog
 remains a foreign completion with a nested release and part list.
+
+### Borrowed symbol locations
+
+The symbol driver uses the shared XcliFaultAndArchive record. Slots
+4 and 8 denote the two path loans, 12 and 16 the typed records, and
+20 the read failure. Slot zero is absent. xcli_archive_advance moves
+from phase 0 to 1 or 2, then from 2 to 3 or 4. Only phase 4 lends both
+typed records to the resolver. The OS reads and the Delivery decoders
+remain foreign. The adapter borrows the fault ID list.
+
+xcli_archive_site consumes one borrowed key and its location from
+the table selected by K. A three-word loan holds the used key bytes,
+location bytes and row count. Status 1 or 2 requests more space for
+that column. The host retains the same borrowed row for retry.
+K writes both columns and publishes the three counts together on 0.
+The host no longer clones the archive's symbol map or the fault IDs.
