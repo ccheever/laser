@@ -1049,3 +1049,18 @@ Publication copies types 71–74, 76 and 77 out of the scratch arena.
 Use File field 24 for property tests. The shared suite adds eight
 property files from semantics, the Caltrain test file, all ten test
 variants, disabled declarations and ordered component errors.
+
+### view
+
+cs_source_theme drives cs_p_theme to completion and reports a
+non-string at the expression's own site. cs_source_profile drives
+cs_p_color_profile and shares cs_source_literal_line with styles.
+The view owner checks descriptor uniqueness. cs_source_repeated
+compares complete dashed names against committed profiles only.
+
+### parse_cases
+
+Check field 14 for profiles and field 15 for theme entries. The
+source corpus now includes apple-vectors, the window appearance
+fixture and the launch fixture. The probe output is 4096 bytes
+so endpoint lines longer than 512 bytes can be checked in full.

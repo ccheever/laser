@@ -2611,3 +2611,23 @@ input row allocation failed. Testing two discarded props with three
 and seven available rows exposed a real difference. The mutant
 continued into an unfinished component or a spurious diagnostic.
 The published probe expects a storage refusal at both boundaries.
+
+### Themes and color profiles
+
+A theme supplies the tag of the expression to the view parser and
+keeps the last expression span for a non-string error. The name
+token alone would point at the wrong column for a parenthesized
+value. Profiles and constant styles use the same literal line
+parser and duplicate descriptor checks. Prior profiles are compared
+afterward using their complete dashed names. A discarded theme or
+profile has no prior declarations and leaves no state on return.
+
+A separate scan of 933 files outside the contract directory found
+a limit in the output probe and an incomplete Rust projection.
+Increasing the output to 4096 bytes allowed the launch fixture's
+endpoint words to fit. Replaying all five unexpected exits directly
+showed a panic in the projection of normalized style expressions.
+Adding the ternary tag and its site let the Rust projection finish.
+The scan matched 921 files. Twelve reached unfinished syntax, five
+of them on a style. Those exploratory results are separate from the
+regular source suite.

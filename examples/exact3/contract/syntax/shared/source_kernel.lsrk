@@ -260,6 +260,7 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
   var p=cs_p_init(count)
   p.source=src.len
   var timelines: u32=0
+  var theme=CS_NONE
   var routes=false
   var events: FixedArray[u32,1]=fixed_new()
   while p.pos<count:
@@ -315,6 +316,19 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
         result=cs_source_style(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
         if result==CS_NONE:
           return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+      else if op==CS_D_COLOR_PROFILE:
+        slot=14
+        result=cs_source_profile(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
+        if result==CS_NONE:
+          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+      else if op==CS_D_THEME:
+        slot=15
+        var first=theme
+        if discard: first=CS_NONE
+        result=cs_source_theme(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:, prior: first)
+        if result==CS_NONE:
+          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+        if not discard: theme=head
       else if op==CS_D_KEYFRAMES:
         slot=12
         result=cs_source_keyframes(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit values: lines, edit msg:)
@@ -376,7 +390,7 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
           child=CsResult(status: CS_P_DECLARATION, value: p.pos)
       else:
         return 4
-      if child.status==0 and not discard and (slot==12 or slot==21 or slot==25 or slot==26):
+      if child.status==0 and not discard and (slot==12 or slot==14 or slot==21 or slot==25 or slot==26):
         n=cs_source_repeated(edit items:, tokens:, rows:, cells:, ranges:, buf:, field: slot, result:, edit msg:)
         if n!=0: child=CsResult(status: CS_P_DUPLICATE, value: head)
     if child.status!=0:

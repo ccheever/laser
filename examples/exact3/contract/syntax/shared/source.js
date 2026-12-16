@@ -439,6 +439,31 @@ for (const input of [
   'component A:\n  view:\n    div\nalways "misplaced":\n  expect state x whole\nnever refuses "two":',
   '/- always "drop":\n  expect state x whole\ncomponent A:\n  view:\n    div',
 ]) cases.push(input+"\n")
+for (const input of [
+  'theme:\n  red="#ff0000"\n  blue=("navy")',
+  'theme:\n  name="one"\n  name="two"',
+  'theme:\n  name="one"\ntheme:\n  other="two"',
+  'theme:\n  name="one"\n/- theme:\n  other="two"',
+  '/- theme:\n  off="grey"\ntheme:\n  on="pink"',
+  'theme:\n  bad=(2)',
+  'theme:\n  bad=foo(1)',
+  'theme:\n  bad 2',
+  'theme:',
+  'theme abc',
+  'color-profile --p3 src="x.icc" rendering-intent="relative-colorimetric"',
+  'color-profile --a\ncolor-profile --b src="a"',
+  'color-profile --a src="x"\ncolor-profile --a src="y"',
+  'color-profile --a src="x"\n/- color-profile --a src="y"',
+  'color-profile --x src="one" src="two"',
+  'color-profile wrong src="x"',
+  'color-profile --x src=foo(1)',
+  'color-profile --x bad',
+  'color-profile --x src: "url"',
+]) cases.push(input+"\n")
+for (const file of ["apps/apple-vectors/app.contract","apple/tool/tests/appearance/window.contract",
+                    "loader/tests/launch/app.contract"]) {
+  cases.push(fs.readFileSync(process.env.RUST_TREE+"/"+file,"utf8"))
+}
 // Select the full pinned Contract directory independently of the parser result.
 const path=require("node:path")
 const contract=path.join(process.env.RUST_TREE,"contract")
@@ -475,7 +500,7 @@ function run(input,mode=0) {
   }
   loan(0,8192,b.length)
   loan(8,256,36)
-  loan(16,4096,1024)
+  loan(16,4096,4096)
   let pos=40960
   const buffers=(b.length>3584?large:b.length>480?wide:small).map((count,i)=>{
     const arg=loan(24+8*i,pos,count)
@@ -485,7 +510,7 @@ function run(input,mode=0) {
   assert.ok(heap+pos<=data.length)
   assert.ok(b.length<=32768)
   data.fill(0xa5,heap+256,heap+256+36*4)
-  data.fill(0x5a,heap+4096,heap+4096+1024)
+  data.fill(0x5a,heap+4096,heap+4096+4096)
   b.copy(data,heap+8192)
   assert.equal(api.laser_cs_probe_source(heap,mode,heap+8,heap+16,...buffers,heap+208),0,input.toString())
   data=Buffer.from(api.memory.buffer)
@@ -495,7 +520,7 @@ function run(input,mode=0) {
   header.writeUInt32LE(b.length,4)
   trace.push(header,b,Buffer.from(data.subarray(heap+208,heap+212)),
     Buffer.from(data.subarray(heap+256,heap+256+36*4)),
-    Buffer.from(data.subarray(heap+4096,heap+4096+1024)))
+    Buffer.from(data.subarray(heap+4096,heap+4096+4096)))
   const s=new Uint32Array(api.memory.buffer,heap+256,36)
   const word=(i,n)=>data.toString("utf8",heap+4096+i,heap+4096+i+n)
   if(status===46) return [...s.slice(2,s[0]),word(0,s[1])].join(" ")
@@ -521,7 +546,9 @@ for(let mode=23;mode<=28;mode++) assert.match(run('component A:\n  view:\n    di
 // Exhaust the row loan on the first or second disabled input. The
 // member rollback must preserve the allocation failure in either case.
 for(const mode of [23,27]) assert.match(run('component A:\n  /- props:\n    prop0: string\n    prop1: string\n',mode),/^2 /)
-console.log(cases.length,"Wasm source projections matched pinned Rust, 15 refusal and component checks passed")
+assert.match(run("",29),/^2 /)
+assert.match(run("",30),/^0 /)
+console.log(cases.length,"Wasm source projections matched pinned Rust, 17 refusal and component checks passed")
 
 const program='component App:\n  view:\n    Child()\ncomponent Child:\n  view:\n    column:\n      text "hey"\n'
 for(const mode of [4,5,6,7,8]) assert.match(run(program,mode),/^42 /)
