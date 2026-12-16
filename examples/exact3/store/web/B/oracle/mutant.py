@@ -17,11 +17,11 @@ def program(web):
     return prefix + code.replace("@export_abi\n", "") + "\n" + tests
 
 
-def compare(code, work):
+def compare(code, work, fast=False):
     path = work / "trial.lsrk"
     path.write_text(code)
     wasm = path.with_suffix(".wasm")
-    sp.run([os.environ["LASER"], "build", path, "--release", "--target=wasm32",
+    sp.run([os.environ["LASER"], "build", path, "--dev" if fast else "--release", "--target=wasm32",
             "--wasm-ld-arg", "-zstack-size=1048576", "-o", wasm], check=True, stdout=sp.DEVNULL)
     p = sp.run(["node", "oracle/wasm.js", wasm], capture_output=True, text=True, timeout=10)
     if p.returncode:
@@ -32,4 +32,4 @@ def compare(code, work):
 
 
 if __name__ == "__main__":
-    sys.exit(0 if compare(program(Path(os.environ["ROWS_WEB"])), Path.cwd()) else 1)
+    sys.exit(0 if compare(program(Path(os.environ["ROWS_WEB"])), Path.cwd(), fast="--fast" in sys.argv) else 1)
