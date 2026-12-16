@@ -10,4 +10,4 @@ apple/tool/src/build/native_views/sdk.rs,229,src,partial,2,directory.lsrk sdk.ls
 apple/tool/src/build/native_views/views.rs,139,src,complete,2,views.lsrk layout.lsrk schema.lsrk,View declarations and conversion on typed schema loans
 apple/tool/tests/native_input_links.rs,124,test,replayed,1,../symbols/live.lsrk,Exact-name fixture and live link maps of nine device products passed via K ledger. See device-published-test.json
 apple/tool/tests/native_views.rs,726,test,partial,1,directory.lsrk,Two active linked cases. Nine require the shared simulator service
-apple/tool/tests/native_views/fixture.rs,364,test,partial,2,provider.lsrk views.lsrk calls.lsrk,Both platforms ran all fixture helpers on staged probes. App launch remains untested
+apple/tool/tests/native_views/fixture.rs,364,test,partial,2,provider.lsrk views.lsrk calls.lsrk,Both platforms ran the helper probes. AppKit PDF visibility failed. Simulator launch unverified

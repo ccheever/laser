@@ -388,3 +388,20 @@ shell. The two failed launchers and their original catalogue
 diagnostics remain in device-evidence.json and
 device-direct-evidence.json. The precise input responsible for
 the change of key remains unidentified.
+
+## Compiler update 7
+
+[observed] The new test runner reports a complete entry and a name
+per test. On 3214567e the standalone replay and the replay inside
+the full check each passed all 364 tests on the three native arms.
+The Wasm runtime passed 364. All 38 hand-seeded faults yielded an
+exit of 1 with at least one named failure. A file-level error or
+an invalidated entry would have stopped the check. The change in
+compiler and result parsing left the K sources and vector corpus
+unchanged. The sample in oracle/mutations.tsv remains the earlier
+one. Keep the new named failures separate from the sample counts.
+
+[observed] The fourth repository gate ended at 60.14 seconds.
+Seven budget categories passed. Its three later commands timed out.
+The separate runs all succeeded, including 22 caps cases, issue
+format and 2,288 references in 337 LLP documents. See gate.json.

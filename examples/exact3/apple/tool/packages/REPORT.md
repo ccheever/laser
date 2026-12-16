@@ -1,66 +1,104 @@
-# Apple tool packages
+# Apple tool native packages
 
-Experimental port at Exact3 fa6a2bcc and Laser 335a4d45. Keep shipping
-Rust. No crate-wide rung 3. No review or adoption claim.
+Keep shipping Rust. This experiment covers 12 assigned files at Exact3
+fa6a2bcc. It stops below crate-wide rung 3. The lead owns the shared
+build. No reviewers ran in this lane.
 
-| Rung | Files | Rust lines |
+| Highest rung | Files | Rust lines |
 | --- | ---: | ---: |
 | 2 | 10 | 3,242 |
 | 1 | 2 | 850 |
 | 0, 3 or 4 | 0 | 0 |
 | Total | 12 | 4,092 |
 
-Three complete sources (calls, routes, views), one replayed test file
-(registration_tests) and eight partial files. See coverage.csv for
-the ownership of each row. The line counts are the sizes of the
-assigned Rust files, including the portions still in Rust.
+Counts describe whole Rust files, including their remaining Rust code.
+Three source files are complete (calls, routes, views). Two test files
+are replayed (registration_tests and native_input_links). Five sources
+and two test files are partial. See [coverage.csv](coverage.csv).
 
-## Checks
+## Verification
 
-* ./check.sh passed. Native optimized, ASan with UBSan, Pilot and Wasm
-  each passed 357 Rust comparisons and seven private checks. Lean
-  approved 1,301 sites in the production archive, leaving 798 runtime
-  checks. The symbols and packages join had 1,843 and 1,093. The
-  Wasm test module had 5,878 and 865.
-* All 38 deliberate faults failed. The current 75 sampled changes
-  across 18 implementation files include 71 refusals, two equivalent
-  changes and two timeouts. No credit for timeouts. See research.md
-  for surviving faults caught on rerun.
-* The linked overlay preserved eight test files or modules and
-  checked 27 forwarding names. It passed 16 original tool cases
-  (8 ordinary unit, 5 Swift, 2 native views, 1 native input link),
-  two extra signed package fixture probes and 128 active exact-macos
-  tests. The latter suite ignored 77. These are 146 passes total.
-* The 267-source six-group release joined with 9,581 approved and
-  5,761 residual sites. The full 328-source build failed on duplicate
-  plan and TOML declarations. See NOTES.md and joined-failure.json.
-* npm run check exceeded its 60-second deadline on three attempts.
-  Its components passed separately. Seven budget categories, all
-  22 caps tests, issue format and 328 LLP documents with 2,233
-  references passed. See gate.json.
-* ./check.sh bench measured the pump writer only. The median
-  K/Rust ratio was 2.44 against reserved Rust (95% interval 2.05–2.91)
-  and 1.10 against shipping Rust (0.98–1.28). Peak output capacities
-  were 2,048 bytes for K and reserved Rust and 2,422 for shipping
-  Rust. No integrated parity result.
+The full rerun with Laser 3214567e is in progress. The prior default
+run on 335a4d45 passed. See [evidence-335a.json](evidence-335a.json).
 
-## Outstanding
+* All four targets passed 357 Rust comparisons and seven private checks
+  apiece. The targets were optimized native, ASan with UBSan, Pilot
+  and Wasm. The new runner requires a complete version 2 report with
+  exactly the requested path and test names.
+* Both runs refused all 38 deliberate faults. The separate
+  sample across 18 implementation files has 71 refusals, two equivalent
+  changes and two timeouts in 75 attempts. The writer and schema loop
+  timeouts earn no credit. See oracle/mutations.tsv, mutation-survivors.tsv
+  and [research.md](research.md).
+* The adapter audit checked eight unchanged Rust test files or modules
+  and 27 forwarding names. The prior linked run passed 16 original tool
+  tests (8 unit, 5 Swift, 2 native views and 1 input link), two extra
+  probes and 128 active exact-macos tests. The dependent ignored 77.
+  These 146 passes exclude all supplemental runs below.
 
-Both the Rust probe binary and the linked test binary fail the
-unchanged budget assertion with “Swift has 23066 lines, ceiling
-23000; reduce its source”. The wider unit run reported 425 passed, one failed and 43 ignored.
-That total includes the two probes and overlaps the scoped suite.
-The one filtered case targets PID 1. Additional product checks
-are in progress.
+## Supplemental tests with the 335a4d45 archive
 
-Nine native view tests operate on the default CoreSimulator device
-set outside the lane. Their UI assertions remain unverified. The two
-fixture probes use an ad hoc signed bundle with a minimal executable.
-They cannot establish actual app behavior.
+* The original device test passed on the nine release products after
+  publishing 50 offline archives and launching the same test binary
+  in the publisher's shell. Both tests in native_input_links used the
+  K live-symbol reader from the symbols group. Their product coverage
+  is native only. See [device-published-test.json](device-published-test.json).
+  The earlier publisher rejected a changed source list. The two Python
+  launchers requested a different catalogue key and exited 101.
+* The wider tool library passed 425 cases, including the two probes,
+  failed one and ignored 43. One case targets PID 1 and was filtered
+  under the process fence. This suite overlaps the scoped run. The
+  unchanged assertion in ratchets_tests.rs:119 reported “Swift has
+  23066 lines, ceiling 23000; reduce its source” on both the Rust
+  reference bodies and linked build. See tool-evidence.json and the
+  ratchet results. No budget or Swift file changed.
+* Three additional AppKit tests passed with the existing pinned
+  TypeScript tools, covering a cold route, provider edits and a release
+  worker. The signed PDF application wrote “stale” where “visible”
+  was expected at host/macos/tests/ibex.rs:440. The earlier two
+  missing-tool failures are in appkit-initial.json. The isolated Rust
+  comparison is running.
 
-Rust retains entry into local resolution, live plan and schema
-checks, grants, receipt and command metadata, SwiftPM and resource
-copying, plist and image inspection and staging, and process
-lifetimes for host compilation and signing. The build still needs
-owners for the live package, graph, command and cancellation handles.
-See the lane BLOCKERS.md and the group NOTES.md.
+## Shared checks and cost
+
+* The lead's 353-source join lost base_toml_get and related functions
+  when it scoped the first reader and removed its identical peer.
+  With byte equality asserted and scoping disabled in scratch only,
+  native and Wasm built with 13,753 approvals and 7,732 residual sites
+  each. Five Wasm smoke calls passed. The unmodified six-group subset
+  built 267 sources with 9,596 approvals and 5,754 residual sites.
+  [NOTES.md](NOTES.md) describes the proposed shared change. The
+  earlier duplicate declarations are in joined-failure.json.
+* Four npm run check attempts exceeded the 60-second gate. The
+  separate checks passed seven budget categories, 22 caps tests,
+  issue format and 2,288 references in 337 LLP documents across
+  58,256 files. See gate.json.
+* The pump writer baseline used 17 paired samples of 20,000 outputs.
+  The K/Rust median ratio was 2.44 against reserved Rust (95% interval
+  2.05–2.91) and 1.10 against shipping Rust (0.98–1.28). Peak output
+  capacities were 2,048 bytes for K and reserved Rust and 2,422 for
+  shipping Rust. These are buffer sizes. Integrated memory and timing
+  remain unmeasured. Neither comparison establishes parity.
+
+## What still needs an owner
+
+* native_views.rs enters local::resolve. local.rs needs the live plan
+  and schema providers, package files, grants, JSON command and receipt
+  validation. The lead asks for a shared provider in ../NEEDS.md.
+  The typed projection covers binding generation only.
+* sdk.rs needs the SwiftPM job and resource copying. frameworks.rs
+  needs plist and load-command inspection, tree checks, staging and
+  tool invocation. reuse.rs needs a process and cancellation lifetime
+  spanning xcrun and Swift. K already owns the interface read, compare,
+  write and close sequence. AtPackages and AtPackageBuild supply
+  indices. The shared build still has to own their storage and lend
+  the file and process handles. See [README.md](README.md).
+* tests/native_views.rs and its fixture still need nine iOS scenarios.
+  They write to the shared CoreSimulator device set outside this lane.
+  The probes compiled and signed temporary bundles on both platforms
+  and ran the unchanged framework verifier. They cannot establish the
+  UI assertions. The AppKit PDF assertion is also unresolved.
+
+Resume with the shared build and provider stores, the lead join
+correction and isolated simulator access. Keep all failed checks
+visible until the unchanged tests pass.
