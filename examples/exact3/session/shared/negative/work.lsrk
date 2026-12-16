@@ -1,0 +1,5 @@
+from "types.lsrk" import SesWork
+from "work.lsrk" import SesWorkRecord, ses_work_add
+pub fn test_bad_work_kind() -> bool:
+	var a: Arena[SesWorkRecord]=arena_new(0)
+	return ses_work_add(edit jobs: a,ticket: 1,directory: 2,kind: 2,started_ms: 0)

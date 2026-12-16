@@ -1,0 +1,84 @@
+pub fn test_la_jobs_live_registry() -> bool:
+	facets fuel
+	for i in 0..<8:
+		let k=i%3
+		if la_live_select(node: 42, solver: i, kind: k, configured: false, measured: false, leaf: true, response: 0)!=i: return false
+		if la_live_select(node: 42, solver: i, kind: k, configured: true, measured: false, leaf: true, response: 0)!=8: return false
+		if la_live_select(node: 42, solver: i, kind: k, configured: true, measured: false, leaf: true, response: 1)!=i: return false
+		if la_live_select(node: 42, solver: i, kind: k, configured: true, measured: false, leaf: true, response: 2)!=10: return false
+		if la_live_select(node: 42, solver: i, kind: k, configured: true, measured: true, leaf: true, response: 0)!=9: return false
+		if la_live_select(node: 42, solver: i, kind: k, configured: true, measured: true, leaf: false, response: 0)!=11: return false
+		if la_live_default(configured: (i&1)!=0, guarded: (i&2)!=0, active: (i&4)!=0)!=((i&1)==0 or i==3): return false
+	return true
+
+pub fn test_la_jobs_live_loan() -> bool:
+	var h: FixedArray[u64, 18]=fixed_new()
+	var row: FixedArray[u64, 15]=fixed_new()
+	var b: FixedArray[u32, 2]=fixed_new()
+	row[0]=0x300000001
+	row[1]=7
+	row[2]=0x200000045
+	row[3]=1
+	row[4]=5
+	row[5]=0x300000006
+	row[6]=99
+	h[12]=1
+	h[13]=123
+	h[14]=3
+	b[0]=8
+	if la_live_begin(edit h: h.as_mut_slice(), row: row.as_slice(), waiting: true, recording: true, remaining: 8): return false
+	if not la_live_begin(edit h: h.as_mut_slice(), row: row.as_slice(), waiting: false, recording: true, remaining: 8): return false
+	if h[0]!=1 or h[1]!=1 or h[6]!=1 or h[7]!=row[0] or h[8]!=1 or h[9]!=5 or h[10]!=row[5] or h[11]!=99: return false
+	if h[12]!=1 or h[13]!=123 or h[14]!=3 or h[17]!=row[2]: return false
+	if la_live_begin(edit h: h.as_mut_slice(), row: row.as_slice(), waiting: false, recording: true, remaining: 8): return false
+	let reply=la_solver_reply(0)
+	if la_live_return(edit h: h.as_mut_slice(), seq: 2, slot: row[2], left: 8, reply:, edit b: b.as_mut_slice())!=0: return false
+	if la_live_return(edit h: h.as_mut_slice(), seq: 1, slot: 69, left: 8, reply:, edit b: b.as_mut_slice())!=0: return false
+	if la_live_return(edit h: h.as_mut_slice(), seq: 1, slot: row[2], left: 7, reply:, edit b: b.as_mut_slice())!=0: return false
+	if la_live_return(edit h: h.as_mut_slice(), seq: 1, slot: row[2], left: 8, reply:, edit b: b.as_mut_slice())!=1: return false
+	if b[0]!=7 or b[1]!=1 or h[1]!=0 or h[12]!=1: return false
+	if la_live_return(edit h: h.as_mut_slice(), seq: 1, slot: row[2], left: 7, reply:, edit b: b.as_mut_slice())!=0: return false
+	if not la_live_begin(edit h: h.as_mut_slice(), row: row.as_slice(), waiting: false, recording: false, remaining: 7): return false
+	b[0]=3
+	if la_live_return(edit h: h.as_mut_slice(), seq: 2, slot: row[2], left: 3, reply: la_solver_reply(1), edit b: b.as_mut_slice())!=2: return false
+	if b[0]!=3 or b[1]!=1 or h[1]!=0 or h[12]!=0 or h[6]!=0: return false
+	return la_live_unwind(row.as_slice())==row[2]
+
+pub fn test_la_jobs_live_finish() -> bool:
+	var a: FixedArray[u64, 8]=fixed_new()
+	a[2]=1
+	a[3]=9
+	a[4]=1
+	a[5]=19
+	if la_live_finish(kind: 2, proof: 1, edit answer: a.as_mut_slice()): return false
+	if la_live_finish(kind: 0, proof: 0, edit answer: a.as_mut_slice()): return false
+	if not la_live_finish(kind: 0, proof: 2, edit answer: a.as_mut_slice()): return false
+	if a[0]!=1 or a[1]!=9 or a[4]!=1 or a[5]!=19: return false
+	a[3]=7
+	a[4]=2
+	a[6]=0xffffffff
+	a[7]=654
+	if not la_live_finish(kind: 2, proof: 0, edit answer: a.as_mut_slice()): return false
+	return a[0]==1 and a[1]==9 and a[4]==2 and a[6]==0xffffffff and a[7]==654
+
+pub fn test_la_jobs_live_inline() -> bool:
+	if la_live_inline(mode: 1, kind: 0, before: 2, left: 1, tag: 5, answer: 0, allow: true, opt: true)!=2: return false
+	if la_live_inline(mode: 1, kind: 0, before: 2, left: 1, tag: 5, answer: 0, allow: true, opt: false)!=1: return false
+	if la_live_inline(mode: 2, kind: 0, before: 2, left: 1, tag: 5, answer: 0, allow: false, opt: true)!=0: return false
+	if la_live_inline(mode: 2, kind: 2, before: 2, left: 1, tag: 3, answer: 1, allow: true, opt: true)!=0: return false
+	return la_live_inline(mode: 2, kind: 2, before: 2, left: 1, tag: 3, answer: 2, allow: true, opt: true)==1
+
+pub fn test_la_jobs_live_invalid() -> bool:
+	if la_live_select(node: 7, solver: 1, kind: 3, configured: true, measured: false, leaf: true, response: 0)!=12: return false
+	if la_live_select(node: 7, solver: 1, kind: 0, configured: true, measured: false, leaf: true, response: 4)!=12: return false
+	if la_live_inline(mode: 1, kind: 3, before: 2, left: 1, tag: 5, answer: 0, allow: true, opt: true)!=0: return false
+	return la_live_inline(mode: 0, kind: 0, before: 2, left: 1, tag: 0, answer: 0, allow: true, opt: true)==0
+
+pub fn test_la_jobs_live_payload() -> bool:
+	var row: FixedArray[u64, 15]=fixed_new()
+	for i in 0..<15:
+		row[i]=as_u64(i)+10
+	let p=la_live_payload(row.as_slice())
+	if p.node!=10 or p.solver!=11 or p.kind!=13 or p.space!=14 or p.epoch!=15 or p.run!=16: return false
+	if p.has_revision!=17 or p.revision!=18 or p.shaping!=19 or p.has_caller!=20: return false
+	return p.caller==21 and p.caller_solver==22 and p.caller_epoch==23 and p.caller_run==24

@@ -7,18 +7,13 @@
         let changes=update[8..8+2*n].chunks_exact(2).map(|pair| {
             let i=pair[0] as usize;
             let size=&sizes[i];
-            (slots[i].unwrap(),size.node,size.generation,(pair[1]!=0).then_some((size.width,size.height)))
+            (slots[i].unwrap(),(pair[1]!=0).then_some((size.width,size.height)))
         });
         let session=self.session.as_mut().unwrap();
-        if session.set_intrinsic_sizes(changes.clone().map(|(slot,_,_,dim)|(slot,dim))).is_err(){
+        if session.set_intrinsic_sizes(changes).is_err(){
             return Verdict::AppRefused;
         }
-        for (_,node,g,dim) in changes {
-            match dim {
-                Some(value)=>self.host.image_intrinsics.insert(node,(g,value)),
-                None=>self.host.image_intrinsics.remove(&node),
-            }
-        }
+        assert!(self.host.image_intrinsics.0.get_mut().commit(0,&loan,&update).unwrap());
         self.view.status.changed(false);
         let record=exact_scene::Observation {
             session:update[1],revision:update[2],generation:update[3] as u32,node:update[4] as u32,

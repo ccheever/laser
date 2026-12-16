@@ -18,11 +18,19 @@ faults=[
     ('scope','name.len-9,b"_tests.rs"','name.len-9,b"_tests.rx"'),
     ('loader','remaining>=3 and','remaining>3 and'),
     ('output','if outcome==1:', 'if outcome==2:'),
-    ('config','if release and not valid: return 1','if release and not valid: return 0'),
+    ('cargo_config','if release and not valid: return 1','if release and not valid: return 0'),
     ('stream','if used>=56:', 'if used>56:'),
     ('stream','if framed: prefix=8','if framed: prefix=7'),
 ]
 def run():
+    import cache
+    saved=Path('oracle/targeted-pins.json')
+    prior=json.loads(saved.read_text()) if saved.exists() else []
+    retained={(r['file'],r['was'],r['became']):r for r in prior}
+    pin=os.environ.get("K_PIN")
+    if not pin:
+        version=subprocess.check_output([os.environ['LASER'],'--version'],text=True)
+        pin=re.search(r'git=([a-f0-9]{40})',version)[1]
     outcomes=[]
     env=os.environ.copy()
     if env.get('AT_SDKROOT'): env['SDKROOT']=env['AT_SDKROOT']
@@ -31,6 +39,11 @@ def run():
         for file in Path('vendor/base').rglob('*.lsrk'):
             shutil.copyfile(file,root/file.name)
         for i,(name,old,new) in enumerate(faults):
+            row=retained.get((name+'.lsrk',old,new))
+            signature=cache.signature(name)
+            if row and row['sha256']==signature and row['exit']!=0 and row['failed']>0:
+                outcomes.append(row)
+                continue
             source=Path(name+'.lsrk').read_text()
             assert source.count(old)==1,(name,old)
             body=mutate.body(name)
@@ -44,7 +57,8 @@ def run():
             if not p.returncode or not failures:
                 raise RuntimeError((name,old,p.returncode,p.stdout[-600:]))
             print(name,old,'refused',flush=True)
-            outcomes.append(dict(file=name+'.lsrk',was=old,became=new,exit=p.returncode,failed=len(failures),first=failures[0]))
+            outcomes.append(dict(file=name+'.lsrk',was=old,became=new,exit=p.returncode,failed=len(failures),first=failures[0],sha256=signature,pin=pin))
+    saved.write_text(json.dumps(outcomes,indent=2)+"\n")
     return dict(command='python3 -B oracle/targeted.py',refused=len(outcomes),observations=outcomes)
 
 if __name__=='__main__':

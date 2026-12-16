@@ -7,6 +7,10 @@ import subprocess
 # Leave the status successful and substitute a valid but wrong result.
 # The original positive test must notice the effect, including stale state.
 replacements = {
+    'rc_deadline_resume': 'out_ret=0;',
+    'rc_deadline_first': 'out_ret=0;',
+    'rc_deadline_admit': 'list.first=0;',
+    'rc_hook_install': 'calls.until=0;',
     'rc_registration_set': 'if field==0 { row.flags=0; }',
     'rc_registration_has': 'if field==0 { out_ret=false; }',
     'rc_uniform_publish': 'state.mode=0; out_ret=base;',
@@ -64,8 +68,10 @@ def check(work,overlay,log):
         (work/'witness.log').write_text('\n'.join(traces))
         assert rc==0,trace[-1400:]
         if exe.name.startswith('suite-'):
-            case='displayed_tick::displayed_tick_reaches_the_uniform_once_and_survives_rebuild'
+            displayed='displayed_tick::displayed_tick_reaches_the_uniform_once_and_survives_rebuild'
             for name in replacements:
+                case=('producer_time::ticks_and_deadlines_reach_the_producer_and_report'
+                      if name.startswith('rc_deadline_') or name=='rc_hook_install' else displayed)
                 rc,fault=probe('replace_'+name,'--exact',case)
                 (work/('replace-'+name+'.log')).write_text(fault)
                 assert rc and 'REPLACED '+name in fault and 'test result: FAILED' in fault,name

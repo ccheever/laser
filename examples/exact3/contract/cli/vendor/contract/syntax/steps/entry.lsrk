@@ -1,0 +1,74 @@
+// Operations 0..5 select step, test, font, sound and a caller-labelled
+// quoted string or number. Plain blocks have no CST marks. Leave events untouched.
+fn cs_st_parse(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit t: CsTree, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit logs: u32, edit events: Slice[u32], edit msg: Slice[u8], src: Slice[u8], edit lines: Slice[u32], edit stack: Slice[u32], edit message_len: u32, op: u32, context: Slice[u8]) -> CsResult:
+  let saved=p
+  var s=CsSteps(tree: t, code: 0, idx: 0, end: 0, top: 0, logs:)
+  var id=CS_NONE
+  if op==0: id=cs_st_step(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:)
+  else if op==1: id=cs_st_test(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:)
+  else if op==2: id=cs_st_font(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:)
+  else if op==3: id=cs_st_sound(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:)
+  else if op==4:
+    let idx=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: context)
+    if s.code==0: id=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: idx)
+  else if op==5:
+    let n=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: context)
+    if s.code==0:
+      var payload: FixedArray[u64,1]=fixed_new()
+      payload[0]=f64_to_bits(n)
+      id=cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 179, tag: 0, payload: payload.as_slice())
+  else: s.code=CS_OVERFLOW
+  message_len=0
+  if s.code!=0:
+    if s.code<500:
+      p=saved
+      return CsResult(status: s.code, value: saved.pos)
+    logs=s.logs
+    message_len=s.end
+    return CsResult(status: s.code, value: s.idx)
+  t=s.tree
+  logs=s.logs
+  return CsResult(status: 0, value: id)
+
+fn cs_p_step(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit t: CsTree, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit logs: u32, edit events: Slice[u32], edit msg: Slice[u8], src: Slice[u8], edit lines: Slice[u32], edit stack: Slice[u32], edit message_len: u32) -> CsResult:
+  return cs_st_parse(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events:, edit msg:, src:, edit lines:, edit stack:, edit message_len:, op: 0, context: b"")
+
+fn cs_p_test_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit t: CsTree, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit logs: u32, edit events: Slice[u32], edit msg: Slice[u8], src: Slice[u8], edit lines: Slice[u32], edit stack: Slice[u32], edit message_len: u32) -> CsResult:
+  return cs_st_parse(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events:, edit msg:, src:, edit lines:, edit stack:, edit message_len:, op: 1, context: b"")
+
+fn cs_p_font_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit t: CsTree, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit logs: u32, edit events: Slice[u32], edit msg: Slice[u8], src: Slice[u8], edit lines: Slice[u32], edit stack: Slice[u32], edit message_len: u32) -> CsResult:
+  return cs_st_parse(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events:, edit msg:, src:, edit lines:, edit stack:, edit message_len:, op: 2, context: b"")
+
+fn cs_p_sound_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit t: CsTree, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit logs: u32, edit events: Slice[u32], edit msg: Slice[u8], src: Slice[u8], edit lines: Slice[u32], edit stack: Slice[u32], edit message_len: u32) -> CsResult:
+  return cs_st_parse(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events:, edit msg:, src:, edit lines:, edit stack:, edit message_len:, op: 3, context: b"")
+
+// Trusted packed lexer rows end in EOF. Source and token text are
+// independent UTF-8 loans. Each ABI call creates a new document.
+@export_abi
+pub fn cs_steps_parse(op, pos, occurrences: u32, tokens: Slice[u32], text, src, context: Slice[u8], edit state, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack, edit lines: Slice[u32]) -> CsResult:
+  if state.len<8: return CsResult(status: CS_STACK_FULL, value: pos)
+  if tokens.len%11!=0 or pos>=tokens.len/11 or tokens[tokens.len-11]!=CS_T_EOF: return CsResult(status: CS_TOKEN_FULL, value: pos)
+  if cs_invalid_utf8(text)!=CS_NONE or cs_invalid_utf8(src)!=CS_NONE or cs_invalid_utf8(context)!=CS_NONE: return CsResult(status: CS_UTF8, value: pos)
+  var p=cs_p_init(tokens.len/11)
+  p.pos=pos
+  p.expression_ranges=occurrences
+  var t=cs_tree_new()
+  var logs: u32=0
+  var message_len: u32=0
+  var events: FixedArray[u32,1]=fixed_new()
+  var r=CsResult(status: 0, value: 0)
+  if op==0: r=cs_p_step(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events: events.as_mut_slice(), edit msg:, src:, edit lines:, edit stack:, edit message_len:)
+  else if op==1: r=cs_p_test_decl(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events: events.as_mut_slice(), edit msg:, src:, edit lines:, edit stack:, edit message_len:)
+  else if op==2: r=cs_p_font_decl(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events: events.as_mut_slice(), edit msg:, src:, edit lines:, edit stack:, edit message_len:)
+  else if op==3: r=cs_p_sound_decl(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events: events.as_mut_slice(), edit msg:, src:, edit lines:, edit stack:, edit message_len:)
+  else: r=cs_st_parse(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events: events.as_mut_slice(), edit msg:, src:, edit lines:, edit stack:, edit message_len:, op:, context:)
+  let d=t.doc
+  state[0]=p.pos
+  state[1]=logs
+  state[2]=message_len
+  state[3]=d.rows
+  state[4]=d.cells
+  state[5]=t.ranges
+  state[6]=d.edges
+  state[7]=d.bytes
+  return r

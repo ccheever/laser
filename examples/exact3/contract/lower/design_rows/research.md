@@ -255,3 +255,82 @@ sample's sole survivor removes an early return for an empty dial
 table. The final status and work counters are identical, although a
 linear scan would replace the shortcut. Both equivalent outcomes
 are documented in mutation-survivors.tsv.
+
+## Archive run at dbac033e3f
+
+The archived default check reproduced the committed 679 vectors.
+The K suite passed 705 cases on all three engines and 701 on Wasm.
+The million generated trials covered all 256 tags and 594,612 invalid
+UTF-8 inputs without a mismatch. The separate native stress harness
+was added after the archive and ran against the same production K.
+The default runner and its inputs did not change after the archive.
+
+All 30 intercepted bindings were detected. The test recorded for a
+binding can vary with Cargo scheduling. This run needed completion
+receipts alone to detect six skips. The other 24 changed the published
+answer or caused the selected test to fail. REPORT.md records the
+stock comparison, current timings, archive hash and shared failures.
+
+## Shared store integration at e8e8008207
+
+All four published services run in the group library. The lead's
+join reads the original shared sources, gives them internal linkage
+and imports live frozen types once. oracle/deps.py supplies the same
+class name index, byte writer, full Forma layouts and fold selector
+to the standalone check. No local shared record or implementation
+is maintained. The producer lifetime is the remaining constraint.
+
+The row grouping pass allocates one shared visit per representative
+and one child visit per occurrence. Each references its own offered
+expression in that invocation. Place ranges stay disjoint. The K
+class index replaces Rust's reverse lookup over file.styles. The
+raw File view has no inherited omissions, so part 1 holds the source
+attributes, including repeated names. The latest declaration wins
+by name even if it is empty. Source queries choose the earliest
+matching span. While ordering failures K uses that source to find
+the winning element slot. Direct callers may supply different span
+IDs for the same coordinates. Rust Span equality compares only its
+four coordinates. The additional test covers both kinds of equality.
+
+The caller supplies a checked folding, with no raw package, merge or
+parse to repeat. The token table starts after the touched names.
+Each group contains an owner then the names and bases it reads.
+cl_design_publish admits the table. cl_design_cached supplies its
+start when K constructs the reverse edges. The admitted generation
+covers all candidate rows in that invocation. Another host query
+must still project the checked folding again.
+
+The Quiet binding projects name, role, default, kind, span and tuple
+IDs. The shared store publishes the default text through cl_theme_value
+and the inherited flags from the same rows. The dial reader consumes
+those flags. Tuple zero and the default can differ. The generated
+test uses both readings, empty and short tuples and the absent mode.
+It also compares class misses and replacement, direct and base token
+edges, stale names, arbitrary UTF-8 bytes and the original predicates.
+
+The first sweeps exposed untested incomplete leaf descriptors,
+empty groups, short name tables and incomplete style headers.
+An inherited flag initially had no reader in this projection.
+Passing it to the dial service made a flipped bit observable. The
+query sample needed the original judge tests in its filtered suite
+and an implicit numeric read with no direct word hit. These gaps
+were fixed before repeating only the affected file sweeps. The
+storage sample ran on 335a4d4504ee just before the environment changed.
+The other three edited files ran on 3214567e49a7.
+
+At the previous integration base the parent rejected two color
+copies and the assets ledger. At e8e8008207 the inventory passes.
+Assembly stops at a different pair of color copies, now under
+controls and the shared vendor directory. No shared file was edited.
+
+The full check from the archive of 59b37d0211 ran on Update 7.
+Each laser test invocation names one generated suite. The normal
+runner requires exit status zero and exact parity counts. The fault
+runner requires the expected refused names and all three negative
+results for each. Neither run timed out. The fresh source digest
+agreed with a separate K-only build using an empty cache. Both
+shared storage and the original four native limits passed there.
+Six additional adapter tests changed a successful count to a refusal
+after the K call returned. All six failed their Rust witness while
+still recording the call. The other gate removes a call entirely.
+See evidence.json for the selected tests and REPORT.md for totals.

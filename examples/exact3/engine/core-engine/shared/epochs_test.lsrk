@@ -1,0 +1,80 @@
+from "types.lsrk" import CeProjection, CeStaged, CeSpan, CePublicationState
+from "publication.lsrk" import ce_publication_new
+from "epochs.lsrk" import CeBuilt, CeProjectionLoan, ce_built_begin, ce_projection_offer, ce_projection_finish, ce_projection_active, ce_children_append, ce_children_at
+
+fn ce_epoch_item(tables, rows: u32) -> CeProjection:
+	return CeProjection(tables:,rows:,keyed:3,stacking_inputs:4,navigation:5,dialogs:6)
+
+@export_abi
+fn test_ce_projection_offer() -> bool:
+	var view=ce_publication_new(scene:1,generation:11,sites:3)
+	var loans: Arena[CeProjectionLoan]=arena_new(0)
+	let p=ce_epoch_item(tables:7,rows:8)
+	if ce_projection_active(view:,edit loans:): return false
+	if ce_projection_offer(view:,edit loans:,item:p,numbers:0,children:2,native_tables:3)!=0: return false
+	if ce_projection_offer(view:,edit loans:,item:p,numbers:1,children:0,native_tables:3)!=0: return false
+	if ce_projection_offer(view:,edit loans:,item:ce_epoch_item(tables:0,rows:2),numbers:1,children:2,native_tables:3)!=0: return false
+	if ce_projection_offer(view:,edit loans:,item:ce_epoch_item(tables:1,rows:0),numbers:1,children:2,native_tables:3)!=0: return false
+	if ce_projection_finish(edit view:,edit loans:,id:0,accepted:true)!=0: return false
+	if ce_projection_finish(edit view:,edit loans:,id:1,accepted:true)!=0: return false
+	view.last=1
+	if ce_projection_active(view:,edit loans:): return false
+	if ce_projection_offer(view:,edit loans:,item:p,numbers:1,children:2,native_tables:3)!=0: return false
+	view.last=0
+	if ce_projection_offer(view:,edit loans:,item:p,numbers:10,children:12,native_tables:14)!=1: return false
+	if view.last!=0 or view.numbers!=0: return false
+	if ce_projection_finish(edit view:,edit loans:,id:1,accepted:true)!=2: return false
+	if ce_projection_finish(edit view:,edit loans:,id:1,accepted:true)!=0: return false
+	if not ce_projection_active(view:,edit loans:) or view.last!=1 or view.numbers!=10: return false
+	let active=loans.at(0)
+	let projection=active.projection
+	if active.children!=12 or active.native_tables!=14 or projection.tables!=7 or projection.dialogs!=6: return false
+	view.numbers=8
+	if ce_projection_active(view:,edit loans:): return false
+	view.numbers=10
+	view.generation=12
+	return not ce_projection_active(view:,edit loans:)
+
+@export_abi
+fn test_ce_projection_discard() -> bool:
+	var view=ce_publication_new(scene:1,generation:11,sites:3)
+	var loans: Arena[CeProjectionLoan]=arena_new(0)
+	let p=ce_epoch_item(tables:7,rows:8)
+	for i in 0..<4:
+		if ce_projection_offer(view:,edit loans:,item:p,numbers:i+10,children:2,native_tables:0)!=i+1: return false
+	if ce_projection_finish(edit view:,edit loans:,id:1,accepted:false)!=1: return false
+	if ce_projection_finish(edit view:,edit loans:,id:1,accepted:true)!=0: return false
+	view.generation=15
+	if ce_projection_finish(edit view:,edit loans:,id:2,accepted:true)!=1: return false
+	view.generation=11
+	if view.last!=0 or view.numbers!=0: return false
+	if ce_projection_finish(edit view:,edit loans:,id:3,accepted:true)!=2: return false
+	if ce_projection_finish(edit view:,edit loans:,id:4,accepted:true)!=1: return false
+	if view.last!=3 or view.numbers!=12: return false
+	if ce_projection_offer(view:,edit loans:,item:p,numbers:19,children:2,native_tables:4)!=5: return false
+	if ce_projection_finish(edit view:,edit loans:,id:5,accepted:true)!=2: return false
+	let old=loans.at(2)
+	let last=loans.at(4)
+	return old.live==0 and last.live==2 and last.base==3 and view.last==5 and view.numbers==19
+
+@export_abi
+fn test_ce_children() -> bool:
+	let built=ce_built_begin(CeStaged(dialog_updates:1,items:2,rows:3,removals:4))
+	let held=built.held
+	let staged=built.staged
+	if held.count!=0 or staged.items!=2 or staged.removals!=4: return false
+	var ranges: Arena[CeSpan]=arena_new(0)
+	if ce_children_append(edit ranges:,first:4,count:0,size:3): return false
+	if ce_children_append(edit ranges:,first:1,count:4294967295,size:3): return false
+	if not ce_children_append(edit ranges:,first:1,count:2,size:3): return false
+	if not ce_children_append(edit ranges:,first:3,count:0,size:3): return false
+	let a=ce_children_at(edit ranges:,index:0)
+	let b=ce_children_at(edit ranges:,index:1)
+	return ranges.len==2 and a.first==1 and a.count==2 and b.first==3 and b.count==0
+
+@export_abi
+fn ce_probe_children_contract(index: u32) -> u32:
+	var ranges: Arena[CeSpan]=arena_new(0)
+	if not ce_children_append(edit ranges:,first:1,count:0,size:1): return 0
+	let span=ce_children_at(edit ranges:,index:)
+	return span.first
