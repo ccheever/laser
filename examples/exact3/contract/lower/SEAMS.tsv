@@ -61,7 +61,7 @@ params::rewrite::Visit and source_parts	callback	contract/lower/src/params/rewri
 params::rewrite_component scoped naming	callback	contract/lower/src/params/rewrite.rs	950	published
 collection diagnostic arguments	payload	contract/lower/src/collection.rs	912	published
 Lowerer element targets and control roles	payload	contract/lower/src/attrs.rs,contract/lower/src/handlers.rs	862	published
-Lowerer layout and style host traversal	callback	contract/lower/src/anatomy/slot.rs,contract/lower/src/style_hosts.rs	818	open
+Lowerer layout and style host traversal	callback	contract/lower/src/anatomy/slot.rs,contract/lower/src/style_hosts.rs	818	published
 Folded state source choices	storage	contract/lower/src/states.rs	807	published
 FinalizeAccount	callback	contract/lower/src/origin.rs	781	open
 OriginState reads writes and draft type cache	storage	contract/lower/src/origin.rs	781	open

@@ -1,0 +1,152 @@
+from "views.lsrk" import ClViewRow, cl_view_add
+from "host_rows.lsrk" import cl_host_targets, cl_host_walk
+
+pub fn test_cl_host_descriptions() -> bool:
+  facets fuel
+  var shipped: FixedArray[u32,6]=fixed_new()
+  shipped[1]=5
+  shipped[2]=5
+  shipped[3]=5
+  shipped[4]=8
+  shipped[5]=10
+  var origins: FixedArray[u8,80]=fixed_new()
+  var text: FixedArray[u8,160]=fixed_new()
+  var dst: FixedArray[u32,8]=fixed_new()
+  let linux=b"linux (the `linux/` crate, app.json `deploy.store.linux`)"
+  let web=b"web (app.json `host.web`, app.json `deploy.binaries.web`)"
+  let next=8+linux.len
+  let end=next+3+web.len
+  text[2]=99
+  let n=cl_host_targets(names: b"linuxweb", shipped: shipped.as_slice(), start: 3, edit origins: origins.as_mut_slice(), edit text: text.as_mut_slice().take_mut(end), edit targets: dst.as_mut_slice())
+  if n!=end or text[2]!=99 or dst[0]!=3 or dst[1]!=8 or dst[2]!=8 or dst[3]!=next: return false
+  if dst[4]!=next or dst[5]!=next+3 or dst[6]!=next+3 or dst[7]!=n: return false
+  if not text.as_slice().eq_at(3,b"linux") or not text.as_slice().eq_at(next,b"web"): return false
+  return text.as_slice().eq_at(8,linux) and text.as_slice().eq_at(next+3,web)
+
+pub fn test_cl_host_invalid_targets() -> bool:
+  facets fuel
+  var shipped: FixedArray[u32,4]=fixed_new()
+  var origins: FixedArray[u8,80]=fixed_new()
+  var text: FixedArray[u8,96]=fixed_new()
+  var dst: FixedArray[u32,4]=fixed_new()
+  for i in 0..<11:
+    shipped[0]=0
+    shipped[1]=3
+    shipped[2]=2
+    var words: u32=3
+    var mask: u32=4
+    var size: u32=96
+    var available: u32=80
+    var start: u32=0
+    if i==0: shipped[2]=0
+    if i==1: shipped[2]=16
+    if i==2: shipped[0]=4
+    if i==3: shipped[1]=4
+    if i==4: words=4
+    if i==5: mask=3
+    if i==6: size=2
+    if i==7: size=3
+    if i==8: available=1
+    if i==9: start=97
+    if i==10: shipped[1]=2
+    if cl_host_targets(names: b"a\xc2\xa0", shipped: shipped.as_slice().take(words), start:, edit origins: origins.as_mut_slice().take_mut(available), edit text: text.as_mut_slice().take_mut(size), edit targets: dst.as_mut_slice().take_mut(mask))!=4294967295: return false
+  return true
+
+// An empty component precedes svg { when { text } else {} }, box.
+// Two class declarations named A contribute in declaration order.
+pub fn test_cl_host_tree() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  let bad: u64=0xffffffffffffffff
+  var rows: Arena[ClViewRow]=arena_new(0)
+  for i in 0..<11:
+    var kind: u32=13
+    var width: u32=0
+    var source=i+4
+    if i==1: width=2
+    if i==3 or i==5: width=1
+    if i==2 or i==6 or i==9: kind=0
+    if i==2: source=0
+    if i==6: source=1
+    if i==9: source=2
+    if i==4: kind=3
+    if cl_view_add(edit rows:, generation: 7, source:, scope: 0, kind:, width:)!=i: return false
+  var elements: FixedArray[u32,12]=fixed_new()
+  elements[1]=3
+  elements[4]=3
+  elements[5]=7
+  elements[7]=1
+  elements[8]=7
+  elements[9]=10
+  elements[10]=1
+  elements[11]=2
+  var attrs: FixedArray[u32,15]=fixed_new()
+  var expr: FixedArray[u32,9]=fixed_new()
+  var details: FixedArray[u32,12]=fixed_new()
+  var classes: FixedArray[u32,8]=fixed_new()
+  for i in 0..<3:
+    attrs[5*i+2]=i
+    attrs[5*i+3]=i+1
+    attrs[5*i+4]=i+10
+    details[4*i]=3*i
+    details[4*i+1]=3*i+3
+    details[4*i+2]=i+20
+    details[4*i+3]=1
+  attrs[0]=10
+  attrs[1]=15
+  attrs[5]=16
+  attrs[6]=21
+  attrs[10]=21
+  attrs[11]=27
+  expr[0]=2
+  expr[1]=15
+  expr[2]=16
+  details[11]=0
+  for i in 0..<2:
+    classes[i*4]=15
+    classes[i*4+1]=16
+    classes[i*4+2]=i+1
+    classes[i*4+3]=i+2
+  var index: FixedArray[u32,10]=fixed_new()
+  var ids: FixedArray[u32,3]=fixed_new()
+  var nodes: FixedArray[u32,20]=fixed_new()
+  var projected: FixedArray[u32,28]=fixed_new()
+  var svg: FixedArray[u8,4]=fixed_new()
+  for i in 0..<13:
+    var generation: u64=7
+    var space: u32=10
+    var cap: u32=3
+    var target: u32=20
+    var data: u32=28
+    var flags: u32=4
+    var available: u32=12
+    var count: u32=12
+    elements[9]=10
+    details[11]=0
+    details[9]=9
+    if i==0: generation=8
+    if i==1: space=9
+    if i==2: cap=2
+    if i==3: target=19
+    if i==4: data=27
+    if i==5: flags=3
+    if i==6: available=8
+    if i==7: count=8
+    if i==8: elements[9]=7
+    if i==9: elements[9]=28
+    if i==10: details[11]=2
+    if i==11: details[9]=6
+    let result=cl_host_walk(rows:, generation:, component: 5, text: b"svgtextboxclassAwidthheight", elements: elements.as_slice().take(available), attrs: attrs.as_slice(), expr: expr.as_slice(), classes: classes.as_slice(), details: details.as_slice().take(count), edit index: index.as_mut_slice().take_mut(space), edit ids: ids.as_mut_slice().take_mut(cap), edit nodes: nodes.as_mut_slice().take_mut(target), edit projected: projected.as_mut_slice().take_mut(data), edit svg: svg.as_mut_slice().take_mut(flags))
+    if i<12 and result!=bad: return false
+    if i==12 and result!=0x400000004: return false
+  if svg[0]!=1 or svg[1]!=1 or svg[2]!=1 or svg[3]!=0: return false
+  if nodes[0]!=none or nodes[5]!=0 or nodes[10]!=1 or nodes[15]!=none: return false
+  if nodes[6]!=0 or nodes[7]!=0 or nodes[11]!=3 or nodes[12]!=7: return false
+  if nodes[13]!=0 or nodes[14]!=3 or nodes[18]!=3 or nodes[19]!=1: return false
+  for i in 0..<4:
+    var id=i
+    if i==3: id=1
+    if projected[i*7]!=attrs[id*5] or projected[i*7+1]!=attrs[id*5+1]: return false
+    if projected[i*7+2]!=id*3 or projected[i*7+3]!=id*3+3: return false
+    if projected[i*7+4]!=id+10 or projected[i*7+5]!=id+20 or projected[i*7+6]!=details[id*4+3]: return false
+  return true

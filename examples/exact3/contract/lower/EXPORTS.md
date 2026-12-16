@@ -1510,3 +1510,32 @@ attributes, controls and tags operations for the sibling consumer.
   checks. The group operations retain their result conventions.
   Leave only the active frame. Its parent becomes current again.
   Keep frame IDs and their pool private to the job until release.
+
+## Layout and style host traversal
+
+Import cl_host_targets and cl_host_walk from shared/host_rows.lsrk,
+alongside shared/views.lsrk. For direct imports use
+`stage_host_rows(work, service_source())` from oracle/shared.py
+to stage host_ops.lsrk. The production join uses the group sources.
+
+* Give cl_host_targets the name bytes and the first three words per
+  target from cl_icons_targets. It appends each name and Target::described
+  after start in the shared text loan. Allow origins scratch for the
+  concatenated origin strings of the largest target. The returned end
+  bounds text and each output quartet holds name and description bounds.
+  The input may be empty. Reserve 4294967295 as the failure result.
+* Call cl_host_walk on a sealed ClViewRow component. For element
+  source ID i, elements[4*i..4*i+4] holds tag byte bounds and the
+  half-open range of own attributes. Supply the original five-word
+  attributes, expression triples and class ranges for cl_control_roles_all.
+  Details have four words per original attribute in that order. Give
+  the two word offsets in the separate tags expression stream, line
+  and written bit. Both projections use the same UTF-8 loan.
+* Lend index scratch for the view width including lists and ids for
+  the largest expanded element. On success the high word counts nodes
+  and the low word counts projected attributes. An all-ones result
+  invalidates every output. Take five words per node, seven words per
+  attribute and one SVG containment byte per node. A branch has empty
+  tag bounds. List events have no output node. The attributes retain
+  original span IDs, including duplicates. Pass the resulting prefixes,
+  tag expression words and span coordinates to cl_style_hosts_undrawn.

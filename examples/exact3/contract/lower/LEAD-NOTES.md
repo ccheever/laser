@@ -2510,3 +2510,27 @@ control before action lookup. cl_target_placeholder calls the field
 provider with the same control and presence bit. Keep the existing
 attribute checks for inherited rows, global title and unsupported
 targets. Nested frames do not create or admit a second Plan batch.
+
+## Class expansion and layout traversal at 31a620780c
+
+### vocabulary, assets and design_rows
+
+Use shared/host_rows.lsrk and views.lsrk as in EXPORTS.md.
+cl_host_targets writes the name and description ranges for the
+sorted output of cl_icons_targets. This replaces building the
+descriptions in the Rust adapter. cl_host_walk replaces projected
+parent widths and Rust Rows::of. Lend the same source IDs and class
+list as design_rows. The design expression range counts triples.
+The tags expression range counts words. The new walk joins them by
+attribute ordinal, includes duplicate declarations and preserves
+the original span, line and written flag for cl_style_hosts_undrawn.
+
+### anatomy
+
+The SVG bytes from cl_host_walk include the svg root and its
+descendants through every branch list. Use these by preorder node
+for inherited SVG context. Still apply the node type check on a
+standalone SVG primitive. Keep the existing placement path and
+cl_filter_class for the slot pass. Its last-definition and surviving
+rules differ from the host lint, which visits all declarations.
+The checked current and previous tuple results still need Folding.
