@@ -200,6 +200,25 @@ use contract::MAX_DIAGNOSTICS;
     for name in ('row', 'clean', 'saved'):
         text = re.search(r'let '+name+r'\s*=\s*(".*");', unsaved)[1]
         (work / (name+'.txt')).write_text(json.loads(text))
+    surface = (src / 'tests/it/plan_surface.rs').read_text()
+    source = surface.split('const SOURCE: &str =', 1)[1].split(';', 1)[0].strip()
+    refused = surface.split('"app.contract",', 1)[1].split(',\n', 1)[0].strip()
+    (work / 'terminal_sources.rs').write_text(
+        f'const SOURCE: &str = {source};\nconst REFUSED: &str = {refused};\n')
+    shutil.copyfile(oracle / 'terminal.rs', work / 'terminal.rs')
+    rustc('terminal')
+    if failures:
+        return
+    answers = run(2, 'terminal', ['./terminal']).splitlines()
+    tests = (repo / 'shared/terminal_compile_test.lsrk').read_text()
+    encoded = re.search(r'let data=b"([^"]+)"', tests)[1]
+    expected = [encoded]
+    for line, col, end in re.findall(r'CliSpan\(line: (\d+),col: (\d+),end_col: (\d+),source_id: 0', tests):
+        expected.append(f'terminal terminal-length 0 {line} {col} {end}')
+    if answers != expected or len(answers) != 3:
+        failures.append('Terminal plan or diagnostics differ from Rust')
+    evidence['terminal_plan_bytes'] = len(encoded) // 4
+    evidence['terminal_refusals'] = len(answers) - 1
     shutil.copyfile(oracle / 'harvest.rs', work / 'harvest.rs')
     rustc('harvest')
     if failures:

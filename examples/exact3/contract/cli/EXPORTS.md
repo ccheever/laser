@@ -772,3 +772,44 @@ The checker and lowering owners publish their own records. Use the
 original [checker exports](../types/EXPORTS.md) and
 [lowering exports](../lower/EXPORTS.md) for those producers. The
 settlement builder belongs to [exact-plan](../../plan/EXPORTS.md).
+
+## Terminal contract result for host/tui-stub
+
+For `compile_path_terminal`, vendor [shared.lsrk](shared.lsrk),
+[terminal_compile.lsrk](shared/terminal_compile.lsrk), and exact-plan's
+[records.lsrk](../../plan/shared/records.lsrk) and
+[plan.lsrk](../../plan/shared/plan.lsrk) unchanged. The two callers
+are supervisor.rs and bin/exact_tui_build.rs (1,889 lines).
+
+`CliTerminalCompile` has u32 fields path, stage, source, root, file,
+sources, plan, start and count. Start with `cli_terminal_begin(path)`.
+Pass each requested stage and its answer to `cli_terminal_resume` with
+the start of the new suffix of `CliCompileError` rows. The suffix must
+remain live until consumed. An out-of-order reply leaves the turn
+unchanged. The stage numbers and payloads are fixed.
+
+| Stage | Operation and result |
+| --- | --- |
+| 1 | Read the entry and return its text ID. |
+| 2 | Resolve the app root and return its path ID. |
+| 3 | Load the file and source table. Return both IDs. |
+| 4 | Run the terminal profile check first. Resolve every refusal through the loaded sources with `cli_source_resolve` from [source_table.lsrk](shared/source_table.lsrk). A success has no payload. |
+| 5 | Run checked compilation with the terminal profile and the original source. Supply the index of the resulting typed Plan view. |
+| 6 | Call `cli_terminal_emit` with that view arena and its exact-plan loans. It uses `plan_save` to append canonical bytes. Keep the loans alive while the host uses the plan. |
+| 7 | Consume `views.at(turn.plan)` and the payload at `dst.as_slice().tail(turn.start).take(turn.count)`. No second encoding is needed. |
+| 8 | Iterate indices from zero up to count, exclusive. Call `cli_terminal_diagnostic` for each one. |
+
+`CliTerminalDiagnostic` carries file, line, col, end_col, pass, id,
+message and related as u32 values. An absent error path selects the
+entry path. Line and col zero independently indicate absent coordinates.
+Pass, id, message, file and related are IDs in the live dictionaries.
+A rejected output request does not publish a prefix. A failed stage
+keeps all errors in order. The host can format each original error or
+forward a structured reload diagnostic.
+
+[The consumer test](shared/terminal_compile_test.lsrk) opens the typed
+terminal plan and checks every output byte, including preservation of
+an earlier payload. The CLI oracle recomputes that input and the two
+terminal-length positions from tests/it/plan_surface.rs. The producers
+for read, load, terminal admission and checked compilation are separate
+from this result interface.

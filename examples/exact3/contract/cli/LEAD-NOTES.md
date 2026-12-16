@@ -883,6 +883,17 @@ They are outside the 372 CLI rows.
 
 ## host/tui-stub
 
+For supervisor.rs and bin/exact_tui_build.rs import
+`shared/terminal_compile.lsrk` with the exact-plan owner files listed
+in [EXPORTS.md](EXPORTS.md). Use `cli_terminal_begin` and
+`cli_terminal_resume` for compile_path_terminal. Invoke
+`cli_terminal_emit` once. Keep the typed plan for TypeScript emission
+and lend the resulting range to the reload or VFS writer. Replace the
+error map in compile_contract_diags with `cli_terminal_diagnostic`
+for each failure. A zero line or column is absent. The build tool can
+read the original error suffix in the same order. No terminal host
+row has been credited here.
+
 The two callers of compile_path_terminal account for 1,889 lines in
 host/tui-stub/NEEDS.md. Keep the terminal entry path alive until the
 last diagnostic has been consumed.
@@ -1073,3 +1084,6 @@ The audit rejected 40 of 40 changes with no timeouts.
 
 The `source_symbols.lsrk` join on 3214567e passed 113 cases on each target.
 The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
+
+The `terminal_compile.lsrk` join on 3214567e passed 115 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.

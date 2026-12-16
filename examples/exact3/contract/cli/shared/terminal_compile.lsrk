@@ -1,0 +1,83 @@
+from "shared.lsrk" import CliSpan, CliCompileError
+from "records.lsrk" import PlanCodecView, PlanHeader, PlanText, PlanTable, PlanBytes
+from "plan.lsrk" import plan_save
+
+// 1 read, 2 app root, 3 load, 4 terminal check, 5 checked compilation
+// with Profile::Terminal, 6 encode, 7 published, 8 refused.
+pub record CliTerminalCompile:
+	path: u32
+	stage: u32
+	source: u32
+	root: u32
+	file: u32
+	sources: u32
+	plan: u32
+	start: u32
+	count: u32
+
+pub record CliTerminalDiagnostic:
+	file: u32
+	line: u32
+	col: u32
+	end_col: u32
+	pass: u32
+	id: u32
+	message: u32
+	related: u32
+
+pub fn cli_terminal_begin(path: u32) -> CliTerminalCompile:
+	requires path!=4294967295
+	let none: u32=4294967295
+	return CliTerminalCompile(path:,stage: 1,source: none,root: none,file: none,sources: none,plan: none,start: 0,count: 0)
+
+// The profile check returns no object. Refusals at any stage publish
+// the entire ordered batch. The producer resolves profile spans against
+// turn.sources before returning them.
+pub fn cli_terminal_resume(edit turn: CliTerminalCompile, stage, value, sources, first: u32, errors: Arena[CliCompileError]) -> bool:
+	requires first<=errors.len
+	if turn.stage!=stage or stage==0 or stage>5: return false
+	if first!=errors.len:
+		turn.start=first
+		turn.count=errors.len-first
+		turn.stage=8
+		return true
+	if stage!=4 and value==4294967295: return false
+	if stage==1: turn.source=value
+	if stage==2: turn.root=value
+	if stage==3:
+		if sources==4294967295: return false
+		turn.file=value
+		turn.sources=sources
+	if stage==5: turn.plan=value
+	turn.stage+=1
+	return true
+
+pub fn cli_terminal_diagnostic(turn: CliTerminalCompile, errors: Arena[CliCompileError], spans: Arena[CliSpan], index: u32, edit rows: Arena[CliTerminalDiagnostic]) -> bool:
+	facets no_gc
+	if turn.stage!=8 or index>=turn.count: return false
+	if as_u64(turn.start)+as_u64(turn.count)>as_u64(errors.len): return false
+	let e=errors.at(turn.start+index)
+	if e.span>=spans.len: return false
+	let s=spans.at(e.span)
+	var file=e.file
+	if file==4294967295: file=turn.path
+	return rows.push(CliTerminalDiagnostic(file:,line: s.line,col: s.col,end_col: s.end_col,pass: e.pass,id: e.id,message: e.message,related: e.related))
+
+// The view and its table, cell and string arenas are one lease from
+// exact-plan. Publish its ID and a canonical byte range together.
+pub fn cli_terminal_emit(edit turn: CliTerminalCompile, views: Arena[PlanCodecView], tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], owned: Arena[u8], data: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if turn.stage!=6 or turn.plan>=views.len: return false
+	let view=views.at(turn.plan)
+	let surface=view.header.surface
+	if surface.len!=8 or not data.eq_at(surface.offset,b"terminal"): return false
+	let bytes=view.bytes
+	let code=view.code
+	if as_u64(bytes.offset)+as_u64(bytes.len)>as_u64(data.len): return false
+	if as_u64(code.offset)+as_u64(code.len)>as_u64(data.len): return false
+	let start=dst.len
+	if not plan_save(header: view.header,tables:,cells:,spans:,owned:,data:,bytes: data.tail(bytes.offset).take(bytes.len),code: data.tail(code.offset).take(code.len),edit dst:): return false
+	turn.start=start
+	turn.count=dst.len-start
+	turn.stage=7
+	return true
