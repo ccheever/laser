@@ -14,7 +14,7 @@ objects and lends admitted command data through recording.
 | render · pass | gv_commands_scopes, gv_commands_render, gv_commands_viewport | A pass owns changed bindings, layout, dynamic constants, draws and counters. Objects lends attachment and pipeline data |
 | compute · pass | gv_commands_compute | One pass owns descriptor and pipeline state and requests hazard operations from access before each dispatch |
 | ffi/commands · SharedPool, new, handle, PoolCache, InFlight, (), DedicatedPools, take, hold, recycle, destroy_cached | gv_commands_pool, GvEncoderLease | Context keeps shared cache, paced queue keeps dedicated pairs. Each encoder takes one loan until drop |
-| ffi/commands · Context::command_pool_info, begin, destroy_cached_commands, Encoder, cmd, cx, OwnedEncoder, commands, Drop | gv_commands_encoder, gv_commands_retire | K requests creation, allocation, reset, begin and release. A flight holds a submitted encoder through completion |
+| ffi/commands · Context::command_pool_info, begin, destroy_cached_commands, Encoder, cmd, cx, OwnedEncoder, commands, Drop | gv_commands_encoder, gv_commands_retire, gv_commands_session | K requests creation, allocation, reset, begin and release. A flight holds a submitted encoder through completion |
 | ffi/compute · Context::compute_pipeline, Encoder::bind_compute_pipeline, bind_compute_group, dispatch, dispatch_indirect | gv_commands_pipeline, gv_commands_compute | Publish success or destroy failed non-null pipeline. Dispatch borrows bound sets and native buffers |
 | ffi/encode · Encoder::barrier, zero_buffer, zero_image, start_pass, start_legacy_pass, end_pass, viewport, blend_constants, scissor, bind_pipeline, bind_set, bind_vertex, bind_index | gv_commands_native, gv_commands_render | K selects call and arguments from profile and pass. Host dispatch borrows the encoder |
 | ffi/copies · Encoder::copy_buffer, write_image, read_image, blit_window, copy_image, draw, draw_indexed, draw_indirect | gv_commands_native, gv_commands_render | K owns lowering and range arithmetic. Vulkan borrows region and draw arguments synchronously |
@@ -109,6 +109,16 @@ is for cleanup and diagnosis only. It must never be executed twice.
 | 1805 | Held view awaiting release, an internal suspension state |
 | 1806 | Free one command buffer in the shared pool |
 
+A complete queue session takes mode, shared handle, family, generation,
+input end, event count and outstanding count. Seven-word rows carry
+action, loan index or flags, serial, failure point, pool reply, buffer
+reply and returned buffer. Action 0 begins a loan. Action 1 retires
+the indexed acquisition on completion. Action 2 drains cached pools
+and action 3 requests the context pool with the supplied flags. Events
+carry operation, target, argument and outstanding count. The session
+checks closed histories with supplied native replies. For live requests
+use the individual begin continuation and retire on completion.
+
 The encoder and borrowed view continuations check generation and ticket
 before resuming. Keep the error payload through rollback. The retired
 encoder uses generation and completed serial. The synchronous queue
@@ -124,16 +134,16 @@ the ordered access, transfer, timestamp and presentation arguments.
 The shared GvWork and GvRecording are target exchange types. Current
 entry points use projections and explicit continuation storage. Queue
 and objects must lend resource records and keep the live device,
-pool storage, flight payloads and native error tokens. Access must
+native pool handles, flight payloads and native error tokens. Access must
 allocate and map the staging chunks, track subresources and publish
 reads. Ash must bind the native structs and execute driver calls.
 The K tests import the lead's slots, device geometry, view and encoder
 leases and the admission pass checks. No new dependency snapshot is
 maintained here. See [NOTES.md](NOTES.md) for missing connections.
 
-There are 1,182 production K lines. Scaffolding includes
-1,594 Rust fixture lines, 124 generator lines, 220 adapter lines,
-109 other Rust lines including the benchmark, 476 K guard lines,
+There are 1,290 production K lines. Scaffolding includes
+1,648 Rust fixture lines, 137 generator lines, 220 adapter lines,
+109 other Rust lines including the benchmark, 524 K guard lines,
 492 Python lines, 24 JavaScript lines and 26 shell lines.
 These counts exclude generated bindings, extractions, reproducers,
 vectors, saved reports and the parent harness.

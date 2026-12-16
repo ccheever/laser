@@ -231,3 +231,25 @@ The two controls each refused 18 substitutions. Mutation campaigns
 refused 553 of 560. See mutation-survivors.tsv for the rest.
 Lean approved 974 of 1,727 extended and 3,259 of 4,880 manifest sites.
 The stock and overlay suites retained the same outcomes.
+
+## Encoder ownership
+
+gv_commands_session holds GvEncoderLease rows by acquisition number,
+so a later use of the same handle cannot complete the wrong loan.
+It drives the begin continuation, cache and serial check from one
+K function. The Rust fixture uses the original Context, OwnedEncoder
+and PoolCache bodies and observes the raw calls and live counts.
+It varies the family, flags, injected failures, handles, cache depth
+and drop order. The first run with arena_new(n) refused a second
+acquisition because that argument is a byte budget. The growable
+arena passes the same input. A generated failure at the infallible
+destroy operation was an oracle mistake. Only fallible native calls
+and the two injection points now return errors. The test doubles
+stand in for ash. A real queue still has to execute the requests.
+
+The full check measured 1,048 fixed vectors and 195 tests on
+each native arm and Wasm, plus 8,000,000 generated comparisons.
+The two controls each refused 19 substitutions. Mutation campaigns
+refused 552 of 560. See mutation-survivors.tsv for the rest.
+Lean approved 1,061 of 1,852 extended and 3,346 of 5,005 manifest sites.
+The stock and overlay suites retained the same outcomes.

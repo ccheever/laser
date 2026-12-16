@@ -97,7 +97,7 @@ def sweep(file):
         prefix='from "presentation.lsrk" import GvPictureEntry, gv_presentation_take\n'+Path("../vendor/device/types.lsrk").read_text()
     if name=="lease":
         files["encoder.lsrk"]=Path("../shared/encoder.lsrk").read_bytes()
-        prefix='from "encoder.lsrk" import GvEncoderLease, gv_encoder_release\n'+Path("pool.lsrk").read_text()
+        prefix='from "encoder.lsrk" import GvEncoderLease, gv_encoder_release\n'+join(["pool.lsrk","encoder.lsrk"])
     if name=="record":
         files["view_lease.lsrk"]=Path("../shared/view_lease.lsrk").read_bytes()
         prefix='from "view_lease.lsrk" import GvViewLease, gv_view_lease_release\n'

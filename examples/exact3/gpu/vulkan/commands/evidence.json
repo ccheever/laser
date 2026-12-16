@@ -193,6 +193,10 @@
       "exit": 101
     },
     {
+      "command": "GV_BYPASS=gv_commands_session $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a52b31462ee0e9a7/out/gv_commands-a52b31462ee0e9a7 --test-threads=1",
+      "exit": 101
+    },
+    {
       "command": "GV_BYPASS=gv_preflight_begin $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a52b31462ee0e9a7/out/gv_commands-a52b31462ee0e9a7 --test-threads=1",
       "exit": 101
     },
@@ -269,6 +273,10 @@
       "exit": 101
     },
     {
+      "command": "GV_RUST_ANSWER=gv_commands_session $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
       "command": "GV_RUST_ANSWER=gv_commands_upload $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
       "exit": 101
     },
@@ -311,10 +319,10 @@
   ],
   "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "extended_lean": {
-    "approved": 974,
-    "total": 1727,
-    "residual": 753,
-    "sha256": "938fb26a0b04d7d37bbd55799f5067cddf783bfd557b799de6a68659d9b56e2b"
+    "approved": 1061,
+    "total": 1852,
+    "residual": 791,
+    "sha256": "e09fe71a1d510117ec5a0f18ab4478494454dc95e4eb5b87d505399cdc589845"
   },
   "extended": {
     "cases": [
@@ -325,6 +333,7 @@
       "compute::pipeline",
       "encoder::command_buffers",
       "encoder::retirement",
+      "encoder::sessions",
       "frame::recording",
       "image::images",
       "native::paths",
@@ -352,19 +361,20 @@
       "gv_commands_scopes",
       "gv_commands_frame",
       "gv_commands_retire",
+      "gv_commands_session",
       "gv_preflight_begin"
     ],
-    "sha256": "423a14715ca01fdb70127ba7ae8225cda6b27b28885fc5d4828eb648b7c7ca86"
+    "sha256": "dc030aa238097e993c53e243caf9b31c352fcd8f98e57899a3b8e4c0752d56e9"
   },
   "extended_replay": {
-    "vectors": 650,
-    "tests": 141,
+    "vectors": 662,
+    "tests": 154,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 141
+    "wasm": 154
   },
   "extended_mutations": {
     "pool.lsrk": {
@@ -836,9 +846,9 @@
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "files": {
         "encoder.lsrk": "499c992c7b890bf97a373a063ae6cbc7e3800804b570bf8e1899b9bd584456f5",
-        "lease.lsrk": "280a76c313b3c7d91b5f75f76750373f192a2ca5758ab89a164409f729f0308b",
-        "prefix": "d2ac079e05b7390843a5728a24c344b8eef2376ea615373077ecfa2071e82848",
-        "tests": "e0e0939e03cd688e8ba82a0a22b352a928153ffc47e3ce752de82fee373af2b4",
+        "lease.lsrk": "208563c5f9d62cd81fada995bd4f12f5596de617e5515da9a6c43e084c201a3d",
+        "prefix": "9b4610dd8787a6a2aefc74ce81612877511786afd8a8474053711edc9a2964c5",
+        "tests": "fadc79c102fc4e544312dc83beaa69f76dac3805f1a9575020df94bf96544ee4",
         "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
       },
       "command": [
@@ -861,17 +871,23 @@
         "--out",
         "../mutants.tsv"
       ],
-      "inputs_sha256": "ec94aaf314f8f106ba9d8d4f058754953b25d246bfab2a3b90efd0b336b9f057",
+      "inputs_sha256": "7c16c1f88bce527649da97f2b0bc38f7ff8d35bad861c7bfb99f96ed53ebad2e",
       "seeded": 40,
-      "refused": 39,
-      "fast_refused": 39,
-      "full_runs": 1,
+      "refused": 38,
+      "fast_refused": 38,
+      "full_runs": 2,
       "equivalent": [
         [
-          "13",
-          "status!=0",
+          "89",
+          "drained!=0",
           "false",
-          "if status!=0: return status"
+          "if drained!=0: return drained"
+        ],
+        [
+          "114",
+          "taken!=0",
+          "false",
+          "if taken!=0: return taken"
         ]
       ]
     }
@@ -884,6 +900,7 @@
       "viewport": 1000000,
       "classify": 1000000,
       "zero": 1000000,
+      "session": 1000000,
       "frame": 1000000,
       "image": 1000000,
       "scopes": 1000000,
@@ -903,6 +920,7 @@
       "gv_commands_render",
       "gv_commands_retire",
       "gv_commands_scopes",
+      "gv_commands_session",
       "gv_commands_upload",
       "gv_commands_viewport",
       "gv_commands_zero",
@@ -913,14 +931,14 @@
   "manifest_graph": {
     "sources": 58,
     "native64": {
-      "approved": 3259,
-      "total": 4880,
-      "residual": 1621
+      "approved": 3346,
+      "total": 5005,
+      "residual": 1659
     },
     "wasm32": {
-      "approved": 3259,
-      "total": 4880,
-      "residual": 1621
+      "approved": 3346,
+      "total": 5005,
+      "residual": 1659
     }
   },
   "integration": {
@@ -967,11 +985,11 @@
     "rung3": false
   },
   "totals": {
-    "vectors": 1036,
-    "tests": 182,
-    "wasm": 182,
+    "vectors": 1048,
+    "tests": 195,
+    "wasm": 195,
     "seeded": 560,
-    "refused": 553,
-    "bypasses_refused": 18
+    "refused": 552,
+    "bypasses_refused": 19
   }
 }
