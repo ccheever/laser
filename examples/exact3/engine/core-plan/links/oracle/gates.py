@@ -69,6 +69,8 @@ mutations=[
 def check(args,source,c):
     run,work,laser=c.run,c.work,c.laser
     assert args in ([],["differential"])
+    from sweeps import verify
+    c.evidence["sweeps"]=verify(c.types,c.evidence["compiler"])
     data=Path("oracle/vectors.tsv").read_text()
     c.evidence.update(vectors=dict(Counter(l.split("\t")[0] for l in data.splitlines())),
                       rows=len(data.splitlines()),source_sha256=hashlib.sha256(source.encode()).hexdigest(),

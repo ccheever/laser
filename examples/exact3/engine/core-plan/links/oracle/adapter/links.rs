@@ -96,7 +96,12 @@ pub(crate) fn held(a: &V, b: &V) -> bool {
                 let (a, b) = loans[depth - 1];
                 loans.push((child(a, index), child(b, index)));
             }
-            3 => cursor.resize(cursor.len() * 2, 0),
+            3 => {
+                // The ABI length is u32 even on a 64-bit host.
+                let next = cursor.len().saturating_mul(2).min(u32::MAX as usize);
+                assert!(next > cursor.len(), "comparison cursor exhausted");
+                cursor.resize(next, 0);
+            }
             _ => unreachable!(),
         }
     }

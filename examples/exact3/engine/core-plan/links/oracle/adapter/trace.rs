@@ -27,31 +27,35 @@ pub fn checked<T>(
         let needed = REQUIRED.replace(parent);
         let seen = REACHED.get();
         REACHED.set(outer | seen);
-        if seen & needed != needed { Err("skipped K") } else { Ok(value) }
+        (value, seen & needed == needed)
     };
+    let mut entry = Some(body);
+    let (mut answer, allowed) = attempt(&mut || Some(entry.take().unwrap()()));
+    assert!(allowed, "adapter {name} skipped K");
     let prior = REACHED.get();
     once.call_once(|| {
-        assert!(matches!(attempt(&mut || return None), Err("skipped K")));
-        // Leave each individual call out while retaining its siblings.
+        assert!(!attempt(&mut || None).1);
+        // Return the very same typed result without its K calls. Even a
+        // correct value must be refused. Transfer it back without cloning
+        // a handle, touching the caller's edits or repeating side effects.
+        let (returned, accepted) = attempt(&mut || answer.take());
+        assert!(!accepted && returned.is_some());
+        answer = returned;
         let mut remaining = required;
         while remaining != 0 {
             let bit = remaining & remaining.wrapping_neg();
-            assert!(matches!(attempt(&mut || {
+            assert!(!attempt(&mut || {
                 mark(required ^ bit);
                 None
-            }), Err("skipped K")));
+            }).1);
             remaining ^= bit;
         }
-        // Negative controls must never count as real calls.
         if let Some(dir) = std::env::var_os("CP_AUDIT_DIR") {
             std::fs::write(std::path::Path::new(&dir).join(name), []).unwrap();
         }
     });
     REACHED.set(prior);
-    let mut entry = Some(body);
-    attempt(&mut || Some(entry.take().unwrap()()))
-        .unwrap_or_else(|_| panic!("adapter {name} skipped K"))
-        .unwrap()
+    answer.unwrap()
 }
 
 // The component scope decision occurs even when there are no bindings.
