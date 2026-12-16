@@ -54,6 +54,26 @@ fn lo_trace_event_case(events:Slice[u8], reserved:bool, slots:u64, has:bool, pea
         prev=case['previous'] or {'Ok':[]}
         body.extend([f'pub fn test_lo_trace_audit_{i}() -> bool:', '\tfacets no_gc, fuel'])
         change=2 if 'loop/src/hourly/apple-trace.json' in case['changed'] else int(case['counts'][0]!=0)
+        paths=[span(v) for v in case['changed']]
+        body.append(f'\tvar changed:FixedArray[u64,{len(paths)}]=fixed_new()')
+        body.append('\tvar plan:FixedArray[u64,3]=fixed_new()')
+        for j,path in enumerate(paths):
+            body.append(f'\tchanged[{j}]={path}')
+        start=1 if change else 0
+        body.append(f'\tif lo_trace_audit_read(event:0,paths:changed.as_slice(),text:{literal(text.decode())},present:false,ok:true,rows:0,edit plan:plan.as_mut_slice())!={start} or plan[0]!={change}: return false')
+        if change:
+            after=3 if 'Err' in rows else (2 if change==2 else 4)
+            n=len(rows.get('Ok',[]))
+            ok=str('Ok' in rows).lower()
+            present=str(case['rows'] is not None).lower()
+            args='paths:changed.as_slice(),text:b""'
+            body.append(f'\tif lo_trace_audit_read(event:1,{args},present:{present},ok:{ok},rows:{n},edit plan:plan.as_mut_slice())!={after}: return false')
+            body.extend(['\tvar files=plan[1]', '\tvar parsed=plan[2]'])
+            if after==2:
+                m=len(prev['Ok'])
+                body.append(f'\tif lo_trace_audit_read(event:2,{args},present:true,ok:true,rows:{m},edit plan:plan.as_mut_slice())!=4: return false')
+                body.extend(['\tfiles+=plan[1]', '\tparsed+=plan[2]'])
+            body.append(f'\tif files!={case["counts"][0]} or parsed!={case["counts"][1]}: return false')
         for path in case['changed']:
             if len(case['changed'])==1:
                 body.append(f'\tif lo_trace_changed({literal(path)})!={change}: return false')
@@ -72,6 +92,17 @@ fn lo_trace_event_case(events:Slice[u8], reserved:bool, slots:u64, has:bool, pea
         body.append(f'\treturn lo_trace_audit_case(raw:b"{words(w)}",text:{literal(text.decode())},units:{commands},current:{len(rows["Ok"])},scan:{seed},visits:{case["counts"][2]},expected:{answer},count:{len(expected)})')
     for i,(events,reserved,row) in enumerate(json.loads(Path('oracle/capture.json').read_text())):
         body.extend([f'pub fn test_lo_trace_events_{i}() -> bool:', '\tfacets no_gc, fuel'])
+        # Replay the full row returned by Capture::finish. Recompute the
+        # compact identity hash from the observed writes and event fields.
+        source=literal(json.dumps([row], separators=(',',':')))
+        digest=literal(row['recording'])
+        body.extend(['\tvar bytes:FixedArray[u8,1024]=fixed_new()',
+                     '\tvar result_bytes:FixedArray[u8,512]=fixed_new()',
+                     '\tvar fields:FixedArray[u64,128]=fixed_new()',
+                     f'\tif lo_trace_parse(s:{source},edit w:fields.as_mut_slice(),edit text:bytes.as_mut_slice(),edit err:result_bytes.as_mut_slice())!=1: return false',
+                     '\tvar hash:FixedArray[u8,64]=fixed_new()',
+                     '\tif lo_trace_recording(w:fields.as_slice(),text:bytes.as_slice(),edit scratch:result_bytes.as_mut_slice(),edit dst:hash.as_mut_slice())!=64: return false',
+                     f'\tif not hash.as_slice().eq_at(0,{digest}): return false'])
         verbs=literal(''.join(v+'\0' for v in row.get('simctl',[])))
         args=str(reserved is not None).lower(),reserved or 0,str('slots' in row).lower(),row.get('slots',0)
         body.append(f'\treturn lo_trace_event_case(events:{literal(events)},reserved:{args[0]},slots:{args[1]},has:{args[2]},peak:{args[3]},verbs:{verbs})')

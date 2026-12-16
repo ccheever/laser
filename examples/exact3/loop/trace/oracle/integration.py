@@ -25,7 +25,7 @@ def test(tree,work,mode):
         env['TRACE_WITNESS']=str(witness)
     for path in ['src/checks/tests/apple_trace.rs','src/hourly/apple_trace_tests.rs','tests/apple_trace_refresh.rs']:
         assert (dest/'loop'/path).read_bytes()==(tree/'loop'/path).read_bytes()
-    cmd=['cargo','test','--offline','--locked','-p','exact-loop','--no-fail-fast','--lib','--test','apple_trace_refresh','--','apple_trace','recorded_apple_writers','apple_simulator_calls','--test-threads=1']
+    cmd=['cargo','test','--offline','--locked','-p','exact-loop','--no-fail-fast','--lib','--test','apple_trace_refresh','--','apple_trace','recorded_apple_writers','apple_simulator_calls','a_daily_run_advertises_the_trace_of_the_hourly_publisher_it_pulls','--test-threads=1']
     proc=subprocess.run(cmd,cwd=dest,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     log=proc.stdout
     (work/(mode+'.log')).write_text(log)
@@ -40,7 +40,15 @@ def test(tree,work,mode):
         if sys.platform=='darwin':
             entries=sorted(re.findall(r'^pub fn (lo_trace_\w+)\(',(work/'abi/trace.rs').read_text(),re.M))
             assert names==entries,(names,entries)
-    return dict(command=' '.join(cmd),passed=ok,failed=failed,exit=proc.returncode,entries=names if mode=='adapter' else [])
+    skipped=[] if sys.platform=='darwin' else [
+        'hourly::apple_trace_tests::real_simctl_guard_refuses_unreserved_creation_and_boot',
+        'apple_trace_refresh_records_only_successful_requested_rows',
+    ]
+    for test in ['src/checks/tests/apple_trace.rs','src/hourly/apple_trace_tests.rs','tests/apple_trace_refresh.rs']:
+        source=(tree/'loop'/test).read_text()
+        for name in re.findall(r'#\[test\]\s*(?:#\[cfg[^\n]*\]\s*)?fn (\w+)',source):
+            assert any(case.split('::')[-1]==name for case in ok+skipped),name
+    return dict(command=' '.join(cmd),passed=ok,platform_exclusions=skipped,failed=failed,exit=proc.returncode,entries=names if mode=='adapter' else [])
 
 def install(tree,work,copy=True):
     dest=work/'adapter'

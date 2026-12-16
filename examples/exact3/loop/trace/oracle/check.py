@@ -50,6 +50,11 @@ def main():
     evidence['rung3']=dict(claimed=False,adapter=adapter,reason='Group overlay only. No dependent at the workspace pin.')
     for field in ['passed','failed']:
         assert sorted(stock[field])==sorted(adapter[field]),field
+    if all(Path('..',g).is_dir() for g in ['schedule','units','process']):
+        probe=['python3','-B','oracle/join.py']
+        result=json.loads(subprocess.check_output(probe))
+        evidence['staging_probe']=dict(command=' '.join(probe),**result)
+    sweep.sweep()
     evidence['mutations']=sweep.verify()
     evidence['passed']=True
     print('Trace checks completed',flush=True)

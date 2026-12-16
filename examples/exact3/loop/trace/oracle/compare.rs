@@ -168,6 +168,15 @@ fn check_parse() {
         r#"[{"provisional":"\u0000\u007f\r\t\\\u0007\u0017"}]"#,
         r#"[{"slots":"\uD83D\uDC7D"}]"#,
     ]);
+    fixed.extend([
+        "[{",
+        r#"[{"id":"\uDC00"}]"#,
+        r#"[{"id":[]}]"#,
+        r#"[{"x":}]"#,
+        r#"[{"id":}]"#,
+        r#"[["a","b",null,"",false,[],null,1,2]]"#,
+    ]);
+    fixed.extend([r#"[{"unknown" 1}]"#, r#"[{"unknown":]"#, r#"[{"unknown""#]);
     for s in fixed {
         let expected = inspect(s.as_bytes());
         println!("{}", serde_json::json!([s, expected]));

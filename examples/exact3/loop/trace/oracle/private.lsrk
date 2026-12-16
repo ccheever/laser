@@ -61,6 +61,12 @@ pub fn lo_trace_private() -> bool:
 	if lo_trace_recorded_for(w:w.as_slice(),text:buf.as_slice(),other:b"b",check:1,build:0xffffffffffffffff,edit scratch:dst.as_mut_slice())!=2: return false
 	w[31]=lo_trace_span(start:33,count:0)
 	if lo_trace_list(w:w.as_slice(),text:b"",index:31,pretty:true,edit dst:dst.as_mut_slice(),at:0)!=0xffffffff: return false
+	var state:FixedArray[u32,135]=fixed_new()
+	if lo_trace_error(s:b"",st:state.as_slice(),code:35,key:0,edit dst:dst.as_mut_slice())>= -2: return false
+	if not dst.as_slice().eq_at(0,b"loop/src/hourly/apple-trace.json: recursion limit exceeded at line 1 column 0"): return false
+	if lo_trace_debug(raw:b"\"abc\"",edit dst:dst.as_mut_slice().take_mut(3),at:0)!=0xffffffff: return false
+	if lo_trace_parse(s:b"[\"\xff\"]",edit w:w.as_mut_slice(),edit text:buf.as_mut_slice(),edit err:dst.as_mut_slice())>= -2: return false
+	if not dst.as_slice().eq_at(0,b"loop/src/hourly/apple-trace.json: invalid unicode code point"): return false
 	var small:Arena[u32]=arena_new(1)
 	if lo_trace_insert(w:w.as_slice(),text:b"",edit index:small,key:0,identity:false,replace:false): return false
 	return true

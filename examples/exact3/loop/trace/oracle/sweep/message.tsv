@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+message.lsrk	9	1	>	>=	refused	1	if at>dst.len or data.len>dst.len-at: return LO_TRACE_NONE
+message.lsrk	15	1	>=	>	refused	1	if at>=dst.len: return LO_TRACE_NONE
+message.lsrk	20	1	and	or	refused	1	if c>=48 and c<=58: return true
+message.lsrk	20	1	c>=48 and c<=58	false	refused	1	if c>=48 and c<=58: return true
+message.lsrk	21	1	and	or	refused	1	if c>=64 and c<=90: return true
+message.lsrk	21	1	<=	<	refused	1	if c>=64 and c<=90: return true
+message.lsrk	22	1	and	or	refused	1	if c>=97 and c<=122: return true
+message.lsrk	22	1	<=	<	refused	1	if c>=97 and c<=122: return true
+message.lsrk	22	1	true	false	refused	1	if c>=97 and c<=122: return true
+message.lsrk	22	1	c>=97 and c<=122	true	refused	1	if c>=97 and c<=122: return true
+message.lsrk	23	1	or	and	refused	1	return c==43 or c==45 or c==46 or c==47 or c==93 or c==95
+message.lsrk	23	1	or	and	refused	1	return c==43 or c==45 or c==46 or c==47 or c==93 or c==95
+message.lsrk	23	1	==	!=	refused	1	return c==43 or c==45 or c==46 or c==47 or c==93 or c==95
+message.lsrk	23	1	or	and	refused	1	return c==43 or c==45 or c==46 or c==47 or c==93 or c==95
+message.lsrk	23	1	or	and	refused	1	return c==43 or c==45 or c==46 or c==47 or c==93 or c==95
+message.lsrk	23	1	==	!=	refused	1	return c==43 or c==45 or c==46 or c==47 or c==93 or c==95
+message.lsrk	29	1	id.len==0	false	refused	1	if id.len==0: return lo_trace_put(edit dst:, at:, data: b"''")
+message.lsrk	32	1	i<id.len	false	refused	1	while i<id.len:
+message.lsrk	32	1	<	<=	refused	3	while i<id.len:
+message.lsrk	34	1	true	false	refused	1	var plain=true
+message.lsrk	35	1	true	false	refused	1	var single=true
+message.lsrk	37	1	i<id.len	false	refused	3	while i<id.len:
+message.lsrk	37	1	<	<=	refused	1	while i<id.len:
+message.lsrk	40	1	and	or	refused	1	let s=single and c!=39 and c!=92 and (c!=94 or i==start)
+message.lsrk	41	1	and	or	refused	1	let d=doubled and c!=96 and c!=36 and c!=33 and c!=94
+message.lsrk	41	1	!=	==	refused	3	let d=doubled and c!=96 and c!=36 and c!=33 and c!=94
+message.lsrk	41	1	and	or	refused	1	let d=doubled and c!=96 and c!=36 and c!=33 and c!=94
+message.lsrk	41	1	!=	==	refused	3	let d=doubled and c!=96 and c!=36 and c!=33 and c!=94
+message.lsrk	42	1	not s and not d	true	refused	3	if not s and not d: break
+message.lsrk	42	1	not	(removed)	refused	1	if not s and not d: break
+message.lsrk	45	1	and	or	refused	1	plain=plain and lo_trace_plain(c)
+message.lsrk	48	1	single	false	refused	1	if single: mark=39
+message.lsrk	52	1	==	!=	refused	1	if mark==34 and (c==34 or c==92): p=lo_trace_byte(edit dst:, at: p, c: 92)
+message.lsrk	52	1	==	!=	refused	1	if mark==34 and (c==34 or c==92): p=lo_trace_byte(edit dst:, at: p, c: 92)
+message.lsrk	52	1	mark==34 and (c==34 or c==92)	true	refused	1	if mark==34 and (c==34 or c==92): p=lo_trace_byte(edit dst:, at: p, c: 92)
+message.lsrk	52	1	mark==34 and (c==34 or c==92)	false	refused	1	if mark==34 and (c==34 or c==92): p=lo_trace_byte(edit dst:, at: p, c: 92)
+message.lsrk	60	1	!=	==	refused	1	if kind>2 or base_validate(id)!=as_u64(id.len): return LO_TRACE_NONE
+message.lsrk	60	1	kind>2 or base_validate(id)!=as_u64(id.len)	true	refused	1	if kind>2 or base_validate(id)!=as_u64(id.len): return LO_TRACE_NONE
+message.lsrk	62	1	kind!=0	true	refused	1	if kind!=0:
+message.lsrk	64	1	kind==1	false	refused	1	if kind==1: return lo_trace_put(edit dst:, at: p, data: b": no hourly unit of the Mac has this id; remove its Apple trace entry")

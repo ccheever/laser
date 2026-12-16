@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+capture.lsrk	6	1	not inside	true	refused	1	if not inside: return lo_trace_put(edit dst:,at:0,data:path)
+capture.lsrk	7	1	!=	==	refused	1	if path.len!=0:
+capture.lsrk	7	1	path.len!=0	false	refused	1	if path.len!=0:
+capture.lsrk	20	1	>	>=	refused	1	if files.len%4!=0 or before>files.len/4: return LO_TRACE_NONE
+capture.lsrk	20	1	!=	==	refused	1	if files.len%4!=0 or before>files.len/4: return LO_TRACE_NONE
+capture.lsrk	20	1	files.len%4!=0 or before>files.len/4	true	refused	1	if files.len%4!=0 or before>files.len/4: return LO_TRACE_NONE
+capture.lsrk	25	1	not lo_trace_fits(s:lo_catalog_span(files[j]),size:text.len)	true	refused	1	if not lo_trace_fits(s:lo_catalog_span(files[j]),size:text.len): return LO_TRACE_NONE
+capture.lsrk	25	1	not	(removed)	refused	1	if not lo_trace_fits(s:lo_catalog_span(files[j]),size:text.len): return LO_TRACE_NONE
+capture.lsrk	26	1	i<before	false	refused	1	if i<before:
+capture.lsrk	27	1	not lo_trace_insert(w:files,text:,edit index:a,key:j,identity:false,replace:true)	false	refused	1	if not lo_trace_insert(w:files,text:,edit index:a,key:j,identity:false,replace:true): return LO_TRACE_NONE
+capture.lsrk	27	1	false	true	refused	1	if not lo_trace_insert(w:files,text:,edit index:a,key:j,identity:false,replace:true): return LO_TRACE_NONE
+capture.lsrk	29	1	false	true	refused	1	if not lo_trace_insert(w:files,text:,edit index:b,key:j,identity:false,replace:true): return LO_TRACE_NONE
+capture.lsrk	29	1	true	false	refused	1	if not lo_trace_insert(w:files,text:,edit index:b,key:j,identity:false,replace:true): return LO_TRACE_NONE
+capture.lsrk	33	1	<	<=	refused	1	while i<a.len or j<b.len:
+capture.lsrk	38	1	i<a.len	true	refused	1	if i<a.len:
+capture.lsrk	42	1	!=	==	refused	1	if cmp!=0: j+=1
+capture.lsrk	43	1	!=	==	refused	1	if cmp!=2: i+=1
+capture.lsrk	43	1	cmp!=2	false	refused	1	if cmp!=2: i+=1
+capture.lsrk	68	1	not	(removed)	refused	1	if not add: return true
+capture.lsrk	70	1	not keys.push(key)	false	refused	1	if not keys.push(key): return false
+capture.lsrk	70	1	not	(removed)	refused	1	if not keys.push(key): return false
+capture.lsrk	88	1	<	<=	refused	1	while i<events.len and events[i]!=10:
+capture.lsrk	95	1	space<end and events[space]!=32	false	refused	1	while space<end and events[space]!=32:
+capture.lsrk	97	1	space==end	false	refused	1	if space==end: continue
+capture.lsrk	99	1	not	(removed)	refused	1	if not lo_trace_set(text:events,edit keys:verbs,key:verb,add:true): return false
+capture.lsrk	99	1	not lo_trace_set(text:events,edit keys:verbs,key:verb,add:true)	true	refused	1	if not lo_trace_set(text:events,edit keys:verbs,key:verb,add:true): return false
+capture.lsrk	99	1	not lo_trace_set(text:events,edit keys:verbs,key:verb,add:true)	false	refused	1	if not lo_trace_set(text:events,edit keys:verbs,key:verb,add:true): return false
+capture.lsrk	99	1	true	false	refused	1	if not lo_trace_set(text:events,edit keys:verbs,key:verb,add:true): return false
+capture.lsrk	102	1	boot or lo_trace_equal(a:call,b:b"shutdown") or lo_trace_equal(a:call,b:b"delete")	false	refused	1	if boot or lo_trace_equal(a:call,b:b"shutdown") or lo_trace_equal(a:call,b:b"delete"):
+capture.lsrk	105	1	as_u64(devices.len)>peak	false	refused	1	if as_u64(devices.len)>peak: peak=as_u64(devices.len)
+capture.lsrk	106	1	verbs.len>result.len-3	true	refused	1	if verbs.len>result.len-3: return false
+capture.lsrk	107	1	and	or	refused	1	if reserved and slots>peak: peak=slots
+capture.lsrk	112	1	<	<=	refused	0	for k in 0..<verbs.len:
+capture.lsrk	123	1	<	<=	refused	1	if stack.len<2: return 4
+capture.lsrk	124	1	==	!=	refused	1	if event==0:
+capture.lsrk	129	1	>	>=	refused	1	if n>stack.len-2: return LO_TRACE_NONE
+capture.lsrk	130	1	==	!=	refused	1	if event==1:
+capture.lsrk	130	1	event==1	false	refused	1	if event==1:
+capture.lsrk	136	1	n==stack.len-2	false	refused	1	if n==stack.len-2: return 4
+capture.lsrk	140	1	==	!=	refused	1	if event==3: return 3

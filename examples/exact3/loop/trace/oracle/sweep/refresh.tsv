@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+refresh.lsrk	10	1	has_tail	false	refused	1	if has_tail: result[0]=2
+refresh.lsrk	18	1	pos==LO_TRACE_NONE	false	refused	1	if pos==LO_TRACE_NONE: result[1]=ids.len
+refresh.lsrk	38	1	phase==2	true	refused	1	if phase==2: op=11
+refresh.lsrk	39	1	phase==3 or phase==9 or phase==19 or phase==20	true	refused	1	if phase==3 or phase==9 or phase==19 or phase==20: op=3
+refresh.lsrk	39	1	or	and	refused	1	if phase==3 or phase==9 or phase==19 or phase==20: op=3
+refresh.lsrk	40	1	==	!=	refused	1	if phase==10 or phase==16: op=2
+refresh.lsrk	41	1	==	!=	refused	1	if phase==11: op=4
+refresh.lsrk	43	1	==	!=	refused	1	if phase==13: op=9
+refresh.lsrk	45	1	==	!=	refused	1	if phase==17 or phase==18: op=7
+refresh.lsrk	50	1	phase==14	true	refused	1	if phase==14: state[2]=2
+refresh.lsrk	59	1	state[18]!=0	false	refused	1	if state[18]!=0: return lo_trace_issue(edit state:,phase:13)
+refresh.lsrk	59	1	!=	==	refused	1	if state[18]!=0: return lo_trace_issue(edit state:,phase:13)
+refresh.lsrk	60	1	!=	==	refused	1	if state[17]!=0: return lo_trace_issue(edit state:,phase:14)
+refresh.lsrk	60	1	state[17]!=0	true	refused	1	if state[17]!=0: return lo_trace_issue(edit state:,phase:14)
+refresh.lsrk	63	1	state[16]!=0	false	refused	1	if state[16]!=0: state[11]=2
+refresh.lsrk	64	1	!=	==	refused	1	if state[15]!=0: state[11]=1
+refresh.lsrk	74	1	action==0	false	refused	1	if action==0:
+refresh.lsrk	75	1	<	<=	refused	0	for i in 0..<20:
+refresh.lsrk	79	1	operation==2	false	refused	1	if operation==2: return lo_trace_issue(edit state:,phase:20)
+refresh.lsrk	79	1	==	!=	refused	1	if operation==2: return lo_trace_issue(edit state:,phase:20)
+refresh.lsrk	80	1	operation==3	true	refused	1	if operation==3: return lo_trace_issue(edit state:,phase:16)
+refresh.lsrk	80	1	==	!=	refused	1	if operation==3: return lo_trace_issue(edit state:,phase:16)
+refresh.lsrk	81	1	operation==4	false	refused	1	if operation==4: return lo_trace_issue(edit state:,phase:18)
+refresh.lsrk	83	1	input.len==16 and input.read_u64_le(0)==1 and input.read_u64_le(8)>0	true	refused	1	if input.len==16 and input.read_u64_le(0)==1 and input.read_u64_le(8)>0: return lo_trace_issue(edit state:,phase:1)
+refresh.lsrk	87	1	n==LO_TRACE_NONE	true	refused	1	if n==LO_TRACE_NONE:
+refresh.lsrk	87	1	n==LO_TRACE_NONE	false	refused	1	if n==LO_TRACE_NONE:
+refresh.lsrk	95	1	pending==0 or state[19]!=as_u64(operation)	true	refused	1	if pending==0 or state[19]!=as_u64(operation): return pending
+refresh.lsrk	96	1	action==2	true	refused	1	if action==2:
+refresh.lsrk	99	1	or	and	refused	1	if action!=1 or reply.len!=6: return pending
+refresh.lsrk	100	1	!=	==	refused	1	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return pending
+refresh.lsrk	100	1	!=	==	refused	1	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return pending
+refresh.lsrk	100	1	reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]	true	refused	1	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return pending
+refresh.lsrk	102	1	phase==13	false	refused	1	if phase==13: state[18]=0
+refresh.lsrk	103	1	==	!=	refused	1	if phase==14: state[17]=0
+refresh.lsrk	105	1	state[15]==0	true	refused	1	if state[15]==0: state[15]=reply[2]
+refresh.lsrk	112	1	or	and	refused	1	if state[16]!=0 or phase==12 or phase==13 or phase==14: return lo_trace_close(edit state:)
+refresh.lsrk	113	1	phase==17 or phase==19 or phase==20	false	refused	1	if phase==17 or phase==19 or phase==20: return lo_trace_close(edit state:)
+refresh.lsrk	113	1	or	and	refused	1	if phase==17 or phase==19 or phase==20: return lo_trace_close(edit state:)
+refresh.lsrk	113	1	or	and	refused	1	if phase==17 or phase==19 or phase==20: return lo_trace_close(edit state:)
+refresh.lsrk	114	1	phase==8 and reply[1]!=0	false	refused	1	if phase==8 and reply[1]!=0: return lo_trace_close(edit state:)

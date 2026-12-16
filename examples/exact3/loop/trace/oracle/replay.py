@@ -28,7 +28,7 @@ def overlay(dest):
 parent = Path(os.environ.get('TRACE_PARENT','..'))
 def stage():
     for f in Path('vendor/base').glob('*.lsrk'):
-        snapshot = parent/'../base/snapshot/007'
+        snapshot = sorted((parent/'../base/snapshot').glob('[0-9]*'))[-1]
         assert f.read_bytes()==(snapshot/f.name).read_bytes()
         print(f.name, snapshot.name)
         shutil.copy(f,work)
@@ -131,4 +131,14 @@ if __name__=='__main__':
             work=Path(d)
             stage()
             replay(Path('oracle/messages.jsonl').read_text(),True)
+            # A line can contain several occurrences of the same literal.
+            # Save the precise passing change for equivalence review.
+            if os.getenv('TRACE_DIFFS'):
+                import difflib
+                for name in Path('order').read_text().splitlines():
+                    before=(parent/'trace'/name).read_text().splitlines(True)
+                    after=Path(name).read_text().splitlines(True)
+                    if before!=after:
+                        with tempfile.NamedTemporaryFile(mode='w',dir=os.environ['TRACE_DIFFS'],delete=False) as f:
+                            f.writelines(difflib.unified_diff(before,after,name,name,n=0))
         sys.exit()

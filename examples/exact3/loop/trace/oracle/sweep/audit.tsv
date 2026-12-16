@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+audit.lsrk	5	1	lo_trace_equal(a:path,b:LO_TRACE_FILE)	true	refused	1	if lo_trace_equal(a:path,b:LO_TRACE_FILE): return 2
+audit.lsrk	22	1	has_build	false	refused	1	if has_build:
+audit.lsrk	46	1	a<b	false	refused	1	while a<b:
+audit.lsrk	50	1	c==0	false	refused	1	if c==0:
+audit.lsrk	65	1	true	false	refused	1	return true
+audit.lsrk	71	1	false	true	refused	1	if not index.push(key): return false
+audit.lsrk	83	1	end==LO_TRACE_NONE	false	refused	1	if end==LO_TRACE_NONE: return false
+audit.lsrk	92	1	>=	>	refused	1	if stop>=results.len: return false
+audit.lsrk	106	1	kind==3	true	refused	1	if kind==3:
+audit.lsrk	123	1	>	>=	refused	1	if w.len%4!=0 or units>w.len/4 or current>w.len/4-units or results.len<2: return false
+audit.lsrk	124	1	false	true	refused	1	if base_validate(text)!=as_u64(text.len): return false
+audit.lsrk	136	1	and	or	refused	1	if f==2 and w[j+2]==0xffffffffffffffff: continue
+audit.lsrk	136	1	f==2 and w[j+2]==0xffffffffffffffff	true	refused	1	if f==2 and w[j+2]==0xffffffffffffffff: continue
+audit.lsrk	137	1	not lo_trace_fits(s:lo_catalog_span(w[j+f]),size:text.len)	true	refused	1	if not lo_trace_fits(s:lo_catalog_span(w[j+f]),size:text.len): return false
+audit.lsrk	138	1	w[j+3]>3	true	refused	1	if w[j+3]>3: return false
+audit.lsrk	139	1	j<now	true	refused	1	if j<now:
+audit.lsrk	140	1	false	true	refused	1	if not lo_trace_insert(w:,text:,edit index:commands,key:j,identity:false,replace:true): return false
+audit.lsrk	141	1	j<base	false	refused	1	else if j<base:
+audit.lsrk	141	1	j<base	true	refused	1	else if j<base:
+audit.lsrk	142	1	not lo_trace_insert(w:,text:,edit index:present,key:j,identity:false,replace:false)	false	refused	1	if not lo_trace_insert(w:,text:,edit index:present,key:j,identity:false,replace:false): return false
+audit.lsrk	142	1	false	true	refused	1	if not lo_trace_insert(w:,text:,edit index:present,key:j,identity:false,replace:false): return false
+audit.lsrk	142	1	false	true	SURVIVED	1	if not lo_trace_insert(w:,text:,edit index:present,key:j,identity:false,replace:false): return false
+audit.lsrk	148	1	not lo_trace_publish(edit results:,dst:,start:0,end:at)	false	refused	1	if not lo_trace_publish(edit results:,dst:,start:0,end:at): return false
+audit.lsrk	148	1	false	true	refused	1	if not lo_trace_publish(edit results:,dst:,start:0,end:at): return false
+audit.lsrk	152	1	==	!=	refused	1	if cmd==LO_TRACE_NONE:
+audit.lsrk	155	1	j<base	true	refused	1	if j<base:
+audit.lsrk	155	1	j<base	false	refused	1	if j<base:
+audit.lsrk	156	1	(w[j+3]&1)!=0	false	refused	1	if (w[j+3]&1)!=0: continue
+audit.lsrk	157	1	true	false	refused	1	if (w[j+3]&2)!=0 and lo_trace_cmp(w:,text:,a:cmd,b:j,identity:true)==1: continue
+audit.lsrk	161	1	not lo_trace_finding(edit results:,edit dst:,edit at:,text:,id:,kind:2,target:id)	false	refused	1	if not lo_trace_finding(edit results:,edit dst:,edit at:,text:,id:,kind:2,target:id): return false
+audit.lsrk	162	1	==	!=	refused	1	if removed.len==0: return true
+audit.lsrk	176	1	==	!=	refused	1	if lo_trace_cmp(w:,text:,a:j,b:candidate,identity:true)==1: other=candidate
+audit.lsrk	178	1	true	false	refused	1	other=lo_trace_find(w:,text:,index:replacements,key:j,identity:true)
+audit.lsrk	179	1	!=	==	refused	1	let here=lo_trace_find(w:,text:,index:present,key:j,identity:false)!=LO_TRACE_NONE
+audit.lsrk	181	1	==	!=	refused	1	if other==LO_TRACE_NONE:
+audit.lsrk	182	1	not	(removed)	refused	1	if here and not lo_trace_finding(edit results:,edit dst:,edit at:,text:,id:,kind:1,target:id): return false
+audit.lsrk	206	1	or	and	refused	1	if event>2 or plan[0]==0 or plan[0]>2: return LO_TRACE_NONE
+audit.lsrk	206	1	>	>=	refused	1	if event>2 or plan[0]==0 or plan[0]>2: return LO_TRACE_NONE
+audit.lsrk	206	1	event>2 or plan[0]==0 or plan[0]>2	false	refused	1	if event>2 or plan[0]==0 or plan[0]>2: return LO_TRACE_NONE
+audit.lsrk	210	1	event==1	false	refused	1	if event==1:
