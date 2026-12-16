@@ -1,0 +1,20 @@
+from "compile_request.lsrk" import ses_compile_plain, ses_compile_mapped
+
+// The entry handle is one, and two is the path being edited. Other
+// paths take their position plus three. Text one is the replacement.
+// Keep all other path/text pairs in their original order.
+@export_abi
+pub fn ses_edit_compile(path, names: Slice[u8], paths: Slice[u32], mapped: bool, edit held: Slice[u32], edit pairs: Slice[u32], edit request: Slice[u32]) -> bool:
+	facets fuel
+	if paths.len%2!=0 or held.len<paths.len: return false
+	for i in 0..<paths.len/2:
+		let start=paths[i*2]
+		let size=paths[i*2+1]
+		if start>names.len or size>names.len-start: return false
+		var token=i+3
+		if ses_index_same(left: names.tail(start).take(size),right: path): token=2
+		held[i*2]=token
+		held[i*2+1]=i+2
+	if mapped:
+		return ses_compile_mapped(entry: 1,path: 2,after: 1,design: 0,held: held.take(paths.len),edit dst: pairs,edit op: request)
+	return ses_compile_plain(entry: 1,path: 2,after: 1,held: held.take(paths.len),edit dst: pairs,edit op: request)

@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+lookup.lsrk	8	1	<=	<	refused	14	return s.start<=size and s.count<=size-s.start
+lookup.lsrk	8	1	<=	<	refused	15	return s.start<=size and s.count<=size-s.start
+lookup.lsrk	18	1	not lo_policy_fits(s:, size: text.len)	true	refused	22	if not lo_policy_fits(s:, size: text.len): return LO_POLICY_NONE
+lookup.lsrk	18	1	not lo_policy_fits(s:, size: text.len)	false	refused	17	if not lo_policy_fits(s:, size: text.len): return LO_POLICY_NONE
+lookup.lsrk	19	1	s.count<size or s.count>path.len	false	refused	18	if s.count<size or s.count>path.len: continue
+lookup.lsrk	20	1	s.count!=0 and s.count<path.len and path[s.count]!=47	false	refused	23	if s.count!=0 and s.count<path.len and path[s.count]!=47: continue
+lookup.lsrk	20	1	s.count!=0 and s.count<path.len and path[s.count]!=47	true	refused	25	if s.count!=0 and s.count<path.len and path[s.count]!=47: continue
+lookup.lsrk	20	1	!=	==	refused	14	if s.count!=0 and s.count<path.len and path[s.count]!=47: continue
+lookup.lsrk	20	1	!=	==	refused	17	if s.count!=0 and s.count<path.len and path[s.count]!=47: continue
+lookup.lsrk	23	1	path.eq_at(0,name)	true	refused	17	if path.eq_at(0,name):

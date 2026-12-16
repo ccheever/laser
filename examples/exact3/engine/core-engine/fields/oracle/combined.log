@@ -1,3 +1,7 @@
-all 130 parts 28035 lines 1 fields
-('paint', 'state', 'fields', 'engine') 72 parts 20876 lines 1 fields
-check $TMPDIR/production6.lsrk: OK (34039.74 ms, 0 diags, 3765/11424 checks deleted)
+Integration 03cc742837 with fields from this branch
+combined.assemble(combined.manifest(), [])
+ValueError: CeProjection declared in types.lsrk and snapshot/mount.lsrk
+
+native64 8352
+wasm32 8352
+lead_fields {'tests': 360, 'wasm_tests': 360, 'vectors': 464, 'refused': []}

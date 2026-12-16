@@ -10,7 +10,7 @@ pub(super) fn scheme_rows(f: &forma::Folding) -> (u32, Vec<u32>, Vec<u64>) {
             (t.name.as_str(), 0),
             (d.name.value.as_str(), 1),
             (t.name.as_str(), 1),
-            (d.value.value.trim(), 1),
+            (d.value.value.as_str(), 129),
         ]
     }));
     let mut data = Vec::new();
@@ -109,7 +109,7 @@ pub(super) fn profile_rows(d: &forma::Design) -> (u32, Vec<u32>, Vec<u8>) {
     let (ids, first) = keys(
         d.tokens
             .iter()
-            .flat_map(|t| [(t.name.value.as_str(), 1), (t.value.value.trim(), 1)]),
+            .flat_map(|t| [(t.name.value.as_str(), 1), (t.value.value.as_str(), 129)]),
     );
     let mut rows = Vec::new();
     let mut data = Vec::new();
@@ -235,4 +235,23 @@ pub(super) fn profile_error(
     assert_ne!(status, u64::MAX);
     msg.truncate(status as u32 as usize);
     (status != 0).then(|| ((status >> 32) as usize, String::from_utf8(msg).unwrap()))
+}
+
+pub(super) fn role_rows(mode: u32, words: &[&str]) -> Vec<(usize, String)> {
+    let mut pool = Vec::new();
+    let ends: Vec<u32> = words.iter().map(|w| {
+        pool.extend_from_slice(w.as_bytes());
+        pool.len().try_into().unwrap()
+    }).collect();
+    let mut pairs = vec![0; 2 * words.len()];
+    let mut dst = vec![0; pool.len() + 256 * words.len()];
+    let count = crate::ffi::cl_theme_role_rows(mode, &pool, &ends, &mut pairs, &mut dst).unwrap();
+    assert_ne!(count, u32::MAX);
+    let mut start = 0;
+    pairs.chunks_exact(2).take(count as usize).map(|pair| {
+        let end = pair[1] as usize;
+        let name = std::str::from_utf8(&dst[start..end]).unwrap().to_owned();
+        start = end;
+        (pair[0] as usize, name)
+    }).collect()
 }

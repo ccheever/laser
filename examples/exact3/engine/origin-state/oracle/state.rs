@@ -78,6 +78,26 @@ fn deep_row(d: usize, leaf: u32, list: bool) -> Value {
 }
 
 fn audit_edges() {
+    // Direct application is public too. A missing key never reuses a row.
+    for key in [Value::Bool(true), Value::Unit, Value::some(Value::str("k"))] {
+        fixture(0, |_, _, mut s| {
+            send(&mut s, OriginAnswer::Opened(Ok(head(0))));
+            for read in 1..=2 {
+                if read == 2 {
+                    s.force_demand_read();
+                }
+                let row = Value::record(vec![key.clone(), Value::Number(1.)]);
+                let answer = OriginAnswer::Window {
+                    read,
+                    rows: Ok((head(0), vec![row])),
+                };
+                assert!(s.fits(&answer).is_err());
+                s.apply_answer_pure(answer, true);
+            }
+            let c = s.counts();
+            assert_eq!((c.entering, c.changed, c.leaving), (2, 0, 0));
+        });
+    }
     fixture(0, |_, _, mut s| {
         assert_eq!(s.window_slot(), SlotsId(0));
         s.owe(vec![]);
@@ -108,45 +128,7 @@ fn audit_edges() {
         for page in [false, true] {
             for leaf in [42, 43] {
                 for list in [true, false] {
-                    fixture(u32::from(page), |_, _, mut s| {
-                        send(&mut s, OriginAnswer::Opened(Ok(head(0))));
-                        send(
-                            &mut s,
-                            OriginAnswer::Window {
-                                read: 1,
-                                rows: Ok((head(0), vec![deep_row(d, 42, list)])),
-                            },
-                        );
-                        let w = s.begin_publish();
-                        s.conclude_publish(w, true, true);
-                        let rows = vec![deep_row(d, leaf, list)];
-                        if page {
-                            send(&mut s, OriginAnswer::Sourced);
-                            send(
-                                &mut s,
-                                OriginAnswer::Paged {
-                                    head: head(1),
-                                    more: false,
-                                    rows,
-                                },
-                            );
-                        } else {
-                            s.force_demand_read();
-                            send(
-                                &mut s,
-                                OriginAnswer::Window {
-                                    read: 2,
-                                    rows: Ok((head(0), rows)),
-                                },
-                            );
-                        }
-                        assert_eq!(
-                            s.counts().changed,
-                            usize::from(leaf != 42),
-                            "{d} {leaf} {page} {list}"
-                        );
-                        assert_eq!(s.counts().diffed, if page { 2 } else { 3 });
-                    });
+                    check_depth(d, page, leaf, list);
                 }
             }
         }
@@ -656,8 +638,269 @@ fn growth(n: usize) {
         }
     })
 }
+fn check_depth(d: usize, page: bool, leaf: u32, list: bool) {
+    fixture(u32::from(page), |_, _, mut s| {
+        send(&mut s, OriginAnswer::Opened(Ok(head(0))));
+        send(
+            &mut s,
+            OriginAnswer::Window {
+                read: 1,
+                rows: Ok((head(0), vec![deep_row(d, 42, list)])),
+            },
+        );
+        let w = s.begin_publish();
+        s.conclude_publish(w, true, true);
+        let rows = vec![deep_row(d, leaf, list)];
+        if page {
+            send(&mut s, OriginAnswer::Sourced);
+            send(
+                &mut s,
+                OriginAnswer::Paged {
+                    head: head(1),
+                    more: false,
+                    rows,
+                },
+            );
+        } else {
+            s.force_demand_read();
+            send(
+                &mut s,
+                OriginAnswer::Window {
+                    read: 2,
+                    rows: Ok((head(0), rows)),
+                },
+            );
+        }
+        assert_eq!(
+            s.counts().changed,
+            usize::from(leaf != 42),
+            "{d} {leaf} {page} {list}"
+        );
+        assert_eq!(s.counts().diffed, if page { 2 } else { 3 });
+    });
+}
+// Reconstruct the second review's input families. Both sides execute this
+// driver independently. Send valid open heads as well as rollover attempts.
+fn edge_answer(s: &mut OriginState, a: OriginAnswer) {
+    match s.fits(&a) {
+        Err(why) => println!("refused {why}"),
+        Ok(()) => {
+            let result = s.apply_answer_pure(a, true);
+            let c = s.counts();
+            println!(
+                "accepted {result:?} {:?} {} {} {} {} {} {} {}",
+                s.head().map(|h| h.seq),
+                c.entering,
+                c.leaving,
+                c.changed,
+                c.diffed,
+                c.copied,
+                c.validated,
+                c.probes
+            );
+        }
+    }
+}
+
+fn edge_refresh(page: bool, start: u64, next: u64, rows: Vec<Value>) {
+    fixture(1, |_, _, mut s| {
+        s.set_limit(256);
+        send(&mut s, OriginAnswer::Opened(Ok(head(start))));
+        let answer = if page {
+            send(
+                &mut s,
+                OriginAnswer::Window {
+                    read: 1,
+                    rows: Ok((head(start), vec![])),
+                },
+            );
+            let w = s.begin_publish();
+            s.conclude_publish(w, true, true);
+            send(&mut s, OriginAnswer::Sourced);
+            OriginAnswer::Paged {
+                head: head(next),
+                more: false,
+                rows,
+            }
+        } else {
+            OriginAnswer::Window {
+                read: 1,
+                rows: Ok((head(next), rows)),
+            }
+        };
+        edge_answer(&mut s, answer);
+    });
+}
+
+fn edge_session(rounds: u64, nested: bool) {
+    fixture(0, |plan, action, mut s| {
+        let start = Head {
+            seq: u64::MAX - 1,
+            last_op: Some(Op {
+                epoch: 2,
+                counter: 7,
+            }),
+        };
+        s.set_limit(256);
+        send(&mut s, OriginAnswer::Opened(Ok(start)));
+        for read in 1..=rounds {
+            if read > 1 {
+                s.force_demand_read();
+            }
+            let _ = s.take_work();
+            let rows = if nested {
+                vec![deep_row(40, read as u32, true)]
+            } else {
+                (0..256)
+                    .map(|i| row(&format!("{i:03}"), &read.to_string()))
+                    .collect()
+            };
+            send(
+                &mut s,
+                OriginAnswer::Window {
+                    read,
+                    rows: Ok((start, rows)),
+                },
+            );
+            let writes = s.begin_publish();
+            s.conclude_publish(writes, true, true);
+        }
+        let c = s.counts();
+        print!("{rounds} {} {} {} ", c.changed, c.diffed, c.copied);
+        for counter in 1..=2 {
+            s.capture_with::<false, _>(
+                plan,
+                action,
+                10,
+                &vec![Value::Bool(false); 6],
+                |_, hook| {
+                    hook(0, &[], true, &mut |_, _, _| {
+                        Ok(Value::record(vec![Value::str(if counter == 1 {
+                            "x"
+                        } else {
+                            "y"
+                        })]))
+                    })?;
+                    Ok(())
+                },
+                |_, fix| fix,
+            )
+            .unwrap();
+            s.concluded(false);
+            s.turn_ended_pure(plan, true, true, &mut vec![]);
+            let op = Op { epoch: 1, counter };
+            let a = OriginAnswer::Committed {
+                op,
+                head: Head {
+                    seq: if counter == 1 { u64::MAX } else { 0 },
+                    last_op: Some(op),
+                },
+            };
+            if counter == 1 {
+                send(&mut s, a);
+            } else {
+                assert_eq!(
+                    s.fits(&a),
+                    Err("the committed head does not follow the settled head")
+                );
+                assert_eq!(s.head().unwrap().seq, u64::MAX);
+                edge_answer(&mut s, a);
+            }
+        }
+    });
+}
+
+fn review_edges() {
+    for d in [600, 1500] {
+        for page in [false, true] {
+            for leaf in [42, 43] {
+                for list in [true, false] {
+                    check_depth(d, page, leaf, list);
+                    println!("depth {d} {page} {leaf} {list}");
+                }
+            }
+        }
+    }
+    let keys = |s: &[&str]| s.iter().map(|k| row(k, "T")).collect::<Vec<_>>();
+    let many = |n| {
+        (0..n)
+            .map(|i| row(&format!("{i:03}"), "T"))
+            .collect::<Vec<_>>()
+    };
+    for rows in [
+        vec![],
+        keys(&["a", "a"]),
+        keys(&["b", "a"]),
+        keys(&["", "\0"]),
+        keys(&["\0", ""]),
+        keys(&["\u{7f}", "\u{80}", "\u{ffff}", "\u{10000}"]),
+        keys(&["\u{ffff}", "\u{10000}", "\u{e000}"]),
+        keys(&["a", "aa", "aaa"]),
+        many(256),
+        many(257),
+        vec![Value::record(vec![Value::Number(1.), Value::str("T")])],
+        vec![Value::record(vec![Value::str("a")])],
+        vec![Value::record(vec![])],
+        vec![Value::Unit],
+        vec![row(&"k".repeat(70000), "T")],
+        vec![Value::record(vec![
+            Value::str("a"),
+            Value::Number(f64::NAN),
+        ])],
+        vec![Value::record(vec![
+            Value::str("a"),
+            Value::str("T"),
+            Value::Unit,
+        ])],
+    ] {
+        edge_refresh(false, 0, 0, rows.clone());
+        edge_refresh(true, 0, 1, rows);
+    }
+    let m = u64::MAX;
+    let u = 1u64 << 32;
+    for (a, b) in [
+        (m, 0),
+        (m - 1, m),
+        (m, m),
+        (0, 2),
+        (5, 4),
+        (u, u + 1),
+        (u - 1, u),
+        (0, m),
+    ] {
+        for page in [false, true] {
+            edge_refresh(page, a, b, keys(&["k"]));
+        }
+    }
+    for height in [
+        f64::NAN,
+        0.,
+        -0.,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        -1.,
+        1e308,
+        5e-324,
+        47.999,
+        48.,
+        6143.999,
+        6144.,
+        12288.,
+        f64::MAX,
+    ] {
+        fixture(0, |_, _, mut s| {
+            println!("viewport {} {}", s.set_viewport(height), s.limit())
+        });
+    }
+    edge_session(150, false);
+    edge_session(60, true);
+}
+
 fn main() {
     if let Some(n) = std::env::args().nth(1) {
+        if n == "edges" {
+            return review_edges();
+        }
         growth(n.parse().unwrap());
         return;
     }

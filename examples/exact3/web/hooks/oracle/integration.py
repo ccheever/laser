@@ -5,8 +5,8 @@ from pathlib import Path
 import json, re, os
 from suites import work,src,rust,checkout,assigned,runtime,suite
 from adapter.install import install
-import browser, capture, full, probe, form_inputs, exchange_inputs
-from cargo_results import update
+import browser, capture, full, probe, form_inputs, exchange_inputs, integrated_bench
+from cargo_results import update, targets
 
 def adapter():
     checkout()
@@ -20,6 +20,7 @@ def adapter():
     (work/'adapter.json').write_text(json.dumps(data,indent=2))
     if not all(name in data for name in ['hooks','submit','form','exchange']):
         raise RuntimeError('Incomplete adapter build. Check the last adapter log before running probes.')
+    integrated_bench.measure()
     probe.probe()
     browser.browser()
     form_inputs.collect('adapter')
@@ -43,6 +44,32 @@ def trace(path):
             if thread!='-': threads.add(thread)
     return dict(calls=dict(calls),test_threads=len(threads))
 
+def compare_suites(stock,adapter):
+    # Compare completed top-level libtest targets only. Captured child
+    # reports inside failure text do not contribute a second result.
+    def load(label):
+        data=json.loads((work/(label+'.json')).read_text())
+        text=(work/(label+'.log')).read_text(errors='replace')
+        reports=sorted((name,p,f,i,names) for name,p,f,i,names,_ in targets(text))
+        counts=[sum(r[i] for r in reports) for i in (1,2,3)]
+        assert reports and sum(counts[:2])>0,label
+        assert counts==[data[k] for k in ('passed','failed','ignored')],(label,counts)
+        assert data['exit']==(101 if counts[1] else 0),label
+        return reports
+    a,b=load(stock),load(adapter)
+    return dict(equal=a==b,targets=len(a),stock_only=[r for r in a if r not in b],
+                adapter_only=[r for r in b if r not in a])
+
+def compare_browser():
+    def outcome(label):
+        text=(work/(label+'.log')).read_text(errors='replace')
+        names=re.findall(r'^test (\S+) \.\.\. (FAILED|ok)$',text,re.M)
+        assert any(t=='form_uses_the_runner_answers_in_chromium' for t,_ in names),label
+        messages=[line for line in text.splitlines() if 'standalone form ships' in line
+                  or 'error: the form' in line]
+        return sorted(names),messages
+    return outcome('stock-browser')==outcome('browser')
+
 def results():
     def load(label):
         return json.loads((work/(label+'.json')).read_text())
@@ -53,12 +80,12 @@ def results():
                 for test,at,message in problems]
     a,b=files('stock'),files('adapter')
     changed=sorted(k for k in a.keys()|b.keys() if a.get(k)!=b.get(k))
-    out=dict(probe=load('probe'),probe_trace=trace(work/'probe.calls'),browser=load('browser'),stock=load('stock'),adapter=load('adapter'),dependent=load('adapter-full-dependent'),
+    out=dict(probe=load('probe'),probe_trace=trace(work/'probe.calls'),browser=load('browser'),browser_stock=load('stock-browser'),web_stock=load('stock-full-web'),stock=load('stock'),adapter=load('adapter'),dependent=load('adapter-full-dependent'),
         dependent_stock=load('stock-full-dependent'),web=load('adapter-full-web'),
         assigned_trace=trace(work/'adapter.calls'),full_trace=trace(work/'adapter-full.calls'),
         outputs=dict(stock=len(a),adapter=len(b),differences=len(changed),examples=changed[:10],
                      digest=sha256(json.dumps(a,sort_keys=True).encode()).hexdigest()))
-    out['diagnostics']={name:output(name) for name in ['stock-form','adapter-form','adapter-full-web',
+    out['diagnostics']={name:output(name) for name in ['stock-form','adapter-form','stock-full-web','adapter-full-web',
                                                          'stock-full-dependent','adapter-full-dependent']}
     def failures(label):
         text=(work/(label+'.log')).read_text(errors='replace')
@@ -91,7 +118,19 @@ def results():
     out['probe_ok']=all(v['bytes'] and not v['exit'] for v in probes) and len({v['sha256'] for v in probes})==2
     out['downstream_form']=form_inputs.results()
     out['generated_exchange']=exchange_inputs.results()
-    out['ok']=out['generated_exchange']['ok'] and out['downstream_form']['ok'] and out['probe_ok'] and not out['browser']['exit'] and not changed and not missing and not out['web']['exit'] and not out['dependent']['exit'] and not out['dependent_stock']['exit'] and all(
+    out['integrated_benchmark']=load('integrated-bench')
+    pairs={name:compare_suites('stock-'+name,'adapter-'+name) for name in
+           ('hooks','form','exchange','submit','full-dependent','full-web','downstream')}
+    out['stock_comparisons']=pairs
+    out['same_browser_result']=compare_browser() and out['browser']['exit']==out['browser_stock']['exit']
+    out['stock_equivalent']=all(item['equal'] for item in pairs.values()) and all((
+        out['same_browser_result'],out['same_form_failures'],out['same_dependent_failures'],
+        out['downstream_form']['same_pages'],out['generated_exchange']['ok'],out['probe_ok'],
+        out['browser']['calls']>0,not changed,not missing,
+        out['stock']['fixtures']==out['adapter']['fixtures']>0,
+        all(out[label][name]['exit']==0 for label in ('stock','adapter')
+            for name in ('hooks','submit','exchange'))))
+    out['ok']=out['stock_equivalent'] and out['generated_exchange']['ok'] and out['downstream_form']['ok'] and out['probe_ok'] and not out['browser']['exit'] and not changed and not missing and not out['web']['exit'] and not out['dependent']['exit'] and not out['dependent_stock']['exit'] and all(
         out[label].get(n,{}).get('exit')==0 for label in ['stock','adapter'] for n in ['hooks','form','submit','exchange'])
     return out
 
@@ -100,7 +139,11 @@ def before():
     env=runtime()
     data=assigned('stock',env)
     (work/'stock.json').write_text(json.dumps(data,indent=2))
-    suite('stock-full-dependent','',env,'exact-web-routes-check')
+    if 'exchange' not in data or data['exchange']['exit']:
+        raise RuntimeError('Incomplete stock build or exchange')
+    integrated_bench.preserve()
+    browser.browser('stock')
+    full.check('stock-full')
     form_inputs.collect('stock')
     exchange_inputs.collect('stock')
     capture.capture()

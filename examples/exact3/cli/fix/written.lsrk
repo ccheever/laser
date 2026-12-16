@@ -1,0 +1,13 @@
+from "fix_written.lsrk" import XcliFixWritten, xcli_fix_written_start, xcli_fix_written_save, xcli_fix_written_count
+
+@export_abi
+pub fn xcli_written_store(at: u32,revision: Slice[u8],bytes: u64,edit dst: Slice[u8]) -> XcliFixWritten:
+	requires at<=dst.len
+	facets fuel
+	var w=xcli_fix_written_start(at:)
+	if not xcli_fix_written_save(edit w:,revision:,bytes:,edit dst:): return xcli_fix_written_start(at:)
+	return w
+
+@export_abi
+pub fn xcli_written_size(w: XcliFixWritten) -> u64:
+	return xcli_fix_written_count(w:)

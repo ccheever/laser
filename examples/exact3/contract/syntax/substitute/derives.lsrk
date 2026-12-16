@@ -1,0 +1,210 @@
+const CS_SU_DEPTH: u32=100
+const CS_SU_NODES: u32=4096
+
+fn cs_su_budget(id, reason, owner: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64]) -> bool:
+  x.fault=reason
+  x.detail=owner
+  x.span=as_u32(c[r[id*4+3]-1])
+  return false
+
+// A parent frame stores its continuation and a variable-length list
+// of (dependency, placed value) pairs. Only completed values are in
+// scope. No recursive call or uncharged expansion crosses a frame.
+fn cs_su_place(root: u32, graph: CsSuGraph, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let n=graph.n
+  var id=root
+  var depth: u32=0
+  var nodes: u32=0
+  var whole=true
+  var frame=CS_NONE
+  var enter=true
+  while true:
+    if enter:
+      var source=id
+      var site=as_u32(c[r[id*4+3]-1])
+      var bound=false
+      while graph.resolve and r[source*4+1]==7:
+        let d=cs_su_index(name: cs_su_field(id: source, i: 0, r:, c:), n:, g:, b:, w:)
+        if d==CS_NONE: break
+        if w[d*6+5]!=0:
+          bound=true
+          break
+        source=w[d*6+1]
+        if not whole: site=as_u32(c[r[source*4+3]-1])
+        whole=true
+      if not bound and depth>CS_SU_DEPTH: return cs_su_budget(id: source, reason: 53, owner: graph.owner, edit x:, r:, c:)
+      nodes+=1
+      if nodes>CS_SU_NODES: return cs_su_budget(id: source, reason: 54, owner: graph.owner, edit x:, r:, c:)
+      if source!=id:
+        let clone=cs_su_clone(id: source, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+        if clone==CS_NONE: return false
+        cs_su_repoint(id:, other: clone, edit r:)
+      if w.len-x.top<7: return false
+      w[x.top]=frame
+      frame=x.top
+      x.top+=7
+      w[frame+1]=id
+      w[frame+2]=depth
+      w[frame+3]=site
+      w[frame+4]=0
+      w[frame+5]=0
+      w[frame+6]=0
+      if whole and not bound:
+        for j in 0..<n:
+          let d=w[j*6+3]
+          if w[d*6+5]!=0: continue
+          let summary=cs_su_summary(root: id, target: d, n:, edit x:, r:, c:, g:, e:, b:, edit w:)
+          if x.fault!=0: return false
+          if summary!=6: continue
+          if w.len-x.top<2: return false
+          w[x.top]=d
+          w[x.top+1]=CS_NONE
+          x.top+=2
+          w[frame+4]+=1
+        let added=w[frame+4]
+        if depth+added>CS_SU_DEPTH: return cs_su_budget(id:, reason: 53, owner: graph.owner, edit x:, r:, c:)
+        nodes+=added
+        if nodes>CS_SU_NODES: return cs_su_budget(id:, reason: 54, owner: graph.owner, edit x:, r:, c:)
+    id=w[frame+1]
+    depth=w[frame+2]
+    let count=w[frame+4]
+    let k=w[frame+5]
+    let pairs=frame+7
+    if k<count:
+      let pos=pairs+k*2
+      let d=w[pos]
+      if w[pos+1]==CS_NONE:
+        let value=cs_su_clone(id: w[d*6+1], edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+        if value==CS_NONE: return false
+        w[pos+1]=value
+        if graph.resolve:
+          id=value
+          depth+=k+1
+          whole=true
+          enter=true
+          continue
+      w[d*6+5]=1
+      w[frame+5]+=1
+      enter=false
+      continue
+    var cur=cs_scoped_operands(id)
+    let next=w[frame+6]
+    cur.front=next
+    let item=cs_walk_next(edit cur:, reverse: false, rows: r, cells: c, ranges: g, edges: e)
+    if item.present:
+      w[frame+6]=cur.front
+      whole=cs_su_sometimes(id:, i: next, r:, c:)
+      id=item.value
+      depth+=count+1
+      enter=true
+      continue
+    if count!=0:
+      var body=cs_su_shallow(id:, edit x:, edit r:, edit c:)
+      if body==CS_NONE: return false
+      for i in 0..<count:
+        let pos=pairs+(count-1-i)*2
+        let d=w[pos]
+        w[d*6+5]=0
+        body=cs_su_let(name: w[d*6], value: w[pos+1], body:, span: w[frame+3], edit x:, edit r:, edit c:)
+        if body==CS_NONE: return false
+      cs_su_repoint(id:, other: body, edit r:)
+    x.top=frame
+    frame=w[frame]
+    if frame==CS_NONE: break
+    enter=false
+  return true
+
+fn cs_su_matrix(n: u32, edit x: CsSu, edit w: Slice[u32]) -> bool:
+  facets fuel
+  if n>w.len/6: return false
+  if n!=0 and n>(w.len-n*6)/n: return false
+  let end=n*6+n*n
+  for i in 0..<end: w[i]=0
+  x.top=end
+  return true
+
+pub fn cs_share_props(root, names, owner: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let n=cs_walk_len(id: names, ranges: g)
+  if n==0: return true
+  if not cs_su_matrix(n:, edit x:, edit w:): return false
+  let env=cs_su_env(map: CS_NONE, calls: false)
+  if not cs_subst_expr(root:, env:, freshen: true, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+  let span=as_u32(c[r[root*4+3]-1])
+  for i in 0..<n:
+    let value=cs_su_row(kind: 58, tag: 7, len: 2, edit x:, edit r:, edit c:)
+    if value==CS_NONE: return false
+    let name=e[g[names*2]+i]
+    c[r[value*4+2]]=as_u64(name)
+    c[r[value*4+2]+1]=as_u64(span)
+    w[i*6]=name
+    w[i*6+1]=value
+    w[i*6+3]=i
+  let graph=CsSuGraph(n:, resolve: false, owner:)
+  return cs_su_place(root:, graph:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)
+
+// Return two parallel ranges: original binding indices and placed
+// expressions. No partially resolved prefix is published on error.
+pub fn cs_resolved_derives(component: u32, edit indices: u32, edit values: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let owner=cs_su_field(id: component, i: 0, r:, c:)
+  let bindings=cs_su_field(id: component, i: 7, r:, c:)
+  let n=cs_walk_len(id: bindings, ranges: g)
+  if not cs_su_matrix(n:, edit x:, edit w:): return false
+  let graph=CsSuGraph(n:, resolve: true, owner:)
+  for i in 0..<n:
+    let row=e[g[bindings*2]+i]
+    let name=cs_su_field(id: row, i: 0, r:, c:)
+    if cs_su_index(name:, n: i, g:, b:, w:)!=CS_NONE:
+      x.fault=51
+      x.span=cs_su_field(id: row, i: 2, r:, c:)
+      x.detail=name
+      return false
+    w[i*6]=name
+    w[i*6+1]=cs_su_field(id: row, i: 1, r:, c:)
+  let env=cs_su_env(map: CS_NONE, calls: false)
+  for i in 0..<n:
+    let body=w[i*6+1]
+    if not cs_subst_expr(root: body, env:, freshen: true, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+    for j in 0..<n:
+      if cs_su_mentions(root: body, name: w[j*6], mode: CS_SU_ANY_IDENT, edit x:, r:, c:, g:, e:, b:, edit w:): w[n*6+i*n+j]=8
+    if cs_su_external(component:, name: w[i*6], edit x:, r:, c:, g:, e:, b:, edit w:): w[i*6+4]=1
+    if x.fault!=0: return false
+  if not cs_su_order(bindings:, n:, edit x:, r:, c:, g:, e:, b:, edit w:): return false
+  var count: u32=0
+  for i in 0..<n: count+=w[i*6+4]
+  indices=cs_su_list(n: count, edit x:, edit g:, edit h:, edit e:)
+  values=cs_su_list(n: count, edit x:, edit g:, edit h:, edit e:)
+  if indices==CS_NONE or values==CS_NONE: return false
+  var used: u32=0
+  for i in 0..<n:
+    if w[i*6+4]==0: continue
+    let placed=cs_su_clone(id: w[i*6+1], edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+    if placed==CS_NONE: return false
+    if not cs_su_place(root: placed, graph:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+    e[g[indices*2]+used]=i
+    e[g[values*2]+used]=placed
+    used+=1
+  return true
+
+fn cs_su_derive_error(edit x: CsSu, edit g: Slice[u32], edit h: Slice[u8], edit b: Slice[u8]) -> bool:
+  let name=x.detail
+  let start=x.bytes
+  if x.fault==51:
+    if not cs_su_append(word: b"`", edit x:, edit b:): return false
+  if x.fault==52:
+    if not cs_su_append(word: b"cannot resolve `", edit x:, edit b:): return false
+  if x.fault==53 or x.fault==54:
+    if not cs_su_append(word: b"derives in `", edit x:, edit b:): return false
+  if not cs_su_copy(name:, shown: false, edit x:, g:, edit b:): return false
+  if x.fault==51:
+    if not cs_su_append(word: b"` declared twice", edit x:, edit b:): return false
+  if x.fault==52:
+    if not cs_su_append(word: b"`: it depends on itself through other derives", edit x:, edit b:): return false
+  if x.fault==53:
+    if not cs_su_append(word: b"` expand more than 100 levels deep: shorten the chain or lift shared derives to the parent", edit x:, edit b:): return false
+  if x.fault==54:
+    if not cs_su_append(word: b"` expand past 4096 expressions: reduce repeated conditional reads or lift shared derives to the parent", edit x:, edit b:): return false
+  x.detail=cs_su_text(start:, edit x:, edit g:, edit h:)
+  return x.detail!=CS_NONE

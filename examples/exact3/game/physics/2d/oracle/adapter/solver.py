@@ -20,7 +20,7 @@ def solver(src):
             start,*touching,closing_gap[0],closing_gap[1],false,0.).unwrap();
         *touching=r.touching;
         (k::unpack(r.gap),k::unpack(r.geom),unpack(r.normal),unpack(r.tangent))''')
-    row('capture_point_2d','''let r=k::p2_capture(vn,gap,swept_rest,h,threshold,*approach,*responded).unwrap();
+    row('capture_point_2d','''let r=k::p2_capture(vn,gap,swept_rest,h,threshold,*approach,*responded,k::IEEE_ZERO).unwrap();
         *closing=r.closing; *approach=r.approach; *responded=r.responded; r.bounce''')
     row('bounce_point_2d','''let state=|v:BodyVel,b:&Body|k::P2BodyVel{v:k::v(v.v),spin:v.spin,..k::endpoint(b)};
         let r=k::p2_bounce(k::v(ba.p),k::v(bz.p),&state(*va,ba),&state(*vz,bz),

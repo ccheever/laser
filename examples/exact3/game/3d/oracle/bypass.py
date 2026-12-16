@@ -5,7 +5,9 @@ import re,shutil
 def exercise(run,work,src,flags):
     here=Path(__file__).resolve().parent
     bindings=(work/'abi/g3.rs').read_text()
-    # Other writers own their fault suites. Limit this verifier to lead APIs.
+    # Inspect the compiled binding independently of the implementation list.
+    # A new group or a newly exported helper must not escape the fault sweep.
+    bound=set(re.findall(r'(?m)^pub fn (g3_\w+)\(',bindings))
     names=set()
     for sub in ('values','sun','clusters','effects','geometry','visibility','models','maps','sky','atlas','producer','animation','sockets'):
         for p in (here.parent/sub).glob('*.lsrk'):
@@ -14,6 +16,7 @@ def exercise(run,work,src,flags):
     exports={n for p in seams.modules() for n in re.findall(r'(?m)^pub fn (g3_\w+)\(',p.read_text())}
     assert exports==set(seams.seeds)|{'g3_motion_new','g3_animation_lower'}
     names.update(exports)
+    assert bound==names,(bound-names,names-bound)
     local='pub fn g3_lamp_illuminance(' in bindings
     seen=set()
     def early(m):

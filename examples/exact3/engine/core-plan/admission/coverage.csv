@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/src/admission_support.rs,91,src,untouched,0,,Interface only
-engine/core-plan/src/inspection.rs,1460,src,untouched,0,,Interface only
-engine/core-plan/src/lib.rs,468,src,untouched,0,,Interface only
-engine/core-plan/src/state/selection.rs,63,src,partial,2,direct.lsrk,Direct operand only. Session and driver pending
-engine/core-plan/tests/census.rs,372,test,untouched,0,,Interface only
-engine/core-plan/tests/census/audit.rs,129,test,untouched,0,,Interface only
-engine/core-plan/tests/container_link.rs,265,test,untouched,0,,Interface only
-engine/core-plan/tests/fixed.rs,221,test,untouched,0,,Interface only
+engine/core-plan/src/admission_support.rs,91,src,partial,1,support.lsrk;reason.lsrk,Data and failure keys plus ordered K list advice and refusal composition. Rust retains core debug formatting and translation and inspection.
+engine/core-plan/src/inspection.rs,1460,src,partial,1,inspection.lsrk;instructions.lsrk;findings.lsrk;vendor/core/admission.lsrk;status.lsrk,Ordered counts and support walk plus route timer surface command send and binding gap decisions. Rust owns plan validation and traversal and binding and node analysis and publication.
+engine/core-plan/src/lib.rs,468,src,partial,1,links.lsrk;lookup.lsrk;entry.lsrk,Metadata and provider order plus masks and code gaps. Rust retains const calls and entry dispatch and scan storage.
+engine/core-plan/src/state/selection.rs,63,src,complete,2,direct.lsrk;selection.lsrk,Operand and usage dispatch plus driver pipeline. Provider owns box effects.
+engine/core-plan/tests/census.rs,372,test,replayed,1,oracle/cases.rs;oracle/cases.tsv;oracle/integration.py,All 103 default plans through the K census and native title through the linked build. Stock and linked ledger assertions fail at line one.
+engine/core-plan/tests/census/audit.rs,129,test,replayed,1,oracle/cases.rs;oracle/cases.tsv;findings.lsrk,All 103 decoded plans checked by original byte and opcode audit against the K-backed census before ledger comparison.
+engine/core-plan/tests/container_link.rs,265,test,replayed,1,oracle/cases.rs;oracle/container.py;vendor/core-layout/leaf.lsrk,One plan through admission. Two direct CoreSession tests hit the K layout predicates in a separate driver build. Solver and jobs remain Rust.
+engine/core-plan/tests/fixed.rs,221,test,replayed,1,oracle/cases.rs;oracle/cases.tsv,All seven cases reach K through the overlay. 223 plan projections checked natively. Session actions remain Rust.

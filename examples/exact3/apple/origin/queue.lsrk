@@ -1,3 +1,4 @@
+from "types.lsrk" import AoArrival
 // Rows are visible only after all bytes have arrived. Retire the whole
 // prefix when the deferred run empties, or when the owner is cancelled.
 fn ao_push(edit rows: Arena[AoArrival], edit data: Arena[u8], meta: Slice[u64], payload: Slice[u8]) -> bool:
@@ -47,4 +48,29 @@ fn ao_pop(edit rows: Arena[AoArrival], edit data: Arena[u8], edit head: u32, edi
 	head+=1
 	if head==rows.len:
 		ao_clear(edit rows:, edit data:, edit head:)
+	return true
+
+// The pending message is the suffix after two optional saved refusals.
+// Saving is O(1). Restoring drops only messages posted after the mark.
+fn ao_truncate(edit messages: Arena[u8], mark: u32) -> unit:
+	facets fuel
+	while messages.len>mark:
+		messages.pop()
+
+fn ao_note(edit messages: Arena[u8], mark: u32, text: Slice[u8]) -> bool:
+	facets fuel
+	ao_truncate(edit messages:, mark:)
+	for i in 0..<text.len:
+		if not messages.push(text[i]):
+			ao_truncate(edit messages:, mark:)
+			return false
+	return true
+
+fn ao_copy_error(edit messages: Arena[u8], mark: u32, consume: bool, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let n=messages.len-mark
+	if dst.len<n: return false
+	for i in 0..<n:
+		dst[i]=messages.at(mark+i)
+	if consume: ao_truncate(edit messages:, mark:)
 	return true

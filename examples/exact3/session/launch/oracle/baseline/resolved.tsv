@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+resolved.lsrk	19	1	items[i].node==node	true	refused	14	if items[i].node==node: return i
+resolved.lsrk	19	1	==	!=	refused	7	if items[i].node==node: return i
+resolved.lsrk	19	1	items[i].node==node	false	refused	6	if items[i].node==node: return i
+resolved.lsrk	27	1	row.key!=as_u64(node)	true	refused	15	if row.key!=as_u64(node): continue
+resolved.lsrk	27	1	row.key!=as_u64(node)	false	refused	17	if row.key!=as_u64(node): continue
+resolved.lsrk	27	1	!=	==	refused	11	if row.key!=as_u64(node): continue
+resolved.lsrk	28	1	<	<=	refused	18	if dst.len<9: return -1
+resolved.lsrk	28	1	dst.len<9	true	refused	17	if dst.len<9: return -1
+resolved.lsrk	28	1	dst.len<9	false	refused	6	if dst.len<9: return -1
+resolved.lsrk	30	1	<	<=	refused	7	for j in 0..<8: dst[8-j]=hex[(row.light>>(4*j))&15]
+resolved.lsrk	37	1	at==items.len	true	refused	10	if at==items.len: return 0
+resolved.lsrk	37	1	==	!=	refused	15	if at==items.len: return 0
+resolved.lsrk	37	1	at==items.len	false	refused	4	if at==items.len: return 0
+resolved.lsrk	39	1	parent.first>children.len or parent.count>children.len-parent.first	false	refused	16	if parent.first>children.len or parent.count>children.len-parent.first: return -2
+resolved.lsrk	39	1	>	>=	refused	18	if parent.first>children.len or parent.count>children.len-parent.first: return -2
+resolved.lsrk	39	1	or	and	refused	5	if parent.first>children.len or parent.count>children.len-parent.first: return -2
+resolved.lsrk	39	1	>	>=	SURVIVED	10	if parent.first>children.len or parent.count>children.len-parent.first: return -2
+resolved.lsrk	39	1	parent.first>children.len or parent.count>children.len-parent.first	true	refused	5	if parent.first>children.len or parent.count>children.len-parent.first: return -2
+resolved.lsrk	41	1	<	<=	refused	11	for i in 0..<parent.count:
+resolved.lsrk	43	1	==	!=	refused	20	if ix==items.len: continue
+resolved.lsrk	43	1	ix==items.len	false	refused	11	if ix==items.len: continue
+resolved.lsrk	43	1	ix==items.len	true	refused	5	if ix==items.len: continue
+resolved.lsrk	44	1	==	!=	refused	15	if first==items.len:
+resolved.lsrk	44	1	first==items.len	true	refused	6	if first==items.len:
+resolved.lsrk	50	1	true	false	refused	11	let n=base_display(bits:as_u64(f32_to_bits(gap)),single:true,json:false,edit dst:)
+resolved.lsrk	50	1	false	true	refused	9	let n=base_display(bits:as_u64(f32_to_bits(gap)),single:true,json:false,edit dst:)
+resolved.lsrk	51	1	<	<=	SURVIVED	19	if n<0 or n+2>as_i64(dst.len): return -1
+resolved.lsrk	51	1	>	>=	refused	12	if n<0 or n+2>as_i64(dst.len): return -1
+resolved.lsrk	51	1	n<0 or n+2>as_i64(dst.len)	true	refused	20	if n<0 or n+2>as_i64(dst.len): return -1
+resolved.lsrk	51	1	or	and	refused	13	if n<0 or n+2>as_i64(dst.len): return -1
+resolved.lsrk	51	1	n<0 or n+2>as_i64(dst.len)	false	refused	19	if n<0 or n+2>as_i64(dst.len): return -1
+resolved.lsrk	62	1	and	or	refused	21	if property.len==10 and property.eq_at(0,b"text_color"):
+resolved.lsrk	62	1	property.len==10 and property.eq_at(0,b"text_color")	false	refused	15	if property.len==10 and property.eq_at(0,b"text_color"):
+resolved.lsrk	62	1	property.len==10 and property.eq_at(0,b"text_color")	true	refused	11	if property.len==10 and property.eq_at(0,b"text_color"):
+resolved.lsrk	64	1	property.len==7 and property.eq_at(0,b"row_gap")	false	refused	15	if property.len==7 and property.eq_at(0,b"row_gap"):
+resolved.lsrk	64	1	==	!=	refused	13	if property.len==7 and property.eq_at(0,b"row_gap"):
+resolved.lsrk	64	1	property.len==7 and property.eq_at(0,b"row_gap")	true	refused	12	if property.len==7 and property.eq_at(0,b"row_gap"):
+resolved.lsrk	64	1	and	or	refused	13	if property.len==7 and property.eq_at(0,b"row_gap"):
+resolved.lsrk	69	1	size>as_u64(dst.len)	false	refused	15	if size>as_u64(dst.len): return -1
+resolved.lsrk	69	1	size>as_u64(dst.len)	true	refused	19	if size>as_u64(dst.len): return -1

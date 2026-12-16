@@ -366,7 +366,7 @@ choosing a rewrite.
 
 ## Release processes on 91ed8193
 
-[observed] The [new run](oracle/process.json) used workspace ThinLTO
+[observed] The [earlier run](oracle/process-91ed8193.json) used workspace ThinLTO
 for Rust and linked the K manual, parser, catalog including precomputed
 diagnostic frames and build driver, and fix model. It predates the new
 file controllers. Rust occupied 58,092,624 bytes on disk and the adapter
@@ -732,3 +732,81 @@ Wasm case now checks a byte that ordinary path lengths never set.
 K retains the original edit ordinals and binds each path once.
 The [paired measurements](fix/research.md) show a scheduling
 regression. The other three comparisons remain unresolved.
+
+## Edit results
+
+K checks the number of edit results against the fully bound list
+and indexes each outcome for projection. The [five workloads](fix/research.md)
+remain unresolved, including a large row slowdown at the median.
+
+## Fix model completion
+
+The [fix study](fix/research.md) covers the item and outcome stores,
+reason and revision bytes, row views, counters and Value constructor
+stream. All seven projections agree on the generated inputs. K uses
+the unchanged base JSON reader and the existing CLI byte writers.
+The model adapter maps constructors and typed loans. The separate
+input controller still relies on Rust for serde compatibility. The
+envelope benchmark regressed. No adoption or language proposal follows.
+
+## Diagnostic compatibility
+
+The [fix comparison](fix/research.md) records the decoded-key scan,
+positional records, error formatting and the cost of the fallback.
+The invalid-record handler regresses. The two other timing intervals
+cross zero. No adoption or performance parity is claimed.
+
+## Release processes with invocation on 3214567e
+
+[observed] The [paired run](oracle/process.json) covers all eight
+requests on both workspace release binaries with ThinLTO. It includes
+the new process controller and fix code. The binary launcher itself
+was still Rust. The stock binary is 58,092,624 bytes. The adapter is
+59,120,272 bytes. Each request includes --json. Exit status, stderr
+and stdout agreed in all 376 executions after replacing only elapsed
+milliseconds. Each request includes 15 alternating triples with an
+independent Rust control and 10,000 paired bootstrap resamples.
+
+| Request | Rust ms | K ms | Paired change, % [95% interval] | Control, % [95% interval] | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|---:|
+| help | 8.68 | 15.13 | +15.6 [+2.8, +92.0] | +2.6 [-15.4, +9.9] | 8,912,896 / 9,289,728 / 8,912,896 |
+| help build | 15.15 | 16.80 | -6.6 [-24.7, +43.7] | -0.9 [-34.1, +53.3] | 8,765,440 / 9,289,728 / 8,749,056 |
+| --version | 8.85 | 9.38 | +7.1 [-3.0, +15.7] | +2.0 [-7.6, +11.7] | 8,699,904 / 9,043,968 / 8,667,136 |
+| hepl | 22.67 | 23.09 | -2.3 [-19.3, +34.9] | -16.0 [-39.5, -7.0] | 8,732,672 / 9,076,736 / 8,732,672 |
+| ops help | 29.19 | 26.88 | +0.2 [-21.1, +69.8] | +3.6 [-41.1, +87.1] | 9,240,576 / 9,617,408 / 9,224,192 |
+| ops | 45.67 | 56.32 | +29.8 [-22.6, +46.5] | +0.8 [-22.1, +56.1] | 22,085,632 / 18,219,008 / 22,134,784 |
+| explain | 26.67 | 33.27 | +33.4 [+0.6, +64.9] | +8.8 [-21.5, +87.4] | 9,142,272 / 9,551,872 / 9,093,120 |
+| explain cli.unknown-verb | 37.55 | 29.20 | -13.7 [-47.5, +57.0] | -22.3 [-58.4, +43.3] | 8,994,816 / 9,437,184 / 8,978,432 |
+
+[inferred] The help and general explanation intervals indicate
+regressions. The other six do not establish parity. In particular the
+second Rust process for the misspelling was faster than the first,
+and the workload order and concurrent builds could affect the result.
+Keep Rust and measure again under controlled load before adoption.
+The full operation listing lowers peak RSS while its timing is unresolved.
+
+## Launch
+
+The [launch comparison](launch/research.md) covers process entry,
+session startup, tool search and static web. The isolated oracle uses
+a session double, a test executable and an installer double. The joined
+Cargo build uses the actual providers. Static web parsing regresses.
+Startup and session timings are inconclusive. Keep shipping Rust.
+
+## Feedback
+
+The [redaction study](feedback/research.md) includes all shared
+fixture inputs. The isolated K adapter was faster on this mix.
+No result yet establishes end-to-end performance for the handler.
+
+The [structural summary](feedback/research.md) still borrows the
+Rust Contract parser's component counts. The K syntax checkout
+does not export the full cs_parse entry. The end-to-end summary
+time regressed. Both isolated measurements include the adapter.
+
+The [workspace study](feedback/research.md) shows a digest regression
+against sha2. The configuration codec and map are still Rust.
+
+[Session measurements](feedback/research.md) show faster UTC
+formatting. The complete rolling log update is inconclusive and
+does not establish parity.

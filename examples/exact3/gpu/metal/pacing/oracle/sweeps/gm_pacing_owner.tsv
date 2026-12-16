@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+gm_pacing_owner.lsrk	14	1	op==6	true	refused	10	if op==6:
+gm_pacing_owner.lsrk	19	1	==	!=	refused	3	if op==8:
+gm_pacing_owner.lsrk	19	1	op==8	false	refused	3	if op==8:
+gm_pacing_owner.lsrk	19	1	op==8	true	refused	8	if op==8:
+gm_pacing_owner.lsrk	20	1	==	!=	refused	6	if slot.detached==0: slot.orphan=1
+gm_pacing_owner.lsrk	20	1	slot.detached==0	true	refused	12	if slot.detached==0: slot.orphan=1
+gm_pacing_owner.lsrk	20	1	slot.detached==0	false	refused	9	if slot.detached==0: slot.orphan=1
+gm_pacing_owner.lsrk	26	1	op==10	true	refused	3	if op==10:
+gm_pacing_owner.lsrk	26	1	==	!=	refused	9	if op==10:
+gm_pacing_owner.lsrk	28	1	flag	true	refused	6	if flag: slot.paused=1
+gm_pacing_owner.lsrk	28	1	flag	false	refused	9	if flag: slot.paused=1
+gm_pacing_owner.lsrk	39	1	!=	==	refused	9	let action=gm_pacing_step(edit s: s.as_mut_slice(),op:,argument: arg,now:,stopping: slot.stopping!=0,flag:)
+gm_pacing_owner.lsrk	45	1	action==4	false	refused	9	if action==4: slot.pending=1
+gm_pacing_owner.lsrk	46	1	==	!=	refused	4	if action==5: slot.pending=0
+gm_pacing_owner.lsrk	53	1	begin	false	refused	3	if begin:
+gm_pacing_owner.lsrk	55	1	!=	==	refused	4	if slot.paused!=0:
+gm_pacing_owner.lsrk	59	1	slot.fault!=0	true	refused	9	if slot.fault!=0: return 3
+gm_pacing_owner.lsrk	59	1	!=	==	refused	7	if slot.fault!=0: return 3
+gm_pacing_owner.lsrk	60	1	slot.awaiting_resize==0 and slot.pending!=0	true	refused	4	if slot.awaiting_resize==0 and slot.pending!=0:
+gm_pacing_owner.lsrk	60	1	==	!=	refused	3	if slot.awaiting_resize==0 and slot.pending!=0:
+gm_pacing_owner.lsrk	60	1	and	or	refused	8	if slot.awaiting_resize==0 and slot.pending!=0:
+gm_pacing_owner.lsrk	63	1	expired	true	refused	11	if expired: return 0
+gm_pacing_owner.lsrk	70	1	!=	==	refused	3	if report!=0: return 1
+gm_pacing_owner.lsrk	70	1	report!=0	false	refused	7	if report!=0: return 1
+gm_pacing_owner.lsrk	76	1	>	>=	SURVIVED	3	if left_ns>5000000: return 5000000
+gm_pacing_owner.lsrk	82	1	paced.kind==0	true	refused	4	if paced.kind==0: return GmPacing(kind: 1,reason: paced.reason)
+gm_pacing_owner.lsrk	82	1	paced.kind==0	false	refused	4	if paced.kind==0: return GmPacing(kind: 1,reason: paced.reason)
+gm_pacing_owner.lsrk	83	1	paced.kind==1	false	refused	5	if paced.kind==1: return GmPacing(kind: 0,reason: 0xffffffff)
+gm_pacing_owner.lsrk	84	1	paced.kind==2	true	refused	7	if paced.kind==2:
+gm_pacing_owner.lsrk	86	1	report==1	true	refused	3	if report==1: return GmPacing(kind: 1,reason: paced.reason)
+gm_pacing_owner.lsrk	86	1	report==1	false	refused	9	if report==1: return GmPacing(kind: 1,reason: paced.reason)
+gm_pacing_owner.lsrk	99	1	==	!=	refused	8	if kind==2: return 3
+gm_pacing_owner.lsrk	99	1	kind==2	true	refused	8	if kind==2: return 3
+gm_pacing_owner.lsrk	100	1	kind==3	false	refused	8	if kind==3: return 4
+gm_pacing_owner.lsrk	102	1	ca	true	refused	8	if ca: return 1
+gm_pacing_owner.lsrk	108	1	shared	false	refused	7	if shared:
+gm_pacing_owner.lsrk	110	1	pending	false	refused	3	if pending: count=2
+gm_pacing_owner.lsrk	110	1	pending	true	refused	12	if pending: count=2
+gm_pacing_owner.lsrk	111	1	link	true	refused	6	if link: count+=1
+gm_pacing_owner.lsrk	111	1	link	false	refused	6	if link: count+=1

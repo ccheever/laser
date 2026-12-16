@@ -41,21 +41,15 @@ fn ses_archive_count(length: u64, channel: u32) -> u64:
 
 @export_abi
 pub fn ses_archive_plan(entry: SesAbandoned, words, bytes: u64, edit item: SesArchivePages) -> bool:
-	facets fuel
 	if entry.capability==0 or entry.requested<SES_AR_FOREIGN or words<7: return false
-	if ses_archive_count(length: words, channel: 0)+ses_archive_count(length: bytes, channel: 1)>0xffffffff: return false
-	var pages: Arena[SesArchivePage]=arena_new(0)
+	// Uniform pages need only their extents and count. Build a physical
+	// directory row on access, even at the last representable page ID.
+	let count=ses_archive_count(length: words, channel: 0)+ses_archive_count(length: bytes, channel: 1)
+	if count>0xffffffff: return false
 	var next=ses_pages_begin(value: entry, first: 0)
-	for channel in 0..<2:
-		var left=words
-		if channel==1: left=bytes
-		let stride=ses_archive_stride(channel)
-		while left>0:
-			var size=stride
-			if left<size: size=left
-			let id=next.count+1
-			if not ses_pages_extend(edit item: next, edit pages:, page: id, size: as_u32(size), channel:): return false
-			left-=size
+	next.words=words
+	next.bytes=bytes
+	next.count=as_u32(count)
 	item=next
 	return true
 

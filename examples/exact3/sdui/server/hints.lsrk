@@ -130,6 +130,10 @@ fn ss_expr_detail(tag: u32,t,p,a: Slice[u64],pool: Slice[u8],edit dst: Slice[u8]
 	c.p=0
 	let _=sw_put(edit b: dst,edit c:,x: as_u64(end),n: 4)
 	spans[1]=info[0]
+	if tag==6:
+		spans[2]=82
+		if sw_eq(b: pool,p: as_u32(info[0]),text: b"when"): spans[2]=83
+		return end
 	spans[2]=80
 	if tag==7:
 		spans[2]=81
@@ -197,6 +201,9 @@ pub fn ss_diagnostic(r: u64,t,p,a: Slice[u64],pool: Slice[u8],edit dst: Slice[u8
 	if spans.len>=3:
 		let tag=sw_lookup(t: SS_CANONICAL_OPS,name: word)
 		if code==11 and (r>>32)==0xffffffff: return ss_expr_detail(tag:,t:,p:,a:,pool:,edit dst:,edit spans:)
+		if code==11 and tag==5 and (r>>32)<8:
+			if (r>>32)!=0: spans[2]=84+(r>>32)
+			return 0
 		if tag==7 and (r>>32)!=0 and (code==11 or code==12 or code==6):
 			let n=ss_patch_detail(code:,pos: as_u32(r>>32),t:,p:,pool:,edit dst:,edit spans:)
 			if spans[2]>=60: return n

@@ -151,3 +151,29 @@ fn restart_vectors() {
         }
     }
 }
+
+#[test]
+fn isolated_serial_vectors() {
+    use crate::job::CacheInput;
+    for isolated in [9,10] {
+        let mut tree=SimpleTree::default();
+        let mut style=BoxStyle::default();
+        style.display=Display::Block;
+        let parent=tree.insert(None,style.clone());
+        let node=tree.insert(Some(parent),style);
+        let mut j=LayoutJob::new(3,1,tree,SolverRegistry::new(|_,_|unreachable!()));
+        let spaces:Vec<_>=(0..2).map(|i|j.arena().intern_space(
+            &ConstraintSpace{env:EnvRevision(i),..Default::default()},&SubtreeDeps::default())).collect();
+        let ids:Vec<_>=(0..11).map(|index|j.arena().insert(
+            Fragment{node,index,key:(spaces[1],Epoch(1)),..Default::default()})).collect();
+        j.state.pass_serial=40;
+        for run in [4,5] {
+            if run==5 {j.state.txn.isolated.insert(node,(ids[isolated],77));}
+            j.record_observation_inner(Some((parent,Solver::Block,Epoch(3),run)),node,Solver::Block,
+                CacheInput::Box(CacheKind::Layout,spaces[1],Epoch(1)),FrameAnswer::Layout(ids[10]),None,false);
+            let obs=j.state.caches.observation(&node).unwrap();
+            assert_eq!(obs.parent_run,run);
+            assert_eq!(obs.run_serial,if run==5 && isolated==10 {77} else {41});
+        }
+    }
+}

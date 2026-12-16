@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+gm_resource_effects.lsrk	6	1	==	!=	refused	8	requires packet.len==6
+gm_resource_effects.lsrk	7	1	draw	false	refused	13	if draw:
+gm_resource_effects.lsrk	7	1	draw	true	refused	9	if draw:
+gm_resource_effects.lsrk	8	3	0	1	refused	9	packet[0]=3
+gm_resource_effects.lsrk	8	3	3	2	refused	12	packet[0]=3
+gm_resource_effects.lsrk	8	3	3	4	refused	17	packet[0]=3
+gm_resource_effects.lsrk	9	3	1	2	refused	11	packet[1]=0
+gm_resource_effects.lsrk	9	3	0	1	refused	9	packet[1]=0
+gm_resource_effects.lsrk	10	3	4	3	refused	22	packet[2]=4
+gm_resource_effects.lsrk	10	3	2	1	refused	31	packet[2]=4
+gm_resource_effects.lsrk	10	3	2	3	refused	11	packet[2]=4
+gm_resource_effects.lsrk	10	3	4	5	refused	7	packet[2]=4
+gm_resource_effects.lsrk	11	3	2	1	refused	19	packet[3]=2
+gm_resource_effects.lsrk	11	3	3	4	refused	8	packet[3]=2
+gm_resource_effects.lsrk	12	3	5	4	refused	26	packet[4]=5
+gm_resource_effects.lsrk	12	3	5	6	refused	14	packet[4]=5
+gm_resource_effects.lsrk	12	3	4	5	refused	9	packet[4]=5
+gm_resource_effects.lsrk	13	3	1	2	refused	16	packet[5]=1
+gm_resource_effects.lsrk	13	3	1	0	refused	16	packet[5]=1
+gm_resource_effects.lsrk	13	3	5	4	refused	8	packet[5]=1
+gm_resource_effects.lsrk	13	3	5	6	refused	8	packet[5]=1
+gm_resource_effects.lsrk	14	3	6	5	refused	24	return 6
+gm_resource_effects.lsrk	15	3	0	1	refused	8	packet[0]=1
+gm_resource_effects.lsrk	16	3	1	2	refused	16	packet[1]=0
+gm_resource_effects.lsrk	16	3	1	0	refused	8	packet[1]=0
+gm_resource_effects.lsrk	17	3	2	3	refused	9	packet[2]=2
+gm_resource_effects.lsrk	17	3	2	1	refused	7	packet[2]=2
+gm_resource_effects.lsrk	17	3	2	1	refused	9	packet[2]=2
+gm_resource_effects.lsrk	17	3	2	3	refused	9	packet[2]=2
+gm_resource_effects.lsrk	18	3	1	2	refused	11	packet[3]=1
+gm_resource_effects.lsrk	18	3	3	2	refused	11	packet[3]=1
+gm_resource_effects.lsrk	18	3	1	0	refused	9	packet[3]=1
+gm_resource_effects.lsrk	18	3	3	4	refused	8	packet[3]=1
+gm_resource_effects.lsrk	19	3	4	3	refused	17	return 4
+gm_resource_effects.lsrk	23	1	output.len<msg.len	true	refused	15	if output.len<msg.len: return msg.len
+gm_resource_effects.lsrk	23	1	output.len<msg.len	false	refused	10	if output.len<msg.len: return msg.len
+gm_resource_effects.lsrk	23	1	<	<=	refused	9	if output.len<msg.len: return msg.len
+gm_resource_effects.lsrk	24	1	<	<=	refused	0	for i in 0..<msg.len: output[i]=msg[i]
+gm_resource_effects.lsrk	30	1	overflow	true	refused	8	if overflow: return gm_write_failure(msg: b"Metal indirect scratch size overflow",edit output:)
+gm_resource_effects.lsrk	30	1	overflow	false	refused	10	if overflow: return gm_write_failure(msg: b"Metal indirect scratch size overflow",edit output:)

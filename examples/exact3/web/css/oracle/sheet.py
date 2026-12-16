@@ -36,7 +36,15 @@ def normal(css,work,run,vectors,compare):
     path.write_text(defs+body+P("oracle/normalize.rs").read_text().replace("/* authored */",",".join(cases)))
     link = ["--cfg","compare","-L",".","-lstatic=webcss"] if compare else []
     run("rustc","-O","--edition=2021","normalize.rs",*link,"-o","normalize",cwd=work)
-    vectors("normalize",run(work/"normalize"))
+    output=run(work/"normalize")
+    count=None
+    if compare:
+        output, marker, value=output.rpartition("compared ")
+        assert marker and value.strip().isdigit()
+        count=int(value)
+        assert count==1_000_000
+    vectors("normalize",output)
+    return count
 
 def lit(data):
     return 'b"'+''.join("\\x%02x"%b for b in bytes.fromhex(data))+'"'

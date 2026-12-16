@@ -1,0 +1,88 @@
+from "event.lsrk" import AndroidEvent
+
+owner AndroidQueue:
+	rows:Arena[AndroidEvent]=arena_new(0)
+	text:Arena[u8]=arena_new(0)
+
+	fn enqueue(node:u64,kind:u32,data:Slice[u64],a,b,c,d:Slice[u8],present:bool) -> bool:
+		facets no_gc, fuel
+		if data.len!=6 or kind>8: return false
+		let start=text.len
+		var has:u32=0
+		if present: has=1
+		var ok=true
+		for i in 0..<a.len:
+			if not text.push(a[i]):
+				ok=false
+				break
+		if ok:
+			for i in 0..<b.len:
+				if not text.push(b[i]):
+					ok=false
+					break
+		if ok:
+			for i in 0..<c.len:
+				if not text.push(c[i]):
+					ok=false
+					break
+		if ok:
+			for i in 0..<d.len:
+				if not text.push(d[i]):
+					ok=false
+					break
+		if ok and rows.push(AndroidEvent(node:,kind:,x:data[0],y:data[1],scale:data[2],vx:data[3],vy:data[4],velocity:data[5],start:,item:a.len,before:b.len,source:c.len,target:d.len,present:has)): return true
+		while text.len>start:
+			text.pop()
+		return false
+
+	fn count() -> u32:
+		return rows.len
+
+	fn read(index:u32,edit dst:Slice[u64]) -> bool:
+		if index>=rows.len or dst.len!=13: return false
+		let row=rows.at(index)
+		dst[0]=row.node
+		dst[1]=as_u64(row.kind)
+		dst[2]=row.x
+		dst[3]=row.y
+		dst[4]=row.scale
+		dst[5]=row.vx
+		dst[6]=row.vy
+		dst[7]=row.velocity
+		dst[8]=as_u64(row.item)
+		dst[9]=as_u64(row.before)
+		dst[10]=as_u64(row.source)
+		dst[11]=as_u64(row.target)
+		dst[12]=as_u64(row.present)
+		return true
+
+	fn strings(index:u32,edit dst:Slice[u8]) -> bool:
+		if index>=rows.len: return false
+		let row=rows.at(index)
+		if dst.len!=row.item+row.before+row.source+row.target: return false
+		for i in 0..<dst.len:
+			dst[i]=text.at(row.start+i)
+		return true
+
+	// Stable compaction, including payload bytes. A take consumes both arenas.
+	fn remove(all:bool,node:u64) -> u32:
+		facets no_gc, fuel
+		var used:u32=0
+		var kept:u32=0
+		if not all:
+			for i in 0..<rows.len:
+				var row=rows.at(i)
+				if row.node==node: continue
+				let n=row.item+row.before+row.source+row.target
+				for j in 0..<n:
+					let byte=text.at(row.start+j)
+					text[used+j]=byte
+				row.start=used
+				used+=n
+				rows[kept]=row
+				kept+=1
+		while text.len>used:
+			text.pop()
+		while rows.len>kept:
+			rows.pop()
+		return kept

@@ -1,6 +1,6 @@
 ---- publish_keyed_stack_cases stdout ----
 
-thread 'publish_keyed_stack_cases' (3801746) panicked at web/tests/keyed-stack.rs:17:5:
+thread 'publish_keyed_stack_cases' (1396462) panicked at web/tests/keyed-stack.rs:17:5:
 assertion `left == right` failed:             if visit.name == "start"
               button press=increment testId="increment"
                 text "Increment"
@@ -13,6 +13,6 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     publish_keyed_stack_cases
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
 error: test failed, to rerun pass `-p exact-static-web --test keyed-stack`

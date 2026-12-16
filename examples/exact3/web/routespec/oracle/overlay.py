@@ -57,6 +57,8 @@ def capture():
     inputs=instrument(inputs,'reads_in','save(11,inputs(plan,Some((code,arm)),false),[query_snapshot as u8,match answer { None=>0,Some("query")=>1,Some("fragment")=>2,Some("url")=>3,Some("query or fragment")=>4,_=>unreachable!()}])')
     inputs=instrument(inputs,'shared_hrefs','save(12,inputs(plan,None,true),answer.iter().flat_map(|id|id.0.to_le_bytes()).collect::<Vec<_>>())')
     inputs=instrument(inputs,'needed','save(16,inputs(plan,None,false),[answer as u8])')
+    inputs=instrument(inputs,'admit','save_admit(plan,query_snapshot,&answer)')
+    inputs=instrument(inputs,'reject','save_reject(input,site,&answer)')
     write('url_inputs',inputs+rows+read('adapter/inputs')+read('probe')+
         '#[cfg(test)] #[allow(dead_code)] #[path="reference_inputs.rs"] mod original_inputs;\n'+read('generated'))
 

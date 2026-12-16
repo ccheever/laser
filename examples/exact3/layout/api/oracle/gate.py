@@ -53,8 +53,25 @@ def checkpoint(e):
 
 def main(e):
     from groups import combined
-    from imports import probe
     combined(e,checkpoint=checkpoint)
+    core(e)
+    from session import check as session_check
+    e["combined"]["session"]=session_check()
+    e["combined"]["commands"].extend([
+        "laser test session_test.lsrk --target=native64 --native-timeout-ms 3600000 --json for the control and each isolated answer seed",
+        "laser build session_test.lsrk --target=wasm32 --release --lean -o session_test.wasm --json",
+        "node oracle/session.mjs session_test.wasm <test names>"])
+    check_pin(e)
+    e["core_passed"]=True
+    failures=e["combined"]["failed_groups"]
+    if failures:
+        raise RuntimeError(f"group checks failed {failures}")
+    e["passed"]=True
+
+
+def core(e):
+    """Run the standalone core replay and adapters against the joined fixtures."""
+    from imports import probe
     e["imports"]=probe()
     if (API.parent/"block/shaping/cache.lsrk").is_file():
         from block_cache import check as check_block_cache
@@ -112,12 +129,6 @@ def main(e):
     assert data==lzma.decompress(Path("oracle/vectors.xz").read_bytes()),"Rust vectors changed"
     from peers import check as peer_check
     peer_check(wire,e["combined"])
-    from session import check as session_check
-    e["combined"]["session"]=session_check()
-    e["combined"]["commands"].extend([
-        "laser test session_test.lsrk --target=native64 --native-timeout-ms 3600000 --json for the control and each isolated answer seed",
-        "laser build session_test.lsrk --target=wasm32 --release --lean -o session_test.wasm --json",
-        "node oracle/session.mjs session_test.wasm <test names>"])
     source,counts=tests(wire,WIDTH)
     total=sum(counts.values())
     assert len(data)==516*total
@@ -240,12 +251,6 @@ def main(e):
         "rustc --edition=2021 --cfg test on a scratch adapter with test projections and an instrumented layout_k binding",
         "rustc --edition=2024 --cfg bypass on the same driver against this adapter",
         "compare the control with stock, then set LA_SKIP_K once per generated binding call"])
-    check_pin(e)
-    e["core_passed"]=True
-    failures=e["combined"]["failed_groups"]
-    if failures:
-        raise RuntimeError(f"group checks failed {failures}")
-    e["passed"]=True
 
 
 if __name__=="__main__":

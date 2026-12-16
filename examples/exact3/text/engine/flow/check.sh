@@ -12,8 +12,24 @@ if [[ -n "${ENGINE_SCRATCH:-}" ]]; then
     export TMPDIR="$ENGINE_SCRATCH/flow"
     export LASER_CACHE_DIR="$TMPDIR/cache" CARGO_TARGET_DIR="$TMPDIR/target"
 fi
+if [[ ${1:-} == generated ]]; then
+    export TMPDIR="$TMPDIR/generated"
+elif [[ ${1:-} == join ]]; then
+    export TMPDIR="$TMPDIR/join"
+    export CARGO_TARGET_DIR="$TMPDIR/target"
+fi
 mkdir -p "$TMPDIR"
 export CLANG_MODULE_CACHE_PATH="$TMPDIR/clang"
 export PYTHONDONTWRITEBYTECODE=1
+export RUST_TEST_THREADS=2
 cd "$(dirname "$0")"
+if [[ $# == 0 ]]; then
+    python3 oracle/guards.py
+    mkdir -p "$TMPDIR/generated"
+    TMPDIR="$TMPDIR/generated" python3 oracle/generated.py
+elif [[ $1 == sweep ]]; then
+    exec python3 oracle/sample.py "${@:2}"
+elif [[ $1 == generated || $1 == join || $1 == recheck ]]; then
+    exec python3 "oracle/$1.py" "${@:2}"
+fi
 exec python3 oracle/check.py "$@"

@@ -1,5 +1,6 @@
 use crate::cx::LowerCx;
 use contract_syntax::{Attr, Expr, Node, Span, StyleDecl};
+use std::collections::HashMap;
 
 fn id(i: usize) -> u32 {
     i.try_into().unwrap()
@@ -9,6 +10,7 @@ fn id(i: usize) -> u32 {
 pub(super) struct View<'a> {
     pub text: String,
     pub spans: Vec<Span>,
+    span_ids: HashMap<Span, u32>,
     pub refs: Vec<&'a Attr>,
     pub attrs: Vec<u32>,
     pub expr: Vec<u32>,
@@ -19,11 +21,11 @@ pub(super) struct View<'a> {
 }
 impl<'a> View<'a> {
     fn span(&mut self, s: Span) -> u32 {
-        if let Some(i) = self.spans.iter().position(|v| *v == s) {
-            return id(i);
-        }
-        self.spans.push(s);
-        id(self.spans.len() - 1)
+        *self.span_ids.entry(s).or_insert_with(|| {
+            let i = id(self.spans.len());
+            self.spans.push(s);
+            i
+        })
     }
     fn word(&mut self, s: &str) -> [u32; 2] {
         let start = id(self.text.len());
@@ -64,13 +66,16 @@ impl<'a> View<'a> {
     }
     pub fn new(styles: &'a [StyleDecl]) -> Self {
         let mut v = Self::default();
-        for s in styles {
-            let name = v.word(&s.name);
-            let rows = v.attributes(&s.attrs);
-            v.classes.extend(name);
-            v.classes.extend(rows);
-        }
+        v.styles(styles);
         v
+    }
+    pub fn styles(&mut self, styles: &'a [StyleDecl]) {
+        for s in styles {
+            let name = self.word(&s.name);
+            let rows = self.attributes(&s.attrs);
+            self.classes.extend(name);
+            self.classes.extend(rows);
+        }
     }
     pub fn pack(&mut self, cx: &LowerCx, view: &'a [Node]) {
         for t in crate::icons::shipped(cx) {
@@ -100,12 +105,27 @@ impl<'a> View<'a> {
             {
                 let [a, b] = self.word(tag);
                 let [lo, hi] = self.attributes(attrs);
-                let switch = positional
-                    .iter()
-                    .any(|e| contract_syntax::is_input_switch(tag, e));
-                let i = id(self.nodes.len() / 7);
-                self.nodes
-                    .extend([a, b, lo, hi, span.line, switch as u32, parent]);
+                let first = id(self.expr.len() / 3);
+                for e in positional {
+                    let (kind, word) = match e {
+                        Expr::Ident(s, _) => (2, s.as_str()),
+                        Expr::Str(s, _) => (1, s.as_str()),
+                        _ => (4, ""),
+                    };
+                    let [start, end] = self.word(word);
+                    self.expr.extend([kind, start, end]);
+                }
+                let i = id(self.nodes.len() / 8);
+                self.nodes.extend([
+                    a,
+                    b,
+                    lo,
+                    hi,
+                    span.line,
+                    first,
+                    parent,
+                    id(self.expr.len() / 3),
+                ]);
                 parent = i;
             }
             let children = node.child_lists().flatten().collect::<Vec<_>>();

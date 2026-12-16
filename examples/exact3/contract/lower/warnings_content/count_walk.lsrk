@@ -96,6 +96,20 @@ pub fn cl_warnings_count_walk(edit t:Slice[u8],events,types,answers:Slice[u32],e
     if result!=4294967293: return result
   return CL_WC_BAD
 
+// A hole directly containing a number, string or boolean needs no
+// scope or shape information. Their types have depth one. Do not
+// infer through an annotation, an identifier or a compound operand.
+fn cl_wc_hole_literal(t:Slice[u8],p:u32) -> u8:
+  if p>t.len or t.len-p<59: return 0
+  let child=p+38
+  if t.read_u32_le(p+12)!=17 or t.read_u32_le(child+4)!=p: return 0
+  let end=t.read_u32_le(p)
+  if end<child or end>t.len or t.read_u32_le(child)!=end: return 0
+  let kind=t[child+20]
+  if kind==56 and end-child==29 and t.read_u32_le(child+12)==8: return 1
+  if (kind==20 or kind==29) and end-child==21 and t.read_u32_le(child+12)==0: return 2
+  return 0
+
 // A nonterminal step returns 0xfffffffd, outside the visit range.
 fn cl_wc_count_step(edit t:Slice[u8],events,types,answers:Slice[u32],edit pairs,edit scopes,edit bindings:Slice[u32],entries:Slice[u32],edit ask:Slice[u32],file:Slice[u32],edit walk:ClScopeWalk,edit stack:Arena[ClWalkFrame],edit frames:Arena[ClValueScope],edit names:Arena[ClLocalName],edit visits:Arena[ClOccurrence],edit frame,edit consumed,edit unnumbered:u32,id:u32) -> u32:
   facets no_gc, fuel
@@ -111,6 +125,11 @@ fn cl_wc_count_step(edit t:Slice[u8],events,types,answers:Slice[u32],edit pairs,
   if op==54 or (op>=58 and op<=63):
     if op==54 and (n!=0 or t.len-p<38 or t[p+20]!=54): return CL_WC_BAD
     if op!=54 and n!=2 and not (op==61 and n==4): return CL_WC_BAD
+    if op==54 and name==CL_WC_BAD:
+      let reply=cl_wc_hole_literal(t:,p:)
+      if reply!=0:
+        t[p+37]=reply
+        return 4294967293
     var current=frame
     if unnumbered!=0: current=CL_WC_BAD
     let local=cl_wc_count_name(walk:,scopes:,bindings:,frames:,names:,frame:current,name:,id:,edit visits:)

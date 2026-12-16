@@ -1,12 +1,22 @@
-// Reader tags follow the Rust declaration order. Only Multi and Either carry
-// an index. The low byte is the tag so index zero remains representable.
+// The result is a tag. Bit 8 selects the right input's payload.
+// Keeping the index separate leaves all 64 bits available to the host.
+@export_abi
+pub fn web_control_reader_choose(x, a, y, b: u64) -> u64:
+	if x>4 or y>4: return 255
+	if x==y and a==b: return x
+	if x==0 and (y==1 or y==2): return 258
+	if y==0 and (x==1 or x==2): return 2
+	if a==b and ((x==1 and y==2) or (x==2 and y==1)): return 2
+	return 4
+
+// Compact representation for callers with a 56-bit payload.
 @export_abi
 pub fn web_control_reader_join(a, b: u64) -> u64:
 	let x=a&255
 	let y=b&255
-	if x>4 or y>4 or (a>>40)!=0 or (b>>40)!=0: return 255
-	if a==b: return a
-	if a==0 and (y==1 or y==2): return (b&(~as_u64(255)))|2
-	if b==0 and (x==1 or x==2): return (a&(~as_u64(255)))|2
-	if (a>>8)==(b>>8) and ((x==1 and y==2) or (x==2 and y==1)): return (a&(~as_u64(255)))|2
-	return 4
+	if a>255 and x!=1 and x!=2: return 255
+	if b>255 and y!=1 and y!=2: return 255
+	let choice=web_control_reader_choose(x:, a: a>>8, y:, b: b>>8)
+	if choice==258: return (b&(~as_u64(255)))|2
+	if choice==1 or choice==2: return (a&(~as_u64(255)))|choice
+	return choice

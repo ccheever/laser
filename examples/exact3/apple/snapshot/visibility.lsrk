@@ -1,0 +1,57 @@
+// Structural slots carry a projection of navigation state. Low bit is
+// effective inertness, followed by entry cover, sheet, native cover,
+// authored inertness (including inheritance), and projected header.
+@export_abi
+pub fn apple_snapshot_entries(rows: Slice[u32], entries: Slice[u64], native: bool, covers: Slice[u32], edit order: Slice[u32], edit parts: Slice[u64], edit effects: Slice[u32], edit visible: Slice[u32]) -> bool:
+	facets fuel
+	let n=rows[5]
+	if n>visible.len or covers.len%4!=0: return false
+	if not scene_snapshot_covered_entry_roots(rows: entries, native:, edit order:, edit parts:, edit effects:): return false
+	for i in 0..<n:
+		let id=rows[8+8*i]
+		var mark: u32=0
+		for j in 0..<entries.len/5:
+			if as_u32(entries[5*j+1])==id: mark=mark|(effects[j]<<1)
+		for j in 0..<covers.len/4:
+			let k=4*j
+			if covers[k]==id and covers[k+1]!=0:
+				mark=mark|8
+				if covers[k+2]==id and covers[k+3]==0: mark=mark|32
+		visible[i]=mark
+	for i in 0..<n:
+		var p=8+8*i
+		var inherit=true
+		var mark=visible[i]
+		while p!=0:
+			let state=visible[p/8-1]
+			if (state&10)!=0: mark=mark|1
+			if inherit and (rows[p+2]&131072)!=0: mark=mark|17
+			if (state&4)!=0: inherit=false
+			p=apple_snapshot_up(rows:, p:)
+		visible[i]=mark
+	return true
+
+@export_abi
+pub fn apple_snapshot_inert(rows, visible: Slice[u32], id: u32) -> bool:
+	facets fuel
+	let p=scene_item(rows:, id:)
+	return p!=0 and (visible[p/8-1]&1)!=0
+
+// A covered root itself is visited. Authored-inert descendants can
+// still contain a sheet and therefore participate in the work count.
+@export_abi
+pub fn apple_snapshot_measure(rows, visible: Slice[u32]) -> u64:
+	facets fuel
+	let n=rows[5]
+	var sheet=false
+	for i in 0..<n:
+		if (visible[i]&4)!=0: sheet=true
+	var visits: u32=0
+	for i in 0..<n:
+		var at=apple_snapshot_up(rows:, p: 8+8*i)
+		while at!=0:
+			let mark=visible[at/8-1]
+			if (mark&10)!=0 or (not sheet and (mark&16)!=0): break
+			at=apple_snapshot_up(rows:, p: at)
+		if at==0: visits+=1
+	return as_u64(visits)|(as_u64(n)<<32)

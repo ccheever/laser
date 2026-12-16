@@ -1,0 +1,306 @@
+use exact_gpu_device::*;
+use exact_gpu_manifest::vulkan::BakedVulkanShader;
+use std::collections::BTreeMap;
+use ash::vk;
+
+#[path="../src/convert.rs"]
+mod convert;
+
+mod ffi {
+    use super::*;
+    #[derive(Default)]
+    pub struct Context {
+        pub profile:Profile,
+        pub max_buffer_size:u64,
+        pub properties:vk::PhysicalDeviceProperties,
+        pub trace:std::cell::RefCell<trace::Trace>,
+        pub laps:Laps,
+        pub accept:bool,
+        pub flags:u32,
+        pub probes:std::cell::RefCell<Vec<(u64,Vec<u64>)>>,
+    }
+    impl Context {
+        pub fn format_features(&self,f:vk::Format)->vk::FormatProperties {
+            self.probes.borrow_mut().push((f.as_raw() as u64,vec![]));
+            vk::FormatProperties{buffer_features:vk::FormatFeatureFlags::from_raw(self.flags),optimal_tiling_features:vk::FormatFeatureFlags::from_raw(self.flags),..Default::default()}
+        }
+        pub fn image_limits(&self,f:vk::Format,u:vk::ImageUsageFlags)->Result<vk::ImageFormatProperties,()> {
+            let mut rows=self.probes.borrow_mut();
+            let last=rows.last_mut().unwrap();
+            assert_eq!(last.0,f.as_raw() as u64);
+            last.1.push(u.as_raw() as u64);
+            if self.accept {
+                return Ok(vk::ImageFormatProperties{max_extent:vk::Extent3D{width:4096,height:4096,depth:1},
+                    max_mip_levels:32,max_array_layers:512,sample_counts:vk::SampleCountFlags::from_raw(7),
+                    max_resource_size:1<<31});
+            }
+            Err(())
+        }
+    }
+}
+
+#[path="../src/preflight/limits.rs"]
+mod limits;
+use limits::*;
+
+#[test]
+fn attributes() {
+    use VertexFormat::*;
+    for f in [Float32,Float32x2,Float32x3,Float32x4,Uint32,Unorm8x4] {
+        let q=[f as u64];
+        compare!(gv_admission_vertex,q,q,((vertex_alignment(f)<<8)|vertex_width(f)) as u32);
+    }
+}
+
+fn descriptor_words(sets:&[&[BindingLayout]],l:&vk::PhysicalDeviceLimits) ->(Vec<u64>,u32){
+    let mut q=vec![sets.len() as u64, l.max_bound_descriptor_sets as u64,
+        l.max_per_stage_resources as u64];
+    q.extend([l.max_per_stage_descriptor_uniform_buffers,l.max_per_stage_descriptor_storage_buffers,
+        l.max_per_stage_descriptor_sampled_images,l.max_per_stage_descriptor_storage_images,
+        l.max_per_stage_descriptor_samplers,l.max_descriptor_set_uniform_buffers,
+        l.max_descriptor_set_storage_buffers,l.max_descriptor_set_sampled_images,
+        l.max_descriptor_set_storage_images,l.max_descriptor_set_samplers].map(u64::from));
+    for e in sets.iter().flat_map(|x|x.iter()) {
+        q.extend([e.kind as u64,e.visibility as u64]);
+    }
+    let status=match layout_totals(sets,l) {
+        Ok(())=>0, Err(e) if e.contains("set limit")=>1,
+        Err(e) if e.contains("descriptor limit")=>2, Err(e)=>panic!("{e}")
+    };
+    (q,status)
+}
+fn descriptors(sets:&[&[BindingLayout]],l:&vk::PhysicalDeviceLimits) {
+    let (q,status)=descriptor_words(sets,l);
+    compare!(gv_admission_layout,q.clone(),q,status);
+}
+
+#[test]
+fn stage_limits() {
+    use BindingKind::*;
+    use Stages::*;
+    let a=fixtures::uniforms(7,Fragment);
+    let b=fixtures::uniforms(7,VertexFragment);
+    let v=fixtures::uniforms(7,Vertex);
+    for sets in [vec![&a[..]],vec![&b],vec![&a,&b],vec![&a,&v],vec![&a;5]] {
+        descriptors(&sets,&fixtures::limits());
+    }
+    let entry=|kind,visibility| BindingLayout{binding:0,kind,visibility};
+    let mut l=fixtures::limits();
+    l.max_per_stage_descriptor_storage_images=3;
+    l.max_descriptor_set_storage_images=6;
+    for kind in [Uniform, StorageRead, Texture, Sampler, DepthTexture, ComparisonSampler,
+        TextureArray, StorageReadWrite, StorageTextureWriteRgba16Float,
+        StorageTextureWriteR32Float, StorageTextureWriteRgba8Unorm,TextureUnfilterable,TextureUint] {
+        for stage in [Vertex,Fragment,VertexFragment,Compute] {
+            let one=[entry(kind,stage)];
+            for other in [Vertex,Fragment,Compute] {
+                let mut low=l;
+                low.max_per_stage_resources=1;
+                descriptors(&[&one,&[entry(kind,other)]],&low);
+            }
+        }
+        for i in 0..10 {
+            let mut low=l;
+            let fields=[&mut low.max_per_stage_descriptor_uniform_buffers,&mut low.max_per_stage_descriptor_storage_buffers,
+                &mut low.max_per_stage_descriptor_sampled_images,&mut low.max_per_stage_descriptor_storage_images,
+                &mut low.max_per_stage_descriptor_samplers,&mut low.max_descriptor_set_uniform_buffers,
+                &mut low.max_descriptor_set_storage_buffers,&mut low.max_descriptor_set_sampled_images,
+                &mut low.max_descriptor_set_storage_images,&mut low.max_descriptor_set_samplers];
+            *fields[i]=0;
+            descriptors(&[&[entry(kind,Vertex)]],&low);
+        }
+    }
+    for n in 0..=5 { descriptors(&vec![&[][..];n],&l); }
+}
+
+#[test]
+fn format_queries() {
+    for flags in [0,u32::MAX,32768,32896,33280,32769,32770,49152,512,128] {
+        let cx=ffi::Context{flags,..Default::default()};
+        let snapshot=formats(&cx);
+        assert!(snapshot.images.is_empty());
+        let rows=cx.probes.into_inner();
+        assert_eq!(rows.len(),22);
+        for (i,(f,usages)) in rows.into_iter().enumerate() {
+            let mut q=[0u64;37];
+            q[0]=i as u64;
+            q[1]=flags as u64;
+            let mut after=q;
+            after[2]=f;
+            after[3..3+usages.len()].copy_from_slice(&usages);
+            compare!(gv_admission_formats,q,after,usages.len() as u32);
+        }
+    }
+}
+
+#[test]
+fn reflected_minima() {
+    let mut seed=0xadda10u64;
+    let mut next=|| {seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);seed>>32};
+    for i in 0..48 {
+        let mut rows=vec![];
+        let mut q=vec![];
+        for j in 0..8 {
+            let (g,b,n)=if i==0 {(u32::MAX,0,[0,1,1,2,1,0,u64::MAX,7][j])}
+                        else {(next() as u32%3,next() as u32%3,next()%5)};
+            rows.push(ShaderBindingReflection{group:g,binding:b,visibility:Stages::Vertex,
+                kind:BindingKind::Uniform,min_binding_size:n});
+            q.extend([g as u64,b as u64,n]);
+        }
+        let entry=|bindings|ShaderEntryReflection{name:"".into(),stage:Stages::Vertex,bindings,vertex_inputs:vec![]};
+        let m=minimums(&[&entry(rows[..4].to_vec()),&entry(rows[4..].to_vec())]);
+        let mut after=vec![0;q.len()];
+        for (dst,(&(g,b),&n)) in after.chunks_mut(3).zip(&m) {
+            dst.copy_from_slice(&[g as u64,b as u64,n]);
+        }
+        compare!(gv_admission_minimums,q,after,m.len() as u32);
+    }
+}
+
+#[test]
+fn caps() {
+    let mut a=fixtures::f16_artifact();
+    let original=a.modules[0].clone();
+    for cap in [1,8,9,10,4432,4433,4434,4435] {
+        for count in [0,1,2,9] {
+            for grants in [Capabilities::SHADER_F16,Capabilities::BASE_INSTANCE] {
+                let mut m=original.clone();
+                m[7]=(count<<16)|17;
+                m[8]=cap;
+                a.modules=vec![vec![0;5],m];
+                let mut q=vec![grants.0 as u64];
+                for words in &a.modules {
+                    q.push(words.len() as u64);
+                    q.extend(words.iter().map(|&x|x as u64));
+                }
+                let err=check_shader_capabilities(&a,grants).is_err();
+                compare!(gv_admission_shader,q.clone(),q,err as u32);
+            }
+        }
+    }
+    for ins in [vec![2<<16|1,9],vec![1<<16|17],vec![17,9],vec![3<<16|17,9],
+                vec![4<<16|1,2<<16|17,9,0],vec![2<<16|17,9]] {
+        let mut words=vec![0;5];
+        words.extend(ins);
+        let mut q=vec![0,words.len() as u64];
+        q.extend(words.iter().map(|&x|x as u64));
+        a.modules=vec![words];
+        let err=check_shader_capabilities(&a,Capabilities::default()).is_err();
+        compare!(gv_admission_shader,q.clone(),q,err as u32);
+    }
+    for usage in [24,25,28,8,0] {
+        for levels in [0,1,2] {
+            for layers in [0,1] {
+                for lazy in [true,false] {
+                    let d=TextureDesc{size:Size{width:64,height:64},format:Format::Rgba8Unorm,
+                        usage:TextureUsage(usage),samples:SampleCount::Four,layers};
+                    let q=[usage as u64,levels as u64,layers as u64,lazy as u64];
+                    let code=match check_transient_texture(&d,levels,lazy) {
+                        Ok(())=>0, Err(s) if s.contains("usage")=>1, Err(_)=>2,
+                    };
+                    compare!(gv_admission_transient,q,q,code);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn support_boundaries() {
+    let mut l=fixtures::limits();
+    for (kind,offset,size,align) in [
+        (BindingKind::Uniform,16,16,16),(BindingKind::Uniform,256,16,16),
+        (BindingKind::StorageRead,16,16,16),(BindingKind::StorageRead,256,16,16),
+        (BindingKind::Uniform,256,16,512),(BindingKind::Uniform,0,65537,16)] {
+        l.min_uniform_buffer_offset_alignment=align;
+        let q=[(kind==BindingKind::Uniform) as u64,offset,size,align,16,65536,1<<27];
+        compare!(gv_admission_binding,q,q,binding(kind,offset,size,&l).is_err() as u32);
+    }
+    for (w,h,f,n) in [(3,2,Format::Rgba8Unorm,1<<20),(1024,1024,Format::Rgba8Unorm,(4<<20)-1),
+        (u32::MAX,u32::MAX,Format::Rgba16Float,u64::MAX)] {
+        let q=[f as u64,w as u64,h as u64,n,0];
+        let mut expected=q;
+        let r=footprint(Size{width:w,height:h},f,n);
+        if let Ok(bytes)=r {expected[4]=bytes as u64;}
+        compare!(gv_admission_footprint,q,expected,r.is_err() as u32);
+    }
+    for [x,y,z] in [[16,16,1],[16,16,2],[256,1,1],[1,1,65],[0,1,1],[32,16,1]] {
+        l.max_compute_work_group_size=[128,128,64];
+        l.max_compute_work_group_invocations=256;
+        let q=[x as u64,y as u64,z as u64,128,128,64,256];
+        compare!(gv_admission_compute,q,q,check_compute_workgroup_size([x,y,z],&l).is_err() as u32);
+    }
+}
+
+#[test]
+fn snapshot_rows() {
+    let mut formats=Formats::default();
+    let mut keys=vec![];
+    let mut q=[0u64;50];
+    for (f,u,n) in [(37,0,9),(37,2,11),(37,4,0),(126,2,17),(37,2,19)] {
+        let fmt=vk::Format::from_raw(f);
+        let usage=vk::ImageUsageFlags::from_raw(u);
+        let row=[f as u64,u as u64,n,n+1,n+2,1,7,8,2,3,u64::MAX,(n!=0) as u64];
+        q[0]=1;
+        q[2..14].copy_from_slice(&row);
+        let mut after=q;
+        if n!=0 {
+            if u==0 {
+                formats.features.insert(fmt,vk::FormatProperties{
+                    linear_tiling_features:vk::FormatFeatureFlags::from_raw(n as u32),
+                    optimal_tiling_features:vk::FormatFeatureFlags::from_raw(n as u32+1),
+                    buffer_features:vk::FormatFeatureFlags::from_raw(n as u32+2),
+                });
+            } else {
+                formats.images.insert((fmt,usage),vk::ImageFormatProperties{max_extent:vk::Extent3D{width:7,height:8,depth:1},
+                    max_mip_levels:3,max_array_layers:2,sample_counts:vk::SampleCountFlags::TYPE_1,max_resource_size:u64::MAX});
+            }
+            if !keys.contains(&(fmt,usage)) {keys.push((fmt,usage));}
+            let i=keys.iter().position(|k|*k==(fmt,usage)).unwrap();
+            after[1]=keys.len() as u64;
+            after[14+12*i..26+12*i].copy_from_slice(&row);
+        }
+        compare!(gv_admission_snapshot,q,after,(n!=0) as u32);
+        compare!(gv_admission_property,q,after,(n!=0) as u32);
+        q=after;
+        q[0]=0;
+        q[4..14].fill(0);
+        let found=if u==0 {formats.features.contains_key(&fmt)}else{formats.images.contains_key(&(fmt,usage))};
+        let mut out=q;
+        if found {out[2..14].copy_from_slice(&row);}
+        compare!(gv_admission_snapshot,q,out,found as u32);
+        compare!(gv_admission_property,q,out,found as u32);
+    }
+}
+
+fn diagnostic(code:u64,args:&[u64],err:String) {
+    let mut q=[u64::MAX;40];
+    q[0]=code;
+    q[1..1+args.len()].copy_from_slice(args);
+    let mut out=q;
+    out[8..].fill(0);
+    for (i,&byte) in err.as_bytes().iter().enumerate(){out[8+i/8]|=(byte as u64)<<(8*(i%8));}
+    compare!(gv_admission_explain,q,out,err.len() as u32);
+}
+
+#[test]
+fn diagnostic_bytes() {
+    diagnostic(1,&[],check_shader_capabilities(&fixtures::f16_artifact(),Capabilities::default()).unwrap_err());
+    let mut l=fixtures::limits();
+    for max in [0,u32::MAX] {
+        l.max_compute_work_group_size=[max;3];
+        l.max_compute_work_group_invocations=max;
+        let v=max as u64;
+        diagnostic(2,&[v;7],check_compute_workgroup_size([max;3],&l).unwrap_err());
+    }
+    diagnostic(3,&[],footprint(Size{width:3,height:2},Format::Rgba8Unorm,23).unwrap_err());
+    for a in [16,256,512,u64::MAX] {
+        l.min_uniform_buffer_offset_alignment=a;
+        for kind in [BindingKind::StorageRead,BindingKind::Uniform] {
+            diagnostic(4,&[(kind==BindingKind::Uniform) as u64,1,1,a,16,65536,1<<27],
+                binding(kind,1,1,&l).unwrap_err());
+        }
+    }
+    diagnostic(5,&[],layout_totals(&[&[][..];5],&l).unwrap_err());
+    diagnostic(6,&[],layout_totals(&[&fixtures::uniforms(13,Stages::Fragment)],&l).unwrap_err());
+}

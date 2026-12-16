@@ -1,0 +1,8 @@
+// The hourly walk requests the build record for web/publication. The first
+// input is a file and byte offset, not a selected element or style trace.
+pub fn rebuilt_input(file: Slice[u8], first: u32) -> bool:
+	return file.len==12 and file.eq_at(0,b"app.contract") and first==6
+
+pub fn test_rebuilt_input() -> bool:
+	if rebuilt_input(file: b"app.contract", first: 5): return false
+	return rebuilt_input(file: b"app.contract", first: 6)

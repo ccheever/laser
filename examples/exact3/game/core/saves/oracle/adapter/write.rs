@@ -1,9 +1,27 @@
     fn save_caps(&self) -> Vec<u8> {
         let w=&mut Writer::new();
+        let bodies=hook_bodies(&self.world);
+        let mut words=[0;6];
+        let mut matched=bodies.is_some();
         for &slot in &self.world.schema.capabilities_by_name {
             let item=&self.world.capabilities[slot];
             w.str(item.name());
+            let start=w.as_bytes().len()+4;
             w.section(|body|item.save(body));
+            if let Some(ids)=&bodies {
+                let raw=&w.as_bytes()[start..];
+                if matches!(ids[slot],3|4) {matched &= raw.is_empty();}
+                else if let Ok(bytes)=raw.try_into() {words[slot]=u64::from_le_bytes(bytes);}
+                else {matched=false;}
+            }
+        }
+        if let Some(ids)=bodies.filter(|_|matched) {
+            let mut out=vec![0;77];
+            let n=crate::ks::gc_saves_hooks(&ids,&words[..ids.len()],&mut out).unwrap();
+            if n!=u32::MAX {
+                out.truncate(n as usize);
+                return out
+            }
         }
         std::mem::take(w).into_bytes()
     }
