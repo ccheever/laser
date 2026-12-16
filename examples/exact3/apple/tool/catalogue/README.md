@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 1,593 Rust reference and probe lines, 2,022 Rust adapter lines and 5,104 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 1,709 Rust reference and probe lines, 2,268 Rust adapter lines and 5,325 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -278,3 +278,9 @@ The root audit exercises the unchanged four- and 32-recipe SDK read-count test. 
 ## Publication paths and stamps
 
 at_publish_path accepts borrowed Unix path bytes, including non-UTF-8 components. It selects the lock, staging directory, scratch generation, workspace root, relative archive path, private destination and stamp file. at_publish_stamp chooses the key or the private marker. at_publish_remove excludes the current generation by exact filename. The prefix scan consumes at most one component per input byte.
+
+## Publication under lock
+
+at_publish_next selects the lock, keyed hit, open-store fallback, pending generation, recipe queue, snapshot verification, stamp, activation and best-effort cleanup. at_publish_recipe controls each restore, local compilation, audit, verification and commit. A rejected audit keeps the result private. at_publish_note formats the diagnostics. The adapter holds OS and compiler handles while K owns the decision sequence and recipe outcomes. The joined publisher uses the catalogue_inputs worker implementation and catalogue store.
+
+The additional interruption test takes about 42 seconds here. In an isolated linked checkout, run the ignored interrupted_catalogue_rebuilds_only_missing_archives library test on its own with one test thread. It terminates its own fixture process after the requested number of commits.

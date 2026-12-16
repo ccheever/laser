@@ -651,3 +651,7 @@ Catalogue membership and digest order have different semantics. Package names an
 ### Staging path extensions
 
 The pinned Unix PathBuf implementation gives different results for a dot stem depending on the original trailing separator. Replacing the extension of /a/..x with building produces /a/.., while ..x/ produces ..building. The initial comparison failed at cases 52 and 53. The new tests cover 21 more spellings and operations, including the analogous private suffix. Removing a prefix compares components but preserves interior repeated separators in the returned suffix.
+
+### Publication after an interrupted compile
+
+The restart uses committed entries from an incomplete publication even though the final stamp was never written. The pending directory is disposable. The machine store has an independent lifetime. The unchanged 34-entry fixture killed its own child after 18 and 29 commits, then checked restart counts of 16 and 5. The separate environment-read fixture expects future admission logic. The pinned Rust auditor presently leaves its archive keyed. Preserve that result in a differential port and keep the unmet assertion visible.

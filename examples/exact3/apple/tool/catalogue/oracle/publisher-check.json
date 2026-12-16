@@ -1,0 +1,216 @@
+{
+  "commands": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "99c7c6537adfbb9e73b43b75f1f2398345832e831e24689888a8912894c838d6",
+    "results": {
+      "publish_with_compiler": {
+        "test": "catalogue_publication_tests.rs",
+        "case": "changed_input_refuses_only_the_unverified_archive_and_catalogue",
+        "sha256": "59456aa9feb0733e16c17e90838f81ec6c89bc80cf15dba2c36fe01a10123a25",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_publisher": 101,
+          "AT_REPLACE_publisher": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_publisher": 0,
+          "AT_REPLACE_publisher": 0
+        }
+      }
+    }
+  },
+  "complete_module": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "99c7c6537adfbb9e73b43b75f1f2398345832e831e24689888a8912894c838d6",
+    "results": {
+      "check_compiler_inputs": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "read_record": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "check_build_environment": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_cargo_records_reject_an_undeclared_environment_input",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "normalize": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "check_path": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "archive_fresh": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "cargo_configuration": {
+        "test": "device_inputs_tests.rs",
+        "case": "cargo_configuration_records_name_discovered_files",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "compile_archive": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_local_compile_keeps_cargo_intermediates_inside_its_build",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "force_build_directory": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_local_compile_keeps_cargo_intermediates_inside_its_build",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "publish_wrapper": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_changed_device_wrapper_rebuilds_through_the_snapshot_launcher",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "archive_command": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_changed_device_wrapper_rebuilds_through_the_snapshot_launcher",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "compile_resident_with": {
+        "test": "device_inputs_tests.rs",
+        "case": "verified_resident_intermediates_are_reused_under_their_key",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "read": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "configured": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_configuration_only_cargo_read_is_refused",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "unchanged": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_refused_resident_build_leaves_no_reusable_intermediates",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "watch_config_chain": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "ancestor_cargo_dir": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "freeze_cargo_home": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "watch": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "load_recipes": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_hashes_each_input_once_with_four_or_thirty_two_recipes",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "publication_paths": {
+        "test": "catalogue_publication_tests.rs",
+        "case": "changed_input_refuses_only_the_unverified_archive_and_catalogue",
+        "sha256": "59456aa9feb0733e16c17e90838f81ec6c89bc80cf15dba2c36fe01a10123a25",
+        "exit": 0
+      },
+      "publish_with_compiler": {
+        "test": "catalogue_publication_tests.rs",
+        "case": "changed_input_refuses_only_the_unverified_archive_and_catalogue",
+        "sha256": "59456aa9feb0733e16c17e90838f81ec6c89bc80cf15dba2c36fe01a10123a25",
+        "exit": 0
+      },
+      "a_refused_resident_build_leaves_no_reusable_intermediates": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_refused_resident_build_leaves_no_reusable_intermediates",
+        "exit": 0,
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4"
+      },
+      "a_build_from_another_cache_waits_for_the_held_inputs": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_build_from_another_cache_waits_for_the_held_inputs",
+        "exit": 0,
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4"
+      },
+      "stale_mtime": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_rebuilds_a_changed_source_with_an_old_timestamp",
+        "exit": 0,
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231"
+      }
+    },
+    "device_runtime": {
+      "binary_compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "runtime_compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+    },
+    "audit_adapter_sha256": "8602bbf1276e8d9cfbb59da02f1c083146d8f46712759759db4d5dc005504ac8"
+  },
+  "mutation_replays": null,
+  "additional": {
+    "catalogue_keeps_an_unkeyed_compiler_environment_read_private": {
+      "exit": 101,
+      "sha256": "59456aa9feb0733e16c17e90838f81ec6c89bc80cf15dba2c36fe01a10123a25"
+    },
+    "interrupted_catalogue_rebuilds_only_missing_archives": {
+      "exit": 0,
+      "sha256": "59456aa9feb0733e16c17e90838f81ec6c89bc80cf15dba2c36fe01a10123a25"
+    }
+  },
+  "stock_environment_read": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --ignored --exact build::catalogue::publication_tests::catalogue_keeps_an_unkeyed_compiler_environment_read_private",
+    "exit": 101,
+    "suites": 1,
+    "passed": 0,
+    "failed": 1,
+    "ignored": 0,
+    "measured": 0,
+    "filtered": 467,
+    "failures": [
+      "test build::catalogue::publication_tests::catalogue_keeps_an_unkeyed_compiler_environment_read_private ... FAILED",
+      "test build::catalogue::publication_tests::catalogue_keeps_an_unkeyed_compiler_environment_read_private ... FAILED"
+    ]
+  },
+  "interrupted_rebuild_counts": [
+    16,
+    5
+  ]
+}
