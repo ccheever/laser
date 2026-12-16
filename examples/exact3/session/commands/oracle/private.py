@@ -79,3 +79,30 @@ fn reopen(url:&str, checkpoint:&str, text_verified:Option<bool>)->String {
     rows=re.findall(r"said\(([0-9_, ]+)\)",closed)
     assert rows
     (work/"close.rs").write_text("["+ ",".join("("+r+")" for r in rows)+"]")
+    # Keep the actual predicates, formatting expressions and capture
+    # order visible. The surrounding struct values supply their inputs.
+    extra="""
+fn accepted(t:&Turn, delivered_reply:Option<u64>)->bool {
+    !("""+between("t.verdict != Verdict::Accepted","\n    }) {",src[src.index("fn settle("):])+""")
+}
+fn listed(h:&api::WorkHandle)->String {
+"""+between('format!(\n                    "{}: {} {} {} {} ({} ms)',"\n            })")+"""
+}
+fn lease(l:&exact_session_host::lease::Lease)->String{
+"""+between('format!(\n                        "{}; taken', "\n                })")+"""
+}
+fn case(code:Code)->String{refused(Refused::new(code,"reason")).id}
+fn start(line:&str)->bool{"""+between('matches!(line.trim()', " {")+"""}
+fn policy(){
+"""+(work/"policy.rs").read_text()+"\n}\n"
+    extra=extra.replace("/*line*/",between('format!("{} {} {}\\n", w.',";"))
+    extra=extra.replace("/*call*/",between('format!("{ticket} call',";"))
+    extra=extra.replace("/*fresh*/",between("!before.contains",";"))
+    extra=extra.replace("/*mine*/",between("tickets.contains",";"))
+    extra=extra.replace("/*missing*/",between("texts.is_empty() &&"," {").replace("r.target.is_some()","named"))
+    extra=extra.replace("/*selected*/",between('(host != "ios")',"\n"))
+    extra=extra.replace("/*refused*/",between('done.result.is_null()',";"))
+    extra=extra.replace("/*failed*/",between("failed += usize",";"))
+    extra=extra.replace("/*ticket*/",between("let (ticket, source","text +="))
+    extra=extra.replace("/*input*/",between("turns(client)? == from"," {").replace("turns(client)?","after"))
+    with (work/"private.rs").open("a") as f: f.write(extra.replace("fn policy()","pub(super) fn policy()"))

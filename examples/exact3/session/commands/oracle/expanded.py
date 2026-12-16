@@ -17,6 +17,9 @@ def write(call,text):
 
 def project(op,a):
     dst="edit dst: buf.as_mut_slice()"
+    if op=="policy":
+        yield policy(*a)
+        return
     if op=="loss":
         i,u,r,c,w,p,s,msg,lost=a
         for loss,text in [(False,msg),(True,lost)]:
@@ -50,3 +53,27 @@ def project(op,a):
             yield rows+[f"return got.tag=={expected[0]} and got.value=={expected[1]}"]
         else:
             yield rows+[f"return got=={expected[int(op=='verify')]}"]
+
+def policy(name,values,result):
+    labels=dict(ready="line",settle="verdict delivery ticket supplied wanted",inspect="source first end",
+        refused="code",handles="handle kind host state stage listed elapsed",leases="contention taken expires expiry alive",
+        requests="ticket call method url settled",released="host ticket tickets",input="before after",
+        reply="verdict present cause",wait_result="missing findings",show="host empty named",
+        authored_test="failures assertions failed",close="hosted findings")[name].split()
+    args=[]
+    lines=[]
+    assert len(labels)==len(values)
+    for label,v in zip(labels,values):
+        if isinstance(v,list):
+            lines.append(f"var ids: FixedArray[u64,{max(len(v),1)}]=fixed_new()")
+            lines+=[f"ids[{i}]={n}" for i,n in enumerate(v)]
+            x=f"ids.as_slice().take({len(v)})"
+        elif isinstance(v,str): x=lit(v)
+        else: x=str(v).lower()
+        args.append(f"{label}: {x}")
+    if isinstance(result,str): args.append("edit dst: buf.as_mut_slice()")
+    call=f"ses_cli_{name}("+",".join(args)+")"
+    if isinstance(result,str): return lines+write(call,result)
+    if isinstance(result,list):
+        return lines+[f"let got={call}",f"return got.tag=={result[0]} and got.value=={result[1]}"]
+    return lines+[f"return {call}=={str(result).lower()}"]

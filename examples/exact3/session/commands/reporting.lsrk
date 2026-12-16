@@ -95,3 +95,59 @@ pub fn ses_cli_reopen(url, checkpoint: Slice[u8], present, verified: bool, edit 
 	at=ses_cli_put(at:,data: b"\n",edit dst:)
 	if present and not verified: at=ses_cli_put(at:,data: b"Text was not verified for this checkpoint.\n",edit dst:)
 	return at
+
+@export_abi
+pub fn ses_cli_handles(handle, kind, host, state, stage: Slice[u8], listed: bool, elapsed: u64, edit dst: Slice[u8]) -> i64:
+	if not ses_cli_valid(handle) or not ses_cli_valid(kind) or not ses_cli_valid(host) or not ses_cli_valid(stage): return -2
+	if listed and not ses_cli_valid(state): return -2
+	var at=ses_cli_put(at: 0,data: handle,edit dst:)
+	at=ses_cli_put(at:,data: b": ",edit dst:)
+	at=ses_cli_put(at:,data: kind,edit dst:)
+	at=ses_cli_put(at:,data: b" ",edit dst:)
+	at=ses_cli_put(at:,data: host,edit dst:)
+	if listed:
+		at=ses_cli_put(at:,data: b" ",edit dst:)
+		at=ses_cli_put(at:,data: state,edit dst:)
+	at=ses_cli_put(at:,data: b" ",edit dst:)
+	at=ses_cli_put(at:,data: stage,edit dst:)
+	at=ses_cli_put(at:,data: b" (",edit dst:)
+	at=ses_cli_number(at:,n: elapsed,edit dst:)
+	return ses_cli_put(at:,data: b" ms)\n",edit dst:)
+
+@export_abi
+pub fn ses_cli_leases(contention: Slice[u8], taken: u64, expires: bool, expiry: u64, alive: bool, edit dst: Slice[u8]) -> i64:
+	if not ses_cli_valid(contention): return -2
+	var at=ses_cli_put(at: 0,data: contention,edit dst:)
+	at=ses_cli_put(at:,data: b"; taken ",edit dst:)
+	at=ses_cli_number(at:,n: taken,edit dst:)
+	at=ses_cli_put(at:,data: b"; expiry ",edit dst:)
+	if expires: at=ses_cli_number(at:,n: expiry,edit dst:)
+	else: at=ses_cli_put(at:,data: b"until released",edit dst:)
+	if alive: return ses_cli_put(at:,data: b"; alive true\n",edit dst:)
+	return ses_cli_put(at:,data: b"; alive false\n",edit dst:)
+
+@export_abi
+pub fn ses_cli_requests(ticket: u64, call: bool, method, url, settled: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not ses_cli_valid(method) or not ses_cli_valid(url): return -2
+	var at=ses_cli_number(at: 0,n: ticket,edit dst:)
+	if call: at=ses_cli_put(at:,data: b" call ",edit dst:)
+	else: at=ses_cli_put(at:,data: b" ",edit dst:)
+	at=ses_cli_put(at:,data: method,edit dst:)
+	at=ses_cli_put(at:,data: b" ",edit dst:)
+	at=ses_cli_put(at:,data: url,edit dst:)
+	if call:
+		if not ses_cli_valid(settled): return -2
+		at=ses_cli_put(at:,data: b" ",edit dst:)
+		at=ses_cli_put(at:,data: settled,edit dst:)
+	return ses_cli_put(at:,data: b"\n",edit dst:)
+
+@export_abi
+pub fn ses_cli_reply(verdict: u32, present: bool, cause: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var at: i64=0
+	if verdict==21: at=ses_cli_put(at:,data: b"Reply refused",edit dst:)
+	else: at=ses_cli_put(at:,data: b"Commit refused",edit dst:)
+	if present:
+		if not ses_cli_valid(cause): return -2
+		at=ses_cli_put(at:,data: b". ",edit dst:)
+		at=ses_cli_put(at:,data: cause,edit dst:)
+	return ses_cli_put(at:,data: b"\n",edit dst:)

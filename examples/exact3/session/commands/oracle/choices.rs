@@ -5,7 +5,7 @@ use exact_session::api::{self, Code, Range, Refused, Until};
 use exact_session_host::StyleChange;
 use serde_json::Value;
 
-#[allow(unused_variables,dead_code)]
+#[allow(unused_variables,dead_code,unused_parens)]
 mod reference {
     use super::*;
     include!("private.rs");
@@ -75,4 +75,5 @@ fn choices(){
     }
     for mask in 0..2 { emit("verify",mask,"",None) }
     reference::emit();
+    reference::policy();
 }

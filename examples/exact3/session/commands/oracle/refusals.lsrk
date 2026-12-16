@@ -1,0 +1,25 @@
+pub fn test_ses_cli_malformed() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	let ready=ses_cli_ready(b"\xff")
+	if ready.tag!=2: return false
+	if ses_cli_refused(9)!=7: return false
+	if ses_cli_inspect(source: b"\xff",first: 0,end: 0): return false
+	if ses_cli_error(tag: 9,name: b"",edit dst: buf.as_mut_slice())!= -2: return false
+	if ses_cli_error(tag: 16,name: b"\xff",edit dst: buf.as_mut_slice())!= -2: return false
+	if ses_cli_not_saved(index: 0,loss: false,has_reason: false,unsaved: 1,refused: 2,unconfirmed: 0,within: 0,replies: 0,reason: b"",edit dst: buf.as_mut_slice())!= -2: return false
+	if ses_cli_not_saved(index: 2,loss: true,has_reason: false,unsaved: 1,refused: 1,unconfirmed: 1,within: 0,replies: 0,reason: b"",edit dst: buf.as_mut_slice())!= -2: return false
+	if ses_cli_not_saved(index: 4,loss: false,has_reason: true,unsaved: 0,refused: 0,unconfirmed: 0,within: 0,replies: 0,reason: b"\xff",edit dst: buf.as_mut_slice())!= -2: return false
+	if ses_cli_not_saved(index: 5,loss: false,has_reason: false,unsaved: 0,refused: 0,unconfirmed: 0,within: 0,replies: 0,reason: b"",edit dst: buf.as_mut_slice())!= -2: return false
+	if ses_cli_leases(contention: b"\xff",taken: 0,expires: false,expiry: 1,alive: true,edit dst: buf.as_mut_slice())!= -2: return false
+	if ses_cli_handles(handle: b"",kind: b"",host: b"",state: b"\xff",stage: b"",listed: true,elapsed: 0,edit dst: buf.as_mut_slice())!= -2: return false
+	if ses_cli_requests(ticket: 0,call: true,method: b"",url: b"",settled: b"\xff",edit dst: buf.as_mut_slice())!= -2: return false
+	if ses_cli_reply(verdict: 21,present: true,cause: b"\xff",edit dst: buf.as_mut_slice())!= -2: return false
+	return ses_cli_reopen(url: b"\xff",checkpoint: b"",present: false,verified: false,edit dst: buf.as_mut_slice())== -2
+
+pub fn test_ses_cli_empty_loans() -> bool:
+	var buf: FixedArray[u8,1]=fixed_new()
+	if ses_cli_handles(handle: b"\xff",kind: b"",host: b"",state: b"",stage: b"",listed: false,elapsed: 0,edit dst: buf.as_mut_slice())!= -2: return false
+	if ses_cli_handles(handle: b"",kind: b"\xff",host: b"",state: b"",stage: b"",listed: false,elapsed: 0,edit dst: buf.as_mut_slice())!= -2: return false
+	if ses_cli_handles(handle: b"",kind: b"",host: b"\xff",state: b"",stage: b"",listed: false,elapsed: 0,edit dst: buf.as_mut_slice())!= -2: return false
+	if ses_cli_handles(handle: b"",kind: b"",host: b"",state: b"",stage: b"\xff",listed: false,elapsed: 0,edit dst: buf.as_mut_slice())!= -2: return false
+	return ses_cli_leases(contention: b"long",taken: 0,expires: false,expiry: 1,alive: true,edit dst: buf.as_mut_slice())== -1

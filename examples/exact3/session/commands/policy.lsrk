@@ -1,0 +1,64 @@
+// The session protocol and engine use their own declaration ordinals.
+// Keep ticket presence separate. Both zero and u64::MAX are tickets.
+@export_abi
+pub fn ses_cli_settle(verdict: u32, delivery: bool, ticket: u64, supplied: bool, wanted: u64) -> bool:
+	if verdict==0: return true
+	return delivery and supplied and ticket==wanted and (verdict==15 or verdict==21)
+
+// Work order comes from the post-operation snapshot. A host wants the
+// difference from the previous snapshot, the engine wants intersection.
+@export_abi
+pub fn ses_cli_released(host: bool, ticket: u64, tickets: Slice[u64]) -> bool:
+	for i in 0..<tickets.len:
+		if tickets[i]==ticket: return not host
+	return host
+
+@export_abi
+pub fn ses_cli_inspect(source: Slice[u8], first, end: u32) -> bool:
+	if first>end or end>source.len: return false
+	if first<source.len and (source[first]&192)==128: return false
+	if end<source.len and (source[end]&192)==128: return false
+	return ses_cli_valid(source)
+
+// 0 is an empty or ordinary host response, 1 needs selection,
+// 2 is a missing named target. An iOS alias is still a named host.
+@export_abi
+pub fn ses_cli_show(host: Slice[u8], empty, named: bool) -> u32:
+	if empty and named: return 2
+	if host.len==3 and host.eq_at(0,b"ios"): return 0
+	return 1
+
+@export_abi
+pub fn ses_cli_wait_result(missing, findings: bool) -> bool:
+	return missing and findings
+
+@export_abi
+pub fn ses_cli_input(before, after: u64) -> bool:
+	return before!=after
+
+@export_abi
+pub fn ses_cli_close(hosted: bool, findings: u64) -> u32:
+	var flags: u32=0
+	if not hosted: flags=1
+	if findings>0: flags+=2
+	return flags
+
+// Closed, internal, unknown-checkpoint, not-reproduced, wait-missed,
+// unsupported-host, ordinary refusal. A bad tag is not a valid refusal.
+@export_abi
+pub fn ses_cli_refused(code: u32) -> u32:
+	if code==0: return 0
+	if code==1 or code==2: return 1
+	if code==3: return 2
+	if code==4: return 3
+	if code==5: return 4
+	if code==6: return 5
+	if code==7 or code==8: return 6
+	return 7
+
+// The driver returns assertion failures after execution failures.
+// A warning belongs beside the row and does not change the failure count.
+@export_abi
+pub fn ses_cli_authored_test(failures, assertions, failed: u64) -> u64:
+	if failures==0 and assertions==0: return failed
+	return failed+1

@@ -30,3 +30,20 @@ independently. The first Rust harness link for style needed an explicit
 StyleChange<String> where the enclosing Op normally infers the type.
 The next run passed 444 cases including short output loans on all
 four arms. Exact-length successes check every byte.
+
+## Transactions
+
+The lead's SesRequest and SesCompletion records travel by reference in
+the generated bindings on this pin. The imported definitions avoid a
+duplicate descriptor. The synchronous host lends a single invocation
+slot, choosing the operation solely from the current K request. K
+orders the initial connection, launch and child reap, checkpoint probe
+and undo fallback. The host-open path reads the checkpoint even after
+a failure. On a wrong cancellation answer it consumes the URL call.
+Stale completions cannot advance the request. The additional private
+tests check these paths separately from the external Rust cases.
+
+The first sample allowed deleting the prior-failure check before a
+number write and weakening validation of a handle field. The initial
+loans were only one byte short, so all earlier fields fit. Added a
+one-byte lease buffer and individual malformed handle fields.

@@ -49,6 +49,7 @@ def harvest():
     rows.extend(["(1,Verdict::Queued,7.)","(2,Verdict::Idle,0.5)","(1,Verdict::Accepted,0.25)"])
     (work/"walk.rs").write_text("["+ ",".join(rows)+"]")
     from private import extract
+    shutil.copyfile("oracle/policy.rs",work/"policy.rs")
     extract(tree,work)
     shutil.copyfile("oracle/choices.rs",work/"choices.rs")
     shutil.copyfile("oracle/vectors.rs",work/"vectors.rs")
@@ -72,6 +73,8 @@ def main():
             report.setdefault("base",{})[f.name]=snap.name
             print(f.name,"matches base",snap.name,flush=True)
         shutil.copyfile(f,work/f.name)
+    shutil.copyfile("../types.lsrk",work/"types.lsrk")
+    body=body.replace('"../types.lsrk"','"types.lsrk"')
     body=body.replace('"vendor/base/','"')
     (work/"commands.lsrk").write_text(body)
     if mode!="replay":
@@ -96,6 +99,18 @@ def main():
         print(report["bench"])
         Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
         return
+    if mode in ("all","generated","portable"):
+        source=Path("oracle/vectors.rs").read_text().replace("fn main(){","fn main(){ generated(); return;")
+        (work/"generated.rs").write_text(source+"\n"+Path("oracle/generated.rs").read_text())
+        run(*args,"generated.rs","-Lnative=.","-lstatic=commands","-Aunreachable_code")
+        report["generated"]=json.loads(run("./generated"))
+        print(report["generated"],flush=True)
+        if mode=="generated": return
+    if mode in ("all","probes","portable"):
+        from adapter.probes import control
+        report["controls"]=control(work,tree,run)
+        print(len(report["controls"]["entries"]),"binding controls passed",flush=True)
+        if mode=="probes": return
     tests=replay()
     (work/"suite.lsrk").write_text(body+"\n"+tests)
     d=json.loads(run(laser,"test","suite.lsrk","--pilot-fuel","50000000","--json"))
