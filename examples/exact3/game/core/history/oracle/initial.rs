@@ -55,3 +55,33 @@ pub fn record_initial() {
                  hex(&encode(&Blob(vec![17; n]))), hex(&encode(&Blob(vec![29; n]))));
     }
 }
+
+pub fn record_retained() {
+    fn pair(sim: &Sim) -> String {
+        format!("{} {}", value(sim), sim.world().resource::<Seen>().0)
+    }
+    for n in [1, 4, 17] {
+        let (source, a, b) = source(n);
+        let mut sim = start::<0>(&source, a);
+        sim.hold_confirmation();
+        let before = sim.checkpoint();
+        edit(&mut sim, Blob::ID, b, 0).unwrap();
+        let pending = sim.checkpoint();
+        sim.step(1);
+        let admitted = pair(&sim);
+        let mut fork = pending.open();
+        let opened = pair(&fork);
+        sim.restore(&before).unwrap();
+        sim.step(1);
+        let cleared = pair(&sim);
+        sim.restore(&pending).unwrap();
+        sim.restore(&pending).unwrap();
+        let restored = pair(&sim);
+        sim.step(1);
+        fork.step(1);
+        assert_eq!(sim.save(), fork.save());
+        println!("retain {} {} {a} {b} {admitted} {opened} {cleared} {restored} {} {} {} {}",
+                 Blob::ID, Seen::ID, pair(&sim), pair(&fork),
+                 hex(&encode(&Blob(vec![17; n]))), hex(&encode(&Blob(vec![29; n]))));
+    }
+}

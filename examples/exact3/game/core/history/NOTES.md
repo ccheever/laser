@@ -5,6 +5,19 @@ All history-specific records are private to the ordered join.
 
 ## For the lead
 
+Checkpoints — Blob and the queued sealed edit now share immutable
+roots on capture and open. Seen clones on first write. The detached
+fixture uses the shared restore status to preserve unchanged revisions
+and undo acquisitions after a bad later slot. The live adapter still
+needs the producer's resolved token and tick in the actual input queue,
+a typed registry for the other resource bodies, and unwind completions
+for user clone and drop. A registration must identify the schema,
+slot and body together through the installed World and each capture.
+
+At 9103dc16d5 shared/lerp.lsrk differs from game/math/shared/lerp.lsrk.
+The independent oracle/build.sh also reports a stale resourcewire
+sweep for shared/data_codec.lsrk. Refresh both in Core.
+
 Simulation — Live deliver now borrows canonical Message and Cue streams
 and uses the shared cut and order in K. The ABI needs wide offsets and
 stream lengths to handle native vectors over u32. Rust still owns the

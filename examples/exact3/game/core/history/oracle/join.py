@@ -47,7 +47,7 @@ def production(core, group, extra='', graph=False):
                                               'gc_calls_view', 'gc_game_register_list', 'gc_rebuild_new',
                                               'gc_calls_new', 'gc_game_register_new', 'gc_events_store',
                                               'gc_events_release', 'gc_capability_checkpoint', 'gc_probe_new', 'gc_boundary_retire', 'gc_capability_find', 'gs_column_allocate', 'gs_column_write', 'gs_kind_empty', 'gs_kind_install', 'gs_stage_scalar', 'gds_fragment_scope', 'gds_fragment_write',
-                                              'gc_content_empty_work', 'gc_seal_read', 'gc_seal_capture',
+                                              'gc_content_empty_work', 'gc_seal_read', 'gc_seal_capture', 'gc_seal_blob',
                                               'gc_load_check', 'gc_load_accepts'}
     while True:
         count = len(needed)

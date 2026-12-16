@@ -255,6 +255,8 @@ mutations.extend([
     ('if step.stage==1:', 'if step.stage==2:'),
     ('if seeded: cursor=0', 'if seeded: cursor=through'),
     ('edit item: queued)', 'edit item: live)'),
+    ('if b==2:\n\t\tlet undo=gc_seal_release', 'if false:\n\t\tlet undo=gc_seal_release'),
+    ('edit item: displaced)', 'edit item: dst)'),
 ])
 # A3 exchanged the checkpoint and confirmed ticks. Equal ticks alone
 # cannot detect the change, so use the unequal Rust observations too.

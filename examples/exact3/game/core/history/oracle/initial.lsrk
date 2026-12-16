@@ -106,3 +106,89 @@ pub fn test_gc_history_mail_cursor() -> bool:
 			if plan.written!=as_u32(i!=0) or plan.through<through: return false
 			if i==4 and plan.through!=3: return false
 	return true
+
+fn gc_history_pair(edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], item: GcHistoryContent, digest: u64, value, seen: u8) -> bool:
+	let read=gc_seal_read(edit cells:, item: item.live, schema: 1, slot: 2, id: item.live.value.kind)
+	let row=gc_payload_find(edit cells:, root: item.seen.root)
+	return read.ready and read.size!=0 and bytes.at(read.start)==value and item.live.digest==digest and row.claims>0 and bytes.at(row.start)==seen
+
+fn gc_history_retain_trace(id, key, a, b: u64, v1, s1, v2, s2, v3, s3, v4, s4, v5, s5, v6, s6: u8, first, next: Slice[u8]) -> bool:
+	facets fuel
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var pool=gc_payload_pool(512)
+	let empty=gc_history_blank_content(id:, key:)
+	var live=empty.live
+	var pending=empty.pending
+	var seen=empty.seen
+	if not gc_seal_blob(edit pool:, edit cells:, edit bytes:, edit dst: live, wire: first): return false
+	if not gc_history_decode_slot(edit pool:, edit cells:, edit bytes:, edit dst: seen, raw: b"\x01\x11"): return false
+	var state=GcHistoryContent(live:, pending:, seen:)
+	var before=empty
+	if not gc_history_restore_content(edit pool:, edit cells:, edit bytes:, saved: state, edit dst: before, revision: 0): return false
+	if not gc_seal_blob(edit pool:, edit cells:, edit bytes:, edit dst: pending, wire: next): return false
+	state.pending=pending
+	var saved=empty
+	let retained=pool.used
+	if not gc_history_restore_content(edit pool:, edit cells:, edit bytes:, saved: state, edit dst: saved, revision: 0): return false
+	if pool.used!=retained or gc_payload_find(edit cells:, root: seen.root).claims!=3: return false
+	pool.limit=retained
+	if gc_history_observe_blob(edit pool:, edit cells:, edit bytes:, edit state:): return false
+	pool.limit=512
+	if not gc_history_content_step(edit pool:, edit cells:, edit bytes:, edit state:, revision: 1): return false
+	if not gc_history_pair(edit cells:, edit bytes:, item: state, digest: b, value: v1, seen: s1): return false
+	if pool.used!=retained+1 or state.live.revision!=1: return false
+	var fork=empty
+	if not gc_history_restore_content(edit pool:, edit cells:, edit bytes:, saved:, edit dst: fork, revision: 0): return false
+	if not gc_history_pair(edit cells:, edit bytes:, item: fork, digest: a, value: v2, seen: s2): return false
+	for i in 0..<4:
+		var bad=saved
+		var copy=bad.live
+		var change=bad.pending
+		var mark=bad.seen
+		var root=mark.root
+		if i==0: copy.schema=0
+		if i==1: change.slot=0
+		if i==2: root.generation+=1
+		if i==3: mark.body=1
+		mark.root=root
+		bad=GcHistoryContent(live: copy, pending: change, seen: mark)
+		if gc_history_restore_content(edit pool:, edit cells:, edit bytes:, saved: bad, edit dst: state, revision: 2): return false
+		if not gc_history_pair(edit cells:, edit bytes:, item: state, digest: b, value: v1, seen: s1): return false
+		if gc_payload_find(edit cells:, root: live.value).claims!=3 or gc_payload_find(edit cells:, root: pending.value).claims!=3: return false
+	if not gc_history_restore_content(edit pool:, edit cells:, edit bytes:, saved: before, edit dst: state, revision: 3): return false
+	if not gc_history_content_step(edit pool:, edit cells:, edit bytes:, edit state:, revision: 4): return false
+	if not gc_history_pair(edit cells:, edit bytes:, item: state, digest: a, value: v3, seen: s3): return false
+	for i in 0..<2:
+		if not gc_history_restore_content(edit pool:, edit cells:, edit bytes:, saved:, edit dst: state, revision: 5+as_u64(i)): return false
+	if not gc_history_pair(edit cells:, edit bytes:, item: state, digest: a, value: v4, seen: s4): return false
+	if state.live.revision!=3 or state.pending.revision!=5: return false
+	if not gc_history_content_step(edit pool:, edit cells:, edit bytes:, edit state:, revision: 7): return false
+	if not gc_history_content_step(edit pool:, edit cells:, edit bytes:, edit state: fork, revision: 1): return false
+	if not gc_history_pair(edit cells:, edit bytes:, item: state, digest: b, value: v5, seen: s5): return false
+	if not gc_history_pair(edit cells:, edit bytes:, item: fork, digest: b, value: v6, seen: s6): return false
+	if not gc_history_release_content(edit pool:, edit cells:, edit bytes:, edit item: before): return false
+	if not gc_history_release_content(edit pool:, edit cells:, edit bytes:, edit item: saved): return false
+	if not gc_history_release_content(edit pool:, edit cells:, edit bytes:, edit item: fork): return false
+	if not gc_history_content_step(edit pool:, edit cells:, edit bytes:, edit state:, revision: 9): return false
+	return gc_history_release_content(edit pool:, edit cells:, edit bytes:, edit item: state) and pool.used==0
+
+pub fn test_gc_history_resource_rejections() -> bool:
+	facets fuel
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var pool=gc_payload_pool(16)
+	var slot=gc_resource_empty(id: 1, body: 1)
+	if gc_history_decode_slot(edit pool:, edit cells:, edit bytes:, edit dst: slot, raw: b"\x00\x00\x00\x00\x00"): return false
+	if gc_history_decode_slot(edit pool:, edit cells:, edit bytes:, edit dst: slot, raw: b"\x02\x00\x00\x00\x00"): return false
+	if gc_history_decode_slot(edit pool:, edit cells:, edit bytes:, edit dst: slot, raw: b"\x01"): return false
+	var bad=slot
+	var root=bad.root
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value: b"\x03"): return false
+	bad.root=root
+	var scratch: FixedArray[u8, 1]=fixed_new()
+	if gc_history_clone_slot(edit pool:, edit cells:, edit bytes:, source: bad, edit dst: slot, edit scratch: scratch.as_mut_slice()): return false
+	if pool.used!=1 or slot.root.generation!=0: return false
+	if not gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: bad): return false
+	var blank=gc_history_blank_content(id: 2, key: 3)
+	return not gc_history_observe_blob(edit pool:, edit cells:, edit bytes:, edit state: blank) and pool.used==0

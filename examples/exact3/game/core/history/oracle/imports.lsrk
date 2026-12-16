@@ -27,7 +27,7 @@ from "mail.lsrk" import GcOutboxImage, GcMailReader, GcMailLoan, GcMailCut, gc_m
 from "save_parser.lsrk" import GcSavesParsed, GcBlockResult, gc_saves_parse
 from "parsed.lsrk" import GcParsedEntry, gc_parsed_read, gc_parsed_find, gc_parsed_section
 from "resourcewire.lsrk" import GcResourceValue, GcResourceDecode, gc_resource_empty, gc_resource_decode, gc_resource_encode, gc_resource_clone_rc, gc_resource_dispose
-from "seal.lsrk" import GcSealedSlot, GcSealedBlob, gc_seal_empty, gc_seal_read, gc_seal_capture, gc_seal_set, gc_seal_release
+from "seal.lsrk" import GcSealedSlot, GcSealedBlob, gc_seal_empty, gc_seal_blob, gc_seal_read, gc_seal_capture, gc_seal_restore, gc_seal_set, gc_seal_release
 from "maker_ops.lsrk" import GcContentWork, gc_content_empty_work
 from "maker.lsrk" import GcBlobMaker, GcMakerInput, gc_make_blob, gc_maker_check
 from "loadhook.lsrk" import GcLoadHook, GcLoadStep, gc_load_check, gc_load_accepts, gc_load_select, gc_load_prepared
