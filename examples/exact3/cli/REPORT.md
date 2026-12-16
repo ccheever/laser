@@ -121,7 +121,9 @@ The 385 cases per backend, 3,841 Wasm calls and 60 directed
 changes passed. The expanded probe passed 3,988 calls. The first
 adapter read one flag eagerly. The revised adapter checks that it
 reads the flag only for always. Both dispatch timings regressed.
-The joined run in progress predates that change.
+The joined dispatcher run predates the lazy flag fix. It matched
+all 200 outcomes and had 8,714 approved and 4,813 residual sites.
+The notes integration includes the revised adapter.
 
 ## File accounting
 
