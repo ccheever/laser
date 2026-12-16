@@ -1,0 +1,64 @@
+// Return the preparatory closure to run before the requested operation.
+// 0 none, 1 set, 2 remove, 3 insert, 4 pending, 5 pop, 6 push.
+// Paint.node has a direct initialization instead of a second closure.
+fn at_fields_schema_prepare(field, action: Slice[u8]) -> u32:
+	facets fuel
+	if at_devices_same(a: field, b: b"structure"):
+		if at_devices_same(a: action, b: b"remove"): return 3
+		return 0
+	if at_devices_same(a: field, b: b"Entry"):
+		if at_devices_same(a: action, b: b"realise"): return 4
+		if at_devices_same(a: action, b: b"push"): return 5
+		return 6
+	if at_devices_prefix(a: field, b: b"Node.flags."):
+		if at_devices_same(a: action, b: b"change"): return 0
+	else if at_devices_prefix(a: field, b: b"Node.") or base_find(s: field, needle: b".", start: 0)<0: return 0
+	if at_devices_same(a: action, b: b"set"): return 2
+	if at_devices_same(a: action, b: b"move"): return 0
+	return 1
+
+fn at_fields_index(edit buf: Arena[u8], i: u32) -> bool:
+	facets fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	let size=base_digits(bits: as_u64(i), is_signed: false, edit dst: digits.as_mut_slice())
+	return size>=0 and at_fields_append(edit buf:, s: digits.as_slice().take(as_u32(size)))
+
+// Preserve Rust's initial singles, special paint/clip pair, then 12 pairs
+// and 12 triples. Restart the sequence for the person-scroll copies.
+fn at_fields_schema_sample(n, paint, clip: u32, edit buf: Arena[u8]) -> bool:
+	facets fuel
+	if paint>=n or clip>=n or n>4294967270: return false
+	for owner in 0..<2:
+		var seed: u64=0x1177010
+		for i in 0..<n+25:
+			if not at_fields_append(edit buf:, s: b"schema-"): return false
+			if i<n:
+				if not at_fields_index(edit buf:, i:): return false
+			else if i==n:
+				if not at_fields_index(edit buf:, i: paint) or not buf.push(45) or not at_fields_index(edit buf:, i: clip): return false
+			else:
+				var depth: u32=2
+				if i>n+12: depth=3
+				for j in 0..<depth:
+					if j!=0 and not buf.push(45): return false
+					seed=seed^(seed<<13)
+					seed=seed^(seed>>7)
+					seed=seed^(seed<<17)
+					if not at_fields_index(edit buf:, i: as_u32(seed%as_u64(n))): return false
+			if owner==1 and not at_fields_append(edit buf:, s: b"-owned"): return false
+			if not buf.push(as_u8(owner)): return false
+	return true
+
+// Bit 0 selects timing fixtures. Bit 1 identifies temporal/order cases.
+// Bit 2 is a forbidden node or side-table publication in those cases.
+fn at_fields_product(name: Slice[u8], timing: bool, counts: Slice[u32]) -> u32:
+	facets fuel
+	var flags: u32=0
+	if timing: flags=1
+	let roots=at_devices_same(a: name, b: b"root-order-only") or at_devices_same(a: name, b: b"outlet-stack-order-only")
+	let entry=at_devices_same(a: name, b: b"entry-realised-later") or at_devices_same(a: name, b: b"entry-content-replaced") or at_devices_same(a: name, b: b"entries-swap-nodes")
+	if not roots and not entry: return flags
+	if counts.len!=5: return flags+6
+	for i in 0..<counts.len:
+		if counts[i]!=0: return flags+6
+	return flags+2
