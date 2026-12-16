@@ -2141,3 +2141,17 @@ checks. Package reads use cl_icons_read_confined. Ordinary reads begin
 after path admission. Echo each ClRequest exactly once and keep page
 storage private until successful close and publication. See EXPORTS.md
 for failed and cancelled reads and byte ownership.
+
+## Typed path and guard requests
+
+### attributes
+
+Use shared/route_lower.lsrk and stage_route_lower in oracle/shared.py.
+cl_route_path uses contract-types' checked expander and exact-route.
+Keep the first argument at ordinal zero. Feed every inferred carrier
+back into that provider, then use cl_route_encoding after compiling
+each expression. cl_guard_begin, cl_guard_code, cl_guard_resources
+and cl_guard_committed replace the route and pair dispatch in
+attributes/oracle/adapter/guards.rs. Supply the actual interned code,
+resource names and builder result. The syntax root-resource operation
+is requested in NEEDS.md. See EXPORTS.md for loan lifetimes.

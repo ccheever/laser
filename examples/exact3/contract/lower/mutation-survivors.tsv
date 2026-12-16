@@ -40,3 +40,4 @@ shared/admission.lsrk	57	>	>=	The first comparison checks at against code.len. A
 shared/asset_windows.lsrk	38	>	>=	At equality left is exactly the u32 capacity n. Assigning as_u32(left) leaves n unchanged.
 shared/asset_windows.lsrk	71	>	>=	The enclosing condition requires valid!=as_u64(used). Equality never reaches this comparison.
 shared/asset_read.lsrk	54	or	and	Only the third or, between the two error bounds, survives individual replay. Before any page or path write error must be zero. cl_icons_read_confined independently rejects every error above 3 after unsigned conversion, including negative inputs, before editing the job.
+shared/route_lower.lsrk	38	kind>2 or n==0 or n>p[3]	false	The only writer is ct_routes_finish. Its non-text pieces have kind 1 with arg in 1..n-named or kind 2 with index+1 from the sorted named argument indices. Both ordinals are between 1 and p[3].

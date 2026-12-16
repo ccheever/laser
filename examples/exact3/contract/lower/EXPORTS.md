@@ -1049,3 +1049,40 @@ per read. Keep these private with the ClAssetRead value until release.
    loans. A storage failure also requires release of the incoming
    page that could not be retained. [Tests](shared/asset_read_test.lsrk)
    exercise interrupted reads, cancellation, stale replies and errors.
+
+## Checked paths and route guards
+
+Import [route_lower](shared/route_lower.lsrk) with stage_route_lower
+from oracle/shared.py. The sibling uses contract-types' real
+ct_routes_expand_path, exact-route, the attribute guard functions and
+the tags stream. Keep one immutable checked file, scope and builder.
+
+* Call cl_route_path with the typed argument, kind and route loans in
+  [the type provider's order](../types/routes/oracle/path_input.rs).
+  Retain the output bytes with the new ClRoutePiece arena. A zero high
+  word succeeds and the low word is the byte count. All ones needs
+  capacity. A high word of 0xfffffffe refuses malformed input. Otherwise
+  preserve the diagnostic bytes and site packed by the provider. For
+  high word 8*i+6, infer argument i (the value for a named argument),
+  update its carrier and display range and retry. Discard failed
+  candidates before touching the builder.
+* Process successful pieces in order. Kind 0 interns the indicated text
+  range. For 1 compile the original positional argument, for 2 compile
+  the named value. Input zero belongs to the route literal. Use
+  cl_route_encoding with the expression compiler's actual string/enum
+  and string ID flags. Apply bit 1 for ToString, 2 for EncodeRouteSegment,
+  4 for EncodeURIComponent and 8 for Concat after the first piece.
+  The stored ops use the type checker's carrier.
+* For each route call cl_guard_begin with capacity for two schedule
+  words per row and one plus three ledger words per scheduled pair.
+  At phase 1 compile the ancestor condition named at schedule[cursor]
+  and give its actual code range to cl_guard_code. This advances over
+  duplicates only after interning. At 2 pass guard_root_resources
+  replies and the borrowed field streams to cl_guard_resources.
+  The returned length includes four words for hold slot index,
+  pending offset, local-field flag and label byte length, then Plan
+  resource ordinals. All ones refuses or needs capacity. At phase 3
+  apply route_guard_full to state.row and acknowledge exactly once
+  with cl_guard_committed. Phase 0 finishes. Status 5 rejects a
+  mismatched operation or invalid chain. Abort on compiler or builder
+  failure. See the [consumer tests](shared/route_lower_test.lsrk).

@@ -99,6 +99,27 @@ def stage_inherit(src, work):
     (work/'inherit_ops.lsrk').write_text(reachable(import_records(text),['cl_theme_inherit_partition']))
 
 
+def route_sources(src):
+    # Use the same exact-route implementation and typed expansion in
+    # the sibling and production joins. The shared algebra helpers are
+    # already supplied by attributes in both.
+    files=[src/'vendor/route'/(n+'.lsrk') for n in
+           ('vendor/location/store','vendor/location/url','values','location','table','index','codec')]
+    files.extend(src/'vendor/contract/types/routes'/(n+'.lsrk') for n in ('table','path'))
+    text='\n'.join(joined(f).expandtabs(2) for f in files)
+    return files,reachable(text,['ct_routes_expand_path']).replace('@export_abi\n','')
+
+
+def stage_route_lower(src, work):
+    _,typed=route_sources(src)
+    deps=['attributes/vendor/contract/types/algebra/support','tags/validation',
+          'attributes/shared','attributes/routes']
+    text=library()+'\n'+'\n'.join(joined(src/(key+'.lsrk')).expandtabs(2) for key in deps)
+    ops=reachable(import_records(text+'\n'+typed),['ct_routes_expand_path','cl_compile_path',
+                  'cl_routes_guard_chain','cl_routes_guard_row'])
+    (work/'route_ops.lsrk').write_text(ops.replace('@export_abi\n',''))
+
+
 def stage_asset_read(src, work):
     text='\n'.join(joined(src/'assets'/(key+'.lsrk')) for key in ('bundled','confined'))
     ops=reachable(text,['cl_assets_file_begin','cl_assets_request','cl_icons_read_confined'])
@@ -196,6 +217,7 @@ def shared_checks(run, src, work, laser):
     stage_equality(src,work)
     stage_component_names(src,work)
     stage_asset_read(src,work)
+    stage_route_lower(src,work)
     stage_forma(src,work)
     stage_style_check(src,work)
     stage_anatomy(src,work)

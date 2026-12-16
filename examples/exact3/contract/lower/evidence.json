@@ -52823,6 +52823,56 @@
         "4 wasm tests passed",
         "asset_read 1 contract refusals and capacity test passed"
       ]
+    },
+    "route_lower": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "8afd22100ef490dfeab0431cc13f4509b4466b101a23b20fc60a2a55b7a36b4c",
+      "tests_sha256": "306afc88144e7a2b011c933fbb10f910bc83cc3b94b43e904c806f9452b448ba",
+      "seeded": 40,
+      "refused": 36,
+      "extra_refused": 3,
+      "equivalent": 1,
+      "equivalent_sites": [
+        [
+          4,
+          "38",
+          "kind>2 or n==0 or n>p[3]",
+          "false"
+        ]
+      ],
+      "timed_out": 0,
+      "guard_cases": 1,
+      "capacity_cases": 1,
+      "timeout_seconds": 45,
+      "command": "kmutate route_lower.lsrk with all direct Wasm tests in route_lower_test.lsrk, then oracle/service_faults.py route_lower on surviving variants",
+      "guard_refusals": [
+        [
+          8,
+          "68",
+          "<",
+          "<="
+        ],
+        [
+          12,
+          "71",
+          "or",
+          "and"
+        ],
+        [
+          24,
+          "88",
+          ">",
+          ">="
+        ]
+      ],
+      "guard_sha256": "3644e81ac82ec165bdfbc40322f94f5e4d2af12c9881bf11239a7da1f015f04d",
+      "results": [
+        "3-arm parity test route_lower_test.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 8048.61 ms",
+        "built suite (wasm32 freestanding, -O3, 73642 bytes, 3149.71 ms, elided=250, emitted=392, LEAN 779/1177)",
+        "  wasm: suite.wasm",
+        "4 wasm tests passed",
+        "route_lower 1 contract refusals and capacity test passed"
+      ]
     }
   },
   "foundation_3214567e": {
