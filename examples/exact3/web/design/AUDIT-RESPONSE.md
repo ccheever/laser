@@ -44,6 +44,12 @@ when the named return changes. Each operation has a recorded binary and
 case. Different call sites for the same operation share the challenge.
 Site traces and a post-run inventory check remain separate.
 
+The links reached 14 of 14 broad, 23 of 23 Forma and 37 of 37 owner
+sites. They rejected return changes for 13, 20 and 30 operations,
+covering all 38 distinct operations in the combined inventory. Two
+import checks share a single loop over bounded byte chunks. This
+accounts for one fewer call site in each extended link.
+
 For a second negative control the harness splices the pinned Rust decision
 into pair_color after calling K. The ordinary paired-sheet case passed
 with that change. With the K decision changed to a refusal the original

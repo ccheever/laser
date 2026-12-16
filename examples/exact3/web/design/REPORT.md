@@ -1,62 +1,67 @@
 # Web design group
 
-**No row advanced.** The shared K JSON functions now build the edit
-and timing tables in web/src/tokens.rs. The [ledger](coverage.csv)
-keeps this file partial. Keep shipping Rust. This run used compiler
-3214567e and Exact3 fa6a2bcc.
+Keep shipping Rust. The [three assigned rows](coverage.csv) cover 1,691
+lines. The design group has no complete source row. The audit work uses
+Laser 3214567e and Exact3 fa6a2bcc with rustc 1.100.1.
 
 | Rung | Files | Rust lines | Status |
 |---|---:|---:|---|
 | 0 | 2 | 581 | token_edits.rs and token_shape.rs replayed |
 | 1 | 1 | 1,110 | tokens.rs partial |
-| 2 and above | 0 | 0 | No complete source row |
+| 2 and above | 0 | 0 | No promotion |
 
-## What moved
+## Second audit
 
-[payload.lsrk](payload.lsrk) imports the published BaseJsonStep and
-the base writers, number formatters and reader. No shared type was
-copied or redeclared. K orders style keys, builds dial tuples, quotes
-the digest and CSS, emits the two timing records, and reads the final
-events. The edits group supplies the K fields of Shift. The Rust bridge
-packs typed inputs and reconstructs the public serde_json::Value.
-All six base files matched snapshot 007 by content.
-
-The [audit response](AUDIT-RESPONSE.md) covers the earlier fixes for
-byte positions, bounded route lookup, compacting script storage,
-independent controls and evidence from the lead's assembler.
+[The response](AUDIT-RESPONSE.md) covers F1 through F5. Both replacement
+directions are in the fast and full replay, the range subset imports
+its validator, and the join is current. The adapter consumes K results
+under Cargo controls. Large scripts, imports, styles, diagnostic names
+and edit table fields can cross individual loan boundaries in pieces.
+Rust still manages the directories, cross-page comparisons and work
+totals. Small injected budgets exercised those paths. The tests did
+not allocate a multi-GiB object.
 
 ## Verification
 
-- A sparse checkout built without the Rust tree. The standalone
-  verification approved 504 sites and retained 366 runtime checks.
-  Each of native O3, native ASan/UBSan, Pilot and Wasm passed 278 cases.
-  Two additional scalar probes checked the live-size guards on all
-  three native test arms.
-- The four-group join resolved 29 design exports. Both native64 and
-  wasm32 recorded 7,975 approvals and 4,481 runtime checks. All 189
-  embed calls passed.
-- The JSON oracle compared 1,000,000 generated tables and 1,000,519
-  documents with serde_json 1.0.157. It also checked finite float bit
-  patterns and a typed array nested 150 levels deep.
-- All 290 private vectors matched. Dial and script checks covered
-  one million cases each. Each of four Rust builds agreed on 1,000,072
-  positions, including 9,865 panics in each overflow-checked build.
-  Import tests compared one million edits and two million lookups.
+The [evidence](evidence.json) combines the stages run separately with the
+same environment and compiler. The Rust comparison uses unmodified
+test files in an offline, locked scratch workspace. The local run used
+a clean sparse checkout with its own target and cache.
+
+- The standalone release built without RUST_TREE. Lean approved 506
+  sites and retained 366 runtime checks. Each of Pilot, O3, native
+  ASan/UBSan and Node Wasm passed 292 tests. Two extra scalar probes
+  checked the live-size guards on all three native test arms.
+- The four-group build resolved 29 design exports. Native64 and wasm32
+  each recorded 8,161 approvals and 4,573 runtime checks. All 189 embed
+  calls passed. The private and lead base files matched snapshot 007.
+- The Rust oracle matched 290 private vectors and 155 diagnostic strings
+  from 31 forms. It repeated those diagnostics under two small budgets.
+  Dial and script checks each passed one million inputs. Each of four
+  overflow and debug settings agreed on 1,000,072 positions, including
+  9,865 panics per overflow-checked build.
+- Import tests compared one million edits and two million lookups.
   Style tests compared one million snapshots and one million paired
-  edits. The error probe matched 155 messages from 31 forms.
-- The three links observed 14 of 14, 24 of 24 and 38 of 38 adapter
-  sites including supplemental probes. All 38 distinct entry controls
-  rejected a substituted result. Removing the source decision failed
-  the expected token_shape test. All four independent audit faults
-  failed their named cases.
-- Of 200 seeded faults across the five edited implementations, 199
-  were refused and [one was equivalent](mutation-survivors.tsv).
-  All 40 in each of range, scripts, lookup and storage were refused.
-  The eight unchanged files retain 80 historical refusals on 335a4d45.
-- The scoped and native owner runs each passed 11 token unit tests
-  with one ignored. The extra captures passed five tests per run.
-  All 169 public observations matched stock byte for byte. The separate
-  stock, broad, scoped and owner probes passed 3, 3, 3 and 4 cases.
+  edits. Each driver also repeated 16,384 cases with small page budgets.
+  JSON agreed on one million ordinary and one million paged tables,
+  plus 1,000,519 documents against serde_json 1.0.157. Typed inputs
+  included negative zero, exact fractions and a 150-level array.
+- All five audit faults failed their named cases. The fast and replay
+  gates separately passed before N7 and failed after injection.
+  All 13 [mutation receipts](oracle/mutations/inputs.json) match the
+  current compiler and inputs. Of 520 sampled faults, 519 were refused
+  and [one was equivalent](mutation-survivors.tsv).
+- The three links reached 14 of 14, 23 of 23 and 37 of 37 adapter
+  sites. They rejected changed returns from 13, 20 and 30 operations
+  respectively, covering all 38 distinct entries. The standalone
+  controls also rejected 38 substitutions. The deliberately defective
+  pair_color passed the ordinary Rust example and failed
+  [the Cargo wire assertion](oracle/failures/probe-discarded.txt).
+- Both extended links passed 11 token unit tests with one ignored.
+  Stock, Forma and native owners passed all five capture tests each.
+  The three ordered streams of 169 public observations matched byte
+  for byte. Supplemental probes passed 4, 7, 6 and 9 tests on stock,
+  broad, Forma and native owners respectively.
 
 ## Unmodified Rust tests
 
@@ -64,63 +69,41 @@ independent controls and evidence from the lead's assembler.
 |---|---:|---:|---:|
 | Assigned tests, stock and each of three links | 4 | 1 | 0 |
 | exact-web-routes-check, stock and linked | 85 | 6 | 21 |
-| Full web, linked | 1,038 | 46 | 250 |
-| Full web, each of two stock runs | 1,037 | 47 | 250 |
+| Full web, stock and broad link | 1,038 | 46 | 250 |
 
-All red suites returned Cargo exit 101. The resident helper assertion
-at token_edits.rs:463 saw zero copies of host-edit-ranges.js instead of
-one in both stock and linked builds. All six dependent diagnostics
-matched. Across 88 web targets, the first stock run reproduced every
-linked failure. Of 46 common failures, 45 normalized diagnostics matched.
-The seeded_text_geometry timeout included different build progress.
+Each of the red Cargo suites returned 101. The resident test at
+token_edits.rs:463 expected one copy of host-edit-ranges.js and saw
+zero. All three token_shape tests passed. The [stock](oracle/failures/stock-web.txt)
+and [linked](oracle/failures/linked-web.txt) web runs match by name
+and count across 88 targets. The six dependent failure diagnostics
+agree after normalization, as do 45 of 46 web diagnostics. Both
+seeded_text_geometry runs hit the browser hook timeout. Stock also
+reported a shutdown status of 143 while the linked run was building.
 
-The [first stock run](oracle/failures/stock-web-first.txt) also failed
-every_mechanism_and_pair_publishes at mechanism_matrix.rs:208. It
-reported BadColor for conditional-region+design-mode and counted 2,700
-of 2,701. The linked build passed this case. The strict count comparison
-failed. The [second full stock run](oracle/failures/stock-web.txt)
-reported the same totals and failure names. The pair in its BadColor
-diagnostic changed to event-multiple+design-mode. The full linked
-failure set is a proper subset of stock. The [comparison](oracle/failures/comparison.txt)
-exits 1 and the recorded evidence retains the mismatched fields.
+The two preceding stock controls recorded an additional failure in
+every_mechanism_and_pair_publishes. The [first](oracle/failures/stock-web-first.txt)
+and [second](oracle/failures/stock-web-second.txt) named different
+design-mode pairs. The [previous mismatch](oracle/failures/comparison-previous.txt)
+remains recorded. The earlier [isolated runs](oracle/matrix.json)
+passed without a design call. Both current full suites passed that
+case. The source of the variation remains unknown.
 
-The [isolated rerun](oracle/matrix.json) passed on stock and linked
-builds. It recorded no design adapter calls. The positive control on
-the same link passed all three token_shape tests and reached ten
-design sites including the JSON writer and reader. This establishes
-variation in the stock test. It does not identify a cause or clear
-the full-suite difference.
+## Remaining blockers
 
-## Repository check
-
-The combined npm run check exhausted its 60-second budget in the LLP
-reference step. All four components passed individually. The cap tests
-passed 22 of 22. The standalone metadata check found no errors or
-unchecked references across 337 documents, 2,371 references and
-66,370 files. [Gate output](oracle/failures/repository.txt) retains
-the timeout and all four separate runs.
-
-## What still blocks this row
-
-- A typed Value can exceed the text reader's depth or change float
-  bits through decimal conversion. Rust retains nulls, floats and
-  subtrees from depth 120 until return. [Notes for the lead](NOTES.md)
-  request a growable typed event stack and exact f64 transport.
-- Contract sessions and host I/O still supply compilation, file reads,
-  clocks, path and source backing. Rust owns Arc identities, assets,
-  census and publication data, paint and dependency diagnostics.
-  Design still needs the full prepare_checked and build_for results.
-- The native owner ABI rejects [borrowed slice returns](repro/source_borrow.lsrk)
-  and bounds individual loans at i32::MAX. Live table lengths use u32.
-  A separate [variable-needle probe](repro/eq_at.json) still traps on
-  Pilot for an overrun where native returns false. Design guards these
-  lengths before calling eq_at.
-- The public suite is red. The linked application runs only on native.
-  No three-arm application comparison or integrated performance parity
-  was established. The [paired measurements](research.md) show the
-  edit table adapter took 10.60 times Rust, with 224 KiB extra process
-  peak RSS. The native route owner took 15.55 times shipping Rust.
-  The lane's reviewer restriction left all review seats open.
-
-See [evidence](evidence.json), [failure outputs](oracle/failures/) and
-[reproduction instructions](README.md).
+- The owner ABI rejects [returned borrowed slices](repro/source_borrow.lsrk).
+  Public source views require stable host bytes. Rust holds Arc identities,
+  paths, file reads, clocks and Contract sessions. Publication still needs
+  to supply the complete prepare_checked and build_for results, including
+  assets, census, paint and dependency diagnostics.
+- Rust constructs serde_json::Value and retains nulls, floats outside
+  the exact quarter steps in [−1, 1] and subtrees at depth 120. See
+  [the requested interfaces](NOTES.md). The range rewrite still needs
+  contiguous source and output slices with u32 lengths.
+- [The independent overrun probe](repro/eq_at.json) reproduced a Pilot
+  trap where both native arms returned false. Design checks lengths
+  before calling eq_at. The public application driver is native only.
+- The original suites are red. No integrated parity claim is supported.
+  The [paired runs](research.md) measured median elapsed time penalties
+  of 1,480% for the native route owner, 458% for imports and 1,052% for
+  public edit Values. Installed style timing remains inconclusive.
+  The lane disallowed outside reviews. No panel was convened.
