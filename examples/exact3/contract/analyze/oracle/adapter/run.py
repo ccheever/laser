@@ -20,11 +20,13 @@ for j in range(4):
     copies+=part+'\n'
     src=src.replace('  if op==3:',f'  if op=={100+j}: return ca_read_after_assign{j}(x:, edit w:, edit d:, start: 0)\n  if op==3:')
 src=src.replace('@export_abi\npub fn ca_run',copies+'@export_abi\npub fn ca_run')
+from projections import source
+src+=source(here.parents[1],adapter=True)
 (d/'adapter.lsrk').write_text(src)
 run(os.environ['LASER'],'build','adapter.lsrk','--release','--lean','--target=native64','--emit-abi','adapter','--static-lib','libca_adapter.a')
 dest=build/'contract/analyze/src'
 shutil.copy(d/'adapter/adapter.rs',dest/'generated.rs')
-for name in ['wire','tags','tables','growth']:shutil.copy(here/(name+'.rs'),dest)
+for name in ['wire','pack','projection','tags','tables','growth']:shutil.copy(here/(name+'.rs'),dest)
 for name,marker in [('gates','#[cfg(test)]\nmod tests'),('rereads','#[cfg(test)]\n#[derive(Clone, Copy, PartialEq)]')]:
     p=dest/(name+'.rs')
     original=p.read_text()

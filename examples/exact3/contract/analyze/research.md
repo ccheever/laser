@@ -362,3 +362,38 @@ back to Rust records are outside the timer.
 
 RSS includes startup and preparation. These are shared-host samples
 for a single fixture. They cannot establish end-to-end performance.
+
+## Input projections on 3214567e
+
+A clean sparse clone of 31a620780c passed before editing. Both targets
+verified 3,313 sites with 1,238 residuals. Rust supplied 1,784 answers
+and the analyzer and lower suites passed 2 and 205 tests respectively
+(3 ignored). The separate generated runs matched 1,000,000 chords and
+1,000,000 URLs. The first projection commit preserves this baseline in
+evidence.json.
+
+The integration build joins projection.lsrk with the existing copies of
+contract-types algebra, contract-syntax type display and base 007.
+Rust marshals Ty in preorder and TypeExpr in postorder. K owns checked
+slot erasure, type text, boolean and f64 Display and a growing span index
+using CsSpan. The Rust vector of original spans exists to restore the
+opaque source expression identity on an answer. The key omits that
+identity, just like Span::eq. The reference driver alone uses HashMap
+and Rust Display. No input or answer in oracle/vectors changed.
+
+The fixed projection suite compares 60 stock answers (including both
+zeros, both infinities, NaNs and a subnormal by raw f64 bits) and checks
+short loans. The Wasm replay exercises 518 keys including collisions and
+growth. A second native suite includes the exact span table boundary.
+The adapter control corrupts results below the Rust caller, then requires
+a changed answer or a changed document at ca_run for each of six cases.
+
+    kmutate projection.lsrk --root . --max 40 --jobs 2 --timeout 65 --fast 'python3 -B oracle/projections.py' --run 'python3 -B oracle/projection_native.py'
+
+Each command sources the lane environment and sets TMPDIR to scratch.
+39 fast refusals, one equivalent survivor, no timeouts. At line 9,
+base_display returns -1 or a positive byte count. Even zero and NaN
+have a nonempty representation, so changing size<0 to size<=0 has
+no effect. The ledger and input hashes are in oracle/projection-*.
+These tests are independent of the original analysis module and vectors.
+The earlier campaigns keep their original pins.

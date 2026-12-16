@@ -66,6 +66,8 @@ else:
     stock=run(2,'cargo','test',*cargo,'-p','contract-analyze',cwd=d/'stock',log='stock.log')
     two['stock']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',stock)))
     vectors=run(2,'cargo','run',*cargo,'-p','ca-oracle',cwd=d/'stock',log='oracle.log')
+    projections=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--projection',cwd=d/'stock')
+    assert projections==(root/'oracle/projection.vec').read_text()
     entry_docs=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--entry-docs',cwd=d/'stock',log='stock-entry.log')
     assert len(entry_docs.splitlines())==len(vectors.splitlines())
     assert all(a==b or a.startswith('11:') and b.startswith('11:')
@@ -103,6 +105,12 @@ run(2,'node',root/'oracle/wasm.js')
 run(2,'node',root/'oracle/bounds.js')
 two['loan_probes']=sum(op!='10' for op,x,y in cases)*3
 two['wasm']=len(cases)
+from sweep_inputs import confirm
+two["projection_sweep"]=confirm("projection",version)
+import projection_native
+projection_native.wasm(run,root,d,laser)
+projection_native.check(run,root,d,laser)
+two['projection']=dict(native=61,wasm=60,span_keys=518)
 def literal(v):
     return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(v))+'"'
 from provider import consumer
