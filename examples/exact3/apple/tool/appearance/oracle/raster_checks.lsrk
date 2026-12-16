@@ -1,0 +1,39 @@
+@export_abi
+pub fn test_at_appearance_crop_guards() -> bool:
+	facets fuel
+	var results: FixedArray[u32,3]=fixed_new()
+	results[0]=19
+	let bytes=b"abcdefghijklmnopqrstuvwxyza"
+	for i in 0..<2:
+		let n=27-i
+		if at_appearance_raster(masked: bytes.take(n), actual: bytes.take(26+i), w: 1, h: 1, mc: 3, ac: 3, radius: 0.0, border: 0.0, corners: 0, short: false, edit stats: results.as_mut_slice()): return false
+	if at_appearance_raster(masked: bytes, actual: bytes, w: 1, h: 1, mc: 3, ac: 3, radius: 0.0, border: 0.0, corners: 0, short: false, edit stats: results.as_mut_slice().take_mut(2)): return false
+	for c in 0..<6:
+		if at_appearance_crop(n: 36, w: 1, h: 1, channels: c)!=(c==3 or c==4): return false
+	for i in 0..<3:
+		if at_appearance_crop(n: 27, w: 0xffffffff-i, h: 1, channels: 3): return false
+		if at_appearance_crop(n: 27, w: 1, h: 0xffffffff-i, channels: 3): return false
+	if at_appearance_blur(attempt: 0, sharp: 0, gray: 0, blurred: 0)!=4: return false
+	if at_appearance_blur(attempt: 17, sharp: 0, gray: 0, blurred: 0)!=4: return false
+	return results[0]==19
+
+// Compact representation for the repeated two-crop oracle inputs.
+fn at_appearance_sample(index: u32, radius, border: f64, corners: u32, short: bool, maximum, different, defect: u32) -> bool:
+	facets fuel
+	var left: FixedArray[u8,320]=fixed_new()
+	var right: FixedArray[u8,320]=fixed_new()
+	var result: FixedArray[u32,3]=fixed_new()
+	let mc=3+index%2
+	let ac=3+(index/2)%2
+	let deltas=b"\x00\x40\x41\x50\x51\x58\x59\xff"
+	let delta=deltas[index]
+	if ac==4:
+		for i in 0..<80: right[i*4+3]=255
+	let positions=b"\x00\x0b\x12\x3d\x44\x4f\x23"
+	for j in 0..<7:
+		let pos=as_u32(positions[j])
+		if pos%2==0: left[pos*mc+index%3]=delta
+		else: right[pos*ac+index%3]=delta
+	if index==7: right[ac*79]=19
+	if not at_appearance_raster(masked: left.as_slice().take(80*mc), actual: right.as_slice().take(80*ac), w: 8, h: 6, mc:, ac:, radius:, border:, corners:, short:, edit stats: result.as_mut_slice()): return false
+	return result[0]==maximum and result[1]==different and result[2]==defect

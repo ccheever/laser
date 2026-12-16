@@ -1,0 +1,43 @@
+// Counts are in KINDS order. Values above 254 and missing values
+// are represented by 255. No expected count exceeds nine.
+fn at_appearance_expected(index: u32) -> u32:
+	if index==4: return 0x10001
+	if index==5: return 0x15944
+	if index==6: return 0x11100
+	if index==8: return 0x10010
+	if index==9: return 0x10101
+	if index==10: return 0x12311
+	if index==19: return 0x10002
+	return 0x10000
+
+// Low bits name failed kinds in order, then the 1 and 8 restyle runs.
+// Each restyle row is changed, allocated length, 8 counts, preserved
+// length and 8 booleans. A noncanonical length fails the entire run.
+@export_abi
+pub fn at_appearance_census(fields: Slice[u8]) -> u32:
+	facets fuel
+	if fields.len!=138: return 0xffffffff
+	var failed: u32=0
+	for i in 0..<20:
+		let wanted=at_appearance_expected(i)
+		for j in 0..<5:
+			if as_u32(fields[i*5+j])!=((wanted>>((4-j)*4))&15):
+				failed=failed|(1<<i)
+				break
+	for i in 0..<2:
+		let p=100+i*19
+		var wrong=as_u32(fields[p])!=1+i*7 or fields[p+1]!=8 or fields[p+10]!=8
+		for j in 0..<8:
+			if fields[p+2+j]!=0 or fields[p+11+j]!=1: wrong=true
+		if wrong: failed=failed|(1<<(20+i))
+	return failed
+
+@export_abi
+pub fn at_appearance_colour(stage: u32, system_dark: bool, field: u32) -> u32:
+	let dark=stage==1 or stage==4 or stage==6 or (stage==7 and system_dark)
+	if field==3: return 0xffffffff
+	if field==0:
+		if dark: return 0x1c1c1eff
+		return 0xffffffff
+	if dark: return 0xeeb859ff
+	return 0xb04728ff
