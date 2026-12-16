@@ -120,7 +120,9 @@ It compares generated inputs to the stock library, builds a separate
 overlay with the K wire and host adapters, and runs exact-sdui-host and
 exact-sdui-server. The latter declares the host as a development dependency.
 The upstream tests are unmodified. The stock and integrated case
-lists must be identical. For each K test invocation the driver checks
+lists must be identical. The trace gate also records every entry missing
+from the unmodified stock runs, including the supplemental routes.
+For each K test invocation the driver checks
 the process status, report version, path, complete test inventory,
 arm names, result counts and named failures. For every distinct direct host
 binding in their traces the harness reruns a caller with that binding
@@ -176,7 +178,7 @@ The counts below describe scaffolding only.
 | Area | Rust | Python | K | Other |
 |---|---:|---:|---:|---|
 | Host adapter including call audit | 1212 | 343 | 0 | Python includes inline Rust snippets |
-| Host recorder, replay, checks and benchmark | 1314 | 431 | 1883 | 18 JavaScript and 13 shell lines |
+| Host recorder, replay, checks and benchmark | 1314 | 441 | 1883 | 18 JavaScript and 13 shell lines |
 | Vendored wire adapter | 1422 | 56 | 0 | Copied unchanged before scratch installation |
 
 The K harness count includes 509 vector lines. Mutation data, lockfiles,

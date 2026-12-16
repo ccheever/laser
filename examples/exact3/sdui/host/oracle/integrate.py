@@ -23,7 +23,9 @@ def integrate(run,root,work):
     for package in ['exact-sdui-host','exact-sdui-server']:
         # Same original cases on the stock workspace. A correct answer
         # alone cannot establish that a particular binding was necessary.
-        original,baseline=run('stock','cargo','test','--offline','--locked','--release',
+        stock_trace=work/(package+'.stock.calls')
+        stock_trace.write_text('')
+        original,baseline=run('stock','env','SH_TRACE='+str(stock_trace),'cargo','test','--offline','--locked','--release',
                               '--lib','--tests','-p',package,'--message-format=json',cwd=work/'stock')
         original['cases']=sorted(re.findall(r'^test (\S+) \.\.\. ok$',baseline,re.M))
         original['passed']=len(original['cases'])
@@ -41,6 +43,10 @@ def integrate(run,root,work):
             calls.setdefault(name,set()).add(symbol)
         row['calls']={k:sorted(v) for k,v in sorted(calls.items())}
         seen=set().union(*calls.values())
+        stock_calls={x.split('\t')[1] for x in stock_trace.read_text().splitlines()}
+        original['calls']=sorted(stock_calls)
+        original['missing']=sorted(seen-stock_calls)
+        assert not stock_calls and set(original['missing'])==seen
         assert seen
         if package=='exact-sdui-host':
             assert {'sh_host','sh_node','sh_receive','sh_apply','sh_connect','sh_commit','sh_edit','sh_checkpoint','sh_mount','sh_index','sh_publish','sh_export','sh_prj_encode','sh_prj_decode','sh_ledger_step'}<=seen,seen
@@ -95,6 +101,7 @@ def extra(run,root,work,skipped):
     required={'sh_select','sh_role','sh_prj_encode','sh_json','sh_lower_chart',
               'sh_reply','sh_math','sh_diagram','sh_sdv_encode','sh_hits','sh_base64'}
     log=[]
+    stock=None
     for name,flags in [('stock',['--release']),('reference',['--profile','host-dev'])]:
         dst=work/name
         shutil.copyfile(root/'oracle/routes.rs',dst/'sdui/host/examples/sh_routes.rs')
@@ -112,8 +119,11 @@ def extra(run,root,work,skipped):
         row['missing']=sorted(required-calls)
         if name=='stock':
             assert not calls and row['missing']
+            stock=row
         else:
             assert not row['missing'],row
+            stock['missing']=sorted(calls-set(stock['calls']))
+            assert set(stock['missing'])==calls
         log.append(text)
         row['sha256']=hashlib.sha256(text.encode()).hexdigest()
     assert log[0]==log[1],log
