@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/ring/fixture/src/lib.rs,300,src,untouched,0,,Interface mapped
+gpu/ring/fixture/src/lib.rs,300,src,partial,1,case.lsrk,Shared fixture dispatch only

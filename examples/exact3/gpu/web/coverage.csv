@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/web/src/browser.rs,190,src,untouched,0,,Interface mapped
+gpu/web/src/browser.rs,190,src,partial,1,codec.lsrk,Poll encoding only
 gpu/web/src/lib.rs,4,src,untouched,0,,Wasm module gate
-gpu/web/tests/reply_codec.rs,25,test,untouched,0,,Device dependency only
+gpu/web/tests/reply_codec.rs,25,test,replayed,1,codec.lsrk,All truncations and corruptions. Mutations pending

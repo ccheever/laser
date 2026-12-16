@@ -1,0 +1,3 @@
+pub fn rf_case(g, kind, k: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return wf_case(g:, kind:, k:, edit dst:)
