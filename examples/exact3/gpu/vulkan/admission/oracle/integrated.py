@@ -89,6 +89,7 @@ def integrated(g):
             runs[label]=dict(passed=sum(s=="ok" for _,s in tests),ignored=sum(s=="ignored" for _,s in tests),
                              failures=failed,calls=sorted(set(trace.read_text().splitlines())) if trace.exists() else [])
         assert not runs["stock"]["calls"]
+        assert sorted(runs["stock"]["failures"])==sorted(runs["overlay"]["failures"]), (pkg,runs)
         assert names[0]==names[1],(set(names[0])^set(names[1]))
         if ws=="gpu":
             assert set(runs["overlay"]["calls"])>={"gv_admission_compute","gv_admission_layout","gv_admission_binding",

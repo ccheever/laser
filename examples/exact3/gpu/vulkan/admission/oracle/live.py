@@ -50,7 +50,8 @@ def check(g):
     words=[json.loads(line[11:]) for line in out.splitlines() if line.startswith("descriptor ")]
     reasons=[line[7:] for line in out.splitlines() if line.startswith("reason ")]
     extra=[]
-    for before,reason,code in zip(words[-3:],reasons,[62,65,68],strict=True):
+    assert len(words)>=3 and len(reasons)==3
+    for before,reason,code in zip(words[-3:],reasons,[62,65,68]):
         error=reason.encode()
         after=[len(error)]+[0]*39+before[40:]
         for i,b in enumerate(error): after[8+i//8]|=b<<(8*(i%8))

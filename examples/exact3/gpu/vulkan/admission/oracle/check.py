@@ -16,8 +16,6 @@ work.mkdir(exist_ok=True)
 program.comparator(work.parent/"oracle/compare.in")
 files = Path("join.txt").read_text().splitlines()+Path("owner.txt").read_text().splitlines()
 latest=max(Path("../../../base/snapshot").glob("[0-9][0-9][0-9]"),default=None)
-if latest is None and os.getenv("LANE_ROOT"):
-    latest=max((Path(os.environ["LANE_ROOT"])/"laser/examples/exact3/base/snapshot").glob("[0-9][0-9][0-9]"))
 radix=next(Path("../vendor/base").glob("*/radix.lsrk"))
 assert latest and radix.read_bytes()==(latest/"radix.lsrk").read_bytes()
 print("radix matches",latest.name,flush=True)
@@ -28,7 +26,7 @@ imports,code=program.stage(g,files,prefix)
 g.group = "wide"
 oracle = work/"oracle"
 shutil.copytree("oracle",oracle,dirs_exist_ok=True)
-guards=["guards","more_guards","owner_guards","property_guards","stream_guards","select_guards","dispatch_guards","image_guards"]
+guards=["guards","more_guards","owner_guards","property_guards","stream_guards","select_guards","dispatch_guards","image_guards","draw_guards"]
 (oracle/"guards.lsrk").write_text("".join(Path("oracle/"+name+".lsrk").read_text() for name in guards))
 saved = root/"oracle/expanded"
 if saved.exists(): shutil.copyfile(saved,oracle/"vectors")
@@ -63,7 +61,7 @@ if mode in ("check","record"):
     data["integration"]=integrated(g)
     from sweep import sweep
     data["mutations"]=sweep(g,files,prefix,entries,imports)
-    data["commands"]=g.commands
+    data["commands"]=[c for c in g.commands if not c["command"].startswith("kmutate ")]
     observed=sorted((file,r["line"],r["was"],r["became"],r["source"]) for file,run in data["mutations"].items()
                     for r in run["survivors"])
     expected=[]
@@ -72,7 +70,8 @@ if mode in ("check","record"):
             assert r["reason"]
             expected.append(tuple(r[k] for k in ("file","line","was","became","source")))
     assert observed==sorted(expected),(observed,expected)
-    Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
+    from verify import evidence
+    evidence(data,mode)
 if mode=="bench":
     unit=g.S/"bench.rs"
     limits=(g.rust/"gpu/vulkan/src/preflight/limits.rs").read_text()

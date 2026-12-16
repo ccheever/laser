@@ -11,6 +11,13 @@ def initial(crate):
     return '#[path="../src/convert.rs"] mod cv;\n#[path="../src/gv_admit.rs"] mod admit;\n'
 
 def stage(crate):
+    # The original production dependency is target-specific. The oracle
+    # uses the same package as a dev-dependency on non-Vulkan hosts.
+    manifest=crate/"Cargo.toml"
+    content=manifest.read_text()
+    dep='exact-gpu-manifest = { path = "../manifest" }'
+    if dep not in content.split("[dev-dependencies]")[1]:
+        manifest.write_text(content.replace("[dev-dependencies]", "[dev-dependencies]\n"+dep))
     text=initial(crate)
     fixture=(crate/"tests/support/preflight_tests.rs").read_text()
     fixture=fixture[fixture.index("fn limits()"):fixture.index("#[test]")]
