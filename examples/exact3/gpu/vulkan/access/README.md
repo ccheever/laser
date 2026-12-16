@@ -50,8 +50,8 @@ exports, including the private overlay, staging and query operations.
 The separate lease checks compile the published sibling modules unchanged.
 All test and adapter sources are scaffolding. Excluding generated output
 and the lead's shared runner, the harness has 824 Rust lines including the
-benchmark, 239 Python lines, and 389 K guard and import test lines. The
-adapter has 945 Rust lines and 109 Python lines including qualification.
+benchmark, 242 Python lines, and 389 K guard and import test lines. The
+adapter has 945 Rust lines and 116 Python lines including qualification.
 
 ## Calling convention
 

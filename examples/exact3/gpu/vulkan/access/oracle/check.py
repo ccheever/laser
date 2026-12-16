@@ -171,9 +171,12 @@ else:
     Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
     # Keep qualification failures visible. Only known external failures
     # can coexist with a passing differential gate.
+    cases=data["integration"]["commands"]
+    stock,overlay,dependent,frames,indirect=cases
+    assert stock["linked"]==[]
+    for target in (overlay,frames,data["integration"]["surface"]):
+        assert target["linked"]==sorted(entries),target
     if not data["integration"]["passed"]:
-        cases=data["integration"]["commands"]
-        stock,overlay,dependent,frames,indirect=cases
         assert all(stock[k]==overlay[k] for k in ("errors","exit","passed","failed","ignored","access_tests"))
         assert data["integration"]["surface"]["exit"]==0
         assert stock["failed"]<=1 and frames["failed"]<=1 and indirect["failed"]<=1

@@ -26,12 +26,19 @@ def qualify(S,rust):
         passed,failed,ignored=[sum(int(r[i]) for r in counts) for i in range(3)]
         errors=[clean(line) for line in output.splitlines() if re.search(
             r" \.\.\. FAILED$|ERROR_LAYER_NOT_PRESENT|ERROR_INCOMPATIBLE_DRIVER|provide the pinned validator|^error|No suitable|AdapterNotFound|no compatible|No available|[Nn]o adapter|NoAdapter|No GPU|No suitable|[Nn]o Vulkan|^requested|wgpu adapter",line)]
+        errors=list(dict.fromkeys(errors))
+        linked=None
+        if name in ("stock","overlay","frames","surface"):
+            binary=re.search(r"Running (?:unittests src/lib|tests/frames)\.rs \((.+)\)",output)
+            if binary:
+                symbols=subprocess.check_output(["nm","-g",binary[1]],text=True)
+                linked=sorted(set(re.findall(r"laser_(gv_\w+)",symbols)))
         if result.returncode:
             print(clean(output[-1200:]),flush=True)
             if not errors:errors=[clean(output[-700:])]
         exercised=[m for m in re.findall(r"^test ((?:hazards|timestamps)::.*?) \.\.\. ok$",output,re.M)]
         results.append(dict(name=name,command=clean(" ".join(cmd)),exit=result.returncode,passed=passed,failed=failed,
-                            ignored=ignored,errors=errors,access_tests=sorted(exercised)))
+                            ignored=ignored,errors=errors,access_tests=sorted(exercised),linked=linked))
     case("stock",rust/"gpu","exact-gpu-vulkan")
     case("overlay",tree/"gpu","exact-gpu-vulkan")
     case("dependent",tree/"game","exact-gpu-census")

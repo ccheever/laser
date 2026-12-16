@@ -1,11 +1,20 @@
-# Access evidence limits
+# Access on Linux x86_64
 
-K owns State::enter, per-stage visibility, sync2 legacy stage and access masks, convert_ticks and the Transfers::reserve choice between a tail and a new size class. See the word layouts beside each export. The native oracle compares the entire loan and supplies the K state and returned barrier to the original hazard tests.
+The native comparison uses the pinned Rust modules and test cases.
+Driver-facing calls in the differential run use a recording Raw, encoder
+and mapped byte loans. The adapter run links the actual Vulkan crate in a
+scratch copy. The unchanged Rust tree supplies the stock control. The
+Linux loader cannot provide the requested validation layer and the
+dependent finds no GPU. The corpus build also needs the pinned validator.
+See [BLOCKERS.md](BLOCKERS.md) for the diagnostic output.
 
-The pinned crate excludes macOS before creating Context. Driver buffers, timestamp queries, validation traces and readback need a supported Vulkan queue. These tests cannot qualify the pending submission overlay or the lifetime of mapped memory here.
-
-The host check is reproducible from the Rust workspace with the command in
-README.md. Only the rows with measured K comparisons receive rung 2.
+The private K helpers in access.lsrk and transfer.lsrk implement
+checked round-up, size classes and timestamp conversion. There is no
+new Exact3 crate implementation or vendored Rust code. This boundary
+consumes the admitted device wire tags and native masks. The lead supplies
+the device provider for the combined build. The K scaling primitive is
+round to nearest with ties away from zero, as required by f64::round.
+No transcendentals are used.
 
 The first oracle run found that checked_next_multiple_of(0) abandons the
 tail. The new chunk can still succeed. Tests cover both device limits.
@@ -23,7 +32,7 @@ the K side, and a checked rolling digest. Alternate which arm goes first.
 Rust uses rustc -O and the exact conversion function from the pin. K uses
 the release build with Lean. Each uses one 40-byte input/output array on
 the stack, constant scalar scratch and zero heap allocations in the kernel.
-This is a storage bound for the loan. No process RSS measurement was made.
+This is a storage bound for the loan. The first trial measured no process RSS. A repeat below adds it.
 Shared-host noise is substantial and this gives no shipping parity result.
 
 ~~~
@@ -82,3 +91,86 @@ The first belt oracle build returned E0308 (expected Error, found Result)
 at two fake query failure returns. Restoring the raw Vulkan result alias
 at the mock dispatch boundary fixed the harness. Rust source bodies were
 unchanged. The host limits remain independent of this build correction.
+
+## Wider comparison and shared records
+
+The expanded native binary ran 22 cases, including a Rust-only timestamp
+control. Each of the 23 individual ABI bypasses produced a differential
+failure. The 960 captured calls replay in groups of up to twelve, with
+private tests for short inputs, traps, order and cancellation. The 110
+tests passed under optimized native, forced ASan/UBSan, Pilot and wasm32.
+A separate four-test consumer stages the eight modules requested in
+LEAD-NOTES plus shared.lsrk. It checks ordered completion, staging abort,
+publication and loss. This tests the representation across modules. It
+does not exercise the graphics queue on a device.
+
+The release library had 442 of 758 sites approved by Lean, leaving 316
+residual. Replay wasm including tests had 1,067 of 1,436 approved and
+the import trial had 507 of 841. The combined build after the branch
+merge had 1,840 of 2,458 on both targets. Its numbers include other
+groups. The lead's linked check reads the smaller case list under
+native. An initial run before the new evidence was written failed its
+case-list assertion even though all 494 vector rows matched byte for byte.
+The rerun with the original case list restored passed all ten cases.
+
+The final campaign used 40 seeded changes in each of six files. Of 240
+changes, 236 were refused. Two equality clamps, a redundant short-header
+return and an already-handled metadata opcode survive. The exact reasons
+are in mutation-survivors.tsv. The first run also let a full-duration
+reply be refused when the measured count equalled the room. A one-row
+reply now verifies duration, identifier and pool return together.
+A private staging error test initially failed with
+`test_gv_access_error_room 0 0` on both native arms and `Ok(0)` in Pilot.
+It expected a 50-byte message. The pinned string has 51 bytes and is
+compared with Rust in the belt test.
+
+## Integration limitations
+
+The adapter changes only a scratch tree. The 85 external test source
+files match the originals byte for byte. The original hazard test module
+and timestamp test body are retained. The projection in tests still uses
+a Rust State struct to present the original method signature. Runtime
+calls edit the K words. A scratch-only Cargo feature separates the build
+script for the native library from the stock build script. Reusing the
+same cached link configuration had produced
+`undefined symbol: laser_gv_access_enter` on a repeat run. The runner
+also checks the linked symbol list for stock, overlay, surface and frames.
+
+K selects pool capacities, slots, query flags and reply validity. The
+host retains device references, native buffers, mapping lifetimes, pool
+handles and flight payloads. Raw effects are synchronous in the adapter.
+Stale completions and cancellation during allocation are private K
+protocol tests. Actual queue loss, resource destruction across uncertain
+submission and traces of injected GPU faults remain unverified. The
+transfer adapter preserves a Rust list of read descriptors because its
+callers push Rust Read variants directly. Byte copying and result Vec
+allocation are still in the host. A release queue needs K-owned read
+and result arenas, an accepted-only snapshot commit, and the same
+generation and serial as its native owners.
+
+## Repeat with process memory
+
+The same ten pairs below include one unusually slow first K sample. The
+idle, Rust and K memory runs each start a new process of the same
+executable. VmHWM includes startup and the binary. This single process
+measurement cannot resolve kernel storage at the scale of a 40-byte loan.
+The checksum is identical on every pair. These samples do not establish
+performance for a frame, a GPU or a general replacement.
+
+~~~
+convert_ticks 500000 pairs, 40-byte loan, rust_ns k_ns checksum
+7294260 12700496 4664883232730283245
+7367880 6424164 4664883232730283245
+7283865 6332897 4664883232730283245
+7304024 6309282 4664883232730283245
+7294711 6349672 4664883232730283245
+7288672 6336693 4664883232730283245
+7302463 6360198 4664883232730283245
+7289913 6339637 4664883232730283245
+7277935 6381349 4664883232730283245
+7279719 6341600 4664883232730283245
+
+idle 0 VmHWM:	    2176 kB
+rust 4664883232730283245 VmHWM:	    2244 kB
+k 4664883232730283245 VmHWM:	    2244 kB
+~~~
