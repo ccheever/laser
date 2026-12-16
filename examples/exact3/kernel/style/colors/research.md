@@ -271,3 +271,16 @@ tests and the reduced 4,096-input parser comparison plus 1,651 stock
 rows passed. Insertion still costs a linear move in reverse order.
 The 4,096-slot ceiling bounds a live table but does not bound the
 number of generations an iterator can observe.
+
+## Visitors and settlement
+
+[observed] The Rust LazyLock of selected property IDs is gone. A
+single K scan now emits the mask and the indices for a property walk,
+including defaults. Packed optional colors are validated and visited
+as a unit. Settle reads the K slot under the table lock without
+constructing a temporary Arc. Both focused tests passed, including
+a schema spanning two mask words and a malformed last item that must
+leave the mark unchanged. The reduced grammar run and all 1,651 Rust
+replays agreed. The tradeoff is a repeated schema scan and temporary
+projections of private Rust composites. Those allocations and the
+open generic visitor dispatch remain a cost and a coverage gap.

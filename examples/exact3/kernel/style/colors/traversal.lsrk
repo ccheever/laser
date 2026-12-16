@@ -1,0 +1,40 @@
+from "color.lsrk" import KsPackedColor
+
+// Compile the complete schema in declaration order. The set and
+// written masks are irrelevant because defaults can retain colors.
+@export_abi
+fn ks_visit_schema(codecs: Slice[u32],edit mask: Slice[u64],edit ids: Slice[u32]) -> u32:
+	var words=codecs.len/64
+	if (codecs.len%64)!=0: words+=1
+	if mask.len<words or ids.len<codecs.len: return 0xffffffff
+	for j in 0..<mask.len:
+		mask[j]=0
+	var count: u32=0
+	for i in 0..<codecs.len:
+		if ks_style_coloured(codecs[i]):
+			mask[i>>6]=mask[i>>6]|(1<<(i&63))
+			ids[count]=i
+			count+=1
+	return count
+
+// Optional payloads use tag 7. This covers empty shadows, non-shadow
+// filters and paints without a color in the projected Rust enum.
+@export_abi
+fn ks_visit_rows(rows: Slice[KsPackedColor],edit mark: Slice[u64]) -> bool:
+	if mark.len<64: return false
+	for i in 0..<rows.len:
+		if rows[i].tag!=7 and not ks_color_valid(rows[i]): return false
+	for i in 0..<rows.len:
+		if rows[i].tag==4:
+			let added=ks_wide_mark(id: as_u32(rows[i].bits),edit mark:)
+	return true
+
+// Settle directly from the locked table. Tag 7 asks the host to
+// deliver the stale diagnostic after unlocking. Other tags preserve
+// the original non-wide payload or supply its clipped replacement.
+@export_abi
+fn ks_visit_settle(c: KsPackedColor,slots: Slice[u64]) -> KsPackedColor:
+	if c.tag!=4: return c
+	let slot=ks_wide_lookup(id: as_u32(c.bits),slots:)
+	if slot==0xffffffff: return KsPackedColor(tag: 7,bits: c.bits)
+	return ks_wide_fallback(slots.tail((slot*KS_WIDE_ROW)+5).take(11))

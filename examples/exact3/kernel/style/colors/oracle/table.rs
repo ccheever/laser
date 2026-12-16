@@ -11,7 +11,7 @@ pub const SPAN: u64 = 3072;
 const WIDE_CAP: usize = super::WIDE_CAP;
 pub(in crate::style) struct Table {
     state: [u64; 13],
-    slots: Vec<u64>,
+    pub(super) slots: Vec<u64>,
     holds: Vec<u64>,
     heads: Vec<u32>,
     removed: Vec<u32>,

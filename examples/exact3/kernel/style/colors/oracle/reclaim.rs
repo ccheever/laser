@@ -1,4 +1,7 @@
 impl WideMark {
+    pub(super) fn visit(&mut self, rows: &[k::KsPackedColor]) {
+        assert!(k::ks_visit_rows(rows, &mut self.0).unwrap())
+    }
     pub fn color(&mut self, c: ColorValue) {
         let (tag, bits) = super::marks::packed(c);
         assert!(k::ks_colors_visit(&[tag], &[bits], &mut self.0).unwrap());

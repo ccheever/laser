@@ -21,6 +21,8 @@ def apply(dest):
             mark=original[original.index('/// The slots one holder'):original.index('impl std::fmt::Debug for WideMark')]
             result=(here/'table.rs').read_text()+mark+adapter
         else:
-            result=remove(original.replace('StyleCodec, StyleId','StyleId'),'/// The rows whose values','pub fn coloured()')
+            result=original.replace('StyleCodec, StyleId','StyleId').replace('use std::sync::LazyLock;', '')
+            result=remove(result,'impl Colors for Paint {','impl Colors for RowValue')
+            result=remove(result,'/// The rows whose values','/// Replace each wide')
             result=remove(result,'impl Settle for ColorValue {','impl<T: Settle> Settle for Option<T>')+adapter
         p.write_text(result)
