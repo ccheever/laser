@@ -1,0 +1,90 @@
+from "types.lsrk" import CePublicationState, CeProjection, CeSpan
+from "../state/state.lsrk" import ce_publication_new
+from "../shared/epochs.lsrk" import CeProjectionLoan, ce_projection_offer, ce_projection_finish, ce_projection_active, ce_children_append, ce_children_at
+
+// A token addresses the corresponding projection, numbering and native
+// payload together. Only its child span page alternates. Reuse a page
+// after the previous token for it has been released, never reuse a token.
+fn ce_projection_ranges(lengths: Slice[u32], edit ranges: Arena[CeSpan]) -> bool:
+	ranges.clear()
+	var first: u32=0
+	for i in 0..<lengths.len:
+		let n=lengths[i]
+		if n>4294967295-first: return false
+		if not ce_children_append(edit ranges:, first:, count: n, size: first+n): return false
+		first+=n
+	return true
+
+fn ce_projection_child_range(edit ranges: Arena[CeSpan], index: u32) -> u64:
+	if index>=ranges.len: return 18446744073709551615
+	let r=ce_children_at(edit ranges:, index:)
+	return (as_u64(r.first)<<32)|as_u64(r.count)
+
+owner CeProjectionEpoch:
+	views: Arena[CePublicationState]=arena_new(0)
+	loans: Arena[CeProjectionLoan]=arena_new(0)
+	left: Arena[CeSpan]=arena_new(0)
+	right: Arena[CeSpan]=arena_new(0)
+	pending: u32=0
+
+	fn offer(generation, flags: u32, lengths: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		if pending!=0 or loans.len==4294967295: return 0
+		if views.len==0:
+			if not views.push(ce_publication_new(scene: 1,generation:,sites: 1)): return 0
+		var view=views.at(0)
+		view.generation=generation
+		var page: u32=1
+		if view.last!=0 and loans.at(view.last-1).children==1: page=2
+		if page==1:
+			if not ce_projection_ranges(lengths:,edit ranges: left): return 0
+		else:
+			if not ce_projection_ranges(lengths:,edit ranges: right): return 0
+		let id=loans.len+1
+		var item=CeProjection(tables: id,rows: id,keyed: id,stacking_inputs: 0,navigation: 0,dialogs: 0)
+		var native: u32=0
+		if (flags&1)!=0: item.stacking_inputs=id
+		if (flags&2)!=0: item.navigation=id
+		if (flags&4)!=0:
+			item.dialogs=id
+			native=id
+		pending=ce_projection_offer(view:,edit loans:,item:,numbers: id,children: page,native_tables: native)
+		return pending
+
+	fn finish(id,generation: u32, accepted: bool) -> u32:
+		facets no_gc, fuel
+		if pending==0 or id!=pending: return 0
+		var view=views.at(0)
+		view.generation=generation
+		let code=ce_projection_finish(edit view:,edit loans:,id:,accepted:)
+		if code==2: views[0]=view
+		pending=0
+		return code
+
+	fn active(generation: u32) -> u32:
+		if views.len==0: return 0
+		let view=views.at(0)
+		if generation!=view.generation or not ce_projection_active(view:,edit loans:): return 0
+		return view.last
+
+	fn span(id,index: u32) -> u64:
+		if id==0 or id>loans.len: return 18446744073709551615
+		let loan=loans.at(id-1)
+		if loan.live!=2: return 18446744073709551615
+		if loan.children==1: return ce_projection_child_range(edit ranges: left,index:)
+		return ce_projection_child_range(edit ranges: right,index:)
+
+	fn handles(id: u32, edit result: Slice[u32]) -> bool:
+		if id==0 or id>loans.len or result.len<8: return false
+		let loan=loans.at(id-1)
+		if loan.live!=2: return false
+		let item=loan.projection
+		result[0]=item.tables
+		result[1]=item.rows
+		result[2]=loan.numbers
+		result[3]=item.keyed
+		result[4]=item.stacking_inputs
+		result[5]=item.navigation
+		result[6]=item.dialogs
+		result[7]=loan.native_tables
+		return true

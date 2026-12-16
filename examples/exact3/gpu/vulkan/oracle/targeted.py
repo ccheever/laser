@@ -76,7 +76,8 @@ def main():
             (g.S/(key+".log")).write_text(result.stdout+result.stderr)
             assert result.returncode and result.stdout.startswith("{"),(key,result.stderr[-500:])
             stats=json.loads(result.stdout)
-            assert not stats["ok"] and stats["failed"]>0,(key,stats)
+            import laser_report
+            laser_report.check(stats,path,fault=True)
             findings[key]=dict(was=old,became=new,failed=stats["failed"],exit=result.returncode)
             print(key,stats["failed"],flush=True)
     assert findings.keys()==faults.keys()

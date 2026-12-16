@@ -8,97 +8,41 @@
   "samples": [
     {
       "k": {
-        "elapsed_ns": 9214833,
+        "elapsed_ns": 4789667,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10387456
+      },
+      "rust": {
+        "elapsed_ns": 18565459,
         "checksum": 6165181653759779183,
         "calls": 6144,
         "peak_rss_bytes": 10436608
-      },
-      "rust": {
-        "elapsed_ns": 2871834,
-        "checksum": 6165181653759779183,
-        "calls": 6144,
-        "peak_rss_bytes": 10403840
       }
     },
     {
       "rust": {
-        "elapsed_ns": 2356417,
+        "elapsed_ns": 1768125,
         "checksum": 6165181653759779183,
         "calls": 6144,
-        "peak_rss_bytes": 10436608
+        "peak_rss_bytes": 10485760
       },
       "k": {
-        "elapsed_ns": 6191709,
-        "checksum": 6165181653759779183,
-        "calls": 6144,
-        "peak_rss_bytes": 10469376
-      }
-    },
-    {
-      "k": {
-        "elapsed_ns": 28170291,
-        "checksum": 6165181653759779183,
-        "calls": 6144,
-        "peak_rss_bytes": 10452992
-      },
-      "rust": {
-        "elapsed_ns": 2955458,
+        "elapsed_ns": 5027167,
         "checksum": 6165181653759779183,
         "calls": 6144,
         "peak_rss_bytes": 10420224
       }
     },
     {
-      "rust": {
-        "elapsed_ns": 4033041,
-        "checksum": 6165181653759779183,
-        "calls": 6144,
-        "peak_rss_bytes": 10469376
-      },
       "k": {
-        "elapsed_ns": 21315500,
+        "elapsed_ns": 7255792,
         "checksum": 6165181653759779183,
         "calls": 6144,
-        "peak_rss_bytes": 10469376
-      }
-    },
-    {
-      "k": {
-        "elapsed_ns": 10964083,
-        "checksum": 6165181653759779183,
-        "calls": 6144,
-        "peak_rss_bytes": 10469376
+        "peak_rss_bytes": 10420224
       },
       "rust": {
-        "elapsed_ns": 2000834,
-        "checksum": 6165181653759779183,
-        "calls": 6144,
-        "peak_rss_bytes": 10436608
-      }
-    },
-    {
-      "rust": {
-        "elapsed_ns": 1987291,
-        "checksum": 6165181653759779183,
-        "calls": 6144,
-        "peak_rss_bytes": 10452992
-      },
-      "k": {
-        "elapsed_ns": 6355208,
-        "checksum": 6165181653759779183,
-        "calls": 6144,
-        "peak_rss_bytes": 10469376
-      }
-    },
-    {
-      "k": {
-        "elapsed_ns": 8165583,
-        "checksum": 6165181653759779183,
-        "calls": 6144,
-        "peak_rss_bytes": 10469376
-      },
-      "rust": {
-        "elapsed_ns": 5006125,
+        "elapsed_ns": 2169916,
         "checksum": 6165181653759779183,
         "calls": 6144,
         "peak_rss_bytes": 10452992
@@ -106,89 +50,145 @@
     },
     {
       "rust": {
-        "elapsed_ns": 5790958,
-        "checksum": 6165181653759779183,
-        "calls": 6144,
-        "peak_rss_bytes": 10469376
-      },
-      "k": {
-        "elapsed_ns": 11908250,
-        "checksum": 6165181653759779183,
-        "calls": 6144,
-        "peak_rss_bytes": 10518528
-      }
-    },
-    {
-      "k": {
-        "elapsed_ns": 13252125,
+        "elapsed_ns": 3561167,
         "checksum": 6165181653759779183,
         "calls": 6144,
         "peak_rss_bytes": 10485760
       },
-      "rust": {
-        "elapsed_ns": 11091666,
+      "k": {
+        "elapsed_ns": 6072917,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10452992
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 3693625,
         "checksum": 6165181653759779183,
         "calls": 6144,
         "peak_rss_bytes": 10469376
+      },
+      "rust": {
+        "elapsed_ns": 15987542,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10485760
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 23530167,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10502144
+      },
+      "k": {
+        "elapsed_ns": 22651458,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10403840
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 4765250,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10436608
+      },
+      "rust": {
+        "elapsed_ns": 14235083,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10502144
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 2194875,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10485760
+      },
+      "k": {
+        "elapsed_ns": 4737458,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10452992
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 3683750,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10403840
+      },
+      "rust": {
+        "elapsed_ns": 2240375,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10452992
       }
     }
   ],
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "sha256": "7016932c7536a23aa762170406c15ddd77ebea289bd9e01b2f84ac9f05317178",
+  "sha256": "ea3e7810f6a6b143f410f7aa84a8b53202ce9dd188b826e11e11b2b1914a251a",
   "paired_ratio": {
-    "low": 1.6311184798621687,
-    "median": 3.1979252157836977,
-    "high": 5.479756441563868
+    "low": 0.257988073443269,
+    "median": 1.6442559839312616,
+    "high": 2.8432192294096854
   },
   "medians": {
     "elapsed_ns": {
-      "rust": 2955458,
-      "k": 10964083
+      "rust": 3561167,
+      "k": 4789667
     },
     "peak_rss_bytes": {
-      "rust": 10452992,
-      "k": 10469376
+      "rust": 10485760,
+      "k": 10420224
     }
   },
   "rust_rust_elapsed_ns": [
     [
-      8332875,
-      2244916
+      4108459,
+      7598541
     ],
     [
-      4445500,
-      3175458
+      2201584,
+      20239750
     ],
     [
-      13682792,
-      6615709
+      2226583,
+      5231666
     ],
     [
-      2384083,
-      5306417
+      15096208,
+      2503375
     ],
     [
-      5857416,
-      4942166
+      29994375,
+      7136250
     ],
     [
-      7861541,
-      4297708
+      1874459,
+      2231333
     ],
     [
-      8230167,
-      6724625
+      12772000,
+      26755459
     ],
     [
-      10603500,
-      5542833
+      2267708,
+      6317208
     ],
     [
-      4508000,
-      10098167
+      1674125,
+      47016750
     ]
   ]
 }

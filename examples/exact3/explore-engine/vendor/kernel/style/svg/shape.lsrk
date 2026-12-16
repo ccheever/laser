@@ -1,0 +1,82 @@
+// Each public shape occupies a whole number of seven-word segments.
+fn ks_svg_point(i,kind: u32,x,y: f32,edit rows: Slice[u32]) -> bool:
+	return svg_store(edit rows:,i: i*7,v: svg_simple(kind:,x:,y:))
+
+fn ks_svg_curve(i: u32,a,b,c,d,x,y: f32,edit rows: Slice[u32]) -> bool:
+	return svg_store(edit rows:,i: i*7,v: SvgSeg(kind: 3,x1: a,y1: b,x2: c,y2: d,x:,y:))
+
+fn ks_svg_round(x,y,rx,ry: f32,edit rows: Slice[u32]) -> u32:
+	if not (rx>0.0 and ry>0.0): return 0
+	if rows.len<42: return 0xffffffff
+	let kx=rx*0.5522848
+	let ky=ry*0.5522848
+	let a=ks_svg_point(i: 0,kind: 1,x: x+rx,y:,edit rows:)
+	let b=ks_svg_curve(i: 1,a: x+rx,b: y+ky,c: x+kx,d: y+ry,x:,y: y+ry,edit rows:)
+	let c=ks_svg_curve(i: 2,a: x-kx,b: y+ry,c: x-rx,d: y+ky,x: x-rx,y:,edit rows:)
+	let d=ks_svg_curve(i: 3,a: x-rx,b: y-ky,c: x-kx,d: y-ry,x:,y: y-ry,edit rows:)
+	let e=ks_svg_curve(i: 4,a: x+kx,b: y-ry,c: x+rx,d: y-ky,x: x+rx,y:,edit rows:)
+	let f=ks_svg_point(i: 5,kind: 4,x: 0.0,y: 0.0,edit rows:)
+	return 6
+
+// Rect radii reject negative and NaN inputs independently. An ellipse
+// rejects the entire shape if either supplied radius is invalid.
+@export_abi
+fn ks_svg_shape(rect: bool,x,y,w,h,u,v: f32,flags: u32,edit rows: Slice[u32]) -> u32:
+	var left=(flags&1)!=0
+	var right=(flags&2)!=0
+	if rect:
+		if not (w>0.0 and h>0.0): return 0
+		left=left and u>=0.0
+		right=right and v>=0.0
+	else if not left and not right: return 0
+	var rx: f32=0.0
+	var ry: f32=0.0
+	if left: rx=u
+	if right: ry=v
+	if not left: rx=ry
+	if not right: ry=rx
+	if not rect: return ks_svg_round(x:,y:,rx:,ry:,edit rows:)
+	if rx>w/2.0: rx=w/2.0
+	if ry>h/2.0: ry=h/2.0
+	let r=x+w
+	let b=y+h
+	if rx<=0.0 or ry<=0.0:
+		if rows.len<35: return 0xffffffff
+		let a=ks_svg_point(i: 0,kind: 1,x:,y:,edit rows:)
+		let c=ks_svg_point(i: 1,kind: 2,x: r,y:,edit rows:)
+		let d=ks_svg_point(i: 2,kind: 2,x: r,y: b,edit rows:)
+		let e=ks_svg_point(i: 3,kind: 2,x:,y: b,edit rows:)
+		let f=ks_svg_point(i: 4,kind: 4,x: 0.0,y: 0.0,edit rows:)
+		return 5
+	if rows.len<70: return 0xffffffff
+	let kx=rx*0.5522848
+	let ky=ry*0.5522848
+	let p0=ks_svg_point(i: 0,kind: 1,x: x+rx,y:,edit rows:)
+	let p1=ks_svg_point(i: 1,kind: 2,x: r-rx,y:,edit rows:)
+	let p2=ks_svg_curve(i: 2,a: r-rx+kx,b: y,c: r,d: y+ry-ky,x: r,y: y+ry,edit rows:)
+	let p3=ks_svg_point(i: 3,kind: 2,x: r,y: b-ry,edit rows:)
+	let p4=ks_svg_curve(i: 4,a: r,b: b-ry+ky,c: r-rx+kx,d: b,x: r-rx,y: b,edit rows:)
+	let p5=ks_svg_point(i: 5,kind: 2,x: x+rx,y: b,edit rows:)
+	let p6=ks_svg_curve(i: 6,a: x+rx-kx,b: b,c: x,d: b-ry+ky,x:,y: b-ry,edit rows:)
+	let p7=ks_svg_point(i: 7,kind: 2,x:,y: y+ry,edit rows:)
+	let p8=ks_svg_curve(i: 8,a: x,b: y+ry-ky,c: x+rx-kx,d: y,x: x+rx,y:,edit rows:)
+	let p9=ks_svg_point(i: 9,kind: 4,x: 0.0,y: 0.0,edit rows:)
+	return 10
+
+@export_abi
+fn ks_svg_motion(s: Slice[u8],edit rows: Slice[u32],edit cmds: Slice[u32]) -> u32:
+	let path=svg_parse_d(s:,edit rows:,edit cmds:)
+	if path.full: return 0xffffffff
+	if not path.whole or path.segments==0: return 0
+	return path.commands
+
+@export_abi
+fn ks_svg_view_box(s: Slice[u8],edit dst: Slice[u32]) -> bool:
+	if dst.len<4: return false
+	let v=svg_parse_view_box(s)
+	if not v.ok: return false
+	dst[0]=f32_to_bits(v.x)
+	dst[1]=f32_to_bits(v.y)
+	dst[2]=f32_to_bits(v.width)
+	dst[3]=f32_to_bits(v.height)
+	return true

@@ -1,7 +1,8 @@
 // Seeded generated registry and UTF-8 boundary comparison. Keep the small
 // editable registry independent of the production literal.
 use exact_apple_tool::build::seed_patches::*;
-use k::ffi::at_seed_paged_names;
+use k::ffi::{at_seed_paged_names,at_seed_wide_apply,at_seed_wide_text};
+mod wide;
 mod generated;
 mod names;
 mod wire;
@@ -89,6 +90,7 @@ fn main() {
         let n =
             k::ffi::at_seed_registry_apply_to_source(&data, b"other", &raw, b"", false, &mut buf)
                 .unwrap();
+        assert_eq!(wide::valid(&raw,4), std::str::from_utf8(&raw).is_ok(), "{raw:?}");
         match std::str::from_utf8(&raw) {
             Ok(s) => {
                 assert_eq!(n, s.len() as i64);

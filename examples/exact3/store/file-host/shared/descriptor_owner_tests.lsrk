@@ -1,0 +1,14 @@
+from "types.lsrk" import FhDescriptor
+from "descriptor_owner.lsrk" import descriptor_new, descriptor_close, descriptor_install
+@export_abi
+pub fn test_fh_descriptor_owner() -> bool:
+	var d=descriptor_new(token: 0)
+	if d.handle!=0 or d.closed!=0 or d.identified!=0 or d.used!=0 or d.device!=0 or d.inode!=0: return false
+	if descriptor_close(edit d:,device: 7,inode: 8,trust: false)!=0 or d.closed!=0: return false
+	if descriptor_install(edit d:,token: 0,device: 3,inode: 1): return false
+	if not descriptor_install(edit d:,token: 42,device: 1,inode: 2) or descriptor_install(edit d:,token: 3,device: 1,inode: 2): return false
+	if descriptor_close(edit d:,device: 7,inode: 8,trust: false)!=42 or d.handle!=0 or d.closed!=1 or d.identified!=1: return false
+	if descriptor_install(edit d:,token: 1,device: 6,inode: 8) or descriptor_install(edit d:,token: 1,device: 7,inode: 9): return false
+	if not descriptor_install(edit d:,token: 1,device: 7,inode: 8) or d.handle!=1: return false
+	d=descriptor_new(token: 8)
+	return descriptor_close(edit d:,device: 7,inode: 8,trust: true)==8 and d.identified==0

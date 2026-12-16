@@ -196,3 +196,10 @@ part_right@part_contact	ordinal: bi	ordinal: 4294967296
 part_skip@part_contact	if mesh.status==0:	if false:
 part_reject@part_contact	mesh=P3GeoMeshContact(status: 7	mesh=P3GeoMeshContact(status: 0
 part_flip@part_contact	patch: mesh.patch, reverse:,	patch: mesh.patch, reverse: false,
+patch_keys@patch	a:, b:, ai:, bi:, nx:	a: b, b: a, ai:, bi:, nx:
+patch_normal@patch	ny: p.n.y	ny: p.n.z
+patch_point@patch	if not p3_patch_append(edit row:, point:): break	if true: break
+patch_reverse@patch	ax: w.a.x	ax: w.b.x
+patch_feature@patch	i: hit.i, j: hit.j	i: hit.j, j: hit.i
+patch_missing@patch	if best==row.count:	if true:
+patch_gap@patch	gap: p3_convex_depth(w: hit, n:)	gap: 0.0

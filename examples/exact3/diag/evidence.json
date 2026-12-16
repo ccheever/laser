@@ -1,6 +1,6 @@
 {
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "bash check.sh",
@@ -15,30 +15,30 @@
       "targets_verified": 2,
       "verified_port": {
         "native64": {
-          "approved": 1264,
-          "total": 2619,
-          "residual": 1355
+          "approved": 1983,
+          "total": 3849,
+          "residual": 1866
         },
         "wasm32": {
-          "approved": 1264,
-          "total": 2619,
-          "residual": 1355
+          "approved": 1983,
+          "total": 3849,
+          "residual": 1866
         }
       },
       "native_port": {
-        "approved": 1264,
-        "total": 2619,
-        "residual": 1355
+        "approved": 1983,
+        "total": 3849,
+        "residual": 1866
       },
       "wasm_port": {
-        "approved": 1264,
-        "total": 2619,
-        "residual": 1355
+        "approved": 1983,
+        "total": 3849,
+        "residual": 1866
       },
       "wasm_replay": {
-        "approved": 1865,
-        "total": 3250,
-        "residual": 1385
+        "approved": 2772,
+        "total": 4676,
+        "residual": 1904
       }
     },
     "2": {
@@ -70,18 +70,20 @@
         "failed": 0,
         "failures": []
       },
-      "vectors": 276,
-      "passed": 315,
+      "vectors": 387,
+      "passed": 432,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm_passed": 315,
+      "wasm_passed": 432,
       "additional_native": [
         "K catalogue matches the pinned diagnostic table",
-        "1000000 generated diagnostic table acceptance comparisons matched",
+        "1000000 generated diagnostic table acceptance and error text comparisons matched",
         "427 diagnostic JSON outcomes matched",
+        "1000000 queue comparisons matched",
+        "1000000 typed transport comparisons matched",
         "1000000 generated Range::in_text comparisons matched",
         "1000000 generated revision comparisons matched",
         "1000000 generated dg_codec comparisons matched",
@@ -107,7 +109,7 @@
         "1000000 generated catalog::find comparisons matched",
         "1000 revisions matched"
       ],
-      "refused": 35,
+      "refused": 38,
       "mutations": [
         "sha256",
         "argv",
@@ -143,7 +145,10 @@
         "consequence_depth",
         "render_depth",
         "multiline",
-        "file_crlf"
+        "file_crlf",
+        "typed_class",
+        "typed_labels",
+        "typed_class_out"
       ]
     },
     "3": {
@@ -172,5 +177,14 @@
       "dependent": "exact-op",
       "exit_code": 0
     }
+  },
+  "shared": {
+    "commands": [
+      "bash oracle/shared/check.sh",
+      "bash oracle/shared/compare.sh"
+    ],
+    "tests": 36,
+    "lists": 1000000,
+    "targets_verified": 2
   }
 }

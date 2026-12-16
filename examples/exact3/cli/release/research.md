@@ -549,3 +549,101 @@ With the native boundary probe in the check, the final client sweep
 rejected 40 of 40 mutations. The shared sweep also rejected 40 of 40.
 The first joined check preceded the new length helper. The retained
 run covers the revised implementation and the Update 7 entry checks.
+
+## Android staging
+
+[observed] On 3214567e, [192 cases](android-comparison.json) matched
+the original build_android result, text, artifacts, errors and host
+effect order through 1,064 packets. They cover all 20 tags. Skipping
+the initial K decision or replacing it with another well-formed
+profile state changed 168 answers and 120 effect traces each.
+The oracle substitutes recorders at the filesystem, environment and
+process operations on both sides. It never builds an actual package.
+
+[correctness] The first draft used out as a parameter. The compiler
+reported LSR0002 and then LSR0013 at out.len. The parameter is now
+destination. A borrowed state at the Rust call gave E0308. The ABI
+copies that record. The first harness omitted optional SDK slots and
+panicked. All request slots now follow the CLI schema. The 312
+distinct requests replay on all three test arms and Wasm.
+
+The first client sweep missed five changes. Additional Wasm checks
+inspect both state bits before publication, the exact 64-byte digest
+region and the other permission value. They run in the focused sweep
+and release check. Each final sweep rejected 39 of 40. Relaxing the
+precondition to admit calls after termination or before step 1
+cannot affect a legal call. See ../mutation-survivors.tsv. The
+combined run used the first Wasm driver. The subsequent release run
+includes all thirteen additional Wasm calls with the same K library.
+
+[ergonomics] Passing a small state by value for rendering leaves the
+mutating completion separate. Two fields represent the private stage
+and the completed rename. Neither status can be inferred solely from
+the existence of a temporary path.
+
+[performance] The [18 rotating triples](oracle/android-timing.json)
+measure batches of 3,072 recorded builds. Median Rust and adapter
+times were 9.112 and 9.427 ms with maximum RSS of 7,634,944 and
+7,536,640 bytes. The median paired change was +32.24% (95% bootstrap
+interval −19.16% to +61.90%). The second Rust run moved −21.02%
+(−45.17% to +18.72%). Real process and filesystem costs are outside
+this comparison. Parity remains unresolved. Retain shipping Rust.
+
+## Builder diagnostics
+
+[observed] All [130 recorded examples](stderr-comparison.json) and
+one million seeded comparisons agreed on 3214567e. Of the generated
+streams 977,368 contained invalid UTF-8. The recorded set includes
+empty messages, CR without LF, doubled CR, mixed separators, a NUL,
+incomplete scalars, long suffixes and 1,800 consecutive invalid
+bytes. Skipping K changed 127 answers. Three expected empty strings.
+Replacing the completed result changed all 130. All 192 Android
+comparisons still agreed, including the eight child failures.
+
+[correctness] A line feed cannot be part of a multibyte scalar or a
+continuation in a malformed sequence. Splitting there before decoding
+therefore preserves replacement behavior even for a short last line.
+A trailing bare CR remains data. K can borrow one contiguous suffix
+instead of retaining a collection of per-line strings.
+
+[performance] The [18 rotating triples](oracle/stderr-timing.json)
+used batches of 2,080 tails. Median Rust and adapter times were 1.437
+and 1.589 ms. Peak RSS reached 3,129,344 and 3,260,416 bytes. The
+median paired change was +14.64% (95% bootstrap interval −48.80%
+to +69.26%). Rust against itself moved −25.45% (−57.38% to +0.01%).
+The adapter grows two buffers on long messages. Revisit their reuse
+in the integrated pass. Parity is unresolved. Keep shipping Rust.
+
+The shared sweep rejected all 40 sampled changes. The client
+sweep rejected all seven possible changes with the release Wasm
+driver, including calls with no scratch space.
+
+## Migration file storage
+
+[observed] On 3214567e all [48 command comparisons](files-comparison.json)
+matched the shipping handler, including the mixed walk and the file
+that could not be decoded. Six commands exercised indexed selection.
+Skipping it or substituting another path changed all six results.
+All 37 possible changes in the shared store were refused. The first
+client sweep caught one of three. The other two excluded full stores
+from the precondition. Tests now include zero remaining space in each
+store independently and together. The rerun rejected all three.
+
+[ergonomics] Binding a short mutable store slice to a local kept its
+exclusive loan to the end of the block. LSR1003 rejected reuse for
+the retry and prefix check. Passing the window in the call shortened
+the loan. The real adapter retains the returned offsets across host
+calls. A contiguous byte region limits aggregate path capacity to
+the u32 ABI. Check this bound before shipment on large workspaces.
+
+[performance] The [18 balanced triples](oracle/files-timing.json)
+include stock CLI handler dispatch. The walk (48 calls) took 171.391
+and 162.449 ms at the median, with max RSS of 14,106,624 and 14,073,856
+bytes for Rust and the adapter. The median paired change was −10.15%
+(95% bootstrap interval −29.75% to +1.94%). Rust against itself moved
+−14.24% (−24.87% to +6.71%). The other 2,304 inventory and general
+requests took 6.401 and 27.100 ms, with RSS of 8,994,816 and 8,863,744
+bytes. Their paired change was +319.75% (+230.39% to +402.59%).
+Rust against itself moved −8.74% (−22.69% to +0.25%). These latter
+commands never walk a project. Measure packet construction separately
+when optimizing the full CLI. Keep Rust.

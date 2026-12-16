@@ -1,0 +1,28 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "sources": {
+    "types.lsrk": "84cc1c65c854245b5113f47704d5185ccc8d92ea28ad20feef9155393274f43a",
+    "vendor/web/shared/io.lsrk": "4c11992f824e93aa63d770cfa87f92a2c8f524c4a920793311dbefb91801f314",
+    "shared/read_trace.lsrk": "af24aaf1db7f4c5e4fc08afd4860d08f68dcf77795592e1b058a277913c07710",
+    "checks/web_io_tests.lsrk": "66e8c876254b63ff2ee03638f0f610a5655423b8beee0e4848c72790c738df95",
+    "oracle/portable.cjs": "734d91c49916b7bd1e61f802dc8b864af4a877ae0c3aa07f54a688163527c504"
+  },
+  "wasm32": {
+    "passed": 1,
+    "node": "v24.20.0",
+    "sha256": "b212fc4de88dd4d0162ade37b7fa3abf557abd1f527f28507a35966514fb8eab",
+    "modules": [
+      "types.lsrk",
+      "shared/io.lsrk",
+      "shared/read_trace.lsrk"
+    ],
+    "build": "wasm32 --release --lean"
+  },
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "passed": 1
+}

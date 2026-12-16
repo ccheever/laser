@@ -6,6 +6,10 @@ import re
 import subprocess
 
 
+def failed_cases(text):
+    return sorted(re.findall(r"^test (\S+)(?: - should panic)? \.\.\. FAILED",text,re.M))
+
+
 def suite(tree,work,label,args,stock=False):
     cmd=["cargo","test","--offline","--locked","--no-fail-fast",*args]
     if stock:
@@ -20,7 +24,7 @@ def suite(tree,work,label,args,stock=False):
                ignored=sum(int(v[2]) for v in counts))
     if proc.returncode:
         entry["errors"]=re.findall(r"^error\[.*?(?=\n\n)",text,re.M|re.S) or []
-        entry["failed_cases"]=re.findall(r"^test (\S+) \.\.\. FAILED",text,re.M)
+        entry["failed_cases"]=failed_cases(text)
         entry["diagnostics"]=sorted(set(re.findall(r"panicked at [^\n]+:\n([^\n]+)",text)))
         if not (entry["errors"] or entry["diagnostics"]):
             entry["output"]=text[-1500:]

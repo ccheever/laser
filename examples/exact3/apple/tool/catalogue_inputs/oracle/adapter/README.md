@@ -19,8 +19,8 @@ raw streams and platform status. Rust passes the OS error or status
 display and the OS success bit. K selects the class and message.
 
 Rust still resolves Cargo metadata, parses the full manifest and lockfile,
-matches the linker and target-specific config, builds package and
-directory maps and orders fields for hashing. The host observes file
+matches the linker and target-specific config, retains package and
+directory storage and orders fields for hashing. The host observes file
 metadata. K indexes those observations by Unix path and retains their
 first values in caller-lent byte, word and AtCiWatchRow windows.
 Cargo records are packed in their original order. K builds its own
@@ -58,4 +58,32 @@ The sorted watch index addresses stable AtWatchedInput slots. K borrows
 a candidate in a one-row arena for the shared operations. Rust preserves
 caller order while supplying file states one at a time, so the first
 change can stop enumeration before a later I/O error. The listing
-payload, library directories and manifests are still Rust collections.
+payload, directory loans and manifests are still Rust collections.
+
+payload.py feeds the serde records into the shared Cargo ranges. K
+orders features, filters dependency kinds, selects the root and last
+matching node and projects targets. Rust preserves the original rows
+for lock hashing. The ID projection lists packages, nodes, then
+dependencies in their original order. K maps every occurrence of an
+ID to one slot, so the last write supplies the hash for that ID.
+Unresolved edges keep MAX until used. The archive and target wrappers rebuild name arenas
+on lookup. K applies coverage to interned path IDs and orders library
+names for comparison. Rust retains the directory index. K captures
+file states from scalar observations and stores the result by watch slot.
+
+## Execution and publication
+
+execution.py connects the producer to entries, claims, replies and
+outcome publication. K chooses the target directory argument and
+checks completion identity before accepting the next claim. A worker
+lends its private outcomes for validation. The totals cover each entry
+once. A zero-job request can still invoke the Rust callback on a serial
+path. The shared protocol refuses a zero share. The adapter preserves
+that Rust behavior outside operation 19. See NOTES.md for the cases.
+
+host.rs packs each complete decoded Cargo object and its string paths
+in stream order. K chooses the executable and library handles. The
+adapter projects the handles back into three owned paths. K also
+selects the archive launcher and both TOML assignments. Rust splices
+the arguments, installs the environment and executes the command.
+The overlay touches only the disposable workspace.

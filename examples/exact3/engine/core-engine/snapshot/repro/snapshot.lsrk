@@ -1,4 +1,4 @@
-// Join after kernel/style/types.lsrk. The command rows are handles
-// into the op pool. The snapshot needs the committed tree after apply.
-pub fn ce_snapshot_probe_apply(edit tree: KsStyleTree, commands: Slice[u32]) -> u32:
-	return ks_style_tree_apply(edit tree:, commands:)
+// The CLI batch exposes topology. A snapshot also borrows a computed
+// StyleNodeRef (represented by a nonzero handle) for an existing view.
+pub fn ce_snapshot_probe_node(tree: KsTreeBatch, id: u32) -> u32:
+	return ks_style_tree_node(tree:,id:)

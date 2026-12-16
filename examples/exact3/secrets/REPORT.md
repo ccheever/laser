@@ -28,10 +28,17 @@ handles missing deletes, directory recovery and OAuth attachment checks.
 It keeps the sorted in-memory records, selects the desktop store, reads
 checksummed slots, writes journal events and drives publication. Slot
 parsing now sorts offsets with a tie break on input position and uses
-the base 006 reader for deeply nested ignored values. The port vendors
+the base 007 reader for deeply nested ignored values. The port vendors
 three files from grants at 286e1814e and copies two unchanged files from
-base snapshot 006. Schema and Android helpers are local. No missing
+base snapshot 007. Schema and Android helpers are local. No missing
 Exact3 crate was reimplemented.
+
+The audit follow-up moved the decoded slot buffer, the index arena
+and output sizing into K. The previous capacity rule charged six times
+the encoded input. Only incoming key and value bytes get that multiplier
+now. A new test exposed a duplicate-key ordering error on empty pairs.
+It failed on all three engines before the fix. K now preserves a distinct
+position per pair. AUDIT-RESPONSE.md maps the findings to the tests.
 
 ## Outstanding work
 
@@ -53,29 +60,39 @@ Exact3 crate was reimplemented.
   need Apple, Android or Windows targets. Those runners and the missing
   host completions come next. BLOCKERS.md gives affected regions,
   minimal K examples and compiler output.
+* The Darwin wrapper selects the active SDK and native Apple linker.
+  Local routing checks passed. The link and subsequent sanitizer hang
+  in the independent audit still need a Mac. Unix file vectors now come
+  from the same Rust test constructor on both hosts.
 
 ## Verification
 
-Compiler 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 and Exact3
+Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2 and Exact3
 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. A fresh comparison with Rust
 passed one million seeded iterations across eight entry points. Rust
 and Cargo used toolchain 1.100.1. The complete ./check.sh run passed.
 See evidence.json for the commands, hashes and witness tests.
 
-* Lean approved 606 sites with 321 residual on each of native64 and
-  wasm32. The native SecRecords owner had 19 approved and 50 residual.
+* Lean approved 612 sites with 326 residual on each of native64 and
+  wasm32. The native SecRecords owner had 20 approved and 49 residual.
   Rust also passed cargo check on wasm32-unknown-unknown.
-* Optimized native, ASan/UBSan, Pilot and Wasm each passed 169 cases
-  comprising 150 Rust vector tests and 19 private tests. All 72 seeded
+* Optimized native, ASan/UBSan, Pilot and Wasm each passed 187 cases
+  comprising 159 Rust vector tests and 28 private tests. All 98 seeded
   faults were rejected.
 * Offline locked Cargo passed 86 exact-secrets cases and three
   exact-pkg-local-auth cases in each tree. All 89 names matched. The
   scoped secret test in the dependent called K. The other two dependent
   tests exercised unrelated paths. Three additional adapted probes
-  passed. Each of 52 individual binding skips failed a calling test.
-* Separately, kmutate rejected 63 of 64 sampled changes in 13 modules.
-  The only survivor returns 10 ms on either side of the changed branch
-  at equality. See mutation-survivors.tsv for the proof and test.
+  passed. All 53 bindings had failing witnesses for a skipped call and
+  for a changed successful answer. The guard also rejected a missing
+  call and an ignored return in the file entry adapter.
+* Four new kmutate sweeps sampled 160 changes. The tool reported 145
+  refusals, including one nonterminating growth loop. Of 15 initial
+  survivors, additional tests caught 11 and four were equivalent.
+  The retained Update 6 samples cover 56 changes in nine other modules
+  with one equivalent survivor. See mutation-survivors.tsv and
+  AUDIT-RESPONSE.md. Counts from these samples are separate from the
+  98 permanent negative tests.
 
 The prior toolchain changed during the adapted tests. That superseded
 process was stopped with `signal: 15, SIGTERM: termination signal`.
@@ -86,13 +103,15 @@ calls K on the open path. Neither failure is counted as a pass.
 
 The benchmark compared both name predicates on 80,000 inputs per pair.
 All eight pairs matched at checksum 130000. Through check.sh the paired
-executable reported 23,636 KiB peak RSS. A direct launch of that binary
-reported 2,348 KiB. The raw timings and the launcher caveat are in
+executable reported 23,832 KiB peak RSS. A direct launch of that binary
+reported 2,352 KiB. The raw timings and the launcher caveat are in
 research.md and oracle.
+
+## Earlier repository gate
 
 On the earlier run npm made an unintended automatic version lookup.
 Its log recorded `http fetch GET 200 https://registry.npmjs.org/npm`.
-No package was installed. This rerun used offline mode with the updater
+No package was installed. The Update 6 rerun used offline mode with the updater
 disabled. The combined repository check timed out under disk load.
 
 ```
@@ -108,3 +127,23 @@ All four commands passed individually after the final source changes.
 Seven budget categories, 22 regression tests and the issue format
 passed. The reference check found 2,169 references across 49,091
 files and no errors.
+
+## Update 7 repository gate
+
+Both offline attempts at `npm run check` reached the same time limit.
+The output included these lines.
+
+```
+caps tests: spawnSync node ETIMEDOUT
+issues: spawnSync node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.08s.
+4 check(s) failed in 60.09s.
+```
+
+The Node executable paths are abbreviated. Running the four commands
+separately passed seven budget categories, all 22 regression tests,
+issue format validation and the reference check. The latter examined
+337 LLP documents and 2,288 references across 58,248 files with no
+errors or unchecked references. The combined gate remains red.

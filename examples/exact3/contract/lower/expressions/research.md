@@ -69,8 +69,8 @@ indices, UTF-8 range checks, ABI crossing and reconstruction of borrowed
 references. Median elapsed time in the first seven pairs was 4.71 ms for
 Rust and 63.07 ms for K per 100,000 calls. Median process peak RSS was
 2,228,224 and 2,441,216 bytes respectively. In the final rerun recorded
-in oracle/bench-current.csv the respective medians were 3.92 and 49.43
-ms, and 2,228,224 and 2,506,752 bytes. Other builds were running on this
+in oracle/bench-current.csv the respective medians were 6.28 and 128.90
+ms, and 2,228,224 and 2,457,600 bytes. Other builds were running on this
 shared machine. The result measures a bridge with packing on each call,
 and cannot predict the performance of a K caller retaining its rows.
 
@@ -276,3 +276,124 @@ the wrapper bytes. All 786,402 layouts and 1,310,750 refusals matched,
 including the local count on error and unchanged output buffers. This
 isolated experiment does not test typed inference. It is separate from
 the automatic clean run and its counts in evidence.json.
+
+## Failure injection for the shared services
+
+The first clean run at bcacc72a15 stopped with five unaccounted edits
+in visits.lsrk. Removing the root parent guard is equivalent because
+cl_occ_add refuses every present parent for the first row. The other
+four concerned failed admission, a missing lookup and a broken or
+incomplete cleanup. The mutation workspace now injects these replies
+only for generations 990 through 993, with 994 as a positive control.
+The production checks still import the unchanged lead modules. The
+occurrence snapshot is private and the caller discards it on refusal.
+
+## Using the three published services
+
+The seven-module build uses the lead's occurrences, typed and functions
+files directly. The assembler imports the same base byte map as the
+function service. Joining a second copy failed with LSR0203. The lead's
+services stay outside the private source count. The function lookup now
+uses the returned pair for both the parameters and the expression. A
+duplicate name replaces the last paired declaration. An unpaired tail
+cannot replace it. A miss reaches cl_fn_select, preserving builtin order.
+
+The entry lends declaration and rewritten-body arrays. K fills the index
+and serializes its rows into caller-provided buffers. Each lookup restores
+the row arena, so the current native adapter pays linear conversion work
+per lookup. The closed-body path also emits twice. The first invocation
+lends bytes to the builder. The second reconstructs the private range,
+checks every admitted byte and commits the builder's offset. A fragment
+never gets a code handle. A single resident K job could retain the arenas.
+
+The reference FnBudget map used expression addresses. The scratch driver
+instruments the pinned type checker's recursion to emit ordered parent
+and child events and typed results. It leaves condition checking,
+unification, short circuits and errors in contract-types. K assigns the
+occurrences, splits new lexical scopes, stores missing and failed results
+separately and links the children. Each invocation has its own handle
+space. No identity passes between independent invocations. The producer
+trace is dropped before lowering the arms. On success or either refusal
+the adapter passes just the K snapshot to cl_expr_clear_visits. K checks
+the generation, restores and drains the chain, and invalidates the snapshot.
+Typed references outside that trace borrow one scope and one checked type
+per fragment. A job-wide checked visitor is still needed.
+
+The first adapter smoke test used a library that predated the new clear
+entry and stopped at the expected-entry assertion for cl_expr_clear_visits.
+The original TSV also lacked an open ternary in the mixed executable.
+Both programs now run the live fixtures, including malformed left, right
+and nested arms and two calls to the same function with a nested ternary.
+The mixed comparison checks these fixtures followed by every TSV row.
+The public executable has no example-side FFI controls. Its name map and
+type trace are independently required by the per-entry bypass checks.
+
+An exploratory mutation run crossed the compiler switch and was stopped
+after the snapshot layout changed. It is excluded from the counts. The
+fresh run used the committed consumer. The separate Update 7 JSON batch
+reported complete entries for both parity.lsrk and visit_tests.lsrk and
+zero entry errors. The driver also runs each file separately, requiring
+an exit code of zero and a complete passing count.
+
+The first two repository checks reached the LLP step and reported
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`Gate exceeded its 60-second budget.` The standalone reference check
+passed. After the clean run, the unchanged `npm run check` command
+passed in 28.77 seconds with zero errors and zero unchecked references.
+
+## Consuming the checked and syntax interfaces
+
+At 03cc742837 the lead supplied eight services used here. The compiler
+builds 18 modules including the consumer, assembler, declarations, base
+table, five contract-types modules and the syntax document. The six
+type and syntax siblings are byte-compared with their upstream paths
+before staging. The group also uses the syntax tree's codec generator
+in the scratch Rust checkout. No generated syntax is needed for K-only
+replay. The flat group join, including the shared modules, passed release
+Lean with 2,599 of 4,147 sites certified. The parent inventory accounted
+for all 186 paths. Its source assembler collected 553 files, clearing
+the earlier color mismatch. It did not include visits.lsrk. See NOTES.md
+for the separate consumer and assembler inputs.
+
+K now selects the closed subtree path and builds its postorder edges
+from cs_expr_children. The caller interns only the strings of an
+accepted projection. An unsupported tag requests the general visitor.
+A broken document or failed emission never does. The file loan is the
+original list of function declarations, including parameters, types
+and bodies. K reads and checks the authored body and returns the name
+range for each declaration. The rewritten body for the inline call is
+the corresponding entry of the shared list and can be a different tree.
+
+The lowering overlay lends frame contents, preserving empty regions.
+It no longer calls Scope.lookup in expr.rs. K constructs the lexical
+directory and determines the nearest spelling, region depth, target
+and checked type. The Rust spelling table encodes equal strings with
+equal IDs. Type IDs come from ct_ty_intern, including real Unknown,
+nominal carriers, list bounds and action parameters. Field overflow
+uses the wide checked position so the author sees the actual index.
+The isolated function, arrow, option arm and let bindings take their
+slots from cl_locals_push and cl_locals_resolve. A Rust Scope is still
+needed by the unported checker. Each query rebuilds its temporary
+directory, so this boundary does more work than a retained generation.
+
+The recorder maps each structural event to the nearest open ternary
+slot. Non-ternary visits retain their scoped links without acquiring a
+memo entry. A first run reported failures in test_cl_expressions_memo,
+test_cl_expressions_memo_missing and test_cl_expressions_recorded on
+all three arms. The reverse loop started at n minus two and tried to
+close the root before the last child. Starting at n minus one restored
+the expected nested answers. The producer still runs the original
+inference walk. K owns the typed directory, reservations, finalization,
+transfer to occurrences and cleanup on both exits.
+
+The first release build failed the two cutpoint checks recorded in
+BLOCKERS.md. Moving header construction into separate helpers fixed
+both. An exploratory Wasm sweep then reported
+`40 seeded, 37 refused, 0 timed out, 3 SURVIVED`. The replacements
+forced every body to be a reference, ignored a rejected local frame
+or refused a minimum-sized directory. The new empty-loans case
+rejected all three in the native release library. It also rejects the
+other strict comparison change on the same line. The regular sweep
+uses generated C ABI declarations and a fresh process per edit. This
+allows cache reuse of the 17 unchanged dependency modules. Each
+test must return a successful ABI status and a true result.

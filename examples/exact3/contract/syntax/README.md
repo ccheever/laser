@@ -983,9 +983,17 @@ interface for contract/lower and contract/cli. File assembly accepts
 the live declaration stream in grammar order. The lease indexes the
 checked syntax tree, retains original source occurrences across
 expansion and rejects cycles before publishing a batch of edits.
-The parser still has outstanding source productions and normalization.
-The four requests in SEAMS.tsv overlap each other and are excluded
-from the Rust coverage totals.
+The source.lsrk reader feeds the merged normalizer for the supported
+declarations listed in EXPORTS.md. Unfinished productions return 4.
+The dependent requests in SEAMS.tsv overlap each other and are
+excluded from the Rust coverage totals.
+
+Run bash shared/source-check.sh with RUST_TREE set to compare source
+projections and first refusals against the pinned Rust implementation.
+The same check exercises source through plain component expansion.
+The equality-check.sh and expanded-check.sh scripts under shared/
+exercise cleared-file comparison, thunks, owner and module lookup,
+scoped expressions and ambiguous calls independently.
 
 Run bash shared/document-check.sh for a sibling import, three-arm
 tests and freestanding probes. The full check additionally uses

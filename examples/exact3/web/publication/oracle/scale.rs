@@ -40,6 +40,15 @@ fn main() {
         let mut text=String::new();
         for _ in 0..next(6) {text.push_str(atoms[next(atoms.len())]);}
         text.push(char::from(next(256) as u8));
+        let split=if i&1==0 {""} else {&text};
+        let scheme=if i&2!=0 {Some(text.as_str())} else {None};
+        let covered=i&4!=0;
+        let tabs=i&8!=0;
+        let want=sheet("html",&text,split,"@font",scheme,covered,tabs);
+        let n=k::web_publication_route_css(b"html",text.as_bytes(),split.as_bytes(),b"@font",
+            text.as_bytes(),covered,tabs,scheme.is_some(),&mut dst).unwrap();
+        assert_eq!(n,want.len() as i64,"sheet {i} {text:?}");
+        assert_eq!(&dst[..n as usize],want.as_bytes(),"sheet {i} {text:?}");
         let present=i%8!=0;
         let tag=if present {text.as_str()} else {""};
         let usage=if present && !valid_custom_element_tag(tag) {

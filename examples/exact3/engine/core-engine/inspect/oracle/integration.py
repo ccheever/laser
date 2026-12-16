@@ -38,6 +38,8 @@ def harvest(rust,work,run,stage,record):
     tree=reset(rust,work)
     suite(tree,work,stage,'stock_contract',['exact-core-engine','--features','development','--test','contract'])
     stock=capture(tree,work,run)
+    extra=(work/'ownership.tsv').read_text()
+    stage['stock_ownership']=compare('ownership',extra,record)
     if record:
         previous=P('oracle/capture.tsv').read_text().splitlines()
         assert [x for x in stock.splitlines() if not x.startswith('schema\t')]==[x for x in previous if not x.startswith('schema\t')]
@@ -47,6 +49,10 @@ def harvest(rust,work,run,stage,record):
     count=int(run(work/'parser','sweep'))
     assert count>=1000000
     stage['generated_per_entry']=count
+    stage['generated_subjects']=int(run(work/'parser','subjects'))
+    assert stage['generated_subjects']>=1000000
+    from owners import owners
+    stage['history_and_paths']=owners(rust,work,run)
     install(rust,tree,work/'abi')
     path=tree/pkg/'src/canonical.rs'
     code=path.read_text()
@@ -56,6 +62,8 @@ def harvest(rust,work,run,stage,record):
     write(path,code.replace('        let mut bytes=',P('oracle/adapter/observe.rs').read_text()+'        let mut bytes='))
     try:
         actual=capture(tree,work,run)
+        assert extra==(work/'ownership.tsv').read_text()
+        stage['adapted_ownership']=len(extra.splitlines())
         assert actual==stock, 'adapted engine observations differ'
         stage['adapted_observations']=len(actual.splitlines())
         stage['images']=compare('inputs',inputs.read_text(),record)
