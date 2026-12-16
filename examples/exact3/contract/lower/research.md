@@ -2227,3 +2227,24 @@ virtual metadata length and stops before touching that address.
 It exercises the last five-word allocation without allocating 16 GiB.
 The guard observes a self-link at the back edge so a faulty walk cannot
 spin indefinitely. All 31 staged mutation input identities match.
+
+## Parameter source callbacks
+
+At a2160accd3 the consumer uses indexed syntax occurrences and the
+existing params actions. It maps a source branch to a half-open range
+and dispatches one text visit with a checked generation, component,
+template flags and original span. It selects the scanner, token names
+and scope formatter from params for sibling builds. Both the explicit
+empty identity and the unqualified component identity have fixed
+expected bytes. The view and all-reads modes differ for URLs.
+
+Four cases passed on all three native and interpreter arms and release
+Wasm. The refusal stage caught a reserved handle and two interrupted
+appends. Thirty of forty seeded changes failed the direct Wasm cases.
+The second stage caught five with malformed input and a further two
+with a nested branch pointing at itself. The three equivalent edits
+are in mutation-survivors.tsv. The combined manifest matches 37
+identities and rejects a deliberately altered generated token module.
+The group still supplies the expanded argument mapping, authored
+syntax lease and expression edges. The isolated occurrence fixtures
+establish the callback semantics only. No Rust row advances.

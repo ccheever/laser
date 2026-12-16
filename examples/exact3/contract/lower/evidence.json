@@ -53505,6 +53505,111 @@
       "initial_guard_sha256": "e10583cacfe33e6c2ada3fcd90ad50577f6ce63dcc579190c326d297b73f6891",
       "initial_driver_sha256": "89e66c4fadce64f37294eb05c1b22dde351e7cb5308e47f1d7bb847530f4a767",
       "fast_refused": 29
+    },
+    "param_visit": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "b812694c07d579b398e0e901ff7bc6bfc734061fb3c291c435d7e0e42ca197c4",
+      "tests_sha256": "b7666fbbb42a898a5c1bc3bb93891ad6c211dfd217814929d08a8a24ef45e6fe",
+      "seeded": 40,
+      "refused": 30,
+      "extra_refused": 7,
+      "equivalent": 3,
+      "equivalent_sites": [
+        [
+          0,
+          "21",
+          "<=",
+          "<"
+        ],
+        [
+          2,
+          "24",
+          ">=",
+          ">"
+        ],
+        [
+          30,
+          "125",
+          "pos!=none",
+          "true"
+        ]
+      ],
+      "timed_out": 0,
+      "guard_cases": 1,
+      "capacity_cases": 1,
+      "timeout_seconds": 40,
+      "command": "kmutate param_visit.lsrk --max 40 --jobs 1 --timeout 40 with --fast dev Wasm direct cases followed by oracle/service_faults.py param_visit for ten survivors. Ten replays with malformed range, attribute, identity and diagnostic probes, then two nested branch replays. Three equivalent edits recorded in mutation-survivors.tsv.",
+      "guard_refusals": [
+        [
+          1,
+          "21",
+          "end<=start or end>uses.len",
+          "false"
+        ],
+        [
+          3,
+          "26",
+          "or",
+          "and"
+        ],
+        [
+          4,
+          "26",
+          "<=",
+          "<"
+        ],
+        [
+          5,
+          "26",
+          "or",
+          "and"
+        ],
+        [
+          22,
+          "101",
+          "or",
+          "and"
+        ],
+        [
+          33,
+          "136",
+          "or",
+          "and"
+        ],
+        [
+          34,
+          "136",
+          "or",
+          "and"
+        ]
+      ],
+      "guard_sha256": "6ecc294ba835b8787b3440e90f8fab2a418fe364f57a3c7a6591434bb1ef91d9",
+      "results": [
+        "3-arm parity test param_visit_test.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 5681.43 ms",
+        "built suite (wasm32 freestanding, -O3, 29390 bytes, 1788.69 ms, elided=172, emitted=291, LEAN 257/550)",
+        "  wasm: suite.wasm",
+        "4 wasm tests passed",
+        "param_visit 1 contract refusals and capacity test passed"
+      ],
+      "inputs": {
+        "shared/param_visit.lsrk": "b812694c07d579b398e0e901ff7bc6bfc734061fb3c291c435d7e0e42ca197c4",
+        "shared/param_visit_test.lsrk": "b7666fbbb42a898a5c1bc3bb93891ad6c211dfd217814929d08a8a24ef45e6fe",
+        "shared/syntax_index.lsrk": "edb1db5565f93f868c101ae3ffa350f8516853a020b865cc7342e1350a9e37b9",
+        "shared/occurrences.lsrk": "6c1586c4306fbfbee81af9b59f18e5e106c1e59940c9e6b1edc9dcf4efa371fc",
+        "vendor/contract/syntax/shared/document.lsrk": "ebeac0330d6ee5e17324938f750e65544f4a77a72691b3cc6301f705c92d86a1",
+        "oracle/param_visit_faults.lsrk": "6ecc294ba835b8787b3440e90f8fab2a418fe364f57a3c7a6591434bb1ef91d9",
+        "oracle/shared_wasm.js": "414a4d72446c3564ce67fec3960980b7b32a0f5f8df88aa792e6c1caceec7f6a",
+        "oracle/service_faults.py": "d9e1c03914daccf8bff3b5bcc676cb7201ba9fa77b2a0cbafe3fd7ae72afc1ae",
+        "oracle/service_faults.js": "e486f3a4bf75030ed262f40b58848dd9e47b7743ee92b782a1ce93e9b3b2fe46"
+      },
+      "staged": {
+        "rewrite_ops.lsrk": "ef622afe8d9e4fdc78c5263c571e51a6dc5dd1f05d17cc8ceccc033003f4b9d7"
+      },
+      "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+      "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+      "sweep_sha256": "dd43fe32bc6e16e40b9858106fbcf42c436e5949a42be70c561e1d74651f067a",
+      "initial_guard_sha256": "915be043d2d76496d4aa29b4277a16dad5db7f7f0fc3605ac47e733b866daf68",
+      "fast_refused": 30
     }
   },
   "foundation_3214567e": {
