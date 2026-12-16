@@ -25,6 +25,8 @@ def internal(path):
         return source
     # Exporting a function that borrows an arena is not a host ABI.
     # This projection leaves all bodies and record fields unchanged.
+    if path.name == 'page_layout.lsrk':
+        source = source.replace('@export_abi\n', '')
     assert '@export_abi' not in source
     # Shared siblings already appear once in the ordered manifest.
     for line in source.splitlines(keepends=True):

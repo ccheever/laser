@@ -606,3 +606,21 @@ bodies in the capability pool. The registration slot selects the body.
   writes the slot before checking the end of the section. Discard
   the detached World on any failure. A new game-specific body needs its
   own dispatch branch and contract.
+
+## Column registration
+
+Import [columnkind.lsrk](shared/columnkind.lsrk) alongside Store's
+[kind.lsrk](shared/kind.lsrk) and [page_layout.lsrk](shared/page_layout.lsrk).
+The game supplies a GcColumnSpec per concrete declaration. Use the
+type's stride and alignment, its drop requirement, the registered ID
+and a handle to its immutable shape. The four body codes select saved
+Copy, saved Clone, derived Copy and derived Clone in that order, starting
+at one. A derived column has shape u32::MAX. Clone can have no drop glue.
+
+Call gc_column_kind with 64 or 512 rows and the target allocation ceiling.
+The result holds the shape and the Store registration, including the
+presence header, alignment, offset and size. Refusal preserves the
+previous result. gc_column_kinds fills a private directory in declaration
+order. A successful count selects its active prefix. Discard the build
+on u32::MAX, including any earlier writes. Keep the old directory live
+until all lists have succeeded. Neither operation constructs game values.

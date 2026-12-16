@@ -345,3 +345,21 @@ if (name === 'capwire') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 300)], values)
   console.log('Wasm matched', values.length, 'Rust capability wire observations')
 }
+
+if (name === 'columnkind') {
+  const input = readFileSync(new URL('../oracle/base/columnkind-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  const values = readFileSync(new URL('../oracle/base/columnkind.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(input.length, 140)
+  assert.equal(values.length, 240)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 32, true)
+  view.setUint32(ret + 12, 140, true)
+  view.setUint32(ret + 16, ret + 2048, true)
+  view.setUint32(ret + 20, 240, true)
+  new BigUint64Array(k.memory.buffer, ret + 32, 140).set(input)
+  new Uint8Array(k.memory.buffer, ret + 2048, 240 * 8).fill(0xff)
+  assert.equal(k.laser_gc_columnkind_trace(ret + 8, ret + 16, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 2048, 240)], values)
+  console.log('Wasm matched', values.length, 'Rust column kind observations')
+}

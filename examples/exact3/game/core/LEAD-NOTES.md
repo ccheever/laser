@@ -2686,3 +2686,29 @@ names before installation. Use gc_capability_load on the detached
 World in registration order, including absent entries with empty bytes.
 An end-of-section error can follow a successful slot write. Retain the
 previous World until the entire detached load succeeds.
+
+## ColumnEntry.kind
+
+### Schema
+
+For registry.rs and tests/data.rs import GcColumnSpec, GcColumnKind,
+gc_column_unbound, gc_column_kind and gc_column_kinds from
+shared/columnkind.lsrk. Bring shared/kind.lsrk and shared/page_layout.lsrk
+alongside it. Replace the kind function pointer with the concrete list
+declaration. Keep the name and shape graph in Schema. Use the shape
+handle for saved values and u32::MAX for derived values. Preserve list
+order and distinguish Clone from needs_drop.
+
+### Saves
+
+For save.rs use gc_column_kinds with Schema's declarations and the
+chosen page width. Read GcColumnKind.item for Store installation.
+Never take type layout, ownership or callbacks from the save bytes.
+Discard the staging directory and retain the original on refusal.
+
+### World
+
+For staged.rs and tests/dense.rs use gc_column_kind when creating a
+column and gc_column_kinds when reconstructing a list. Recompute the
+layout at the requested width. Consume only the successful prefix,
+including when reusing a larger directory.

@@ -53,6 +53,8 @@ for owner, names in [('math', ['lerp']), ('store', ['loan', 'slot'])]:
 
 # These providers belong to Store. Keep its original import tests beside
 # the implementation so every joined build checks the consumer revision.
+check(g/'shared/page_layout.lsrk', (g.parent/'store/base/page/layout.lsrk').read_bytes())
+print('shared/page_layout.lsrk matches game/store/base/page/layout.lsrk')
 for name in ['kind', 'banks', 'versions', 'detached', 'fetch', 'effective', 'meter']:
     owner = g.parent / 'store/shared'
     if name != 'kind':

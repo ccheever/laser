@@ -2618,3 +2618,25 @@ a combined receipt. The per-group ledger remains at 26 complete,
 45 partial, 83 replayed and 12 untouched paths. Publishing providers
 does not measure adoption in another crate or complete the remaining
 per-game bindings.
+
+### ColumnEntry.kind on 3214567e
+
+K computes the concrete Store registration and page layout from a
+game declaration. The page calculation is a byte copy of
+game/store/base/page/layout.lsrk checked by oracle/providers.py.
+The production join removes its two ABI markers. A sibling consumer
+can import the original file. No Core type or Store field changed.
+
+The Rust probe compiles the original lists in tests/data.rs,
+tests/dense/twins.rs, tests/scratch_boundaries.rs and tests/miri.rs.
+It invokes ColumnEntry.kind for ten types at 64 and 512 rows and
+checks the associated name. The 240 words include registration and
+shape presence, page_bytes, Rust type traits, Layout::extend against the
+eight presence words and the caller's shape handle. The concrete
+Clone selections come from the lists. The handle is opaque and this
+test does not check shape contents. Both native and Wasm matched.
+The native check refused skip and replacement. Two tests passed on
+all three native arms and Wasm with 49/77 approvals per release build.
+A fresh sweep refused all 60 edits to columnkind.lsrk with no timeouts.
+The unmodified Store source retains its owner's mutation responsibility.
+The waiting paths remain partial until their consumers use the provider.
