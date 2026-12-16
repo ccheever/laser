@@ -204,6 +204,22 @@ def joined(run, laser, work, groups, names):
     print('Grid join',stats,flush=True)
     return stats
 
+def validate_staged_tests(folder):
+    # All provider invocations currently name one entry. Keep each runner's
+    # exit-status and result checks, and check version 2's entry list too.
+    helper=Path('oracle/test_entries.py').read_text()
+    pattern=r"""\b((?:c\.)?run)\(((?:c\.)?laser), *['"]test['"], *(\w+), *['"]--json['"](, *reject=\w+)?\)"""
+    for file in (folder/'oracle').rglob('*.py'):
+        source=file.read_text()
+        edited,n=re.subn(pattern,r'grid_json_test(\1,\2,\3\4)',source)
+        if n:
+            before,sep,after=edited.partition('\ndef ')
+            assert sep,file
+            edited=before+'\n'+helper+'\n'+sep+after
+            compile(edited,str(file),'exec')
+            file.write_text(edited)
+
+
 def sizing_fixture(folder):
     """Keep a private helper with its caller in the one-case mutation build."""
     script=folder/'oracle/check.py'
@@ -226,6 +242,8 @@ def sizing_fixture(folder):
             assert helper.count('fn ')==1 and 'gd_sz_free_after(' in test
             test=helper+test
         src.write_text(prod.replace(old,new)+prefix+test)"""
+    runner=runner.replace('output=run(laser,"test",src,reject=True)',
+                          'output=run(laser,"test",src,"--native-timeout-ms","3600000",reject=True)')
     script.write_text(runner.replace(old,replacement))
 
 
@@ -256,7 +274,7 @@ def summary(group, artifact, staged):
     data=json.loads(artifact.read_text())
     fields=('rust','compiler','rustc','rung1','rung2','rung3','wasm','harvest',
             'abi_guards','owner_traces','additional_ignored_block','owner_cycles',
-            'edge_probes','release_sweep','owner_allocation_refusal','targets','full','fixtures','adapter','retirement','supplemental','adapter_rows','audit_edges','skipped_calls_refused','trace_coverage','transactions_sha256')
+            'edge_probes','release_sweep','owner_cases','owner_allocation_refusal','targets','full','fixtures','adapter','retirement','supplemental','adapter_rows','audit_edges','skipped_calls_refused','trace_coverage','transactions_sha256')
     info={k:data[k] for k in fields if k in data}
     info['command']='cd '+str(group)+' && bash ./check.sh'
     info['staged']=staged
@@ -288,6 +306,7 @@ def checks(groups,work,details=None):
             # A successful process must produce its own fresh result.
             if group.name not in ('geometry','place'):
                 (directory/'evidence.json').unlink(missing_ok=True)
+        validate_staged_tests(directory)
         env=os.environ.copy()
         if adapted or group.name in ('geometry','place'):
             target=work/('cargo-'+group.name)

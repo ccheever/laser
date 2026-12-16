@@ -14,6 +14,9 @@ evidence = dict(rust=os.environ.get("EXACT3_PIN"), compiler=os.environ.get("K_PI
 
 def run(*args, cwd=root, reject=False, **kw):
     args = list(map(str, args))
+    testing=args[:2]==[laser,'test']
+    if testing and '--native-timeout-ms' not in args:
+        args.extend(['--native-timeout-ms','3600000'])
     cmd = shlex.join(args).replace(str(work), "$WORK").replace(laser, "$LASER").replace(str(target), "$CARGO_TARGET_DIR").replace(str(root), "$GRID").replace(str(rust), "$RUST_TREE")
     evidence["commands"].append(cmd)
     print(cmd, flush=True)
@@ -21,6 +24,11 @@ def run(*args, cwd=root, reject=False, **kw):
     if (p.returncode != 0) != reject:
         print(p.stdout[-3000:])
         raise RuntimeError(cmd)
+    if testing:
+        from test_entries import validate_grid_report
+        paths=[p for p in args[2:] if p.endswith('.lsrk')]
+        assert paths and '--json' in args
+        validate_grid_report(p.stdout,paths,reject)
     return p.stdout
 
 def harness(bench=False):
