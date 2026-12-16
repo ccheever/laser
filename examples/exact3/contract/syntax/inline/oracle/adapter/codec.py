@@ -5,13 +5,13 @@ here=Path(__file__).resolve().parent
 syntax=here.parents[2]
 sys.path.insert(0,str(syntax/'walk/oracle/adapter'))
 from project import types,pattern
-kinds={20,24,*range(33,50),51,*range(54,60),75,*range(78,84),*range(100,107),116,118}
+kinds={20,24,*range(33,50),51,*range(54,60),75,*range(78,84),*range(100,107),116,117,118}
 projections={20:{1,5,6,20,26},39:{0,1,2,3,4,5,7,8,9,10,16,20}}
 def generate(internal):
     pack=(here/'pack.rs').read_text()
     if not internal:
         pack=pack.replace('self.expression.map_or(0,|x|x.get())','0').replace('s.expression=std::num::NonZeroU32::new(a[4] as u32);','')
-    src=['use '+('crate' if internal else 'contract_syntax')+'::*;',pack]
+    src=['use '+('crate' if internal else 'contract_syntax')+'::*;use inline::Thunk;',pack]
     sys.path.insert(0,str(syntax/'normalize/oracle/adapter'))
     from ids import ids
     src.append(ids())

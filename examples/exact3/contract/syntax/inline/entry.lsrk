@@ -56,5 +56,8 @@ pub fn cs_in_apply(op, x, y, z: u32, edit a: Slice[u64]) -> u32:
   else if op==43: result=cs_in_initialize(edit a:, file: x)
   else if op==44: result=cs_in_finish_root(edit a:, root: x, staged: y)
   else if op==45: result=cs_in_select_types(edit a:, file: x, compiled: y)
+  else if op==47: result=cs_in_preflight(edit a:, node: x, input: y, errors: z)
+  else if op==48: result=cs_in_plan_props(edit a:, c: x, node: y)
+  else if op==49: result=cs_in_prepared(edit a:, c: x, node: y, frame: z)
   if a[0]==0: return CS_NONE
   return result

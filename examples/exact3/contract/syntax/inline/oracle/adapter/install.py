@@ -282,3 +282,9 @@ s=s[:i]+'''    let fields=[d.list(&view),
     let action_instances=d.get(d.at(reply,3));
 '''+s[j:]
 p.write_text(s)
+p=src/'inline/use_node.rs'
+s=p.read_text()
+s=s[:s.index('    if ctx.depth > 32')] + (here/'prepare.rs').read_text()+s[s.index('    // Resolve derives'):]
+s=s[:s.index('/// Refuse a use')] + s[s.index('/// A component use'):]
+s=s[:s.index('#[cold]\n#[inline(never)]\nfn refuse_missing_props')] + s[s.index('#[inline(never)]\nfn split_slot_children'):]
+p.write_text(s)

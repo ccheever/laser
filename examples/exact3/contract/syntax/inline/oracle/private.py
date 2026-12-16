@@ -36,3 +36,7 @@ with open('private.rs','a') as f:
     for name in ['untyped_leaf','ascribe_use_args']:
         start=main.index('fn '+name+'(')
         f.write(main[start:main.index('\n}',start)+2]+'\n')
+with open('private.rs','a') as f:
+    f.write(main[main.index("enum AttrValue"):main.index('pub fn attribute_values(')].rstrip().rsplit('\n///',1)[0]+'\n')
+    start=main.index('fn map_attr_value(')
+    f.write(main[start:main.index('\n}',start)+2]+'\n')

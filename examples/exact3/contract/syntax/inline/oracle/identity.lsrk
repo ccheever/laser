@@ -13,6 +13,38 @@ fn cs_in_identity(edit a: Slice[u64], c,input,column: u32) -> u32:
 
 @export_abi
 pub fn cs_in_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
+  if op==50:
+    let _=cs_in_preflight(edit a:, node: x, input: y, errors: z)
+    if a[0]==0: return CS_NONE
+    return z
+  if op==51:
+    let jobs=cs_norm_ls0(edit a:)
+    cs_in_fields(edit a:, x:, map: 0, jobs:)
+    let items=cs_norm_ls0(edit a:)
+    for i in 0..<cs_norm_len(a:, x: jobs):
+      let task=cs_norm_get(a:, x: jobs, i:)
+      cs_norm_push(edit a:, x: items, value: cs_norm_get(a:, x: cs_in_first(a:, x: task), i: cs_in_second(a:, x: task)))
+    if a[0]==0: return CS_NONE
+    return items
+  if op==52:
+    let pairs=cs_component_actions(edit a:, expanded: x)
+    let items=cs_norm_ls0(edit a:)
+    for i in 0..<cs_norm_len(a:, x: pairs):
+      let pair=cs_norm_get(a:, x: pairs, i:)
+      cs_norm_push(edit a:, x: items, value: cs_norm_row2(edit a:, k: 197, t: 0, f0: cs_in_first(a:, x: cs_in_first(a:, x: pair)), f1: cs_in_second(a:, x: pair)))
+    if a[0]==0: return CS_NONE
+    return items
+  if op==53:
+    let index=cs_in_index(edit a:, file: x)
+    if a[0]==0: return CS_NONE
+    let pair=cs_norm_find(a:, xs: index, name: y, reverse: false)
+    if pair==0: return 0
+    return 1+cs_in_second(a:, x: pair)
+  if op==54 or op==55:
+    let result=cs_in_prepared(edit a:, c: x, node: y, frame: z)
+    if a[0]==0: return CS_NONE
+    if op==54: return cs_norm_get(a:, x: z, i: 3)
+    return cs_norm_get(a:, x: result, i: 2)
   if op==46:
     let plan=cs_in_initialize(edit a:, file: x)
     if a[0]==0: return CS_NONE

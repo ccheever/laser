@@ -12,4 +12,5 @@ actions.lsrk
 view.lsrk
 selective.lsrk
 root.lsrk
+prepare.lsrk
 entry.lsrk
