@@ -147,3 +147,17 @@ pub fn test_gc_frames_directory_retry() -> bool:
 		if ok!=(i==1 or i==3): return false
 		if i==2 and not gs_banks_abort(edit state:, epoch: 2): return false
 	return state.held==0 and state.staged==1
+
+pub fn test_gc_frames_directory_limits() -> bool:
+	facets fuel
+	var state=gs_banks_new()
+	var bank: Arena[GsMapEdit]=arena_new(0)
+	var ops: Arena[GsMapEdit]=arena_new(1)
+	var rows: Arena[GcFramesDeclaration]=arena_new(0)
+	if not rows.push(GcFramesDeclaration(key: 1, value: 8)): return false
+	state.held=1
+	if gc_frames_reindex(edit state:, edit bank:, edit ops:, rows:, used: 1, limit: 1, scope: 1, look: 1, epoch: 1): return false
+	if bank.len!=0: return false
+	state.held=0
+	if gc_frames_reindex(edit state:, edit bank:, edit ops:, rows:, used: 1, limit: 1, scope: 1, look: 1, epoch: 1): return false
+	return bank.len==3 and state.held==0 and state.editing==0
