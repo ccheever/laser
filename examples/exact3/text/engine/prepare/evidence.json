@@ -9,22 +9,22 @@
     "1": {
       "lean": {
         "native64": {
-          "approved": 16,
-          "residual": 2
+          "approved": 40,
+          "residual": 4
         },
         "wasm32": {
-          "approved": 16,
-          "residual": 2
+          "approved": 40,
+          "residual": 4
         }
       },
-      "wasm": 5,
+      "wasm": 9,
       "commands": [
         "$LASER verify engine.lsrk --target=native64 --lean --json",
         "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
         "$LASER verify engine.lsrk --target=wasm32 --lean --json",
         "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
         "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
-        "node $ENGINE/oracle/wasm.mjs"
+        "node $ENGINE/prepare/oracle/wasm.mjs"
       ]
     },
     "2": {
@@ -32,6 +32,8 @@
         "rustc --version",
         "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
         "$LASER test cases.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test credit.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test cancel.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test byte_limit.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test minimum.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test forced.lsrk --target=native64 --native-timeout-ms 3600000 --json",
@@ -48,8 +50,10 @@
         "$LASER test removed.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test retained.lsrk --target=native64 --native-timeout-ms 3600000 --json"
       ],
-      "passed_per_arm": 5,
+      "passed_per_arm": 9,
       "mutations_refused": {
+        "credit": 2,
+        "cancel": 1,
         "byte_limit": 1,
         "minimum": 1,
         "forced": 1,
@@ -67,11 +71,13 @@
         "retained": 1
       },
       "vectors": {
+        "jobs": 130,
         "views": 166,
         "prep": 75,
         "filters": 83
       },
       "sha256": {
+        "jobs": "9b048dfbeebb55f503bda43019a9f52dd91bb9609dc9e556fb885f4c0ff66f1b",
         "views": "384b6631389504a5110ca7d0dde98ad9858a8c77edf659ec10698c8d90cbecad",
         "prep": "75930ce6bded47119cfe87940081afda2176a617e68ee9226c31c5aedb543bae",
         "filters": "02fce45fed551e373214c0a2e17f5c77547387d17612d551bcda8a3b4ca1346a"
@@ -90,6 +96,7 @@
           "te_filter_break",
           "te_measure_cell",
           "te_part_end",
+          "te_preparation_step",
           "te_prepare_byte",
           "te_prepare_width",
           "te_retained",
@@ -101,6 +108,7 @@
           "te_filter_break",
           "te_measure_cell",
           "te_part_end",
+          "te_preparation_step",
           "te_prepare_byte",
           "te_prepare_width",
           "te_retained",
@@ -130,6 +138,7 @@
         }
       },
       "bypassed": [
+        "Outer poll budget, transitions and cancellation handoff",
         "Checked break offset and read-only offer width changes",
         "Paragraph separator and cut discovery, space and edge prefix accumulation, trim recurrence and retained byte estimate",
         "Layout and intrinsic break filters, inline trim and trailing place scan"

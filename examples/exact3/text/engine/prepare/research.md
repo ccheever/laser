@@ -31,3 +31,15 @@ also had a low Rust repeat ratio of 0.807. Scheduling noise on this
 shared machine rules out a speed claim. Both paths held 2,457,061
 Rust heap bytes for 271 paragraphs in the final sample. Switching
 retained no additional bytes. The kernels use stack arguments.
+
+## Scheduled calls and sharing
+
+[observed] The poll slice passed 454 vectors, nine tests per arm and
+Wasm, 17 mutations and the two default Cargo suites. The release
+iterator yields an extra final step only for more than eight pages.
+The published shared modules supply the FIFO, shape wait and core
+holds for the K lifetime experiment. Their arenas stay inside a call.
+The adapter still relies on Items::drop to enqueue actual typed values.
+The 21-pair repeat in poll-bench.json gives a 0.971 corpus ratio
+(0.858–1.208) and a 1.506 switch ratio (1.501–1.517). These are
+synchronous paths. Neither measures scheduled shaper latency.

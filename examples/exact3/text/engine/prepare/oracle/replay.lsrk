@@ -77,3 +77,61 @@ fn te_check_views(row: Slice[u8]) -> bool:
 	let width=as_i32(row.read_u32_le(4))
 	let updated=te_prepare_width(width:, filter: row.read_u32_le(8))
 	return as_u32(updated)==row.read_u32_le(12)
+
+fn te_check_jobs(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let event=row.read_u32_le(0)
+	let credit=row.read_u32_le(4)
+	var job=TePreparation(phase: 0, cursor: 0, inputs: 7, scratch: 8)
+	if event==4:
+		let cancel=te_preparation_step(edit job:, event:, remaining: 0, spent: 0)
+		if job.phase!=5 or cancel.tag!=4 or cancel.detail!=7: return false
+		return te_prepare_drain(credit)==row.read_u32_le(8)
+	let spent=row.read_u32_le(8)
+	let poll=te_preparation_step(edit job:, event: 0, remaining: credit, spent:)
+	if poll.remaining!=row.read_u32_le(12) or poll.detail!=row.read_u32_le(16): return false
+	if credit==0: return poll.tag==1 and job.phase==0 and event==1
+	if poll.tag!=2 or job.phase!=1: return false
+	let result=te_preparation_step(edit job:, event:, remaining: poll.remaining, spent: poll.detail)
+	if result.remaining!=poll.remaining or result.detail!=8: return false
+	if event==1: return result.tag==1 and result.written==0 and job.phase==2
+	return result.tag==0 and result.written==1 and job.phase==3
+
+@export_abi
+fn test_te_prepare_job_order() -> bool:
+	var job=TePreparation(phase: 0, cursor: 0, inputs: 1, scratch: 2)
+	let early=te_preparation_step(edit job:, event: 2, remaining: 1, spent: 0)
+	if early.tag!=3 or job.phase!=0: return false
+	let request=te_preparation_step(edit job:, event: 0, remaining: 1, spent: 0)
+	let duplicate=te_preparation_step(edit job:, event: 0, remaining: 1, spent: 0)
+	if request.tag!=2 or duplicate.tag!=3 or duplicate.remaining!=1: return false
+	let pause=te_preparation_step(edit job:, event: 1, remaining: 0, spent: 1)
+	let resume=te_preparation_step(edit job:, event: 0, remaining: 2, spent: 1)
+	if pause.tag!=1 or resume.remaining!=1 or resume.detail!=2: return false
+	let error=te_preparation_step(edit job:, event: 3, remaining: 1, spent: 2)
+	if error.tag!=3 or error.detail!=1 or job.phase!=4: return false
+	let stale=te_preparation_step(edit job:, event: 4, remaining: 1, spent: 2)
+	return stale.tag==3 and stale.detail==0xffffffff and job.phase==4
+
+@export_abi
+fn test_te_prepare_shared() -> bool:
+	var leases: Arena[TeCoreLease]=arena_new(0)
+	let wide=te_prepare_publish(edit leases:, core: 11, settings: 0)
+	let narrow=te_prepare_from_core(edit leases:, slot: wide.core, settings: 4, filter: 2)
+	if narrow.core!=0 or narrow.settings!=4 or narrow.filter!=2: return false
+	if te_prepare_release(edit leases:, view: wide, owner: true)!=1: return false
+	let late=te_prepare_from_core(edit leases:, slot: wide.core, settings: 1, filter: 0)
+	if late.core!=0xffffffff or te_prepare_release(edit leases:, view: narrow, owner: false)!=2: return false
+	return te_prepare_release(edit leases:, view: narrow, owner: false)==0
+
+@export_abi
+fn test_te_prepare_ticket() -> bool:
+	var wait=te_wait_new(ticket: 9, action: 1)
+	let request=TeRequest(tag: 1, generation: 7, payload: 9)
+	let stale=TeReply(tag: 1, generation: 6, payload: 0)
+	let reply=TeReply(tag: 1, generation: 7, payload: 0)
+	if te_prepare_reply(edit wait:, request:, reply: stale): return false
+	if not te_prepare_reply(edit wait:, request:, reply:) or wait.phase!=2 or wait.reply!=0: return false
+	if te_prepare_reply(edit wait:, request:, reply:) or te_prepare_abort(edit wait:): return false
+	wait=te_wait_new(ticket: 9, action: 0)
+	return te_prepare_abort(edit wait:) and not te_prepare_reply(edit wait:, request:, reply:)

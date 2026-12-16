@@ -7,3 +7,4 @@ te_trim_first
 te_trim_last
 te_prepare_width
 te_prepare_byte
+te_preparation_step

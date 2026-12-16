@@ -1,7 +1,8 @@
 from pathlib import Path
 folder=Path(__file__).parent
-probes={"views":"lines/prepared.rs","prep":"lines/prepare.rs","filters":"lines/prepared.rs"}
-bypassed=["Checked break offset and read-only offer width changes","Paragraph separator and cut discovery, space and edge prefix accumulation, trim recurrence and retained byte estimate","Layout and intrinsic break filters, inline trim and trailing place scan"]
+support=["shared.lsrk","shared/retirement.lsrk","shared/prepared_refs.lsrk","shared/shape_wait.lsrk","prepare/lifetime.lsrk"]
+probes={"jobs":"lines/prepare.rs","views":"lines/prepared.rs","prep":"lines/prepare.rs","filters":"lines/prepared.rs"}
+bypassed=["Outer poll budget, transitions and cancellation handoff","Checked break offset and read-only offer width changes","Paragraph separator and cut discovery, space and edge prefix accumulation, trim recurrence and retained byte estimate","Layout and intrinsic break filters, inline trim and trailing place scan"]
 mutations=[]
 def observe(engine):
     path=engine/"lines/prepare.rs"
@@ -57,6 +58,12 @@ def stage(engine):
     path.write_text(s)
     path=engine/"lines/prepare.rs"
     s=path.read_text()
+    s=s.replace("    task: Pin<Box<dyn", "    job: engine_k::TePreparation,\n    task: Option<Pin<Box<dyn").replace("LayoutRefusal>>>>,", "LayoutRefusal>>>>>,")
+    s=s.replace("Ok(Self { task })", """Ok(Self {
+            job: engine_k::TePreparation {phase: 0, cursor: 0, inputs: 0, scratch: 0},
+            task: Some(task),
+        })""")
+    replace("        if !budget.charge(1)", "fn tab_space_run(", (adapter/"poll.rs").read_text())
     replace("                    if b < 0x20", "                        parts.push", """                    if engine_k::te_part_end(b as u32,offset+k+1==flow.text.len()).unwrap(){
 """)
     replace("                let is_break =", "                    parts.push(i + ch", """                if engine_k::te_part_end(ch as u32,i+ch.len_utf8()==flow.text.len()).unwrap(){
@@ -77,6 +84,8 @@ def stage(engine):
     path.write_text(s)
 
 mutations=[
+("credit","if remaining==0:", "if remaining<=1:"),
+("cancel","job.phase=5","job.phase=2"),
 ("byte_limit","byte>0xffffffff","byte>=0xffffffff"),
 ("minimum","if filter==2: return 0","if filter==2: return 1"),
 ("forced","if kind==1 or kind==3","if kind==1 or kind==2"),
