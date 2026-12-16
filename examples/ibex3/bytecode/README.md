@@ -996,3 +996,28 @@ axiom lists. To exercise the same rule on a forward traversal,
 see [buckets](../../direct/README.md#follow-a-pair-through-a-range-of-items).
 [The assessment](../../../llp/0047.001-checked-edits.rfc.md#interval-results)
 distinguishes the conditional proof from replay.
+
+### Compare the authored instructions on hardware
+
+On Apple Arm64 with Clang, use the same Ibex3 checkout and
+toolchain as for `--regions`.
+
+```sh
+python3 -B examples/ibex3/bytecode/sweep.py "$IBEX3" --regions --hardware
+```
+
+The [hardware trial](../../../llp/0046.044-programmable-machine-regions.rfc.md#hardware-results)
+includes the original solver, a schedule using three advancing
+cursors and a displaced pair load, both indexed schedules,
+the initial scan, [a vector scan](initial_vector.lsrm) and
+independent algorithms. Each `hardware` line reports the
+graph, cases file, call count, executed source instructions,
+source and linked word counts, guarded sites, relocated
+branches, three elapsed times in milliseconds and the digest
+of the linked test routine. The times cover preflight, test
+compilation and the complete test process. Keep those costs
+separate from solver benchmarks. The extra `invalid` and
+`tails` expectations are hand-specified.
+
+[The single-function command](../../direct/README.md#test-the-graph-on-apple-arm64)
+accepts new schedules without rebuilding Ibex3.

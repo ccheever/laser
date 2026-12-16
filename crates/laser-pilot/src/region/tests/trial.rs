@@ -1,0 +1,102 @@
+//! @ref LLP 0046.044#a-bounded-hardware-trial
+use super::*;
+
+#[test]
+fn offset_is_not_writeback() {
+    let m = checked(FIRST);
+    for op in ["ldr x3, [x0,#8]", "ldp x3,x4,[x0,#8]"] {
+        let text = LOAD.replace("ldr x0, [x0]", &format!("{op}\n ldr x0, [x0]"));
+        let mut g = good(&m, &text);
+        let mem = g.report().instructions[1].memory.as_ref().unwrap();
+        assert_eq!((mem.offset, mem.update, mem.extent), (8, None, "open"));
+        assert!(mem.conditional.is_none());
+        assert!(g.replay("[7,9,11] [] => 7", 100).unwrap());
+        assert!(
+            g.replay("[7] []", 100)
+                .unwrap_err()
+                .contains("byte range 8..")
+        );
+    }
+    let code = LOAD.replace("ldr x0, [x0]", "add x3,x0,#16\n ldp x0,x4,[x3,#-16]");
+    assert!(good(&m, &code).replay("[7,9] [] => 7", 100).unwrap());
+    let code = LOAD.replace("ldr x0, [x0]", "ldp x0,x4,[x0,#-16]");
+    assert!(
+        good(&m, &code)
+            .replay("[7,9] []", 100)
+            .unwrap_err()
+            .contains("-16..0")
+    );
+}
+
+#[test]
+fn scaled_offset_boundaries_and_addressing_errors() {
+    let labels = Labels::new();
+    for (s, word) in [
+        ("ldr x1,[x0,#32760]", 0xf97ffc01),
+        ("str w1,[x0,#16380]", 0xb93ffc01),
+        ("ldrb w1,[x0,#4095]", 0x397ffc01),
+        ("ldp x1,x2,[x0,#-512]", 0xa9600801),
+        ("stp q1,q2,[x0,#1008]", 0xad1f8801),
+    ] {
+        assert_eq!(isa::parse(s, 0, &labels).unwrap().1, word);
+    }
+    for s in [
+        "ldr x1,[x0,#32768]",
+        "ldr x1,[x0,#1]",
+        "str w1,[x0,#2]",
+        "ldrb w1,[x0,#4096]",
+        "ldr w1,[x0,#-4]",
+        "ldp x1,x2,[x0,#-520]",
+        "stp q1,q2,[x0,#1024]",
+        "str w1,[x0,#4],#4",
+    ] {
+        assert!(isa::parse(s, 0, &labels).is_err(), "{s}");
+    }
+}
+
+#[test]
+fn admission_and_independent_relocation() {
+    let m = checked(FIRST);
+    let long = LOAD
+        .replace("cbz w1, empty", "tbz w1,#0,empty")
+        .replace("read:", &format!("read:\n{}", " mov x5,#0\n".repeat(1700)));
+    let g = good(&m, &long);
+    assert!(g.arm64_trial().err().unwrap().contains("exceeds 14 bits"));
+    let fall = LOAD.strip_suffix(" ret").unwrap();
+    let g = Region::parse(&m, fall).unwrap();
+    assert!(g.arm64_trial().err().unwrap().contains("falloff"));
+    assert!(Region::parse(&m, &LOAD.replace("bind w1", "bind x1")).is_err());
+    let code = LOAD.replace("ldr x0, [x0]", "add x3,x0,#8\n ldr x0,[x3]");
+    let mut g = good(&m, &code);
+    let original = g.arm64_trial().unwrap();
+    // The independent expected image derives origins from operands
+    // and control flow. An altered report cannot move both checks.
+    g.report.instructions[1].origin = Some(1);
+    let moved = g.arm64_trial().unwrap();
+    assert_eq!(original.words, moved.words);
+    assert_ne!(original.assembly, moved.assembly);
+    g.report.instructions[2].origin = None;
+    assert!(g.arm64_trial().is_err());
+}
+
+#[test]
+fn captured_expectations_are_per_call_and_include_pc_and_base() {
+    let m = checked(FIRST);
+    let text = LOAD.replace("ldr x0, [x0]", "add x3,x0,#8\n ldr x4,[x3]\n ldr x0,[x0]");
+    let mut g = good(&m, &text);
+    let c = g.trial_sample("[9,9] [] => 9").unwrap();
+    assert_eq!(c.steps, 5);
+    assert!(c.oracle);
+    // Count, first extent, two elements and the second extent.
+    let mut trace = c.bytes[40..]
+        .chunks_exact(8)
+        .map(|x| u64::from_le_bytes(x.try_into().unwrap()));
+    assert_eq!(
+        trace.by_ref().take(c.steps).collect::<Vec<_>>(),
+        [0, 1, 2 + (8 << 16), 3, 4]
+    );
+    assert_eq!(trace.collect::<Vec<_>>(), [9, 9, 9]);
+    assert!(g.trial_sample("[9,9] [] => 10").is_err());
+    assert_eq!(g.trial_sample("[] []").unwrap().steps, 3);
+    assert_eq!(c.bytes, g.trial_sample("[9,9] [] => 9").unwrap().bytes);
+}

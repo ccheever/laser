@@ -647,3 +647,43 @@ fn interval_claim_strength_is_explicit_and_replay_is_separate() {
     assert!(prefix.contains("example : plan.layout.full = false"));
     assert!(!t.0.join("selection.json").exists());
 }
+
+// @ref LLP 0046.044#a-bounded-hardware-trial
+#[test]
+#[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+fn hardware_trial_requires_matching_outputs_and_never_selects() {
+    let t = Trial::new("hardware");
+    t.write(
+        "k.lsrk",
+        include_str!("../../../../examples/direct/holdouts/leb128.lsrk"),
+    );
+    let args = ["test-region", "k.lsrk", "g.lsrm", "--replay", "cases", "--json"];
+    let mut reports = vec![];
+    for graph in [
+        include_str!("../../../../examples/direct/holdouts/leb128.lsrm"),
+        include_str!("../../../../examples/direct/holdouts/varints.lsrm"),
+    ] {
+        t.write("g.lsrm", graph);
+        t.write(
+            "cases",
+            "// includes a truncated value after an edit\n[7,128] [4,9] => 18446744073709551615 [7,9]\n[] []\n",
+        );
+        let report = t.run(LASER, &args, true);
+        for key in [
+            "\"test_only\":true",
+            "\"selectable\":false",
+            "\"proved\":false",
+            "\"cases\":2",
+            "\"expected_cases\":1",
+        ] {
+            assert!(report.contains(key), "{report}");
+        }
+        reports.push(report.split("\"linked_trial_blake3\":\"").nth(1).unwrap()[..64].to_owned());
+        t.write("cases", "[] []\n[7,128] [4,9] => 18446744073709551615 [4,9]\n");
+        assert!(t.run(LASER, &args, false).contains("cases:2:"));
+        t.write("cases", "// empty\n");
+        assert!(t.run(LASER, &args, false).contains("empty replay"));
+    }
+    assert_ne!(reports[0], reports[1]);
+    assert!(!t.0.join("selection.json").exists());
+}

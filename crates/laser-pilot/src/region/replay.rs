@@ -2,6 +2,7 @@
 //! experiment. Never export addresses or run the requested native words.
 mod interval;
 use super::isa::{Access, C, Logic, N, Test, V, Width, Z};
+use super::trial::Capture;
 use super::{Op, Param, Region, Result, Source, Span, SpanCheck};
 use crate::{ExecOutcome, PilotState, Val};
 use laser_ir::Ty;
@@ -313,7 +314,11 @@ impl Machine {
         let next = old + m.delta as i128;
         let extent = self.data[i].len() as i128;
         // Check *both* halves and writeback before the first effect.
-        if offset < 0 || end > extent || !(0..=extent).contains(&next) {
+        if !(0..=extent).contains(&old)
+            || offset < 0
+            || end > extent
+            || !(0..=extent).contains(&next)
+        {
             return Err(format!(
                 "{} version {} byte range {offset}..{end}, next {next}, extent 0..{extent}",
                 p.name, self.versions[i]
@@ -473,6 +478,15 @@ impl Region<'_> {
         self.compare(line, budget, budget)
     }
     pub fn compare(&mut self, line: &str, budget: u64, pilot_budget: u64) -> Result<bool> {
+        self.compare_inner(line, budget, pilot_budget, None)
+    }
+    pub(super) fn compare_inner(
+        &mut self,
+        line: &str,
+        budget: u64,
+        pilot_budget: u64,
+        mut capture: Option<&mut Capture>,
+    ) -> Result<bool> {
         if !self.report.diagnostics.is_empty() {
             return Err(self.report.diagnostics.join("\n"));
         }
@@ -492,6 +506,19 @@ impl Region<'_> {
         }
         let mut machine = Machine::start(self, &args, data)
             .map_err(|e| format!("outside region entry domain: {e}"))?;
+        if let Some(c) = capture.as_deref_mut() {
+            for (i, p) in self.params.iter().enumerate() {
+                if p.slice {
+                    c.input
+                        .extend_from_slice(&(machine.data[i].len() as u64).to_le_bytes());
+                    c.input.extend_from_slice(&machine.data[i]);
+                } else if let Val::Int(n) = args[i] {
+                    c.input.extend_from_slice(&(n as u64).to_le_bytes());
+                } else {
+                    return Err("nonscalar trial argument".into());
+                }
+            }
+        }
         let mut visits = interval::Visits::default();
         let mut pc = 0;
         let mut left = budget;
@@ -534,6 +561,18 @@ impl Region<'_> {
                 }
             } else if site.loan.is_some() {
                 return Err(report_error("field loan without a covered access".into()));
+            }
+            if let Some(c) = capture.as_deref_mut() {
+                // @ref LLP 0046.044#a-bounded-hardware-trial — log
+                // the cursor before any load or base writeback.
+                let offset = match self.code[pc].op {
+                    Op::Memory(m) => machine.bits[m.base],
+                    _ => 0,
+                };
+                if offset >= 1 << 48 {
+                    return Err("trace cursor too wide".into());
+                }
+                c.trace.push(((offset as u64) << 16) | pc as u64);
             }
             let index = machine
                 .step(
@@ -627,6 +666,15 @@ impl Region<'_> {
         }
         if expected.next().is_some() {
             return Err("extra oracle fields".into());
+        }
+        if let Some(c) = capture {
+            for &(r, w) in &self.outputs {
+                c.expected
+                    .extend_from_slice(&machine.bits[r].to_le_bytes()[..w.bytes()]);
+            }
+            for bytes in &machine.data {
+                c.expected.extend_from_slice(bytes);
+            }
         }
         Ok(oracle.is_some())
     }

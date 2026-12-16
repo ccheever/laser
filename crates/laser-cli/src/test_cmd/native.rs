@@ -1,5 +1,6 @@
 //! @ref LLP 0043.026.001#run-each-root — one driver per arm and entry.
 //! Check the complete output before attributing any individual failures.
+pub(crate) mod region;
 use super::Case;
 use laser_emit_c::{
     EmitOptions, compile_c_to_executable, compile_c_to_object, emit_module,
@@ -110,12 +111,15 @@ fn compile(
 }
 
 // @ref LLP 0043.026.001#final-contract — a blocked pipe must not prevent
-// observing the deadline. Only these two freshly linked binaries run here.
+// observing the deadline. Each arm runs its own freshly linked binary.
 fn execute(bin: &Path, timeout: Duration) -> Result<String, String> {
+    with_input(bin, timeout, Stdio::null())
+}
+fn with_input(bin: &Path, timeout: Duration, input: Stdio) -> Result<String, String> {
     let out = bin.with_extension("out");
     let err = bin.with_extension("err");
     let mut child = Command::new(bin)
-        .stdin(Stdio::null())
+        .stdin(input)
         .stdout(fs::File::create(&out).map_err(|e| e.to_string())?)
         .stderr(fs::File::create(&err).map_err(|e| e.to_string())?)
         .spawn()

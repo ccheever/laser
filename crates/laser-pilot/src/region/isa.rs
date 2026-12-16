@@ -324,10 +324,17 @@ fn memory(op: &str, args: &[&str]) -> Result<(Op, u32)> {
         .map_or((base, None), |(b, k)| (b, Some(k)));
     let base = reg(base, X)?;
     let (mode, k) = match (inside, tail) {
+        // @ref LLP 0046.044#a-bounded-hardware-trial — an offset is
+        // measured in bytes and does not change the base register.
         (None, "") => (Mode::Offset, "#0"),
+        (Some(k), "") => (Mode::Offset, k),
         (Some(k), "!") => (Mode::Pre, k),
         (None, s) if s.starts_with(',') => (Mode::Post, &s[1..]),
-        _ => return Err("expected [base], [base,#offset]! or [base],#offset".into()),
+        _ => {
+            return Err(
+                "expected [base], [base,#offset], [base,#offset]! or [base],#offset".into(),
+            );
+        }
     };
     let delta = k
         .strip_prefix('#')
@@ -375,22 +382,31 @@ fn memory(op: &str, args: &[&str]) -> Result<(Op, u32)> {
         } << 23;
         code |= field(b) << 10 | ((delta / unit) as u32 & 127) << 15;
     } else {
-        if width == Q || (op.ends_with('b') && width != W) || !(-256..256).contains(&delta) {
-            return Err("expected byte, W or X access and signed 9-bit update".into());
+        if width == Q || (op.ends_with('b') && width != W) {
+            return Err("expected byte, W or X access".into());
         }
         code |= match bytes {
             1 => 0x38000000,
             4 => 0xb8000000,
             _ => 0xf8000000,
         };
-        code |= match mode {
-            // No scaled unsigned displacement in this source grammar.
-            Mode::Offset if delta == 0 => 0x01000000,
-            Mode::Offset => return Err("expected zero offset".into()),
-            Mode::Pre => 0xc00,
-            Mode::Post => 0x400,
-        };
-        code |= (delta as u32 & 511) << 12;
+        if matches!(mode, Mode::Offset) {
+            let unit = bytes as i32;
+            if delta % unit != 0 || !(0..4096).contains(&(delta / unit)) {
+                return Err("invalid scaled single offset".into());
+            }
+            code |= 0x01000000 | ((delta / unit) as u32) << 10;
+        } else {
+            if !(-256..256).contains(&delta) {
+                return Err("expected signed 9-bit update".into());
+            }
+            code |= if matches!(mode, Mode::Pre) {
+                0xc00
+            } else {
+                0x400
+            };
+            code |= (delta as u32 & 511) << 12;
+        }
     }
     Ok((Op::Memory(m), code))
 }

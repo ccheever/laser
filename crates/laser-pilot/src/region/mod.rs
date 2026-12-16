@@ -6,6 +6,7 @@ mod proof;
 mod replay;
 #[cfg(test)]
 mod tests;
+pub mod trial;
 
 use isa::{Op, Reg, Width, register};
 use laser_ir::{IrFunction, IrModule, RecordDef, ScalarTy, Ty};
@@ -61,6 +62,7 @@ pub struct Report {
 }
 #[derive(Debug)]
 pub struct Site {
+    origin: Option<usize>,
     pub label: Option<String>,
     pub line: usize,
     pub text: String,

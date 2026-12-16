@@ -1,6 +1,7 @@
 //! @ref LLP 0043.026.000#explicit-entries — test every named file, never
 //! infer enrollment from imports or the reachability of a function call.
 mod native;
+pub(crate) use native::region::test_region;
 
 use crate::{elaborate_input, file_has_imports, jstr, load_module, project, target::Target};
 use laser_ir::{IrModule, ScalarTy, Ty, load_program_from_disk_with_std};

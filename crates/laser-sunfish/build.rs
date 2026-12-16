@@ -1,6 +1,6 @@
 //! Zero-external-dep compile-time BLAKE3 fingerprint over ALL compiler crate sources
 //! (`LLP 0015.002 §1`): watches every directory AND every file (not only `.rs`!) under
-//! `crates/laser-{syntax,ir,verify,emit-c,sunfish,cli}/src` plus `build.rs`, writing ONLY to
+//! `crates/laser-{syntax,ir,verify,emit-c,pilot,sunfish,cli}/src` plus `build.rs`, writing ONLY to
 //! `$OUT_DIR/compiler_fingerprint.rs` so zero manual version bumps are ever needed!
 //!
 //! @ref LLP 0015.002#1-automatic-zero-bump-compiler--toolchain-fingerprint-crateslaser-sunfishbuildrs — automatic compiler fingerprint
@@ -48,6 +48,9 @@ fn main() {
         "crates/laser-ir/src",
         "crates/laser-verify/src",
         "crates/laser-emit-c/src",
+        // @ref LLP 0046.044#a-bounded-hardware-trial — Pilot now
+        // contributes code, linked expectations and the test driver.
+        "crates/laser-pilot/src",
         "crates/laser-sunfish/src",
         "crates/laser-cli/src",
     ];

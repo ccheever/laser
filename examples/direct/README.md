@@ -576,6 +576,14 @@ use **bytes**. Only an edit admits stores. Scalars and flat
 records of u32 and u64 can be returned. A Q result supplies
 two consecutive u64 fields.
 
+`ldp w3, w4, [x0, #8]` reads two words starting eight bytes
+past the cursor and leaves x0 unchanged. A trailing `!`
+moves x0 before the access. `[x0], #8` moves it afterwards.
+Fixed offsets must be multiples of one operand's size, in
+the range −64 through 63 operands for pairs and 0 through
+4,095 for single byte, W or X accesses. A single updating
+access takes a signed byte displacement of −256 through 255.
+
 [The whole solver](../ibex3/bytecode/solver.lsrm) adds examples of
 `tbz` and `tbnz`, X immediate `add`, variable X `lsl`, vector byte
 `movi`, `umov` and `ins`. A bit test reads only the named bit.
@@ -608,6 +616,44 @@ no automatic portable fallback. The two budgets default to
 one million each per call. Set `--budgets 5000 10000` to
 allow 5,000 graph instructions and 10,000 Pilot fuel units.
 They measure different things. The first error names the case.
+
+### Test the graph on Apple Arm64
+
+With Clang available, use the same file of cases as above or
+try these two schedules against one K function.
+
+```sh
+d=examples/direct/holdouts
+path=$(mktemp)
+printf '%s\n' '[129,1,42] [7,9] => 2 [129,42]' \
+  '[7,128] [4,9] => 18446744073709551615 [7,9]' > "$path"
+for s in leb128 varints
+do
+  target/release/laser test-region "$d/leb128.lsrk" "$d/$s.lsrm" \
+    --replay "$path" --json || exit 1
+done
+```
+
+The [hardware trial](../../llp/0046.044-programmable-machine-regions.rfc.md#a-bounded-hardware-trial)
+first checks every case against the portable function and
+any explicit answer. Each call has a limit of ten million
+graph instructions and ten million Pilot fuel units.
+It compiles a private test, compares the complete linked
+routine with the expected words, then runs it on fresh
+buffers. The test checks every cursor calculation and
+memory access. It compares the path, memory cursors,
+outputs and all view bytes. It discards the temporary
+program. A failed comparison fails the command.
+
+The native path preserves authored data operations and
+registers. It relocates direct branches over instrumentation.
+An out-of-range branch fails the trial. The step count
+excludes instrumentation and includes each authored return.
+`trial_ms` includes launching the test, file input, allocation,
+checking and comparison. Use it to budget testing time.
+`expected_cases` counts explicit answers from the file. It
+cannot identify how those answers were produced. No proof,
+production selection or runtime performance follows.
 
 ### Reading a conditional span
 

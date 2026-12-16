@@ -1,0 +1,21 @@
+// @ref LLP 0046.044#a-bounded-hardware-trial — keep every complete prefix value.
+fn leb128_decode(src:Slice[u8], edit dst:Slice[u64])->u64:
+  facets no_gc, fuel
+  let bad:u64=0xffffffffffffffff
+  var count:u32=0
+  var value:u64=0
+  var shift:u32=0
+  for i in 0..<src.len:
+    if count==dst.len: return bad
+    let byte=as_u64(src[i])
+    if shift==63 and byte>1: return bad
+    value=value|((byte&127)<<shift)
+    if byte>=128:
+      shift=shift+7
+    else:
+      dst[count]=value
+      count=count+1
+      shift=0
+      value=0
+  if shift!=0: return bad
+  return as_u64(count)

@@ -1,0 +1,26 @@
+// @ref LLP 0046.044#a-bounded-hardware-trial — sorted half-open extents.
+fn overlap2(spans:Slice[u32])->u64:
+  facets no_gc, fuel
+  let bad:u64=0xffffffffffffffff
+  if (spans.len&1)!=0: return bad
+  var prev:u32=0
+  var right:u32=0
+  var charged:u32=0
+  var total:u64=0
+  var i:u32=0
+  while i<spans.len:
+    invariant i<=spans.len
+    let a=spans[i]
+    let b=spans[i+1]
+    if a<prev or a>=b: return bad
+    prev=a
+    var lo=a
+    if charged>lo: lo=charged
+    var hi=b
+    if right<hi: hi=right
+    if lo<hi:
+      total=total+as_u64(hi-lo)
+      charged=hi
+    if b>right: right=b
+    i=i+2
+  return total

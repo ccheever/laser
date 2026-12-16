@@ -1,0 +1,46 @@
+machine arm64 leb128_decode:
+  bind x0 = base(src)
+  bind w1 = len(src)
+  bind x2 = base(dst)
+  bind w3 = len(dst)
+  returns x4
+  start:
+    lsr w1, w1, #0
+    lsr w3, w3, #0
+    mov x4, #0
+    mov x5, #127
+    mov x6, #63
+    mov x7, #2
+  next_val:
+    cbz x1, done
+    cbz x3, invalid
+    mov x9, #0
+    mov x10, #0
+  byte_loop:
+    ldrb w8, [x0], #1
+    sub x1, x1, #1
+    cmp w10, w6
+    b.eq last_byte
+    and x11, x8, x5
+    lsl x11, x11, x10
+    orr x9, x9, x11
+    tbz w8, #7, emit
+    cbz x1, invalid
+    add x10, x10, #7
+    b byte_loop
+  last_byte:
+    cmp w8, w7
+    b.hs invalid
+    lsl x11, x8, x10
+    orr x9, x9, x11
+  emit:
+    str x9, [x2], #8
+    sub x3, x3, #1
+    add x4, x4, #1
+    b next_val
+  done:
+    ret
+  invalid:
+    mov x4, #1
+    sub x4, x4, #2
+    ret

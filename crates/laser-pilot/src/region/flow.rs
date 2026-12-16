@@ -303,7 +303,19 @@ pub(super) fn inspect(region: &Region) -> Report {
                 .diagnostics
                 .push(format!("line {} (+{}): {msg}", i.line, 4 * pc))
         };
+        // @ref LLP 0046.044#a-bounded-hardware-trial — a checked
+        // address addition needs the same incoming loan as a load.
+        let cursor = match i.op {
+            Op::Memory(m) => Some(m.base),
+            Op::Add(_, a, ..) | Op::AddImm(_, a, ..) => Some(a),
+            _ => None,
+        };
+        let origin = cursor.and_then(|r| match p.incoming?.cell[r] {
+            Address(i, _) => Some(i),
+            _ => None,
+        });
         let mut site = Site {
+            origin,
             label: i.label.clone(),
             line: i.line,
             text: i.text.clone(),

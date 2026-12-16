@@ -1,0 +1,166 @@
+//! @ref LLP 0046.044#a-bounded-hardware-trial — ordinary preflight
+//! prevents bad inputs from ever reaching the native adapter. These
+//! fixed, private probes provide shorter extents over real storage.
+use super::*;
+
+const PORTABLE: &str = r#"fn pair(edit xs:Slice[u64], i:u64)->u64:
+  facets no_gc, fuel
+  if i!=0 or xs.len<3: return 0
+  let a=xs[0]
+  xs[0]=xs[1]
+  xs[1]=a
+  return a
+"#;
+const GRAPH: &str = r#"machine arm64 pair:
+  bind x0=base(xs)
+  bind x1=i
+  returns x7
+  start:
+    cmp w1,w1
+    add x2,x0,x1,lsl #3
+    ldp x3,x4,[x2]
+    b.ne bad
+    stp x4,x3,[x2],#24
+    ldp x5,x6,[x2,#-16]!
+    b.lo bad
+    orr x7,x3,x3
+    ret
+  bad:
+    mov x7,#0
+    ret
+"#;
+const PROBE: &str = r#"
+static void probe(uint64_t n,uint64_t extent,uint64_t index,int status,int changed){
+    uint64_t a[4100]={17,23,3,7,11,5,99,71};
+    uint64_t trace[16]={0};
+    frame.bounds[0][0]=frame.reg[0][0]=(uintptr_t)&a[2];
+    frame.bounds[0][1]=frame.bounds[0][0]+extent;
+    frame.reg[1][0]=index;
+    frame.reg[7][0]=41;
+    if(laser_trial(&frame,n,trace)!=status) fail("wrong status");
+    if(!status && frame.reg[7][0]!=3) fail("flags or result");
+    if(status && frame.reg[7][0]!=41) fail("published a rejected result");
+    if(status==1 && frame.remaining!=0) fail("unspent allowance");
+    if(a[0]!=17 || a[1]!=23 || a[2]!=(changed?7:3) || a[3]!=(changed?3:7)
+        || a[4]!=11 || a[5]!=5 || a[6]!=99 || a[7]!=71) fail("wrong store prefix");
+    if(status!=2) for(size_t j=0;j<n;j++) if((trace[j]&65535)!=j) fail("wrong prefix");
+}
+int main(void){
+    linked();
+"#;
+
+fn build_run(graph: &str, replace: Option<(&str, &str)>, probes: &str) -> Result<String, String> {
+    let (beam, _) = laser_syntax::compact::lower_selection(PORTABLE).unwrap();
+    let module = laser_ir::elaborate_k("region", &beam, &[], None).0;
+    let mut g = Region::parse(&module, graph).unwrap();
+    if graph == GRAPH {
+        assert_eq!(g.trial_sample("[3,7,11] 0 => 3 [7,3,11]").unwrap().steps, 9);
+    }
+    let test = g.arm64_trial().unwrap();
+    let mut asm = test.assembly;
+    if let Some((old, new)) = replace {
+        assert!(asm.contains(old));
+        asm = asm.replacen(old, new, 1);
+    }
+    let stub = test.driver.split_once("int main(void)").unwrap().0;
+    let tmp = Scratch::new().unwrap();
+    fs::write(
+        tmp.0.join("test.c"),
+        format!("{stub}{PROBE}{probes}\nreturn 0;\n}}\n"),
+    )
+    .unwrap();
+    fs::write(tmp.0.join("test.s"), asm).unwrap();
+    assert!(
+        Command::new("clang")
+            .current_dir(&tmp.0)
+            .args(["-std=c11", "-O2", "test.c", "test.s", "-o", "probe"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    with_input(
+        &tmp.0.join("probe"),
+        Duration::from_secs(10),
+        std::process::Stdio::null(),
+    )
+}
+
+#[test]
+fn all_prefixes_and_checked_pair_writeback() {
+    build_run(
+        GRAPH,
+        None,
+        r#"
+        for(int n=0;n<=9;n++) probe(n,32,0,n<9,n>4);
+        probe(9,7,0,2,0);
+        probe(9,15,0,2,0);
+        probe(9,23,0,2,0);
+        probe(9,24,0,0,1);
+        probe(9,32,UINT64_C(1)<<61,2,0);
+        probe(9,32,4,2,0);
+        probe(9,32,5,2,0);
+    "#,
+    )
+    .unwrap();
+    let wide = GRAPH.replace("cmp w1,w1", "cmp w1,w1\n    ldr x9,[x0,#32760]");
+    build_run(&wide, None, "probe(9,32,0,2,0);").unwrap();
+    let pre = GRAPH.replace("[x2],#24", "[x2,#-16]!");
+    build_run(&pre, None, "probe(9,32,1,2,0);").unwrap();
+    let post = GRAPH.replace("[x2],#24", "[x2],#-8");
+    build_run(&post, None, "probe(9,32,0,2,0);").unwrap();
+    let offset = GRAPH.replace("[x2],#24", "[x2,#8]");
+    build_run(&offset, None, "probe(9,23,0,2,0);").unwrap();
+}
+
+#[test]
+fn reject_changed_linked_words_before_calling() {
+    for pair in [
+        ("b.lo Lrange", "b.ls Lrange"),
+        ("b.ne Lpc9", "b.ne Lpc10"),
+        ("#-16]!", "#-8]!"),
+        ("cbz x19,Lempty", "nop"),
+        ("msr nzcv,x17", "nop"),
+        ("ldr x1, [x16, #1040]", "ldr x1, [x16, #1024]"),
+        ("mov x0,x24", "mov x0,x23"),
+    ] {
+        let message = build_run(GRAPH, Some(pair), "return 1;").unwrap_err();
+        assert!(message.contains("linked listing"), "{pair:?}: {message}");
+    }
+}
+
+#[test]
+fn fixed_displacements_at_both_ends() {
+    let head = GRAPH.split_once("    cmp w1,w1").unwrap().0;
+    let pair = format!(
+        "{head}    ldp x3,x4,[x0,#-16]\n    ldp x5,x6,[x0,#-16]\n    add x7,x3,x6\n    ret\n"
+    );
+    build_run(
+        &pair,
+        None,
+        r#"
+        uint64_t trace[4], words[]={42,1,4,5};
+        frame.bounds[0][0]=(uintptr_t)&words[1];
+        frame.bounds[0][1]=frame.reg[0][0]=(uintptr_t)&words[3];
+        if(laser_trial(&frame,4,trace) || frame.reg[7][0]!=5) fail("backwards fixed access");
+        if(trace[0]!=(16ULL<<16) || trace[1]!=((16ULL<<16)|1)) fail("non-updating base changed");
+        frame.reg[0][0]=(uintptr_t)&words[2];
+        if(laser_trial(&frame,4,trace)!=2) fail("backwards underflow");
+    "#,
+    )
+    .unwrap();
+    let single = format!("{head}    ldr x7,[x0,#32760]\n    ret\n");
+    build_run(
+        &single,
+        None,
+        r#"
+        uint64_t trace[2], words[4096]={0};
+        words[4095]=123456;
+        frame.bounds[0][0]=frame.reg[0][0]=(uintptr_t)words;
+        frame.bounds[0][1]=(uintptr_t)(words+4096);
+        if(laser_trial(&frame,2,trace) || frame.reg[7][0]!=123456) fail("maximum fixed access");
+        frame.bounds[0][1]--;
+        if(laser_trial(&frame,2,trace)!=2) fail("one byte short");
+    "#,
+    )
+    .unwrap();
+}

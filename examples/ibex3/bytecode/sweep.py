@@ -551,6 +551,133 @@ def regions(w,root,tools,apps):
                 print(site["instruction"],*[e["visits"] for e in site["edges"]])
 
 
+# @ref LLP 0046.044#a-bounded-hardware-trial
+def displacement_words(w):
+    # Compare the entire displacement domain with LLVM at fixed registers.
+    # This is an object encoding test. Do not run any of these sequences.
+    cases=[]
+    for side in ("ld","st"):
+        for reg,unit in (("w",4),("x",8),("q",16)):
+            for scale in range(-64,64):
+                for form in ("[x0, #{}]","[x0, #{}]!","[x0], #{}"):
+                    cases.append(f"{side}p {reg}1, {reg}2, "+form.format(scale*unit))
+        for operand,unit in (("rb w1",1),("r w1",4),("r x1",8)):
+            for scale in range(4096):
+                cases.append(f"{side}{operand}, [x0, #{unit*scale}]")
+            for n in range(-256,256):
+                cases.extend([f"{side}{operand}, [x0, #{n}]!",f"{side}{operand}, [x0], #{n}"])
+    require(len(cases)==len(set(cases))==33024,"displacement coverage")
+    k=w/"offsets.lsrk"
+    graph=w/"offsets.lsrm"
+    k.write_text("fn trial(edit a:Slice[u64])->u64:\n  facets no_gc, fuel\n  return 0\n")
+    init=["mov x1, #7","mov x2, #9","movi v1.16b, #1","movi v2.16b, #0"]
+    for i in range(0,len(cases),1000):
+        text="\n".join(init+cases[i:i+1000]+["mov x1, #0","ret"])+"\n"
+        graph.write_text("machine arm64 trial:\n bind x0=base(a)\n returns x1\n entry:\n"+text)
+        q=json.loads(subprocess.check_output([LASER,"query","region",k,graph,"--strict","--json"]))
+        require([op["word"] for op in q["code"]]==assembled(w,text),f"offsets from {i}")
+    print("displacement words",len(cases),flush=True)
+
+
+def hardware(w):
+    displacement_words(w)
+    d=HERE.parents[1]/"direct"/"holdouts"
+
+    def run(source,graph,cases,count):
+        args=[source,graph,"--replay",w/(cases+".cases")]
+        p=json.loads(subprocess.check_output([LASER,"test-region",*args,"--json"]))
+        require(p["passed"] and p["test_only"] and not p["proved"] and not p["selectable"],p)
+        require(p["cases"]==p["expected_cases"]==count,p)
+        # Independently assemble the uninstrumented source in the fixture.
+        # The test driver itself only spells typed operands.
+        q=json.loads(subprocess.check_output([LASER,"query","region",source,graph,"--strict","--json"]))
+        body=graph.read_text().split("  start:\n",1)[1]
+        require([i["word"] for i in q["code"]]==assembled(w,body),"assembly drift")
+        require(p["region_blake3"]==q["region_blake3"] and p["source_blake3"]==q["source_blake3"],p)
+        print("hardware",graph.stem,cases,count,p["steps"],p["source_words"],p["linked_trial_words"],
+              p["checked_addresses"],p["relocated_branches"],p["preflight_ms"],p["build_ms"],p["trial_ms"],
+              p["linked_trial_blake3"],flush=True)
+        return p
+
+    for name,count in [("swaps",5698),("chain",4200),("cycle",4900),("buckets",10015),
+                       ("overlap2",19534),("leb128",10316),("varints",10316)]:
+        k="leb128" if name=="varints" else name
+        run(d/(k+".lsrk"),d/(name+".lsrm"),k,count)
+    run(HERE/"join.lsrk",HERE/"join.lsrm","join",1095)
+    run(w/"early.lsrk",w/"early.lsrm","join",1095)
+
+    # Edge cases use explicit expectations separate from captured Rust calls.
+    bad=(1<<64)-1
+    show=lambda a:json.dumps(a,separators=(",",":"))
+    extra=[]
+    for n in range(12):
+        uses=[1<<(i*7%64) for i in range(n)]
+        zeros=[0]*n
+        for i in range(-1,2*n):
+            arrays=[uses,zeros[:],zeros[:]]
+            if i>=0:
+                arrays[1+i//n][i%n]=1<<63
+            extra.append(" ".join(map(show,arrays))+f" => {sum(set(uses)) if i<0 else bad}\n")
+    extra.extend([f"[1] [] [0] => {bad}\n",f"[1] [0] [] => {bad}\n"])
+    (w/"tails.cases").write_text("".join(extra))
+    for leaf in ["initial","initial_vector"]:
+        run(HERE/"initial.lsrk",HERE/(leaf+".lsrm"),"scan",113)
+        run(HERE/"initial.lsrk",HERE/(leaf+".lsrm"),"tails",146)
+
+    rejects=[]
+    def reject(g,e=(),limit=3,broken=None,dirty=None):
+        fields=[[0]*len(g) for _ in range(4)]
+        if broken is not None:
+            fields[broken]=[]
+        if dirty is not None:
+            fields[dirty][-1]=1<<63
+        rejects.append(" ".join(map(show,[g,e,*fields]))+f" {limit} => {bad} "+
+                       " ".join(map(show,fields[2:]))+"\n")
+
+    row=[0,0,0,0]
+    for i in range(4):
+        reject(row,broken=i)
+    for i in [2,3]:
+        reject(row,dirty=i)
+    reject(row,limit=bad)
+    reject(row,[0])
+    reject(row,[0,0])
+    for n in [1,2,3]:
+        reject(row[:n])
+    for lane in [0,1]:
+        for x in [1,2,4]:
+            a=row[:]
+            a[lane]=x
+            reject(a)
+    for x in [1,2,4]:
+        reject([0,0,0,2],[x,0])
+    reject([0,0,2,2],[0,0])
+    reject([0,0,0,1],[0,0])
+    reject([0,0,0,4],[0,0])
+    reject([0,0,0,2,0,0,2,0],[0,0])
+    (w/"invalid.cases").write_text("".join(rejects))
+
+    # Move the three scratch cursors out of the repeated scan.
+    # Read the trailing descriptor first with a constant displacement.
+    old=(HERE/"solver.lsrm").read_text()
+    before=old[old.index("  scan:\n"):old.index("    orr v2.16b")]
+    revised="""    add x10, x3, #0
+    add x11, x4, #0
+    add x12, x5, #0
+  scan:
+    ldp q4, q5, [x10], #32
+    ldp q6, q7, [x11], #32
+    ldp q16, q17, [x12], #32
+"""
+    pair="    ldp w11, w12, [x10], #8\n    ldp w13, w14, [x10]"
+    require(old.count(pair)==1 and before.count("ldp ")==3,"solver drift")
+    nxt=old.replace(before,revised).replace(pair,"    ldp w13, w14, [x10, #8]\n    ldp w11, w12, [x10]")
+    (w/"cursors.lsrm").write_text(nxt)
+    for path in [HERE/"solver.lsrm",w/"cursors.lsrm"]:
+        run(HERE/"carry.lsrk",path,"solver",521)
+        run(HERE/"carry.lsrk",path,"invalid",25)
+
+
 def run(args,w):
     root=args.ibex.resolve()
     libs=engine(root)
@@ -560,7 +687,10 @@ def run(args,w):
         subprocess.run([libs["ibex3c"],root/f"bench/apps/{app}.tsx","-o",image],check=True)
         apps.append(image)
     if getattr(args,"regions",False):
-        return regions(w,root,libs,apps)
+        regions(w,root,libs,apps)
+        if args.hardware:
+            hardware(w)
+        return
     walk.check_model()
     indexed=getattr(args,"indexed",False)
     whole=getattr(args,"whole",False)
@@ -601,6 +731,7 @@ if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ibex",type=Path)
     parser.add_argument("--regions",action="store_true",help="compare region replay with Pilot and Rust")
+    parser.add_argument("--hardware",action="store_true",help="also test instrumented regions on Darwin arm64")
     parser.add_argument("--whole",action="store_true",help="include the fixed solver control")
     parser.add_argument("--proved",action="store_true")
     parser.add_argument("--indexed",action="store_true")
@@ -608,6 +739,8 @@ if __name__ == "__main__":
     parser.add_argument("--lengths",type=Path)
     with tempfile.TemporaryDirectory() as wd:
         args=parser.parse_args()
+        if args.hardware and not args.regions:
+            parser.error("--hardware requires --regions")
         if args.whole:
             if args.lengths:
                 parser.error("--whole excludes the run-length experiment")

@@ -824,3 +824,4 @@ fn solver_mutations_and_budget_failures_are_observable() {
 mod interval;
 mod loans;
 mod ranges;
+mod trial;
