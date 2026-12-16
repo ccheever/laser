@@ -1700,3 +1700,24 @@ The original pinned device publisher reported the missing iOS library
 directory. The seven-archive snapshot passed with the supplemental runtime.
 The new case gate checks 39 original names plus four helper calls. These
 intermediate observations do not promote any test file.
+
+## Publication file on the 504-source graph
+
+Both initial passes completed 39 invocations. These cover 35 original
+test names and four alternate-runtime repetitions. Each side had 34
+passes and five failures. Failure names, toolchains, panic locations and
+causes matched. The two key tests reported the missing pinned iOS
+library directory. The guarded loader reported E0463 for that target.
+All three passed with Rust 1.99.1 as the child runtime. The fourth
+supplemental case, configuration ordering, passed on both toolchains.
+The ignored library replacement and unkeyed environment assertions
+failed identically. See catalogue/oracle/initial-cases.json.
+
+All four cases of catalogue_publication_tests.rs now have linked inputs.
+The restart after archive 18 compiled 16 of 34 entries. The restart
+after 29 compiled five. Stock restart times were 11.23 and 8.66 seconds,
+and the linked restarts took 84.82 and 91.11 seconds. These were separate
+runs during large changes in host load and available disk space. They
+are diagnostic timings, not an alternating benchmark. The changed-input
+refusal passed. The two ignored failures above remain visible. The
+aggregate now has 69 rung 2 files and 25,029 lines at that rung.
