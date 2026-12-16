@@ -136,3 +136,4 @@ selection/catalogue.lsrk	69	0	1	Changing the comparison to offset one cannot mat
 selection/catalogue.lsrk	69	0	1	Changing the refusal result cannot affect output. All 256 in-range IDs resolve and the preceding length guard rejects all others.
 selection/origin.lsrk	68	32	33	The four openers fit the 32-byte array. The consumer sees only the written prefix. The extra byte cannot reach the header or Swift binding.
 selection/origin.lsrk	80	0	1	After validation every constructor branch assigns n from at_registry_add before the first read of n.
+selection/handoff.lsrk	8	7	8	A longer private ID buffer leaves the eighth byte unreachable. The seven catalogue matches each write at most one ID and only the returned prefix is read.

@@ -34,7 +34,7 @@ def verify():
         queries=(parent / "adapter/queries.rs").read_text()
         start=queries.index("pub(crate) fn uses_box_transforms(")
         masked=queries[start:queries.index("\n}",start)+2].replace("uses_box_transforms(plan:","masked_transform(plan:").replace("Plan) -> bool","Plan, skip:&[u32]) -> bool")
-        masked=masked.replace("let skip: Vec<_> = vector_sites(plan).into_iter().collect();",
+        masked=masked.replace("let skip = at_selection_ids(plan);",
             'if std::env::var("AT_BYPASS").as_deref()==Ok("selection_uses_box_transforms"){return false;}')
         (scratch / "at_transforms.in").write_text(masked+"\n"+(parent / "transforms.rs").read_text())
         (scratch / "at_glyph.in").write_bytes((parent / "glyph.rs").read_bytes())
@@ -63,8 +63,8 @@ def verify():
         (scratch / "at_kinds.in").write_bytes((parent / "kinds.rs").read_bytes())
         generated = (lib / "abi/apple_join.rs").read_text()
         # Trace the successful return from the K function, not Rust wrapper entry.
-        instrumented = re.sub(r"(let st = unsafe \{ laser_(at_selection_\w+)\(.*?;)",
-                              lambda m: m[1] + ' eprintln!("K ' + m[2] + '");', generated)
+        instrumented = re.sub(r"(let st = unsafe \{ laser_(at_selection_\w+|cp_display_dictionary)\(.*?;)",
+                              lambda m: m[1] + ' eprintln!("K ' + ("at_" if m[2].startswith("cp_") else "") + m[2] + '");', generated)
         marker = "pub fn at_selection_code_pairs("
         start = instrumented.index("{", instrumented.index(marker)) + 1
         instrumented = instrumented[:start] + """
@@ -73,7 +73,6 @@ def verify():
         return Ok(columns.len() as u32);
     }
 """ + instrumented[start:]
-        (scratch / "at_bridge.rs").write_text(instrumented)
         roster = (parent / "roster.rs").read_text()
         start = roster.index("    let out = serde_json::from_slice")
         end = roster.index(".map(|rows| rows.into_iter()",start)
@@ -113,10 +112,21 @@ def verify():
                 src = src.replace("fn check_canvas_colour(", "pub(super) fn check_canvas_colour(")
             for name in re.findall(r"\bfn (\w+)\(",src):
                 # Trace the ABI entry actually called by this adapter.
-                entry = {"style_reads":"style_visit", "swift_origin_registry":"wire_origin_registry", "swift_registry":"wire_registry", "required_links": "wire_links", "app_sources": "wire_sources", "style_jobs": "style_requests", "invalid_handle_codes": "invalid_handles",
+                entry = {"image_roots":"image_page", "vector_sites":"vector_ids", "style_reads":"style_visit", "swift_origin_registry":"wire_origin_registry", "swift_registry":"wire_registry", "required_links": "wire_links", "app_sources": "wire_sources", "style_jobs": "style_requests", "invalid_handle_codes": "invalid_handles",
                          "style_refusals_for_product": "style_rows"}.get(name, name)
                 key = "selection_" + entry
                 names.append(key)
+                if name=="vector_sites":
+                    # Inject inside the common forwarder used by the public
+                    # set and all three direct slice consumers.
+                    continue
+                if name=="tier2_text_promotions":
+                    # The shared bypass reader strips the trace prefix
+                    # "K at_" even for the one direct provider binding.
+                    names.append("cp_display_dictionary")
+                    needle="        let end = crate::at_bridge::cp_display_dictionary("
+                    assert src.count(needle)==1
+                    src=src.replace(needle,'        if std::env::var("AT_BYPASS").as_deref()==Ok("cp_display_dictionary"){return "";}\n'+needle)
                 if name=="opener":
                     names.append("selection_opener_text")
                     needle="    let n=crate::at_bridge::at_selection_opener_text("
@@ -138,7 +148,12 @@ def verify():
                 src = src[:pos] + change + src[pos:]
             if unit == "queries":
                 src += "\n" + (parent / "adapter/link_value.rs").read_text()
+                needle="    let roots = svg_roots(plan);"
+                start=src.index(needle,src.index("fn at_selection_ids("))
+                src=src[:start]+'    if std::env::var("AT_BYPASS").as_deref()==Ok("selection_vector_ids"){return vec![];}\n'+src[start:]
             (scratch / f"{unit}.rs").write_text(src)
+        import after_call
+        (scratch / "at_bridge.rs").write_text(after_call.instrument(instrumented,names))
         original = (parent / "reference.rs").read_text()
         original = original.replace('include!("at_app_inputs.in");',
                                     f'include!("{examples}/at_app_inputs.in");')
@@ -172,7 +187,7 @@ include!("at_catalogue.in");
         source = source.replace('#[path = "at_views.in"]\nmod views;', '')
         source = source.replace('include!("at_', f'include!("{scratch}/at_')
         file = examples / "at_field_probe.rs"
-        file.write_text(source)
+        file.write_text(after_call.OBSERVER + source)
         try:
             cmd = ["cargo","rustc","--offline","--locked","-p","exact-apple-tool",
                    "--example","at_field_probe","--message-format=json",
@@ -193,6 +208,9 @@ include!("at_catalogue.in");
                                     "selection_wire_sources":b'left: "unexpected acceptance []"',
                                     "selection_wire_diagnostic":b'left: "disabled"'})
             print("Selection bypasses refused", len(counts), flush=True)
-            return dict(command=" ".join(cmd), observed_calls=counts, bypasses_refused=len(counts))
+            effects = after_call.verify(binary, overlay.tree, overlay.isolated(), names, lib,
+                                        parent / "vectors.jsonl")
+            print("Selection return substitutions refused", effects["changed_returns"], flush=True)
+            return dict(**effects, command=" ".join(cmd), observed_calls=counts, bypasses_refused=len(counts))
         finally:
             file.unlink()

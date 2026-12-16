@@ -117,3 +117,38 @@ reported a dependent mismatch and remains recorded as failed.
 Reprocessing the complete test lists separates identical test names
 from the initial difference in outcomes. The cause of the intermittent
 AppKit assertion is unresolved.
+
+## Update 7 control
+
+The pre-change stock exact-macos run passed 128 active tests. The
+linked run passed 127 and failed
+appkit_navigation_scroll_keeps_native_range_and_indicator_clearance
+at navigation_insets.rs:60. The full linked repeat failed there too.
+Both reported main.swift:2895, “only the resting offset is due”.
+This reverses the side of the disagreement recorded before the
+rerun. See oracle/baseline.json and oracle/pre-steer.json. Neither
+failure is suppressed. This fixture runs Swift host code and does
+not call the selection adapter.
+
+Two repository runs reported “LLP references and metadata:
+spawnSync python3 ETIMEDOUT” at 60.01 and 60.02 seconds. The direct
+scan reported 337 documents, 2,371 references, zero errors and
+zero unchecked. The unchanged gate passed in 51.28 seconds.
+
+The revised adapter reproduced the dependent discrepancy in its
+first comparison. The full command returned 1 with
+`RuntimeError: {'dependent': ['passed', 'failed', 'exit', 'failures', 'outcomes_sha256']}`.
+The failure output is retained in evidence.json. The unchanged
+fixture runs a Swift run loop for 0.2 seconds and checks for one
+reported position. A subsequent pair of complete dependent runs
+passed 128 cases each with 77 ignored. The test names, outcomes and
+the five input source hashes match. See oracle/paired.json. The
+cause of the intermittent failure is unresolved.
+
+The new K cases hit LSR1003 when a test borrowed an empty slice of
+the count table and then changed the table before its last use.
+The test now borrows a separate zero-length loan. A typed empty
+slice literal would avoid that extra local. The draft key probe
+also failed inside a test fixture when it supplied an unknown key.
+It now substitutes a valid key of the same length. The detector
+requires a changed answer and rejects a panic.

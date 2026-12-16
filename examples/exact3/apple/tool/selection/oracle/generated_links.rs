@@ -1,6 +1,6 @@
 // Keep only in-range string IDs on a complete Command. The reader still
 // receives truncated operands, unknown opcodes and every possible tag byte.
-fn generated_links(mut p: exact_plan::Plan) -> (usize, usize) {
+fn generated_links(mut p: exact_plan::Plan) -> (usize, usize, usize) {
     // Exhaust the 3 x 3 x 2^9 valid RequiredLinks records.
     let bit = |mask:usize, n:usize| ((mask & (1<<n))!=0).then_some(());
     let mut checked = 0;
@@ -31,10 +31,12 @@ fn generated_links(mut p: exact_plan::Plan) -> (usize, usize) {
     for word in ["scrollIntoView", "scrollintoview", "exactTime", "exactSurface", "exactTransport", ""] {
         p.strings.push(word);
     }
+    let mut plans = 0;
     let mut consultations = 0;
     let mut units = Vec::new();
     let mut result = [0; 11];
     for turn in 0..1_000_000 {
+        plans += 1;
         let seed = random.0;
         p.router = (seed & 1 != 0).then_some(exact_plan::SlotsId(0));
         p.format = (seed & 2 != 0).then_some(exact_plan::SlotsId(0));
@@ -110,7 +112,7 @@ fn generated_links(mut p: exact_plan::Plan) -> (usize, usize) {
         assert_eq!(want,result,"turn={turn} seed={seed:#x} code={:?} units={:?} nodes={:?} bindings={:?} sources={:?} resources={:?} slots={:?}",
             p.code,l.units,v.nodes,v.bindings,l.sources,l.resources,l.slots);
     }
-    (consultations, checked)
+    (consultations, checked, plans)
 }
 
 // Repeated, reordered and unknown rows all occur. Header length,

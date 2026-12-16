@@ -194,6 +194,15 @@ pub fn code_columns(p: &Plan) -> (Vec<u32>, Vec<u32>) {
     (counts, columns)
 }
 
+// Rust requires a stable address for &'static str. Every call, including
+// repeat calls, supplies fresh bytes from K and checks the full string.
+// No slot is read to answer a query without that publication.
+pub fn static_text(slot: &'static std::sync::OnceLock<String>, bytes: &[u8]) -> &'static str {
+    let value = slot.get_or_init(|| String::from_utf8(bytes.to_vec()).unwrap());
+    assert_eq!(value.as_bytes(), bytes);
+    value
+}
+
 // A growth request can still fit the slice ABI when doubling would
 // round its length up to 2^32. Never retry without increasing capacity.
 pub fn larger(len: usize) -> usize {

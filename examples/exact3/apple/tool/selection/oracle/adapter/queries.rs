@@ -80,7 +80,7 @@ pub fn keyboard_geometry(plan: &exact_plan::Plan) -> bool {
 pub fn native(plan: &exact_plan::Plan, kind: &str) -> bool {
     let v = at_views::project(plan);
     crate::at_bridge::at_selection_native(&v.nodes, &v.bindings, &v.derives, &plan.code,
-        &v.spans, &v.text, kind.as_bytes()).expect("K native view")
+        &v.spans, &v.text, kind.as_bytes().chunks(u32::MAX as usize).next().unwrap_or_default()).expect("K native view")
 }
 
 pub(crate) fn image_control_hit(plan: &exact_plan::Plan) -> bool {
@@ -111,8 +111,14 @@ fn control_kind(plan: &exact_plan::Plan, n: &exact_plan::NodesRow) -> Option<exa
 pub fn image_roots(symbols: &str) -> Vec<&'static str> {
     let names = ["SceneImageView", "ImageLoader", "ImageDecodeScheduler", "ImageDiskCache",
         "ImagePixels", "exact_images_clock_shown_create", "exact_images_snapshot_source"];
-    let mut ids = [0; 7];
-    let n = crate::at_bridge::at_selection_image_roots(symbols.as_bytes(), &mut ids).expect("K image roots");
+    let mut ids = [0; 8];
+    let mut rest = symbols.as_bytes();
+    let n = loop {
+        let size = rest.len().min(1 << 20);
+        let n = crate::at_bridge::at_selection_image_page(&rest[..size], &mut ids).expect("K image roots");
+        if size == rest.len() { break n; }
+        rest = &rest[size - 30..];
+    };
     ids[..n as usize].iter().map(|&i| names[i as usize]).collect()
 }
 
@@ -179,9 +185,7 @@ fn required_rows(required: &RequiredLinks) -> Vec<&'static str> {
     let mut result=Vec::with_capacity(ids.len());
     for (&id,&end) in ids.iter().zip(&ends) {
         let bytes=&keys[start..end as usize];
-        let name=WORDS[id as usize].get_or_init(||String::from_utf8(bytes.to_vec()).unwrap());
-        assert_eq!(name.as_bytes(),bytes);
-        result.push(name.as_str());
+        result.push(at_views::static_text(&WORDS[id as usize], bytes));
         start=end as usize;
     }
     assert_eq!(start,used as usize);
@@ -195,9 +199,7 @@ pub(crate) fn opener(entries: ClockEntries) -> &'static str {
     let n=crate::at_bridge::at_selection_opener_text(code,&mut raw).unwrap();
     assert!(n>0);
     let bytes=&raw[..n as usize];
-    let text=OPENERS[code as usize].get_or_init(||String::from_utf8(bytes.to_vec()).unwrap());
-    assert_eq!(text.as_bytes(),bytes);
-    text
+    at_views::static_text(&OPENERS[code as usize], bytes)
 }
 
 fn emit_registry(
@@ -621,35 +623,20 @@ pub fn pinned_headers(plan: &exact_plan::Plan) -> bool {
 }
 
 pub fn vector_sites(plan: &exact_plan::Plan) -> std::collections::BTreeSet<u32> {
-    let sites = at_views::sites(plan);
-    let roots = svg_roots(plan);
-    let (parents, boundaries) = at_views::vector_edges(plan);
-    let mut walked = vec![0; parents.len()];
-    let mut marked = vec![0; parents.len()];
-    let mut stack = vec![0; sites.len()];
-    loop {
-        match crate::at_bridge::at_selection_vector_sites(&sites, &roots, &parents, &boundaries,
-                &mut stack, &mut walked, &mut marked).expect("K vector sites") {
-            0 => return marked.iter().enumerate().filter_map(|(i, &m)| (m != 0).then_some(i as u32)).collect(),
-            2 => stack.resize(at_views::larger(stack.len()), 0),
-            _ => panic!("invalid vector inputs"),
-        }
-    }
+    at_selection_ids(plan).into_iter().collect()
 }
 
 pub fn tier2_text_promotions(plan: &exact_plan::Plan) -> Vec<exact_core_plan::Tier2Promotion> {
-    let skip: Vec<_> = vector_sites(plan).into_iter().collect();
+    let skip = at_selection_ids(plan);
     let (mut rows, bytes) = at_views::display(plan);
     let mut out = vec![0; rows.len()];
     let n = crate::at_bridge::at_selection_tier2_text_promotions(&skip, &bytes, &mut rows, &mut out)
         .expect("K text promotions");
     let word = |id: u32| -> &'static str {
         static WORDS: [std::sync::OnceLock<String>; 512] = [const { std::sync::OnceLock::new() }; 512];
-        WORDS[id as usize].get_or_init(|| {
-            let mut text = vec![0; 128];
-            let end = crate::at_bridge::cp_display_dictionary(id, &mut text).expect("K promotion name");
-            String::from_utf8(text[..end as usize].to_vec()).unwrap()
-        })
+        let mut text = [0; 128];
+        let end = crate::at_bridge::cp_display_dictionary(id, &mut text).expect("K promotion name");
+        at_views::static_text(&WORDS[id as usize], &text[..end as usize])
     };
     out[..n as usize].chunks_exact(3).map(|r| exact_core_plan::Tier2Promotion {
         node: r[0], property: word(r[1]), reason: word(r[2]),
@@ -657,7 +644,7 @@ pub fn tier2_text_promotions(plan: &exact_plan::Plan) -> Vec<exact_core_plan::Ti
 }
 
 pub fn needs_tier2_text(plan: &exact_plan::Plan) -> bool {
-    let skip: Vec<_> = vector_sites(plan).into_iter().collect();
+    let skip = at_selection_ids(plan);
     let (mut rows, bytes) = at_views::display(plan);
     let mut out = vec![0; rows.len()];
     match crate::at_bridge::at_selection_needs_tier2_text(&skip, &bytes, &mut rows, &mut out)
@@ -671,7 +658,7 @@ pub fn needs_tier2_text(plan: &exact_plan::Plan) -> bool {
 pub(crate) fn uses_box_transforms(plan: &exact_plan::Plan) -> bool {
     let v = at_views::project(plan);
     let fields: Vec<_> = plan.types.iter().map(|t| t.fields.len).collect();
-    let skip: Vec<_> = vector_sites(plan).into_iter().collect();
+    let skip = at_selection_ids(plan);
     let mut code = vec![0; 4 * plan.code.len()];
     let mut stack = vec![0; plan.code.len()];
     match crate::at_bridge::at_selection_uses_box_transforms(&v.nodes, &v.bindings, &v.events,

@@ -12,22 +12,15 @@ The local README gives the actual wire and style entry points.
 No shared declaration changes requested. The selection group owns
 the eleven paths from GROUPS.tsv for this run.
 
-The K entry points and calling convention are unchanged. A worker
-exit with event 3 now asks for exactly the length of lossy stderr.
-Keep both state words and the original reply on a short destination.
-The old three-times upper bound is still sufficient if representable.
-Reuse oracle/adapter/views.rs alongside the updated shim files. It
-supplies larger and roster_words. No change to types.lsrk or order.
+Keep the original point queries for existing clients. The selection
+adapter now also needs handoff.lsrk at the end of selection/order.
+It provides at_selection_image_page and at_selection_vector_ids.
+The latter returns the ordered IDs in the walk stack. Update
+link_value.rs and views.rs with the adapter. The original worker
+event 3 retry contract is unchanged.
 
-The standalone archive matched the 73 active filtered tests and
-passed 128 active exact-macos tests. This filter includes four outside
-the selection module. The stock dependent failed the AppKit resting
-offset check, including a repeat of the stock navigation binary. Keep
-the Swift source ratchet, missing suspension registry, host restrictions
-and release archive results visible in the combined report.
-
-The fresh independent stock macOS run matched all 128 linked passes
-and 77 ignored cases. The original mismatch remains in the receipt.
-Both Apple library runs passed 423 and failed the same Swift ratchet.
-The timing of the initial AppKit failure is insufficient to attribute
-it to selection. No new production request.
+Both the stock and linked runs have now produced the intermittent
+AppKit navigation failure at different times. The standalone receipt
+compares test names and outcomes, including the Swift ratchet and
+ignored suspension assertion. See BLOCKERS.md for the exact failures
+and unobserved platform behavior.

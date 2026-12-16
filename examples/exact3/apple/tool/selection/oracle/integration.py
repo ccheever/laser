@@ -127,8 +127,13 @@ def linked_probe():
     traces = probe.verify()
     observed = set(traces["observed_calls"])
     exports = set(re.findall(r"^pub fn at_(selection_\w+)\(", (folder/"abi/selection.rs").read_text(), re.M))
+    vendor = set(re.findall(r"at_bridge::(cp_\w+)", (group/"oracle/adapter/queries.rs").read_text()))
+    if vendor != {"cp_display_dictionary"}:
+        raise ValueError("check direct provider calls")
+    exports.update(vendor)
     # These are called inside K. No production Rust adapter forwards to them.
-    internal = {"selection_app_sources", "selection_style_reads"}
+    internal = {"selection_app_sources", "selection_style_reads",
+                "selection_image_roots", "selection_vector_sites"}
     if exports - observed != internal or observed - exports:
         raise RuntimeError(f"unprobed ABI: {sorted(exports - observed)} extra {sorted(observed - exports)}")
     traces["internal"] = sorted(internal)
