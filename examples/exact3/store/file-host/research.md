@@ -1242,3 +1242,17 @@ surviving changes return the same result at u64::MAX and at the
 replay limit respectively. See store/mutation-survivors.tsv. All
 five edits to shared/wh_rate.lsrk failed the store replay. The
 admission benchmark does not time this path.
+
+## R4 layout observations
+
+The earlier identity trace established an open request only. The
+volume integration now records fh_load_layout on every direct test
+in r4_tests.rs. One test supplied 24576 and a successful version
+scan. K returned 65540 for UnsupportedFormat version 4. The other
+five supplied 28672 and got zero. The volume check compared the
+captured results with the pinned Rust operations and replayed all
+591 distinct observations on three arms. checks/trace.py native
+verifies the six test names, arguments, results and passes in both
+suites. native/r4.json binds them to the two group reports. This adds
+one replayed test file. No other ownership claim follows from those
+calls.
