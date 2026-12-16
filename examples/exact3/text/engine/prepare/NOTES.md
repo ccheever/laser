@@ -31,12 +31,23 @@ The loan ends on return. An outer job can keep the scan by value.
 The K reverse pass consumes the leading flags in contiguous suffixes.
 No new shared declarations are needed for that scan.
 
-The native readers use TeBreakPoint rows from shared.lsrk. The
-TePrepareBound cursor requests one sorted end key at a time while
-the glyph payloads remain in Rust. The replay cross-checks the same
-hyphens with te_hyphen_add and te_hyphen_find in shared/discretionary.
-The final joined caller can lend those arenas directly once all
-consumers share the paragraph session.
+### src/lines/prepared.rs
+
+TePrepareView uses shared cells, columns and levels for the hanging
+space query. It holds the run and break while requesting logical keys
+and stores ordered hyphens when several are present. The empty and
+singleton cases use the existing portable cursor. The public core
+can change via Rc::get_mut, including break, bidi and context arrays.
+The lead needs to publish a common immutable snapshot or a revision
+token that every mutator updates before a persistent index can be
+shared across consumers. TeCoreLease itself carries no revision,
+Rust strong count, glyph arrays, box contexts or typed slice loans.
+PreparedRef is Copy and callers acquire it through struct literals
+as well as Prepared::as_ref. A release hook on one route cannot see
+all copies or determine their last use. Keep single-owner lease
+publication and release in the session tests pending that migration.
+SafeBits is queried by preparation. The prepared joining predicate
+needs a cluster boundary, which can differ from a safe boundary.
 
 ### Shared join
 

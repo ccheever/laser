@@ -8,7 +8,8 @@ from groups import fragment
 from run import here, laser, run, scratch
 
 folder=Path(__file__).resolve().parent
-owners={'index': ('TePrepareIndex','flow levels runs safety breaks item_rows discretionary shape_wait')}
+owners={'view': ('TePrepareView','flow columns levels runs breaks discretionary'),
+        'index': ('TePrepareIndex','flow levels runs safety breaks item_rows discretionary shape_wait')}
 
 def parts(name):
     owner, modules=owners[name]
@@ -50,7 +51,9 @@ def stage(engine):
                         f'\n[[package]]\nname = "{unit}"\nversion = "0.1.0"\n')
 
 # Applied only to a second build after the unmodified suites have run.
-changes={'index':dict(issue='false',settle='false',atomic='u64::MAX',cache='false',
+changes={'view':dict(add='false',find='u32::MAX',level='false',changed='!v',scan='u64::MAX',
+                     run='false',cluster='u64::MAX'),
+         'index':dict(issue='false',settle='false',atomic='u64::MAX',cache='false',
                       keys='false',cell='false',header='v^1',safe='!v',trim='u64::MAX',
                       point='v^1',hyphen='0x4045000000000000')}
 

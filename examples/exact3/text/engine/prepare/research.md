@@ -224,3 +224,18 @@ compiles and links the exact timed-out mutant separately. The unchanged
 program must return false. The mutant must reach that Rust test and
 report Trap. The combined check rejects 39 of 40. The original sample
 and the retry validator have separate hashes in tail-retry.json.
+
+## Prepared views with the shared tables
+
+The hanging-space reader now passes a rebased contiguous cell window
+to TePrepareView, which owns the style and source columns, the scalar
+and place projection and the two level rows. It answers the level
+comparison. For joining runs a K cursor requests one typed cluster key
+at a time. An earlier draft copied every key. The failure-path mutation
+of the append exposed its unnecessary allocation, so the final version
+holds the interval and best key only. The 512 generated positions
+cross all boundary cases of the test run. The direct tests replay the
+discretionary rows of readers.bin through shared/discretionary. Multiple
+hyphens currently require a projection per query because public Rust
+mutation is observable. This is a potential regression on long runs
+of discretionary characters. Keep that workload in the next timing pass.

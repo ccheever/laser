@@ -91,6 +91,7 @@ def stage(engine):
     runpy.run_path(str(folder/"projections.py"))["stage"](engine)
     runpy.run_path(str(folder/"owners.py"))["stage"](engine)
     runpy.run_path(str(folder/"index.py"))["stage"](engine)
+    runpy.run_path(str(folder/"view.py"))["stage"](engine)
 
 mutations=[
 ("credit","if remaining==0:", "if remaining<=1:"),
