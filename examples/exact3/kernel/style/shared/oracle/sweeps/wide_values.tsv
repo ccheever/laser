@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/wide_values.lsrk	2	1	id>65535	false	refused	8	if id>65535: return 0xffffffff
+shared/linked/wide_values.lsrk	2	1	id>65535	true	refused	8	if id>65535: return 0xffffffff
+shared/linked/wide_values.lsrk	3	1	captured	false	refused	7	if captured:
+shared/linked/wide_values.lsrk	3	1	captured	true	refused	10	if captured:
+shared/linked/wide_values.lsrk	6	1	>	>=	refused	7	if start>keys.len or n>keys.len-start: return 0xffffffff
+shared/linked/wide_values.lsrk	6	1	>	>=	SURVIVED	14	if start>keys.len or n>keys.len-start: return 0xffffffff
+shared/linked/wide_values.lsrk	7	1	start>handles.len or n>handles.len-start	false	refused	8	if start>handles.len or n>handles.len-start: return 0xffffffff
+shared/linked/wide_values.lsrk	7	1	>	>=	SURVIVED	10	if start>handles.len or n>handles.len-start: return 0xffffffff
+shared/linked/wide_values.lsrk	9	1	at==n	true	refused	7	if at==n: return 0xffffffff
+shared/linked/wide_values.lsrk	9	1	at==n	false	refused	7	if at==n: return 0xffffffff
+shared/linked/wide_values.lsrk	12	1	>=	>	refused	7	if slot>=slots.len: return 0xffffffff
+shared/linked/wide_values.lsrk	14	1	ks_wide_id(slot:,generation: item.generation)!=id	true	refused	8	if ks_wide_id(slot:,generation: item.generation)!=id: return 0xffffffff
+shared/linked/wide_values.lsrk	20	1	color.tag!=4	false	refused	7	if color.tag!=4: return 0
+shared/linked/wide_values.lsrk	21	1	color.bits>65535	false	refused	9	if color.bits>65535: return 2
+shared/linked/wide_values.lsrk	24	1	or	and	refused	9	if first>keys.len or view.count>keys.len-first: return 3
+shared/linked/wide_values.lsrk	25	1	>	>=	refused	9	if first>handles.len or view.count>handles.len-first: return 3
+shared/linked/wide_values.lsrk	25	1	first>handles.len or view.count>handles.len-first	true	refused	8	if first>handles.len or view.count>handles.len-first: return 3
+shared/linked/wide_values.lsrk	25	1	first>handles.len or view.count>handles.len-first	false	refused	8	if first>handles.len or view.count>handles.len-first: return 3
+shared/linked/wide_values.lsrk	25	1	or	and	refused	7	if first>handles.len or view.count>handles.len-first: return 3
+shared/linked/wide_values.lsrk	27	1	keys[first+j]==id	true	refused	6	if keys[first+j]==id: return 0
+shared/linked/wide_values.lsrk	31	1	item.value==0xffffffff or ks_wide_id(slot: i,generation: item.generation)!=id	false	refused	8	if item.value==0xffffffff or ks_wide_id(slot: i,generation: item.generation)!=id: return 2
+shared/linked/wide_values.lsrk	31	1	or	and	refused	7	if item.value==0xffffffff or ks_wide_id(slot: i,generation: item.generation)!=id: return 2
+shared/linked/wide_values.lsrk	33	1	==	!=	refused	8	if at==keys.len or at==handles.len: return 3
+shared/linked/wide_values.lsrk	33	1	or	and	refused	8	if at==keys.len or at==handles.len: return 3
+shared/linked/wide_values.lsrk	42	1	not limited	true	refused	8	if not limited: return 0
+shared/linked/wide_values.lsrk	42	1	not	(removed)	refused	8	if not limited: return 0
+shared/linked/wide_values.lsrk	43	1	==	!=	refused	7	if answers.len==0: return 2
+shared/linked/wide_values.lsrk	43	1	answers.len==0	true	refused	6	if answers.len==0: return 2
+shared/linked/wide_values.lsrk	44	1	answers[0]==0	true	refused	7	if answers[0]==0: return 1
+shared/linked/wide_values.lsrk	45	1	v.dark==0xffffffff	false	refused	6	if v.dark==0xffffffff: return 0
+shared/linked/wide_values.lsrk	47	1	==	!=	refused	7	if answers[1]==0: return 1
+shared/linked/wide_values.lsrk	47	1	answers[1]==0	true	refused	7	if answers[1]==0: return 1
+shared/linked/wide_values.lsrk	58	1	<	<=	refused	8	if v.light>words.len or words.len-v.light<5: return bad
+shared/linked/wide_values.lsrk	60	1	==	!=	refused	8	if v.dark==0xffffffff: return KsPackedColor(tag: 0,bits: light)
+shared/linked/wide_values.lsrk	60	1	v.dark==0xffffffff	false	refused	7	if v.dark==0xffffffff: return KsPackedColor(tag: 0,bits: light)
+shared/linked/wide_values.lsrk	61	1	>	>=	SURVIVED	12	if v.dark>words.len or words.len-v.dark<5: return bad
+shared/linked/wide_values.lsrk	61	1	v.dark>words.len or words.len-v.dark<5	false	refused	6	if v.dark>words.len or words.len-v.dark<5: return bad
+shared/linked/wide_values.lsrk	61	1	<	<=	refused	7	if v.dark>words.len or words.len-v.dark<5: return bad
+shared/linked/wide_values.lsrk	61	1	v.dark>words.len or words.len-v.dark<5	true	refused	7	if v.dark>words.len or words.len-v.dark<5: return bad
+shared/linked/wide_values.lsrk	69	1	c.tag==4	false	refused	8	if c.tag==4:

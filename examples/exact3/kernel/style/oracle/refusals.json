@@ -1309,7 +1309,7 @@
       "scripts": "54bc054d55acf3f57c49711fc085631d087ac854e717707c6fd42e157eebd88a",
       "vectors": "dd1e69529dae5e7c9ab3789807ae9a928a4442c6cac02455ce4e5f0ac4a96178",
       "verifier": "d478857462fa8e3bfced35f43cef6495b8633533fefcc777fcc3134fb2a63ae2",
-      "units": "974c050233894bc03080cc026ec5fd97f24f1e77e835b8db9f0e9049d62723b0",
+      "units": "c8f12fa33775636c2392a2933e6c10eed5e6be06627cea7fad265d9ddc39ae1a",
       "names": [
         "basis/order",
         "basis/name",
@@ -1507,7 +1507,7 @@
       "scripts": "54bc054d55acf3f57c49711fc085631d087ac854e717707c6fd42e157eebd88a",
       "vectors": "dd1e69529dae5e7c9ab3789807ae9a928a4442c6cac02455ce4e5f0ac4a96178",
       "verifier": "d478857462fa8e3bfced35f43cef6495b8633533fefcc777fcc3134fb2a63ae2",
-      "units": "9fdc09ba002e58909ca23a4fa71a78610827a8fead1a07d1e54e005d7343c229",
+      "units": "e3878e8e0128fe4081d2f130f8a68729918d9716fd0c5c442315e2200c57c689",
       "names": [
         "storage/rareGuard",
         "storage/coldGuard",
@@ -1531,7 +1531,7 @@
       "scripts": "54bc054d55acf3f57c49711fc085631d087ac854e717707c6fd42e157eebd88a",
       "vectors": "dd1e69529dae5e7c9ab3789807ae9a928a4442c6cac02455ce4e5f0ac4a96178",
       "verifier": "d478857462fa8e3bfced35f43cef6495b8633533fefcc777fcc3134fb2a63ae2",
-      "units": "b2a1bb96d3003e9ca33e6acb708d54bf0a5ff2bd7d91a706b2e14abb656e7936",
+      "units": "1687dcb54ce5f229942409a2bf43a64fec2683660b3e5f7f179ac2968dcd193e",
       "names": [
         "templates/rareCopy",
         "templates/coldInitial",
@@ -1932,6 +1932,9 @@
     }
   },
   "sources": {
-    "storage": "4e607b1eb6cbc6579e45f7d1820bb4643b9c8e18"
+    "storage": "4e607b1eb6cbc6579e45f7d1820bb4643b9c8e18",
+    "root/basis": "292e5ee11551b891ea5df67f988dbd6c567db935",
+    "root/storage": "292e5ee11551b891ea5df67f988dbd6c567db935",
+    "root/templates": "292e5ee11551b891ea5df67f988dbd6c567db935"
   }
 }

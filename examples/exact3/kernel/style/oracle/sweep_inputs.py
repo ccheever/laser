@@ -22,8 +22,10 @@ def toolchain():
 def inputs(key,api,client):
     scripts=[Path('shared/vendor.py'),Path('shared/oracle/check_module.py'),
              Path('shared/oracle/clients.py'),Path('oracle/wasm.mjs')]
-    if key in {'validation','wide_values'}:
+    if key in {'validation','wide_values','grid_wire','gradient_ramp'}:
         scripts.append(Path('shared/oracle/isolated.py'))
+    if key=='gradient_ramp':
+        scripts.append(Path('shared/oracle/color_api.py'))
     scripts.extend(Path('oracle')/f for f in ['focus.py','groups.py','schema.py'])
     scripts.extend(Path('.').glob('*/oracle/provider.py'))
     vectors=[Path('shared/oracle')/(key+s) for s in ('_tests.lsrk','.txt','.rs')]

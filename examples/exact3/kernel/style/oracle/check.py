@@ -242,6 +242,7 @@ def check():
     global stage
     from snapshot import validate
     stage["base"] = validate()
+    runpy.run_path("shared/oracle/color_api.py")["verify"]()
     for d in (abi,work/"stock",work/"integrated",work/"native"):
         if d.exists(): shutil.rmtree(d)
     abi.mkdir(parents=True)
@@ -370,14 +371,12 @@ def check():
         for directory in writers.entries():
             probes.append(directory.parent.name)
             stage["files"].extend(row["rust_path"]+" (see group coverage)" for row in csv.DictReader(open(directory.parent/"coverage.csv")) if row["status"]!="untouched")
-        # The installed adapter includes the host target's zero-tie policy.
-        sources=[p for p in Path("oracle/adapter").glob("*.rs") if p.name!="viewport.rs"]
-        sources.append(integrated/"kernel/style/src/style/viewport.rs")
-        for directory in writers.entries():
-            sources.extend(d for d in directory.glob("*.rs") if d.stem not in ("examples","access","grammar"))
-            sources.extend(directory.glob("*.inc"))
-            if (directory/"overlay.py").exists():
-                sources.append(directory/"overlay.py")
+        # Scan installed Rust, including the schema adapters, and the
+        # generated style code. Python replacement strings also contain
+        # calls that were deliberately removed from the installed crate.
+        sources=[p for p in (integrated/"kernel").rglob("*") if p.suffix in (".rs",".inc")]
+        sources.extend((target/"integrated/release/build").glob("exact-kernel-style*/**/out/*.rs"))
+        assert any(p.name=="forwarded.rs" for p in sources)
         required=set(re.findall(r"(?:k|laser_style)::(ks_\w+)\(", "\n".join(p.read_text() for p in sources)))
         stage["skipped_calls"]=bypass.audit(work,target,run,abi,probes,required)
         stage['changed_storage_answers']=answers['audit'](target,(storage/'vectors.txt').read_bytes())

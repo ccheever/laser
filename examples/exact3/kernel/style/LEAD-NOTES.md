@@ -448,6 +448,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 - From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_reference_css` for `ColorValue::reference_css`, `ks_color_wire_text` for `ColorValue::wire_text`, `ks_color_resolve` for `ColorValue::resolve`.
 - From `role_sheet` import `ks_roles_theme_css` for `roles::theme_css`.
 - From `wide_values` import `ks_wide_lookup` for `wide::Lookup`.
+- From `gradient_ramp` import `ks_gradient_resolved_with` for `gradient::resolved_with`, `ks_gradient_linked` for `gradient::LINKED`, `ks_gradient_interpolated_with` for `gradient::interpolated_with`.
 
 ### grid
 

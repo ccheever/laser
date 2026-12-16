@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/role_sheet.lsrk	4	1	false	true	refused	31	var ink=false
+shared/linked/role_sheet.lsrk	5	1	false	true	refused	20	var accent=false
+shared/linked/role_sheet.lsrk	6	1	false	true	refused	18	var selection=false
+shared/linked/role_sheet.lsrk	9	1	role==0	true	refused	63	if role==0: break
+shared/linked/role_sheet.lsrk	9	1	role==0	false	refused	92	if role==0: break
+shared/linked/role_sheet.lsrk	11	1	v.tag==7	false	refused	99	if v.tag==7: continue
+shared/linked/role_sheet.lsrk	12	1	==	!=	refused	106	if pos==0: pos=num_bytes(edit dst:,pos:,s: b":root{")
+shared/linked/role_sheet.lsrk	12	1	pos==0	true	refused	38	if pos==0: pos=num_bytes(edit dst:,pos:,s: b":root{")
+shared/linked/role_sheet.lsrk	17	1	false	true	refused	29	pos=ks_paint_print(v:,rows:,pool:,neutral:,live:,wire: false,pos:,edit dst:)
+shared/linked/role_sheet.lsrk	19	1	sc_is(p: field,s: b"CanvasText")	false	refused	30	if sc_is(p: field,s: b"CanvasText"):
+shared/linked/role_sheet.lsrk	20	1	true	false	refused	33	ink=true
+shared/linked/role_sheet.lsrk	24	1	sc_is(p: field,s: b"AccentColor")	true	refused	53	if sc_is(p: field,s: b"AccentColor"):
+shared/linked/role_sheet.lsrk	24	1	sc_is(p: field,s: b"AccentColor")	false	refused	25	if sc_is(p: field,s: b"AccentColor"):
+shared/linked/role_sheet.lsrk	27	1	sc_is(p: field,s: b"system-red")	false	refused	73	if sc_is(p: field,s: b"system-red"):
+shared/linked/role_sheet.lsrk	27	1	sc_is(p: field,s: b"system-red")	true	refused	21	if sc_is(p: field,s: b"system-red"):
+shared/linked/role_sheet.lsrk	29	1	or	and	refused	50	if sc_is(p: field,s: b"Highlight") or sc_is(p: field,s: b"HighlightText"): selection=true
+shared/linked/role_sheet.lsrk	29	1	sc_is(p: field,s: b"Highlight") or sc_is(p: field,s: b"HighlightText")	false	refused	33	if sc_is(p: field,s: b"Highlight") or sc_is(p: field,s: b"HighlightText"): selection=true
+shared/linked/role_sheet.lsrk	29	1	true	false	refused	21	if sc_is(p: field,s: b"Highlight") or sc_is(p: field,s: b"HighlightText"): selection=true
+shared/linked/role_sheet.lsrk	30	1	==	!=	refused	28	if pos==0: return 0
+shared/linked/role_sheet.lsrk	30	1	pos==0	false	refused	29	if pos==0: return 0
+shared/linked/role_sheet.lsrk	32	1	ink	true	refused	22	if ink:
+shared/linked/role_sheet.lsrk	34	1	accent	false	refused	42	if accent:
+shared/linked/role_sheet.lsrk	34	1	accent	true	refused	26	if accent:
+shared/linked/role_sheet.lsrk	36	1	selection	false	refused	52	if selection:
+shared/linked/role_sheet.lsrk	36	1	selection	true	refused	18	if selection:
+shared/linked/role_sheet.lsrk	45	1	or	and	refused	42	if bound or live<2: return 0
+shared/linked/role_sheet.lsrk	45	1	bound or live<2	false	refused	39	if bound or live<2: return 0
+shared/linked/role_sheet.lsrk	45	1	bound or live<2	true	refused	21	if bound or live<2: return 0
+shared/linked/role_sheet.lsrk	47	1	debug	false	refused	31	if debug: result=2
+shared/linked/role_sheet.lsrk	48	1	not	(removed)	refused	31	if not locked: return result
+shared/linked/role_sheet.lsrk	48	1	not locked	true	refused	27	if not locked: return result
+shared/linked/role_sheet.lsrk	49	1	>	>=	refused	85	if used>seen.len: return 4
+shared/linked/role_sheet.lsrk	52	1	seen[i]==key	false	refused	71	if seen[i]==key: return result
+shared/linked/role_sheet.lsrk	53	1	==	!=	refused	101	if used==seen.len: return 4
+shared/linked/role_sheet.lsrk	53	1	used==seen.len	true	refused	51	if used==seen.len: return 4
+shared/linked/role_sheet.lsrk	60	1	not debug	false	refused	46	if not debug: n=num_bytes(edit dst:,pos: n,s: b"exact: ")
+shared/linked/role_sheet.lsrk	60	1	not debug	true	refused	20	if not debug: n=num_bytes(edit dst:,pos: n,s: b"exact: ")
+shared/linked/role_sheet.lsrk	68	1	not debug	false	refused	79	if not debug: n=num_bytes(edit dst:,pos: n,s: b": the newest installed one's (LLP 1121 stage 5)")
+shared/linked/role_sheet.lsrk	68	1	not debug	true	refused	29	if not debug: n=num_bytes(edit dst:,pos: n,s: b": the newest installed one's (LLP 1121 stage 5)")
+shared/linked/role_sheet.lsrk	68	1	not	(removed)	refused	21	if not debug: n=num_bytes(edit dst:,pos: n,s: b": the newest installed one's (LLP 1121 stage 5)")

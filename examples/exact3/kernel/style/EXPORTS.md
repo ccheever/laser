@@ -850,3 +850,30 @@ fallback. Tag 7 signals a truncated channel record. Install each valid
 clip as a tag 4 paint row. `ks_wide_settle` edits only wide operands in
 a caller-selected paint or URL fallback slice, returning the number
 changed. Retained gradients need the captured values for interpolation.
+
+## Gradient ramp resolution
+
+Select `gradient_ramp` with `wide_values`. `ks_gradient_linked` takes
+the target and registry bits. It returns 6 on unlinked web, 5 on
+invalid layer input and otherwise the layer count up to four. For
+nonempty layers use the exported `ks_grad_header`, `ks_grad_stop`
+and `ks_grad_finish` with the gradient owner's token buffers. This
+link check leaves the owner's full grammar and diagnostics intact.
+
+Call `ks_gradient_stop` with the fixed-up percentage as f32 bits, the
+active paint session and the immutable wide values. Use the handle
+from `ks_wide_lookup` for a wide color, with 0xffffffff for a miss.
+The stop retains unrounded data for the requested appearance.
+A missing wide ID is transparent in the legacy path. An interpolated
+ramp skips it. Pass zero for implicit interpolation or the encoded
+method from the gradient prelude in slot 8. `ks_gradient_how` resolves
+the implicit mode after inspecting the selected halves.
+
+`ks_gradient_interpolated_with` returns a sample count. All bits set
+requests the legacy ramp. One less rejects an invalid space or channel
+mask. Each sample has five words, the normalized f32 position then
+linear sRGB and alpha as four f64 bit patterns. `ks_gradient_resolved_with`
+returns the final count and places the position in the low word of
+each u64 with RGBA in the high word. Size first with empty slices.
+Supply five scratch words and one destination word per sample on
+the second pass. The legacy path needs only the destination.

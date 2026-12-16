@@ -1,5 +1,35 @@
 # Style port study
 
+## Current joined status
+
+[observed] All 16 groups are in the build. The working aggregate
+contains 15 complete paths, 57 partial paths and six replayed test
+files with group rung 3 evidence. Two module facades have no claim.
+The ledger total is 25,674 lines for the same 80 paths listed in
+the brief. The 22-line discrepancy comes from final newline counts.
+Use the [group ledger](coverage.csv) for current status. The
+[checked evidence](evidence.json) below describes an earlier build.
+The whole-crate rung 3 flag remains false.
+
+[observed] The clean 292e5ee115 run compared 43,798 records across
+5,808 root and 37,990 group records. It found an environment adapter
+call mismatch and two independent group failures. After the root
+adapter fix, a continuation against the same compiled K passed
+153 style and 30 SVG tests in the overlay and matched all 16 group
+vector sets. The tree comparison ran 1,114,112 queries on 4,352 trees.
+Every one of 367 observed bindings failed or changed the answer when
+skipped. Altering the storage result also failed for capture,
+projection, inheritance, delta and relative transfer.
+
+The first skip audit failed because a replacement string in
+storage/oracle/overlay.py named ks_viewport_unit_basis. Only the
+replacement ks_storage_basis was live. Scanning the installed style
+and schema Rust sources and the generated output removed that stale
+name and added five calls for edges, segments and titlebar fields.
+The required and observed lists now agree. The continuation has no
+standalone success claim for the full command. See [group decisions](LEAD-NOTES.md)
+for the two remaining group failures.
+
 ## Integrated run at 463ab86fdb
 
 [observed] A clean archive tested on compiler 3214567e and Rust
@@ -1891,3 +1921,24 @@ the K vectors. The survivor stage builds Lean wasm32 and runs Node.
 The receipt includes the script, module, client, vendor, compiler and
 source digests. Of 40 changes, 39 failed and one exchanged identical
 list validators. See [survivor notes](shared/mutation-survivors.tsv).
+
+## Gradient appearance and segment tests
+
+[observed] The existing gradient provider selects the grammar for
+interpolation. The ramp additionally needs color_mix. The checked
+selection in shared/oracle/color_api.py draws 15 private declarations
+from the unchanged vendor/color types, hue and mix files. The join
+compares their text with the selector on every build. Keep one
+definition of each. When the group provider includes color_mix,
+remove this generated selection after comparing both closures.
+
+The fixed cases compare all 250 positions and RGBA values from 12
+Rust gradients, including two appearances, stale wide handles, a
+missing red component, repeated stops, coincident positions and the
+longer hue path for equal colors. The selector also passed two
+bounds and link tests. Halving the interior weights failed eight
+cases. The new grid UTF-8 case checks a split scalar, a following
+enum byte and atomic failure for every shorter output. All 40 grid
+and 40 role changes failed. The five wide tests detected 37 out
+of 40 changes. The three equivalent bounds appear in the survivor
+ledger.

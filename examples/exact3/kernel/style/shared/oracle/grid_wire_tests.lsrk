@@ -442,3 +442,26 @@ pub fn test_grid_wire_stock_62() -> bool:
 pub fn test_grid_wire_stock_63() -> bool:
 	facets fuel
 	return ks_gw_check(b"\x3f\x04\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x32\x70\x78\x03\x00\x00\x00\x66\x6f\x6f\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32\x1d")
+
+@export_abi
+pub fn test_grid_wire_utf8_boundary() -> bool:
+	facets fuel
+	let mask: u64=(1<<39)|(1<<41)
+	let name=b"\xf0\x9f\x8c\x8a"
+	var dst: FixedArray[u8,9]=fixed_new()
+	for j in 0..<9: dst[j]=127
+	for n in 0..<8:
+		let step=ks_grid_check_encode(mask:,start: 39,value: 0,text: name,edit dst: dst.as_mut_slice().take_mut(n))
+		if step.status!=1 or step.value!=8 or step.consumed!=0: return false
+		for j in 0..<9:
+			if dst[j]!=127: return false
+	if ks_grid_check_encode(mask:,start: 39,value: 0,text: name,edit dst: dst.as_mut_slice()).consumed!=8: return false
+	if dst[8]!=127 or dst[0]!=4 or not dst.as_slice().eq_at(4,name): return false
+	dst[8]=29
+	let first=ks_grid_check_decode(mask:,start: 39,input: dst.as_slice())
+	if first.status!=6 or first.id!=39 or first.consumed!=8 or first.value!=4: return false
+	let last=ks_grid_check_decode(mask:,start: 40,input: dst.as_slice().tail(first.consumed))
+	if last.id!=41 or last.status!=0 or last.value!=29 or last.consumed!=1: return false
+	dst[0]=3
+	let invalid=ks_grid_check_decode(mask:,start: 39,input: dst.as_slice())
+	return invalid.status==3 and invalid.consumed==7

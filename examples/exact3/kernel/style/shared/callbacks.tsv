@@ -25,3 +25,6 @@ wire::motion_validation	validation	ks_wire_motion_validation
 wide::Lookup	wide_values	ks_wide_lookup
 wide::available	wide_values	ks_wide_available
 wide::Settle	wide_values	ks_wide_settle
+gradient::resolved_with	gradient_ramp	ks_gradient_resolved_with
+gradient::LINKED	gradient_ramp	ks_gradient_linked
+gradient::interpolated_with	gradient_ramp	ks_gradient_interpolated_with
