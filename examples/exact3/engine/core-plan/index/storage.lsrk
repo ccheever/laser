@@ -177,12 +177,18 @@ fn cp_index_save(s: CpIndexState, nodes: Arena[CpIndexNode], edit undo: Arena[Cp
 	if not s.armed or s.start!=0: return true
 	return undo.push(CpIndexUndo(at:, old: nodes.at(at)))
 
-fn cp_index_save_path(s: CpIndexState, nodes: Arena[CpIndexNode], edit undo: Arena[CpIndexUndo], at: u32) -> bool:
+// The membership link and the leaf path form a single reservation.
+// Return every speculative slot if either part is refused.
+fn cp_index_save_path(s: CpIndexState, nodes: Arena[CpIndexNode], edit undo: Arena[CpIndexUndo], at, link: u32) -> bool:
 	facets no_gc, fuel
 	if not s.armed or s.start!=0: return true
+	let mark=undo.len
+	if link!=CP_MISS and not cp_index_save(s:, nodes:, edit undo:, at: link): return false
 	var p=at
 	while p!=0:
-		if not cp_index_save(s:, nodes:, edit undo:, at: p): return false
+		if not cp_index_save(s:, nodes:, edit undo:, at: p):
+			while undo.len>mark: undo.pop()
+			return false
 		p=p/2
 	return true
 

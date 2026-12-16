@@ -32,6 +32,10 @@ pub fn test_cp_index_construct() -> bool:
     facets no_gc, fuel
 """
     for line in data.splitlines():
+        if line.startswith("max"):
+            _, leading, viewport, expected = line.split()
+            source += f'    if f64_to_bits(cp_index_max(total: 0.0, trailing: 0.0, leading: f64_from_bits({leading}), viewport: f64_from_bits({viewport})))!={expected}: return false\n'
+            continue
         estimate, status, charge = line.split()
         source += f'    if not cp_index_construct(estimate: {estimate}, status: {status}, charge: {charge}): return false\n'
     return (source + '    return true\n').replace('    ', '\t')
@@ -43,9 +47,9 @@ def main():
     data = run(2, './charges')
     if data != (oracle / 'charges.tsv').read_text():
         raise ValueError('constructor vectors changed')
-    (WORK / 'charge.lsrk').write_text(join() + charges(data))
+    (WORK / 'charge.lsrk').write_text(join() + charges(data) + (oracle/'refusal.lsrk').read_text())
     run(1, LASER, 'verify', 'charge.lsrk', '--lean')
-    run(2, LASER, 'test', 'charge.lsrk', counts={'constructors': len(data.splitlines())})
+    run(2, LASER, 'test', 'charge.lsrk', counts={'vectors': len(data.splitlines())})
 
 
 if __name__ == '__main__':

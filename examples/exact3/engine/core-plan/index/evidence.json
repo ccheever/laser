@@ -10,8 +10,8 @@
         "command": "$LASER verify charge.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 409,
-        "lean_residual": 583
+        "lean_approved": 472,
+        "lean_residual": 587
       }
     ],
     "2": [
@@ -29,9 +29,9 @@
         "command": "$LASER test charge.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 0,
-        "constructors": 6,
-        "passed": 1,
-        "tests": 1,
+        "vectors": 34,
+        "passed": 4,
+        "tests": 4,
         "test_report_version": 2
       }
     ],

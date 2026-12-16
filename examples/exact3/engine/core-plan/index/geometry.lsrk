@@ -177,7 +177,12 @@ fn cp_index_positive(edit s: CpIndexState, nodes: Arena[CpIndexNode], edit range
 
 fn cp_index_max(total, trailing, leading, viewport: f64) -> f64:
 	facets no_gc
-	return cp_index_hi(a: total+trailing-viewport, b: 0.0-leading)
+	// A zero leading inset supplies a negative zero lower bound.
+	// Subtraction from positive zero would erase the sign on a clamp.
+	let floor=f64_from_bits(f64_to_bits(leading)|0x8000000000000000)
+	let available=total+trailing-viewport
+	if available>=floor: return available
+	return floor
 
 fn cp_index_clamp(raw, maximum: f64) -> f64:
 	facets no_gc

@@ -1,0 +1,70 @@
+// One undo slot can hold the leaf but cannot also hold the hash link.
+// A failed attempt must give that slot back for a different edit.
+pub fn test_cp_index_journal_budget() -> u32:
+	facets no_gc, fuel
+	var s=cp_index_empty()
+	var saved=cp_index_empty()
+	var nodes: Arena[CpIndexNode]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var undo: Arena[CpIndexUndo]=arena_new(48)
+	var msg: FixedArray[u64,10]=fixed_new()
+	if cp_size_index_new(edit s:, edit nodes:, estimate: f64_to_bits(2.0))!=0: return 1
+	if cp_index_arm(edit s:, edit saved:)!=0: return 2
+	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"a", front: false)!=6: return 3
+	if undo.len!=0 or bytes.len!=0 or s.length!=0 or s.rollback_work!=0: return 4
+	if cp_index_disarm(edit s:, edit nodes:, edit bytes:, edit undo:)!=0: return 5
+	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"a", front: false)!=0: return 6
+	if cp_index_arm(edit s:, edit saved:)!=0: return 7
+	if cp_index_pop(edit s:, edit nodes:, edit bytes:, edit undo:, front: false, edit msg: msg.as_mut_slice())!=6: return 8
+	if undo.len!=0 or s.length!=1 or bytes.len!=1 or s.rollback_work!=0: return 9
+	if cp_size_index_invalidate_row(edit s:, edit nodes:, bytes:, edit undo:, key: b"a", edit msg: msg.as_mut_slice())!=0: return 10
+	if undo.len!=1 or s.generation!=2: return 11
+	if cp_index_rollback(edit s:, saved:, edit nodes:, edit bytes:, edit undo:)!=0: return 12
+	if s.generation!=1 or undo.len!=0 or s.entries!=1: return 13
+	return 0
+
+pub fn test_cp_index_growth_refusal() -> u32:
+	facets no_gc, fuel
+	var s=cp_index_empty()
+	var saved=cp_index_empty()
+	var nodes: Arena[CpIndexNode]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(2)
+	var undo: Arena[CpIndexUndo]=arena_new(0)
+	if cp_size_index_new(edit s:, edit nodes:, estimate: 0)!=0: return 1
+	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"a", front: false)!=0: return 2
+	if cp_index_arm(edit s:, edit saved:)!=0: return 3
+	s.entries=0
+	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"bc", front: false)!=6: return 4
+	// Two copied leaf fields, three ancestor pulls and two sibling reads.
+	if s.entries!=16 or s.base!=1 or nodes.len!=2 or bytes.len!=1 or undo.len!=0: return 5
+	if s.generation!=1 or s.length!=1 or s.journal_work!=0: return 6
+	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"b", front: true)!=0: return 7
+	if cp_index_rollback(edit s:, saved:, edit nodes:, edit bytes:, edit undo:)!=0: return 8
+	if s.length!=1 or s.base!=1 or bytes.len!=1 or nodes.len!=2: return 9
+	if cp_index_lookup(s:, nodes:, bytes:, key: b"a", hash: cp_index_hash(b"a"))!=0: return 10
+	return 0
+
+pub fn test_cp_index_partial_path() -> u32:
+	facets no_gc, fuel
+	var s=cp_index_empty()
+	var saved=cp_index_empty()
+	var nodes: Arena[CpIndexNode]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var undo: Arena[CpIndexUndo]=arena_new(48)
+	var msg: FixedArray[u64,10]=fixed_new()
+	if cp_size_index_new(edit s:, edit nodes:, estimate: 0)!=0: return 1
+	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"a", front: false)!=0: return 2
+	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"b", front: false)!=0: return 3
+	if cp_index_arm(edit s:, edit saved:)!=0: return 4
+	msg[1]=1
+	msg[2]=1
+	msg[3]=f64_to_bits(4.0)
+	if cp_index_measure(edit s:, edit nodes:, edit undo:, edit msg: msg.as_mut_slice())!=6: return 5
+	if s.rollback_work!=0 or undo.len!=0 or s.zeros!=2: return 6
+	if cp_index_spread(edit s:, edit nodes:, edit undo:, start: 0, end: 2, delta: 5.0)!=6: return 7
+	if s.rollback_work!=0 or undo.len!=0 or s.zeros!=2: return 8
+	if cp_size_index_invalidate_row(edit s:, edit nodes:, bytes:, edit undo:, key: b"a", edit msg: msg.as_mut_slice())!=6: return 9
+	if undo.len!=0 or s.generation!=2 or s.rollback_work!=0: return 10
+	if cp_index_rollback(edit s:, saved:, edit nodes:, edit bytes:, edit undo:)!=0: return 11
+	if s.entries!=0 or cp_index_total(edit s:, nodes:)!=0.0: return 12
+	return 0
