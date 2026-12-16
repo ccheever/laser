@@ -71,6 +71,8 @@ pub fn test_gc_camera_bits() -> bool:
 	frame.size=0x7f800000
 	if gc_camera_reason(frame:)!=1: return false
 	frame.size=1
+	frame.shift_x=0xff7fffff
+	if gc_camera_reason(frame:)!=0: return false
 	frame.shift_x=0xff800000
 	frame.shift_y=0x7f800000
 	if gc_camera_reason(frame:)!=4: return false
@@ -110,7 +112,10 @@ pub fn test_gc_camera_expiry() -> bool:
 	if not gc_camera_update(edit history: h, frame: f, tick: 7, cut: false, moving: true): return false
 	let last=gc_camera_borrow(history: h)
 	if not gc_camera_read(history: h, loan: last, before: true, edit result: f) or f.y!=0x7fc00001: return false
-	if not gc_camera_clear(edit history: h) or gc_camera_live(history: h, loan: last) or h.moving or h.previous or h.showing or h.sequence!=5: return false
+	if not gc_camera_update(edit history: h, frame: gc_camera_identity(), tick: 8, cut: true, moving: true): return false
+	if h.previous or gc_camera_read(history: h, loan: gc_camera_borrow(history: h), before: true, edit result: f): return false
+	if not gc_camera_clear(edit history: h) or gc_camera_live(history: h, loan: last) or h.moving or h.previous or h.showing or h.sequence!=6: return false
+	if gc_camera_borrow(history: h).sequence!=0: return false
 	h.sequence=18446744073709551615
 	if gc_camera_update(edit history: h, frame: f, tick: 8, cut: false, moving: false): return false
 	return not gc_camera_clear(edit history: h)

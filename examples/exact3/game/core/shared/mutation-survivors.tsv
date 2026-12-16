@@ -31,3 +31,5 @@ owner.lsrk	50	source.tag==2	true	Sharing an entity's empty claim into a matching
 owner.lsrk	60	owner.tag==2	true	Dropping an entity's generation-zero claim succeeds without editing the pool.
 owner.lsrk	62	false	true	The liveness guard and exclusive access establish a valid current claim for the adjacent drop.
 owner.lsrk	81	left.tag!=2	false	After the entity branch, equal tags outside 2 are empty owners whose generation-zero token fails the next test.
+camera.lsrk	51	0x7fffffff	0x7ffffffe	Clearing bit zero preserves the comparison with the even first infinity encoding. Every smaller magnitude stays smaller and every magnitude at least 0x7f800000 stays at least that large.
+camera.lsrk	52	0x7fffffff	0x7ffffffe	The same even threshold makes the vertical shift's low mantissa bit irrelevant to finiteness.

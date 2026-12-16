@@ -2449,3 +2449,14 @@ The K comparison uses the retained owner and value pools with real
 Sim loan expiry. All 54 observations matched both targets. Both
 bypass controls failed. The direct path checks a slot and birth.
 The independent search takes no slot or event.
+
+### Renderer mutation controls
+
+The owner sweep rejected 126 of 135 seeded changes. Four empty-key
+and stale-order mutations failed the strengthened tests. The remaining
+five are equivalent for live claims. Camera rejected 197 of 202.
+Testing maximum finite horizontal shift, the cut flag and a post-clear
+loan rejected three more mutations. Two low mantissa masks leave the
+infinity comparison unchanged. Both updated drivers passed on all
+three native arms, executed on Wasm and matched the original vectors.
+See shared/mutation-survivors.tsv for the individual equivalences.
