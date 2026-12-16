@@ -20,6 +20,7 @@ def observe(binding):
         fn,s=m[1],m[0]
         if 'dst: &mut [u8]' in s:
             corrupt='if out_ret>0 { let end=out_ret as u32 as usize; dst[end-1]^=1; }'
+            if fn=='at_swift_row_job':corrupt='if out_ret>1 {dst[0]^=1;}'
             if fn=='at_swift_plan':corrupt='if out_ret>0 {dst[0]^=1;}'
             if fn=='at_sdui_attach':corrupt='if out_ret>0 {let mut p=0;while p<out_ret as usize {p+=4+u32::from_le_bytes(dst[p..p+4].try_into().unwrap()) as usize;dst[p-1]^=1;}}'
         elif 'Result<u32,' in s:corrupt='if out_ret<2 {out_ret^=1;}'

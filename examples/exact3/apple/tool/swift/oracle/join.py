@@ -1,11 +1,12 @@
 from pathlib import Path
 import re, shutil
 
-def join(work,legacy=False):
+def join(work,legacy=False,through=None):
     shutil.copyfile("../types.lsrk",work/'types.lsrk')
     modules = Path('order').read_text().splitlines()
     providers = ['controls/append','controls/gesture_hooks','controls/control_hooks','seeds/hooks','packages/hooks',
                  'selection/properties','world/escape','world/bytes','world/headers','world/emit']
+    if through:modules=modules[:modules.index(through)+1]
     if legacy:
         modules=modules[:modules.index("windows.lsrk")]
         providers.remove("selection/properties")

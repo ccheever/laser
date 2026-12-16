@@ -35,7 +35,7 @@ def locked_sweep(src,cases,force):
     if not force:
         for record in (Path('oracle/mutations.json'),cache):
             if record.exists(): previous.update(json.loads(record.read_text())['files'])
-    import jobs,join
+    import jobs,join,row_jobs
     compiler=pin()
     legacy=join.join(work,True)
     vendors=[Path(f) for f in Path('order').read_text().splitlines() if f.startswith('vendor/')]
@@ -47,8 +47,7 @@ def locked_sweep(src,cases,force):
         item=re.sub(r'^from .*$', '', Path(name).read_text(),flags=re.M).strip()
         old=name not in ('windows.lsrk','requests.lsrk')
         graph=legacy if old else src
-        if name=='windows.lsrk' and Path('requests.lsrk').exists():
-            graph=graph.split(Path('requests.lsrk').read_text().strip().splitlines()[0])[0].rstrip()+'\n'
+        if name=='windows.lsrk':graph=join.join(work,through=name)
         before,after=graph.split(item)
         d=stage/Path(name).stem
         d.mkdir(exist_ok=True)
@@ -69,9 +68,10 @@ def locked_sweep(src,cases,force):
         selected=[t for t in cases.split('@export_abi') if re.search('pub fn test_at_('+pattern+')',t)]
         vectors=''.join('@export_abi'+t for t in selected)
         if name=='windows.lsrk': vectors=jobs.tests()
-        if name=='requests.lsrk': vectors=Path('oracle/requests.lsrk').read_text()
+        if name=='requests.lsrk': vectors=row_jobs.tests()
         key=inputs(item,vectors)
         dependencies=dict(common,graph=sha(graph.encode()),compiler=compiler,source=sha(Path(name).read_bytes()),vectors=sha(vectors.encode()))
+        if name=='requests.lsrk':dependencies['generator']=sha(Path('oracle/row_jobs.py').read_bytes())
         if name=='windows.lsrk':
             for path in ('oracle/jobs.py','oracle/jobs.jsonl.gz','oracle/route_limits.lsrk'):
                 dependencies[path]=sha(Path(path).read_bytes())

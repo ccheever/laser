@@ -42,14 +42,17 @@ pub fn attach(b:&[u8],header:&mut String,sources:&mut Vec<PathBuf>){
     if let Some(h)=parts.next(){header.push_str(&text(h))}
     sources.extend(parts.map(path));
 }
-pub fn selection(dir:&Path, var:&str, ask:impl Fn(u32,bool,&[u8])->Result<u32,LaserError>)->bool {
+pub fn host_key(which:u32)->OsString {
+    OsString::from_vec(bytes(|d|at_swift_host_key(which,d)))
+}
+pub fn selection(dir:&Path, var:u32, ask:impl Fn(u32,bool,&[u8])->Result<u32,LaserError>)->bool {
     let mut result=ask(0,false,&[]).unwrap();
     if result==2 {
-        let value=std::env::var_os(var);
+        let value=std::env::var_os(host_key(var));
         result=ask(1,value.is_some(),value.as_deref().unwrap_or_default().as_encoded_bytes()).unwrap();
     }
     if result==3 {
-        let file=std::fs::read(dir.join("app.json")).ok();
+        let file=std::fs::read(dir.join(host_key(2))).ok();
         result=ask(2,file.is_some(),file.as_deref().unwrap_or_default()).unwrap();
     }
     assert!(result<2);
@@ -73,4 +76,21 @@ pub fn frame(data:&mut &[u8])->String {
     let (word,tail)=data.split_at(n as usize);
     *data=tail;
     text(word)
+}
+
+pub fn row(dir:&Path,root:&Path,gestures:bool,pan:bool,carrier:bool,reports:bool,development:bool,
+           simulator:bool,header:&mut String,sources:&mut Vec<PathBuf>)->(bool,bool){
+    let ask=|stage,present,data:&[u8]|bytes(|d|at_swift_row_job(root.as_os_str().as_encoded_bytes(),
+        gestures,pan,carrier,reports,development,simulator,stage,present,data,d));
+    let mut out=ask(0,false,&[]);
+    if out[0]==2 {
+        let v=std::env::var_os(host_key(1));
+        out=ask(1,v.is_some(),v.as_deref().unwrap_or_default().as_encoded_bytes());
+    }
+    if out[0]==3 {
+        let file=std::fs::read(dir.join(host_key(2))).ok();
+        out=ask(2,file.is_some(),file.as_deref().unwrap_or_default());
+    }
+    attach(&out[1..],header,sources);
+    (out[0]&4!=0,out[0]&1!=0)
 }

@@ -1,0 +1,31 @@
+// Host calls use these raw names. The host supplies only the result of
+// var_os, a file read, is_file or Command::env.
+@export_abi
+pub fn at_swift_host_key(which: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u64=0
+	if which==0: at_swift_put(edit dst:, edit n:, s: b"EXACT_APPLE_WORKER")
+	else if which==1: at_swift_put(edit dst:, edit n:, s: b"EXACT_APPLE_ROW_RASTER")
+	else if which==2: at_swift_put(edit dst:, edit n:, s: b"app.json")
+	else if which==3: at_swift_put(edit dst:, edit n:, s: b"app.ibc")
+	else if which==4: at_swift_put(edit dst:, edit n:, s: b"CARGO_TARGET_DIR")
+	else: return -4294967296
+	return at_swift_finish(n:, capacity: dst.len)
+
+// The same decision publishes the bool pair and selects the header and
+// source paths. A single byte 2 or 3 asks for the next OS observation.
+// Otherwise byte zero is raster | carrier<<2, followed by framed bytes.
+@export_abi
+pub fn at_swift_row_job(root: Slice[u8], gestures, pan, carrier, reports, development, simulator: bool, stage: u32, present: bool, data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let answer=at_row_raster_enabled(reports:, development:, simulator:, stage:, present:, data:)
+	if answer>3: return -4294967296
+	if dst.len==0: return -1
+	if answer>=2:
+		dst[0]=as_u8(answer)
+		return 1
+	let n=at_attach_optional_bridges(root:, gestures:, layout_pan: pan, ibex_carrier: carrier, row_raster: answer==1, edit dst: dst.tail_mut(1))
+	if n<0: return n-1
+	dst[0]=as_u8(answer)
+	if carrier: dst[0]=dst[0]|4
+	return n+1

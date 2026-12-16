@@ -117,6 +117,31 @@ fn swift_study_generated(){
         let (mut a,mut b)=(String::new(),Vec::new());
         k::attach(&output,&mut a,&mut b);
         check!(attach,(a,b),(hdr,paths),&raw);
+        let bytes=k::bytes(|d|k::at_sdui_attach(&raw,true,d));
+        let frames=k::frames(&bytes);
+        check!(bridge_include,k::text(frames[0]),sdui::bridge_include(root),&raw);
+        check!(swift_source,k::path(frames[1]),sdui::swift_source(root),&raw);
+        check!(tree_view_swift_source,k::path(frames[2]),sdui::tree_view_swift_source(root),&raw);
+        INPUT.with(|x|*x.borrow_mut()=(manifest.clone(),env.clone(),0));
+        for bridges in [true,false] {
+            let (gestures,pan)=(bridges && bit(8),bridges && bit(16));
+            let mut h=String::new();
+            let mut paths=Vec::new();
+            let expected=if bridges {
+                raster::attach_optional_bridges(dir,(gestures,pan,reports,dev,sim),root,&mut h,&mut paths)
+            } else {
+                (false,raster::attach_row_raster_sources(reports,dev,sim,dir,root,&mut paths))
+            };
+            let reply=k::bytes(|d|k::at_swift_row_job(&raw,gestures,pan,expected.0,reports,dev,sim,stage,true,data,d));
+            let (mut a,mut b)=(String::new(),Vec::new());
+            k::attach(&reply[1..],&mut a,&mut b);
+            let actual=((reply[0]&4!=0,reply[0]&1!=0),a,b);
+            if bridges {
+                check!(attach_optional_bridges,actual,(expected,h,paths),(&raw,&manifest));
+            } else {
+                check!(attach_row_raster_sources,actual,(expected,h,paths),(&raw,&manifest));
+            }
+        }
         let word=String::from_utf8_lossy(&raw);
         let prefix=["vectors","admission","native","typography",""][r%5];
         let catalogue=format!("{prefix}{word}{}",if bit(11){"-images"}else{""});
