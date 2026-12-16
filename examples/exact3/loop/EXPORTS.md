@@ -87,3 +87,19 @@ read. No record; every value is a word, a span or a byte.
 Host entries in shared/unit_load_test.lsrk (lo_load_entries_abi,
 lo_load_keep_abi, lo_load_unit_abi, lo_load_message_abi) exercise the
 module on both targets.
+
+## shared/unit_owner.lsrk
+
+Published 2026-12-16 under compiler 3214567e for the owner map seam:
+`Units::owner_by_directory` and `Units::owner`. No record. The map
+projection is two span words per local package in name order over one
+text, its directory then its name. The table is u32 slots, each zero or
+one plus a package position.
+
+| Name | Kind | Contract |
+|---|---|---|
+| lo_owner_build(pairs, text, edit slots) -> u64 | fn | Fills slots from the projection and returns the slot count the table needs, 2*packages+1. A shorter slots is left untouched; retry with the returned count. A longer one works. When packages share a directory the last in name order owns it, as the HashMap collect keeps the last insert. Refuses with 1<<63 for an odd or oversized word count and 1<<63 \| i+1 for a word i outside text, writing nothing. |
+| lo_owner_find(path, pairs, text, slots) -> u64 | fn | The package whose directory most closely contains path: path itself, then each prefix before a slash from the longest, then the root "". The high half counts the directories tested (Units::owner's path_checks); the low half is one plus the owner's position, or 0. Read the owner's name from pairs[2*position+1]. All ones when slots is not a table lo_owner_build wrote over these pairs and text, or the path is longer than 0xfffffffd bytes. |
+
+Host entries in shared/unit_owner_test.lsrk (lo_owner_build_abi,
+lo_owner_find_abi) exercise the module on both targets.

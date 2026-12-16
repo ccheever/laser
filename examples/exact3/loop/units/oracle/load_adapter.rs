@@ -10,7 +10,7 @@ fn lo_load_text(list: &[u64], text: &[u8], i: usize) -> String {
 fn lo_load_refusal(code: u32, file: &str) -> String {
     let mut dst = vec![0u8; 128];
     loop {
-        let n = super::lo_port::ffi::lo_units_load_message(code, file.as_bytes(), &mut dst).unwrap();
+        let n = lo_port::ffi::lo_units_load_message(code, file.as_bytes(), &mut dst).unwrap();
         assert_ne!(n, u32::MAX, "load message {code} for {file}");
         if n as usize <= dst.len() {
             return String::from_utf8(dst[..n as usize].to_vec()).unwrap();
@@ -20,7 +20,7 @@ fn lo_load_refusal(code: u32, file: &str) -> String {
 }
 
 fn lo_load_unit_id(file: &str) -> Result<&str, String> {
-    let w = super::lo_port::ffi::lo_units_load_unit(file.as_bytes()).unwrap();
+    let w = lo_port::ffi::lo_units_load_unit(file.as_bytes()).unwrap();
     if w == 0xffff_ffff {
         return Err(lo_load_refusal(3, file));
     }
@@ -44,7 +44,7 @@ fn lo_load_toml_files(
     }
     let mut list = vec![0u64; 64];
     let n = loop {
-        let n = super::lo_port::ffi::lo_units_load_entries(&words, &text, directory.as_bytes(), &mut list)
+        let n = lo_port::ffi::lo_units_load_entries(&words, &text, directory.as_bytes(), &mut list)
             .unwrap();
         assert_eq!(n >> 63, 0, "the visible listing was refused at word {}", n & 0xffff_ffff);
         if n as usize <= list.len() {
@@ -71,7 +71,7 @@ fn lo_load_toml_files(
     }
     let m = kinds.len();
     let mut keep = vec![0u32; m];
-    let k = super::lo_port::ffi::lo_units_load_keep(&list[..m], &text, directory.as_bytes(), &kinds, &mut keep)
+    let k = lo_port::ffi::lo_units_load_keep(&list[..m], &text, directory.as_bytes(), &kinds, &mut keep)
         .unwrap();
     if k >> 63 == 1 {
         let code = ((k >> 32) & 0x7fff_ffff) as u32;

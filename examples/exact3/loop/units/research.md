@@ -1114,3 +1114,57 @@ from words.
 Weak evidence: the catalogs are sampled, not the 786 pinned
 declarations. The mutation sweep sampled a third of the possible
 faults. RUNG-NOTE
+
+## Tight loans in the decode replay
+
+The decode sweep on 2026-12-16 seeded 500 of 965 possible faults in
+decode.lsrk. 427 were refused, none timed out and 73 survived. It ran
+from 00:06 to 01:20 CET. The pinned compiler changed from 335a4d45 to
+3214567e at 00:26, so about a quarter of the mutants were built by the
+earlier compiler. Every retest below ran on 3214567e.
+
+Most survivors pointed to one gap. The replay found each loan's least
+size, required the full answer there and a retry one below, but did not
+require the call to use the least loan. A guard that asked for one more
+byte than the decoder writes passed. The replay now fills each least
+loan with a marker and requires the call to write its last element. It
+allows three documented floors where the contract permits slack:
+
+* a rows loan of exactly 10 words, the entry precheck (line 273);
+* a dst of 16 plus the file name length, the refusal prefix;
+* the dst of a declaration whose awaited is an array (line 293, below).
+
+It also scans every dst and rows size below the least one for each
+declaration with platform or awaited and for every fourth other vector.
+20 Rust samples (awaited arrays with numbers, infinities, NaN and
+trailing comments, platform tables and arrays, check as a number) and
+three long file names add 23 rows to oracle/decode.jsonl (1,574 lines).
+
+one_mutant.py rebuilt each surviving mutant, one occurrence at a time,
+and reran `bash check.sh decode`. 28 of the 73 now fail. One of
+them, the second `and` of line 295, needed four more Rust rows: a key
+that sorts before `awaited` and is refused first, beside an awaited
+array that is refused or accepted. Those rows bring oracle/decode.jsonl
+to 1,578 lines. mutation-survivors.tsv explains the other 45. 37 are
+equivalent or unreachable, from the code and a probe of the projection
+rows. Eight are not refused because of the over-ask at line 293 or the
+reader's event layout (line 326). The decode mode of check.sh replays
+1,564 of the 1,578 vectors and lists the other 14, whose numbers the
+vendored reader converts early (BLOCKERS.md). It made 6,134 short-loan
+retries, found 7,698 least loans and scanned 418,917 smaller loans. Of
+the least loans it checks for use, 6,096 were tight and 38 sat at a
+documented floor.
+
+Line 293 over-asks. When the projection refuses an awaited array with
+`invalid type: sequence, expected struct Awaited`, line 293 requires
+room for that refusal and the prefix before the decoder knows whether
+serde accepts the sequence. When it does, the published bytes are the
+other fields plus the three strings, which can be fewer. On that path
+the least dst is set by line 293 and not by the bytes written, so the
+replay allows slack there. That hides off-by-one changes to the later
+guards (lines 298 and 344) and to the end lo_units_decode_used finds.
+Moving the check after the sequence decision would make the path
+tight, but any edit to decode.lsrk needs a fresh sweep, so it waits for
+the optimization pass. The over-ask changes no answer: the caller
+retries with the larger dst.
+

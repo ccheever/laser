@@ -180,6 +180,27 @@ two reader tests load the real tables through Units::load, so once the
 adapter routes toml_files and the name filter through these calls they
 exercise the seam end to end.
 
+### Seam: owner map (published)
+
+Import `from "unit_owner.lsrk" import lo_owner_build, lo_owner_find`.
+EXPORTS.md lists the contract. K now builds the map from the package
+projection and owns the table; the host keeps its words. In units.rs:
+
+| K | Rust it replaces |
+|---|---|
+| lo_owner_build(pairs, text, slots) | `owner_by_directory: HashMap<String, String>` and its `packages.iter().map(...).collect()` in load_with |
+| lo_owner_find(path, pairs, text, slots) | the body of Units::owner: the path, its ancestors from `rmatch_indices('/')`, the root, `owner_by_directory.get`, and one path_checks count per directory |
+
+Project the packages once, in BTreeMap (name) order: directory span,
+then name span. Keep the three buffers in Units (the units adapter's
+LoOwnerMap in units/oracle/owner_adapter.rs is the pattern) and read
+the owner's name from K's name span. Other callers of Units::owner
+(receipt.rs, checks/format.rs, checks/declared.rs, legacy_tests.rs) need
+no change: they keep calling Units::owner. No row is freed by this
+alone: units.rs still waits on artifact keys and the process output
+rows, and game_scope.rs on the shell steps parser, Scope acquisition
+and cargo metadata.
+
 ## Receipts
 
 The named timing controls are published in shared/unit_controls.lsrk

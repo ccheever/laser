@@ -198,6 +198,41 @@ pub fn test_lo_load_refusals() -> bool:
 	if lo_load_check(w: empty.as_slice(), text: b"")!=0: return false
 	return lo_load_entries(w: empty.as_slice(), text: b"", dir: b"copied", edit list: none.as_mut_slice())==0
 
+// Edges the load sweep of 2026-12-16 left open: no listing words, an
+// empty path at the end of the text, a declaration root named .toml, a
+// four-byte entry, entry spans outside the text, and name bytes beside
+// the allowed ranges.
+pub fn test_lo_load_edges() -> bool:
+	var w: FixedArray[u64,2]=fixed_new()
+	var list: FixedArray[u64,2]=fixed_new()
+	var keep: FixedArray[u32,2]=fixed_new()
+	var kinds: FixedArray[u8,2]=fixed_new()
+	if lo_load_check(w: w.as_slice().take(0), text: b"")!=1: return false
+	if lo_load_entries(w: w.as_slice().take(0), text: b"", dir: b"d", edit list: list.as_mut_slice())!=0x8000000000000001: return false
+	w[0]=1
+	w[1]=lo_load_t_span(start: 3, count: 0)
+	if lo_load_check(w: w.as_slice(), text: b"abc")!=0: return false
+	if lo_load_entries(w: w.as_slice(), text: b"abc", dir: b"d", edit list: list.as_mut_slice())!=0: return false
+	// The root itself is kept when its name ends in .toml.
+	w[1]=lo_load_t_span(start: 0, count: 5)
+	if lo_load_entries(w: w.as_slice(), text: b".toml", dir: b".toml", edit list: list.as_mut_slice())!=1: return false
+	kinds[0]=2
+	if lo_load_keep(entries: list.as_slice().take(1), text: b".toml", dir: b".toml", kinds: kinds.as_slice().take(1), edit keep: keep.as_mut_slice())!=1 or keep[0]!=0: return false
+	kinds[0]=1
+	list[0]=lo_load_t_span(start: 0, count: 4)
+	if lo_load_keep(entries: list.as_slice().take(1), text: b"a/bc", dir: b"a", kinds: kinds.as_slice().take(1), edit keep: keep.as_mut_slice())!=0: return false
+	// An entry outside the text refuses with code 3 and its index.
+	list[1]=lo_load_t_span(start: 2, count: 3)
+	kinds[1]=1
+	if lo_load_keep(entries: list.as_slice(), text: b"a/bc", dir: b"a", kinds: kinds.as_slice(), edit keep: keep.as_mut_slice())!=0x8000000300000001: return false
+	list[0]=lo_load_t_span(start: 5, count: 0)
+	if lo_load_keep(entries: list.as_slice().take(1), text: b"a/bc", dir: b"a", kinds: kinds.as_slice().take(1), edit keep: keep.as_mut_slice())!=0x8000000300000000: return false
+	if lo_load_unit(path: b"loop/tables/units/a:b.toml")!=0xffffffff: return false
+	if lo_load_unit(path: b"loop/tables/units/a`b.toml")!=0xffffffff: return false
+	if lo_load_unit(path: b"loop/tables/units/a{.toml")!=0xffffffff: return false
+	if lo_load_unit(path: b"loop/tables/units/a/b.toml")!=0xffffffff: return false
+	return lo_load_unit(path: b"loop/tables/units/z09-a.toml")==lo_load_t_span(start: 18, count: 5)
+
 // The Wasm replay calls every test through this entry: zero or the failed test.
 @export_abi
 pub fn lo_load_selftest() -> u32:
@@ -209,4 +244,5 @@ pub fn lo_load_selftest() -> u32:
 	if not test_lo_load_message(): return 6
 	if not test_lo_load_refusals(): return 7
 	if not test_lo_load_apart(): return 8
+	if not test_lo_load_edges(): return 9
 	return 0

@@ -106,6 +106,7 @@ def build(path):
     shutil.copy('../types.lsrk',path)
     shutil.copy('../shared/unit_catalog.lsrk',path)
     shutil.copy('../shared/unit_load.lsrk',path)
+    shutil.copy('../shared/unit_owner.lsrk',path)
     shutil.copy('../schedule/admission.lsrk',path/'schedule.lsrk')
     policy=Path('../process/policy.lsrk').read_text().splitlines(keepends=True)
     assert policy[0].startswith('from "text.lsrk" import ')
@@ -451,6 +452,7 @@ def main():
                     types_sha256=hashlib.sha256(Path('../types.lsrk').read_bytes()).hexdigest(),
                     unit_catalog_sha256=hashlib.sha256(Path('../shared/unit_catalog.lsrk').read_bytes()).hexdigest(),
                     unit_load_sha256=hashlib.sha256(Path('../shared/unit_load.lsrk').read_bytes()).hexdigest(),
+                    unit_owner_sha256=hashlib.sha256(Path('../shared/unit_owner.lsrk').read_bytes()).hexdigest(),
                     report_sha256=hashlib.sha256(Path('oracle/report.jsonl').read_bytes()).hexdigest(),
                     process_policy_sha256=hashlib.sha256(Path('../process/policy.lsrk').read_bytes()).hexdigest(),
                     timing_sha256=hashlib.sha256(Path('oracle/timing.jsonl').read_bytes()).hexdigest(),

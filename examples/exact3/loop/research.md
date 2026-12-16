@@ -646,8 +646,51 @@ refusal through these calls. Its contract compares them with the
 stock functions on the real listing and on a scratch tree with
 directories, a link and missing files.
 
+kmutate seeded all 458 possible faults of the load module: 406 were
+refused, 2 never ended and 50 survived. The survivors showed five gaps:
+no listing without words, no empty path at the end of the text, no
+entry span outside the text for the kind checks, no root named
+`.toml`, and no limit case (0xfffff paths, a 0xffff-byte name, and the
+bytes beside the allowed name ranges). test_lo_load_edges and a limit
+phase in shared/oracle/load.js now cover them, and 26 of the 50 fail.
+The other 24 are unreachable guards, sentinels and equivalent bounds.
+The first units adapter for the load never compiled. It named the K
+bindings as `super::lo_port` from inside units.rs, and its dry run had
+checked only the text substitution. Compiling the adapter with the
+owner map found it.
+
 Update 7 changed `laser test` to run every named file, and it reports
 a file with no runnable test as an entry error while `failed` stays 0.
 All four places that read the report now require exit 0, no entry
 errors and one complete entry with every test passed. None of the K
 test files in this crate had a `test_` function with parameters.
+
+### The owner map
+
+The owner map (SEAMS.tsv, 1,315 waiting lines) is published as
+shared/unit_owner.lsrk. Rust kept `owner_by_directory`, a HashMap from
+each package directory to its name, and walked a path's ancestors
+against it. The units group already had the lookup in K
+(units/lookup.lsrk), but the adapter rebuilt the K table from the Rust
+HashMap on every call. K now builds the table once from the package
+projection and the host only keeps its words. The projection carries
+each package's name span beside its directory, so K's answer names the
+owner without a host-side list. The Units adapter replaces the HashMap
+field with these words, and the stock lookup is removed. Other callers
+of Units::owner (receipts, the format and declared checks) need no
+change. No row is freed by the map alone.
+
+The module passes seven K tests in all three arms. The wasm32 replay
+(shared/oracle/owner.js) matched an independent model of the HashMap
+and the ancestor walk on 129,224 calls in dev and release, with refused
+projections, tables K did not write and short tables. kmutate seeded
+all 147 possible faults: 130 were refused and 17 survived. One survivor
+was a gap: no span started at the very end of the text, as an empty
+root directory can. A test and the replay now cover it. The other 16
+are hash constants, sentinels whose changed value still marks a bad
+table, and bounds of 16 GiB and 4 GiB that no target can reach. With
+LOOP_UNIT_BYPASS=owner or dirs, the units contract fails, and so does
+the unmodified reader test
+blocking_rows_retain_their_inputs_from_the_pooled_selection. The
+generated comparison of the units check asks the stock HashMap and the
+published map the same 1,000,000 lookups.

@@ -3,12 +3,12 @@
 # bash check.sh               native tests in three arms, then dev and release
 #                             wasm32 replays of every module; writes evidence.json
 # bash check.sh fault [name]  the same with a shorter replay, for the mutation
-#                             sweep of unit_<name>.lsrk (catalog, controls or load)
+#                             sweep of unit_<name>.lsrk (catalog, controls, load or owner)
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}"
 rounds=20000
-modules=(catalog controls load)
+modules=(catalog controls load owner)
 if [[ ${1:-} == fault ]]; then
     rounds=3000
     [[ -n ${2:-} ]] && modules=("$2")
@@ -42,7 +42,7 @@ for line in sys.argv[1:]:
                     arms=['native-o3', 'native-asan-ubsan', 'pilot']),
         wasm32=dict(command=f'laser build unit_{name}_test.lsrk --{{dev,release}} --lean --target=wasm32 && node oracle/{name}.js {name}.wasm 20000', rounds=20000)))
     m['wasm32'][profile] = dict(calls=int(calls), refused_loads=int(refused), stopped_calls=int(stopped))
-    names = dict(catalog=[], controls=['limit_maps'], load=['kept_files', 'unit_names'])[name]
+    names = dict(catalog=[], controls=['limit_maps'], load=['kept_files', 'unit_names'], owner=['broken_tables', 'owned_paths', 'short_tables'])[name]
     assert len(extra) == len(names), (name, extra)
     m['wasm32'][profile].update(zip(names, map(int, extra)))
 modules['catalog']['wasm32']['limit_catalogs'] = 10

@@ -224,6 +224,13 @@ whole_tables = false
         "budget_ms = 100000\ncheck = \"x\"\nawaited = [\"r\", \"u\", \"d\"]\npackage = \"p\"\nmeasured_ms = 4000000000\n",
         "awaited = [\"reason\", \"until\", \"diagnostic\"]\ncheck = \"cargo test -p exact-loop --lib\"\nunavailable_exit = -1\nprebuilt = [\"a\", \"b\"]\nwhole_tables = true\n",
         "check = \"cargo test -p exact-loop --lib -- units\"\nawaited = [\"r\", \"u\", \"d\"]\nhourly_seconds = 3600.5\nlinux_budget_ms = 70000\n",
+        // A key that sorts before awaited is refused first, even when the
+        // awaited sequence is itself refused or accepted (retest of line
+        // 295, 2026-12-16).
+        "a = 1\nawaited = [1]\n",
+        "\"Z\" = 0\nawaited = [true]\ncheck = \"x\"\n",
+        "aa = 1\nawaited = [\"r\", \"u\"]\ncheck = \"x\"\n",
+        "a = 1\nawaited = [\"r\", \"u\", \"d\"]\n",
     ]
 }
 

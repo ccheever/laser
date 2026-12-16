@@ -5,7 +5,7 @@ loop/src/units/game_scope.rs,193,src,partial,2,game_scope.lsrk scope.lsrk table_
 loop/src/units/table_checks.rs,259,src,partial,2,table_checks.lsrk flags.lsrk resource_lines.lsrk command.lsrk command_lines.lsrk files.lsrk review.lsrk route.lsrk covered.lsrk chain.lsrk,Blocking row selection and command grammar with ordered refusals and path validation. Rust still acquires scope and gathers rows and supplies receipt and parser callbacks.
 loop/src/units/census_tests.rs,115,test,untouched,0,,Pending catalog implementation or whole-file replay.
 loop/src/units/legacy_tests.rs,251,test,untouched,0,,Pending catalog implementation or whole-file replay.
-loop/src/units/reader_tests.rs,274,test,untouched,0,,Pending catalog implementation or whole-file replay.
+loop/src/units/reader_tests.rs,274,test,replayed,2,../shared/unit_load.lsrk load.lsrk decode.lsrk timing_words.lsrk select.lsrk,Both unmodified cases load the pinned tables through the K table load and decoder and select through K. The load bypass fails both cases and the timing_inputs and gate bypasses fail one each. Rust stats and reads the files.
 loop/src/units/trigger_paths_tests.rs,36,test,replayed,2,triggers.lsrk diagnostic.lsrk escapes.lsrk,All three loads in the single case replay path requests and exact ordered failures. Rust parses declarations. Both bypasses fail the unmodified case.
 loop/src/table_tests.rs,1401,test,untouched,0,,Pending catalog implementation or whole-file replay.
 loop/tests/module_registry_selection.rs,19,test,replayed,2,report.lsrk ../shared/unit_catalog.lsrk,The unmodified case passes through the K report. The report bypass breaks the registry assertion. Rust assembles the JSON selections.

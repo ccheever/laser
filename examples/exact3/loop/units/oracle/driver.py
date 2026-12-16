@@ -38,6 +38,7 @@ import warning_order
 import copies
 import report
 import load as table_load
+import owner as table_owner
 
 
 def driver(run,tree,work,path,mode):
@@ -130,6 +131,7 @@ def prepare_adapter(tree,dest):
     copies.adapter(dest)
     report.adapter(dest)
     table_load.adapter(dest)
+    table_owner.adapter(dest)
 
 
 def adapter(run,tree,work,path,cargo,filters):
@@ -173,7 +175,7 @@ def adapter(run,tree,work,path,cargo,filters):
     output=run([binary,'--exact',scope_case],cwd=dest,env=dict(os.environ,LOOP_UNIT_BYPASS='workspace_step'),reject=True)
     assert f'test {scope_case} ... FAILED' in output
     extra=[]
-    for key,label in [('timing_inputs','timing_reader_must_name_each_file_exactly'),('hourly_host','census_accounts_for_every_baseline_blocker'),('gate','blocking_rows_retain_their_inputs_from_the_pooled_selection'),('load','timing_reader_must_name_each_file_exactly'),('load','blocking_rows_retain_their_inputs_from_the_pooled_selection')]:
+    for key,label in [('timing_inputs','timing_reader_must_name_each_file_exactly'),('hourly_host','census_accounts_for_every_baseline_blocker'),('gate','blocking_rows_retain_their_inputs_from_the_pooled_selection'),('load','timing_reader_must_name_each_file_exactly'),('load','blocking_rows_retain_their_inputs_from_the_pooled_selection'),('owner','blocking_rows_retain_their_inputs_from_the_pooled_selection'),('dirs','blocking_rows_retain_their_inputs_from_the_pooled_selection')]:
         case,=[x for x in names if x.endswith('::'+label)]
         output=run([binary,'--exact',case],cwd=dest,env=dict(os.environ,LOOP_UNIT_BYPASS=key),reject=True)
         assert f'test {case} ... FAILED' in output

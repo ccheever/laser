@@ -108,7 +108,7 @@ const MESSAGES = [null, 'replace it with a declaration directory', 'replace the 
 
 let calls = 0, refused = 0, stops = 0, kept = 0, units = 0
 assert.equal(call('lo_load_selftest', [], 'u32'), 0)
-for (const name of ['entries', 'directories', 'keep', 'copied', 'unit', 'message', 'refusals', 'apart']) {
+for (const name of ['entries', 'directories', 'keep', 'copied', 'unit', 'message', 'refusals', 'apart', 'edges']) {
   assert.equal(call('test_lo_load_' + name, [], 'u32') & 1, 1, name)
 }
 const DIRS = ['loop/tables/units', 'copied', 'loop/tables', 'loop']
@@ -174,6 +174,18 @@ for (let r = 0; r < rounds; ++r) {
     assert.deepEqual(slots.data.slice(0, keepModel.kept.length), keepModel.kept)
     kept += keepModel.kept.length
   }
+  // An entry span outside the text: the first refusal by index, a kind
+  // refusal before it or code 3 at it.
+  if (model.length > 0 && below(4) === 0) {
+    const i = below(model.length)
+    const words = list.data.slice(0, model.length)
+    words[i] = [span(text.length + 1, 0), span(below(text.length + 1), text.length + 1), MASK][below(3)]
+    const before = keep(model.slice(0, i), dir, kinds.slice(0, i))
+    const [code, at] = before.refused || [3, i]
+    const got3 = call('lo_load_keep_abi', [u64(words), u8(text), u8(bytes(dir)), u8(kinds), u32(Array(model.length).fill(0), true)])
+    calls++; refused++
+    assert.equal(got3, TOP | BigInt(code) << 32n | BigInt(at), `keep span ${r}`)
+  }
   // Short kinds or keep stop the call.
   if (model.length > 0) {
     try {
@@ -205,6 +217,26 @@ for (let r = 0; r < rounds; ++r) {
     if (room < text.length) assert(dst.data.every(v => v === 0x21))
     else assert.equal(Buffer.from(dst.data.slice(0, text.length)).toString('latin1'), text)
   }
+}
+// Limits: a listing of exactly 0xfffff paths loads and one more is
+// refused; a file name of 0xffff bytes is written and one more is not.
+for (const count of [0xfffff, 0x100000]) {
+  const w = [BigInt(count)]
+  const text = Buffer.alloc(7 * count)
+  for (let i = 0; i < count; ++i) {
+    text.write('p' + i.toString(16).padStart(6, '0'), 7 * i, 'latin1')
+    w.push(span(7 * i, 7))
+  }
+  const got = call('lo_load_entries_abi', [u64(w), u8(text), u8(bytes('zz')), u64([], true)])
+  calls++
+  assert.equal(got, count === 0xfffff ? 0n : TOP | 1n, `count ${count}`)
+  if (got !== 0n) refused++
+}
+for (const length of [0xffff, 0x10000]) {
+  const file = Buffer.alloc(length, 0x61)
+  const m = call('lo_load_message_abi', [4, u8(file), u8([], true)], 'u32')
+  calls++
+  assert.equal(m, length === 0xffff ? length + 2 + 'disappeared'.length : 0xffffffff, `message ${length}`)
 }
 assert(refused > 0 && kept > 0 && units > 0 && stops > 0)
 console.log(calls, refused, stops, kept, units)

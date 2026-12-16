@@ -691,3 +691,22 @@ contract compares the port with it on the real listing, on a scratch
 tree with a file root, directories, a link and missing entries, and on
 the name rule. `LOOP_UNIT_BYPASS=load` returns no files, and the
 contract and both reader tests must then fail.
+
+## Owner map on the shared steps
+
+owner.lsrk exports the two steps of ../shared/unit_owner.lsrk to the
+adapter: lo_units_owner_map and lo_units_owner_of. oracle/owner.py
+replaces the `owner_by_directory` HashMap of Units with LoOwnerMap
+(oracle/owner_adapter.rs). LoOwnerMap holds the package projection and
+the table K builds in load_with. Units::owner asks lo_units_owner_of for
+every lookup and counts the directories K reports as path_checks. The
+stock lookup is removed under the adapter. The generated comparison
+keeps the stock map and asks the same K steps through a sorted
+projection of it, so 1,000,000 lookups compare the published map with
+the stock one. `LOOP_UNIT_BYPASS=owner` skips the query and
+`LOOP_UNIT_BYPASS=dirs` empties the table; the contract must fail under
+each.
+
+lookup.lsrk still exports the earlier lo_units_dirs and lo_units_owner,
+which the harvested lookup vectors replay on wasm32. The adapter no
+longer calls them.
