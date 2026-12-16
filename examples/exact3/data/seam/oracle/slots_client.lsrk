@@ -99,3 +99,25 @@ pub fn test_replace() -> bool:
 	if seam_native_sync(edit state:,edit rows:,edit pool:,data: b"a3b",index: index.as_slice()): return false
 	let r=seam_native_dispatch(state:,rows:,pool:,captured: 1,named: true,key: b"a",edit dst: dst.as_mut_slice())
 	return r==4294967299 and dst[0]==50 and state.count==2
+
+pub fn test_empty_and_prefix_keys() -> bool:
+	facets fuel
+	var state=seam_native_new()
+	var rows: Arena[SeamSyncRow]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var idx: FixedArray[u32,6]=fixed_new()
+	// Empty keys and zero-length host rows are legal in SyncAnswers.
+	idx[3]=1
+	idx[4]=1
+	if not seam_native_sync(edit state:,edit rows:,edit pool:,data: b"a",index: idx.as_slice()): return false
+	if seam_native_sync(edit state:,edit rows:,edit pool:,data: b"",index: idx.as_slice().take(4)): return false
+	if seam_native_sync(edit state:,edit rows:,edit pool:,data: b"",index: idx.as_slice().take(5)): return false
+	idx[0]=2
+	idx[1]=2
+	idx[3]=3
+	idx[4]=3
+	if seam_native_sync(edit state:,edit rows:,edit pool:,data: b"aba",index: idx.as_slice()): return false
+	if state.count!=2 or rows[0].key_end!=0: return false
+	idx[0]=1
+	idx[1]=1
+	return seam_native_sync(edit state:,edit rows:,edit pool:,data: b"aab",index: idx.as_slice())
