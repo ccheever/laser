@@ -1,0 +1,41 @@
+// The selected product registers the host size once. The last accepted
+// command sets the preference. A resize changes the host independently.
+// Kind 3 is the unregistered state. The payload retains all ratio bits.
+fn cp_session_font_store(edit s: CpSessionMeta, op: u32, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not s.mounted or msg.len<3: return 8
+	if op==203:
+		if s.font_kind!=3 or not cp_session_font_valid(bits: msg[0]): return 8
+		s.font_host=as_u32(msg[0])
+		s.font_kind=0
+		return 0
+	if s.font_kind==3: return 8
+	if op==204:
+		let kind=msg[0]
+		let value=msg[1]
+		if kind>2 or (kind==0 and value!=0): return 8
+		if kind==1 and not cp_session_font_valid(bits: value): return 8
+		if kind==2:
+			if not (f64_from_bits(value)>0.0): return 8
+			if cp_styles_effective(tag: 2, payload: value, host: s.font_host)>0xffffffff: return 8
+		s.font_kind=as_u32(kind)
+		s.font_value=value
+		return 0
+	if op==205:
+		msg[0]=as_u64(s.font_kind)
+		msg[1]=s.font_value
+		msg[2]=as_u64(s.font_host)
+		return 0
+	if op==206:
+		if msg[0]>1 or not cp_session_font_valid(bits: msg[1]): return 8
+		var words: FixedArray[u64,3]=fixed_new()
+		if cp_styles_resized(selected: true, accepted: msg[0]!=0, present: true, host: as_u32(msg[1]), edit font: words.as_mut_slice()):
+			s.font_host=as_u32(words[2])
+		return 0
+	if op!=207 or not cp_session_font_valid(bits: msg[0]): return 8
+	msg[0]=cp_styles_effective(tag: s.font_kind, payload: s.font_value, host: as_u32(msg[0]))
+	return 0
+
+fn cp_session_font_valid(bits: u64) -> bool:
+	facets no_gc
+	return bits<=0xffffffff and cp_styles_effective(tag: 1, payload: bits, host: 0)==bits

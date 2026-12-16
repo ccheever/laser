@@ -128,3 +128,69 @@ pub fn test_cp_pane_bank_storage() -> bool:
 	if s.agenda!=2 or w.len!=4 or w.at(0)!=8 or w.at(1)!=9 or w.at(2)!=10 or w.at(3)!=11: return false
 	m[0]=0x100000000
 	return cp_table_panes(edit s:, edit walk: w, op: 198, args: active.as_slice(), edit msg: m.as_mut_slice())==8
+
+pub fn test_cp_font_store_invalid() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var m: FixedArray[u64,3]=fixed_new()
+	m[0]=0x41000000
+	if cp_session_font_store(edit s:, op: 203, edit msg: m.as_mut_slice())!=8: return false
+	s.mounted=true
+	if cp_session_font_store(edit s:, op: 205, edit msg: m.as_mut_slice())!=8: return false
+	if cp_session_font_store(edit s:, op: 203, edit msg: m.as_mut_slice())!=0: return false
+	if cp_session_font_store(edit s:, op: 203, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=3
+	if cp_session_font_store(edit s:, op: 204, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0
+	m[1]=1
+	if cp_session_font_store(edit s:, op: 204, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=1
+	m[1]=0x100000000
+	if cp_session_font_store(edit s:, op: 204, edit msg: m.as_mut_slice())!=8: return false
+	m[1]=0
+	if cp_session_font_store(edit s:, op: 204, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=2
+	if cp_session_font_store(edit s:, op: 204, edit msg: m.as_mut_slice())!=8: return false
+	m[1]=0x7ff0000000000000
+	if cp_session_font_store(edit s:, op: 204, edit msg: m.as_mut_slice())!=8: return false
+	m[1]=0x41000000
+	if cp_session_font_store(edit s:, op: 206, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=1
+	m[1]=0x7fc00000
+	if cp_session_font_store(edit s:, op: 206, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0
+	if cp_session_font_store(edit s:, op: 207, edit msg: m.as_mut_slice())!=8: return false
+	return s.font_kind==0 and s.font_value==0 and s.font_host==0x41000000
+
+fn cp_font_cmd_trace(key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var decisions: FixedArray[u32,3]=fixed_new()
+	var pending: FixedArray[u64,3]=fixed_new()
+	let status=cp_styles_commands(pool: key, commands: args, host: as_u32(msg[0]), forward: msg[1]!=0, edit decisions: decisions.as_mut_slice(), edit pending: pending.as_mut_slice())
+	if status>1: return 8
+	msg[0]=as_u64(status)
+	msg[4]=0
+	msg[5]=0
+	for i in 0..<3:
+		msg[1+i]=pending[i]
+		msg[6+i]=as_u64(decisions[i])
+		if decisions[i]==2: msg[4]+=1
+		if decisions[i]==0: msg[5]+=1
+	return 0
+
+pub fn test_cp_font_cmd_invalid() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,10]=fixed_new()
+	var a: FixedArray[u64,20]=fixed_new()
+	if cp_font_cmd_trace(key: b"", args: a.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_font_cmd_trace(key: b"", args: a.as_slice().take(4), edit msg: msg.as_mut_slice())!=8: return false
+	a[0]=1
+	if cp_font_cmd_trace(key: b"", args: a.as_slice().take(5), edit msg: msg.as_mut_slice())!=8: return false
+	a[0]=1<<32
+	var bad: FixedArray[u8,1]=fixed_new()
+	bad[0]=255
+	if cp_font_cmd_trace(key: bad.as_slice(), args: a.as_slice().take(5), edit msg: msg.as_mut_slice())!=8: return false
+	a[0]=15<<32
+	a[1]=1
+	a[4]=16<<32
+	return cp_font_cmd_trace(key: b"setRootFontSize", args: a.as_slice().take(5), edit msg: msg.as_mut_slice())==8

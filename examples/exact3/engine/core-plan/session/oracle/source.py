@@ -311,6 +311,19 @@ def implementation():
     for name in ("CP_DATA_NONE", "cp_data_types_compatible", "cp_session_data_snapshot"):
         block, = re.findall(r"^(?:pub )?(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", reload, re.M)
         chunks.append(block)
+    # The complete graph already links the styles group. Session
+    # projects these dependencies for its stand-alone ABI as well.
+    for module, names in [
+        ("vendor/engine/core/fonts/range", "CORE_FONT_SIZE_END CORE_FONT_REFUSED core_range_font_size"),
+        ("vendor/num/lib", "num_is_css_number num_css num_css_f64 num_css_percent"),
+        ("styles/resolve", "cp_styles_exact"),
+        ("styles/root_font", "cp_styles_readers cp_styles_effective cp_styles_resized cp_styles_font_new cp_styles_stage cp_styles_commands"),
+    ]:
+        source = (root.parent / (module + ".lsrk")).read_text()
+        for name in names.split():
+            block, = re.findall(r"^(?:pub )?(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+            chunks.append(block)
+    chunks.append((root.parent / "vendor/num/decimal.lsrk").read_text())
     geometry = (root / "../vendor/route/geometry.lsrk").read_text()
     hinge = geometry[geometry.index("pub fn route_hinge"):geometry.index("pub fn test_route_crease")]
     chunks.append(hinge.replace("\n  ", "\n\t"))

@@ -1611,3 +1611,23 @@ The only active view during layout is the trial. A second begin
 or a second finish returns 8. The caller retains the old property
 operands until the core verdict. A failed allocation returns 6
 without moving the active guard set or the agenda.
+
+## Root font state
+
+The mounted session keeps the host size, preference tag and full
+payload. The three tags are host (0), fixed f32 bits (1) and f64
+share bits (2). Tag 3 means no provider registered. The typed root
+slots stay with the layout callback.
+
+* Op 203 registers the initial host once and selects the host size.
+* Op 204 commits a tag and payload after successful settlement.
+* Op 205 returns the current tag, payload and host.
+* Op 206 takes the resize verdict and proposed host. Refusal preserves
+  the previous host and preference.
+* Op 207 resolves the current preference against an offered host.
+  Words above the f32 range carry the invalid-plan and font-range
+  errors from the styles provider.
+
+Op 208 is an oracle trace for the styles command batch. It checks
+the pending preference and applied points, journal and retained
+counts, and every disposition against the pinned stage method.

@@ -75,3 +75,4 @@ carry_slot.lsrk
 boot_step.lsrk
 refresh_batch.lsrk
 pane_bank.lsrk
+font_store.lsrk

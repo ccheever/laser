@@ -2435,3 +2435,21 @@ including aborted insertions, replacements, deletions and pruning.
 An additional state test places both guard sets and an active agenda
 after the map. It checks every suffix word and the agenda position
 after rollback. The original standalone map probes stay in the suite.
+
+## Root font selection across turns
+
+The session ABI extracts the same K functions used in the styles
+group and the decimal and range checks they call. The joined graph
+uses the provider files directly. The layout callback keeps the
+root slot handles and the forward flag. The disposable Rust overlay
+calls the provider's command adapter with the current K host size.
+The settlement cursor requests publication only on success. A later
+resize first resolves against its proposed host and publishes just
+the host if the transaction succeeds. A share retains its original
+f64 bits through repeated host changes.
+
+The Rust fixture extracts Size parsing and resolution, the stage
+method, and the host update from the pin. A recording turn captures
+the applied body. Two offers around an unrelated command test the
+last accepted value, forwarding and refusal order. The probe checks
+dispositions and counts. Rust still renders the journal strings.

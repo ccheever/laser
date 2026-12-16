@@ -412,6 +412,8 @@ impl Session {
     install_bindings(directory, replace)
     from .pane_overlay import install_panes
     install_panes(directory, replace)
+    from .font_overlay import install_font
+    install_font(directory, replace)
     # include! resolves from the declaring file, even for modules
     # whose other sources live one directory below it.
     for source in (root / "src").rglob("*.rs"):

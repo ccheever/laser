@@ -1259,3 +1259,25 @@ EDITS.update({
     "pane_bank_prune": ("if not cp_bank_active(groups: args, group: key): continue", "if cp_bank_active(groups: args, group: key): continue"),
     "pane_bank_abort": ("at: end, count: trial)", "at: base, count: trial)"),
 })
+
+EDITS.update({
+    "font_store_register": ("if s.font_kind!=3 or not cp_session_font_valid", "if s.font_kind==3 or not cp_session_font_valid"),
+    "font_store_initial": ("s.font_host=as_u32(msg[0])", "s.font_host=0"),
+    "font_store_fixed": ("if kind==1 and not cp_session_font_valid", "if kind==1 and cp_session_font_valid"),
+    "font_store_ratio": ("s.font_value=value", "s.font_value=as_u64(as_u32(value))"),
+    "font_store_kind": ("s.font_kind=as_u32(kind)", "s.font_kind=0"),
+    "font_store_host": ("accepted: msg[0]!=0, present: true, host:", "accepted: msg[0]==0, present: true, host:"),
+    "font_store_size": ("s.font_host=as_u32(words[2])", "s.font_host=as_u32(words[1])"),
+    "font_store_resolve": ("payload: s.font_value, host: as_u32(msg[0])", "payload: s.font_value, host: s.font_host"),
+})
+
+EDITS.update({
+    "font_cmd_forward": ("if forward: return 2\n\treturn 1", "if not forward: return 2\n\treturn 1"),
+    "font_cmd_arity": ("commands[k+1]!=1", "commands[k+1]==1"),
+    "font_cmd_kind": ("commands[k+2]==1,bits:", "commands[k+2]==0,bits:"),
+    "font_cmd_medium": ('text.eq_at(0,b"medium")', 'text.eq_at(0,b"Medium")'),
+    "font_cmd_share": ("payload=share.bits", "payload=0"),
+    "font_cmd_keep": ("decisions[i]=2\n\t\t\tcontinue", "decisions[i]=1\n\t\t\tcontinue"),
+    "font_cmd_pending": ("pending[2]=body", "pending[2]=payload"),
+    "font_cmd_last": ("if action!=0: result=1", "if action==0: result=1"),
+})

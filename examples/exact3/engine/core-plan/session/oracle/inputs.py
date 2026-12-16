@@ -795,6 +795,24 @@ use exact_core_plan::AdmissionSite;
     (work/"original_time.rs").write_text("impl Session {\n"+live+"\n}")
     shutil.copy(Path(__file__).with_name("time_turn.rs"),work/"time_turn.rs")
     pos=turns.index("    pub fn set_modal_container_bounds(")
+    font_pin = (pin / "engine/core-plan/src/state/root_font.rs").read_text()
+    a = font_pin.index("#[derive(Clone, Copy, PartialEq)]")
+    b = font_pin.index("    fn parse(",a)
+    c = font_pin.index("    fn resolve(",b)
+    d = font_pin.index("pub(super) struct RootFont",c)
+    e = font_pin.index("    pub(super) fn resized(",d)
+    (work / "original_font_store.rs").write_text(
+        font_pin[a:b] + font_pin[c:d] + "impl<const SELECT:u32> MountedState<SELECT> {\n" +
+        font_pin[e:].replace("crate::ROOT_FONT", "exact_core_plan::ROOT_FONT"))
+    admission = (pin / "engine/core-plan/tables/admission.in").read_text()
+    command, = re.findall(r"^const ROOT_FONT_COMMAND: .*?;", admission, re.M)
+    begin = font_pin.index("    pub(super) fn stage(")
+    end = font_pin.index("\n}", begin)
+    stage = font_pin[begin:end].replace("crate::support::ROOT_FONT_COMMAND", "ROOT_FONT_COMMAND")
+    stage = stage.replace("crate::untyped", "exact_core_plan::untyped").replace("Turn<'_>", "Turn")
+    (work / "original_font_command.rs").write_text(
+        command + "\nimpl Size {\n" + font_pin[b:c] + "}\nimpl RootFont {\n" + stage + "\n}\n")
+    shutil.copy(Path(__file__).with_name("font_store.rs"), work)
     splits = (pin / "engine/core-plan/src/state/splits.rs").read_text()
     a = splits.index("    let active_groups: alloc::collections::BTreeSet<u32> = projected")
     b = splits.index("    let sites = turn.split_sites",a)
@@ -966,7 +984,7 @@ def dependencies(run, rust, appkit):
               "-p", "exact-core-link", "-p", "contract", cwd=rust, wrapper=wrapper)
     files = [Path(f) for line in log.splitlines() if line.startswith("{")
              for f in json.loads(line).get("filenames", []) if f.endswith((".rlib", ".so", ".dylib"))]
-    for name in ["contract", "exact_plan", "exact_schema", "exact_core", "exact_core_data", "exact_core_eval", "exact_core_regions", "exact_core_plan", "exact_core_link"]:
+    for name in ["contract", "exact_num", "exact_plan", "exact_schema", "exact_core", "exact_core_data", "exact_core_eval", "exact_core_regions", "exact_core_plan", "exact_core_link"]:
         matches = [p for p in files if re.fullmatch("lib" + name + "(-[a-f0-9]+)?.rlib", p.name)]
         if len(matches) != 1:
             raise ValueError(f"{name} produced {matches}")
