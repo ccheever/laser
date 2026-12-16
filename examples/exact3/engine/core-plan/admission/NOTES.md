@@ -9,3 +9,5 @@ cp_inspect_selected currently selects page validation only. Use cp_admission_rev
 The join includes core_admission_count and its helpers from core/geometry plus four CORE_ status constants from core/types. Keep one definition if the parent starts providing these. The core-layout leaf snapshot is test-only.
 
 Styles still needs to supply the linked declaration, computed value, theme and translation operations to inspection. The count holder in NEEDS.md must outlive each successful admission. The stock and linked default census both disagree with the committed ledger at line one.
+
+cp_admission_repair consumes key spans in the core pool format and writes a UTF-8 suffix. Its only peer calls are cp_lists_repair_for and cp_lists_repair from lists/advice.lsrk. The parent supplies that file in group order. The standalone test reads it unchanged.

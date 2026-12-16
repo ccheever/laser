@@ -65,19 +65,7 @@ def overlay(src,out,lib):
     let mut dst=vec![0;detail.len()+32];
     let len=adm::cp_admission_boot_refused(layout,detail.as_bytes(),&mut dst).unwrap();
     String::from_utf8(dst[..len as usize].to_vec()).unwrap()''')
-    s=body(s,'fn require_supported','''    let loan=adm::cp_require_supported(1,admission.missing.len().try_into().unwrap()).unwrap();
-    if loan!=0 {return Ok(())}
-    let mut reason=admission.require_supported().unwrap_err();
-    for key in admission.missing.keys() {
-        let mask=adm::cp_admission_advice(SELECT,0,key.as_bytes()).unwrap();
-        if mask>>63!=0 {
-            let mut bytes=[0;64];
-            let n=adm::cp_admission_list_entry(&mut bytes).unwrap();
-            reason.push_str(core::str::from_utf8(&bytes[..n as usize]).unwrap());
-        }
-    }
-    if SELECT & LISTS != 0 {lists::repair::<SELECT>(&admission.missing,&mut reason);}
-    Err(reason)''')
+    s=body(s,'fn require_supported',Path('oracle/adapter/reason.rs').read_text())
     (out/'admission_support.rs').write_text(s)
     s=(src/'inspection.rs').read_text()
     begin=s.index('    let mut mapped = |key, n|')

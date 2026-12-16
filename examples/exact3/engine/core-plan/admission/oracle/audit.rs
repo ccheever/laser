@@ -67,6 +67,10 @@ fn main() {
         ) == 72
     );
     check!(cp_admission_binding_gap(16, true, true, false, true, false) == 1);
+    check!(cp_lists_lookup(b"node.List") == 1);
+    check!(cp_lists_repair_for(b"list.window-unlinked") == 1);
+    check!(cp_lists_repair(2, 256, &mut [0; 128]) == 60);
+    check!(cp_admission_repair(0, b"node.List", &[9u64 << 32], &mut [0; 50]) == 50);
     println!("{tested} {failed}");
     if failed != 0 {
         std::process::exit(1)

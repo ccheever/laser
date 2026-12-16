@@ -114,6 +114,19 @@ def vectors():
 
     lookup(libs)
     instructions(libs)
+    repairs(libs)
+
+def repairs(libs):
+    text=(rust/'engine/core-plan/src/lists.rs').read_text().split('fn repairs()',1)[1].split('.into_iter()',1)[0]
+    names=re.findall(r'\(\s*"((?:value\.prop|list)\.[^"]+)"',text)
+    assert len(names)==32,len(names)
+    names+=['list.window-slot','node.List','node.Lists','','héllo','other']
+    (work/'repairs.rs').write_text(json.dumps(names,ensure_ascii=False))
+    shutil.copy('oracle/adapter/reason.rs',work/'repair_body.rs')
+    compile_rs('reason.rs',libs,['exact_core_plan'])
+    p,row=run(2,'./reason')
+    row.update(compared=int(p.stdout),repair_keys=32)
+    assert row['compared']==12288
 
 def instructions(libs):
     original=(rust/'engine/core-plan/src/inspection.rs').read_text()
@@ -176,14 +189,14 @@ def mutation_commands():
     for f in Path('join.txt').read_text().splitlines():
         if f.startswith('vendor/'): continue
         name=Path(f).stem
-        limit=['--max','12'] if name in ('inspection','lookup','entry','findings','instructions') else []
+        limit=['--max','12'] if name in ('inspection','lookup','entry','findings','instructions','reason') else []
         yield f,['kmutate',f,'--root','.',*limit,'--run','python3 -B oracle/mutant.py','--out',work/(f+'.tsv')]
 
 def mutations():
     for f,cmd in mutation_commands():
         path=cmd[-1]
         path.unlink(missing_ok=True)
-        env=dict(os.environ,FAULT=Path(f).stem,CP_ADMISSION_TYPES=str(root.parent/'types.lsrk'))
+        env=dict(os.environ,FAULT=Path(f).stem,CP_ADMISSION_TYPES=str(root.parent/'types.lsrk'),CP_ADMISSION_LISTS=str(root.parent/'lists/advice.lsrk'))
         p,row=run(2,*cmd,cwd=root,env=env)
         row.update(file=f)
         mutation_results(path,row)

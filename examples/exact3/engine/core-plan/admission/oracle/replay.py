@@ -6,6 +6,9 @@ def source():
 
 def fragment(path):
     src=path.read_text()
+    if path.name=='reason.lsrk':
+        peer=Path(os.environ.get('CP_ADMISSION_LISTS','../lists/advice.lsrk'))
+        src=peer.read_text()+'\n'+src
     if path.name=='entry.lsrk':
         types=Path(os.environ.get('CP_ADMISSION_TYPES','../types.lsrk')).read_text()
         shared=re.search(r'^pub record CpLinks:\n(?:\t.*\n)+',types,re.M)[0]
@@ -50,7 +53,7 @@ def suite_for(name):
             body+='  return cp_admission_send_cases(kind:b"'+kind+'",expected:b"'+packed+'")\n'
         return body
     if name=='lookup': return lookup_tests()
-    if name in ('entry','findings'): return Path('oracle',name+'_tests.lsrk').read_text()
+    if name in ('entry','findings','reason'): return Path('oracle',name+'_tests.lsrk').read_text()
     if name=='status': return ''
     if name=='admission': return Path('oracle/counts.lsrk').read_text()
     if name=='selection': return selection_tests()

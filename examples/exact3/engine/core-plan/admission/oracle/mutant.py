@@ -4,6 +4,8 @@ from replay import suite_for,fragment
 
 name=os.environ['FAULT']
 src=fragment(Path(name+'.lsrk'))
+if name=='reason':
+    src=fragment(Path('support.lsrk'))+src
 if name=='lookup':
     src=fragment(Path('links.lsrk'))+fragment(Path('inspection.lsrk'))+src
 if name=='status':
