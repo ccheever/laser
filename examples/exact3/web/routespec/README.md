@@ -158,7 +158,8 @@ owners. The adapter drops it with that owner. No Rust borrow crosses into K.
 
 See [research](research.md) for the remaining integration limits.
 
-Production here is 1,756 K lines in eleven files, excluding dependencies.
-The 870 lines of adapter Rust, 1,714 lines of other oracle code (including
-private K tests) and ten lines of shell are scaffolding. Generated bindings
-and test vectors are excluded from these counts.
+Production here is 1,809 K lines in eleven files, excluding dependencies.
+The 895 lines of adapter Rust, 3,473 lines of other oracle code (Rust
+capture and comparison tests, Python drivers, the K replay checker and
+private K tests) and 13 lines of shell are scaffolding. Generated
+bindings and the vector data are excluded from these counts.
