@@ -34,7 +34,7 @@ def instrument(match):
     if name=='ea_field_count': poison='0'
     if name=='ea_default_value': poison='41'
     after=challenge.changes.get(name)
-    change=f'    if alter("{name}") {{{after}}}\n' if after else ''
+    change=f'    if crate::alter("{name}") {{{after}}}\n' if after else ''
     return signature+"""
     static SKIP:std::sync::OnceLock<bool>=std::sync::OnceLock::new();
     if *SKIP.get_or_init(|| std::env::var("EA_SKIP_K").as_deref()==Ok("NAME")) {
