@@ -31,6 +31,9 @@ def prepare_vectors(harness, web, shared, env):
     generated = generated.replace("mod clock_trace;", "").replace("    clock_trace::verify();","")
     generated = generated.replace("mod slot_generated;", "mod slot_generated; mod observe;")
     generated = generated.replace("0..1_000_000", "0..std::env::args().nth(1).unwrap().parse::<u32>().unwrap()")
+    split="    let split = entry.len() / 2;"
+    assert generated.count(split)==1
+    generated=generated.replace(split,Path("oracle/format_generated.rs").read_text()+split)
     (harness/"generate.rs").write_text(generated)
     (harness/"adapter").mkdir(exist_ok=True)
     shutil.copy(shared/"adapter/codec.rs",harness/"adapter")

@@ -8,6 +8,7 @@ shared = here.parents[2]/"oracle"
 sys.path.insert(0,str(shared))
 from adapter.overlay import change_format, change_native, replace, forward
 from bypass import instrument
+from adapter.format import adapt
 
 
 def workspace(rust, d, env):
@@ -55,19 +56,11 @@ def adapt_format(src):
     s = path.read_text()
     s = s[:s.index("const fn crc_table")] + s[s.index("/// Sixteen tables"):]
     s = forward(s, {
-        "u32_at": "let mut v=[0]; k::sw_a_u32_at(bytes,at as u64,&mut v).unwrap().then_some(v[0])",
-        "u64_at": "let mut v=[0]; k::sw_a_u64_at(bytes,at as u64,&mut v).unwrap().then_some(v[0])",
         "new": """let form=k::sw_a_form(0,false,cfg!(test),0).unwrap();
             let bytes=k::sw_a_table_bytes(form).unwrap() as usize;
             let mut t=vec![0u32; bytes/4].into_boxed_slice();
             assert!(k::sw_wide_new(&mut t).unwrap());
             Self::Tables(t)""",
-        "encode_entry": """let pos=out.len();
-            let value_len=value.map_or(0, |v| v.len() as u32);
-            let n=k::sw_a_entry_size(key.len() as u32,value_len,value.is_none()).unwrap();
-            out.resize(pos+n as usize,0);
-            assert_eq!(k::sw_encode_entry(key,value.unwrap_or_default(),value.is_none(),
-                &mut out[pos..]).unwrap() as u64,n);""",
     })
     s = s.replace("Tables(Box<[[u32; 256]; 16]>)","Tables(Box<[u32]>)")
     s = s.replace("t.as_flattened_mut()", "t")
@@ -87,7 +80,7 @@ def adapt_format(src):
         drop(span);
         sum.update(&bytes[split..]);'''+s[end:]
     assert "if native::extend" in s
-    path.write_text(s)
+    path.write_text(adapt(s, forward))
 
 
 def adapt_native(src):

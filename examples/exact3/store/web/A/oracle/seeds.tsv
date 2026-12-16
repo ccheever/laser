@@ -25,3 +25,9 @@ edges_heads	rule_limit	rule>3	rule>4
 edges_work	selected_root	rows[7+selected*25+i]	rows[7+i]
 edges_work	selected_meter	sw_crc_work(event: 7	sw_crc_work(event: 6
 edges_work	selected_layout	let unit=b.tail(selected*SW_UNIT)	let unit=b.tail(2*SW_UNIT)
+edges_format	full_extent	as_u64(n)>size-end	as_u64(n)>=size-end
+edges_format	aligned_piece	size>4294967295	size>=4294967295
+edges_format	large_entry	return size+value	return size
+edges_format	reg_initial	let result=sw_extend(prior: ~raw	let result=sw_extend(prior: raw
+edges_format	register_tail	return ~sw_wide_update	return sw_wide_update
+edges_format	append_raw	as_u64(~as_u32(result))	as_u64(as_u32(result))
