@@ -2,6 +2,14 @@
 
 This is a **partial port** on `lane/game-store-lead`. The full crate has no rung 3 claim. Shipping Rust stays. The original public interface, plan and shared record file were frozen together at `18252870`. SHA-256 of types.lsrk remains `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514c03180131`. All 61 paths and physical line counts match BRIEF.md.
 
+## Borrowed column checks at 0915bae255
+
+The [full combined check](evidence.json) passed in 9 minutes 17 seconds. Store passed 370 tests and ignored 5. Core passed 887 and ignored 19. No test failed. All eight groups passed with 350 cases and 700 omission checks. The group-owned reports were unchanged. The two existing store adapter warnings remain in the release check.
+
+A fresh local integration checkout with the lead changes built 80 production K files and six owners in 3.888 seconds. The only compiler commands were Lean release builds for native64 and wasm32. Each target approved 1,020 of 1,620 checks. Each forced target failure stopped the build. The checkout stayed clean.
+
+The [new client](oracle/identity/hold_client.rs) runs beside the [holds slot check](holds/oracle/slot_check.py). It uses the generated K owner and original Rust tables with 64 and 512 rows per page. The caller retained a typed store borrow and resolved the correct via, primary and fallback references. A second store with identical public IDs could not supply a via reference. The [escape control](oracle/identity/escape.rs) failed as expected with E0515. See [the lifetime limit](BLOCKERS.md#lifetime-of-a-column-lookup). No K source or K vectors changed. The 349 prior seeded refusals were verified by input hash. No coverage claim changed.
+
 ## Integration build fix for 9103dc16d5
 
 I reproduced the coordinator's failure on a clean checkout of `9103dc16d5`. The old dispatcher passed `build` to the Rust harness. It stopped at `oracle/run.py:280` on `assert sys.argv[1:] in ([], ['bench'])` with `AssertionError`. The unchanged integration tip at `31a620780c` had the same store files.
