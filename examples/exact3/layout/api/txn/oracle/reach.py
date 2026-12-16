@@ -9,7 +9,7 @@ work.mkdir(exist_ok=True)
 src=(out/"wasm.lsrk").read_text()
 cases=src.count("pub fn test_")
 owned={}
-loans.stage(work,Path("../shared"),src)
+loans.stage(work,out,src)
 for name in Path("SOURCES").read_text().split()+list(map(str,loans.paths())):
     body=loans.transaction_body(Path(name).read_text())
     assert src.count(body)==1,name
