@@ -5,12 +5,12 @@
   "command": "./check.sh join",
   "failures": [],
   "joined": {
-    "declarations": 537,
-    "source_sha256": "3178b6faf1bc2ac4d2899cad79902860b4076d45a5ce3138a8fbe2da098ba937",
+    "declarations": 539,
+    "source_sha256": "100c3f9496b7a1cd8d99b2f68de7c9bc7b9ed7aa476a2171193c3d9818e182f1",
     "native64": {
-      "approved": 533,
-      "residual": 200,
-      "functions": 231
+      "approved": 543,
+      "residual": 206,
+      "functions": 233
     },
     "imports": [
       "GsSpan",

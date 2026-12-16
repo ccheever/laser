@@ -197,3 +197,82 @@ caps tests. The timed wrapper remains a failed check.
 duplicate state. A typed reference, exact static Location, codec or
 destructor cannot be recovered from those fields alone. The remaining
 requests are listed by row in [the handoff](NOTES.md).
+
+## Update 7 follow-up on 3214567e
+
+[Observed] The pre-edit whole check passed with 370 store and 887 core
+tests. The original 182 assigned cases include one judge with no product
+call. The same pin also built the new owner, offset and notice programs.
+The integrated sources remain partial.
+
+[Observed] The owner returns an ordered request and its column ID in
+one step. A live or pending slot can be queried. A retired or out-of-range
+slot returns the sentinel. The new slot tests cover both. In a guard,
+K now checks a published loan and the slot layout before returning a
+byte offset. This removed the cached Rust pointer. Dereference still
+projects from the actual column allocation with the caller's type.
+
+[Observed] K now plans a whole refusal with four marker bytes. The host
+resolves indices into the read name, held name, current path and prior
+path. A literal is a length and offset into the K output. Every marker
+has a preceding literal, and the final parenthesis is always literal.
+The largest formatted file marker is 23 bytes including the two u32
+decimal fields. With names replaced by markers all six Rust templates
+fit the 512-byte literal window and 32 spans. A borrowed name or path
+can itself contain any marker because the planner never scans the
+borrowed bytes. The adapter passes the complete native slice on delivery.
+The 512-case comparison preceded the million-case run. The generated
+oracle invokes the stock SAY closures and uses Rust formatting for the
+location suffix. The unmodified tests separately exercise actual panics.
+
+[Observed] The first laser run entry returned bool. The new wrapper
+returns u32 and compares against 1. The initial nested capacity loop
+reported `failed Lean cutpoint check`. A per-door helper kept every
+capacity check and passed. The first focused guard sweep missed two
+changes to the invalid input gate at line 17. Those limits were tested
+only in the presence replay. Adding the same sentinel and invalid width
+to the offset test raised the guard refusal count from 37 to 39 out of
+40. The revised portable suite passed all five tests on native O3,
+ASan/UBSan, Pilot and Wasm. The drop argument is irrelevant when the
+operation is release. All 40 owner faults and 35 of 40 notice faults
+were refused. The six [equivalences](mutation-survivors.tsv) cover the
+drop argument and the literal and capacity invariants above. No timeout.
+The five [older reports](oracle/review/history.json) retain their pins,
+revisions and original input digests. They are excluded from the fresh
+counts. The current check validates fingerprints and survivor reasons.
+
+[Observed] Each of the 17 generated wrapper entries was independently
+challenged in a fresh process. The debug harness runs the selected
+unmodified Rust test with a skip, error after execution, wrong successful
+answer and correct Rust answer after execution. The last control uses
+the first operation of the fixture. It checks scalar or record equality,
+or substitutes the stock binary's actual panic text as one literal span.
+The Rust assertion alone cannot detect an identical result. The check
+also requires the normal forwarding path to be reached on that first
+operation. The three damaging substitutions separately require a real
+test failure. These controls test the chosen operation per entry. They
+do not certify every caller or detect forged trace output.
+
+[Observed] The joined store has 539 declarations, 543 native approvals
+and 206 residual sites. All 58 test families passed on the three native
+arms. The portable build has 257 approvals and 50 residual sites per
+target. The native owner has 30 and 17. The repository gate passed in
+49.30 seconds with 22 caps tests, 337 documents and 2,371 references.
+The eleven paired benchmark samples produced checksum 34586624. Median
+paired time was 120.49% above stock with a stock repeat change of
+-5.93%. Peak RSS was 2,129,920 bytes for stock and 2,179,072 bytes for
+the overlay. This is a mixed workload on a shared host.
+
+[Inferred] The remaining host capabilities are a typed root retained
+across calls, an unwind-safe operation on an arbitrary component and a
+nonreturning panic or web delivery effect. The [reproducers](repro/)
+isolate the failed K forms. No float parameters occur in these APIs.
+
+[Observed] The final full check exited 0. The stock and adapted builds
+both passed 370 store and 887 core tests with 5 and 19 ignored. The
+separate 4,003-program sample and 200,000-program wide run matched all
+eight verdict counts. The 182 traces show 181 direct callers. The
+Rust-only judge's two negative inputs are in the delivery replay. All
+17 correct-answer controls failed the forwarding check as intended.
+All 38 targeted mutations were rejected. The 47 combined K tests passed
+on each native arm and Wasm. The three source rows remain partial.
