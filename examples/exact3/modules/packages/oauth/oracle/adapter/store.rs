@@ -5,7 +5,7 @@ pub(crate) fn bytes(mut f: impl FnMut(&mut [u8]) -> i64) -> Vec<u8> {
     let mut dst = vec![0; 256];
     loop {
         match f(&mut dst) {
-            -1 => dst.resize(dst.len().checked_mul(2).unwrap(), 0),
+            -1 => dst.resize(crate::store::grow(dst.len()), 0),
             n => {
                 dst.truncate(n.try_into().unwrap());
                 return dst;
@@ -79,4 +79,12 @@ impl Table {
         pending.truncate(sizes[1] as usize);
         (result, pending)
     }
+}
+
+// The last legal loan has 2^32-1 elements. Doubling at 2^31 would
+// otherwise ask the generated binding to narrow an unrepresentable size.
+pub(crate) fn grow(n: usize) -> usize {
+    let limit = u32::MAX as usize;
+    assert!(n < limit, "K slice capacity exhausted");
+    n.saturating_mul(2).min(limit)
 }

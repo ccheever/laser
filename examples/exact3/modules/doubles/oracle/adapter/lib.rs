@@ -189,7 +189,7 @@ impl DoorSnapshot {
         let mut digest = vec![0; 32];
         loop {
             match k::db_hash(&payload, &mut work, &mut digest).unwrap() {
-                -1 => work.resize(work.len().checked_mul(2).unwrap(), 0),
+                -1 => work.resize(crate::store::grow(work.len()), 0),
                 32 => return digest,
                 _ => unreachable!(),
             }
@@ -674,21 +674,24 @@ pub fn compare_door_traces(
 }
 pub fn bounded_reorder_schedules<T: Clone>(events: &[T], max_reorder: usize) -> Vec<Vec<T>> {
     let mut words = vec![0; events.len() + 1];
+    let mut checked = true;
     let count = loop {
         let n = k::db_bounded_reorder_schedules(
             events.len().try_into().unwrap(),
             u64::try_from(max_reorder).unwrap(),
-            cfg!(debug_assertions),
+            checked,
             &mut words,
         )
         .unwrap();
         if n == -2 {
-            panic!("attempt to add with overflow");
+            overflow();
+            checked = false;
+            continue;
         }
         if n >= 0 {
             break usize::try_from(n).unwrap();
         }
-        words.resize(words.len() * 2, 0)
+        words.resize(crate::store::grow(words.len()), 0)
     };
     let mut data = &words[..count];
     let mut rows = vec![];
@@ -802,8 +805,14 @@ impl ProtocolCoverage {
 }
 
 fn checked_sum(previous: u64, total: u64) -> u64 {
-    if k::db_add_refused(previous, total, cfg!(debug_assertions)).unwrap() {
-        panic!("attempt to add with overflow")
+    if k::db_add_refused(previous, total, true).unwrap() {
+        overflow();
     }
     total
+}
+
+// K reports overflow before publication. Let this crate's own arithmetic
+// policy raise the Rust panic, or permit the wrapping K result.
+fn overflow() {
+    let _ = std::hint::black_box(u64::MAX) + 1;
 }
