@@ -387,3 +387,44 @@ the resulting paint output against Rust.
 The supplementary ./check.sh wasm run used both full-check binaries
 with the extended tests. It passed 2,739 standalone and 3,277 joined
 calls. The artifact and probe hashes are in oracle/wasm-replay.json.
+
+### Joined dependencies after aa4e82d684
+
+The full run started with the integration branch at 03cc742837. While
+Cargo worked through the integration targets, the merge of aa4e82d684
+added lower/witness_map.lsrk and lower/witness_review.lsrk to lower's
+order. These are outside the standalone adapter's sources. I reran
+./check.sh combined in a separate target directory on the merged tree.
+The resulting combined.json is saved unchanged in
+[oracle/combined-aa4e82d684.json](oracle/combined-aa4e82d684.json).
+Both targets now report 7,021 approvals and 3,678 residual checks.
+Both release builds passed, as did the 185 tests on all three arms and
+3,277 Wasm calls on the new 742,656-byte module.
+
+### Full integration at 3214567e
+
+The full ./check.sh exited 1. All 21 focused tests reached K, with
+57,246 calls including retries. The trace includes 62 calls to
+web_dataset_plan, two to web_dataset_has_colors, twelve to
+web_dataset_turn and three to web_dataset_guard_runtime. The publisher
+marker test passed after removal of the private harvest modules.
+
+| Selection | Passed | Failed | Ignored |
+| --- | ---: | ---: | ---: |
+| Library | 451 | 4 | 117 |
+| All 86 integration targets | 581 | 47 | 133 |
+| Documentation | 1 | 0 | 0 |
+| exact-web-routes-check | 85 | 6 | 21 |
+
+The focused tests overlap the library. All ten mechanism tests passed.
+The failure names match the lead's stock logs except for the browser
+parse test. The unmodified Rust control in
+../timers/oracle/failures/stock-browser.txt has the same diagnostic at
+authored_data.rs line 663 for the absent rolldown/parseAst module. This
+comparison cannot establish the cause of every failure. The adapter
+still depends on Rust for general lowering. No rung 3 credit.
+
+The repository gate exceeded 60 seconds. All four component runs
+passed independently, including 22 cap tests and 2,371 references
+across 337 documents. [The check log](oracle/check-parts.txt) and
+[the generated evidence](evidence.json) retain the failing exits.
