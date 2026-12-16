@@ -818,6 +818,16 @@ pub fn test_forma_edit_part_loans() -> bool:
 	if forma_edit_resolve_done(t:, roles: b"", head: b"ab", size: 2, rows: rows.as_slice(), flags: flags.as_slice(), state: roled.as_slice(), edit err: err.as_mut_slice())!=0x200000000: return false
 	rows[0]=0
 	if forma_edit_resolve_done(t: t.take(5), roles: b"", head: b"ab", size: 2, rows: rows.as_slice(), flags: flags.as_slice(), state: roled.as_slice(), edit err: err.as_mut_slice())!=0x200000000: return false
+	rows[0]=0
+	// A name that ends where the tape ends is read.
+	if not forma_edit_resolve_part(t: t.take(6), roles: b"", part: b"ab", at: 0, rows: rows.as_slice(), edit flags: flags.as_mut_slice(), edit state: roled.as_mut_slice()): return false
+	// A refusal loan too short for the kept words, and a head too short
+	// to reach them, are refused as short, never written past.
+	var tiny: FixedArray[u8,20]=fixed_new()
+	if forma_edit_lookup_done(names:, roles: b"", head: b"zz", size: 2, role: FORMA_SHORT, state: found.as_slice(), edit err: tiny.as_mut_slice())!=0x200000000: return false
+	if forma_edit_lookup_done(names:, roles: b"", head: b"zz", size: 5000, role: FORMA_SHORT, state: found.as_slice(), edit err: err.as_mut_slice())!=0x200000000: return false
+	if forma_edit_resolve_done(t:, roles: b"", head: b"zz", size: 5000, rows: rows.as_slice(), flags: flags.as_slice(), state: roled.as_slice(), edit err: err.as_mut_slice())!=0x200000000: return false
+	if forma_edit_lookup_done(names:, roles: b"", head: b"zz", size: 2, role: FORMA_SHORT, state: found.as_slice(), edit err: err.as_mut_slice())!=(0x100000000|29): return false
 	rows[0]=9
 	return not forma_edit_resolve_part(t:, roles: b"", part: b"ab", at: 0, rows: rows.as_slice(), edit flags: flags.as_mut_slice(), edit state: roled.as_mut_slice())
 
