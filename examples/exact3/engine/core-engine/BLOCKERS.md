@@ -37,12 +37,11 @@ default product and the contract compilation error.
 
 ## Limits on full replacement
 
-The lead holds paint and engine. The coordinator owns assignment of
-the other eighteen groups, all now ready against the frozen interface or
-the partial runtime. By 49a000de2 state, windows, fields, native, snapshot and
-viewport had landed. Their requests need no shared declaration changes.
-The file assignments are frozen. Their boundaries
-are listed in PLAN.md and GROUPS.tsv.
+The lead opened paint and engine for new writers with their
+published interfaces. The sixteen production groups are represented
+in the combined build. Geometry is complete. GROUPS.tsv records the
+current lead assignment. The limitations below apply to the existing
+paint and engine contributions.
 
 * build.rs uses base_pull with serde_json's default depth limit.
   Panic payloads now match the host cases and the generated corpus.
@@ -90,7 +89,8 @@ are listed in PLAN.md and GROUPS.tsv.
 * lifecycle.rs schedules approved event and resize operations. K now checks posted
   viewport dimensions and font size. The bridge supplies the concrete publisher, turn
   loans, typed SessionRecord projection and reply stamps. State and viewport provide
-  pieces of this path. Input, data and publication remain outstanding.
+  pieces of this path. See the input, data and publish ledgers for their
+  current coverage.
 * Of the five engine test rows, initial_tests.rs has separate comparisons
   for measurement and unnamed-control defaults. Its list case still
   needs projection and command publication.

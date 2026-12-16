@@ -23,3 +23,15 @@ the refusal snapshots, cost bounds and fresh-session comparisons.
 The differential result covers the two dispatch protocols. It does
 not establish full K ownership of resource handling, layout, styling,
 projection or the full engine.
+
+The helper files without independent test functions are linked as
+follows. actions.rs and actions/queues.rs compile the action_queue
+fixture. The main campaign calls image before and after refused
+turns, uses routes for the Routed variant and styled for Styled.
+checks.rs selects the seeds implemented by defects.rs. Each helper
+remains Rust and keeps its original census kind.
+
+The observer initially inserted an assignment between a cfg attribute
+and the raw clock test. Rust refused that with E0658. Keeping the cfg
+on a local statement resolved the build. The K harness uses as_u32
+to widen a byte index and named arguments for the two byte slices.

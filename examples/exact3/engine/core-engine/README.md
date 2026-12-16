@@ -394,7 +394,7 @@ The lead oracle contains 5,349 lines of scaffolding, excluding the
 3,346 lines in oracle/adapter. The engine oracle has 4,990 lines.
 Shared drivers, tests and mutation tooling account for another 2,384
 lines. Geometry adds 1,320 lines under geometry/oracle. The traces
-runner adds 78 lines under traces/oracle. These totals count Rust, K, Python, JavaScript and shell code.
+runner adds 83 lines under traces/oracle. These totals count Rust, K, Python, JavaScript and shell code.
 They exclude generated bindings and data files. The lead and engine
 check.sh scripts add 14 and 10 lines respectively.
 

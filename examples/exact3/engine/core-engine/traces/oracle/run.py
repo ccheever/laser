@@ -20,6 +20,7 @@ finally:
 
 def main():
     c.report.update(mode='traces',compiler_sha256=c.compiler_hash(),integration={})
+    c.report['files'] = cases.inventory()
     c.check_pins()
     h.reset()
     integration=c.report['integration']
