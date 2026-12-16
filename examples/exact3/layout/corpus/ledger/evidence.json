@@ -4,7 +4,7 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source_sha256": "b7a0abc85835d97442f85e3a08e63531485f6e8e4abc8f39fffecbd1c8fc41f0",
+  "source_sha256": "c7ec71dc029d340f4c85bf6f37490b03b99bd0903d8430e6cccae108de1d29b7",
   "records": 392,
   "commands": [
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
@@ -31,20 +31,20 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 470,
+    "passed": 481,
     "failed": 0
   },
   "native": {
-    "approved": 2175,
-    "total": 3152,
-    "residual": 977
+    "approved": 2347,
+    "total": 3427,
+    "residual": 1080
   },
   "wasm32": {
-    "approved": 2855,
-    "total": 3880,
-    "residual": 1025
+    "approved": 3096,
+    "total": 4229,
+    "residual": 1133
   },
-  "wasm_tests": 470,
+  "wasm_tests": 481,
   "differential": {
     "bad_good_cli": [
       750511,
@@ -55,6 +55,22 @@
       365673
     ],
     "candidate_sets": 405,
+    "declarations": [
+      556,
+      609,
+      372,
+      389,
+      1240,
+      513,
+      1205,
+      887,
+      3180,
+      2330,
+      337,
+      386,
+      407,
+      982
+    ],
     "floor_invalid_valid": [
       561030,
       438970
@@ -83,11 +99,59 @@
     "bypass_refused": true
   },
   "mutations": {
+    "stop": {
+      "was": "if op==11: return 1",
+      "became": "if op==11: return 0",
+      "failed": 1,
+      "tests": 1
+    },
+    "details": {
+      "was": "b\"expected refusal \"",
+      "became": "b\"expected \"",
+      "failed": 1,
+      "tests": 2
+    },
+    "finish": {
+      "was": "if rows[8*i]==0:",
+      "became": "if rows[8*i]!=0:",
+      "failed": 1,
+      "tests": 1
+    },
+    "replies": {
+      "was": "if state[1]!=0:",
+      "became": "if state[1]==0:",
+      "failed": 1,
+      "tests": 1
+    },
+    "declarations": {
+      "was": "if cmp<0:",
+      "became": "if cmp>0:",
+      "failed": 1,
+      "tests": 2
+    },
+    "winner": {
+      "was": "return counts[a]>counts[b]",
+      "became": "return counts[a]<counts[b]",
+      "failed": 1,
+      "tests": 1
+    },
+    "batch": {
+      "was": "state[3]+=state[2]-at",
+      "became": "state[3]+=state[2]",
+      "failed": 1,
+      "tests": 2
+    },
+    "witness": {
+      "was": "if got[i]!=want[i]",
+      "became": "if got[i]==want[i]",
+      "failed": 1,
+      "tests": 2
+    },
     "recover": {
       "was": "as_u32(frames[first])==count",
       "became": "as_u32(frames[first])!=count",
       "failed": 3,
-      "tests": 12
+      "tests": 13
     },
     "promotion": {
       "was": "if op==2: span[1]=first+1",
@@ -104,8 +168,8 @@
     "rank": {
       "was": "return a[i]>b[i]",
       "became": "return a[i]<b[i]",
-      "failed": 1,
-      "tests": 1
+      "failed": 2,
+      "tests": 2
     },
     "refresh": {
       "was": "if r.expected!=0:",
@@ -260,8 +324,8 @@
     "runs": {
       "was": "seeds[i-1]+%1",
       "became": "seeds[i-1]+%2",
-      "failed": 3,
-      "tests": 20
+      "failed": 4,
+      "tests": 21
     },
     "overlap": {
       "was": "last<first or first<next",
@@ -299,6 +363,137 @@
       "failed": 12,
       "tests": 113
     }
+  },
+  "base": {
+    "captures/vendor/base/cursor.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "captures/vendor/base/digest.lsrk": [
+      "006",
+      "007"
+    ],
+    "captures/vendor/base/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "captures/vendor/base/json.lsrk": [
+      "006",
+      "007"
+    ],
+    "captures/vendor/base/number.lsrk": [
+      "006",
+      "007"
+    ],
+    "captures/vendor/base/pull.lsrk": [
+      "006",
+      "007"
+    ],
+    "captures/vendor/base/radix.lsrk": [
+      "006",
+      "007"
+    ],
+    "captures/vendor/base/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "computed/vendor/base/cursor.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "computed/vendor/base/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "computed/vendor/base/number.lsrk": [
+      "006",
+      "007"
+    ],
+    "computed/vendor/base/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "engine/vendor/base/libm/integral.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "engine/vendor/base/order.lsrk": [
+      "002",
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "engine/vendor/base/table.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "engine/vendor/base/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "generator/vendor/base/table.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "inline/vendor/base/digest.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/base/cursor.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "vendor/base/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "vendor/base/number.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/base/pull.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/base/radix.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/base/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ]
   },
   "offline": [
     "ledger::tests::seeded_match_swap_is_refused_by_seed_in_both_sets",
