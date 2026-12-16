@@ -134,13 +134,20 @@ def main():
     report[phase]['ok']=integration(run,clean,dest,report[phase])
     save()
     from gates import control,gates
+    from tail import diagnostic
     answers=control(run)
+    report[phase]['origin_tail']=diagnostic(run)
+    save()
     install(tree,dest)
     phase='rung3'
     report[phase]={}
     report[phase]['matches']=oracle()==frozen.read_text()
     report[phase]['ok']=integration(run,clean,dest,report[phase]) and report[phase]['matches']
-    report['parity']=compare(report['stock'],report[phase]) and report[phase]['matches']
+    report[phase]['origin_tail']=diagnostic(run)
+    observed=dict(stock=report['stock']['origin_tail'],linked=report[phase]['origin_tail'])
+    report[phase]['tail_matches']=(observed['stock']==observed['linked'] and
+                                   observed==json.loads(Path('oracle/tail.json').read_text()))
+    report['parity']=report[phase]['tail_matches'] and compare(report['stock'],report[phase]) and report[phase]['matches']
     save()
     phase='controls'
     report[phase]={}

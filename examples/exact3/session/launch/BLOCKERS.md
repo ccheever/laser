@@ -117,3 +117,15 @@ Changing the pin's behavior or the test belongs with the crate owner.
 The linked origin_module target reproduced that same failure on both
 runs. Its Calls assertion cannot execute past the failed wait. The
 other 17 cases passed in both configurations using the lane fixture.
+
+### session/tests/origin_module.rs, 803 lines held at rung 0
+
+The missing prerequisite is a consistent stock launcher expectation.
+This is a fixture conflict, with no compiler feature requested. Join
+repro/inline.lsrk after startup.lsrk with the shared types. The test
+passes on all three native test arms and selects operation 17. The
+separate oracle/tail.py driver extracts the exact app and Wait and
+Calls inputs from the pin, records the timeout as data, then executes
+Calls and closes. Both binaries reported one answered call. The test
+expects `failed: heading: the fixture's launcher refused`. See
+oracle/tail.json. The unmodified assertion remains in the Cargo run.

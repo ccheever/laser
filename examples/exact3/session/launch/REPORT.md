@@ -60,3 +60,7 @@ overflow setting. No coverage rung changed.
 
 BLOCKERS.md gives reproducers and exact compiler diagnostics.
 NOTES.md lists the interfaces needed from the lead.
+
+A separate origin_module diagnostic reached Calls after the timeout.
+Stock and linked each returned one answered call and closed normally.
+The original failing test remains unchanged and uncredited.

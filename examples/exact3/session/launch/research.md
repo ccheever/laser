@@ -205,3 +205,14 @@ returns the stock observation must lose that dependency. The ABI probe
 also tests every export for early default returns. Sweep fingerprints
 cover the K, rendered tests, vectors, types, compiler and vendor bytes.
 The queue and startup samples retained their original 3214567e pin.
+
+## origin_module.rs follow-up
+
+The supplementary tail driver makes the missing Calls input observable.
+Stock and linked both said `answered` and closed normally after reporting
+the same wait error. The diagnostic preserves the test fixture and the
+5,000 ms bound. Its generated source hash and observations are frozen in
+oracle/tail.json. The portable case checks the inline launch decision,
+sequence admission and deadline. The K launch library does not implement
+the carrier's answer. The original test still cannot get past the wait,
+so the lead's file test requirement prevents a coverage promotion.

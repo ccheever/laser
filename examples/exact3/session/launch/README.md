@@ -110,8 +110,8 @@ scaffolding contributes to ported coverage.
 | Rust adapter under oracle/adapter | 768 |
 | Adapter installation, projection and tool support in Python | 262 |
 | Rust oracles, probes and timing driver | 950 |
-| K test helpers and private state cases | 528 |
-| Python harness outside the adapter | 929 |
+| K test helpers and private state cases | 556 |
+| Python harness outside the adapter | 983 |
 | Wasm runner, mutation shell and check.sh | 54 |
 
 Vector and sample files are data. Generated bindings, compiled output
