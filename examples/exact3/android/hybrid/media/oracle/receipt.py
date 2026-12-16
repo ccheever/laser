@@ -96,6 +96,13 @@ if __name__ == "__main__":
     evidence = json.loads((WORK/"media.json").read_text())
     influence = json.loads((WORK/"influence/result.json").read_text())
     assert set(influence["refused"]) == set(evidence["adapter"]["bypass_refused"])
+    owners = {key.split("_")[1] for key in influence["refused"] if key.endswith("_tail") and "_encode_" in key}
+    assert owners == set(influence["membership"]) == {"vectors", "transforms", "video"}
+    for owner, checks in influence["membership"].items():
+        assert checks["case"] == f"membership::ah_{owner}_membership"
+        assert checks["frames"] == ["patch", "whole"]
+        for operation in ("skipped", "substituted"):
+            assert set(checks[operation]) == {"ah_live_index", "ah_live_publish"}
     evidence["influence"] = influence
     evidence["windows"] = json.loads((WORK/"window-check/result.json").read_text())
     paired = json.loads((WORK / "paired/paired.json").read_text())

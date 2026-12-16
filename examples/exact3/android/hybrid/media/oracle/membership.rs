@@ -52,3 +52,11 @@ fn ah_transforms_membership() {
         crate::transforms::encode_transform_tail(buf, whole, None, snapshot, events, live);
     });
 }
+
+#[test]
+fn ah_video_membership() {
+    check_empty_frames(|whole, snapshot, events, buf, live, expected, stock| {
+        crate::video::stock_encode(expected, whole, None, snapshot, events, stock);
+        crate::video::encode_video_tail(buf, whole, None, snapshot, events, live);
+    });
+}
