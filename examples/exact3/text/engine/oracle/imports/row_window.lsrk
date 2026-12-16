@@ -1,0 +1,4 @@
+from "fields.lsrk" import Row
+fn te_subrange(edit rows: Slice[Row]) -> u32:
+	let rest=rows.tail_mut(1)
+	return rest.len

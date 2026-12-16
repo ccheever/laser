@@ -1,0 +1,3 @@
+from "flag.lsrk" import Option
+pub fn te_first_flag(rows: Slice[Option]) -> bool:
+	return rows.len>0 and rows[0].present

@@ -174,6 +174,31 @@ The same issue applies to flow storage and edits.
 
 ## Friction
 
+### Record imports on 3214567e
+
+From [oracle/imports](oracle/imports) run `"$LASER" check FILE.lsrk`
+on the named consumer. For the owner probe use
+`"$LASER" build owned_result.lsrk --owner Example --lean --release --emit-abi "$TMPDIR/probe"`.
+The aggregate check stages each input beside its providers in scratch.
+
+| File | Diagnostic | Current form |
+|---|---|---|
+| [choice_consumer.lsrk](oracle/imports/choice_consumer.lsrk) | LSR0203 refuses the public TeChoice sum even though the producer alone checks | Keep the match beside the declaration or expose the numeric tag |
+| [payload_choice.lsrk](oracle/imports/payload_choice.lsrk) | LSR0105 a K sum with payloads must be private | Join the cases with their private caller or pass a tagged record |
+| [owned_result.lsrk](oracle/imports/owned_result.lsrk) | only scalars and private messages may cross a persistent owner boundary | Keep the record in the owner and lend a destination for the fields |
+| [flag_slice.lsrk](oracle/imports/flag_slice.lsrk) | LSR1003 Option.present needs a fixed-width numeric type or ordinary numeric record | Use numeric flag fields for row loans |
+| [row_window.lsrk](oracle/imports/row_window.lsrk) | LSR0107 unknown method tail_mut | Lend the whole array with the requested range |
+| [result_missing.lsrk](oracle/imports/result_missing.lsrk) | LSR0203 missing type Row | [Import the result explicitly](oracle/imports/result.lsrk) |
+| [layout_missing.lsrk](oracle/imports/layout_missing.lsrk) | LSR0203 missing type Inner | [Import both records](oracle/imports/layout.lsrk) |
+
+The desired interface would carry the transitive result types with
+the operation and allow a private owner to return one typed row.
+No layout change is needed for the current frozen numeric rows.
+All 78 rows and 380 fields passed in-place edits, returned values
+and editable two-row loans on both targets. Each target approved
+838 sites without a residual check.
+
+
 ### Writable subranges and constant-width fields on 3214567e
 
 An attempted short-output test used

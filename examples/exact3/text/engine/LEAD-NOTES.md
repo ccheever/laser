@@ -1,16 +1,19 @@
 # Text engine integration
 
 The frozen interface and join order are in [PLAN.md](PLAN.md).
-Core remains with the lead. The other eight groups are open and ready
+Core and flow remain with the lead. The other seven groups are open and ready
 for assignment. Each already has its own directory, tests, coverage
 and adapters from the first integration. Continue that work in place.
 [GROUPS.tsv](GROUPS.tsv) controls assignment. The 37 paths are disjoint.
-A row under needs identifies a dependency, not a scheduling barrier.
+A row under needs lists dependencies. All groups can start now.
 See [BLOCKERS.md](BLOCKERS.md) for the remaining host operations.
 For the latest group and integrated results see [REPORT.md](REPORT.md).
 The original 78 declarations and the new sibling layouts are frozen.
-On 3214567e import mutable records, row loans and
-named operations using the modules below. Keep the sibling filenames
+On 3214567e all 78 records pass as arguments, editable values,
+results and numeric row loans. Import each returned type and all
+nested types explicitly in the consumer. The [recipe](PLAN.md#shared-data-and-linkage)
+lists the remaining restrictions. No group has requested a type change
+through the merge at aa4e82d684. Keep the sibling filenames
 when staging a caller. Direct parent imports are refused. The linked
 program keeps arena functions internal to each invocation.
 The line totals in SEAMS.tsv are the initial dependency footprint.

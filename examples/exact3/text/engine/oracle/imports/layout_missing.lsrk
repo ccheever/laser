@@ -1,0 +1,3 @@
+from "nested.lsrk" import Outer
+fn demo(r: Outer) -> u32:
+	return r.inner.key
