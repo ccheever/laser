@@ -1,8 +1,8 @@
 # Forma CLI and server
 
 This group owns the standalone Forma command and its single-writer
-server. The port is in progress. The test corpus is harvested.
-Harvest alone does not count as K replay.
+server. The oracle observes the pinned Rust binary, then replays
+the recorded inputs against the K owners.
 
 | Rust | K owner | Boundary |
 |---|---|---|
@@ -23,7 +23,7 @@ Its digests normalize the scratch root and process IDs and assign each
 session a stable number in encounter order. Inverse counters remain
 significant. The unmodified Rust calls use the live values.
 
-## Progress
+## Module boundaries
 
 The wire, protocol, journal and recovery modules cover the reader,
 SHA-256, dispatch through the method boundary, journal validation and
@@ -36,8 +36,8 @@ The host supplies raw operation results. The journal and snapshot
 digests are produced in K.
 
 Dispatch replay of a case checks which method runs and when the reply
-requires presentation. The method result and the final reply still
-need their own checks. Test rows stay untouched until then.
+requires presentation. The stream replay below compares the complete
+response bytes after the method call.
 
 The options and design modules check every observed argument list
 plus independent argument combinations, standalone design paths,
@@ -81,3 +81,27 @@ and package folds, profile-only failures, ancestor selection and the
 last output operation. Messages formats diagnostic fragments, usage,
 counts, temporary names and session timestamps. Publication writes
 the canonical journal and chooses parent directory sync order.
+
+## Joined request replay
+
+Run `./check.sh` here in the lane environment. The channel module
+retains a serial through the read, dispatch, each write and flush.
+It rejects stale completions, increments the request counter only
+when dispatch begins and allows the optional second event. Its JSON
+selector borrows an entire property, including nested containers.
+Response IDs use the base JSON writer. A missing ID becomes null.
+
+The stream test joins those owners in scratch for every answered
+request. The protocol selects the provider or produces a refusal.
+The two disallowed source imports verify the exact error text.
+For provider calls the observer loans the provider fields from the
+original run. K constructs each frame, emits the optional event
+and returns to reading after the flush. The standalone packet tests
+compare exact value ranges for the five import plans. A separate
+stream case consumes the full two MiB line, the invalid byte pair
+and the following valid hello. Vectors are regenerated and checked
+against the committed hashes before the check accepts the run.
+
+This is differential evidence. It does not show that the full CLI
+can run on K. The host still needs to connect the operation ports
+to the filesystem, workers and other groups for integrated replay.

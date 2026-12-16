@@ -24,6 +24,7 @@ pub fn test_cli_channel_invalid() -> bool:
 	if cli_forma_answer_id(s: b"[]",edit tape: tape.as_mut_slice(),edit dst: buf.as_mut_slice().take_mut(4))!=4: return false
 	if not buf.as_slice().eq_at(0,b"null"): return false
 	if cli_forma_loan(s: b"[]",key: b"x").valid: return false
+	if cli_forma_loan(s: b"{\"id\":[",key: b"id").valid: return false
 	if cli_forma_loan(s: b"{\"x\":3,}",key: b"x").valid: return false
 	if cli_forma_loan(s: b"{\"x\":3}a",key: b"x").valid: return false
 	let key=b"12345678901234567890123456789012345678901234567890123456789012345"

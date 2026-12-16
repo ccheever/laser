@@ -6,7 +6,7 @@ from wire import literal
 
 def generate(seen):
     rows=[canonical(r['request']) for r in seen if 'request' in r]
-    rows+=['{}','{"id":null}','{"id":0,"id":[{"k":true},null,1,{},[2]]}',
+    rows+=['{}','{"id":12,"ix":34,"idfirst":42}','{"idmore":8}','{"aa":24}','{"id":null}','{"id":0,"id":[{"k":true},null,1,{},[2]]}',
            r'{"\u0069d": { "z":true, "a": [] }}','{"id":-3,"client":3}',
            '{"method":"hello","id":[true],"client":null,"keep":false}',
            '{"id":"it","client":"ok","texts":true,"restore":true,"keep":true}',
