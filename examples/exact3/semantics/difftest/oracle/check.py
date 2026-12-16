@@ -3,6 +3,7 @@ from test_report import checked
 from sweeps import sweep
 import verify
 import proof
+import contract_driver
 import overlay
 from assemble import assemble
 import fcntl
@@ -168,6 +169,8 @@ def main():
         assert target.read_bytes()==path.read_bytes(),path
     evidence['checked_provider']=proof.probe(run,build/'proof')
     print('Contract provider',evidence['checked_provider'],flush=True)
+    evidence['driver_provider']=contract_driver.probe(run,build/'contract_driver')
+    print('Contract requests',evidence['driver_provider'],flush=True)
     evidence['library']=verify.build_all(run,build)
     print(evidence['library'],flush=True)
     if portable:

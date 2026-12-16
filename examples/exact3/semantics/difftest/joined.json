@@ -56,6 +56,7 @@
   "order": [
     "vendor/plan/types.lsrk",
     "vendor/engine/core/shared/style.lsrk",
+    "vendor/engine/core/shared/journal.lsrk",
     "vendor/engine/core/types.lsrk",
     "lead/rng.lsrk",
     "lead/state_path.lsrk",
@@ -89,13 +90,13 @@
     "verification/checks.lsrk",
     "commands/options.lsrk"
   ],
-  "source_sha256": "a25fde162271bd0a30a39a018212bbbcc290104f412e2385dd767af0350b05e1",
+  "source_sha256": "f15099d465c208a5e309b6c1a393166ba513f19f563dc056c714f666dd429ee9",
   "native": {
-    "approved": 2226,
-    "residual": 1642
+    "approved": 2283,
+    "residual": 1645
   },
   "wasm32": {
-    "approved": 2226,
-    "residual": 1642
+    "approved": 2283,
+    "residual": 1645
   }
 }

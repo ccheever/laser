@@ -35,6 +35,7 @@
     "oracle/driver_sample.py": "baa3dedd040a630a98b1d1536e015efecced859cc5bebd954d374f117a44d940",
     "shared.lsrk": "39321ca65f332809e260b9490e25610f7914e8adb316e49e75c6449ccec360c5",
     "vendor/base/codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+    "vendor/base/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
     "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
     "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
     "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
@@ -44,6 +45,6 @@
     "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
   },
   "result": {
-    "driver/oracle/printer-stream.tsv": "bc66491cf4c742d652519e4d9d97e7533cd2e1a9f20be8c1399442a2aee96229"
+    "driver/oracle/printer-stream.tsv": "a580741fcfc3ba6f6ad57ea44951b08554fb3be22f8b0adc17b99d10383d24b5"
   }
 }
