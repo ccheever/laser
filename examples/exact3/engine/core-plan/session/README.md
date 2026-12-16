@@ -1554,3 +1554,17 @@ requests one style operand (1), one dynamic field (2), completion
 (3) or refusal (4). After the core verdict cp_session_design_publish
 returns a bit mask for the plan (1), table (2) and theme (4).
 Zero leaves every handle in place.
+
+## Terminal reload at mount
+
+cp_session_carry_slot takes two zeroed cursor words for the pending
+request and the previous slot index. Hold both plans, the initializer
+and any reload seed across the exchange. Request 1 checks eligibility
+with the data group's cp_session_data_snapshot. Return the Boolean
+in reply. Request 2 records an absent initializer and finishes.
+Request 3 records the initializer and obtains the new slot name.
+For request 4 lend the old name at the cursor index. The first
+matching name ends the search. Requests 5 and 6 take the structural
+compatibility and conformance replies, in order. Result 7 installs
+the old value and reports a carry, 8 reports a reset and 9 keeps
+the initializer without reporting. An invalid cursor returns 10.

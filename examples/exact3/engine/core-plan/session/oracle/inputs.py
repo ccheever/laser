@@ -388,6 +388,18 @@ impl Session {
 }
 """)
     shutil.copy(Path(__file__).with_name("guard_view.rs"),work/"guard_view.rs")
+    first = mount_pin.index("        let value = if CARRY {")
+    last = mount_pin.index("\n        state\n            .graph", first)
+    (work / "original_carry_slot.rs").write_text("""
+fn original<const CARRY:bool>(p:&Plan,mut carry:Option<&mut Seed>)->Value{
+    let i=41;
+    let row=Row{name:0,ty:0};
+    let init_value=Value(7);
+""" + mount_pin[first:last] + """
+    value
+}
+""")
+    shutil.copy(Path(__file__).with_name("carry_slot.rs"), work)
     design=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/hooks.rs").read_text()
     first=design.index("                if let Some((id, ctx)) = self.occurrence(slot)", design.index("    pub fn replace_design_plan("))
     last=design.index("                let order = reader.child_order(slot);",first)

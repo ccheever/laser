@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,088 production K lines. The index handoff preserves 1,770
+with 5,122 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 9103dc16d5. The
@@ -2410,3 +2410,15 @@ The two equivalent changes are listed in session/mutation-survivors.tsv.
 The sweep prints two identical 0 to 1 edits on line 11. Replaying
 each explicitly showed that changing the repeated predicate failed,
 while reading the original repeated word passed.
+
+## Boot initializer and carried root slots
+
+The stock mount branch supplied 480 additional observations. The
+first focused fixture failed LSR1013 on rebinding a byte view,
+LSR0105 on an immutable slice and LSR1003 on the short cursor.
+See BLOCKERS.md for the two replacements. The focused run then
+passed 9/9 and refused 8/8 seeded faults. Both full traces passed
+812/812 over 40,639 default and 90 AppKit observations. LEAN
+approved 10,017/13,936 wasm32 sites. The native session adapter
+using the data group's two checks compiled with 15 warnings.
+Integrated reload checks are still pending.

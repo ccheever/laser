@@ -305,6 +305,12 @@ def implementation():
         for name in names.split():
             block, = re.findall(r"^(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
             chunks.append(block)
+    # The full join contains the data group. The session ABI needs
+    # only its carry eligibility and structural type declarations.
+    reload = (root.parent / "data/terminal_reload.lsrk").read_text()
+    for name in ("CP_DATA_NONE", "cp_data_types_compatible", "cp_session_data_snapshot"):
+        block, = re.findall(r"^(?:pub )?(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", reload, re.M)
+        chunks.append(block)
     geometry = (root / "../vendor/route/geometry.lsrk").read_text()
     hinge = geometry[geometry.index("pub fn route_hinge"):geometry.index("pub fn test_route_crease")]
     chunks.append(hinge.replace("\n  ", "\n\t"))

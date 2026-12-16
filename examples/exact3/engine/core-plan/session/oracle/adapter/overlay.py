@@ -988,14 +988,23 @@ def install_mount(path):
         ("if !row.late {", "if port::initializer(p, i, true) == 0 {"),
         ("if !init_value.conforms(p, row.ty) {", "if let code @ 1..=2 = " + check + "&init_value) {"),
         ("if init_value.typed(p, row.ty) {", "if code == 2 {"),
-        ("&& live_val.conforms(p, row.ty)", "&& " + check + "live_val) == 0"),
         ("if !value.conforms(p, row.ty) {\n                if value.typed(p, row.ty) {",
          "if let code @ 1..=2 = " + check + "&value) {\n                if code == 2 {"),
         ("if !value.conforms(p, row.ty) {", "if " + check + "&value) != 0 {"),
     ]:
         assert source.count(before) == 1, before
         source = source.replace(before,after)
-    path.write_text(source)
+    data = Path(__file__).resolve().parents[3] / "data/oracle/adapter/terminal.rs"
+    types = data.read_text().split("pub(super) fn filter_open_modals", 1)[0]
+    assert "pub fn types_compatible" in types
+    path.write_text(source + """
+mod carried_types {
+    use super::*;
+    use exact_plan::TypesId;
+    use super::port::native::ffi;
+""" + types + "}\n")
+    replace(path, "        let value = if CARRY {", "\n        state\n            .graph",
+            Path(__file__).with_name("carry_slot.rs").read_text().rstrip())
 
 
 def install_boot_order(path):

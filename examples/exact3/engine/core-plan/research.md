@@ -2382,3 +2382,16 @@ and the plan, styles and theme visible afterwards. Cases include
 first and second style or field refusal, final core rejection and
 successful removal. K chooses the edit order and publication mask.
 The host still materializes typed edits and formats errors.
+
+## Root slots on terminal reload
+
+The oracle extracts the CARRY branch of mount.rs. Its test plan
+records eligibility, name lookup, structural compatibility and
+conformance in order. A non-ASCII query can match several old rows.
+The rows include same-width and prefix misses. The first match
+wins even if its type or value forces a reset. Cases distinguish
+a missing seed, an absent boot entry, a recorded initializer,
+an unreported fresh slot and a reported reset. The adapter takes
+the data group's existing type projection and the two K checks
+from data/terminal_reload.lsrk. The host still lends plan rows and
+owns the final old and new values and the public report buffers.

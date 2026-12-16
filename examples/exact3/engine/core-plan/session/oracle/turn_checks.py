@@ -25,6 +25,7 @@ CASES = {
     192: ("guard_view", ("guard_view_invalid",)),
     193: ("design_site", ("design_site_invalid",)),
     194: ("design_turn", ("design_turn_invalid",)),
+    195: ("carry_slot", ("carry_slot_invalid",)),
 }
 
 

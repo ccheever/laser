@@ -1210,3 +1210,14 @@ EDITS.update({
     "design_turn_removal": ("if next!=0: mask+=2", "if next==2: mask+=2"),
     "design_turn_theme": ("if mounted: mask+=4", "if not mounted: mask+=4"),
 })
+
+EDITS.update({
+    "carry_slot_disabled": ("if enabled: request=1", "if not enabled: request=1"),
+    "carry_slot_seed": ("if seeded:\n\t\t\trequest=2", "if not seeded:\n\t\t\trequest=2"),
+    "carry_slot_init": ("if reply: request=3", "if not reply: request=3"),
+    "carry_slot_name": ("query.len==name.len and query.eq_at(0,name)", "query.len==name.len"),
+    "carry_slot_first": ("if index+1<rows: request=4", "if index+1<rows: request=9"),
+    "carry_slot_type": ("else if phase==5: request=6", "else if phase==5: request=7"),
+    "carry_slot_reset": ("else if not reply: request=8", "else if not reply: request=9"),
+    "carry_slot_live": ("else: request=7\n\telse: return 10", "else: request=8\n\telse: return 10"),
+})

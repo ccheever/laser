@@ -148,6 +148,7 @@ mod precommit;
 mod guard_view;
 mod design_site;
 mod design_turn;
+mod carry_slot;
 use design_turn::field;
 use exact_core_plan::lists;
 mod route_gate;
@@ -159,6 +160,7 @@ fn fold_cases() {
     guard_view::cases();
     design_site::cases();
     design_turn::cases();
+    carry_slot::cases();
     route_gate::cases();
     let source = r#"component App:
   state first = 5

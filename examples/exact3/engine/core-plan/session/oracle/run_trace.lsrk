@@ -1147,3 +1147,64 @@ pub fn test_cp_design_turn_invalid() -> bool:
 	if cp_session_design_step(styles: 0x100000000, fields: 1, failed: false)!=1: return false
 	if cp_session_design_step(styles: 0, fields: 0x100000000, failed: false)!=2: return false
 	return cp_session_design_publish(accepted: true, next: 3, mounted: true)==8
+
+fn cp_carry_slot_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let flags=msg[0]
+	let n=msg[1]
+	let hits=msg[2]
+	var cursor: FixedArray[u64,2]=fixed_new()
+	var reply=false
+	msg[0]=7
+	msg[1]=0
+	msg[2]=0
+	msg[3]=0
+	for i in 0..<10:
+		let index=cursor[1]
+		let bytes=b"e\xc3\xaa\xc3\xa9x"
+		var pos: u32=as_u32(index)
+		var length: u32=pos+1
+		if index==2: pos=3
+		if (hits&(as_u64(1)<<as_u32(index)))!=0:
+			pos=3
+			length=2
+		let name=bytes.tail(pos).take(length)
+		let request=cp_session_carry_slot(enabled: (flags&1)!=0, seeded: (flags&2)!=0, rows: n, query: b"\xc3\xa9", name:, reply:, edit cursor: cursor.as_mut_slice())
+		if request==1:
+			msg[3]=msg[3]*10+1
+			reply=(flags&4)!=0
+		else if request==2:
+			msg[1]=1
+			return 0
+		else if request==3:
+			msg[1]=2
+			msg[3]=msg[3]*10+2
+		else if request==5:
+			msg[3]=msg[3]*10+30+cursor[1]
+			reply=(flags&8)!=0
+		else if request==6:
+			msg[3]=msg[3]*10+5
+			reply=(flags&16)!=0
+		else if request==7:
+			msg[0]=11+cursor[1]
+			msg[2]=1
+			return 0
+		else if request==8:
+			msg[2]=2
+			return 0
+		else if request==9: return 0
+		else if request!=4: return 8
+	return 8
+
+pub fn test_cp_carry_slot_invalid() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,2]=fixed_new()
+	var short: FixedArray[u64,1]=fixed_new()
+	if cp_session_carry_slot(enabled: true, seeded: true, rows: 0, query: b"", name: b"", reply: false, edit cursor: short.as_mut_slice())!=10: return false
+	for i in 0..<10:
+		c[0]=as_u64(i)
+		c[1]=1
+		if cp_session_carry_slot(enabled: i!=1, seeded: i!=3, rows: 1, query: b"", name: b"", reply: false, edit cursor: c.as_mut_slice())!=10: return false
+	c[0]=4
+	c[1]=0x100000000
+	return cp_session_carry_slot(enabled: true, seeded: true, rows: 0x100000001, query: b"", name: b"", reply: false, edit cursor: c.as_mut_slice())==5
