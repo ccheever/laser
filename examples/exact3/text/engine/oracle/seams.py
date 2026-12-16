@@ -9,7 +9,8 @@ import shutil
 
 def verify(run, laser, source, target):
     result = json.loads(run(laser, "verify", source, "--lean", "--target="+target, "--json"))
-    assert result["ok"] and result["lean_certify_ok"] and result["counterexamples"] == 0, result["repair_queue"]
+    if not result["ok"] or not result["lean_certify_ok"] or result["counterexamples"] != 0:
+        raise RuntimeError(f"Lean verification failed for {source} on {target}: {result}")
     n = result["lean_approved_sites"]
     return dict(approved=n, residual=result["lean_total_sites"]-n)
 

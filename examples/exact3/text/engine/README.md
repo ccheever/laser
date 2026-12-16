@@ -71,7 +71,10 @@ clean Laser checkout with no Rust sources. It uses the same
 verifies the program with Lean and builds it in release mode for
 native64 and wasm32. It compiles the native C output with Clang.
 It runs no tests, invokes neither Cargo nor rustc and leaves the
-evidence files unchanged.
+evidence files unchanged. The builder checks the production sources
+on disk against the files included by the core, shared and group
+assemblies. An omitted group, an unlisted production file or a missing
+owner declaration fails the build before compilation.
 
 The output directory is `exact-text-build` under the first available
 of `ENGINE_SCRATCH`, `CARGO_TARGET_DIR` and `TMPDIR`, falling back to

@@ -28,6 +28,16 @@ returns and the owner tests check admission, cancellation and drop.
 The test harness retains Rust access to typed payloads across yields.
 A replacement must preserve their lifetimes and the queue order.
 
+## Joined build for integration
+
+Use `./check.sh build` from the crate root. The integration snapshot
+at 31a620780c still prints `usage: ./check.sh [bench]`. The lead branch
+includes the build entry and the flow and bidi merge. Bring in the
+whole branch to include all six owners. The [build recipe](PLAN.md#shared-data-and-linkage)
+describes where to register new files. The builder checks the source
+directories independently of GROUPS.tsv, so deleting an assignment
+can no longer omit a group silently.
+
 ## Flow
 
 The [flow contract](flow/README.md) now includes the projected cell

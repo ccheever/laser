@@ -1737,3 +1737,24 @@ shaping unchanged because the paragraph reads the owner's descriptor
 directly. Corrupting these outputs separately tests the real consumers.
 The [negative harness](oracle/skip.py) caught 139 skipped calls and all
 seven wrong answers in a separate scratch build.
+
+## Clean integration checkout at 31a620780c
+
+In a local clone the integration tip printed `usage: ./check.sh [bench]`
+and returned a failure. The build entry from dc6c57eaec was still on
+the lead branch. Fast-forwarding that clone to dafdb9d691 incorporated
+the group merge and all six owners. With no Rust tree, Cargo target
+directory or lane variables, the clean build passed in 14.22 seconds.
+The joined source matched the combined check at 1,504 symbols, 2,023
+approved sites and 1,123 residual checks per target.
+
+Two scratch probes exposed omissions that name resolution alone could
+miss. A new core file left the source digest unchanged. Removing the
+edit assignment left a well-formed program with 1,495 symbols. The
+builder now checks the source directories independently of the group
+list and accounts for the files assembled by the core and release
+helpers. It also verifies both core owner declarations. Repeating
+the probes rejected the extra core file and identified both edit files.
+Each absent core owner failed separately. For native64 and wasm32 the
+verifier rejected a failed command result, failed certification and
+a nonzero counterexample count. The valid program stayed byte-identical.

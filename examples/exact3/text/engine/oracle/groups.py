@@ -9,7 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
-from assemble import here, scratch, assemble
+from assemble import here, scratch, assemble, assembly_paths
 import retire
 
 
@@ -86,6 +86,22 @@ def fragment(p):
     return text
 
 
+def check_sources(paths, shared):
+    # Inspect the tree independently of GROUPS.tsv. A missing assignment
+    # or new core file must not silently shrink an otherwise valid build.
+    included = set(assembly_paths()) | {retire.implementation} | set(shared) | set(paths)
+    production = set(here.glob("*.lsrk"))
+    for path in here.glob("*/*.lsrk"):
+        if path.parent.name in {"oracle", "vendor"}:
+            continue
+        if path.parent.name == "shared" and path.name.endswith("_test.lsrk"):
+            continue
+        production.add(path)
+    missing = sorted(str(p.relative_to(here)) for p in production - included)
+    if missing:
+        raise ValueError(f"production sources missing from joined program: {missing}")
+
+
 def joined(groups):
     import seams
     shared = seams.files()
@@ -103,26 +119,28 @@ def joined(groups):
     common = [layout, support, queue[queue.index("// Port of the claim"):], schema]
     assert sections[0].count(schema)==1
     sections[0] = sections[0].replace(schema, "\n".join(common))
-    paths = [here / "core" / name for name in
-             ("parts.lsrk", "scan.lsrk", "owner.lsrk", "scan_owner.lsrk", "inline.lsrk", "edges.lsrk")]
+    paths = []
+    core = ("parts", "scan", "owner", "scan_owner", "inline", "edges")
+    # Owners use separate host bindings in the group checks.
+    owners = {"core": ("owner", "scan_owner"), "flow": ("owner", "item_owner"),
+              "bidi": ("owner", "css_owner")}
+    if "core" not in groups:
+        raise ValueError("missing core assignment")
     for group in groups:
         if group == "core":
-            continue
-        files = members(group, native=True)
+            files = [here / "core" / (stem + ".lsrk") for stem in core]
+        else:
+            files = members(group, native=True)
         if not files:
             raise ValueError(f"empty joined group {group}")
-        # Owners use separate host bindings in the group checks.
-        owners = {"flow": ("owner", "item_owner"), "bidi": ("owner", "css_owner")}
         for stem in owners.get(group, ()):
             path = here / group / (stem + ".lsrk")
             if not re.search(r"^owner \w+:$", path.read_text(), re.M):
                 raise ValueError(f"missing owner declaration in {path}")
             if path not in files:
                 files.append(path)
-        missing = set((here / group).glob("*.lsrk")) - set(files)
-        if missing:
-            raise ValueError(f"missing from {group} manifests: {sorted(missing)}")
         paths.extend(files)
+    check_sources(paths, shared)
     sections.extend(fragment(p) for p in paths)
     source = "\n".join(sections)
     names = Counter(re.findall(r'^(?:pub )?(?:record|owner|fn|const|sum) (\w+)', source, re.M))
@@ -143,13 +161,11 @@ def joined(groups):
 def build(run, groups):
     result = joined(groups)
     laser = os.environ["LASER"]
-    v = json.loads(run(laser, "verify", "joined.lsrk", "--target=native64", "--lean", "--json"))
-    assert v["ok"] and v["lean_certify_ok"] and v["counterexamples"] == 0, v
-    result.update(approved=v["lean_approved_sites"], residual=v["lean_total_sites"]-v["lean_approved_sites"])
+    import seams
+    result.update(seams.verify(run, laser, "joined.lsrk", "native64"))
     run(laser, "build", "joined.lsrk", "--target=native64", "--lean", "--release", "--emit-abi", "joined")
     run("clang", "-std=c11", "-O3", "-ffp-contract=off", "-c", "joined/joined.c", "-o", "joined.o")
-    import seams
-    result["wasm32"]=seams.verify(run,laser,"joined.lsrk","wasm32")
+    result["wasm32"] = seams.verify(run, laser, "joined.lsrk", "wasm32")
     run(laser,"build","joined.lsrk","--target=wasm32","--lean","--release","-o","joined.wasm")
     return result
 

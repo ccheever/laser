@@ -96,7 +96,12 @@ checks tags and bounds before constructing or accepting any private state.
   Rust workspace or test suites. Use `./check.sh` for the full check.
   To inspect the source alone, run `TMPDIR="$scratch" python3 oracle/groups.py`
   in an existing absolute scratch directory. Remove only resolved imports.
-  The generator checks names before building. Keep all vendor files unchanged.
+  The generator checks names and compares its inputs with the production
+  K files on disk. Keep group sources at the top of their directory.
+  Update the group manifest with each new source. The lead adds core
+  sources in the [base assembly](oracle/assemble.py), [retirement
+  adapter](oracle/retire.py) or [group assembly](oracle/groups.py).
+  Keep all vendor files unchanged.
 * te_work_due_chunk(edit work: TeWork, n: u32) returns bool, as does
   te_work_due(edit work: TeWork). Save a pending bit before yielding, then
   execute that charged operation once on resume. te_grapheme_advance(edit
