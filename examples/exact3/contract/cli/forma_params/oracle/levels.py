@@ -7,13 +7,16 @@ def collect(rust,work,oracle,libs,args,run,mode):
     (work/'forma_serve.rs').write_text(serve)
     for src in [tests/'forma_levels.rs',oracle/'levels.rs',oracle/'adapter/packet.rs']:
         shutil.copy(src,work)
+    uses=(rust/'contract/cli/src/forma_uses.rs').read_text()
+    (work/'reference_reads.rs').write_text(uses[uses.index('#[derive(Default)]'):uses.index('/// Every site whose style')])
+    shutil.copy(oracle/'code.rs',work)
     shutil.copy(oracle/'extra.rs',work)
     shutil.copy(oracle/'adapter/packet.rs',work/'fp_packet.rs')
     (work/'loans.rs').write_text((oracle/'adapter/loans.rs').read_text().replace('crate::forma_levels::','crate::level_api::'))
     os.environ["EXACT_ROOT"]=str(rust)
     os.environ['CARGO_BIN_EXE_contract']=str(work.parent/'debug/contract')
     opts=['--edition=2024','--test','levels.rs','-o','levels','-Awarnings']+args[4:]
-    for name in ('exact_forma','contract_lower','serde_json'):
+    for name in ('exact_forma','contract_lower','serde_json','exact_plan'):
         opts+=['--extern',name+'='+str(libs[name])]
     (work/'levels.args').write_text('\n'.join(opts)+'\n')
     run(['rustc','@levels.args'])
@@ -26,6 +29,8 @@ def collect(rust,work,oracle,libs,args,run,mode):
     assert path.read_bytes()==output.read_bytes()
     if mode=='capture': shutil.copy(work/'extra.tsv',oracle)
     assert (work/'extra.tsv').read_bytes()==(oracle/'extra.tsv').read_bytes()
+    if mode=='capture': shutil.copy(work/'code.tsv',oracle)
+    assert (work/'code.tsv').read_bytes()==(oracle/'code.tsv').read_bytes()
     return len(path.read_text().splitlines())
 
 def tests(oracle,literal):

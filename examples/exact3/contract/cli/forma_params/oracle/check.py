@@ -14,7 +14,7 @@ if mode == 'replay':
     temp = tempfile.TemporaryDirectory(dir=work)
     work = Path(temp.name)
 env['TMPDIR'] = str(work)
-modules = ['words','index','levels','answers','queries','params','uses']
+modules = ['words','index','levels','answers','queries','params','uses','reads']
 info = dict(host=platform.platform(), rungs={'1':[], '2':[], '3':[]})
 
 def run(cmd, cwd=work, rung=2, data=None):
@@ -88,7 +88,9 @@ def stage():
             assert f.read_bytes()==(latest/f.name).read_bytes()
             info['snapshot']=latest.name
         shutil.copy(f,work)
-    src='\n'.join(Path(m+'.lsrk').read_text() for m in modules)
+    wire=Path("vendor/core-eval/wire.lsrk")
+    assert wire.read_bytes()==Path("../../../engine/core-eval/wire.lsrk").read_bytes()
+    src=wire.read_text().splitlines()[0]+'\n'+'\n'.join(Path(m+'.lsrk').read_text() for m in modules)
     shutil.copy(Path(env.get('FP_SHARED',here.parent/'shared.lsrk')),work)
     src='\n'.join([s for s in src.splitlines() if s.startswith('from ')]+[s for s in src.splitlines() if not s.startswith('from ')])
     (work/'forma.lsrk').write_text(src)
@@ -97,8 +99,8 @@ def stage():
     assert 'approved' in info['rungs']['1'][-1]
 
 def replay():
-    import extra
-    s=(work/'forma.lsrk').read_text()+'\n'+cases()+'\n'+extra.tests(oracle,literal)
+    import extra,bytecode
+    s=(work/'forma.lsrk').read_text()+'\n'+cases()+'\n'+extra.tests(oracle,literal)+"\n"+bytecode.tests(oracle,literal)
     (work/'cases.lsrk').write_text(s)
     expected=re.findall(r'^pub fn (test_\w+)\(',s,re.M)
     p=json.loads(run([laser,'test','cases.lsrk','--pilot-fuel','200000000','--json']))

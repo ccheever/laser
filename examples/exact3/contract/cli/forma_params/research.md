@@ -50,3 +50,15 @@ The data for an alias closure is a sequence of names and their edges. K
 owns the stack, cycle checks, ordered insertion and capacity refusal. The
 Rust projection returns the indices through the required BTreeSet type.
 The ordered comparison in the K replay precedes that projection.
+
+## Code provenance
+
+The use scan stores an immutable expression graph in a local arena. A local
+load borrows its previous root. Backwards marking eliminates repeated
+operands in one store, while comparison marks apply to all runs. A malformed
+instruction discards the complete code view. Output is a sequence of opcode
+and operand pairs. Tests compare all three lists in Rust order for each
+store as well as the outer read set. The Rust harness compiles the private
+reads function verbatim against the unmodified plan and compiler libraries.
+The opcode width constant is staged from the unchanged core-eval wire file.
+The host still supplies the plan's read_code view.
