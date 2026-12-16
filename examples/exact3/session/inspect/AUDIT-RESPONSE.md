@@ -94,6 +94,16 @@ After staging refreshed sources, the 17-group assembly still has
 incompatible host-edit and root-scan interfaces. The exact diagnostics
 are in joined.json. The scope and substitutions are in NOTES.md.
 
+The final full check exited 0. All 11 stock and linked comparisons
+matched on counts and failing test names. Each package run exited
+101 with 427 passed, 16 failed and 76 ignored. The assigned suites
+accounted for 52 passes and eight failures. Both dependent runs
+passed 14 tests and both same-length source edits passed. The ordinary
+CLIs agreed on 16 live operations. The perturbed executable failed
+exactly the intended test at line 292 of the current overlay. See
+evidence.json for the negative control, failing test names, diagnostics
+and command history.
+
 ## 6. Toolchain and instructions
 
 The Wasm linker is present here. The check builds and runs Wasm via

@@ -340,3 +340,15 @@ Hosting expects a splice API with a different row type and Origin
 expects a paged root check. The upstream signatures in this checkout
 are incompatible. See joined.json and NOTES.md. The failed check earns
 no coverage.
+
+## Final paired results
+
+All 11 suite comparisons matched by counts and failing test names.
+Stock and linked package totals were 427 passed, 16 failed and 76
+ignored. The dependent passed 14 tests in each build. Both runs of
+the same-length edit and all 16 ordinary live observations matched.
+The fresh perturbation produced the expected single failure at the
+lookup assertion in the current staged source. The static substitutions
+covered 23 callers with 40 distinct K bindings. The separate CLI suite
+runs and their ignored cases yielded 52 passes and eight failures per
+build. These totals overlap the package runs.
