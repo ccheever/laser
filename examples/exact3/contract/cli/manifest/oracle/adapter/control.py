@@ -32,8 +32,9 @@ for path,name,body in replacements:
     if name=='check':
         # The second branch must be able to discard the first call's rows.
         new='let mut output=Vec::new(); '+new.replace('issues.diagnostics.extend','output.extend')+'; if std::env::var("MF_BYPASS").as_deref()!=Ok("check"){issues.diagnostics.extend(output)}'
+    if name=='read_manifest': new=new.replace('policy,root,path','None,root,path')
     if name=='generated_matches':
-        new=new.replace('record.unwrap_or_default()', 'b"none"')
+        new=new.replace('record.unwrap_or_default()', 'if std::env::var("MF_PROBE").unwrap()=="generated_matches"{b"none"}else{record.unwrap_or_default()}')
     wrapper=f'''let k_value: {ret} = (|| -> {ret} {{ {new} }})();
         if std::env::var("MF_BYPASS").as_deref()==Ok("{name}") {{
             {previous}
@@ -51,7 +52,15 @@ substitute('serde_json::to_vec(input)','serde_json::to_vec(&super::cli_mf_probe(
 substitute('a.secret.as_bytes()', 'b"probe"')
 substitute('e.id.as_bytes()', 'b""')
 substitute('cli_inspect(source, folder,', 'cli_inspect(source, if std::env::var("MF_PROBE").unwrap()=="inspect_bytes"{b"probe"}else{folder},')
-substitute('cli_read_with_source_in(step, status,', 'cli_read_with_source_in(if step==0{1}else{step}, status,')
+substitute('cli_manifest_next(mode, last, status, exists,', '''cli_manifest_next(match std::env::var("MF_PROBE").unwrap().as_str(){
+    "inspect_in"|"inspect_captured"=>4,
+    "authored_diagnostics"=>3, _=>mode
+},last,status,exists || std::env::var("MF_PROBE").unwrap()=="generated_stale",''')
+substitute('cli_manifest_io(why.as_bytes(),', 'cli_manifest_io(if std::env::var("MF_PROBE").unwrap()=="read_manifest"{b"probe"}else{why.as_bytes()},')
+substitute('io_k::cli_manifest_finish(path.as_os_str().as_encoded_bytes(), &fields, &ends, d)',
+'''if std::env::var("MF_PROBE").unwrap()=="read_with_source_in"{
+    io_k::cli_manifest_finish(b"test",b"probe",&[0,5],d)
+}else{io_k::cli_manifest_finish(path.as_os_str().as_encoded_bytes(), &fields, &ends, d)}''')
 p.write_text(s)
 with (source/'manifest.rs').open('a') as f:
     f.write('\n'+(spec/'control.rs').read_text())

@@ -30,10 +30,16 @@ def methods(replace):
     replace('manifest','version','bridge::borrowed(self,11,"")')
     replace('manifest','build_number','bridge::borrowed(self,12,platform)')
     replace('manifest','inspect_bytes','bridge::inspect_bytes(app_dir,path,input)')
-    replace('manifest','inspect_in','bridge::inspect_in(app_dir,policy)')
+    replace('manifest','inspect_in','bridge::document(0,app_dir,policy,None)')
     replace('manifest','generated_matches','!manifest_k::bindings::cli_manifest_generated_stale(authored.unwrap_or_default(),record.unwrap_or_default(),authored.is_some(),true).unwrap()')
 
     replace('strings','load_tables','cli_mf_load(app_root,manifest,policy)')
     replace('manifest','event_streams','bridge::streams(self,root)')
     replace('manifest','linked_locals','bridge::locals(self).into_iter()')
     replace('manifest/schema','check','issues.diagnostics.extend(super::bridge::diagnostics(&super::bridge::call(32,value).unwrap(),issues.path))')
+
+    replace('manifest','read_manifest','bridge::read(policy,root,path)')
+    replace('manifest','read_with_source_in','bridge::finish(Self::inspect_in(app_dir,policy))')
+    replace('manifest','generated_stale','bridge::stale(app_dir)')
+    replace('manifest','inspect_captured','match captured {Some(c)=>bridge::document(if c.generated{4}else{3},app_dir,None,c.bytes),None=>Self::inspect(app_dir)}')
+    replace('manifest','authored_diagnostics','bridge::document(2,policy.root(),Some(&mut crate::workspace_policy::ActivePolicy::from_policy(policy)),None).2')

@@ -257,37 +257,123 @@ pub(super) fn inspect_bytes(dir: &Path, path: std::path::PathBuf, input: Input) 
     }
 }
 
-fn lookup(
-    dir: &Path,
-    step: u32,
-    input: &Input,
-    generated: bool,
-    receipt: &[u8],
-) -> Option<std::path::PathBuf> {
-    let (s, status) = capture(input);
-    let mut path = [0u8; 64]; // only the three static relative names
-    let size =
-        bindings::cli_read_with_source_in(step, status, generated, s, receipt, &mut path).unwrap();
-    assert!(size >= 0);
-    (size > 0).then(|| dir.join(std::str::from_utf8(&path[..size as usize]).unwrap()))
-}
+use manifest_k::publication as io_k;
 
-pub(super) fn inspect_in(
-    dir: &Path,
-    mut policy: Option<&mut crate::workspace_policy::ActivePolicy>,
-) -> Inspected {
-    let mut read = |path: &Path| read_manifest(policy.as_deref_mut(), dir, path);
-    let path = lookup(dir, 0, &Ok(None), false, &[]).unwrap();
-    let input = read(&path);
-    let generated = lookup(dir, 1, &input, false, &[]).is_some_and(|p| p.is_file());
-    if let Some(record) = lookup(dir, 2, &input, generated, &[]) {
-        let receipt = read(&record).ok().flatten().unwrap_or_default();
-        if let Some(selected) = lookup(dir, 3, &input, generated, &receipt) {
-            let contents = read(&selected);
-            return Manifest::inspect_bytes(dir, selected, contents);
+fn reply(mut write: impl FnMut(&mut [u8]) -> i64) -> String {
+    let mut dst = vec![0; 256];
+    loop {
+        match write(&mut dst) {
+            -1 => {
+                let cap = dst.len().saturating_mul(2).min(u32::MAX as usize);
+                assert!(cap > dst.len());
+                dst.resize(cap, 0);
+            }
+            size => {
+                dst.truncate(size.try_into().expect("manifest output"));
+                return String::from_utf8(dst).unwrap();
+            }
         }
     }
-    Manifest::inspect_bytes(dir, path, input)
+}
+
+pub(super) fn read(
+    policy: Option<&mut crate::workspace_policy::ActivePolicy>,
+    root: &Path,
+    path: &Path,
+) -> Input {
+    match crate::workspace_policy::read_app_bytes(policy, root, path) {
+        Ok(data) => Ok(Some(data)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => {
+            let why = e.to_string();
+            Err(reply(|d| io_k::cli_manifest_io(why.as_bytes(), d).unwrap()))
+        }
+    }
+}
+
+pub(super) fn finish(
+    (manifest, path, errors, bytes): Inspected,
+) -> Result<(Manifest, Vec<u8>), String> {
+    let mut fields = Vec::new();
+    let mut ends = Vec::new();
+    for error in &errors {
+        for field in [&error.pointer, &error.remedy] {
+            fields.extend_from_slice(field.as_bytes());
+            ends.push(u32::try_from(fields.len()).unwrap());
+        }
+    }
+    let refusal = reply(|d| {
+        io_k::cli_manifest_finish(path.as_os_str().as_encoded_bytes(), &fields, &ends, d).unwrap()
+    });
+    if refusal.is_empty() {
+        Ok((manifest, bytes))
+    } else {
+        Err(refusal)
+    }
+}
+
+enum Publication {
+    Document(Inspected),
+    Stale(bool),
+}
+
+fn publish(
+    mode: u32,
+    dir: &Path,
+    mut policy: Option<&mut crate::workspace_policy::ActivePolicy>,
+    captured: Option<&[u8]>,
+) -> Publication {
+    let mut input: Input = Ok(captured.map(<[u8]>::to_vec));
+    let mut receipt = None;
+    let mut exists = false;
+    let mut current = false;
+    let mut last = 0;
+    let mut buffer = [0; 64];
+    loop {
+        let (_, status) = capture(&input);
+        let action =
+            io_k::cli_manifest_next(mode, last, status, exists, current, &mut buffer).unwrap();
+        assert!(action >= 0);
+        last = (action & 255) as u32;
+        let path = dir.join(std::str::from_utf8(&buffer[..(action >> 8) as usize]).unwrap());
+        match last {
+            1 | 4 => input = read_manifest(policy.as_deref_mut(), dir, &path),
+            2 => exists = path.is_file(),
+            3 => {
+                receipt = read_manifest(policy.as_deref_mut(), dir, &path)
+                    .ok()
+                    .flatten()
+            }
+            5 | 6 => return Publication::Document(Manifest::inspect_bytes(dir, path, input)),
+            7 | 8 => return Publication::Stale(last == 8),
+            9 => {
+                current = Manifest::generated_matches(
+                    input.as_ref().ok().and_then(|v| v.as_deref()),
+                    receipt.as_deref(),
+                )
+            }
+            _ => unreachable!(),
+        }
+    }
+}
+
+pub(super) fn document(
+    mode: u32,
+    dir: &Path,
+    policy: Option<&mut crate::workspace_policy::ActivePolicy>,
+    bytes: Option<&[u8]>,
+) -> Inspected {
+    let Publication::Document(result) = publish(mode, dir, policy, bytes) else {
+        unreachable!()
+    };
+    result
+}
+
+pub(super) fn stale(dir: &Path) -> bool {
+    let Publication::Stale(result) = publish(1, dir, None, None) else {
+        unreachable!()
+    };
+    result
 }
 
 pub(super) fn borrowed<'a>(m: &'a Manifest, op: u32, platform: &str) -> Option<&'a str> {

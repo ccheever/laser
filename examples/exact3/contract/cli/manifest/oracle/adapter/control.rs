@@ -112,6 +112,33 @@ fn cli_manifest_response_dependency() {
         .auth_required_construct()
         .is_none(),
         "generated_matches" => Manifest::generated_matches(None, None),
+        "read_manifest" => {
+            read_manifest(None, Path::new("."), Path::new(".")).unwrap_err()
+                == "Read or repair the manifest: probe"
+        }
+        "generated_stale" => Manifest::generated_stale(&dir),
+        "inspect_captured" => {
+            Manifest::inspect_captured(
+                &dir,
+                Some(CapturedManifest {
+                    bytes: None,
+                    generated: false,
+                }),
+            )
+            .1 == dir.join(".shells/app.json")
+        }
+        "read_with_source_in" => {
+            Manifest::read_with_source_in(&dir, None).unwrap_err() == "test: probe"
+        }
+        "authored_diagnostics" => {
+            let folder = std::env::temp_dir().join(format!("mf-authored-{}", std::process::id()));
+            std::fs::create_dir_all(&folder).unwrap();
+            std::fs::write(folder.join("app.json"), "{").unwrap();
+            let policy = crate::WorkspacePolicy::new(&folder, 1024, 4096).unwrap();
+            let empty = Manifest::authored_diagnostics(&policy).is_empty();
+            std::fs::remove_dir_all(&folder).unwrap();
+            empty
+        }
         "inspect_in" => Manifest::inspect_in(&dir, None).1 == dir.join(".shells/app.json"),
         "inspect_bytes" => {
             Manifest::inspect_bytes(&dir, dir.join("app.json"), Ok(None))
