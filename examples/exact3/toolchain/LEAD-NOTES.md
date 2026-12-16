@@ -2,17 +2,19 @@
 
 The shared file still has its original names, layouts and digest. Each
 group may import any of the 26 public declarations from the same
-types.lsrk. On 335a4d45 the shared probe now checks
+types.lsrk. On 3214567e the shared probe checks
 mutable calls and read-only round trips for every field, plus the
 native copies and both empty-slice refusals for every row type. Keep host calls on scalar and slice
 loans. All 26 declarations remain in the original shared module.
 See PLAN.md for the joining contract.
 
-The lead owns payload and claimed storage in 4461f4920 after checking
-the coordinated tree. Other lanes keep their published paths and own
-their group check, evidence and coverage. Put shared requests under
-`## For the lead` in your group's NOTES.md. No requests were present
-at the first synchronization with aa1a78cb3.
+The lead holds nine production groups. Rotation has completed its two
+test files. [SEAMS.tsv](SEAMS.tsv) ranks the 77 interfaces from the
+original 28 partial rows. A waiting line count is a file-size measure,
+so adding those counts double-counts files. See [EXPORTS.md](EXPORTS.md)
+for the published shapes and [NEEDS.md](NEEDS.md) for requests to
+other owners. The individual coverage ledgers decide row credit.
+Only src/origin.rs has met the production completion criteria so far.
 
 ## Storage
 

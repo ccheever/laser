@@ -2230,3 +2230,84 @@ The standalone native and Wasm checks passed, including invalid
 contracts. All six samples were refused. The unchanged joined graph
 passed build and Wasm replay on 3214567e, 6,487 approved and 3,114
 residual. This is a published interface without production credit.
+
+## Joined check on 3214567e
+
+The effective pin was 3214567e49a7c269f30b969994aa3e2fde1541a2.
+It matches the Update 7 rollout, the lane environment and the
+integrated compiler sources. The older header at the top of
+COMPILER.md still names dc92ac9b. The full run checked both executable
+digests between groups. All 94 local K vendor files matched the
+corresponding owner copies, including base snapshot 007.
+
+[SEAMS.tsv](SEAMS.tsv) tracks 77 interfaces. Through rank 32, 26
+have a production caller, five are published without adoption and
+the signing key remains with its external owner. The 31 available
+interfaces touch 27 distinct original production files. Their
+overlapping waiting counts are not converted-line totals. The only
+new complete production row is toolchain/src/origin.rs with 88
+lines. The Unix stage has 16 live comparisons and six distinct
+omission or substitution controls in addition to its scripted cases.
+
+### Reproduction and results
+
+Use the environment and commands in [README.md](README.md). On the
+same locked Rust tree, `./check.sh` passed all ten group checks.
+The linked native and Wasm differential checks passed. The library
+had 6,487 Lean approvals and 3,114 residual checks. The frozen 26
+records retained their 145 fields. Both targets passed the record
+loan tests, including 52 invalid native row calls. Across the 31
+shared modules there were 35 three-arm tests and 163 rejected
+contract violations on Wasm.
+
+The nine implementation groups ran 8,302 fixed comparisons, 103
+million generated comparisons and 1,430 targeted mutations. Count
+the linked payload repetition only once. The target diagnostics
+also matched all 1,112,064 Unicode scalars. The rotation group
+checked seven unmodified cases against both libraries, 433 pinned
+and 433 fresh traces, 77 distinct inputs, six controls and seven
+rejected mutations. The group reports retain individual commands,
+hashes, seeds and counts.
+
+Run `python3 -B oracle/review_sweeps.py` to reconcile each implementation
+file with its six samples and the reasons for survivors. The
+[pin inventory](oracle/sweep-pins.tsv) records 110 files measured
+on 335a4d45 and 21 on 3214567e. Earlier samples were retained for
+unchanged sources. All 786 source lines match. Of these, 776 edits
+were refused and ten were equivalent on their valid domains. See
+the [root](mutation-survivors.tsv), [archive](archive/mutation-survivors.tsv)
+and [publish](publish/mutation-survivors.tsv) explanations.
+
+The seven alternating [benchmark pairs](oracle/bench-3214567e.txt)
+used the release binary linked by the full check. For 500,000 Mach-O
+checks the medians were 6.980 ms in K, 2.781 ms for Rust and 2.742 ms
+in the Rust control. Median peak RSS was 6,094,848 bytes for K and
+6,062,080 for both Rust runs. This is one operation on a shared host.
+
+### Failed integration gate
+
+Both `./check.sh` and `python3 -B oracle/review.py` exited 1. The
+[combined report](combined.json) identifies only the joined gate.
+The [linked evidence](evidence.json) records 96 passed and zero failed
+for exact-toolchain. All 96 tests in 17 suites reached K when rerun
+individually. The ordinary and isolated runs each recorded 92,905
+completed calls. The audit rejected all 162 single omissions, an
+all-skipped artifact and a stale artifact. The original suite
+reached 137 of 162 bindings. The remaining 25 cover storage admission,
+client confirmation and updates, release decoding, read errors, TLS
+text and publication. The review prints each symbol and its owner.
+
+The exact-cli dependent made 31 calls across nine bindings. Cargo
+returned 101, with 166 passed and one failure in
+every_cli_id_is_produced_by_its_fixture at cli/tests/fixtures.rs:237.
+The stock control also returned 101. The implementation emits
+"The candidate failed the compatibility check" while the fixture
+expects "The candidate failed the persisted-state compatibility check".
+The reference remains untouched. The supplementary packed web failures
+and Windows host limitations recorded above also remain unresolved.
+
+The repository check passed 22 tests and validated 2,288 references in
+337 design documents. Open owner requests are in [NEEDS.md](NEEDS.md).
+See the group coverage files and the lane BLOCKERS.md for the work
+remaining in the 27 partial production files. The four Windows-only
+test or support paths remain at rung 0. Nothing is promoted to rung 3.
