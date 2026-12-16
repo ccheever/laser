@@ -21,6 +21,9 @@ if sys.platform=='darwin':
     if s:os.environ['SDKROOT']=str(s)
     print('transport SDK',Path(s).name if s else 'default',flush=True)
 source=assemble(root,work,{'transport'})
+# Joined builds already stage these siblings for archive and publish.
+for relative in ('parts/xtc_parts.lsrk','lease.lsrk','paths/paths.lsrk'):
+    shutil.copyfile(root/'shared'/relative,work/Path(relative).name)
 sha=lambda b:hashlib.sha256(b).hexdigest()
 report={'modules':{f:sha((work/f).read_bytes()) for f in re.findall(r'from "([^"]+)" import',source)},'host':platform.platform(),'compiler':os.environ['K_PIN'],'rust':os.environ['EXACT3_PIN'],
         'source_sha256':sha(source.encode()),'rungs':{str(i):{'commands':[]} for i in range(1,4)}}

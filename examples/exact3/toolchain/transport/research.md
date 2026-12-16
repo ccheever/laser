@@ -18,3 +18,15 @@ K and 71.33 ms for the Rust control. Median peak process sizes were
 into a vector while K scans borrowed bytes. Process RSS includes
 the linked program. These samples on a busy machine show wide
 variation and establish no shipping performance claim.
+
+## Commit storage
+
+The Rust API returns a BTreeMap snapshot and observes key order during
+archive verification. The K parser now uses the shared part index to
+replace duplicate bindings and publishes sorted offsets into the commit
+loan. A comparison against a three-key Rust map distinguishes component
+ordinals from lexical order. The driver keeps the byte block and table
+alive until the last callback returns. It allocates a map only for the
+public parts_map snapshot. The public serde Deserialize trait remains a
+separate Rust entry point. It can admit unchecked records, so routing
+that trait through the validating parser would change the interface.

@@ -188,5 +188,8 @@
  ["xtc_deadline_remaining(end:,now:,sub:,edit left:)","xtc_deadline_remaining(end:,now:,sub: 0,edit left:)"],
  ["if fraction>=1000000000 or sub>=1000000000 or left.len!=2: return false","if fraction>=1000000000 or sub>=1000000000 or left.len!=2: return true"],
  ["if n<0 or next[0]!=st[4]: return false\n\tmeta[index]","if n<0 and next[0]!=st[4]: return false\n\tmeta[index]"],
- ["if not xtc_record_archive(s:,edit st:,edit scratch:,edit buf:,edit meta:,at:): return false","if not xtc_record_archive(s:,edit st:,edit scratch:,edit buf:,edit meta:,at:): return true"]
+ ["if not xtc_record_archive(s:,edit st:,edit scratch:,edit buf:,edit meta:,at:): return false","if not xtc_record_archive(s:,edit st:,edit scratch:,edit buf:,edit meta:,at:): return true"],
+ ["base_compare(a: other,b: name)<0","base_compare(a: other,b: name)>0"],
+ ["meta[70]=as_u64(index.count)","meta[70]=0"],
+ ["meta[71+rank]=as_u64(prev)","meta[71+rank]=as_u64(at)"]
 ]

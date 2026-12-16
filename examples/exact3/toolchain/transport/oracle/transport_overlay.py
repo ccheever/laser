@@ -7,15 +7,24 @@ def install_transport(base,replace):
     shutil.copyfile(Path(__file__).with_name('driver.rs'),src/'xtc_transport.rs')
     with (src/'lib.rs').open('a') as f:f.write('\nmod xtc_transport;\n')
     s=(src/'release.rs').read_text()
+    s=s.replace('pub struct CommitRecord {','struct ImportedRecord {')
+    s+=Path(__file__).with_name('adapter').joinpath('commit.rs').read_text()
+    a=s.index('    fn archives(&self)')
+    s=s[:a]+s[s.index('    pub fn verify_archives(',a):]
     for name,body in {
         'parse':"""    let row=crate::xtc_transport::parse_record(bytes,commit,target)?;
-        let archive=|(hash,archive_bytes)| Archive {hash,archive_bytes};
-        Ok(Self{commit:row.commit,tree:row.tree,version:row.version,target:row.target,
-            core:archive(row.core),parts:row.parts.into_iter()
-                .map(|(name,v)|(name,archive(v))).collect()})""",
-        'verify_selected_archives':"""    let pins=self.archives().map(|(name,a)|(name,a.hash.as_str(),a.archive_bytes)).collect::<Vec<_>>();
-        crate::xtc_transport::archives(&self.commit,usage,&pins,fetch,
-            |bytes,hash|unpack(bytes,hash,&self.target),
+        Ok(Self{commit:row.field(0).to_owned(),storage:CommitStorage::Validated(row)})""",
+        'core_hash':'self.pin(0).1',
+        'core_bytes':'self.pin(0).2',
+        'tree':'match &self.storage { CommitStorage::Validated(r)=>r.tree(), CommitStorage::Imported(r)=>r.tree.as_deref() }',
+        'version':'match &self.storage { CommitStorage::Validated(r)=>r.version(), CommitStorage::Imported(r)=>r.version.as_deref() }',
+        'target':'match &self.storage { CommitStorage::Validated(r)=>r.field(6), CommitStorage::Imported(r)=>&r.target }',
+        'parts_map':"""    (1..=self.part_count()).map(|rank|{
+            let (name,hash,size)=self.pin(rank);
+            (name.to_owned(),(hash.to_owned(),size))
+        }).collect()""",
+        'verify_selected_archives':"""    crate::xtc_transport::archives(&self.commit,usage,self.part_count(),|rank|self.pin(rank),fetch,
+            |bytes,hash|unpack(bytes,hash,self.target()),
             |hash,bytes,files|accept(VerifiedArchive {hash,bytes,#[cfg(unix)] files}))""",
         'check_manifest':'    unreachable!("checked by the archive job")',
         'staged_file':'crate::xtc_transport::staged_file(directory,bytes,mode)',

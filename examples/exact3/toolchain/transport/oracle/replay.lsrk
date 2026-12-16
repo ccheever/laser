@@ -255,11 +255,11 @@ fn xtc_record_trial(s, commit, target: Slice[u8], has_target, ok: bool, edit buf
 	var scratch: FixedArray[u8, 513]=fixed_new()
 	scratch[s.len]=211
 	buf[s.len]=211
-	meta[70]=211
-	for i in 0..<70:
+	meta[82]=211
+	for i in 0..<82:
 		meta[i]=211
-	let result=xtc_release_parse_record(s:,commit:,target:,has_target:,edit scratch: scratch.as_mut_slice().take_mut(s.len),edit buf: buf.take_mut(s.len),edit meta: meta.take_mut(70))
-	return result==ok and scratch[s.len]==211 and buf[s.len]==211 and meta[70]==211
+	let result=xtc_release_parse_record(s:,commit:,target:,has_target:,edit scratch: scratch.as_mut_slice().take_mut(s.len),edit buf: buf.take_mut(s.len),edit meta: meta.take_mut(82))
+	return result==ok and scratch[s.len]==211 and buf[s.len]==211 and meta[82]==211
 
 fn xtc_deadline_trial(mode: u32, tape: Slice[u8], tag: u64) -> bool:
 	facets no_gc, fuel

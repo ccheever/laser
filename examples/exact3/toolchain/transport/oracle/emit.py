@@ -146,11 +146,14 @@ def record_case(s,commit,target,answer):
     assert len(s)<=512
     parts=['core','javascript','browser','web-motion','web-bake','ios-host','ios-dev-host','ios-sim-host','android-host','game-engine','managed-rust','debug-symbols']
     call=f'xtc_record_trial(s: {lit(s)},commit: {lit(commit)},target: {lit(target or "")},has_target: {flag(target!=None)},ok: {flag(answer!=None)},edit buf: buf.as_mut_slice(),edit meta: m.as_mut_slice())'
-    lines=['var buf: FixedArray[u8, 513]=fixed_new()','var m: FixedArray[u64, 71]=fixed_new()',f'if not {call}: return false']
+    lines=['var buf: FixedArray[u8, 513]=fixed_new()','var m: FixedArray[u64, 83]=fixed_new()',f'if not {call}: return false']
     def field(at,value):
         lines.append(f'if not xtc_record_matches(buf: buf.as_slice(),meta: m.as_slice(),field: {at},expected: {lit(value)}): return false')
     if answer:
         value,tree,version,host,core,pins=answer
+        lines.append(f'if m[70]!={len(pins)}: return false')
+        for rank,name in enumerate(sorted(pins)):
+            lines.append(f'if m[{71+rank}]!={10+5*parts.index(name)}: return false')
         flags=int(tree!=None)+2*int(version!=None)
         lines.append(f'if m[8]!={flags}: return false')
         for i,text in enumerate([value,tree,version,host]):

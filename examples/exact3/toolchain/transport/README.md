@@ -29,7 +29,7 @@ not accept a partial body.
 
 ## Evidence boundary
 
-823 fixed comparisons and a private protocol suite run in the native
+851 fixed comparisons and a private protocol suite run in the native
 optimized, native sanitizer, Pilot and Wasm builds. The generated check
 runs a million cases each for labels, URLs, timeout settings, two
 release hex decoders, commit names, HTTP response headers, release heads, commit records and PEM bundles. The
@@ -88,7 +88,10 @@ Top-level extra values pass through a strict JSON traversal because
 the core archive is flattened. Within a part, ignored fields use the
 base IgnoredAny scanner. A duplicate part name replaces the previous
 entry before hash and byte bounds are checked. Every occurrence still
-has to deserialize. The Rust adapter reconstructs the public map.
+has to deserialize. With an 82-word output loan, word 70 counts effective parts, followed by
+their five-word row offsets in lexical name order. The adapter borrows
+these rows across archive callbacks. Only parts_map copies out a map.
+The separately callable serde trait still uses the original Rust fields.
 
 ## Worker and HTTP deadlines
 
@@ -158,7 +161,7 @@ development CA bundle variable first, then the curl compatibility
 variable. An empty value still wins. A disabled policy reads neither.
 
 xtc_transport_route takes the object ordinal from the wire table, a
-remote flag, an optional size and an initially zero seven-word job.
+remote flag, an optional size and an initially zero eleven-word job.
 Requests 1 through 4 select local head, optional confined metadata,
 record and blob reads. Requests 5 and 6 call required and optional
 downloads. Words 3 through 6 select byte limit, missing and bounds

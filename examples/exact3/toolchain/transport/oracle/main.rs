@@ -513,9 +513,19 @@ fn heads() {
     }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Record {
+    pub commit: String,
+    pub tree: Option<String>,
+    pub version: Option<String>,
+    pub target: String,
+    pub core: (String, u64),
+    pub parts: std::collections::BTreeMap<String, (String, u64)>,
+}
+
 fn compare_record(raw: &[u8], commit: &str, target: Option<&str>, emit: bool) -> bool {
     let a = view(
-        release::CommitRecord::parse(raw, commit, target).map(|r| driver::Record {
+        release::CommitRecord::parse(raw, commit, target).map(|r| Record {
             commit: r.commit.clone(),
             tree: r.tree().map(String::from),
             version: r.version().map(String::from),
@@ -524,7 +534,19 @@ fn compare_record(raw: &[u8], commit: &str, target: Option<&str>, emit: bool) ->
             parts: r.parts_map(),
         }),
     );
-    let b = view(driver::parse_record(raw, commit, target));
+    let b = view(driver::parse_record(raw, commit, target).map(|row| {
+        let (_, hash, size) = row.pin(0);
+        let pins = (1..=row.part_count()).map(|i| row.pin(i)).collect::<Vec<_>>();
+        assert!(pins.windows(2).all(|pair| pair[0].0 < pair[1].0));
+        Record {
+            commit: row.field(0).to_owned(),
+            tree: row.tree().map(String::from),
+            version: row.version().map(String::from),
+            target: row.field(6).to_owned(),
+            core: (hash.to_owned(), size),
+            parts: pins.into_iter().map(|(n,h,b)| (n.to_owned(), (h.to_owned(), b))).collect(),
+        }
+    }));
     assert_eq!(
         a,
         b,
@@ -546,6 +568,10 @@ fn records() {
     let part = json!({"hash":"df".repeat(32),"archive_bytes":1});
     let v = json!({"commit":"C","hash":hash,"archive_bytes":536870912u64,"target":name,"parts":{"web-motion":part}});
     let raw = v.to_string();
+    let mut ordered = v.clone();
+    ordered["parts"]["android-host"] = json!({"hash":hash,"archive_bytes":2});
+    ordered["parts"]["javascript"] = json!({"hash":"ad".repeat(32),"archive_bytes":3});
+    compare_record(ordered.to_string().as_bytes(), "C", None, true);
     for t in [None, Some(name), Some(""), Some("x86_64-pc-windows-msvc")] {
         compare_record(raw.as_bytes(), "C", t, true);
     }

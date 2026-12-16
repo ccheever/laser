@@ -255,20 +255,39 @@ pub(crate) fn verify_head(bytes: &[u8], key: &[u8; 32]) -> Result<crate::Release
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Record {
-    pub commit: String,
-    pub tree: Option<String>,
-    pub version: Option<String>,
-    pub target: String,
-    pub core: (String, u64),
-    pub parts: std::collections::BTreeMap<String, (String, u64)>,
+    buf: Vec<u8>,
+    meta: [u64; 82],
+}
+
+impl Record {
+    pub(crate) fn field(&self, at: usize) -> &str {
+        let start = self.meta[at] as usize;
+        let end = start + self.meta[at + 1] as usize;
+        std::str::from_utf8(&self.buf[start..end]).unwrap()
+    }
+    pub(crate) fn tree(&self) -> Option<&str> {
+        (self.meta[8] & 1 != 0).then(|| self.field(2))
+    }
+    pub(crate) fn version(&self) -> Option<&str> {
+        (self.meta[8] & 2 != 0).then(|| self.field(4))
+    }
+    pub(crate) fn part_count(&self) -> usize {
+        self.meta[70] as usize
+    }
+    pub(crate) fn pin(&self, rank: usize) -> (&str, &str, u64) {
+        if rank == 0 {
+            return ("core", self.field(12), self.meta[14]);
+        }
+        let at = self.meta[70 + rank] as usize;
+        (self.field(at), self.field(at + 2), self.meta[at + 4])
+    }
 }
 
 pub(crate) fn parse_record(s: &[u8], commit: &str, target: Option<&str>) -> Result<Record> {
     let mut scratch = vec![0; s.len()];
     let mut buf = vec![0; s.len()];
-    let mut meta = [0; 70];
+    let mut meta = [0; 82];
     if !xtc::xtc_release_parse_record(
         s,
         commit.as_bytes(),
@@ -285,24 +304,8 @@ pub(crate) fn parse_record(s: &[u8], commit: &str, target: Option<&str>) -> Resu
             "repair the pack's commit, target or archive pins",
         ));
     }
-    let field = |i: usize| {
-        let p = meta[i] as usize;
-        String::from_utf8(buf[p..p + meta[i + 1] as usize].to_vec()).unwrap()
-    };
-    let archive = |at: usize| (field(at + 2), meta[at + 4]);
-    let parts = (15..70)
-        .step_by(5)
-        .filter(|&i| meta[i + 1] != 0)
-        .map(|i| (field(i), archive(i)))
-        .collect();
-    Ok(Record {
-        commit: field(0),
-        tree: (meta[8] & 1 != 0).then(|| field(2)),
-        version: (meta[8] & 2 != 0).then(|| field(4)),
-        target: field(6),
-        core: archive(10),
-        parts,
-    })
+    buf.truncate(meta[9] as usize);
+    Ok(Record { buf, meta })
 }
 
 pub(crate) fn deadline(mode: u32, mut effect: impl FnMut(u32) -> u64) -> u64 {
@@ -538,23 +541,24 @@ pub(crate) fn sync_after_replace(directory: &std::fs::File, object: &str) -> Res
     }
 }
 
-pub(crate) fn archives<F>(
+pub(crate) fn archives<'a, F>(
     commit: &str,
     usage: Option<crate::Use>,
-    pins: &[(&str, &str, u64)],
+    parts: usize,
+    pin: impl Fn(usize) -> (&'a str, &'a str, u64),
     mut fetch: impl FnMut(&str, u64) -> Result<Vec<u8>>,
     mut unpack: impl FnMut(&[u8], &str) -> Result<(crate::Manifest, F)>,
     mut accept: impl FnMut(String, Vec<u8>, F) -> Result<()>,
 ) -> Result<()> {
     let mode = usage.map_or(7, |u| u as u32);
-    let n = u32::try_from(pins.len() - 1).unwrap();
+    let n = u32::try_from(parts).unwrap();
     let mut j = [0; 8];
     let mut bytes = None;
     let mut held = None;
     let mut failure = None;
     let mut op = xtc::xtc_release_archives_step(0, mode, n, &[], &[], &mut j, &[]).unwrap();
     loop {
-        let (name, hash, count) = pins[j[3] as usize];
+        let (name, hash, count) = pin(j[3] as usize);
         let mut reply = [j[1], 0, 0, 0];
         let mut expected: &[u8] = &[];
         let mut actual: &[u8] = &[];
@@ -597,7 +601,7 @@ pub(crate) fn archives<F>(
                 actual = m.commit.as_bytes();
             }
             5 => {
-                let (part, want, size) = pins[j[4] as usize];
+                let (part, want, size) = pin(j[4] as usize);
                 expected = want.as_bytes();
                 reply[2] = size;
                 match held.as_ref().unwrap().0.parts.get(part) {
