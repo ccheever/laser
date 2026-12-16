@@ -295,6 +295,10 @@ for package in ("exact-terminal","llp-terminal"):
 
 
 evidence["answer_controls"]=answer_controls(evidence["integration"],work,run)
+controls=[c for pkg in evidence["integration"].values() for c in pkg["negative_controls"].values()]
+evidence["answer_perturbations"]=dict(entries=len(controls),
+    detected=Counter(c["perturbed"]["refused_by"] for c in controls),
+    trace_only_skips=Counter(c["perturbed"]["refused_by"] for c in controls if c["refused_by"]=="trace"))
 
 # Additional opt-in path. Keep the default Cargo counts separate.
 env["TERM_WITNESS"]=str(work/"ibex.calls")

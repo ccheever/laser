@@ -12,7 +12,17 @@ def profile_source(crate, adapted):
     fields="links:Vec<u32>,link_bytes:Vec<u8>" if adapted else "links:Vec<String>"
     setup=('Grid {links:(1..=65536).collect(),link_bytes:data.clone()}' if adapted else
            'Grid {links:data.iter().map(|b|(*b as char).to_string()).collect()}')
-    return ('#[derive(Clone,Copy,Debug)]\n'+rect+'''
+    answer=part("inline","    pub fn answered<","    /// Render the next inline frame")
+    answer=answer[answer.index("    {"):]
+    queue=("type Queue=[u32;17]; fn push(q:&mut Queue,x:usize){assert_eq!(crate::k::term_inline_pending(q,true,x as u32).unwrap(),1);}" if adapted else
+           "type Queue=std::collections::VecDeque<usize>; fn push(q:&mut Queue,x:usize){q.push_back(x);}")
+    queue+="""
+struct Receiver {queries:Queue}
+struct Anchor(Option<i32>);
+impl Anchor { fn set_anchor(&mut self,v:i32){self.0=Some(v);} }
+impl Receiver {fn answered(&mut self,host:&mut Anchor,row:usize)
+"""+answer+"}\n"
+    return (queue+'#[derive(Clone,Copy,Debug)]\n'+rect+'''
 struct Painted {
     layer:Option<CellRect>, runs:Vec<(u32,CellRect,String)>,
     hits:Vec<(u32,CellRect)>, scrollers:Vec<(u32,CellRect,f32)>,
@@ -28,6 +38,16 @@ struct Painted {
                 println!("pointer {:?} {:?}",std::panic::catch_unwind(|| hit_test(&p,x,0)).ok(),
                     std::panic::catch_unwind(|| scroller_at(&p,x,0)).ok());
             }
+        }
+    }
+    let mut r=Receiver{queries:Queue::default()};
+    for (offset,row) in [(0,0x80000000usize),(1,0x80000001),(3,14),(2,1),(0,1),(usize::MAX,usize::MAX)] {
+        push(&mut r.queries,offset);
+        push(&mut r.queries,4);
+        for n in [row,13,12] {
+            let mut host=Anchor(None);
+            let ok=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||r.answered(&mut host,n))).is_ok();
+            println!("anchor {ok} {:?}",host.0);
         }
     }
     let mut data=vec![b'a';65536];

@@ -8,7 +8,7 @@ import subprocess
 changes = dict(
     grid_cell_rect_overflows="true", grid_intersect_fault="1", pointer_overflows="true",
     grid_url="u64::MAX", image_cache="u32::MAX", inline_cursor="u64::MAX",
-    inline_history="u64::MAX", reload_keys="u32::MAX", surface_frame="3",
+    inline_history="u64::MAX", inline_pending="0x300000000", reload_keys="u32::MAX", surface_frame="3",
     measure_offer="0x300000001", paint_color="0x1258a9", host_scroll="901.25",
     vt_queries="out_ret+2", vt_collect="1u64<<32", vt_since="u32::MAX",
 )

@@ -20,3 +20,4 @@ vt.lsrk	54	>= to > at column 8	At exact capacity term_copy rejects the nonempty 
 measure.lsrk	8	>= to > at column 6	At 2^64 the next branch saturates 2^63 to i64::MAX and sets bit 63, also returning u64::MAX.
 measure.lsrk	25	limit==0 to false at column 5	The first positive width always fits an empty row. Every later positive width breaks at both limits 0 and 1. Zero widths are skipped before testing either limit.
 measure.lsrk	226	+% and -% to checked	For a valid width fold from zero, width_bounds verifies nonnegative transitions and at most two net cells per byte even across loans, so the biased intermediate fits u64.
+inline.lsrk	50	> to >= at column 12	The enclosing branch requires unequal rows in either direction. Equality never reaches this test.

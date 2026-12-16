@@ -404,3 +404,33 @@ fn term_carrier(echo: bool,before: u64,success: bool,after: u64) -> bool:
 	if success and reply!=4: return false
 	if not success and reply!=5: return false
 	return faults[0]==after
+
+pub fn test_term_pending() -> bool:
+	facets fuel
+	var fifo: FixedArray[u32,17]=fixed_new()
+	if term_inline_pending(edit fifo: fifo.as_mut_slice().take_mut(16),ask: true,row: 0)!=0xffffffffffffffff: return false
+	if term_inline_pending(edit fifo: fifo.as_mut_slice(),ask: false,row: 8)!=0: return false
+	for j in 0..<16:
+		if term_inline_pending(edit fifo: fifo.as_mut_slice(),ask: true,row: j)!=1 or fifo[0]!=j+1: return false
+	if term_inline_pending(edit fifo: fifo.as_mut_slice(),ask: true,row: 17)!=0 or fifo[0]!=16: return false
+	for j in 0..<16:
+		if term_inline_pending(edit fifo: fifo.as_mut_slice(),ask: false,row: 16)!=0x10000000f-as_u64(j): return false
+		if fifo[0]!=15-j: return false
+	if term_inline_pending(edit fifo: fifo.as_mut_slice(),ask: true,row: 2)!=1: return false
+	if term_inline_pending(edit fifo: fifo.as_mut_slice(),ask: false,row: 1)!=0x100000000: return false
+	if term_inline_pending(edit fifo: fifo.as_mut_slice(),ask: true,row: 0)!=1: return false
+	if term_inline_pending(edit fifo: fifo.as_mut_slice(),ask: false,row: 0x80000000)!=0x37fffffff or fifo[0]!=0: return false
+	if term_inline_pending(edit fifo: fifo.as_mut_slice(),ask: true,row: 1)!=1: return false
+	if term_inline_pending(edit fifo: fifo.as_mut_slice(),ask: false,row: 0x80000001)!=0x37fffffff or fifo[0]!=0: return false
+	fifo[0]=17
+	return term_inline_pending(edit fifo: fifo.as_mut_slice(),ask: false,row: 0)==0xffffffffffffffff
+
+pub fn test_term_mixed_history() -> bool:
+	facets fuel
+	var rows: FixedArray[u64,2]=fixed_new()
+	var data: FixedArray[u8,4]=fixed_new()
+	if term_inline_history(op: 1,count: 0,used: 0,limit: 2,authored: false,node: 0,id: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=4294967296: return false
+	if term_inline_history(op: 1,count: 1,used: 0,limit: 2,authored: true,node: 0,id: b"abc",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=8589934595: return false
+	if term_inline_history(op: 0,count: 2,used: 3,limit: 2,authored: true,node: 0,id: b"abc",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=1: return false
+	if term_inline_history(op: 1,count: 2,used: 3,limit: 2,authored: true,node: 0,id: b"d",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=8589934596: return false
+	return rows[0]==3 and rows[1]==1 and data.as_slice().eq_at(0,b"abcd")

@@ -388,6 +388,13 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         f.write(Path("oracle/adapter/history.rs").read_text())
     swap("inline","printed: HashSet<PrintedKey>,\n    printed_order: VecDeque<PrintedKey>,","printed: History,")
     swap("inline","printed: HashSet::new(),\n            printed_order: VecDeque::new(),","printed: History::default(),")
+    swap("inline","queries: VecDeque<usize>","queries: [u32;MAX_PENDING_QUERIES+1]")
+    swap("inline","queries: VecDeque::new()","queries: [0;MAX_PENDING_QUERIES+1]")
+    body("inline","pub fn unanswered(", "        self.queries[0] as usize")
+    body("inline","pub fn answered<", """
+        let reply=crate::k::term_inline_pending(&mut self.queries,false,row as u32).unwrap();
+        if reply&0x200000000!=0 { let _=std::hint::black_box(i32::MIN)-1; }
+        if reply&0x100000000!=0 { host.set_anchor(reply as i32); }""")
     body("inline","fn record_printed(", "        self.printed.step(1,&key);")
     section("inline","self.printed\n            .retain(", "self.log = host.log_node();",
             "self.printed.step(2,&PrintedKey::Node(0));\n        ")
@@ -614,12 +621,14 @@ fn ibex_message(init:bool,error:&str)->String {
         let (cx,cy)=combined_grid.cursor.unwrap_or_default();
         let want=host.mode==Mode::Inline && host.has_layer();
         let v=crate::k::term_inline_cursor(u32::try_from(total_show).unwrap(),u32::try_from(row).unwrap(),u32::try_from(cx).unwrap(),u32::try_from(cy).unwrap(),
-            u32::try_from(self.queries.len()).unwrap(),combined_grid.cursor.is_some(),self.mouse,want,false,&mut dst).unwrap();
+            self.queries[0],combined_grid.cursor.is_some(),self.mouse,want,false,&mut dst).unwrap();
         out.push_str(std::str::from_utf8(&dst[..(v&0x7fffffff) as usize]).unwrap());
         self.cursor_row=(v>>32) as usize;
         self.last=Some(combined_grid);
         self.mouse=want;
-        if v&0x80000000!=0 {self.queries.push_back(self.cursor_row);}
+        if v&0x80000000!=0 {
+            assert_eq!(crate::k::term_inline_pending(&mut self.queries,true,self.cursor_row as u32).unwrap(),1);
+        }
         """)
     body("inline","pub fn finish(", """
         let mut dst=[0;128];

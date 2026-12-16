@@ -19,6 +19,7 @@ seeds = {
     "image": ("<=67108864","<67108864"),
     "inline": ("flags[i]&2","flags[i]&1"),
     "inline_credit": ("pending<16","pending<=16"),
+    "inline_pending": ("fifo[i]=fifo[i+1]","fifo[i]=fifo[i]"),
     "inline_history": ("rows[i-1]=rows[i]","rows[i-1]=0"),
     "input": ("if multi: dst[n]=10","if not multi: dst[n]=10"),
     "input_edit": ("ends[caret-1]<after","ends[caret-1]<=after"),

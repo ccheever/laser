@@ -239,46 +239,46 @@ image.lsrk	218	1	true	false	refused	16	if rows==0 or cols==0: return true
 image.lsrk	219	1	or	and	refused	5	if w==0 or h==0 or (as_u64(w)*%as_u64(h))>as_u64(rgba.len/4): return false
 image.lsrk	219	1	==	!=	refused	13	if w==0 or h==0 or (as_u64(w)*%as_u64(h))>as_u64(rgba.len/4): return false
 image.lsrk	237	1	<	<=	refused	5	while y<yb:
-inline.lsrk	13	1	!=	==	refused	2	if lead==i and (flags[i]&2)!=0: lead+=1
-inline.lsrk	13	1	and	or	refused	5	if lead==i and (flags[i]&2)!=0: lead+=1
-inline.lsrk	14	1	!=	==	refused	5	if settled==flags.len and (flags[i]&1)!=0: settled=i
-inline.lsrk	14	1	and	or	refused	3	if settled==flags.len and (flags[i]&1)!=0: settled=i
-inline.lsrk	22	1	>=	>	refused	4	if up>=rows: up=term_sub(a: rows,b: 1)
-inline.lsrk	24	1	overlay<extra	false	refused	3	if overlay<extra: extra=overlay
-inline.lsrk	29	1	as_u64(remaining)+as_u64(layer)<as_u64(room)	true	refused	5	if as_u64(remaining)+as_u64(layer)<as_u64(room): show=remaining+layer
-inline.lsrk	30	1	show==0	false	refused	4	if show==0: show=1
-inline.lsrk	32	1	start<top	false	refused	7	if start<top: start=top
-inline.lsrk	32	1	start<top	true	refused	3	if start<top: start=top
-inline.lsrk	44	1	dst.len<128	true	refused	5	if dst.len<128: return 0xffffffffffffffff
-inline.lsrk	56	1	finish	true	refused	2	if finish: return as_u64(term_append(edit dst:,at: n,s: b"\x0d\x0a"))
-inline.lsrk	61	1	mouse!=want	false	refused	4	if mouse!=want:
-inline.lsrk	61	1	mouse!=want	true	refused	3	if mouse!=want:
-inline.lsrk	61	1	!=	==	refused	3	if mouse!=want:
-inline.lsrk	67	1	want and pending<16	false	refused	7	if want and pending<16:
-inline.lsrk	81	1	>	>=	refused	13	if op>2 or count>rows.len or count>limit or used>data.len or limit==0: return bad
-inline.lsrk	81	1	op>2 or count>rows.len or count>limit or used>data.len or limit==0	true	refused	6	if op>2 or count>rows.len or count>limit or used>data.len or limit==0: return bad
-inline.lsrk	81	1	>	>=	refused	6	if op>2 or count>rows.len or count>limit or used>data.len or limit==0: return bad
-inline.lsrk	81	1	op>2 or count>rows.len or count>limit or used>data.len or limit==0	false	SURVIVED	4	if op>2 or count>rows.len or count>limit or used>data.len or limit==0: return bad
-inline.lsrk	90	1	authored and size==id.len and term_match(s: data,at:,word: id)	false	refused	6	if authored and size==id.len and term_match(s: data,at:,word: id):
-inline.lsrk	91	1	op==0	true	refused	5	if op==0: return 1
-inline.lsrk	91	1	==	!=	refused	4	if op==0: return 1
-inline.lsrk	92	1	op==1	false	refused	3	if op==1: return (as_u64(count)<<32)|as_u64(used)
-inline.lsrk	92	1	==	!=	refused	4	if op==1: return (as_u64(count)<<32)|as_u64(used)
-inline.lsrk	93	1	==	!=	refused	2	if i==0: first=size
-inline.lsrk	93	1	i==0	false	refused	5	if i==0: first=size
-inline.lsrk	99	1	and	or	refused	3	if not authored and as_u32(row)==node:
-inline.lsrk	99	1	not	(removed)	refused	9	if not authored and as_u32(row)==node:
-inline.lsrk	99	1	not authored and as_u32(row)==node	false	refused	3	if not authored and as_u32(row)==node:
-inline.lsrk	99	1	not authored and as_u32(row)==node	true	refused	4	if not authored and as_u32(row)==node:
+inline.lsrk	2	1	a<b	true	refused	3	if a<b: return 0
+inline.lsrk	13	1	lead==i and (flags[i]&2)!=0	true	refused	4	if lead==i and (flags[i]&2)!=0: lead+=1
+inline.lsrk	13	1	!=	==	refused	4	if lead==i and (flags[i]&2)!=0: lead+=1
+inline.lsrk	14	1	==	!=	refused	6	if settled==flags.len and (flags[i]&1)!=0: settled=i
+inline.lsrk	14	1	settled==flags.len and (flags[i]&1)!=0	true	refused	5	if settled==flags.len and (flags[i]&1)!=0: settled=i
+inline.lsrk	19	1	dst.len<4	false	refused	5	if dst.len<4: return false
+inline.lsrk	30	1	show==0	false	refused	8	if show==0: show=1
+inline.lsrk	30	1	show==0	true	refused	5	if show==0: show=1
+inline.lsrk	48	1	>	>=	refused	2	if target>row or (row>target and not finish):
+inline.lsrk	50	1	>	>=	SURVIVED	20	if target>row:
+inline.lsrk	56	1	finish	false	refused	5	if finish: return as_u64(term_append(edit dst:,at: n,s: b"\x0d\x0a"))
+inline.lsrk	61	1	mouse!=want	false	refused	1	if mouse!=want:
+inline.lsrk	62	1	want	true	refused	6	if want:
+inline.lsrk	67	1	and	or	refused	1	if want and pending<16:
+inline.lsrk	67	1	want and pending<16	false	refused	1	if want and pending<16:
+inline.lsrk	81	1	>	>=	refused	3	if op>2 or count>rows.len or count>limit or used>data.len or limit==0: return bad
+inline.lsrk	81	1	op>2 or count>rows.len or count>limit or used>data.len or limit==0	false	refused	5	if op>2 or count>rows.len or count>limit or used>data.len or limit==0: return bad
+inline.lsrk	90	1	authored and size==id.len and term_match(s: data,at:,word: id)	false	refused	3	if authored and size==id.len and term_match(s: data,at:,word: id):
+inline.lsrk	90	1	and	or	refused	3	if authored and size==id.len and term_match(s: data,at:,word: id):
+inline.lsrk	91	1	op==0	true	refused	2	if op==0: return 1
+inline.lsrk	91	1	op==0	false	SURVIVED	27	if op==0: return 1
+inline.lsrk	93	1	==	!=	refused	1	if i==0: first=size
+inline.lsrk	93	1	i==0	true	SURVIVED	25	if i==0: first=size
+inline.lsrk	95	1	==	!=	refused	1	if op==2:
+inline.lsrk	99	1	not	(removed)	refused	3	if not authored and as_u32(row)==node:
 inline.lsrk	100	1	op==0	false	refused	2	if op==0: return 1
-inline.lsrk	102	1	!=	==	refused	2	if at!=used: return bad
-inline.lsrk	102	1	at!=used	false	SURVIVED	9	if at!=used: return bad
-inline.lsrk	103	1	==	!=	refused	3	if op==0: return 0
-inline.lsrk	106	1	n==limit	false	refused	3	if n==limit:
-inline.lsrk	111	1	>=	>	SURVIVED	5	if n>=rows.len: return bad
-inline.lsrk	112	1	authored	false	refused	10	if authored:
-inline.lsrk	112	1	authored	true	refused	2	if authored:
-inline.lsrk	113	1	id.len>data.len-at	true	refused	7	if id.len>data.len-at: return bad
+inline.lsrk	103	1	op==0	true	refused	2	if op==0: return 0
+inline.lsrk	104	1	op==2	false	refused	3	if op==2: return (as_u64(keep)<<32)|as_u64(used)
+inline.lsrk	106	1	n==limit	true	refused	9	if n==limit:
+inline.lsrk	111	1	n>=rows.len	true	refused	2	if n>=rows.len: return bad
+inline.lsrk	111	1	>=	>	refused	3	if n>=rows.len: return bad
+inline.lsrk	113	1	id.len>data.len-at	true	refused	2	if id.len>data.len-at: return bad
+inline.lsrk	115	1	<	<=	refused	1	for i in 0..<id.len: data[at+i]=id[i]
+inline.lsrk	130	1	n==16	false	refused	7	if n==16: return 0
+inline.lsrk	134	1	==	!=	refused	7	if n==0: return 0
+inline.lsrk	134	1	n==0	true	refused	1	if n==0: return 0
+inline.lsrk	134	1	n==0	false	refused	1	if n==0: return 0
+inline.lsrk	136	1	<	<=	refused	0	for i in 1..<n: fifo[i]=fifo[i+1]
+inline.lsrk	143	1	or	and	refused	2	if as_i64(line)-1!=as_i64(from) or as_i64(from)-as_i64(saved)!=as_i64(anchor): flags=0x300000000
+inline.lsrk	143	1	as_i64(line)-1!=as_i64(from) or as_i64(from)-as_i64(saved)!=as_i64(anchor)	false	refused	2	if as_i64(line)-1!=as_i64(from) or as_i64(from)-as_i64(saved)!=as_i64(anchor): flags=0x300000000
 input.lsrk	6	1	text.len>dst.len or base_validate(text)!=as_u64(text.len)	true	refused	6	if text.len>dst.len or base_validate(text)!=as_u64(text.len): return 0xffffffff
 input.lsrk	15	1	and	or	refused	5	if cp==13 and i<text.len and text[i]==10: i+=1
 input.lsrk	15	1	cp==13 and i<text.len and text[i]==10	true	refused	4	if cp==13 and i<text.len and text[i]==10: i+=1

@@ -117,3 +117,29 @@ pub fn term_inline_history(op,count,used,limit: u32,authored: bool,node: u32,id:
 	else:
 		rows[n]=0x100000000|as_u64(node)
 	return (as_u64(n+1)<<32)|as_u64(at)
+
+// The first word is the number of outstanding ESC[6n requests. A reply
+// consumes its saved cursor row even if computing the anchor overflows.
+// Bit 32 marks a reply, bit 33 records either checked subtraction fault.
+@export_abi
+pub fn term_inline_pending(edit fifo: Slice[u32],ask: bool,row: u32) -> u64:
+	facets fuel
+	if fifo.len!=17 or fifo[0]>16: return 0xffffffffffffffff
+	let n=fifo[0]
+	if ask:
+		if n==16: return 0
+		fifo[n+1]=row
+		fifo[0]=n+1
+		return 1
+	if n==0: return 0
+	let saved=as_i32(fifo[1])
+	for i in 1..<n: fifo[i]=fifo[i+1]
+	fifo[n]=0
+	fifo[0]=n-1
+	let line=as_i32(row)
+	let from=line-%1
+	let anchor=from-%saved
+	var flags: u64=0x100000000
+	if as_i64(line)-1!=as_i64(from) or as_i64(from)-as_i64(saved)!=as_i64(anchor): flags=0x300000000
+	if anchor<0: return flags
+	return flags|as_u64(anchor)

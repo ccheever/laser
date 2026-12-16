@@ -26,9 +26,9 @@ image.lsrk	32	18	or	and	refused
 image.lsrk	94	19	or	and	refused
 image.lsrk	94	33	or	and	refused
 image.lsrk	218	13	or	and	refused
-inline.lsrk	81	5	op>2 or count>rows.len or count>limit or used>data.len or limit==0	false	refused
-inline.lsrk	102	5	at!=used	false	refused
-inline.lsrk	111	6	>=	>	refused
+inline.lsrk	50	12	>	>=	passed
+inline.lsrk	91	8	op==0	false	refused
+inline.lsrk	93	7	i==0	true	refused
 input.lsrk	44	6	not		refused
 input.lsrk	53	20	or	and	refused
 input.lsrk	73	13	<	<=	passed

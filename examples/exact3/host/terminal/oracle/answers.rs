@@ -216,6 +216,13 @@ fn answers() {
     assert!(term_unix_size(true, 100, 2, 100, 24, &mut dims).unwrap());
     assert_eq!(dims, [100, 2, 1, 12]);
     assert_eq!(term_unix_reply(&mut reply.to_vec()).unwrap(), 1 << 32);
+    let mut fifo = [0; 17];
+    assert_eq!(term_inline_pending(&mut fifo, true, 3).unwrap(), 1);
+    assert_eq!(
+        term_inline_pending(&mut fifo, false, 9).unwrap(),
+        0x100000005
+    );
+    assert_eq!(fifo, [0; 17]);
     let n = term_inline_cursor(4, 1, 0, 0, 0, false, false, false, true, &mut buf).unwrap();
     assert_eq!(n, 6);
     assert_eq!(&buf[..6], b"\x1b[2B\r\n");
