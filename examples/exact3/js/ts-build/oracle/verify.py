@@ -16,7 +16,7 @@ def test(d,paths):
 def verify(d):
     sources(d)
     results={}
-    for name in ['sourcemap','admission','local','driver']:
+    for name in ['sourcemap','admission','local','driver','cli']:
         for target in ['native64','wasm32']:
             args=['build',name+'.lsrk','--lean','--release','--target='+target]
             if target=='native64': args+=['--emit-abi','abi']
@@ -29,7 +29,7 @@ def verify(d):
     return results
 
 def suite(d):
-    paths=['maps.lsrk','rules.lsrk','requests.lsrk','bindings.lsrk','flows.lsrk','direct.lsrk','harness.lsrk']
+    paths=['maps.lsrk','rules.lsrk','requests.lsrk','bindings.lsrk','flows.lsrk','direct.lsrk','harness.lsrk','responses.lsrk']
     for f in paths: shutil.copy(Path('oracle')/f,d)
     with (d/'maps.lsrk').open('a') as f: f.write(Path('oracle/offsets.lsrk').read_text())
     with (d/'rules.lsrk').open('a') as f: f.write(Path('oracle/guards.lsrk').read_text())

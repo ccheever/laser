@@ -58,3 +58,5 @@ def args(s):
     return s.split('.args([',1)[1].split('])',1)[0]
 h+='fn commands()->Vec<Vec<&\'static str>>{vec![vec!['+args(check)+'],vec!["./app.ts",'+args(lib)+'"--define:test","--target=es2020","--outfile=app.bundle.mjs"],vec!['+args(local)+'],vec!["--version"]]}\n'
 (tmp/'driver.rs').write_text(common[common.index('fn literal'):]+h+Path('oracle/driver.rs').read_text())
+cli=(root/'src/main.rs').read_text()
+(tmp/'cli.rs').write_text(common[common.index('fn literal'):]+cli[cli.index('use serde::Deserialize'):cli.index('fn main()')].replace('use std::io;', '')+Path('oracle/cli.rs').read_text())

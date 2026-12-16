@@ -6,7 +6,7 @@ from replay import prepare
 with tempfile.TemporaryDirectory() as work:
     d=Path(work)
     prepare(d)
-    test={'define':'vectors','origins':'maps','policy':'rules','local':'bindings','driver':'harness','admission':'flows','sourcemap':'direct'}[sys.argv[1]]
+    test={'cli':'responses','define':'vectors','origins':'maps','policy':'rules','local':'bindings','driver':'harness','admission':'flows','sourcemap':'direct'}[sys.argv[1]]
     if test!='vectors': shutil.copy('oracle/'+test+'.lsrk',d)
     p=d/(test+'.lsrk')
     src=p.read_text()

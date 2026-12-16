@@ -18,6 +18,10 @@ def check():
             for token,changed in [('op==2 and not runtime','op==2 and runtime'),('job[1]<count','job[1]<=count'),('if browser:', 'if not browser:')]:
                 at=next(i for i,line in enumerate(original.read_text().splitlines(),1) if token in line)
                 verify.append(dict(line=at,was=token,became=changed))
+        if name=='cli':
+            token='if located:'
+            at=next(i for i,line in enumerate(original.read_text().splitlines(),1) if token in line)
+            verify.append(dict(line=at,was=token,became='if not located:'))
         if name=='driver':
             row=next(r for r in rows if r['line']=='8')
             verify.append(dict(row,was='s.len>',became='s.len>='))
@@ -34,7 +38,7 @@ def check():
             if p.returncode: raise RuntimeError(p.stdout[:500])
             for r in verify:
                 at=int(r['line'])
-                if (name,at) in [('driver',22),('define',45),('origins',23)] and r['was']!='old<': continue
+                if (name,at) in [('cli',97),('cli',105),('driver',22),('define',45),('origins',23)] and r['was']!='old<': continue
                 lines=original.read_text().splitlines(keepends=True)
                 line=lines[at-1]
                 assert r['was'] in line

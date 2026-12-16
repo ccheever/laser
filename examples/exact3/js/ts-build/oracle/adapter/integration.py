@@ -85,3 +85,27 @@ def skip_test():
         return dict(command=' '.join(cmd),change='bypass ts_define and return no arguments',failed=1)
     finally:
         file.write_text(old)
+
+def cli_cases():
+    # Compare actual stdin, stdout, stderr and exit status for early returns.
+    # An empty directory makes missing tools deterministic even on a provisioned host.
+    env=os.environ.copy()
+    env['EXACT_TS_TOOLS_DIR']=str(tmp/'empty')
+    (tmp/'empty').mkdir()
+    exe=Path(os.environ['CARGO_TARGET_DIR'])/'debug'/'exact-ts-build'
+    original=tmp/'original-cli'
+    args=json.loads((tmp/'args.json').read_text())
+    subprocess.run(['rustc','--edition=2021',rust/'js/ts-build/src/main.rs','-o',original,*args],check=True)
+    request=b'{"app_dir":".","contract_dts":"","sources":[],"dev":false,"skip_typecheck":false}'
+    cases=[b'{}',b'[]',b'{',b'null',request,request.replace(b'false',b'true'),
+           request.replace(b'check":false',b'check":true'),b'["a","",["a"],null,true,false]']
+    entries=0
+    for data in cases:
+        def invoke(binary):
+            r=subprocess.run([binary],input=data,cwd=tmp,env=env,capture_output=True)
+            return r.returncode,r.stdout,re.sub(rb'TS_K_CALL ts_\w+\n',b'',r.stderr),r.stderr.count(b'TS_K_CALL ts_request')
+        a=invoke(original)
+        b=invoke(exe)
+        assert a[:3]==b[:3] and b[3]==1,(a,b)
+        entries+=b[3]
+    return dict(command='rustc --edition=2021 src/main.rs then compare against cargo test binary exact-ts-build',cases=len(cases),ts_request=entries)

@@ -97,16 +97,8 @@ def patch(src):
     s=s.replace('if relative\n        .components()\n        .all(|part| matches!(part, Component::Normal(_)))','if k::ts_normal(path.as_bytes(),false).unwrap()')
     p.write_text('use ts_k_ffi::policy::ffi as k;\n'+s)
     p=src/'main.rs'
-    s=body(p.read_text(),'fn encode_hex(','''    let mut out=vec![0;bytes.len()*2];
-    assert_eq!(ts_k_ffi::codec::ffi::base_hex(bytes,&mut out).unwrap() as usize,out.len());
-    String::from_utf8(out).unwrap()''')
-    s=s[:s.index('    if request.skip_typecheck')]+'''    let mode=match ts_k_ffi::policy::ffi::ts_mode(request.dev,request.skip_typecheck).unwrap(){
-        0=>BuildMode::Release,
-        n @ (1|2)=>BuildMode::Development{skip_typecheck:n==2},
-        _=>return Err("skipping type checking requires a development build".into()),
-    };
-'''+s[s.index('    let result ='):]
-    p.write_text(s)
+    s=p.read_text()
+    p.write_text(s[:s.index('fn encode_hex(')]+(here/'cli.rs').read_text())
     (src/'driver.rs').write_bytes((here/'driver.rs').read_bytes())
     p=src/'lib.rs'
     s=p.read_text().replace('mod define;', 'mod define;\nmod driver;')

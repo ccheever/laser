@@ -7,7 +7,7 @@ js/ts-build/src/define.rs,74,src,complete,2,define.lsrk,K sorted packed map and 
 js/ts-build/src/lib.rs,534,src,partial,1,policy.lsrk driver.lsrk,K owns build cursor and commands and resolves tools and classifies package and hashes bytes. Rust bundle assembly and serde manifest and bytecode
 js/ts-build/src/local.rs,182,src,partial,1,local.lsrk policy.lsrk driver.lsrk,K emits bindings and bridges and browser commands and factory and controls IO order. Rust schema resolution and status projection
 js/ts-build/src/local/bytes.rs,148,src,complete,1,local.lsrk,K owns shape closure and conditional codec emission for schema loans
-js/ts-build/src/main.rs,57,src,partial,1,policy.lsrk vendor/base/007/codec.lsrk,K mode and hex. Rust CLI serde and IO
+js/ts-build/src/main.rs,57,src,partial,1,cli.lsrk policy.lsrk,K request and result JSON and mode and hex. Rust malformed diagnostics and IO and compile dispatch
 js/ts-build/src/snapshot.rs,1035,src,partial,1,policy.lsrk,K candidate order and path normalization and package identifiers and accounting. Rust queue and manifests and filesystem and OXC visitor
 js/ts-build/src/tests.rs,532,test,untouched,0,,Rust unchanged. Partial input replay only
 js/ts-build/tests/corpus.rs,844,test,untouched,0,,16 tool-dependent early returns

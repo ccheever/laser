@@ -54,7 +54,7 @@ def reference():
         bench(d,rust,args)
         sys.exit(0)
     cases={}
-    for module,name in [('env','env'),('maps','maps'),('rules','rules'),('local','bindings'),('flows','flows'),('direct','direct'),('driver','harness')]:
+    for module,name in [('env','env'),('maps','maps'),('rules','rules'),('local','bindings'),('flows','flows'),('direct','direct'),('driver','harness'),('cli','responses')]:
         run('rustc','--edition=2021',module+'.rs','-o','harvest',*args)
         out=run('./harvest')
         tmp=d/(name+'.answers')
@@ -127,6 +127,7 @@ def check():
         (d/'integration.json').write_text(json.dumps(results,indent=2))
         if results[package]['exit']: break
     if not results['exact-js-ts-build']['exit']:
+        evidence['cli']=integration.cli_cases()
         evidence['skip_test']=integration.skip_test()
     evidence['mixed']=results
     ok=len(results)==2 and all(row['passed'] and not row['exit'] and row['calls'] for row in results.values())
