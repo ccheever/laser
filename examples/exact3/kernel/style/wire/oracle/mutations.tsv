@@ -90,3 +90,15 @@ springCode	if kind==8: tag=7	if kind==8: tag=6
 writeStop	at+8+i])	at+7+i])
 animationName	p=num_bytes(edit dst:,pos: p+4,s: name)	p=num_bytes(edit dst:,pos: p+3,s: name)
 timingCount	(count>>8)&255	(count>>7)&255
+maskRefusal	if (words[i]&reserved[i])!=0	if (words[i]&reserved[i])==0
+colorAbsent	if (tag==3 or tag==4 or tag==6) and not found	if (tag==3 or tag==4 or tag==6) and found
+payloadId	tag==6: a=registry	tag==6: a=0
+typedRow	if row==28: return ks_wire_json_dimension	if row==27: return ks_wire_json_dimension
+roleFallback	return ks_wire_quote(text: b"transparent"	return ks_wire_quote(text: b"missing"
+unitText	let word=ks_viewport_unit_name(kind)	let word=ks_viewport_unit_name(0)
+cellName	ks_segment_var_name(i: kind	ks_segment_var_name(i: 0
+colorTable	if entry!=0:	if entry==0:
+dispatch	if op==17: return ks_reader_color	if op==18: return ks_reader_color
+cursorLimit	r.pos>r.limit or r.limit>s.len	r.pos>=r.limit or r.limit>s.len
+prefixWidth	w.pos+=4	w.pos+=3
+signedBits	if op==12: ok=ks_writer_i16	if op==13: ok=ks_writer_i16

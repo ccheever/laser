@@ -1,3 +1,4 @@
+from "color.lsrk" import KsColorTable, ks_color_pack, ks_color_valid, ks_color_set
 // The absolute caller cursor may be wider than a K slice. Check the
 // request by subtraction. Only the next bounded field enters the ABI.
 @export_abi
@@ -201,3 +202,39 @@ fn ks_wire_encode(op,tag: u32,values: Slice[u64],edit dst: Slice[u8]) -> u32:
 			dst[5]=as_u8(values[1])
 			dst[6]=as_u8(values[2])
 	return n
+
+// Rust's 256 assigned rows currently leave no reserved bits. Retain
+// the rejection for a producer with a shorter schema.
+@export_abi
+fn ks_reader_style_mask(words,reserved: Slice[u64]) -> bool:
+	if words.len!=4 or reserved.len!=4: return false
+	for i in 0..<4:
+		if (words[i]&reserved[i])!=0: return false
+	return true
+
+@export_abi
+fn ks_writer_dimension(sub,kind: u32,values: Slice[u64],edit dst: Slice[u8]) -> u32:
+	let tag=ks_wire_dimension_tag(tag: sub,kind:)
+	if tag==255: return 0
+	return ks_wire_encode(op: 5,tag:,values:,edit dst:)
+
+@export_abi
+fn ks_writer_color_value(op,tag: u32,found: bool,values: Slice[u64],edit dst: Slice[u8]) -> u32:
+	if values.len<4 or (op!=10 and op!=11): return 0
+	if tag==256 and op==11: return ks_wire_encode(op:,tag:,values:,edit dst:)
+	let color=ks_color_pack(tag:,a: as_u32(values[0]),b: as_u32(values[1]),c: as_u32(values[2]),d: as_u32(values[3]))
+	if not ks_color_valid(color): return 0
+	if (tag==3 or tag==4 or tag==6) and not found:
+		var zero: FixedArray[u64,4]=fixed_new()
+		return ks_wire_encode(op:,tag: 0,values: zero.as_slice(),edit dst:)
+	return ks_wire_encode(op:,tag:,values:,edit dst:)
+
+// Bind decoded colors only after a registry has accepted the spelling.
+// The shared slot belongs to the snapshot and never travels on the wire.
+pub fn ks_wire_bind_color(edit table: KsColorTable,edit tags: Slice[u32],edit payloads: Slice[u64],at: u32,d: Slice[u64],registry: u32) -> bool:
+	if d.len<7 or d[2]>6 or tags.len!=payloads.len or table.count>tags.len: return false
+	let tag=as_u32(d[2])
+	var a=as_u32(d[3])
+	if tag==3 or tag==4 or tag==6: a=registry
+	let value=ks_color_pack(tag:,a:,b: as_u32(d[4]),c: as_u32(d[5]),d: as_u32(d[6]))
+	return ks_color_set(edit table:,edit tags:,edit payloads:,at:,value:)

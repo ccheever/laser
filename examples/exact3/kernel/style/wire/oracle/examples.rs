@@ -48,6 +48,54 @@ fn json(id: u32, v: RowValue<'_>) {
 }
 fn main() {
     motion();
+    for i in 0..=255 {
+        let mut out = String::new();
+        row_json::row_json(
+            StyleId::Width,
+            RowValue::ColorValue(ColorValue::Role(i)),
+            &mut out,
+        );
+        emit(
+            16,
+            30,
+            2,
+            0,
+            [i.into(), 0, 0, 0, 0, 0, 0],
+            &[],
+            out.as_bytes(),
+        );
+    }
+    for (tag, color) in [
+        (3, ColorValue::Platform(u16::MAX)),
+        (4, ColorValue::Wide(u16::MAX)),
+    ] {
+        let mut out = String::new();
+        row_json::row_json(StyleId::Width, RowValue::ColorValue(color), &mut out);
+        emit(
+            16,
+            30,
+            tag,
+            0,
+            [65535, 0, 0, 0, 0, 0, 0],
+            &[],
+            out.as_bytes(),
+        );
+        let mut writer = Writer::new();
+        writer.optional_color(Some(color));
+        emit(
+            17,
+            11,
+            tag,
+            0,
+            [65535, 0, 0, 0, 0, 0, 0],
+            &[],
+            writer.as_slice(),
+        );
+    }
+    let tracks = GridTracks::parse("minmax(80px, 1fr)").unwrap();
+    let mut text = String::new();
+    row_json::row_json(StyleId::Width, RowValue::Tracks(&tracks), &mut text);
+    emit(16, 33, 0, 0, [0; 7], &[], text.as_bytes());
     style::link_segments();
     for op in [0, 1, 2, 3, 7, 8] {
         let s: Vec<u8> = (0..34).map(|i| (i * 39 + 97) as u8).collect();
@@ -241,6 +289,7 @@ fn motion() {
         emit(15, mode, 0, c, [p, n, 0, 0, 0, 0, 0], s, &encoded)
     };
     check(2, &[7, 0, 0, 128, 63, 0, 0, 0, 64, 0, 0, 128, 63]);
+    check(2, &[8, 1, 0, 0, 128, 127, 0, 0, 128, 255]);
     check(2, &[8, 1, 0xe4, 0xed, 0xf6, 0x7f, 1, 0, 0x80, 0xff]);
     for t in 0..=4 {
         check(2, &[t]);

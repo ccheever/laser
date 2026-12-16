@@ -29,12 +29,24 @@ def apply(dest):
         ('auto_i32','let d=self.k_fields(6)?;Ok((d[2]!=0).then_some(d[3] as i32))'),
         ('style_mask','''let d=self.k_fields(8)?;
         let mask=StyleMask{words:d[3..].try_into().unwrap()};
-        if mask.intersects(StyleMask::RESERVED){return Err(DecodeError::ReservedMaskBits)}
+        if !k::ks_reader_style_mask(&mask.words,&StyleMask::RESERVED.words).unwrap(){return Err(DecodeError::ReservedMaskBits)}
         Ok(mask)''')
     ]:s=replace(s,name,body,"impl<'a> Reader")
     for i,name in enumerate(('u8','u16','u32','u64')):
         s=replace(s,name,f'Ok(self.k_fields({i})?[3] as {name})')
         s=replace(s,name,f'self.k_append({i},0,[v as u64,0,0,0])','impl Writer')
+    for op,name in enumerate(("i16","i32","i64","f32","f64","color"),12):
+        cast=f"self.k_fields({op})?[3]"
+        bits="v as u64"
+        if name=="color":
+            cast=f"Color({cast} as u32)"
+            bits="c.0 as u64"
+        elif name.startswith("f"):
+            cast=f"{name}::from_bits({cast} as u{name[1:]})"
+            bits="v.to_bits() as u64"
+        else: cast+=f" as {name}"
+        s=replace(s,name,"Ok("+cast+")","impl<'a> Reader")
+        s=replace(s,name,f"self.k_append({op},0,[{bits},0,0,0])","impl Writer")
     for name,body in [
         ('bytes','''for part in b.chunks(u32::MAX as usize){
             let start=self.buf.len();
@@ -52,8 +64,10 @@ def apply(dest):
         ('line_height','''use crate::style::LineHeight::*;
         let (tag,n)=match value{Normal=>(0,0.),Number(v)=>(1,v),Length(v)=>(2,v)};
         self.k_append(4,tag,[lane(n),0,0,0])'''),
-        ('dimension','''let(t,args,_)=crate::row_json::dim(&d);
-        self.k_append(5,t,args);
+        ('dimension','''let(t,kind,args)=crate::row_json::dimension(&d);
+        let mut bytes=[0;9];
+        let n=k::ks_writer_dimension(t,kind,&args,&mut bytes).unwrap();
+        assert_ne!(n,0);self.bytes(&bytes[..n as usize]);
         if let Dimension::Compare(c)=d{c.encode(self)}'''),
         ('vec2','self.k_append(7,0,[lane(v.x),lane(v.y),0,0])'),
         ('color_value','self.k_color(10,Some(c))'),
@@ -71,6 +85,4 @@ def apply(dest):
     (home/'animation.rs').write_text((here/'adapter/motion.inc').read_text())
     p=src/'row_json.rs'
     s=p.read_text()
-    fields=(here/'reference.inc').read_text()
-    fields=fields[fields.index('fn f('):fields.index('fn color_fields(')].replace('fn dim(', 'pub(crate) fn dim(')
-    p.write_text(s[:s.index('fn num(')]+fields+(here/'json.inc').read_text()+s[s.index('#[cfg(test)]'):])
+    p.write_text(s[:s.index('fn num(')]+(here/'json.inc').read_text()+s[s.index('#[cfg(test)]'):])

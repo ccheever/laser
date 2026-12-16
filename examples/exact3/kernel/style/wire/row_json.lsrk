@@ -1,3 +1,5 @@
+from "types.lsrk" import KsRowValue, KsDimension
+from "color.lsrk" import KsPackedColor, ks_color_pack, ks_color_valid
 // Return the full byte count even with an undersized destination.
 // Bytes above ASCII are copied from a validated UTF-8 input.
 fn ks_wire_hex(v: u32) -> u32:
@@ -123,3 +125,70 @@ fn ks_wire_json(id,tag: u32,a,b,c: u64,text: Slice[u8],edit dst: Slice[u8]) -> u
 	else if tag==38: n=num_bytes(edit dst:,pos: n,s: b"(grid)")
 	else: return 0
 	return num_byte(edit dst:,pos: n,c: 34)
+
+// Convert the shared Dimension discriminant to the compact wire tag.
+// The low three fields of a comparison are inactive. The owner keeps
+// its comparison key alive while it supplies the CSS bytes.
+fn ks_wire_dimension_tag(tag,kind: u32) -> u32:
+	if tag==0: return 0
+	if tag==1 and kind<3: return 26+kind
+	if tag==2 or tag==3: return tag-1
+	if tag==4: return 7
+	if tag==5 and kind<4: return 3+kind
+	if tag==6 and kind<5: return 25
+	if tag==7 and kind<6: return 8+kind
+	if tag==8 and kind<10: return 14+kind
+	if tag==9: return 24
+	return 255
+
+fn ks_wire_json_dimension(id,tag,kind: u32,a,b,c: u64,text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let code=ks_wire_dimension_tag(tag:,kind:)
+	if code==255: return 0
+	var name: FixedArray[u8,48]=fixed_new()
+	var n: u32=0
+	if 6==tag:
+		n=as_u32(ks_region_prefix(i: kind,edit dst: name.as_mut_slice()))
+		return ks_wire_json(id:,tag: code,a:,b: as_u64(kind),c:,text: name.as_slice().take(n),edit dst:)
+	if tag==7: n=as_u32(ks_segment_var_name(i: kind,edit dst: name.as_mut_slice()))
+	else if tag==8:
+		let word=ks_viewport_unit_name(kind)
+		for i in 0..<4:
+			let byte=as_u8(word>>(i*8))
+			if byte==0: break
+			name[n]=byte
+			n+=1
+	else: return ks_wire_json(id:,tag: code,a:,b:,c:,text:,edit dst:)
+	return ks_wire_json(id:,tag: code,a:,b:,c:,text: name.as_slice().take(n),edit dst:)
+
+fn ks_wire_json_color(color: KsPackedColor,found: bool,text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if color.tag<2:
+		return ks_wire_json(id: 0,tag: 34+color.tag,a: color.bits,b: color.bits>>32,c: 0,text: b"",edit dst:)
+	if color.tag==2:
+		let entry=sc_child(p: sc_group(b"colors"),i: as_u32(color.bits))
+		if entry!=0:
+			let name=sc_child(p: entry,i: 0)
+			return ks_wire_quote(text: SC_ROM.tail(name+5).take(sc_len(name)),edit dst:)
+	else if found: return ks_wire_quote(text:,edit dst:)
+	return ks_wire_quote(text: b"transparent",edit dst:)
+
+// RowValue declaration order. The component owner lends its CSS
+// spelling, including moving and profiled colors. A missing registry
+// entry differs from an existing value whose spelling is empty.
+@export_abi
+fn ks_row_json_row_json(id,row,sub,kind: u32,a,b,c: u64,found: bool,text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if row>36 or not num_utf8(text): return 0
+	if row==28: return ks_wire_json_dimension(id:,tag: sub,kind:,a:,b:,c:,text:,edit dst:)
+	if row==30:
+		let color=ks_color_pack(tag: sub,a: as_u32(a),b: as_u32(b),c: as_u32(c),d: kind)
+		if not ks_color_valid(color): return 0
+		return ks_wire_json_color(color:,found:,text:,edit dst:)
+	var tag: u32=36
+	if row==0:
+		if sub>2: return 0
+		tag=29+sub
+	else if row==29: tag=32
+	else if row==31: tag=33
+	else if row==33 or row==34: tag=38
+	else if row==35: tag=37
+	return ks_wire_json(id:,tag:,a:,b:,c:,text:,edit dst:)

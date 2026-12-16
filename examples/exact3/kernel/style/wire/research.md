@@ -118,3 +118,13 @@ The first joined attempt found different signatures for flattened in
 the environment and calc adapters. A dependency-only overlay initially
 missed pt_pack.inc and the observer helpers. Installing the corresponding
 observe and access files as the group runner does fixed both.
+
+## Typed row projection
+
+[observed] K now selects the spelling from RowValue, reads role
+names in the schema ROM, uses the environment and viewport name
+providers, and applies the missing-registry fallback. The Rust
+boundary lends the CSS produced by each component. Only the shared
+color owner installs IDs. The 256 role projections include out-of-range
+IDs. The check covers invalid UTF-8 and exercises hypothetical reserved
+bits because the pinned schema assigns all 256 bits.

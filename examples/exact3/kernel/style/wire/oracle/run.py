@@ -19,7 +19,7 @@ def code():
     def source(files):
         return '\n'.join(re.sub('^from .* import .*$', '', (root/(p+'.lsrk')).read_text(), flags=re.M) for p in files)+'\n'
     base="vendor/base/snapshot/007/"
-    body=source([base+"text",base+"libm/integral",base+"libm/cube","shared/color","shared/linked/dimension","types","words","ratio","style_viewport","environment/env"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
+    body=source([base+"text",base+"libm/integral",base+"libm/cube","shared/color","shared/linked/dimension","types","words","ratio","style_viewport","environment/env","environment/names"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
     from schema import provider as schema
     body+=schema()
     body+=runpy.run_path(str(root/"roles/oracle/provider.py"))["providers"](source)

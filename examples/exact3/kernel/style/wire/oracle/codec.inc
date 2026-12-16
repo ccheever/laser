@@ -11,7 +11,7 @@ impl<'a> Reader<'a> {
         let mut d = [0; 7];
         let src = &self.bytes[self.pos..];
         let s = &src[..src.len().min(MAX_STRING_BYTES as usize + 6)];
-        let code = k::ks_wire_decode(
+        let code = k::ks_wire_read(
             op,
             style.bit(),
             auto,
@@ -106,7 +106,11 @@ impl<'a> Reader<'a> {
 impl Writer {
     fn k_append(&mut self, op: u32, tag: u32, v: [u64; 4]) {
         let mut bytes = [0; 32];
-        let n = k::ks_wire_encode(op, tag, &v, &mut bytes).unwrap();
+        let n = match op {
+            0..=3 | 12..=17 => k::ks_wire_scalar_write(op, v[0], &mut bytes),
+            _ => k::ks_wire_encode(op, tag, &v, &mut bytes),
+        }
+        .unwrap();
         assert_ne!(n, 0);
         self.bytes(&bytes[..n as usize]);
     }
@@ -150,13 +154,12 @@ impl Writer {
                 6
             }
         };
-        if matches!(tag, 3 | 4 | 6) && payload.is_none() {
-            self.k_append(op, 0, [Color::TRANSPARENT.0 as u64, 0, 0, 0]);
-        } else {
-            self.k_append(op, tag, v);
-            if let Some(text) = payload {
-                self.string(&text)
-            }
+        let mut bytes = [0; 10];
+        let n = k::ks_writer_color_value(op, tag, payload.is_some(), &v, &mut bytes).unwrap();
+        assert_ne!(n, 0);
+        self.bytes(&bytes[..n as usize]);
+        if let Some(text) = payload {
+            self.string(&text)
         }
     }
 }
