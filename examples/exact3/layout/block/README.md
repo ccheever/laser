@@ -50,6 +50,13 @@ The [bounds group](bounds/README.md) compares call order and the
 calibration of instruction readings. Its counter suite runs separately
 on arm64 macOS after the ordinary checks have finished.
 
+[EXPORTS.md](EXPORTS.md) lists the optional K consumers for layout/api
+and layout/corpus. Stage the frozen schema with the shared factory,
+block step and cold operation. The job keeps the concrete frame arena
+and the provider checks each loan before advancing it. The lowered
+in-flow tests run separately from the joined Rust adapter and add no
+Rust rows to coverage.
+
 The frame now carries the [shared alignment registration](EXPORTS.md).
 The original table of three function pointers exists only in the
 reference. [SEAMS.tsv](SEAMS.tsv) tracks the two consumers.

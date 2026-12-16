@@ -1,0 +1,256 @@
+from "shared.lsrk" import LbBlockFrame, LbMeasuredBlockFrame, LbFramePolicy, LbClampFrame, LbButtonFrame, LbMetrics, LbLogicalMargins, LbBlockRule
+from "block_factory.lsrk" import LbBlockRequest, LbRegistration, LbBlockInstance, lb_create_frame, lb_block_enabled
+from "frames.lsrk" import LaFrameOwner, LaFrameCall, LaFramePayload, LaChildResult, la_frame_current
+from "factories.lsrk" import LaFactoryBinding, LaFactoryCall, la_factory_absent, la_factory_begin
+from "layout_job.lsrk" import LaLayoutNode, LaLayoutOffer, la_layout_has, la_layout_solver
+from "layout_walk.lsrk" import LaLayoutEdge, LaLayoutFragment, la_layout_place, la_layout_publish
+from "solvers.lsrk" import LaSolverReply, la_solver_reply
+
+// A job lowers a space and style to used edges and size constraints.
+// Its child span is the visible, in-flow sequence after flattening.
+// Intrinsic and layout handles are distinct even when one is zero.
+pub record LbBlockBox:
+	node: u64
+	style: u32
+	metrics: LbMetrics
+	first: u32
+	count: u32
+	rtl: u32
+	minimum: i32
+	maximum: i32
+
+pub record LbBlockLink:
+	node: u64
+	space: u32
+	intrinsic: u32
+	margins: LbLogicalMargins
+	justify: u32
+	cache_slot: u32
+	version: u64
+	epoch: u64
+
+pub record LbBlockLease:
+	session: u64
+	generation: u64
+	job: u64
+	tree: u32
+	arena: u32
+	depth: u32
+	start: u64
+	last: u64
+	style: u32
+	first: u32
+	count: u32
+
+pub fn lb_block_box(node: u64, style,first,count: u32) -> LbBlockBox:
+	let metrics=LbMetrics(padding_top: 0, padding_right: 0, padding_bottom: 0, padding_left: 0, start_x: 0, start_y: 0, edges_inline: 0, edges_block: 0, has_size_inline: 0, has_size_block: 0, size_inline: 0, size_block: 0, definite_inline: 0, definite_block: 0, min_inline: 0, min_block: 0, max_inline: 2147483647, max_block: 2147483647, grows_inline: 0, grows_block: 0)
+	return LbBlockBox(node:, style:, metrics:, first:, count:, rtl: 0, minimum: 0, maximum: 0)
+
+pub fn lb_block_link(node: u64, space,intrinsic: u32) -> LbBlockLink:
+	let margins=LbLogicalMargins(inline_low: 0, inline_high: 0, block_start: 0, block_end: 0)
+	return LbBlockLink(node:, space:, intrinsic:, margins:, justify: 0, cache_slot: 0xffffffff, version: 0, epoch: 0)
+
+fn lb_live_offer(owner: LaFrameOwner, offer: LaLayoutOffer, nodes: Arena[LaLayoutNode]) -> bool:
+	let c=offer.call
+	if c.remaining==0 or not la_frame_current(owner:, call: c): return false
+	if offer.operation!=0 or c.frame.solver!=0 or c.frame.kind>2: return false
+	if not la_layout_has(nodes:, key: c.frame.node): return false
+	let n=nodes.at(as_u32(c.frame.node))
+	if n.measured!=0 or n.key!=offer.node.key or n.style!=offer.node.style: return false
+	if n.source!=offer.node.source or n.display!=offer.node.display or offer.node.measured!=0: return false
+	let a=owner.answer
+	let b=c.child
+	return a.tag==b.tag and a.fragment==b.fragment and a.proof==b.proof and a.minimum==b.minimum and a.maximum==b.maximum and a.error==b.error and a.detail==b.detail and a.name==b.name
+
+// Use the registry's selected operation, preserving the entire payload.
+// A failed allocation may leave one spare lease, never a live frame.
+pub fn lb_block_open(owner: LaFrameOwner, offer: LaLayoutOffer, nodes: Arena[LaLayoutNode], box: LbBlockBox, ordinary,configured: LaFactoryBinding, registrations: Arena[LbRegistration], request: LbBlockRequest, edit frames: Arena[LbBlockInstance], edit leases: Arena[LbBlockLease]) -> u32:
+	if not lb_live_offer(owner:, offer:, nodes:): return 0
+	let c=offer.call
+	let f=c.frame
+	if f.continuation!=0 or c.child.tag!=0 or box.node!=f.node or box.style!=offer.node.style: return 0
+	let slot=frames.len
+	if slot>leases.len or slot==0xffffffff: return 0
+	if slot!=0 and leases.at(slot-1).start>=c.sequence: return 0
+	let lease=LbBlockLease(session: c.session, generation: c.generation, job: c.job, tree: c.tree, arena: c.arena, depth: c.depth, start: c.sequence, last: 0, style: box.style, first: box.first, count: box.count)
+	if slot==leases.len and not leases.push(lease): return 0
+	var call=la_factory_begin(node: f.node, solver: 0, kind: f.kind, ordinary:, configured:, leaf: la_factory_absent(), measured: false)
+	call.frame=f
+	if not lb_create_frame(edit call:, registrations:, request:, edit frames:): return 0
+	if call.stage!=4: return 0
+	leases[slot]=lease
+	return call.frame.continuation
+
+pub fn lb_block_current(owner: LaFrameOwner, offer: LaLayoutOffer, nodes: Arena[LaLayoutNode], box: LbBlockBox, links: Arena[LbBlockLink], frames: Arena[LbBlockInstance], leases: Arena[LbBlockLease], token: u32) -> bool:
+	if token==0 or token>leases.len or token>frames.len: return false
+	if not lb_live_offer(owner:, offer:, nodes:): return false
+	let c=offer.call
+	let f=c.frame
+	let row=frames.at(token-1)
+	let saved=row.input
+	let lease=leases.at(token-1)
+	if lease.session!=c.session or lease.generation!=c.generation or lease.job!=c.job or lease.depth!=c.depth: return false
+	if lease.tree!=c.tree or lease.arena!=c.arena or lease.last>=c.sequence: return false
+	if lease.last==0:
+		if lease.start!=c.sequence or f.continuation!=0: return false
+	else:
+		if f.continuation!=token: return false
+	if saved.node!=f.node or saved.kind!=f.kind or saved.space!=f.space or saved.intrinsic!=f.intrinsic or saved.epoch!=f.epoch or saved.run!=f.run: return false
+	if row.block.flow!=token-1 or row.block.generation!=as_u32(f.node>>32) or row.flow.phase==12: return false
+	if box.node!=f.node or box.style!=offer.node.style or box.style!=lease.style: return false
+	if box.first!=lease.first or box.count!=lease.count or box.first>links.len or box.count>links.len-box.first: return false
+	let m=box.metrics
+	return m.min_inline>=0 and m.min_block>=0 and m.min_inline<=m.max_inline and m.min_block<=m.max_block and box.minimum>=0 and box.minimum<=box.maximum
+
+fn lb_live_unit(wide: i64) -> i32:
+	if wide>2147483647: return 2147483647
+	if wide< -2147483648: return -2147483648
+	return as_i32(wide)
+
+fn lb_live_bound(value,low,high: i32) -> i32:
+	if value<low: return low
+	if value>high: return high
+	return value
+
+// Collapse adjacent sibling margins by carrying both signs separately.
+pub fn lb_block_place(edit flow: LbMeasuredBlockFrame, box: LbBlockBox, policy: LbFramePolicy, link: LbBlockLink, child: LaLayoutFragment, id: u32) -> LaLayoutEdge:
+	let m=box.metrics
+	let side=link.margins
+	var positive=flow.pending_positive
+	var negative=flow.pending_negative
+	if side.block_start>positive: positive=side.block_start
+	if side.block_start<negative: negative=side.block_start
+	let top=flow.cursor+as_i64(positive)+as_i64(negative)
+	let occupied=as_i64(child.width)+as_i64(side.inline_low)+as_i64(side.inline_high)
+	let natural=lb_live_unit(wide: occupied)
+	if natural>flow.width: flow.width=natural
+	var spare: i64=0
+	if m.has_size_inline!=0: spare=as_i64(m.size_inline)-as_i64(m.edges_inline)-occupied
+	var shift: i64=0
+	if policy.alignment!=0:
+		if link.justify==1: shift=spare/2
+		if link.justify==2: shift=spare
+	if box.rtl!=0 and lb_block_enabled(policy:, rule: LbBlockRule(tag: 0, place: 0)): shift=spare-shift
+	let x=lb_live_unit(wide: as_i64(m.start_x)+as_i64(side.inline_low)+shift)
+	let y=lb_live_unit(wide: as_i64(m.start_y)+top)
+	flow.cursor=top+as_i64(child.height)
+	flow.pending_positive=0
+	flow.pending_negative=0
+	if side.block_end>0: flow.pending_positive=side.block_end
+	if side.block_end<0: flow.pending_negative=side.block_end
+	flow.has_content=1
+	return LaLayoutEdge(fragment: id, x:, y:)
+
+pub fn lb_block_finish(edit flow: LbMeasuredBlockFrame, box: LbBlockBox, edit fragments: Arena[LaLayoutFragment], edges: Arena[LaLayoutEdge]) -> LaSolverReply:
+	let m=box.metrics
+	let end=flow.cursor+as_i64(flow.pending_positive)+as_i64(flow.pending_negative)
+	var width=lb_live_unit(wide: as_i64(flow.width)+as_i64(m.edges_inline))
+	var height=lb_live_unit(wide: end+as_i64(m.edges_block))
+	if m.has_size_inline!=0: width=m.size_inline
+	if m.has_size_block!=0: height=m.size_block
+	width=lb_live_bound(value: width, low: m.min_inline, high: m.max_inline)
+	height=lb_live_bound(value: height, low: m.min_block, high: m.max_block)
+	let id=la_layout_publish(edit fragments:, edges:, node: box.node, width:, height:, first: flow.children, count: box.count)
+	if id==0xffffffff: return la_solver_reply(5)
+	flow.width=width
+	flow.height=height
+	flow.phase=12
+	var r=la_solver_reply(3)
+	r.answer.tag=1
+	r.answer.fragment=id
+	r.answer.proof=2
+	if m.has_size_block!=0 and m.definite_block!=0 and m.size_block==height: r.answer.proof=1
+	return r
+
+// A turn returns exactly one API reply. While a child answer is on
+// loan, consume it and return Ask or Finish in the same turn. Continue
+// would leave that answer on the API stack for the next poll.
+pub fn lb_block_step(owner: LaFrameOwner, offer: LaLayoutOffer, nodes: Arena[LaLayoutNode], box: LbBlockBox, links: Arena[LbBlockLink], edit frames: Arena[LbBlockInstance], edit leases: Arena[LbBlockLease], token: u32, edit fragments: Arena[LaLayoutFragment], edit edges: Arena[LaLayoutEdge], edit reply: LaSolverReply) -> bool:
+	facets fuel
+	if not lb_block_current(owner:, offer:, nodes:, box:, links:, frames:, leases:, token:): return false
+	let slot=token-1
+	var row=frames.at(slot)
+	var lease=leases.at(slot)
+	var flow=row.flow
+	let answer=offer.call.child
+	var result=la_solver_reply(0)
+	if flow.phase==0:
+		if answer.tag!=0: return false
+		for i in 0..<box.count:
+			let child=links.at(box.first+i)
+			if child.node==box.node or not la_layout_has(nodes:, key: child.node): return false
+		flow.metrics=box.style
+		flow.arena=owner.arena
+		flow.children=edges.len
+		if flow.kind==2:
+			flow.width=box.minimum
+			flow.height=box.maximum
+		else:
+			// Reserve one contiguous span before nested blocks append
+			// any edges. No published fragment can see these slots yet.
+			if box.count>0xffffffff-edges.len: return false
+			for i in 0..<box.count:
+				if not la_layout_place(edit edges:, fragment: 0xffffffff, x: 0, y: 0): return false
+		flow.phase=3
+	else:
+		if flow.phase!=3 and flow.phase!=7 and flow.phase!=8: return false
+		if flow.phase==3:
+			if answer.tag!=0 or flow.index!=0: return false
+		else:
+			if flow.index>=box.count or flow.child!=box.first+flow.index: return false
+			let link=links.at(flow.child)
+			if not la_layout_has(nodes:, key: link.node): return false
+			if answer.tag==3:
+				result.tag=4
+				result.answer=answer
+				flow.phase=12
+			else:
+				if flow.phase==8:
+					if answer.tag!=2 or answer.maximum<answer.minimum or answer.minimum<0: return false
+					if as_u32(link.node)!=flow.intrinsic_node or as_u32(link.node>>32)!=flow.intrinsic_generation: return false
+					let horizontal=as_i64(link.margins.inline_low)+as_i64(link.margins.inline_high)
+					let minimum=lb_live_unit(wide: as_i64(answer.minimum)+horizontal)
+					let maximum=lb_live_unit(wide: as_i64(answer.maximum)+horizontal)
+					if minimum>flow.width: flow.width=minimum
+					if maximum>flow.height: flow.height=maximum
+				else:
+					if answer.tag!=1 or answer.proof==0 or answer.proof>3 or answer.fragment>=fragments.len: return false
+					let child=fragments.at(answer.fragment)
+					if child.node!=link.node or child.width<0 or child.height<0: return false
+					if flow.children>edges.len or flow.index>=edges.len-flow.children: return false
+					let edge=lb_block_place(edit flow:, box:, policy: row.policy, link:, child:, id: answer.fragment)
+					edges[flow.children+flow.index]=edge
+				flow.index=flow.index+1
+				flow.child=0xffffffff
+		if result.tag!=4:
+			if flow.index<box.count:
+				flow.child=box.first+flow.index
+				let next=links.at(flow.child)
+				if next.node==box.node or not la_layout_has(nodes:, key: next.node): return false
+				result.tag=1
+				result.node=next.node
+				result.solver=la_layout_solver(nodes.at(as_u32(next.node)).display)
+				result.kind=flow.kind
+				result.question=next.space
+				flow.phase=7
+				if flow.kind==2:
+					flow.phase=8
+					flow.intrinsic_node=as_u32(next.node)
+					flow.intrinsic_generation=as_u32(next.node>>32)
+					result.question=next.intrinsic
+			else:
+				if flow.kind==2:
+					result.tag=3
+					result.answer.tag=2
+					result.answer.minimum=lb_live_unit(wide: as_i64(flow.width)+as_i64(box.metrics.edges_inline))
+					result.answer.maximum=lb_live_unit(wide: as_i64(flow.height)+as_i64(box.metrics.edges_inline))
+					flow.phase=12
+				else:
+					result=lb_block_finish(edit flow:, box:, edit fragments:, edges:)
+					if result.tag!=3: return false
+	row.flow=flow
+	lease.last=offer.call.sequence
+	frames[slot]=row
+	leases[slot]=lease
+	reply=result
+	return true

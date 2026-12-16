@@ -1,0 +1,184 @@
+from "shared.lsrk" import LbBlockFrame, LbMeasuredBlockFrame, LbFramePolicy, LbClampFrame, LbButtonFrame, LbMetrics, LbLogicalMargins
+from "block_factory.lsrk" import LbBlockRequest, LbRegistration, LbBlockInstance, lb_block_request
+from "block_step.lsrk" import LbBlockBox, LbBlockLink, LbBlockLease, lb_block_box, lb_block_link, lb_block_open, lb_block_current, lb_block_step
+from "frames.lsrk" import LaFramePayload, LaFrameOwner, LaFrameCall, LaChildResult
+from "factories.lsrk" import LaFactoryBinding, la_factory_binding, la_factory_absent
+from "layout_job.lsrk" import LaLayoutNode, LaLayoutOffer, LaLayoutJobState, la_layout_node, la_layout_new, la_layout_start, la_layout_poll, la_layout_offer, la_layout_reply
+from "layout_walk.lsrk" import LaLayoutEdge, LaLayoutFragment, la_layout_publish
+from "solvers.lsrk" import LaSolverReply, la_solver_reply
+
+pub fn test_lb_live_job() -> bool:
+	facets fuel
+	var nodes: Arena[LaLayoutNode]=arena_new(0)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var edges: Arena[LaLayoutEdge]=arena_new(0)
+	var fragments: Arena[LaLayoutFragment]=arena_new(0)
+	var frames: Arena[LbBlockInstance]=arena_new(0)
+	var leases: Arena[LbBlockLease]=arena_new(0)
+	var links: Arena[LbBlockLink]=arena_new(0)
+	var registrations: Arena[LbRegistration]=arena_new(0)
+	var budget: FixedArray[u32, 1]=fixed_new()
+	let root: u64=0x300000000
+	let inner: u64=0x500000001
+	let a: u64=0x700000002
+	let b: u64=0x900000003
+	if not la_layout_node(edit nodes:, key: root, style: 19, display: 2, measured: false, source: 0): return false
+	if not la_layout_node(edit nodes:, key: inner, style: 23, display: 2, measured: false, source: 0): return false
+	if not la_layout_node(edit nodes:, key: a, style: 13, display: 5, measured: true, source: 0): return false
+	if not la_layout_node(edit nodes:, key: b, style: 12, display: 2, measured: true, source: 0): return false
+	var first=lb_block_link(node: inner, space: 30, intrinsic: 0)
+	first.margins.block_start=4
+	first.margins.block_end=10
+	first.margins.inline_low=2
+	first.justify=1
+	var second=lb_block_link(node: b, space: 31, intrinsic: 0)
+	second.margins.block_start=7
+	second.margins.block_end=3
+	second.justify=2
+	if not links.push(first) or not links.push(second) or not links.push(lb_block_link(node: a, space: 32, intrinsic: 0)): return false
+	var parent=lb_block_box(node: root, style: 19, first: 0, count: 2)
+	parent.metrics.start_x=5
+	parent.metrics.start_y=10
+	parent.metrics.has_size_inline=1
+	parent.metrics.size_inline=110
+	parent.metrics.edges_inline=10
+	parent.metrics.edges_block=20
+	var nested=lb_block_box(node: inner, style: 23, first: 2, count: 1)
+	nested.metrics.min_block=41
+	var job=la_layout_new(session: 9, generation: 8, job: 7, tree: 6, arena: 5)
+	var offer=la_layout_offer()
+	if not la_layout_start(edit state: job, nodes:, edit stack:, root:, space: 0): return false
+	for i in 0..<9:
+		if la_layout_poll(edit state: job, nodes:, stack:, remaining: 0, edit offer:): return false
+		budget[0]=1
+		if not la_layout_poll(edit state: job, nodes:, stack:, remaining: 1, edit offer:): return false
+		var reply=la_solver_reply(5)
+		var token=offer.call.frame.continuation
+		if offer.operation==3:
+			if i==4:
+				if offer.node.key!=a or offer.call.frame.solver!=1 or offer.call.frame.space!=32: return false
+			else:
+				if i!=7 or offer.node.key!=b or offer.call.frame.space!=31: return false
+			reply.tag=3
+			reply.answer.tag=1
+			reply.answer.proof=2
+			reply.answer.fragment=la_layout_publish(edit fragments:, edges:, node: offer.node.key, width: 30, height: 40, first: 0, count: 0)
+		else:
+			var box=parent
+			var op: u32=5
+			if offer.node.key==inner:
+				box=nested
+				op=1
+			if token==0:
+				token=lb_block_open(owner: job.owner, offer:, nodes:, box:, ordinary: la_factory_binding(operation: op, service: 0), configured: la_factory_absent(), registrations:, request: lb_block_request(), edit frames:, edit leases:)
+				if token==0 or lb_block_open(owner: job.owner, offer:, nodes:, box:, ordinary: la_factory_binding(operation: op, service: 0), configured: la_factory_absent(), registrations:, request: lb_block_request(), edit frames:, edit leases:)!=0: return false
+			if not lb_block_step(owner: job.owner, offer:, nodes:, box:, links:, edit frames:, edit leases:, token:, edit fragments:, edit edges:, edit reply:): return false
+			if lb_block_step(owner: job.owner, offer:, nodes:, box:, links:, edit frames:, edit leases:, token:, edit fragments:, edit edges:, edit reply:): return false
+			if (reply.tag==0)!=(i==0 or i==2): return false
+			if i==1 and (reply.tag!=1 or reply.node!=inner or reply.question!=30): return false
+		if not la_layout_reply(edit state: job, nodes:, edit stack:, fragments:, offer:, reply:, continuation: token, left: 1, edit budget: budget.as_mut_slice()): return false
+		if budget[0]!=0: return false
+	if job.phase!=2 or job.root!=3 or frames.len!=2 or fragments.len!=4 or edges.len!=3: return false
+	if frames.at(0).policy.measured!=1 or frames.at(1).policy.measured!=0 or frames.at(0).flow.phase!=12: return false
+	let body=fragments.at(3)
+	if body.width!=110 or body.height!=118 or body.first!=0 or body.count!=2: return false
+	if edges.at(0).fragment!=1 or edges.at(0).x!=41 or edges.at(0).y!=14: return false
+	if edges.at(1).fragment!=2 or edges.at(1).x!=75 or edges.at(1).y!=65: return false
+	return fragments.at(1).first==2 and fragments.at(1).count==1 and edges.at(2).fragment==0
+
+pub fn test_lb_live_intrinsic() -> bool:
+	facets fuel
+	var nodes: Arena[LaLayoutNode]=arena_new(0)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var edges: Arena[LaLayoutEdge]=arena_new(0)
+	var fragments: Arena[LaLayoutFragment]=arena_new(0)
+	var frames: Arena[LbBlockInstance]=arena_new(0)
+	var leases: Arena[LbBlockLease]=arena_new(0)
+	var links: Arena[LbBlockLink]=arena_new(0)
+	var registrations: Arena[LbRegistration]=arena_new(0)
+	var budget: FixedArray[u32, 1]=fixed_new()
+	var job=la_layout_new(session: 1, generation: 2, job: 3, tree: 4, arena: 5)
+	var offer=la_layout_offer()
+	if not la_layout_node(edit nodes:, key: 0, style: 0, display: 2, measured: false, source: 0): return false
+	if not la_layout_node(edit nodes:, key: 1, style: 1, display: 7, measured: true, source: 0): return false
+	var link=lb_block_link(node: 1, space: 9, intrinsic: 17)
+	link.margins.inline_high=3
+	if not links.push(link): return false
+	var box=lb_block_box(node: 0, style: 0, first: 0, count: 1)
+	box.metrics.edges_inline=5
+	box.minimum=6
+	box.maximum=7
+	if not la_layout_start(edit state: job, nodes:, edit stack:, root: 0, space: 1): return false
+	var top=stack.at(0)
+	top.kind=2
+	top.intrinsic=13
+	stack[0]=top
+	budget[0]=4
+	for i in 0..<4:
+		let left=budget[0]
+		if not la_layout_poll(edit state: job, nodes:, stack:, remaining: left, edit offer:): return false
+		var token=offer.call.frame.continuation
+		var reply=la_solver_reply(3)
+		if i==2:
+			if offer.call.frame.intrinsic!=17 or offer.call.frame.kind!=2 or offer.call.frame.solver!=2: return false
+			reply.answer.tag=2
+			reply.answer.minimum=10
+			reply.answer.maximum=21
+		else:
+			if i==0:
+				token=lb_block_open(owner: job.owner, offer:, nodes:, box:, ordinary: la_factory_binding(operation: 4, service: 0), configured: la_factory_absent(), registrations:, request: lb_block_request(), edit frames:, edit leases:)
+				if token!=1 or frames.at(0).flow.space!=13: return false
+			if not lb_block_step(owner: job.owner, offer:, nodes:, box:, links:, edit frames:, edit leases:, token:, edit fragments:, edit edges:, edit reply:): return false
+		if not la_layout_reply(edit state: job, nodes:, edit stack:, fragments:, offer:, reply:, continuation: token, left:, edit budget: budget.as_mut_slice()): return false
+	if edges.len!=0 or fragments.len!=0 or job.phase!=2 or job.owner.answer.tag!=2: return false
+	return job.owner.answer.minimum==18 and job.owner.answer.maximum==29
+
+pub fn test_lb_live_tickets() -> bool:
+	facets fuel
+	var nodes: Arena[LaLayoutNode]=arena_new(0)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var frames: Arena[LbBlockInstance]=arena_new(0)
+	var leases: Arena[LbBlockLease]=arena_new(0)
+	var links: Arena[LbBlockLink]=arena_new(0)
+	var registrations: Arena[LbRegistration]=arena_new(0)
+	var job=la_layout_new(session: 9, generation: 8, job: 7, tree: 6, arena: 5)
+	var offer=la_layout_offer()
+	if not la_layout_node(edit nodes:, key: 0, style: 0, display: 2, measured: false, source: 0): return false
+	if not la_layout_start(edit state: job, nodes:, edit stack:, root: 0, space: 0): return false
+	if not la_layout_poll(edit state: job, nodes:, stack:, remaining: 4, edit offer:): return false
+	let box=lb_block_box(node: 0, style: 0, first: 0, count: 0)
+	let token=lb_block_open(owner: job.owner, offer:, nodes:, box:, ordinary: la_factory_binding(operation: 1, service: 0), configured: la_factory_absent(), registrations:, request: lb_block_request(), edit frames:, edit leases:)
+	if token!=1: return false
+	let saved=leases.at(0)
+	for i in 0..<25:
+		var b=box
+		var q=offer
+		var l=saved
+		var t=token
+		if i==0: q.call.remaining=0
+		if i==1: q.call.frame.node=0x100000000
+		if i==2: q.call.frame.space=1
+		if i==3: q.call.sequence=3
+		if i==4: q.call.frame.epoch=1
+		if i==5: q.operation=1
+		if i==6: q.call.frame.kind=1
+		if i==7: q.call.frame.continuation=1
+		if i==8: q.node.style=1
+		if i==9: q.call.child.tag=1
+		if i==10: l.session=1
+		if i==11: l.generation=2
+		if i==12: l.job=3
+		if i==13: l.tree=4
+		if i==14: l.arena=0
+		if i==15: l.depth=0
+		if i==16: l.start=2
+		if i==17: b.first=1
+		if i==18: b.count=1
+		if i==19: b.node=1
+		if i==20: b.style=1
+		if i==21: b.metrics.min_block= -1
+		if i==22: t=0
+		if i==23: t=2
+		leases[0]=l
+		if lb_block_current(owner: job.owner, offer: q, nodes:, box: b, links:, frames:, leases:, token: t)!=(i==24): return false
+	return true

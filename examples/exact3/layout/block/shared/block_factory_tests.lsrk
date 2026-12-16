@@ -67,6 +67,15 @@ pub fn test_lb_configured() -> bool:
 	var missing=la_factory_begin(node: 0, solver: 0, kind: 0, ordinary: absent, configured:, leaf: absent, measured: false)
 	if lb_create_frame(edit call: missing, registrations: services, request:, edit frames:): return false
 	if frames.len!=0 or missing.stage!=1 or not services.push(r): return false
+	for i in 0..<5:
+		var bad=lb_block_request()
+		if i==0: bad.button=3
+		if i==1: bad.available=3
+		if i==2: bad.fragmented=2
+		if i==3: bad.fixed_inline=2
+		if i==4: bad.fixed_block=2
+		if lb_create_frame(edit call: missing, registrations: services, request: bad, edit frames:): return false
+		if missing.stage!=1 or frames.len!=0: return false
 	for i in 0..<12:
 		var kind: u32=1
 		if i==6: kind=2
@@ -109,5 +118,6 @@ pub fn test_lb_configured() -> bool:
 			var fitted: i32=90
 			if i==1: fitted=70
 			if i==2: fitted=100
-			if f.fitted!=fitted: return false
+			if f.fitted!=fitted or f.max_content!=width: return false
+			if width<=90 and f.min_content!=width: return false
 	return false

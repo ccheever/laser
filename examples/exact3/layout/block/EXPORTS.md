@@ -55,3 +55,58 @@ one. Stage 2 after decline selects the ordinary operation. Stage 0
 means unlinked. Delegate columns to its own factory and dispatch
 non-block button interiors by `input.solver`. Measured leaf questions
 belong to the API leaf provider. A measured **block** still uses solver 0.
+
+## Live solver for layout/api
+
+Use the factory files above, [shared/block_step.lsrk](shared/block_step.lsrk)
+and the API owner's `layout_job.lsrk`, `layout_walk.lsrk` and `solvers.lsrk`.
+For cold inline also vendor [shared/block_cold.lsrk](shared/block_cold.lsrk)
+and the owner's `cache.lsrk` and `pages.lsrk`. The
+[vendored API files](vendor/layout/api/shared) are byte copies.
+This dependency runs from the optional solver to the API. The job
+module can still build without the block solver.
+
+1. Keep one pair of `Arena[LbBlockInstance]` and `Arena[LbBlockLease]`
+   for the job. Keep the node arena, lowered inputs and fragment arena
+   live until the walk finishes. `lb_block_box` constructs an `LbBlockBox`
+   for a node key, style handle and span of `LbBlockLink` rows.
+   Set its resolved `LbMetrics`, direction and own intrinsic range.
+   `lb_block_link` takes a generation-bearing child key and distinct
+   normalized layout and intrinsic handles. Supply its resolved logical
+   margins and justification. Keep this ordered input immutable across
+   polls. Include only visible in-flow children.
+2. For an unbound block from `la_layout_poll`, pass the loan, registry
+   bindings and block request to `lb_block_open`. Zero refuses the
+   operation. Save a positive token for this turn and pass it back in
+   `la_layout_reply`. On resume use `offer.call.frame.continuation`.
+   `lb_block_current` checks the ticket, session, generation, job, tree,
+   arena, depth, question, style and span before either operation.
+3. Call `lb_block_step` for the ordinary or measured **inner** block.
+   A successful turn produces a `LaSolverReply`. Commit that reply once
+   with `la_layout_reply` and the original remaining budget. The job
+   charges a unit. On a failed commit retry the same reply. A rejected
+   loan produces no reply. Init reserves the parent's edge span, so
+   nested subtrees may finish between siblings. The frame asks for a
+   child, consumes its result on the next poll and publishes the parent
+   after the last child. Intrinsic questions produce a min/max answer
+   without constructing a fragment. See the [nested job and intrinsic
+   tests](shared/block_step_tests.lsrk).
+4. For an eligible nonprovisional plain horizontal block, pass an open
+   `LaSolverTurn` in mode 2 to `lb_block_cold`. This also accepts mode 2
+   after an inline decline. Lend the API's page slots and words from
+   the same session and fragment arena. Each link carries the cache
+   slot, epoch and optional version (zero opens a new read). A layout
+   cache hit must match solver, normalized space, epoch and child node.
+   All children must hit. The operation closes the turn. For Finish
+   commit with `turn.left`. For Decline use ordinary step on the same
+   ticket. A false return rejects the loan or reports storage failure.
+   The [cache consumer](shared/block_cold_tests.lsrk) demonstrates
+   replacement, fallback and a hit on fragment zero.
+
+The owner of the lowered inputs still resolves styles, text, floats,
+positioned children and wrapper passes before supplying the in-flow
+span. The registered wrappers expose their state to that owner. The
+API's five-field fragment carries geometry and child edges. It cannot
+carry the corpus line, glyph, baseline or scroll records. Keep those
+payloads with their own services. The cold operation declines a missing
+child cache entry and lets the normal job ask its provider.

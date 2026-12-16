@@ -104,7 +104,7 @@ def providers():
     # Public types must have a single definition in the sibling directory.
     directory = tmp / "providers"
     directory.mkdir(exist_ok=True)
-    modules = ["block_factory"]
+    modules = ["block_factory", "block_step", "block_cold"]
     sources = [Path("shared.lsrk"), Path("shared/alignment.lsrk"),
                *sorted(Path("vendor/layout/api/shared").glob("*.lsrk"))]
     for module in modules:

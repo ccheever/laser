@@ -1,0 +1,157 @@
+from "shared.lsrk" import LbBlockFrame, LbMeasuredBlockFrame, LbFramePolicy, LbClampFrame, LbButtonFrame, LbMetrics, LbLogicalMargins
+from "block_factory.lsrk" import LbBlockRequest, LbRegistration, LbBlockInstance, lb_block_request
+from "block_step.lsrk" import LbBlockBox, LbBlockLink, LbBlockLease, lb_block_box, lb_block_link, lb_block_open, lb_block_step
+from "frames.lsrk" import LaFramePayload, LaFrameOwner, LaFrameCall, LaChildResult
+from "factories.lsrk" import LaFactoryBinding, la_factory_binding, la_factory_absent
+from "layout_job.lsrk" import LaLayoutNode, LaLayoutOffer, LaLayoutJobState, la_layout_node, la_layout_new, la_layout_start, la_layout_poll, la_layout_offer, la_layout_reply
+from "layout_walk.lsrk" import LaLayoutEdge, LaLayoutFragment, la_layout_publish
+from "solvers.lsrk" import LaSolverReply, LaSolverTurn, la_solver_reply, la_solver_open, la_solver_return
+from "block_cold.lsrk" import lb_block_cold
+from "pages.lsrk" import LaPageSlot
+from "cache.lsrk" import LaCacheClock, LaCacheLease, la_cache_clock, la_cache_lease, la_cache_reserve, la_cache_exchange
+
+pub fn test_lb_live_cold() -> bool:
+	facets fuel
+	var nodes: Arena[LaLayoutNode]=arena_new(0)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var edges: Arena[LaLayoutEdge]=arena_new(0)
+	var fragments: Arena[LaLayoutFragment]=arena_new(0)
+	var frames: Arena[LbBlockInstance]=arena_new(0)
+	var leases: Arena[LbBlockLease]=arena_new(0)
+	var links: Arena[LbBlockLink]=arena_new(0)
+	var registrations: Arena[LbRegistration]=arena_new(0)
+	var budget: FixedArray[u32, 1]=fixed_new()
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var clock=la_cache_clock(session: 9, generation: 8)
+	var data: FixedArray[u64, 132]=fixed_new()
+	var obs: FixedArray[u64, 74]=fixed_new()
+	let root: u64=0x300000000
+	let a: u64=0x500000001
+	let b: u64=0x700000002
+	if not la_layout_node(edit nodes:, key: root, style: 19, display: 2, measured: false, source: 0): return false
+	if not la_layout_node(edit nodes:, key: a, style: 1, display: 2, measured: true, source: 0): return false
+	if not la_layout_node(edit nodes:, key: b, style: 2, display: 5, measured: false, source: 0): return false
+	if la_layout_publish(edit fragments:, edges:, node: a, width: 15, height: 10, first: 0, count: 0)!=0: return false
+	if la_layout_publish(edit fragments:, edges:, node: b, width: 20, height: 12, first: 0, count: 0)!=1: return false
+	if not la_cache_reserve(edit slots:, edit words:) or not la_cache_reserve(edit slots:, edit words:): return false
+	var first=lb_block_link(node: a, space: 0, intrinsic: 0)
+	var second=lb_block_link(node: b, space: 7, intrinsic: 0)
+	first.cache_slot=0
+	first.margins.block_end=9
+	second.cache_slot=1
+	second.epoch=0x100000002
+	second.margins.block_start= -4
+	second.margins.inline_low=5
+	var loan=la_cache_lease(clock:, node: a, slot: 0)
+	data[0]=0x100000000
+	if la_cache_exchange(edit slots:, edit words:, edit clock:, edit loan:, take: false, observed: false, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=1: return false
+	first.version=loan.version
+	loan=la_cache_lease(clock:, node: b, slot: 1)
+	// Same low epoch, wrong solver, wrong space, then the only hit.
+	for i in 0..<4:
+		data[i*3]=0x200000007
+		data[i*3+1]=second.epoch
+		data[i*3+2]=0x200000001
+	data[1]=2
+	data[3]=0x100000007
+	data[6]=0x200000008
+	data[12]=0x200000009
+	data[13]=second.epoch
+	data[14]=1
+	if la_cache_exchange(edit slots:, edit words:, edit clock:, edit loan:, take: false, observed: true, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=1: return false
+	second.version=loan.version
+	if not links.push(first) or not links.push(second): return false
+	var box=lb_block_box(node: root, style: 19, first: 0, count: 2)
+	box.metrics.has_size_inline=1
+	box.metrics.size_inline=77
+	box.metrics.start_x=2
+	box.metrics.start_y=5
+	box.metrics.edges_block=10
+	var job=la_layout_new(session: 9, generation: 8, job: 7, tree: 6, arena: 5)
+	var offer=la_layout_offer()
+	if not la_layout_start(edit state: job, nodes:, edit stack:, root:, space: 0): return false
+	budget[0]=15
+	if not la_layout_poll(edit state: job, nodes:, stack:, remaining: 15, edit offer:): return false
+	let token=lb_block_open(owner: job.owner, offer:, nodes:, box:, ordinary: la_factory_binding(operation: 4, service: 0), configured: la_factory_absent(), registrations:, request: lb_block_request(), edit frames:, edit leases:)
+	if token!=1: return false
+	let row=frames.at(0)
+	for i in 0..<19:
+		var link=second
+		var draft=box
+		var instance=row
+		var turn=la_solver_open(call: offer.call, mode: 2, allow: true, opt_in: true)
+		if i==0: turn.mode=1
+		if i==1: turn.done=1
+		if i==2: turn.call.tree=9
+		if i==3: turn.left=16
+		if i==4: turn.left=6
+		if i==5: link.cache_slot=0
+		if i==6: link.version=1
+		if i==7: link.space=9
+		if i==8: link.epoch=3
+		if i==9: link.node=0x600000002
+		if i==10: link.justify=1
+		if i==11: draft.rtl=1
+		if i==12: draft.metrics.has_size_inline=0
+		if i==13: instance.policy.omitted=1
+		if i==14: instance.request.fragmented=1
+		if i==15: instance.button.inner=0
+		if i==16: instance.clamp.inner=0
+		if i==17: instance.flow.kind=2
+		if i==18:
+			// Replace the live cache. A reader holding version 2 must
+			// decline even though every graph word remains identical.
+			data[9]=0x200000007
+			data[10]=link.epoch
+			data[11]=0x200000001
+			if la_cache_exchange(edit slots:, edit words:, edit clock:, edit loan:, take: false, observed: false, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=3: return false
+		links[1]=link
+		frames[0]=instance
+		let left=turn.left
+		var reply=la_solver_reply(0)
+		let ok=lb_block_cold(owner: job.owner, edit turn:, nodes:, box: draft, links:, slots:, words:, edit frames:, edit leases:, token:, edit fragments:, edit edges:, edit reply:)
+		if ok!=(i>=4) or turn.left!=left: return false
+		if ok and (reply.tag!=5 or turn.done!=1): return false
+		if not ok and reply.tag!=0: return false
+		if frames.at(0).flow.phase!=0 or leases.at(0).last!=0 or edges.len!=0 or fragments.len!=2: return false
+	second.version=loan.version
+	links[1]=second
+	var cold=la_solver_open(call: offer.call, mode: 1, allow: true, opt_in: true)
+	if la_solver_return(edit turn: cold, owner: job.owner, mode: 1, left: 14, reply: la_solver_reply(5))!=2: return false
+	var reply=la_solver_reply(0)
+	if not lb_block_cold(owner: job.owner, edit turn: cold, nodes:, box:, links:, slots:, words:, edit frames:, edit leases:, token:, edit fragments:, edit edges:, edit reply:): return false
+	if cold.done!=1 or cold.left!=5 or reply.tag!=3 or reply.answer.proof!=2 or reply.answer.fragment!=2: return false
+	if edges.len!=2 or edges.at(0).fragment!=0 or edges.at(1).fragment!=1: return false
+	if edges.at(1).x!=7 or edges.at(1).y!=20 or fragments.at(2).width!=77 or fragments.at(2).height!=37: return false
+	if lb_block_cold(owner: job.owner, edit turn: cold, nodes:, box:, links:, slots:, words:, edit frames:, edit leases:, token:, edit fragments:, edit edges:, edit reply:): return false
+	if not la_layout_reply(edit state: job, nodes:, edit stack:, fragments:, offer:, reply:, continuation: token, left: cold.left, edit budget: budget.as_mut_slice()): return false
+	return job.phase==2 and job.root==2 and budget[0]==5 and frames.at(0).flow.phase==12
+
+pub fn test_lb_cold_fallback() -> bool:
+	var nodes: Arena[LaLayoutNode]=arena_new(0)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var edges: Arena[LaLayoutEdge]=arena_new(0)
+	var fragments: Arena[LaLayoutFragment]=arena_new(0)
+	var frames: Arena[LbBlockInstance]=arena_new(0)
+	var leases: Arena[LbBlockLease]=arena_new(0)
+	var links: Arena[LbBlockLink]=arena_new(0)
+	var registrations: Arena[LbRegistration]=arena_new(0)
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var job=la_layout_new(session: 1, generation: 2, job: 3, tree: 4, arena: 5)
+	var offer=la_layout_offer()
+	if not la_layout_node(edit nodes:, key: 0, style: 0, display: 2, measured: false, source: 0): return false
+	if not la_layout_node(edit nodes:, key: 1, style: 1, display: 2, measured: true, source: 0): return false
+	if not links.push(lb_block_link(node: 1, space: 1, intrinsic: 0)): return false
+	if not la_layout_start(edit state: job, nodes:, edit stack:, root: 0, space: 0): return false
+	if not la_layout_poll(edit state: job, nodes:, stack:, remaining: 7, edit offer:): return false
+	var box=lb_block_box(node: 0, style: 0, first: 0, count: 1)
+	box.metrics.has_size_inline=1
+	let token=lb_block_open(owner: job.owner, offer:, nodes:, box:, ordinary: la_factory_binding(operation: 1, service: 0), configured: la_factory_absent(), registrations:, request: lb_block_request(), edit frames:, edit leases:)
+	var turn=la_solver_open(call: offer.call, mode: 2, allow: true, opt_in: true)
+	var reply=la_solver_reply(0)
+	if not lb_block_cold(owner: job.owner, edit turn:, nodes:, box:, links:, slots:, words:, edit frames:, edit leases:, token:, edit fragments:, edit edges:, edit reply:): return false
+	if reply.tag!=5 or turn.left!=7 or edges.len!=0: return false
+	if not lb_block_step(owner: job.owner, offer:, nodes:, box:, links:, edit frames:, edit leases:, token:, edit fragments:, edit edges:, edit reply:): return false
+	return reply.tag==0 and frames.at(0).flow.phase==3 and frames.at(0).policy.measured==0
