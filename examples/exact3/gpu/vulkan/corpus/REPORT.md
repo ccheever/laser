@@ -52,7 +52,8 @@ Only two input files meet the replay criterion. Leave shipping Rust in place.
   Vulkan and wgpu, with the Khronos layer for validation. The queue still
   lacks submit and poll. The lead owns the final dependent overlay.
   Real reply order, image bytes, native barriers, teardown logs, registration,
-  counters and injected driver errors remain outstanding.
+  counters and injected driver errors remain outstanding. No pass is
+  claimed for the 16 tests declared in corpus.rs or the 12 in generated.rs.
 - During expansion the original classifier-only vector reader stopped at
   `AssertionError` on the first queue row. It now reads both formats.
   Cargo initially reported `error[E0463]: can't find crate for
@@ -63,3 +64,17 @@ Only two input files meet the replay criterion. Leave shipping Rust in place.
   three issues were fixed and retested.
 - The lane brief forbids reviewers and remote calls. Astra 6.3, Fable and
   Neon were not convened. No performance adoption or review credit is claimed.
+
+## Reproduction checks
+
+The default ./check.sh regenerated both archives byte for byte. Running
+./check.sh replay with a nonexistent RUST_TREE gave identical K module
+and replay hashes. ./check.sh bench completed twelve pairs. The six
+coverage paths and line counts matched the assignment and pinned files.
+Rust formatting, shell syntax and git diff checks passed.
+
+Both attempts at npm run check reported `LLP references and metadata: spawnSync
+python3 ETIMEDOUT` and `Gate exceeded its 60-second budget.` All four
+components passed separately. Caps checked seven categories, 22 of 22
+regressions passed, issue formatting passed, and ref-check validated
+337 documents and 2,475 references with zero errors or unchecked references.
