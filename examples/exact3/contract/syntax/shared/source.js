@@ -829,7 +829,7 @@ function run(input,mode=0,expandedLoan=false) {
   if(status===46) return [...s.slice(2,s[0]),word(0,s[1])].join(" ")
   if(status===45) return [...Array.from({length:11},(_,i)=>word(i?s[i-1]:0,s[i]-(i?s[i-1]:0))),s[11],s[12]].join(" ")
   if(status===44) return [...s.slice(0,7),word(0,s[7]),word(s[7],s[8])].join(" ")
-  if(status===43) return [...s.slice(0,9),s[9]?word(0,s[9]):"-"].join(" ")
+  if(status===43) return [...s.slice(0,9),s[9]?word(0,s[9]):"-",s[10]].join(" ")
   if(status===0) return [0,...[0,1,2,3,23,6,7,8,9,10,34,35,11,22,16,21,17,18,24,27,29,30,14,15,12,33,4,5,19,20].map(i=>s[i]),s[31]?word(0,s[31]):"-",s[32],s[25],s[28]?word(512,s[28]).replaceAll("\n","\\n"):"-"].join(" ")
   if(status===1) return [1,...s.slice(0,4),word(0,s[4]),word(s[4],s[5]).replaceAll("\n","\\n")].join(" ")
   return [status,s[0],s[1]].join(" ")
@@ -882,12 +882,44 @@ const uses = [
   'component App:\n  view:\n    Item(title="hey")\ncomponent Item(title: string):\n  view:\n    Leaf(name=title)\ncomponent Leaf(name: string):\n  view:\n    text name\n',
   'component App:\n  view:\n    Item(title=none)\ncomponent Item(title: string?):\n  view:\n    text title\n',
 ]
+const scopedUses=['title.map(x => title)', 'rows.map(title => title)', 'rows.map(x => x + title)',
+  'rows.map((x, i) => title + i)', 'rows.map(name => name + title)',
+  'rows.map(name => rows.map(name => name + title))',
+  'rows.map(name => title + name) + title',
+  'match title { case some(title) => title, case none => title }',
+  'match title { case some(name) => name + title, case none => title }',
+  'match title { case A(title) => title, case B => title }',
+  'match title { case A(name) => name + title, case B => title }',
+  'match title { case A(name, title) => name + title, case B => title }'
+].flatMap(body=>['name','title','"literal"'].map(input=>'component App:\n  view:\n    Item(title='+input+')\ncomponent Item(title: string):\n  view:\n    text '+body+'\n'))
+for(const value of ['rows.map(name => name)', 'rows.map(x => name)', 'name()', 'name + suffix',
+  'match active { case some(name) => name, case none => missing }',
+  'match active { case some(i) => name, case none => missing }',
+  'match active { case A(name) => name, case B => missing }',
+  'match active { case A(x) => x, case B => name }']) {
+  for(const body of ['rows.map(name => name + title)', 'match active { case some(name) => name + title, case none => title }',
+    'match active { case A(name) => name + title, case B => title }'])
+    scopedUses.push('component App:\n  view:\n    Item(title='+value+')\ncomponent Item(title: string):\n  view:\n    text '+body+'\n')
+}
+for(const body of ['title + title', 'ready ? title : title', 'ready ? title : fallback',
+  'ready ? title + title : fallback', 'ready && (title + title)', 'ready || title',
+  'rows.map(x => title + title)', 'match active { case A(i) => title + title, case B => title }',
+  'match active { case some(i) => title, case none => missing }',
+  'match active { case some(i) => title + title, case none => missing }',
+  'rows.map(name => title + title + name)', 'rows.map(x => rows.map(x => title + x))',
+  'title + title + suffix + suffix'])
+  scopedUses.push('component App:\n  view:\n    Item(title=name + suffix, suffix=label + gap)\ncomponent Item(title: string, suffix: string):\n  view:\n    text '+body+'\n')
 for(const [mode,kind] of [[9,"full"],[10,"typed"]]) {
   const values=execFileSync("./oracle",[kind],{input:uses.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
   assert.equal(values.length,uses.length)
   for(const [i,input] of uses.entries()) assert.equal(run(input,mode),values[i],input)
 }
-console.log(2*uses.length,"expanded operand paths, spellings and spans matched Rust")
+for(const [mode,kind] of [[77,"full"],[78,"typed"]]) {
+  const values=execFileSync("./oracle",[kind],{input:scopedUses.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+  assert.equal(values.length,scopedUses.length)
+  for(const [i,input] of scopedUses.entries()) assert.equal(run(input,mode),values[i],input)
+}
+console.log(2*(uses.length+scopedUses.length),"expanded operand paths, spellings and spans matched Rust")
 
 const refusals=[
   "component App:\n  view:\n    Label()\n    div\n"+injectedLeaf,

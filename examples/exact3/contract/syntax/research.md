@@ -2995,3 +2995,16 @@ name as a precondition. A previous test for an unsupported return
 refinement now verifies the same input's successful Rust projection.
 All 74 tests passed on three engines and 3004 native responses
 matched Wasm on 2436 source projections and the expansion checks.
+
+The expression walk records the active lexical bindings on entry to
+each child. A binder hides the substitution for its own name. Free
+names of supplied values force a rename before rewriting the body.
+The first comparison of repeated computed inputs found 48 differences
+in let placement and spelling. Counting guaranteed and conditional
+reads separately keeps the let inside a branch when only that branch
+uses the value. The comparison now includes all expression tags,
+identifier spellings, sites and pattern or argument bindings across
+174 full and typed projections. Two new native cases initially ran
+out of source rows and one also needed more destination space. A
+Wasm replay with matching short buffers reproduced status 2. Only
+the new modes receive the larger loans.

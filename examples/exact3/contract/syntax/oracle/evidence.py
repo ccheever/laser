@@ -138,11 +138,11 @@ def shared_consumers():
         ("equality",1,{"comparisons":(19,r"(\d+) Wasm cleared-file and expression comparisons matched")}),
         ("expanded",1,{"handles":(5,r"(\d+) Wasm expansion handle, scope and ambiguous call checks matched")}),
         ("parser",7,{"requests":(15,r"(\d+) Wasm parser and child requests matched")}),
-        ("source",74,{
+        ("source",79,{
             "parsed":(2436,r"(\d+) Wasm source projections matched pinned Rust"),
             "limits":(17,r"(\d+) refusal and component checks passed"),
             "views":(6,r"(\d+) source-to-expansion checks passed"),
-            "operands":(28,r"(\d+) expanded operand paths, spellings and spans matched Rust"),
+            "operands":(174,r"(\d+) expanded operand paths, spellings and spans matched Rust"),
             "errors":(26,r"(\d+) ordered expansion refusals matched Rust"),
             "action_roots":(22,r"(\d+) action roots and ordered cycle errors matched Rust"),
             "action_graphs":(36,r"(\d+) checked and hygienic action graphs matched Rust"),

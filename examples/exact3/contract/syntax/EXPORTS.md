@@ -647,7 +647,7 @@ preserves the original document IDs.
 * A result of 0 publishes the view. A result of 2 requests more
   capacity and 3 rejects invalid state. Retry from fresh storage.
   A result of 4 leaves the view unpublished. It covers unsupported
-  control nodes, other declaration lifting or traversal under local binders. cs_expand_views
+  control nodes and other declaration lifting. cs_expand_views
   also returns 4 on the refusals that cs_expand_checked collects.
 * Explicit arguments override defaults. Defaults keep the declaration
   expression and its span. Checked expansion reports syntax-missing-prop
@@ -669,7 +669,14 @@ preserves the original document IDs.
   with their declared types. Full and verification modes also wrap
   none, empty lists and enum values. The untyped leaf scan descends
   into nested values and stops at type ascriptions and arrows.
-  Some local binders still require the draft operations.
+* Arrow parameters, option and variant patterns and generated let
+  bindings shadow substitutions in their bodies. A free name in a
+  supplied expression can require a fresh spelling ending in @N.
+  When a computed input is read repeatedly, checked expansion can
+  insert a let inside a branch or callback. A generated name that
+  clashes with a supplied value uses @bN. The initializer retains
+  its caller scope. Clock-dependent values and composed substitutions
+  still need more coverage.
 
 ### Preparing derives
 

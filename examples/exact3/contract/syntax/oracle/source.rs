@@ -565,6 +565,35 @@ fn literals(add: &mut impl FnMut(u32), attrs: &[contract_syntax::Attr], sites: b
     }
 }
 
+fn operand_hash(expr: &contract_syntax::Expr) -> u32 {
+    use contract_syntax::Expr;
+    let mut hash = 0u32;
+    let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
+    for e in expr.walk() {
+        add(expr_tag(e));
+        add(e.span().line);
+        add(e.span().col);
+        match e {
+            Expr::Ident(n, _) | Expr::Let { name: n, .. } | Expr::Call(n, ..) => word(&mut add, n),
+            Expr::Match { var, .. } => word(&mut add, var),
+            Expr::Arrow { params, .. } => {
+                for n in params {
+                    word(&mut add, n);
+                }
+            }
+            Expr::EnumMatch { arms, .. } => {
+                for arm in arms {
+                    for binding in arm.pattern.bindings() {
+                        word(&mut add, binding);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    hash
+}
+
 fn action_hash(actions: &[contract_syntax::Action], instances: &[u32]) -> u32 {
     use contract_syntax::{Expr, Stmt};
     fn read(e: &Expr, add: &mut impl FnMut(u32)) {
@@ -951,6 +980,7 @@ fn main() {
                     panic!("{src}")
                 };
                 let mut e = positional.first().unwrap_or_else(|| &attrs[0].value);
+                let hash = operand_hash(e);
                 let mut depth = 0;
                 let mut typed = 0;
                 while let Some(first) = e.operands().next() {
@@ -963,10 +993,11 @@ fn main() {
                     Expr::Str(s, _) => (1, s.as_str()),
                     Expr::Ident(n, _) => (7, n.as_str()),
                     Expr::None(_) => (4, "-"),
+                    Expr::Call(name, args, _) if args.is_empty() => (10, name.as_str()),
                     _ => panic!("{e:?}"),
                 };
                 println!(
-                    "{} {instance} {depth} {typed} {tag} {} {} {} {} {name}",
+                    "{} {instance} {depth} {typed} {tag} {} {} {} {} {name} {hash}",
                     exp.instances.len(),
                     span.line,
                     span.col,
