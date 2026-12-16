@@ -2,6 +2,13 @@ const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const {execFileSync} = require("node:child_process")
 const cases = [
+  'component Foo:\n  view:\n    if true:\n      div\n',
+  'component App:\n  view:\n    if flag:\n      text "yes"\n    else:\n      text "no"\n',
+  'component App:\n  view:\n    for row in rows key=row.id:\n      text row.name\n',
+  'component App:\n  view:\n    for row, i in rows key=row.id:\n      text i\n',
+  'component App:\n  view:\n    text "hi"\n      color="red"\n      opacity=0.5\n',
+  'component App:\n  state items: string[8] = []\n',
+  'component App:\n  derive n = match some(1) { case some(i) => i, case none => 0 }\n',
   'component App:\n  mutation saved as shape bool\n  action go:\n    send saved = save()\n',
   'component App:\n  mutation result as shape string queue\n',
   'component App:\n  mutation result as shape string parallel refreshes a, b then done\n',
@@ -118,6 +125,16 @@ for (let n=0;n<40;n++) {
   cases.push('use T'+n+' as Alias from "./x'+n+'.contract"\ntimeline t'+n+'\nsound "x'+n+'.wav"\n')
   cases.push('timeline t'+n+'\ntimeline t'+n+'\n')
 }
+// Exercise every small Contract file under the pinned consumer tree,
+// including CLI and corpus inputs. File selection is independent of
+// the parser result and uses only the source byte length.
+const path=require("node:path")
+const contract=path.join(process.env.RUST_TREE,"contract")
+const fixtures=fs.readdirSync(contract,{recursive:true}).filter(p=>p.endsWith(".contract"))
+  .map(p=>path.join(contract,p)).filter(p=>fs.statSync(p).size<=480).sort()
+assert.ok(fixtures.length>=60)
+for(const file of fixtures) cases.push(fs.readFileSync(file,"utf8"))
+console.log(fixtures.length,"pinned Contract files in source suite")
 const expected=execFileSync("./oracle", {input:cases.join("\0")+"\0", encoding:"utf8"}).trimEnd().split("\n")
 assert.equal(expected.length,cases.length)
 const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("source_tests.wasm"))).exports
@@ -162,7 +179,7 @@ for(const [i,input] of cases.entries()) {
 assert.equal(failures,0)
 assert.match(run(Buffer.from([0xff])),/^3 /)
 assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1")
-assert.match(run('component Foo:\n  view:\n    if true:\n      div\n'),/^4 0 21$/)
+assert.match(run('component Foo:\n  view:\n    match state:\n      div\n'),/^4 0 21$/)
 assert.match(run('timeline t',1),/^2 /)
 assert.match(run('timeline t',2),/^2 /)
 assert.match(run('timeline t',3),/^3 /)

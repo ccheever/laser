@@ -770,10 +770,12 @@ cases reached K for lexical work independently of their owner’s test status. R
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 4,131 lines in check.sh and
-the top level of oracle/, plus 554 lines in oracle/adapter/. The cursor
-check and oracle add 8,764 lines, including its adapter and omission checks. The compiler
-emits bindings in scratch. None of these lines count as ported.
+Scaffolding measured with wc -l comprises 4,707 lines in check.sh
+and the top level of oracle/, plus 554 lines in oracle/adapter/.
+The cursor check and oracle add 9,252 lines, including its adapter
+and omission checks. The shared scripts, generators and test files
+add 1,573 lines. Compiler bindings live in scratch. These figures
+are excluded from the ported totals.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge
 cycles the lead can point it at private scratch to reuse passing lex
@@ -976,6 +978,16 @@ Set CS_MUTATION_JOBS to 1, 2 or 3 for independent joint and cursor
 mutation processes. The default is one. All jobs use separate
 filenames and require failure in the selected test family.
 
+## Current inventory on base 007
+
+The 152-source join covers the groups through scope and normalize.
+The inventory has 93 Rust files and 41,181 lines. It includes 58
+complete files at rung 3 (18,239 lines), three complete at rung 2
+(2,189), two partial at rung 3 (781), four partial at rung 1
+(4,365) and 26 untouched (15,607). The combined evidence section
+above describes the older seven-group run. This inventory does
+not certify a fresh combined pass.
+
 ## File, expression and attribute consumers
 
 [EXPORTS.md](EXPORTS.md) lists the standalone shared/document.lsrk
@@ -990,6 +1002,9 @@ excluded from the Rust coverage totals.
 
 Run bash shared/source-check.sh with RUST_TREE set to compare source
 projections and first refusals against the pinned Rust implementation.
+The fixtures include every .contract file up to 480 bytes under
+the pinned contract directory. This size bound is for reproducible
+test coverage. Callers choose their own storage limits.
 The same check exercises full, verification, selective and typed
 component expansion, including ordered refusals and direct action
 calls before and after caller hygiene. The host replays each Wasm

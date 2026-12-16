@@ -2069,3 +2069,30 @@ normalization evidence in its isolated target alongside the grammar
 groups. At 03cc742837 normalize/check.sh still stops after the
 comparison, before generating evidence.json. This prevents a full
 combined evidence claim on that revision.
+
+## Consumer file sample and fault injection
+
+The first probe had a fixed 96-row raw document and 69 logical
+tokens. Of 60 Contract sources at most 480 bytes in the pinned
+contract directory, 18 matched, 40 exhausted storage and two
+returned an unsupported declaration. With larger caller loans
+51 matched and nine needed grammar work. Integrating mutation
+declarations, match name spans, conditional and keyed iteration
+nodes, continuation attributes and the original numeric token
+spellings brought all 60 into agreement. The bounded-list grammar
+needs the actual digits, even when the numeric bits already exist.
+The fixed unsupported conditional test moved into the positive
+Rust differential. A view match still tests the pending response.
+
+The 104 files larger than 480 and smaller than 3,584 bytes gave
+24 matches, 48 capacity replies and 32 pending productions with
+the same storage. A match here compares the selected normalized
+fields and first diagnostic. No complete source corpus claim.
+
+On compiler 3214567e, kmutate seed 1 rejected four equality faults
+at lines 23, 62, 78 and 100 and three expansion faults at lines
+223, 342 and 725. These samples cover the lease length guard,
+clearing policy, traversal, number comparison, propagation of
+argument failures, operand-list bounds and body publication. The
+samples used the release Wasm comparisons on isolated vendor
+copies. They do not measure mutation coverage of the whole module.

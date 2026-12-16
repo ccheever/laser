@@ -10,6 +10,10 @@ record CsSourceNode:
   start: u32
   extent: u32
   paren: bool
+  indented: bool
+  binder: u32
+  index: u32
+  alternate: bool
 
 fn cs_source_value(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8]) -> u32:
   let before=x.logs
@@ -31,6 +35,15 @@ fn cs_source_args(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x:
   var first=true
   while p.pos<p.tokens:
     let k=cs_p_peek_kind(p:, tokens:)
+    if k==CS_T_NEWLINE and not node.paren and not is_use:
+      var after=p
+      after.pos=after.pos+1
+      if not node.indented and cs_p_peek_kind(p: after, tokens:)==CS_T_INDENT:
+        after.pos=after.pos+1
+      if (node.indented or after.pos==p.pos+2) and cs_p_at_continuation(p: after, tokens:, text:):
+        node.indented=true
+        p.pos=after.pos
+        continue
     if node.paren:
       if cs_p_at_punct(p:, tokens:, text:, word: b")"): break
     else if k==CS_T_NEWLINE or k==CS_T_EOF or cs_p_at_punct(p:, tokens:, text:, word: b":"):
@@ -99,11 +112,11 @@ fn cs_source_view(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x:
   let base=x.top
   var frames: Arena[CsSourceNode]=arena_new(0)
   var depth: u32=0
-  var current=CsSourceNode(head: 0, span: 0, kind: 0, args: 0, attrs: 0, start: 0, extent: 0, paren: false)
+  var current=CsSourceNode(head: 0, span: 0, kind: 0, args: 0, attrs: 0, start: 0, extent: 0, paren: false, indented: false, binder: CS_NONE, index: CS_NONE, alternate: false)
   while true:
     if cs_p_block_more(edit p:, tokens:):
       let kind=cs_p_node_kind(p:, tokens:, text:)
-      if kind!=CS_NODE_ELEMENT and kind!=CS_NODE_USE and kind!=CS_NODE_EMPTY and kind!=CS_NODE_CHILDREN: return CS_NONE
+      if kind!=CS_NODE_ELEMENT and kind!=CS_NODE_USE and kind!=CS_NODE_EMPTY and kind!=CS_NODE_CHILDREN and kind!=CS_NODE_IF and kind!=CS_NODE_FOR: return CS_NONE
       let at=p.pos
       let head=cs_p_next(edit p:, tokens:)
       let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: head.span)
@@ -117,12 +130,15 @@ fn cs_source_view(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x:
         let leaf=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 54, tag:, n: 1, a: span, b: 0, c: 0, d: 0, e: 0, g: 0)
         if not cs_ex_push(edit x:, edit stk: stack, id: leaf): return CS_NONE
         continue
-      current=CsSourceNode(head: at, span:, kind:, args: empty, attrs: empty, start: x.top, extent: x.logs, paren: false)
+      current=CsSourceNode(head: at, span:, kind:, args: empty, attrs: empty, start: x.top, extent: x.logs, paren: false, indented: false, binder: CS_NONE, index: CS_NONE, alternate: false)
       if not cs_ex_log(edit x:, edit side:, kind: 1, a: at, b: at, c: 0): return CS_NONE
       p.view_depth=depth+1
-      if not cs_source_args(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit node: current, empty:): return CS_NONE
-      if cs_p_peek_kind(p:, tokens:)==CS_T_INDENT:
-        p.pos=p.pos+1
+      if kind==CS_NODE_IF or kind==CS_NODE_FOR:
+        if not cs_source_region(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit node: current): return CS_NONE
+      else:
+        if not cs_source_args(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit node: current, empty:): return CS_NONE
+      if current.indented or cs_p_peek_kind(p:, tokens:)==CS_T_INDENT:
+        if not current.indented: p.pos=p.pos+1
         if depth==frames.len:
           if not frames.push(current): return cs_ex_full(edit x:)
         else:
@@ -137,7 +153,26 @@ fn cs_source_view(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x:
     let children=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: current.start)
     if x.status!=0: return CS_NONE
     var child=CS_NONE
-    if current.kind==CS_NODE_USE:
+    if current.kind==CS_NODE_IF:
+      if not current.alternate and cs_p_at_ident(p:, tokens:, text:, word: b"else"):
+        p.pos=p.pos+1
+        let line=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
+        if line.status!=0 or cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT: return CS_NONE
+        p.pos=p.pos+1
+        current.alternate=true
+        current.attrs=children
+        frames[depth]=current
+        depth+=1
+        continue
+      var yes=children
+      var no=empty
+      if current.alternate:
+        yes=current.attrs
+        no=children
+      child=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 54, tag: 3, n: 5, a: 0, b: current.args, c: yes, d: no, e: current.span, g: 0)
+    else if current.kind==CS_NODE_FOR:
+      child=cs_source_each(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, node: current, children:)
+    else if current.kind==CS_NODE_USE:
       let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: current.head)
       child=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 54, tag: 1, n: 4, a: name, b: current.attrs, c: children, d: current.span, e: 0, g: 0)
     else:
@@ -265,6 +300,50 @@ fn cs_source_component(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
   fields[20]=as_u64(span)
   var t=x.tree
   let result=cs_tree_put(edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 39, tag: 0, payload: fields.as_slice())
+  if result==CS_NONE: return cs_ex_full(edit x:)
+  x.tree=t
+  return result
+
+// Each keyed iteration contributes the same two name links as the
+// source parser when an optional index accompanies the row variable.
+fn cs_source_region(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit node: CsSourceNode) -> bool:
+  if node.kind==CS_NODE_FOR:
+    let item=cs_p_ident(edit p:, tokens:, text:)
+    if item.status!=0: return false
+    node.binder=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: item.value)
+    var key=item.value
+    if cs_p_eat_punct(edit p:, tokens:, text:, word: b","):
+      let index=cs_p_ident(edit p:, tokens:, text:)
+      if index.status!=0: return false
+      node.index=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: index.value)
+      key=index.value
+    if not cs_ex_log(edit x:, edit side:, kind: 2, a: node.head, b: key, c: 0): return false
+    if key!=item.value:
+      if not cs_ex_log(edit x:, edit side:, kind: 2, a: key, b: item.value, c: 0): return false
+    if not cs_p_at_ident(p:, tokens:, text:, word: b"in"): return false
+    p.pos=p.pos+1
+  node.args=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+  if node.args==CS_NONE: return false
+  if node.kind==CS_NODE_FOR:
+    if not cs_p_at_ident(p:, tokens:, text:, word: b"key"): return false
+    p.pos=p.pos+1
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"="): return false
+    node.attrs=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+    if node.attrs==CS_NONE: return false
+  let end=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
+  return end.status==0 and cs_p_peek_kind(p:, tokens:)==CS_T_INDENT
+
+fn cs_source_each(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], node: CsSourceNode, children: u32) -> u32:
+  var fields: FixedArray[u64,7]=fixed_new()
+  fields[0]=0
+  fields[1]=as_u64(node.binder)
+  fields[2]=as_u64(node.index)
+  fields[3]=as_u64(node.args)
+  fields[4]=as_u64(node.attrs)
+  fields[5]=as_u64(children)
+  fields[6]=as_u64(node.span)
+  var t=x.tree
+  let result=cs_tree_put(edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 54, tag: 4, payload: fields.as_slice())
   if result==CS_NONE: return cs_ex_full(edit x:)
   x.tree=t
   return result

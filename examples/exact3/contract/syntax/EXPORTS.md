@@ -333,15 +333,16 @@ adapter, fixture or host parsing callback enters the module.
   Status 4 is an unfinished declaration at token pos, with production
   from cursor/declarations.lsrk. It leaves the lease empty. The
   current reader handles separators, disabled declarations, use
-  (including groups), timeline, sound, font, test, launch lines, Slate record types,
-  payload enums, typed functions,
-  and components with inline parameters, props, inject, provide,
+  (including groups), timeline, sound, font, test, launch lines,
+  Slate record types, payload enums, typed functions and components
+  with inline parameters, props, inject, provide,
   state, derive, mutation, action and view members.
   Supported views include nested elements, component uses, positional
-  values and named attributes. The reader resolves free calls and
+  values, continued attributes, if and else branches and for loops with
+  explicit keys. The reader resolves free calls and
   method syntax against functions, types and actions after
-  discarding disabled members. Some types, members-file call deferral, control
-  nodes, other declarations and multi-error recovery remain open.
+  discarding disabled members. Some types, members-file call deferral,
+  view matches, other declarations and multi-error recovery remain open.
   A status 4 reply is never a successful partial parse.
 
 ## expanded.lsrk and calls.lsrk
