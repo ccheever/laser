@@ -18,14 +18,14 @@ over seven pairs. The first median elapsed times were 14.63 ms Rust and
 Process peak includes launch overhead and is too coarse for heap claims.
 K validates UTF-8 and also counts visits. Rust borrows a str. This is a
 boundary baseline under shared load and establishes no replacement parity.
-On the latest 91ed8193 run the medians were 14.31 ms for Rust and
+On the earlier 91ed8193 run the medians were 14.31 ms for Rust and
 60.15 ms for K. Both peak RSS readings were 27,592 KiB. See baseline.json. Keep shipping Rust.
 
 ## Entry and fold
 
 The scratch join uses unchanged exact-plan types, reader, opcode layout,
 decoder and source classification. The view in oracle/adapter/rows.rs
-flattens immutable plan rows and active::resource_inputs spans. The lead join includes facts/baked_arms.lsrk for guard edits.
+flattens the plan tables for web_active_resource_inputs. The lead join includes facts/baked_arms.lsrk for guard edits.
 The second facts join includes plan.lsrk and list_maximum.lsrk. The
 adapter projects plan fields and maxima into the facts ABI. Mode 4
 selects the first bounded nested field and emits its diagnostic.
@@ -56,7 +56,7 @@ order. It consumes overlapping removals without swallowing a preceding
 replacement. Its argument encoder uses a bounded stack of 33 frames.
 It stages the exact source bytes, including the handling of copied lists
 for pagination. The runtime emitter is committed K. A build never reads
-Rust to generate browser code. Asset hashes use snapshot 006 SHA-256,
+Rust to generate browser code. Asset hashes use snapshot 007 SHA-256,
 including an eight-byte big-endian length before each grouped module.
 Selection takes one UTF-8 store with validated WebSpan descriptors.
 It produces an ordered bitmap, keeping duplicate source rows distinct.
@@ -153,7 +153,7 @@ the caller's path afterwards. The earlier suite continued with its
 already linked archive while the group reran the focused checks in an
 independent Cargo target. The dependency updates in contract/cli/bake
 cover scheduling and finite arguments. The Rust evaluator still owns
-session callbacks and answers. The active group does not yet expose
+session callbacks and answers. At that point the active group had not exposed
 the matching resource input spans.
 
 The original join certified 1,445 sites and retained 757 runtime checks

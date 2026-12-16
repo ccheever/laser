@@ -42,7 +42,8 @@ The following interfaces are in the joined production build.
 
 * count.lsrk recognizes the canonical module and counts UTF-16 code units.
   It checks literal resource ownership, signatures, arguments and reads.
-  entry.lsrk walks bytecode and selects fixed entries. evaluate.lsrk
+  vendor/active/resource_inputs.lsrk collects the argument, gate, each
+  and page spans from the borrowed plan. entry.lsrk walks bytecode and selects fixed entries. evaluate.lsrk
   builds the request, maintains the serialized-key cache and checks
   record orders and wire values. The adapter delegates canonical value
   validation to the plan group’s value readers through evaluate.lsrk.
@@ -86,25 +87,36 @@ EXACT3_PIN and the reference's RUSTUP_TOOLCHAIN. Use a clean target
 directory and set RUST_TREE to the pinned workspace for Rust checks.
 On Linux the offline Cargo tests use the lead's socket restriction.
 The harness joins sanitize, facts and data in the lead’s order. The vendor
-files are unchanged copies of base snapshot 006 and exact-plan sources.
+files are unchanged selections from base snapshot 007, exact-plan and active.
 Private tests live under oracle and stay out of the release artifact.
 
 | Command | Work |
 | --- | --- |
 | ./check.sh k | Build and verify both targets, run three K arms and Node wasm32 using committed vectors without a Rust tree |
-| ./check.sh vectors | Add Count extraction, native differential and the four dedicated faults. Writes the scratch vectors.json |
+| ./check.sh vectors | Add Count extraction, native differential and nine dedicated faults. Writes the scratch vectors.json |
 | ./check.sh harvest | Regenerate vectors with the reference in scratch and replay |
 | ./check.sh mutations | Sample every production K file with kmutate. Append file names to rerun individual files |
 | ./check.sh bench | Run seven optimized Count pairs and write baseline.json |
 | ./check.sh | Rebuild, reharvest and compare, replay, audit mutations, run linked tests, write evidence.json and propagate failure |
 
+On Darwin, the native clang driver uses the linker selected by xcrun.
+Wasm uses wasm-ld. The comparison builds an example in the disposable
+Cargo workspace and runs the executable identified by Cargo's JSON.
+It does not assume a dependency directory or choose libraries by glob.
+
+Each mutation run starts with a passing unchanged copy. The audit matches
+each edit to its own complete test report, including the names of failed
+tests. The scratch audit directory keeps the tool's raw output in
+*.raw.tsv and the checked decisions in *.tsv and audit.json. A build
+failure, invalidated run or missing report cannot establish a refusal.
+
 The full check requires the pinned browser and TypeScript tools and
 the Rust wasm target. The captured failures are under oracle/failures.
 A failing test is never treated as an expected pass.
 
-The Rust adapter fragments under oracle/adapter total 631 lines.
-The other Rust harness files total 657 lines. The wasm runner is 14
-lines. The 944 lines of Python stage inputs, install the adapter, construct
+The Rust adapter fragments under oracle/adapter total 638 lines.
+The other Rust harness files total 712 lines. The wasm runner is 14
+lines. The 1,130 lines of Python in .py files stage inputs, install the adapter, construct
 test cases, invoke the tools and collect results. All are scaffolding.
 The generated Rust bindings stay in the target directory.
 
@@ -129,5 +141,6 @@ The --scope option on suite.py runs the lane, library and dependent
 tests. It always leaves full integration incomplete. The --resume option
 continues the remaining batches from an existing scratch suite.
 
-check.sh adds 18 shell lines. The private K tests currently have 582
+check.sh adds 27 shell lines and the Darwin driver adds eight Python
+lines. The private K tests currently have 608
 lines. None of those files count toward source ownership.
