@@ -1,4 +1,4 @@
 file	line	class	was	became	result	seconds	source
-shared/captures.lsrk	5	1	mode==1 and count!=64	true	refused	2	if mode==1 and count!=64: return false
-shared/captures.lsrk	5	1	!=	==	refused	2	if mode==1 and count!=64: return false
-shared/captures.lsrk	9	1	seed<=last.seed	true	refused	2	if seed<=last.seed: return false
+shared/captures.lsrk	5	1	mode==1 and count!=32	true	refused	2	if mode==1 and count!=32: return false
+shared/captures.lsrk	5	1	!=	==	refused	2	if mode==1 and count!=32: return false
+shared/captures.lsrk	9	1	seed<=last.seed	true	refused	1	if seed<=last.seed: return false

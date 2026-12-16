@@ -109,7 +109,20 @@ def adapter():
     from check import INTEGRATED_GROUPS
     for name in INTEGRATED_GROUPS:
         if name in ('styles','generator'): continue  # installed above
-        runpy.run_path(name+'/oracle/overlay.py')['install'](src,RUST/'layout/corpus/src')
+        directory=Path(name,'oracle').resolve()
+        sys.path.insert(0,str(directory))
+        try:
+            runpy.run_path(str(directory/'overlay.py'))['install'](src,RUST/'layout/corpus/src')
+        finally:
+            sys.path.pop(0)
+    # The standalone computed probe attaches a session to the Rust browser.
+    # The combined adapter already has the captures group's K transport.
+    main=src/'main.rs'
+    source=main.read_text()
+    provider='#[cfg_attr(test, path="observed_browser.rs")] mod browser;'
+    if provider in source:
+        assert source.count(provider)==1 and 'lc_browser_start_for' in (src/'browser.rs').read_text()
+        put(main,source.replace(provider,'mod browser;').encode())
     return root
 
 

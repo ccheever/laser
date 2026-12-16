@@ -63,6 +63,15 @@ def compile_only(code, evidence):
 
 
 def main():
+    if sys.argv[1:2]==['adapter']:
+        # Keep standalone group probes on their own dependency sets. The
+        # combined Rust adapter links every canonical sibling exactly once.
+        import check
+        sys.argv.pop(1)
+        for module in sorted(Path('shared').glob('*.lsrk')):
+            if str(module) not in SOURCES:
+                SOURCES.append(str(module))
+        return check.main()
     mode=sys.argv[1:] or ['full']
     if mode==['build']:
         (OUT/'build.json').unlink(missing_ok=True)

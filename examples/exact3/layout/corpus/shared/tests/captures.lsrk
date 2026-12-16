@@ -4,16 +4,19 @@ from "captures.lsrk" import lc_capture_put, lc_capture_find, lc_capture_relocate
 pub fn test_lc_captures() -> bool:
 	facets fuel
 	var rows: Arena[LcCapture]=arena_new(96)
-	if lc_capture_put(edit rows:, seed: 1, mode: 2, first: 0, count: 64, limit: 64): return false
-	if lc_capture_put(edit rows:, seed: 1, mode: 1, first: 0, count: 63, limit: 64): return false
+	if lc_capture_put(edit rows:, seed: 1, mode: 2, first: 0, count: 32, limit: 32): return false
+	if lc_capture_put(edit rows:, seed: 1, mode: 1, first: 0, count: 31, limit: 32): return false
+	if lc_capture_put(edit rows:, seed: 1, mode: 1, first: 0, count: 33, limit: 33): return false
+	if lc_capture_put(edit rows:, seed: 1, mode: 1, first: 0, count: 64, limit: 64): return false
+	if lc_capture_put(edit rows:, seed: 1, mode: 1, first: 1, count: 32, limit: 32): return false
 	if not lc_capture_put(edit rows:, seed: 1, mode: 0, first: 4, count: 0, limit: 4): return false
 	if lc_capture_put(edit rows:, seed: 1, mode: 0, first: 0, count: 1, limit: 4): return false
-	if not lc_capture_put(edit rows:, seed: 4294967297, mode: 1, first: 0, count: 64, limit: 64): return false
+	if not lc_capture_put(edit rows:, seed: 4294967297, mode: 1, first: 0, count: 32, limit: 32): return false
 	if not lc_capture_put(edit rows:, seed: 4294967298, mode: 0, first: 1, count: 1, limit: 2): return false
 	if lc_capture_find(edit rows:, seed: 1)!=0 or lc_capture_find(edit rows:, seed: 2)!=3: return false
 	if lc_capture_find(edit rows:, seed: 4294967298)!=2: return false
-	if lc_capture_relocate(edit rows:, seed: 2, first: 0, limit: 64): return false
-	if lc_capture_relocate(edit rows:, seed: 4294967297, first: 1, limit: 64): return false
-	if not lc_capture_relocate(edit rows:, seed: 4294967297, first: 1, limit: 65): return false
+	if lc_capture_relocate(edit rows:, seed: 2, first: 0, limit: 32): return false
+	if lc_capture_relocate(edit rows:, seed: 4294967297, first: 1, limit: 32): return false
+	if not lc_capture_relocate(edit rows:, seed: 4294967297, first: 1, limit: 33): return false
 	let row=rows.at(1)
-	return row.seed==4294967297 and row.first==1 and row.expected==1 and row.count==64
+	return row.seed==4294967297 and row.first==1 and row.expected==1 and row.count==32

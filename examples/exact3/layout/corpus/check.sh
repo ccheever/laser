@@ -24,10 +24,10 @@ if [[ $# == 0 || ${1:-} == joined || ${1:-} == providers ]]; then
     python3 -B oracle/owner_imports.py
 fi
 if [[ ${1:-} == joined ]]; then exec python3 -B oracle/aggregate.py joined; fi
-if [[ $# != 0 ]]; then exec python3 -B oracle/check.py "$@"; fi
+if [[ $# != 0 ]]; then exec python3 -B oracle/aggregate.py adapter "$@"; fi
 # An implementation failure must remain visible even with a red upstream suite.
 status=0
-python3 -B oracle/check.py || status=$?
+python3 -B oracle/aggregate.py adapter || status=$?
 if [[ $status == 0 || $status == 3 ]]; then
     python3 -B oracle/observer.py || status=$?
 fi

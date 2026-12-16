@@ -2,7 +2,7 @@ from "shared.lsrk" import LcCapture
 
 pub fn lc_capture_put(edit rows: Arena[LcCapture], seed: u64, mode, first, count, limit: u32) -> bool:
 	if mode>1 or first>limit or count>limit-first: return false
-	if mode==1 and count!=64: return false
+	if mode==1 and count!=32: return false
 	let row=LcCapture(seed:, expected: mode, first:, count:)
 	if rows.len>0:
 		let last=rows.at(rows.len-1)

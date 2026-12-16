@@ -101,7 +101,7 @@ Collect Reading variants, retain refusal bytes separately from traps and apply s
 
 [shared/captures.lsrk](shared/captures.lsrk)
 
-Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key.
+Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Mode 1 spans exactly 32 bytes of lowercase hexadecimal text. The producer validates the characters.
 
 * `from "shared.lsrk" import LcCapture`
 * `pub fn lc_capture_put(edit rows: Arena[LcCapture], seed: u64, mode, first, count, limit: u32) -> bool`
