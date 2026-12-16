@@ -1,10 +1,9 @@
 # Apple gesture session report
 
-The one assigned source file, apple/src/gestures.rs, is **partial at
-rung 2**. There are no unassigned lines in the ledger and no Rust
-test files in this group. No file is complete. This run used compiler
-3214567e49a7c269f30b969994aa3e2fde1541a2 and Rust
-fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+The single assigned file, apple/src/gestures.rs, remains **partial at
+rung 2**. No row was raised. There are no Rust test files assigned to
+this group. The compiler pin is 3214567e49a7c269f30b969994aa3e2fde1541a2
+and the Rust pin is fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
@@ -13,61 +12,71 @@ fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-## Audit and ownership
+## What moved into K
 
-AUDIT-RESPONSE.md maps G1 through G5 to their tests. Each of the
-four external K mutations now fails its own test. F2 and F3 check
-that a changed K answer reaches the caller even after other K calls
-have succeeded. All six final mutation samples passed. The initial
-failures and additional allocation tests are documented there.
+The owner retains the motion event fields, velocity bits, committed
+targets, haptic kinds and string-bearing commit payloads. K selects
+the queued events and copies pending text into a separate byte arena
+so it survives the next publication. K also resolves clock ties.
+The original arm64 Rust session chose positive zero where the first
+adapted run returned negative zero. The corrected implementation
+matches the optimized zero-pair probe and the full timestamp trace.
 
-K owns both pending queues, commit bytes, event loan IDs, validated
-visitor rows and their text. It uses the shared hooks and reorder
-collector. Rust retains the typed motion batch so it can lend
-`&[GestureProgramEvent]`. A borrowed slice cannot escape a K owner
-method on this pin. See repro/event_loan.lsrk. The adapter also
-projects typed values, lends scratch space, invokes motion and calls
-foreign pointers. Its binding limits each slice to i32::MAX and the
-K byte pool uses u32 offsets. Giant inputs remain unverified.
+Six lines directly depend on lending the original typed slice.
+The lead requires the provider to keep that slice until the next
+publication or drop. The owner ABI rejects even the numeric borrow
+in repro/event_loan.lsrk at line 8. The provider keeps the original
+Rust enum and strings, projects motion arguments, supplies temporary
+buffers and calls the motion engine, runtime and foreign pointers
+listed in coverage.csv. The binding limits a single slice to i32::MAX
+and the byte pool uses u32 offsets. Giant inputs remain unverified.
 
-## Results
+## Checks
+
+The pre-edit group run exited 1 in integration. The full group check then
+exited 0 with matching stock diagnostics and failure names. The
+original Cargo exits remain in evidence.json. The full_suite flag
+remains false.
 
 | Check | Result |
 |---|---|
-| Release owner under Lean | 254 approved and 123 residual sites |
-| Native O3, native ASan/UBSan, Pilot and Wasm | 217 passed on each |
+| Release owner under Lean | 296 approved and 136 residual sites |
+| Native O3, native ASan/UBSan, Pilot and Wasm | 221 passed on each |
 | Stock Rust versus native adapter | 191 of 191 rows matched |
-| C entry skips and discarded K answers | 23 skips and both discard controls rejected |
-| Registration and UTF-8 split | One million inputs each, zero mismatches |
-| Seeded mutations | 144 of 144 rejected, 24 per file, no timeouts |
-| Additional bounded-owner Wasm tests | 2 passed |
-| Focused native session and image consumer | 5 and 1 passed |
-| Cargo image gesture consumer by itself | 1 passed |
+| C entry controls | 23 skips and 23 Rust replacements refused |
+| K result propagation | 12 changed answers observed plus both scroll and commit discard controls refused |
+| Registration and UTF-8 split | One million each, zero mismatches |
+| Special floating-point inputs | 319 rows matched, including all four signed-zero pairs |
+| Seeded mutations | 176 refused, no timeouts |
+| Bounded-owner Wasm tests | 3 passed |
+| Focused session and image consumer | 5 and 1 passed |
+| Separate Cargo image gesture consumer | 1 passed |
 
-The default check exited 1 at the integration stage. All 47 session
-unit tests passed, including both snapshot cases. The full session
-suite passed 80 and failed two Swift checks. Inputs passed 58 and
-ignored two. Both Swift failures reproduced on unmodified Rust.
-Swift has 23,066 lines against a ceiling of 23,000 and
-ModuleCarrier.swift contains a static variable. The unchanged
-exact_native image library tests stopped on six E0308 errors in
-input_order_tests.rs and one E0502 in navigation_tests.rs.
-These failures block rung 3. The focused and full counts overlap.
-See evidence.json for commands, diagnostics and individual results.
+Each of bridge and store rejected 40 faults. Four unchanged files
+retained their 24-fault samples at the same pin. The first store run
+missed three faults. The revised tests rejected all three. See
+research.md for the failures and the replay details. A disposable
+group copy with the lead's three extra cases passed 224 Wasm tests
+and the large-payload and limited-memory retry checks. The combined
+nine-group runner was outside this group's write scope.
+
+The Cargo suites still block rung 3. All 47 session unit tests passed,
+including both snapshot cases. The session and inputs run passed 138,
+failed two and ignored two. Both Swift source checks failed on stock.
+Swift has 23,066 lines against a ceiling of 23,000 and ModuleCarrier.swift
+contains a static variable. The image library tests hit six E0308 errors
+in input_order_tests.rs and one E0502 in navigation_tests.rs in both
+builds. Focused cases overlap the Cargo counts.
 
 ## Baseline and repository checks
 
-For 1,000 detent transactions the median stock result was 555.38 ms
-with 2,818,048 bytes median peak RSS. The K facade including motion
-and adapters took 1,335.45 ms and 3,080,192 bytes. All seven pairs
-returned checksum 27,000. Host load varied across samples. See
-baseline.json for raw measurements.
+For 1,000 detent transactions, median stock time was 406.50 ms with
+2,801,664 bytes median peak RSS. The K facade including motion and
+adapters took 937.89 ms with 2,998,272 bytes. All seven pairs returned
+checksum 27,000. The host was shared and sample times varied. See
+baseline.json for the raw measurements.
 
-The Node 24 repository gate exceeded its 60-second budget in
-61.66 seconds and again in 61.14 seconds on retry. All four
-components passed separately, including
-seven budget categories, 22 regression tests, issue formatting and
-2,371 references in 337 LLP documents.
-
-Further work requires a typed event view with the provider's lifetime
-and fixes to the pinned suites outside this group's ownership.
+The Node 24 repository gate exceeded 60 seconds and reported five
+failures in 61.31 seconds. All four components passed separately,
+including seven budget categories, 22 regression tests, issue formatting
+and 2,475 references in 337 LLP documents.

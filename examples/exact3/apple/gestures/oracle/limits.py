@@ -10,7 +10,8 @@ def budget_test():
         shutil.copyfile(root/'types.lsrk',d/'types.lsrk')
         src=d/'limited.lsrk'
         code=joined(d)
-        for field,n in [('cues: Arena[u64]',8),('rows: Arena[AppleGesturePacked]',1)]:
+        for field,n in [('cues: Arena[u64]',8),('rows: Arena[AppleGesturePacked]',1),
+                        ('frame_text: Arena[u8]',2),('data: Arena[u8]',1)]:
             original=field+'=arena_new(0)'
             assert code.count(original)==1
             code=code.replace(original,field+f'=arena_new({n})')
@@ -19,7 +20,7 @@ def budget_test():
         cmd=[os.environ['LASER'],'build',str(src),'--release','--lean','--target=wasm32','-o',str(output),'--json']
         build=json.loads(subprocess.check_output(cmd,text=True))
         result=json.loads(subprocess.check_output(['node','oracle/wasm.mjs',output],text=True))
-        assert result['passed']==2
+        assert result['passed']==3
         return dict(result,sha256=hashlib.sha256(src.read_bytes()).hexdigest(),
                     approved=build['lean_approved'],residual=build['lean_total']-build['lean_approved'],
                     commands=['$LASER build limited.lsrk --release --lean --target=wasm32 -o limits.wasm --json',

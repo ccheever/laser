@@ -1,5 +1,8 @@
 # Response to the independent gesture audit
 
+This is the historical G1–G5 review. See REPORT.md for the later
+event storage, clock checks and current sample sizes.
+
 The review found five gaps in the evidence for apple/src/gestures.rs.
 The four K mutants M1, M3, M8 and M9 passed the earlier portable replay.
 I reproduced those acceptances in scratch. On the revised replay each

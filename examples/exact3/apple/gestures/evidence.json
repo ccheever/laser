@@ -19,7 +19,7 @@
     "rustc --edition=2021 --cfg 'feature=\"gestures\"' $CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/entries/main.rs --extern exact_motion=$CARGO_TARGET_DIR/gesture-quick/debug/libexact_motion.rlib -Ldependency=$CARGO_TARGET_DIR/gesture-quick/debug -Ldependency=$CARGO_TARGET_DIR/gesture-quick/debug/build/exact-color/dc663533b250548e/out -Ldependency=$CARGO_TARGET_DIR/gesture-quick/debug/build/exact-num/5f627f85f289f39e/out -Ldependency=$CARGO_TARGET_DIR/gesture-quick/debug/build/libm/9320092bfb62646b/out -o $CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/entries/stock",
     "$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/entries/stock",
     "rustc --edition=2021 --cfg 'feature=\"gestures\"' $CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/entries/main.rs --cfg adapted --extern exact_motion=$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/motion/abi/libexact_motion.rlib -Ldependency=$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/motion/abi -Lnative=$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2 -lstatic=gestures -o $CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/entries/actual",
-    "$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/entries/actual",
+    "rustc --edition=2021 --cfg 'feature=\"gestures\"' $CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/entries/main.rs --cfg replacement --extern exact_motion=$CARGO_TARGET_DIR/gesture-quick/debug/libexact_motion.rlib -Ldependency=$CARGO_TARGET_DIR/gesture-quick/debug -Ldependency=$CARGO_TARGET_DIR/gesture-quick/debug/build/exact-color/dc663533b250548e/out -Ldependency=$CARGO_TARGET_DIR/gesture-quick/debug/build/exact-num/5f627f85f289f39e/out -Ldependency=$CARGO_TARGET_DIR/gesture-quick/debug/build/libm/9320092bfb62646b/out -Lnative=$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2 -lstatic=gestures -o $CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/entries/replacement",
     "$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/entries/actual",
     "$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/entries/actual",
     "$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/entries/actual",
@@ -30,6 +30,8 @@
     "rustc -O --edition=2021 -Cpanic=abort -Ccodegen-units=1 --cfg 'feature=\"gestures\"' $CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/generated/main.rs --extern exact_motion=$CARGO_TARGET_DIR/apple-gestures/bench-target/release/libexact_motion.rlib -Ldependency=$CARGO_TARGET_DIR/apple-gestures/bench-target/release -Ldependency=$CARGO_TARGET_DIR/apple-gestures/bench-target/release/build/exact-color/bf5bf351ca0de9b3/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/bench-target/release/build/exact-num/4197636e3c67b9c6/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/bench-target/release/build/libm/ea0ef893ed433190/out -o $CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/generated/stock",
     "rustc -O --edition=2021 -Cpanic=abort -Ccodegen-units=1 --crate-type=rlib --crate-name=exact_motion $CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/motion/facade/motion/src/lib.rs --extern laser_motion=$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/motion/abi/liblaser_motion.rlib --out-dir $CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/generated",
     "rustc -O --edition=2021 -Cpanic=abort -Ccodegen-units=1 --cfg 'feature=\"gestures\"' --cfg adapted $CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/generated/main.rs --extern exact_motion=$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/generated/libexact_motion.rlib -Ldependency=$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/motion/abi -Lnative=$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2 -lstatic=gestures -o $CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/generated/actual",
+    "$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/generated/stock floats",
+    "$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/generated/actual floats",
     "$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/generated/actual 1000000 $CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/generated/answers",
     "cargo build --offline --locked --target-dir $CARGO_TARGET_DIR/apple-gestures/scene-target --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.package.exact-num.opt-level=0 --config profile.dev.debug=0 --message-format=json -p exact-scene -p exact-scene-images",
     "rustc --edition=2021 --cfg 'feature=\"gestures\"' $CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/isolated/cases.rs --extern exact_motion=$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/motion/abi/libexact_motion.rlib -Ldependency=$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/motion/abi -Lnative=$CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2 -lstatic=gestures --cfg exact_native --extern serde_json=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde_json/d85a84300000a767/out/libserde_json-d85a84300000a767.rlib -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/block-buffer/12b634dd261aa6fe/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/cfg-if/f30a656b8f2aff6d/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/cpufeatures/4841809e65388635/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/crypto-common/e89c81c32118db29/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/digest/9ac99222b55143be/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/exact-num/c2f4299376a4d22a/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/exact-schema/cf5d0709601ae0af/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/generic-array/bbe2bdea0096787c/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/itoa/ee57957de8638297/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/libc/7d65667aa3a7af40/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/memchr/1bd4796127c1dd5c/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/proc-macro2/b89642590539f664/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/quote/6868ac59842b5819/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde/49e52f518ada0997/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde/828a84b6e3c9420b/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde_core/ad58acff4bd47d08/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde_core/f086be752300c88a/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde_derive/998a9e81bdaf0a33/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde_json/bdead0ff6a340c49/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/serde_json/d85a84300000a767/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/sha2/48d1a53183b0b9d3/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/syn/6128ef9a28b5bbd4/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/typenum/5a457e16b8c75a55/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/unicode-ident/bdc90beaa1cc1356/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/version_check/33fb2130e3c508d6/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/build/zmij/6cc8bc9831022437/out --extern exact_scene=$CARGO_TARGET_DIR/apple-gestures/scene-target/debug/libexact_scene.rlib --test -o $CARGO_TARGET_DIR/apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/isolated/native",
@@ -43,6 +45,7 @@
     "cargo test --offline --locked --target-dir $CARGO_TARGET_DIR/apple-gestures/native-target --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.package.exact-num.opt-level=0 --config profile.dev.debug=0 --no-fail-fast -p exact-apple-session -p exact-apple-images --features gestures",
     "cargo test --offline --locked --target-dir $CARGO_TARGET_DIR/apple-gestures/native-target --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.package.exact-num.opt-level=0 --config profile.dev.debug=0 --no-fail-fast -p exact-apple-session -p exact-apple-images --features gestures --test gesture_reorder_abi",
     "cargo test --offline --locked --target-dir $CARGO_TARGET_DIR/apple-gestures/native-target --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.package.exact-num.opt-level=0 --config profile.dev.debug=0 --no-fail-fast -p exact-apple-session -p exact-apple-inputs --features gestures",
+    "cd $RUST_TREE && RUSTFLAGS='--cfg exact_native' RUSTDOCFLAGS='--cfg exact_native' cargo test --offline --locked --target-dir $CARGO_TARGET_DIR/apple-gestures/stock-target --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.package.exact-num.opt-level=0 --config profile.dev.debug=0 --no-fail-fast -p exact-apple-session -p exact-apple-images --features gestures",
     "python3 -B oracle/contracts.py",
     "python3 -B oracle/mutations.py"
   ],
@@ -121,7 +124,7 @@
   },
   "audit": {
     "gesture": {
-      "declarations": 110,
+      "declarations": 112,
       "duplicate_names": [],
       "dynamic_needles": 0,
       "signed_slices": 0,
@@ -137,7 +140,7 @@
       "largest_local_bytes": 3264
     },
     "tests": {
-      "declarations": 302,
+      "declarations": 308,
       "duplicate_names": [],
       "dynamic_needles": 0,
       "signed_slices": 0,
@@ -146,13 +149,13 @@
     }
   },
   "rung1": {
-    "approved": 254,
-    "residual": 123,
-    "sha256": "f7d4f3db06df616e5ab2daf48a5b76afb5515c6320097f915df4f075d6d76dd7",
+    "approved": 296,
+    "residual": 136,
+    "sha256": "2dbc514104756d7c8020e0b084fe7952532b8f5fb1c7047ab4c59ef4bc5d4ffe",
     "owner": {
       "name": "AppleGestureStore",
-      "approved": 254,
-      "total": 377
+      "approved": 296,
+      "total": 432
     }
   },
   "rung2": {
@@ -160,7 +163,7 @@
     "seed": "0x69a41b2d",
     "native": {
       "ok": true,
-      "passed": 217,
+      "passed": 221,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -170,7 +173,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 245334.516,
+      "elapsed_ms": 149098.144,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -280,6 +283,22 @@
             },
             {
               "name": "test_gesture_bounded_commit_bytes",
+              "status": "passed"
+            },
+            {
+              "name": "test_gesture_event_rows",
+              "status": "passed"
+            },
+            {
+              "name": "test_gesture_storage_edges",
+              "status": "passed"
+            },
+            {
+              "name": "test_gesture_clock_zero",
+              "status": "passed"
+            },
+            {
+              "name": "test_gesture_idle_target_edges",
               "status": "passed"
             },
             {
@@ -1054,10 +1073,10 @@
       ]
     },
     "wasm32": {
-      "passed": 217,
-      "bytes": 111182,
-      "approved": 1332,
-      "residual": 211
+      "passed": 221,
+      "bytes": 150276,
+      "approved": 1446,
+      "residual": 241
     },
     "adapted_rows": 191,
     "skip_adapter": {
@@ -1125,6 +1144,137 @@
           "changed": "take_commits (1, [(1025, 17, 1025)])",
           "discard_refused": true
         }
+      },
+      "stock_replacements": {
+        "refused": 23,
+        "missing": {
+          "session_create": [
+            "session_create"
+          ],
+          "session_free": [
+            "session_free"
+          ],
+          "register_dsl": [
+            "register_dsl",
+            "registration"
+          ],
+          "scroll_arbitration": [
+            "scroll_arbitration"
+          ],
+          "step_pointer": [
+            "plan_batch",
+            "step_pointer"
+          ],
+          "advance": [
+            "advance",
+            "plan_batch"
+          ],
+          "next_deadline": [
+            "next_deadline"
+          ],
+          "detach_node": [
+            "detach_node",
+            "motion_reply"
+          ],
+          "sample_transform": [
+            "sample_transform"
+          ],
+          "handoff_bounds": [
+            "handoff_bounds"
+          ],
+          "observe_style": [
+            "observe_style"
+          ],
+          "take_haptics": [
+            "drain_cues"
+          ],
+          "take_commits": [
+            "clear_commits"
+          ],
+          "reorder_autoscroll": [
+            "reorder_autoscroll"
+          ],
+          "reorder_lifted": [
+            "clock",
+            "publish_loans"
+          ],
+          "reorder_sibling_offsets": [
+            "reorder_sibling_offsets"
+          ],
+          "reorder_available_actions": [
+            "reorder_available_actions"
+          ],
+          "reorder_step_action": [
+            "reorder_step_action"
+          ],
+          "reorder_cancel": [
+            "motion_reply",
+            "reorder_cancel"
+          ],
+          "reorder_reject_hold": [
+            "motion_reply",
+            "reorder_reject_hold"
+          ],
+          "reorder_sync_snapshot": [
+            "visit_plan"
+          ],
+          "reorder_step_pointer": [
+            "reorder_step_pointer"
+          ],
+          "reorder_refresh": [
+            "reorder_refresh"
+          ]
+        }
+      },
+      "answer_changes": {
+        "register_dsl": {
+          "stock": "register_dsl 1",
+          "changed": "register_dsl 0"
+        },
+        "observe_style": {
+          "stock": "observe_style true",
+          "changed": "observe_style false"
+        },
+        "next_deadline": {
+          "stock": "next_deadline -1.0",
+          "changed": "next_deadline 42.0"
+        },
+        "sample_transform": {
+          "stock": "sample_transform true",
+          "changed": "sample_transform false"
+        },
+        "handoff_bounds": {
+          "stock": "handoff_bounds false",
+          "changed": "handoff_bounds true"
+        },
+        "reorder_step_pointer": {
+          "stock": "reorder_step_pointer 0",
+          "changed": "reorder_step_pointer 1"
+        },
+        "reorder_refresh": {
+          "stock": "reorder_refresh true",
+          "changed": "reorder_refresh false"
+        },
+        "reorder_autoscroll": {
+          "stock": "reorder_autoscroll false",
+          "changed": "reorder_autoscroll true"
+        },
+        "reorder_sibling_offsets": {
+          "stock": "reorder_sibling_offsets false",
+          "changed": "reorder_sibling_offsets true"
+        },
+        "reorder_available_actions": {
+          "stock": "reorder_available_actions 0",
+          "changed": "reorder_available_actions 1"
+        },
+        "step_pointer": {
+          "stock": "step_pointer 0",
+          "changed": "step_pointer 1"
+        },
+        "advance": {
+          "stock": "advance 0",
+          "changed": "advance 1"
+        }
       }
     },
     "generated": {
@@ -1133,35 +1283,52 @@
       "valid_utf8": 730480,
       "registered": 168477,
       "byte_values": 256,
+      "float_rows": 319,
       "seed": "0x69a41b2d"
     },
     "mutations": {
       "bridge": [
         "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
-        "bridge.lsrk\t15\t1\t<\t<=\trefused\t5\tfor i in 0..<tags.len:",
-        "bridge.lsrk\t17\t1\ttag==0\tfalse\trefused\t74\tif tag==0: state=APPLE_GESTURE_BRIDGE_STATE_BEGAN",
-        "bridge.lsrk\t18\t1\t==\t!=\trefused\t78\tif tag==1: state=APPLE_GESTURE_BRIDGE_STATE_CHANGED",
-        "bridge.lsrk\t28\t1\tnow>clock\tfalse\trefused\t78\tif now>clock: return now",
-        "bridge.lsrk\t37\t1\tand\tor\trefused\t87\treturn (not height or registered) and not held and not same",
-        "bridge.lsrk\t50\t1\tids.len==0\ttrue\trefused\t76\tif ids.len==0: return 0",
-        "bridge.lsrk\t56\t1\t(mask&1)==0\ttrue\trefused\t73\tif (mask&1)==0:",
-        "bridge.lsrk\t61\t1\tor\tand\trefused\t74\tif not height or (mask&16)==0: values[5]=f64_from_bits(0x7ff8000000000000)",
-        "bridge.lsrk\t66\t1\tnot\t(removed)\trefused\t60\tif not present or dst.len<2: return false",
-        "bridge.lsrk\t66\t1\t<\t<=\trefused\t80\tif not present or dst.len<2: return false",
-        "bridge.lsrk\t80\t1\tfailure\tfalse\trefused\t76\tif failure: bits=bits|APPLE_GESTURE_SCROLL_REQUIRE_FAILURE",
-        "bridge.lsrk\t87\t1\tphase>4\ttrue\trefused\t77\tif phase>4: return 0",
-        "bridge.lsrk\t105\t1\tpresent\ttrue\trefused\t70\tif present: return deadline",
-        "bridge.lsrk\t112\t1\t<\t<=\trefused\t7\tfor i in after..<4:",
-        "bridge.lsrk\t113\t1\t==\t!=\trefused\t77\tif (mask&(1<<i))==0: return i+1",
-        "bridge.lsrk\t114\t1\tafter<=4\ttrue\trefused\t75\tif after<=4: return 5",
-        "bridge.lsrk\t122\t1\tor\tand\trefused\t67\tif not success or step>=3: return 0",
-        "bridge.lsrk\t127\t1\t>\t>=\trefused\t89\tif tag>3: return 0xffffffff",
-        "bridge.lsrk\t132\t1\tnot\t(removed)\trefused\t60\tif not success: return 0",
-        "bridge.lsrk\t161\t1\tnot ok\tfalse\trefused\t79\tif not ok: status= -2",
-        "bridge.lsrk\t161\t1\tnot\t(removed)\trefused\t71\tif not ok: status= -2",
-        "bridge.lsrk\t163\t1\t!=\t==\trefused\t78\tif done!=0: return done",
-        "bridge.lsrk\t169\t1\t==\t!=\trefused\t71\tif previous==0: return 306",
-        "bridge.lsrk\t170\t1\t==\t!=\trefused\t71\tif previous==306: return 307"
+        "bridge.lsrk\t18\t1\ttag==1\tfalse\trefused\t15\tif tag==1: state=APPLE_GESTURE_BRIDGE_STATE_CHANGED",
+        "bridge.lsrk\t20\t1\t==\t!=\trefused\t24\tif tag==3: state=APPLE_GESTURE_BRIDGE_STATE_CANCELLED",
+        "bridge.lsrk\t20\t1\ttag==3\tfalse\trefused\t19\tif tag==3: state=APPLE_GESTURE_BRIDGE_STATE_CANCELLED",
+        "bridge.lsrk\t24\t1\t!=\t==\trefused\t17\treturn (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000",
+        "bridge.lsrk\t38\t1\tarm\tfalse\trefused\t15\tif arm: return f64_from_bits(f64_to_bits(now)&f64_to_bits(clock))",
+        "bridge.lsrk\t45\t1\tand\tor\trefused\t18\treturn prop<=4 and apple_gesture_finite(x) and apple_gesture_finite(y)",
+        "bridge.lsrk\t49\t1\tnot\t(removed)\trefused\t18\treturn (not height or registered) and not held and not same",
+        "bridge.lsrk\t49\t1\tor\tand\trefused\t16\treturn (not height or registered) and not held and not same",
+        "bridge.lsrk\t57\t1\tprop==1 or prop==3\tfalse\trefused\t79\tif prop==1 or prop==3: return 1.0",
+        "bridge.lsrk\t62\t1\tids.len==0\tfalse\trefused\t78\tif ids.len==0: return 0",
+        "bridge.lsrk\t67\t1\t<\t<=\trefused\t21\tif values.len<6: return false",
+        "bridge.lsrk\t71\t1\t<\t<=\trefused\t4\tfor i in 1..<4:",
+        "bridge.lsrk\t72\t1\t(mask&(1<<i))==0\tfalse\trefused\t79\tif (mask&(1<<i))==0: values[i+1]=apple_gesture_seed(i)",
+        "bridge.lsrk\t73\t1\t==\t!=\trefused\t27\tif not height or (mask&16)==0: values[5]=f64_from_bits(0x7ff8000000000000)",
+        "bridge.lsrk\t73\t1\tor\tand\trefused\t23\tif not height or (mask&16)==0: values[5]=f64_from_bits(0x7ff8000000000000)",
+        "bridge.lsrk\t73\t1\tnot\t(removed)\trefused\t71\tif not height or (mask&16)==0: values[5]=f64_from_bits(0x7ff8000000000000)",
+        "bridge.lsrk\t78\t1\tnot\t(removed)\trefused\t65\tif not present or dst.len<2: return false",
+        "bridge.lsrk\t78\t1\tnot present or dst.len<2\tfalse\trefused\t21\tif not present or dst.len<2: return false",
+        "bridge.lsrk\t78\t1\tfalse\ttrue\trefused\t18\tif not present or dst.len<2: return false",
+        "bridge.lsrk\t85\t1\t>\t>=\trefused\t23\tif code>3: return 0",
+        "bridge.lsrk\t99\t1\tphase>4\ttrue\trefused\t64\tif phase>4: return 0",
+        "bridge.lsrk\t100\t1\tphase==0\ttrue\trefused\t70\tif phase==0: return 301",
+        "bridge.lsrk\t117\t1\tpresent\tfalse\trefused\t78\tif present: return deadline",
+        "bridge.lsrk\t126\t1\t<=\t<\trefused\t67\tif after<=4: return 5",
+        "bridge.lsrk\t127\t1\tafter==5\tfalse\trefused\t79\tif after==5: return 6",
+        "bridge.lsrk\t134\t1\tnot success or step>=3\ttrue\trefused\t95\tif not success or step>=3: return 0",
+        "bridge.lsrk\t134\t1\t>=\t>\trefused\t85\tif not success or step>=3: return 0",
+        "bridge.lsrk\t144\t1\tnot success\ttrue\trefused\t61\tif not success: return 0",
+        "bridge.lsrk\t146\t1\t==\t!=\trefused\t106\tif op==305: return 7",
+        "bridge.lsrk\t154\t1\t!=\t==\trefused\t18\tif slots[i]!=0: return true",
+        "bridge.lsrk\t155\t1\tfalse\ttrue\trefused\t20\treturn false",
+        "bridge.lsrk\t160\t1\tnodes[i]==node\ttrue\trefused\t15\tif nodes[i]==node: return true",
+        "bridge.lsrk\t165\t1\t==\t!=\trefused\t21\treturn present and x==tx and y==ty",
+        "bridge.lsrk\t165\t1\t==\t!=\trefused\t19\treturn present and x==tx and y==ty",
+        "bridge.lsrk\t173\t1\tnot ok\tfalse\trefused\t89\tif not ok: status= -2",
+        "bridge.lsrk\t175\t1\tdone!=0\tfalse\trefused\t85\tif done!=0: return done",
+        "bridge.lsrk\t181\t1\tprevious==0\ttrue\trefused\t73\tif previous==0: return 306",
+        "bridge.lsrk\t182\t1\tprevious==306\ttrue\trefused\t73\tif previous==306: return 307",
+        "bridge.lsrk\t196\t1\tand\tor\trefused\t16\treturn apple_gesture_same_target(present:, x:, y:, tx:, ty:) and z==tz and w==tw and lab==target_lab",
+        "bridge.lsrk\t196\t1\t==\t!=\trefused\t16\treturn apple_gesture_same_target(present:, x:, y:, tx:, ty:) and z==tz and w==tw and lab==target_lab"
       ],
       "queues": [
         "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
@@ -1273,79 +1440,99 @@
       ],
       "store": [
         "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
-        "store.lsrk\t32\t1\tlive<rows.len\tfalse\trefused\t57\tif live<rows.len: rows[live]=r",
-        "store.lsrk\t33\t1\tfalse\ttrue\trefused\t80\telse if not rows.push(r): return false",
-        "store.lsrk\t40\t1\tindex>=live or words.len<8\ttrue\trefused\t58\tif index>=live or words.len<8: return -1",
-        "store.lsrk\t40\t1\tindex>=live or words.len<8\tfalse\trefused\t55\tif index>=live or words.len<8: return -1",
-        "store.lsrk\t56\t1\tor\tand\trefused\t51\tif h.len<5 or h[4]!=as_u64(live): return 0",
-        "store.lsrk\t56\t1\th.len<5 or h[4]!=as_u64(live)\tfalse\trefused\t60\tif h.len<5 or h[4]!=as_u64(live): return 0",
-        "store.lsrk\t66\t1\tids.len<cues.len or codes.len<kinds.len or commits.len<nodes.len\ttrue\trefused\t56\tif ids.len<cues.len or codes.len<kinds.len or commits.len<nodes.len: return false",
-        "store.lsrk\t67\t1\t<\t<=\trefused\t6\tfor i in 0..<cues.len:",
-        "store.lsrk\t79\t1\tfalse\ttrue\trefused\t77\tif not cues.push(ids[i]) or not kinds.push(codes[i]): return false",
-        "store.lsrk\t79\t1\tnot cues.push(ids[i]) or not kinds.push(codes[i])\tfalse\trefused\t52\tif not cues.push(ids[i]) or not kinds.push(codes[i]): return false",
-        "store.lsrk\t79\t1\tnot\t(removed)\trefused\t51\tif not cues.push(ids[i]) or not kinds.push(codes[i]): return false",
-        "store.lsrk\t84\t1\t<\t<=\trefused\t50\tif live!=nodes.len or ids.len<ops.len: return -1",
-        "store.lsrk\t88\t1\tops[i]>=0x100000000\tfalse\trefused\t52\tif ops[i]>=0x100000000: break",
-        "store.lsrk\t90\t1\tsrc>=live or (i!=0 and src<=prev) or nodes.at(src)!=ids[i]\ttrue\trefused\t56\tif src>=live or (i!=0 and src<=prev) or nodes.at(src)!=ids[i]: return -1",
-        "store.lsrk\t98\t1\t<\t<=\trefused\t4\tfor j in 0..<r.size:",
-        "store.lsrk\t106\t1\t<\t<=\trefused\t5\tfor i in 0..<ops.len:",
-        "store.lsrk\t107\t1\tnot nodes.push(ids[i])\ttrue\trefused\t54\tif not nodes.push(ids[i]): return -2",
-        "store.lsrk\t127\t1\t>=\t>\trefused\t59\tif index>=events.len: return 0xffffffffffffffff",
-        "store.lsrk\t133\t1\tor\tand\trefused\t53\tif fields.len!=9 or not num_utf8(text): return false",
-        "store.lsrk\t133\t1\tnot\t(removed)\trefused\t51\tif fields.len!=9 or not num_utf8(text): return false",
-        "store.lsrk\t147\t1\tor\tand\trefused\t59\tif index>=visited.len or fields.len<9: return 0xffffffffffffffff",
-        "store.lsrk\t172\t1\t>\t>=\trefused\t58\tif as_u64(used)+as_u64(text.len)>as_u64(byte_limit): return false",
-        "store.lsrk\t175\t1\tnot\t(removed)\trefused\t54\telse if not data.push(text[i]): return false",
-        "store.lsrk\t175\t1\tnot data.push(text[i])\ttrue\trefused\t53\telse if not data.push(text[i]): return false"
+        "store.lsrk\t56\t1\t<\t<=\trefused\t45\tif index>=events.len or fields.len<14: return -1",
+        "store.lsrk\t58\t1\tloan.payload>=as_u64(frames.len)\ttrue\trefused\t37\tif loan.payload>=as_u64(frames.len): return -1",
+        "store.lsrk\t75\t1\ttext.len>=body.size\ttrue\trefused\t30\tif text.len>=body.size:",
+        "store.lsrk\t83\t1\tframes.len!=tags.len or incoming.len<frames.len\tfalse\trefused\t34\tif frames.len!=tags.len or incoming.len<frames.len: return -1",
+        "store.lsrk\t83\t1\t!=\t==\trefused\t30\tif frames.len!=tags.len or incoming.len<frames.len: return -1",
+        "store.lsrk\t85\t1\t<\t<=\trefused\t32\tif state<0: return state",
+        "store.lsrk\t87\t1\tnot\t(removed)\trefused\t38\tif not apple_gesture_cues(ops: ops.take(as_u32(h[3])), old:, incoming:, edit kinds: codes): return -1",
+        "store.lsrk\t94\t1\tops.len!=nodes.len or live>nodes.len\ttrue\trefused\t42\tif ops.len!=nodes.len or live>nodes.len: return false",
+        "store.lsrk\t94\t1\tfalse\ttrue\trefused\t35\tif ops.len!=nodes.len or live>nodes.len: return false",
+        "store.lsrk\t95\t1\t<\t<=\trefused\t5\tfor i in live..<ops.len:",
+        "store.lsrk\t99\t1\t>\t>=\trefused\t31\tif as_u64(used)+as_u64(body.size)>as_u64(byte_limit): return false",
+        "store.lsrk\t113\t1\t>=\t>\trefused\t29\tif words.len!=7 or live>=nodes.len or nodes.at(live)!=node: return false",
+        "store.lsrk\t113\t1\tor\tand\trefused\t34\tif words.len!=7 or live>=nodes.len or nodes.at(live)!=node: return false",
+        "store.lsrk\t117\t1\tnot\t(removed)\trefused\t40\telse if not rows.push(r): return false",
+        "store.lsrk\t124\t1\tor\tand\trefused\t35\tif index>=live or words.len<8: return -1",
+        "store.lsrk\t124\t1\t<\t<=\trefused\t35\tif index>=live or words.len<8: return -1",
+        "store.lsrk\t140\t1\th.len<5 or h[4]!=as_u64(live)\tfalse\trefused\t49\tif h.len<5 or h[4]!=as_u64(live): return 0",
+        "store.lsrk\t140\t1\t<\t<=\trefused\t29\tif h.len<5 or h[4]!=as_u64(live): return 0",
+        "store.lsrk\t140\t1\t!=\t==\trefused\t34\tif h.len<5 or h[4]!=as_u64(live): return 0",
+        "store.lsrk\t150\t1\tfalse\ttrue\trefused\t33\tif ids.len<cues.len or codes.len<kinds.len or commits.len<nodes.len: return false",
+        "store.lsrk\t150\t1\t<\t<=\trefused\t30\tif ids.len<cues.len or codes.len<kinds.len or commits.len<nodes.len: return false",
+        "store.lsrk\t155\t1\ttrue\tfalse\trefused\t33\treturn true",
+        "store.lsrk\t159\t1\tids.len<count or codes.len<count\tfalse\trefused\t41\tif ids.len<count or codes.len<count: return false",
+        "store.lsrk\t159\t1\tor\tand\trefused\t39\tif ids.len<count or codes.len<count: return false",
+        "store.lsrk\t163\t1\tfalse\ttrue\trefused\t172\tif not cues.push(ids[i]) or not kinds.push(codes[i]): return false",
+        "store.lsrk\t168\t1\t!=\t==\trefused\t33\tif live!=nodes.len or ids.len<ops.len: return -1",
+        "store.lsrk\t172\t1\tops[i]>=0x100000000\tfalse\trefused\t42\tif ops[i]>=0x100000000: break",
+        "store.lsrk\t172\t1\tops[i]>=0x100000000\ttrue\trefused\t36\tif ops[i]>=0x100000000: break",
+        "store.lsrk\t174\t1\t>=\t>\trefused\t40\tif src>=live or (i!=0 and src<=prev) or nodes.at(src)!=ids[i]: return -1",
+        "store.lsrk\t174\t1\t!=\t==\trefused\t37\tif src>=live or (i!=0 and src<=prev) or nodes.at(src)!=ids[i]: return -1",
+        "store.lsrk\t180\t1\t<\t<=\trefused\t5\tfor i in 0..<keep:",
+        "store.lsrk\t205\t1\tfalse\ttrue\trefused\t31\tif tags[i]>6: return false",
+        "store.lsrk\t206\t1\tnot batch.push(AppleGestureLoan(tag: tags[i]|0x80000000, node: ids[i], payload: as_u64(i)))\ttrue\trefused\t32\tif not batch.push(AppleGestureLoan(tag: tags[i]|0x80000000, node: ids[i], payload: as_u64(i))): return false",
+        "store.lsrk\t206\t1\tnot\t(removed)\trefused\t41\tif not batch.push(AppleGestureLoan(tag: tags[i]|0x80000000, node: ids[i], payload: as_u64(i))): return false",
+        "store.lsrk\t217\t1\tor\tand\trefused\t34\tif fields.len!=9 or not num_utf8(text): return false",
+        "store.lsrk\t217\t1\tfields.len!=9 or not num_utf8(text)\ttrue\trefused\t34\tif fields.len!=9 or not num_utf8(text): return false",
+        "store.lsrk\t256\t1\tas_u64(used)+as_u64(text.len)>as_u64(byte_limit)\tfalse\trefused\t38\tif as_u64(used)+as_u64(text.len)>as_u64(byte_limit): return false",
+        "store.lsrk\t256\t1\t>\t>=\trefused\t32\tif as_u64(used)+as_u64(text.len)>as_u64(byte_limit): return false",
+        "store.lsrk\t258\t1\tused+i<data.len\ttrue\trefused\t42\tif used+i<data.len: data[used+i]=text[i]",
+        "store.lsrk\t259\t1\tfalse\ttrue\trefused\t35\telse if not data.push(text[i]): return false"
       ]
     },
     "mutation_provenance": {
       "bridge": {
-        "inputs": "a4fe763a8df3661af12c6718ae3d0bdd6952250c18d7e62d6cc5102667206353",
-        "result": "a836f67f1d327eb38d0bb2ce78578864087589f813bcdc0466723134aae9afbf",
+        "inputs": "63e6327df89d9879d6a2e445b6ff60315983f5bbc7331ee723c64915d259ae68",
+        "result": "6f2eb685edfc733020aac8c777721f635bd11c08e512b9212d676b1ad0e403a1",
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "seed": 43,
-        "limit": 24
+        "limit": 40
       },
       "queues": {
-        "inputs": "fc888c3bca0f762557f7e2c9eb21916d26078f009f465984c61831d7ae0f9fcc",
+        "inputs": "071a540cd98625ed88d228507f2a3c1faad189aea9073e6fb516ad22df3f199a",
         "result": "92f88ab4074d938e6d7720ef4dd38ac5a4a221c64add579d48e75bb394dab8d1",
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "seed": 43,
-        "limit": 24
+        "limit": 24,
+        "previous_inputs": "fc888c3bca0f762557f7e2c9eb21916d26078f009f465984c61831d7ae0f9fcc"
       },
       "snapshot": {
-        "inputs": "388ff70aff68d3855263592b039e99549622c43b47c8c0647236c1478558cd87",
+        "inputs": "17220e1d162380746fc2afc3bfc6ff16479128081aed0ddacbd2df2278723e3a",
         "result": "b1c40a31364276ca3124cb4ca9f7a7e75f144999ccc69e311fa984e0d395dbd8",
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "seed": 43,
-        "limit": 24
+        "limit": 24,
+        "previous_inputs": "388ff70aff68d3855263592b039e99549622c43b47c8c0647236c1478558cd87"
       },
       "reorder": {
-        "inputs": "479aee057dfc06e7caf543105bdb169433aa900db0f0fd91332ddb701fcae185",
+        "inputs": "fb3275d81befec53dfe393fcceb55c3916ed840352223b28c793bc798029d057",
         "result": "ba4b1f675ad6ed0a888fa639ecb8ae4893732fae8e838cafbcd74f59889006fd",
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "seed": 43,
-        "limit": 24
+        "limit": 24,
+        "previous_inputs": "479aee057dfc06e7caf543105bdb169433aa900db0f0fd91332ddb701fcae185"
       },
       "payload": {
-        "inputs": "6a7910dbcc0ad0e8c43fc65da710bdb4003885c3140b7516aa1eef7d1d028797",
+        "inputs": "446e07ec804ba23c5af610662adaf1b802c42930a1da12f37188c757fc227513",
         "result": "ce12ba1879032f56058c00c1251a1841d18295144525daab6b74137afa45be4f",
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "seed": 43,
-        "limit": 24
+        "limit": 24,
+        "previous_inputs": "6a7910dbcc0ad0e8c43fc65da710bdb4003885c3140b7516aa1eef7d1d028797"
       },
       "store": {
-        "inputs": "d9bf51550925cfdf86f3106b68c4d80ee8cb68352caabd5c700cc1b1f6a6a841",
-        "result": "d19f2d8c78f19ea026cd5e5e85046e46563479e1ef9ce28bc92c6ede895b6561",
+        "inputs": "1ab5a340d023b7aa08459529365957e38f3ffef1d2ddf05a5d1e7eecb8339144",
+        "result": "4d99598d41336de948639cf20320e41e82de1fbf12ae92189577bb4306dbb969",
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "seed": 43,
-        "limit": 24,
+        "limit": 40,
         "bounded_owner": {
-          "passed": 2,
-          "sha256": "d13f906026badf26f63449d801fe91a34ab35a545d9bd5b29775da6cffbc0a18",
-          "approved": 256,
-          "residual": 123,
+          "passed": 3,
+          "sha256": "84c76073e633dd555376d8b09554101b3d79d16ac63938918da902795c270bc4",
+          "approved": 306,
+          "residual": 136,
           "commands": [
             "$LASER build limited.lsrk --release --lean --target=wasm32 -o limits.wasm --json",
             "node oracle/wasm.mjs limits.wasm"
@@ -1486,7 +1673,16 @@
           "ignored": 0
         }
       ],
-      "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (13185019) panicked at apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (13185054) panicked at apple/tests/source_contract.rs:40:13:\n$CARGO_TARGET_DIR/apple-gestures/integrated/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED\nerror: test failed, to rerun pass `-p exact-apple-session --test source_contract`\nerror: 1 target failed:"
+      "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (13732255) panicked at apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (13732267) panicked at apple/tests/source_contract.rs:40:13:\n$CARGO_TARGET_DIR/apple-gestures/integrated/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED\nerror: test failed, to rerun pass `-p exact-apple-session --test source_contract`\nerror: 1 target failed:",
+      "failed_tests": [
+        "applier_and_swift_stay_within_their_ceilings",
+        "source_limits_and_session_ownership_hold"
+      ]
+    },
+    "stock-suite": {
+      "exit": 101,
+      "combined": {},
+      "diagnostics": "error[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:105:56\n   --> apple/images/src/input_order_tests.rs:105:51\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:194:33\n   --> apple/images/src/input_order_tests.rs:194:28\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:252:63\n   --> apple/images/src/input_order_tests.rs:252:58\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:336:60\n   --> apple/images/src/input_order_tests.rs:336:55\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:420:64\n   --> apple/images/src/input_order_tests.rs:420:59\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:498:56\n   --> apple/images/src/input_order_tests.rs:498:51\nerror[E0502]: cannot borrow `self.shown.scene.header.revision` as immutable because it is also borrowed as mutable\n   --> apple/images/src/navigation_tests.rs:127:13\nerror: could not compile `exact-apple-images` (lib test) due to 7 previous errors"
     },
     "stock-contract": {
       "exit": 101,
@@ -1495,10 +1691,55 @@
         "failed": 2,
         "ignored": 0
       },
-      "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (13200646) panicked at $RUST_TREE/apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (13200647) panicked at $RUST_TREE/apple/tests/source_contract.rs:40:13:\n$RUST_TREE/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED"
+      "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (13745031) panicked at $RUST_TREE/apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (13745032) panicked at $RUST_TREE/apple/tests/source_contract.rs:40:13:\n$RUST_TREE/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED",
+      "failed_tests": [
+        "applier_and_swift_stay_within_their_ceilings",
+        "source_limits_and_session_ownership_hold"
+      ]
+    },
+    "stock_parity": {
+      "compiler_errors": [
+        [
+          "E0308",
+          "mismatched types",
+          "apple/images/src/input_order_tests.rs:105:56"
+        ],
+        [
+          "E0308",
+          "mismatched types",
+          "apple/images/src/input_order_tests.rs:194:33"
+        ],
+        [
+          "E0308",
+          "mismatched types",
+          "apple/images/src/input_order_tests.rs:252:63"
+        ],
+        [
+          "E0308",
+          "mismatched types",
+          "apple/images/src/input_order_tests.rs:336:60"
+        ],
+        [
+          "E0308",
+          "mismatched types",
+          "apple/images/src/input_order_tests.rs:420:64"
+        ],
+        [
+          "E0308",
+          "mismatched types",
+          "apple/images/src/input_order_tests.rs:498:56"
+        ],
+        [
+          "E0502",
+          "cannot borrow `self.shown.scene.header.revision` as immutable because it is also borrowed as mutable",
+          "apple/images/src/navigation_tests.rs:127:13"
+        ]
+      ],
+      "failed_tests": [
+        "applier_and_swift_stay_within_their_ceilings",
+        "source_limits_and_session_ownership_hold"
+      ]
     }
   },
-  "failures": [
-    "integrated Full Cargo suites did not pass"
-  ]
+  "failures": []
 }

@@ -28,6 +28,18 @@ pub fn apple_gesture_observe(now,clock: f64) -> f64:
 	if now>clock: return now
 	return clock
 
+// Rust lowers max to a numerical maximum on arm64. On a zero
+// tie, retain the first operand on targets using the ordered select.
+// The motion runtime needs the raw (possibly earlier) arena time,
+// but its reorder advance chooses the first operand on a zero tie.
+@export_abi
+pub fn apple_gesture_clock(now,clock: f64, arm,runtime: bool) -> f64:
+	if now==0.0 and clock==0.0:
+		if arm: return f64_from_bits(f64_to_bits(now)&f64_to_bits(clock))
+		return now
+	if runtime: return now
+	return apple_gesture_observe(now:, clock:)
+
 @export_abi
 pub fn apple_gesture_observe_style(prop: u32, x,y: f64) -> bool:
 	return prop<=4 and apple_gesture_finite(x) and apple_gesture_finite(y)

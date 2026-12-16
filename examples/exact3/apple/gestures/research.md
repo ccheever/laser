@@ -349,3 +349,79 @@ A final Node 24 retry passed the seven cap categories, then timed out
 during the regression tests. Issues and references also timed out.
 The command reported four failures including the time budget in 61.14
 seconds. The component results above are from independent runs.
+
+## Event payloads and clock comparisons on 3214567e
+
+The pre-edit group run refreshed all counts on this compiler. Its only
+failing stage was integrated. The original Rust image tests have seven
+compiler diagnostics, and two Swift inventory tests fail on stock too.
+The new differential gate compares primary diagnostic codes, messages
+and locations in the stock and adapted Cargo builds. It also compares
+the names of failing Swift tests, checks both visitors and requires a
+passing standalone consumer. A stock failure still prevents rung 3.
+
+AppleGestureFrame is local to store.lsrk. Only the owner names that type.
+It retains program, property, target presence, commit and colour flags
+and all six numeric words. A stable zero-based loan ID selects its row.
+The K plan reads the staged haptic kinds. Commit selection and the copy
+from the staged byte arena to the pending one also run in K. Clearing
+the next frame leaves pending commits intact. The Rust side converts
+the exact-motion variants and supplies temporary column buffers. It must
+retain the original event slice by the lead's provider contract. The
+numeric loan reproducer fails on line 8 even without a sum or strings.
+
+The first optimized comparison differed on clock row 48. After a
+negative-zero input the adapted clock ended at negative zero. On this
+arm64 host stock ended at positive zero. Reorder advance in the vendored
+motion dependency selects its first operand on an equal timestamp. K now
+resolves zero ties for the target before dispatch. The runtime still
+gets a nonzero earlier time unchanged. The new comparison prints clocks
+between calls and runs an optimized Rust max probe on all four zero
+pairs. The reduced comparison matched 319 float rows and 1,024 inputs
+each for registration and splitting. Only NaN results compare by class.
+The non-arm path has portable tests but no x86-64 hardware run here.
+
+The original store sample rejected 37 of 40. A mutation refused a
+payload that exactly filled its byte grant. append_batch now takes
+the caller's byte limit and checks the widened sum. The facade grants
+u32::MAX. The small fixture tests three bytes with limits two and three.
+Another accepted a short cue column. The new vectors shorten each
+column independently. The third allowed the first index after the live
+prefix, now exercised on the empty queue. All three sites were sampled
+again and rejected. The second store run rejected 39 at the fixed
+Wasm stage and one at the full stage. The bounded owner uses the
+unchanged production methods with four small arena grants.
+
+The retained samples for queues, snapshot, reorder and payload have
+unchanged implementation, fixed vectors, tests, vendored sources and
+compiler. The previous fingerprints and raw result digests were checked
+before including the pin and vendor bytes in the new key. Both edited
+files use seed 43 and at most two jobs. A selected-entry replacement
+runs the original Rust implementation on a stock session with a real
+unrelated K completion. The trace checks the operation names required
+for that entry. Separate changed-answer controls cover twelve C results
+and the two earlier scroll and drop cases.
+
+## Final group results for event publication
+
+The full check exited 0 with no differential failures. The owner
+has 296 Lean approvals and 136 residual sites. All 13 base files
+matched the latest snapshot byte for byte. The 150,276-byte Wasm
+replay had 1,446 approved and 241 residual sites. Native O3,
+ASan/UBSan, Pilot and Wasm each passed 221 tests. All 191 native
+rows matched stock. All 319 float rows matched. Each generated
+comparison ran one million times and covered all 256 byte values.
+The generator produced 730,480 UTF-8 inputs and 168,477 successful
+registrations. The 23 skips and 23 stock replacements were rejected.
+All changed-answer and discard controls passed.
+
+The bridge sample rejected 22 faults in the fast stage and the
+other 18 in the full stage. The combined count was 176 refusals and
+zero timeouts. The supplemental Wasm owner passed all three budget
+tests. Running the lead's extra client in an isolated group copy
+passed 224 tests and both memory cases. The full Apple integration
+runner writes outside the group and was left to the lead.
+
+The two visitor tests and the separate image consumer passed. The
+stock and adapted failures matched in both suite controls. See
+REPORT.md for the integration, timing, memory and repository results.

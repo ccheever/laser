@@ -67,6 +67,10 @@ mod k {
 fn main() {
     let mut seed = 0x69a41b2d;
     let args = std::env::args().collect::<Vec<_>>();
+    if args[1] == "floats" {
+        gestures::float_probe();
+        return;
+    }
     let count = args[1].parse::<usize>().unwrap();
     let mut answers = BufWriter::new(std::io::stdout());
     let mut valid = 0;

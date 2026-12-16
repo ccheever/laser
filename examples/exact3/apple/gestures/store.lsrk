@@ -12,7 +12,17 @@ record AppleGesturePacked:
 	e: u64
 	f: u64
 
+record AppleGestureFrame:
+	program: u64
+	prop: u64
+	target: u64
+	committed: u64
+	lab: u64
+	body: AppleGesturePacked
+
 owner AppleGestureStore:
+	frames: Arena[AppleGestureFrame]=arena_new(0)
+	frame_text: Arena[u8]=arena_new(0)
 	events: Arena[AppleGestureLoan]=arena_new(0)
 	visited: Arena[AppleVisited]=arena_new(0)
 	labels: Arena[u8]=arena_new(0)
@@ -23,6 +33,80 @@ owner AppleGestureStore:
 	data: Arena[u8]=arena_new(0)
 	live: u32=0
 	used: u32=0
+
+	// Every field of a motion event survives publication in K, including
+	// the optional target, both velocities and any borrowed commit text.
+	fn begin_events() -> u32:
+		facets no_gc
+		let old=frames.len
+		frames.clear()
+		frame_text.clear()
+		return old
+
+	fn stage_event(fields: Slice[u64], text: Slice[u8]) -> bool:
+		facets no_gc
+		if fields.len!=12: return false
+		let start=frame_text.len
+		if not apple_gesture_store_bytes(edit data: frame_text, used: start, byte_limit: 0xffffffff, text:): return false
+		let body=AppleGesturePacked(start:, size: text.len, wire: fields[5], a: fields[6], b: fields[7], c: fields[8], d: fields[9], e: fields[10], f: fields[11])
+		return frames.push(AppleGestureFrame(program: fields[0], prop: fields[1], target: fields[2], committed: fields[3], lab: fields[4], body:))
+
+	fn read_event(index: u32, edit fields: Slice[u64], edit text: Slice[u8]) -> i64:
+		facets no_gc
+		if index>=events.len or fields.len<14: return -1
+		let loan=apple_shared_gesture_at(rows: events, index:)
+		if loan.payload>=as_u64(frames.len): return -1
+		let row=frames.at(as_u32(loan.payload))
+		let body=row.body
+		fields[0]=as_u64(loan.tag&0x7fffffff)
+		fields[1]=loan.node
+		fields[2]=row.program
+		fields[3]=row.prop
+		fields[4]=row.target
+		fields[5]=row.committed
+		fields[6]=row.lab
+		fields[7]=body.wire
+		fields[8]=body.a
+		fields[9]=body.b
+		fields[10]=body.c
+		fields[11]=body.d
+		fields[12]=body.e
+		fields[13]=body.f
+		if text.len>=body.size:
+			for i in 0..<body.size: text[i]=frame_text.at(body.start+i)
+		return as_i64(body.size)
+
+	// Grant arrays belong to the caller for this call only. The owner
+	// recovers the haptic kinds from the staged rows and applies the plan.
+	fn plan_batch(tags: Slice[u32], batch: Slice[u64], detach: bool, node: u64, edit h: Slice[u64], edit ids: Slice[u64], edit commits: Slice[u64], edit ops: Slice[u64], edit drops: Slice[u64], old: Slice[u64], edit incoming: Slice[u64], edit codes: Slice[u64]) -> i32:
+		facets no_gc
+		if frames.len!=tags.len or incoming.len<frames.len: return -1
+		let state=apple_gesture_record(edit h:, edit cues: ids, edit commits:, edit cue_ops: ops, edit commit_ops: drops, tags:, batch:, detach:, node:)
+		if state<0: return state
+		for i in 0..<frames.len: incoming[i]=frames.at(i).body.wire
+		if not apple_gesture_cues(ops: ops.take(as_u32(h[3])), old:, incoming:, edit kinds: codes): return -1
+		return state
+
+	// Copy commit descriptors from the live event frame. The queue
+	// owns its bytes independently of the next published frame.
+	fn append_batch(ops: Slice[u64], byte_limit: u32) -> bool:
+		facets no_gc
+		if ops.len!=nodes.len or live>nodes.len: return false
+		for i in live..<ops.len:
+			let at=as_u32(ops[i])
+			if (ops[i]>>32)!=1 or at>=frames.len: return false
+			var body=frames.at(at).body
+			if as_u64(used)+as_u64(body.size)>as_u64(byte_limit): return false
+			for j in 0..<body.size:
+				let value=frame_text.at(body.start+j)
+				if used+j<data.len: data[used+j]=value
+				else if not data.push(value): return false
+			body.start=used
+			if live<rows.len: rows[live]=body
+			else if not rows.push(body): return false
+			live+=1
+			used+=body.size
+		return true
 
 	fn append_commit(node: u64, byte_limit: u32, words: Slice[u64], text: Slice[u8]) -> bool:
 		facets no_gc

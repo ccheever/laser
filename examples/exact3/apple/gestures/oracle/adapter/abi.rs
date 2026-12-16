@@ -239,7 +239,7 @@ pub unsafe extern "C" fn exact_gesture_reorder_lifted(
         return false;
     }
     let ev = a.runtime.reorder_mut().advance(
-        apple_gesture_observe(t, a.engine.now()).unwrap(),
+        clock_time(t, a.engine.now(), false),
         &mut a.engine,
     );
     a.record_events(ev);
