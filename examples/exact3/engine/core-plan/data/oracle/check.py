@@ -10,11 +10,14 @@ import sys
 from tree import work, rust, src, write
 
 laser = os.environ['LASER']
-root = Path.cwd()
 args = sys.argv[1:]
 pin = subprocess.check_output([laser, '--version'], text=True).strip()
-assert os.environ['K_PIN'] in pin
-ev = dict(compiler=os.environ['K_PIN'], laser=pin, exact3=os.environ['EXACT3_PIN'],
+compiler=re.search(r'\bgit=([0-9a-f]{40})\b',pin)[1]
+assert compiler==os.environ.get('K_PIN',compiler)
+exact=os.environ.get('EXACT3_PIN') or subprocess.check_output(
+    ['git','rev-parse','HEAD'],cwd=rust,text=True).strip()
+assert re.fullmatch('[0-9a-f]{40}',exact)
+ev = dict(compiler=compiler, laser=pin, exact3=exact,
           rustc=subprocess.check_output(['rustc','--version'], text=True).strip(),
           host=platform.platform(), rungs={'1':[], '2':[], '3':[]})
 assert ev['rustc'].split()[1]=='1.100.1'
@@ -24,6 +27,7 @@ def run(rung, *cmd, cwd=work, refused=False, env=None):
     print(label, flush=True)
     p=subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     rec=dict(command=label, exit=p.returncode)
+    if cwd==work/'limited': rec.update(directory='limited')
     ev['rungs'][str(rung)].append(rec)
     m=re.search(r'(\d+)/(\d+) (?:sites Lean-certified|CheckIr sites approved)',p.stdout)
     if m:
@@ -78,7 +82,12 @@ def replay(source, suite, refuse=False):
     j=json.loads(raw)
     assert set(j['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     assert j['fuel_exhausted']==0
+    assert j['test_report_version']==2 and not j['entry_errors']
     e,=j['entries']
+    expected=collections.Counter(re.findall(r'^(?:pub )?fn (test_\w+)\(',suite,re.M))
+    assert expected==collections.Counter(t['name'] for t in e['tests'])
+    assert all(t['status'] in ('passed','failed') for t in e['tests'])
+    assert ev['rungs']['2'][-1]['exit']==int(refuse)
     assert e['status']=='complete' and Path(e['path']).name=='replay.lsrk'
     assert j['passed']+j['failed']==suite.count('fn test_cp_')>0
     assert j['ok']==(not refuse) and (j['failed']>0)==refuse
@@ -115,7 +124,11 @@ def main():
                          ('error==1 or error==2','error==3 or error==2'),
                          ('d==64','d==63'),
                          ('and same_held and same_reply','and same_held and not same_reply'),
-                         ('separator=38','separator=63')]:
+                         ('separator=38','separator=63'),
+                         ('extra<=CP_DATA_NONE-1-used','extra<CP_DATA_NONE-1-used'),
+                         ('if at<writes.len:', 'if false:'),
+                         ('if owned[i]==0: count+=1', 'if owned[i]==0: count+=2'),
+                         ('if request==2:', 'if request==3:')]:
         assert before in source
         replay(source.replace(before,after,1),suite,True)
         ev['rungs']['2'][-1].update(mutation=[before,after],refused=True)

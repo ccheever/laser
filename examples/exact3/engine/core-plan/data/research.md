@@ -78,3 +78,70 @@ returns its final verdict. The new tests exercise a failed replacement,
 a redirect chain at the hop limit, reset, hold and a stale completion.
 The earlier private tests missed incomplete modal descriptors. The
 first mutation sample also exposed missing module and book gates.
+
+## What the broader replay caught
+
+The first sample is preserved in oracle/sample. Start with the eight
+files named in join.txt. The K mutator chose 62 sites and missed nine.
+A separate sample of data.lsrk after adding the issuing source and
+queue order is in issuer.tsv. It missed the resource lookup gate.
+
+* Narrow tests had never rejected an unfinished dialog or id binding,
+  a partially valid module, a resource with the wrong book query, a
+  commit with only one enabling flag, or a guard's bad resource span.
+  The reports omit a column offset. The ten explicit regressions in
+  oracle/regress.py cover every possible occurrence on those six
+  original lines. The module prefix mutation also triggers a bounds
+  trap on a short package. The unchanged implementation must complete
+  the same test on every arm.
+* The owner originally failed to test refusal with an already live
+  prefix. A second native build caps writes at 16 bytes. The original
+  miss changed the live count even on a failed append. All six owner
+  faults now fail. The portable test also fills the spare slot after
+  refusal, catching the version that always pushes. Testing arithmetic
+  at the upper sentinel needed its own pure capacity predicate. This
+  makes the difference between the last valid count and the sentinel
+  observable without a multi-gigabyte allocation.
+* The issuer sample missed an unconditional aggregate where data,
+  state or a valid index was absent. The book test now enumerates the
+  eight flag combinations. The basis test checks all three sections
+  of the ordered snapshot, insufficient capacity and invalid flags.
+
+The main differential entry uses nine single source substitutions
+and the ten replicated regression cases. The kmutate runs in
+oracle/mutations are separate samples and can hit the same sites.
+These counts cannot be added to infer independent branch coverage.
+The samples are small. They do not prove the absence of other misses.
+
+## Integration method and limits
+
+The overlay starts from the pinned sources, replaces selected bodies
+and adds generated bindings in a disposable Cargo workspace. Production
+K compiles without an Exact3 tree. Reference vectors use five additional
+test probes in a separate copy with unchanged Rust function bodies.
+The stock and adapted integrations both run the original test files.
+The first adapter build used an Option method directly on MountedState
+at terminal_reload.rs lines 215 and 228. Its diagnostic was
+
+```
+error[E0599]: no method named `is_some` found for struct `state::MountedState<SELECT>` in the current scope
+```
+
+Borrowing the optional state with as_ref fixed both sites. The first
+successful build matched stock including its failing census. A later
+45-batch runner was stopped before its adapted phase to incorporate
+new issuer and basis code. The replacement run exercises those calls
+plus boot guard effects, admission and landing recognition.
+
+The adapter materializes region and type descriptors and can rebuild
+them per call. It has Rust-owned allocations and more work than a
+final loan-based binding. The journal and the portable sort have
+quadratic worst-case insertion time. No comparison with optimized
+whole-session Rust follows from the address microbenchmark. The only
+shared code projected into the standalone build is base UTF-8,
+location's byte helpers and the lead's RunLink interface. There is
+no platform math call or alternative implementation of libm here.
+The queue probe supplies fixture-specific provider responses and
+credit. Landing lengths come from real decodes but K sees identity
+facts. URL cases exercise construction after target lookup. The
+cross-build evidence applies only to these projections.

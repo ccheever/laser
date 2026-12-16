@@ -37,7 +37,7 @@ def integration(ev):
     a,b=ev['rungs']['3']
     ev['same_census']=bool(a.get('ledger')) and a.get('ledger')==b.get('ledger')
     ev['same_results']=a['packages']==b['packages'] and a['failures']==b['failures']
-    return all(r['exit']==0 and all(p[0] for p in r['packages'].values()) for r in (a,b)) and ev['same_results']
+    return all(r['exit']==0 and all(p[0] for p in r['packages'].values()) for r in (a,b)) and ev['same_results'] and ev['same_census']
 
 def summary(log,mode,census):
     packages={p:[0,0,0] for p in ['exact-core-plan','exact-engine-origin']}

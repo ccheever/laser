@@ -6,7 +6,7 @@ import re
 
 def survivors():
     for file in sorted(Path('oracle/sample').glob('*.tsv')):
-        if file.stem in ('journal','owner'): continue
+        if file.stem in ('journal','owner','issuer'): continue
         with file.open() as stream:
             for row in csv.DictReader(stream,delimiter='\t'):
                 if row['result']!='SURVIVED': continue
