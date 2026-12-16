@@ -8,16 +8,60 @@ use exact_text::{
 };
 use std::borrow::Cow;
 
+// A virtual byte origin crosses both signed and unsigned 32-bit limits
+// without allocating a multi-GiB fixture. The output loan can hold only
+// one opportunity. Vary the input loan independently of scalar boundaries.
+fn windows(b: &[u8], mode: u32, query: usize) -> Result<Vec<u64>, i32> {
+    let origin = if mode == 1 { 0 } else { u32::MAX as u64 };
+    let mut job = k::te_window_open(origin + b.len() as u64, mode).unwrap();
+    job.at = origin;
+    let mut g = k::te_grapheme_new().unwrap();
+    let mut state = k::te_break_new().unwrap();
+    let mut work = k::TeWork::default();
+    let mut result = vec![];
+    let mut page = [0u64; 8];
+    for _ in 0..(3 * b.len() + 8) {
+        let start = (job.at - origin) as usize;
+        let bytes = &b[start..b.len().min(start + 4 + query % 17)];
+        let code = k::te_window_step(
+            &mut job, &mut g, &mut state, &mut work, bytes, true, &mut page,
+        )
+        .unwrap();
+        if code < 0 {
+            return Err(code);
+        }
+        assert!(job.at <= job.total);
+        assert_eq!(job.written % job.stride, 0);
+        for row in page[..job.written as usize].chunks_exact(job.stride as usize) {
+            result.push(row[0].checked_sub(origin).unwrap());
+            result.extend_from_slice(&row[1..]);
+        }
+        if code == 0 {
+            assert_eq!(job.at, job.total);
+            return Ok(result);
+        }
+        assert!(code == 3 || (code == 2 && mode == 4));
+    }
+    panic!("scan made no progress");
+}
+
 fn valid(text: &str, names: &mut Names, query: usize) {
     let b = text.as_bytes();
     let mut words = vec![0; (b.len() + 1) * 8];
-    for (want, scan) in [
+    for (mode, (want, scan)) in [
         (
             grapheme::boundaries(text),
             k::te_grapheme_boundaries as fn(&[u8], &mut [u32]) -> _,
         ),
         (linebreak::boundaries(text), k::te_linebreak_boundaries),
-    ] {
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert!(windows(b, mode as u32 + 1, query)
+            .unwrap()
+            .into_iter()
+            .eq(want.iter().map(|&x| x as u64)));
         let n = want.len();
         assert_eq!(scan(b, &mut words[..n]).unwrap(), n as i64);
         assert!(words[..n].iter().map(|&i| i as usize).eq(want));
@@ -27,6 +71,12 @@ fn valid(text: &str, names: &mut Names, query: usize) {
     let mut encoded = Vec::new();
     names.record(text, Default::default(), &mut encoded);
     let history = &encoded[20 + b.len()..];
+    assert!(windows(b, 3, query)
+        .unwrap()
+        .into_iter()
+        .map(|x| u32::try_from(x).unwrap())
+        .flat_map(u32::to_le_bytes)
+        .eq(history.iter().copied()));
     let seed = k::te_break_new().unwrap();
     let n = k::te_opportunities(b, &seed, &mut words).unwrap();
     assert_eq!(n * 32, history.len() as i64);
@@ -151,6 +201,9 @@ fn valid(text: &str, names: &mut Names, query: usize) {
 
 fn invalid(b: &[u8]) {
     let at = std::str::from_utf8(b).unwrap_err().valid_up_to();
+    for mode in 1..=4 {
+        assert_eq!(windows(b, mode, at), Err(-1));
+    }
     assert_eq!(
         k::te_items_push_text(b, at as u32, 7, 11).unwrap().kind,
         u32::MAX

@@ -1,8 +1,32 @@
 pub fn harvest() {
+    ordinary();
     record_loaded();
     arguments();
     let content = exact_game_core::authoring::describe::<Content<0x35>, ()>().unwrap();
-    let normal = exact_game_core::authoring::describe::<Ordinary, ()>().unwrap();
+    let name = concat!(env!("CARGO_PKG_NAME"), "::", module_path!());
+    #[cfg(not(content_adapter))]
+    let (normal, shape) = {
+        let mut writer = exact_game_core::data::Writer::new();
+        Args::shape().encode(&mut writer);
+        (exact_game_core::authoring::describe::<Ordinary, ()>().unwrap(), writer.into_bytes())
+    };
+    #[cfg(content_adapter)]
+    let (normal, shape) = exact_game_core::authoring::describe_ordinary::<Ordinary>(name, list(), stringify!(bytes)).unwrap();
+    let mut installed = Vec::new();
+    for item in &normal.lists {
+        installed.push(item.id);
+        for sort in [0, 4, 5] {
+            let count = normal.columns.iter().filter(|c| {
+                let class = c.sort as u32;
+                normal.lists[c.list as usize].id == item.id &&
+                    (if sort == 0 { class < 4 } else { class == sort })
+            }).count();
+            installed.push(count as u64);
+        }
+    }
+    print!("registered {} {} {} {}", crate::hex(name.as_bytes()), crate::hex(&shape), normal.hz, normal.digest());
+    for v in installed { print!(" {v}"); }
+    println!();
     let supplied = content
         .columns
         .iter()
@@ -89,4 +113,40 @@ fn blob_history<const BYTE: u8>(n: u32, next: u32) {
         opened.content_work().setups,
         loaded.content_work().setups
     );
+}
+
+// Observe setup and eleven admissions of the original Ordinary game.
+// The first edit changes the argument and must leave the Blob alone.
+fn ordinary() {
+    for (bytes, change) in [(0, 7), (1, 0), (7, u32::MAX), (64, 1)] {
+        let first = exact_game_core::data::encode(&Args { bytes });
+        let next = exact_game_core::data::encode(&Args { bytes: change });
+        let mut blob = vec![0; bytes as usize];
+        let mut trace = [0u64; 48];
+        #[cfg(not(content_adapter))]
+        {
+            let mut sim = start::<Ordinary>(bytes);
+            for (i, row) in trace.chunks_exact_mut(4).enumerate() {
+                if i == 1 {
+                    sim.set_args(Args { bytes: change });
+                }
+                if i > 0 {
+                    sim.step(1);
+                }
+                blob.copy_from_slice(&sim.world().resource::<Blob>().bytes);
+                let sum = blob.iter().copied().map(u64::from).sum();
+                row.copy_from_slice(&[sim.tick().0, blob.len() as u64, sum, argument(&sim) as u64]);
+            }
+        }
+        #[cfg(content_adapter)]
+        assert_eq!(
+            crate::closed_game::gc_content_ordinary(&first, &next, &mut blob, &mut trace).unwrap(),
+            1
+        );
+        print!("ordinary {} {} {}", crate::hex(&first), crate::hex(&next), crate::hex(&blob));
+        for n in trace {
+            print!(" {n}");
+        }
+        println!();
+    }
 }

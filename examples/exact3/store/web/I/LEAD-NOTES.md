@@ -27,8 +27,8 @@ extent, and the rows K ordered. The six other rows waiting on this seam are in g
 ## Seam: Pointer and Change payloads (published)
 
 Import: `from "pointer.lsrk" import SwPointer, sw_pointer_new, sw_pointer_decode, sw_pointer_encode, sw_pointer_bit`.
-`store/web/src/native/runs/relocate.rs` (group J) can replace its own
-use of `Pointer` fields with the shared record; `values.rs` already has.
+`values.rs` and `store/web/src/native/runs/relocate.rs` (group J,
+`J/transfer.lsrk`) both use the shared record. No row waits on this seam.
 
 ## Seam: PageCache and run::Page page pins and loans (published)
 

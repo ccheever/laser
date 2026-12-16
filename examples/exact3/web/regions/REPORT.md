@@ -24,27 +24,45 @@ counts](README.md) exclude generated bindings, vendored code and vectors.
 
 ## Audit checks
 
-Compiler 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 ran on macOS arm64
+Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2 ran on macOS arm64
 with rustc 1.100.1 and Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 All nine base files match snapshot 007. The [combined build](combined.json)
-at 549c1a092f exposed 68 region functions. Native64 and wasm32 each
-recorded 4,016 approved and 1,857 residual checks. All 189 calls passed
-on the 490,807-byte module. Seven [boundary examples](BLOCKERS.md)
+at e8e8008207 exposed 68 region functions. Native64 and wasm32 each
+recorded 4,021 approved and 1,852 residual checks. All 189 calls passed
+on the 490,787-byte module. Seven [boundary examples](BLOCKERS.md)
 passed optimized native, ASan/UBSan and Pilot.
 
-The initial [full run](evidence.json) rejected all 97 seeded faults.
-Its 747 K cases passed on the three laser test arms and wasm32. The
-[original mutation sample](oracle/mutation) returned 1 with 92 refusals
-and 40 survivors across 132 changes. Five changes were equivalent.
-The other 35 now have failing witnesses, including each possible
-column of repeated operators. No timeouts counted as detections.
+The second run used a fresh Rust workspace. The compiler changed during
+the stock Rust phase. Before the first K build the harness read the actual
+revision from `laser --version`. The launch environment had named
+335a4d45. The isolated release build on 3214567e recorded 2,239 approved
+and 1,052 residual checks with a 303,087-byte Wasm module.
 
-The first full command returned 1 because it counted a browser server
-subprocess as an extra Cargo target. Its unchanged Rust hook test
-failed against a damaged K library and passed on restoration. All 63
-skipped bindings were detected. The corrected parser passed six gate
-tests and found matching counts in the raw logs. A fresh full run with
-the updated sanitizer is underway.
+All 747 K cases passed optimized native, ASan/UBSan, Pilot and wasm32.
+The Rust oracle regenerated 108 loader vectors and 565 observations.
+All 565 matched through the adapter. The 25 active unchanged region
+tests passed with one ignored. The substitution stream included 200,000
+cases with a shared slash among a million inputs. Ordered alternatives,
+template offsets, path overlap and integrity each had another million.
+[Route probes](paths.json) compared three further entries with Rust,
+including duplicate names and missing keys in the draft index.
+
+The deterministic check rejected 97 seeded changes including all twelve
+from the audit. The [original mutation sample](oracle/mutation) on
+335a4d45 returned 1 with 92 refusals and 40 survivors across 132 changes.
+Five changes were equivalent. The other 35 now have failing witnesses,
+including each possible column of repeated operators. No timeouts counted
+as detections.
+
+The first full command returned 1 because it counted nested browser
+server reports as extra Cargo targets. Commit 7bf9b0e5ab preserves the
+result. All six regression-gate tests passed after the correction.
+
+The repository command `npm run check` exceeded its 60-second limit.
+The four components passed separately on the merged tree. Budget checks
+covered seven categories, all 22 caps tests passed, issue format passed
+and ref-check reported 337 LLPs, 2,288 references and no errors or
+unchecked references.
 
 ## Remaining providers
 
@@ -69,10 +87,10 @@ attempted. Growth and saturation were tested arithmetically.
 ## Timing and adoption
 
 [Eleven paired samples](baseline.csv) each used 10,000 calls to the
-five-slot loader. Median batches took 9.961 ms for optimized shipping
-Rust, 16.937 ms for K and 10.180 ms for the Rust control. Median paired
-K/Rust was 1.654. The second and tenth ordered ratios were 1.510 and
-1.946. Rust won every pair. For 293 output bytes, retained capacity was
+five-slot loader. Median batches took 10.163 ms for optimized shipping
+Rust, 17.900 ms for K and 10.175 ms for the Rust control. Median paired
+K/Rust was 1.877. The second and tenth ordered ratios were 1.729 and
+2.202. Rust won every pair. For 293 output bytes, retained capacity was
 377 bytes in K and 512 in Rust. These are buffer capacities, excluding
 peak and integrated memory. [Research](research.md) records variability,
 comparison limits and profiling work. No adoption or parity claim follows.

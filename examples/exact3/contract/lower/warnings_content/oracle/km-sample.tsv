@@ -31,3 +31,5 @@ text_styles.lsrk	61	1	or	and	refused	4	if native>2 or parent>2 or (layout==0 and
 text_styles.lsrk	73	1	==	!=	refused	5	if field==1: return style.font
 tree.lsrk	156	1	t.read_u32_le(i)<child	false	refused	16	while t.read_u32_le(i)<child: i=t.read_u32_le(i)
 wire_names.lsrk	23	1	a[i]==255 or b[j]==255	false	refused	45	if a[i]==255 or b[j]==255: return true
+count_syntax.lsrk	19	1	tag==53 or tag==54 or tag==56	true	refused	27	if tag==53 or tag==54 or tag==56:
+count_walk.lsrk	109	1	p>=t.len or first>pairs.len or n>pairs.len-first or n%2!=0	true	refused	47	if p>=t.len or first>pairs.len or n>pairs.len-first or n%2!=0: return CL_WC_BAD

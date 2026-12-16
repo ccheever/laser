@@ -1,0 +1,32 @@
+from "artifacts.lsrk" import CliArtifact
+from "publication_slots.lsrk" import CliPublicationSlot, CliSlotPath, cli_slot_path, cli_slot_open, cli_slot_find, cli_slot_take
+
+pub fn test_cli_slot_paths() -> bool:
+	var a=CliArtifact(path: 12,had_file: false,replace: true,slot: 4294967295)
+	let local=cli_slot_path(stage: 1,index: 2,artifact: a)
+	a.slot=7
+	let other=cli_slot_path(stage: 1,index: 2,artifact: a)
+	a.path=4294967294
+	let top=cli_slot_path(stage: 4294967294,index: 0,artifact: a)
+	if top.base!=4294967294 or top.name!=7 or not top.beside: return false
+	return local.base==1 and local.name==2 and not local.beside and other.base==12 and other.name==7 and other.beside
+
+pub fn test_cli_slot_leases() -> bool:
+	facets no_gc, fuel
+	let nil: u32=4294967295
+	var slots: Arena[CliPublicationSlot]=arena_new(0)
+	let missing=cli_slot_take(edit slots:,index: 0)
+	if missing.live or missing.path!=nil or missing.parent!=nil or missing.directory!=nil: return false
+	if cli_slot_open(edit slots:,path: nil,parent: 0,directory: 1): return false
+	if cli_slot_open(edit slots:,path: 7,parent: nil,directory: 1): return false
+	if cli_slot_open(edit slots:,path: 7,parent: 2,directory: nil): return false
+	if not cli_slot_open(edit slots:,path: 7,parent: nil,directory: nil): return false
+	if cli_slot_take(edit slots:,index: 0).path!=nil or slots.at(0).path!=7: return false
+	if not cli_slot_open(edit slots:,path: 7,parent: 2,directory: 1): return false
+	if cli_slot_open(edit slots:,path: 7,parent: 2,directory: 4): return false
+	if cli_slot_find(slots:,path: 7)!=1 or cli_slot_find(slots:,path: 8)!=nil: return false
+	let old=cli_slot_take(edit slots:,index: 1)
+	if not old.live or old.directory!=1 or old.parent!=2 or old.path!=7: return false
+	if cli_slot_take(edit slots:,index: 1).live or cli_slot_find(slots:,path: 7)!=nil: return false
+	if slots.at(1).parent!=nil or slots.at(1).directory!=nil or slots.at(1).path!=7: return false
+	return cli_slot_open(edit slots:,path: 7,parent: 2,directory: 1) and slots.len==3

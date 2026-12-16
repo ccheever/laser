@@ -255,7 +255,14 @@ module has one implementation. Associated types describe handle domains.
 | `CoreEngine as EnvViewport` | `resize_with_sample` | `ce_resize_with_sample` | viewport · `viewport.rs` |
 | `CoreEngine as InsetViewport` | `resize_with_insets` | `ce_resize_with_insets` | viewport · `viewport.rs` |
 
-## Lead groups
+## Engine, paint and web interfaces
+
+For web, [shared/web.lsrk](shared/web.lsrk) owns the boot cursor,
+snapshot reply admission, per-batch delivery order and publication
+gate. [EXPORTS.md](EXPORTS.md) gives the four-file vendor list, phase
+numbers and view iteration contract. The named session, route, tree
+and evaluator operations still need live providers. No consumer gets
+engine coverage credit from publishing the interface.
 
 The [engine directory](engine/README.md) owns the input ring and lifecycle
 loans, launch and retirement decisions, turn scheduling, row-pair lookups
@@ -346,8 +353,8 @@ Set CE_CHECK_RUN to a new name to retain a separate tree and logs under
 CARGO_TARGET_DIR/core-engine/runs. Named runs share one Cargo cache
 for the joined Rust adapter. Its lock covers the entire package check.
 The generated build script tracks the combined archive and separate
-prefixed providers. The data, routes, input, projection, publish and
-drawing bridges are loaded with oracle/adapter/landed.py. The engine
+prefixed providers. The data, routes, input, projection, publish,
+drawing, origin and inspect bridges are loaded with oracle/adapter/landed.py. The engine
 reader and the window router have independent tables and entry points.
 The root serializes group checks across runs because groups share
 Cargo's default artifact directory. The lead probes and integrated
@@ -371,7 +378,8 @@ checks without repeating each individual group check.
 
 The full check copies each landed group to scratch, runs its check, probes
 the shared declarations and builds the production join in manifest
-order. The lead runs paint directly. Group evidence is embedded under
+order. The root runs paint directly and also checks a standalone paint
+driver when one is present. Group evidence is embedded under
 combined.groups. A zero exit still fails the aggregate when a group
 or rung explicitly reports failure or the fresh evidence is missing.
 The bridge uses the joined library. The differential
@@ -381,8 +389,8 @@ sampled mutation audit.
 
 The lead oracle contains 4,771 lines of scaffolding, excluding the
 3,295 lines in oracle/adapter. The engine oracle has 4,990 lines.
-Shared drivers, tests and mutation tooling account for another 2,152
-lines. Geometry adds 300 lines under geometry/oracle. These totals count Rust, K, Python, JavaScript and shell code.
+Shared drivers, tests and mutation tooling account for another 2,177
+lines. Geometry adds 788 lines under geometry/oracle. These totals count Rust, K, Python, JavaScript and shell code.
 They exclude generated bindings and data files. The lead and engine
 check.sh scripts add 14 and 10 lines respectively.
 

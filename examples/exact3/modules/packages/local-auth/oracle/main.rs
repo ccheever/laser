@@ -209,6 +209,11 @@ fn exercise() {
     }
     for (i, reason) in [
         "Unlock your notes",
+        "a",
+        " ",
+        " a",
+        "a ",
+        "é",
         "Unlock A",
         "Unlock B",
         "Unlock",

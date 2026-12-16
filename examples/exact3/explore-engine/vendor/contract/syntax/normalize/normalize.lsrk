@@ -1,0 +1,40 @@
+fn cs_norm_normalize(edit a: Slice[u64], file: u32) -> unit:
+  if not cs_norm_needed(edit a:, file:):
+    cs_norm_splits(edit a:, file:)
+    return
+  let components=cs_norm_get(a:, x: file, i: 26)
+  var vn=cs_norm_get(a:, x: cs_norm_get(a:, x: file, i: 0), i: 6)
+  let app=cs_norm_get(a:, x: vn, i: 9)
+  let index=cs_norm_root(a:, components:, name: cs_norm_get(a:, x: app, i: 0))
+  if index==CS_NONE:
+    let _=cs_norm_error(edit a:, span: cs_norm_get(a:, x: app, i: 2), id: b"syntax-app-unknown-root", message: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"`app "), y: cs_norm_get(a:, x: app, i: 0)), y: cs_norm_text(edit a:, s: b"` names no component declared in this file")))
+    return
+  if index!=0:
+    let first=cs_norm_remove(edit a:, x: components, pos: index)
+    cs_norm_insert(edit a:, x: components, pos: 0, value: first)
+  if vn==0 and cs_norm_len(a:, x: cs_norm_get(a:, x: file, i: 21))!=0:
+    vn=cs_norm_new(edit a:, kind: 84, tag: 0, n: 15)
+    for i in 0..<15:
+      if i!=9: cs_norm_set(edit a:, x: vn, i:, v: cs_norm_ls0(edit a:))
+    cs_norm_set(edit a:, x: cs_norm_get(a:, x: file, i: 0), i: 6, v: vn)
+  cs_norm_vocabs(edit a:, file:, vn:)
+  if cs_norm_inherit(edit a:, styles: cs_norm_get(a:, x: file, i: 7))==0: return
+  cs_norm_motion(edit a:, file:, vn:)
+  let n=cs_norm_len(a:, x: components)
+  for i in 0..<n:
+    let c=cs_norm_get(a:, x: components, i:)
+    if cs_norm_infer(edit a:, c:, vn:)==0: return
+    let fragments=cs_norm_get(a:, x: vn, i: 3)
+    if cs_norm_local(a:, fragments:, owner: cs_norm_get(a:, x: c, i: 0), name: 0)!=0:
+      let expanded=cs_norm_view(edit a:, src: cs_norm_get(a:, x: c, i: 16), styles_map: cs_norm_get(a:, x: file, i: 7), fragments:, owner: cs_norm_get(a:, x: c, i: 0), mode: 1)
+      if cs_norm_failed(a:): return
+      cs_norm_set(edit a:, x: c, i: 16, v: expanded)
+    let normalized=cs_norm_view(edit a:, src: cs_norm_get(a:, x: c, i: 16), styles_map: cs_norm_get(a:, x: file, i: 7), fragments:, owner: cs_norm_get(a:, x: c, i: 0), mode: 0)
+    if cs_norm_failed(a:): return
+    cs_norm_set(edit a:, x: c, i: 16, v: normalized)
+    cs_norm_binds(edit a:, c:)
+    if cs_norm_failed(a:): return
+    if cs_norm_route(a:, routes: cs_norm_get(a:, x: file, i: 1), name: cs_norm_get(a:, x: c, i: 0)): cs_norm_chrome(edit a:, c:, vn:)
+    cs_norm_outcomes(edit a:, c:, shapes: cs_norm_get(a:, x: file, i: 5))
+  cs_norm_splits(edit a:, file:)
+  return

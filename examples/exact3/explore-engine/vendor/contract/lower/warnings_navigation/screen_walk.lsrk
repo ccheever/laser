@@ -1,0 +1,130 @@
+fn cl_wn_wraps(w: Slice[u32], t: Slice[u8], node:u32, edit arms:Arena[u32]) -> bool:
+  facets fuel
+  var c=cl_wn_top(w:, kind:75)
+  while c!=0 and c<w.len and w[c]==75:
+    var i=c+12
+    while i<w[c+1]:
+      if (w[i]==2 or w[i]==3) and w[i+7]==w[node+7] and w[i+8]==w[node+8] and w[i+9]==w[node+9] and w[i+10]==w[node+10]:
+        let n=cl_wn_choice(w:, t:, node:i, edit arms:)
+        var j:u32=0
+        while j<n:
+          if not cl_wn_look(w:, t:, list:arms[j+1], named:false, slot:true): return false
+          j+=4
+        return n>=8
+      i+=12
+    c=w[c+1]
+  return false
+
+fn cl_wn_single(w:Slice[u32], i:u32) -> bool:
+  if w[i]!=2: return false
+  let list=cl_wn_list(w:, i:)
+  let rest=cl_wn_next(w:, i:list)
+  return cl_wn_first(w:, i:rest)==0
+
+fn cl_wn_group(w: Slice[u32], t: Slice[u8], i:u32, edit arms:Arena[u32], edit m:Arena[u32]) -> bool:
+  facets fuel
+  let cond=cl_wn_first(w:, i:i)
+  let test=cl_wn_test(w:, t:, expr:cond)
+  if test!=0:
+    let state=cl_wn_operand(w:, i:test, kind:31)
+    var n=cl_wn_arm(w:, t:, edit arms:, n:0, cond:test, list:cl_wn_list(w:, i:), sibling:i)
+    var s=cl_wn_next(w:, i:i)
+    while s!=0:
+      if m[s]==0 and cl_wn_single(w:, i:s):
+        let x=cl_wn_test(w:, t:, expr:cl_wn_first(w:, i:s))
+        let other=cl_wn_operand(w:, i:x, kind:31)
+        if other!=0 and cl_wn_same(w:, t:, a:state, b:other):
+          let page=cl_wn_operand(w:, i:x, kind:30)
+          var j:u32=0
+          var duplicate=false
+          while j<n:
+            let old=cl_wn_operand(w:, i:arms[j], kind:30)
+            if cl_wn_same(w:, t:, a:old, b:page): duplicate=true
+            j+=4
+          if not duplicate: n=cl_wn_arm(w:, t:, edit arms:, n:, cond:x, list:cl_wn_list(w:, i:s), sibling:s)
+      s=cl_wn_next(w:, i:s)
+    if cl_wn_swaps(w:, t:, arms:, n:, edit m:):
+      var j:u32=4
+      while j<n:
+        m[arms[j+2]]=1
+        j+=4
+      return true
+  var sibling=cl_wn_next(w:, i:i)
+  while sibling!=0:
+    if m[sibling]==0 and cl_wn_single(w:, i:sibling):
+      let pair=cl_wn_pair(w:, t:, a:cond, b:cl_wn_first(w:, i:sibling), edit m:)
+      if pair!=0:
+        let first=cl_wn_arm(w:, t:, edit arms:, n:0, cond:as_u32(pair>>32), list:cl_wn_list(w:, i:), sibling:i)
+        let n=cl_wn_arm(w:, t:, edit arms:, n:first, cond:as_u32(pair), list:cl_wn_list(w:, i:sibling), sibling:)
+        if cl_wn_swaps(w:, t:, arms:, n:, edit m:):
+          m[sibling]=1
+          return true
+    sibling=cl_wn_next(w:, i:sibling)
+  return false
+
+fn cl_warnings_screens(w: Slice[u32], t: Slice[u8], edit d: Slice[u8], edit r: Slice[u32]) -> u32:
+  facets fuel
+  var a=w[13]
+  while a<w.len:
+    let source=cl_wn_first(w:, i:a)
+    if w[a]==53 and cl_wn_eq(w:, t:, i:source, s:b"exactSurface"): return 0
+    a=w[a+1]
+  var m:Arena[u32]=arena_new(0)
+  var arms:Arena[u32]=arena_new(0)
+  for j in 0..<w.len:
+    if not m.push(0): return CL_NONE
+    if j%3==0 and not arms.push(0): return CL_NONE
+  var i:u32=24
+  while i<w[13]:
+    if w[i]==1 and (cl_wn_lit(w:, t:, i:i, key:b"role", val:b"tab") or cl_wn_lit(w:, t:, i:i, key:b"role", val:b"radio")):
+      var attr=cl_wn_first(w:, i:i)
+      while w[attr]==20:
+        if cl_wn_eq(w:, t:, i:attr, s:b"aria-selected") or cl_wn_eq(w:, t:, i:attr, s:b"aria-checked"):
+          let _=cl_wn_reads(w:, t:, expr:cl_wn_first(w:, i:attr), router:0, only:false, edit m:)
+          let _=cl_wn_marks(w:, index:1, clear:false, edit m:)
+        attr=cl_wn_next(w:, i:attr)
+    i+=12
+  var count:u32=0
+  var routed:u32=0
+  i=24
+  while i<w[13]:
+    let k=w[i]
+    if m[i]!=0 or k==12 or k>=20:
+      i=w[i+1]
+      continue
+    if k==1:
+      if cl_wn_control(w:, t:, i:) or cl_wn_eq(w:, t:, i:i, s:b"dialog") or cl_wn_has(w:, t:, i:i, key:b"popover") or cl_wn_lit(w:, t:, i:i, key:b"display", val:b"none") or cl_wn_computed(w:, t:, i:i, key:b"role") or (i>=routed and cl_wn_lit(w:, t:, i:i, key:b"role", val:b"tabpanel")):
+        i=w[i+1]
+        continue
+    if k==4:
+      let x=cl_wn_first(w:, i:i)
+      if (w[x]==36 and cl_wn_eq(w:, t:, i:x, s:b"stack")) or (w[x]==35 and (cl_wn_eq(w:, t:, i:x, s:b"stack") or cl_wn_eq(w:, t:, i:x, s:b"tabs"))):
+        if i>=routed: routed=w[i+1]
+      else:
+        i=w[i+1]
+        continue
+    if (k==2 or k==3) and m[i+6]==0:
+      var warn=cl_wn_single(w:, i:) and cl_wn_group(w:, t:, i:, edit arms:, edit m:)
+      if not warn:
+        let n=cl_wn_choice(w:, t:, node:i, edit arms:)
+        // The otherwise chain has already contributed its arms. Visit
+        // their contents but never treat an else-if as a second swap.
+        var j:u32=4
+        while j<n:
+          if arms[j+2]!=i: m[arms[j+2]+6]=1
+          j+=4
+        warn=cl_wn_swaps(w:, t:, arms:, n:, edit m:) and not cl_wn_wraps(w:, t:, node:i, edit arms:)
+      if warn:
+        if cl_wn_fresh(w:, r:, count:, start:0, i:, full:true):
+          var p=cl_wn_begin(w:, i:, id:b"lower-screen-by-state", edit d:, edit r:, count:)
+          p=cl_put(edit dst:d, pos:p, part:b"this `")
+          if k==2:
+            p=cl_put(edit dst:d, pos:p, part:b"if")
+          else:
+            p=cl_put(edit dst:d, pos:p, part:b"match")
+          p=cl_put(edit dst:d, pos:p, part:b"` swaps the page between screens by state: on the web the browser's Back leaves the app, a reload loses the place and no screen can be linked, and on iOS no screen gets a Back button or the edge swipe. Make each screen a route: `routes` with a path for each, `push` to open one (a list's row pushes its detail) and `back` to return; a wide window then shows the list beside its detail (`contract vocab screen`, docs/recipes/navigation-stack.md). Top-level sections are tabs, each a route (docs/recipes/tabs.md)")
+          count=cl_wn_end(edit r:, count:, pos:p)
+        i=w[i+1]
+        continue
+    i+=12
+  return count
