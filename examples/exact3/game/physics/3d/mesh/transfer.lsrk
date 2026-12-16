@@ -1,4 +1,5 @@
-from "mesh_view.lsrk" import P3MeshView
+from "mesh_view.lsrk" import P3MeshView, p3_mesh_incident_at, p3_mesh_open
+from "visitors.lsrk" import P3PartVisit, P3ShadowAxis, p3_visit_core, p3_visit_triangle, p3_visit_corner, p3_visit_axis
 from "shape_spans.lsrk" import P3ShapeSpan, p3_shape_span, p3_shape_append, p3_shape_find
 
 // Build the directory in one pass. Each view holds an absolute offset into
@@ -27,25 +28,109 @@ fn p3_mesh_directory(words: Slice[u32], edit views: Slice[P3MeshView]) -> bool:
 		views[i]=slot.at(0)
 	return true
 
-// A call resumes at next. Zero denotes exhaustion and has no corners.
+// A single placed frame occupies slot zero. The continuation is separate
+// from the part identity. Only a live triangle advances the walk.
 record P3MeshVisit:
 	next: u32
-	a: PcPoint
-	b: PcPoint
-	c: PcPoint
+	part: P3PartVisit
 
 @export_abi
 fn p3_mesh_next_leaf(frame: P3MeshFrame, s: Slice[u32], area: P3Box, start: u32) -> P3MeshVisit:
 	facets fuel
 	let m=p3_mesh_view(s)
 	let node=p3_mesh_query_triangles(s:, m:, frame:, lo: pc_point_from(area.lo), hi: pc_point_from(area.hi), start:)
-	if node>=m.nodes.count:
-		let zero=PcPoint(x: 0.0, y: 0.0, z: 0.0)
-		return P3MeshVisit(next: 0, a: zero, b: zero, c: zero)
+	if node>=m.nodes.count: return P3MeshVisit(next: 0, part: p3_visit_core(0))
 	let a=p3_mesh_query_corner(s:, m:, frame:, node:, j: 0)
 	let b=p3_mesh_query_corner(s:, m:, frame:, node:, j: 1)
 	let c=p3_mesh_query_corner(s:, m:, frame:, node:, j: 2)
-	return P3MeshVisit(next: node+1, a:, b:, c:)
+	let part=p3_visit_triangle(slot: 0, ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z, cx: c.x, cy: c.y, cz: c.z)
+	return P3MeshVisit(next: node+1, part:)
+
+fn p3_mesh_part(row: P3MeshVisit) -> P3GeoVisit:
+	let v=row.part
+	let a=PcPoint(x: v.ax, y: v.ay, z: v.az)
+	let b=PcPoint(x: v.bx, y: v.by, z: v.bz)
+	let c=PcPoint(x: v.cx, y: v.cy, z: v.cz)
+	if not v.triangle: return P3GeoVisit(mode: 0, next: 0, a:, b:, c:)
+	return P3GeoVisit(mode: 2, next: row.next, a:, b:, c:)
+
+// Directory offsets belong to the full loan. Triangle coordinates are
+// local to its selected range. A failed lookup never becomes a triangle.
+@export_abi
+fn p3_mesh_resident(view: P3MeshView, words: Slice[u32], tri, feature: u32, q, n: GMV3) -> bool:
+	facets fuel
+	requires view.length>0
+	requires view.start<=words.len and view.length<=words.len-view.start
+	requires tri<view.triangles
+	let s=words.tail(view.start).take(view.length)
+	let m=p3_mesh_view(s)
+	if feature>=3: return p3_mesh_admits(s:, m:, tri:, feature:, q:, n:)
+	let vertex=s[m.triangles.start+3*tri+feature]
+	let at=view.incident_at+vertex
+	if words[at]>words[at+1]: return false
+	let count=words[at+1]-words[at]
+	for position in 0..<count:
+		let face=p3_mesh_incident_at(view:, words:, vertex:, position:)
+		if face==0xffffffff: return false
+		if not p3_mesh_supports(s:, m:, tri: face, q:, n:): return false
+	return true
+
+// The provider also accepts transient support patches and unpadded
+// working prefixes. Only the full sealed layout has a directory entry.
+fn p3_mesh_contact_admits(s: Slice[u32], m: P3Mesh, tri, feature: u32, q, n: GMV3) -> bool:
+	facets fuel
+	if feature>=3: return p3_mesh_admits(s:, m:, tri:, feature:, q:, n:)
+	let view=p3_mesh_open(words: s, ordinal: 0, start: 0, length: s.len)
+	if view.length==0: return p3_mesh_admits(s:, m:, tri:, feature:, q:, n:)
+	return p3_mesh_resident(view:, words: s, tri:, feature:, q:, n:)
+
+// Coverage stops on the first separating axis. Sweep ranking preserves
+// every occurrence, including opposite orientations of a convex edge.
+fn p3_mesh_send_axis(other: P3Geometry, points: Slice[u32], t: P3GeoTriangle, n, side: GMV3, convex_edge, cover, reverse: bool, size: u32, edit axes: Slice[u32]) -> u32:
+	facets fuel
+	let axis=P3ShadowAxis(x: side.x, y: side.y, z: side.z)
+	var pair: FixedArray[f32, 6]=fixed_new()
+	let count=p3_visit_axis(axis:, convex_edge:, edit dst: pair.as_mut_slice())
+	var used=size
+	for i in 0..<count:
+		let v=GMV3(x: pair[3*i], y: pair[3*i+1], z: pair[3*i+2])
+		if cover:
+			if p3_shadow_apart(other:, s: points, tri: t, axis: v): return 1
+		else:
+			used=p3_scan_offer(edit axes:, size: used, n:, axis: v, lateral: true, reverse:)
+	return used
+
+fn p3_mesh_shadows(t: P3GeoTriangle, n: GMV3, other: P3Geometry, points: Slice[u32], cover, reverse: bool, size: u32, edit axes: Slice[u32]) -> u32:
+	facets fuel
+	let rounded=p3_geo_tag(other)==1
+	var count=size
+	for j in 0..<3:
+		let a=p3_geo_tri_corner(t:, j: p3_visit_corner(edge: j, end: false))
+		let b=p3_geo_tri_corner(t:, j: p3_visit_corner(edge: j, end: true))
+		let side=gm_cross(a: gm_v3_sub(a: b, b: a), b: n)
+		count=p3_mesh_send_axis(other:, points:, t:, n:, side:, convex_edge: false, cover:, reverse:, size: count, edit axes:)
+		if cover and count!=0: return count
+		if rounded:
+			let seg=p3_convex_core(centre: other.centre, axis: other.y, half: other.half.y)
+			let u=p3_mesh_project(p: seg.a, n:, origin: t.a)
+			let v=p3_mesh_project(p: seg.b, n:, origin: t.a)
+			let pair=p3_convex_segments(a: u, b: v, c: a, d: b)
+			let dir=gm_cross(a: n, b: gm_cross(a: gm_v3_sub(a: pair.a, b: pair.b), b: n))
+			count=p3_mesh_send_axis(other:, points:, t:, n:, side: dir, convex_edge: false, cover:, reverse:, size: count, edit axes:)
+			if cover and count!=0: return count
+	if rounded: return count
+	let edges=p3_convex_edges(g: other, s: points)
+	for j in 0..<edges:
+		let e=p3_geo_edge(g: other, s: points, i: j)
+		let side=gm_cross(a: gm_v3_sub(a: e.b, b: e.a), b: n)
+		count=p3_mesh_send_axis(other:, points:, t:, n:, side:, convex_edge: true, cover:, reverse:, size: count, edit axes:)
+		if cover and count!=0: return count
+	return count
+
+fn p3_mesh_shadow_meets(other: P3Geometry, s: Slice[u32], tri: P3GeoTriangle, n: GMV3) -> bool:
+	facets fuel
+	var empty: FixedArray[u32, 1]=fixed_new()
+	return p3_mesh_shadows(t: tri, n:, other:, points: s, cover: true, reverse: false, size: 0, edit axes: empty.as_mut_slice())==0
 
 // No Rust cursor arithmetic or list parsing. A count is checked against
 // the entire reader, even if the current loan ends after the count.

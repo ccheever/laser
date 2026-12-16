@@ -7,8 +7,9 @@ impl TriMesh3D {
         let mut start = 0;
         loop {
             let row = kg::p3_mesh_next_leaf(&basis, &self.store, &area, start).unwrap();
-            if row.next == 0 { return; }
-            visit([row.a, row.b, row.c].map(rw));
+            let p = row.part;
+            if !p.triangle { return; }
+            visit([Point([p.ax,p.ay,p.az]), Point([p.bx,p.by,p.bz]), Point([p.cx,p.cy,p.cz])]);
             start = row.next;
         }
     }

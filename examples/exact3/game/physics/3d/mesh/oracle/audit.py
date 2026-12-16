@@ -1,5 +1,4 @@
 """Check the exact mutation inputs. The ordinary check never resweeps a file."""
-import csv
 import hashlib
 import inspect
 import json
@@ -37,9 +36,10 @@ def inputs(path):
     else:
         files.extend([Path("oracle/group.mjs"),Path("oracle/contact_arenas.py"),oracle/"exchange.py"])
         if path==transport.production:
+            files.extend([Path("shared/visitors.lsrk"),Path("shared/mesh_view.lsrk")])
             files.extend(oracle/f for f in ("features.lsrk","features.txt","tables.txt","exchange/transfer.lsrk","transport.py","transfer.mjs"))
             code=transport.module()
-            driver=inspect.getsource(run_sweep)
+            driver=inspect.getsource(run_sweep)+inspect.getsource(replace)
         else:
             from contacts import checks
             files.extend([oracle/"contacts.py",oracle/"exchange/storage.lsrk",
@@ -69,7 +69,10 @@ def run_sweep(path):
         cmd+='P3_BUILD="$KMUTATE_ROOT" python3 -B mesh/oracle/mesh_sweep.py test '+str(path)
     args=["kmutate",str(work/path.name),"--root",str(work),"--fast",cmd+" fast","--run",cmd,
           "--max","40","--jobs","2","--timeout","900","--out",str(build/(path.stem+".tsv"))]
+    result=build/(path.stem+".tsv")
+    result.unlink(missing_ok=True)
     proc=subprocess.run(args,env=env)
+    assert result.is_file(),f"No completed sweep for {path}"
     assert proc.returncode in (0,1)
     row=sweep.review(path)
     assert proc.returncode==int(row["equivalent"]>0)
@@ -79,7 +82,20 @@ def run_sweep(path):
 def audit(update=False,record=False):
     report=json.loads(receipt.read_text())
     assert all(report[key]==evidence[key] for key in ("compiler","exact3"))
+    # A provider merge changed the old joins. Keep their original receipts
+    # separate from the current run. Verify the archived hashes and the
+    # current inputs independently, without claiming a replay on this join.
+    archived=report.get("historical",{})
     for path in [*sweep.paths,transport.production]:
+        prior=archived.get(str(path))
+        if prior:
+            old=prior["receipt"]
+            assert digest(json.dumps(old,sort_keys=True))==prior["sha256"]
+            assert old["sha256"]==hashlib.sha256(path.read_bytes()).hexdigest()
+            assert old["tried"]==old["refused"]+old["equivalent"]==len(old["results"])
+            if inputs(path)==prior["merged_inputs"]: continue
+            assert update,f"Changed mutation inputs for {path}. Run ./check.sh sweep"
+            del archived[str(path)]
         row=report["files"].get(str(path))
         if record and path==transport.production:
             row=sweep.review(path)
@@ -96,7 +112,8 @@ def audit(update=False,record=False):
     if update or record:receipt.write_text(json.dumps(report,indent=2)+"\n")
     evidence["audit_sha256"]=hashlib.sha256(receipt.read_bytes()).hexdigest()
     evidence["audit"]={name:{k:row[k] for k in ("tried","refused","equivalent")} for name,row in report["files"].items()}
-    print("Verified mutation inputs",len(report["files"]),flush=True)
+    evidence["historical_audit"]={name:row["sha256"] for name,row in archived.items()}
+    print("Verified mutation inputs",len(report["files"]),"current,",len(archived),"historical",flush=True)
 
 
 if __name__=="__main__":

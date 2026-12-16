@@ -24,7 +24,7 @@ wrong={
     "mesh_directory":"return Ok(false);","mesh_vectors":"return Ok(false);",
     "mesh_topology":"return Ok(Default::default());",
     "mesh_clusters":"dst.fill(0);return Ok(0);",
-    "mesh_admission":"return Ok(false);",
+    "mesh_resident":"return Ok(false);", "geo_covers":"return Ok(false);",
     "mesh_next_leaf":"return Ok(Default::default());",
     "mesh_placed_frame":"return Ok(Default::default());",
     "part_contact":"return Ok(Default::default());","mesh_snapshot":"return Ok(Default::default());",
@@ -60,7 +60,7 @@ def audit_entries(src):
                geometry[geometry.index("pub(crate) fn source_contact("):geometry.index("#[cfg(physics_sweep_progress)]",geometry.index("pub(crate) fn sweep_regions("))]]
     entries=set(re.findall(r"(?:k|kg)::p3_(\w+)\(", "\n".join(fragments)))
     entries.update(re.findall(r"group_bridge::p3_(mesh_bound|region_visit)\(",search))
-    entries.update(re.findall(r"kg::p3_(mesh_placed_frame|mesh_directory|part_contact)\(",geometry))
+    entries.update(re.findall(r"kg::p3_(mesh_placed_frame|mesh_directory|geo_covers|part_contact)\(",geometry))
     assert entries==wrong.keys(),(entries-wrong.keys(),wrong.keys()-entries)
     return sorted(entries)
 

@@ -13,10 +13,10 @@ On refusal the caller discards the unpublished store and scratch.
 | TriMesh3D::triangle_clusters | p3_mesh_clusters | K writes cluster numbers into a caller loan in triangle order |
 | Data::{shape,encode,decode} | p3_mesh_shape, p3_mesh_write, p3_mesh_read, p3_mesh_encode, p3_mesh_decode | Schema and codec belong to the geometry layer. Decode must seal before publishing |
 | canonical, plane, support_plane | p3_mesh_canonical, p3_mesh_origin, p3_mesh_axis, p3_mesh_support_plane | Read the sealed cluster and representative |
-| intersects, covers | p3_geo_intersects, p3_geo_covers | Geometry borrows the placed frame and mesh store |
+| intersects, covers | p3_geo_intersects, p3_geo_covers, p3_mesh_shadows, p3_visit_axis | Geometry borrows the placed frame and mesh store |
 | regions | p3_sweep_scan, p3_region_offer, p3_mesh_pick, p3_region_visit | K enumerates and selects axes and witnesses. The caller owns the rank and visit callbacks |
-| query_triangles | p3_mesh_next_leaf | K walks the tree in order. The caller consumes a triangle before resuming |
-| unit_normal, admits, contact | p3_mesh_normal, p3_mesh_admits, p3_owned_mesh_contact, p3_owned_source_contact | K owns per-query contact arenas and charges visits on success |
+| query_triangles | p3_mesh_next_leaf, p3_visit_triangle | K walks the tree in order. The caller consumes a triangle before resuming |
+| unit_normal, admits, contact | p3_mesh_normal, p3_mesh_resident, p3_mesh_incident_at, p3_owned_mesh_contact, p3_owned_source_contact | K owns per-query contact arenas and charges visits on success |
 
 The table is the contract. See coverage.csv for the current boundary.
 No private redefinition of P3Mesh. The join needs GMV3 and the wide
@@ -67,11 +67,23 @@ directory. The scripts run Cargo offline with the lock file.
 Pass the four placed binary64 vectors of the geometry frame to the
 mesh query. Start the walk at node zero. Each call to
 `p3_mesh_next_leaf` returns three transformed corners and the next
-node. A zero continuation signals exhaustion. K calls the original
-query and corner helpers in the same invocation. The tree skips disjoint subtrees and allocates no
-candidate list. P3MeshCrossing holds one projected endpoint through a
-sweep. Its local records and the query frame stay inside this module.
+node. K passes the corners to p3_visit_triangle in winding order.
+The returned P3PartVisit carries the nine binary64 coordinates.
+An exhausted walk returns a false triangle flag and zero continuation.
+The same path feeds the mesh branch of p3_query_parts. The tree skips
+disjoint subtrees and allocates no candidate list.
 
+The shared P3MeshView references the full shape table. For vertex
+admission p3_mesh_resident reads absolute incident ordinals through
+p3_mesh_incident_at and checks support in the selected mesh range.
+Contact can also receive unpadded working tables. Those and transient
+source patches use the local K span when a full view cannot open.
+
+Coverage and sweep ranking use a single shadow walk. Each triangle
+edge and projected segment difference yields one P3ShadowAxis.
+Only edges of the other convex request two orientations from
+p3_visit_axis. Ranking preserves the emitted order and duplicates.
+Coverage stops on its first separating axis.
 
 ## Saved topology
 
@@ -128,14 +140,17 @@ All original Cargo tests stay unchanged. [The overlay](oracle/overlay.py)
 replaces the entire mesh module in a disposable workspace. The recorder
 runs last, independently on each side. The runtime controls compile a
 second pair of copies with the same observer and modify only generated
-bindings for the negative runs. The runner derives the 27 calls from the
+bindings for the negative runs. The runner derives the 28 calls from the
 installed adapter and requires an observable change when each is
 skipped or its output corrupted after the call. The stock observer
 serves as the Rust substitution control for each call.
+A Wasm ABI check calls p3_mesh_resident with a valid view and four
+invalid loans. It distinguishes a contract violation on an empty view
+from a bounds trap after entering the function.
 
-Scaffolding comprises 805 lines of Rust observers and drivers, 325
-lines of local Rust adapters including the seal-only projection, 572 K
-test lines, 116 JavaScript lines and 1,127 Python lines in oracle/.
+Scaffolding comprises 809 lines of Rust observers and drivers, 326
+lines of local Rust adapters including the seal-only projection, 664 K
+test lines, 136 JavaScript lines and 1,210 Python lines in oracle/.
 These counts exclude borrowed providers and generated bindings.
 
 The source is partial because the retained word loan has u32 positions.

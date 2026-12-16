@@ -84,6 +84,30 @@ World publication, integration, the rest of CCD and solver behavior
 remain outside this row. No local implementation of another crate
 was added.
 
+## Shared incident and visitor records
+
+The integrated join imports P3MeshView from shared/mesh_view.lsrk
+and P3PartVisit and P3ShadowAxis from shared/visitors.lsrk.
+The query adapter converts a single triangle event to the three
+external Point values. The world query branch takes the same K event.
+The previous private row held three points beside the continuation.
+The continuation now accompanies the shared part record.
+
+The incident comparison checks the Rust order at every vertex of
+each accepted table and a missing position after every run. A second
+mesh in a directory is corrupted independently to check displacement.
+Malformed offsets and out-of-range face ids must fail before a support
+test. The public shape owner retains one validated view per mesh.
+The full store and a transient terrain patch have different layouts.
+The latter still uses its original K spans.
+
+The same shadow visitor feeds triangle coverage and sweep ranking.
+A box aligned to a horizontal triangle emits three triangle sides
+and sixteen nonzero convex directions. A sphere above the interior
+emits three sides and three projected segment differences. The checks
+include sign bits on the paired directions, clipping, callback order
+and the transition from overlapping to separated shapes.
+
 ## Integration and limits
 
 The stock and adapted release suites each passed 454 tests, failed two
@@ -122,7 +146,7 @@ installed codec and checks both borrowed topology slices by bits.
 Another 275 checks cover real split counts, payloads, suffixes and
 incomplete words near 4 KiB and 8 KiB. The three-arm transfer replay
 uses the 87 sealed Rust tables, two queries per table, five-word
-fragments, typed projections and three private tests. The Wasm arm
+fragments, typed projections and five private tests. The Wasm arm
 also calls the empty-directory ABI. Wasm borrows the table directly
 to avoid placing an 18,064-word array on its stack.
 
@@ -157,12 +181,12 @@ by the integrated Rust API. It measures this workload only.
 
 [The changed-file audit](sweep.json) tried 129 mutations across access,
 directory, placed and regions. The previous check refused 121 with no timeouts. The current check
-retains those results at the original pin and verifies the inputs.
+retains those results as history. The provider join has changed.
 Eight changes preserve the observable answer. Each has a reason in
 [mutation-survivors.tsv](mutation-survivors.tsv). A refusal includes a
 compiler rejection or a failed replay. These counts are separate from
-the 91 selected K mutations and 81 runtime controls. Those controls
-cover 27 calls in the integrated adapter. For each one a skip and a
+the 91 selected K mutations and 84 runtime controls. Those controls
+cover 28 calls in the integrated adapter. For each one a skip and a
 corruption after the K call must change an assertion or observed bits.
 The corresponding stock binary supplies the Rust answer for the same
 test and must fail that sensitivity check. This last comparison is at
@@ -176,12 +200,20 @@ multi-gigabyte array. The first sweep of region selection let two
 changes read an axis before receiving a grant. The added unranked
 case supplies no axes. Both changes now fail.
 
-Only transfer.lsrk needed a new sweep. The first pass refused 33 of
-40 changes. Seven survived. I added an empty directory ABI call, a
-one-word write, a test with a refusing span provider and unequal
-operands and reversed zero pairs for the extrema probe. The second
-pass refused all 40 in its Wasm stage with two workers and no timeouts.
-The five receipts now cover 169 edits, 161 refused and eight equivalent.
-The four earlier files retain their original runs and compiler pin.
-The default check verifies hashes for the K, tests, replay scripts,
-vectors, joined sources and all files under the shared vendor tree.
+The shared visitor update changes one production file, transfer.lsrk.
+Its sweep uses the Rust table and feature vectors, the shared calls
+and the additional private transfer tests. The four unchanged files
+retain their earlier input hashes under historical in sweep.json.
+The audit verifies the archived receipts and checks the merged inputs
+separately. It excludes these older counts from the current sweep.
+
+The initial Wasm stage refused 37 of 40 edits and the three remaining
+ones passed the original private tests. A zero-length view obtained
+from p3_mesh_open also has zero triangles. The triangle guard alone
+therefore masked a weakened length guard. The added ABI check sets
+the length to zero on a view that still claims one triangle. The
+unchanged entry refuses it with contract status 4. I replayed this
+one edit with the public entry exposed and the new check refused it.
+The receipt records both outcomes. The two remaining edits preserve
+behavior for feature 3 and at the split between serialized lists.
+The exact arguments are in mutation-survivors.tsv.

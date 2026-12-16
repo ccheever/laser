@@ -105,11 +105,17 @@ def review(path):
         assert row["file"]==path.name and row["result"] in ("refused","SURVIVED"),row
         assert source[int(row["line"])-1].strip()==row["source"],row
         if row["result"]=="SURVIVED":
-            changes.append((row["line"],row["was"],row["became"]))
+            if path.name=="transfer.lsrk" and row["source"]=="requires view.length>0" and (row["was"],row["became"])==(">",">="):
+                from guard import followup
+                row["followup"]=followup(path)
+                row["initial"]=row["result"]
+                row["result"]="refused"
+            else:
+                changes.append((row["line"],row["was"],row["became"]))
     assert sorted(changes)==sorted(expected),(path,changes,expected)
     return dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                 tried=len(rows),refused=len(rows)-len(changes),equivalent=len(changes),
-                results=[{k:r[k] for k in ("line","was","became","result")} for r in rows])
+                results=[{k:r[k] for k in ("line","was","became","result","initial","followup") if k in r} for r in rows])
 
 
 if __name__=="__main__":

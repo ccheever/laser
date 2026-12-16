@@ -20,6 +20,9 @@ fn mesh_runtime_observer() {
     }
     let table = Shapes3D::seal(Vec::new(), vec![mesh.clone(), decoded.clone()]).unwrap();
     for entry in table.meshes.iter() {
+        for f in 0..3 {
+            println!("M incident {}",admits(entry,1,f,V::ZERO,V::Y));
+        }
         let (vertices, faces) = entry.topology();
         let bits: Vec<_> = vertices.iter().map(|v| [v.x, v.y, v.z].map(f32::to_bits)).collect();
         println!("M directory {bits:?} {faces:?}");
@@ -57,6 +60,7 @@ fn mesh_runtime_observer() {
     println!("M contact {:?} {} {}", xyz(p.n), p.count, scratch.triangle_tests);
     let cuboid = Geometry { kind: Kind::Box(V::new(0.2, 0.2, 0.2)),
         centre: V::new(0.25, 0.19, 0.25), axes };
+    println!("M covers {} {}",a.covers(&b),a.covers(&cuboid.part(0)));
     let clip = super::contact(&a, &cuboid.part(0), V::ZERO, 0.005, &mut scratch);
     println!("M clip {:?} {} {}", xyz(clip.n), clip.count, scratch.triangle_tests);
     let source = super::source_contact(Some(0), &a, &b, (V::ZERO, 0.005), &mut scratch);
