@@ -1,0 +1,35 @@
+// Each nonempty name component starts with an ASCII lowercase letter.
+// The first ~= quote sequence separates the name and literal value.
+fn ct_ev_selector(s: Slice[u8]) -> bool:
+	if s.len<13 or not ct_ag_eq(a: s.take(6), b: b"[data-"): return false
+	if s[s.len-2]!=34 or s[s.len-1]!=93: return false
+	let split=base_find(s:, needle: b"~=\"", start: 6)
+	if split<7: return false
+	let j=as_u32(split)
+	if j>=s.len-5: return false
+	var first=true
+	for i in 6..<j:
+		let x=s[i]
+		if not first and x==45:
+			first=true
+			continue
+		if not (x>=97 and x<=122) and (first or x<48 or x>57): return false
+		first=false
+	if first: return false
+	let n=s.len-2
+	let start=j+3
+	for i in start..<n:
+		let x=s[i]
+		if x==34 or x==92 or x==10 or x==13: return false
+	return true
+
+@export_abi
+pub fn ct_ev_geometry(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len!=2 or base_validate(b)!=as_u64(b.len): return 0xfffffffe00000000
+	let measure=ct_ag_eq(a:, b: b"measure")
+	let query=ct_ag_eq(a:, b: b"querySelectorAll")
+	if not measure and not query and not ct_ag_eq(a:, b: b"frame") and not ct_ag_eq(a:, b: b"rangeFrame") and not ct_ag_eq(a:, b: b"elementFromPoint") and not ct_ag_eq(a:, b: b"elementsFromPoint"): return 0
+	if p[0]==0: return ct_ag_msg(code: 1, fmt: b"`$a` reads layout, which only an action may do: a derive, a view or a `fn` that read it would feed layout back into the tree it lays out (LLP 1051.000 D2, LLP 1039 D5)", a:, b:, c:, d:, edit dst:)
+	if measure and p[1]==2: return ct_ag_result(code: 2, n: ct_ag_put(edit dst:, pos: 0, s: b"`measure`'s id is written as a string literal: the runner answers it before the action runs (LLP 1051.000 D2)"))
+	if query and p[1]==1 and not ct_ev_selector(b): return ct_ag_result(code: 3, n: ct_ag_put(edit dst:, pos: 0, s: b"`querySelectorAll` accepts only `[data-word~=\"value\"]` (LLP 1075.003 \xc2\xa79.1)"))
+	return 0

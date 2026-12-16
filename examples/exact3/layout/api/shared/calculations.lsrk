@@ -1,0 +1,94 @@
+// One count for the live prefix of the lengths group's seven-word rows.
+// The comparison evaluator stays installed after a rollback, like Rust's
+// optional Compare function. Session identity protects a borrowed table.
+pub record LaCalculationStore:
+	session: u64
+	count: u32
+	compare: bool
+
+// Keep the raw encodings here. In particular signed zeros and authored
+// NaN payloads are distinct intern keys, even on Wasm.
+pub record LaCalcBits:
+	px: u64
+	fraction: u64
+	coefficient: u64
+	exponent: i32
+
+// CalcValue is a prefix walk. Codes 0 and 1 are a length and a number.
+// For min/max/clamp and +,-,*,/ use tags 2..8 and arity above bit 7.
+pub record LaCalcInstruction:
+	code: u32
+	literal: LaCalcBits
+
+pub fn la_calcs_new(session: u64) -> LaCalculationStore:
+	return LaCalculationStore(session:, count: 0, compare: false)
+
+pub fn la_calcs_zero() -> LaCalcBits:
+	return LaCalcBits(px: 0, fraction: 0, coefficient: 0, exponent: 0)
+
+fn la_calcs_pair(words: Slice[u32], at: u32) -> u64:
+	return as_u64(words[at])|(as_u64(words[at+1])<<32)
+
+fn la_calcs_load(words: Slice[u32], at: u32) -> LaCalcBits:
+	return LaCalcBits(px: la_calcs_pair(words:, at:), fraction: la_calcs_pair(words:, at: at+2), coefficient: la_calcs_pair(words:, at: at+4), exponent: as_i32(words[at+6]))
+
+fn la_calcs_save(edit words: Slice[u32], at: u32, v: LaCalcBits) -> void:
+	words[at]=as_u32(v.px)
+	words[at+1]=as_u32(v.px>>32)
+	words[at+2]=as_u32(v.fraction)
+	words[at+3]=as_u32(v.fraction>>32)
+	words[at+4]=as_u32(v.coefficient)
+	words[at+5]=as_u32(v.coefficient>>32)
+	words[at+6]=as_u32(v.exponent)
+
+pub fn la_calcs_read(store: LaCalculationStore, rows: Slice[u32], session: u64, id: u32, edit value: LaCalcBits) -> bool:
+	if store.session!=session or store.count>rows.len/7 or id>=store.count: return false
+	value=la_calcs_load(words: rows, at: id*7)
+	return true
+
+// Intern searches first, even if the table has no spare capacity.
+// Ordinary insert always appends. Only a general calculation can write
+// a comparison header. Both operations return u32::MAX on refusal.
+pub fn la_calcs_linear(edit store: LaCalculationStore, edit rows: Slice[u32], session: u64, value: LaCalcBits, intern: bool) -> u32:
+	facets fuel
+	if store.session!=session or store.count>rows.len/7: return 0xffffffff
+	if intern:
+		for i in 0..<store.count:
+			let saved=la_calcs_load(words: rows, at: i*7)
+			if saved.px!=value.px or saved.fraction!=value.fraction: continue
+			if saved.coefficient==value.coefficient and saved.exponent==value.exponent: return i
+	let id=store.count
+	if id==rows.len/7: return 0xffffffff
+	var v=value
+	if (v.fraction&0x7fffffffffffffff)==0x7ff0000000000000: v.px=0x7ff8000000000000
+	let _=la_calcs_save(edit words: rows, at: id*7, v:)
+	store.count=id+1
+	return id
+
+// Roll back one row per budget unit while holding exclusive access.
+// Keep the original checkpoint until its entire suffix is gone.
+pub fn la_calcs_pop(edit store: LaCalculationStore, session: u64, checkpoint: u32) -> bool:
+	if session!=store.session or checkpoint>=store.count: return false
+	store.count=store.count-1
+	return true
+
+pub fn la_calcs_put(edit program: Slice[LaCalcInstruction], index,tag,arity: u32, literal: LaCalcBits) -> bool:
+	if index>=program.len or tag>8 or arity>63: return false
+	if tag<2:
+		if arity!=0: return false
+	else:
+		if arity==0 or (tag==4 and arity!=3) or (tag>4 and arity!=2): return false
+	program[index]=LaCalcInstruction(code: tag|(arity<<8), literal:)
+	return true
+
+// The lengths validator checks the complete tree and dimensions before
+// installing any rows. Include both binary children when reporting an
+// oversized input so its error precedence remains with that validator.
+pub fn la_calcs_encode(program: Slice[LaCalcInstruction], edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if program.len==0 or program.len>dst.len/8: return false
+	for i in 0..<program.len:
+		let term=program[i]
+		dst[i*8]=term.code
+		let _=la_calcs_save(edit words: dst, at: i*8+1, v: term.literal)
+	return true

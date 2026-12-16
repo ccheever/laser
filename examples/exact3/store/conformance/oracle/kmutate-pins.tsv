@@ -1,0 +1,9 @@
+file	seed	compiler	trials	ledger	status
+drive.lsrk	1	2f0700f0c59dbe568fb89bcc0548a577065dcede	40	kmutate.tsv	historical
+generate.lsrk	1	2f0700f0c59dbe568fb89bcc0548a577065dcede	40	kmutate.tsv	historical
+reference.lsrk	1	2f0700f0c59dbe568fb89bcc0548a577065dcede	40	kmutate.tsv	historical
+requests.lsrk	1	2f0700f0c59dbe568fb89bcc0548a577065dcede	40	kmutate.tsv	historical
+drive.lsrk	5	9d7587d8ff26367b49c573e7b913cfbdd79e2d64	40	kmutate-5.tsv	current
+generate.lsrk	5	9d7587d8ff26367b49c573e7b913cfbdd79e2d64	40	kmutate-5.tsv	current
+reference.lsrk	5	9d7587d8ff26367b49c573e7b913cfbdd79e2d64	40	kmutate-5.tsv	current
+requests.lsrk	5	9d7587d8ff26367b49c573e7b913cfbdd79e2d64	40	kmutate-5.tsv	current

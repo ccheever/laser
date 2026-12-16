@@ -75,6 +75,16 @@ sub('look_rows.rs','let id = fnv1a(T::NAME.as_bytes());','let id = k::gd_fnv1a(T
 replace('content.rs','macro_rules! refusals {','pub(crate) fn raise(',(here/'refusals.rs').read_text())
 replace('content.rs','refusals! {\n    insertion(resource: &\'static str) = "E0498":','pub(crate) fn display(', '')
 sub('content.rs','format!("offset 0 does not hold {what}")','refusal_text(121,"",0,0)')
+# Hand the sealed four-byte field to the game decoder before the
+# registered maker can observe it. Other layouts keep their own codec.
+sub('sim.rs','let args = data::decode::<G::Args>(&data::encode(&args)).map_err(|_| SimError::Shape {',"""
+        let encoded=data::encode(&args);
+        let mut sealed=[0u8;4];
+        let wire=if schema.registration.content_ops.is_some() && encoded.len()==4 {
+            assert!(crate::content_k::gc_content_setup_word(&encoded,&mut sealed).unwrap());
+            sealed.as_slice()
+        } else { encoded.as_slice() };
+        let args = data::decode::<G::Args>(wire).map_err(|_| SimError::Shape {""")
 # The load bridge lends the two canonical words before the stock game
 # decoders run. Keep both game callbacks, their order and the seeded fault.
 replace('save.rs','        let args = (calls.args)(p.args, &wire)?;', '        #[cfg(debug_assertions)]\n        let content_args =',"""
@@ -122,6 +132,15 @@ replace('authoring.rs','            let mut d = self.clone();','\n        }',"""
             crate::content_k::gc_authoring_description_digest(&self.content_encoding(false)).unwrap()""")
 
 replace('authoring.rs','    fn eligible(listed:', '    pub(super) fn describe', (here/'eligible.rs').read_text())
+sub('authoring.rs','pub use described::{','pub use described::{\n    describe_ordinary,')
+sub('authoring.rs','        let reg = G::registration();',"""
+        build::<G,A>(check, G::registration(), None)
+    }
+""" + (here/'registered.rs').read_text() + """
+    fn build<G: Game,A: Authored>(check: bool, reg: crate::Registration, mut args: Option<Shape>) -> Result<Description,String> {""")
+sub('authoring.rs','            let node = d.node(&shape(), about());',"""
+            let shape = if role == Role::Args { args.take().unwrap_or_else(shape) } else { shape() };
+            let node = d.node(&shape, about());""")
 sub('authoring.rs','!self.tools.iter().any(|t| t.role == Role::Commands)',
     'crate::content_k::gc_authoring_description_commands(&self.tools.iter().map(|t|t.role as u32).collect::<Vec<_>>()).unwrap()')
 sub('authoring.rs','let at = 2 * (c.class != Class::Saved) as usize + (c.writer == By::Engine) as usize;',

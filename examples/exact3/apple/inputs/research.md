@@ -16,7 +16,7 @@ for wait >= 0 changed to >. A new input (-0, -1, +0) then gave
 now selects positive zero for either sign of zero. The same edge is
 covered for tolerance. Both optimized and debug reference copies agree.
 Nonfinite readings exercise the unordered branch. NaN bit conversions
-in K canonicalize payloads. Input NaN due times are outside this sample.
+in K canonicalize payloads. The separate generated clock grid also covers NaN due times.
 
 Lean checks the two stores. The caller loans two output words and
 unpublished cells stay untouched on absence or short capacity. The
@@ -56,9 +56,9 @@ behavior or callback lifetime. The archive still owns C objects, error
 formatting and macro expansion. Construction and field checks have
 limited direct tests. The adapter overlay only replaces named bodies.
 
-The fixed join uses API types and base 006 text validation. The scene
+The fixed join uses API types and base 007 text validation. The scene
 and loader type declarations and worker sources are unchanged dependency
-snapshots. Only files listed in order are in the current K binary.
+snapshots. The main library includes the order list and the staged state modules.
 Apple session has no K sibling. The isolated Probe and SessionLoader
 in oracle/edge.rs provide deterministic completions only in the oracle.
 The crate still needs a real session, loader and worker for integration.
@@ -71,9 +71,9 @@ local typed payloads. It takes the key steps from worker_tests.rs, includes
 zero and u64::MAX requests and varies cancellation overlap, retries and
 the order of start, drain and cancel. The two queue classes have separate
 ownership. A haptic batch is lent as bytes only for the append. A reply is
-an opaque Rust value, so K returns a retention mask to apply before
-publication. The cancellation scan uses quadratic worst-case comparisons
-rather than the BTreeSet cost in Rust. There is no performance claim.
+an opaque Rust value, so K uses a retention mask to publish the ordered source slots
+and a separate abort FIFO. The cancellation scan uses quadratic worst-case comparisons
+for a burst of overlapping cancellations. There is no performance claim.
 
 The K module projection has explicit capacity failure and ordered
 compaction. The exact_mac_modules configuration still needs registration,
@@ -85,7 +85,7 @@ named adapter fragments execute in the mixed run.
 
 ## Fixture decoder and debug JSON
 
-The parser consumes the base 006 pull stream. The source is a Vec of
+The parser consumes the base 007 pull stream. The source is a Vec of
 serde_json Value, so every field, including ignored fields, is parsed,
 and the last decoded spelling of a key wins. Prefix, method and body
 occupy three spans per row. Only a terminal successful read publishes
@@ -375,7 +375,7 @@ driver restores the previous log after each comparison. Both the
 standalone integration run and the full run passed. The extra process
 does not contribute to the count of test threads.
 
-## Audit from the clean archive
+## Historical audit from the clean archive at 335a4d45
 
 The full `./check.sh` passed on macOS-27.2.1-arm64-arm-64bit with compiler
 `335a4d45` and rustc 1.100.1 (20ddd0171 2026-11-25). The archive came from
@@ -453,3 +453,79 @@ shared-host scheduling delays.
 500000 48816416 49514083 17700575094605021184
 Child peak RSS bytes 122912768
 ```
+
+## Worker ownership and clock comparison
+
+A lower-bound search and two shift loops replace BTreeMap in the worker.
+The same typed K row carries a generation and sequence for edits, or one
+or two f64 values for the scroll maps. The exchange table uses the key
+only. K controls replacement, ordered deletion and the slot of the
+foreign object. The caller still funds capacity and runs Rust drop glue.
+Insertion and deletion can move a linear number of rows. The trace
+compares every live edit row, both f64 bit patterns and recovered opaque
+payloads against the independent ordered reference over 100,000 rounds.
+
+The first special-value comparison failed at SharedClock::sample with
+Rust +0.0 and K -0.0. The previous value could also be NaN in this
+isolated comparison. A finite sample must replace it. The corrected
+choice retains the negative sign on equal zeros only for two negative
+operands. All 2,662 aligned or unaligned clock samples and 1,331 deadline
+tuples matched. The axes include both zeros, both infinities, a NaN, a
+subnormal and both finite extremes. The oracle compares non-NaNs by
+bits and NaNs by class. Map rows also preserve the stored NaN bits.
+
+The stock frame and module drivers use the original projection methods
+from the pin. One driver supplies identifier visits and compares returned
+names, epochs and Arc sharing. Another generates starts, replies, samples,
+cancellations and drains with real CapabilityInfo values. Each runs
+100,000 transitions. The carrier driver compares 50,000 batches with the
+original receive_requests, including repeated tickets and independent
+AppKit and module domains. Only the engine payloads are stand-ins.
+The actual Swift provider, fonts and product session remain untested.
+
+The isolated canvas executables exercise interval and seek clocks with
+the original entries module and the real event and deadline types. The
+driver supplies Session operations and records event bytes, f64 bits,
+turns, settlement, callbacks and exact error text. Both clocks matched
+4,184 traces. Skipping each available entry changed its trace. The
+default Cargo build does not enable either canvas configuration.
+
+## Update 7 replay
+
+The previous compiler rejected a writable loan from a local record array.
+Compiler 3214567e accepts the same probe. The stamp test now passes an
+EaCapabilityInfo array directly to the actual admission and reply
+functions. It checks exact capacity, a rejected third start, removal,
+the surviving row and a non-consuming sample. The original Projection
+methods also supply the four committed module vectors. These comparisons
+and the typed native driver support rung 2 for this subset. No Swift
+provider or live mailbox is exercised by that driver.
+
+The first stamp sweep left four survivors. I added an exact three-word
+live loan and a byte comparison of the entire stamp buffer on refusal.
+The repeat caught the stronger bound and the missing early return. The
+two remaining mutations relax a redundant precondition or repeat an
+identity copy. In the map search a pivot one third of the way into the
+remaining interval yields the same lower bound. All six equivalences,
+including the three earlier parser and decimal cases, are recorded in
+mutation-survivors.tsv. The combined 19 reports cover 689 sites, of
+which 683 were refused. The 18 earlier reports retain their 335a4d45
+pin. The edited stamp replay ran on 3214567e.
+
+Both K libraries build without RUST_TREE. The main graph gained eight
+Lean approvals, from 276/446 to 284/446. Its root accounts for 269/422.
+The companion gained one in the shared text module, from 921/1597 to
+922/1597. Runtime checks remain at 162 and 675 sites. The test driver
+now requires version 2 JSON, successful exit, the exact entry path, a
+complete entry and all expected test results. It gives each native test
+executable one hour on the shared build host.
+
+The final stock and mixed runs on 3214567e matched 34 active inputs
+tests and 14 active dependent tests. Each package ignored two cases.
+The ordinary log plus the separate identity driver observed 59 local
+public functions. Thirty other public functions have no direct entry
+trace in those runs. Calls inside K and isolated canvas evidence are
+counted separately. The combined worker logged 23 operations. Both
+that run and the optional clipboard and haptics run passed 34 and
+ignored one. The generated documents, location, field, image, debug,
+identity, producer and poison counts matched the earlier audit.

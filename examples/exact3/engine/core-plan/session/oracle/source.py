@@ -157,26 +157,35 @@ def shared_declarations():
     # bodies that ordinary clients import from the shared modules.
     folder = Path(__file__).resolve().parents[2] / "shared"
     for filename in ("settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk",
-                     "image_types.lsrk", "image.lsrk", "run_types.lsrk", "run.lsrk",
+                     "image_types.lsrk", "image.lsrk", "run_types.lsrk", "run.lsrk", "hook_types.lsrk", "hooks.lsrk",
+                     "derive_types.lsrk", "derives.lsrk", "demands.lsrk", "view_types.lsrk", "views.lsrk", "before_types.lsrk", "before.lsrk",
                      "timer_types.lsrk", "timer_table.lsrk", "bound_types.lsrk", "bound.lsrk", "mounted.lsrk",
-                     "live_types.lsrk", "live.lsrk"):
+                     "live_types.lsrk", "live.lsrk", "intent_types.lsrk", "intents.lsrk",
+                     "write_types.lsrk", "writes.lsrk", "state_types.lsrk", "mounted_state.lsrk"):
         path = folder / filename
         source = path.read_text()
-        for header in ['from "types.lsrk" import CpAdmitted', 'from "settings_types.lsrk" import CpRootSettings',
-                       'from "admission_types.lsrk" import CpBootCursor',
-                       'from "image_types.lsrk" import CpImageSlot', 'from "image_types.lsrk" import CpImageReads',
-                       'from "run_types.lsrk" import CpRunLink', 'from "run_types.lsrk" import CpRunCall',
-                       'from "timer_types.lsrk" import CpTimerWords', 'from "timer_types.lsrk" import CpTimerEdit',
-                       'from "bound_types.lsrk" import CpStyleCall',
-                       'from "types.lsrk" import CpMountedRegion', 'from "types.lsrk" import CpRegionChange',
-                       'from "types.lsrk" import CpTimeContext', 'from "live_types.lsrk" import CpLiveImage']:
-            source = source.removeprefix(header + "\n")
+        # Shared modules import only siblings and the frozen root types.
+        # Both sets of declarations are emitted once in the joined source.
+        while source.startswith('from "'):
+            line, source = source.split("\n", 1)
+            module = line.split('"')[1]
+            # The owner already joins ce_merge and base_sort64 from
+            # their upstream modules in evaluator() and implementation().
+            if (filename, line) in {
+                ("demands.lsrk", 'from "order.lsrk" import base_sort64'),
+                ("demands.lsrk", 'from "eval.lsrk" import ce_merge'),
+            }:
+                continue
+            if module != 'types.lsrk' and not (folder / module).is_file():
+                raise ValueError(f"{path} imports an unknown shared module {module}")
         # Arena loans stay inside a single wasm invocation. Sibling
         # clients import them, but the standalone join must keep them local.
         if filename == "timer_table.lsrk":
             source = source.replace("pub fn cp_timer_", "fn cp_timer_")
         if filename == "live.lsrk":
             source = source.replace("pub fn cp_live_", "fn cp_live_")
+        if filename in ("intents.lsrk", "writes.lsrk", "mounted_state.lsrk", "hooks.lsrk", "derives.lsrk"):
+            source = source.replace("pub fn ", "fn ")
         yield "shared/" + filename, source
 
 
@@ -216,8 +225,9 @@ def implementation():
     chunks.append(evaluator())
     order = (root / "../vendor/base/order.lsrk").read_text()
     chunks.append(order[:order.index("@export_abi\npub fn base_lower32")])
+    chunks.append(order[order.index("fn base_less64("):order.index("@export_abi\npub fn base_lower64")])
     links = (root.parent / "links/links.lsrk").read_text().splitlines()
-    for flag in ["CP_LINKS_BOUND_STYLE", "CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS"]:
+    for flag in ["CP_LINKS_STATEFUL", "CP_LINKS_ROOT_FONT", "CP_LINKS_BOUND_STYLE", "CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS"]:
         line, = [v for v in links if v.startswith("const " + flag + ":")]
         chunks.append(line)
     # The full join already contains the lists helpers. The session
@@ -248,7 +258,9 @@ def implementation():
 
 
 def private_tests():
-    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "timer_private.lsrk", "style_trace.lsrk", "region_private.lsrk", "clock_trace.lsrk"))
+    sample = Path("../shared/mounted_state_tests.lsrk").read_text()
+    helper = sample[sample.index("fn cp_sample_state("):sample.index("pub fn test_cp_state_products(")]
+    return helper + "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "timer_private.lsrk", "style_trace.lsrk", "region_private.lsrk", "clock_trace.lsrk", "write_private.lsrk", "state_trace.lsrk"))
 
 
 def tests(data):

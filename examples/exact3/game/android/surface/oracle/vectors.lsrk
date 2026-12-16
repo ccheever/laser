@@ -1,0 +1,230 @@
+pub fn test_registry_0() -> bool:
+	let game=gas_game(0)
+	if game.factory!=1 or game.digest!=false or game.assets!=false: return false
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if gas_name(index: 0, edit dst: buf.as_mut_slice().take_mut(0))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 0, edit dst: buf.as_mut_slice().take_mut(1))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 0, edit dst: buf.as_mut_slice().take_mut(2))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 0, edit dst: buf.as_mut_slice().take_mut(3))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 0, edit dst: buf.as_mut_slice().take_mut(4))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 0, edit dst: buf.as_mut_slice().take_mut(5))!=5: return false
+	if not buf.as_slice().eq_at(0,b"drift"): return false
+	if gas_name(index: 0, edit dst: buf.as_mut_slice().take_mut(6))!=5: return false
+	if not buf.as_slice().eq_at(0,b"drift"): return false
+	if gas_name(index: 0, edit dst: buf.as_mut_slice().take_mut(7))!=5: return false
+	if not buf.as_slice().eq_at(0,b"drift"): return false
+	if gas_name(index: 0, edit dst: buf.as_mut_slice().take_mut(8))!=5: return false
+	if not buf.as_slice().eq_at(0,b"drift"): return false
+	return true
+pub fn test_registry_1() -> bool:
+	let game=gas_game(1)
+	if game.factory!=2 or game.digest!=false or game.assets!=false: return false
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if gas_name(index: 1, edit dst: buf.as_mut_slice().take_mut(0))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 1, edit dst: buf.as_mut_slice().take_mut(1))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 1, edit dst: buf.as_mut_slice().take_mut(2))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 1, edit dst: buf.as_mut_slice().take_mut(3))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 1, edit dst: buf.as_mut_slice().take_mut(4))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 1, edit dst: buf.as_mut_slice().take_mut(5))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 1, edit dst: buf.as_mut_slice().take_mut(6))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 1, edit dst: buf.as_mut_slice().take_mut(7))!=7: return false
+	if not buf.as_slice().eq_at(0,b"greybox"): return false
+	if gas_name(index: 1, edit dst: buf.as_mut_slice().take_mut(8))!=7: return false
+	if not buf.as_slice().eq_at(0,b"greybox"): return false
+	return true
+pub fn test_registry_2() -> bool:
+	let game=gas_game(2)
+	if game.factory!=0 or game.digest!=false or game.assets!=false: return false
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if gas_name(index: 2, edit dst: buf.as_mut_slice().take_mut(0))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 2, edit dst: buf.as_mut_slice().take_mut(1))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 2, edit dst: buf.as_mut_slice().take_mut(2))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 2, edit dst: buf.as_mut_slice().take_mut(3))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 2, edit dst: buf.as_mut_slice().take_mut(4))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 2, edit dst: buf.as_mut_slice().take_mut(5))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 2, edit dst: buf.as_mut_slice().take_mut(6))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 2, edit dst: buf.as_mut_slice().take_mut(7))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 2, edit dst: buf.as_mut_slice().take_mut(8))!=0: return false
+	if buf[0]!=0: return false
+	return true
+pub fn test_registry_3() -> bool:
+	let game=gas_game(4294967295)
+	if game.factory!=0 or game.digest!=false or game.assets!=false: return false
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if gas_name(index: 4294967295, edit dst: buf.as_mut_slice().take_mut(0))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 4294967295, edit dst: buf.as_mut_slice().take_mut(1))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 4294967295, edit dst: buf.as_mut_slice().take_mut(2))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 4294967295, edit dst: buf.as_mut_slice().take_mut(3))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 4294967295, edit dst: buf.as_mut_slice().take_mut(4))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 4294967295, edit dst: buf.as_mut_slice().take_mut(5))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 4294967295, edit dst: buf.as_mut_slice().take_mut(6))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 4294967295, edit dst: buf.as_mut_slice().take_mut(7))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 4294967295, edit dst: buf.as_mut_slice().take_mut(8))!=0: return false
+	if buf[0]!=0: return false
+	return true
+pub fn test_registry_4() -> bool:
+	let game=gas_game(2923557829)
+	if game.factory!=0 or game.digest!=false or game.assets!=false: return false
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if gas_name(index: 2923557829, edit dst: buf.as_mut_slice().take_mut(0))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 2923557829, edit dst: buf.as_mut_slice().take_mut(1))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 2923557829, edit dst: buf.as_mut_slice().take_mut(2))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 2923557829, edit dst: buf.as_mut_slice().take_mut(3))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 2923557829, edit dst: buf.as_mut_slice().take_mut(4))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 2923557829, edit dst: buf.as_mut_slice().take_mut(5))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 2923557829, edit dst: buf.as_mut_slice().take_mut(6))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 2923557829, edit dst: buf.as_mut_slice().take_mut(7))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 2923557829, edit dst: buf.as_mut_slice().take_mut(8))!=0: return false
+	if buf[0]!=0: return false
+	return true
+pub fn test_registry_5() -> bool:
+	let game=gas_game(723898976)
+	if game.factory!=0 or game.digest!=false or game.assets!=false: return false
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if gas_name(index: 723898976, edit dst: buf.as_mut_slice().take_mut(0))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 723898976, edit dst: buf.as_mut_slice().take_mut(1))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 723898976, edit dst: buf.as_mut_slice().take_mut(2))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 723898976, edit dst: buf.as_mut_slice().take_mut(3))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 723898976, edit dst: buf.as_mut_slice().take_mut(4))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 723898976, edit dst: buf.as_mut_slice().take_mut(5))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 723898976, edit dst: buf.as_mut_slice().take_mut(6))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 723898976, edit dst: buf.as_mut_slice().take_mut(7))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 723898976, edit dst: buf.as_mut_slice().take_mut(8))!=0: return false
+	if buf[0]!=0: return false
+	return true
+pub fn test_registry_6() -> bool:
+	let game=gas_game(177005119)
+	if game.factory!=0 or game.digest!=false or game.assets!=false: return false
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if gas_name(index: 177005119, edit dst: buf.as_mut_slice().take_mut(0))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 177005119, edit dst: buf.as_mut_slice().take_mut(1))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 177005119, edit dst: buf.as_mut_slice().take_mut(2))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 177005119, edit dst: buf.as_mut_slice().take_mut(3))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 177005119, edit dst: buf.as_mut_slice().take_mut(4))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 177005119, edit dst: buf.as_mut_slice().take_mut(5))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 177005119, edit dst: buf.as_mut_slice().take_mut(6))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 177005119, edit dst: buf.as_mut_slice().take_mut(7))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 177005119, edit dst: buf.as_mut_slice().take_mut(8))!=0: return false
+	if buf[0]!=0: return false
+	return true
+pub fn test_registry_7() -> bool:
+	let game=gas_game(4293036690)
+	if game.factory!=0 or game.digest!=false or game.assets!=false: return false
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if gas_name(index: 4293036690, edit dst: buf.as_mut_slice().take_mut(0))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 4293036690, edit dst: buf.as_mut_slice().take_mut(1))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 4293036690, edit dst: buf.as_mut_slice().take_mut(2))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 4293036690, edit dst: buf.as_mut_slice().take_mut(3))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 4293036690, edit dst: buf.as_mut_slice().take_mut(4))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 4293036690, edit dst: buf.as_mut_slice().take_mut(5))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 4293036690, edit dst: buf.as_mut_slice().take_mut(6))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 4293036690, edit dst: buf.as_mut_slice().take_mut(7))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 4293036690, edit dst: buf.as_mut_slice().take_mut(8))!=0: return false
+	if buf[0]!=0: return false
+	return true
+pub fn test_registry_8() -> bool:
+	let game=gas_game(107489481)
+	if game.factory!=0 or game.digest!=false or game.assets!=false: return false
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if gas_name(index: 107489481, edit dst: buf.as_mut_slice().take_mut(0))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 107489481, edit dst: buf.as_mut_slice().take_mut(1))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 107489481, edit dst: buf.as_mut_slice().take_mut(2))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 107489481, edit dst: buf.as_mut_slice().take_mut(3))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 107489481, edit dst: buf.as_mut_slice().take_mut(4))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 107489481, edit dst: buf.as_mut_slice().take_mut(5))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 107489481, edit dst: buf.as_mut_slice().take_mut(6))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 107489481, edit dst: buf.as_mut_slice().take_mut(7))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 107489481, edit dst: buf.as_mut_slice().take_mut(8))!=0: return false
+	if buf[0]!=0: return false
+	return true
+pub fn test_registry_9() -> bool:
+	let game=gas_game(194648980)
+	if game.factory!=0 or game.digest!=false or game.assets!=false: return false
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if gas_name(index: 194648980, edit dst: buf.as_mut_slice().take_mut(0))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 194648980, edit dst: buf.as_mut_slice().take_mut(1))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 194648980, edit dst: buf.as_mut_slice().take_mut(2))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 194648980, edit dst: buf.as_mut_slice().take_mut(3))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 194648980, edit dst: buf.as_mut_slice().take_mut(4))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 194648980, edit dst: buf.as_mut_slice().take_mut(5))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 194648980, edit dst: buf.as_mut_slice().take_mut(6))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 194648980, edit dst: buf.as_mut_slice().take_mut(7))!=0: return false
+	if buf[0]!=0: return false
+	if gas_name(index: 194648980, edit dst: buf.as_mut_slice().take_mut(8))!=0: return false
+	if buf[0]!=0: return false
+	return true

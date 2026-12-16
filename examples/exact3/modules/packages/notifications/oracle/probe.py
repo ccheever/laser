@@ -40,6 +40,8 @@ def bypass(crate, work, name, files, cargo, info):
     binding=crate/'src/k.rs'
     original=binding.read_text()
     names=sorted(set(re.findall(r'\bk::((?:oa|db|nt|rc)_\w+)\(', '\n'.join(p.read_text() for p in files))))
+    from harvest import platform_replay
+    names.append("base_find")
     assert names
     modified=original
     for entry in names:
@@ -58,6 +60,7 @@ def bypass(crate, work, name, files, cargo, info):
         if extra.exists():
             with (crate/'src/lib.rs').open('a') as f:
                 f.write('\n#[cfg(test)] mod adapter_boundary {\n'+extra.read_text()+'\n}\n')
+        cases=platform_replay(crate)
         messages=cargo('test','--no-run','--message-format=json','--lib','-p',name)
         exe=next(o['executable'] for o in map(json.loads,messages.splitlines()) if o.get('executable'))
         def trial(entry):
@@ -66,6 +69,8 @@ def bypass(crate, work, name, files, cargo, info):
             return p.returncode,p.stdout+p.stderr
         status,log=trial('')
         assert status==0,log[-1300:]
+        info["platform_replay"]=[case for case in cases if f"test platform_replay::{case} ... ok" in log]
+        assert info["platform_replay"]==cases
         missed=[]
         failed={}
         for entry in names:
@@ -76,6 +81,7 @@ def bypass(crate, work, name, files, cargo, info):
                 failed[entry]=re.findall(r'test (\S+) \.\.\. FAILED',log)
         print('ABI bypass',len(failed),'refused. Survivors',missed,flush=True)
         assert not missed,missed
+        assert set(failed["base_find"]) >= {"platform_replay::"+case for case in cases}
         info['bypass']={'fault':'return Ok(Default::default()) before calling K','failed_tests':failed}
     finally:
         binding.write_text(original)

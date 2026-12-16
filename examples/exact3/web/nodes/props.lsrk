@@ -163,15 +163,6 @@ pub fn web_nodes_scalar(id, ns, ty: u32, bits: u64, tag, text, ids: Slice[u8], e
 	if n<0: return n
 	return web_props_print(id:, ns:, ty: 2, tag:, value: local.as_slice().take(as_u32(n)), ids:, ends:, edit dst:)
 
-// Binding pairs are property wire ID and expression handle. The first
-// binding wins. Zero means no binding, otherwise one plus the row index.
-@export_abi
-pub fn web_nodes_binding(id: u32, rows: Slice[u32]) -> i64:
-	if rows.len%2!=0 or not web_nodes_known(id): return -3
-	for i in 0..<rows.len/2:
-		if rows[2*i]==id: return as_i64(i)+1
-	return 0
-
 @export_abi
 pub fn web_nodes_binding_kind(id: u32, prop: bool) -> u32:
 	if not prop: return 0
@@ -299,12 +290,6 @@ pub fn web_nodes_attribute_at(site, id, ns, ty: u32, bits: u64, flags: u32, tag,
 		if message.len>0: p=web_nodes_attr_pair(key: b"aria-describedby", value: message, pos: p, edit dst:)
 	return p
 
-@export_abi
-pub fn web_nodes_loading_at(rows: Slice[u32], priority: Slice[u8], edit dst: Slice[u8]) -> i64:
-	let index=web_nodes_binding(id: WEB_NODES_P_LOADING, rows:)
-	if index<0: return index
-	return web_nodes_loading(explicit: index>0, priority:, edit dst:)
-
 // A failed scalar write can be queried for its source-facing cause.
 // This writer receives the same immutable inputs as web_nodes_scalar.
 fn web_nodes_property_error(id: u32, edit dst: Slice[u8]) -> i64:
@@ -385,10 +370,3 @@ pub fn web_nodes_literal(value: Slice[u8], edit dst: Slice[u8]) -> i64:
 		return -3
 	if web_nodes_skip(src: value, at: next[0])!=value.len: return -3
 	return n
-
-// Opcode facts use 1 string, 2 return, 0 all other instructions or
-// a decode error. A nonnegative result is the constant string index.
-@export_abi
-pub fn web_nodes_hatch_word(ops: Slice[u32]) -> i64:
-	if ops.len!=4 or ops[0]!=1 or ops[2]!=2: return -1
-	return as_i64(ops[1])

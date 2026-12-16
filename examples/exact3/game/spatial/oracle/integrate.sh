@@ -20,6 +20,9 @@ sed "s/homes: Vec<(Key, u32)>/homes: Vec<[u32; 4]>/" spatial/src/query.rs >"$dir
 cp "$dir/homes.rs" spatial/src/query.rs
 printf '\npub(crate) use refuse;\n' >>spatial/src/query.rs
 patch -s -p1 < "$here/oracle/adapter/live.patch"
+patch -s -p1 < "$here/oracle/adapter/query.patch"
+patch -s -p1 < "$here/oracle/adapter/axis.patch"
+patch -s -p1 < "$here/oracle/adapter/capability.patch"
 cp "$here/oracle/adapter/readings.rs" spatial/examples/kept/readings.rs
 cp "$here/oracle/check_readings.rs" spatial/examples/check_readings.rs
 diff -r "$RUST_TREE/game/physics/2d" physics/2d
@@ -35,6 +38,7 @@ cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game
 if PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer >"$dir/bypass.log" 2>&1; then exit 1; fi
 grep -q 'K entry disabled by port test' "$dir/bypass.log"
 grep -q 'test result: FAILED' "$dir/bypass.log"
+bash -eu -o pipefail "$here/oracle/disabled_live.sh"
 bash -eu -o pipefail "$here/oracle/graph_integrate.sh"
 if [[ ${CHECK_PHYSICS:-0} == 1 ]]; then
   cargo test --offline --locked --no-fail-fast -p exact-game-physics-2d 2>&1 | tee "$dir/physics.log"

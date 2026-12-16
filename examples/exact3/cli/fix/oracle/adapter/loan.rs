@@ -69,8 +69,7 @@ impl Data {
         let mut d = Self(vec![0; 12]);
         let mut offsets = vec![];
         for item in items {
-            let identity = d.bytes(item.file.identity.as_os_str().as_encoded_bytes());
-            let written = d.text(&item.file.written);
+            let (identity,written) = super::append_names(&mut d.0,item);
             let tag = match item.outcome {
                 Outcome::Applied(_) => 0,
                 Outcome::WouldApply(_) => 1,

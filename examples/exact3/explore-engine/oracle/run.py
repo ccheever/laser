@@ -57,9 +57,12 @@ def rustc(name):
     run('rustc','--edition=2024',(work/'private.rs' if name=='private' else root/f'oracle/{name}.rs'),'@'+str(response),*args,*extra,'-o',work/name,cwd=rust)
 
 raw=join.source()
-if bench: raw=raw.split('// Caller supplies one byte')[0]
+if bench:
+    raw=re.sub(r'(?m)^from "fields.lsrk" import [^\n]+', '',raw.split('// Caller supplies one byte')[0])
 source=work/'ee.lsrk'
+shutil.copyfile('fields.lsrk',work/'fields.lsrk')
 source.write_text(raw)
+group['fields_sha256']=hashlib.sha256(Path('fields.lsrk').read_bytes()).hexdigest()
 group['audit']=join.audit(raw)
 proof=json.loads(run(laser,'verify',source,'--lean','--json'))
 assert proof['ok'] and proof['lean_certify_ok']
@@ -84,6 +87,9 @@ harvest.prepare(rust,work,root)
 rustc('private')
 rustc('main')
 rustc('grammar')
+run('rustc','--edition=2021','-O',root/'oracle/debug_data.rs','-o',work/'debug_data',cwd=rust)
+assert run(work/'debug_data')==Path('vendor/kernel/style/debug_data.lsrk').read_text()
+group['debug_data_sha256']=hashlib.sha256(Path('vendor/kernel/style/debug_data.lsrk').read_bytes()).hexdigest()
 vectors=Path('oracle/replay.lsrk').read_text()+'\n'+run(work/'main')
 snapshot=Path('oracle/vectors.txt')
 if 'record' in sys.argv: snapshot.write_text(vectors)
@@ -109,10 +115,11 @@ group=report['rung2']=dict(commands=[],mutations=[])
 tests=work/'vectors.lsrk'
 tests.write_text(raw+'\n'+vectors)
 group['audit']=join.audit(tests.read_text())
-v=json.loads(run(laser,'test',tests,'--json'))
+v=json.loads(run(laser,'test',tests,'--native-timeout-ms','3600000','--json'))
 assert v['ok'] and set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
 assert v['passed']==vectors.count('pub fn test_')>0
-print(v,flush=True)
+assert [(e['path'],e['status']) for e in v['entries']]==[(str(tests),'complete')]
+print('Replays', v['passed'], v['arms'],flush=True)
 group.update(tests=v['passed'],arms=v['arms'])
 group['mutations']=mutate.run_all(laser,work,raw,vectors,run)
 group=report['wasm32']=dict(commands=[])

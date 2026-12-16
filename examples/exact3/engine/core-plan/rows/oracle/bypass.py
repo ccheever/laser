@@ -4,7 +4,8 @@ import os,re,shutil,subprocess
 def audit(work,entries):
     path=work/'bypass'
     (path/'abi').mkdir(parents=True,exist_ok=True)
-    for binding,program,lib,prefix in [('store','audit','rowstore','r#'),('rows','probes','cprows','cp_rows_')]:
+    import owners
+    for binding,program,lib,prefix in [(n,n+'_checks',n,'r#') for n in owners.units]+[('store','audit','rowstore','r#'),('rows','probes','cprows','cp_rows_')]:
         names=[]
         def trap(m):
             name=m[1]
