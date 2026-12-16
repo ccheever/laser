@@ -1286,3 +1286,12 @@ exhausted the default 4,096 words of temporary storage. Replaying
 the same three with 32,768 words succeeded. The component group
 uses the larger allocation for every plan and retains the original
 plan bytes in the observer digest.
+
+### Preflight input paths
+
+Temporary package names occur in file contents as well as paths.
+The normalizer replaces the PID and variable part of the name in
+both absolute paths and relative sibling references, keeping the
+app sequence number. This preserves the difference between two
+packages in the same fixture. The input digest covers the normalized
+paths and contents, process arguments and local binding responses.
