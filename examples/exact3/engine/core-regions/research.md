@@ -1330,3 +1330,14 @@ directory and checked there alone, with a new `CARGO_TARGET_DIR`.
 exited 0. Leaving out command paths and the host string, its
 `evidence.json` equals the committed one, and its `functions.csv`
 matches byte for byte.
+
+[observed] A final fetch found 3,023 new commits on `origin/port/exact3`,
+none in `crates/`, `lean/` or `std/`. The compiler pin stayed 3214567e.
+Of the vendored files only `engine/core/types.lsrk` changed: its
+`CoreDedupStamp` and `CoreTouchStamp` records moved to
+`core/shared/journal.lsrk`. The regions join never reaches them. After
+the merge and an unchanged copy of the file, the full check passed
+again. The joined source hash, every count and the function inventory
+were unchanged. Only that file's dependency hash differs in the
+evidence.
+
