@@ -1,5 +1,5 @@
 from "types.lsrk" import ClProfile
-from "vocabulary_ops.lsrk" import cl_vocab_build_scan, cl_vocab_build_field, cl_vocab_build_default, cl_vocab_build_image_hint, cl_vocab_style_hosts, cl_editor_grammar_check_source, cl_vocab_char, cl_put
+from "vocabulary_ops.lsrk" import cl_vocab_build_scan, cl_vocab_build_field, cl_vocab_build_default, cl_vocab_build_image_hint, cl_vocab_style_hosts, cl_editor_grammar_check_source, cl_vocab_char, cl_put, sc_len, sc_group, sc_row, sc_field
 
 // The schema at this pin has printable strings. Reject unsupported control
 // bytes rather than embedding them in the generated Rust source.
@@ -60,15 +60,20 @@ fn cl_rule_table(section, pos: u32, edit dst: Slice[u8]) -> u32:
   var value: FixedArray[u8,4096]=fixed_new()
   let start=cl_rule_head(section:, pos:, edit dst:)
   var p=start
-  var row: u32=0
-  while row<bad:
+  var rows=sc_len(sc_group(b"styles"))
+  if section==4: rows=sc_len(sc_group(b"props"))
+  for row in 0..<rows:
     var n: u32=0
     if section!=4:
       n=cl_vocab_build_field(row:, edit dst: key.as_mut_slice())
-      if n==bad: break
       if n>key.len: return bad
-    var index: u32=0
-    while index<bad:
+    var limit: u32=1
+    if section==6:
+      // A painted entry expands to at most three actual hosts.
+      let count=sc_len(sc_field(p: sc_row(key: b"styles", i: row), key: b"hosts"))
+      if count>1431655765: return bad
+      limit=count*3
+    for index in 0..<limit:
       var size: u32=0
       if section==4: size=cl_vocab_build_image_hint(index: row, edit dst: value.as_mut_slice())
       else if section==5: size=cl_vocab_build_default(row:, edit dst: value.as_mut_slice())
@@ -80,9 +85,6 @@ fn cl_rule_table(section, pos: u32, edit dst: Slice[u8]) -> u32:
       if p!=start: p=cl_put(edit dst:, pos: p, part: b", ")
       p=cl_rule_tuple(section:, pos: p, key: key.as_slice().take(n), value: value.as_slice().take(size), edit dst:)
       if p==bad: return bad
-      if section!=6: break
-      index+=1
-    row+=1
   return cl_put(edit dst:, pos: p, part: b"];\n")
 
 fn cl_rule_candidates(src, name, key: Slice[u8], pos: u32, edit scan: Slice[u8], edit dst: Slice[u8]) -> u64:

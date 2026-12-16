@@ -25,4 +25,13 @@ pub fn cl_vocabulary_job_capacity() -> bool:
   if diagnostics.len!=3 or job.first!=1 or job.count!=2 or job.stage!=5 or diagnostics.at(2)!=14: return false
   var scan: FixedArray[u8,10]=fixed_new()
   var dst: FixedArray[u8,180]=fixed_new()
+  if cl_render_vocabulary(src: b"", edit scan: scan.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))!=4294967295: return false
+  var large: FixedArray[u8,512]=fixed_new()
+  let src=b"fn tag(x){match x{_=>1}} fn attr(x){match x{_=>1}} fn renamed(x){match x{_=>1}} fn html_tag(x){match x{_=>1}}"
+  if cl_render_vocabulary(src:, edit scan: scan.as_mut_slice(), edit dst: large.as_mut_slice().take_mut(185))!=4294967295: return false
+  if cl_render_vocabulary(src:, edit scan: scan.as_mut_slice(), edit dst: large.as_mut_slice().take_mut(263))!=4294967295: return false
+  if cl_render_vocabulary(src:, edit scan: scan.as_mut_slice(), edit dst: large.as_mut_slice().take_mut(342))!=4294967295: return false
+  if cl_render_vocabulary(src: b"fn tag(x){match x{_=>1}} fn attr(x){match x{no=>2}}", edit scan: scan.as_mut_slice(), edit dst: large.as_mut_slice())!=0x100000001: return false
+  if cl_render_vocabulary(src: b"fn tag(x){match x{_=>1}} fn attr(x){match x{_=>2}} fn renamed(x){match x{no=>2}}", edit scan: scan.as_mut_slice(), edit dst: large.as_mut_slice())!=0x100000001: return false
+  if cl_render_vocabulary(src: b"fn tag(x){match x{_=>1}} fn attr(x){match x{_=>2}} fn renamed(x){match x{_=>2}} fn html_tag(x){match x{no=>2}}", edit scan: scan.as_mut_slice(), edit dst: large.as_mut_slice())!=0x100000001: return false
   return cl_render_vocabulary(src: b"fn tag(x){match x{_=>2}}", edit scan: scan.as_mut_slice(), edit dst: dst.as_mut_slice())==0x100000005

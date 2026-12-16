@@ -80,7 +80,7 @@ def stage_frame_names(work,source):
 def stage_vocabulary_job(work,source):
     roots=['cl_vocab_build_scan','cl_vocab_build_field','cl_vocab_build_default',
            'cl_vocab_build_image_hint','cl_vocab_style_hosts','cl_editor_grammar_check_source',
-           'cl_vocab_char','cl_put']
+           'cl_vocab_char','cl_put','sc_len','sc_group','sc_row','sc_field']
     body=reachable(source,roots).replace('@export_abi\n','')
     for key in roots:
         body=re.sub('^fn '+key+r'\(', 'pub fn '+key+'(', body, flags=re.M)
