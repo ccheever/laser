@@ -340,9 +340,10 @@ Export LASER, LASER_LEAN_CHECK, K_PIN, LASER_CACHE_DIR, EXACT3_PIN,
 CARGO_TARGET_DIR and RUST_TREE. Use the pinned Rust toolchain and
 a short XTC_SESSION_TMP directory for Darwin session sockets.
 Run `./check.sh` for native differential, Lean, three-arm replay,
-Wasm, seeded edits and the joined Unix Cargo audit. A failed dependent
-returns nonzero even after a clean differential. Inspect evidence.json
-for separate results. The combined audit uses the lead's adapter and
+Wasm, seeded edits and the joined Unix Cargo audit. The audit compares both suites with stock Rust.
+A matching stock failure still leaves rung 3 failed. Inspect the two
+Cargo exits and failure output in evidence.json separately from the
+comparison result. The combined audit uses the lead's adapter and
 the current storage and archive groups in a scratch copy of the
 pinned tree.
 

@@ -1,58 +1,69 @@
-"""Use the lead's combined sources, binding controls and unmodified Cargo tests."""
-from collections import Counter
+"""Run the lead's stock comparison and binding audit, keeping failing cases."""
+import json
 import os
 import re
+import subprocess
+import sys
+
+from assembly import assemble
 
 
 def joined(root, target, report, run, sha):
     work = target / 'xtc'
-    os.environ.setdefault('XTC_SESSION_TMP', str(target.parent))
+    tmp = work / 'tmp'
+    tmp.mkdir(exist_ok=True)
     third = report['rungs']['3']
-    third['status'] = 'failed'
+    third.update(status='failed', passed=False)
     report['rungs']['2']['passed'] = True
-    # Keep both Cargo outcomes even when the dependent fails. The lead
-    # launcher exits nonzero for a failed binding audit as well.
-    try:
-        output = run(3, ['./check.sh', 'integration'], directory=root)
-    except RuntimeError as failure:
-        output = str(failure)
-    command_result = third['commands'][-1]
-    command_result.update(command='cd $CRATE && ./check.sh integration', output=output[-1800:])
-    print(output[-1800:], flush=True)
-    third['source_sha256'] = sha((work / 'xtc.lsrk').read_bytes())
-    implementations = '\n'.join(p.read_text() for p in (root / 'transport').glob('*.lsrk'))
-    exports = set(re.findall(r'@export_abi\s+pub fn (xtc_\w+)\(', implementations))
-    for crate in ('exact-toolchain', 'exact-cli'):
-        command = 'cargo test --offline --locked --no-fail-fast -p ' + crate
-        if command not in output:
-            raise RuntimeError('missing joined result for ' + crate + '\n' + output[-1400:])
-        log = (work / (crate + '.log')).read_text(errors='replace')
-        counts = re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored', log)
-        passed, failed, ignored = (sum(int(row[i]) for row in counts) for i in range(3))
-        symbols = Counter()
-        fingerprints = set()
-        for line in (work / (crate + '.symbols')).read_text().splitlines():
-            fingerprint, symbol = line.split()
-            fingerprints.add(fingerprint)
-            if symbol in exports:
-                symbols[symbol] += 1
-        item = third[crate] = dict(command=command, passed=passed, failed=failed, ignored=ignored,
-                                   artifacts=sorted(fingerprints), transport_calls=dict(sorted(symbols.items())))
-        if failed or not passed:
-            item['failures'] = re.findall(r'^test .*? \.\.\. FAILED$', log, re.M)
-            item['output'] = re.findall(r'^---- .*? stdout ----\n(.*?)(?=^---- |^failures:|^test result:)',log,re.M|re.S)
-            if not item['output']:
-                item['output'] = [log[-1500:]]
+    third['source_sha256'] = sha(assemble(root, work).encode())
+    laser = os.environ['LASER']
+    run(3, [laser, 'verify', 'xtc.lsrk', '--lean'], directory=work)
+    build = run(3, [laser, 'build', 'xtc.lsrk', '--release', '--lean',
+                    '--emit-abi', '.', '--static-lib', 'libxtc.a'], directory=work)
+    approved, sites = map(int, re.search(r'LEAN (\d+)/(\d+)', build).groups())
+    third.update(approved=approved, residual=sites-approved)
+
+    env = dict(os.environ, TMPDIR=str(tmp))
+    env.setdefault('XTC_SESSION_TMP', str(target.parent))
+    env.setdefault('CARGO_PROFILE_DEV_DEBUG', '0')
+    env.setdefault('CARGO_PROFILE_TEST_DEBUG', '0')
+    adapter = root / 'oracle/adapter/run.py'
+    result = subprocess.run([sys.executable, '-B', adapter, 'exact-cli'], cwd=work,
+                            capture_output=True, text=True, env=env)
+    third['commands'].append(dict(command='python3 -B $CRATE/oracle/adapter/run.py exact-cli',
+                                  exit=result.returncode, adapter_sha256=sha(adapter.read_bytes())))
+    exports = set(re.findall(r'@export_abi\s+pub fn (xtc_\w+)\(',
+                  '\n'.join(p.read_text() for p in (root / 'transport').glob('*.lsrk'))))
+    for line in result.stdout.splitlines():
+        row = json.loads(line)
+        crate = row['command'].split()[-1]
+        symbols = {k:v for k,v in row['symbols'].items() if k in exports}
+        item = third[crate] = {k:row[k] for k in (
+            'command', 'exit', 'passed', 'failed', 'ignored', 'artifact_sha256',
+            'stock', 'matches_stock', 'failed_names')}
+        item['transport_calls'] = symbols
+        item['stock_call_bytes'] = (work / (crate + '.stock.symbols')).stat().st_size
+        if row['failed'] or not row['passed']:
+            for side in ('', '.stock'):
+                log = (work / (crate + side + '.log')).read_text(errors='replace')
+                details = re.findall(r'^---- .*? stdout ----\n(.*?)(?=^---- |^failures:|^test result:)',log,re.M|re.S)
+                item['output'+side] = details or [log[-1500:]]
         if crate == 'exact-toolchain':
             item['unreached'] = sorted(exports - symbols.keys())
-            fetch = (work / (crate + '.fetch.symbols')).read_text().splitlines()
-            third['fetch_test'] = dict(sorted(Counter(fetch).items()))
-        print(crate, passed, 'passed,', failed, 'failed,', sum(symbols.values()), 'transport calls',flush=True)
-    if command_result['exit']:
-        raise RuntimeError('joined check failed, see rung 3 for the Cargo outcomes')
+            third['fetch_test'] = row['fetch_test']
+            third['binding_controls'] = row['binding_controls']
+            if 'archive_case_error' in row:
+                item['case_error'] = row['archive_case_error']
+        print(crate, row['passed'], 'passed,', row['failed'], 'failed,',
+              sum(symbols.values()), 'transport calls', flush=True)
+    if result.returncode:
+        raise RuntimeError('joined audit failed\n'+result.stderr[-1300:])
     assert not third['exact-toolchain']['unreached']
-    for item in (third['exact-toolchain'], third['exact-cli']):
-        assert item['passed'] and not item['failed'] and item['transport_calls']
-        assert len(item['artifacts']) == 1
-    assert third['exact-toolchain']['artifacts'] == third['exact-cli']['artifacts']
-    third['status'] = 'joined Unix overlay with residual Rust bodies'
+    results = (third['exact-toolchain'], third['exact-cli'])
+    for item in results:
+        assert item['passed'] and item['transport_calls']
+        assert item['matches_stock'] and item['stock_call_bytes'] == 0
+    assert results[0]['artifact_sha256'] == results[1]['artifact_sha256']
+    third['passed'] = all(item['failed'] == 0 for item in results)
+    third['status'] = ('joined Unix overlay with residual Rust bodies' if third['passed']
+                       else 'blocked by matching unmodified Rust failure')

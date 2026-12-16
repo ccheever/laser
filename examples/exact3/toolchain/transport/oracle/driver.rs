@@ -848,13 +848,13 @@ pub(crate) fn bundle<R: Read>(
     let mut der = None;
     let mut timeout = None;
     let mut detail = String::new();
-    let mut job = [0; 6];
-    let mut reply = [0; 3];
+    let mut job = [0; 8];
+    let mut reply = [0; 4];
     let mut action = 0;
     loop {
         let op = xtc::xtc_bundle_step(action, &mut job, &reply).unwrap();
         action = 1;
-        reply = [job[1], 0, 0];
+        reply = [job[1], 0, 0, job[6]];
         match op {
             0 => {
                 assert!(file.is_none());
@@ -934,7 +934,7 @@ pub(crate) fn roots<T>(
         Some(p) if p.as_os_str().is_empty() => 1,
         Some(_) => 2u32,
     };
-    let mut job = [0; 5];
+    let mut job = [0; 7];
     let mut r = [0; 2];
     let mut action = 0;
     let mut setting = None;
@@ -959,14 +959,15 @@ pub(crate) fn roots<T>(
         if op == 0 {
             match job[2] {
                 0 => return Ok(None),
-                1 | 4 => return held.take().unwrap().map(Some),
+                1 if job[6] == 1 => return held.take().unwrap().map(Some),
+                4 => return held.take().unwrap().map(Some),
                 2 | 3 => (),
                 _ => panic!("bad CA result"),
             }
         } else {
             assert_eq!(op, 2);
         }
-        let path = match job[4] {
+        let path = match job[5] {
             1 => explicit.unwrap(),
             2 => setting.as_deref().unwrap(),
             _ => unreachable!(),
@@ -1000,7 +1001,12 @@ pub(crate) fn roots<T>(
                 remedy: Some(fix),
             });
         }
-        let result = read(path.to_owned(), text, fix);
+        use std::os::unix::ffi::{OsStrExt, OsStringExt};
+        let raw = path.as_os_str().as_bytes();
+        let mut file = vec![0; raw.len()];
+        assert!(xtc::xtc_roots_text(10, job[4], &[], raw, &mut file, &mut [], &mut sizes).unwrap());
+        file.truncate(sizes[0] as usize);
+        let result = read(std::ffi::OsString::from_vec(file).into(), text, fix);
         r[1] = match &result {
             Ok(_) => 0,
             Err(e) if e.code == "toolchain.origin-timeout" => 1,

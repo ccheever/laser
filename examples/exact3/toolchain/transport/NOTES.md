@@ -33,3 +33,19 @@ dependent keeps the group below rung 3. Inspect the individual entries
 under rungs in evidence.json for the successful differential and the
 failing test output. The lead's existing exact-static-web attempt and
 stock CLI control remain in the parent research notes.
+
+After the aa4e82d684 merge, shared/download and shared/transfer are
+available as separate probes. In the transport branch of oracle/source.py
+stage shared/download/xtc_download.lsrk and shared/transfer/xtc_transfer.lsrk
+under their basenames, and add both basenames to the import allowlist.
+Currently assemble rejects these modules before invoking the compiler.
+The group check stages both original siblings on the assembler search
+path in scratch. Remove oracle/assembly.py once source.py handles all
+five sibling paths. The lead's aggregate invocation needs this change
+before it can read the new imports.
+
+For http.rs the CA job needs eight words and four reply words, with
+the generation echoed last. The TLS roots job needs seven words.
+XtcTlsConfig stores the root slot and provider. Certificate validation,
+wire framing and network connections need implementations beyond this
+record. XtcDeadline is shared through the monotonic clock adapter.

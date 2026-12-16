@@ -6,7 +6,7 @@ root=Path.cwd()
 src=root/'transport'
 oracle=src/'oracle'
 sys.path.insert(0,str(root/'oracle'))
-from source import assemble
+from assembly import assemble
 from sdk import sdk
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target/'xtc/transport'
@@ -22,9 +22,6 @@ if sys.platform=='darwin':
     if s:os.environ['SDKROOT']=str(s)
     print('transport SDK',Path(s).name if s else 'default',flush=True)
 source=assemble(root,work,{'transport'})
-# Joined builds already stage these siblings for archive and publish.
-for relative in ('parts/xtc_parts.lsrk','lease.lsrk','paths/paths.lsrk'):
-    shutil.copyfile(root/'shared'/relative,work/Path(relative).name)
 sha=lambda b:hashlib.sha256(b).hexdigest()
 report={'modules':{f:sha((work/f).read_bytes()) for f in re.findall(r'from "([^"]+)" import',source)},'host':platform.platform(),'compiler':os.environ['K_PIN'],'rust':os.environ['EXACT3_PIN'],
         'source_sha256':sha(source.encode()),'rungs':{str(i):{'commands':[]} for i in range(1,4)}}
@@ -107,7 +104,9 @@ def check():
             mirror=Path(temp)
             shutil.copyfile(root/'types.lsrk',mirror/'types.lsrk')
             (mirror/'oracle').symlink_to(root/'oracle',target_is_directory=True)
-            for suite in ('commit','deadline','origin','archive'):
+            (mirror/'shared').mkdir()
+            shutil.copy2(root/'shared/check.sh',mirror/'shared/check.sh')
+            for suite in ('commit','deadline','origin','archive','download','transfer'):
                 folder=mirror/'shared'/suite
                 shutil.copytree(root/'shared'/suite,folder)
                 run(2,['./shared/'+suite+'/check.sh'],directory=mirror)
