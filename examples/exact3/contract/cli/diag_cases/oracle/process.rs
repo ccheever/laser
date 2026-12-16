@@ -11,8 +11,7 @@ impl Recorded {
     }
     fn output(&mut self)->std::io::Result<Output> {
         let o=self.0.output()?;
-        let root=self.0.get_current_dir().unwrap().to_str().unwrap();
-        let encode=|s:&str|crate::hex(&s.replace(root,"$APP"));
+        let encode=|s:&str|crate::hex(s);
         let args=self.0.get_args().map(|s|encode(s.to_str().unwrap())).collect::<Vec<_>>().join(",");
         println!("cli\t{}\t{}\t{}\t{}",args,o.status.code().unwrap(),
             encode(std::str::from_utf8(&o.stdout).unwrap()),encode(std::str::from_utf8(&o.stderr).unwrap()));
