@@ -129,10 +129,10 @@ in mutation-survivors.tsv.
 
 ## Recorded measurements
 
-[observed] Lean approved 844 sites on native64 with
-607 residual and 844 on wasm32 with
-607 residual. The generated comparisons in the README use
+[observed] Lean approved 955 sites on native64 with
+680 residual and 955 on wasm32 with
+680 residual. The generated comparisons in the README use
 the same static library as the overlay. Baseline median paired time was
-486,125 ns in Rust and 2,670,292 ns in K. The separate single-sided
+362,291 ns in Rust and 4,332,375 ns in K. The separate single-sided
 processes peaked at 1,966,080 and 1,982,464 bytes of RSS
 respectively. These microbenchmarks use prepacked inputs on a shared host.

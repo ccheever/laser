@@ -95,26 +95,31 @@ several positions on one line. Each matching position was checked.
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generator, excluding bench | 351 |
+| Rust oracle and generator, excluding bench | 394 |
 | Benchmark | 44 |
 | Rust adapter | 422 |
 | Python adapter including embedded Rust | 165 |
 | Python harness, replay and entry probe | 353 |
 | Wasm runners | 27 |
-| K replay and private checks | 308 |
+| K replay and private checks | 315 |
 
 ## Recorded run
 
-Compiler 91ed8193ec878057442a32463ff2c33e4a7b57be
+Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2
 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on macOS-27.0.1-arm64-arm-64bit.
 The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-The check replayed 286 Rust vectors and
-18 private cases through all three test arms
-and Wasm. All 38 hand-selected faults were refused.
-The separate kmutate runs refused 142 of 200 changes initially.
-Follow-up tests caught 55 more. The remaining 3 are equivalent.
+The check replayed 290 Rust vectors and
+19 private cases through all three test arms
+and Wasm. All 41 hand-selected faults were refused.
+The separate kmutate runs refused 149 of 200 changes initially.
+Follow-up tests caught 48 more. The remaining 3 are equivalent.
 The negative controls detected 4 adapter bypasses.
 
 | Generated comparison | Inputs |
 |---|---:|
-| slice_document | 1,000,007 |
+| slice_document | 1,000,013 |
+
+The mutation samples for outcome.lsrk used the compiler above.
+The unchanged implementations retain their samples from
+91ed8193ec878057442a32463ff2c33e4a7b57be. The full hand-selected
+mutation suite ran with the current compiler.
