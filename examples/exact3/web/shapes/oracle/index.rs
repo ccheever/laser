@@ -65,17 +65,21 @@ fn check(record: bool, args: &[u32], state: &str, key: &str, want: &str) {
 
 include!("current.rs");
 include!("index-bench.rs");
+include!("document-index.rs");
 
 fn main() {
-    if std::env::args().nth(1).as_deref()==Some("bench") {
+    if std::env::args().nth(1).as_deref() == Some("bench") {
         return benchmark();
     }
     let count = std::env::args().nth(1).unwrap().parse::<usize>().unwrap();
     let record = count == 0;
     let mut shapes = Shapes::default();
+    let mut docs = Shapes::default();
+    let mut sites = BTreeMap::new();
     let mut seed = 0x438ac17bu32;
     for i in 0..if record { 32 } else { count } {
-        ancestry::compare(record,i);
+        document_index(record, i, &mut docs, &mut sites);
+        ancestry::compare(record, i);
         if i % 16 == 0 {
             shapes = Shapes::default();
         }

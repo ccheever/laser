@@ -20,6 +20,7 @@ def compare(work,run,n):
         +'impl Current {fn function(&self, action: Option<exact_plan::ActionsId>, body: String)->String {'
         +linked+'}}\n')
     shutil.copy('oracle/index-bench.rs',work)
+    shutil.copy('oracle/document-index.rs',work)
     shutil.copy('oracle/index.rs',work)
     shutil.copy('oracle/adapter/bridge.rs',work)
     run('rustc','--edition=2021','-O',work/'index.rs','-L',work,'-lstatic=shapes','-o',work/'index',

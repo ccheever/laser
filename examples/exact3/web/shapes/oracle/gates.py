@@ -24,6 +24,7 @@ def require(evidence, focused, assigned):
     projection=json.loads(Path('row/evidence.json').read_text())
     positive=json.loads(Path('row/linked.json').read_text())
     assert projection['compiler']==positive['compiler']==evidence['compiler']
+    assert positive['index_calls']==positive['index_reads']==5
     assert positive['value_projections']==positive['passed']==1 and not positive['exit']
     assert projection['tests']['ok'] and projection['differential']>=1000000
     assert projection['bypass_refused'] and projection['answer_fault_refused']

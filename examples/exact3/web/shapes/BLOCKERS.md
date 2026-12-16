@@ -126,9 +126,11 @@ links derive answers to sites, converts them with Value::to_bytes and
 stores document payloads, diagnostics and activation maps. The shared
 plan reader caps nesting at 64. The linked adapter cannot pass deeper
 live values through the cache format. K now owns field paths, list and
-source validation, first errors and exact_data_seam key encoding. K chooses the content lookup and insertion position. K orders admission, error, removal and
+source validation, first errors and exact_data_seam key encoding. K owns one composite site and source index. Rust retains the
+parsed documents behind the original borrowed Content references. K orders admission, error, removal and
 table writes. The affected ranges are 14–35, 69–96, 168–222, 278–301,
-327–343, 429–437, 455–477, 490–504, 528–549 and 579–589. The source comes from compiled_sources. No filesystem
+327–343, 429–437, 455–477, 490–504, 528–549 and 579–589. Those ranges cover 226 of 589 lines.
+The source comes from compiled_sources. No filesystem
 read was substituted for that operation.
 
 ### web/src/markup.rs

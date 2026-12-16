@@ -829,3 +829,16 @@ but preparing the rows and copying the state are linear. The Rust map
 persists across calls. Keep Rust. A later profile should separate input
 copying, key decoding and allocation, then test a batch of requests or
 a persistent typed store with the same callback ordering.
+
+### Baked document identities
+
+The previous bridge searched a per-site sorted vector with K, but Rust
+kept a map of sites and inserted each key. The new bridge asks K for a
+single (site, source) handle. A lookup can miss without reserving an ID.
+On insertion K returns a proposed new index. The caller installs it only
+after parsing succeeds. This keeps failure atomic and avoids holding a
+K loan across the Markdown callback. The stock method returns &Content.
+The publication layer must keep documents alive across calls, so Rust
+retains an append-only payload vector. The projection probe checks one
+document for two rows, a different site, a missing document and five
+reads of K answers. Row ownership remains partial.
