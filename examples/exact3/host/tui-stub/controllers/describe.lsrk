@@ -1,0 +1,60 @@
+// Plan Debug on a validated borrow from tui_args. Its depth limit is 64.
+// Walk the breadth-first columns in formatting order without rebuilding
+// a Rust PlanValue. Return an empty publication on insufficient credit.
+fn tui_describe_leaf(tag: u32,bits: u64,size: u32,text: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	facets fuel
+	if tag==0:
+		let at=gr_put(edit dst:,p: pos,s: b"Number(")
+		let end=num_float(edit dst:,pos: as_u64(at),bits:,mode: 4,frac: 0)
+		if end>=as_u64(dst.len): return 0xffffffff
+		dst[as_u32(end)]=41
+		return as_u32(end)+1
+	if tag==1:
+		if bits==0: return gr_put(edit dst:,p: pos,s: b"Bool(false)")
+		return gr_put(edit dst:,p: pos,s: b"Bool(true)")
+	if tag==2:
+		if bits>as_u64(text.len) or bits+as_u64(size)>as_u64(text.len): return 0xffffffff
+		let at=gr_put(edit dst:,p: pos,s: b"Str(")
+		let end=kh_debug(s: text.tail(as_u32(bits)).take(size),edit dst:,pos: at)
+		return gr_put(edit dst:,p: end,s: b")")
+	if tag==3: return gr_put(edit dst:,p: pos,s: b"Unit")
+	return gr_put(edit dst:,p: pos,s: b"Option(None)")
+
+@export_abi
+pub fn tui_wire_debug(root: u32,heads,data: Slice[u64],text: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if heads.len!=data.len: return 0xffffffff
+	var nodes: FixedArray[u32, 65]=fixed_new()
+	var indices: FixedArray[u32, 65]=fixed_new()
+	nodes[0]=root
+	var level: u32=0
+	var p: u32=0
+	while true:
+		let i=nodes[level]
+		if i>=heads.len: return 0xffffffff
+		let tag=as_u32(heads[i]>>32)
+		let n=as_u32(heads[i])
+		let offset=data[i]
+		if tag<5:
+			p=tui_describe_leaf(tag:,bits: offset,size: n,text:,edit dst:,pos: p)
+		else:
+			if offset>as_u64(heads.len) or offset+as_u64(n)>as_u64(heads.len): return 0xffffffff
+			let j=indices[level]
+			if j==0:
+				if tag==5: p=gr_put(edit dst:,p:,s: b"Option(Some(")
+				else if tag==6: p=gr_put(edit dst:,p:,s: b"List([")
+				else if tag==7: p=gr_put(edit dst:,p:,s: b"Record([")
+				else: return 0xffffffff
+			else if j<n: p=gr_put(edit dst:,p:,s: b", ")
+			if j<n:
+				if level>=64: return 0xffffffff
+				indices[level]=j+1
+				level+=1
+				indices[level]=0
+				nodes[level]=as_u32(offset)+j
+				continue
+			if tag==5: p=gr_put(edit dst:,p:,s: b"))")
+			else: p=gr_put(edit dst:,p:,s: b"])")
+		if level==0: return p
+		level-=1
+	return 0xffffffff
