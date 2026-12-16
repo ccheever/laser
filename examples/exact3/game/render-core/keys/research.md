@@ -388,3 +388,80 @@ golden selections all passed. The full ./check.sh exited successfully.
 No coverage row rose. The current shared contracts lack the live
 registration payloads and an operation for publishing all resident
 keys with the renderer and GPU. See NOTES.md for the requested loan.
+
+## Independent audit preparation at 6f0615b385
+
+The current ledger supersedes the inventory-based totals above. Counting
+newline bytes gives 2,403 lines in ten files. The 32 lines of baked.rs
+are entirely Rust. The profile filter in oracle/baked.py changes the
+contents of the K delivery library but implements neither the Rust macro
+nor the empty method. They are now untouched at rung 0. The check
+compares the complete baked.rs file across the overlay boundary.
+The three scanner controls in baked_warnings.rs run in Rust. The separate
+hourly test links the K archive and exercises the selection collector.
+The other four source files and five test paths account for 2,371 lines
+at rung 3. The source split is shader.rs complete (176) and keys.rs,
+keyed.rs and snippet.rs partial (711). Rungs 1, 2 and 4 have no rows.
+
+The public tuple field remains mutable from downstream Rust and must
+reflect deletions, reordering and edits between calls. The input to K
+therefore comes from the live map. K keeps the builder image and checks
+and publishes a complete prepared image. The renderer still supplies
+slot answers, formats some named failures and publishes GPU state. The
+shared header API does not expose a mutable key field. The snippet type
+still lends static strings and derives Data shapes in Rust. These are
+the remaining partial rows. No K source uses an untyped floating
+literal in arithmetic. The sole literal is bound to a local f32 in
+snippet.lsrk. The obsolete invariant sites in vendor copies are outside
+the group and renderer joins. No new live call was found in the silent
+findings list.
+
+The runner takes tools and scratch directories from the environment.
+The first archive preparation was stopped before running any checks to
+remove the baked.rs credit and add a public client. The next one used
+git archive HEAD piped to tar in a new directory. Its K build had no
+RUST_TREE, EXACT3_BASE, LANE_ROOT or KPORT. The comparison used the
+pinned RUST_TREE. The standalone runner uses a disposable render-core
+copy for generated files and compares the ledger to the pinned Rust
+files. The shared manifest's inventory uses the extra terminal row
+convention. Its temporary copy of coverage.csv has that unit only after
+checking both conventions against the same Rust bytes. The direct lead
+manifest still needs the change in NOTES.md. No other group or shared
+script was edited.
+
+The adapter checks the u32 representation of byte lengths before
+allocating output buffers. Offset pairs are split into a high and low
+word. The prepared refusal bit is removed before the length conversion.
+The probe in oracle/facade.rs registers two producers with identical
+sources to exercise first-match diagnostic ownership. It also runs
+scope, packing and blending without a GPU. Both the original and joined
+builds use Cargo artifact messages for the public client. That client
+is additional evidence and earns no Rust test-file coverage.
+
+The new native differential varies the exact IEEE 754 words of two
+generations and a phase. Its fixed prefix includes signed zeros,
+subnormal values, infinities, NaNs and both neighbors of one. The byte
+image and selected step words match bit-for-bit. Arithmetic NaNs match
+by class, with all other results compared by bits. A short trial of
+1,024 cases passed, including 79 arithmetic NaNs. Boundary cases
+collide wrong input length with a shortage of slots, mask overflow and
+a short destination. Failed packs leave the sentinel bytes unchanged.
+Additional cases cover maximum slot counts and precedence of shape,
+declaration and representation failures. Line mapping includes the
+first 512 indices and values near usize::MAX.
+
+The mutation replay consumes the same K, fixed vector bytes, Wasm
+runner and test graph as the previous checkpoint. Neither the new
+native differential nor the Rust facade is an input to that command.
+oracle/mutation-inputs.json records the two receipt revisions, pins and
+input hashes. The check verifies them and the seven explanations.
+The sweep driver now tries a single file's reachable tests first,
+then all replay tests for survivors, with one job and at most 40
+faults. The committed prelude constant has no candidate mutation.
+
+The archived bench ran 21 pairs of 3,000 assemblies with checksum
+236869 in every arm. Median K time was 42.92% below shipping Rust
+(95% bootstrap interval 42.07 to 43.85% below) and 121.95% above
+flat Rust (111.92 to 127.85% above). Separate peak RSS measurements
+were 2,228,224 bytes for shipping Rust, 2,097,152 for K and 2,113,536
+for flat Rust. This measures assembly on the shared host only.

@@ -1,15 +1,22 @@
 # Shader keys and WGSL
 
-Use the pinned environment with RUST_TREE pointing at Exact3 and
-CARGO_TARGET_DIR and LASER_CACHE_DIR in scratch. Run from this directory.
+Use the pinned environment with LASER, LASER_LEAN_CHECK and their
+matching K_PIN or LASER_PIN. Put LASER_CACHE_DIR and CARGO_TARGET_DIR
+outside the checkout. For comparison set RUST_TREE to the pinned
+Exact3 checkout and EXACT3_PIN to its commit. Use the toolchain it
+requests. The runner expects Python 3.9+, Node, Cargo, rustc and the
+workspace's build tools on PATH with Cargo dependencies cached.
+The check prints its staging directory. All generated evidence and
+samples land under that copy of keys. To publish a run, review its
+output and copy the resulting files into the checkout after it exits.
 
 | Command | Work |
 | --- | --- |
-| `./check.sh` | Compare the vendored text provider, replay the unmodified oracle, run mutation controls and generated cases, then test the joined overlay and baked profile. Writes evidence.json here. |
-| `./check.sh build` | Verify the group with Lean on both targets without reading Rust. |
+| `./check.sh` | Compare the vendored text provider, replay the unmodified oracle, run mutation controls and generated cases, then test the joined overlay and baked profile. Writes evidence.json in the staged copy. |
+| `./check.sh build` | Verify and compile the native archive and Wasm module without a Rust tree. |
 | `./check.sh smoke` | Compare committed vectors with linked Rust, then run optimized, sanitizer, Pilot and Wasm replay. |
-| `./check.sh bench` | Alternate shipping Rust, K and flat Rust assembly, then measure peak resident bytes in separate processes. Updates oracle/paired.csv and oracle/memory.csv. |
-| `./oracle/sweep.sh WORK builder table` | Sweep named source stems with kmutate. WORK is the absolute scratch path printed by smoke. Pass all stems from sources.order for a full sweep. |
+| `./check.sh bench` | Alternate shipping Rust, K and flat Rust assembly, then measure peak resident bytes in separate processes. Writes staged oracle/paired.csv and oracle/memory.csv. |
+| `./oracle/sweep.sh WORK builder table` | Sweep named source stems with kmutate. WORK is the absolute path after `Logs in` from smoke. Sweep only changed inputs. |
 
 The lead's aggregate check sets RC_JOIN_CHECK=1 and performs the integration
 once itself. The local check stages the same shared providers, types and
@@ -18,8 +25,17 @@ on a scratch copy. The original Rust tests and provider files stay unchanged.
 The standalone group stages the same three shared modules in
 oracle/keys_group.py. The registration snapshot test runs both in the
 join and via actual sibling imports. The integration check suppresses
-each binding in a positive witness. For keyed.rs and the selection
-encoder it also changes each answer after the call succeeds.
+each binding in a positive witness, then changes each answer after
+the call succeeds. oracle/facade.rs uses the public Rust renderer and
+compares its output before and after porting, so shader_origin also
+has a positive call and snippet coverage works without a live GPU.
+
+The production ledger uses wc -l. The lead's older manifest counts a
+terminal empty row too. The runner checks both counts against each Rust
+file. It supplies the older units only to the temporary manifest reader
+and restores wc counts before publishing staged evidence. See NOTES.md.
+The macro definitions in baked.rs have no K counterpart. The baked
+delivery check earns test coverage only.
 
 ## Ownership and limits
 
@@ -74,14 +90,15 @@ the target representation even where the host still owns a field.
 | ShaderSnippet::keyed, new, module, source, fields, digest | RcShaderSnippet, rc_shader_snippet_keyed, rc_shader_snippet_module, RcShaderSnippet.digest and count, host static accessors | Caller lends static source and fields. K checks ordered names against reflected Data and computes or retains digest. |
 | ShaderSnippet::pack, blend | rc_shader_snippet_pack (rc_snippet_pack), rc_snippet_blend | K owns layout, mask and arithmetic. Caller owns returned bytes and reports. |
 | ShaderSnippet::assemble, assemble_seeded | rc_scope, rc_next_token | K owns token spans, declaration flags and output sizing. Seeded behavior is for development only. |
-| Registrar::shader_baked, shader_baked_or! (both definitions) | Delivery join in oracle/baked.py | No-op registration. Rust must erase the unevaluated expression at the definition site. |
+| Registrar::shader_baked, shader_baked_or! (both definitions) | No K counterpart | No-op registration. Rust must erase the unevaluated expression at the definition site. |
 
 
 ## Scaffolding
 
-The Rust oracle has 286 lines of vector harvesting, 213 lines of
-generated comparisons and 48 benchmark lines. The adapter fragments
-have 305 Rust lines. The group also has 479 K test lines, 403 Python
-lines including the scratch overlay and 11 shell lines for the sweep.
-No scaffolding is included in coverage. See research.md for the mutation
-protocol, failed trials and remaining integration work.
+The Rust oracle has 286 lines of vector harvesting, 279 lines of
+generated comparisons, 37 lines in the public facade probe and 48
+benchmark lines. The adapter fragments have 316 Rust lines. The group
+also has 479 K test lines, 559 Python lines and 15 shell lines including
+the sweep and check entry points. No scaffolding counts toward coverage.
+See research.md for the mutation protocol, failed trials and remaining
+integration work.
