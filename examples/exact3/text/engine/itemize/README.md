@@ -46,17 +46,36 @@ native owner. The arena publication interface has its own K tests.
 
 ## Reproduction
 
-Run `./check.sh` for the six stock recorders, byte comparison against
-oracle/vectors, three K builds, Lean, wasm execution, the native owner and
-the linked packages. The driver reuses a seeded result only for the same
-compiler, harness and test source. Run `./check.sh sweep` to regenerate
-the separate six-fault sample for each implementation file with kmutate.
-Run it again after changing a fingerprinted input, before the main check.
-Run `./check.sh bench` for the six raw pairs in bench.json. Use separate
-ENGINE_SCRATCH directories for concurrent builds.
+Use an absolute CARGO_TARGET_DIR and the tools from the shared environment.
+Set RUST_TREE to the pinned Exact3 root. The check writes every working
+file under `$CARGO_TARGET_DIR/itemize` or `$ENGINE_SCRATCH/itemize` when
+the latter root is supplied. The checked-in evidence is a snapshot.
+
+- `./check.sh` runs the stock recorders, verifies the committed vectors,
+  replays them on three builds and wasm32, checks Lean, tests the native
+  owner and compares the linked packages. It also checks the actual
+  compiler identity, the newest published base snapshot and the hashes
+  of the existing mutation results. Inspect the new evidence.json in
+  the output directory.
+- `./check.sh k` builds and tests K without the Rust checkout. This
+  runs the same K replay on the committed vectors and builds the owner.
+- `./check.sh sweep` reuses unchanged results. For an updated test or
+  vector give the affected filenames, for example
+  `./check.sh sweep storage.lsrk`. Changed K sources are detected by hash.
+  The command writes the replacement sample and manifest to scratch.
+- `./check.sh bench` writes six measured pairs to bench.json in scratch.
+
+The generated comparison calls the unmodified stock logic and then the
+linked implementation on the same million seeded inputs. It compares
+each answer and reports the first mismatch. A short control build for
+each binding deliberately skips the entry and checks for a missing
+native return, even when the stock executable supplies the answer.
+A NaN glyph input is invalid. The glyph equality predicate compares
+input bit patterns, including signed zeros and NaN payloads, just as
+Rust uses to_bits. No computed NaN result is compared by payload.
 
 The group has 1,070 K implementation lines. Scaffolding consists of
-367 lines of Rust adapter fragments, 380 lines of Rust probes, tests and
-benchmark code, 508 lines of Python including staging and inline adapter
-edits, 474 K test lines and 17 shell lines. These counts exclude generated
+373 lines of Rust adapter fragments, 677 lines of Rust probes, tests and
+benchmark code, 777 lines of Python including staging and inline adapter
+edits, 559 K test lines and 17 shell lines. These counts exclude generated
 bindings and the shared engine harness. None count toward ported lines.

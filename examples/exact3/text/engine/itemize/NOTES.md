@@ -7,9 +7,13 @@ with the same shared modules as oracle/groups.py joined(), and include
 vendor/layout/shared.lsrk once. Until then keep those calls in native.txt
 or use the existing core and frozen records in the portable binding.
 
-The inventory counts split("\n") entries including the final empty field.
-The brief counts newline characters. The three inventory rows therefore
-sum to 1,889 and the physical source files to 1,886.
+The audit specifies wc -l. This group reports 810, 409 and 667 lines.
+In oracle/groups.py inventory(), please compare the file's newline count
+using path.read_bytes().count(b"\n"). Counting the empty entry after a
+final newline adds one per file, including the three itemize rows. The
+group check now writes evidence to $CARGO_TARGET_DIR/itemize/evidence.json
+unless ENGINE_SCRATCH overrides its output root. A combined run can
+read the fresh result there and leave the tracked evidence untouched.
 
 The separate session for projected glyphs uses a generated binding crate
 in the scratch Cargo workspace. stage.py supplies that path dependency
@@ -27,6 +31,6 @@ cluster and 4 for uncovered text. Detail 1 on refusal is Unavailable.
 
 The aggregate inventory stopped at text/engine/src/bidi.rs on this
 checkout. Its coverage row has 1014 and the inventory expects 1015 with
-the trailing empty entry. All three itemize rows pass the same checks.
+the trailing empty entry. The itemize rows use the physical counts too.
 Joining in GROUPS.tsv order without the inventory gate built 1,547
 symbols on both targets. No change to another group's ledger was made.

@@ -34,9 +34,9 @@ two calls on stock and linked builds. Rust transports the Shaper and
 CollectShapes calls and holds the ABI loans for output bytes and glyphs.
 
 The six final RTL pairs in bench.json include the Rust layout conversion.
-For 50 builds of 32,768 glyphs each, the median linked time was 44.87 ms
-(range 41.29–63.36), compared with 31.59 ms (26.77–42.25) for stock.
-The linked median was 42% slower. Peak process RSS was 3,840 KiB linked
+For 50 builds of 32,768 glyphs each, the median linked time was 22.66 ms
+(range 19.56–36.00), compared with 14.83 ms (13.55–29.38) for stock.
+The linked median was 53% slower. Peak process RSS was 3,840 KiB linked
 and 3,072 KiB stock in all pairs. These shared-machine figures include
 cloning, assertions and allocator overhead. The benchmark exercises cache
 construction only. A call per glyph and copying flag bytes are candidates
@@ -78,7 +78,7 @@ Six Rust recorders supply 764 vectors. There are 153 script and window
 records, 258 safety and line records, 25 advances, 120 cluster cases,
 136 shaping traces and 72 paragraphs. The harness compares the raw
 files before replay. The 33 replay tests per build include grouped
-records and direct misuse tests. The four arena and cache checks run
+records and direct misuse tests. The seven arena and cache checks run
 separately. Native optimized, ASan/UBSan, Pilot and wasm32 passed.
 Lean approved 468 sites with 351 residual for the portable unit on each
 target. The storage test unit had 588 approved and 339 residual on each.
@@ -108,9 +108,8 @@ only the independent itemize run.
 
 The audit checks 29 required returns and two supplemental returns.
 A separate witness compares 292 values. The control and 44 fixed faults
-use the same three builds as the ordinary replay. The kmutate sweep
-takes six candidates from each of eight files and requires all 48 to
-fail. This is a sample. The initial storage and cache survivors led to
+use the same three builds as the ordinary replay. The original kmutate sweep
+took six candidates from each of eight files and refused all 48. This is a sample. The initial storage and cache survivors led to
 explicit invalid-state cases. K record slices lack the scalar prefix
 operation, so the equality entry accepts a count per borrowed slice.
 The wasm proof initially failed on the paragraph decoder. Splitting
