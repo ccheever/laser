@@ -12,3 +12,7 @@ vendor/canvas/lib.lsrk
 vendor/canvas/list.lsrk
 vendor/apple/replay.lsrk
 header.lsrk
+recorded.lsrk
+plan.lsrk
+../selection/fields.lsrk
+product.lsrk

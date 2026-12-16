@@ -25,6 +25,11 @@ def reference(rust, root, work, run):
 
 def harvest(rust, root, work, run):
     args = reference(rust,root,work,run)
+    tests = (rust/'apple/tool/tests/canvas_2d.rs').read_text()
+    body = tests[tests.index('fn recorded_commands_admit'):tests.index('#[test]\nfn unsupported_canvases')]
+    body = body.replace('use exact_apple_tool::recorded_canvas::commands;', '')
+    body = body.replace('#[test]', '').replace('Result<String>', 'Result<String, String>')
+    (work/'inputs.rs').write_text(body)
     (work/'harvest.rs').write_text((root/'oracle/harvest.rs').read_text())
     run(args+['harvest.rs','-o','harvest'])
     rows = []

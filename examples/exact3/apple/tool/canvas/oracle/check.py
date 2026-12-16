@@ -25,11 +25,11 @@ def run(args, cwd=work, env=None):
     print('Running', *args, flush=True)
     commands.append(' '.join(map(str, args)).replace(str(work), '$WORK').replace(laser, 'laser').replace(str(work.parent), '$CARGO_TARGET_DIR'))
     proc = subprocess.run(args, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE,
-                          stderr=subprocess.STDOUT)
+                          stderr=subprocess.PIPE)
     if proc.returncode:
-        print(proc.stdout[-4000:])
+        print(proc.stdout[:1500],proc.stderr[-2500:])
         raise RuntimeError(f'{args[0]} exited {proc.returncode}')
-    return proc.stdout
+    return proc.stdout if proc.stdout else proc.stderr
 
 
 def join():
@@ -58,6 +58,8 @@ def replay(vectors):
     tests = []
     for i, (name, raw, expected) in enumerate(vectors):
         call = f'at_canvas_{name}(edit dst: buf.as_mut_slice())'
+        if name=='commands':
+            call = f'at_recorded_canvas_commands(s: {literal(raw)}, edit dst: buf.as_mut_slice())'
         tests.append(f'''pub fn test_at_canvas_{i}() -> bool:
 	var buf: FixedArray[u8, {len(expected)+1}]=fixed_new()
 	let n={call}
@@ -89,7 +91,20 @@ def main():
     lean = verify(source)
     if mode == 'build':
         return
-    from harvest import harvest
+    from harvest import harvest, reference
+    if mode in ('bench','compare','check'):
+        args = reference(rust, root, work, run)
+        shutil.copy('oracle/adapter/commands.rs',work)
+        shutil.copy('oracle/compare.rs',work)
+        run(args+['compare.rs','-L.','-lstatic=canvas','-o','compare'])
+        result = run(['./compare',mode])
+        print(result)
+        if mode != 'check':
+            if mode == 'bench':
+                Path('benchmark.csv').write_text(result)
+            return
+        comparisons = int(result)
+        assert comparisons >= 1000000
     vectors = harvest(rust, root, work, run)
     rows = [[name, data.hex(), value.hex()] for name,data,value in vectors]
     fixture = Path('oracle/vectors.json')
@@ -98,7 +113,7 @@ def main():
     assert rows == json.loads(fixture.read_text())
     results = dict(compiler_pin=os.environ['K_PIN'], rust_pin=os.environ['EXACT3_PIN'],
                    rustc=run(['rustc','--version']).strip(), host=platform.platform(),
-                   lean=lean, vectors=len(rows), native_tests=test(source,vectors),
+                   lean=lean, generated=locals().get('comparisons',0), vectors=len(rows), native_tests=test(source,vectors),
                    commands=commands)
     Path('evidence.json').write_text(json.dumps(results,indent=2)+'\n')
 

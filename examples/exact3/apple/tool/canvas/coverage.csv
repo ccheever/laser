@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/canvas.rs,398,src,partial,1,header.lsrk,Only the replay header
+apple/tool/src/build/canvas.rs,398,src,partial,1,header.lsrk product.lsrk,Header plus field event configuration and arguments. Archive and host job pending
 apple/tool/src/build/canvas_tests.rs,275,test,untouched,0,,Awaiting implementation or replay
-apple/tool/src/recorded_canvas.rs,91,src,untouched,0,,Awaiting implementation or replay
+apple/tool/src/recorded_canvas.rs,91,src,partial,1,recorded.lsrk plan.lsrk,117 header and recording comparisons. Plan oracle pending
 apple/tool/tests/canvas/layout-drawer.rs,53,test,untouched,0,,Awaiting implementation or replay
 apple/tool/tests/canvas/resident.rs,1457,test,untouched,0,,Awaiting implementation or replay
 apple/tool/tests/canvas/wake.rs,80,test,untouched,0,,Awaiting implementation or replay
-apple/tool/tests/canvas_2d.rs,433,test,untouched,0,,Awaiting implementation or replay
+apple/tool/tests/canvas_2d.rs,433,test,partial,1,recorded.lsrk,Three fixture functions harvested. Simulator and admission pending
 apple/tool/tests/canvas_registry.rs,144,test,untouched,0,,Awaiting implementation or replay

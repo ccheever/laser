@@ -4,12 +4,12 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
   "lean": {
-    "approved": 539,
-    "residual": 369,
-    "sha256": "50e94f61959f71b5ad37ccc5f796c6ccf1cb88b32f63a194ba349a903b413269"
+    "approved": 596,
+    "residual": 378,
+    "sha256": "d6949f8e7310d0796e025377425b47998a7a0c821663ea9e2baf8a4d576c94ab"
   },
-  "vectors": 1,
-  "native_tests": 1,
+  "vectors": 117,
+  "native_tests": 117,
   "commands": [
     "laser build canvas.lsrk --release --lean --static-lib libcanvas.a --emit-abi abi",
     "cargo build --offline --locked --release -p exact-canvas --message-format=json",
