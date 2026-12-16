@@ -7,3 +7,9 @@ edits.lsrk	58	> becomes >=	When shift equals the remaining space the addition it
 edits.lsrk	65	> becomes >=	Assigning len to end on equality leaves end unchanged.
 edits.lsrk	76	prev==0 becomes false	An empty previous range gives identical endpoints. They map identically and clamping the mapped empty range returns zero.
 props.lsrk	11	< becomes <=	The preceding equal-key branch has already returned for this midpoint.
+fonts.lsrk	13	17 becomes 16	Code 16 is also refused by sc_font_error. The schema dispatcher returns SC_NONE without writing for every code below 17.
+values.lsrk	90	retired!=count becomes false	ks_prop_list_clear always returns the old count of the list constructed from count. This comparison checks an invariant of the helper.
+policy.lsrk	19	3 becomes 4	The helper writes only three elements and the caller reads only those three. An extra stack slot cannot change the result.
+policy.lsrk	21	0 becomes 1	All three zero literals are on the refusal path. Only a short output can trigger it and the caller supplies exactly three elements.
+policy.lsrk	27	2 becomes 3	The helper writes only two elements and the caller reads only those two. The spare stack slot does not escape.
+policy.lsrk	29	0 becomes 1	Both zero literals are on the refusal path. Only a short output can trigger it and the caller supplies exactly two elements.

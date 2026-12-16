@@ -8,7 +8,7 @@ import check as c
 from focus import focus
 from snapshot import validate
 from run import code, tests
-import overlay, observe, maths
+import overlay, observe, maths, faults
 
 report=c.report
 work=c.target/'properties'
@@ -34,7 +34,10 @@ def build():
     c.stage['sha256']=hashlib.sha256(body.encode()).hexdigest()
     if abi.exists():shutil.rmtree(abi)
     abi.mkdir()
-    for arch in ['native64','wasm32']:c.verify(src,arch)
+    c.verify(src,'native64')
+    c.stage=report['wasm32']
+    c.verify(src,'wasm32')
+    c.stage=report['rung1']
     c.run(c.laser,'build',src,'--release','--lean','--emit-abi',abi,'--static-lib',abi/'libstyle.a','--json')
     c.run(c.laser,'build',src,'--release','--lean','--target=wasm32','-o',work/'style.wasm','--json')
     print(c.stage['native64'],flush=True)
@@ -117,6 +120,8 @@ def compare(body,stock,env):
     c.stage=report['rung3']
     c.stage['integrated']=check_answers(example('integrated',env))
     c.stage['skipped_calls']=audit(env)
+    c.stage['files']=[line.split(',')[0] for line in (here.parent/'coverage.csv').read_text().splitlines()[1:]]
+    print('bindings',len(c.stage['skipped_calls']),flush=True)
     for folder,flags in [('stock',None),('integrated',env)]:
         trace=work/'suite_trace'
         trace.write_text('')
@@ -124,13 +129,17 @@ def compare(body,stock,env):
         samples={}
         for package in ('exact-kernel-style','exact-svg-file'):
             log=c.cargo(folder,'test','-p',package,env=flags)
+            if flags:
+                calls=set(trace.read_text().splitlines())
+                c.stage.setdefault('package_bindings',{})[package]=sorted(calls)
+                trace.write_text('')
             rows=re.findall(r'test result: ok\. (\d+) passed; 0 failed; 0 ignored; .*? 0 filtered out',log)
             assert len(rows)==log.count('test result:') and rows and sum(map(int,rows))
             samples[package]=sum(map(int,rows))
         c.stage[folder+'_suites']=samples
         print(folder,samples,flush=True)
     assert c.stage['stock_suites']==c.stage['integrated_suites']
-    c.stage['suite_bindings']=sorted(set(trace.read_text().splitlines()))
+    c.stage['suite_bindings']=sorted(set().union(*c.stage['package_bindings'].values()))
     assert c.stage['suite_bindings']
     c.stage=report['rung2']
     manifest=stock/'kernel/style/Cargo.toml'
@@ -144,7 +153,7 @@ def compare(body,stock,env):
             maths.generated(c.cargo,stock/'kernel/style/examples',c.stage,env)
     finally:
         manifest.write_text(original)
-    c.stage['refused']=c.writers.mutation_pass(here,code(),tests(),c.run,c.laser,c.arms,work)['refused']
+    c.stage['refused']=faults.check(here,code(),tests(),c.run,c.laser,c.arms,work)
 
 def main():
     body=build()

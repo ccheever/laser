@@ -369,7 +369,10 @@ fn test_ks_pt_publication() -> bool:
 		if i==1: capacity=0
 		if i==2: delta[5]=2
 		if i==3 or i==4: delta[0]=1
-		if i==3: delta[2]=1
+		if i==3:
+			delta[2]=1
+			delta[4]=1
+		if i==4: delta[3]=1
 		if i==4 or i==5: delta[1]=1
 		if i==6: delta[2]=1
 		if i==7: delta[3]=1

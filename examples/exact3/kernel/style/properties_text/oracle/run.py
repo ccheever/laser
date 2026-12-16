@@ -44,9 +44,15 @@ def code():
 
 if __name__=='__main__' and sys.argv[1:]==['--joined']:
     sys.argv.pop()
-    import check as c, writers, json
+    import check as c, faults, json
     c.work.mkdir(parents=True,exist_ok=True)
-    result=writers.mutation_pass(here,code(),tests(),c.run,c.laser,c.arms,c.work)
+    body,fixture=code(),tests()
+    path=c.work/'group_control.lsrk'
+    path.write_text(body+'\n'+fixture)
+    control=json.loads(c.run(c.laser,'test',path,'--json'))
+    assert control['arms']==c.arms and control['passed'] and control['ok']
+    refused=faults.check(here,body,fixture,c.run,c.laser,c.arms,c.work)
+    result=dict(tests=control['passed'],arms=c.arms,refused=refused)
     result['commands']=c.stage['commands']
     (here.parent/'joined.json').write_text(json.dumps(result,indent=2)+'\n')
     print(result['tests'],len(result['refused']))
