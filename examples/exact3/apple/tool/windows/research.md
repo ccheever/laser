@@ -90,3 +90,24 @@ from 468,750 to 1,184,833 ns. Both sides reserved 4,096 bytes and reused
 that single destination. The capacities exclude code, stack, the test
 driver and the OS. Integrated adapter calls also pay for projection,
 measurement and a host result buffer. No shipping speedup is claimed.
+
+## Integrated results
+
+Both linked and stock library runs had 423 passes and one failure, 43
+ignored and one filtered. The sole failure was the existing 23,066-line
+Swift source count against a 23,000 ceiling. The Git stamp and Canvas
+cases passed with isolated build paths. All six window cases and both
+scroll cases passed unchanged, including the routed Swift release test.
+The exact-macos dependent passed 128 cases on each side. The active
+motion and scroll integration suites passed four and two tests on each
+side, including a real linked motion product and map inspection.
+
+The scroll P9 case passed on both builds when selected by exact name.
+It only builds and inspects the products. The other ignored tests directly
+spawn simulator executables. A separate scratch executable uses the original
+motion vectors including round three, asks the production adapter for the
+motion roster and wire path, checks the payload and compiles the Swift
+probe. It also compiles the original scroll harness with both the production
+host and the test's mutated host, using the K-produced scroll constant.
+Both compile-only checks passed. They establish no runtime observations,
+so all four files involving the simulator remain at zero.
