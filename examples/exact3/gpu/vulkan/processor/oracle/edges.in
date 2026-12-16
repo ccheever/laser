@@ -1,0 +1,18 @@
+#[test]
+fn counter_endpoints() {
+    let mut seed = 1187_u64;
+    let mut next = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        seed
+    };
+    for _ in 0..16 {
+        let before = [next(), next(), next()];
+        let after = [next(), next(), next()];
+        perf_delta(Some(before), Some(after));
+    }
+    let sample = Some([u64::MAX, 1, 0]);
+    perf_delta(sample, sample);
+    perf_delta(None, sample);
+    perf_delta(sample, None);
+    perf_delta(sample, Some([0, 0, u64::MAX]));
+}

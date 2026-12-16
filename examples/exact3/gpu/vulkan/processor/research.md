@@ -24,3 +24,12 @@ peak RSS. The external call and checks are included. A preliminary
 measurement using the bypass-instrumented bridge (3.99–8.34 ms K) was
 confounded by an environment lookup. The benchmark now links the
 unaltered generated binding. There is no parity claim.
+
+## Independent perf counters
+
+The pinned processor test opens a file for cycles and refuses instructions.
+K receives each endpoint's availability and all three native words. A
+differential build retains the original expression from Ended::drained.
+Seeded pairs with distinct enabled and running times detect swapped output
+and wrapping errors that the equal-time fixture misses. The file remains
+with Rust and no K state survives the synchronous delta call.

@@ -1,0 +1,10 @@
+// Perf snapshots store enabled before running. The public count stores
+// running before enabled. Each event can disappear independently.
+@export_abi
+pub fn gv_processor_delta(edit q: Slice[u64]) -> u32:
+	if q.len!=11: return 3
+	if q[3]==0 or q[7]==0: return 0
+	q[0]=q[8]-%q[4]
+	q[1]=q[10]-%q[6]
+	q[2]=q[9]-%q[5]
+	return 1

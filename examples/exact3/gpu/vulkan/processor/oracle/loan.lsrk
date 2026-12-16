@@ -1,0 +1,4 @@
+pub fn test_gv_processor_delta_loan() -> bool:
+	var short: FixedArray[u64,10]=fixed_new()
+	var long: FixedArray[u64,12]=fixed_new()
+	return gv_processor_delta(edit q: short.as_mut_slice())==3 and gv_processor_delta(edit q: long.as_mut_slice())==3

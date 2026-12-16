@@ -109,5 +109,91 @@
       "command": "$LASER test $S/replay.lsrk --json",
       "exit": 0
     }
-  ]
+  ],
+  "observations": {
+    "version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+    "lean": {
+      "approved": 40,
+      "total": 65,
+      "residual": 25,
+      "sha256": "c149616e1814d0a40050168afe4e84b8db6f9f25aeb48ddf490e6ded02b20e77"
+    },
+    "native": {
+      "tests": [
+        "processor_tests::a_core_s_identity_is_read_from_its_part_of_cpuinfo",
+        "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused",
+        "processor_tests::seeded_cores_rows_carry_the_evidence_the_judge_reads",
+        "processor_tests::seeded_count_is_judged_by_its_whole_numbers_from_the_writer_to_the_judge",
+        "processor_tests::seeded_cycles_counter_opens_and_counts_where_the_instructions_are_refused",
+        "processor_tests::seeded_discarded_attempt_s_rows_are_not_the_record_s_and_the_retake_is_judged",
+        "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged",
+        "processor_tests::the_processor_s_rows_are_read_back_beside_the_rows_the_judge_reads",
+        "processor_tests::the_sampling_row_is_the_difference_of_its_blocks_medians"
+      ],
+      "calls": {
+        "processor::counter_endpoints": {
+          "gv_processor_delta": 20
+        },
+        "processor_tests::seeded_cycles_counter_opens_and_counts_where_the_instructions_are_refused": {
+          "gv_processor_delta": 4
+        }
+      },
+      "bypasses_refused": [
+        "gv_processor_delta"
+      ],
+      "sha256": "84f3c82b9aae3a9f485134b569ff579b7f1062bbe18b8b488cf3143b6eb9449a"
+    },
+    "replay": {
+      "vectors": 22,
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_lean": [
+        57,
+        86
+      ],
+      "wasm": 3
+    },
+    "commands": [
+      {
+        "command": "$LASER --version",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build $S/observations.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libobservations.a",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 --crate-type=rlib --crate-name bridge $S/bridge.rs -L native=$S -lstatic=observations -o $S/libbridge.rlib",
+        "exit": 0
+      },
+      {
+        "command": "cargo rustc --release --offline --locked --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test admission --message-format=json -- --cfg harvest --extern bridge=$S/libbridge.rlib",
+        "exit": 0
+      },
+      {
+        "command": "GV_TRACE=$S/trace $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 processor --test-threads=1",
+        "exit": 0
+      },
+      {
+        "command": "GV_BYPASS=gv_processor_delta $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::counter_endpoints",
+        "exit": 101
+      },
+      {
+        "command": "$LASER test $S/replay.lsrk --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build $S/portable.lsrk --target=wasm32 --release --lean -o $S/portable.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node ../oracle/wasm.cjs $S/portable.wasm",
+        "exit": 0
+      }
+    ]
+  }
 }
