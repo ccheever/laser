@@ -56,7 +56,16 @@ def epoch(src):
     text=text.replace('in &self.entries.rows {','in &self.entries.projected(&[]) {')
     path.write_text(text)
     path=src/'publish.rs'
-    text=path.read_text().replace('&self.view.entries.pushed','&self.view.entries').replace('&self.view.entries.rows','&self.view.entries.projected(&[])')
+    text=path.read_text().replace('&self.view.entries.pushed','&self.view.entries').replace('&self.view.entries.rows','&self.view.entries')
+    # The structural install callback runs only after scene acceptance.
+    text=text.replace('                            self.view.numbers = numbers;', """
+                            let token=self.view.epoch.offer(self.view.generation,self.view.last.as_ref().unwrap())?;
+                            self.view.epoch.finish(token,self.view.generation,true)?;
+                            self.view.numbers=numbers;""")
+    text=text.replace('            built.install(core, &mut self.view.numbers, last)?;',"""
+            built.install(core, &mut self.view.numbers, last)?;
+            let token=self.view.epoch.offer(self.view.generation,last)?;
+            self.view.epoch.finish(token,self.view.generation,true)?;""")
     for call in ['self.view.scene.walked_from(base, tables)', 'self.view.scene.make(held, &projection.tables)']:
         marker='        #[allow(unused_mut)]\n        let mut next = '+call+'?;'
         assert text.count(marker)==1,call

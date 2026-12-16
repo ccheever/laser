@@ -38,3 +38,15 @@ build link both native owners separately with unique symbol prefixes.
 The bridge uses the lead link helper in that environment. Keep the
 scratch epoch field with PublicationState and keep image_intrinsics
 with the host. The K imports use the same public records in both builds.
+
+### Structure
+
+The builder borrows the shared route prefix through projected() and
+uses ce_built_begin to index splices, held ranges, fresh keys and
+changed bindings. Native and portable direct installs refresh the
+child page immediately after the encoder accepts the structural edit.
+CeBuilt still lacks a staged number handle and a way to transfer
+StagedNumbers to NodeNumbers. Please provide a typed install operation
+that consumes that handle with its new PublishedRows and moved Sides,
+or releases the staged owner on refusal. The current Rust caller moves
+those payloads, including dialog updates and menu storage.

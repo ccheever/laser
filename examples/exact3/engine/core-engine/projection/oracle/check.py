@@ -156,6 +156,10 @@ def walk_tests():
     return text
 
 def suites():
+    import built_cases
+    yield 'built',providers.providers()+join(['vendor/base/007/text.lsrk','structure.lsrk','candidate.lsrk','built.lsrk']),built_cases.cases(array,test),{
+        'first':('if ce_projection_before(a:place,b:best):','if not ce_projection_before(a:place,b:best):'),
+        'changed_key':('if rows[j+3]==0:', 'if rows[j+3]!=0:')}
     yield 'visits',providers.providers()+providers.routes()+join(['walk.lsrk','visits.lsrk']),P('oracle/visits_test.lsrk').read_text(),{
         'url':('output[i*4]=span.first','output[i*4]=span.count'),
         'pushed':('rows[lo].pushed','rows[lo].route'),
