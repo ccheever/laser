@@ -2,6 +2,28 @@ const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const {execFileSync} = require("node:child_process")
 const cases = [
+  'type Empty = {}\n',
+  'type User = {name: string, age: number}\n',
+  'type User = {id: Id<User, number>; tags: string[]; active: bool?}\n',
+  'type User = {\n  name: string\n  age: number\n}\n',
+  'type User = {/- ignored: number, name: string}\n',
+  'type User = {name: string, name: string}\n',
+  'type User = {age: number name: string}\n',
+  'type User = {age number}\n',
+  'type User = {age: list<number>}\n',
+  'type User = {age: number}\nfn name(x: User) -> number = x.age\n',
+  'enum Flag = On | Off\n',
+  'enum Fruit = Apple | Pear(size: number) | Banana\n',
+  'enum Either = Left(v: string) | Right(v: number)\n',
+  'enum Choice = A(x: number, y: string) | B\n',
+  'enum Choice = A(x: number, x: string) | B\n',
+  'enum Choice = A | A\n',
+  'enum Choice = A | second\n',
+  'enum Choice =\n  A\n  B(title: string)\n',
+  'enum Choice =\n  | One\n  /- Two\n  | Three\n',
+  '/- enum Choice = A | B\ntype Name = {value: string}\n',
+  'component App:\n  view:\n    text s.unknown()\n',
+  'fn bad(x: number) -> number = x +\n',
   'component Item(title: string):\n  view:\n    text title\n',
   'component Item(title: string, count: number,):\n  view:\n    column:\n      text title\n      text count\n',
   'component Item:\n  props:\n    title: string\n  view:\n    text title\n',
@@ -97,7 +119,7 @@ const heap=api.memory.grow(2)*65536
 function run(input,mode=0) {
   const b=Buffer.from(input)
   let data=Buffer.from(api.memory.buffer)
-  for(const [off,start,count] of [[0,256,b.length],[8,64,34],[16,4096,1024],[24,8192,8192]]) {
+  for(const [off,start,count] of [[0,256,b.length],[8,64,36],[16,4096,1024],[24,8192,8192]]) {
     data.writeUInt32LE(heap+start,heap+off)
     data.writeUInt32LE(count,heap+off+4)
   }
@@ -105,12 +127,12 @@ function run(input,mode=0) {
   assert.equal(api.laser_cs_probe_source(heap,mode,heap+8,heap+16,heap+24,heap+32),0,input.toString())
   data=Buffer.from(api.memory.buffer)
   const status=data.readUInt32LE(heap+32)
-  const s=new Uint32Array(api.memory.buffer,heap+64,34)
+  const s=new Uint32Array(api.memory.buffer,heap+64,36)
   const word=(i,n)=>data.toString("utf8",heap+4096+i,heap+4096+i+n)
   if(status===45) return [...Array.from({length:11},(_,i)=>word(i?s[i-1]:0,s[i]-(i?s[i-1]:0))),s[11],s[12]].join(" ")
   if(status===44) return [...s.slice(0,7),word(0,s[7]),word(s[7],s[8])].join(" ")
   if(status===43) return [...s.slice(0,9),s[9]?word(0,s[9]):"-"].join(" ")
-  if(status===0) return [0,...[0,1,2,3,6,7,8,17,24,27,29,30,33].map(i=>s[i])].join(" ")
+  if(status===0) return [0,...[0,1,2,3,6,7,8,9,10,34,35,17,24,27,29,30,33].map(i=>s[i])].join(" ")
   if(status===1) return [1,...s.slice(0,4),word(0,s[4]),word(s[4],s[5]).replaceAll("\n","\\n")].join(" ")
   return [status,s[0],s[1]].join(" ")
 }
@@ -121,7 +143,7 @@ for(const [i,input] of cases.entries()) {
 }
 assert.equal(failures,0)
 assert.match(run(Buffer.from([0xff])),/^3 /)
-assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 1 1")
+assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1")
 assert.match(run('component Foo:\n  view:\n    if true:\n      div\n'),/^4 0 21$/)
 assert.match(run('timeline t',1),/^2 /)
 assert.match(run('timeline t',2),/^2 /)

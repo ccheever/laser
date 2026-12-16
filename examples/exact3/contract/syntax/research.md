@@ -2043,3 +2043,15 @@ names, first with the checked call body and then with caller hygiene.
 The probe checks action-owner references after each replacement.
 This covers straight-line direct calls only. Nested calls and branch
 hygiene still return the unsupported status.
+
+## Slate declarations
+
+The reader now resumes the expression group's type and enum grammar
+at each field. Type scratch is separate from the duplicate-name
+table and disabled fields restore the parent cursors. The first
+diagnostic preserves the grammar's code and original coordinates.
+Comparisons include shape, enum, field and variant counts. Adding
+the count loop to the Wasm export failed the Lean cutpoint check.
+A helper over one declaration list verified. The older fixed component
+projection needed four additional zero counts. The rerun matched 205
+Rust projections and retained the expansion comparisons.

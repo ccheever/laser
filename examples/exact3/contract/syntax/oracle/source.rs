@@ -130,7 +130,7 @@ fn main() {
                 );
             }
             Ok(f) => println!(
-                "0 {} {} {} {} {} {} {} {} {} {} {} {} {}",
+                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
                 f.names.extents.len(),
                 f.names.names.len(),
                 f.names.sources.len(),
@@ -138,6 +138,10 @@ fn main() {
                 f.uses.len(),
                 f.fonts.len(),
                 f.sounds.len(),
+                f.shapes.len(),
+                f.enums.len(),
+                f.shapes.iter().map(|s| s.fields.len()).sum::<usize>(),
+                f.enums.iter().map(|e| e.variants.len()).sum::<usize>(),
                 f.timelines.len(),
                 f.fns.len(),
                 f.tests.len(),

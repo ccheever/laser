@@ -310,9 +310,9 @@ the three siblings source.lsrk, document.lsrk and the generated
 grammar.lsrk in DEST. This joins production K functions, including
 the lexer, expression, declaration, steps and normalize groups with
 shared/source_calls.lsrk, shared/source_duplicates.lsrk,
-shared/source_functions.lsrk,
-shared/source_members.lsrk,
-shared/source_nodes.lsrk and shared/source_kernel.lsrk. No Rust
+shared/source_functions.lsrk, shared/source_slate.lsrk,
+shared/source_members.lsrk, shared/source_nodes.lsrk and
+shared/source_kernel.lsrk. No Rust
 adapter, fixture or host parsing callback enters the module.
 
 * cs_source_read accepts UTF-8 bytes, source_id and a fresh nonzero
@@ -333,13 +333,14 @@ adapter, fixture or host parsing callback enters the module.
   Status 4 is an unfinished declaration at token pos, with production
   from cursor/declarations.lsrk. It leaves the lease empty. The
   current reader handles separators, disabled declarations, use
-  (including groups), timeline, sound, font, test, launch lines, typed functions,
+  (including groups), timeline, sound, font, test, launch lines, Slate record types,
+  payload enums, typed functions,
   and components with inline parameters, props, inject, provide,
   state, derive, action and view members.
   Supported views include nested elements, component uses, positional
   values and named attributes. The reader resolves free calls and
-  method syntax against functions and actions after discarding disabled
-  members. Some types, members-file call deferral, control
+  method syntax against functions, types and actions after
+  discarding disabled members. Some types, members-file call deferral, control
   nodes, other declarations and multi-error recovery remain open.
   A status 4 reply is never a successful partial parse.
 

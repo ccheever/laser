@@ -17,7 +17,7 @@ fn cs_source_keys(tokens: Slice[u32], text: Slice[u8], side: Slice[u32], logs: u
   for i in 0..<logs:
     if side[4*i]!=2: continue
     let at=side[4*i+1]
-    if not cs_ex_is(tokens:, text:, i: at, word: b"fn") and not cs_ex_is(tokens:, text:, i: at, word: b"action"): continue
+    if not cs_ex_is(tokens:, text:, i: at, word: b"fn") and not cs_ex_is(tokens:, text:, i: at, word: b"action") and not cs_ex_is(tokens:, text:, i: at, word: b"type"): continue
     let name=cs_token_at(tokens:, idx: side[4*i+2])
     if count>=keys.len/2: return CS_NONE
     keys[2*count]=name.text.start
