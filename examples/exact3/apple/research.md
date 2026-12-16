@@ -761,3 +761,72 @@ builds and compiler version checks. The 706 ABI functions declared in
 the 13 archive sources were present among the 717 functions in each
 target. Both runs used empty output directories, without LANE_ROOT,
 RUST_TREE, CARGO_TARGET_DIR or LASER_CACHE_DIR in the child environment.
+
+## Integration through 9103dc16d5
+
+The merge brought in the staffed snapshot tree. It supersedes the
+lead's earlier Held and observation work, including the 40-fault
+sample for that implementation. To keep one writer, the merge took
+the group's whole directory. An earlier run crossed the change. It
+linked 13 archives and reported a coverage error, so it cannot describe
+the merged tree. The current group builds shot and branches, uses the
+published revision, hook and reorder interfaces and emits a complete
+observation document from K. Rust still lends typed scene rows and
+the generated Sides field. The provider requirements and lifetimes
+are in [NEEDS.md](NEEDS.md).
+
+The staff changes also introduced the text flow, fonts, styled, bucket
+and Tier-2 archives and the Canvas worker. Together the groups now
+publish 20 archives, including eight K owners. The fleet path uses
+their production source assemblers directly. The ordinary path still
+checks the real bindings and group test drivers.
+
+### Copied providers
+
+The first check against the merged upstream tree stopped at
+`AssertionError: plan/observe/vendor/num/records.lsrk`. Five copies
+in snapshot, Canvas and session matched the published source at
+aa4e82d684. I verified the bytes with Git and recorded the file hashes
+in [provider-pins.json](oracle/provider-pins.json). The comparison
+first accepts a byte-identical current provider. When the release
+has changed, it requires the exact published digest. The affected
+group then sees that release in its disposable checkout. Changing
+one byte in each of the five copies caused all five comparisons to
+fail. Adopting newer providers remains with their respective writers.
+
+### Build checks on Python 3.9.6
+
+The first joined source lost three public text exports to earlier
+private copies. Putting the full Tier-2 source ahead of those copies
+restored the public declarations. A second failure exposed shared
+definitions present both in the owner source and an imported module.
+The assembler now checks declarations and the full imported bytes
+before removing a duplicate. Separate controls rejected conflicting
+bodies and a lost export. Markdown generated all six cases and rejected
+both five and seven answers.
+
+I tested a clean clone of a local merge of 9103dc16d5 and 332573b9ce
+and a separate clean copy with only the ten build and comparison files
+applied to 9103dc16d5. They took 64.07 and 56.376 seconds respectively.
+The guarded PATH refused Cargo, rustc, rustup, Node, kmutate and
+Laser test invocations. I unset the lane, Rust tree, target and cache
+directories in the child. Each build issued 22 release builds with Lean.
+All 760 ABI names from the component sources appeared among the 771
+functions in each final artifact. The symbol checks read the archive
+and the WebAssembly export table after compilation. They did not run
+the compiled program. The combined source and both binary hashes
+matched across checkouts. See [build-evidence.json](build-evidence.json).
+
+### Gesture mutation input
+
+The group's new per-file boundary sections excluded the appended
+allocation helper from bridge.lsrk's fault run. The Wasm client still
+called it. The group reported `the command does not pass on the unchanged
+copy (exit 1 after 2 s); nothing was seeded`. This was a lead staging
+error. I stopped a redundant comparison that had loaded the old driver.
+The scratch client now puts the three lead tests and the allocation
+entry in the common prefix. The bridge sample's unchanged input passed
+215 cases on each backend and all six sample inputs contain exactly
+one allocation entry. The fast stage runs just the Wasm replay against
+saved vectors. Only its survivors need the native and interpreter arms.
+The group sources and frozen declarations stayed unchanged.
