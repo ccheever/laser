@@ -49,6 +49,14 @@ Three stages answer the porting rules directly:
   the native traces in `oracle/native.rs` differ from stock Rust, or an
   integrated test fails. An adapter entry that returned early or
   answered from Rust fails this stage.
+- `shared/check.sh` checks the K forms published for other crates
+  (EXPORTS.md: Handle, Command and ShaderKey), using a separate consumer
+  that imports them. It runs their tests on every native arm and in
+  Wasm, verifies each file under Lean, and runs `shared/probe.rs`. The
+  probe compares the handle table with Rust's validator, the command
+  stream with Rust's `encode` and `encode_live`, and key order with
+  Rust's. check.sh runs this stage last, and evidence.json records it
+  under `published`.
 
 Scalars are raw `u32` bits throughout and the device does no float
 arithmetic, so there is no NaN result to compare by class (R4); every

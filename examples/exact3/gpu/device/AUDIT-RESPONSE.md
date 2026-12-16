@@ -4,9 +4,10 @@ The independent review covered 29 Rust files and identified seven issues.
 [Coverage](coverage.csv) lists 11 complete implementations, 16 replayed
 test files and two partial implementations. [Evidence](evidence.json)
 records the comparison made by [check.sh](check.sh). Its final run
-(compiler 91ed8193, rustc 1.100.1) exited 0 with "63947/63947 whole
-three-arm vectors, 41 mutations refused" and "16 full-size large Pilot
-jobs passed".
+(compiler 3214567e, rustc 1.100.1, after the second audit) exited 0 with
+"63947/63947 whole three-arm vectors, 41 mutations refused", "16
+full-size large Pilot jobs passed" and "40 of 40 adapter K entries
+detected".
 
 ## Second audit (VERIFIED WITH GAPS, A1 to A6)
 
@@ -120,11 +121,36 @@ already has a row.
 
 ### Mutation sweep after this round
 
-KM6
+Following Update 6, only the edited files were swept again: bindings.lsrk,
+view.lsrk and vendor/base/007/radix.lsrk, 40 faults each (seed 6,
+compiler 3214567e). Earlier results stand for the unchanged files.
+
+There were 12 survivors:
+- 4 already had rows: bindings 29 and 31, view 161 and radix 51.
+- 1 got a new equivalence row: radix 18. Both the original and the
+  mutant stop at a byte that cannot be a hex digit.
+- 7 are now refused by new tests, each confirmed by rerunning that
+  mutant:
+  - bindings 107 (`test_gd_render_groups_kept`);
+  - view 87 (`test_gd_preflight_reserved`);
+  - radix 20 and radix 31 ×4 (the base_hex4 `+` cases in
+    tests/primitives.lsrk).
+
+mutation-survivors.tsv now has 55 rows.
 
 ### Compiler
 
-CHECKRESULT
+Merged origin/port/exact3 (compiler 3214567e, COMPILER.md Update 7; Update 6
+was 335a4d45). The whole check ran again on it, run 17 in the lane's
+scratch, and exited 0. evidence.json is that run's output:
+- 63,947 vectors on all arms.
+- 3,000,000 generated codec inputs with 0 mismatches.
+- 40 of 40 adapter entries detected.
+- 63/63 direct, 66/66 browser and 64/64 session tests on three arms;
+  63/63 in Wasm.
+- Lean approved 2,023 of 3,810 sites.
+
+AtomicU64 is still refused under this compiler (BLOCKERS.md).
 
 ## First audit
 

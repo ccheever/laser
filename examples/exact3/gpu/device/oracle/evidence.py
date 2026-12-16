@@ -54,6 +54,9 @@ assert tests(device)==tests(read('stock.log'))>0 and tests(web)==tests(read('sto
 assert read('native-stock.txt')==read('native-adapted.txt')
 detected,entries=map(int,re.search(r'(\d+) of (\d+) adapter K entries detected',read('bypass.log')).groups())
 assert detected==entries>0 and 'NOT DETECTED' not in read('bypass.log')
+# The published K forms (EXPORTS.md), checked by shared/check.sh.
+published=[l for l in read('shared.log').splitlines() if re.match(r'(\d+ of \d+ shared tests passed|Lean |commands: |handles: |keys: )',l)]
+assert sum('shared tests passed' in l for l in published)==2 and all(any(l.startswith(p) for l in published) for p in ('commands: ','handles: ','keys: '))
 result=dict(compiler=read('run-pin').strip(),compiler_sha256=read('tools.sha256').split()[0],rustc=read('rustc').strip(),exact3=read('exact-pin').strip(),
     host=platform.platform(),command='./check.sh',
     rung1=dict(commands=['bash oracle/check-native.sh','laser verify device.lsrk --lean --target=native64',
@@ -79,7 +82,8 @@ result=dict(compiler=read('run-pin').strip(),compiler_sha256=read('tools.sha256'
         k_entries_detected_when_perturbed=f'{detected} of {entries}',
         device_tests=tests(device),dependent='exact-gpu-web-fixture',dependent_tests=tests(web),
         extra_native_callback_traces=read('native-stock.txt').count('== trace '),
-        exclusions='Private Rust tests, injected faults, Rust table projections and host operations remain. See coverage.csv.'))
+        exclusions='Private Rust tests, injected faults, Rust table projections and host operations remain. See coverage.csv.'),
+    published=dict(command='bash shared/check.sh',files=['shared/handle.lsrk','shared/shader_key.lsrk','shared/command.lsrk'],results=published))
 (s/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
 print(f"{all_arms}/{total} whole three-arm vectors, {len(mutations)} mutations refused")
 print(f"{len(large['whole'])} full-size large Pilot jobs passed")

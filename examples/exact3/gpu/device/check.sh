@@ -71,6 +71,7 @@ python3 oracle/mutate.py | tee "$S/mutations.log"
 bash oracle/adapter/run.sh 2>&1 | tee "$S/adapter.log"
 bash oracle/adapter/native.sh
 python3 oracle/adapter/bypass.py | tee "$S/bypass.log"
+bash shared/check.sh 2>&1 | tee "$S/shared.log"
 
 test "$(compiler_commit)" = "$K_PIN"
 sha256sum --check "$S/tools.sha256"
