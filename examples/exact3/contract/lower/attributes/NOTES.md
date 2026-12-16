@@ -27,8 +27,8 @@ miss still requires a scoped checker. The published lookup reads
 checked rows but cannot produce the check or its diagnostic. Supply
 the live CtFileLease, shapes, checker and the original occurrence and
 scope IDs to share a cache across visits. Retain gate, offset, variant
-and field handles. Supply one assembler
-for the whole body. Allocate fresh labels per request, and keep source
+and field handles. Supply one assembler for the whole body.
+Allocate fresh labels per request, and keep source
 and string IDs live through resolution. K provides the pattern and
 binding instruction sequence. See pattern_adapter.rs for opcode replay.
 
@@ -160,10 +160,11 @@ K now stages PlanArgsRow entries and a PlanHandlersRow for zero or
 more completed arguments. cl_bind_push only stores property or style
 bindings. The parent now selects plan_builder_node_attached. Supply
 the live typed event and argument arenas plus the element's admitted
-binding range for attachment without admitting the bindings twice. cl_handlers_kind now resolves the wire ID
-from the declared event name. The active sharing and inline budget
-decisions still belong to the enclosing visitor. Use distinct Cargo targets for stock
-and joined Plan. The adapter reuses expressions_append when installed.
+binding range for attachment without admitting the bindings twice.
+cl_handlers_kind now resolves the wire ID from the declared event
+name. The active sharing and inline budget decisions still belong to
+the enclosing visitor. Use distinct Cargo targets for stock and
+joined Plan. The adapter reuses expressions_append when installed.
 
 The shared typed service accepts a checked occurrence with its
 type and builder identity. The missing producer is the live scoped
@@ -177,5 +178,5 @@ display ranges do not identify checked entries. The arity failure
 path may infer arguments solely to render the error. Keep it
 separate from coercion of a successfully resolved argument.
 Provide the current ClScopeWalk frame including action depth on
-element, handler and path callbacks. Passing only the final Rust
-Scope lookup loses the sequence of pushes and pops.
+element, handler and path callbacks. The current projection captures
+the stack at one instant and cannot replay earlier pushes and pops.

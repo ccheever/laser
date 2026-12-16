@@ -773,3 +773,22 @@ synthetic declaration, shadowing and type-boundary checks were added
 after the first mutation samples. The route sweep rejected its own
 control before the guard test was split. No sample from that failure
 enters the ledger.
+
+### Verification of the shared interfaces
+
+The parent selected 719 files in groups.assemble and added the
+linked kernel API in groups.production_source. The 720-file
+combined.lsrk reported PROVED and 43,318 of 70,725 sites certified
+on the pinned compiler. The remaining 27,407 sites retain checks.
+This replaces the obsolete missing Plan and kernel function finding
+from the raw 636-file build.
+
+The sweep retains the old three samples from a299825354 for
+shared, tables and scroll_bounds. I regenerated the old input hashes
+from a clean archive, checked their ledger digests and compared
+the current source, case hashes and focused programs byte for byte.
+The full reachable table and scroll programs are unchanged. Shared
+also has new callers in the edited files. The retained_from entries
+keep both the original hash set and the matching focused program
+hash alongside the new dependency context. No new sample was drawn
+for those files.

@@ -86,7 +86,8 @@ six Rust paths. Only tables and scroll bounds are complete.
   advancing. K selects the slot, pending name and sorted unique resource
   IDs. cl_routes_guard_names uses the original postorder expression ID
   and syntax document to trace resource roots in K. Rust supplies syntax,
-  registration and navigation context. The isolated cl_compile_route_guards helper has local tests.
+  registration and navigation context. The isolated
+  cl_compile_route_guards helper has local tests.
   The live adapter uses cl_routes_guards.
 * cl_routes_expand calls cl_route_path with the typed route table.
   Rust resolves requested inference in the caller's scope. K orders
@@ -102,7 +103,8 @@ six Rust paths. Only tables and scroll bounds are complete.
   keeps the queried capture, and ClOccurrence tracks each resolution.
   K loads the component and child frames and resolves subject names,
   mutation payloads and handler argument types. A computed miss requests
-  a scoped check before sealing the query. K assembles leaf operands and drives each match receipt through the
+  a scoped check before sealing the query. K assembles leaf operands
+  and drives each match receipt through the
   subject, key, region, optional site and both arm callbacks. Rust owns
   the live branch labels, shape and scope handles, derive, site and node
   edits. Child, let and style visits still use the Rust job.

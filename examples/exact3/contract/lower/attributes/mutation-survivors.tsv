@@ -3,6 +3,7 @@ scroll_bounds.lsrk	34	display==1	display!=0	M14. The branch excludes 2 and the s
 tables.lsrk	129	end<=i	end<i	M16. When end equals i, a leaf fails end!=i+1 and a region fails child!=end because child starts at i+1.
 tables.lsrk	64	n>=0.0	n>-1.0	M18. Only whole numbers reach this range test. None lie strictly between -1 and 0, and both comparisons admit negative zero.
 shared.lsrk	4	false	true	The lookup is used only for existence. The first and last occurrence are both absent or both present, including duplicate keys.
-handlers.lsrk	119	visit==CL_NONE	false	The following cl_occ_infer calls cl_occ_find before writing. CL_NONE is outside the arena so this still returns false. The stale-generation test exercises that refusal.
-handlers.lsrk	210	at==CL_NONE	false	The table has strictly more buckets than action IDs and is cleared before insertion. Linear probing always finds either the key or a free bucket.
-handlers.lsrk	66	n==CL_NONE	false	The failed three-byte prefix write leaves pos at CL_NONE. cl_decimal delegates to base_padded, whose nonempty digit run never fits at that offset, so it returns CL_NONE without writing.
+match_view.lsrk	303	not cl_occ_resolve(edit rows:visits,generation:1,scope:walk.scope,id:,kind:10,target:capture.slot,type_id:capture.type_id)	false	cl_occ_add just returned this ID in the current scope and cl_walk_resolve missed. The fresh row is unresolved. The write succeeds and the private row is never read again before discard. The returned read count is unchanged.
+match_view.lsrk	372	>	>=	At p equal to text.len the next term rejects the zero remaining bytes. All other positions give the same comparison.
+routes.lsrk	216	<	<=	When width equals n minus mid the assignment sets end to n, the value it already holds.
+routes.lsrk	273	<	<=	At j equal to pattern.len either cursor is past the last byte. The cursor is local and never read after the loop. The borrowed value follows a nine-byte stream header, so its length cannot reach u32::MAX.
