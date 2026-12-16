@@ -278,3 +278,7 @@ interior underflow | edge= -2147483648 | edge= -2147483647
 interior kind | kind==4 or kind==5 | kind==4 or kind==6
 interior precedence | if native and (kind==1 | if scroll and (kind==1
 interior omitted | if any_edge: return 1 | if any_edge: return 0
+# 25
+radix repeated bit | if bit>=limit: return 4294967295 | if bit>limit: return 4294967295
+# 9 10 24
+single copy flag | if state[1]>start or state[2]>start or state[3]>1: return 3 | if state[1]>start or state[2]>start: return 3

@@ -225,3 +225,29 @@ pub fn test_cl_deep_index() -> bool:
 	if cl_res_index(edit tree: tree.as_mut_slice(), slot: 0, generation: 0, remove: true)!=1: return false
 	if cl_res_find(tree: tree.as_slice(), slot: 0, generation: 0)!=0: return false
 	return cl_res_find(tree: tree.as_slice(), slot: 0, generation: 1)==ids[2]
+
+// A child may test the next lower bit, never its parent's bit or a
+// higher one. A corrupt loan must be rejected before removal changes it.
+pub fn test_cl_branch_order() -> bool:
+	facets fuel
+	var tree: FixedArray[u32, 18]=fixed_new()
+	tree[0]=1
+	tree[2]=5
+	tree[3]=5
+	tree[4]=2
+	tree[5]=3
+	tree[6]=4
+	tree[7]=4
+	tree[8]=5
+	tree[9]=64
+	tree[11]=32
+	tree[12]=64
+	tree[15]=64
+	tree[17]=16
+	if cl_res_find(tree: tree.as_slice(), slot: 0, generation: 0)!=4: return false
+	for i in 5..<7:
+		tree[6]=i
+		if cl_res_find(tree: tree.as_slice(), slot: 0, generation: 0)!=4294967295: return false
+		if cl_res_index(edit tree: tree.as_mut_slice(), slot: 0, generation: 0, remove: true)!=4294967295: return false
+		if tree[0]!=1 or tree[1]!=0 or tree[2]!=5 or tree[4]!=2 or tree[12]!=64: return false
+	return true
