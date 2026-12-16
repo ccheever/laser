@@ -285,4 +285,4 @@ Use log_call after borrowing the descriptor in Volume::with_log. Reject a non-lo
 
 [`shared/header_accept.lsrk`](shared/header_accept.lsrk) exports `header_accept`.
 
-Use header_accept for the checked_header version filter after web decoding. The named predicates select all versions or native versions two through four. Stop at the first matching slot.
+identity/header.lsrk uses header_accept for the checked_header version filter after web decoding. The named predicates select all versions or native versions two through four. Stop at the first matching slot.

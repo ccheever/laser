@@ -1139,3 +1139,19 @@ The integration kept the native log version check in K. It observed
 four first calls to that check and 405 to the new slot controller.
 The two Rust test files remain unclaimed. The standalone trace covers
 27 of 30 literal declarations in account_tests and 24 of 26 in next_tests.
+
+The combined check found all six direct r4_tests.rs test names among
+the successful header dispatches. In the identity trace, the old
+three-slot test recorded only the initial request with an empty
+completion history. That request does not demonstrate an independent
+K replay of the old layout. Its row stays untouched.
+
+The new root check ran on 3214567e after a fresh standalone run in
+each group. The joined wasm digest includes the additional tests and
+controller. shared/adoptions.tsv records the link to the unchanged
+publication snapshot. The web provider gained pins, pointers and
+valuing. All 145 provider files matched and the 36 frozen records
+retained their digest. The repository check exceeded its budget on
+four attempts at the reference scan. The scan passed independently.
+A subsequent complete run passed in 27.32 seconds with the same
+60-second limit and the same checks.

@@ -14,6 +14,10 @@ remaining Rust in partial rows. See the coverage.csv in each group.
 The four nested R4 files keep their original inventory kind. The
 test-only module path determines their replay eligibility.
 
+All six cases in r4_tests.rs reached the initial header open. The
+three-slot case has only that initial request in the identity trace.
+Its layout refusal is still checked in Rust. The file stays at rung 0.
+
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
 | 0 | 66 | 31,847 |
@@ -29,7 +33,11 @@ test-only module path determines their replay eligibility.
 files. The largest, Names, covered 6,046 lines in 13 files. K now
 drives the name operations and the Unlinked and Retired journal used
 by src/native/retire.rs. This frees **one 145-line source file**.
-The 41 other interfaces are published and tested. The rest of the
+[Identity](identity/header.lsrk) now drives each checked slot read and
+stops at the first version accepted by the shared header filter. The
+[adoption record](shared/adoptions.tsv) links the new combined result
+to the original publication. This moves part of kind.rs into K.
+The 40 other interfaces are published and tested. The rest of the
 session table and other owners still need adoption in the callers.
 The original waiting counts overlap. They do not add to coverage.
 
@@ -46,14 +54,14 @@ per seam. The first four checks used 335a4d45. Later checks used
 3214567e. Every join exercised the cumulative set of interfaces.
 The final version 2 report confirms that 83 shared probes passed on
 each of native O3, ASan/UBSan and Pilot. The separate [entry audit](entries.json)
-ran 1,773 test functions across all twelve replay files in one invocation.
-The optimized wasm32 join passed 1,599 tests and 41 expected contract
-refusals. It includes all 46,065 committed vectors and 525 retirement
+ran 1,794 test functions across all twelve replay files in one invocation.
+The optimized wasm32 join passed 1,620 tests and 41 expected contract
+refusals. It includes all 46,233 committed vectors and 525 retirement
 snapshots. No Rust source is required to reproduce the K build.
 
 The retirement comparison checks all effects, observations and errors
 after each recorded call. It also compares 1,000,000 generated Unix
-leaf paths, in addition to the 14,000,000 generated group inputs below.
+leaf paths, in addition to the 15,000,000 generated group inputs below.
 Omitting each of five generated bindings and separately replacing
 each answer produced ten divergences. The combined integration also
 observed all three direct record bindings. They have separate controls
@@ -69,9 +77,9 @@ independent group sweeps below cover the earlier implementation files.
 
 ## Combined check
 
-The combined adapter in checks/overlay.py linked 35 sources in
-one library. All 86 additional entries executed alongside core.
-The joined Lean run approved 329 sites and kept 228 runtime checks.
+The combined adapter in checks/overlay.py linked 36 sources in
+one library. All 87 additional entries executed alongside core.
+The joined Lean run approved 335 sites and kept 233 runtime checks.
 All 36 shared records and 273 fields passed 72 import calls.
 
 * File-host passed 1,013 cases with 118 ignored. This includes six
@@ -90,24 +98,24 @@ add to the number of unique tests.
 ## Independent checks
 
 Laser 3214567e, Exact3 fa6a2bcc, rustc 1.100.1, macOS arm64.
-The pin change invalidated the earlier local checks. Every group
-was rerun. The final root check reused these runs after checking
+The steering note named update 4. The lane already pinned update 7.
+Every group was rerun on that newer pin after refreshing the web provider. The final root check reused these runs after checking
 their program, test, compiler, reference and evidence hashes. The
 default ./check.sh performs a fresh run.
 
-The groups replayed 46,065 committed vectors on native, sanitizer
-and Pilot builds. Rust and K also compared 14,000,000 generated inputs.
-The checks rejected 510 targeted changes and detected 111 omitted
+The groups replayed 46,233 committed vectors on native, sanitizer
+and Pilot builds. Rust and K also compared 15,000,000 generated inputs.
+The checks rejected 517 targeted changes and detected 112 omitted
 entries. Each group records further observations from its integrated
 tests. The separate kmutate sweeps over the eleven groups beyond core
-rejected 559 of 572 changes. Their 13 equivalent survivors have
+rejected 598 of 612 changes. Their 14 equivalent survivors have
 entries in the group mutation-survivors.tsv files. The earlier
 core sweeps and their follow-up tests are in research.md.
 
 | Group | K vectors | Generated | Mutations refused | Omitted calls caught | File-host passed | SQLite passed |
 |---|---:|---:|---:|---:|---:|---:|
 | core | 39,178 | 1,000,000 | 241 | 28 | 1,007 | 56 |
-| identity | 615 | 5,000,000 | 21 | 9 | 1,007 | 56 |
+| identity | 783 | 6,000,000 | 28 | 10 | 1,007 | 56 |
 | disk | 541 | 1,000,000 | 20 | 7 | 1,007 | 56 |
 | handles | 438 | 0 | 18 | 7 | 1,007 | 56 |
 | log | 217 | 2,000,000 | 11 | 6 | 1,007 | 56 |
@@ -128,9 +136,9 @@ operations, including observer failures. See core/evidence.json.
 
 The 11 paired samples each used 579 inputs for 592,896 native
 admission calls. The measured medians were
-1,833,500 ns for Rust, 2,883,417 ns for K and 2,048,917 ns for the
-Rust repeat. Peak process usage was 2,244,608 bytes for Rust and
-2,277,376 bytes for K. This shared-host measurement covers admission
+1,820,833 ns for Rust, 2,804,667 ns for K and 1,822,958 ns for the
+Rust repeat. Peak process usage was 2,260,992 bytes for both
+Rust and K. This shared-host measurement covers admission
 only. See benchmark.json and ./check.sh bench.
 
 ## Portability and remaining work
@@ -155,7 +163,8 @@ callback payloads, web stream state and the external recorder still
 need integration. The separate web-host debt implementation remains
 unavailable. The Unix suites ran on macOS. Linux and Android allocation
 traces and real device power cuts were not run. The group sections
-below detail the live Rust owners and host boundaries.
+below detail the live Rust owners and host boundaries. See the
+[reproduction commands](BLOCKERS.md) for each group.
 
 ## Core integration
 
@@ -184,6 +193,22 @@ K recognizes live SQLite headers, the additional staged application id,
 supported native versions, reserved leaves and marker contents. It
 decides when a staging name fits, when a directory listing is foreign
 and whether preparation still owes the immediate parent.
+
+The header controller starts with an empty history and requests open.
+The adapter reports success, absence or failure in one byte. Each
+completed read adds the little-endian u32 version from the web decoder,
+65536 for no version, or 65537 for an error. K uses the imported
+header_accept predicate to decide whether to stop. It requests a
+16-byte read at the next 4096-byte boundary only when a slot remains.
+The two callers have one or seven slots. A read failure keeps its
+original OS error. No later read may mask the error or an accepted
+version. The file closes on return.
+
+The separate header oracle runs the original checked_header function
+with controlled open and read completions. It compares the next requested
+offset as well as terminal results. Header checksums and raw short
+read decoding still belong to the web provider. The native log search
+uses fh_native_version when the slots file is missing.
 
 The ancestor state machine starts with an empty completion prefix.
 Each operation extends it by one byte. A success or false is 0, true
@@ -475,3 +500,9 @@ input changes and limitations.
   `spawnSync python3 ETIMEDOUT`. The reference validator and the
   unchanged gate passed on retry. The fifth join was interrupted by
   the compiler transition. All twelve groups ran again on 3214567e.
+
+* During the header integration, four runs of the repository check hit
+  the shared 60-second budget with `spawnSync python3 ETIMEDOUT`.
+  The separate validator found zero errors. The unchanged `npm run check`
+  passed in 27.32 seconds on retry, including 22 cap tests and the
+  reference scan of 60,957 files.

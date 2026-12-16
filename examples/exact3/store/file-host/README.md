@@ -108,7 +108,7 @@ linked tables for the boundary of each file.
 | Group | K ownership |
 |---|---|
 | [Core](core/coverage.csv) | Request measurement, admission, worker charges, individual file effects and fault replay |
-| [Identity](identity/coverage.csv) | Marker, version and byte checks, ancestor publication and rollback |
+| [Identity](identity/coverage.csv) | Header slot reads and filtering, marker and byte checks, ancestor publication and rollback |
 | [Disk](disk/coverage.csv) | Numbered directory parser, lock order and accounting |
 | [Handles](handles/coverage.csv) | Reopen identity, eviction, gathered reads and retirement |
 | [Log](log/coverage.csv) | Header fields, physical growth, repair cutoff and close barriers |
@@ -128,13 +128,13 @@ The counts exclude fixtures, manifests, generated bindings and vendors.
 
 | Source | Lines |
 |---|---:|
-| K implementation | 3,281 |
+| K implementation | 3,304 |
 | K oracle | 877 |
 | K tests | 1,325 |
-| Python adapter | 688 |
-| Python oracle and checks | 2,371 |
-| Rust adapter | 1,339 |
-| Rust oracle and checks | 2,052 |
+| Python adapter | 721 |
+| Python oracle and checks | 2,389 |
+| Rust adapter | 1,379 |
+| Rust oracle and checks | 2,116 |
 | Shared declarations | 349 |
 | Shell and Node | 112 |
 
@@ -230,7 +230,8 @@ toolchain. On macOS it also uses xcrun for the system linker.
   files and descriptors targets with observe enabled. It writes
   overlay.json. Pass `preflight` to check just the source splices.
 * `python3 -B checks/summary.py` verifies group evidence hashes,
-  toolchain consistency, publication history, public declarations,
+  toolchain consistency, the [publication history](shared/history.tsv),
+  [subsequent adoptions](shared/adoptions.tsv), public declarations,
   mutation accounting and omission coverage after the full check.
 * `python3 -B checks/entries.py` checks every group replay in one
   version 2 test invocation, requiring all entries in order and every

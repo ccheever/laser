@@ -41,4 +41,4 @@ Rows	map	store/file-host/powercut/guest.rs,store/file-host/powercut/ledger.rs	92
 Legacy.numbers (Numbered)	map	store/file-host/src/disk.rs	807	published
 guest command and receipt	payload	store/file-host/powercut/guest.rs	555	published
 Volume.with_log	callback	store/file-host/src/native/segments.rs	537	published
-checked_header accept	callback	store/file-host/src/native/kind.rs	210	published
+checked_header accept	callback	store/file-host/src/native/kind.rs	210	adopted

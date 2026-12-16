@@ -116,7 +116,25 @@ def publication(join,targets):
             lengths.update((r['rust_path'],int(r['rust_lines'])) for r in csv.DictReader(stream))
     latest=history[-1]
     assert latest['native_sha256']==targets['shared']['sha256']
-    assert latest['wasm_sha256']==targets['wasm32']['sha256']
+    # The publication snapshot predates adoption in the group joins.
+    # Preserve its hash and follow each subsequent combined replay.
+    previous=latest['wasm_sha256']
+    adoptions=rows('shared/adoptions.tsv')
+    for event in adoptions:
+        assert event['previous_wasm_sha256']==previous
+        previous=event['wasm_sha256']
+        assert previous!=event['previous_wasm_sha256']
+        rank=int(event['rank'])
+        record=history[rank-1]
+        assert rank>0 and event['module']==record['module']
+        assert seams[rank-1]['state']=='adopted'
+        consumer=Path(event['consumer'])
+        assert consumer.parent.name in join['groups']
+        assert 'from "'+record['module']+'.lsrk" import ' in consumer.read_text()
+    assert previous==targets['wasm32']['sha256']
+    assert int(adoptions[-1]['wasm_tests'])==targets['wasm32']['passed']
+    assert int(adoptions[-1]['vectors'])==targets['wasm32']['vectors']
+    assert adoptions[-1]['joined_sha256']==join['sha256']
     last=0
     for i,(seam,record) in enumerate(zip(seams,history),1):
         assert seam['state'] in ('published','adopted')

@@ -33,7 +33,8 @@
         "fh_foreign_entries",
         "fh_short_stage",
         "fh_prepare_parent",
-        "fh_publish_ancestor"
+        "fh_publish_ancestor",
+        "fh_checked_header"
       ],
       "disk": [
         "fh_numbered_leaf",
@@ -151,13 +152,14 @@
     "observed": {
       "fh_database": 5,
       "fh_staged_database": 2,
-      "fh_native_version": 36,
+      "fh_native_version": 4,
       "fh_numbered_reserved": 46,
       "fh_marker": 25,
       "fh_foreign_entries": 3,
       "fh_short_stage": 387,
       "fh_prepare_parent": 7,
       "fh_publish_ancestor": 27,
+      "fh_checked_header": 405,
       "fh_numbered_leaf": 46,
       "fh_legacy_length": 42,
       "fh_legacy_held": 42,
@@ -279,6 +281,7 @@
       "identity/kind.lsrk",
       "identity/publication.lsrk",
       "identity/ancestor.lsrk",
+      "identity/header.lsrk",
       "disk/numbered.lsrk",
       "disk/lease.lsrk",
       "handles/handles.lsrk",
@@ -294,14 +297,15 @@
       "store/store.lsrk",
       "probes/probes.lsrk"
     ],
-    "sha256": "ad7d3bf069bd1fc43f432c8245ebbb7f283c104153e9e06abe35678977fa5291",
+    "sha256": "22cb05e1a9b327ce118a52c3ff90b86a9059a11a9c654607875a6999d7138547",
     "modules": [
       "types.lsrk",
+      "shared/header_accept.lsrk",
       "shared/name_journal.lsrk",
       "shared/name_ops.lsrk"
     ],
-    "approved": 329,
-    "residual": 228,
+    "approved": 335,
+    "residual": 233,
     "order": [
       "core",
       "identity",
