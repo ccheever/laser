@@ -23,14 +23,14 @@ scroll_bounds.lsrk	98	1	not bounded or (flex&4)==0	false	refused	1	if not bounde
 scroll_bounds.lsrk	133	1	not	(removed)	refused	1	if not cl_tags_valid(a): return CL_TAGS_BAD
 scroll_bounds.lsrk	137	1	"cl_tags_named(a:,p:,name:b""overflow-y"") and cl_attributes_word(a:,p:,word:b""hidden"")"	false	refused	1	"if cl_tags_named(a:,p:,name:b""overflow-y"") and cl_attributes_word(a:,p:,word:b""hidden""): return 0"
 scroll_bounds.lsrk	141	1	or	and	refused	1	if (flex&3)!=0 or cl_attributes_insets(a:,inline:false): return 0
-attrs.lsrk	25	1	conflict	true	refused	1	"if conflict: return cl_attributes_error(p:ignore,msg:b""lower-attr-value\x00Use one safe-area property on a route or descendant. Only descendants can align"",edit dst:)"
-attrs.lsrk	67	1	(seen&1)==0 or ((seen&16)!=0 and (seen&2)==0)	false	refused	2	if (seen&1)==0 or ((seen&16)!=0 and (seen&2)==0): return false
-attrs.lsrk	156	1	!=	==	refused	3	if base_float(s:raw,single:true,edit dst:parsed.as_mut_slice())!=0: return false
-attrs.lsrk	179	1	<	<=	refused	2	while p<parts.len:
-attrs.lsrk	228	1	or	and	refused	2	if not cl_text(field) or list>2 or element>2: return CL_TAGS_BAD
-attrs.lsrk	276	1	false	true	refused	3	let first=cl_attrs_guard(tag:,name:,second:false,module:native,svg:vector,only:,hint:,kind:,bits:,edit dst:)
-attrs.lsrk	324	1	queue.len<2 or queue[0]>(queue.len-2)/2 or queue[0]>7 or codes.len%2!=0	false	refused	2	if queue.len<2 or queue[0]>(queue.len-2)/2 or queue[0]>7 or codes.len%2!=0: return CL_NONE
-attrs.lsrk	374	1	not cl_messages_write(rows:messages,data:,generation:1,edit words:,edit bytes:)	false	refused	2	if not cl_messages_write(rows:messages,data:,generation:1,edit words:,edit bytes:): return CL_NONE
+attrs.lsrk	46	1	"cl_same(a:name,b:b""keep-mounted"")"	true	refused	5	"if cl_same(a:name,b:b""keep-mounted""): return 4"
+attrs.lsrk	72	1	==	!=	refused	5	if (seen&1)==0 or ((seen&16)!=0 and (seen&2)==0): return false
+attrs.lsrk	104	1	or	and	refused	4	"let field=meta or status or cl_same(a:name,b:b""robots"") or cl_same(a:name,b:b""edited"") or (head and cl_same(a:name,b:b""title""))"
+attrs.lsrk	156	1	==	!=	refused	5	if part==CL_NONE: return false
+attrs.lsrk	247	1	"cl_same(a:word,b:b""auto"")"	true	refused	5	"if cl_same(a:word,b:b""auto""): return cl_tags_failure(p:6,size:cl_put(edit dst:,pos:0,part:b""_exact_auto""))"
+attrs.lsrk	249	1	"cl_same(a:word,b:b""new"")"	true	refused	8	"if cl_same(a:word,b:b""new""): return cl_tags_failure(p:6,size:cl_put(edit dst:,pos:0,part:b""_exact_new""))"
+attrs.lsrk	329	1	or	and	refused	4	if queue.len<2 or queue[0]>(queue.len-2)/2 or queue[0]>7 or codes.len%2!=0: return CL_NONE
+attrs.lsrk	379	1	rows[p]>1 or rows[p+1]>65535 or rows[p+4]>1	false	refused	4	if rows[p]>1 or rows[p+1]>65535 or rows[p+4]>1: return CL_NONE
 handlers.lsrk	130	1	not cl_text(pool.tail(at).take(length))	false	refused	8	if not cl_text(pool.tail(at).take(length)): return false
 handlers.lsrk	135	1	==	!=	refused	5	if hit.inference==2:
 handlers.lsrk	179	1	props[mid*2]==ai	true	refused	5	if props[mid*2]==ai: return props[mid*2+1]

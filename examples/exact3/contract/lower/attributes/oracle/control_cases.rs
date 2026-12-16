@@ -61,8 +61,8 @@ fn transfer_prefix(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
                 expected.extend([0,u32::from(b.id),b.expr.offset,b.expr.len,u32::from(b.written)]);
             }
             let schema=crate::vocab::TRANSFER_FIELDS.map(|(_,id)|id as u32);
-            answer("batch",format!("cl_attributes_batch_case(names:{},schema:{},codes:{},written:{written},expected:{})",
-                lit(names.data),words(&schema),words(&codes),words(&expected)));
+            answer("batch",format!("cl_attributes_batch_case(names:{},schema:{},codes:{},pool:{},written:{written},expected:{})",
+                lit(names.data),words(&schema),words(&codes),lit(&*l.b.plan().code),words(&expected)));
         }
     }
 }
@@ -108,7 +108,7 @@ fn ordinary_rows(l:&mut Lowerer<'_>,scope:&contract_types::Scope) {
             let kind=u32::from(b.kind==BindingKind::Style);
             let id=b.id;
             let (offset,length)=(b.expr.offset,b.expr.len);
-            answer("ordinary",format!("cl_attributes_ordinary_case(kind:{kind},id:{id},offset:{offset},length:{length},written:{written})"));
+            answer("ordinary",format!("cl_attributes_ordinary_case(kind:{kind},id:{id},offset:{offset},length:{length},written:{written},pool:{})",lit(&*l.b.plan().code)));
             if kind==0 {
                 let mut asm=Asm::new();
                 let ty=crate::expr::compile(l,&mut asm,&a.value,scope,&mut 0).unwrap();

@@ -595,7 +595,7 @@ fn cl_attributes_control_case(tag,name,control: Slice[u8],present: bool,expected
   let r=cl_attrs_validate(tag:,name:,control:,present:,module:false,svg:false,only:false,hint:b"",kind:0,bits:0,edit dst:dst.as_mut_slice())
   return cl_attributes_result(r:,dst:dst.as_slice(),expected:,pos:0)
 
-fn cl_attributes_batch_case(names,schema,codes: Slice[u8],written: bool,expected: Slice[u8]) -> bool:
+fn cl_attributes_batch_case(names,schema,codes,pool: Slice[u8],written: bool,expected: Slice[u8]) -> bool:
   facets fuel
   var queue: FixedArray[u32,16]=fixed_new()
   var dst: FixedArray[u8,512]=fixed_new()
@@ -608,6 +608,7 @@ fn cl_attributes_batch_case(names,schema,codes: Slice[u8],written: bool,expected
   for i in 0..<codes.len/4: ranges[i]=codes.read_u32_le(i*4)
   let n=cl_attrs_bind_transfer(queue:queue.as_slice(),schema:ids.as_slice(),codes:ranges.as_slice().take(codes.len/4),written:,edit rows:rows.as_mut_slice())
   if n!=expected.len/20: return false
+  if cl_attrs_admit(pool:,edit rows:rows.as_mut_slice().take_mut(5*n))!=n: return false
   for i in 0..<n*5:
     if rows[i]!=expected.read_u32_le(i*4): return false
   return true
@@ -737,11 +738,13 @@ fn cl_attributes_target_case(name,text,nodes,expected: Slice[u8]) -> bool:
   let n=cl_tags_entry(ordinal:r-1,edit dst:dst.as_mut_slice())
   return n==expected.len and dst.as_slice().eq_at(0,expected)
 
-fn cl_attributes_ordinary_case(kind,id,offset,length: u32,written: bool) -> bool:
+fn cl_attributes_ordinary_case(kind,id,offset,length: u32,written: bool,pool: Slice[u8]) -> bool:
+  facets fuel
   var ids: FixedArray[u32,1]=fixed_new()
   var rows: FixedArray[u32,5]=fixed_new()
   ids[0]=id
   if cl_attrs_publish(kind:,ids:ids.as_slice(),offset:,length:,written:,edit rows:rows.as_mut_slice())!=1: return false
+  if cl_attrs_admit(pool:,edit rows:rows.as_mut_slice())!=1: return false
   return rows[0]==kind and rows[1]==id and rows[2]==offset and rows[3]==length and rows[4]==as_u32(written)
 
 pub fn test_cl_attributes_publish_edges() -> bool:
@@ -918,3 +921,55 @@ pub fn test_cl_attributes_mutation_subject() -> bool:
     if cl_attributes_subject(outcome:2,reference:2,inferred:0,optional:i==1,name:b"m",display:b"",edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
     if reply[0]!=1 or reply[1]!=i: return false
   return cl_attributes_subject(outcome:0,reference:0,inferred:3,optional:false,name:b"",display:b"",edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())==0 and reply[0]==3
+
+fn cl_attributes_drag_bytes(start,nl,empty: u32,expected: Slice[u8]) -> bool:
+  facets fuel
+  var dst: FixedArray[u8,23]=fixed_new()
+  let n=cl_attrs_fragment(program:b"MBNLEnC]eJ",start:,local:11,nl:,empty:,edit dst:dst.as_mut_slice())
+  return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_cl_attributes_fragments() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,23]=fixed_new()
+  let drag=b"MBNLEnC]eJ"
+  if cl_attrs_fragment(program:drag,start:CL_NONE-22,local:0,nl:0,empty:0,edit dst:dst.as_mut_slice())!=CL_NONE: return false
+  if cl_attrs_fragment(program:drag,start:CL_NONE-23,local:65535,nl:0,empty:0,edit dst:dst.as_mut_slice())!=23: return false
+  if cl_attrs_fragment(program:drag,start:0,local:65536,nl:0,empty:0,edit dst:dst.as_mut_slice())!=CL_NONE: return false
+  if cl_attrs_fragment(program:drag,start:0,local:0,nl:0,empty:0,edit dst:dst.as_mut_slice().take_mut(22))!=CL_NONE: return false
+  if cl_attrs_fragment(program:b"nJ",start:0,local:0,nl:8,empty:0,edit dst:dst.as_mut_slice())!=7 or not dst.as_slice().eq_at(0,b"\x02\x08\x00\x00\x00!\x1c"): return false
+  if cl_attrs_fragment(program:b"T",start:0,local:0,nl:0,empty:0,edit dst:dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"!\x04"): return false
+  if cl_attrs_fragment(program:b"!",start:0,local:0,nl:0,empty:0,edit dst:dst.as_mut_slice())!=1 or dst[0]!=27: return false
+  return cl_attrs_fragment(program:b"",start:0,local:0,nl:0,empty:0,edit dst:dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_attributes_admission() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,15]=fixed_new()
+  let pool=b"\x03(\x04("
+  if cl_attrs_admit(pool:,edit rows:rows.as_mut_slice().take_mut(0))!=0: return false
+  if cl_attrs_admit(pool:,edit rows:rows.as_mut_slice().take_mut(4))!=CL_NONE: return false
+  for i in 0..<3:
+    if not cl_attributes_stage(kind:i%2,id:65535-i,offset:2-(i%2)*2,length:2,written:i==0,edit row:rows.as_mut_slice().tail_mut(i*5)): return false
+  if cl_attrs_admit(pool:,edit rows:rows.as_mut_slice())!=3: return false
+  for i in 0..<3:
+    let p=5*i
+    if rows[p]!=i%2 or rows[p+1]!=65535-i or rows[p+2]!=2-(i%2)*2 or rows[p+3]!=2 or rows[p+4]!=as_u32(i==0): return false
+  if cl_attrs_admit(pool:pool.take(3),edit rows:rows.as_mut_slice())!=CL_NONE: return false
+  if cl_attrs_admit(pool:b"\x03(\x04!",edit rows:rows.as_mut_slice())!=CL_NONE: return false
+  for i in 0..<5:
+    let old=rows[i]
+    rows[i]=CL_NONE
+    if cl_attrs_admit(pool:,edit rows:rows.as_mut_slice())!=CL_NONE: return false
+    rows[i]=old
+  rows[3]=0
+  return cl_attrs_admit(pool:,edit rows:rows.as_mut_slice())==CL_NONE
+
+pub fn test_cl_attributes_head_fields() -> bool:
+  var dst: FixedArray[u8,256]=fixed_new()
+  let names=b"robotsediteddescriptiontitle"
+  let boundaries=b"\x00\x06\x0c\x17\x1c"
+  for i in 0..<4:
+    let name=names.take(as_u32(boundaries[i+1])).tail(as_u32(boundaries[i]))
+    if cl_attrs_guard(tag:b"head",name:,second:true,module:false,svg:false,only:false,hint:b"",kind:1,bits:0,edit dst:dst.as_mut_slice())!=0: return false
+    let r=cl_attrs_guard(tag:b"view",name:,second:true,module:false,svg:false,only:false,hint:b"",kind:1,bits:0,edit dst:dst.as_mut_slice())
+    if (r==0)!=(i==3): return false
+  return true

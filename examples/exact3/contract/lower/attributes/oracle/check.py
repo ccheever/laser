@@ -114,6 +114,8 @@ if mode==['replay']: sys.exit(0)
 verify=run('verify',laser,'verify','attributes.lsrk','--lean',rung=1)
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 faults=[
+    ('labels.at(0)+as_u64(start)','labels.at(0)+as_u64(0)','drag_bytes'),
+    ('offset:base+item.expr.offset','offset:item.expr.offset','ordinary'),
     ('result[4]=job.first','result[4]=job.second','region_publication'),
     ('op==84: return plan_asm_bool(state:,edit dst:,value:true)','op==84: return plan_asm_bool(state:,edit dst:,value:false)','pattern'),
     ('ledger[k+2]=predicate.len','ledger[k+2]=0','ancestors'),

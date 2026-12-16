@@ -121,11 +121,11 @@ impl Asm {
     code=code.replace('''                for &row in rows {
                     bindings.push(style_row(row, code, a.written));
                 }''','''                let ids:Vec<_>=rows.iter().map(|r|*r as u32).collect();
-                publish_rows(bindings,1,&ids,code,a.written);''')
+                publish_rows(&self.b.plan().code,bindings,1,&ids,code,a.written);''')
     for kind,call,ids in [(0,'prop_row',['prop','key']),(1,'style_row',['row','StyleId::FontFamily'])]:
         for key in ids:
             for space in [' ', '']:
-                code=code.replace(f'bindings.push({call}({key},{space}code,{space}a.written));',f'publish_rows(bindings,{kind},&[{key} as u32],code,a.written);')
+                code=code.replace(f'bindings.push({call}({key},{space}code,{space}a.written));',f'publish_rows(&self.b.plan().code,bindings,{kind},&[{key} as u32],code,a.written);')
     assert 'bindings.push(prop_row' not in code and 'bindings.push(style_row' not in code
     start=code.index('                if (values::aria_words')
     code=code[:start]+'''                let aria=values::aria_words(prop).is_some_and(|(_, w)| values::aria_takes_bool(w));
@@ -133,7 +133,14 @@ impl Asm {
                 assert_ne!(op,u32::MAX);
                 if op==1 { asm.call(exact_plan::Stdlib::ToString); }
 '''+code[code.index('                // An enumerated attribute',start):]
-    attrs.write_text(code+(here/'publish_rows.rs').read_text())
+    code=code.replace('asm.call(exact_plan::Stdlib::ToString);','attribute_fragment(&mut asm,b"T",0,0,0);')
+    code=code.replace('asm.simple(exact_plan::Opcode::Not);','attribute_fragment(&mut asm,b"!",0,0,0);')
+    code=code.replace('asm.str(self.b.str("\\n"));\n                    asm.call(exact_plan::Stdlib::Join);',
+        'attribute_fragment(&mut asm,b"nJ",0,self.b.str("\\n").0,0);')
+    code+=(here/'publish_rows.rs').read_text()
+    if 'pub fn expressions_append(' in asm.read_text():
+        code=code.replace('asm.attribute_append(', 'asm.expressions_append(')
+    attrs.write_text(code)
     code=path.read_text()
     code=code[:code.index("    if let Some(o) = outcome {")]+(here/"subject.rs").read_text()+code[code.index("/// Emit bytecode leaving"):]
     code=code[:code.index("    match pattern {")]+(here/"pattern_call.rs").read_text()+"\n"+code[code.index("/// Descriptor of one payload"):]

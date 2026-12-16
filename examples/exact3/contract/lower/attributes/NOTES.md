@@ -90,7 +90,18 @@ The pair ClMatchSubject and ClArmBindingSource comes from types.lsrk.
 
 For attrs K now calls cl_tags_attr_valued on projected expressions.
 It stages ordinary style and property bindings and transfer prefixes
-via ClBindingBatch. The missing reply is the active element's control,
+via ClBindingBatch. Each submitted prefix uses cl_admit_bindings once.
+The adapter supplies the actual code pool. K rebases to the smallest
+window covering this batch and returns the original offsets after
+reading the admitted PlanRange. This standalone projection initializes
+only the bindings descriptor at PLAN_TABLE_BINDINGS. Other descriptor
+slots are inaccessible. The parent selector in oracle/shared.py takes
+its builder roots from shared/admission.lsrk and omits plan_builder_new.
+Please expose that constructor and lend the live tables, cells, capacity
+and code arena through element callbacks so the range can attach once
+without a host vector. Drag Map owns its local label. K patches it at
+the active body position before returning the unterminated fragment.
+The missing reply is the active element's control,
 surface instance and font environment alongside the admitted range
 for typed_value and check_style. The current batch ends at each ABI
 return. The parent must lend one builder and one batch across nested
