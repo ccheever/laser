@@ -871,3 +871,17 @@ query with no output capacity. Fourteen selections also replay through
 Pilot, both native builds and Wasm. The registered shader goes through
 the crate's existing byte fixtures. The retained line estimate fell
 from 416 to 242. Actual array registration still uses the renderer.
+
+### particles.rs
+
+The adapter now lends the three FX constants as inputs. The K
+implementation contains the 2D source and picture fallback, compacts
+the source with the unchanged FX minifier and performs region and
+metadata substitution. I vendored game/data/text.lsrk for gd_utf8.
+The original patch body and K agree on lengths and bytes with and
+without region support for empty, combined and repeated markers.
+Two full FX inputs replay on all three arms and Wasm. The first
+preview removed the generation helper that the overlay appended
+after SOURCE. I narrowed the removal to that constant and rebuilt.
+The new path pays for compaction on registration instead of at Rust
+compile time. The renderer still owns the generation-bearing payload.

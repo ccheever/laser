@@ -26,6 +26,19 @@ fn layer_patch(source:String,hook:bool,flags:u32,[aw,ah]:[u32;2],sizes:&[u32])->
     path.write_text(s)
     path=src/'particles.rs'
     s=path.read_text()
+    s=s[:s.index('        let mut source = self.other.patch_shader')] + """
+        let source=self.other.patch_shader(wgsl,faults);
+        let mut bytes=vec![0;source.len()+exact_game_fx::LOCAL_WGSL.len()+8192];
+        loop {
+            let n=crate::g2::g2_particle_shader(source.as_bytes(),exact_game_fx::LOCAL_WGSL.as_bytes(),
+                exact_game_fx::REGION_VERTEX.as_bytes(),exact_game_fx::REGION_PICTURE.as_bytes(),REGIONS,&mut bytes).unwrap();
+            assert_ne!(n,u32::MAX);
+            if n as usize<=bytes.len(){bytes.truncate(n as usize);return String::from_utf8(bytes).unwrap();}
+            bytes.resize(n as usize,0);
+        }
+    }
+""" +s[s.index('    fn sync(&mut self, sprites:',s.index('        let mut source = self.other.patch_shader')):]
+    s=s[:s.index('const PICTURE: &str')].rsplit('#[cfg(not(exact_baked_shaders))]',1)[0] + s[s.index('"#;',s.index('const SOURCE: &str'))+3:]
     s=s[:s.index('if !REGIONS && matches!')]+'''
             let (kind,world)=match row.definition{
                 Definition::Particle(e)=>(0,e.world),

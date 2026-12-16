@@ -15,7 +15,7 @@ game/2d/src/layers.rs,729,src,partial,3,layers.lsrk,"K emits full layer and kept
 game/2d/src/lib.rs,747,src,partial,3,lib.lsrk,"K selects pose callbacks and sampling, serializes geometry and directs cutout, kind and draw order. Rust retains live Registrar and Pass loans"
 game/2d/src/numbers.rs,156,src,complete,3,numbers.lsrk,"K number builders, registration plan, validation, formatting, digit placement and removal requests. Host executes records"
 game/2d/src/particle_report.rs,158,src,partial,3,particle_report.lsrk,"K generation search, rejection, routing, clock, frame style, rotated corners and projection. Rust borrows Reported and evaluates FX"
-game/2d/src/particles.rs,672,src,partial,3,particles.lsrk,"K install, generation, admission, payload, deadline, writes, history and arrival. Host retains scopes and FX rings"
+game/2d/src/particles.rs,672,src,partial,3,particles.lsrk,"K minifies and assembles particle WGSL, directs installation, generation, admission, payload, deadlines, history and arrival. Rust holds live scopes and FX rings and supplies FX constants"
 game/2d/src/pictures.rs,419,src,partial,3,pictures.lsrk,"Shelf plan, picture set validation and packing, region dispatch and payload, pending cursor. Rust keeps catalogue and custom set identities"
 game/2d/src/pixel.rs,180,src,complete,3,pixel.lsrk,"K grid and layer rules, camera bytes, registration requests, projection and reporting. Host performs renderer calls"
 game/2d/src/refusal.rs,77,src,complete,3,refusal.lsrk,"K typed signatures, codes, seeded delivery, messages, integer and shortest f32 rendering. Host raises"

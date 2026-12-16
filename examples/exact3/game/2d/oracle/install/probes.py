@@ -65,3 +65,35 @@ pub(super) fn install_cases(){
         }
     }
 }''')
+
+    body=(crate/'src/particles.rs').read_text()
+    patch=body[body.index('        source.push_str(exact_game_fx::LOCAL_WGSL)'):body.index('    fn sync(&mut self, sprites:')]
+    add('particles', """
+fn original_patch<const REGIONS:bool>(mut source:String)->String {
+""" + patch + """
+pub(super) fn particle_shaders(){
+    use exact_game_fx::{LOCAL_WGSL,REGION_VERTEX,REGION_PICTURE};
+    for base in ["","if particle.frame!=0xffffffffu{if in.meta_word==0u","if in.meta_word==0u; if in.meta_word==0u"] {
+        for regions in [false,true] {
+            let expected=if regions{original_patch::<true>(base.into())}else{original_patch::<false>(base.into())};
+            let mut bytes=vec![0;expected.len()];
+            let emit=|dst:&mut [u8]| k::g2_particle_shader(base.as_bytes(),LOCAL_WGSL.as_bytes(),REGION_VERTEX.as_bytes(),REGION_PICTURE.as_bytes(),regions,dst).unwrap() as usize;
+            assert_eq!(emit(&mut []),expected.len());
+            assert_eq!(emit(&mut bytes),expected.len());
+            assert_eq!(bytes,expected.as_bytes());
+            if base.is_empty(){
+                let h=bytes.iter().fold(0u64,|h,&b|(h^b as u64).wrapping_mul(0x100000001b3));
+                let mut words=vec![regions as u32,bytes.len() as u32,h as u32,(h>>32) as u32];
+                let mut input=Vec::new();
+                for part in [LOCAL_WGSL,REGION_VERTEX,REGION_PICTURE] {
+                    words.push(part.len() as u32);
+                    input.extend_from_slice(part.as_bytes());
+                }
+                input.extend([0;3]);
+                words.extend(input.chunks_exact(4).map(|v|u32::from_le_bytes(v.try_into().unwrap())));
+                crate::row("fxshader",&words);
+            }
+        }
+    }
+}
+""")

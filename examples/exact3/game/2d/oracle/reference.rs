@@ -67,6 +67,7 @@ fn main() {
     }
     text::inline_cases();
     particles::install_cases();
+    particles::particle_shaders();
     layers::predicate_cases();
     examples();
     sprite_cases();
