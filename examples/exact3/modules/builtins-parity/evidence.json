@@ -21,12 +21,15 @@
     "lib.rs": 158,
     "tests.rs": 73
   },
-  "source_sha256": "4d470645d57ba70f6f2c54b1e6193e778fe630ae9e95476f863da0a8efaf66a5",
+  "source_sha256": "96e1844c32cc8f91eaec90878b6e43ffe9fc3e70aedee8063de874d1f5752fc7",
   "rung2": {
     "vectors": 63,
-    "sha256": "c70ceee756c5567fec8ddca3f44cccfde777d26e78f1e65bf002e20358acc254",
+    "sha256": "57074c3a7bcc148ab16c6cd209cea96fc40cabb7922418c94d90a1b3e7195bbb",
     "commands": [
       "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/replay.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
@@ -82,15 +85,18 @@
       "if index>=5: return BI_BAD|if index>5: return BI_BAD",
       "if bi_exhausted(state): return 2|if bi_exhausted(state): return 1",
       "if n>0x7fffffff|if n>=0x7fffffff",
-      "return bi_wake(edit state: dst,op: 3,arg: 0)|return bi_wake(edit state: dst,op: 2,arg: 0)"
+      "return bi_wake(edit state: dst,op: 3,arg: 0)|return bi_wake(edit state: dst,op: 2,arg: 0)",
+      "if last and i+1==s.len|if last and i+2==s.len",
+      "if need!=have or not bi_equal|if need==have or not bi_equal",
+      "if first and (bi_equal|if not first and (bi_equal"
     ],
-    "supplemental": 16,
+    "supplemental": 19,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 79
+    "passed": 82
   },
   "rung1": {
     "commands": [
@@ -101,14 +107,14 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 384,
+      "approved": 395,
       "residual": 165
     },
     "wasm32": {
-      "approved": 384,
+      "approved": 395,
       "residual": 165
     },
-    "wasm_tests": 79
+    "wasm_tests": 82
   },
   "rung3": {
     "commands": [
@@ -122,8 +128,8 @@
       "(cd $WORK && cargo test --offline --locked --lib -p exact-builtins-parity -- runtime::)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-builtins-parity -- calls::)"
     ],
-    "runtime_sha256": "abca6f9c152ae84944e60fea65dc7cd86a1a0e2e5cd1c6cae54561f1acb7d776",
-    "adapter_sha256": "674b1e5c6859931a32d47781e2b65e5f5fda4f0bc91bc54320d4dd996b4af473",
+    "runtime_sha256": "b30444cdbb0ffd477fb4866b82963dc0d1899f366376131dd83c972b2e5cf3d7",
+    "adapter_sha256": "87e5a9828f34880992f67de7f8fabf2bd0e7b551a0346e82cebfb7e2f236be0c",
     "dependent_tests_sha256": "c21864053a557788636071111a9f6b1d610ac0187735c8bd99507d36a29da012",
     "tests_sha256": "e666c46ff32d3d95e580fd9b614d6a8e4c38ec52e64114f621851ac266cc0fad",
     "differential": {
@@ -135,9 +141,9 @@
         "backend": 1000000,
         "payload": 1000000
       },
-      "sha256": "2eed3b73fa3334026f25ccaf2b991fba205f2258eee5c4623008411229abcae9"
+      "sha256": "af44b09ff602af2f9d7e971d25e63acc47765171c64dc287cbf40afe328096b8"
     },
-    "calls_sha256": "4488dc2b1a81b7efbb87e21219829d54c620bf150aea1d902b23a0358b70a9b9",
+    "calls_sha256": "5da181558a64528a5d95bceee39e16bf095469538210b0304eedd27539db1c1d",
     "rust_bypass_refused": [
       "calls::acquire",
       "calls::backend",
@@ -147,6 +153,7 @@
       "calls::duplicate_field",
       "calls::expectation",
       "calls::field_name",
+      "calls::grant",
       "calls::is_os_lock_active",
       "calls::new",
       "calls::open",
@@ -155,6 +162,7 @@
       "calls::release",
       "calls::sequence",
       "calls::share",
+      "calls::text_window",
       "calls::wake_label"
     ],
     "discard_refused": {
@@ -171,8 +179,8 @@
       "tests::unknown_declaration_entry_refuses_before_writing",
       "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
       "tests::seeded_declaration_drift_refuses_mutated_operation_result",
-      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
       "tests::exported_declarations_match_all_13_schemas_without_drift",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
       "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
@@ -185,7 +193,8 @@
     },
     "runtime": [
       "runtime::codecs_and_callbacks",
-      "runtime::exhausted_token"
+      "runtime::exhausted_token",
+      "runtime::loan_boundaries"
     ],
     "result_dependencies": [
       "calls::acquire",
@@ -196,6 +205,7 @@
       "calls::duplicate_field",
       "calls::expectation",
       "calls::field_name",
+      "calls::grant",
       "calls::is_os_lock_active",
       "calls::new",
       "calls::open",
@@ -204,9 +214,10 @@
       "calls::release",
       "calls::sequence",
       "calls::share",
+      "calls::text_window",
       "calls::wake_label"
     ],
-    "instrumented_sha256": "5c18a593ffc5ccd81166882420577278d532f06b4bafb77c828413478e7ef285",
+    "instrumented_sha256": "f59e36ca803a300478f3bcb6edf6d2e2fcc0b3808aa92ae8d83cc7c0379db638",
     "k_calls": [
       "calls::acquire",
       "calls::backend",
@@ -216,6 +227,7 @@
       "calls::duplicate_field",
       "calls::expectation",
       "calls::field_name",
+      "calls::grant",
       "calls::is_os_lock_active",
       "calls::new",
       "calls::open",
@@ -224,6 +236,7 @@
       "calls::release",
       "calls::sequence",
       "calls::share",
+      "calls::text_window",
       "calls::wake_label"
     ]
   }
