@@ -184,3 +184,44 @@ impl Wire for (String,Vec<Stmt>){
         (Wire::read(d,a[0]),Wire::read(d,a[1]))
     }
 }
+impl Wire for (String,Vec<Node>){
+    fn write(&self,w:&mut Input)->u64{
+        let a=[self.0.write(w),self.1.write(w)]; w.row(185,0,&a)
+    }
+    fn read(d:&Output,id:u64)->Self{
+        let a=d.fields(id,185).1;
+        (Wire::read(d,a[0]),Wire::read(d,a[1]))
+    }
+}
+impl Input{
+    pub fn component(&mut self,c:&Component)->u32{
+        let mut fields=[u64::from(NONE);21];
+        fields[0]=c.name.write(self);
+        fields[1]=c.props.write(self);
+        fields[2]=c.injects.write(self);
+        fields[3]=c.provides.write(self);
+        fields[5]=c.states.write(self);
+        fields[7]=c.derives.write(self);
+        let resources=c.resources.iter().map(|r|{
+            let mut parts=[u64::from(NONE);12];
+            parts[2]=r.args.write(self);
+            parts[6]=r.each.write(self);
+            parts[7]=r.pages.write(self);
+            parts[10]=r.gate.write(self);
+            narrow(self.row(42,0,&parts))
+        }).collect();
+        fields[8]=self.list(resources).into();
+        fields[10]=c.actions.write(self);
+        fields[16]=c.view.write(self);
+        narrow(self.row(39,0,&fields))
+    }
+    pub fn check(&self)->Result<(),SyntaxError>{
+        let id=match self.p[17]{
+            0=>return Ok(()),
+            51=>"type-duplicate-name",52=>"type-derive-cycle",
+            53=>"syntax-derive-depth",54=>"syntax-derive-size",
+            _=>panic!("unknown reply {:?}",self.p)
+        };
+        Err(SyntaxError{id,message:self.get(self.p[19]),span:self.get(self.p[18])})
+    }
+}

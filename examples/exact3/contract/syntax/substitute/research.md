@@ -30,3 +30,14 @@ expression replay matched 30 substitution and 15 sharing vectors, plus
 the 35 prefix cases on all arms and Wasm. Predicate decisions and call
 count are recorded alongside the tree. The replay compares the shape
 and cells of the result, preserving source coordinates.
+
+## Derive resolution
+
+The graph uses six words per declaration and one word per ordered pair,
+plus depth-first scratch. Direct aliases are chased in a loop. A
+placement frame reserves all mandatory lets before evaluating any of
+their values. A strictness bit and a count saturated at two distinguish
+exclusive branches from short circuits. The 57-tree replay and a
+separate 168-case adapter run passed. The adapter constructs component
+projections, while K decides which of the supplied fields count as reads.
+The graph remains quadratic even for long sparse chains.

@@ -44,6 +44,7 @@ fn share(e:&Expr){
     emit(w);
 }
 fn main(){
+    derives();
     let mut rng=Rng(0x9e37_79b9_7f4a_7c15);
     for _ in 0..24 {
         let e=expr(&mut rng,4);
@@ -64,4 +65,41 @@ fn main(){
     for src in ["f(x)+f(x)+f(1)+f(1)","f(x)>0 || f(x)>0","f(x) + (match some(2) { case some(y) => f(x), case none => f(x) })","[g(1),g(1)]"]{
         share(&expression(src));
     }
+}
+fn derive(c:&Component){
+    let expected=inline::resolved_derives(c);
+    let mut w=Input::new(8);
+    w.p[6]=w.component(c);
+    let d=w.invoke();
+    match expected{
+        Ok(v)=>{
+            d.check().unwrap();
+            let indices:Vec<_>=v.iter().map(|(b,_)|c.derives.iter().position(|a|std::ptr::eq(a,*b)).unwrap() as u32).collect();
+            let exprs:Vec<_>=v.into_iter().map(|(_,e)|e).collect();
+            assert_eq!(indices,d.get::<Vec<u32>>(d.p[22]));
+            assert_eq!(exprs,d.get::<Vec<Expr>>(d.p[16]),"{c:?}");
+            w.p[20]=w.put(&exprs);
+            w.p[23]=w.put(&indices);
+        }
+        Err(err)=>{
+            assert_eq!(err,d.check().unwrap_err());
+            w.p[14]=match err.id{"type-duplicate-name"=>51,"type-derive-cycle"=>52,"syntax-derive-depth"=>53,"syntax-derive-size"=>54,_=>panic!()};
+            w.p[20]=w.put(&err.message);
+            w.p[23]=w.put(&err.span);
+        }
+    }
+    emit(w);
+}
+fn derives(){
+    let mut c=parse("component Widget:\n  view:\n    text \"a\"\n").unwrap().components.remove(0);
+    derive(&c);
+    let s=Span::point(1,2);
+    let bind=|name:&str,expr| Binding{name:name.into(),expr,span:s};
+    c.states=vec![bind("state",expression("d"))];
+    for src in ["x","a","a+a","b+b","a+b","x > 0 ? b+b : a","x > 0 ? a : a","x > 0 && a+a","match some(1) { case some(a) => a, case none => b }","d"]{
+        c.derives=vec![bind("d",expression(src)),bind("b",expression("a+a")),bind("a",expression("f(x)"))];
+        derive(&c);
+    }
+    c.derives.push(c.derives[0].clone());
+    derive(&c);
 }

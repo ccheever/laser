@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/syntax/src/share.rs,245,src,partial,2,substitute/entry.lsrk substitute/store.lsrk substitute/scope.lsrk substitute/share.lsrk substitute/compare.lsrk,all inline cases plus nested lazy calls
 contract/syntax/src/inline/subst.rs,792,src,partial,2,substitute/entry.lsrk substitute/store.lsrk substitute/scope.lsrk substitute/subst.lsrk,public expression vectors and seeded trees. Statement adapter under test
-contract/syntax/src/inline/derives.rs,956,src,untouched,0,,Rust
+contract/syntax/src/inline/derives.rs,956,src,partial,1,substitute/derives.lsrk substitute/derive_reads.lsrk,Placement and resolution built. Multitarget rerun pending
 contract/syntax/src/inline/calls.rs,787,src,partial,2,substitute/names.lsrk,shown only

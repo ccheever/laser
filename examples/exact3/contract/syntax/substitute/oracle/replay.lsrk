@@ -28,9 +28,19 @@ fn cs_su_case(data: Slice[u8], edit p: Slice[u32], edit r: Slice[u32], edit c: S
     at+=1
   if at!=data.len: return false
   if cs_su_run(edit p:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)!=1: return false
-  if p[17]!=0: return false
   if p[5]==6 and p[21]!=cs_walk_len(id: p[7], ranges: g): return false
   var x=CsSu(rows: p[0], cells: p[1], ranges: p[2], edges: p[3], bytes: p[4], top: 0, fresh: 0, fault: 0, span: CS_NONE, detail: CS_NONE)
+  if p[14]!=CS_NONE:
+    if p[17]!=p[14] or not cs_su_eq(a: p[19], z: p[20], g:, b:): return false
+    return cs_su_equal(a: p[18], z: p[23], canonical: false, edit x:, r:, c:, g:, e:, b:, edit w:)
+  if p[17]!=0: return false
+  if p[5]==8:
+    let n=cs_walk_len(id: p[16], ranges: g)
+    if n!=cs_walk_len(id: p[20], ranges: g) or n!=cs_walk_len(id: p[22], ranges: g): return false
+    for j in 0..<n:
+      if e[g[p[22]*2]+j]!=e[g[p[23]*2]+j]: return false
+      if not cs_su_equal(a: e[g[p[16]*2]+j], z: e[g[p[20]*2]+j], canonical: false, edit x:, r:, c:, g:, e:, b:, edit w:): return false
+    return true
   return cs_su_equal(a: p[16], z: p[20], canonical: false, edit x:, r:, c:, g:, e:, b:, edit w:)
 
 @export_abi

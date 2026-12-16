@@ -40,6 +40,15 @@ pub fn cs_su_run(edit p: Slice[u32], edit r: Slice[u32], edit c: Slice[u64], edi
     var pred=CsSuPredicate(replies: p[7], used: 0)
     ok=cs_share_calls(root:, edit pred:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)
     p[21]=pred.used
+  if op==7:
+    ok=cs_share_props(root:, names: p[7], owner: p[8], edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)
+  if op==8:
+    var indices=CS_NONE
+    ok=cs_resolved_derives(component: root, edit indices:, edit values: result, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)
+    p[22]=indices
+  if x.fault>=51 and x.fault<=54:
+    ok=cs_su_derive_error(edit x:, edit g:, edit h:, edit b:)
+    result=CS_NONE
   if not ok or x.fault==CS_STACK_FULL: return 0
   p[0]=x.rows
   p[1]=x.cells
