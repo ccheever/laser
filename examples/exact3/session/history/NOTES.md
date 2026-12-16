@@ -9,12 +9,15 @@ a borrowed Requested or expiry report. History owns no second store.
 
 No change to the frozen records requested.
 
-Please add `history` to the zero-argument renderers in
-`oracle/suite.py::cases`. The standalone `./check.sh joined` builds the
-group list from the published session joined.json and appends history
-once. Only the two extra joined probes in oracle/links.lsrk require
-sibling bodies. Keep them separate from the isolated renderer. The
-archive probe uses the full archive control buffer.
+The lead now includes history. The isolated renderer keeps its zero-argument
+entry. The extra tests in oracle/links.lsrk use live archive and sources
+providers. Run `python3 oracle/join.py providers` here to exercise just
+these three modules with the lead's assembler. The wider `./check.sh joined`
+checks every group in the parent joined.json and preserves failures.
+
+The wider build at 31a620780c stops before compiling history. The
+checks staging script rejects vendor/contract/syntax/members/test_steps.lsrk
+against its sibling. Please refresh this in the owning group.
 
 For the live route the resident needs to lend its journal, between-turn
 payload references, checkpoint lookup, held capabilities and publication
@@ -30,8 +33,8 @@ layout change is needed.
   Recorded, Input, Issued, Written, Handler, Settled and Why payloads.
   Give each a handle in one generation, with ordered child ranges,
   string byte segments and a checkpoint lookup. Expose both held maps
-  in ticket order. ses_history_restore writes omitted keys and first
-  release positions directly from those loans.
+  in ticket order. ses_history_restore merges bounded key intervals.
+  ses_history_release records the first release and full-width cursor.
 * For Between, lend the operation, arrival, edit bytes and source place
   at the same rank until the checkpoint reader returns. The rank
   selects the row. Source 1 selects Declaration and 2 selects Argument.
@@ -46,7 +49,7 @@ layout change is needed.
   navigation_covered and text_baseline reads. K requests the baseline
   only on an uncovered baseline measurement. The call does not suspend.
 
-No requested projection was named for history in LEAD-NOTES.md at
-03cc742837. The existing SesBetween, SesDelivery and SesResult layouts
+History consumes the committed prefix. Only the resident publishes
+or retires it. The existing SesBetween, SesDelivery and SesResult layouts
 are imported directly. The extra history rows are private to the
 group's reader and its caller.
