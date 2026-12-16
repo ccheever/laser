@@ -1,5 +1,58 @@
 # Snapshot blockers
 
+## Missing K providers on 3214567e
+
+Each row names one unavailable operation required on the path to a
+complete replacement. The first number counts original lines retained
+after the production substitutions in oracle/adapter/integrate.py,
+excluding the test-only bypass injection. It is the original physical
+line count less deletions in git diff --no-index --numstat against the
+staged source. It includes comments and imports. The second number
+is the size of the partial row held back from completion. Other Rust
+work remaining within those rows is itemized in NOTES.md.
+
+| Source | Retained / assigned | First unavailable operation and current owner |
+|---|---:|---|
+| [entry.rs](repro/entry.lsrk) | 1,172 / 1,191 | compile_entries needs Manifest::widgets before source loading. Rust validates and enumerates those rows. |
+| [activities.rs](repro/activities.lsrk) | 272 / 428 | compile_file needs the validated Activity from Manifest::live_activities. Rust resolves its component, preview and state before compiling the wrapper. |
+| [values.rs](repro/values.lsrk) | 309 / 361 | gradient needs BackgroundImage::check. Rust parses layer kinds, colors and stops before K checks their positions. |
+| [snapshot.rs](repro/snapshot.lsrk) | 259 / 329 | check needs a File parsed from the input with helper bodies for expression. Rust supplies contract_syntax::parse and the tree walk. |
+| [refresh.rs](repro/refresh.lsrk) | 225 / 265 | bake_app_with_warnings ends in crate::bake_with_warnings. Rust executes that independent app bake after releasing refresh data. |
+| [paragraphs.rs](repro/paragraphs.lsrk) | 127 / 148 | check needs expand_checked_for_verification, including the surviving view after expansion errors. Rust performs expansion. |
+| [inline.rs](repro/inline.lsrk) | 22 / 69 | check needs BakedSession::boot for each proposal. Rust boots the VM, supplies NoData and lends the mounted tree. |
+
+Run `python3 repro/check.py` from the group with the lane environment.
+It verifies the reserved names in the provider interface documents,
+scans the merged K sources for definitions and invokes `laser check` on
+each minimal caller. Arguments are schematic row IDs or byte loans until
+the providers publish signatures. The absent definitions are integration
+dependencies. No compiler change is requested for these seven diagnostics.
+They are intentionally separate from the positive test totals.
+
+~~~text
+check activities.lsrk: FAILED (0.15 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 3:2 (135..180): unknown K function `cli_manifest_live_activities`
+    hint: Declare the function or import it from its defining module.
+check entry.lsrk: FAILED (0.12 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 3:2 (133..170): unknown K function `cli_manifest_widgets`
+    hint: Declare the function or import it from its defining module.
+check inline.lsrk: FAILED (0.14 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 3:2 (131..167): unknown K function `cli_boot`
+    hint: Declare the function or import it from its defining module.
+check paragraphs.lsrk: FAILED (0.13 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 3:2 (127..174): unknown K function `cs_expand_checked_for_verification`
+    hint: Declare the function or import it from its defining module.
+check refresh.lsrk: FAILED (0.13 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 3:2 (130..171): unknown K function `cli_bake_with_warnings`
+    hint: Declare the function or import it from its defining module.
+check snapshot.lsrk: FAILED (0.15 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 3:2 (127..150): unknown K function `cs_parse`
+    hint: Declare the function or import it from its defining module.
+check values.lsrk: FAILED (0.14 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 3:2 (130..169): unknown K function `ks_background_image_check`
+    hint: Declare the function or import it from its defining module.
+~~~
+
 ## Full stock suite
 
 The initial isolated stock run of cargo test --offline --locked
@@ -46,6 +99,15 @@ each file and the exact requests for the CLI lead.
   The test uses `cli_snapshot_trial(edit turn: t, edit entries:, edit errors:, …)`.
   I wanted to pass `edit t` positionally. This is a syntax restriction,
   with a working K form and no Rust fallback.
+
+* The loop `for i in a.start..<a.end` in the diagnostic ID comparison
+  produced `LEAN_CUTPOINT_FAIL` for cli_snapshot_compare and its caller
+  on the first attempt. A separate unknown conversion on that build was
+  also fixed. The verified code uses `var i=a.start`, `while i<a.end`
+  and `as_i64(n)`. I would like the direct field bounds to verify.
+* The generated paragraph replay initially used the reserved name
+  `out` and failed with `[LSR0002] expected binding name; found \`out\``.
+  The tests now use `result`. This was a test generator error.
 
 ## Suite output and repeat
 
@@ -100,7 +162,7 @@ The test displays one decimal place and compares the unrounded ratio
 against 4.6. The same saved stock binary reran all of growth.rs with
 `test result: ok. 9 passed; 0 failed; 0 ignored`. No test thresholds changed.
 
-The final adapted full run failed the same growth case as stock with
+The earlier 14-export adapted run failed the same growth case as stock with
 `250 uses took 81.2635ms and 1000 took 384.1805ms: 4.7x for 4x the uses`.
 Both Cargo invocations exited 101. Each had 117 failures across the
 same seven targets. The check's comparison passed. On a separate rerun

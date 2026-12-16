@@ -1,0 +1,3 @@
+// Paragraph checks need the surviving expanded tree even after an error.
+pub fn cli_snapshot_repro_expand(file: u32) -> u32:
+	return cs_expand_checked_for_verification(file)

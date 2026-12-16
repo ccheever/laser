@@ -1,0 +1,3 @@
+// Each proposal needs an evaluated tree with the NoData source.
+pub fn cli_snapshot_repro_boot(plan, data, options: u32) -> u32:
+	return cli_boot(plan, data, options)
