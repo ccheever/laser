@@ -1,3 +1,11 @@
+fn gv_workers_reserve(edit m: GvWorkersMeter, edit jobs: Arena[GvPreparedJob], edit log: Arena[GvCompileTurn], edit products: Arena[GvWorkersProduct], pass: u64, warm, probe: u32) -> u64:
+	let ticket=gv_workers_begin(edit m:, edit jobs:, edit log:, pass:, warm:, probe:)
+	if ticket==0: return 0
+	if gv_workers_product(edit products:, job: jobs.at(jobs.len-1), warm:): return ticket
+	jobs.pop()
+	if probe!=0: log.pop()
+	return 0
+
 owner GvWorkersCompiler:
 	m: GvWorkersMeter=GvWorkersMeter(next: 0, asked: 0, batch: 0, first: 0, uncached: 0, meet: 0, wait_ms: 0, frame_ns: 0)
 	lease: GvContextLease=GvContextLease(generation: 1, instance: 0, physical: 0, device: 0, queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle: 0, lost: 0)
@@ -44,12 +52,7 @@ owner GvWorkersCompiler:
 		return gv_workers_dispatch(edit pending:, edit modules:, ticket:, run:, edit dst:)
 
 	fn begin(pass: u64, warm, probe: u32) -> u64:
-		let ticket=gv_workers_begin(edit m:, edit jobs:, edit log:, pass:, warm:, probe:)
-		if ticket==0: return 0
-		if gv_workers_product(edit products:, job: jobs.at(jobs.len-1), warm:): return ticket
-		jobs.pop()
-		if probe!=0: log.pop()
-		return 0
+		return gv_workers_reserve(edit m:, edit jobs:, edit log:, edit products:, pass:, warm:, probe:)
 
 	fn reply(ticket, made: u64, code: i32) -> i64:
 		facets fuel

@@ -46,6 +46,8 @@ with a generation and a fresh ticket before issuing an external operation.
   the receiver alive. The host must neither forget it nor join it twice.
 * gv_launch_step takes nine u32 words. Open with 0, supplying placed and
   legacy in flag bits 0 and 1. Operation 1 explicitly warms a cold device.
+  Each attempt resets its own kit failure. Operation 10 receives the
+  compiler's sticky loss state even after a later kit build succeeds.
   Answer requests 1 through 6 with operation 2 and the exact request
   number. Each completed partial release precedes the next request. Use
   gv_launch_register for a native registration count. Use 4 to retry
@@ -63,7 +65,7 @@ with a generation and a fresh ticket before issuing an external operation.
   Size and payload queries are separate. An oversize result never requests
   allocation. Event 9 observes destruction of a transferred frame pipeline.
   See pipelines.lsrk for the flag and request numbers.
-* GvWorkersCompiler is a separate native owner per device compiler. It
+* GvWorkersCompiler in owner/ is a separate native owner per device compiler. It
   loads prepared, compile_turn, native_result and context from shared.
   Begin a batch before dealing turns. A first guard signals its own batch
   on drop. Use flags to decide cache and injected results, begin to reserve
@@ -97,10 +99,10 @@ the vulkan_workers staging directory under CARGO_TARGET_DIR.
 
 | Command | Scope |
 |---|---|
-| ./check.sh | Rebuild, capture Rust answers, compare committed vectors, replay on three builds and wasm32, verify bypass and mutation results and write evidence.json. Compare Linux suite results on the stock and five-file overlay trees. |
+| ./check.sh | Rebuild, capture Rust answers, compare committed vectors, replay on three builds and wasm32, verify bypass and mutation results and write evidence.json. Compare Linux suite results on the stock and five-file overlay trees. On Darwin, report each unavailable integration stage as not run. |
 | ./check.sh integrated | Require success in the actual Vulkan, corpus, census and parity runs. Missing platform prerequisites fail this gate. |
 | ./check.sh test | Build and replay the K tests without harvesting Rust inputs. |
-| ./check.sh mutations | Run missing or changed campaigns. The lead's unchanged campaigns retain their original compiler identities. |
+| ./check.sh mutations | Verify input hashes and publish missing or changed campaigns to oracle/sweeps.json. Each result retains its compiler identity. |
 | ./check.sh bench | Print seven fresh process pairs and replace baseline.json with elapsed time and Linux peak RSS. |
 | ./check.sh record | Regenerate the committed Rust captures deliberately. |
 
@@ -112,6 +114,13 @@ Separate controls skip K or discard the challenged answer after the call
 and substitute the result from the live stock process. The generated
 owner's nanos accessor serves the meter oracle only.
 
+The 64-bit Linux and Darwin cache harnesses both require a successful
+cache_wide_length test. Cargo supplies the dependency paths. The Linux
+CPU sampler needs rustix. The Darwin sampler returns no CPU value.
+The Vulkan crate gates its library out on Darwin. The default check
+reports all eight integration invocations as not run there and the
+integrated gate exits unsuccessfully.
+
 The differential command records identical host failures and keeps
 rung 3 false. It rejects mismatched test outcomes and unexpected errors.
 The full device suites require SPIRV-Tools 2025.1, a Vulkan driver and
@@ -119,8 +128,9 @@ the requested validation layer. See REPORT.md for the attempted runs.
 
 ## Physical size
 
-The ten local production K files total 1,024 lines. The adapter has
+The ten local production K files total 1,030 lines. The adapter has
 1,225 Rust lines including the cache fragment. The remaining oracle has
-1,735 Rust lines, 697 K test lines, 1,031 Python lines and 22 shell lines.
+1,781 Rust lines, 726 K test lines, 1,140 Python lines, 27 C lines and
+23 shell lines.
 These figures exclude captures, generated bindings, the nine-line host
 diagnostic reader and shared providers.

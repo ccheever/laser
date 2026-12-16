@@ -22,17 +22,25 @@ def stage(s):
 
 
 def suite(s,run,commands):
-    if platform.system()!="Linux":
-        return {"blocked":"gpu-census uses Vulkan on Linux"}
-    rust = Path(os.environ["RUST_TREE"]).resolve()
-    tree = stage(s)
-    stats = {}
     programs = (
         ("crate","gpu","exact-gpu-vulkan",[],[]),
         ("corpus","gpu","exact-gpu-vulkan",["--features","corpus","--lib"],["corpus::pool_tests::","corpus::launch_tests::"]),
         ("dependent","game","exact-gpu-census",[],[]),
         ("parity","game","exact-gpu-census",["--test","census"],["--ignored","--exact","game_shader_parity"]),
     )
+    if platform.system()!="Linux":
+        # The crate-level cfg excludes Darwin. The census uses a different
+        # backend there, so Cargo success would not establish Vulkan coverage.
+        reason=f"{platform.system()}: Linux Vulkan integration unavailable"
+        skipped={}
+        for kind,_,package,_,_ in programs:
+            for side in ("stock","overlay"):
+                print(f"NOT RUN: {kind}-{side} ({package}) — {reason}",flush=True)
+                skipped.setdefault(kind,{})[side]=dict(status="not_run",passed=False,reason=reason)
+        return dict(blocked=reason,**skipped)
+    rust = Path(os.environ["RUST_TREE"]).resolve()
+    tree = stage(s)
+    stats = {}
     paired = {}
     # Stay in one checkout for both census invocations. Switching roots
     # invalidates Cargo's workspace artifacts even with the same lock.

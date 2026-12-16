@@ -1,41 +1,97 @@
-"""A scratch-only cache of successful sweeps, bound to the exact mutation inputs."""
+"""Verify fixed-vector sweeps independently of the Cargo build directory."""
 from pathlib import Path
-import hashlib
+import csv
 import json
 import os
 
-def key(name, folder, args):
-    paths = [Path(name+".lsrk")]
+LEDGER=Path("oracle/sweeps.json")
+UNITS=("thread_join","kept","cache","messages","warm","pipelines","compiler","handoff","warm_queue","compiler_owner")
+
+
+def inputs(name, folder):
+    import fault_run
+    import owner
     if name=="compiler_owner":
-        paths.extend(map(Path,["compiler.lsrk","handoff.lsrk","warm_queue.lsrk","oracle/initial.in","oracle/owner_check.rs","oracle/owner.py"]))
-    elif name!="messages":
-        paths.append(folder/(name+".tests"))
-    if name.startswith("compiler") or name in ("handoff","warm_queue"):
-        paths.extend(folder/(stem+".lsrk") for stem in
-                     ("shared","context","prepared","native_result","compile_turn"))
-    if name in ("cache","messages"):
-        paths.extend([Path("cache.lsrk"),Path("messages.lsrk"),folder/"cache.prefix",folder/"cache.tests"])
-    h=hashlib.sha256(json.dumps([os.environ["K_PIN"],args]).encode())
-    for path in paths:
-        h.update(hashlib.sha256(path.read_bytes()).digest())
-    return Path(os.environ["LASER_CACHE_DIR"])/("gv-workers-"+h.hexdigest()+".json")
+        paths=[Path("owner")/(stem+".lsrk") for stem in ("compiler","handoff","warm_queue",name)]
+        paths.extend(Path("oracle")/p for p in
+                     ("owner.py","initial.in","owner_fast.c","owner_check.rs","growth.in"))
+        files={path.name:path.read_bytes() for path in paths}
+    elif name in ("compiler","handoff","warm_queue"):
+        files={"source":(Path("owner")/(name+".lsrk")).read_bytes(),
+               "prefix":b"", "tests":(folder/(name+".tests")).read_bytes()}
+    else:
+        files=fault_run.original("workers",name,folder)
+    if name in ("compiler","compiler_owner","handoff","warm_queue"):
+        for stem in owner.MODULES:
+            path=folder/(stem+".lsrk")
+            files[path.name]=path.read_bytes()
+    return files
 
 
-def historical(name, folder, saved):
-    # The lead fingerprint covers the exact K, replay function, test and
-    # captures. Bind it to the original compiler and all linked provider bytes.
-    h=hashlib.sha256((saved["compiler"]+saved["inputs_sha256"]).encode())
-    if name in ("cache","messages"):
-        h.update((folder/"cache.prefix").read_bytes())
-    signature=h.hexdigest()
-    if signature!=json.loads(Path("oracle/historical.json").read_text()).get(name):
-        return None
-    return dict(saved,archive_sha256=signature)
+def recipe(name, files):
+    import fault_run
+    if name=="compiler_owner":
+        # Owner sessions only have a native ABI. Use the dev archive and
+        # fixed C probes first. Only survivors need the full Rust probe.
+        return files, (fault_run.ENV+"python3 owner.py fast",fault_run.ENV+"python3 owner.py")
+    import sweeps as shared
+    return shared.recipe("workers",name,files)
+
+
+def validate(name, result):
+    import fault_run
+    assert result["sha256"]==fault_run.fingerprint({k:v for k,v in result.items() if k!="sha256"})
+    assert result["seeded"]==40 and result["refused"]+len(result["equivalent"])==40
+    with Path("mutation-survivors.tsv").open() as f:
+        allowed={(r["file"],r["line"],r["was"],r["became"]) for r in csv.DictReader(f,delimiter="\t")
+                 if r["file"]==name+".lsrk" and r["reason"].strip()}
+    found={tuple(row[:4]) for row in result["equivalent"]}
+    assert found==allowed and len(found)==len(result["equivalent"]), (name,found)
+
+
+def sweeps(folder, publish=False):
+    import fault_run
+    ledger=json.loads(LEDGER.read_text())
+    results={}
+    for name in UNITS:
+        key="workers/"+name
+        source=inputs(name,folder)
+        files,cmds=recipe(name,source)
+        cache=fault_run.TARGET/"vulkan_faults"/key/"result.json"
+        for saved in (ledger.get(name),json.loads(cache.read_text()) if cache.exists() else None):
+            if not saved:
+                continue
+            validate(name,saved)
+            # Original campaigns ran the native stage only. Their archived
+            # input set predates the fast wasm harness.
+            original="origin" in saved
+            actual=fault_run.inputs(source if original else files)
+            if actual!=saved["files"]:
+                continue
+            if not original and not fault_run.matches(key,saved,files,cmds):
+                continue
+            fault_run.reuse(key,saved)
+            results[name]=saved
+            break
+        else:
+            print("sweeping",key,flush=True)
+            result,bad=fault_run.campaign(key,name+".lsrk",files,cmds)
+            result["equivalent"]=[[r[k] for k in ("file","line","was","became","result","source")] for r in bad]
+            result["sha256"]=fault_run.fingerprint(result)
+            validate(name,result)
+            cache.write_text(json.dumps(result,indent=2)+"\n")
+            results[name]=result
+    if publish:
+        LEDGER.write_text(json.dumps(results,indent=2)+"\n")
+    return results
 
 
 def radix():
     path,=Path("../vendor/base").glob("*/radix.lsrk")
     root=Path("../../../base/snapshot")
+    # The lead may stage only gpu/vulkan under its build directory.
+    if not root.exists() and os.environ.get("BASE_SNAPSHOTS"):
+        root=Path(os.environ["BASE_SNAPSHOTS"])
     if not root.exists() and os.environ.get("LANE_ROOT"):
         root=Path(os.environ["LANE_ROOT"])/"laser/examples/exact3/base/snapshot"
     snapshots=sorted(p for p in root.glob("[0-9][0-9][0-9]") if p.is_dir())
