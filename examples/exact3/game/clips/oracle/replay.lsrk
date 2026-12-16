@@ -1,6 +1,7 @@
 fn gcx_replay_names(data: Slice[u8]) -> bool:
 	facets fuel
 	if not gcx_directory_cases(): return false
+	if not gcx_directory_extents(): return false
 	var i: u32=0
 	while i<data.len:
 		let n=data.read_u32_le(i+8)
@@ -1065,3 +1066,21 @@ fn gcx_admission_cases() -> bool:
 		if r.status!=status: return false
 		if i==13 and r.index!=1: return false
 	return true
+
+fn gcx_directory_extents() -> bool:
+	var rows: FixedArray[GcxNamed, 2]=fixed_new()
+	let both=GcxNamed(id: 4, start: 0, size: 0, ordinal: 0)
+	rows[0]=both
+	rows[1]=both
+	if not gcx_named(rows: rows.as_slice(), pool: b"", id: 4, name: b"", id_only: false): return false
+	if not gcx_duplicate(rows: rows.as_slice(), pool: b"", right: 1): return false
+	rows[1]=GcxNamed(id: 4, start: 1, size: 0, ordinal: 1)
+	if gcx_duplicate(rows: rows.as_slice(), pool: b"", right: 1): return false
+	rows[0]=rows.at(1)
+	rows[1]=both
+	if gcx_duplicate(rows: rows.as_slice(), pool: b"", right: 1): return false
+	rows[0]=GcxNamed(id: 4, start: 0, size: 1, ordinal: 0)
+	rows[1]=GcxNamed(id: 4, start: 1, size: 1, ordinal: 1)
+	if gcx_duplicate(rows: rows.as_slice(), pool: b"x", right: 1): return false
+	rows[0]=rows.at(1)
+	return gcx_duplicate(rows: rows.as_slice(), pool: b"xx", right: 1)
