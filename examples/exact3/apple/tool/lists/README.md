@@ -66,7 +66,7 @@ failing stock or linked test exits. It never acquires a simulator.
   The normal comparison refuses a change in recorded answers.
 
 The eight implementation files total 322 lines. Scaffolding is excluded
-from coverage. The oracle has 1,599 lines of Rust, Python, JavaScript and
+from coverage. The oracle has 1,612 lines of Rust, Python, JavaScript and
 K test code outside adapter/. The adapter has 163 lines of Python and
 Rust. check.sh adds eight lines. Data, generated bindings and logs are
 excluded from those counts.

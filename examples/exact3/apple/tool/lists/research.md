@@ -181,3 +181,12 @@ and release, simulator and device cases. All 15 path and 36 raster
 checks passed across the three arms. This exercises the landed path
 and Swift policy operations. The product build, Swift emission and
 device life cycle are outside that result.
+
+[observed] After the device group changed its imports the join failed
+with “K line 7: expected a sibling .lsrk filename. Native K modules
+cannot import scripts”. The checker now stages the shared dependencies
+recursively as unchanged sibling files, following devices/oracle/check.py.
+All 60 cases passed again, on all three arms. The rung 2 checkpoint
+combines the recorded core, Cargo, generated, patch, anchor, device,
+provider and survey results. The full command repeats these checks before
+trying the original Rust integration suites. All rows remain partial.
