@@ -313,7 +313,7 @@ shared/source_calls.lsrk, shared/source_duplicates.lsrk,
 shared/source_functions.lsrk, shared/source_slate.lsrk,
 shared/source_members.lsrk, shared/source_nodes.lsrk, shared/source_routes.lsrk,
 shared/source_resources.lsrk, shared/source_endpoints.lsrk,
-shared/attribute.lsrk, shared/source_keyframes.lsrk and
+shared/attribute.lsrk, shared/source_keyframes.lsrk, shared/source_styles.lsrk and
 shared/source_kernel.lsrk. No Rust
 adapter, fixture or host parsing callback enters the module.
 
@@ -335,11 +335,16 @@ adapter, fixture or host parsing callback enters the module.
   Status 4 is an unfinished declaration at token pos, with production
   from cursor/declarations.lsrk. It leaves the lease empty. The
   current reader handles separators, disabled declarations, use
-  (including groups), routes, keyframes, timeline, sound, font, test, launch lines,
+  (including groups), routes, constant styles, keyframes, timeline, sound, font,
+  test, launch lines,
   Slate record types, payload enums, typed functions, source declarations
   with typed parameters, shape or remote profile and word lines, and components
   with inline parameters, props, inject, provide,
   state, derive, resource, mutation, action and view members.
+  File field 7 holds type 29 constant styles. Attribute rows in field
+  3 preserve order and spelling. A disabled line is parsed and removed
+  before checking duplicates across the style. Inheritance, parameters,
+  conditional sections, media, parts and states still need child replies.
   File field 12 holds type 30 keyframes declarations. Each type 32
   frame stores a list of type 179 percentage rows, a list of written
   attributes and its selector span. Read a percentage as the full

@@ -848,3 +848,25 @@ Use the same merged entry for these documents.
 
 Use shared/source-vendor.py for keyframe source tests. The release
 suite compares the numeric payloads, ordering and refusal locations.
+
+## Constant styles in the File reader
+
+### view
+
+cs_source_style in shared/source_styles.lsrk drives cs_p_parse_style_vnext
+and cs_p_parse_indented_style_rows_pub. Leave the key offsets and first
+repeated index in source order. The reader supplies the owner spelling
+and restores the parser and document offsets after a disabled row.
+
+### normalize
+
+Read File field 7 for the type 29 declaration list and field 3 of
+the style for its attribute list. Each retained attribute has a written
+flag and a source extent. Inherited and parameterized styles remain
+pending in the source reader.
+
+### parse_cases
+
+Use shared/source-vendor.py for constant style files. The first
+diagnostic includes the original spelling, source and position.
+A later invalid value precedes duplicate checking in the same block.

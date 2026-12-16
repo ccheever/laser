@@ -192,7 +192,7 @@ fn main() {
                 );
             }
             Ok(f) => println!(
-                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
+                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
                 f.names.extents.len(),
                 f.names.names.len(),
                 f.names.sources.len(),
@@ -204,6 +204,43 @@ fn main() {
                 f.enums.len(),
                 f.shapes.iter().map(|s| s.fields.len()).sum::<usize>(),
                 f.enums.iter().map(|e| e.variants.len()).sum::<usize>(),
+                f.styles.len(),
+                {
+                    use contract_syntax::Expr;
+                    let mut hash = 0u32;
+                    let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
+                    for style in &f.styles {
+                        for byte in style.name.bytes() {
+                            add(byte as u32);
+                        }
+                        add(style.attrs.len() as u32);
+                        for attr in &style.attrs {
+                            for byte in attr.name.bytes() {
+                                add(byte as u32);
+                            }
+                            match &attr.value {
+                                Expr::Number(n, _) => {
+                                    add(0);
+                                    add(n.to_bits() as u32);
+                                    add((n.to_bits() >> 32) as u32);
+                                }
+                                Expr::Bool(b, _) => {
+                                    add(3);
+                                    add(u32::from(*b));
+                                    add(0);
+                                }
+                                Expr::Str(s, _) | Expr::Ident(s, _) => {
+                                    add(if matches!(attr.value, Expr::Str(..)) { 1 } else { 7 });
+                                    for byte in s.bytes() {
+                                        add(byte as u32);
+                                    }
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                    }
+                    hash
+                },
                 f.keyframes.len(),
                 {
                     let mut hash = 0u32;

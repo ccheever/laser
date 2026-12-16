@@ -150,7 +150,7 @@ const CS_SOURCE_EX: Slice[u8]=b"syntax-duplicate-declaration\x00syntax-expressio
 fn cs_source_failure(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], msg: Slice[u8], edit prior: Slice[u32], edit lengths: Slice[u32]) -> u32:
   let code=x.status
   if code==CS_EX_FULL: return 2
-  if not ((code>=400 and code<=413) or code==8 or code==10 or code==11 or (code>=101 and code<=129)): return 4
+  if not ((code>=400 and code<=414) or code==8 or code==10 or code==11 or (code>=101 and code<=129)): return 4
   let at=x.error
   let n=x.size
   if n>msg.len or prior.len==0: return 2
@@ -164,6 +164,8 @@ fn cs_source_failure(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64]
       let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: at)
       id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 145, tag: 0, n: 3, a: key, b: value, c: span, d: 0, e: 0, g: 0)
       break
+  else if code==414:
+    id=cs_source_error(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, table: b"contract-style-literal\x00", code: 0, message: msg.take(n), at:)
   else if code>=401:
     id=cs_source_error(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, table: CS_SOURCE_FRAMES, code: code-401, message: msg.take(n), at:)
   else if code>=101:
@@ -226,6 +228,11 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
         if result==CS_NONE:
           return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
         if not discard: routes=true
+      else if op==CS_D_STYLE:
+        slot=7
+        result=cs_source_style(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
+        if result==CS_NONE:
+          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_KEYFRAMES:
         slot=12
         result=cs_source_keyframes(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit values: lines, edit msg:)
@@ -307,7 +314,7 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
       p.pos=end
       x=before
       continue
-    if slot==12 or slot==13 or (slot==2 and decl[2]!=0):
+    if slot==7 or slot==12 or slot==13 or (slot==2 and decl[2]!=0):
       var name=head+1
       if slot==2: name=decl[3]
       if not cs_ex_log(edit x:, edit side:, kind: 2, a: head, b: name, c: 0): return 2

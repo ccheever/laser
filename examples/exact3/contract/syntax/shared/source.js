@@ -2,6 +2,26 @@ const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const {execFileSync} = require("node:child_process")
 const cases = [
+  'style Photo:\n  -exact-layout-transition="300ms ease"\n',
+  'style Card:\n  border-radius=16 padding=16 gap=10\n  background-color="blue"\n',
+  'style Card:\n  opacity=0.25 visible=true\n  top=-0.5 left=-0\n',
+  'style Card:\n  animation-timeline=Scroll\n  animationTimeline=Pop\n',
+  'style Card:\n  a=1; b=2\n',
+  'style Card:\n  /- x=1 y=2\n  x=3\n',
+  '/- style Card:\n  x=1\nstyle Card:\n  x=2\n',
+  'style A:\nstyle B:\n  x=1\n',
+  'style A:\n  x=1\nstyle A:\n  x=2\n',
+  'style Card:\n  width=3px\n',
+  'style Card:\n  width=3unknown\n',
+  'style Card:\n  color=broken\n',
+  'style Card:\n  color=rgb(1,2,3)\n',
+  'style Card:\n  color: "red"\n',
+  'style Card:\n  color\n',
+  'style A:\n  x=1 y=2 x=3\n',
+  'style A:\n  x=1\n  x=2\n  y=broken\n',
+  'style Card:\n  /- x=broken\n  x=1\n',
+  'style 9:\n  x=2\n',
+  'style A { x=2 }\n',
   'keyframes Rise:\n  from opacity=0\n  12.5%, to opacity=1 scale=-0.5\n',
   'keyframes Pulse:\n  from, TO color="blue"\n  50% x=-0.25\n',
   'keyframes Zoom:\n  20%, 30% rotate="-2deg"\n  100% scale=0.25\n',
@@ -238,7 +258,7 @@ function run(input,mode=0) {
   if(status===45) return [...Array.from({length:11},(_,i)=>word(i?s[i-1]:0,s[i]-(i?s[i-1]:0))),s[11],s[12]].join(" ")
   if(status===44) return [...s.slice(0,7),word(0,s[7]),word(s[7],s[8])].join(" ")
   if(status===43) return [...s.slice(0,9),s[9]?word(0,s[9]):"-"].join(" ")
-  if(status===0) return [0,...[0,1,2,3,6,7,8,9,10,34,35,16,21,17,24,27,29,30,33,4,5,19,20].map(i=>s[i]),s[31]?word(0,s[31]):"-",s[32],s[25],s[28]?word(512,s[28]).replaceAll("\n","\\n"):"-"].join(" ")
+  if(status===0) return [0,...[0,1,2,3,6,7,8,9,10,34,35,11,22,16,21,17,24,27,29,30,33,4,5,19,20].map(i=>s[i]),s[31]?word(0,s[31]):"-",s[32],s[25],s[28]?word(512,s[28]).replaceAll("\n","\\n"):"-"].join(" ")
   if(status===1) return [1,...s.slice(0,4),word(0,s[4]),word(s[4],s[5]).replaceAll("\n","\\n")].join(" ")
   return [status,s[0],s[1]].join(" ")
 }
@@ -249,7 +269,7 @@ for(const [i,input] of cases.entries()) {
 }
 assert.equal(failures,0)
 assert.match(run(Buffer.from([0xff])),/^3 /)
-assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 - 0 0 -")
+assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 - 0 0 -")
 assert.match(run('component Foo:\n  view:\n    match state:\n      div\n'),/^4 0 21$/)
 assert.match(run('timeline t',1),/^2 /)
 assert.match(run('timeline t',2),/^2 /)

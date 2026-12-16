@@ -2322,3 +2322,48 @@ location, ID and complete message. All 361 projections matched. The
 first focused rustc invocation omitted one Cargo build-output dependency
 directory and returned E0463 for contract_syntax. Supplying the full
 dependency list from shared/source-check.sh fixed the link.
+
+## Standalone parser replay and constant styles
+
+At 68e0fc859e the source suite passed eight three-arm tests. All 416
+native replay results matched Wasm byte for byte. The independent
+168-source assembly passed all 24 tests on native, ASan/UBSan and
+Pilot in 290.90 s. The parser closure passed seven tests on those
+targets and 15 Wasm requests. The document suite passed five tests
+and 28 Wasm probes. The full combined run started earlier, on
+74cde01727. Its staged standalone consumers predate these additions.
+
+The scratch caller repeated the wider comparison on 104 pinned files
+above 480 and up to 3,584 bytes with larger storage loans. Both runs
+gave the same output. At 68e0fc859e, 79 projections matched and 25
+returned status 4. The first pending declarations were 15 components,
+six styles, three collections and one function. No file stopped at
+keyframes. There were no capacity refusals, traps or other differences.
+In a sample of three keyframe faults, removing the final consistency
+guard was equivalent on this private continuation. The two other
+mutants and three dispatch mutants were refused. See mutation-survivors.tsv.
+
+The style reader uses two separate frames. The outer one keeps the
+spelling and checks uniqueness once the entire body succeeds. The
+inner one requests a literal line from the cursor. Reserve one
+attribute triple per retained value and reuse discarded triples.
+After the last expression write, pack the keys in the unused text
+tail and compact the triples into cumulative offsets. No packed key
+is live when name publication reuses the tail. The source reader
+keeps the original source coordinates for duplicate diagnostics.
+The 20 new Rust comparison cases include negative zero, strings,
+booleans, timeline names, disabled declarations and rows, unit errors,
+CSS syntax and errors that must precede duplicate checking. Compare
+the style count and a rolling checksum over style and attribute
+spelling bytes, attribute counts, tags and complete literal payloads.
+A draft assigned a style error to 130, which the expression parser
+already uses for depth. The reader translates it separately at 414.
+
+Nine style-era tests passed on native, ASan/UBSan and Pilot in
+170.25 s. The unchanged grammar with separate style diagnostic 414
+matched all 381 Wasm source projections in the mutation control.
+The wider caller ran twice with identical output on the same 104
+files. 84 matched. Of the original six style stops, five now match
+and one reached a component. The remaining 20 status 4 responses
+start at 16 components, three collections and one function. No traps,
+capacity failures or comparison differences occurred.
