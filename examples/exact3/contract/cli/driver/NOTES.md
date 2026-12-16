@@ -18,3 +18,13 @@ also occur once. The analysis, graph and session producers must keep
 their handles valid through each reply. Full integration needs the
 loaded graph, diagnostic and plan publication APIs plus callable
 cli_boot and cli_compute_layout before the adapter can drop Rust objects.
+
+The driver now imports CliDiagnosticBatch from shared/diagnostics.lsrk
+and CliCompileError from shared.lsrk. Its local step.lsrk defines only
+CliDriverStep, the borrowed tag, selector boundaries and optional method
+end for an authored launch. It does not duplicate a syntax AST. Stage
+step.lsrk alongside the driver join. A shared graph loader must return
+the parsed file and source resolver together. Keep the resolver live
+through collection admission and expansion so that a later error is
+resolved against the same file. The snapshot call still needs the
+checked-file lease accepted by cl_lower_all plus ordered lower warnings.

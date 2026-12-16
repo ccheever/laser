@@ -95,6 +95,25 @@ def replay(vectors,focus):
     assert result['passed']==n
     rungs['2'][-1]['passed']=n
 
+def journal_oracle():
+    # The public bake entry cannot inject arbitrary private journal lines.
+    # Compile its original conditional unchanged with a one-line runner.
+    source=(rust/'contract/cli/src/lib.rs').read_text()
+    a=source.index('    if let Some(line) = runner.journal()',source.index('fn first_frame'))
+    b=source.index('    lint(&mut runner',a)
+    (work/'journal.rs').write_text("""
+use contract::BakeError;
+struct Runner<'a>(&'a str);
+impl<'a> Runner<'a> {
+    fn journal(&self)->std::iter::Once<&'a str> { std::iter::once(self.0) }
+}
+pub fn check(line:&str)->Result<(),BakeError> {
+    let runner=Runner(line);
+"""+source[a:b]+"""
+    Ok(())
+}
+""")
+
 def main():
     focus=sys.argv[2:] if sys.argv[1:2]==['focus'] else []
     if not focus and sys.argv[1:] not in ([],['bench'],['replay']): raise SystemExit('usage: ./check.sh [bench|replay|focus MODULE ...]')
@@ -120,6 +139,7 @@ def main():
     vectors=run(2,'harvest',['./harvest'])
     assert vectors==(oracle/'vectors.tsv').read_text(), 'Rust vectors changed'
     replay(vectors,focus)
+    journal_oracle()
     rustc('generated',True)
     n=int(run(2,'generated',['./generated',*(['1000'] if focus else [])]))
     assert n==(1000 if focus else 1_000_000)

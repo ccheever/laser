@@ -1,3 +1,4 @@
+mod generated_cases;
 mod k {
     include!(concat!(env!("TMPDIR"), "/abi/driver.rs"));
 }
@@ -33,6 +34,7 @@ fn main() {
         "未知",
         "",
     ];
+    let prototype = generated_cases::prototype();
     for i in 0..limit {
         let mut s = match i % 4 {
             0 => "x warning [lower-symbol-platform] ",
@@ -105,6 +107,11 @@ fn main() {
             }
         );
         launches(i, state);
+        generated_cases::snapshot(i, state);
+        generated_cases::shape(&prototype, state);
+        generated_cases::import(state);
+        generated_cases::display(warning, &s, state);
+        generated_cases::trap(i,state);
         cases += 1;
     }
     println!("{cases}");

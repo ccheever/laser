@@ -129,7 +129,7 @@ The filesystem traversal, import discovery, lockfile and metadata
 emission still require providers. The probe includes an actual
 transitive import repair and a missing nested SVG.
 
-## Final differential and control coverage
+## First differential and control coverage
 
 The 60 fixed rows include the iteration-limit journal from the list test,
 the historical-read fixtures and recorded warning output. The generator
@@ -155,7 +155,7 @@ equivalences. An unexpected survivor fails the comparison.
 The first return-value control missed cli_driver_trap. The normal fixtures
 had an empty journal. The list fixture in tests/it/lists.rs draws 256
 items and exceeds the iteration bound in the nested map. It supplies
-a real trap at node zero. All 35 distinct imported returns now affect the
+a real trap at node zero. All 35 distinct imported returns then affected the
 probe result or cause it to fail when perturbed. The fault build is shared
 across probes, with one return changed per process. These are return-use
 controls. They do not compile 35 separate restores of individual Rust
@@ -225,3 +225,57 @@ The stock preflight rollback assertion at regressions.rs:894 read
 uncommitted after retry. The same test passed on the adapter and
 both earlier runs. The notes fixture measured 33,850,082 instructions
 on stock and 33,914,322 on the adapter, both over 33,762,858.
+
+## Snapshot batches and generated comparisons
+
+Each snapshot producer lends one list with the notes before the errors.
+K validates the ID ends and UTF-8, selects the first refusal, suppresses
+the historical analysis error and converts stale reads and lower notes
+to warnings. A shared CliCompileError arena retains selected warning
+rows until the call publishes both the warning order and refusal.
+Rust keeps the syntax, checked file, lowerer and concrete error payloads
+alive. It applies the selected pass to each published object.
+
+The final native generator starts at seed 13. Each of the million
+iterations compares a warning pair, text classification and collapse,
+a file with two tests, a standalone component, a snapshot, a resource
+shape, an unresolved import, a displayed diagnostic and a journal line.
+The display case includes raw OS bytes. Invalid Rust string inputs have
+explicit K refusal checks. The snapshot fixture uses the original public
+entry, with stale reads every sixteenth iteration and syntax refusals
+otherwise. The plan generator varies the source family and resource name
+on a scalar fixture. The fixed vectors also cover accepted record shapes.
+The journal probe compiles the unchanged first_frame conditional against
+a one-line iterator because the runner has no public journal injection
+API. A real trapped application remains in the fixed vectors. These
+comparisons do not cover a million complete graph compilations. No
+driver ABI parameter has a floating-point type. Foreign payloads stay
+opaque.
+
+A test-only link per entry chooses the original body with the scoped K
+fault active. That path must match the unmodified reference. With the
+same fault and the adapter body active, matching the reference fails
+the control. The check verifies all 39 entry names and 36 bindings
+against a committed manifest. The implementation does not modify the
+reference crate. It works on the indexed scratch copy.
+
+For new sweeps, the first command builds only the module and its fixed
+replay for Wasm. The three native test arms run only on survivors.
+The recorded digest includes the command, pin, joined dependencies,
+source, tests with their embedded vectors, Wasm runner and vendored K.
+The existing command and digest remain valid for unchanged sweeps.
+The declaration-only step module is included in the property digest.
+
+The paired benchmark was repeated against the final archive with the
+same optimized Rust link and wait4 accounting.
+
+```
+web_only_line calls=100000 rust_ns=10042667 k_ns=15529667
+web_only_line calls=100000 rust_ns=10599958 k_ns=16011291
+web_only_line calls=100000 rust_ns=10480166 k_ns=16628375
+web_only_line calls=100000 rust_ns=10770958 k_ns=16615125
+web_only_line calls=100000 rust_ns=11120417 k_ns=16010584
+web_only_line calls=100000 rust_ns=10584708 k_ns=16029291
+web_only_line calls=100000 rust_ns=10370167 k_ns=16276417
+paired process maxrss 1785856 Darwin
+```

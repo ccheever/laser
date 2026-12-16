@@ -49,6 +49,11 @@ lib=work/'libcli_k.rlib'
 saved=lib.read_bytes()
 files,names=bypass.install()
 try:
+    required=set((adapter/'required.txt').read_text().splitlines())
+    # Restoring a body can also remove the last visible reference to an
+    # ABI symbol. Never silently shrink either set of negative controls.
+    observed=set(names)|calls
+    assert required==observed,required^observed
     subprocess.run(['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib','-O',
                     'probe_bindings.rs','-L','native=.','-l','static=driver','-o',lib],check=True,cwd=work)
     (src/'lib.rs').touch()
