@@ -37,7 +37,20 @@ callback in the public Rust return type. AtDeviceInventory and AtSpan
 need segmented storage to address observations or aggregate lease
 directories beyond a u32 slice. These gaps keep simulator.rs partial.
 
-The native candidate endpoints are
+Interactive uses the same inventory publication and simctl capture
+path. The per-bundle set consumes the ordered completion indices from
+at_installed_on and feeds one success bit per booted UDID. Rust still
+enumerates and opens pool files, reads the environment, runs open and
+spawns the detached log stream. AtDeviceCommand needs modes for open
+with null stdout and stderr and for an inherited stderr log child
+whose lifetime transfers to the caller without waiting. No published
+record issues directory effects or transfers ownership of a returned
+std::process::Child. AtDiscoveryBytes and AtSpan require a single u32
+byte loan. Larger input needs segmented byte and span tables.
+
+Keep the full world base JSON and number providers before devices in
+the lead's flattened join. The standalone group stages complete base
+files. The native candidate endpoints are
 at_available_rows and at_rank_rows. A row is five little-endian u32
 lengths, each immediately followed by its UTF-8 bytes. Keep the existing
 JSON endpoints for group callers. For at_available_rows only, a high

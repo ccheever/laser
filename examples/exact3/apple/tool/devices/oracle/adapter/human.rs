@@ -9,7 +9,7 @@ pub(crate) fn command_args(buf: &[u8], n: u32) -> Result<Vec<&str>> {
 }
 
 pub fn read_pool_udids() -> BTreeSet<String> {
-    let mut ids = BTreeSet::new();
+    let ids = BTreeSet::new();
     let Some(home) = std::env::var_os("HOME") else {
         return ids;
     };
@@ -33,7 +33,11 @@ pub fn read_pool_udids() -> BTreeSet<String> {
     }
     let mut merged = vec![0; frames.len()];
     let n = device_ffi::at_pool_merge(&frames, &mut merged).unwrap();
-    let mut frame = &merged[..n as usize];
+    materialize_ids(&merged[..n as usize])
+}
+
+fn materialize_ids(mut frame: &[u8]) -> BTreeSet<String> {
+    let mut ids = BTreeSet::new();
     while !frame.is_empty() {
         ids.insert(take_field(&mut frame));
     }
@@ -80,10 +84,20 @@ pub fn installed_on(booted: &[HumanSimulator], bundle_id: &str) -> BTreeSet<Stri
         done.resize(8, 0);
         done[5] = r.is_err().into();
     }
-    hits[..job[17] as usize]
-        .iter()
-        .map(|idx| booted[*idx as usize].udid.clone())
-        .collect()
+    let mut bytes = Vec::new();
+    for sim in booted {
+        bytes.extend_from_slice(&u32::try_from(sim.udid.len()).unwrap().to_le_bytes());
+        bytes.extend_from_slice(sim.udid.as_bytes());
+    }
+    let mut out = vec![0; bytes.len()];
+    let n = device_ffi::at_devices_installed_set(
+        &bytes,
+        cfg!(target_os = "macos"),
+        &hits[..job[17] as usize],
+        &mut out,
+    )
+    .unwrap();
+    materialize_ids(&out[..n as usize])
 }
 
 pub fn boot_and_raise(sim: &HumanSimulator) -> Result<()> {

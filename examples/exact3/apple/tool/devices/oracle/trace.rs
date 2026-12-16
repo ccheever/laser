@@ -61,6 +61,17 @@ fn run_case(case: &str) -> Result<String> {
         fs::create_dir_all(root.join("empty")).unwrap();
         let path = root.join("one/lease.json");
         let _owned = claim_lease(&path, "owner")?;
+        // PID width can change between the baseline and a fault process.
+        // Use a deterministic first read for recorded mutable buffer sizes,
+        // then exercise the actual live claim and its record as before.
+        let stable = dir.join("stable/one");
+        fs::create_dir_all(&stable).unwrap();
+        let fixture = stable.join("lease.json");
+        fs::write(&fixture, r#"{"holder":"owner","device":"device"}"#).unwrap();
+        assert!(claim_lease(&fixture, "other").is_err());
+        let first = leases(&dir.join("stable"))?;
+        assert_eq!(first[0]["holder"], "owner");
+        assert_eq!(first[0]["device"], "device");
         assert!(claim_lease(&path, "other").is_err());
         record_lease(&path, "owner", Some("device"))?;
         let rows = leases(&root)?;

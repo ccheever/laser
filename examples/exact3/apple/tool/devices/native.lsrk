@@ -1,5 +1,11 @@
 from "types.lsrk" import AtHumanSimulator, AtSpan
-from "text.lsrk" import base_compare
+from "shared/candidate_index.lsrk" import at_candidate_index
+from "shared/human_simulator.lsrk" import at_human_simulator_add
+from "shared/human_choice.lsrk" import AtHumanChoice, at_human_choice_add
+from "types.lsrk" import AtSelection
+from "shared/input_names.lsrk" import AtInputName, at_input_name_new, at_input_name_put
+from "shared/pool_udids.lsrk" import at_pool_udids_add
+from "shared/installed_udids.lsrk" import at_installed_udids_add
 
 // Five frames per native row in declaration order. Token indices refer
 // to the same input loan for the full sort or selection.
@@ -35,6 +41,49 @@ fn at_devices_rows(b: Slice[u8], t: Arena[AtDevicesToken], rows: Arena[AtDevices
 	if as_u64(p)!=size: return 0xffffffffffffffff
 	return size
 
+// One private index and one byte table per ranking. Original ordinals
+// in the returned index loan address the caller's unchanged candidates.
+fn at_devices_candidates(s: Slice[u8], capacity: u32, edit job: AtDiscoveryBytes, edit data: Slice[u8], edit humans: Arena[AtHumanSimulator], edit t: Arena[AtDevicesToken]) -> bool:
+	facets fuel
+	var index: Arena[AtSpan]=arena_new(0)
+	if not at_candidate_index(edit rows: index, capacity:, data: s): return false
+	// Reuse a five-slot window. Each row's permanent spans live in
+	// the token arena at 5 * ordinal. The byte cursor never rewinds.
+	var spans: FixedArray[AtSpan,5]=fixed_new()
+	var handles: FixedArray[u32,5]=fixed_new()
+	for i in 0..<index.len:
+		job.count=0
+		let row=index.at(i)
+		let raw=s.tail(row.start).take(row.length)
+		var p: u32=0
+		for k in 0..<5:
+			let size=raw.read_u32_le(p)
+			p+=4
+			let field=raw.tail(p).take(size)
+			if base_validate(field)!=as_u64(size): return false
+			let slot=at_discovery_bytes_add(edit job:, generation: 1, edit rows: spans.as_mut_slice(), edit bytes: data, value: field)
+			if slot==at_devices_bad: return false
+			handles[k]=slot
+			let span=spans[slot]
+			if not t.push(AtDevicesToken(tag: 6, lo: span.start, hi: span.start+span.length, end: 0, bits: 0, raw_start: 0, raw_end: 0)): return false
+			p+=size
+		if not at_human_simulator_add(edit rows: humans, job:, generation: 1, spans: spans.as_slice(), bytes: data, handles: handles.as_slice()): return false
+	return true
+
+fn at_devices_choice(result: u64, indices, diagnostic: u32) -> u64:
+	facets fuel
+	var choices: Arena[AtHumanChoice]=arena_new(0)
+	var capacity=indices
+	var slot: u32=0
+	if (result>>32)==2:
+		slot=1
+		capacity=diagnostic
+	if not at_human_choice_add(edit rows: choices, result:, slot:, capacity:): return 0xffffffffffffffff
+	let choice=choices.at(0)
+	var tag=choice.kind.tag
+	if choice.substring: tag=256
+	return at_devices_result(code: tag, n: choice.count)
+
 @export_abi
 pub fn at_rank_rows(s,query,ids,last: Slice[u8], present,sort_only: bool, edit indices: Slice[u32], edit d: Slice[u8]) -> u64:
 	facets fuel
@@ -44,60 +93,71 @@ pub fn at_rank_rows(s,query,ids,last: Slice[u8], present,sort_only: bool, edit i
 	var exact=at_devices_bad
 	var rows: Arena[AtDevicesCandidate]=arena_new(0)
 	var t: Arena[AtDevicesToken]=arena_new(0)
-	var p: u32=0
-	while p<s.len:
-		let first=t.len
-		for k in 0..<5:
-			if s.len-p<4: return 0xffffffffffffffff
-			let size=s.read_u32_le(p)
-			p+=4
-			if size>s.len-p or base_validate(s.tail(p).take(size))!=as_u64(size): return 0xffffffffffffffff
-			if not t.push(AtDevicesToken(tag: 6, lo: p, hi: p+size, end: 0, bits: 0, raw_start: 0, raw_end: 0)): return 0xffffffffffffffff
-			p+=size
-		let sim=AtHumanSimulator(udid: first, name: first+1, runtime: first+2, state: first+3, device_type: first+4)
-		if exact==at_devices_bad and q.len>0 and at_devices_eq(b: s, token: t.at(first), key: q): exact=rows.len
-		if not at_devices_push_candidate(b: s, t:, sim:, inventory: false, ids:, last:, present:, edit rows:): return 0xffffffffffffffff
-	return at_devices_rank(b: s, t:, q:, exact:, sort_only:, edit rows:, edit indices:, edit d:)
+	var humans: Arena[AtHumanSimulator]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	if not at_devices_allocate(n: s.len, edit storage: data): return 0xffffffffffffffff
+	var job=at_discovery_bytes_new(generation: 1)
+	if not at_devices_candidates(s:, capacity: indices.len, edit job:, edit data: data.as_mut_slice(), edit humans:, edit t:): return 0xffffffffffffffff
+	let b=data.as_slice()
+	for i in 0..<humans.len:
+		let first=i*5
+		let loan=humans.at(i)
+		let sim=AtHumanSimulator(udid: first+loan.udid, name: first+loan.name, runtime: first+loan.runtime, state: first+loan.state, device_type: first+loan.device_type)
+		if exact==at_devices_bad and q.len>0 and at_devices_eq(b:, token: t.at(sim.udid), key: q): exact=i
+		if not at_devices_push_candidate(b:, t:, sim:, inventory: false, ids:, last:, present:, edit rows:): return 0xffffffffffffffff
+	let result=at_devices_rank(b:, t:, q:, exact:, sort_only:, edit rows:, edit indices:, edit d:)
+	if not at_discovery_bytes_release(edit job:, generation: 1): return 0xffffffffffffffff
+	if sort_only: return result
+	return at_devices_choice(result:, indices: indices.len, diagnostic: d.len)
 
-fn at_devices_lower_bound(b: Slice[u8], rows: Arena[AtSpan], value: Slice[u8]) -> u32:
+fn at_devices_set_output(rows: Arena[AtInputName], bytes: Slice[u8], edit d: Slice[u8]) -> u32:
 	facets fuel
-	var lo: u32=0
-	var hi=rows.len
-	while lo<hi:
-		let mid=lo+(hi-lo)/2
-		let r=rows.at(mid)
-		if base_compare(a: b.tail(r.start).take(r.length), b: value)<0: lo=mid+1
-		else: hi=mid
-	return lo
+	var pos: u32=0
+	for i in 0..<rows.len:
+		let key=rows.at(i).key
+		pos=at_devices_frame(s: bytes.tail(key.start).take(key.length), edit d:, p: pos)
+	return pos
 
-@export_abi
-pub fn at_pool_merge(b: Slice[u8], edit d: Slice[u8]) -> u32:
+// One map per bundle or pool. K's ordered completion indices retain
+// the outcome for every booted row until the last probe returns.
+fn at_devices_merge_ids(b: Slice[u8], installed, mac: bool, hits: Slice[u32], edit d: Slice[u8]) -> u32:
 	facets fuel
-	var rows: Arena[AtSpan]=arena_new(0)
+	var rows: Arena[AtInputName]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	for i in 0..<b.len:
+		if not bytes.push(b[i]): return at_devices_bad
 	var p: u32=0
+	var next: u32=0
+	var ordinal: u32=0
 	while p<b.len:
 		if b.len-p<4: return at_devices_bad
 		let n=b.read_u32_le(p)
 		p+=4
 		if n>b.len-p: return at_devices_bad
-		let id=b.tail(p).take(n)
-		let pos=at_devices_lower_bound(b:, rows:, value: id)
-		let row=AtSpan(start: p, length: n)
+		let key=AtSpan(start: p, length: n)
+		if installed:
+			let succeeded=next<hits.len and hits[next]==ordinal
+			if not at_installed_udids_add(edit rows:, bytes:, key:, macos: mac, succeeded:): return at_devices_bad
+			if succeeded: next+=1
+		else if n==0:
+			// The raw set API accepts the empty key. Pool JSON omits it.
+			if not at_input_name_put(edit rows:, bytes:, entry: at_input_name_new(key:, value: 0), values: 1): return at_devices_bad
+		else if not at_pool_udids_add(edit rows:, bytes:, key:): return at_devices_bad
 		p+=n
-		if pos<rows.len:
-			let prior=rows.at(pos)
-			if at_devices_same(a: b.tail(prior.start).take(prior.length), b: id): continue
-		var i=rows.len
-		if not rows.push(row): return at_devices_bad
-		while i>pos:
-			rows[i]=rows.at(i-1)
-			i-=1
-		rows[pos]=row
-	p=0
-	for i in 0..<rows.len:
-		let r=rows.at(i)
-		p=at_devices_frame(s: b.tail(r.start).take(r.length), edit d:, p:)
-	return p
+		ordinal+=1
+	if next!=hits.len: return at_devices_bad
+	return at_devices_set_output(rows:, bytes: bytes.as_slice(), edit d:)
+
+@export_abi
+pub fn at_pool_merge(b: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	var none: FixedArray[u32,1]=fixed_new()
+	return at_devices_merge_ids(b:, installed: false, mac: false, hits: none.as_slice().take(0), edit d:)
+
+@export_abi
+pub fn at_devices_installed_set(b: Slice[u8], mac: bool, hits: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets fuel
+	return at_devices_merge_ids(b:, installed: true, mac:, hits:, edit d:)
 
 @export_abi
 pub fn at_human_args(op: u64, id,bundle: Slice[u8], edit d: Slice[u8]) -> u32:

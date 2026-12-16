@@ -3,6 +3,7 @@
     "at_available_rows",
     "at_boot_and_raise",
     "at_devices_capture",
+    "at_devices_installed_set",
     "at_devices_message",
     "at_devices_spawn",
     "at_human_args",

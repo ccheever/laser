@@ -19,6 +19,8 @@ def generated(work,tree,run):
     rows=Path("oracle/adapter/interactive.rs").read_text()
     (tree/"apple/tool/examples/rows.inc").write_text(rows[rows.index("fn device_set("):rows.index("impl HumanSimulator")]+rows[rows.index("pub fn sort_candidates("):rows.index("pub fn parse_launch_pid(")])
     src=(tree/"apple/tool/src/interactive.rs").read_text()
+    installed=src[src.index("pub fn installed_on("):src.index("/// Boot `sim` if shut down")]
+    (examples/"installed.inc").write_text(installed)
     pool=src[src.index("pub fn read_pool_udids()"):src.index("/// Enumerate eligible human")]
     body=pool[pool.index("        if path.extension()"):]
     body=body[:body.index("        let Ok(text)")] + body[body.index("        let Ok(value)"):]

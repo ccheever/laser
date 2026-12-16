@@ -8,15 +8,15 @@ the physical child, channel and file handles until release.
 
 | Rust public item | K target | State and release |
 | --- | --- | --- |
-| HumanSimulator {udid,name,runtime,state,device_type} | AtHumanSimulator | Inventory job retains text spans for the lifetime of the result |
+| HumanSimulator {udid,name,runtime,state,device_type} | AtHumanSimulator, AtDiscoveryBytes | Inventory job retains text spans for the lifetime of the result |
 | is_booted, is_iphone, os_label | is_booted, is_iphone, os_label | Borrow one row, caller takes label |
-| Selection {Chosen,Ambiguous,NotFound} | AtSelection | Selection job returns one index and match flag, ordered indices or diagnostic |
+| Selection {Chosen,Ambiguous,NotFound} | AtSelection, AtHumanChoice | Selection job returns one index and match flag, ordered indices or diagnostic |
 | parse_ios_version | parse_ios_version | Borrow text, publish triple on success |
 | sort_candidates, select_simulator | rank_rows, sort_candidates, select_simulator | Job owns stable index order, borrows installation and memory sets |
 | parse_available_simulators | available_rows, parse_available_simulators | Inventory job filters before publication, releases parser scratch |
 | read_remembered, write_remembered | read_remembered, write_remembered | App owns memory after rename |
 | parse_launch_pid, log_predicate | parse_launch_pid, log_predicate | Borrow output, publish positive PID or absent, caller owns predicate bytes |
-| read_pool_udids, list_available, installed_on | read_pool_udids, pool_merge, list_available, installed_on | Discovery job owns deduplicated IDs and probes, pool retains devices |
+| read_pool_udids, list_available, installed_on | read_pool_udids, pool_merge, list_available, installed_on, devices_installed_set | Discovery job owns deduplicated IDs and probes, pool retains devices |
 | boot_and_raise, launch_interactive, spawn_log_stream | boot_and_raise, human_args, human_launch, spawn_log_stream | Human retains device and takes returned log child |
 | Seen {App,Refusal,SystemAlert}, Events, next, Drop | AtObservedEvent, AtEventStream, events_next, devices_stream_close | Stream owns deadline, child and receive queue until kill and wait |
 | simctl | AtDeviceCommand, devices_spawn, simctl_wait, devices_capture, simctl_output, devices_message | Command owns captures and child through timeout and reap |
@@ -53,7 +53,7 @@ the macOS 26 SDK selection on a host with newer TAPI stubs.
 | `./check.sh replay` | Use committed inputs without invoking Cargo |
 | `./check.sh harvest` | Refresh vectors deliberately, then run three-arm parity |
 | `./check.sh differential` | Run through explicit mutations, record rungs 1 and 2 only |
-| `./check.sh survey` | Resample all 18 production and three fixture files with seed 1 |
+| `./check.sh survey` | Resample the 20 production and three fixture files with seed 1. Pass filenames to limit a refresh |
 | `./check.sh integration` | Link the two module filters, iOS pool and simulator binary |
 | `./check.sh full` | Compare both full libraries to stock with the process exclusion below |
 | `./check.sh generated` | Run the deterministic million-input stream per entry against stock Rust |
@@ -61,13 +61,20 @@ the macOS 26 SDK selection on a host with newer TAPI stubs.
 | `./check.sh bench` | Print optimized paired PID timings and peak RSS with a shared checksum |
 
 The build joins the private functions listed in order. Import the unchanged
-AtHumanSimulator and AtSpan declarations from the lead's types.lsrk. Seven modules
+records from the lead's types.lsrk and shared/ modules. Seven modules
 under vendor/base match snapshot 007. Nothing is generated from Rust for
 the K build. The harness adds examples to a separate scratch copy. Linked
 tests use another copy and Cargo target, with only production bodies
 spliced. The original module tests and integration tests remain Rust.
 The command fixture runs with a temporary HOME and a PATH containing
 only its own xcrun. It never requests a real device.
+
+The candidate index checks each complete five-field frame. Discovery
+appends strings to one byte table. A five-slot span window feeds the
+shared HumanSimulator constructor. K keeps permanent token ranges for
+every row until ranking ends. The choice record retains the returned
+count, variant and substring bit against the capacity of the matching
+output loan. Sorting bypasses choice publication.
 
 ## Call boundaries
 
@@ -106,9 +113,9 @@ retry and cleanup cells, and tree.lsrk for checkpoint retention.
 The retained bundle allocation is a locked byte vector. K compares Unix
 path components and preserves the first spelling for each reinstall.
 K emits the index and length of a loan into this vector. The caller
-keeps it alive through the copy. Pool files use a sorted K arena of
-AtSpan rows with a binary search for the next insertion. The public
-BTreeSet is materialized only on return. Lease JSON is emitted by K.
+keeps it alive through the copy. Pool files and successful installation
+probes use the lead's ordered AtInputName arenas. K emits sorted unique
+IDs. Rust materializes the public BTreeSet only on return. Lease JSON is emitted by K.
 A stable merge sort keeps the last value of duplicate object keys.
 
 The native API still returns serde_json::Value. The K parser publishes
@@ -184,8 +191,8 @@ The brief permits signals only to processes started by this lane.
 This leaves rung 3 unclaimed independently of the two stock failures.
 The scripted commands run only against the local xcrun fixture.
 
-The 18 production K sources total 1,836 lines excluding vendor. Under
-oracle there are 1,274 Rust adapter lines, 1,207 other Rust lines, 1,224
-Python lines, 11 JavaScript lines and 1,100 K test lines. Ten minimal
+The 20 production K sources total 2,136 lines excluding vendor. Under
+oracle there are 1,353 Rust adapter lines, 1,277 other Rust lines, 1,298
+Python lines, 11 JavaScript lines and 1,258 K test lines. Ten minimal
 probes under repro add 49 K lines. The launcher, generated bindings,
 vectors and vendor copies are excluded. Scaffolding earns no credit.

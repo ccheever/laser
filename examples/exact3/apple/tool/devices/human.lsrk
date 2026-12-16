@@ -6,12 +6,11 @@ pub fn at_read_pool_udids(name,s: Slice[u8], edit d: Slice[u8]) -> u32:
 	if not at_pool_filename(name): return 0
 	var text: Arena[u8]=arena_new(0)
 	var t: Arena[AtDevicesToken]=arena_new(0)
-	var ids: Arena[u32]=arena_new(0)
+	var ids: Arena[AtInputName]=arena_new(0)
 	if not at_devices_allocate(n: s.len, edit storage: text): return at_devices_bad
 	var cursor: u32=0
 	let code=at_devices_parse(s:, edit text: text.as_mut_slice(), edit t:, edit cursor:)
-	if code==36: return at_devices_bad
-	if code!=0: return 0
+	if code!=0: return at_devices_pool_error(code:)
 	let b=text.as_slice()
 	let root=t.at(1)
 	var i: u32=1
@@ -20,25 +19,9 @@ pub fn at_read_pool_udids(name,s: Slice[u8], edit d: Slice[u8]) -> u32:
 		let idx=at_devices_member(b:, t:, parent: i, key: b"id")
 		let key=t.at(idx)
 		i=t.at(i).end
-		if key.tag!=6 or key.lo==key.hi: continue
-		var pos: u32=0
-		while pos<ids.len and at_devices_cmp(b:, x: t.at(ids.at(pos)), y: key)<0: pos+=1
-		if pos<ids.len and at_devices_cmp(b:, x: t.at(ids.at(pos)), y: key)==0: continue
-		var j=ids.len
-		if not ids.push(idx): return at_devices_bad
-		while j>pos:
-			ids[j]=ids.at(j-1)
-			j-=1
-		ids[pos]=idx
-	var p: u32=0
-	for k in 0..<ids.len:
-		let r=t.at(ids.at(k))
-		if d.len-p<4: return at_devices_bad
-		let n=r.hi-r.lo
-		for shift in 0..<4: d[p+shift]=as_u8(n>>(shift*8))
-		p=at_devices_put(edit d:, p: p+4, s: b.take(r.hi).tail(r.lo))
-		if p==at_devices_bad: return p
-	return p
+		if key.tag!=6: continue
+		if not at_pool_udids_add(edit rows: ids, bytes: text, key: AtSpan(start: key.lo, length: key.hi-key.lo)): return at_devices_bad
+	return at_devices_set_output(rows: ids, bytes: b, edit d:)
 
 // Probe each row even after a refused lookup. The ordered hit indices
 // are private until every probe has completed.
@@ -86,3 +69,8 @@ pub fn at_boot_and_raise(edit job: Slice[u64], done: Slice[u64], booted: bool, r
 @export_abi
 pub fn at_pool_filename(name: Slice[u8]) -> bool:
 	return name.len>5 and at_devices_suffix(a: name, b: b".json")
+
+// Invalid JSON contributes no rows. Storage refusal is a separate result.
+fn at_devices_pool_error(code: u32) -> u32:
+	if code==36: return at_devices_bad
+	return 0
