@@ -102,3 +102,10 @@ fn gv_workers_inject(scripted, fault, panics: bool) -> u32:
 	if not scripted: return 0
 	if fault or panics: return 2
 	return 1
+
+// Set the low bit of the halved value when the shift discarded a bit.
+// This keeps a tie distinguishable from a value just above it.
+fn gv_workers_millis(n: u64) -> f64:
+	if n<0x8000000000000000: return i64_to_f64(as_i64(n))/1000000.0
+	let half=(n>>1)|(n&1)
+	return (i64_to_f64(as_i64(half))*2.0)/1000000.0

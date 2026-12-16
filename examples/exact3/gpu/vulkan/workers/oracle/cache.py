@@ -39,9 +39,28 @@ impl Compiler {
     }
 }
 """)
+        f.write((oracle/"meter.in").read_text())
+    with (crate/"tests/gv_pipeline.rs").open("a") as f:
+        f.write((oracle/"meter.rs").read_text())
+    for name in ("warm","pipelines"):
+        shutil.copyfile(oracle/f"adapter/{name}.rs",crate/f"src/worker_{name}.rs")
+    with (crate/"src/worker_warm.rs").open("a") as f:
+        f.write("\npub(super) fn reference_words(f:bool)->Vec<u32>{warming_words(f)}\n")
+    with (crate/"src/worker_pipelines.rs").open("a") as f:
+        f.write("\nimpl Compiler {pub(super) fn reference_counts(&self)->[u64;4]{self.lock().totals}}\n")
+    warm=(oracle/"launch_harvest.rs").read_text().replace("src/resources/warm.rs","src/worker_warm.rs")
+    (crate/"tests/gv_hot.rs").write_text("use ash::vk; use std::io::Write;\n"+warm)
+    pipe=(oracle/"pipeline_harvest.rs").read_text().replace("src/ffi/pipelines.rs","src/worker_pipelines.rs")
+    (crate/"tests/gv_hotpipe.rs").write_text(pipe)
+    for name in ("gv_pipeline","gv_hotpipe"):
+        with (crate/f"tests/{name}.rs").open("a") as f:
+            f.write((oracle/"concurrent.rs").read_text())
     def test_binary(name):
         args=["cargo","rustc","--offline","--locked","--release","--manifest-path",folder/"Cargo.toml",
-              "-p","exact-gpu-vulkan","--test",name,"--message-format=json","--","--extern",f"worker_bridge={bridge}"]
+              "-p","exact-gpu-vulkan","--test",name,"--message-format=json",
+              "--","--extern",f"worker_bridge={bridge}"]
+        if name in ("gv_pipeline","gv_hotpipe"):
+            args.extend(["--cfg",'feature="corpus"'])
         log=run(args,name+"-build.log")
         for line in log.splitlines():
             if line.startswith("{"):
@@ -73,7 +92,16 @@ impl Compiler {
         skip(binary,"launch_capture",op,"GV_LAUNCH")
     pipeline=test_binary("gv_pipeline")
     report=run([pipeline,"--test-threads=1","--nocapture"],"pipeline-tests.log",
-               env={**os.environ,"GV_PIPELINE":str(s/"pipeline-vectors")})
+               env={**os.environ,"GV_PIPELINE":str(s/"pipeline-vectors"),"GV_METER":str(s/"meter-vectors")})
     assert "test pipeline_capture ... ok" in report
+    assert "test meter_capture ... ok" in report and "test compiler_overlap ... ok" in report
     skip(pipeline,"pipeline_capture","gv_pipeline_step","GV_PIPELINE")
+    for test,kind in [("gv_hot","launch"),("gv_hotpipe","pipeline")]:
+        app=test_binary(test)
+        out=run([app,"--test-threads=1","--nocapture"],test+".log",
+                env={**os.environ,"GV_"+kind.upper():str(s/(kind+"-adapter"))})
+        if kind=="pipeline":
+            assert "test compiler_overlap ... ok" in out
+        assert "test "+kind+"_capture ... ok" in out
+        assert (s/(kind+"-adapter")).read_bytes()==(s/(kind+"-vectors")).read_bytes()
     return output

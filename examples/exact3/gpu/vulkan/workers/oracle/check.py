@@ -13,8 +13,16 @@ def run(args,log,allowed=(0,),**kwargs):
     cmd=cmd.replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
     if "GV_BYPASS" in kwargs.get("env",{}):
         cmd="GV_BYPASS="+kwargs["env"]["GV_BYPASS"]+" "+cmd
+    if os.environ.get("RUST_TREE"):
+        cmd=cmd.replace(os.environ["RUST_TREE"],"$RUST_TREE")
+    if "RUSTC_WRAPPER" in kwargs.get("env",{}):
+        cmd="RUSTC_WRAPPER=oracle/rustc.py "+cmd
     commands.append(dict(command=cmd,exit=p.returncode))
     if p.returncode not in allowed:
+        for line in p.stdout.splitlines():
+            if line.startswith('{"reason":"compiler-message"'):
+                msg=json.loads(line)["message"]
+                if msg["level"]=="error": print(msg["rendered"],file=sys.stderr)
         print((p.stdout+"\n"+p.stderr)[-2500:],file=sys.stderr)
         sys.exit(p.returncode)
     if args[:2]==[laser,"test"]:
@@ -35,6 +43,9 @@ def skip(binary,case,name,var="GV_TRACES"):
     skipped.append(name)
 
 def build():
+    import owner
+    owner.stage(S)
+    run(owner.assemble(S,S),"owner-build.log")
     fields=Path("../vendor/manifest/bytes.lsrk").read_text().splitlines()
     space=next(line for line in fields if line.startswith("const GM_SPACE:"))
     prefix=Path("../vendor/base/006/radix.lsrk").read_text()+space+"\n"+Path("../vendor/manifest/hash.lsrk").read_text().split("\n// Opaque continuation",1)[0]+"\n"
@@ -55,9 +66,17 @@ def build():
     }
 """ % m[1])
     binding=re.sub(r"(?m)^pub fn (gv_\w+)\([^\n]+\{",fault,binding)
+    observed=Path("../oracle/adapter/observe.in").read_text()
+    names=[]
+    def record(m):
+        names.append(m[1])
+        return m[0]+'\n    crate::observed('+str(len(names)-1)+', "'+m[1]+'");'
+    binding=observed+re.sub(r"(?m)^pub fn (gv_\w+)\([^\n]+\{",record,binding)
+    assert 12<=len(names)<=16
+    binding += "\n#[path=\"ownerabi/gvcompiler.rs\"] pub mod compiler;\n"
     (S/"adapter.rs").write_text(binding)
     run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","worker_bridge",S/"adapter.rs",
-         "-L",f"native={S}","-lstatic=wcore","-o",S/"libworker_bridge.rlib"],"bridge.log")
+         "-L",f"native={S}","-lstatic=wcore","-lstatic=gvcompiler","-o",S/"libworker_bridge.rlib"],"bridge.log")
     return dict(approved=approved,total=total,residual=total-approved,sha256=hashlib.sha256(src.encode()).hexdigest())
 
 def threads():
@@ -117,8 +136,8 @@ def mutations():
     sys.path.insert(0,str(Path("../oracle").resolve()))
     from sweeps import previous
     counts={}
-    for name in ("thread_join","kept","cache","messages","warm","pipelines"):
-        saved=previous("workers",name)
+    for name in ("thread_join","kept","cache","messages","warm","pipelines","compiler","compiler_owner"):
+        saved=None if name.startswith("compiler") else previous("workers",name)
         if saved:
             counts[name]=saved
             continue
@@ -128,8 +147,15 @@ def mutations():
             inputs=f'{name}.lsrk "$S/{name}.tests"'
         command=('if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
                  f'cat {inputs} > mutated.lsrk && "$LASER" test mutated.lsrk --json')
+        shell='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
+        if name=="compiler":
+            command=shell+('cp "$S"/shared.lsrk "$S"/context.lsrk "$S"/compile_turn.lsrk '
+                           '"$S"/native_result.lsrk "$S"/prepared.lsrk . && '
+                           'cat compiler.lsrk "$S/compiler.tests" > mutated.lsrk && "$LASER" test mutated.lsrk --json')
+        if name=="compiler_owner":
+            command=shell+'python3 oracle/owner.py'
         table=S/(name+".tsv")
-        out=run(["kmutate",name+".lsrk","--root",".","--jobs","2","--timeout","45","--run",
+        out=run(["kmutate",name+".lsrk","--root",".","--jobs","2","--timeout","120","--run",
                  command,"--out",table],name+"-mutations.log",allowed=(0,1))
         with table.open() as f:
             rows=list(csv.DictReader(f,delimiter="\t"))
@@ -146,7 +172,17 @@ def mutations():
     return counts
 
 if __name__=="__main__":
+    assert mode in ("test","check","bench","integrated","record","mutations")
+    version=run([laser,"--version"],"version.log").strip()
+    assert "git="+os.environ["K_PIN"] in version
     lean=build()
+    lean["compiler_version"]=version
+    lean["owner_sha256"]=hashlib.sha256((S/"gvcompiler.lsrk").read_bytes()).hexdigest()
+    if mode=="integrated":
+        from integrate import suite
+        results=suite(S,run,commands)
+        (S/"suite.json").write_text(json.dumps(results,indent=2))
+        sys.exit(int(any(v["overlay"]["exit"] for v in results.values())))
     if mode=="bench":
         from cache import cache
         samples=cache(S,run,S/"libworker_bridge.rlib",Path("oracle"),skip,bench=True)
@@ -154,24 +190,33 @@ if __name__=="__main__":
             compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],host=platform.platform(),
             rustc=run(["rustc","--version"],"rustc.log").strip(),pairs=samples),indent=2)+"\n")
         sys.exit(0)
-    integrated=threads() if mode!="test" else {}
-    if mode!="test":
+    integrated={}
+    if mode not in ("test","mutations"):
+        integrated=threads()
         from cache import cache
         output=cache(S,run,S/"libworker_bridge.rlib",Path("oracle"),skip)
         integrated["cache_and_launch_tests"]=int(re.search(r"test result: ok\. (\d+) passed",output)[1])
         integrated["generated_pairs"]=int(re.search(r"cache pairs (\d+)",output)[1])
-        integrated.update(pipeline_capture=1,early_returns_refused=skipped)
+        integrated.update(pipeline_capture=1,meter_capture=1,compiler_overlap_per_side=1,adapter_captures=2,early_returns_refused=skipped)
         assert len(set(skipped))==12
-        for stem in ("cache","launch","pipeline"):
+        for stem in ("cache","launch","pipeline","meter"):
             name=stem+"-vectors"
             if mode=="record":
                 shutil.copyfile(S/name,Path("oracle")/name)
             assert (Path("oracle")/name).read_bytes()==(S/name).read_bytes()
+    import owner,portable
     stats=replay()
+    stats["meter"]=owner.replay(S,run)
+    stats["wasm32"]={src:portable.wasm(S,run,src,n) for src,n in
+                     [("replay",stats["tests"]),("meter",stats["meter"]["tests"])]}
     print(lean,integrated,stats,flush=True)
-    if mode=="check":
+    if mode in ("check","mutations"):
         refused=mutations()
+        if mode=="mutations": sys.exit(0)
+        from integrate import suite
+        results=suite(S,run,commands)
+        print("Native integration",results,flush=True)
         evidence=dict(exact3=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],
                       host=[platform.system(),platform.machine()],rustc=run(["rustc","--version"],"rustc.log").strip(),
-                      commands=commands,rung1=lean,rung2=stats,native=integrated,mutations=refused,rung3=False)
+                      commands=commands,rung1=lean,rung2=stats,native=integrated,mutations=refused,integration=results,rung3=False)
         Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

@@ -72,3 +72,6 @@ owner GvWorkersCompiler:
 		dst[4]=as_u64(row.beside)
 		dst[5]=as_u64(row.warm)
 		return true
+
+	fn millis() -> f64:
+		return gv_workers_millis(n: m.frame_ns)

@@ -66,6 +66,7 @@ fn main() {
     assert!(s.read(0, 1, &mut row).unwrap());
     assert_eq!(row, [8, 55, 17, 19, 1, 1]);
     assert_eq!(s.nanos(0).unwrap(), 23);
+    assert_eq!(s.millis(0).unwrap(), 23.0 / 1e6);
     assert_eq!(s.batch(0, 0).unwrap(), 3);
     assert!(!s.signal(0, 4).unwrap());
     assert_eq!(s.turn(0, 2, 0).unwrap(), 0);

@@ -156,3 +156,30 @@ test_gv_workers_device_drop. A fresh build passed all 122 tests.
 The native compiler and adapter use opaque hardware and thread handles.
 The K compiler owns the order and identity of pending jobs, the test
 log, and the decision to wait, signal, transfer or release.
+
+## Whole-library trial
+
+The paired release run on Linux compiled all five replacement files and
+executed the unmodified tests. On each side 166 passed and 11 were
+ignored. Both failed the ASTC test at instance creation with
+ERROR_LAYER_NOT_PRESENT. The overlay entered seven K functions in those
+suites. Both corpus builds stopped at bake_corpus.rs:37 before either
+worker suite could run. The separate compiler comparison sets the corpus
+configuration only for its two Rust harness binaries to expose the
+original probe accessors. It does not build the corpus or count those
+harnesses as device tests.
+
+The full build caught a missing conditional on the adapter's tracked
+warmth impl. The Linux non-test configuration reported E0277 because
+AtomicUsize implements Warmth only with pacing or test support. Matching
+the reference gate fixed both errors. Race review also found that the
+final warming count could have become visible before its loss flag.
+The final counter transition and completion publication now use the
+same lock. The lock is dropped for every partial pipeline destruction.
+
+Two injected changes survived the compiler sweep when a log reservation
+had no matching ticket. A private-state test now breaks that correspondence
+and requires refusal without consumption. The warm sweep admitted a second
+open with a pass pending. The new guard requires rejection during assembly
+and after collection. Frame nanoseconds convert to milliseconds inside K
+including rounding on either side of the high-bit boundary.

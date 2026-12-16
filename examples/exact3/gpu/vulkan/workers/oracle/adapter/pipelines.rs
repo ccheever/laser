@@ -340,7 +340,7 @@ impl Context {
     }
     #[cfg(test)]
     pub fn pipeline_call_ms(&self) -> f64 {
-        self.compiler.lock().rows.0.nanos(0).unwrap() as f64 / 1e6
+        self.compiler.lock().rows.0.millis(0).unwrap()
     }
     #[cfg(test)]
     pub fn pipeline_calls(&self) -> Vec<Call> {

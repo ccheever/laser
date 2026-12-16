@@ -41,6 +41,7 @@ fn meter_capture() {
                     frame += nanos;
                 }
                 assert_eq!(s.nanos(0).unwrap(), frame);
+                assert_eq!(s.millis(0).unwrap().to_bits(), (frame as f64 / 1e6).to_bits());
                 assert_eq!(
                     cpus,
                     cfg!(any(target_os = "linux", target_os = "android")) as usize
