@@ -236,3 +236,32 @@ traffic. The label path now validates UTF-8 and writes to a caller
 buffer across the binding. The comparison includes those costs.
 The label regression and the fallback control variation preclude
 a parity claim. Shipping Rust remains unchanged.
+
+## Integrated group result
+
+[observed] The [final run](evidence.json) passed 168 focused tests
+on native O3, ASan and UBSan, Pilot and Node Wasm. Stock Rust,
+the libm reference and the integrated example agreed on 3,657
+records. The replay also exercised thirteen alternate Arm zero rows.
+Lean reported 855 approved and 596 residual checks on each target.
+The native archive, production K and Wasm binary matched byte for
+byte in a separate build with the Rust tree unavailable.
+
+The unmodified style and SVG suites passed 153 and 30 tests on both
+builds. The style suite reached 17 of this group's bindings. The
+SVG suite reached zero, so it checks dependency compatibility only.
+The example reached all 40 and detected a skipped call for each.
+All 112 targeted faults failed with complete three-arm reports.
+One million generated comparisons per entry passed for 14 entries,
+along with a million ordered map updates. The generated platform
+round and floor results each matched libm on 920,234 calls.
+
+The completion claims cover controls, decorations and the schema
+reexports for features, variations and snapping. These public Rust
+types transport K-selected values. The control client loads the
+active metric column and raises the requested panic. The decorations
+client supplies storage for names and typed results. The schema clients
+lend the returned prefix, typed ordinal or static string. The public
+property payload owner and inheritance callback remain partial.
+The separate test loader has no executable behavior. Nothing here
+establishes crate-wide completion or an independent review.
