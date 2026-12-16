@@ -1061,3 +1061,19 @@ passed.
 Provider merge aa4e82d684 left the compiler unchanged. The 459
 vendored files match their providers byte for byte. The inventory
 still passed at 9,356 checks on the overlap projection.
+
+## Child lists and movers
+
+The family projection matched 496 vectors on all three arms, Wasm
+and the native adapter. Lean approved 3,286 sites on each target
+and kept 1,314 checked at runtime. The 133 seeded changes and
+all 19 bypasses were detected. Disabling family enumeration
+changed 12 vectors, child addition 11, child removal 11 and
+mover filtering 12. The original Rust suites passed all 11 tree,
+10 refresh and 10 topology cases. Hulls passed four with one
+ignored. Children and movers bring adoption to 16 of the 72
+interfaces. The Rust coverage totals did not change.
+
+Terrain, Search and Drift passed their separate verification runs
+against the family closure. The new inventory validates 9,368
+three-arm cases across all 14 groups.

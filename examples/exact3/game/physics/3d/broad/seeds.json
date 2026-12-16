@@ -1,16 +1,16 @@
 {
   "inputs": {
-    "replay": "a1402befcb6796957f1e7b171197ffb28a0ca7d95b04b4e5dd554db91c5a408e",
+    "replay": "4a8648f4a65f5266f37a33cf4cfe73f9c8a9c755864d96f1c814945d545e15fa",
     "files": {
-      "broad/oracle/replay.lsrk": "d3833a6397c7e5a9bf8e32f69ac39837fae1facd6fac3d0c38b8b7b99bf54684",
-      "broad/oracle/mutations.tsv": "a47851e4757220ba4809546aedba1f238c2fa7e1295bc4cb167e704defb2f280",
-      "broad/oracle/vectors.txt": "8506978547f7fc91497dec420182a6773617ec99ad3116a0c803509a6cebc067",
+      "broad/oracle/replay.lsrk": "9708a94296405e9281b53ce671c741550d390d9c015982dd15164d658d7cbc51",
+      "broad/oracle/mutations.tsv": "29e1222e8f4d4a47436bdb12770a675a495f07058114185b00e60a0ac52dd451",
+      "broad/oracle/vectors.txt": "3ff0fd193844551bd148b229de35f9f4f454d92db71cc6086e1443383c956501",
       "oracle/group.mjs": "53cc06ab486766a3e03250c6da04f18dcf76c8dd61565b47316d21cd05938c41"
     }
   },
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "production": "6a3c21b7f71be7a8b496dbb8dea6e5a4073bcd6e575c443500734bb6727ce931",
+  "production": "c11271806c18bc7fd5f3b18ca8ad1163bb40bd80783f07a43b21d25d6ec865af",
   "rejected": [
     "grow",
     "stale",
@@ -128,6 +128,22 @@
     "pair_output",
     "pair_other",
     "pair_cursor",
-    "pair_retain"
+    "pair_retain",
+    "family_action",
+    "family_root",
+    "family_cycle",
+    "family_self",
+    "family_remove",
+    "family_append",
+    "family_header",
+    "family_first",
+    "family_order",
+    "family_edge",
+    "family_end",
+    "family_fit",
+    "mover_empty",
+    "mover_drop",
+    "mover_value",
+    "slot_root_limit"
   ]
 }

@@ -115,3 +115,19 @@ pair_output	dst[2*kept]=first	dst[2*kept]=second
 pair_other	dst[2*kept+1]=second	dst[2*kept+1]=first
 pair_cursor	return kept+1	return kept
 pair_retain	if rows.len>bound: return true	if rows.len==0: return true
+family_action@family	action>2	action>=2
+family_root@family	root==0xffffffff	root==0xfffffffe
+family_cycle@family	if id==root:	if false:
+family_self@family	if child==root:	if false:
+family_remove@family	if action==2:	if false:
+family_append@family	if action==1:	if false:
+family_header@family	dst[0]=root	dst[0]=child
+family_first@family	count=1	count=0
+family_order@family	start=at+1	start=at
+family_edge@family	dst[count]=links.at(at).child	dst[count]=root
+family_end@family	links.len>=dst.len	links.len>dst.len
+family_fit@family	links.len>dst.len	links.len>=dst.len
+mover_empty@family	if kept.len>dst.len:	if kept.len>=dst.len:
+mover_drop@family	id:)!=removed.len	id:)==removed.len
+mover_value@family	dst[j]=kept.at(j)	dst[j]=movers[j]
+slot_root_limit@slots	limit: 0xffffffff	limit: 0xfffffffe

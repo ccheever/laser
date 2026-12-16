@@ -66,3 +66,15 @@ Two size limits remain. The packed node store uses 25 words per
 entity slot and the pair loan two words per pair. Their word counts
 must fit a single K slice. The projection still holds the backing
 vectors between calls. The source row stays partial.
+
+## Family edits
+
+`p3_family` receives one root's current child list in installation
+order. Action zero emits the root and its children. One appends a
+child and two removes that child without reordering its siblings.
+The dense result is published only when the entire batch fits.
+A zero-child family still emits its root. `p3_movers_retain` builds
+a set of changed slots and emits the remaining movers in input order.
+The native observer reparents every second child of a family and
+checks the ordered lists under both roots, together with the movers
+after each refresh. The largest case has 64 children.

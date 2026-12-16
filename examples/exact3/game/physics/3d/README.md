@@ -64,7 +64,7 @@ test inputs and copies of the original test files.
 | Convex | 708 | 465 | 358 | 0 | 92 |
 | Geometry | 627 | 388 | 569 | 0 | 134 |
 | Bodies | 343 | 219 | 222 | 0 | 52 |
-| Broad | 340 | 180 | 303 | 0 | 105 |
+| Broad | 387 | 206 | 388 | 0 | 119 |
 | Terrain | 405 | 188 | 374 | 0 | 77 |
 | Search | 245 | 123 | 139 | 0 | 70 |
 | Scalar rows | 247 | 354 | 108 | 0 | 30 |

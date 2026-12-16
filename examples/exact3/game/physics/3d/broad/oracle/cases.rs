@@ -31,6 +31,7 @@ fn area(x:f32,y:f32,z:f32,r:f32)->Aabb{
 }
 pub(super) fn run(){
     incident_cases();
+    family_cases();
     let all=area(0.,0.,0.,256.);
     let a=area(0.,0.,0.,1.);
     let b=area(3.,0.,0.,1.);
@@ -293,5 +294,51 @@ fn incident_cases(){
             data.extend(after);
         }
         emit("incident",data);
+    }
+}
+
+fn family_cases(){
+    use exact_game_collide::{Collider,Shape};
+    for n in [0u32,1,2,3,4,7,8,15,16,31,32,64]{
+        let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
+        sim.edit(|w|{
+            w.resource_mut::<Limits>().max_entity_slots=1<<20;
+            let make=|| Collider::new(Shape::Box{half:V::splat(0.25)});
+            let mut roots=Vec::new();
+            for i in 0..2{
+                let e=w.spawn((Transform(Pose{translation:V::new(i as f32,0.,0.),..Pose::IDENTITY}),make()));
+                set(w,e,RigidBody3D{motion_kind:2,..Default::default()});
+                set(w,e,MassProps3D{inv_mass:1.,inv_inertia:[6.,6.,6.,0.,0.,0.],..Default::default()});
+                set(w,e,Velocity3D::default());
+                roots.push(e);
+            }
+            let mut children=vec![];
+            for i in 0..n {
+                let child=w.spawn((Transform(Pose{translation:V::new(i as f32,0.,0.),..Pose::IDENTITY}),make()));
+                w.set_parent(child,Some(roots[0])).unwrap();
+                children.push(child);
+            }
+            let key=w.capability::<Physics3D>().key;
+            let mut state=Derived::default();
+            let mut dirty=Vec::new();
+            let mut words=vec![14,n,roots[0].index,roots[1].index];
+            words.extend(children.iter().map(|x|x.index));
+            for pass in 0..2{
+                if pass==1{
+                    for child in children.iter().step_by(2){
+                        w.set_parent(*child,Some(roots[1])).unwrap();
+                    }
+                }
+                state.refresh(w,&key,&mut dirty,false).unwrap();
+                for &root in &roots {
+                    let family=state.family(root.index).collect::<Vec<_>>();
+                    words.push(family.len() as u32);
+                    words.extend(family);
+                }
+                words.push(state.movers.len() as u32);
+                words.extend_from_slice(&state.movers);
+            }
+            emit("family",words);
+        });
     }
 }

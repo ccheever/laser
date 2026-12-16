@@ -1191,3 +1191,12 @@ paths on every attempt and clear extras only on kernel entry.
 In `src/source_geometry.rs` (131), append seven feature names per
 triangle using the source provider's ordinals and exposure bits.
 The feature lookup reads only the ordinal.
+
+## Broad adoption of children and movers
+
+The native proxy refresh now uses the shared child and work-list
+operations through `broad/family.lsrk`. A removal drops every matching
+child and preserves the remaining order. Motion filtering compares
+physical indices. Held-entity generations must be kept separately.
+The owners of the live World and the persistent backing vectors
+still supply loans to each call.

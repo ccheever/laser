@@ -23,14 +23,14 @@ SolverScratch.previous	storage	game/physics/3d/src/commit.rs,game/physics/3d/src
 TriMesh3D	object	game/physics/3d/src/geometry/mesh.rs,game/physics/3d/src/geometry/mesh_window.rs,game/physics/3d/src/geometry/mod.rs,game/physics/3d/src/geometry/query_shapes.rs,game/physics/3d/src/geometry/source_mesh.rs,game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/source_geometry.rs	2576	published
 Tree.overlapping.hit	callback	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs,game/physics/3d/src/tree.rs	2514	adopted
 Tree.overlaps	storage	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs,game/physics/3d/src/tree.rs	2514	adopted
-Derived.children	map	game/physics/3d/src/broadphase.rs,game/physics/3d/src/commit.rs,game/physics/3d/src/step.rs	2508	published
+Derived.children	map	game/physics/3d/src/broadphase.rs,game/physics/3d/src/commit.rs,game/physics/3d/src/step.rs	2508	adopted
 Derived.joints	map	game/physics/3d/src/broadphase.rs,game/physics/3d/src/commit.rs,game/physics/3d/src/step.rs	2508	published
 SolverScratch.rolls	storage	game/physics/3d/src/solver.rs,game/physics/3d/src/step.rs	2261	published
 SolverScratch.solve.paths	callback	game/physics/3d/src/solver.rs,game/physics/3d/src/step.rs	2261	published
 Shapes3D.hulls	storage	game/physics/3d/src/authored.rs,game/physics/3d/src/broadphase.rs,game/physics/3d/src/geometry/mod.rs,game/physics/3d/src/geometry/query_shapes.rs	2229	published
 TriMesh3D.nodes	storage	game/physics/3d/src/geometry/mesh.rs,game/physics/3d/src/geometry/mod.rs,game/physics/3d/src/geometry/query_shapes.rs,game/physics/3d/src/geometry/source_mesh.rs	2176	published
 Derived.holds	storage	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs	2155	published
-Derived.movers	storage	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs	2155	published
+Derived.movers	storage	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs	2155	adopted
 Derived.neighbors.include	callback	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs	2155	published
 Derived.reread	storage	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs	2155	published
 Derived.retry	storage	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs	2155	published
