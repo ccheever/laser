@@ -94,7 +94,9 @@ patched, a fresh clone passed in 32.92 seconds. A clean clone of a local
 integration copy fast-forwarded to 0376e23f04 passed in 28.69 seconds
 without a Rust tree. This version includes the additional shared page writer.
 The [offline check](oracle/verify_build.py) verified all three builds and
-rejected all nine deliberately damaged copies.
+rejected all nine deliberately damaged copies. The clean local integration
+checkout at 8089894bc7 rebuilt in 28.19 seconds. Its manifest, source
+and Wasm matched the 0376e23f04 run byte for byte.
 
 The native and Wasm targets compiled the same 190 portable sources.
 Both approved 11,120 of 15,154 sites and retained 4,034 runtime checks.
@@ -136,8 +138,10 @@ The reproduction is in [research.md](research.md#source-list-completeness).
 
 ### Local integration results
 
-The [190-source run](combined.json) finished at 21:59 Pacific on
-December 15. It exited 1 after all 15 group scripts ran. Thirteen passed.
+The [190-source run](combined.json) finished at 22:29 Pacific on
+December 15. The joined source and Wasm matched the clean build. The
+aggregate, adapter, provider and shared evidence matched the 21:59 run
+byte for byte. All 15 group scripts ran and 13 passed. The exit was 1.
 Captures and ledger exited 1. Both library targets built after those
 failures. The passing scripts plus frames, shared and provider tests
 account for 9,779 checks per K arm and 9,777 on Wasm. Those totals
