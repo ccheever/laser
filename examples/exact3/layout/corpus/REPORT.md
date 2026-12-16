@@ -1,7 +1,7 @@
 # Layout corpus lead report
 
 **The fleet build passed on a clean clone of the integration branch.**
-At `2eb275736a` on December 16, `./check.sh build` took 38.14 seconds.
+At `6af607bf61` on December 16, `./check.sh build` took 38.93 seconds.
 It compiled all 193 portable sources for native and Wasm with Lean.
 The [independent joined build](shared/joined.json) produced identical K
 and Wasm. The missing LcCounts error is resolved.
@@ -92,7 +92,9 @@ The coordinator merged it at aaa6fbe2d5. Earlier two-file controls passed
 on 9103dc16d5 and 31a620780c. The [offline verifier](oracle/verify_build.py)
 rejected [14 damaged builds](research.md#checking-the-contents-of-every-joined-source).
 
-The unmodified integration checkout at 2eb275736a stayed clean.
+Clean clones of 2eb275736a and 6af607bf61 passed in 38.14 and 38.93
+seconds. The build manifests, joined K and Wasm matched byte for byte.
+Both checkouts stayed clean.
 All five compiler commands ran with Lean. Neither tests nor Rust builds
 ran. The two portable targets each approved 11,467 of 15,665 sites,
 leaving 4,198 runtime checks. The other commands built LcMeasurements
@@ -136,11 +138,25 @@ The reproduction is in [research.md](research.md#source-list-completeness).
 
 ### Local integration results
 
+The [full check](combined.json) finished on December 16 at 01:17
+Pacific in a complete checkout of de82332c22. It took 1,610.30
+seconds including both Rust suites, all group scripts and the final
+build. Thirteen of 15 group scripts passed. Captures and ledger
+returned 1, and the command exited 1. Both library targets built
+after those failures. The source, Wasm and Lean counts matched the
+two clean fleet builds.
+
+The passing groups, frames, shared operations and the layout/api
+borrower account for **9,812 checks per K arm and 9,810 on Wasm**.
+These totals exclude both affected groups. Two private measurement
+checks require a native owner. The separate build-only command
+completed within the fleet's twenty-minute limit on both clones.
+
 The [paired Rust suites](evidence.json) matched by status, test name,
 count and diagnostic. They retained status 3 for the stock failures.
 The parity consumer called the K page writer three times. The corpus
-adapter called it 50 times. All 19 checks for ignored or substituted
-inline replies failed as required.
+adapter called it 50 times. All 19 inline probes caught the substitution
+of a Rust result for the K reply.
 
 | Suite | Passed on each path | Failed on each path | Ignored on each path |
 |---|---:|---:|---:|
@@ -157,9 +173,17 @@ inline replies failed as required.
   predate the digest correction. The earlier missing path constants
   and message imports are fixed. The isolated replay passed 538 cases
   per K arm and on Wasm. The connected build passed on both targets.
+  All 67 targeted faults failed before the sample check stopped the gate.
+* **Computed** passed 1,104 checks per K arm and on Wasm. It caught all
+  38 targeted faults. Its 12 saved samples contain 47 refusals and one
+  documented equivalent change.
 
 See the [controlled comparisons](research.md#separating-replay-from-stale-mutation-inputs).
 The separate replays do not establish a passing group check.
+
+The repository check passed all 22 caps tests and issue validation.
+It checked 337 LLP documents and 2,549 references across 83,001
+files with zero errors and zero unchecked references.
 
 ### Earlier crate check
 

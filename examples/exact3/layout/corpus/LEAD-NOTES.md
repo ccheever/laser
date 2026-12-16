@@ -18,8 +18,10 @@ Keep canonical imports out of group manifests. The root collector
 includes them in both the fleet build and the combined Rust adapter.
 
 The 00:39 Pacific merge brought captures, computed and ledger updates.
-All three groups retain their assigned paths and partial rows. Keep the
-reference fixtures unchanged.
+The 01:07 merge of 6af607bf61 left the corpus unchanged. A fresh
+integration clone built in 38.93 seconds with identical K, Wasm and
+manifest. All three groups retain their assigned paths and partial
+rows. Keep the reference fixtures unchanged.
 
 ## Captures
 

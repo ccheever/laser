@@ -810,6 +810,12 @@ counts. The two joined K files and two Wasm modules matched byte for
 byte. The digest of the K source was
 `d2ce50efa151438845882161af78ee8bb4d003f75eeb2a0f1b276b5ed1bdd584`.
 
+The 01:07 Pacific fetch advanced integration to 6af607bf61. No corpus,
+layout/unit or base snapshot input changed. I repeated the clean clone
+procedure. The five Lean builds took 38.93 seconds wall time, 30.52
+user and 1.13 system. The verifier passed. Both the output manifest
+and the joined K and Wasm matched the 2eb275736a build byte for byte.
+
 The layout/unit files match their publishers. The four layout/api
 modules in the provider probe also match byte for byte. The new
 node journal and calculation pages store and restore tree state.
@@ -874,3 +880,33 @@ failed validation. The intact copy passed before and after. Across
 the 180 indexed files, 1,017 of 1,031 historical trials have recorded
 refusals. The other 14 have [domain arguments](mutation-survivors.tsv).
 The lead changed no K or vectors and ran no new mutation sweep.
+
+### Combined check on December 16
+
+My first disposable archive contained the corpus and the base snapshots.
+That omitted layout/unit. Computed correctly stopped at
+`FileNotFoundError: [Errno 2] No such file or directory: '../unit/types.lsrk'`
+when comparing its vendor with the publisher. That run took 1,107.23
+seconds and exited 1. Captures and ledger also reported the stale
+inputs described above. I discarded that aggregate result.
+
+I cloned the whole lead checkout at de82332c22, checked its clean
+status and compared both layout/unit files before running `./check.sh`
+in a separate output directory. Computed passed 1,104 tests per target,
+caught 38 targeted faults and verified all 12 samples. Its 47 refusals
+and one equivalent change accounted for all 48 samples. Ledger
+caught all 67 targeted changes before its sample check. Captures and
+ledger both exited 1. All 13 other group scripts exited zero. The
+[full command](combined.json) exited 1 after 1,610.30 seconds wall
+time, 1,578.45 user and 87.19 system.
+
+The two adapter reports agreed outside the Cargo binary identifiers
+in the 38 inline substitution commands. I retained the second run's
+[exact transcript](evidence.json). Stock and K tests matched on the
+same failing paragraph cases. The [joined result](shared/joined.json)
+and full result agree on every field other than mode, group statuses,
+failure list and paired suite exit. The output K and Wasm matched both
+clean integration builds byte for byte. I checked the compiler binary,
+pins, three test arms, zero failures and Wasm counts for each passing
+group before summing the 9,812 cases per K arm and 9,810 on Wasm.
+The two failed group scripts contribute no tests to those totals.
