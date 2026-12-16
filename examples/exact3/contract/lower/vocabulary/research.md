@@ -420,3 +420,13 @@ entry cannot silently shrink the experiment. Each entry is skipped
 and separately exercised with both its return and edits discarded.
 A replacement that ignores the K answer would leave the stock output
 unchanged under the probe, which the check rejects.
+
+## Matched word workload after the Plan join
+
+On arm64 macOS with 3214567e, seven release pairs on the original
+word workload each accepted 200,000 words. Median time was
+95,148,292 ns for Rust and 39,216,250 ns for K. Combined peak
+RSS was 1,949,696 bytes. See oracle/benchmark.csv for all samples.
+The concurrent load varied throughout. This is a baseline for the
+word predicate only. The Plan table handoff and typed descriptor
+materialization have no isolated comparison.
