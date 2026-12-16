@@ -770,3 +770,85 @@ oracle/samples-acdaf7b59b.csv. For 2,000 calls the medians were
 16.395 ms for Rust, 19.416 ms for K and 17.360 ms for the Rust control.
 The control ranged from 14.47 to 31.40 ms. Variation and the differing
 tree dispatch costs prevent a speed conclusion.
+
+## Shared field and removal journal on 3214567e
+
+Merge fa1c75fe54 published shared/fields.lsrk and updated the parent
+compiler receipt. The group stages the four shared modules unchanged
+in scratch. The field snapshot now stores one 16-word K ticket. The
+first nine words hold its immutable blocks and key. The remaining
+words hold the epoch, style epoch, limit, refusal handle, leaf state,
+source and height flag. The job still carries the dynamic leaf source
+in the paired leaf journal. The original turn is validated inside K.
+The exchange preserves the public turn and returns the displaced
+blocks for retirement after the source has been put back. A consumed
+ticket refuses another exchange while still permitting its final drop.
+
+The linked removal previously retained a boxed TreeNode, 56 saved
+words and a Rust Vec of child epochs and ordinals. K now transfers
+the scalar fields, proof counts and style blocks in the slot row.
+RemovedViews retains the values needed for typed Rust borrows. The
+adapter lends each child with its epoch and ordinal. The same shared
+operation moves the edge both ways. A refused operation leaves the
+progress cursor on the first unprocessed edge. The directory key,
+generation and free head are checked again on restore. A completed
+discard releases the row's style blocks. The combined transaction
+log has no slot for the full removal ticket. K carries the owner,
+turn and original key in the last three reserved words of the saved
+row and clears them when reinstating the slot.
+
+The packed heap still uses 56 + 4*n words for n children plus the
+existing child list. The linked adapter lends a contiguous block of
+68 + 5*n words. That includes two headers, the eight-word ticket,
+the row and its rewind entries, and storage for the lazy child keys.
+The typed child array and refusal bitmap remain separate. The host
+has to materialize the three immutable projections if the slot has
+never been snapshotted. A first capture can therefore cost a text
+copy. The 64-child limit bounds each orphan or rewind step. The
+initial zeroed loan and the setup of the immutable blocks are outside
+that limit. The directory and heap need paged loans for the full
+Rust range. Neither packed nor linked partial storage is counted as a
+complete port of style/undo.rs.
+
+### Checks and intermediate failures
+
+The first parent build at 4395067477 certified both targets but
+stopped at oracle/seams.py:143 with `ValueError: not enough values to
+unpack (expected 1, got 0)`. The seam check extracts both reference
+loops from tree/undo.lsrk to compare 65 children with the published
+implementation. Moving them to portable.lsrk broke that extraction.
+I stopped the superseded group run after its build, restored the
+reference pair in undo.lsrk and started the group checks from a fresh
+archive of 1a472fe931. The module build substitutes journal.lsrk for
+the reference pair. The session assembly adds the editable heap marker
+to the one transaction rewind call. The peer test bodies are unchanged.
+Both reference loops run in the portable mutation check.
+
+An early sample of journal.lsrk accepted a malformed removal header
+and a stale generation. Tests now try a short loan, corrupt progress,
+a mismatched generation and a successful transfer. An early sample
+of session.lsrk skipped retirement or refused a maximum field value.
+The new tests observe all three reference counts before and after
+discard, restore the largest valid fields and reject each overflow.
+They include a second exchange, a stale key and a short
+heap at commit. A test loan initially used take(c) and failed LSR0105
+because it borrowed an immutable slice. take_mut(c) supplies the
+editable span.
+
+The parent build then passed with 66 shared tests and 18 rejected
+substitutions, including the 65-child comparison and the mutation
+that rewinds instead of orphaning. The linked trace compares twelve
+commit and rollback traces over zero, one, 63, 64, 65 and 129
+children. Its six independent result replacements corrupt the saved
+style epoch, restored limit, parent epoch, sibling index, child epoch
+and restored membership. Each changed the answer or failed the run.
+The final kmutate sample refused all eight changes on undo.lsrk,
+portable.lsrk, session.lsrk and journal.lsrk. The untouched files
+retain their original receipts. See oracle/audit.tsv.
+
+The 1a472fe931 scan baseline used the release library from the clean
+archive. The median for 2,000 calls on the 16,386-byte input was
+66.436 ms for Rust, 114.151 ms for K and 62.979 ms for the Rust
+control. The second Rust control varied from 44.27 to 100.93 ms,
+substantially wider than on acdaf7b59b. The scanner did not change.
+See oracle/samples-1a472fe931.csv for all nine samples.
