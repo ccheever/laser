@@ -48,6 +48,7 @@ faults = [
     ("module_root",'leaf: b"modules/apple"','leaf: b"modules/Apple"',"native"),
     ("image_files",'suffix: b"_CodeSignature"','suffix: b"_CodeSigned"',"stage"),
     ("image_order",'if r.fat:', 'if not r.fat:',"stage"),
+    ("swift_argv","cached: at_packages_cached(s: host)","cached: not at_packages_cached(s: host)","private"),
     ("compiler_cache",'if cached: return 0','if not cached: return 0',"reuse"),
     ("compiler_clock",r'b"\x02\x05"',r'b"\x05\x02"',"reuse"),
     ("sdk_store",'if kind==1: return graph.frameworks','if kind==1: return graph.bundles',"sdk_store"),

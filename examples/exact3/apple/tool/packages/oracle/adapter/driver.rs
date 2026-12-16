@@ -1,4 +1,7 @@
 fn driver(out:&Path,mode:u8,help:&str,args:&[String])->Vec<String>{
+    super::bridge::strings(&driver_bytes(out,mode,help,args))
+}
+fn driver_bytes(out:&Path,mode:u8,help:&str,args:&[String])->Vec<u8>{
     use super::bridge;
     let cache=swift_module_cache(out);
     let mut s=vec![];
@@ -6,7 +9,7 @@ fn driver(out:&Path,mode:u8,help:&str,args:&[String])->Vec<String>{
         bridge::field(&mut s,v);
     }
     for v in args {bridge::field(&mut s,v);}
-    bridge::strings(&bridge::validated(|dst|bridge::ffi::at_packages_driver(mode,&s,dst)))
+    bridge::validated(|dst|bridge::ffi::at_packages_driver(mode,&s,dst))
 }
 fn artifact(out:&Path,mode:u8)->PathBuf {
     use std::os::unix::ffi::{OsStrExt,OsStringExt};

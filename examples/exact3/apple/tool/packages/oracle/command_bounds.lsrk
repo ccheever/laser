@@ -7,3 +7,14 @@ pub fn test_at_reuse_bounds() -> bool:
 	if at_packages_reuse(mode: 5, s: b"\x07\x00\x00\x00", edit dst: dst.as_mut_slice())!=AT_PACKAGES_INVALID: return false
 	if at_packages_reuse(mode: 6, s: b"\x01\x00\x00\x00\xff", edit dst: dst.as_mut_slice())!=AT_PACKAGES_INVALID: return false
 	return dst[0]==133
+
+pub fn test_at_swift_argv() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,22]=fixed_new()
+	dst[0]=233
+	let s=b"\x05\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	if at_packages_reuse(mode: 7, s: s.take(13), edit dst: dst.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_reuse(mode: 7, s:, edit dst: dst.as_mut_slice().take_mut(9))!=-10 or dst[0]!=233: return false
+	if at_packages_reuse(mode: 7, s:, edit dst: dst.as_mut_slice().take_mut(10))!=10 or not dst.as_slice().eq_at(0,s.tail(4)): return false
+	let cached=b"\x16\x00\x00\x00\x12\x00\x00\x00-cache-compile-job\x01\x00\x00\x00b"
+	return at_packages_reuse(mode: 7, s: cached, edit dst: dst.as_mut_slice())==22 and dst.as_slice().eq_at(0,cached.tail(4).take(22))

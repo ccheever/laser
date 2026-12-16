@@ -82,6 +82,15 @@ pub fn probe(index:usize,k:usize,stress:bool){
         for p in [out.join("HostAPI"),out.join("ExactHost.o")] {field(&mut s,p.as_os_str().as_bytes());}
         args(&mut s,&flags);field(&mut s,files[0].as_os_str().as_bytes());
         assert_call(index,"host",0,&s,&wanted,ffi::at_host_object);
+        if stress{
+            let mut input=vec![];
+            field(&mut input,&wanted);
+            CALLS.with(|q|q.borrow_mut().help=help.into());
+            let extra=cache_flags(out).unwrap();
+            args(&mut input,&extra);
+            if !cmd.iter().any(|a|a=="-cache-compile-job"){args(&mut wanted,&extra);}
+            check(7,&input,&wanted);
+        }
     }else if mode!=1{
         let mut s=vec![];
         field(&mut s,help);field(&mut s,out.join("cache").as_os_str().as_bytes());field(&mut s,dir);
