@@ -1,0 +1,21 @@
+// Borrow one revision. Each row contains id, child offset, count and
+// the raw f32 bits of x, y and width. IDs need not equal row offsets.
+@export_abi
+pub fn cli_runtime_scene(nodes, children: Slice[u32], edit result: Slice[u32]) -> bool:
+	if nodes.len%6!=0 or result.len<3: return false
+	let count=nodes.len/6
+	for i in 0..<count:
+		let list=i*6
+		if nodes[list+2]!=2: continue
+		let start=nodes[list+1]
+		if start>children.len or children.len-start<2: return false
+		let detail=children[start+1]
+		for j in 0..<count:
+			let row=j*6
+			if nodes[row]!=detail: continue
+			result[0]=nodes[list+4]
+			result[1]=nodes[row+3]
+			result[2]=nodes[row+5]
+			return true
+		return false
+	return false

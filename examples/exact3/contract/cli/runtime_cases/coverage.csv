@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/tests/behavior.rs,56,test,untouched,0,,runtime_cases
+contract/cli/tests/behavior.rs,56,test,partial,1,scene.lsrk,K selects geometry from a Rust engine revision. Compiler and layout pending.
 contract/cli/tests/behavior/conditional_attribute_selection.rs,357,test,untouched,0,,runtime_cases
 contract/cli/tests/behavior/duo_lab.rs,68,test,untouched,0,,runtime_cases
 contract/cli/tests/it/calls.rs,1393,test,untouched,0,,runtime_cases
