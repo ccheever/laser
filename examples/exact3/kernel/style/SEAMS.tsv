@@ -200,7 +200,7 @@ profiled::Source	payload	kernel/style/src/style/profiled.rs	129	published
 symbols::LINKED	callback	kernel/style/src/style/symbols.rs	108	published
 stroke::Parse	callback	kernel/style/src/style/stroke.rs	102	published
 exact_schema::vocabulary	object	kernel/style/src/generated.rs,kernel/style/src/lib.rs	97	open
-fmt::Arguments	callback	kernel/style/src/lib.rs	66	open
-stderr::lock_and_write	callback	kernel/style/src/lib.rs	66	open
+fmt::Arguments	callback	kernel/style/src/lib.rs	66	published
+stderr::lock_and_write	callback	kernel/style/src/lib.rs	66	published
 exact_schema::SnapAlign	payload	kernel/style/src/style/snap.rs	45	open
 StyleProps::typed_equality	callback	kernel/style/src/generated.rs	31	open

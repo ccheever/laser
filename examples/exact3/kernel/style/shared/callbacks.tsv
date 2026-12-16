@@ -53,3 +53,5 @@ svg::dash_scale	geometry	ks_svg_dash_scale
 AnimationRange::resolver	arc_ranges	ks_range_resolver
 RangeName::opposite_zero	arc_ranges	ks_range_opposite_zero
 typeface::stack_lookup	family	ks_typeface_stack_lookup
+fmt::Arguments	dispatch	ks_diagnostic_arguments
+stderr::lock_and_write	dispatch	ks_diagnostic_stderr

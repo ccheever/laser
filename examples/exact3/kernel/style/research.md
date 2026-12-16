@@ -2188,3 +2188,24 @@ queries on 4,352 trees. The combined run exited 1 at the final group
 gate for environment and calc. The same two receipts remain outstanding.
 The K-only build with both geometry and ranges at 0f534a6494 passed
 in 46.93 seconds.
+
+## Diagnostic formatting and transport
+
+The generator captures the actual pinned diagnostic function's stderr
+in child processes. Its three format literals are checked against the
+role and wide color call sites. A fourth case accepts arbitrary borrowed
+UTF-8. Thirty-two captures cover empty and multibyte strings, line breaks,
+u32 coordinates and padded lower-case hexadecimal IDs. The K client
+delivers three bytes per write and interrupts each one, including the
+newline. A separate test covers failed lock acquisition, zero progress,
+over-reporting, cancellation and invalid UTF-8.
+
+All 33 passed on native O3, ASan plus UBSan, Pilot and Node Wasm.
+Changing the newline decision failed all 33. The fast stage refused
+all forty mutations. This covers all three internal format sites.
+A caller with its own opaque Rust Display implementation still needs
+the chunk interface in lib.lsrk. Only the host can perform actual I/O.
+
+At f2b8af1173 the native and Wasm joined build passed in 43.81 seconds.
+The repository check passed in 18.71 seconds with 337 LLP documents,
+2,475 references and no errors.

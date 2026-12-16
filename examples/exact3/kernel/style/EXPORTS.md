@@ -1143,3 +1143,19 @@ needed bytes. `ks_typeface_stack_lookup` returns the first match or
 assembly using kind 5 for type and 6 for family. It returns the output
 length, -1 for invalid or missing input or -2 for insufficient key
 space. Retry a short output with the returned capacity.
+
+## Diagnostic delivery
+
+Select `dispatch`. `ks_diagnostic_arguments` writes the message without
+a newline and returns the required byte count. All ones indicates an
+invalid input. Retry if short. For kind 0 pass file, line and column.
+Kind 1 takes rejected color text, kind 2 takes the slot identifier in
+`a`, and kind 3 accepts a borrowed UTF-8 message.
+
+Start with `ks_diagnostic_start`. Pass that request and completion 0 to
+`ks_diagnostic_stderr`. Keep the exact rendered bytes until operation 5
+ends the transaction. Execute 1 to lock stderr, 2 to write the requested
+slice, 3 to write the byte in `key` and 4 to release the lock. Pass back
+the request, completion and number of bytes written. Use completion 0
+for success, 1 for interruption, 2 for failure and 3 for cancellation.
+K controls retries, short writes, newline delivery and lock release.

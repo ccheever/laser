@@ -31,3 +31,4 @@ entry_parsers	missing_palette	if not ks_css_linked(group: 6,web:,state:)	if not 
 geometry	path_ratio	svg_length(rows:,n: count)/authored	svg_length(rows:,n: count)*authored
 arc_ranges	same_answer	let at=calls*5	let at=calls*0
 family	lost_stack_id	pos: q,v: as_u64(id)	pos: q,v: as_u64(id)+1
+dispatch	omit_newline	if req.op==9: status=2	if req.op==8: status=2

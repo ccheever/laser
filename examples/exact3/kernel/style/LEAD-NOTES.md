@@ -517,6 +517,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
 - From `build_files` import `ks_build_file_requests` for `build::file_requests`.
+- From `dispatch` import `ks_diagnostic_arguments` for `fmt::Arguments`, `ks_diagnostic_stderr` for `stderr::lock_and_write`.
 
 ### svg
 
