@@ -113,14 +113,14 @@ impl SourceMap {
             ]);
             data.extend_from_slice(ext);
         }
-        let mut dst = vec![0; 128 + sites.len() * 8];
+        let mut dst = vec![0; crate::map::loc_capacity(128 + sites.len() * 8)];
         loop {
             let rc = cli_k::cli_loc_snapshot(
                 plan, &data, &sources, &meta, &sites, uses, revision, &mut dst,
             )
             .unwrap();
             if rc == -1 {
-                dst.resize(dst.len() * 2, 0);
+                dst.resize(crate::map::loc_grow(dst.len()), 0);
                 continue;
             }
             if rc < 0 {

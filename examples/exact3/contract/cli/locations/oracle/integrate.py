@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from recover import recover
@@ -74,6 +75,12 @@ def run():
         for name in ('map','style_sites','omitted_sites','selection_sites','component_costs'):
             (tree/'contract/cli/src'/(name+'.rs')).touch()
         original=suite('stock')
+    # Cargo can overwrite these paths on the adapted build.
+    log=(work/'stock.log').read_text()
+    for label,key in [('unittests src/lib.rs','unit'),('tests/it/main.rs','integration'),('tests/behavior.rs','behavior')]:
+        match=re.search(r'Running '+re.escape(label)+r' \(([^)]+)\)',log)
+        assert match,label
+        shutil.copy2(tree/match[1],work/('stock-'+key))
     subprocess.run(['python3',here/'oracle/adapter/install.py'],cwd=work,env=env,check=True)
     env['RUSTC_WRAPPER']=str(shared/'compiler.py')
     env['RUSTDOCFLAGS']='-L dependency='+str(work)+' --extern cli_k='+str(work/'libcli_k.rlib')
@@ -101,7 +108,12 @@ for real,label in [(str(tree),'$TREE'),(str(fixtures),'$FIXTURES'),(str(work),'$
     output=output.replace(real,label)
 evidence.write_text(output+'\n')
 for r in results:
-    if r['exit'] or r['missing'] or not r.get('exact-agent-mcp',{}).get('passed') or r['errors']:
-        raise SystemExit(1)
+    assert not r['missing'] and r['matched']==len(expected)
+    assert r['exact-agent-mcp']['passed'] and not r['exact-agent-mcp']['failed']
+    assert r['contract']['passed'] and r['contract']['failed']==len(r['errors'])
+    assert r['exit']==(101 if r['errors'] or r['aborted'] else 0),r['exit']
+assert not any(info['delta'].values()),info['delta']
+assert results[0]['crash_output']==results[1]['crash_output']
+print('Matched named failures and isolated aborts',len(before))
 for name in ('contract','exact-agent-mcp'):
     assert results[0][name]==results[-1][name]

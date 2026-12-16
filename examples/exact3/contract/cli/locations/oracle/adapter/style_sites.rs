@@ -92,7 +92,7 @@ impl SourceMap {
                 data.extend_from_slice(s.as_bytes());
             }
             let mut ids = vec![0; positions.len() / 2];
-            let mut out = vec![0; 4 + names.len() * 2];
+            let mut out = vec![0; crate::map::loc_capacity(4 + names.len() * 2)];
             loop {
                 let n = cli_k::cli_loc_style_links(
                     text.as_bytes(),
@@ -105,7 +105,7 @@ impl SourceMap {
                 )
                 .unwrap();
                 if n == -1 {
-                    out.resize(out.len() * 2, 0);
+                    out.resize(crate::map::loc_grow(out.len()), 0);
                     continue;
                 }
                 if n < 0 {

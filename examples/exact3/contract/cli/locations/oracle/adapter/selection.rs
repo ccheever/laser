@@ -207,7 +207,8 @@ impl SourceMap {
             .as_ref()
             .map(|p| p.encode())
             .unwrap_or_default();
-        let mut dst = vec![0; 128 + program.len() * 4 + loan.raw.len() * 28];
+        let mut dst =
+            vec![0; crate::map::loc_capacity(128 + program.len() * 4 + loan.raw.len() * 28)];
         loop {
             let mut work = vec![0; dst.len()];
             let rc = cli_k::cli_loc_selections(
@@ -223,7 +224,7 @@ impl SourceMap {
             )
             .unwrap();
             if rc == -1 {
-                dst.resize(dst.len() * 2, 0);
+                dst.resize(crate::map::loc_grow(dst.len()), 0);
                 continue;
             }
             if rc < 0 {

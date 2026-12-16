@@ -1,4 +1,5 @@
 """Run the original cases separately, with the same generated native bindings."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -27,22 +28,40 @@ behavior=runner('tests/behavior.rs')
 def cases(exe):
     output=subprocess.check_output([exe,'--list'],text=True,cwd=cwd,env=env)
     return re.findall(r'^(\S+): test$',output,re.M)
-def check(exe,name,skip='',fault=''):
+stock={unit:work/'stock-unit',integration:work/'stock-integration',behavior:work/'stock-behavior',
+       work/'corpus-adapted':work/'corpus-stock'}
+
+def returned(called):
+    return {f for f in called if f.startswith('cli_') and 'return-'+f in called}
+
+def check(exe,name,skip='',fault='',substitute=''):
     with tempfile.TemporaryDirectory(dir=trace) as tmp:
         probe=name.startswith('corpus::')
         args=[exe,name[8:]] if probe else [exe,'--test-threads=1','--exact',name]
         proc=subprocess.run(args,cwd=tree if probe else cwd,
                             stdout=subprocess.DEVNULL if probe else subprocess.PIPE,stderr=subprocess.PIPE,
-                            env=dict(env,LOC_TRACE=tmp,LOC_SKIP=skip,LOC_DIAGNOSTIC=fault))
+                            env=dict(env,LOC_TRACE=tmp,LOC_SKIP=skip,LOC_DIAGNOSTIC=fault,
+                                     LOC_STOCK_ENTRY=substitute,LOC_STOCK_BIN=str(stock[exe])))
         called={f.name for f in Path(tmp).iterdir()}
-        if fault:
+        if substitute:
+            # Substituting the stock witness after K ran still passes the
+            # functional test. It must fail the normal return-trace gate.
+            assert not proc.returncode and (probe or b'1 passed; 0 failed' in proc.stdout),(name,substitute,proc.stderr[-500:])
+            assert substitute in called and substitute not in returned(called),(name,substitute)
+        elif fault:
             assert 'cli_loc_errors' in called and proc.returncode and b'1 failed' in proc.stdout
             if fault=='changed-id': assert b'bake-zero-size-changed' in proc.stdout
         elif skip:
             assert ('skip-'+skip in called and skip not in called and proc.returncode), (name,skip,proc.stderr[-500:])
         else:
             assert not proc.returncode and (probe or b'1 passed; 0 failed' in proc.stdout),(name,proc.stderr[-500:])
-        return sorted(called)
+            assert returned(called)=={f for f in called if f.startswith('cli_')},(name,called)
+        return sorted(returned(called))
+# Bind these traces to the reviewed facade too. A later edit that keeps
+# the ABI call yet discards its output must invalidate the recorded proof.
+hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in sorted(Path('oracle/adapter').iterdir()) if p.suffix in ('.rs','.py')}
+assert hashes==json.loads(Path('oracle/adapter.sha256.json').read_text()),'adapter changed, recheck every returned value'
 observations={}
 commands={}
 required=info['required_cases']
@@ -81,9 +100,11 @@ missing={name:sorted(needed(name)-set(calls)) for name,calls in observations.ite
 print('Missing calls',missing,flush=True)
 counts={module:sum(bool(calls) for name,calls in observations.items() if name.startswith(module+'::')) for module in ('map','source_map','source_locations')}
 print('Cases entering K',counts,flush=True)
-entries=set(Path('oracle/entries.txt').read_text().split())
+declared=set(Path('oracle/entries.txt').read_text().split())
+entries=set()
 for file in ('map','component_costs','style_sites','selection_sites','omitted_sites'):
     entries.update(re.findall(r'\bcli_k::(cli_\w+)\s*\(',(cwd/'src'/(file+'.rs')).read_text()))
+assert entries==declared,entries^declared
 witnesses={}
 for name in sorted(observations,key=lambda s:('portable_every' in s,s.startswith('conditional'),s)):
     for function in observations[name]:
@@ -94,12 +115,14 @@ negative={}
 for function in sorted(entries & set(witnesses)):
     name=witnesses[function]
     check(commands[name],name,function)
+    check(commands[name],name,substitute=function)
     negative[function]=name
 bake=next(n for n in required if 'measured_bake_refusal' in n)
 faults=['omitted','changed-id']
 for fault in faults: check(integration,bake,fault=fault)
 summary=dict(diagnostic_faults=faults,command='python3 oracle/reach.py',calls=observations,missing=missing,counts=counts,
-             seeded_skips=negative,untested=sorted(additional))
+             entries=len(entries),seeded_skips=negative,post_call_stock_refused=len(negative),
+             adapter_hashes=hashes,untested=sorted(additional))
 info['reach']=summary
 info_path.write_text(json.dumps(info,indent=2)+'\n')
 print('Skipped K entries refused',len(negative),flush=True)

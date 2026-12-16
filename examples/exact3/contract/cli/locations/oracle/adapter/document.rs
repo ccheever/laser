@@ -119,7 +119,8 @@ impl SourceMap {
     pub fn declarations_json(&self) -> Result<String, String> {
         let mut data = LocLoans::default();
         let (rows, counts) = self.loc_declarations(&mut data, true)?;
-        let mut dst = vec![0; 100 + 6 * data.bytes.len() + rows.len() * 16];
+        let mut dst =
+            vec![0; crate::map::loc_capacity(100 + 6 * data.bytes.len() + rows.len() * 16)];
         let n =
             cli_k::cli_source_map_declarations_json(&data.bytes, &rows, &counts, true, &mut dst)
                 .unwrap();
@@ -176,7 +177,7 @@ impl SourceMap {
             uses.extend([e.line, e.end_col]);
         }
         let (decls, counts) = self.loc_declarations(&mut data, false).unwrap();
-        let mut dst = vec![0; 256 + self.sites.nodes.len() * 512];
+        let mut dst = vec![0; crate::map::loc_capacity(256 + self.sites.nodes.len() * 512)];
         loop {
             let n = cli_k::cli_source_map_json(
                 plan_bytes,
@@ -199,7 +200,7 @@ impl SourceMap {
             )
             .unwrap();
             if n == -1 {
-                dst.resize(dst.len() * 2, 0);
+                dst.resize(crate::map::loc_grow(dst.len()), 0);
                 continue;
             }
             dst.truncate(n.try_into().unwrap());

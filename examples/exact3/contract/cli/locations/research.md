@@ -280,3 +280,53 @@ the medians in nanoseconds were 287,208 K, 201,792 optimized Rust and
 64 measured bytes in one allocation. Shipping Rust requested 368 in
 35 allocations. No integrated peak memory or speed parity claim.
 Keep shipping Rust.
+
+## Cost audit
+
+[observed] On Update 7 the [fixed vectors](oracle/costs.lsrk) and
+[isolated guard tests](oracle/cost_guards.lsrk) exercise the two
+parent regressions, pair identity and presence, repeated hash growth,
+a full comparison on collision, sort ties and invalid charges.
+See [the audit response](AUDIT-RESPONSE.md) for the failure controls.
+The code and node reports use separate rules for parent traversal.
+Representing the option as an extra word made this distinction visible
+without reserving any parent ID. The cost is four additional input
+bytes per instance. A short output test needed its own fixed array
+because taking a prefix of a writable slice produced a read-only view.
+A distinct array keeps the borrow obvious. No language change proposed.
+
+[observed] The [17 alternating pairs](oracle/cost-scale.csv) use the
+same shipping method for equivalent and shipping Rust on a projected
+Sites carrier. Each side pays for the output. The adapted path also
+pays to pack slices, allocate the result loan and materialize owned
+Rust strings. Input construction and the equality check occur outside
+the timer. Ratios summarize the individual K/Rust pairs. The fifth and
+thirteenth ordered ratios form a descriptive interval (about 95%
+median coverage for independent pairs). The shared host and adjacent
+pairs limit independence.
+
+| Workload | Rows | Rust median ms | K median ms | Median ratio | Interval |
+|---|---:|---:|---:|---:|---:|
+| Names | 1,000 | 0.0428 | 0.1023 | 2.410 | 2.281–2.492 |
+| Names | 4,000 | 0.1898 | 0.5464 | 2.558 | 1.822–2.870 |
+| Names | 16,000 | 0.7981 | 2.3293 | 2.936 | 2.905–5.513 |
+| Spans | 1,000 | 0.0213 | 0.0105 | 0.499 | 0.463–0.532 |
+| Spans | 4,000 | 0.0892 | 0.0706 | 0.579 | 0.422–0.757 |
+| Spans | 16,000 | 0.3533 | 0.2745 | 0.703 | 0.668–0.954 |
+
+[observed] At 16,000 rows the [five fresh processes per side](evidence.json)
+had median peak RSS of 5,816,320 bytes Rust and 6,586,368 adapted for
+names, 3,489,792 and 3,817,472 for spans. These include startup, input
+and output. They are not incremental allocation measurements.
+The earlier 608 ms audit observation used another host and input
+construction. It cannot establish a paired speedup against these runs.
+
+[inferred] Expected constant-time insertion and merging remove the
+observed quadratic trend. Chosen hash collisions can still produce long
+probes. A caller that already has dense interned name IDs could remove
+copying and duplicate hashing. Test this with the integrated producer
+before proposing a language change. There is no new paired noise control
+for these workloads or timing for a whole compiled application. Names
+lose to Rust and both peak memory comparisons favor Rust. Retain the
+reference. The lane prohibits independent reviews and remote commands.
+The Astra, Fable and Neon seats remain open.

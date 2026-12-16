@@ -27,7 +27,7 @@ impl SourceMap {
             uses.extend([e.line, e.end_col]);
         }
         let mut calls = vec![0; 5 * self.sites.component_uses.len()];
-        let mut chains = vec![0; 3 * self.sites.component_uses.len()];
+        let mut chains = vec![0; crate::map::loc_capacity(3 * self.sites.component_uses.len())];
         loop {
             let n = cli_k::cli_loc_call_records(
                 &bytes.bytes,
@@ -39,7 +39,7 @@ impl SourceMap {
             )
             .unwrap();
             if n == -1 {
-                chains.resize(chains.len() * 2, 0);
+                chains.resize(crate::map::loc_grow(chains.len()), 0);
                 continue;
             }
             if n < 0 {

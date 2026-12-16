@@ -1,0 +1,142 @@
+{
+  "inputs": {
+    "sha256": {
+      "map/component_costs.lsrk": "735ff2a7189811d9eb30a43516fce37af08e704ff96fec1c996bfb08bcbc1b6c",
+      "oracle/adapter/component_costs.rs": "01e6ddc6685e151bb7e912dc1b5819d6f70292cc96ecf88cf5b0e182b420c09f",
+      "oracle/adapter/capacity.rs": "e1fdb5dce715cd474edd3332a30758377a60297e1da4394f1f241bc1d1e761ed",
+      "oracle/cost_probe.py": "a5b56c29f9f83000f0bfdededbab4982305b0b563b63bfc76965756f54e54fb5",
+      "oracle/costs.lsrk": "26c371fa29d3d594e2983ccf7073fade84f23d99813b70f325ef7339b642bf32",
+      "oracle/cost_bounds.py": "5b839aac5fba391df028c5a74a60325941cb4847153d2a5642ce539b9f73f866",
+      "oracle/cost_guards.lsrk": "a0d3fa672c803cb77c19f422b88549e65496ee3b69fd00eb75da118ca944b91a",
+      "oracle/cost_driver.rs": "e91b89373d7bc93666c710d143ceb1fbf4f6e06c0c464b8e0c6c92fe93d2c483",
+      "oracle/cost_cases.rs": "3958a7d3077aed74af00941a8e583a6414987aab4ee22b12a42a5ff6993621ca",
+      "oracle/cost_build.py": "f4b0398dbc41a40905021d920d4836830d00e06716e809462bb73e95584db0a3",
+      "oracle/audit.sh": "348bdfa17a95b9322945adb0bbcd84f8a64acd1e9dc7c4794f9cd4affde0ff37",
+      "oracle/audit.py": "b0c3f03b6ca056a30e261e046245f8e8e456081e7fe9dba60e623319d8dc153d",
+      "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/forma/core/conditions.lsrk": "019c1a95591e1c07dd1be554c55d99e590fb2a683c3cc33ec4ac21b970b77a4a",
+      "vendor/forma/core/grammar.lsrk": "796970c92f1bc9f9840e356452c5a9d4d8c2ce41c8d0e6d7c464cb64b6819d69",
+      "vendor/forma/core/lex.lsrk": "074c5f8873f3530158bb37545dc631c036f69e28be0c8ee081dcb8ed873785bf",
+      "vendor/forma/core/name.lsrk": "c5088abf574a9144ca7a0ac7dbc8b3b090c0bfa09f4513650fdc00b565d1dc05",
+      "vendor/forma/types.lsrk": "2f508b088b3dc2f4e866c4f87fc9727f650f6bfced32a3fdf3ec84646708ff35",
+      "compiler": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+      "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+      "lock": "6945bc80371dd3269b1e577ccc495aabd00683d5228c4a6d8965b64036cd5e25",
+      "stock/map": "2f452cacb27eec625f744bd37abe31af3072822953e59de805336ad477272d0f",
+      "stock/component_costs": "91c7420d37798eef0cc60d13966fd9a554c6e22a405fa66819eb2083a0eeaac3"
+    },
+    "flags": [
+      "--root",
+      ".",
+      "--seed",
+      "1",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--fast",
+      "if [ -n \"${LOC_SHELL_ENV:-}\" ]; then . \"$LOC_SHELL_ENV\"; fi; exec python3 oracle/cost_probe.py fast",
+      "--run",
+      "if [ -n \"${LOC_SHELL_ENV:-}\" ]; then . \"$LOC_SHELL_ENV\"; fi; exec python3 oracle/cost_probe.py full"
+    ],
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  },
+  "baseline": {
+    "sha256": "735ff2a7189811d9eb30a43516fce37af08e704ff96fec1c996bfb08bcbc1b6c",
+    "stage": "generated",
+    "failed": [],
+    "seed": "629abc912fa7d115",
+    "plans": 1000000,
+    "node_maps": 1000000,
+    "fixed": 5,
+    "exit": 0
+  },
+  "directed": {
+    "m1": {
+      "sha256": "4d364a8534a97f141b702252ce1c71700279f1d57f5ea2e504cf3ad988922daf",
+      "stage": "replay",
+      "failed": [
+        "test_cli_loc_costs"
+      ],
+      "exit": 1
+    },
+    "m2": {
+      "sha256": "88e30a855aefb10e2f677316bf3dcecc4039e27d059dab6b6b28a17be0c8eb72",
+      "stage": "replay",
+      "failed": [
+        "test_cli_loc_e03",
+        "test_cli_loc_e04",
+        "test_cli_loc_same_offset",
+        "test_cli_loc_costs",
+        "test_cli_loc_cost_boundaries",
+        "test_cli_loc_cost_columns"
+      ],
+      "exit": 1
+    },
+    "m3": {
+      "sha256": "569cc790f3706415cdf35326ae2074fa1c59da3146863709fe1ccfd505771666",
+      "stage": "replay",
+      "failed": [
+        "test_cli_loc_same_offset",
+        "test_cli_loc_cost_boundaries"
+      ],
+      "exit": 1
+    },
+    "m4": {
+      "sha256": "0be00873c0feda0b509269f018d396e7e83d7fdc4a934e322948767ec33bba38",
+      "stage": "replay",
+      "failed": [
+        "test_cli_loc_cost_boundaries"
+      ],
+      "exit": 1
+    },
+    "m5": {
+      "sha256": "35808b20e9302e2f4e0510169c013a517bb9e6cdc296d22c9f70ec49ac2c61e5",
+      "stage": "replay",
+      "failed": [
+        "test_cli_loc_cost_columns"
+      ],
+      "exit": 1
+    },
+    "m6": {
+      "sha256": "5b1701dac830af59fc10d53537c3069ddbcd0251f93272246a187174f32c10bc",
+      "stage": "replay",
+      "failed": [
+        "test_cli_loc_same_offset",
+        "test_cli_loc_costs",
+        "test_cli_loc_cost_columns"
+      ],
+      "exit": 1
+    },
+    "m7": {
+      "sha256": "f2641ea1ff11b221d780e21272c32e794f0f265fb3a759f62b29fc1e36055224",
+      "stage": "replay",
+      "failed": [
+        "test_cli_loc_e03",
+        "test_cli_loc_e04",
+        "test_cli_loc_same_offset",
+        "test_cli_loc_costs",
+        "test_cli_loc_surface_and_resource_ownership",
+        "test_cli_loc_cost_columns"
+      ],
+      "exit": 1
+    },
+    "m8": {
+      "sha256": "6d37709ff5ea3e77c5f4c23b9627c7c27a364ee93e593a85d2b092f3d830d05c",
+      "stage": "replay",
+      "failed": [
+        "test_cli_loc_cost_columns"
+      ],
+      "exit": 1
+    }
+  },
+  "report": "b8ac30fef53294017fc8564cb01f0350c57cf86c827490208472f4626a528940"
+}

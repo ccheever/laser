@@ -19,6 +19,17 @@ def instrument(work):
 '''
         after='''    static TRACE: std::sync::Once = std::sync::Once::new();
     TRACE.call_once(||loc_observe("NAME"));
+    static SUBSTITUTE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *SUBSTITUTE.get_or_init(|| std::env::var("LOC_STOCK_ENTRY").as_deref()==Ok("NAME")) {
+        // Negative control. K ran, but discard the answer. Re-run this
+        // exact witness with the unmodified stock executable and return
+        // its process result. A successful native trace alone is insufficient.
+        let status=std::process::Command::new(std::env::var_os("LOC_STOCK_BIN").unwrap())
+            .args(std::env::args_os().skip(1)).status().unwrap();
+        std::process::exit(status.code().unwrap_or(1));
+    }
+    static RETURN: std::sync::Once = std::sync::Once::new();
+    RETURN.call_once(||loc_observe("return-NAME"));
 '''
         assert body.count('    let st = unsafe { laser_'+name+'(')==1,name
         assert body.count('    LaserError::from_status(st)?;\n')==1,name

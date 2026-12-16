@@ -44,6 +44,16 @@ arena between queries. The caller keeps bytes and offsets. K narrows
 a query to at most eight entries before loading its typed leaf and
 calling cli_development_find with the leaf's final length.
 
+## Cost columns
+
+Each instance now occupies four u32 cells in order. They give the
+name start, byte length, parent value and a zero or one presence bit.
+Every u32 value is valid in a present parent. Code costs ignore its
+value. Node costs follow the parent only for reachable ancestors.
+Rows of the result retain the original name window, count and total.
+The ABI still requires one u32-sized slice per column. Allocation
+failure and oversized batches remain outside the tested comparison.
+
 ## For the lead
 
 * map.rs needs a graph producer before GraphBase::tail_with_design
