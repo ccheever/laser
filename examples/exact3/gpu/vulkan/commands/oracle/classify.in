@@ -1,0 +1,62 @@
+use exact_gpu_device::*;
+include!("classify_body.rs");
+include!("fields.rs");
+#[test]
+fn lazy() {
+    use Command::*;
+    let h=Handle::new(0,1);
+    let p=Present{target:PresentTarget::Surface{surface:SurfaceId(0),texture:h}};
+    let read=ReadTexture{texture:h,into:1};
+    for n in [75,600] {
+        let mut frame=Frame{commands:vec![p.clone();n],bytes:vec![]};
+        for extra in [false,true] {
+            if extra {frame.commands.push(read.clone());}
+            for visible in [true,false] {
+                let mut visits=0;
+                let w=classify(frame.commands.iter().inspect(|_| visits+=1),|_|visible);
+                let mut q=[0u64;7];
+                for (i,c) in frame.commands.iter().take(visits).enumerate() {
+                    q[4..].copy_from_slice(&fields(c,|_|visible));
+                    let mut out=q;
+                    out[0]=match classify(frame.commands[..=i].iter(),|_|visible) {
+                        Work::None=>0,Work::Surfaces=>1,Work::NativePresent{..}=>2,Work::Commands=>3
+                    };
+                    out[1]=(i+1) as u64;
+                    let done=matches!(w,Work::NativePresent{..}|Work::Commands)&&i+1==visits;
+                    // Retain distinct prefix boundaries. All visits still call K.
+                    if i<2 || i+2>=visits {
+                        compare!(gv_classify,q,out,done as u32);
+                    } else {
+                        let mut seen=q;
+                        assert_eq!(bridge::gv_classify(&mut seen).unwrap(),done as u32);
+                        assert_eq!(seen,out);
+                    }
+                    q=out;
+                }
+                let records=w.records_after_skipped_acquires(&frame);
+                q[3]=1;
+                let mut init=q;
+                if let Work::NativePresent{tail}=w {
+                    init[3]=2;
+                    compare!(gv_classify,q,init,0);
+                    for (j,c) in frame.commands[tail..].iter().enumerate() {
+                        init[4..].copy_from_slice(&fields(c,|_|false));
+                        let mut out=init;
+                        out[2]=records_commands(c) as u64;
+                        if j==0 || j+tail+1==frame.commands.len() {
+                            compare!(gv_classify,init,out,out[2] as u32);
+                        } else {
+                            let mut seen=init;
+                            assert_eq!(bridge::gv_classify(&mut seen).unwrap(),out[2] as u32);
+                            assert_eq!(seen,out);
+                        }
+                        if out[2]!=0 {break;}
+                    }
+                } else {
+                    init[2]=records as u64;
+                    compare!(gv_classify,q,init,1);
+                }
+            }
+        }
+    }
+}

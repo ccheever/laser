@@ -56,7 +56,11 @@ def case(name,file,expr,args,samples,*,before='',answer=None,replace=None,genera
 
 def setup():
     global signatures
-    files=[group/p for p in (group/'join.txt').read_text().splitlines()]
+    files=[Path(p) if p.startswith('vendor/') else group/p
+           for p in (group/'join.txt').read_text().splitlines()]
+    if group.name=='store':
+        deps.append(next(line for line in Path('vendor/api/store.lsrk').read_text().splitlines()
+                         if line.startswith('const SAPI_ENTRY_HEADER_BYTES:')))
     raw='\n'.join(p.read_text() for p in files)
     signatures={}
     for name,params,ret in re.findall(r'^pub fn (fh_\w+)\((.*)\) -> (\w+):',raw,re.M):
@@ -102,7 +106,13 @@ def check_code(rows):
             tests.append(f'@export_abi\npub fn test_fh_group_{i}() -> bool:\n\tfacets fuel\n\treturn '+expr)
         else:
             tests[-1]+=' and '+expr
+    if group.name=='store':
+        tests.append(ledger()['tests'](len(rows)))
     return '\n'.join(tests)+'\n'
+
+
+def ledger():
+    return runpy.run_path(str(oracle/'ledger.py'))
 
 
 def line_for(name,params):
@@ -176,6 +186,8 @@ fn compare_{name}({fields}, save:bool) {{
                 {generated}
                 compare_{name}({args},false); count+=1;
             }} println!("generated {name} {{count}}");}}""")
+    if group.name=='store':
+        text=ledger()['instrument'](text)
     binding.write_text(text)
     (work/'fh_calls.rs').write_text('\n'.join(bridge))
     (work/'compare.rs').write_text('\n'.join(['mod fh_calls;']+rust+
@@ -244,8 +256,12 @@ def integrate_group(extern):
     os.environ['RUSTFLAGS']=os.environ['RUSTDOCFLAGS']=' '.join(extern)
     os.environ['CARGO_TARGET_DIR']=str(work/'integrated-target')
     info=evidence['rung3']
+    if group.name=='store':
+        ledger()['capture'](work)
     for dependent in (False,True):
         integrate.suite(work,root,dependent,run.run,info)
+    if group.name=='store':
+        ledger()['observe'](work,root,run,info)
     records=[p.read_text().split('\n') for p in capture.iterdir()]
     hits={name:sum(line.startswith(name+' ') for _,line in records) for name in cases}
     assert all(hits.values()),hits
@@ -262,7 +278,11 @@ def check(mode):
         return
     run.toolchain()
     run.build(raw)
+    if group.name=='store':
+        ledger()['audit'](work,run,mode=='record')
     rows,extern=driver()
+    if group.name=='store':
+        evidence['rung2']['vectors']+=evidence['rung2']['ledger']['snapshots']
     saved='\n'.join(rows)+'\n'
     if mode=='record':
         vectors.write_text(saved)

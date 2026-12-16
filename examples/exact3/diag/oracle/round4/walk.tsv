@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+walk.lsrk	6	1	s.len==0	false	refused	8	if s.len==0: return false
+walk.lsrk	6	1	s.len==0	true	refused	10	if s.len==0: return false
+walk.lsrk	7	1	s[0]==1	false	refused	10	if s[0]==1: return s.len==1
+walk.lsrk	8	1	false	true	refused	9	if s[0]!=0: return false
+walk.lsrk	13	1	kind!=1 and kind!=2	false	refused	9	if kind!=1 and kind!=2: return false
+walk.lsrk	13	1	!=	==	refused	9	if kind!=1 and kind!=2: return false
+walk.lsrk	19	1	false	true	refused	8	if not dg_byte(edit w:, edit dst:, x: kind): return false
+walk.lsrk	19	1	not	(removed)	refused	10	if not dg_byte(edit w:, edit dst:, x: kind): return false
+walk.lsrk	19	1	not dg_byte(edit w:, edit dst:, x: kind)	true	refused	10	if not dg_byte(edit w:, edit dst:, x: kind): return false
+walk.lsrk	21	1	false	true	refused	9	if not dg_size(edit w:, edit dst:, n: 0): return false
+walk.lsrk	21	1	not dg_size(edit w:, edit dst:, n: 0)	false	refused	11	if not dg_size(edit w:, edit dst:, n: 0): return false
+walk.lsrk	22	1	!=	==	refused	9	if prefix.len!=0:
+walk.lsrk	22	1	prefix.len!=0	true	refused	11	if prefix.len!=0:
+walk.lsrk	22	1	prefix.len!=0	false	refused	10	if prefix.len!=0:
+walk.lsrk	23	1	false	true	SURVIVED	18	if not dg_put(edit w:, edit dst:, v: prefix): return false
+walk.lsrk	24	1	false	true	SURVIVED	19	if not dg_byte(edit w:, edit dst:, x: 47): return false
+walk.lsrk	24	1	not	(removed)	refused	9	if not dg_byte(edit w:, edit dst:, x: 47): return false
+walk.lsrk	25	1	not	(removed)	refused	9	if not dg_put(edit w:, edit dst:, v: path): return false
+walk.lsrk	27	1	true	false	refused	9	return true
+walk.lsrk	36	1	false	true	refused	10	if not dg_frame(edit w:, edit dst:, b:, a: id): return false
+walk.lsrk	36	1	not dg_frame(edit w:, edit dst:, b:, a: id)	true	refused	10	if not dg_frame(edit w:, edit dst:, b:, a: id): return false
+walk.lsrk	39	1	==	!=	refused	19	if i==1: kind=1
+walk.lsrk	39	1	i==1	true	refused	22	if i==1: kind=1
+walk.lsrk	40	1	not dg_byte(edit w:, edit dst:, x: kind)	true	refused	11	if not dg_byte(edit w:, edit dst:, x: kind): return false
+walk.lsrk	40	1	not	(removed)	refused	9	if not dg_byte(edit w:, edit dst:, x: kind): return false
+walk.lsrk	42	1	not	(removed)	refused	11	if not dg_size(edit w:, edit dst:, n: 0): return false
+walk.lsrk	42	1	not dg_size(edit w:, edit dst:, n: 0)	true	refused	10	if not dg_size(edit w:, edit dst:, n: 0): return false
+walk.lsrk	42	1	false	true	refused	9	if not dg_size(edit w:, edit dst:, n: 0): return false
+walk.lsrk	43	1	false	true	refused	9	if not dg_write(edit w:, edit dst:, b:, a: id): return false
+walk.lsrk	43	1	not	(removed)	refused	9	if not dg_write(edit w:, edit dst:, b:, a: id): return false
+walk.lsrk	44	1	==	!=	refused	11	if i==0:
+walk.lsrk	44	1	i==0	true	refused	9	if i==0:
+walk.lsrk	45	1	not dg_put(edit w:, edit dst:, v: b"/input")	false	refused	11	if not dg_put(edit w:, edit dst:, v: b"/input"): return false
+walk.lsrk	45	1	false	true	refused	12	if not dg_put(edit w:, edit dst:, v: b"/input"): return false
+walk.lsrk	47	1	not dg_put(edit w:, edit dst:, v: b"/record.json")	false	refused	11	if not dg_put(edit w:, edit dst:, v: b"/record.json"): return false
+walk.lsrk	47	1	false	true	refused	10	if not dg_put(edit w:, edit dst:, v: b"/record.json"): return false
+walk.lsrk	47	1	not dg_put(edit w:, edit dst:, v: b"/record.json")	true	refused	10	if not dg_put(edit w:, edit dst:, v: b"/record.json"): return false
+walk.lsrk	49	1	not dg_put(edit w:, edit dst:, v: b"/repaired")	false	refused	10	if not dg_put(edit w:, edit dst:, v: b"/repaired"): return false
+walk.lsrk	50	1	not dg_patch(edit w:, edit dst:, pos:)	false	refused	24	if not dg_patch(edit w:, edit dst:, pos:): return false
+walk.lsrk	50	1	not dg_patch(edit w:, edit dst:, pos:)	true	refused	9	if not dg_patch(edit w:, edit dst:, pos:): return false

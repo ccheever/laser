@@ -172,3 +172,51 @@ pub fn vectors() {
         );
     }
 }
+
+// Compare the variable 32-byte window against the original map lookup.
+// Change each byte separately, including the last byte at the end of a loan.
+pub fn scale(n: usize) {
+    let h = Handle::new(1, 2);
+    let digest = layout_key(&[]);
+    let mut frames = vec![Frame {
+        commands: vec![
+            Command::CreateBakedShaderModule(h, ShaderKey([0; 32]), Capabilities::default()),
+            Command::CreateComputePipeline(
+                Handle::new(2, 2),
+                ComputePipelineDesc {
+                    layout: Handle::new(0, 1),
+                    shader: h,
+                    entry: ByteRange { offset: 0, length: 1 },
+                },
+            ),
+        ],
+        bytes: vec![b'v'],
+    }];
+    let mut sources = vec![SourceShaderEntry {
+        key: ShaderKey([0; 32]),
+        wgsl: String::new(),
+        reflection: ShaderReflection { key: ShaderKey([0; 32]), entries: vec![] },
+    }];
+    let mut hashes = [0; 64];
+    hashes[32..].copy_from_slice(&digest);
+    let mut jobs = [0; 6];
+    let mut hits = 0;
+    for i in 0..n {
+        let k = ShaderKey([(i >> 6) as u8; 32]);
+        sources[0].key = k;
+        let mut key = k;
+        if i & 32 != 0 { key.0[i % 32] ^= 1; }
+        hashes[..32].copy_from_slice(&key.0);
+        frames[0].commands[0] =
+            Command::CreateBakedShaderModule(h, key, Capabilities::default());
+        let (entries, extra, requests) = observe(&frames, &sources).unwrap();
+        let code = crate::ffi::gb_variants(&k.0, &hashes, &[u32::MAX, 0], &mut jobs).unwrap();
+        assert_eq!(code, ((extra as u64) << 32) | 1, "{i} {key:?} {k:?}");
+        assert_eq!(jobs[..2], [0, if extra { u32::MAX } else { 1 }], "{i}");
+        assert_eq!(entries, [k.0, digest].concat());
+        assert_eq!(requests, key.0);
+        hits += usize::from(!extra);
+    }
+    assert!(hits > 0 && hits < n);
+    println!("variant_windows {n}");
+}

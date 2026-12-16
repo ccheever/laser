@@ -208,6 +208,8 @@ pub fn test_cli_overlay_rows() -> bool:
 	if snapshot.rows!=4 or snapshot.bytes!=4 or not output.as_slice().eq_at(0,b"a1b2"): return false
 	let found=cli_overlay_get(s: snapshot, rows: dst.as_slice(), bytes: output.as_slice(), raw: b"a", key: b"b")
 	if found.start!=3 or found.end!=4: return false
+	let raw=cli_overlay_get(s: snapshot, rows: dst.as_slice(), bytes: output.as_slice(), raw: b"b/", key: b"0")
+	if raw.start!=3 or raw.end!=4: return false
 	s.rows=4294967293
 	s.bytes=4294967295
 	if cli_overlay_put(edit s:, edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), raw: b"", key: b"", text: b"").status!=2: return false
@@ -454,7 +456,11 @@ pub fn test_cli_checked_save() -> bool:
 	if cli_next_check(previous: 0, offered: 0)!=1 or cli_next_check(previous: 5, offered: 1)!=6: return false
 	if cli_next_check(previous: 7, offered: 7)!=8 or cli_next_check(previous: 0, offered: 9)!=10: return false
 	if cli_next_check(previous: 4294967293, offered: 0)!=4294967294: return false
-	if cli_next_check(previous: 4294967294, offered: 0)!=none or cli_next_check(previous: 0, offered: none)!=none: return false
+	if cli_next_check(previous: 0, offered: none)!=none or cli_next_check(previous: none, offered: 0)!=none: return false
+	if cli_next_check(previous: 4294967294, offered: 0)!=1: return false
+	if cli_next_check(previous: 4294967294, offered: 1)!=2: return false
+	if cli_next_check(previous: 1, offered: 4294967294)!=2: return false
+	if cli_next_check(previous: 2, offered: 4294967294)!=1: return false
 	var s=cli_retention_build(offered: 6, capture: 7, paths: 8)
 	var c=cli_kept_capture(types: 11, expanded: 15, scan: 19)
 	s.kept=12
@@ -482,3 +488,24 @@ pub fn test_cli_checked_save() -> bool:
 	let held=cli_take_loan(edit state: s, offer: a, file: 22, strings: none, mapped: 0, parses: true)
 	if held.types!=11 or held.expanded!=15 or held.scan!=19 or s.offered_scan!=19: return false
 	return s.offered==none and s.reused==1 and s.kept==1
+
+pub fn test_cli_spill_order() -> bool:
+	var saved: FixedArray[u64,8]=fixed_new()
+	var table: FixedArray[u64,9]=fixed_new()
+	saved[0]=1
+	saved[1]=1
+	saved[3]=1
+	if cli_spilled(saved: saved.as_slice(), names: b"b", path: b"a", table: table.as_slice())!=CLI_SESSION_NONE: return false
+	if cli_spilled(saved: saved.as_slice(), names: b"b", path: b"c", table: table.as_slice())!=CLI_SESSION_NONE: return false
+	return cli_spilled(saved: saved.as_slice(), names: b"b", path: b"b/", table: table.as_slice())==0
+
+pub fn test_cli_watch_heap_fallback() -> bool:
+	var paths: FixedArray[u32,67]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	paths[0]=92
+	paths[66]=93
+	for i in 0..<65: paths[1+i]=(i*23)%65
+	let _=cli_watch_heap(edit paths: paths.as_mut_slice(), start: 1, n: 65, blob: b"", offsets: empty.as_slice().take(0))
+	for i in 0..<65:
+		if paths[1+i]!=i: return false
+	return paths[0]==92 and paths[66]==93

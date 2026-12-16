@@ -1,0 +1,105 @@
+from "inventory.lsrk" import lo_inventory_input
+from "text.lsrk" import base_scalar, base_whitespace
+// The listing format differs from inventory's blob reader. Gitlinks
+// are accepted, and the base side ignores unrelated paths before
+// checking the number of words in the header.
+fn lo_receipts_header(s: Slice[u8], start, end: u32, edit fields: Slice[u64]) -> bool:
+	facets fuel
+	var p=start
+	var n: u32=0
+	var begin=p
+	while p<end:
+		let scalar=base_scalar(s:, at: p)
+		if base_whitespace(as_u32(scalar)):
+			if begin<p:
+				if n>=fields.len: return false
+				fields[n]=lo_receipts_span(start: begin, count: p-begin)
+				n+=1
+			begin=as_u32(scalar>>32)
+		p=as_u32(scalar>>32)
+	if begin<end:
+		if n>=fields.len: return false
+		fields[n]=lo_receipts_span(start: begin, count: end-begin)
+		n+=1
+	return n==fields.len
+
+// Consume one row per call, skipping empty and irrelevant entries.
+// Output is next byte, path, oid, mode and cache action (1 table, 2 lock).
+// The caller validates the entire capture once, before processing any
+// prefix. An invalid header after valid rows does not undo object loads.
+@export_abi
+pub fn lo_receipts_listing(side, cursor: u32, listing: Slice[u8], edit result: Slice[u64]) -> u32:
+	facets fuel
+	if side>2 or cursor>listing.len or result.len<5: return 4
+	var p=cursor
+	while p<listing.len:
+		let start=p
+		let end=lo_receipts_end(s: listing, start:)
+		p=end
+		if p<listing.len: p+=1
+		if start==end: continue
+		let entry=listing.tail(start).take(end-start)
+		if base_validate(entry)!=as_u64(entry.len): return 4
+		var tab=start
+		while tab<end and listing[tab]!=9:
+			tab+=1
+		if tab==end: return 2
+		let path=listing.tail(tab+1).take(end-tab-1)
+		let partial=lo_receipts_partial(path)
+		if side==2 and not partial: continue
+		var fields: FixedArray[u64,3]=fixed_new()
+		if not lo_receipts_header(s: listing, start:, end: tab, edit fields: fields.as_mut_slice()): return 3
+		result[0]=as_u64(p)
+		result[1]=lo_receipts_span(start: tab+1, count: path.len)
+		result[2]=fields[2]
+		result[3]=fields[0]
+		result[4]=0
+		if partial and not lo_receipts_eq(text: listing, a: fields[2], b: b"absent"):
+			result[4]=1
+			if lo_receipts_is(a: path, b: b"Cargo.lock"): result[4]=2
+		return 1
+	return 0
+
+// K decides whether the cached object should be read and whether to
+// request a lock graph in addition to the general TOML projection.
+@export_abi
+pub fn lo_receipts_control(path, oid: Slice[u8], cached: bool) -> u32:
+	facets fuel
+	if cached or not lo_receipts_partial(path) or lo_receipts_is(a: oid, b: b"absent"): return 0
+	if lo_receipts_is(a: path, b: b"Cargo.lock"): return 2
+	return 1
+
+// Which projector to invoke for a unit's reading of a parsed table.
+// Modes are whole, raw, lock, workspace, settings and copy declarations.
+@export_abi
+pub fn lo_receipts_projection(path: Slice[u8], whole, cargo, raw: bool) -> u32:
+	facets fuel
+	if whole or (cargo and lo_inventory_input(path)): return 0
+	if raw: return 1
+	if lo_receipts_is(a: path,b: b"Cargo.lock"): return 2
+	if lo_receipts_is(a: path,b: b"Cargo.toml"): return 3
+	if lo_receipts_is(a: path,b: b"loop/tables/units.toml"): return 4
+	return 5
+
+@export_abi
+pub fn lo_receipts_setting(name: Slice[u8]) -> bool:
+	facets fuel
+	if lo_receipts_is(a: name, b: b"simulator_limit") or lo_receipts_is(a: name,b: b"browser_limit"): return false
+	return name.len<7 or not name.eq_at(0,b"hourly_")
+
+@export_abi
+pub fn lo_receipts_declarations(signatures: Slice[u64], text: Slice[u8], edit indices: Slice[u32]) -> u64:
+	facets fuel
+	if signatures.len<3 or signatures.len%3!=0: return LO_RECEIPTS_BAD
+	let n=signatures.len/3
+	var k: u32=0
+	for i in 0..<n:
+		var yes=true
+		for j in 0..<3:
+			let delta=lo_receipts_different(text:, a: signatures[j], b: signatures[i*3+j])
+			if delta==2: return LO_RECEIPTS_BAD
+			if delta==1: yes=false
+		if yes and i>0:
+			if k<indices.len: indices[k]=i-1
+			k+=1
+	return as_u64(k)

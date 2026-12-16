@@ -1,0 +1,96 @@
+// The two roots share a read-only document. Pairs of row IDs form a
+// work list. Tree handles and text offsets never participate in equality.
+fn cs_fmt_string(a, b: u32, ranges: Slice[u32], buf: Slice[u8]) -> bool:
+  let x=cs_tree_range(id: a, ranges:)
+  let y=cs_tree_range(id: b, ranges:)
+  if x.end-x.start!=y.end-y.start: return false
+  for i in x.start..<x.end:
+    if buf[i]!=buf[y.start+(i-x.start)]: return false
+  return true
+
+fn cs_fmt_empty_vnext(id: u32, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32]) -> bool:
+  if id==CS_NONE: return true
+  for i in 0..<15:
+    let value=cs_tree_cell(id:, field: i, rows:, cells:)
+    if i==9:
+      if value!=CS_NONE: return false
+    else:
+      let r=cs_tree_range(id: value, ranges:)
+      if r.start!=r.end: return false
+  return true
+
+fn cs_fmt_float(x, y: u64) -> bool:
+  let a=x&0x7fffffffffffffff
+  let b=y&0x7fffffffffffffff
+  if a==0 and b==0: return true
+  return x==y and a<=0x7ff0000000000000
+
+// Status 0 means distinct, 1 equal, CS_NONE means insufficient scratch
+// or an invalid root. The tree builder checks all child types and ranges.
+@export_abi
+pub fn cs_semantic_eq(a, b: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], buf: Slice[u8], edit work: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if a>=rows.len/4 or b>=rows.len/4 or rows[a*4]!=20 or rows[b*4]!=20 or work.len<2: return CS_NONE
+  work[0]=a
+  work[1]=b
+  var top: u32=2
+  let fields=CS_TREE_FIELDS
+  while top!=0:
+    top-=2
+    let left=cs_tree_read(id: work[top], rows:)
+    let right=cs_tree_read(id: work[top+1], rows:)
+    let ty=left.type_id
+    if ty!=right.type_id or left.variant!=right.variant: return 0
+    let layout=cs_tree_shape(kind: ty, tag: left.variant)
+    let count=layout.end-layout.start
+    for i in 0..<count:
+      if ty==16 and (i<3 or i==4): continue
+      let index=(layout.start+i)*2
+      let kind=as_u32(fields[index])
+      let flags=fields[index+1]
+      let x=cells[left.cells.start+i]
+      let y=cells[right.cells.start+i]
+      if kind==6:
+        if not cs_fmt_float(x:, y:): return 0
+        continue
+      if kind==8:
+        if x!=y: return 0
+        continue
+      let u=as_u32(x)
+      let v=as_u32(y)
+      if (flags&1)!=0 and (u==CS_NONE or v==CS_NONE):
+        if u!=v:
+          if kind!=84 or not cs_fmt_empty_vnext(id: u, rows:, cells:, ranges:) or not cs_fmt_empty_vnext(id: v, rows:, cells:, ranges:): return 0
+        continue
+      var first: u32=0
+      var second: u32=0
+      var size: u32=1
+      if flags>=2:
+        let l=cs_tree_range(id: u, ranges:)
+        let r=cs_tree_range(id: v, ranges:)
+        first=l.start
+        second=r.start
+        size=l.end-first
+        // Rebuilding a sorted map after zeroing Span keys leaves its last pair.
+        if (kind==174 or kind==186) and l.end>first and r.end>second:
+          first=l.end-1
+          second=r.end-1
+          size=1
+        if size!=r.end-second: return 0
+      if kind==2: continue
+      for j in 0..<size:
+        var m=u
+        var n=v
+        if flags>=2:
+          m=edges[first+j]
+          n=edges[second+j]
+        if kind==7:
+          if not cs_fmt_string(a: m, b: n, ranges:, buf:): return 0
+        else if kind<13 or kind>220:
+          if m!=n: return 0
+        else:
+          if work.len-top<2: return CS_NONE
+          work[top]=m
+          work[top+1]=n
+          top+=2
+  return 1

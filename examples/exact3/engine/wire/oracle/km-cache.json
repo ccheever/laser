@@ -1,0 +1,22 @@
+{
+  "budget.lsrk": {
+    "result": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "file": "budget.lsrk",
+      "refused": "33",
+      "seeded": "40",
+      "survived": "7"
+    },
+    "sha256": "530f34450a2ce4853558fba0bcdc0afaf10707930465106135a129d6d0b209f2"
+  },
+  "generate.lsrk": {
+    "result": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "file": "generate.lsrk",
+      "refused": "40",
+      "seeded": "40",
+      "survived": "0"
+    },
+    "sha256": "dd03cd56c70209c76fa073adb60b840003aa5659f134b60d97d8e7467fd65d2e"
+  }
+}

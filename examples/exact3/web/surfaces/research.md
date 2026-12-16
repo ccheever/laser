@@ -604,3 +604,44 @@ Generated replay.lsrk sat in a directory named output inside the temporary
 web tree and the lead join reported 117 conflicting declarations. Moving
 build products outside that tree and linking the actual output group
 restored the control. No conflicting declarations were suppressed.
+
+## Closing run on 3214567e
+
+[observed] Neither the compiler pin nor origin/port/exact3 had changed
+since the ownership pass. `./check.sh replay` passed 585 cases on
+native-o3, native-asan-ubsan and Pilot. The default `./check.sh` exited
+0 and wrote the copied [evidence.json](evidence.json). It reproduced the
+four vector files, replayed 585 cases on all three arms and Wasm, and failed
+317 tests under the ten seeded edits. The generator compared 13 entries
+a million times each plus one million publication documents in 1,000
+batches. It refused 13 of 13 skips and 13 of 13 discarded answers. The
+1 GiB publication passed. Lean approved 1,328 sites with 1,084 residual
+checks alone and 2,068 with 1,516 in the lead join. The P2 auth case
+passed on the identical 13,155 K bytes. It exited 101 without them.
+
+[observed] The integrated web suite reported 1,037 passed, 47 failed and
+250 ignored in 88 suites. The dependent server passed 40 and bake passed
+seven. All 47 failures recurred on stock Rust at the same panic sites. Forty-five
+normalized messages matched. seeded_active_browser_steps and
+seeded_text_geometry differ in message only, as before. Four library tests
+are new relative to the previous 43. Their panics on both sides read
+`missing bin/esbuild under ~/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2`.
+That directory is absent on the shared machine. No surfaces entry is involved,
+and installation is outside the lane's fences.
+
+[observed] [audit-payload.json](audit-payload.json) sweeps payload.lsrk.
+kmutate found 92 possible faults and tried 40. The unchanged copy
+passed the full differential in 1,146 s. The command refused 37. Three equivalent programs survived. Two change the guard
+on the module file name at line 29, whose constant names always produce
+8 to 18 bytes in a 32-byte buffer. The third relaxes line 40 to
+`diff<=0` after line 39 has already returned on zero. The ledger gives
+each argument. `./check.sh verify-audit audit-payload.json` passes on
+the committed inputs. audit-ownership.json stays pinned to a70573c722.
+
+[inferred] No assigned file changed state in this run. publish.rs remains
+complete at rung 2. The module, stream and webview rows remain partial
+because each still calls the foreign Brotli encoder, and the stream head
+and attach draft share the u32 single-store limit. The P2 row remains
+partial until a settled site and embed build exists in K. The stock-relative
+rung 3 gate passes. The raw Cargo suite is still red on stock-equivalent
+failures, so the crate does not reach an unconditional rung 3.

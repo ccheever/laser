@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apps/harness/build.rs,17,build,untouched,0,,Cargo and Contract link generation
-apps/harness/src/keys.rs,159,src,complete,2,keys.lsrk text.lsrk wire.lsrk,K sequences key I/O and controls permissions and errors. Rust performs the file requests K sequences. No dependent
-apps/harness/src/lib.rs,852,src,partial,2,session.lsrk lib.lsrk blocks.lsrk png.lsrk text.lsrk wire.lsrk,K session and approval and queue and redaction and blocks and PNG bytes. Rust still owns the session mutex and the PNG file write and the Value conversion of K replies and the generated terminal links
+apps/harness/src/keys.rs,159,src,complete,2,keys.lsrk text.lsrk wire.lsrk,K sequences key I/O and controls permissions and errors. Rust performs the file requests K sequences. No dependent. The adapter entries load and secrets crash on another K answer and are the weak entries in oracle/dependence.tsv
+apps/harness/src/lib.rs,852,src,partial,2,session.lsrk lib.lsrk blocks.lsrk png.lsrk text.lsrk wire.lsrk,K session and approval and queue and redaction and blocks and PNG bytes. Rust still owns the session mutex and the PNG file write and the Value conversion of K replies and the generated terminal links and the Markdown segment loop around md_request. That loop joins table cells with NUL so a NUL inside a cell splits it (audit O1). K entry IDs are u32 where Rust's are u64. The adapter entry new keeps K state that no answer shows before later calls overwrite it so the probe only alters its K bytes (a weak entry in oracle/dependence.tsv)
 apps/harness/src/main.rs,36,src,untouched,0,,Terminal boot host
 apps/harness/tests/harness.rs,486,test,replayed,2,session.lsrk lib.lsrk keys.lsrk,8 integrated cases. No dependent

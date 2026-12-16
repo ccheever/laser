@@ -1,0 +1,34 @@
+// Slots retains the lowest-fit allocation. Clearing a lease never discards
+// its generation. A shorter later allocation can reuse the same backing.
+pub record RcPayloadLease:
+	generation: u32
+	length: u32
+
+@export_abi
+pub fn rc_payload_vacant() -> RcPayloadLease:
+	return RcPayloadLease(generation: 0,length: 0)
+
+// The storage owner supplies the first free run. Retain backing for old
+// generations even if a free shortened the mirror's visible prefix.
+@export_abi
+pub fn rc_payload_extent(held, index, count: u32) -> u32:
+	requires count>0 and index<=0xffffffff-count
+	let finish=index+count
+	if held>=finish: return held
+	return finish
+
+@export_abi
+pub fn rc_payload_issue(edit row: RcPayloadLease, count: u32) -> u32:
+	requires count>0
+	row.length=count
+	return row.generation
+
+// The caller obtains next from rc_next_generation. Refuse exhaustion
+// before touching the row. The lease consumer then gives the run back.
+@export_abi
+pub fn rc_payload_retire(edit row: RcPayloadLease, next: u64) -> bool:
+	if next>0xffffffff: return false
+	if next!=as_u64(row.generation)+1: return false
+	row.generation=as_u32(next)
+	row.length=0
+	return true

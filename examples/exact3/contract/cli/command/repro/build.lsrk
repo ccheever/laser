@@ -1,0 +1,6 @@
+from "build_flow.lsrk" import cli_build_step
+pub fn test_cli_needs_driver() -> bool:
+	var ticket: FixedArray[u32,10]=fixed_new()
+	var empty: FixedArray[i64,1]=fixed_new()
+	// A successful request needs a real plan and warnings at op 32.
+	return cli_build_step(args:b"a\x00",session:1,generation:1,history:empty.as_slice().take(0),edit ticket:ticket.as_mut_slice())==0 and ticket[3]==32

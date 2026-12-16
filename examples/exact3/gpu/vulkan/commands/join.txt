@@ -1,1 +1,14 @@
 commands.lsrk
+pool.lsrk
+render.lsrk
+compute.lsrk
+classify.lsrk
+upload.lsrk
+native.lsrk
+borrowed.lsrk
+encoder.lsrk
+record.lsrk
+image.lsrk
+scopes.lsrk
+frame.lsrk
+lease.lsrk

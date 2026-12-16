@@ -1,0 +1,73 @@
+// Closed host verdicts use the model's wire order. A bad tag or a
+// short output must not silently turn a refusal into an empty label.
+@export_abi
+pub fn studio_verdict(tag: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let names=MODEL_VERDICTS
+	var start: u32=0
+	var k: u32=0
+	for i in 0..<names.len:
+		if names[i]==124:
+			if k==tag: return host_copy(s: names.take(i).tail(start), edit dst:)
+			start=i+1
+			k+=1
+	return -1
+
+// The previous request determines how to publish a successful preview.
+// Only a fresh launch transfers a copy. An input must not be sent twice.
+@export_abi
+pub fn studio_publication(request: u32) -> u32:
+	if request==16: return 1
+	if request==17: return 2
+	return 0
+
+// The caller lends only the requested window. Comparing lengths first
+// avoids scanning a common prefix when one name is longer. A positive
+// return asks for that many bytes, zero means equal, -1 means different.
+@export_abi
+pub fn studio_compare_window(left,right,offset: u64, a,b: Slice[u8]) -> i64:
+	facets fuel
+	if left!=right or not host_equal(a:, b:): return -1
+	if offset>=left: return 0
+	let remaining=left-offset
+	if remaining>16777216: return 16777216
+	return as_i64(remaining)
+
+// Keys over 16 bytes cannot be session digests. Preserve the original
+// opaque text on the public Made, but the state machine needs no bytes.
+@export_abi
+pub fn studio_key_size(n: u64) -> u32:
+	if n!=16: return 0
+	return 16
+
+// FNV state survives arbitrary loan boundaries. Delimit each file just
+// once, even the empty design. The original host hashes both in this order.
+@export_abi
+pub fn studio_hash_chunk(seed: u64, first,last: bool, bytes: Slice[u8]) -> u64:
+	facets fuel
+	var h=seed
+	if first: h=0xcbf29ce484222325
+	if last: return host_digest(bytes:, seed: h)
+	return host_hash(bytes:, seed: h)
+
+@export_abi
+pub fn studio_hash_text(value: u64, edit dst: Slice[u8]) -> bool:
+	if dst.len<16: return false
+	for i in 0..<16:
+		let shift: u32=(15-i)*4
+		dst[i]=HOST_HEX[as_u32(value>>shift)&15]
+	return true
+
+// A large diagnostic can exceed a single output loan. Reuse studio_text
+// with three one-byte fields. Scan only the resulting literal template,
+// never the caller's bytes, so even control characters in names are data.
+// Low word gives the next position, high word selects a field (0=literal).
+@export_abi
+pub fn studio_piece(template: Slice[u8], at: u32) -> u64:
+	facets fuel
+	for i in at..<template.len:
+		let field=as_u32(template[i])
+		if field>=1 and field<=3:
+			if i>at: return as_u64(i)
+			return (as_u64(field)<<32)|as_u64(i+1)
+	return as_u64(template.len)

@@ -20,11 +20,12 @@
     "cargo build --offline --locked --example bake_shaders -p exact-game-android --features readings",
     "$LASER test test.lsrk --json",
     "$LASER test test.lsrk --json",
+    "$LASER test test.lsrk --json",
     "$LASER test test.lsrk --native-timeout-ms 30000 --json",
     "$LASER verify api.lsrk --target=native64 --lean --json",
     "$LASER verify api.lsrk --target=wasm32 --lean --json",
-    "LASER_WASM_CC=oracle/wasm-cc.sh (Clang -mbulk-memory)",
-    "$LASER build test.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 --wasm-export laser_test_ga_pressure --wasm-export laser_test_ga_keys --wasm-export laser_test_ga_facts --wasm-export laser_test_ga_adjustment --wasm-export laser_test_ga_audio --wasm-export laser_test_ga_vulkan --wasm-export laser_test_ga_surface --wasm-export laser_test_ga_save --wasm-export laser_test_ga_save_refusals --wasm-export laser_test_ga_short_header --wasm-export laser_test_ga_open --wasm-export laser_test_ga_pump --wasm-export laser_test_ga_wake --wasm-export laser_test_ga_carrier --wasm-export laser_test_ga_host --wasm-export laser_test_ga_input --wasm-export laser_test_ga_focus_credit --wasm-export laser_test_ga_first_down_credit --wasm-export laser_test_ga_hosted --wasm-export laser_test_ga_ring --wasm-export laser_test_ga_lines --wasm-export laser_test_ga_ticks --wasm-export laser_test_ga_bake --wasm-export laser_test_ga_argument_state --wasm-export laser_test_ga_dispatch --wasm-export laser_test_ga_dispatch_loss --wasm-export laser_test_ga_dispatch_boundaries --wasm-export laser_test_ga_lifecycle_records --wasm-export laser_test_ga_contacts --wasm-export laser_test_ga_contact_reuse --wasm-export laser_test_ga_key_grow --wasm-export laser_test_ga_samples --wasm-export laser_test_ga_subscriber --wasm-export laser_test_ga_wrapped --wasm-export laser_test_ga_file_vectors --wasm-export laser_test_ga_file_errors --wasm-export laser_test_ga_target --wasm-export laser_test_ga_product --wasm-export laser_test_ga_product_stopped --wasm-export laser_test_ga_output_slots -o test.wasm",
+    "LASER_WASM_CC=oracle/wasm-cc.py (Clang -mbulk-memory)",
+    "$LASER build test.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 --wasm-export laser_test_ga_pressure --wasm-export laser_test_ga_keys --wasm-export laser_test_ga_facts --wasm-export laser_test_ga_adjustment --wasm-export laser_test_ga_audio --wasm-export laser_test_ga_vulkan --wasm-export laser_test_ga_surface --wasm-export laser_test_ga_save --wasm-export laser_test_ga_save_refusals --wasm-export laser_test_ga_short_header --wasm-export laser_test_ga_open --wasm-export laser_test_ga_pump --wasm-export laser_test_ga_wake --wasm-export laser_test_ga_carrier --wasm-export laser_test_ga_host --wasm-export laser_test_ga_input --wasm-export laser_test_ga_focus_credit --wasm-export laser_test_ga_first_down_credit --wasm-export laser_test_ga_hosted --wasm-export laser_test_ga_ring --wasm-export laser_test_ga_lines --wasm-export laser_test_ga_ticks --wasm-export laser_test_ga_bake --wasm-export laser_test_ga_argument_state --wasm-export laser_test_ga_dispatch --wasm-export laser_test_ga_dispatch_loss --wasm-export laser_test_ga_dispatch_boundaries --wasm-export laser_test_ga_lifecycle_records --wasm-export laser_test_ga_contacts --wasm-export laser_test_ga_contact_reuse --wasm-export laser_test_ga_key_grow --wasm-export laser_test_ga_samples --wasm-export laser_test_ga_subscriber --wasm-export laser_test_ga_wrapped --wasm-export laser_test_ga_file_vectors --wasm-export laser_test_ga_file_errors --wasm-export laser_test_ga_batch_records --wasm-export laser_test_ga_batch_drain --wasm-export laser_test_ga_batch_empty --wasm-export laser_test_ga_batch_limits --wasm-export laser_test_ga_target --wasm-export laser_test_ga_product --wasm-export laser_test_ga_product_stopped --wasm-export laser_test_ga_output_slots -o test.wasm",
     "node ./oracle/run.mjs",
     "cargo test --offline --locked --all-features -p exact-game-android -p exact-game-android-surface -p exact-game-android-surface-ffi --no-fail-fast -- --test-threads=1 --show-output",
     "cargo build --offline --locked --all-features -p exact-game-android --example bake_shaders",
@@ -34,6 +35,16 @@
     "cargo build --offline --locked --features readings -p exact-game-android --message-format=json",
     "rustc -O -C overflow-checks=yes oracle/answers.rs with Cargo artifacts and libga.a",
     "./answers",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
     "$LASER test test.lsrk --native-timeout-ms 30000 --json",
     "$LASER test test.lsrk --native-timeout-ms 30000 --json",
     "$LASER test test.lsrk --native-timeout-ms 30000 --json",
@@ -81,9 +92,11 @@
     "ga_key",
     "ga_pressure",
     "ga_thermal",
-    "ga_trim"
+    "ga_trim",
+    "gh_pixels"
   ],
   "binding_skips_refused": [
+    "gh_pixels",
     "ga_thermal",
     "ga_trim",
     "ga_pressure",
@@ -148,10 +161,11 @@
     "ga_line",
     "ga_target",
     "ga_launch",
+    "ga_batch",
     "ga_bake",
     "ga_game"
   ],
-  "binding_substitutions_refused": 66,
+  "binding_substitutions_refused": 68,
   "hypot": "hypot vs libm 0.2.16 exact 1000000, platform ULP counts {0: 968148, 1: 31852}, different fallback decisions 120 of 470621",
   "ring_overflow": {
     "-C overflow-checks=yes -C debug-assertions=yes": "panic=true counts=(18446744073709551615, 18446744073709551613) kept=[77, 0]",
@@ -161,19 +175,21 @@
   },
   "native_oracle": [
     "host facts, pointer, axis and motion float combinations 1331",
+    "runtime registration equality 154",
     "tick text differential 1000000",
     "header and sequence differential 1000000 each",
-    "facts 123004"
+    "facts 295044"
   ],
   "grammar": "CLI, game lookup and registration comparisons each 1000000, refusal counts [0, 386461, 2239, 277902, 73406, 121160]",
   "example_successful_write": false,
   "contacts_preconditions": 2,
   "outputs_preconditions": 2,
+  "lifecycle_preconditions": 5,
   "vectors": {
     "pressure": 545,
     "keys": 167,
-    "facts": 199,
-    "audio": 436,
+    "facts": 207,
+    "audio": 439,
     "vulkan": 116,
     "save": 80,
     "pump": 274,
@@ -187,18 +203,18 @@
     "ring": 240,
     "files": 32
   },
-  "three_arm_tests": 40,
+  "three_arm_tests": 44,
   "native64": {
-    "approved": 564,
-    "residual": 390,
-    "functions": 200
+    "approved": 570,
+    "residual": 395,
+    "functions": 201
   },
   "wasm32": {
-    "approved": 564,
-    "residual": 390,
-    "functions": 200
+    "approved": 570,
+    "residual": 395,
+    "functions": 201
   },
-  "wasm_tests": 40,
+  "wasm_tests": 44,
   "mixed_tests": {
     "--all-features": {
       "passed": 179,
@@ -254,8 +270,9 @@
     }
   },
   "dependent": "Both Android-only packages have no tests. Rung 3 unavailable.",
-  "mixed_library_vectors": 4346,
+  "mixed_library_vectors": 4357,
   "mutants_refused": [
+    "lifecycle",
     "product",
     "target",
     "outputs",
@@ -277,23 +294,34 @@
     "ring",
     "files"
   ],
+  "audit_mutants_refused": [
+    "m1",
+    "m2",
+    "m4",
+    "m5",
+    "m6",
+    "m7",
+    "m8",
+    "m9",
+    "open_failure_overflow"
+  ],
   "rungs": {
     "1": {
       "verified": [
         "native64",
         "wasm32"
       ],
-      "functions": 200
+      "functions": 201
     },
     "2": {
-      "rows": 4362,
-      "tests": 40,
+      "rows": 4373,
+      "tests": 44,
       "builds": [
         "optimized",
         "sanitizer with forced checks",
         "Pilot"
       ],
-      "mutants": 20
+      "mutants": 30
     },
     "3": {
       "achieved": false,
@@ -302,88 +330,117 @@
     }
   },
   "sweep_inputs": {
+    "lifecycle": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "ad67fae346ac93881fec211fbf6ab1d029c4bbf13386b6c045a33cb837c97d25",
+      "replay_sha256": "1481cfff765d38c75569cdd22f55308e579dc7d9fa496a661609ab66d048e3e5"
+    },
     "product": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "d9beee62a3fc0d846ee9dca41e4de5058061c7c9a8f51630ff2b3f2884eaf307"
+      "sha256": "d9beee62a3fc0d846ee9dca41e4de5058061c7c9a8f51630ff2b3f2884eaf307",
+      "replay_sha256": "ba7223d335c46b4adc9cc2268b8c164fb0aad8edfd932e097c577df130886c7e"
     },
     "target": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "d9ba9edfc6380e8e4ebc82abf2a4d697862a14efa719640c10263904b3727c04"
+      "sha256": "d9ba9edfc6380e8e4ebc82abf2a4d697862a14efa719640c10263904b3727c04",
+      "replay_sha256": "34876b76cf55f08a5a4b7ed583ce0752de0fb31123903e9905960c4a24bc64e5"
     },
     "outputs": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "4547be459b813cbfcc753954138651dbbc859c29542d7d5ef936dfaffcae0a60"
+      "sha256": "4547be459b813cbfcc753954138651dbbc859c29542d7d5ef936dfaffcae0a60",
+      "replay_sha256": "ca396bd276fcfd2ba5e24a698f883f51b6986467b0c7e3c5f7308f2eb5ad44fd"
     },
     "pressure": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "9e8a9e1b2241fa46dd2084fd6a8e90f35f03ec14fff5d55ace3888d1b268bb10"
+      "sha256": "9e8a9e1b2241fa46dd2084fd6a8e90f35f03ec14fff5d55ace3888d1b268bb10",
+      "replay_sha256": "fecaba6bd1dff606dfe53b5094c2b1b873f69f16bf521091fc5ff14f40bc9fe6"
     },
     "keys": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "5ad8cb7f76f95377a4a8e8e8e85364474d7cb70c2d6b5d47272aad2269ca6710"
+      "sha256": "5ad8cb7f76f95377a4a8e8e8e85364474d7cb70c2d6b5d47272aad2269ca6710",
+      "replay_sha256": "59e591e06f4ccad411f8923fcd9a687d82c1b045aee72723ab63450b34e0a04a"
     },
     "facts": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "42eab68794c818a0ff274bd5310fea2a140496fa8bb00a4dd711b44f549ee1eb"
+      "sha256": "3bce09290691602b436806a451011170f1f3dd3bea389fd5c9c4a992f97b1e46",
+      "replay_sha256": "cfbc807412dafc9f84f79f502f85bd8083e57a0ab88c8a1176349175a53e3a10"
     },
     "audio": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "c8ca2251e2321a9361af401471c2f7546fe5a8540aad7923fa9f8562387e516d"
+      "sha256": "c729883ffec3afc43d9284ed44bbbe9732f6e51e3bd99bc2a23dfbd55d0af896",
+      "replay_sha256": "0fd49ef70a207c894b1ae629cdaa069b6a183236a860b17c522bd41932adf920"
     },
     "vulkan": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "d5f90036878472b7b270e37ff1f395e8550eafff6888e526298af1122f6bd236"
+      "sha256": "d5f90036878472b7b270e37ff1f395e8550eafff6888e526298af1122f6bd236",
+      "replay_sha256": "c91d6e62ff666dc5da20f730c4d7244fa1e5511e91cc1a1908a39ab605bcdf21"
     },
     "save": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "eca077edb05d4044446ba320743a99f082e24a15108e1fb456cec75df73e4a1c"
+      "sha256": "eca077edb05d4044446ba320743a99f082e24a15108e1fb456cec75df73e4a1c",
+      "replay_sha256": "ad51f3096a8c0b963db959c636842abaa45ffbb5976ea93d00a106c9c5bf4474"
     },
     "pump": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "22d793855c412ca793d08e137598d4ddd328f9485f209182701f1921cfacde57"
+      "sha256": "22d793855c412ca793d08e137598d4ddd328f9485f209182701f1921cfacde57",
+      "replay_sha256": "54ed89edf652050a463d3cc3fcd2f5ab87b2766ca3de2dff99514d6c5ad2e456"
     },
     "host": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "841735cbd086b743bc9110b2bd6d10c6b09dd88ff40240efaa2b771012c89267"
+      "sha256": "841735cbd086b743bc9110b2bd6d10c6b09dd88ff40240efaa2b771012c89267",
+      "replay_sha256": "a7459e0dfb96537b3e5dfa5c47eb3592410846d98a994a58cd5fc092545baa8e"
     },
     "input": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "e04f520f9ac567e8e1c2abfa98e42fdaefa8861c32d23586defd15324396e6c6"
+      "sha256": "e04f520f9ac567e8e1c2abfa98e42fdaefa8861c32d23586defd15324396e6c6",
+      "replay_sha256": "4adf211aeadcaa362a5ca0949fd9d2d4ecbb5f191cc222076334510e885b4f28"
     },
     "hosted": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "51edb1d62bea32cb1bcbc3d04dfbb6a74cf11301103645734522c73c94894598"
+      "sha256": "51edb1d62bea32cb1bcbc3d04dfbb6a74cf11301103645734522c73c94894598",
+      "replay_sha256": "d319d492c89c403ca8bfb7cfe1db45d22a9145a1d21ca267ee42edfaa859efe4"
     },
     "readings": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "58e1bd3f5e898b931cacaf9ea3f3b24c8e8798ba79f4f9f66520011ab1db0027"
+      "sha256": "58e1bd3f5e898b931cacaf9ea3f3b24c8e8798ba79f4f9f66520011ab1db0027",
+      "replay_sha256": "bdc2734b9b9bfabf42dcb25956b2af7527ac061bbfe2586788aa8f380ef6e4a8"
     },
     "bake": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "c1b757095553c229b2cd50cc20acdba160c74b0817fff17fba06fde54816d4b6"
+      "sha256": "c1b757095553c229b2cd50cc20acdba160c74b0817fff17fba06fde54816d4b6",
+      "replay_sha256": "6c906a50c2ded47b12be401bec217f66257a81e0d800f2672b54e8cd5ebf8bab"
     },
     "carrier": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "601a788f42cb40bf3b87a925fa3be8035a43303b92d384b410ee66e45b11f83f"
+      "sha256": "601a788f42cb40bf3b87a925fa3be8035a43303b92d384b410ee66e45b11f83f",
+      "replay_sha256": "71594baa191ba40ba5caa1e1cd885ee854b99cb742eb404b8cf90ca05bbabcfc"
     },
     "dispatch": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "5d7855f50933a205798a06612b9b83a752e1061ef545808a12a927d359c2c9e0"
+      "sha256": "5d7855f50933a205798a06612b9b83a752e1061ef545808a12a927d359c2c9e0",
+      "replay_sha256": "cc621d60a44798df27cc28a89320cfffcea729153511f55edc986097918800fa"
     },
     "contacts": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "83e9c1e45f0ed8d7449599305523d5fc2ae3d6962b59a960d3af6b8afdbef847"
+      "sha256": "83e9c1e45f0ed8d7449599305523d5fc2ae3d6962b59a960d3af6b8afdbef847",
+      "replay_sha256": "ec48d6150dcfa46717d6ba5405a517d61f93b22113f411c6ad585a2d9b737270"
     },
     "ring": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "89c570839c7c9a608fa47b6f1f440037b7cf59b863ff0218dadb7666d096d064"
+      "sha256": "89c570839c7c9a608fa47b6f1f440037b7cf59b863ff0218dadb7666d096d064",
+      "replay_sha256": "85ffd8943c148f7ad0e75315a916852611a9bdf99f6fec2304caf5a5fbc6dfe9"
     },
     "files": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "907739c31f1c1827e14704da8fbfdc84828cb52c6bf409e7a5eae65273cf45fd"
+      "sha256": "907739c31f1c1827e14704da8fbfdc84828cb52c6bf409e7a5eae65273cf45fd",
+      "replay_sha256": "fc0ec0b7e447bf5c16a13fa7e8da82f2a80c7007582bc70b80153ad44311d420"
     }
   },
   "archived_kmutate_sweeps": {
+    "lifecycle": {
+      "refused": 39,
+      "SURVIVED": 1
+    },
     "product": {
       "refused": 40
     },
@@ -451,5 +508,5 @@
       "SURVIVED": 1
     }
   },
-  "sweep_recipe": "kmutate FILE.lsrk --root . --run \"./check.sh replay FILE\" --out FILE.tsv"
+  "sweep_recipe": "kmutate FILE.lsrk --root . --fast \"./check.sh replay FILE\" --run \"./check.sh joined\" --max 40 --jobs 1 --out FILE.tsv"
 }

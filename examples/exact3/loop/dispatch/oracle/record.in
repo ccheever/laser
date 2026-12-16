@@ -1,0 +1,56 @@
+pub fn test_lo_dispatch_record_charges()->bool:
+	facets fuel
+	var w:FixedArray[u64,16]=fixed_new()
+	var dst:FixedArray[u64,8]=fixed_new()
+	for i in 0..<8:
+		w[i]=as_u64(i)
+		w[i+8]=as_u64(2*i)
+	if lo_dispatch_charges(rows:w.as_slice(),checked:true,edit dst:dst.as_mut_slice())!=0: return false
+	for i in 0..<8:
+		if dst[i]!=as_u64(i*3): return false
+	w[15]=0xffffffffffffffff
+	if lo_dispatch_charges(rows:w.as_slice(),checked:true,edit dst:dst.as_mut_slice())!=2: return false
+	if dst[7]!=21: return false
+	if lo_dispatch_charges(rows:w.as_slice(),checked:false,edit dst:dst.as_mut_slice())!=0: return false
+	return dst[7]==6
+
+pub fn test_lo_dispatch_record_tags()->bool:
+	facets fuel
+	var catalog:FixedArray[u64,4]=fixed_new()
+	catalog[0]=1
+	catalog[1]=10
+	catalog[2]=0x100000001
+	catalog[3]=5
+	var ranges:FixedArray[u64,2]=fixed_new()
+	ranges[0]=2
+	ranges[1]=0x200000000
+	var members:FixedArray[u64,2]=fixed_new()
+	members[0]=catalog[2]
+	members[1]=catalog[0]
+	var tags:FixedArray[u32,6]=fixed_new()
+	var mask:FixedArray[u8,2]=fixed_new()
+	if not lo_dispatch_associate(text:b"ab",catalog:catalog.as_slice(),members:members.as_slice(),ranges:ranges.as_slice(),tier:1,subset:true,edit covered:mask.as_mut_slice(),edit tags:tags.as_mut_slice()): return false
+	if tags[0]!=0 or tags[1]!=1 or tags[2]!=0 or tags[3]!=0xffffffff or tags[4]!=0 or tags[5]!=0xffffffff: return false
+	if mask[0]!=1 or mask[1]!=1: return false
+	ranges[0]=0
+	if not lo_dispatch_associate(text:b"ab",catalog:catalog.as_slice(),members:members.as_slice(),ranges:ranges.as_slice(),tier:1,subset:false,edit covered:mask.as_mut_slice(),edit tags:tags.as_mut_slice()): return false
+	return mask[0]==0 and mask[1]==1
+
+pub fn test_lo_dispatch_record_map()->bool:
+	facets fuel
+	var rows:FixedArray[u64,15]=fixed_new()
+	var tags:FixedArray[u32,9]=fixed_new()
+	var r:FixedArray[u64,12]=fixed_new()
+	var pending:FixedArray[u32,3]=fixed_new()
+	var reds:FixedArray[u32,3]=fixed_new()
+	var pubs:FixedArray[u32,6]=fixed_new()
+	rows[0]=7
+	rows[1]=0x700000001
+	rows[5]=0x80000000b
+	rows[6]=0x000000001
+	rows[10]=0x1300000009
+	rows[11]=0x700000001
+	rows[14]=1
+	if not lo_dispatch_record(text:b"awaitedznot_startedtimed-out",rows:rows.as_slice(),tags:tags.as_slice(),interrupted:true,subset:true,edit result:r.as_mut_slice(),edit pending:pending.as_mut_slice(),edit reds:reds.as_mut_slice(),edit publishers:pubs.as_mut_slice()): return false
+	if r[0]!=0 or r[1]!=2 or r[3]!=1 or r[5]!=3 or r[6]!=1 or r[7]!=1 or r[8]!=2 or r[9]!=1: return false
+	return pending[0]==1 and reds[0]==0 and pubs[0]==1 and pubs[1]==1 and pubs[2]==0 and pubs[3]==2

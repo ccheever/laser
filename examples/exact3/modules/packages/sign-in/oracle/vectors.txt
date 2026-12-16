@@ -349,8 +349,8 @@ pub fn test_sheet_keys() -> bool:
 	var tree: FixedArray[u32,12]=fixed_new()
 	var state: FixedArray[u8,1]=fixed_new()
 	var buffer: FixedArray[u8,6]=fixed_new()
-	if si_unbound(edit state: state.as_mut_slice(), op: 5)!=0: return false
-	if si_unbound(edit state: state.as_mut_slice(), op: 4)!=1: return false
+	if si_unbound(edit state: state.as_mut_slice(), op: 5, edit dst: buffer.as_mut_slice())!=0: return false
+	if si_unbound(edit state: state.as_mut_slice(), op: 4, edit dst: buffer.as_mut_slice())!=1: return false
 	if si_revocations(op: 0, edit users: tree.as_mut_slice(), id: b"a")!=0: return false
 	if si_label(code: 22, edit dst: buffer.as_mut_slice())!=6: return false
 	return base_compare(a: buffer.as_slice(), b: b"userId")==0
@@ -512,6 +512,7 @@ pub fn test_sheet_boundaries() -> bool:
 	var frame: FixedArray[u32,3]=fixed_new()
 	var args: FixedArray[u32,5]=fixed_new()
 	var bridge: FixedArray[u8,1]=fixed_new()
+	var detail: FixedArray[u8,96]=fixed_new()
 	if si_host(edit frame: frame.as_mut_slice().tail_mut(1), op: 0, completion: 0, error: 0, users: tree.as_slice(), arg: b"")!=0: return false
 	if si_host(edit frame: frame.as_mut_slice(), op: 5, completion: 0, error: 0, users: tree.as_slice(), arg: b"")!=0: return false
 	if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 0, error: 0, users: tree.as_slice(), arg: b"")!=1: return false
@@ -520,9 +521,11 @@ pub fn test_sheet_boundaries() -> bool:
 	if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 0, error: 0, users: tree.as_slice(), arg: b"")!=4: return false
 	if si_door(op: 3, active: true, foreground: true, edit args: args.as_mut_slice()): return false
 	if si_door(op: 0, active: true, foreground: true, edit args: args.as_mut_slice().tail_mut(1)): return false
-	if si_unbound(edit state: bridge.as_mut_slice(), op: 0)!=7: return false
-	if si_unbound(edit state: bridge.as_mut_slice(), op: 1)!=8: return false
-	return si_unbound(edit state: bridge.as_mut_slice(), op: 2)==2
+	if si_unbound(edit state: bridge.as_mut_slice(), op: 0, edit dst: detail.as_mut_slice())!=38: return false
+	if not detail.as_slice().eq_at(0,b"no platform Apple sign-in bridge bound"): return false
+	if si_unbound(edit state: bridge.as_mut_slice(), op: 1, edit dst: detail.as_mut_slice())!=39: return false
+	if not detail.as_slice().eq_at(0,b"no platform Google sign-in bridge bound"): return false
+	return si_unbound(edit state: bridge.as_mut_slice(), op: 2, edit dst: detail.as_mut_slice())==2
 
 pub fn test_status_labels() -> bool:
 	var dst: FixedArray[u8,64]=fixed_new()
@@ -606,3 +609,12 @@ pub fn test_root_user() -> bool:
 	if si_revocations(op: 1, edit users: a.as_mut_slice(), id: b"x")!=4294967295: return false
 	if si_revocations(op: 2, edit users: a.as_mut_slice(), id: b"")!=0: return false
 	return si_dispatch(op: 2, queued: false, users: a.as_slice(), id: b"")==2
+
+pub fn test_revoked_siblings() -> bool:
+	var q: FixedArray[u32,16]=fixed_new()
+	if si_revocations(op: 1, edit users: q.as_mut_slice(), id: b"a")!=0: return false
+	if si_revocations(op: 1, edit users: q.as_mut_slice(), id: b"b")!=0: return false
+	if si_dispatch(op: 2, queued: false, users: q.as_slice(), id: b"b")!=3: return false
+	if si_revocations(op: 2, edit users: q.as_mut_slice(), id: b"b")!=0: return false
+	if si_dispatch(op: 2, queued: false, users: q.as_slice(), id: b"b")!=2: return false
+	return si_dispatch(op: 2, queued: false, users: q.as_slice(), id: b"a")==3

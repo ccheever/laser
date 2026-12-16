@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apps/llp/build.rs,17,build,untouched,0,,Cargo Contract and generated links
-apps/llp/src/corpus.rs,141,src,complete,2,corpus.lsrk text.lsrk,K drives enumeration and owns sort rows and the heap order. Rust supplies the path and file operations K sequences. No dependent
-apps/llp/src/lib.rs,453,src,partial,2,lib.lsrk blocks.lsrk wire.lsrk corpus.lsrk reader.lsrk,K sequences document reads and link resolution and reader blocks. Rust still owns the Value conversion of K replies and the Markdown segment loop around md_request and the generated terminal links
+apps/llp/src/corpus.rs,141,src,complete,2,corpus.lsrk text.lsrk,K drives enumeration and owns sort rows and the heap order. Rust supplies the path and file operations K sequences. No dependent. The adapter entries scan_corpus and discover_default_root crash on another K answer and are the weak entries in oracle/dependence.tsv
+apps/llp/src/lib.rs,453,src,partial,2,lib.lsrk blocks.lsrk wire.lsrk corpus.lsrk reader.lsrk,K sequences document reads and link resolution and reader blocks. Rust still owns the Value conversion of K replies and the Markdown segment loop around md_request and the generated terminal links. That loop joins table cells with NUL so a NUL inside a cell splits it (audit O1)
 apps/llp/src/main.rs,34,src,untouched,0,,Terminal boot host
 apps/llp/tests/reader.rs,205,test,replayed,2,lib.lsrk corpus.lsrk blocks.lsrk,Three real corpus VT cases. No dependent

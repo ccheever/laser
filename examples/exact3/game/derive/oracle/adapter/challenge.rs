@@ -4,12 +4,13 @@ use exact_game_core::{Data, Look, Tick, Track, data::{Reader, Writer}};
 #[derive(Clone,Copy,gd_macro::Data)]
 enum Record {
     #[data(retired=[42,43])]
-    Item(#[data(unit="ticks")] u8)
+    Item(#[data(unit="ticks")] u8),
+    LongerName,
 }
 #[derive(Clone,PartialEq)]
 struct Glow(Track<f32>);
-gd_macro::components! { tracks:[Glow(0)] }
-gd_macro::assets! { CUP: Picture = "cup", facts(size); }
+gd_macro::components! { looks:[Glow], tracks:[Glow(0)] }
+gd_macro::assets! { CUP: Picture = "cup.png", facts(size); }
 #[gd_macro::development_commands]
 #[derive(Clone,Copy,exact_game_derive::Data)]
 enum Commands { Run }

@@ -62,8 +62,8 @@ The Rust overlay retains the enclosing CoreEngine and its public methods.
 
 | Source | K work exercised here | Remaining Rust work |
 | --- | --- | --- |
-| draw_resources.rs | CeDrawLedger owns UTF-8 bytes and shared sorted spans and resource rows, drawer intersections, ticket replacement, issue stamps, settlement, the first pending name, ordered wakes and probe counts. ce_requires_draws selects the surface. The K core-plan reader resolves argument reads. | Lend Plan columns and convert handles, read test inputs and expose the observed read count. |
-| draw_records.rs | The K registry grants slots and owns causes, layout, time, counters, retries, recorder IDs, version checks, retirement order and publication state. CeDrawPayload retains shared CeSurfaceInputs descriptors, names, argument columns, ordered list bytes, frame requests and gradient IDs. K compares and encodes Plan values, indexes Canvas lists and formats malformed-list errors. | Bind the layout callback and construct API results. Keep stable surface-name and failure references across the two borrowed lookups. |
+| draw_resources.rs | CeDrawLedger owns UTF-8 bytes and shared sorted spans and resource rows, drawer intersections, a chained hash index for tickets, ticket replacement, issue stamps, settlement, the first pending name, ordered wakes and probe counts. ce_requires_draws selects the surface. The K core-plan reader resolves argument reads. | Lend Plan columns and convert handles, read test inputs and expose the observed read count. |
+| draw_records.rs | The K registry grants slots and owns causes, layout, time, counters, retries, recorder IDs, version checks, retirement order and publication state. CeDrawPayload retains shared CeSurfaceInputs descriptors, names, argument columns, ordered list bytes, frame requests, gradient IDs, failure variants and messages. K compares and encodes Plan values, indexes Canvas lists and formats malformed-list errors. | Bind the layout callback and construct API results. Keep stable surface-name and failure references across the two borrowed lookups. |
 | drawing.rs | K retains the selected drawer IDs, selects DataPath operations, admits constructors, tracks outer and inner revisions, keeps the last scene header and roots, reconstructs the inner acknowledgement, rewrites events and chooses posted viewport actions via the shared engine hooks. It checks authority, refusal, journal reset, image snapshots, draw tickets, coordinates, ink and literal Display P3. | Own the core, construction stamp and typed events. Evaluate surfaces, resolve slots, drive the underlying projection and publication calls, forward the remaining traits and manage the host session. |
 | motion_press_keyframes.rs | The K core-link provider computes press and animation binding IDs and activity from each fixture. | The original tests drive the patched build. Rust still parses detailed declarations, projects scenes and checks all original assertions. |
 
@@ -80,15 +80,26 @@ transition. Removal revokes the old key. The outer clock uses a separate
 generation through settlement. Short destinations for roots or wakes
 leave the owner state intact.
 
-The ledger borrows the entire Plan string pool at registration.
-ce_drawer_add sorts and deduplicates spans before ce_drawer_find
-resolves the first one-based handle. The retained byte arena needs
-a temporary local copy for the shared slice-based lookup. Ticket replacement retains the
-previous
-target's pending count, including when two targets share the same ticket
-number. The adapter returns the blocking handle to the drawing registry.
-The read counter and bypass toggle are observed through the Rust test
-interface.
+The adapter lends the UTF-8 pool to the ledger in bounded pages.
+ce_drawer_add sorts and deduplicates spans within each page. K binary
+searches the retained bytes and combines page ranks. Duplicate names on
+different pages can leave unused ranks. The same bytes always resolve
+to the same handle. The first ledger page owns the resource rows and
+ticket index. Settlement recycles unlinked ticket rows. Replacing a
+ticket preserves the previous target's pending count, as Rust does.
+The adapter passes blocking handles to the registry and exposes the
+read counter and bypass toggle to Rust tests.
+
+### Floating-point comparison
+
+A computed NaN is compared by class. Here the width and height
+products feed only the draw decision. Tests compare that decision,
+including both sides of the half-pixel threshold, and never inspect
+a product's NaN payload. The coordinate conversion starts from a
+signed 32-bit integer and cannot yield NaN. Request and publication
+fields carry the original inputs. Their transport and Plan wire bytes
+are checked bit for bit, including both signed zeros and any supplied
+NaN payload.
 
 ### Reproducing the results
 
@@ -102,7 +113,9 @@ Only scratch copies receive source substitutions and per-package cfg flags.
 * `./check.sh` harvests and compares the pin, runs the three K arms and
   the Wasm exports, seeds targeted faults, validates the saved mutation
   sweeps and runs the integrated suites. It writes [evidence](evidence.json)
-  and exits nonzero while any required integrated target fails.
+  and compares failed test names, counts, diagnostics and compiler errors
+  against stock. A new failure, missing call or undetected bypass fails
+  the check. The separate rung 3 passed flag requires green suites.
 * `./check.sh test` replays committed drawing vectors and private tests.
   `./check.sh owners` checks the native owner archives, three-arm drivers
   and portable Wasm cases. `./check.sh bridge` reuses those archives and
@@ -112,15 +125,17 @@ Only scratch copies receive source substitutions and per-package cfg flags.
   refreshes that comparison in the integration report.
 * `./check.sh reference-apple` repeats the Canvas cfg selection with
   the original Rust bodies in an independent scratch tree.
-* `./oracle/mutate.sh draw_resources draw_controls draw_records drawing inputs oracle/adapter/values actions events retained/head retained/payload retained/ledger retained/registry retained/roster`
-  regenerates the seed-1 samples in oracle/sweeps. See
+* `./oracle/mutate.sh draw_records drawing inputs oracle/adapter/values actions events retained/head retained/payload retained/ledger retained/registry retained/roster`
+  regenerates all seed-1 samples in oracle/sweeps. For updates, pass
+  only the files whose K sources, tests or vectors changed. See
   [survivors](mutation-survivors.tsv) for equivalence arguments.
 * `./check.sh bench` prints seven timed pairs and combined process memory.
-  [The samples](baseline.txt) cover pre-interned selection only.
+  The full check also writes growth.csv under the drawing scratch
+  directory. [The samples](baseline.txt) include both measurements.
 
-The production K sources in this directory and retained/ total 1,385
-lines. The adapter directory holds 1,104 lines including 19 lines of
-K glue to the Plan value provider. The remaining harness and test code
-including check.sh totals 2,747 lines. The unchanged vendored Rust column
-and transport helpers add 302 lines. These figures exclude vectors,
-generated bindings and vendored K code.
+The production K sources here and in retained/ total 1,324 lines.
+The adapter directory contains 1,324 lines including 19 lines of K
+glue and scratch instrumentation. The other harness and test sources
+including check.sh total 3,217 lines. The Plan value transport adds 86
+vendored Rust lines. These counts exclude vectors, generated bindings
+and vendored K. The old vendored tables.rs is unused.

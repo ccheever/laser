@@ -1,0 +1,44 @@
+
+mod wsi {
+    use super::{Error,vk,Cell};
+    use std::cell::RefCell;
+    #[derive(Default)]
+    struct Trace { losses_observed: u64 }
+    struct Context { native_loss:Cell<bool>,trace:RefCell<Trace> }
+    impl Context {
+        // OBSERVE ONCE
+    }
+    struct Wsi { present_fences:bool }
+    impl Wsi {
+        // SELECT MODES
+    }
+    #[test]
+    fn observations() {
+        for supported in [false,true] {
+            let cx=Context{native_loss:Cell::new(false),trace:RefCell::default()};
+            let w=Wsi{present_fences:supported};
+            for (point,code) in [(0,2),(23,-1),(29,-1000000000),(30,-4),(39,-4),(19,2),(16,-2)] {
+                let mut q=[0;13];
+                q[0]=u32::MAX as u64;
+                q[1]=cx.native_loss.get() as u64;
+                q[2]=supported as u64;
+                q[3]=supported as u64;
+                q[4]=point;
+                q[5]=code as u32 as u64;
+                let native=vk::Result::from_raw(code);
+                let observed=cx.trace.borrow().losses_observed;
+                cx.observe(native);
+                let mut e=q;
+                e[1]=cx.native_loss.get() as u64;
+                e[6]=cx.trace.borrow().losses_observed-observed;
+                e[7]=Error::Vulkan(native).lost() as u64;
+                e[8]=u64::from(!supported);
+                e[9]=w.selects_modes() as u64;
+                e[10]=point;
+                e[11]=2;
+                e[12]=q[5];
+                compare!(gv_windows_context,q,e,0);
+            }
+        }
+    }
+}

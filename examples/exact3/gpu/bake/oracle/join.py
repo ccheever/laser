@@ -8,6 +8,10 @@ def join():
     shutil.copyfile('owned/fields.lsrk', directory/'fields.lsrk')
     sources = [Path(part+'.lsrk') for part in Path('order').read_text().split()]
     sources.extend(p for p in sorted(Path('owned').glob('*.lsrk')) if p.name != 'fields.lsrk')
+    # Owners must be declared before their first construction.
+    stream = Path('owned/streaming.lsrk')
+    sources.remove(stream)
+    sources.insert(sources.index(Path('coordinate_one.lsrk')), stream)
     imports, lines = [], []
     for p in sources:
         for line in p.read_text().splitlines():

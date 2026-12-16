@@ -16,17 +16,5 @@ if [[ $(uname -s) == Darwin && -z "${SDKROOT:-}" ]]; then
     fi
 fi
 route_oracle() {
-    local deps="$CARGO_TARGET_DIR/release" paths=() d route json
-    while read -r d; do paths+=("-Ldependency=$d"); done < <(find "$deps" -type d \( -name out -o -name deps \))
-    # Hash ordering does not identify compatible serde_core instances.
-    while read -r route; do
-        while read -r json; do
-            if (cd "$R" && rustc --edition=2021 -O -C lto=thin "${paths[@]}" \
-                --extern exact_route="$route" --extern serde_json="$json" "$@") 2>"$S/link.log"; then
-                return 0
-            fi
-        done < <(find "$deps" -name 'libserde_json-*.rlib')
-    done < <(find "$deps" -name 'libexact_route-*.rlib')
-    cat "$S/link.log" >&2
-    return 1
+    python3 oracle/link.py reference "$@"
 }

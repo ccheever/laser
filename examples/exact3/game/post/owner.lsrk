@@ -195,3 +195,10 @@ owner GpStore:
 				if n==index: return as_u64(row.handle)+1
 				n+=1
 		return 0
+
+	// Look IDs are stable across callback addresses. Zero means unknown.
+	fn lookup(id: u64) -> u32:
+		facets no_gc, fuel
+		for i in 0..<effects.len:
+			if effects[i]==id: return i+1
+		return 0

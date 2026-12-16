@@ -1,0 +1,66 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build replay.lsrk --lean --target=wasm32 --wasm-ld-arg -zstack-size=524288 --release -o replay.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs replay.wasm /home/ccheever/k-port/lanes/game-physics-3d-lead/laser/examples/exact3/game/physics/3d/packs/oracle/vectors.txt p3_probe_packs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test suite.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify packs.lsrk --target=native64 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify packs.lsrk --target=wasm32 --lean --json",
+      "exit": 0
+    }
+  ],
+  "vectors": {
+    "solve": 38,
+    "relax": 22,
+    "seed": 15,
+    "fill": 16,
+    "prepare": 8,
+    "refresh": 24,
+    "capture": 31,
+    "warm": 8,
+    "bounce": 23,
+    "anchors": 8,
+    "masks": 21,
+    "cycle": 16,
+    "shadow": 6,
+    "retain": 7,
+    "recapture": 7
+  },
+  "sha256": "21fbeb186a1ea44fea2af947c5f1dead79158ba85a4cf21466fc193cda397b98",
+  "vectors_sha256": "cb3f2df2f72582093e51f419ce8bc158d2fe1ef97c69ce496bcb7d08a7326f6b",
+  "wasm_vectors": 250,
+  "three_arm_tests": 250,
+  "native64": {
+    "approved": 625,
+    "residual": 48
+  },
+  "wasm32": {
+    "approved": 625,
+    "residual": 48
+  },
+  "mode": "verify"
+}

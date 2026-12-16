@@ -1,0 +1,115 @@
+from "arguments.lsrk" import GcQueuedArgs
+from "calls.lsrk" import GcGameCalls, gc_calls_new, gc_calls_setup, gc_calls_tick
+
+@export_abi
+pub fn gc_calls_trace(game: u32, arg: u64, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=48: return false
+	var state=gc_calls_new(game:, limit: 64)
+	var rows: Arena[u64]=arena_new(0)
+	let args=GcQueuedArgs(tick: 0, value: arg, paused: false)
+	if gc_calls_setup(edit state:, edit rows:, args:)!=1: return false
+	for i in 0..<12:
+		if i!=0:
+			if gc_calls_tick(edit state:, edit rows:, args:)!=1: return false
+		var sum: u64=0
+		for j in 0..<state.count: sum+=rows.at(j)
+		dst[i*4]=state.tick
+		dst[i*4+1]=as_u64(state.count)
+		dst[i*4+2]=sum
+		dst[i*4+3]=state.total
+	return state.ready
+
+pub fn test_gc_game_calls() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64, 48]=fixed_new()
+	if not gc_calls_trace(game: 0, arg: 0, edit dst: dst.as_mut_slice()): return false
+	if dst[44]!=11 or dst[45]!=0 or dst[46]!=0 or dst[47]!=0: return false
+	if not gc_calls_trace(game: 1, arg: 64, edit dst: dst.as_mut_slice()): return false
+	if dst[44]!=11 or dst[45]!=64 or dst[46]!=704 or dst[2]!=0: return false
+	if not gc_calls_trace(game: 2, arg: 64, edit dst: dst.as_mut_slice()): return false
+	if dst[44]!=11 or dst[45]!=64 or dst[46]!=3392 or dst[2]!=3392: return false
+	if not gc_calls_trace(game: 3, arg: 0, edit dst: dst.as_mut_slice()): return false
+	if dst[47]!=55 or dst[11]!=1: return false
+	if not gc_calls_trace(game: 3, arg: 1, edit dst: dst.as_mut_slice()): return false
+	return dst[47]==110 and dst[11]==2
+
+pub fn test_gc_game_limits() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[u64]=arena_new(8)
+	var state=gc_calls_new(game: 1, limit: 2)
+	var args=GcQueuedArgs(tick: 0, value: 2, paused: false)
+	if state.ready or state.count!=0 or state.game!=1 or state.tick!=0 or state.limit!=2 or state.total!=0 or state.leaking!=0 or state.buffer!=0: return false
+	if gc_calls_tick(edit state:, edit rows:, args:)!=3: return false
+	if gc_calls_setup(edit state:, edit rows:, args:)!=4: return false
+	if state.ready or state.count!=0 or rows.len!=1: return false
+	args.value=4294967296
+	if gc_calls_setup(edit state:, edit rows:, args:)!=4: return false
+	args.value=1
+	args.tick=1
+	if gc_calls_setup(edit state:, edit rows:, args:)!=3: return false
+	args.tick=0
+	rows[0]=23
+	if gc_calls_setup(edit state:, edit rows:, args:)!=1 or rows.at(0)!=0: return false
+	if gc_calls_setup(edit state:, edit rows:, args:)!=3: return false
+	args.paused=true
+	if gc_calls_tick(edit state:, edit rows:, args:)!=3: return false
+	args.paused=false
+	args.tick=1
+	if gc_calls_tick(edit state:, edit rows:, args:)!=3: return false
+	args.tick=0
+	args.value=4294967296
+	if gc_calls_tick(edit state:, edit rows:, args:)!=3: return false
+	args.value=4294967295
+	rows[0]=4294967294
+	if gc_calls_tick(edit state:, edit rows:, args:)!=1 or rows.at(0)!=4294967295: return false
+	if gc_calls_tick(edit state:, edit rows:, args:)!=2 or state.tick!=1: return false
+	state.tick=18446744073709551615
+	if gc_calls_tick(edit state:, edit rows:, args:)!=4: return false
+	state=gc_calls_new(game: 2, limit: 0)
+	args.value=1
+	if gc_calls_setup(edit state:, edit rows:, args:)!=4: return false
+	if state.ready or state.count!=0: return false
+	state=gc_calls_new(game: 2, limit: 2)
+	args.value=4294967296
+	if gc_calls_setup(edit state:, edit rows:, args:)!=4: return false
+	args.value=2
+	if gc_calls_setup(edit state:, edit rows:, args:)!=4: return false
+	args.value=1
+	if gc_calls_setup(edit state:, edit rows:, args:)!=1 or rows.at(0)!=53: return false
+	args.value=4294967296
+	if gc_calls_tick(edit state:, edit rows:, args:)!=3: return false
+	args.value=4294967295
+	return gc_calls_tick(edit state:, edit rows:, args:)==1 and rows.at(0)==53
+
+pub fn test_gc_game_tags() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[u64]=arena_new(0)
+	var state=gc_calls_new(game: 4, limit: 0)
+	var args=GcQueuedArgs(tick: 0, value: 0, paused: false)
+	if gc_calls_setup(edit state:, edit rows:, args:)!=3: return false
+	state.ready=true
+	if gc_calls_tick(edit state:, edit rows:, args:)!=3: return false
+	state=gc_calls_new(game: 0, limit: 0)
+	args.value=1
+	if gc_calls_setup(edit state:, edit rows:, args:)!=3: return false
+	state.ready=true
+	if gc_calls_tick(edit state:, edit rows:, args:)!=3: return false
+	state=gc_calls_new(game: 3, limit: 0)
+	args.value=2
+	if gc_calls_setup(edit state:, edit rows:, args:)!=3: return false
+	args.value=1
+	if gc_calls_setup(edit state:, edit rows:, args:)!=1: return false
+	args.value=2
+	if gc_calls_tick(edit state:, edit rows:, args:)!=3: return false
+	args.value=1
+	state.tick=1
+	state.total=18446744073709551615
+	if gc_calls_tick(edit state:, edit rows:, args:)!=2 or state.buffer!=1: return false
+	state.total=18446744073709551614
+	state.leaking=1
+	if gc_calls_tick(edit state:, edit rows:, args:)!=2 or state.total!=18446744073709551615: return false
+	state.tick=0
+	state.total=0
+	state.leaking=18446744073709551615
+	return gc_calls_tick(edit state:, edit rows:, args:)==2 and state.total==18446744073709551615

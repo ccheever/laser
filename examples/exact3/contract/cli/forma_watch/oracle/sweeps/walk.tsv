@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+walk.lsrk	12	1	<	<=	refused	0	for i in 0..<32:
+walk.lsrk	20	1	true	false	refused	4	return true
+walk.lsrk	29	1	not present	true	refused	5	if not present: return 2
+walk.lsrk	29	1	not present	false	refused	4	if not present: return 2
+walk.lsrk	30	1	asked!=0 and checked==asked	true	refused	4	if asked!=0 and checked==asked: return 0
+walk.lsrk	40	1	equal	false	refused	3	if equal: return 3
+walk.lsrk	41	1	design and (not old_present or not now_present)	false	refused	6	if design and (not old_present or not now_present): return 1
+walk.lsrk	41	1	not	(removed)	refused	4	if design and (not old_present or not now_present): return 1
+walk.lsrk	47	1	stage!=2	true	refused	4	if stage!=2: return 6
+walk.lsrk	48	1	equal	true	refused	4	if equal: return 5
+walk.lsrk	48	1	equal	false	refused	7	if equal: return 5
+walk.lsrk	61	1	or	and	refused	4	return seconds>start or (seconds==start and nanos>=fraction)
+walk.lsrk	61	1	>	>=	refused	4	return seconds>start or (seconds==start and nanos>=fraction)
+walk.lsrk	61	1	and	or	refused	5	return seconds>start or (seconds==start and nanos>=fraction)
+walk.lsrk	65	1	>	>=	refused	4	return design and (not app or occurrences>1)
+walk.lsrk	65	1	and	or	refused	7	return design and (not app or occurrences>1)
+walk.lsrk	65	1	or	and	refused	7	return design and (not app or occurrences>1)
+walk.lsrk	69	1	==	!=	refused	4	return held.len==key.len and held.eq_at(0,key)
+walk.lsrk	73	1	and	or	refused	4	return have and owner==params
+walk.lsrk	73	1	==	!=	refused	4	return have and owner==params
+walk.lsrk	82	1	needed>4294967295	false	refused	4	if needed>4294967295: return -3
+walk.lsrk	82	1	>	>=	refused	3	if needed>4294967295: return -3
+walk.lsrk	82	1	needed>4294967295	true	refused	5	if needed>4294967295: return -3
+walk.lsrk	83	1	>	>=	refused	5	if needed>as_u64(available): return -1
+walk.lsrk	91	1	or	and	refused	4	if kind>3 or base_validate(path)!=as_u64(path.len) or base_validate(value)!=as_u64(value.len): return -2
+walk.lsrk	91	1	kind>3 or base_validate(path)!=as_u64(path.len) or base_validate(value)!=as_u64(value.len)	true	refused	3	if kind>3 or base_validate(path)!=as_u64(path.len) or base_validate(value)!=as_u64(value.len): return -2
+walk.lsrk	91	1	kind>3 or base_validate(path)!=as_u64(path.len) or base_validate(value)!=as_u64(value.len)	false	refused	4	if kind>3 or base_validate(path)!=as_u64(path.len) or base_validate(value)!=as_u64(value.len): return -2
+walk.lsrk	91	1	or	and	refused	4	if kind>3 or base_validate(path)!=as_u64(path.len) or base_validate(value)!=as_u64(value.len): return -2
+walk.lsrk	93	1	kind==2	false	refused	5	if kind==2: prefix=9
+walk.lsrk	93	1	kind==2	true	refused	5	if kind==2: prefix=9
+walk.lsrk	94	1	kind==3	true	refused	5	if kind==3: prefix=7
+walk.lsrk	97	1	status!=0	true	refused	4	if status!=0: return status
+walk.lsrk	99	1	==	!=	refused	4	if kind==3: let _=cli_fw_copy(edit dst:,pos: 0,data: b"module\t")
+walk.lsrk	99	1	kind==3	true	refused	4	if kind==3: let _=cli_fw_copy(edit dst:,pos: 0,data: b"module\t")
+walk.lsrk	99	1	kind==3	false	refused	3	if kind==3: let _=cli_fw_copy(edit dst:,pos: 0,data: b"module\t")
+walk.lsrk	102	1	==	!=	refused	4	if kind==0: dst[at]=0
+walk.lsrk	109	1	!=	==	refused	6	if base_validate(key)!=as_u64(key.len): return -2
+walk.lsrk	109	1	base_validate(key)!=as_u64(key.len)	false	refused	7	if base_validate(key)!=as_u64(key.len): return -2
+walk.lsrk	111	1	bindable	false	refused	4	if bindable: extra=14
+walk.lsrk	115	1	bindable	false	refused	4	if bindable: return as_i64(cli_fw_copy(edit dst:,pos: at,data: b"bindable true\n"))

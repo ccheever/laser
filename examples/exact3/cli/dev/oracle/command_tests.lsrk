@@ -1,0 +1,53 @@
+fn xdc_check(host: Slice[u8],once,pick,no_tty,json,app,tty: bool,tag,kind: u32) -> bool:
+	facets fuel
+	var st: FixedArray[u32,7]=fixed_new()
+	var op: u32=0
+	for i in 0..<3:
+		if op!=i: return false
+		let ok=(i==1 and app) or (i==2 and tty)
+		op=xcli_dev(op:,host:,once:,json:,no_interactive: no_tty,pick:,ok:,edit st: st.as_mut_slice())
+		if op>=10: break
+	return op==tag and st[1]==kind and (st[2]!=0)==(tty and app and not once and not json and not no_tty)
+
+fn xdc_seq(kind,failed_at,elapsed: u32,tty: bool,keys,steps: Slice[u8]) -> bool:
+	facets fuel
+	var st: FixedArray[u32,7]=fixed_new()
+	st[0]=16
+	st[1]=kind
+	if tty: st[2]=1
+	var read_at: u32=0
+	var op: u32=16
+	for i in 0..<steps.len:
+		var key: u32=0
+		if op==27:
+			if read_at>=keys.len: return false
+			key=as_u32(keys[read_at])
+			read_at+=1
+		op=xcli_dev_step(op:,ok: failed_at!=op,key:,ms: as_u64(elapsed),edit st: st.as_mut_slice())
+		if op!=as_u32(steps[i]): return false
+		if op==40 and (st[5]!=0)!=(i>0 and steps[i-1]==27): return false
+	return read_at==keys.len
+
+fn xdc_once(kind,op,failed,count: u32,steps: Slice[u8]) -> bool:
+	facets fuel
+	var st: FixedArray[u32,7]=fixed_new()
+	st[0]=op
+	st[1]=kind
+	var n=op
+	for i in 0..<steps.len:
+		n=xcli_dev_once(op: n,ok: failed!=n,count:,edit st: st.as_mut_slice())
+		if n!=as_u32(steps[i]): return false
+	return true
+
+fn xdc_line(tag: u32,want: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,256]=fixed_new()
+	let n=xcli_dev_line(tag:,x: 42,a: b"A",b: b"B",c: b"C",edit d: d.as_mut_slice().take_mut(want.len))
+	if n!=as_i64(want.len) or not d.as_slice().eq_at(0,want): return false
+	return xcli_dev_line(tag:,x: 42,a: b"A",b: b"B",c: b"C",edit d: d.as_mut_slice().take_mut(want.len-1))==-1
+
+fn xdc_result(net,has,sim,active: bool,want: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,256]=fixed_new()
+	let n=xcli_dev_result(connected: net,hosted: has,sim:,interactive: active,builds: 42,url: b"u",host: b"ios",udid: b"id",name: b"\x22",runtime: b"\n",edit d: d.as_mut_slice().take_mut(want.len))
+	return n==as_i64(want.len) and d.as_slice().eq_at(0,want)

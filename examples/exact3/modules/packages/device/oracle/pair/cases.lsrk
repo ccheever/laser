@@ -1,0 +1,27 @@
+pub fn test_pending_pair() -> bool:
+	var dst: FixedArray[u8,240]=fixed_new()
+	var tiny: FixedArray[u8,1]=fixed_new()
+	var p=DevPair(info: 0, net: 18446744073709551615, cpus: 7, wait_info: 0, wait_net: 0, reachable: 0, save: 0)
+	if dev_finish(pair: p, os: false, first: true, last: true, part: b"x", connection: b"none", edit dst: dst.as_mut_slice())!=0: return false
+	p.wait_net=1
+	if dev_finish(pair: p, os: false, first: true, last: false, part: b"x", connection: b"", edit dst: tiny.as_mut_slice())!=4294967295: return false
+	let start=b"canonical scenario left a call pending: (Done(Object {\"arch\": String(\"x"
+	if dev_finish(pair: p, os: false, first: true, last: false, part: b"x", connection: b"", edit dst: dst.as_mut_slice())!=start.len or not dst.as_slice().eq_at(0,start): return false
+	if dev_finish(pair: p, os: false, first: false, last: true, part: b"\n", connection: b"", edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"\\n"): return false
+	let middle=b"\"), \"logicalCpus\": Number(7), \"os\": String(\"a"
+	if dev_finish(pair: p, os: true, first: true, last: false, part: b"a", connection: b"", edit dst: dst.as_mut_slice())!=middle.len or not dst.as_slice().eq_at(0,middle): return false
+	let end=b"b\")}), Pending { request_id: 18446744073709551615 })"
+	if dev_finish(pair: p, os: true, first: false, last: true, part: b"b", connection: b"", edit dst: dst.as_mut_slice())!=end.len or not dst.as_slice().eq_at(0,end): return false
+	p.wait_info=1
+	let a=b"canonical scenario left a call pending: (Pending { request_id: 0 }"
+	if dev_finish(pair: p, os: false, first: true, last: true, part: b"", connection: b"", edit dst: dst.as_mut_slice())!=a.len or not dst.as_slice().eq_at(0,a): return false
+	p.wait_net=0
+	let b=b", Done(Object {\"connection\": String(\"wifi\"), \"isInternetReachable\": Null, \"saveData\": Bool(false)}))"
+	if dev_finish(pair: p, os: true, first: true, last: true, part: b"", connection: b"wifi", edit dst: dst.as_mut_slice())!=b.len or not dst.as_slice().eq_at(0,b): return false
+	p.reachable=1
+	p.save=1
+	let c=b", Done(Object {\"connection\": String(\"none\"), \"isInternetReachable\": Bool(false), \"saveData\": Bool(true)}))"
+	if dev_finish(pair: p, os: true, first: true, last: true, part: b"", connection: b"none", edit dst: dst.as_mut_slice())!=c.len or not dst.as_slice().eq_at(0,c): return false
+	p.reachable=2
+	let d=b", Done(Object {\"connection\": String(\"wifi\"), \"isInternetReachable\": Bool(true), \"saveData\": Bool(true)}))"
+	return dev_finish(pair: p, os: true, first: true, last: true, part: b"", connection: b"wifi", edit dst: dst.as_mut_slice())==d.len and dst.as_slice().eq_at(0,d)

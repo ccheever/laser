@@ -38,9 +38,16 @@ fn name(id: u32) -> &'static str {
     }
 }
 
+// A binding can occur in multiple ranges. Each occurrence can produce
+// one triple. A nonempty loan also supports reply instrumentation.
+fn site_loan(p: &Plan) -> Vec<u32> {
+    let occurrences: usize = p.nodes.iter().map(|n| n.bindings.len as usize).sum();
+    vec![0; 3 * occurrences.max(1)]
+}
+
 pub fn promotions_skipping(p: &Plan, skip_nodes: Option<&BTreeSet<u32>>) -> Vec<Tier2Promotion> {
     let mut q = Query::tier2(p, skip_nodes.unwrap_or(&BTreeSet::new()));
-    let mut sites = vec![0; 3 * p.bindings.len().max(1)];
+    let mut sites = site_loan(p);
     let n = ffi::cl_promotions_skipping(
         &mut q.a,
         &q.text,
@@ -66,7 +73,7 @@ fn decode(sites: &[u32]) -> Vec<Tier2Promotion> {
 
 pub fn plan_tier2_text_promotions(p: &Plan) -> Vec<Tier2Promotion> {
     let mut q = Query::tier2(p, &BTreeSet::new());
-    let mut sites = vec![0; 3 * p.bindings.len().max(1)];
+    let mut sites = site_loan(p);
     let n = ffi::cl_plan_tier2_text_promotions(
         &mut q.a,
         &q.text,
@@ -80,7 +87,7 @@ pub fn plan_tier2_text_promotions(p: &Plan) -> Vec<Tier2Promotion> {
 
 pub fn plan_needs_tier2_text(p: &Plan) -> bool {
     let mut q = Query::tier2(p, &BTreeSet::new());
-    let mut sites = vec![0; 3 * p.bindings.len().max(1)];
+    let mut sites = site_loan(p);
     match ffi::cl_plan_needs_tier2_text(
         &mut q.a,
         &q.text,

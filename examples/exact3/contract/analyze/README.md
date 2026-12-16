@@ -55,10 +55,10 @@ dependency closure, runs the original tests and requires the stock Rust
 harvest to match the committed stream byte for byte. Each vector records
 an operation, hex input and hex result.
 
-The 1,784 comparisons cover 24 operations and all 30 diagnostic IDs.
+The 1,796 comparisons cover 24 operations and all 30 diagnostic IDs.
 Wasm compares the full stream and probes capacity, malformed rows and
 single-byte UTF-8 boundaries. Optimized native, ASan/UBSan and Pilot
-replay the vectors and 142 private state, ABI and failure tests.
+replay the vectors and 145 private state, ABI and failure tests.
 Fifty-seven injected source changes must change the returned bytes.
 A separate three-arm test requires the list and literal-set mutation
 to fail in the merge routine. The control must pass in each case.
@@ -73,7 +73,7 @@ The integrated copy replaces analyzer bodies with a Rust adapter over K.
 It keeps both unmodified inline tests. The original reread test asks
 for four deliberately incorrect variants, which also run in K.
 The full run checks contract-lower, compares the integrated stream,
-compares a million seeded chords and a million source URLs, and checks
+compares a million each of generated suggestions, chords and source URLs, and checks
 5,000 buttons and 15,000 text nodes. At 10,000, 20,000 and 40,000 slots it
 verifies frame and locality verdicts and bounds key comparisons in a
 separate traced build. It records K entries and requires an
@@ -116,23 +116,26 @@ This byte cannot occur in validated UTF-8. The adapter reverses the
 mapping before returning a diagnostic. A 0xfd field denotes an empty
 chain member or present empty slot. A bare zero ends a chain or
 denotes absence. Display returns raw UTF-8 with an explicit byte count.
-Span IDs follow first occurrence. A hash table indexes the span vector.
+Span IDs follow first occurrence. cp_intern indexes four-coordinate keys in a growing K table.
 
 K owns analysis, traversal, storage within the loans and retry decisions.
 The Rust caller owns the original syntax tree, dependency expansion,
 checked types, serialization, backing buffers and result reconstruction.
-Rust also expands retained components and prepares scoped operands,
-pattern bindings, raw module kinds, display types and decimal literals.
-K checks every matching declaration for send membership. A same-name
-source or event cannot hide a command.
-K follows declared field paths such as holder.item.b using the
-component and shape tables. It follows view aliases, declared function
-returns, checked conditional receivers and local lists and options.
-Pattern bindings, record literals and general inference remain incomplete. The partial rows
-are lib.rs, rereads.rs and suggestions.rs.
+The integrated adapter passes raw Ty and TypeExpr rows, numeric bits
+and shallow syntax handles to K. cp_project formats the fields and
+cp_scope emits children with their lexical bindings. K checks all
+matching module declarations for send membership. The caller supplies
+the Expanded argument of check_suggestions. The adapter calls Rust
+expand_file for retained action checks.
 
-The local implementation has 5,033 lines across 38 K modules, plus a
-two-line generated Unicode table. The oracle has 4,060 lines of Rust,
-Python, JS and K in its top directory and 1,366 lines in the adapter
-directory. These counts exclude manifests, lockfiles, vectors, logs,
-generated bindings and copied reference modules.
+General inference under pattern scopes and full retained expansion
+remain open. A single document still has u32 offsets. This prevents
+promotion of suggestions.rs even though K owns its decisions.
+Run `python3 -B repro/check.py` for the three dependency and width
+probes. They reproduce limitations and earn no coverage credit.
+
+The implementation has 5,161 lines across 40 local K modules including
+the public wrapper, plus the generated Unicode table. The oracle has
+4,972 lines of Rust, Python, JS and K in its top directory and 1,696
+lines in the adapter directory. These counts exclude manifests,
+lockfiles, vectors, logs, generated bindings and copied reference modules.

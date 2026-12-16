@@ -1,0 +1,20 @@
+// Plan owns the bytecode format. Either decode one value followed
+// immediately by Return and end of body, or leave the output alone.
+@export_abi
+pub fn ses_edit_single(code: Slice[u8], edit instruction: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if instruction.len<6: return false
+	var cursor: FixedArray[u32,2]=fixed_new()
+	var first: FixedArray[u64,6]=fixed_new()
+	var last: FixedArray[u64,6]=fixed_new()
+	if plan_code_iter(data: code,edit cursor: cursor.as_mut_slice(),edit dst: first.as_mut_slice())!=1: return false
+	if plan_code_iter(data: code,edit cursor: cursor.as_mut_slice(),edit dst: last.as_mut_slice())!=1: return false
+	if last[1]!=40 or cursor[0]!=code.len: return false
+	for i in 0..<6: instruction[i]=first[i]
+	return true
+
+// Projection tags are other, number, unary minus and logical not.
+// Only one level of negation is an authored numeric argument.
+@export_abi
+pub fn ses_edit_numeric(tag, child: u32) -> bool:
+	return tag==1 or (tag==2 and child==1)

@@ -55,6 +55,7 @@ def vectors():
         sys.argv.pop()
         data=(group.oracle/'vectors.txt').read_text().splitlines()
         count+=len(data)
+        if name=='store':count+=len((group.oracle/'ledger.txt').read_text().splitlines())
         code+='\n'+group.check_code(data).replace('test_fh_group_',f'test_fh_{name}_vec_')
     return code,count
 
@@ -155,6 +156,12 @@ def combined(work):
         previous.write_text(json.dumps(dict(key=key.hexdigest(),proof=proof)))
         info['modules'][module.name]=dict(approved=proof['lean_approved_sites'],residual=proof['lean_total_sites']-proof['lean_approved_sites'])
     if (run.reference/'file-host/src/native/retire.rs').exists():
+        # Independent sweeps apply only to the compiler that ran them.
+        # Every compiler separately checks all targeted mutations.
+        import ledger_sweeps
+        saved=json.loads(ledger_sweeps.report.read_text())
+        if saved['compiler_sha256']==run.evidence['compiler_sha256']:
+            info['store_sweep']=ledger_sweeps.verify(run.pin)
         info['retirement']=retire.compare(work,run.reference)
     import deny
     info['boundary_controls']=deny.confirm()

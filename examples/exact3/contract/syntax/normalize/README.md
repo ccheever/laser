@@ -39,7 +39,11 @@ Capacity failure leaves the lengths untouched. Discard temporary
 contents of every other output on failure and retry from the original
 source generation. K computes the list growth, all offsets and the
 publication point. The caller owns backing storage, retries and release.
-The test adapter grows all loans together by doubling.
+The adapter doubles the backing sizes, capping each independently at
+u32::MAX. An unrepresentable source, allocation failure for a work or
+output loan, or exhaustion at that ceiling returns the adapter error
+`syntax-normalization-capacity` with the original File untouched.
+This storage error is separate from Rust language diagnostics.
 
 The adapter converts NameSpans.vnext and retains unrelated caller
 location tables. It passes private expression occurrence IDs with
@@ -66,7 +70,12 @@ Rust toolchain and offline dependencies for the reference.
 
 The full check rebuilds and compares the committed vectors before
 running the three Laser modes, Wasm, native mutations, both Cargo
-suites and the adapter probe. A separate instrumented copy records
+suites and the adapter probe. The probe checks the public entry against
+a second K archive with one altered diagnostic. A Rust-only overlay
+and one discarding K’s result must both fail that assertion. Mutation
+results live in oracle/sweep.json and oracle/guards.json. Their hashes
+bind the replay sources and input data. The check reuses matching
+records and runs stale samples in scratch. A separate instrumented copy records
 function and diagnostic reach on the same committed vectors. Its
 output must still match. The generated test files stay in the
 printed scratch directory. The oracle binding uses the production
@@ -75,9 +84,11 @@ in a single module. The native and Wasm graph builds use the lead's
 module join order.
 
 The 14 production K files total 1,693 lines. The separate adapter
-directory contains 339 lines including its test and installer. The
-remaining oracle programs and check.sh total 2,006 lines, excluding
-data and reports. The scratch adapter module expands to 1,112 lines
+directory contains 455 lines including the probe and controls. The
+remaining oracle programs and check.sh total 2,781 lines, including 436 in
+oracle/guards and excluding
+data and reports. The scratch adapter module
+expands to 1,155 lines
 including schema-derived codecs and shared wire support. These figures
 exclude compiler-generated bindings. Only the three Rust source rows
 are counted as coverage.

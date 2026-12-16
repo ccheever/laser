@@ -315,11 +315,16 @@
       ]
     },
     "gate": {
-      "source_sha256": "c765ca6e36bfbb83c7067920e27c42a859d977e051b3ff5c01e88e2898e9e37d",
-      "approved": 328,
-      "residual": 164,
+      "source_sha256": "862249dccebdb88a07404829159b66b48ec2bb823e70d0094f7053dd48d2ed5c",
+      "approved": 345,
+      "residual": 179,
       "oracle": {
+        "wide_bytes": 4295032832,
+        "wide_sha256": "e96e3b6ccf9157f3d9bd80b6b3a312aff3e73ef2b49f186f396121f7d8346722",
         "hashes": 1000000,
+        "streamed_hashes": 1000000,
+        "headers": 1000000,
+        "equalities": 1000000,
         "frames": 1000000,
         "orders": 1000000,
         "bypasses": [
@@ -333,7 +338,12 @@
           "check_checksum",
           "publish",
           "write_record",
-          "verify_derivation"
+          "verify_derivation",
+          "streamed",
+          "header",
+          "same",
+          "absorb",
+          "seal"
         ],
         "reply_controls": [
           "mode",
@@ -346,7 +356,12 @@
           "check_checksum",
           "publish",
           "write_record",
-          "verify_derivation"
+          "verify_derivation",
+          "streamed",
+          "header",
+          "same",
+          "absorb",
+          "seal"
         ],
         "rust_substitutions": [
           "mode",
@@ -359,18 +374,23 @@
           "check_checksum",
           "publish",
           "write_record",
-          "verify_derivation"
+          "verify_derivation",
+          "streamed",
+          "header",
+          "same",
+          "absorb",
+          "seal"
         ],
         "inputs": "885f1cf1f97f4ef239379b28e20e237350f390ed307cecb64ae717cd7f3322ed"
       },
       "vector_sha256": "b9617f3f0a601321a6cba7c9d058f35d3748480bf42a598af85832f0a557348c",
-      "tests": 98,
+      "tests": 100,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 98,
+      "wasm": 100,
       "refused": [
         [
           "argc!=1",
@@ -435,6 +455,46 @@
         [
           "dst.len>=name.len",
           "dst.len>name.len"
+        ],
+        [
+          "newline: width=65",
+          "newline: width=66"
+        ],
+        [
+          "last and dst.len<width",
+          "last and dst.len<=width"
+        ],
+        [
+          "code!=0 or not last",
+          "code==0 or not last"
+        ],
+        [
+          "raw.as_slice(), edit dst:)!=64",
+          "raw.as_slice(), edit dst:)==64"
+        ],
+        [
+          "dst[64]=10\n\treturn width",
+          "dst[64]=13\n\treturn width"
+        ],
+        [
+          "return width\n\n// Reuse",
+          "return width+1\n\n// Reuse"
+        ],
+        [
+          "not present or need",
+          "present or need"
+        ],
+        [
+          "need>as_u64(dst.len)",
+          "need>=as_u64(dst.len)"
+        ],
+        [
+          "as_u32(need)-8",
+          "as_u32(need)-9"
+        ],
+        [
+          "as_u8(size>>(8*i))",
+          "as_u8(size>>(7*i))"
         ]
       ]
     },
@@ -717,11 +777,14 @@
       ]
     },
     "record": {
-      "source_sha256": "d5f330efa3728f2f36bd285ecaa6dcadec41734cbfdad582c353dd6221710cf5",
-      "approved": 502,
-      "residual": 380,
+      "source_sha256": "0e95eed9f5b996a34280e4cab0a75cb0e8168b70d510033dab4990900c094a1d",
+      "approved": 542,
+      "residual": 387,
       "oracle": {
         "encodings": 1000000,
+        "streamed_encodings": 1000000,
+        "zip_shapes": 27,
+        "chunk_bytes": 1024,
         "cases": 24,
         "bytes": 60909,
         "bypasses": [
@@ -735,13 +798,13 @@
         ]
       },
       "vector_sha256": "f8626e53c516a4fdffa314d087cf0f9609e2821962621aabe07f60b69194ccf3",
-      "tests": 35,
+      "tests": 37,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 35,
+      "wasm": 37,
       "refused": [
         [
           "ends[i]<start or ends[i]>size",
@@ -818,6 +881,74 @@
         [
           "version\\\":2",
           "version\\\":1"
+        ],
+        [
+          "job.len<5",
+          "job.len<=5"
+        ],
+        [
+          "request>=7",
+          "request>7"
+        ],
+        [
+          "if more or data.len!=0",
+          "if more and data.len!=0"
+        ],
+        [
+          "if continued: start=1",
+          "if continued: start=0"
+        ],
+        [
+          "if more: stop-=1",
+          "if more: stop-=0"
+        ],
+        [
+          "if size<2: return -2",
+          "if size<2: return -4"
+        ],
+        [
+          "if count==0: next=3",
+          "if count==0: next=4"
+        ],
+        [
+          "count=lines",
+          "count=as_u64(as_u32(lines))"
+        ],
+        [
+          "if row!=0: n=",
+          "if row==0: n="
+        ],
+        [
+          "if item==count: next=3",
+          "if item+1==count: next=3"
+        ],
+        [
+          "if job[4]==0:",
+          "if job[4]!=0:"
+        ],
+        [
+          "if more: job[4]=1",
+          "if more: job[4]=0"
+        ],
+        [
+          "next==6 and item==programs",
+          "next==6 and item!=programs"
+        ],
+        [
+          "row>=scripts or",
+          "row>scripts or"
+        ],
+        [
+          "row>=prepared or",
+          "row>prepared or"
+        ],
+        [
+          "row>=observed:",
+          "row>observed:"
+        ],
+        [
+          "if n<0: return n\n\tjob[0]=next",
+          "if n>0: return n\n\tjob[0]=next"
         ]
       ]
     }

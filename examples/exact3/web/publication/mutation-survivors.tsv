@@ -4,3 +4,7 @@ bundle.lsrk	89	< to <=	web_window_hash returns sixteen bytes on success or a neg
 refusal.lsrk	15	< to <=	The preceding condition requires unequal Option tags. The two comparisons agree on unequal operands.
 diagnostics.lsrk	48	< to <=	When width equals src.len-mid the assignment sets hi to src.len, its initial value. All other pairs take the same branch.
 sheet.lsrk	16	< to <=	web_covering_css always writes at least the nonempty inert-pane rule on success and returns a negative size on failure. Zero is unreachable even with empty inputs.
+files.lsrk	18	ordered test to true	Always taking the stable sort for two or more rows preserves strictly ascending keys and their bytes. It may allocate extra scratch on sorted input.
+files.lsrk	28	< to <=	At equality start+width already equals the initial mid of rows.len. Neither the bounds nor the result change.
+files.lsrk	117	< to <=	base_quote writes at least the two quote bytes or returns a negative refusal. Its result cannot be zero.
+handoff.lsrk	94	accepted phase to false	An accepted job has no fragment and either no tag or a valid tag. embed_usage returns zero without touching the destination in both cases. Falling through repeats validation and has the same observable answer.

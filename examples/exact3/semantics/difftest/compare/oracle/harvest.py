@@ -131,9 +131,30 @@ def gate(build,rounds):
           block('fn verify_derivation(', '#[cfg(test)]'))
     (build/'original.rs').write_text(body.replace('const PROGRAMS:', 'pub const PROGRAMS:').replace('\nfn ','\npub fn '))
     body=head+block('fn read_record(', 'fn check_checksum(')+Path('oracle/gate_adapter.rs').read_text()
+    body+='''
+fn wide_check(){
+    use sha2::{Digest,Sha256};
+    let mut rust=Sha256::new();
+    let mut gate=GateDigest::new();
+    let mut chunk=vec![0u8;GATE_LOAN];
+    let mut count=0u64;
+    for i in 0..65537u32 {
+        chunk[..4].copy_from_slice(&i.to_le_bytes());
+        rust.update(&chunk);
+        gate.absorb(&chunk,GATE_LOAN);
+        count+=chunk.len() as u64;
+    }
+    assert!(count>u32::MAX as u64);
+    assert_eq!(gate.total,count);
+    let actual=gate.seal(false);
+    assert_eq!(actual,format!("{:x}",rust.finalize()).as_bytes());
+    eprintln!("wide {count} {}",String::from_utf8(actual).unwrap());
+}
+'''
     bypass={'mode':'Ok((false,false))','programs':'vec![]','hash':'String::new()','digest':'vec![]',
             'order':'vec![]','frame':'()','inputs':'Ok(String::new())','check_checksum':'Ok(())',
-            'publish':'Ok(())','write_record':'Ok(())','verify_derivation':'Ok(())'}
+            'publish':'Ok(())','write_record':'Ok(())','verify_derivation':'Ok(())',
+            'streamed':'vec![]','header':'vec![]','same':'false','absorb':'()','seal':'vec![]'}
     for i,(name,answer) in enumerate(bypass.items()):
         branch=' if crate::SKIP.get()==Some(&'+str(i)+') {return '+answer+';}'
         body,n=re.subn(r'\bfn '+name+r'\b[^{]*\{',lambda m:m.group()+branch,body)
@@ -157,7 +178,9 @@ def gate(build,rounds):
     for i,entry in enumerate(bypass):
         fault=sp.run([build/'gates','8',str(i)],cwd=build,capture_output=True)
         refused(fault,entry,build)
-    return r.stdout,dict(hashes=rounds,frames=rounds,orders=rounds,bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass),
+    wide=re.search(r'^wide (\d+) ([0-9a-f]{64})$',r.stderr.decode(),re.M)
+    assert wide and int(wide[1])>2**32
+    return r.stdout,dict(wide_bytes=int(wide[1]),wide_sha256=wide[2],hashes=rounds,streamed_hashes=rounds,headers=rounds,equalities=rounds,frames=rounds,orders=rounds,bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass),
                          inputs=r.stderr.decode().split()[-1])
 
 def batch(build,rounds):
@@ -267,4 +290,4 @@ fn stock(scripts:&[Scripted],prepared:&[Prepared],observations:&[Vec<String>],di
     cases,size=map(int,r.stderr.split())
     fault=sp.run([build/'records','8','skip'],cwd=build,capture_output=True)
     refused(fault,'dt_encode',build)
-    return r.stdout,dict(encodings=rounds,cases=cases,bytes=size,bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass))
+    return r.stdout,dict(encodings=rounds,streamed_encodings=rounds,zip_shapes=27,chunk_bytes=1024,cases=cases,bytes=size,bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass))

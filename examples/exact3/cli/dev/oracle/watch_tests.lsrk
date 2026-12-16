@@ -1,0 +1,169 @@
+fn xdw_observe_test(verb: u8,files: Slice[u64],paths: Slice[u8],edit edges: Slice[u64],edit keys: Slice[u8]) -> bool:
+	facets fuel
+	var t: u32=1
+	if verb==2 or verb==4 or verb==7: t=2
+	let all=verb==3 or verb==4 or verb==6 or verb==7 or verb>=8
+	if not xcli_observe(target: t,complete: all,edit rows: edges): return false
+	if xcli_watch_keep(absolute: false,key: b"relative",surface: b"/s",rows: files,names: paths): return false
+	if xcli_watch_keep(absolute: true,key: b"/s",surface: b"/s",rows: files,names: paths): return false
+	if verb==11:
+		if xcli_watch_keep(absolute: true,key: b"/src/app",surface: b"/s",rows: files,names: paths): return false
+	else if verb==1 or verb==2 or verb==6 or verb==7 or verb==8:
+		if not xcli_watch_keep(absolute: true,key: b"/.parts/file",surface: b"/s",rows: files,names: paths): return false
+		if xcli_watch_put(target: t,key: b"/.parts/file",meta: files,edit rows: edges,edit names: keys)!=0: return false
+		var d: FixedArray[u8,32]=fixed_new()
+		let n=xcli_watch_path(s: b"/.parts//./file",edit d: d.as_mut_slice())
+		if n!=12: return false
+		if xcli_watch_put(target: t,key: d.as_slice().take(12),meta: files,edit rows: edges,edit names: keys)!=0: return false
+	var pack: FixedArray[u64,10]=fixed_new()
+	var data: FixedArray[u8,16]=fixed_new()
+	if not xcli_watch_retire(src: edges,data: keys,edit rows: pack.as_mut_slice(),edit names: data.as_mut_slice()): return false
+	for i in 0..<10:
+		edges[i]=pack[i]
+	for i in 0..<16:
+		keys[i]=data[i]
+	return true
+
+fn xdw_publish(rows: Slice[u64],names: Slice[u8],edit files: Slice[u64],edit paths: Slice[u8]) -> bool:
+	for i in 0..<10:
+		files[i]=rows[i]
+	for i in 0..<16:
+		paths[i]=names[i]
+	return true
+
+fn xdw_one(seq: Slice[u8],edit files: Slice[u64],edit paths: Slice[u8],edit edges: Slice[u64],edit keys: Slice[u8],edit seen: Slice[u64]) -> bool:
+	facets fuel
+	let p: u32=0
+	let v=seq[p]
+	var size=as_u64(seq[p+1])
+	if v>0 and v<8:
+		if not xdw_observe_test(verb: v,files: files,paths: paths,edit edges: edges,edit keys: keys): return false
+	var rows: FixedArray[u64,10]=fixed_new()
+	var names: FixedArray[u8,16]=fixed_new()
+	var frame: FixedArray[u32,5]=fixed_new()
+	var meta: FixedArray[u64,6]=fixed_new()
+	var op: u32=0
+	var kind: u32=0
+	var ok=true
+	var built: u32=0
+	var read=false
+	var budget: u32=90
+	while budget!=0:
+		budget-=1
+		op=xcli_watch(task: 2+as_u32(seq[p+5]),op:,kind:,imports: as_u32(edges[0]),native: 0,ok:,name: b"app",meta: meta.as_slice(),edit frame: frame.as_mut_slice(),edit seen: seen)
+		ok=true
+		kind=0
+		if op==19: break
+		if op==18:
+			rows[0]=0
+			rows[1]=0
+			read=false
+		else if op==4 or op==8:
+			ok=true
+		else if op==5:
+			kind=2
+			if not read and size!=0: kind=1
+			read=true
+		else if op==6:
+			kind=1
+			meta[0]=1
+			meta[1]=size
+		else if op==7:
+			if xcli_watch_put(target: 0,key: b"/src/app",meta: meta.as_slice(),edit rows: rows.as_mut_slice(),edit names: names.as_mut_slice())!=0: return false
+		else if op==9:
+			ok=xcli_watch_equal(a: rows.as_slice(),b: files,an: names.as_slice(),bn: paths)
+		else if op==10 or op==11:
+			meta[0]=0
+			meta[1]=as_u64(seq[p+2])
+			if op==11: meta[1]=as_u64(seq[p+3])
+			if meta[1]!=0: meta[0]=1
+			if op==10:
+				let r=xcli_watch_probe(i: frame[2],update: true,meta: meta.as_slice(),edit rows: edges)
+				if r<0: return false
+				ok=r==1
+		else if op==12: ok=seq[p+4]!=0
+		else if op==16:
+			if not xdw_publish(rows: rows.as_slice(),names: names.as_slice(),edit files:,edit paths:): return false
+		else if op==17:
+			built+=1
+			if built==1 and v>=8:
+				if v==10: size+=1
+				else if not xdw_observe_test(verb: v,files: files,paths: paths,edit edges: edges,edit keys: keys): return false
+		else: return false
+	if budget==0 or built!=as_u32(seq[p+6]): return false
+	return true
+
+fn xdw_run(seq: Slice[u8]) -> bool:
+	facets fuel
+	var files: FixedArray[u64,10]=fixed_new()
+	var paths: FixedArray[u8,16]=fixed_new()
+	var edges: FixedArray[u64,10]=fixed_new()
+	var keys: FixedArray[u8,16]=fixed_new()
+	var seen: FixedArray[u64,7]=fixed_new()
+	for j in 0..<seq.len/7:
+		if not xdw_one(seq: seq.tail(7*j).take(7),edit files: files.as_mut_slice(),edit paths: paths.as_mut_slice(),edit edges: edges.as_mut_slice(),edit keys: keys.as_mut_slice(),edit seen: seen.as_mut_slice()): return false
+	return true
+
+fn xdw_ops(task,count,native: u32,watching: bool,events: Slice[u8]) -> bool:
+	facets fuel
+	var frame: FixedArray[u32,5]=fixed_new()
+	var seen: FixedArray[u64,7]=fixed_new()
+	var meta: FixedArray[u64,6]=fixed_new()
+	if watching: seen[0]=1
+	var op: u32=0
+	for i in 0..<events.len/3:
+		op=xcli_watch(task:,op:,kind: as_u32(events[i*3]),imports: count,native:,ok: events[i*3+1]!=0,name: b"src",meta: meta.as_slice(),edit frame: frame.as_mut_slice(),edit seen: seen.as_mut_slice())
+		if op!=as_u32(events[i*3+2]): return false
+	return op==19
+
+fn xdw_ordered() -> bool:
+	facets fuel
+	var w: FixedArray[u64,26]=fixed_new()
+	var b: FixedArray[u8,9]=fixed_new()
+	var m: FixedArray[u64,6]=fixed_new()
+	m[0]=2
+	m[1]=56
+	m[2]=42
+	m[3]=2
+	m[4]=1
+	m[5]=2
+	if xcli_watch_put(target: 0,key: b"/a!",meta: m.as_slice(),edit rows: w.as_mut_slice(),edit names: b.as_mut_slice())!=0: return false
+	if xcli_watch_put(target: 0,key: b"/z",meta: m.as_slice(),edit rows: w.as_mut_slice(),edit names: b.as_mut_slice())!=1: return false
+	m[0]=1
+	if xcli_watch_put(target: 0,key: b"/a/b",meta: m.as_slice(),edit rows: w.as_mut_slice(),edit names: b.as_mut_slice())!=0: return false
+	if w[0]!=3 or w[1]!=9 or w[2]!=5 or w[10]!=0 or w[18]!=3: return false
+	if w[5]!=3 or w[6]!=56 or w[7]!=42 or w[8]!=1 or w[9]!=2: return false
+	if w[13]!=1 or w[14]!=0 or w[15]!=42 or w[16]!=0 or w[17]!=0: return false
+	if xcli_watch_probe(i: 0,update: false,meta: m.as_slice(),edit rows: w.as_mut_slice())!=1: return false
+	m[5]=3
+	if xcli_watch_probe(i: 0,update: false,meta: m.as_slice(),edit rows: w.as_mut_slice())!=0 or w[9]!=2: return false
+	m[0]=2
+	if xcli_watch_probe(i: 1,update: false,meta: m.as_slice(),edit rows: w.as_mut_slice())!=1: return false
+	m[2]=41
+	return xcli_watch_probe(i: 1,update: false,meta: m.as_slice(),edit rows: w.as_mut_slice())==0
+
+fn xdw_spell(n: u32) -> bool:
+	facets fuel
+	var a: FixedArray[u64,18]=fixed_new()
+	var b: FixedArray[u64,18]=fixed_new()
+	var source: FixedArray[u8,64]=fixed_new()
+	var dest: FixedArray[u8,64]=fixed_new()
+	let key=b"/f"
+	let raw=b"/f/"
+	if n<9:
+		var short_store: FixedArray[u8,8]=fixed_new()
+		let refused=xcli_watch_record(target: 2,key:,raw:,meta: b.as_slice(),edit rows: a.as_mut_slice(),edit names: short_store.as_mut_slice())
+		return refused==-2 and a[0]==0 and a[1]==0
+	let hit=xcli_watch_record(target: 2,key:,raw:,meta: b.as_slice(),edit rows: a.as_mut_slice(),edit names: source.as_mut_slice())
+	if hit!=0: return false
+	if xcli_watch_record(target: 2,key:,raw: b"//f",meta: b.as_slice(),edit rows: a.as_mut_slice(),edit names: source.as_mut_slice())!=0: return false
+	if a[1]!=9: return false
+	if xcli_watch_record(target: 1,key:,raw: b"/f/.",meta: b.as_slice(),edit rows: a.as_mut_slice(),edit names: source.as_mut_slice())!=0: return false
+	if xcli_watch_record(target: 1,key: b"/a",raw: b"/a",meta: b.as_slice(),edit rows: a.as_mut_slice(),edit names: source.as_mut_slice())!=0: return false
+	if not xcli_watch_retire(src: a.as_slice(),data: source.as_slice(),edit rows: b.as_mut_slice(),edit names: dest.as_mut_slice()): return false
+	let web=xcli_watch_spelling(i: 1,rows: b.as_slice(),names: dest.as_slice())
+	if (web>>32)!=4 or not dest.as_slice().eq_at(as_u32(web),b"/f/."): return false
+	if not xcli_observe(target: 1,complete: true,edit rows: b.as_mut_slice()): return false
+	if not xcli_watch_retire(src: b.as_slice(),data: dest.as_slice(),edit rows: a.as_mut_slice(),edit names: source.as_mut_slice()): return false
+	let mac=xcli_watch_spelling(i: 0,rows: a.as_slice(),names: source.as_slice())
+	return a[1]==9 and (mac>>32)==3 and source.as_slice().eq_at(as_u32(mac),raw)

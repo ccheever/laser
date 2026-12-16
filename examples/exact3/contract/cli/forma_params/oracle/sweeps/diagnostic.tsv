@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+diagnostic.lsrk	7	1	count==CLI_FP_NONE	false	refused	1	if count==CLI_FP_NONE: return -2
+diagnostic.lsrk	7	1	count==CLI_FP_NONE	true	refused	1	if count==CLI_FP_NONE: return -2
+diagnostic.lsrk	7	1	==	!=	refused	1	if count==CLI_FP_NONE: return -2
+diagnostic.lsrk	7	2	-	+	refused	0	if count==CLI_FP_NONE: return -2
+diagnostic.lsrk	13	1	pos.len<4	false	refused	1	if pos.len<4: return -1
+diagnostic.lsrk	13	1	pos.len<4	true	refused	1	if pos.len<4: return -1
+diagnostic.lsrk	13	1	<	<=	refused	1	if pos.len<4: return -1
+diagnostic.lsrk	13	2	-	+	refused	0	if pos.len<4: return -1
+diagnostic.lsrk	13	3	4	5	refused	1	if pos.len<4: return -1
+diagnostic.lsrk	13	3	1	0	refused	1	if pos.len<4: return -1
+diagnostic.lsrk	13	3	1	2	refused	1	if pos.len<4: return -1
+diagnostic.lsrk	15	1	<	<=	refused	1	if s<0: return s
+diagnostic.lsrk	15	1	s<0	true	refused	1	if s<0: return s
+diagnostic.lsrk	15	1	s<0	false	refused	1	if s<0: return s
+diagnostic.lsrk	17	1	size<0	false	refused	1	if size<0: return size
+diagnostic.lsrk	17	1	size<0	true	refused	1	if size<0: return size
+diagnostic.lsrk	17	1	<	<=	refused	1	if size<0: return size
+diagnostic.lsrk	18	3	2	3	refused	1	pos[2]=as_u32(size)
+diagnostic.lsrk	18	3	2	1	refused	1	pos[2]=as_u32(size)
+diagnostic.lsrk	20	1	n<0 and n!= -4	false	refused	1	if n<0 and n!= -4: return n
+diagnostic.lsrk	20	1	<	<=	refused	1	if n<0 and n!= -4: return n
+diagnostic.lsrk	20	1	and	or	refused	1	if n<0 and n!= -4: return n
+diagnostic.lsrk	20	1	!=	==	refused	1	if n<0 and n!= -4: return n
+diagnostic.lsrk	20	1	n<0 and n!= -4	true	refused	1	if n<0 and n!= -4: return n
+diagnostic.lsrk	22	1	n>=0	false	refused	1	if n>=0: pos[3]=as_u32(n)
+diagnostic.lsrk	22	1	n>=0	true	refused	1	if n>=0: pos[3]=as_u32(n)
+diagnostic.lsrk	22	1	>=	>	refused	1	if n>=0: pos[3]=as_u32(n)
+diagnostic.lsrk	23	1	not format	false	refused	1	if not format: return size
+diagnostic.lsrk	23	1	not format	true	refused	1	if not format: return size
+diagnostic.lsrk	23	1	not	(removed)	refused	1	if not format: return size
+diagnostic.lsrk	24	1	n== -4	true	refused	1	if n== -4:
+diagnostic.lsrk	24	1	==	!=	refused	1	if n== -4:
+diagnostic.lsrk	24	1	n== -4	false	refused	1	if n== -4:
+diagnostic.lsrk	24	3	4	5	refused	1	if n== -4:
+diagnostic.lsrk	25	3	2	1	refused	1	return cli_located(file: design,line: pos[0],col: pos[1],id:,message: clean.take(pos[2]),edit dst:)
+diagnostic.lsrk	25	3	1	0	refused	1	return cli_located(file: design,line: pos[0],col: pos[1],id:,message: clean.take(pos[2]),edit dst:)
+diagnostic.lsrk	26	3	0	1	refused	1	return cli_located(file: file.take(pos[3]),line: pos[0],col: pos[1],id:,message: clean.take(pos[2]),edit dst:)
+diagnostic.lsrk	26	3	2	1	refused	1	return cli_located(file: file.take(pos[3]),line: pos[0],col: pos[1],id:,message: clean.take(pos[2]),edit dst:)
+diagnostic.lsrk	26	3	3	4	refused	1	return cli_located(file: file.take(pos[3]),line: pos[0],col: pos[1],id:,message: clean.take(pos[2]),edit dst:)
+diagnostic.lsrk	26	3	3	2	refused	1	return cli_located(file: file.take(pos[3]),line: pos[0],col: pos[1],id:,message: clean.take(pos[2]),edit dst:)

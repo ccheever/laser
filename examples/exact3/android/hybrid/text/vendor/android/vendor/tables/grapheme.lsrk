@@ -1,0 +1,44 @@
+// Four bits for grapheme, two for Indic and two for general category.
+// The legacy grapheme names above tag 15 have no entries in the trie.
+fn tt_grapheme(cp: u32) -> u32:
+	facets no_gc
+	return tt_raw_grapheme(cp)
+
+@export_abi
+pub fn tt_grapheme_break_class(cp: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if not tt_is_scalar(cp): return TT_INVALID
+	return as_u32(TT_GRAPHEME_VALUES[tt_grapheme(cp)&15])
+
+@export_abi
+pub fn tt_indic_conjunct_break(cp: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if not tt_is_scalar(cp): return TT_INVALID
+	return as_u32(TT_INCB_VALUES[(tt_grapheme(cp)>>4)&3])
+
+@export_abi
+pub fn tt_is_unassigned_cn(cp: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==1
+
+@export_abi
+pub fn tt_is_pi_or_pf(cp: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==2
+
+@export_abi
+pub fn tt_is_mn_or_mc(cp: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==3
+
+@export_abi
+pub fn tt_is_extended_pictographic(cp: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	if not tt_is_scalar(cp): return false
+	return tt_raw_pictographic(cp)!=0

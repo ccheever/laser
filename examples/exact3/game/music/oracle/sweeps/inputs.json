@@ -1,0 +1,43 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "seed": 2,
+  "maximum": 40,
+  "jobs": 2,
+  "join": "072343d57c8eb42d5b14a7f860a704d35c88d1b178c67568d3c7a74fa78a6c45",
+  "sources": {
+    "oracle/sweep.py": "966dd4d88c8b7b4f67d00e1a355566f8ca2c8d3377cd3cfb5469434b67b82c2a",
+    "oracle/clang": "9a271281f98bfda0465a19d9b4eeee53b85a8cb1620e4ba97c94182c4c2bbd8c",
+    "oracle/sweep_record.py": "37ae5ee682dd43f995e0d3cd3895932e5897bbd89f88694b7e50fa020faeab7d",
+    "mutation-survivors.tsv": "4ad3d5182596960f6b959fcba74fc514c5fa2d6d195243df88d468b336791d6e",
+    "oracle/boundaries.lsrk": "0ef169aab7bf988d8b50d9fa4bce7879ecd17d417646412f48a81c139c5291d7",
+    "oracle/replay.py": "6accd540c302bec1699ecd8492bb7ec5b5f4e83b86a42ebd3a3bea6d1411d982",
+    "oracle/harvest.py": "c38f2b7e81a1111f5ae5acdbd0ce792969b9177b18f570e74ceec91d7f001c25",
+    "oracle/capture.rs": "2a3231efa5b0384f030fbfb30d75765a9e047002ec2a58d95ed4873d0eeb74d6",
+    "vendor/math/turn.lsrk": "1edca2662742d1acf1a92a758b993e710329e2a00ce8b87291b9b4baccb9e3bb",
+    "vendor/math/types.lsrk": "3fbd1610f2f1a0753ba7113e7e063c74baaaa2a2882b1056deb144a93f8c27c6",
+    "clock_tests.lsrk": "09df541fae2668b94ef5d5743f9e064feaf50749bf1bb2e57931006e98f2bf14",
+    "exm1.lsrk": "727c97533a27ab1c94c01704cf15b81e47f4e0a8aa680fb4bcd2e3ae0afd50e8",
+    "layers.lsrk": "f553b30ba750fd4a2e1173660cfc088adb33d00c0183578f0a2fcda83aa66d9b",
+    "owned.lsrk": "8b15bf6d8195b2ea90d66e8f1304ce906d462eff13898882fde7855371ed2e5f",
+    "schedule.lsrk": "3341893f3ab49d37b3e539c31e56d314ea25c342ba78b19e92e454f21130e89a",
+    "session.lsrk": "7e80b8e27147529eceb0af3d8fc4abf238d7cf17030bdae99442eb7a799d5378",
+    "stream.lsrk": "b4a5c7ecad60e56d3ef361caffab751b65a072caeab16630ac6ef069f288b4d5",
+    "tick.lsrk": "ac4aa895bce533f39ed6b22cde7509b205375a6c06d5f45a64915f436efd8ff7",
+    "track.lsrk": "4783d26f277cf39427a29cddf5704104c0634c836ecbf6064f2ba13cf0d39a46",
+    "types.lsrk": "ba81bbc15426a134ba929f17a22c57a40caa172127ddfcadcd7c4d0fc831cd00"
+  },
+  "sweeps": {
+    "exm1": {
+      "sha256": "409bc8d6ae4b5ff21430c29a9509fd6e92fe50ff3299168500dd23c2f66d9ffc",
+      "attempts": 40,
+      "refused": 33,
+      "equivalent": 7
+    },
+    "track": {
+      "sha256": "bf8f709451b66982ee96ff58d1dd312f98126000e07fa20fe3bf3aa9735af0be",
+      "attempts": 40,
+      "refused": 37,
+      "equivalent": 3
+    }
+  }
+}

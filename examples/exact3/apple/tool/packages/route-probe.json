@@ -1,0 +1,9 @@
+{
+  "command": "cargo run --release --jobs 1 --offline --locked --quiet",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "ba3babd4097c3713c9623a7bfa72a2ad4e149fc2434a8bddcd742f8d2a561fff",
+  "archive_source_sha256": "d386df4e7957c498a3d023cdb132a00bfe3331e528418c8c382aad2314309850",
+  "route_source": 1000000,
+  "url_schemes": 1000000
+}

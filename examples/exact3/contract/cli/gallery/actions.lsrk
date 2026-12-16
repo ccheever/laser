@@ -1,0 +1,127 @@
+from "events.lsrk" import cli_inert_term
+from "roles.lsrk" import cl_assets_symbol_role
+from "text.lsrk" import base_compare
+
+@export_abi
+pub fn cli_inert_role(name: Slice[u8]) -> u32:
+	let index=cl_assets_symbol_role(name)
+	if index==4294967295: return 0
+	return index
+
+fn cli_action_put(edit dst: Slice[u8], at: u32, word: Slice[u8]) -> u32:
+	if at>dst.len or word.len>dst.len-at: return 4294967295
+	for i in 0..<word.len:
+		dst[at+i]=word[i]
+	return at+word.len
+
+fn cli_action_word(id: u32, edit dst: Slice[u8]) -> u32:
+	if id<1000: return cli_inert_term(id:, edit dst:)
+	if id>1007 or dst.len<2: return 4294967295
+	dst[0]=97
+	dst[1]=as_u8(48+(id-1000))
+	return 2
+
+fn cli_action_compare(a,b: u32) -> i32:
+	var x: FixedArray[u8, 64]=fixed_new()
+	var y: FixedArray[u8, 64]=fixed_new()
+	let m=cli_action_word(id: a, edit dst: x.as_mut_slice())
+	let n=cli_action_word(id: b, edit dst: y.as_mut_slice())
+	return base_compare(a: x.as_slice().take(m), b: y.as_slice().take(n))
+
+// A signature is an ordered slice of packed name/type pairs. Rust's
+// BTreeMap compares the names before the types and then the lengths.
+fn cli_action_cmp(a,b: Slice[u32]) -> i32:
+	for i in 0..<a.len:
+		if i>=b.len: return 1
+		if a[i]==b[i]: continue
+		let names=cli_action_compare(a: a[i]&65535, b: b[i]&65535)
+		if names!=0: return names
+		return cli_action_compare(a: a[i]>>16, b: b[i]>>16)
+	if a.len<b.len: return -1
+	return 0
+
+// Starts includes the final exclusive end. Order stores the first
+// occurrence of each nonempty signature in declaration order.
+@export_abi
+pub fn cli_inert_new(data, starts: Slice[u32], edit order: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if starts.len==0: return -2
+	for j in 1..<starts.len:
+		let i=j-1
+		let a=starts[i]
+		let b=starts[j]
+		if a>b or b>data.len: return -2
+		if a==b: continue
+		let signature=data.tail(a).take(b-a)
+		var at: u32=0
+		var found=false
+		while at<n:
+			let old=order[at]
+			let p=starts[old]
+			let cmp=cli_action_cmp(a: signature, b: data.tail(p).take(starts[old+1]-p))
+			if cmp==0: found=true
+			if cmp<=0: break
+			at+=1
+		if found: continue
+		if n==order.len: return -1
+		var k=n
+		while k>at:
+			order[k]=order[k-1]
+			k-=1
+		order[at]=i
+		n+=1
+	return as_i64(n)
+
+// The index is the encounter ordinal, not a sorted slot.
+@export_abi
+pub fn cli_inert_action(data, starts, signature: Slice[u32]) -> u32:
+	if signature.len==0: return 4294967295
+	for j in 1..<starts.len:
+		let p=starts[j-1]
+		let q=starts[j]
+		if p>q or q>data.len: return 4294967295
+		if cli_action_cmp(a: signature,b: data.tail(p).take(q-p))==0: return j-1
+	return 4294967295
+
+@export_abi
+pub fn cli_inert_stem(signature: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var at=cli_action_put(edit dst:, at: 0, word: b"noop")
+	var buf: FixedArray[u8, 64]=fixed_new()
+	for i in 0..<signature.len:
+		let n=cli_action_word(id: signature[i]>>16, edit dst: buf.as_mut_slice())
+		if n>64: return -2
+		var separator=true
+		for j in 0..<n:
+			let c=buf[j]
+			if (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122):
+				if separator: at=cli_action_put(edit dst:, at:, word: b"_")
+				if at>=dst.len: return -1
+				dst[at]=c
+				at+=1
+				separator=false
+			else:
+				separator=true
+	if at>dst.len: return -1
+	return as_i64(at)
+
+@export_abi
+pub fn cli_inert_declarations(name: Slice[u8], signature: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var at=cli_action_put(edit dst:, at: 0, word: b"  action ")
+	at=cli_action_put(edit dst:, at:, word: name)
+	at=cli_action_put(edit dst:, at:, word: b"(")
+	var buf: FixedArray[u8, 64]=fixed_new()
+	for i in 0..<signature.len:
+		if i!=0: at=cli_action_put(edit dst:, at:, word: b", ")
+		let n=cli_action_word(id: signature[i]&65535, edit dst: buf.as_mut_slice())
+		if n>64: return -2
+		at=cli_action_put(edit dst:, at:, word: buf.as_slice().take(n))
+		at=cli_action_put(edit dst:, at:, word: b": ")
+		let m=cli_action_word(id: signature[i]>>16, edit dst: buf.as_mut_slice())
+		if m>64: return -2
+		at=cli_action_put(edit dst:, at:, word: buf.as_slice().take(m))
+	at=cli_action_put(edit dst:, at:, word: b")\n")
+	if at>dst.len: return -1
+	return as_i64(at)

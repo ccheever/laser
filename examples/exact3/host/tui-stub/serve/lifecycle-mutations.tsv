@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+lifecycle.lsrk	12	1	>	>=	refused
+lifecycle.lsrk	12	1	as_u64(pos)+2>as_u64(plan.len)	false	refused
+lifecycle.lsrk	16	1	<	<=	refused
+lifecycle.lsrk	19	1	socket.server_id!=id	true	refused
+lifecycle.lsrk	19	1	socket.server_id!=id	false	refused
+lifecycle.lsrk	20	1	plan.len-pos<2	false	refused
+lifecycle.lsrk	20	1	<	<=	refused
+lifecycle.lsrk	22	1	!=	==	refused
+lifecycle.lsrk	25	1	<	<=	refused
+lifecycle.lsrk	28	1	req.server_id!=id	true	refused
+lifecycle.lsrk	28	1	req.server_id!=id	false	refused
+lifecycle.lsrk	28	1	!=	==	refused
+lifecycle.lsrk	29	1	<	<=	refused
+lifecycle.lsrk	29	1	plan.len-pos<2	true	refused
+lifecycle.lsrk	29	1	plan.len-pos<2	false	refused
+lifecycle.lsrk	33	1	<	<=	refused
+lifecycle.lsrk	33	1	plan.len-pos<2	false	refused
+lifecycle.lsrk	44	1	!=	==	refused
+lifecycle.lsrk	44	1	or	and	refused
+lifecycle.lsrk	44	1	>	>=	refused
+lifecycle.lsrk	44	1	mode>2 or servers.len%2!=0 or sockets.len%3!=0 or requests.len%2!=0	false	refused
+lifecycle.lsrk	44	1	mode>2 or servers.len%2!=0 or sockets.len%3!=0 or requests.len%2!=0	true	refused
+lifecycle.lsrk	44	1	or	and	refused
+lifecycle.lsrk	44	1	or	and	refused
+lifecycle.lsrk	45	1	==	!=	refused
+lifecycle.lsrk	45	1	mode==0	true	refused
+lifecycle.lsrk	50	1	and	or	refused
+lifecycle.lsrk	50	1	mode==1 and server.generation!=target	true	refused
+lifecycle.lsrk	50	1	!=	==	refused
+lifecycle.lsrk	50	1	mode==1 and server.generation!=target	false	refused
+lifecycle.lsrk	50	1	==	!=	refused
+lifecycle.lsrk	52	1	==	!=	refused
+lifecycle.lsrk	52	1	pos==0xffffffff	false	refused
+lifecycle.lsrk	52	1	pos==0xffffffff	true	refused
+lifecycle.lsrk	53	1	mode==2	false	refused
+lifecycle.lsrk	53	1	mode==2	true	refused
+lifecycle.lsrk	53	1	==	!=	refused
+lifecycle.lsrk	54	1	plan.len-pos<2	true	refused
+lifecycle.lsrk	54	1	plan.len-pos<2	false	refused
+lifecycle.lsrk	54	1	<	<=	refused

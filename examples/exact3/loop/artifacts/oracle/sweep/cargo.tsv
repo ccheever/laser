@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+cargo.lsrk	11	1	i==word.len	false	refused	4	if i==word.len: return LO_ARTIFACTS_ABSENT
+cargo.lsrk	28	1	not lo_artifacts_id(key[j])	false	refused	6	if not lo_artifacts_id(key[j]): return 2
+cargo.lsrk	67	1	==	!=	refused	9	if action==2: return 0
+cargo.lsrk	102	1	rows[3]!=LO_ARTIFACTS_ABSENT	false	refused	8	if rows[3]!=LO_ARTIFACTS_ABSENT: return 0
+cargo.lsrk	104	1	==	!=	refused	5	if word.len==15:
+cargo.lsrk	119	1	==	!=	refused	5	else if word.len==0 or word[0]!=45:
+cargo.lsrk	142	1	end<tokens.len	false	refused	5	if end<tokens.len:
+cargo.lsrk	145	1	rows[3]!=LO_ARTIFACTS_ABSENT and lo_artifacts_in(s: data.tail(as_u32(t>>32)).take(as_u32(t)),list: b"--help -h --list")	false	refused	6	if rows[3]!=LO_ARTIFACTS_ABSENT and lo_artifacts_in(s: data.tail(as_u32(t>>32)).take(as_u32(t)),list: b"--help -h --list"): return 0

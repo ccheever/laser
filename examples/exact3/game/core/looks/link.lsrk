@@ -1,0 +1,87 @@
+// The first root is visible. The second is private until seal.
+// A failed or interrupted preparation can always restart from the first.
+fn gc_looks_link_attach(edit roots: Arena[GcProjection], look: u64) -> bool:
+	facets no_gc
+	if roots.len!=0: return false
+	let p=gc_projection_new(look:, names: 0)
+	if not roots.push(p): return false
+	if roots.push(p): return true
+	roots.pop()
+	return false
+
+fn gc_looks_link_prepare(edit roots: Arena[GcProjection], edit cells: Arena[GcProjectionCell], edit work: Arena[GcProjectionCell]) -> bool:
+	if roots.len!=2: return false
+	var p=roots.at(1)
+	if not gc_projection_copy(p: roots.at(0), edit src: cells, edit dst: work, edit candidate: p): return false
+	gc_projection_prepare(edit p:)
+	roots[1]=p
+	return true
+
+// Never downcast a foreign removal. A matching withdrawal needs its
+// registered name before the source row is retired.
+fn gc_looks_link_route(edit roots: Arena[GcProjection], look: u64, withdrawal: bool) -> u32:
+	if roots.len!=2: return 0
+	if look!=roots.at(1).look: return 1
+	if withdrawal: return 3
+	return 2
+
+fn gc_looks_link_record(edit roots: Arena[GcProjection], edit work: Arena[GcProjectionCell], look, slot: u64, removed: u32) -> bool:
+	facets no_gc
+	if roots.len!=2: return false
+	var p=roots.at(1)
+	if not gc_projection_record(edit p:, edit cells: work, look:, slot:, removed:): return false
+	roots[1]=p
+	return true
+
+// Reserve space for the worst case before resolving delayed slots.
+// Each pending set can introduce at most one new static name.
+fn gc_looks_link_reserve(edit roots: Arena[GcProjection], edit work: Arena[GcProjectionCell]) -> u64:
+	if roots.len!=2: return 18446744073709551615
+	var p=roots.at(1)
+	if p.reserved or p.pending>4294967295-p.names: return 18446744073709551615
+	let names=p.names
+	p.names+=p.pending
+	if not gc_projection_reserve(edit p:, edit cells: work): return 18446744073709551615
+	p.names=names
+	roots[1]=p
+	return as_u64(p.pending)
+
+fn gc_looks_link_begin(edit roots: Arena[GcProjection], edit work: Arena[GcProjectionCell], serial: u64) -> bool:
+	if roots.len!=2: return false
+	var p=roots.at(1)
+	if not gc_projection_begin(edit p:, edit cells: work, serial:): return false
+	roots[1]=p
+	return true
+
+// Request a committed slot for a set or the retained ID for a removal.
+fn gc_looks_link_next(edit roots: Arena[GcProjection], edit work: Arena[GcProjectionCell], edit dst: Slice[u64]) -> u32:
+	if roots.len!=2 or dst.len!=1: return 0
+	let p=roots.at(1)
+	if p.pending==0: return 3
+	if not p.reserved or p.cursor>=p.pending or p.pending>work.len: return 0
+	let row=work.at(p.cursor)
+	if row.removed!=4294967295:
+		dst[0]=as_u64(row.removed)
+		return 2
+	dst[0]=row.slot
+	return 1
+
+// A static name can first appear after the Looks slot commits. Extend
+// the dense registration by one only inside the private candidate.
+fn gc_looks_link_apply(edit roots: Arena[GcProjection], edit work: Arena[GcProjectionCell], slot: u64, name: u32, key: u64) -> bool:
+	if roots.len!=2: return false
+	var p=roots.at(1)
+	if name==p.names and name<4294967295: p.names+=1
+	let current=GcProjectionValue(name:, value: key, born: 0)
+	if not gc_projection_publish(edit p:, edit cells: work, slot:, current:): return false
+	roots[1]=p
+	return true
+
+fn gc_looks_link_seal(edit roots: Arena[GcProjection], edit cells: Arena[GcProjectionCell], edit work: Arena[GcProjectionCell]) -> bool:
+	if roots.len!=2: return false
+	let p=roots.at(1)
+	if p.pending!=0 or p.reserved: return false
+	var q=roots.at(0)
+	if not gc_projection_copy(p:, edit src: work, edit dst: cells, edit candidate: q): return false
+	roots[0]=q
+	return true

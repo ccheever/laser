@@ -1,9 +1,36 @@
 {
   "adapter": {
-    "passed": 52,
+    "passed": 56,
     "failed": 0,
     "ignored": 1,
     "bypass_refused": [
+      "ah_delta_channels",
+      "ah_delta_ink",
+      "ah_delta_scheme",
+      "ah_delta_symbol_fallback",
+      "ah_delta_image",
+      "ah_delta_entry_flags",
+      "ah_delta_sections",
+      "ah_walk_append",
+      "ah_walk_next",
+      "ah_delta_gesture_plan",
+      "ah_delta_touch",
+      "ah_delta_retire",
+      "ah_delta_inert_tasks",
+      "ah_delta_surface",
+      "ah_retained_update",
+      "ah_delta_set_scan",
+      "ah_index_count",
+      "ah_index_get",
+      "ah_index_set",
+      "ah_index_reset",
+      "ah_label_reset",
+      "ah_label_put",
+      "ah_label_find",
+      "ah_delta_track_moves",
+      "ah_delta_quiet",
+      "ah_delta_moves",
+      "ah_delta_root_count",
       "ah_buffer_begin",
       "ah_buffer_reserve",
       "ah_buffer_finish",
@@ -42,6 +69,16 @@
         "refused": 24,
         "equivalent": 1
       },
+      "delta/project.lsrk": {
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "delta/retained.lsrk": {
+        "tried": 40,
+        "refused": 38,
+        "equivalent": 2
+      },
       "delta/revision.lsrk": {
         "tried": 20,
         "refused": 20,
@@ -57,9 +94,19 @@
         "refused": 26,
         "equivalent": 0
       },
+      "delta/sets.lsrk": {
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
       "delta/tree.lsrk": {
         "tried": 25,
         "refused": 25,
+        "equivalent": 0
+      },
+      "delta/updates.lsrk": {
+        "tried": 40,
+        "refused": 40,
         "equivalent": 0
       }
     },
@@ -146,6 +193,134 @@
     [
       "if x[5]!=0:\n\t\t\tlo=x[6]",
       "if x[5]==0:\n\t\t\tlo=x[6]"
+    ],
+    [
+      "if roots<children: return roots",
+      "if roots>children: return roots"
+    ],
+    [
+      "sent and (scopes or accent)",
+      "sent and (scopes and accent)"
+    ],
+    [
+      "removed or changed or touched",
+      "removed or changed"
+    ],
+    [
+      "if rows.len%5!=0 or dst.len<rows.len/5",
+      "if rows.len%5!=0 or dst.len<=rows.len/5"
+    ],
+    [
+      "if rows[at+1]==0 or rows[at+3]==0",
+      "if rows[at+1]==0 and rows[at+3]==0"
+    ],
+    [
+      "if rows[at+2]!=rows[at+4]",
+      "if rows[at+2]==rows[at+4]"
+    ],
+    [
+      "previous[order[j]]==id",
+      "previous[order[j]]!=id"
+    ],
+    [
+      "if dst.len<a+b: return 0xffffffff",
+      "if dst.len<=a+b: return 0xffffffff"
+    ],
+    [
+      "if exclusive: continue",
+      "if not exclusive: continue"
+    ],
+    [
+      "left[l]<right[r]",
+      "left[l]<=right[r]"
+    ],
+    [
+      "if stream==5: return 33",
+      "if stream==5: return 32"
+    ],
+    [
+      "if stream==16: return 134",
+      "if stream==16: return 6"
+    ],
+    [
+      "if stream==19: return 132",
+      "if stream==19: return 4"
+    ],
+    [
+      "if kind==1 and present and x[at+4]!=0",
+      "if kind==1 and present and x[at+4]==0"
+    ],
+    [
+      "keys[row]!=keys[order[i-1]]",
+      "keys[row]==keys[order[i-1]]"
+    ],
+    [
+      "if not present: marks[row]=2",
+      "if present: marks[row]=2"
+    ],
+    [
+      "if present: return 1\n\treturn 3",
+      "if present: return 3\n\treturn 3"
+    ],
+    [
+      "if not was: return 3",
+      "if not was: return 1"
+    ],
+    [
+      "if present: return colour",
+      "if present: return 0"
+    ],
+    [
+      "row[5+i]=paint[6+2*i+side]",
+      "row[5+i]=paint[6+2*i]"
+    ],
+    [
+      "row[9+i]=paint[14+i]",
+      "row[9+i]=paint[13+i]"
+    ],
+    [
+      "let symbol=image and x[2]==2",
+      "let symbol=image and x[2]!=2"
+    ],
+    [
+      "if x[7]!=0:\n\t\treturn result|",
+      "if x[7]==0:\n\t\treturn result|"
+    ],
+    [
+      "if x[4]!=0 and (symbol or not image)",
+      "if x[4]!=0 and symbol"
+    ],
+    [
+      "return symbol and not present",
+      "return symbol and present"
+    ],
+    [
+      "return (mask&134)!=0",
+      "return (mask&6)!=0"
+    ],
+    [
+      "return kind==2",
+      "return kind==1"
+    ],
+    [
+      "if id!=0 and hidden: return 1",
+      "if id==0 and hidden: return 1"
+    ],
+    [
+      "if top and first:",
+      "if top or first:"
+    ],
+    [
+      "if whole: dst[n]=11",
+      "if whole: dst[n]=1"
+    ],
+    [
+      "if (features&2)!=0 and entries",
+      "if (features&2)!=0 or entries"
+    ],
+    [
+      "dst[n]=5+i",
+      "dst[n]=4+i"
     ]
   ],
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -153,12 +328,12 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "reference": {
-    "passed": 53,
+    "passed": 54,
     "failed": 0,
     "ignored": 1,
     "detail": {
-      "observed": 14363,
-      "unique": 2579
+      "observed": 17346,
+      "unique": 3271
     }
   },
   "native": {
@@ -169,30 +344,54 @@
     ],
     "rgba": [
       1000000
+    ],
+    "retained": [
+      1000000,
+      977345,
+      724665,
+      102529,
+      1978,
+      73,
+      25854432
+    ],
+    "gestures": [
+      1000000,
+      250067,
+      2035534,
+      143896,
+      382543
     ]
   },
   "inputs": [
     "vendor/scene/bytes.lsrk",
+    "shared/traversal_api.lsrk",
+    "shared/rows_api.lsrk",
+    "shared/retained_api.lsrk",
+    "shared/names_api.lsrk",
     "shared/frame_api.lsrk",
     "delta/frame.lsrk",
     "delta/motion.lsrk",
     "delta/revision.lsrk",
     "delta/rgba.lsrk",
     "delta/rows.lsrk",
-    "delta/tree.lsrk"
+    "delta/tree.lsrk",
+    "delta/retained.lsrk",
+    "delta/sets.lsrk",
+    "delta/updates.lsrk",
+    "delta/project.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 253,
-      "residual": 285
+      "approved": 427,
+      "residual": 491
     },
     "wasm32": {
-      "approved": 253,
-      "residual": 285
+      "approved": 427,
+      "residual": 491
     }
   },
   "replay": {
-    "vectors": 2579,
+    "vectors": 3271,
     "cases": {
       "1": 20,
       "10": 561,
@@ -206,6 +405,16 @@
       "18": 32,
       "19": 19,
       "2": 48,
+      "20": 10,
+      "21": 4,
+      "22": 1,
+      "23": 20,
+      "24": 516,
+      "25": 17,
+      "26": 65,
+      "27": 19,
+      "28": 36,
+      "29": 4,
       "3": 6,
       "4": 6,
       "5": 220,
@@ -214,10 +423,10 @@
       "8": 63,
       "9": 79
     },
-    "tests": 16,
+    "tests": 24,
     "arms": 3
   },
-  "wasm": 2579,
+  "wasm": 3271,
   "commands": [
     "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
     "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
@@ -227,6 +436,33 @@
     "node $ROOT/oracle/group.js delta",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test regressions_1241 --test defect_pointer_occlusion --no-run --message-format=json",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test regressions_1241 --test defect_pointer_occlusion",
+    "AH_SKIP=ah_delta_channels exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_delta_ink exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_delta_scheme exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_delta_symbol_fallback exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_delta_image exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_delta_entry_flags exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_delta_sections exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_walk_append exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_walk_next exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_delta_gesture_plan exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_delta_touch exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_delta_retire exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_delta_inert_tasks exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_delta_surface exact_android ah_delta_walk_and_events",
+    "AH_SKIP=ah_retained_update exact_android ah_delta_retained",
+    "AH_SKIP=ah_delta_set_scan exact_android ah_delta_merge",
+    "AH_SKIP=ah_index_count exact_android ah_delta_retained",
+    "AH_SKIP=ah_index_get exact_android ah_delta_retained",
+    "AH_SKIP=ah_index_set exact_android ah_delta_retained",
+    "AH_SKIP=ah_index_reset exact_android ah_delta_retained",
+    "AH_SKIP=ah_label_reset exact_android ah_delta_retained",
+    "AH_SKIP=ah_label_put exact_android ah_delta_retained",
+    "AH_SKIP=ah_label_find exact_android ah_delta_retained",
+    "AH_SKIP=ah_delta_track_moves exact_android ah_delta_move_loan",
+    "AH_SKIP=ah_delta_quiet exact_android ah_delta_move_loan",
+    "AH_SKIP=ah_delta_moves exact_android ah_delta_move_loan",
+    "AH_SKIP=ah_delta_root_count exact_android ah_delta_move_loan",
     "AH_SKIP=ah_buffer_begin exact_android incremental_delta_omits",
     "AH_SKIP=ah_buffer_reserve exact_android incremental_delta_omits",
     "AH_SKIP=ah_buffer_finish exact_android incremental_delta_omits",
@@ -253,5 +489,21 @@
     "AH_SKIP=ah_delta_values regressions_1241 wave3_accessibility_states",
     "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
     "rustc --version"
-  ]
+  ],
+  "provider": {
+    "sweeps": {
+      "sha256": "d5613355192cc456a1ab5be7e866f72ed4fb90791b85609364b17bb1e939e57e",
+      "files": [
+        "delta/retained.lsrk",
+        "delta/sets.lsrk",
+        "delta/updates.lsrk",
+        "delta/project.lsrk"
+      ],
+      "inputs": 75,
+      "fast": "./delta/check.sh mutant",
+      "run": "./delta/check.sh replay",
+      "jobs": 2,
+      "maximum": 40
+    }
+  }
 }
