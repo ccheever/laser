@@ -360,3 +360,12 @@ bypass.py and failed with "ImportError: cannot import name 'skipped'
 from 'bypass'". The local helper is now vocabulary_bypass.py.
 The integrate mode checks the pinned compiler, checker, source,
 module and vector hashes before consuming the differential result.
+
+The final sampled faults are in oracle/mutations.tsv. Each of the four
+edited implementation files received four faults with seed 1. The
+dataset and color samples were run first. After adding a short-buffer
+and longhand probe and the state-prefixed expression case, the vocabulary
+and host sweeps ran again. Fifteen were refused including the parser
+rejection. The pinned Windows case is recorded in mutation-survivors.tsv.
+The separate native three-arm mutation test failed 17 groups for eight
+deliberate edits. This sample is not exhaustive.
