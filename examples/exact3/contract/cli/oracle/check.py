@@ -396,6 +396,26 @@ def current_paths():
                for f in ('mod.rs','host.rs','walk.rs'))
 
 
+def integration_helper(groups):
+    # render/oracle/stage.py composes its adapters alongside the other
+    # groups before the audit barrier. Use that exact composition for
+    # the Cargo suites, including the paged functions in libwide.
+    baseline = oracle / 'adapter' / 'integrate.py'
+    if 'render' not in groups or not (repo/'render/oracle/stage.py').is_file():
+        return baseline
+    driver = work / 'driver'
+    adapter = driver / 'oracle/adapter'
+    for group in groups:
+        if not (driver/group).samefile(repo/group):
+            raise RuntimeError(f'stale render stage for {group}')
+    for name in ('diff.rs', 'excerpt.rs'):
+        if (repo/'render/oracle/adapter'/name).read_bytes() != (adapter/name).read_bytes():
+            raise RuntimeError(f'stale render adapter {name}')
+    if not (work/'libwide.a').is_file() or not (work/'abi/wide.rs').is_file():
+        raise RuntimeError('missing paged render library or bindings')
+    return adapter / 'integrate.py'
+
+
 def integrate(groups='render'):
     evidence['integration_groups'] = groups.split(',')
     # The gallery tests use 'target' as a path component to distinguish
@@ -407,7 +427,7 @@ def integrate(groups='render'):
     os.environ['CARGO_TARGET_DIR'] = str(work / 'tree/target')
     evidence['integration_target'] = '$WORK/tree/target'
     evidence['integration_tmpdir'] = '$CARGO_TARGET_DIR/../contract-fixtures'
-    helper = oracle / 'adapter' / 'integrate.py'
+    helper = integration_helper(evidence['integration_groups'])
     command = ['cargo', 'test', '--offline', '--locked', '--no-fail-fast',
                '-p', 'contract', '-p', 'exact-agent-mcp', '--', '--test-threads=2']
     # Discover test identities in the pinned sources. Retain the names
