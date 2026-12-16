@@ -215,6 +215,34 @@ Both digests were 6f75c818f992c56b. Peak resident size was
 and the third Rust sample is an outlier. The result is inconclusive,
 and no Rust is replaced on it.
 
+`./check.sh bench` now also runs sort-1M, the SortScratch workload.
+It orders 2^20 (key, label) items by key through a warmed scratch, in
+two sets: keys from five values (heavy ties) and keys from the full
+u64 range. Each side gets one untimed warm-up, then three pairs that
+alternate first position. The orders must be equal. Rust runs
+`shared_sort_by_key_with`: fill pairs, sort_unstable_by with an index
+tie-break, then an in-place permutation. K runs `gd_sort`, the stable
+merge under gds_sort_by_key. The Rust adapter fills its pairs and
+gathers the items in order. The work is therefore not identical
+around the sort.
+
+On 3214567e (update 7, same host) the pairs in ns, Rust listed first,
+were:
+- five: Rust-first (125456375, 82531000), K-first (146401458,
+  79520041), Rust-first (139993167, 70109125).
+- full: Rust-first (148758584, 149290792), K-first (158654541,
+  157117917), Rust-first (123958959, 161700208).
+- digest-16MiB in the same run: (4627500, 3779542), K-first (6760792,
+  5845250), (8094333, 7140083).
+
+Peak resident size was 178,569,216 bytes for the whole process,
+including the sort buffers. K's merge won every heavy-tie pair. The
+full-range pairs were mixed. The digest pairs favoured K this time,
+where the run on 335a4d45 did not. Three pairs on a loaded shared
+host are too few for an interval, and the sort work differs around
+the call. None of this is a parity claim, and no Rust is replaced on
+it.
+
 ## Running the checks
 
 Run in this directory of a full Laser checkout. Set LASER,

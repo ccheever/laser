@@ -659,3 +659,15 @@ comparison, against Rust's inlined closure. That cost is unmeasured.
 The width rule is a K contract: Rust has no width function. The
 vectors show it agrees with the encoder on the sampled values, but
 they do not prove it for every type.
+
+[observed] Baseline (README.md, Measurement). sort-1M on 3214567e,
+three alternating pairs each. With five key values K's stable merge
+took 70–83 ms and Rust's unstable sort with an index tie-break took
+125–146 ms. With full-range keys the pairs were mixed (124–159 ms
+against 149–162 ms). The adapter differs: Rust permutes in place,
+while K's harness gathers into a new vector. So this records a
+baseline, not parity. [inferred] The tie-heavy gap is the likelier one
+to survive a proper measurement: render keys (pipeline ids, depth
+buckets) are tie-heavy, and a merge never compares indices.
+Confirming it needs more pairs and an identical permutation step.
+
