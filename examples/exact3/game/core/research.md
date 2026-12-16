@@ -3202,3 +3202,29 @@ and Wasm. Both negative controls were refused. Lean approved 90 of
 Checks of the reserved row, damaged directory, stale windows, invalid
 release slots and last generation caught all eight on the repeat.
 All 40 sampled faults were refused with no timeout.
+
+## Migration definitions and plans
+
+Each registration stores its ordered flattened paths once. A plan
+borrows the selected step numbers and carries original and final
+record ids and shapes. gc_paths_plan shares the Saves selector through
+a visibility projection. The type checks implement Data evolution for
+scalar leaves and one two-bool layout. Both renaming and dropping
+preserve the current shape. A typed rewrite can change the leaf.
+Invalid inputs stop planning before the first row is decoded.
+
+The observer uses the public Registration methods and compiles the
+original Plan::new and Plan::finish from save/migration.rs. Their
+Schema parameter is used only by test instrumentation in Rust.
+The fixture supplies an empty stand-in for that unused parameter.
+The Data implementation, Migration values and Wire evolution are
+the originals. Six registrations of earlier identities give 36
+plans, including incompatible steps, a rename followed by removal,
+a named rewrite and an empty continuation. K tests cover identity
+conflicts, capacity, unfinished lists and digest-only entries.
+
+Two K tests and 378 independent observations passed on all three
+native arms and Wasm, with both skip and replacement checks refused.
+Lean approved 50 of 119 sites for each target. Checking the flags of
+a zero-step path caught the one survivor of the initial sample. All
+40 faults were refused with no timeout on the final pass.

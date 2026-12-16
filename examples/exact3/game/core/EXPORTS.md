@@ -1060,3 +1060,34 @@ gc_roots_finish. A failed release quarantines the remaining roots.
 Never reuse the slot after quarantine. History owns restore and
 open policy. Store, Resources and each provider own their pinned
 contents.
+
+## Registration and migration plans
+
+Import shared/paths.lsrk and shared/loadhook.lsrk with load_routes.lsrk
+and plan_ops.lsrk from oracle/base/loadhook_provider.py and
+oracle/base/paths_provider.py. The joined form uses the same
+gc_saves_direct and gc_saves_plan as Saves.
+
+Start a GcMigrations with the active identity and the game's registered
+Fields record id. Keep a GcMigrationPath arena, a GcTransform arena and
+a writable slice of saved (logic, content) pairs together. Use
+gc_paths_add in declaration order. Use gc_paths_commit even for a
+direct path with no steps. On capacity failure retry the same operation.
+A committed invalid continuation retains its first error and listed
+identities. Check gc_load_check before using the registration.
+
+For chains first validate and flatten with gc_saves_routes,
+gc_saves_flatten and gc_saves_hops. Validate intermediate shapes with
+the registered game. Append each flattened path as above. Pass exactly
+the first 2*count identity words to gc_load_select. Its one-based path
+chooses gc_paths_plan. Zero selects an uncontinued report.
+
+Each active plan needs three u64 scratch words per step and one u32
+per selected step. Discard triples after planning. Retain the chosen
+indices with the plan until the final row. Check valid before using
+any output. Use gc_paths_finish for the registered target. Tag 6
+means the two bool fields in tests/input_current.rs. Tags 0 through
+5 are the scalar argument codecs. Operation 0 drops, 1 renames,
+3 widens u32 to u64, 4 filters u64 through u32::try_from and 5
+applies the named Fields step. The game binds all ids and transforms
+independently of the incoming save.

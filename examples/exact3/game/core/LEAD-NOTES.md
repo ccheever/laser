@@ -3433,3 +3433,23 @@ checkpoint. Keep separate payload bindings for each provider, with
 two references when argument roots alias. Generic resource capture
 and installed game capability implementations still belong at those
 provider boundaries.
+
+## Stored migration routes and typed plans
+
+### Saves and Schema
+
+For save.rs and save/migration.rs use shared/paths.lsrk next to
+loadhook.lsrk. Replace the private lists of typed steps with one
+GcMigrations, its identity pairs, GcMigrationPath rows and GcTransform
+rows per registration. Append steps and commit a path for every
+listed source. Retain the application's own target schema separately.
+The functions and projection recipe are in EXPORTS.md.
+
+gc_paths_plan materializes the existing Saves triples, calls
+gc_saves_plan and checks each selected input shape before advancing
+the active type. Use gc_paths_finish before converting arguments.
+Set content for digest-only entries. Keep Saves' chain validation,
+field reports and column handling. The current closed transforms
+cover the named two-bool Fields step and two numerical conversions.
+Other games need registered descriptors and implementations for
+their own shapes, defaults and transforms.
