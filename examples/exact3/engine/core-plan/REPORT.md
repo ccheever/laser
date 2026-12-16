@@ -1813,3 +1813,13 @@ the full adapter metadata check and portable verification of
 28,928 joined lines. The merged replay, mutation checks and
 integrated run are pending. The book, graph, typed values and
 external evaluator still come from Rust. No rung change.
+
+## Integrated turn conclusion at a4cc938c40
+
+The native overlay matched all 18,930 stock observations and
+refused 38/38 injected faults. The stock and overlay package runs
+each passed 457 plan tests and failed only the pinned census.
+Both dependent runs passed 25 with six ignored. The integration
+driver returned `RuntimeError: 2 integration runs failed or diverged. See rung 3.`
+The driver reused the two unchanged stock logs. The next comparison
+includes the wide hook sites and data callbacks. No rung 3 credit.
