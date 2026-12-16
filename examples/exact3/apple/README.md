@@ -12,9 +12,9 @@ place. The interface below includes planned work.
 
 ## Shared Apple state
 
-[SEAMS.tsv](SEAMS.tsv) ranks 34 named Rust responsibilities. Two have a
-checked consumer and 32 are published for adoption. The [path map](shared/waiting.tsv)
-has 32 distinct waiting paths and 12,914 Rust lines. A file can need several
+[SEAMS.tsv](SEAMS.tsv) ranks 34 named Rust responsibilities. Four have a
+checked consumer and 30 are published for adoption. The [path map](shared/waiting.tsv)
+has 31 distinct waiting paths and 12,622 Rust lines. A file can need several
 interfaces. These numbers include work outside the shared modules.
 
 [EXPORTS.md](EXPORTS.md) lists 33 frozen records, 12 additional records and
@@ -235,7 +235,7 @@ reference. No installed Rust file is edited.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 1,943 Python lines, 331 Rust vector lines,
+The root harness comprises 1,959 Python lines, 331 Rust vector lines,
 58 Rust catalogue comparison lines, 67 Rust storage comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
 lines, 267 Rust adapter and projection lines, 142 private K test lines,

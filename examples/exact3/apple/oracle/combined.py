@@ -134,6 +134,7 @@ def run_group(name):
             state['replay']={k:replay.get(k) for k in ('vectors','native','wasm32','adapted_rows','skip_adapter','generated')}
             state['mutations']={k:len(rows)-1 for k,rows in replay.get('mutations',{}).items()}
             state['mutation_provenance']=replay.get('mutation_provenance',{})
+            state['shared']=data.get('shared',{})
             expected=state['mutation_source']
             assert set(state['mutations'])==set(expected['files']).union(expected['group_runner'])
             for stem, count in state['mutations'].items():

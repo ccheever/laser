@@ -104,7 +104,7 @@ def stage():
     # Skip only one ABI call at a time, leaving original assertions in place.
     patch('snapshot.rs', '        assert!(k::apple_snapshot_visit(',
           '        if std::env::var_os("SKIP_SHOT_VISIT").is_some() { return; }')
-    patch('gestures.rs', '    let Ok(n) = usize::try_from(\n        apple_gesture_reorder_sync_snapshot(',
+    patch('gestures.rs', '    let Ok(n) = usize::try_from(\n        store\n            .visit_plan(',
           '    if std::env::var_os("SKIP_GESTURE_SYNC").is_some() { return false; }')
     return env
 

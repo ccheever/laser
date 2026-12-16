@@ -1,11 +1,12 @@
 # Apple session integration report
 
-**Update 7 in progress.** The new reader passed 66 core and 68 image
-queries against both live scene providers. The registry and revision each
-rejected 40 sampled faults. The 313 portable and 59 admission cases passed
-native O3, ASan/UBSan, Pilot and Wasm. The full integration, error mutation
-sample and wire comparison are running. The results below describe the
-previous completed run unless identified as current.
+**Update 7 in progress.** The lead group completed rung 2 with five
+source files and two test files. Both scene providers passed 134 native
+loan comparisons. The 313 portable and 59 admission cases passed all
+four backends. All 351 Rust observations and one million wire results
+matched. The driver detected all 26 skipped calls. Full Cargo and group
+checks are in progress. The figures below the reproduction heading are
+from the last completed run.
 
 The crate remains at **rung 2**. Two Swift source contracts fail on the
 pinned Rust tree. The native images library tests also fail to compile.
@@ -21,8 +22,8 @@ exactly once. The line counts include unported portions of partial files.
 | 2 | 44 | 15,356 |
 | 3 or 4 | 0 | 0 |
 
-Seven complete source files account for 333 lines, three replayed tests for
-1,036 lines, 34 partial files for 13,987 lines and three untouched files
+Eight complete source files account for 625 lines, three replayed tests for
+1,036 lines, 33 partial files for 13,695 lines and three untouched files
 for 565 lines. The three untouched paths are the Swift
 font harness, product tests and native event tests. The native event
 tests pass in the joined profile but send events directly to the engine.
@@ -31,11 +32,11 @@ now runs in K. The runtime still requires libc and the host ABI.
 
 ## Shared interfaces and adoption
 
-[SEAMS.tsv](SEAMS.tsv) now has **32 published and two adopted interfaces**
+[SEAMS.tsv](SEAMS.tsv) now has **30 published and four adopted interfaces**
 in [17 K modules](EXPORTS.md). No entry remains open. Adopted means a
 checked consumer uses that part of the interface. It leaves the other
-consumers in the ledger. [The reverse index](shared/waiting.tsv) covers 32
-distinct waiting files with 12,914 lines. Counts overlap across interfaces
+consumers in the ledger. [The reverse index](shared/waiting.tsv) covers 31
+distinct waiting files with 12,622 lines. Counts overlap across interfaces
 and include unported work. [NEEDS.md](NEEDS.md) lists the provider types
 and the five paths without an Apple storage or callback dependency.
 [LEAD-NOTES.md](LEAD-NOTES.md) gives exact imports and replacements by group.
@@ -52,6 +53,8 @@ check also installs this adapter in the disposable session crate.
 | --- | --- | ---: | ---: |
 | `SessionState` | adopted | 21 | 9,455 |
 | `ControllerRequest` | adopted | 4 | 2,583 |
+| `Registry.settings` | adopted | 3 | 1,368 |
+| `Registry.row_pairs` | adopted | 2 | 1,268 |
 | `AppleGestureSession.queues` | published | 1 | 1,500 |
 | `Notice` | published | 4 | 1,479 |
 | `Nested.complete` | published | 3 | 1,097 |

@@ -23,13 +23,12 @@ Use [EXPORTS.md](EXPORTS.md) for signatures and [NEEDS.md](NEEDS.md) for provide
 
 ## Lead
 
-### hooks
+### Registry hooks
 
-Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants select the host effect. Begin checks the input span. Finish consumes only a matching operation, session, generation and ticket.
-
-`apple_shared_hook_settings`, `apple_shared_hook_row_pairs`, `apple_shared_hook_begin`, `apple_shared_hook_finish`.
-
-- `apple/src/links.rs` (292) — `Registry.settings`, `Registry.row_pairs`
+The lead imports the row-pair and settings operation tags from
+[shared/hooks.lsrk](shared/hooks.lsrk) into the K dispatch code. These
+two selectors are synchronous. Their native pointers stay in the public
+registry. Pending engine and settings consumers remain listed separately.
 
 ### Revision reader
 

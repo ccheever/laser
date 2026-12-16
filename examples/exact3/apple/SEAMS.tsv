@@ -21,12 +21,12 @@ Frame.rows	storage	apple/canvas/commands.rs,apple/canvas/session.rs,apple/canvas
 SessionDrawing.acknowledgement	payload	apple/canvas/session.rs,apple/canvas/session_inputs_tests.rs,apple/src/lib.rs	2011	published
 ClipboardEmit	callback	apple/src/lib.rs,apple/src/tests.rs	1948	published
 Worker.Wake	callback	apple/canvas/session.rs,apple/src/mac_calls.rs,apple/tests/ibex_carrier.rs	1713	published
-Registry.settings	callback	apple/src/core_product.rs,apple/src/lib.rs,apple/src/links.rs,apple/src/settings.rs	1660	published
-Registry.row_pairs	callback	apple/src/core_product.rs,apple/src/lib.rs,apple/src/links.rs	1560	published
 AppleGestureSession.queues	storage	apple/src/gestures.rs	1500	published
 Notice	payload	apple/src/app_modules.rs,apple/src/mac_calls.rs,apple/src/mac_calls/modules.rs,apple/tests/ibex_carrier.rs	1479	published
 Cancel	callback	apple/src/app_modules.rs,apple/src/mac_calls.rs,apple/tests/ibex_carrier.rs	1373	published
 Receive	callback	apple/src/app_modules.rs,apple/src/mac_calls.rs,apple/tests/ibex_carrier.rs	1373	published
+Registry.settings	callback	apple/src/core_product.rs,apple/src/lib.rs,apple/src/settings.rs	1368	adopted
+Registry.row_pairs	callback	apple/src/core_product.rs,apple/src/lib.rs	1268	adopted
 Nested.complete	callback	apple/src/app_modules.rs,apple/src/mac_calls/modules.rs,apple/tests/ibex_carrier.rs	1097	published
 Jobs.live	map	apple/src/mac_calls.rs,apple/src/mac_calls/modules.rs,apple/tests/ibex_carrier.rs	1068	published
 Worker.requests	storage	apple/src/mac_calls.rs,apple/src/mac_calls/modules.rs,apple/tests/ibex_carrier.rs	1068	published
