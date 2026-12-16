@@ -40,6 +40,11 @@ The default check updates evidence.json for the Metal driver. Use
 Its report goes to `$CARGO_TARGET_DIR/metal_pacing/evidence.json`.
 On Linux the two Apple-only Rust seeds are replayed from saved answers.
 A missing wasm-ld is recorded after the native fault checks.
+On a window failure the driver runs stock Rust in an isolated Cargo
+target directory. Set PACING_COMPARE_STOCK=1 to run that control
+even on success. The driver checks each binary's linked slot symbol
+and records its SHA-256 digest. A matching stock failure stays marked
+failed and earns no additional window coverage.
 
 * `./check.sh build` builds the group without Rust.
 * `./check.sh replay` runs the committed vectors and private checks.

@@ -1,7 +1,8 @@
 # Metal pacing audit response
 
 The audited revision was 31a620780c. The rerun used a Git archive of
-the Metal directory at 765e6d5857 on Darwin arm64 with LANE_ROOT unset.
+the Metal directory on Darwin arm64 with LANE_ROOT unset. The first run
+was at 765e6d5857. The isolated stock comparison runs at 2bd1a15840.
 See [evidence.json](evidence.json) for both pins and the command log.
 
 ## F1 — delivery during a seeded pause
@@ -33,6 +34,20 @@ the linker fails to launch. I tested that branch with the audit diagnostic
 and a simulated missing executable. Other compiler errors remain fatal.
 The new verify mode writes only scratch evidence. The default check
 still writes the file consumed by the parent Metal driver.
+
+The first joined display run missed the thread limit on immediate device
+loss. A fresh Rust source copy initially reused Cargo's joined binary.
+That apparent stock pass is invalid. The revised check uses a separate
+stock target directory, records the SHA-256 digest of each executable
+and requires the linked K slot entry in the joined binary only. See
+oracle/window-first-audit.txt and oracle/window-reused-binary.txt for
+the original outputs. The latter measures the joined binary again.
+
+The isolated joined run passed all 247 Metal and 60 painter tests
+that were enabled. The separately invoked full window instrument passed
+with zero failures. Its earlier teardown failure remains unresolved.
+The Apple table now records all six rows at rung 3. The two source rows
+remain partial and the four test rows remain replayed.
 
 ## F3 — reproducible mutation samples
 
@@ -84,3 +99,8 @@ Both implementation rows remain partial. The Apple delegate, native
 retains, cross-thread waits and surface-owned presentation storage still
 require their host owners. See [REPORT.md](REPORT.md) for the live
 results and [NOTES.md](NOTES.md) for the required interfaces.
+
+The clean check with PACING_COMPARE_STOCK=1 exited 0. The isolated
+stock control exited 1 on the occlusion thread limit. The joined run
+passed that check. Both raw outputs are in evidence.json under
+rung3.window, with their distinct binary digests and symbol results.

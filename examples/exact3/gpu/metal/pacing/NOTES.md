@@ -135,6 +135,14 @@ synchronization primitives and error storage.
 The pre-audit display run failed the process thread limit during
 lost-device cycles. The paired stock control also failed that limit.
 Rate and occlusion failed only on the joined side of the paired run.
-Keep the window row out of the passed total. The original output is in
+That run did not earn window coverage. The original output is in
 oracle/window-before-audit.txt. The subsequent
 paired subset is recorded separately in oracle/events-comparison.json.
+
+## Display evidence after the audit
+
+The isolated joined window run passed with zero failures at a
+six-thread device-loss baseline. The earlier attempt at a five-thread
+baseline reached only six. Neither the test nor its thresholds changed.
+The successful original 535-line instrument now earns rung 3 on Apple.
+See oracle/window-first-audit.txt for the earlier failure.
